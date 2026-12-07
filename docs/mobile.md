@@ -211,22 +211,19 @@ phone system. `connectionProvider(id)` makes it for a signed-in phone system and
   treating the session as ended and marking the phone system signed out; a 403 or a revoked refresh
   stops for good.
 
-### Calling device switchover
+### Calling device and SIP socket
 
-Once `mobile-sign-in` and `mobile-calling` are both on `main` (tracked in #760), calling switches
-from cookie sessions to app sessions in two places:
+Calling runs over the phone system's DPoP app session without cookies, CSRF tokens or an `Origin`
+header (`docs/app-sign-in.md`, "Calling device integration"):
 
-1. **SIP credentials**: replace `POST /api/webcaller/credentials` (which rejects app sessions with
-   `403 token_not_allowed`) with `connection.api.issueAppSIPCredentials()`
-   (`POST /api/app/sip-credentials`). No cookies, CSRF token or request body are needed; the first
-   call creates the install's linked calling device (`client_kind` `mobile`, `devices.kind` `app`).
-2. **SIP WebSocket (`/ws/sip`)**: browser cookies cannot open `/ws/sip` for an app-linked device.
-   Prefer `connection.openSipSocket(deviceId: creds.deviceId, path: creds.socketPath)`, which
-   offers subprotocol `sip`, omits `Origin`, strips `?device=` from the DPoP `htu`, and refreshes
-   once on HTTP 401. If the calling stack dials `/ws/sip` itself, fetch fresh headers on every
-   upgrade with `connection.appAuthHeaders('GET', creds.socketPath)` rather than caching them in
-   `SipCredentials.socketHeaders`, omit `Origin`, and call `connection.refreshAppSession()` before
-   reconnecting when an upgrade returns 401 or closes with 1008.
+1. **SIP credentials**: `MobileCallService` calls `connection.api.issueAppSIPCredentials()`
+   (`POST /api/app/sip-credentials`). The first request creates the install's linked calling device
+   (`client_kind` `mobile`, `devices.kind` `app`).
+2. **SIP WebSocket (`/ws/sip`)**: `MobileCallService` dials `/ws/sip?device=<id>` through
+   `connection.openSipSocket(deviceId: creds.deviceId, path: creds.socketPath)`, which offers
+   subprotocol `sip`, omits `Origin` and cookies, mints a fresh DPoP proof per upgrade (stripping
+   `?device=` from `htu`), and refreshes the access token once on HTTP 401. Once accepted, `/ws/sip`
+   remains open across 10-minute access token rotations as long as the app session stays active.
 
 Renaming or removing the linked device updates or ends the app session on the server, and ending
 the app session removes the linked calling device and its push registration.
@@ -476,13 +473,14 @@ PushKit and Android self-managed `ConnectionService`).
 
 - **Registration across phone systems**: `MobileCallService` (`call_service.dart`, exposed by
   `mobileCallServiceProvider`) keeps one `CallEngine` running for every signed-in phone system.
-  Each system obtains short-lived SIP credentials from `POST /api/webcaller/credentials` using a
-  persistent 32-character `client_id` (`client_kind` `"mobile"`, `client_name` set to the phone
-  model) and ICE servers from `GET /api/media/ice-servers`, then registers over `/ws/sip`. Outgoing
-  calls use the active system; incoming calls ring on every signed-in system, signing out or
-  removing a system unregisters and ends its calls, and `/ws/sip` close codes `4401` (signed out),
-  `4403` (device disabled) and `4404` (device removed, clearing cached credentials) stop reconnect
-  loops at once.
+  Each system obtains short-lived SIP credentials for its app-session-linked calling device from
+  `POST /api/app/sip-credentials` (`client_kind` `"mobile"`, `devices.kind` `"app"`) and ICE servers
+  from `GET /api/media/ice-servers`, then registers over `/ws/sip` authenticated with a fresh DPoP
+  proof per upgrade through `ServerConnection.openSipSocket`. Outgoing calls use the active system;
+  incoming calls ring on every signed-in system, signing out or removing a system unregisters and
+  ends its calls, and `/ws/sip` close codes `4401` (checked against `POST /api/app/refresh` so IP
+  allow-list blocks keep stored tokens and the install key intact), `4403` (device disabled) and
+  `4404` (device removed, clearing cached credentials) stop reconnect loops at once.
 - **Emergency numbers**: `EmergencyNumbers` (`emergency_numbers.dart`) matches universal (`110`,
   `112`, `911`), country-specific and server-configured (`GET /api/emergency`) emergency numbers
   across plain digits, spaces, international prefixes (`+49 112`, `0049 112`), outside-line `0`

@@ -57,7 +57,7 @@ Future<WebSocket> openServerSocket(
     final accept = response.headers.value('Sec-WebSocket-Accept');
     final expected = base64.encode(sha1.convert(utf8.encode('${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11')).bytes);
     final protocol = response.headers.value('Sec-WebSocket-Protocol');
-    final badProtocol = protocol != null && !protocols.contains(protocol);
+    final badProtocol = protocols.isEmpty ? protocol != null : (protocol == null || !protocols.contains(protocol));
     if (accept != expected || badProtocol) {
       await _discardSocket(response, timeout);
       throw const WebSocketException('the server answered the handshake wrongly');
@@ -112,7 +112,7 @@ Future<WebSocket> openAppSocket(
     final accept = response.headers.value('Sec-WebSocket-Accept');
     final expected = base64.encode(sha1.convert(utf8.encode('${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11')).bytes);
     final protocol = response.headers.value('Sec-WebSocket-Protocol');
-    final badProtocol = protocol != null && !protocols.contains(protocol);
+    final badProtocol = protocols.isEmpty ? protocol != null : (protocol == null || !protocols.contains(protocol));
     if (accept != expected || badProtocol) {
       await _discardSocket(response, timeout);
       throw const WebSocketException('the server answered the handshake wrongly');

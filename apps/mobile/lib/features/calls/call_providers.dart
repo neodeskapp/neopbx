@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:telecom/telecom.dart' as tc;
 
 import '../../app/providers.dart';
+import '../../core/api/app_session.dart';
 import '../../core/api/generated/neopbx_api.g.dart' as api;
 import '../../core/phone_systems/phone_system.dart';
 import '../../core/platform/app_permissions.dart';
@@ -64,7 +65,6 @@ final mobileCallServiceProvider = Provider<MobileCallService>((ref) {
     telecom: ref.watch(telecomProvider),
     permissions: ref.watch(appPermissionsProvider),
     phoneDialer: ref.watch(phoneDialerProvider),
-    preferences: ref.watch(preferencesProvider),
     connectivity: ref.watch(connectivityMonitorProvider),
     tonePlayer: ref.watch(callTonePlayerProvider),
     engineBuilder: ref.watch(callEngineBuilderProvider),
@@ -77,7 +77,8 @@ final mobileCallServiceProvider = Provider<MobileCallService>((ref) {
     },
     onReplyMessage: (systemId, party, text) => _sendReplyToCaller(ref, systemId, party, text),
     onOpenMicrophoneSettings: () => ref.read(permissionsProvider.notifier).openAppSettings(),
-    onSignedOut: (systemId) => ref.read(phoneSystemsProvider.notifier).markSignedOut(systemId),
+    onSignedOut: (systemId) =>
+        ref.read(phoneSystemsProvider.notifier).markSignedOut(systemId, reason: AppSignOutReason.refreshRefused),
     onVibrate: () async {
       try {
         await HapticFeedback.vibrate();

@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:math';
+import 'dart:io';
 
 import 'package:call_engine/call_engine.dart' as ce;
 import 'package:call_engine/flutter_webrtc.dart';
@@ -7,14 +7,15 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:telecom/telecom.dart' as tc;
 
 import '../../core/api/api_caller.dart';
+import '../../core/api/app_session.dart';
 import '../../core/api/generated/neopbx_api.g.dart' as api;
 import '../../core/api/server_address.dart';
 import '../../core/events/live_events.dart';
+import '../../core/net/websocket.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/phone_systems/phone_system.dart';
 import '../../core/platform/app_permissions.dart';
 import '../../core/platform/phone_platform.dart';
-import '../../core/storage/stores.dart';
 import '../settings/call_audio_service.dart';
 import '../settings/settings_providers.dart';
 import 'call_providers.dart';
@@ -52,7 +53,6 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     required tc.Telecom telecom,
     required this._permissions,
     required this._phoneDialer,
-    required this._preferences,
     required this._connectivity,
     required this._tonePlayer,
     CallEngineBuilder? engineBuilder,
@@ -77,14 +77,11 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     unawaited(_platformMetaReady.then((_) => _configureTelecom()));
   }
 
-  static const clientIdPrefKey = 'call_client_id';
-  static const _clientIdAlphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   static const bool _testPureTones = kDebugMode && bool.fromEnvironment('NEOPBX_TEST_PURE_TONES');
 
   final tc.Telecom _telecom;
   final AppPermissions _permissions;
   final PhoneDialer _phoneDialer;
-  final PreferencesStore _preferences;
   final ce.ConnectivityMonitor _connectivity;
   final CallTonePlayer _tonePlayer;
   final TelecomAudioRouteBridge _audioBridge;
@@ -132,9 +129,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   Future<void> _syncChain = Future<void>.value();
 
   String? _activeSystemId;
-  String? _clientId;
   String? _countryIso;
-  String _deviceModel = 'Phone';
   CallSettings _settings = const CallSettings();
   bool _telecomConfigured = false;
   bool _microphoneAllowed = true;
@@ -203,26 +198,11 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   Future<void> _initPlatformMeta() async {
     try {
       _countryIso = await _phoneDialer.countryIso();
-      _deviceModel = await _phoneDialer.deviceModel();
       final mic = await _permissions.microphoneStatus();
       _microphoneAllowed = mic != PermissionState.denied;
     } on Object {
       // Safe fallback in bare unit tests.
     }
-  }
-
-  Future<String> _ensureClientId() async {
-    if (_clientId != null && _clientId!.isNotEmpty) return _clientId!;
-    final stored = await _preferences.getString(clientIdPrefKey);
-    if (stored != null && stored.length >= 16) {
-      _clientId = stored;
-      return stored;
-    }
-    final rnd = Random.secure();
-    final generated = List<String>.generate(32, (_) => _clientIdAlphabet[rnd.nextInt(_clientIdAlphabet.length)]).join();
-    _clientId = generated;
-    await _preferences.setString(clientIdPrefKey, generated);
-    return generated;
   }
 
   Future<void> _configureTelecom() async {
@@ -304,7 +284,8 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
           sys == null ||
           !sys.signedIn ||
           sys.address.origin != existing.system.address.origin ||
-          sys.username != existing.system.username;
+          sys.username != existing.system.username ||
+          sys.installKeyId != existing.system.installKeyId;
       if (!wantedIds.contains(existingId) || identityChanged) {
         await _removeSlot(existingId);
       }
@@ -347,8 +328,14 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   Future<void> onAppResumed() async {
     if (_disposed) return;
     for (final slot in _slots.values) {
-      if (slot.engine.state.registration != ce.RegistrationState.registered) {
-        unawaited(slot.engine.reconnectNow());
+      final reg = slot.engine.state.registration;
+      if (reg != ce.RegistrationState.registered) {
+        if ((reg == ce.RegistrationState.failed || reg == ce.RegistrationState.off) && slot.retryOnResume) {
+          slot.retryOnResume = false;
+          unawaited(slot.engine.start());
+        } else {
+          unawaited(slot.engine.reconnectNow());
+        }
       }
     }
     await refreshOwnState();
@@ -457,18 +444,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     if (slot.engine.state.registration == ce.RegistrationState.registered && slot.deviceId != null) {
       return true;
     }
-    if (slot.engine.state.registration == ce.RegistrationState.off ||
-        slot.engine.state.registration == ce.RegistrationState.failed) {
-      unawaited(slot.engine.start());
-    } else {
-      unawaited(slot.engine.reconnectNow());
-    }
     final completer = Completer<bool>();
     late final StreamSubscription<ce.CallEngineState> sub;
     final timer = Timer(timeout, () {
       if (!completer.isCompleted) completer.complete(false);
     });
-    sub = slot.engine.watchState().listen(
+    sub = slot.engine.states.listen(
       (state) {
         if (state.registration == ce.RegistrationState.registered && slot.deviceId != null) {
           if (!completer.isCompleted) completer.complete(true);
@@ -480,6 +461,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
         if (!completer.isCompleted) completer.complete(false);
       },
     );
+    if (slot.engine.state.registration == ce.RegistrationState.off ||
+        slot.engine.state.registration == ce.RegistrationState.failed) {
+      unawaited(slot.engine.start());
+    } else {
+      unawaited(slot.engine.reconnectNow());
+    }
     try {
       return await completer.future;
     } finally {
@@ -495,6 +482,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     final config = ce.CallEngineConfig(
       socketBase: socketBase,
       credentialProvider: ce.CallbackCredentialProvider(() => _fetchCredentials(slot)),
+      socketConnector: connection.appSessionId == null
+          ? null
+          : (uri, {headers = const <String, String>{}}) => _connectAppSipSocket(slot, uri),
       iceServerProvider: ce.CallbackIceServerProvider(() => _fetchIceServers(slot)),
       connectivityMonitor: _connectivity,
       audioRouteController: _audioBridge,
@@ -515,7 +505,8 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     slot = _SystemSlot(system: system, connection: connection, engine: engine);
     _slots[system.id] = slot;
 
-    slot.attachSubscription(engine.watchState().listen((state) => _onEngineState(slot, state)));
+    slot.attachSubscription(engine.states.listen((state) => _onEngineState(slot, state)));
+    _onEngineState(slot, engine.state);
     slot.attachLiveSubscription(connection.liveEvents().messages.listen((msg) => handleLiveMessage(system.id, msg)));
     if (system.id == _activeSystemId) {
       slot.ensureLiveLease();
@@ -559,22 +550,36 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
   }
 
-  Future<ce.SipCredentials> _fetchCredentials(_SystemSlot slot) async {
-    final clientId = await _ensureClientId();
-    if (_deviceModel == 'Phone') {
-      _deviceModel = await _phoneDialer.deviceModel();
-    }
+  Future<ce.SipSocket> _connectAppSipSocket(_SystemSlot slot, Uri uri) async {
+    final deviceId = uri.queryParameters['device'] ?? slot.deviceId ?? '';
+    final path = uri.path.isEmpty ? '/ws/sip' : uri.path;
     try {
-      final res = await slot.connection.api.issueWebCallerCredentials(
-        body: api.IssueWebCallerCredentialsBody(clientId: clientId, clientKind: 'mobile', clientName: _deviceModel),
-      );
+      // Ownership transfers to IoSipSocket, which closes it in close().
+      // ignore: close_sinks
+      final ws = await slot.connection.openSipSocket(deviceId: deviceId, path: path);
+      return ce.IoSipSocket.fromWebSocket(ws);
+    } on SocketRefused catch (e) {
+      throw ce.SipSocketConnectException('HTTP ${e.status}', httpStatus: e.status);
+    } on AppLockRequiredException {
+      throw const ce.SipSocketConnectException('App locked');
+    } on ApiException catch (e) {
+      throw ce.SipSocketConnectException(e.message, httpStatus: e.status > 0 ? e.status : null);
+    } on SocketException catch (e) {
+      throw ce.SipSocketConnectException(e.message);
+    } on HttpException catch (e) {
+      throw ce.SipSocketConnectException(e.message);
+    } on WebSocketException catch (e) {
+      throw ce.SipSocketConnectException(e.message);
+    } on TimeoutException {
+      throw const ce.SipSocketConnectException('WebSocket connect timed out');
+    }
+  }
+
+  Future<ce.SipCredentials> _fetchCredentials(_SystemSlot slot) async {
+    try {
+      final res = await slot.connection.api.issueAppSIPCredentials();
       slot.deviceId = res.deviceId;
       slot.deviceName = res.deviceName;
-      final headers = <String, String>{'Origin': slot.connection.address.origin};
-      final cookie = slot.connection.cookies.header;
-      if (cookie != null && cookie.isNotEmpty) {
-        headers['Cookie'] = cookie;
-      }
       final expiresAt = DateTime.tryParse(res.expiresAt)?.toUtc() ?? _clock().toUtc().add(const Duration(hours: 12));
       return ce.SipCredentials(
         deviceId: res.deviceId,
@@ -585,8 +590,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
         domain: res.domain,
         socketPath: res.socketPath,
         expiresAt: expiresAt,
-        socketHeaders: headers,
       );
+    } on AppLockRequiredException {
+      throw const ce.CallEngineException(ce.CallEngineErrorCode.network, 'App locked');
     } on ApiException catch (e) {
       throw _mapCredentialError(e);
     } on Object {
@@ -595,7 +601,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   }
 
   ce.CallEngineException _mapCredentialError(ApiException e) {
-    if (e.status == 401 || e.code == 'session_required') {
+    if (e.status == 401 || e.code == 'session_required' || e.code == 'token_invalid') {
       return const ce.CallEngineException(ce.CallEngineErrorCode.signedOut, 'Signed out');
     }
     return switch (e.code) {
@@ -908,12 +914,17 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     final prevReg = slot.lastRegistration;
     slot.lastRegistration = state.registration;
     if (state.registration == ce.RegistrationState.failed && prevReg != ce.RegistrationState.failed) {
-      _emitRegistrationError(state.error);
-      if (state.error == ce.CallEngineErrorCode.signedOut) {
-        unawaited(onSignedOut?.call(slot.system.id));
+      if (state.error == ce.CallEngineErrorCode.signedOut && slot.connection.appSessionId != null) {
+        unawaited(_confirmAppSessionSignedOut(slot));
+      } else {
+        _emitRegistrationError(state.error);
+        if (state.error == ce.CallEngineErrorCode.signedOut) {
+          unawaited(onSignedOut?.call(slot.system.id));
+        }
       }
     }
     if (state.registration == ce.RegistrationState.registered && prevReg != ce.RegistrationState.registered) {
+      slot.retryOnResume = false;
       unawaited(_refreshSlotOwnState(slot.system.id));
     }
 
@@ -924,6 +935,25 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     _syncRingbackTone();
     _syncTicker();
     _rebuildAndEmit();
+  }
+
+  Future<void> _confirmAppSessionSignedOut(_SystemSlot slot) async {
+    try {
+      final recovered = await slot.connection.refreshAppSession();
+      if (_disposed || !identical(_slots[slot.system.id], slot)) return;
+      if (recovered) {
+        slot.retryOnResume = false;
+        unawaited(slot.engine.start());
+        return;
+      }
+    } on Object {
+      // Non-revoking failure (403 address_not_allowed, 429, 5xx, network, or
+      // AppLockRequiredException): keep the install key and stored tokens intact.
+      slot.retryOnResume = true;
+      return;
+    }
+    _emitRegistrationError(ce.CallEngineErrorCode.signedOut);
+    await onSignedOut?.call(slot.system.id);
   }
 
   void _processCallSnapshot(_SystemSlot slot, ce.CallSnapshot snap) {
@@ -2454,6 +2484,7 @@ class _SystemSlot {
   List<api.OwnDevice> devices = const <api.OwnDevice>[];
   List<api.OwnCall> ownCalls = const <api.OwnCall>[];
   List<String> emergencyNumbers = const <String>[];
+  bool retryOnResume = false;
   ce.RegistrationState lastRegistration = ce.RegistrationState.off;
   final Map<String, ce.CallSnapshot> lastSnapshots = <String, ce.CallSnapshot>{};
 }
