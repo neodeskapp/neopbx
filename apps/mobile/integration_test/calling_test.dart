@@ -24,6 +24,7 @@ import 'dart:io';
 
 import 'package:call_engine/call_engine.dart' as ce;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -278,9 +279,13 @@ void main() {
     // 7. Leave the app during the call in every way a person does. The host
     // drives the emulator; the app is in the background meanwhile, so the
     // test draws no frames until the host brings it back.
+    // The activity is destroyed and made again on the way: its screenshot
+    // surface goes back to normal first, and the new activity's is converted
+    // after (the binding only converts once per test).
+    const screenshots = MethodChannel('plugins.flutter.io/integration_test');
+    if (surfaceConverted) await screenshots.invokeMethod<void>('revertFlutterImage');
     await control.post('/step/background', const <String, Object?>{'seconds': 60});
-    // The activity was destroyed and made again: a new surface to convert.
-    surfaceConverted = false;
+    if (surfaceConverted) await screenshots.invokeMethod<void>('convertFlutterSurfaceToImage');
     await waitUntil(
       tester,
       () => callService.current?.phase == CallPhase.active,
