@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net"
 	"net/http"
 	"net/netip"
@@ -31,6 +32,7 @@ type Options struct {
 	MasterKey       []byte
 	RegistrationKey string
 	TrustedProxies  []netip.Prefix
+	Limits          Limits
 	APNS            Delivery
 	FCM             Delivery
 	Now             func() time.Time
@@ -42,8 +44,7 @@ type Service struct {
 	epoch          string
 	registerIP     limiter
 	registerGlobal limiter
-	wakeServer     limiter
-	wakeGlobal     limiter
+	wakes          *admission
 	nonces         nonceSet
 	inFlight       chan struct{}
 	metrics        metrics
@@ -61,11 +62,15 @@ func New(o Options) (*Service, error) {
 	if o.Log == nil {
 		o.Log = slog.Default()
 	}
-	return &Service{o: o, epoch: protocol.Handle(), inFlight: make(chan struct{}, 128),
-		registerIP:     limiter{burst: 5, perSecond: 1.0 / 60, capacity: 8192},
+	o.Limits = o.Limits.withDefaults()
+	wakes := newAdmission(o.Limits)
+	// Every admitted wake can hold a nonce until its timestamp leaves the window.
+	nonces := int(wakes.globalCap+o.Limits.WakesPerSecond*(pastWindow+futureWindow).Seconds()) + 1024
+	return &Service{o: o, epoch: protocol.Handle(), inFlight: make(chan struct{}, inFlightCalls),
+		registerIP:     limiter{burst: 5, perSecond: o.Limits.SourceRegistrationsPerHour / 3600, capacity: mapCapacity},
 		registerGlobal: limiter{burst: 60, perSecond: 1, capacity: 1},
-		wakeServer:     limiter{burst: 120, perSecond: 30, capacity: 8192},
-		wakeGlobal:     limiter{burst: 512, perSecond: 300, capacity: 1},
+		wakes:          wakes,
+		nonces:         nonceSet{capacity: nonces},
 	}, nil
 }
 
@@ -95,7 +100,9 @@ func (s *Service) key(id string) string {
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
 }
 
-func (s *Service) registrationAddress(r *http.Request) string {
+// sourceAddress is the address the trusted proxy walk gives: an IPv4 address
+// or the IPv6 /64 it is in.
+func (s *Service) sourceAddress(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
 		host = r.RemoteAddr
@@ -130,7 +137,7 @@ func (s *Service) register(w http.ResponseWriter, r *http.Request) {
 		s.reject(w, "register", http.StatusBadRequest, protocol.Invalid)
 		return
 	}
-	ip := s.registrationAddress(r)
+	ip := s.sourceAddress(r)
 	if !s.registerIP.allow(ip, now) {
 		s.reject(w, "register", http.StatusTooManyRequests, protocol.Limited)
 		return
@@ -176,7 +183,13 @@ func (s *Service) wake(w http.ResponseWriter, r *http.Request) {
 		s.reject(w, "wake", http.StatusUnauthorized, protocol.Unauthorized)
 		return
 	}
-	if !s.wakeServer.allow(server, now) || !s.wakeGlobal.allow("", now) {
+	var wake protocol.Wake
+	if protocol.Decode(bytes.NewReader(body), &wake) != nil || !wake.Valid() {
+		s.reject(w, "wake", http.StatusBadRequest, protocol.Invalid)
+		return
+	}
+	source := s.sourceAddress(r)
+	if !s.wakes.admit(source, server, isCall(wake.Kind), now) {
 		s.reject(w, "wake", http.StatusTooManyRequests, protocol.Limited)
 		return
 	}
@@ -189,15 +202,19 @@ func (s *Service) wake(w http.ResponseWriter, r *http.Request) {
 		s.reject(w, "wake", http.StatusConflict, protocol.Unauthorized)
 		return
 	}
-	var wake protocol.Wake
-	if protocol.Decode(bytes.NewReader(body), &wake) != nil || !wake.Valid() {
-		s.reject(w, "wake", http.StatusBadRequest, protocol.Invalid)
-		return
+	result := s.deliver(w, r, wake, server)
+	if result == protocol.Gone || result == protocol.Refused {
+		s.wakes.charge(source, server, failedWakeCost, now)
 	}
-	s.deliver(w, r, wake, server)
 }
 
-func (s *Service) deliver(w http.ResponseWriter, r *http.Request, wake protocol.Wake, server string) {
+// Calls may fill every delivery slot. Other wakes leave a quarter for calls.
+const (
+	inFlightCalls  = 128
+	inFlightOthers = 96
+)
+
+func (s *Service) deliver(w http.ResponseWriter, r *http.Request, wake protocol.Wake, server string) protocol.Result {
 	start := time.Now()
 	provider := s.o.APNS
 	if wake.Platform == protocol.Android {
@@ -206,7 +223,7 @@ func (s *Service) deliver(w http.ResponseWriter, r *http.Request, wake protocol.
 	result := protocol.Limited
 	if provider == nil {
 		result = protocol.Off
-	} else {
+	} else if isCall(wake.Kind) || len(s.inFlight) < inFlightOthers {
 		select {
 		case s.inFlight <- struct{}{}:
 			defer func() { <-s.inFlight }()
@@ -232,6 +249,7 @@ func (s *Service) deliver(w http.ResponseWriter, r *http.Request, wake protocol.
 	}
 	s.metrics.observe(wake.Platform, wake.Kind, result, time.Since(start))
 	reply(w, status, protocol.Answer{Result: result})
+	return result
 }
 
 type bucket struct {
@@ -270,9 +288,20 @@ func (l *limiter) allow(key string, now time.Time) bool {
 	if !exists {
 		if len(l.clients) >= l.capacity {
 			l.sweep(now)
-			if len(l.clients) >= l.capacity {
-				return false
+		}
+		if len(l.clients) >= l.capacity {
+			// Drop the fullest entry of a sample so new senders are not locked out.
+			var victim string
+			best, seen := math.Inf(-1), 0
+			for k, c := range l.clients {
+				if t := c.refill(now, l.burst, l.perSecond).tokens; t > best {
+					victim, best = k, t
+				}
+				if seen++; seen == evictSample {
+					break
+				}
 			}
+			delete(l.clients, victim)
 		}
 		b = bucket{tokens: l.burst, at: now}
 	}
@@ -291,9 +320,10 @@ func (l *limiter) allow(key string, now time.Time) bool {
 type nonceKey struct{ server, nonce string }
 
 type nonceSet struct {
-	mu      sync.Mutex
-	values  map[nonceKey]time.Time
-	cleaned time.Time
+	mu       sync.Mutex
+	values   map[nonceKey]time.Time
+	cleaned  time.Time
+	capacity int
 }
 
 func (s *nonceSet) sweep(now time.Time) {
@@ -317,9 +347,9 @@ func (s *nonceSet) add(key nonceKey, expires, now time.Time) bool {
 	if _, ok := s.values[key]; ok {
 		return false
 	}
-	if len(s.values) >= 12288 {
+	if len(s.values) >= s.capacity {
 		s.sweep(now)
-		if len(s.values) >= 12288 {
+		if len(s.values) >= s.capacity {
 			return false
 		}
 	}

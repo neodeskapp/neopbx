@@ -27842,6 +27842,10 @@
       "reason": "The system browser opens the URL returned during app sign-in."
     },
     {
+      "route": "POST /api/app/sign-in/provider/confirm",
+      "reason": "The confirmation page in the system browser sends it during app sign-in."
+    },
+    {
       "route": "POST /api/app/sign-in/provider/exchange",
       "reason": "The native app calls it during sign-in with its install key."
     },
@@ -28292,7 +28296,7 @@
   ],
   "counts": {
     "commands": 660,
-    "excluded": 119,
+    "excluded": 120,
     "groups": 74
   }
 }
