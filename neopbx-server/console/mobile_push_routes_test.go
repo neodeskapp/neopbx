@@ -403,3 +403,127 @@ func TestMobilePushDefaultClientGuardsRelayConnectionsWithSSRFGuard(t *testing.T
 		}
 	})
 }
+
+func TestMobileOwnDevicePushLifecycleDeclineAndImpersonation(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		_, apns := pushfake.Apple(t, nil)
+		google, fcm := pushfake.Google(t, nil)
+		r, err := relay.New(relay.Options{MasterKey: make([]byte, 32), APNS: apns, FCM: fcm, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+		if err != nil {
+			t.Fatal(err)
+		}
+		up := httptest.NewTLSServer(r.Handler())
+		t.Cleanup(up.Close)
+		s, mobile := mobileServer(t, db, up, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		owner.do("PATCH", pushSettingsPath, map[string]any{"mode": "own", "url": up.URL, "register": true}).want(t, 200, "register relay")
+
+		department := defaultDepartment(t, owner)
+		person := s.addUser(owner, "clara", department, "user")
+		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "205", "name": "Clara", "account_id": person}).want(t, 201, "extension").data()["id"].(string)
+		deskID, _ := mobileDevice(t, owner, ext, "Clara desk app")
+
+		phone := s.login("clara", "clara-password", "192.0.2.40")
+		issued := phone.do("POST", "/api/webcaller/credentials", map[string]any{
+			"client_id":   "mobile-phone-client-0001",
+			"client_kind": "mobile",
+			"client_name": "Pixel 9",
+		}).want(t, 200, "issue mobile own-device credentials").data()
+		if issued["client_kind"] != "mobile" {
+			t.Fatalf("client_kind = %v, want mobile", issued["client_kind"])
+		}
+		mobileID := issued["device_id"].(string)
+		sipPassword := issued["password"].(string)
+
+		ownList := phone.do("GET", "/api/me/devices", nil).want(t, 200, "list own devices").items()
+		foundOwnMobile := false
+		for _, raw := range ownList {
+			d := raw.(map[string]any)
+			if d["id"] == mobileID && d["kind"] == "app" && d["client_kind"] == "mobile" && d["own"] == true {
+				foundOwnMobile = true
+			}
+		}
+		if !foundOwnMobile {
+			t.Fatalf("mobile device missing from /api/me/devices: %v", ownList)
+		}
+
+		cred := protocol.Handle() + protocol.Handle()
+		reg := pushRegistration(protocol.Android, strings.Repeat("m", 64), cred)
+		phone.headers["X-Neopbx-Sip-Password"] = sipPassword
+		phone.do("PUT", "/api/me/devices/"+mobileID+"/push", reg).want(t, 200, "register push on mobile own-device")
+		if !mobile.Wakeable(mobileID) {
+			t.Fatal("mobile own-device is not wakeable after push registration")
+		}
+
+		// An impersonating admin session cannot overwrite or remove the person's push registration.
+		admin := s.login("olivia", ownerPassword, "192.0.2.41")
+		admin.stepUp(ownerPassword)
+		admin.do("POST", "/api/impersonation/start", map[string]any{"user_id": person, "reason": "Support check"}).want(t, 200, "start impersonation")
+		admin.headers["X-Neopbx-Sip-Password"] = sipPassword
+		if a := admin.do("PUT", "/api/me/devices/"+mobileID+"/push", reg).want(t, 403, "impersonation put refused"); a.code() != "not_while_impersonating" {
+			t.Fatalf("impersonation PUT code = %q", a.code())
+		}
+		if a := admin.do("DELETE", "/api/me/devices/"+mobileID+"/push", nil).want(t, 403, "impersonation delete refused"); a.code() != "not_while_impersonating" {
+			t.Fatalf("impersonation DELETE code = %q", a.code())
+		}
+
+		// Start the engine with Clara's online desk app and sleeping mobile own-device.
+		ast := fake.New(intclock.Real(), fake.Options{})
+		dir := engine.NewMemoryDirectory()
+		dir.AddExtension(engine.Extension{ID: "caller", Number: "201", Name: "Caller", DepartmentID: department})
+		dir.AddExtension(engine.Extension{ID: ext, Number: "205", Name: "Clara", DepartmentID: department})
+		dir.AddDevice(engine.Device{ID: "caller", ExtensionID: "caller"})
+		dir.AddDevice(engine.Device{ID: deskID, ExtensionID: ext})
+		dir.AddDevice(engine.Device{ID: mobileID, ExtensionID: ext})
+		caller := ast.AddPhone("dev-caller", asterisk.Party{Number: "201", Name: "Caller"}, fake.Behaviour{})
+		desk := ast.AddPhone("dev-"+deskID, asterisk.Party{Number: "205"}, fake.Behaviour{})
+		mobilePhone := ast.AddPhone("dev-"+mobileID, asterisk.Party{Number: "205"}, fake.Behaviour{})
+		desk.SetOnline(true)
+		mobilePhone.SetOnline(false)
+
+		eng, err := engine.New(engine.Config{Asterisk: ast, Directory: dir, Journal: engine.NewMemoryJournal(), Sink: mobile, Wakeable: mobile.Wakeable})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(t.Context())
+		done := make(chan struct{})
+		go func() { defer close(done); _ = eng.Run(ctx) }()
+		defer func() { cancel(); <-done }()
+
+		// First call: wakes the sleeping mobile device; declining on desk clears the wake with ended_elsewhere and records no missed call.
+		caller.Dial("205")
+		waitMobile(t, "desk ring and mobile wake", func() bool { return desk.Ringing() && len(google.Requests()) == 1 })
+		desk.HangUp()
+		waitMobile(t, "ended_elsewhere after decline", func() bool { return len(google.Requests()) == 2 })
+		if !strings.Contains(string(google.Requests()[1].Body), "ended_elsewhere") {
+			t.Fatalf("expected ended_elsewhere after decline, got %s", google.Requests()[1].Body)
+		}
+		deviceClient := s.client("192.0.2.42")
+		deviceClient.headers["Authorization"] = "Device " + cred
+		if items := deviceClient.do("GET", "/api/me/devices/"+mobileID+"/push/pending", nil).want(t, 200, "pending after decline").items(); len(items) != 0 {
+			t.Fatalf("declined call recorded as missed on mobile device: %v", items)
+		}
+
+		// Removing the mobile own-device through DELETE /api/me/devices/{id} removes its push registration and stops future wakes.
+		delete(phone.headers, "X-Neopbx-Sip-Password")
+		phone.do("DELETE", "/api/me/devices/"+mobileID, nil).want(t, 200, "remove own mobile device")
+		waitMobile(t, "removed own-device leaves wakeable set", func() bool { return !mobile.Wakeable(mobileID) })
+		var pushRows, tokenRows int
+		if err := db.QueryRow(t.Context(), `SELECT COUNT(*) FROM mobile_push_devices WHERE device_id = ?`, mobileID).Scan(&pushRows); err != nil || pushRows != 0 {
+			t.Fatalf("mobile_push_devices rows after DELETE /api/me/devices/{id}: %d (%v)", pushRows, err)
+		}
+		if err := db.QueryRow(t.Context(), `SELECT COUNT(*) FROM mobile_push_tokens WHERE device_id = ?`, mobileID).Scan(&tokenRows); err != nil || tokenRows != 0 {
+			t.Fatalf("mobile_push_tokens rows after DELETE /api/me/devices/{id}: %d (%v)", tokenRows, err)
+		}
+		deviceClient.do("GET", "/api/me/devices/"+mobileID+"/push/pending", nil).want(t, 401, "removed own-device loses pending access")
+
+		caller.Dial("205")
+		waitMobile(t, "second call rings desk", func() bool { return desk.Ringing() })
+		time.Sleep(50 * time.Millisecond)
+		if got := len(google.Requests()); got != 2 {
+			t.Fatalf("removed mobile device was woken again: %d provider requests, want 2", got)
+		}
+		caller.HangUp()
+	})
+}

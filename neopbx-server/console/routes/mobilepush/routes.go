@@ -30,13 +30,23 @@ func Register(d *kit.Deps, a *authn.Service, s *mobilepush.Service) {
 	settings := d.RequirePermission("server.config")
 	d.Router.Get(settingsPath, h.settings, settings)
 	d.Router.Patch(settingsPath, h.save, settings, a.StepUpForSessions)
-	d.Router.Put(devicePath, h.register, d.RequireAuth, a.SessionOnly)
-	d.Router.Delete(devicePath, h.remove, d.RequireAuth, a.SessionOnly)
+	d.Router.Put(devicePath, h.register, d.RequireAuth, a.SessionOnly, ownOnly)
+	d.Router.Delete(devicePath, h.remove, d.RequireAuth, a.SessionOnly, ownOnly)
 	d.Router.Get(devicePath+"/pending", h.pending)
 	if d.Housekeeping != nil {
 		d.Housekeeping.Add(housekeeping.Rule{Name: "mobile push pending items", Table: "mobile_push_pending", Column: "created_at", Key: "handle",
 			Keep: func(context.Context) time.Duration { return mobilepush.Retention() }})
 	}
+}
+
+func ownOnly(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if p := authn.From(r); p != nil && p.Impersonator != nil {
+			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.not_while_impersonating", "not_while_impersonating")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 type report struct {

@@ -12,7 +12,10 @@ Das Relay erhält das Push-Token des Geräts, die Plattform, die Art des Wecksig
 zufällige Kennung. Apple und Google erhalten das Push-Token und ein Signal mit der zufälligen
 Kennung. Name und Nummer der anrufenden Person, Chattexte und Sprachnachrichten bleiben auf
 deiner Telefonanlage. Das Relay protokolliert bei Zustellfehlern einen kurzen Hash des Tokens.
-Die Kennung allein berechtigt niemanden, Daten von deiner Telefonanlage abzurufen.
+Die Kennung allein berechtigt niemanden, Daten von deiner Telefonanlage abzurufen. Da das Relay
+keine Geräteliste führt, kann ein registrierter Server ein ihm bekanntes Push-Token nur mit seiner
+eigenen Server-Kennung und innerhalb seines Ratenlimits ansprechen. NeoPBX speichert Push-Tokens
+versiegelt und gibt sie nie über die API zurück; die App verwirft Wecksignale unbekannter Server.
 
 Bei einem Anruf meldet die iOS-App CallKit sofort einen Anruf mit einer allgemeinen Bezeichnung.
 Danach liest sie die Anrufdaten von deiner Telefonanlage und aktualisiert die Anzeige. Eine

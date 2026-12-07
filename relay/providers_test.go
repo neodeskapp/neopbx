@@ -2,9 +2,16 @@ package relay
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
+	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -110,5 +117,49 @@ func TestLimiterEvictsRefilledBucketsBeforeRejectingAtCapacity(t *testing.T) {
 	now = now.Add(50 * time.Millisecond)
 	if !l.allow("new-server", now) {
 		t.Fatal("limiter rejected new server while existing buckets were already refilled")
+	}
+}
+
+func TestFCMClampsLongOAuthTokenExpiry(t *testing.T) {
+	now := time.Now().UTC()
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	der, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tokenCalls atomic.Int32
+	m := http.NewServeMux()
+	m.HandleFunc("POST /token", func(w http.ResponseWriter, _ *http.Request) {
+		tokenCalls.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"access_token":"tok","expires_in":7200,"token_type":"Bearer"}`))
+	})
+	m.HandleFunc("POST /v1/projects/p1/messages:send", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"name":"projects/p1/messages/1"}`))
+	})
+	srv := httptest.NewTLSServer(m)
+	t.Cleanup(srv.Close)
+	sa, _ := json.Marshal(map[string]string{
+		"type":           "service_account",
+		"project_id":     "p1",
+		"client_email":   "sa@example.invalid",
+		"private_key_id": "k1",
+		"private_key":    string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})),
+	})
+	fcm, err := NewFCM(FCMOptions{Client: srv.Client(), Endpoint: srv.URL, TokenEndpoint: srv.URL + "/token", ServiceAccount: sa, Now: func() time.Time { return now }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := protocol.Wake{Token: strings.Repeat("a", 64), Platform: protocol.Android, Kind: protocol.IncomingCall, Handle: protocol.Handle()}
+	if got := fcm.Send(t.Context(), w, protocol.Handle()); got != protocol.Sent {
+		t.Fatalf("FCM rejected expires_in > 3600: %s", got)
+	}
+	now = now.Add(61 * time.Minute)
+	if got := fcm.Send(t.Context(), w, protocol.Handle()); got != protocol.Sent || tokenCalls.Load() != 2 {
+		t.Fatalf("FCM did not clamp expiry to 1h: result=%s tokenCalls=%d", got, tokenCalls.Load())
 	}
 }
