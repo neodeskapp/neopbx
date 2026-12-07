@@ -3,6 +3,8 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/features/contacts/contacts_providers.dart';
+import 'package:neopbx/features/contacts/contacts_repository.dart';
 import 'package:neopbx/features/dialpad/dial_controller.dart';
 
 import '../support/harness.dart';
@@ -31,6 +33,18 @@ void main() {
     });
   }
 
+  for (final (name, size) in [('small-phone', const Size(320, 568)), ('large-phone', const Size(430, 932))]) {
+    for (final dark in [false, true]) {
+      testWidgets('dial pad $name, ${dark ? 'dark' : 'light'}', (tester) async {
+        await pumpApp(tester, size: size, pixelRatio: 1, dark: dark);
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('goldens/dial-pad-$name-${dark ? 'dark' : 'light'}.png'),
+        );
+      });
+    }
+  }
+
   for (final (name, size) in [
     ('tablet-landscape', const Size(1180, 820)),
     ('tablet-portrait', const Size(820, 1180)),
@@ -48,12 +62,29 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/dial-pad-ar.png'));
   });
 
-  for (final tab in ['Team', 'Chat', 'Voicemail']) {
+  for (final tab in ['Team', 'Contacts', 'Chat', 'Voicemail']) {
     testWidgets('$tab empty', (tester) async {
       await pumpApp(tester, pixelRatio: 1);
       await tester.tap(find.text(tab));
       await tester.pumpAndSettle();
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/${tab.toLowerCase()}-empty.png'));
+    });
+  }
+
+  for (final dark in [false, true]) {
+    testWidgets('Contacts phonebook, ${dark ? 'dark' : 'light'}', (tester) async {
+      await pumpApp(
+        tester,
+        pixelRatio: 1,
+        dark: dark,
+        overrides: [contactsRepositoryProvider.overrideWithValue(FakeContactsRepository.sample())],
+      );
+      await tester.tap(find.text('Contacts'));
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/contacts-phonebook-${dark ? 'dark' : 'light'}.png'),
+      );
     });
   }
 

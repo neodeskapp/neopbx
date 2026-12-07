@@ -22,9 +22,6 @@ import 'number_format.dart';
 class DialScreen extends ConsumerWidget {
   const DialScreen({super.key});
 
-  /// Height of everything but the key grid in portrait.
-  static const _fixed = 48.0 + 56 + 132 + 12 + NeoSize.callButton + 12 + NeoSpace.s4;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mic = ref.watch(permissionsProvider.select((p) => p.value?.microphone));
@@ -33,69 +30,120 @@ class DialScreen extends ConsumerWidget {
         onOpenSettings: () => unawaited(ref.read(permissionsProvider.notifier).openAppSettings()),
       );
     }
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final height = constraints.maxHeight;
-        final landscape = width >= 520 && width > height && height < 560;
-        final keyForWidth = (width - 2 * NeoSpace.s5) / (3 + 64 / NeoSize.key);
+        final landscape = width >= 500 && width > height && height < 500;
         if (!landscape) {
-          final keyForHeight = (height - _fixed - NeoSize.touch) / (4 + 48 / NeoSize.key);
-          final keySize = math.max(48.0, math.min(NeoSize.key, math.min(keyForWidth, keyForHeight)));
+          final sidePad = width < 360 ? NeoSpace.s4 : NeoSpace.s5;
+          final bottomPad = height < 480 ? NeoSpace.s2 : NeoSpace.s4;
+          final maxMatches = _portraitMaxMatches(height, textScale);
           return _DialKeyboard(
-            child: SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: height),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, 0, NeoSpace.s5, NeoSpace.s4),
-                  child: Column(
-                    children: [
-                      const _DialTop(),
-                      const _Display(),
-                      const SizedBox(height: NeoSpace.s1),
-                      const SizedBox(height: 132, child: _Assist()),
-                      const SizedBox(height: NeoSpace.s2),
-                      _Keys(keySize: keySize),
-                      const SizedBox(height: NeoSpace.s3),
-                      _Call(width: DialPad.gridWidth(keySize)),
-                    ],
+            child: Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(sidePad, 0, sidePad, bottomPad),
+              child: Column(
+                children: [
+                  const _DialTop(),
+                  const _Display(),
+                  if (maxMatches > 0) ...[const SizedBox(height: NeoSpace.s1), _Assist(maxMatches: maxMatches)],
+                  SizedBox(height: height < 480 ? NeoSpace.s2 : NeoSpace.s3),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, padBox) {
+                        final metrics = DialPadLayout.compute(
+                          maxWidth: padBox.maxWidth,
+                          maxHeight: padBox.maxHeight,
+                          includeCallButton: true,
+                        );
+                        return Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            _Keys(
+                              keySize: metrics.keySize,
+                              columnGap: metrics.columnGap,
+                              rowGap: metrics.rowGap,
+                              smallKeys: !metrics.inlineSmallKeys,
+                            ),
+                            SizedBox(height: metrics.callGap),
+                            if (metrics.inlineSmallKeys)
+                              _InlineCallRow(width: metrics.gridWidth, callHeight: metrics.callButtonHeight)
+                            else
+                              _Call(width: metrics.gridWidth, height: metrics.callButtonHeight),
+                          ],
+                        );
+                      },
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           );
         }
-        // A phone on its side: the number and matches on the start side, the
-        // keys on the end side.
-        final keySize = math.max(
-          40.0,
-          math.min(NeoSize.key, (height - NeoSize.touch - NeoSpace.s4) / (4 + 48 / NeoSize.key)),
-        );
+        // A phone on its side: the number, matches and Call button on the start
+        // side, the key grid filling the end side with no scrolling.
+        final compactLandscape = height < 310;
+        final landscapeMatches = height < 245 ? 0 : (height < 340 ? 1 : 2);
         return _DialKeyboard(
           child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, 0, NeoSpace.s5, NeoSpace.s2),
+            padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s4, 0, NeoSpace.s4, NeoSpace.s2),
             child: Row(
               children: [
                 Expanded(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        const _DialTop(),
-                        const _Display(),
-                        const SizedBox(height: 132, child: _Assist()),
-                        _Call(width: math.min(DialPad.gridWidth(NeoSize.key), width / 2 - NeoSpace.s6)),
+                  child: Column(
+                    children: [
+                      const _DialTop(),
+                      const _Display(),
+                      if (landscapeMatches > 0) ...[
+                        const SizedBox(height: NeoSpace.s1),
+                        _Assist(maxMatches: landscapeMatches),
                       ],
-                    ),
+                      const Spacer(),
+                      if (compactLandscape)
+                        _InlineCallRow(
+                          width: math.min(DialPad.gridWidth(NeoSize.key), width / 2 - NeoSpace.s5),
+                          callHeight: height < 240 ? 44 : 48,
+                        )
+                      else
+                        _Call(width: math.min(DialPad.gridWidth(NeoSize.key), width / 2 - NeoSpace.s5), height: 48),
+                    ],
                   ),
                 ),
-                const SizedBox(width: NeoSpace.s5),
-                Center(child: _Keys(keySize: keySize)),
+                const SizedBox(width: NeoSpace.s4),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, padBox) {
+                      final metrics = DialPadLayout.compute(
+                        maxWidth: padBox.maxWidth,
+                        maxHeight: padBox.maxHeight,
+                        includeCallButton: false,
+                        allowSmallKeysRow: !compactLandscape,
+                      );
+                      return Center(
+                        child: _Keys(
+                          keySize: metrics.keySize,
+                          columnGap: metrics.columnGap,
+                          rowGap: metrics.rowGap,
+                          smallKeys: !metrics.inlineSmallKeys,
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ],
             ),
           ),
         );
       },
     );
+  }
+
+  static int _portraitMaxMatches(double height, double textScale) {
+    if (height < 380) return 0;
+    if (height < 520) return 1;
+    if (height < 620) return textScale >= 1.75 ? 1 : 2;
+    return 3;
   }
 }
 
@@ -163,8 +211,8 @@ class _DialTop extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final extension = ref.watch(activeSystemProvider.select((s) => s?.extension ?? ''));
-    return SizedBox(
-      height: 48,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: NeoSize.touch),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -176,7 +224,14 @@ class _DialTop extends ConsumerWidget {
           ),
           if (extension.isNotEmpty) ...[
             const SizedBox(width: NeoSpace.s2),
-            Text(context.l10n.dialExtension(extension), style: NeoText.caption.copyWith(color: context.neo.ink2)),
+            Flexible(
+              child: Text(
+                context.l10n.dialExtension(extension),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: NeoText.caption.copyWith(color: context.neo.ink2),
+              ),
+            ),
           ],
         ],
       ),
@@ -191,7 +246,7 @@ class _Display extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = ref.watch(dialProvider.select((s) => s.shown));
     return SizedBox(
-      height: 56,
+      height: NeoType.line6,
       child: Center(
         child: TypedNumber(
           text: shown,
@@ -203,9 +258,12 @@ class _Display extends ConsumerWidget {
   }
 }
 
-/// Up to three matches while typing, the redial row while nothing is typed.
+/// Up to [maxMatches] matches while typing, or the redial row while nothing
+/// is typed.
 class _Assist extends ConsumerWidget {
-  const _Assist();
+  const _Assist({required this.maxMatches});
+
+  final int maxMatches;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -214,25 +272,25 @@ class _Assist extends ConsumerWidget {
     if (typed.isEmpty) {
       final redial = ref.watch(lastDialledProvider).value;
       if (redial == null) return const SizedBox.shrink();
-      return Align(
-        alignment: Alignment.topCenter,
-        child: MatchRow(
-          contact: redial,
-          redial: true,
-          semanticLabel: l10n.dialCallAgain(redial.name, redial.extension ?? formatNumber(redial.number)),
-          onPressed: () => ref.read(callStarterProvider).call(redial.number),
-        ),
+      return MatchRow(
+        contact: redial,
+        redial: true,
+        semanticLabel: l10n.dialCallAgain(redial.name, redial.extension ?? formatNumber(redial.number)),
+        onPressed: () => ref.read(callStarterProvider).call(redial.number),
       );
     }
     final matches = ref.watch(dialMatchesProvider).value ?? const <DialContact>[];
+    final shown = matches.take(maxMatches).toList();
+    if (shown.isEmpty) return const SizedBox.shrink();
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        for (var i = 0; i < matches.length; i++)
+        for (var i = 0; i < shown.length; i++)
           MatchRow(
-            contact: matches[i],
+            contact: shown[i],
             best: i == 0,
-            semanticLabel: l10n.dialCallTarget(matches[i].name),
-            onPressed: () => ref.read(callStarterProvider).call(matches[i].number),
+            semanticLabel: l10n.dialCallTarget(shown[i].name),
+            onPressed: () => ref.read(callStarterProvider).call(shown[i].number),
           ),
       ],
     );
@@ -307,9 +365,12 @@ class MatchRow extends StatelessWidget {
 }
 
 class _Keys extends ConsumerWidget {
-  const _Keys({required this.keySize});
+  const _Keys({required this.keySize, this.columnGap, this.rowGap, this.smallKeys = true});
 
   final double keySize;
+  final double? columnGap;
+  final double? rowGap;
+  final bool smallKeys;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -321,6 +382,9 @@ class _Keys extends ConsumerWidget {
       textDirection: TextDirection.ltr,
       child: DialPad(
         keySize: keySize,
+        columnGapOverride: columnGap,
+        rowGapOverride: rowGap,
+        smallKeys: smallKeys,
         labels: DialPadLabels(star: l10n.dialStar, hash: l10n.dialHash, plus: l10n.dialPlus, erase: l10n.dialErase),
         onKey: dial.key,
         plusEnabled: empty,
@@ -331,10 +395,95 @@ class _Keys extends ConsumerWidget {
   }
 }
 
-class _Call extends ConsumerWidget {
-  const _Call({required this.width});
+/// Plus, Call and Erase on one row when vertical space is too short for a
+/// fifth row of small keys (smallest phones with matches, compact landscape).
+class _InlineCallRow extends ConsumerWidget {
+  const _InlineCallRow({required this.width, required this.callHeight});
 
   final double width;
+  final double callHeight;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final empty = ref.watch(dialProvider.select((s) => s.isEmpty));
+    final dial = ref.read(dialProvider.notifier);
+    final outerDirection = Directionality.of(context);
+    return SizedBox(
+      width: width,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(
+          children: [
+            _SmallDialAction(
+              icon: NeoIcons.plus,
+              label: l10n.dialPlus,
+              onPressed: empty
+                  ? () {
+                      HapticFeedback.selectionClick();
+                      dial.key('+');
+                    }
+                  : null,
+            ),
+            const SizedBox(width: NeoSpace.s2),
+            Expanded(
+              child: Directionality(
+                textDirection: outerDirection,
+                child: _Call(width: double.infinity, height: callHeight),
+              ),
+            ),
+            const SizedBox(width: NeoSpace.s2),
+            _SmallDialAction(
+              icon: NeoIcons.erase,
+              label: l10n.dialErase,
+              onPressed: empty ? null : dial.erase,
+              onLongPress: empty ? null : dial.clear,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SmallDialAction extends StatelessWidget {
+  const _SmallDialAction({required this.icon, required this.label, this.onPressed, this.onLongPress});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.neo;
+    return NeoPressable(
+      onPressed: onPressed,
+      onLongPress: onLongPress,
+      semanticLabel: label,
+      builder: (context, state) => AnimatedOpacity(
+        opacity: state.enabled ? 1 : 0.3,
+        duration: context.reduceMotion ? Duration.zero : NeoMotion.press,
+        child: Container(
+          width: NeoSize.touch,
+          height: NeoSize.touch,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: state.pressed ? c.pressed : null,
+            border: focusRing(context, state),
+          ),
+          child: Icon(icon, color: c.ink2, size: 24),
+        ),
+      ),
+    );
+  }
+}
+
+class _Call extends ConsumerWidget {
+  const _Call({required this.width, this.height = NeoSize.callButton});
+
+  final double width;
+  final double height;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -355,6 +504,7 @@ class _Call extends ConsumerWidget {
       label: l10n.call,
       semanticLabel: label,
       width: width,
+      height: height,
       onPressed: disabled ? null : () => placeCall(ref),
     );
   }

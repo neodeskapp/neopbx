@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -61,50 +63,58 @@ class DialKey extends StatelessWidget {
           scale: state.pressed ? 0.95 : 1,
           duration: duration,
           curve: NeoMotion.easeOut,
-          child: AnimatedContainer(
-            duration: duration,
+          child: SizedBox(
             width: size,
             height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: state.pressed ? c.pressed : Colors.transparent,
-              border: Border.all(
-                color: state.focused ? c.focus : (state.pressed ? c.ink3 : c.lineStrong),
-                width: state.focused ? 2 : 1,
+            child: AnimatedContainer(
+              duration: duration,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: state.pressed ? c.pressed : Colors.transparent,
+                border: Border.all(
+                  color: state.focused ? c.focus : (state.pressed ? c.ink3 : c.lineStrong),
+                  width: state.focused ? 2 : 1,
+                ),
               ),
-            ),
-            // The keys keep their size at large text: the digits are already
-            // large and the grid must fit the screen.
-            child: MediaQuery.withNoTextScaling(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  // The design's star (U+2217) is in neither font; the plain
-                  // asterisk sits high in both, so it moves down to the middle.
-                  Transform.translate(
-                    offset: Offset(0, digit == '*' ? 7 * scale : 0),
-                    child: Text(
-                      digit,
-                      style: NeoText.keyDigit.copyWith(
-                        color: c.ink,
-                        fontSize: (symbol ? NeoType.size4 : NeoType.size5) * scale,
-                        height: symbol ? NeoType.line1 / NeoType.size4 : 1,
-                      ),
-                    ),
-                  ),
-                  if (showLetters && size >= 56)
-                    SizedBox(
-                      height: NeoType.line1,
+              // The keys keep their size at large text: the digits are already
+              // large and the grid must fit the screen.
+              child: MediaQuery.withNoTextScaling(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // The design's star (U+2217) is in neither font; the plain
+                    // asterisk sits high in both, so it moves down to the middle.
+                    Transform.translate(
+                      offset: Offset(0, digit == '*' ? 7 * scale : 0),
                       child: Text(
-                        letters,
-                        style: NeoText.caption.copyWith(
-                          color: c.ink2,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: NeoType.size1 * 0.1,
+                        digit,
+                        style: NeoText.keyDigit.copyWith(
+                          color: c.ink,
+                          fontSize: (symbol ? NeoType.size4 : NeoType.size5) * scale,
+                          height: symbol ? NeoType.line1 / NeoType.size4 : 1,
                         ),
                       ),
                     ),
-                ],
+                    if (showLetters)
+                      SizedBox(
+                        height: (NeoType.line1 * scale).clamp(10.5, 18.0),
+                        child: Center(
+                          child: Text(
+                            letters,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: NeoText.caption.copyWith(
+                              color: c.ink2,
+                              fontSize: (NeoType.size1 * scale).clamp(8.5, 14.0),
+                              height: 1.2,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: (NeoType.size1 * scale).clamp(8.5, 14.0) * 0.1,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -125,6 +135,127 @@ class DialPadLabels {
   final String erase;
 }
 
+/// Computed geometry for a [DialPad] (and optionally its [CallButton]) filling
+/// an available box without overflowing or scrolling.
+@immutable
+class DialPadLayout {
+  const DialPadLayout({
+    required this.keySize,
+    required this.columnGap,
+    required this.rowGap,
+    required this.gridWidth,
+    required this.callButtonHeight,
+    required this.callGap,
+    required this.inlineSmallKeys,
+  });
+
+  /// Computes responsive key and gap sizes for [maxWidth] by [maxHeight].
+  factory DialPadLayout.compute({
+    required double maxWidth,
+    required double maxHeight,
+    bool includeCallButton = true,
+    bool allowSmallKeysRow = true,
+  }) {
+    final safeW = math.max(120.0, maxWidth);
+    final safeH = math.max(120.0, maxHeight);
+    final keyForWidth = safeW >= 240 ? safeW / 4.0 : (safeW - 2 * 10.0) / 3;
+
+    double fitColGap(double keySize, double minGap) {
+      final avail = math.max(0.0, (safeW - 3 * keySize) / 2);
+      final cap = math.min(avail, math.min(48.0, keySize * 0.54));
+      return math.min(avail, math.max(math.min(minGap, cap), cap));
+    }
+
+    if (!includeCallButton) {
+      const rows = 4;
+      final gapCount = allowSmallKeysRow ? 4 : 3;
+      final extraRow = allowSmallKeysRow ? NeoSize.touch : 0.0;
+      final minGap = safeH < 220 ? 4.0 : 6.0;
+      final keyMaxH = math.max(24.0, (safeH - extraRow - gapCount * minGap) / rows);
+      final floorKey = math.min(minKeyCompact, keyMaxH);
+      final idealH = (safeH - extraRow) / (rows + gapCount * 0.16);
+      final keySize = math
+          .min(maxKey, math.min(keyForWidth, math.min(keyMaxH, idealH)))
+          .clamp(floorKey, maxKey)
+          .toDouble();
+      final availRowGap = math.max(0.0, (safeH - rows * keySize - extraRow) / gapCount);
+      final rowGap = math.min(availRowGap, math.min(28.0, keySize * 0.36));
+      final colGap = fitColGap(keySize, 12.0);
+      return DialPadLayout(
+        keySize: keySize,
+        columnGap: colGap,
+        rowGap: rowGap,
+        gridWidth: 3 * keySize + 2 * colGap,
+        callButtonHeight: NeoSize.callButton,
+        callGap: 0,
+        inlineSmallKeys: !allowSmallKeysRow,
+      );
+    }
+
+    final callButtonHeight = safeH < 270 ? 48.0 : NeoSize.callButton;
+    final callGap = safeH < 300 ? 8.0 : (safeH < 420 ? 12.0 : NeoSpace.s4);
+    final gridAvail = math.max(0.0, safeH - callButtonHeight - callGap);
+    final keyMax5 = (gridAvail - NeoSize.touch - 4 * 6.0) / 4;
+    final useSmallRow = allowSmallKeysRow && keyMax5 >= minKeyPortrait;
+
+    if (useSmallRow) {
+      final idealH5 = (gridAvail - NeoSize.touch) / 4.65;
+      final keySize = math
+          .min(maxKey, math.min(keyForWidth, math.min(keyMax5, idealH5)))
+          .clamp(minKeyPortrait, maxKey)
+          .toDouble();
+      final availRowGap = math.max(0.0, (gridAvail - 4 * keySize - NeoSize.touch) / 4);
+      final rowGap = math.min(availRowGap, math.min(32.0, keySize * 0.38));
+      final colGap = fitColGap(keySize, 14.0);
+      return DialPadLayout(
+        keySize: keySize,
+        columnGap: colGap,
+        rowGap: rowGap,
+        gridWidth: 3 * keySize + 2 * colGap,
+        callButtonHeight: callButtonHeight,
+        callGap: callGap,
+        inlineSmallKeys: false,
+      );
+    }
+
+    final minGap = gridAvail < 200 ? 4.0 : 6.0;
+    final keyMax4 = math.max(24.0, (gridAvail - 3 * minGap) / 4);
+    final floorKey = math.min(minKeyCompact, keyMax4);
+    final idealH4 = gridAvail / 4.48;
+    final keySize = math
+        .min(maxKey, math.min(keyForWidth, math.min(keyMax4, idealH4)))
+        .clamp(floorKey, maxKey)
+        .toDouble();
+    final availRowGap = math.max(0.0, (gridAvail - 4 * keySize) / 3);
+    final rowGap = math.min(availRowGap, math.min(28.0, keySize * 0.36));
+    final colGap = fitColGap(keySize, 12.0);
+    return DialPadLayout(
+      keySize: keySize,
+      columnGap: colGap,
+      rowGap: rowGap,
+      gridWidth: 3 * keySize + 2 * colGap,
+      callButtonHeight: callButtonHeight,
+      callGap: callGap,
+      inlineSmallKeys: true,
+    );
+  }
+
+  static const double minKeyPortrait = 48;
+  static const double minKeyCompact = 44;
+  static const double maxKey = 88;
+
+  final double keySize;
+  final double columnGap;
+  final double rowGap;
+  final double gridWidth;
+  final double callButtonHeight;
+  final double callGap;
+
+  /// When true, height is too tight for a fifth row of small keys so the
+  /// caller places plus and erase beside the Call button instead.
+  final bool inlineSmallKeys;
+}
+
 /// The key grid: three columns of round keys, and under them the plus and
 /// erase keys. Holding 0 types a plus; holding erase clears the number.
 class DialPad extends StatelessWidget {
@@ -135,8 +266,11 @@ class DialPad extends StatelessWidget {
     this.onErase,
     this.onClear,
     this.keySize = NeoSize.key,
+    this.columnGapOverride,
+    this.rowGapOverride,
     this.smallKeys = true,
     this.plusEnabled = true,
+    this.showLetters = true,
   });
 
   final DialPadLabels labels;
@@ -148,12 +282,17 @@ class DialPad extends StatelessWidget {
   final VoidCallback? onErase;
   final VoidCallback? onClear;
   final double keySize;
+  final double? columnGapOverride;
+  final double? rowGapOverride;
 
   /// The plus and erase row; the keypad during a call leaves it out.
   final bool smallKeys;
 
   /// Plus only starts a number.
   final bool plusEnabled;
+
+  /// Whether letters (ABC, DEF, ...) and '+' under 0 are shown on the keys.
+  final bool showLetters;
 
   /// The width of the grid for [keySize]: three keys and two gaps.
   static double gridWidth(double keySize) => keySize * 3 + 2 * columnGap(keySize);
@@ -174,12 +313,13 @@ class DialPad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.neo;
-    final colGap = columnGap(keySize);
-    final rGap = rowGap(keySize);
+    final colGap = columnGapOverride ?? columnGap(keySize);
+    final rGap = rowGapOverride ?? rowGap(keySize);
     Widget key((String, String) entry) => DialKey(
       digit: entry.$1,
       letters: entry.$2,
       size: keySize,
+      showLetters: showLetters,
       semanticLabel: switch (entry.$1) {
         '*' => labels.star,
         '#' => labels.hash,
@@ -280,6 +420,7 @@ class TypedNumber extends StatelessWidget {
     final c = context.neo;
     if (text.isEmpty) {
       return Semantics(
+        container: true,
         liveRegion: true,
         label: emptyLabel,
         excludeSemantics: true,
@@ -298,6 +439,7 @@ class TypedNumber extends StatelessWidget {
       );
     }
     return Semantics(
+      container: true,
       liveRegion: true,
       label: text,
       excludeSemantics: true,

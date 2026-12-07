@@ -3,10 +3,19 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import 'pressable.dart';
 
-/// A round call control, 64 px, with a 12 px label under it. Its on-state
-/// (muted, held, recording) fills it with ink and reverses the icon in 120 ms.
+/// A round call control, 64 px by default, with a 12 px label under it. Its
+/// on-state (muted, held, recording) fills it with ink and reverses the icon
+/// in 120 ms.
 class CallControl extends StatelessWidget {
-  const CallControl({required this.icon, required this.label, super.key, this.onPressed, this.on, this.labelWidget});
+  const CallControl({
+    required this.icon,
+    required this.label,
+    super.key,
+    this.onPressed,
+    this.on,
+    this.labelWidget,
+    this.size = NeoSize.control,
+  });
 
   final IconData icon;
   final String label;
@@ -18,10 +27,14 @@ class CallControl extends StatelessWidget {
   /// Replaces the label, such as the record dot with its timer.
   final Widget? labelWidget;
 
+  /// Diameter of the round button; scales with the screen size on call screens.
+  final double size;
+
   @override
   Widget build(BuildContext context) {
     final c = context.neo;
     final isOn = on ?? false;
+    final iconSize = (24 * size / NeoSize.control).clamp(20.0, 30.0);
     return NeoPressable(
       onPressed: onPressed,
       semanticLabel: label,
@@ -39,8 +52,8 @@ class CallControl extends StatelessWidget {
                 child: AnimatedContainer(
                   duration: duration,
                   curve: NeoMotion.easeOut,
-                  width: NeoSize.control,
-                  height: NeoSize.control,
+                  width: size,
+                  height: size,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: isOn ? c.ink : (state.pressed ? c.pressed : Colors.transparent),
@@ -55,11 +68,11 @@ class CallControl extends StatelessWidget {
                   child: TweenAnimationBuilder<Color?>(
                     tween: ColorTween(end: isOn ? c.inverse : c.ink),
                     duration: duration,
-                    builder: (context, color, _) => Icon(icon, size: 24, color: color),
+                    builder: (context, color, _) => Icon(icon, size: iconSize, color: color),
                   ),
                 ),
               ),
-              const SizedBox(height: NeoSpace.s2),
+              SizedBox(height: size < 56 ? NeoSpace.s1 : NeoSpace.s2),
               labelWidget ??
                   Text(
                     label,
