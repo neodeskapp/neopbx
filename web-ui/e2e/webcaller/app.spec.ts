@@ -390,7 +390,14 @@ test.describe('on a desktop', () => {
 		// While the mini window is open the call screen offers no second one
 		await expect(page.getByRole('button', { name: 'Mini window' })).toHaveCount(0);
 		const closed = mini.waitForEvent('close');
-		await mini.getByRole('button', { name: 'Hang up' }).click();
+		// Hang up closes the window the button is in, which can end the
+		// page before Playwright's click returns: only that error is fine
+		await mini
+			.getByRole('button', { name: 'Hang up' })
+			.click()
+			.catch((error: unknown) => {
+				if (!mini.isClosed()) throw error;
+			});
 		await closed;
 		expect((await demoSessions(page))?.[0]?.did).toContain('hangup');
 	});
