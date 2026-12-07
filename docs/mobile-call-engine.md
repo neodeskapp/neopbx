@@ -163,7 +163,7 @@ await engine.dispose();
 - **Device kind on `/ws/sip`**: on `main`, `POST /api/webcaller/credentials` and
   `calling.Store.WebDevice` only accept devices with `kind = web` (one web device per account).
   Mobile apps that register a separate `kind = app` device need server support before they can use
-  `/ws/sip` with their own device record.
+  `/ws/sip` with their own device record (issue #666).
 - **Attended transfer**: `attendedTransfer()` sends `REFER` with RFC 3891 `Replaces` in the same
   format as the web caller (`<sip:target@domain?Replaces=callId;to-tag=remote;from-tag=local>`).
   Asterisk's handling of WebSocket attended transfers is tracked in issue #403.
