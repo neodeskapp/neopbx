@@ -47,7 +47,9 @@
 
 	/* Type */
 	/* Plex Sans tells I, l and 1 apart, so names read right in the UI font too.
+       Funnel Display is only for page titles and large summary figures.
        Plex Mono (dotted zero) is only for values people copy: IDs, keys, addresses. */
+	--font-display: 'Funnel Display', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
 	--font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
 	--mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', monospace;
 	/* In rem: text sizes follow the root font size */
@@ -56,7 +58,9 @@
 	--text-base: 0.875rem; /* 14px */
 	--text-md: 1rem; /* 16px */
 	--text-lg: 1.25rem; /* 20px */
-	--text-xl: 1.5rem; /* 24px, page titles */
+	--text-xl: 1.5rem; /* 24px */
+	--title-size: 1.75rem; /* 28px, desktop page titles */
+	--title-line: 2.125rem; /* 34px */
 	--leading: 1.45;
 
 	/* Space (4px steps) */
@@ -137,16 +141,66 @@
 	--avatar-6: #4a5a62;
 
 	/* Layout */
+	--rail-w: 76px;
+	--nav-w: 196px;
 	--sidebar-w: 232px;
-	--topbar-h: 48px;
+	--topbar-h: 56px;
 	/* Sticky bars at the bottom: the save bar of a changed form, and the
 	   navigation bar on phones (base.css keeps focus clear of them) */
 	--save-bar-h: 64px;
-	--bottom-nav-h: 56px;
+	--bottom-nav-h: 62px;
 	--page-pad: var(--space-5);
 	--measure: 640px;
+	--reading-w: 720px;
 	--content-max: 1600px;
 	--side-w: 360px;
+
+	/* Rail shell tokens (design/console/tokens.css) */
+	--np-bg: var(--bg-primary, #ffffff);
+	--np-rail: #f5f7f4;
+	--np-raised: var(--bg-elevated, #ffffff);
+	--np-fill: #f3f5f2;
+	--np-hover: #eef1ec;
+	--np-pressed: #e1e6de;
+	--np-ink: var(--text-primary, #1b1e1f);
+	--np-ink-2: var(--text-secondary, #59615d);
+	--np-inverse: #ffffff;
+	--np-line: #e4e8e2;
+	--np-line-strong: #cdd3cb;
+	--np-tint: #f6f9f1;
+	--np-blue: var(--accent-blue, #1f6feb);
+	--np-blue-hover: var(--accent-blue-hover, #195ecc);
+	--np-blue-ink: var(--accent, #1759c4);
+	--np-blue-tint: #f0f6ff;
+	--np-on-blue: var(--on-accent, #ffffff);
+	--np-lime: #4d8f06;
+	--np-lime-ink: #3a7104;
+	--np-red: #c0272d;
+	--np-red-ink: var(--danger, #b42228);
+	--np-red-tint: #fcf6f6;
+	--np-amber: var(--warning, #9a5b00);
+	--np-amber-tint: #fcf9f2;
+	--np-focus: var(--focus, #1f6feb);
+	--np-scrim: rgb(20 26 23 / 0.28);
+	--np-shadow: 0 12px 40px rgb(20 28 24 / 0.16);
+	--np-shadow-sm: 0 4px 16px rgb(20 28 24 / 0.1);
+	--np-font-display: var(--font-display);
+	--np-font-text: var(--font);
+	--np-font-mono: var(--mono);
+	--np-numbers: tabular-nums lining-nums;
+	--np-radius-s: 8px;
+	--np-radius-m: 12px;
+	--np-radius-l: 16px;
+	--np-radius-round: 999px;
+	--np-rail-w: var(--rail-w);
+	--np-nav-w: var(--nav-w);
+	--np-topbar-h: var(--topbar-h);
+	--np-reading-w: var(--reading-w);
+	--np-motion-press: 110ms;
+	--np-motion-fill: 120ms;
+	--np-motion-sheet: 160ms;
+	--np-ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+	--np-press-scale: 0.98;
 }
 
 :root[data-theme='dark'] {
@@ -155,6 +209,23 @@
 	--series-2: #d06a2c;
 	--series-3: #22a49a;
 	--shadow-float: 0 8px 28px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+	--np-rail: #181b1b;
+	--np-fill: #1e2222;
+	--np-hover: #232828;
+	--np-pressed: #2c3232;
+	--np-inverse: #141616;
+	--np-line: #29302f;
+	--np-line-strong: #3d4645;
+	--np-tint: #171d14;
+	--np-blue-tint: #151e28;
+	--np-lime: #a3e635;
+	--np-lime-ink: #a3e635;
+	--np-red: #d93036;
+	--np-red-tint: #1f1516;
+	--np-amber-tint: #1e1912;
+	--np-scrim: rgb(0 0 0 / 0.56);
+	--np-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
+	--np-shadow-sm: 0 4px 16px rgb(0 0 0 / 0.42);
 }
 
 :root[data-theme='dark'] {
@@ -176,6 +247,13 @@
 	}
 }
 
+@media (max-width: 767px) {
+	:root {
+		--title-size: 1.5rem; /* 24px, phone page titles */
+		--title-line: 1.875rem; /* 30px */
+	}
+}
+
 @media (max-width: 640px) {
 	:root {
 		--page-pad: var(--space-4);
@@ -187,5 +265,9 @@
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-a11y-reduce-motion='false']) {
 		--motion: 0ms;
+		--np-motion-press: 0ms;
+		--np-motion-fill: 0ms;
+		--np-motion-sheet: 0ms;
+		--np-press-scale: 1;
 	}
 }
