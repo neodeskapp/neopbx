@@ -400,6 +400,47 @@ void main() {
     expect(find.textContaining('Allow contacts'), findsOneWidget);
   });
 
+  testWidgets('add to contacts opens the system contact sheet without requesting read permission or duplicating', (
+    tester,
+  ) async {
+    final contacts = FakeDeviceContacts(
+      permission: ContactsPermission.denied,
+      nextAddResult: AddContactResult.cancelled,
+    );
+    await pumpApp(
+      tester,
+      overrides: [
+        recentRepositoryProvider.overrideWithValue(FakeRecentRepository.sample(now: fixedNow)),
+        recentNowProvider.overrideWithValue(() => fixedNow),
+        deviceContactsProvider.overrideWithValue(contacts),
+      ],
+    );
+    await tester.tap(find.text('Recent'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Praxis Dr. Albrecht'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Add to contacts'), 300, scrollable: find.byType(Scrollable).first);
+
+    // Cancelling the system sheet saves nothing and shows no saved/denied notice.
+    await tester.tap(find.text('Add to contacts'));
+    await tester.pumpAndSettle();
+    expect(contacts.requestPermissionCalls, 0);
+    expect(contacts.openedSheets, [('Praxis Dr. Albrecht', '03023125234')]);
+    expect(contacts.added, isEmpty);
+    expect(find.text('Saved to contacts'), findsNothing);
+    expect(find.textContaining('Allow contacts'), findsNothing);
+
+    // Tapping Add to contacts twice when the person saves opens the sheet twice without creating duplicate contacts.
+    contacts.nextAddResult = AddContactResult.saved;
+    await tester.tap(find.text('Add to contacts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to contacts'));
+    await tester.pumpAndSettle();
+    expect(contacts.openedSheets, hasLength(3));
+    expect(contacts.contacts, hasLength(1));
+    expect(find.text('Saved to contacts'), findsOneWidget);
+  });
+
   testWidgets('recent adapts to tablet split-view, RTL Arabic, 200% text and meets accessibility guidelines', (
     tester,
   ) async {

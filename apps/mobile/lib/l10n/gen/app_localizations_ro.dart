@@ -577,6 +577,11 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'Datele de localizare nu au putut fi eliminate din această fotografie. Salveaz-o ca JPEG sau PNG sau folosește $chooseFile.';
+  }
+
+  @override
   String get chatPick => 'Alege o conversație din listă.';
 
   @override
@@ -1764,6 +1769,12 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get settingsNotifyCallsHint => 'Întotdeauna activat ca să nu pierzi niciun apel.';
+
+  @override
+  String get settingsNotifyHidePreview => 'Ascunde expeditorul și textul mesajului';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Afișează doar NeoPBX și Mesaj nou, fără răspuns rapid.';
 
   @override
   String get settingsNotifyMessages => 'Mesaje';

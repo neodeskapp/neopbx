@@ -115,35 +115,32 @@ final recordingAudioPlayerProvider = Provider<RecordingAudioPlayer>((ref) {
   return player;
 });
 
-/// Live messages from the active phone system's `/ws/console-events` socket.
-/// Emits a synthetic [LiveMessage.resync] whenever a lost socket reconnects.
+/// Live messages from the active phone system's shared `/ws/console-events`
+/// socket, including synthetic [LiveMessage.resync] frames after reconnects.
 final liveEventMessagesProvider = StreamProvider<LiveMessage>((ref) {
   final system = ref.watch(activeSystemProvider);
   final connection = (system == null || !system.signedIn) ? null : ref.watch(connectionProvider(system.id)).value;
   if (system == null || connection == null) return const Stream<LiveMessage>.empty();
   final controller = StreamController<LiveMessage>();
   final socket = connection.liveEvents();
-  var openedOnce = false;
   final msgSub = socket.messages.listen((msg) {
     if (!controller.isClosed) controller.add(msg);
   });
-  final stateSub = socket.states.listen((conn) {
-    if (conn.status == LiveStatus.open) {
-      if (openedOnce && !controller.isClosed) {
-        controller.add(LiveMessage(LiveMessage.resync, DateTime.now().toUtc(), const {'type': LiveMessage.resync}));
-      }
-      openedOnce = true;
-    } else if (conn.status == LiveStatus.signedOut) {
+  void handleState(LiveConnection conn) {
+    if (conn.status == LiveStatus.signedOut) {
       unawaited(
         ref.read(phoneSystemsProvider.notifier).markSignedOut(system.id, reason: AppSignOutReason.refreshRefused),
       );
     }
-  });
-  socket.start();
+  }
+
+  final stateSub = socket.states.listen(handleState);
+  final lease = connection.acquireLiveEvents();
+  handleState(socket.state);
   ref.onDispose(() {
     unawaited(msgSub.cancel());
     unawaited(stateSub.cancel());
-    unawaited(socket.dispose());
+    unawaited(lease.release());
     unawaited(controller.close());
   });
   return controller.stream;
@@ -187,6 +184,7 @@ final phoneSystemsProvider = AsyncNotifierProvider<PhoneSystemsController, Phone
 /// Adds, switches, signs out and removes phone systems.
 class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
   PhoneSystemsRepository get _repo => ref.read(phoneSystemsRepositoryProvider);
+  final _signingOut = <String, Future<void>>{};
 
   @override
   Future<PhoneSystems> build() async {
@@ -396,7 +394,15 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
 
   /// The server ended or refused the session: wipe credentials, install key
   /// and cached account data here.
-  Future<void> markSignedOut(String id, {AppSignOutReason reason = AppSignOutReason.none}) async {
+  Future<void> markSignedOut(String id, {AppSignOutReason reason = AppSignOutReason.none}) {
+    final inflight = _signingOut[id];
+    if (inflight != null) return inflight;
+    final work = _doMarkSignedOut(id, reason: reason);
+    _signingOut[id] = work;
+    return work.whenComplete(() => _signingOut.remove(id));
+  }
+
+  Future<void> _doMarkSignedOut(String id, {required AppSignOutReason reason}) async {
     final now = await _current();
     if (!ref.mounted) return;
     final system = now.byId(id);
@@ -412,12 +418,17 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
     if (!ref.mounted) return;
     await _wipeSystemData(id, clearPrefsAndSecrets: true, stopActiveMedia: now.activeId == id);
     if (!ref.mounted) return;
-    if (!system.signedIn && system.signedOutReason == reason && system.installKeyId.isEmpty) return;
+    final latest = await _current();
+    final currentSystem = latest.byId(id);
+    if (currentSystem == null) return;
+    if (!currentSystem.signedIn && currentSystem.signedOutReason == reason && currentSystem.installKeyId.isEmpty) {
+      return;
+    }
     await _set(
       PhoneSystems([
-        for (final s in now.systems)
+        for (final s in latest.systems)
           s.id == id ? s.copyWith(signedIn: false, installKeyId: '', signedOutReason: reason) : s,
-      ], now.activeId),
+      ], latest.activeId),
     );
   }
 

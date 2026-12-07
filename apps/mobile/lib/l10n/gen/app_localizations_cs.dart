@@ -575,6 +575,11 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'Z této fotky se nepodařilo odstranit údaje o poloze. Uložte ji jako JPEG nebo PNG, nebo použijte $chooseFile.';
+  }
+
+  @override
   String get chatPick => 'Vyberte konverzaci ze seznamu.';
 
   @override
@@ -1758,6 +1763,12 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get settingsNotifyCallsHint => 'Vždy zapnuto, aby vám neunikl žádný hovor.';
+
+  @override
+  String get settingsNotifyHidePreview => 'Skrýt odesílatele a text zprávy';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Zobrazí jen NeoPBX a Nová zpráva, bez rychlé odpovědi.';
 
   @override
   String get settingsNotifyMessages => 'Zprávy';

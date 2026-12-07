@@ -577,56 +577,73 @@ void main() {
     }
   });
 
-  test(
-    'live event socket omits Origin, reconnects with refreshed token on 1008 expiry, and stops when revoked',
-    () async {
-      var now = DateTime.utc(2026, 12, 7, 15, 0);
-      final server = await _AppSessionServer.start(() => now);
-      addTearDown(server.close);
+  test('shared live event socket omits Origin, shares one DPoP socket across leases, refreshes on 1008 expiry with resync, and stops when revoked', () async {
+    var now = DateTime.utc(2026, 12, 7, 15, 0);
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
 
-      final keys = MemoryInstallKeyStore();
-      await keys.ensureKey('key-1');
-      var stored = server.initialCredentials();
-      var revoked = false;
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    var stored = server.initialCredentials();
+    var revoked = false;
 
-      final factory = HttpConnectionFactory(client: HttpClient.new);
-      final conn = factory.connectApp(
-        systemId: 'sys-1',
-        address: server.address,
-        session: stored,
-        keyStore: keys,
-        readStored: () async => stored,
-        writeStored: (next) async => stored = next,
-        onRevoked: (_, _) async => revoked = true,
-        lock: MemorySessionRefreshLock(),
-        clock: () => now,
-      );
-      addTearDown(() => conn.close(force: true));
+    final factory = HttpConnectionFactory(client: HttpClient.new);
+    final conn = factory.connectApp(
+      systemId: 'sys-1',
+      address: server.address,
+      session: stored,
+      keyStore: keys,
+      readStored: () async => stored,
+      writeStored: (next) async => stored = next,
+      onRevoked: (_, _) async => revoked = true,
+      lock: MemorySessionRefreshLock(),
+      clock: () => now,
+    );
+    addTearDown(() => conn.close(force: true));
 
-      final live = conn.liveEvents();
-      addTearDown(live.dispose);
-      final states = <LiveStatus>[];
-      live.states.listen((s) => states.add(s.status));
-      live.start();
+    final leaseA = conn.acquireLiveEvents();
+    final leaseB = conn.acquireLiveEvents();
+    addTearDown(() async {
+      await leaseA.release();
+      await leaseB.release();
+    });
+    expect(identical(leaseA.socket, leaseB.socket), isTrue, reason: 'both leases must share one DPoP socket');
 
-      await live.states.firstWhere((s) => s.status == LiveStatus.open);
-      expect(server.sawOriginOnWs, isFalse, reason: 'native websocket handshake must omit Origin');
-      expect(server.socketUpgrades, 1);
+    final resyncsA = <String>[];
+    final resyncsB = <String>[];
+    final subA = leaseA.socket.messages.listen((m) {
+      if (m.type == LiveMessage.resync) resyncsA.add(m.type);
+    });
+    final subB = leaseB.socket.messages.listen((m) {
+      if (m.type == LiveMessage.resync) resyncsB.add(m.type);
+    });
+    addTearDown(() async {
+      await subA.cancel();
+      await subB.cancel();
+    });
 
-      // Server closes socket with 1008 when access token expires -> app refreshes and reconnects!
-      now = now.add(const Duration(minutes: 11));
-      await server.sockets.first.close(1008, 'access expired');
-      await live.states.firstWhere((s) => s.status == LiveStatus.open && server.socketUpgrades >= 2);
-      expect(server.refreshHits, 1);
-      expect(revoked, isFalse);
+    if (leaseA.socket.state.status != LiveStatus.open) {
+      await leaseA.socket.states.firstWhere((s) => s.status == LiveStatus.open);
+    }
+    expect(server.sawOriginOnWs, isFalse, reason: 'native websocket handshake must omit Origin');
+    expect(server.socketUpgrades, 1, reason: 'two leases must open only one /ws/console-events socket');
 
-      // Now revoke the session on the server and close socket with 1008 -> app must stop with signedOut!
-      server.revoked = true;
-      await server.sockets.first.close(1008, 'session revoked');
-      await live.states.firstWhere((s) => s.status == LiveStatus.signedOut);
-      expect(revoked, isTrue);
-    },
-  );
+    // Server closes socket with 1008 when access token expires -> shared socket refreshes, reconnects, and emits resync to both listeners!
+    now = now.add(const Duration(minutes: 11));
+    await server.sockets.first.close(1008, 'access expired');
+    await leaseA.socket.states.firstWhere((s) => s.status == LiveStatus.open && server.socketUpgrades >= 2);
+    await Future<void>.delayed(Duration.zero);
+    expect(server.refreshHits, 1);
+    expect(revoked, isFalse);
+    expect(resyncsA, [LiveMessage.resync]);
+    expect(resyncsB, [LiveMessage.resync]);
+
+    // Now revoke the session on the server and close socket with 1008 -> shared socket must stop with signedOut!
+    server.revoked = true;
+    await server.sockets.first.close(1008, 'session revoked');
+    await leaseA.socket.states.firstWhere((s) => s.status == LiveStatus.signedOut);
+    expect(revoked, isTrue);
+  });
 
   test(
     'openSipSocket offers subprotocol sip, omits Origin, strips ?device= from DPoP htu and refreshes on 401',

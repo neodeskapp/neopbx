@@ -29,10 +29,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _username = TextEditingController();
   final _password = TextEditingController();
   final _code = TextEditingController();
+  SignInActiveCountNotifier? _signInActive;
 
   @override
   void initState() {
     super.initState();
+    final active = ref.read(signInActiveCountProvider.notifier);
+    _signInActive = active;
+    Future.microtask(active.enter);
     Future.microtask(() {
       if (!mounted) return;
       final pendingLink = ref.read(pendingEnrolmentLinkProvider.notifier).take();
@@ -47,6 +51,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   @override
   void dispose() {
+    final active = _signInActive;
+    if (active != null) Future.microtask(active.leave);
     _address.dispose();
     _username.dispose();
     _password.dispose();
@@ -160,14 +166,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           ),
         ];
       case SignInStep.enrolConfirm:
-        final enrol = s.pendingEnrolment!;
+        final enrol = s.pendingEnrolment;
+        final serverDisplay = enrol?.server.display ?? s.address?.display ?? '';
         body = [
           PageTitle(l10n.signInEnrolTitle),
           const SizedBox(height: NeoSpace.s4),
-          NoticeBox(text: l10n.signInEnrolServer(enrol.server.display), icon: NeoIcons.system),
-          if (enrol.account != null) ...[
+          if (serverDisplay.isNotEmpty) NoticeBox(text: l10n.signInEnrolServer(serverDisplay), icon: NeoIcons.system),
+          if (enrol?.account != null) ...[
             const SizedBox(height: NeoSpace.s3),
-            NoticeBox(text: l10n.signInEnrolAccount(enrol.account!), icon: NeoIcons.person),
+            NoticeBox(text: l10n.signInEnrolAccount(enrol!.account!), icon: NeoIcons.person),
           ],
           if (s.existingEnrolAccount.isNotEmpty) ...[
             const SizedBox(height: NeoSpace.s3),

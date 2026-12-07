@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_caller.dart';
 import '../../core/api/generated/neopbx_api.g.dart' hide Provider;
+import '../../core/display_time.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import 'account_security_repository.dart';
@@ -387,8 +388,9 @@ String _sessionSubtitle(AppLocalizations l10n, Session s) {
 }
 
 String _shortStamp(String iso) {
-  final dt = DateTime.tryParse(iso)?.toLocal();
-  if (dt == null) return iso;
+  final parsed = DateTime.tryParse(iso);
+  if (parsed == null) return iso;
+  final dt = toDisplayTime(parsed);
   final y = dt.year.toString().padLeft(4, '0');
   final m = dt.month.toString().padLeft(2, '0');
   final d = dt.day.toString().padLeft(2, '0');

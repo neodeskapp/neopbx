@@ -577,6 +577,11 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'Nem sikerült eltávolítani a helyadatokat erről a fényképről. Mentsd JPEG vagy PNG formátumban, vagy használd ezt: $chooseFile.';
+  }
+
+  @override
   String get chatPick => 'Válassz egy beszélgetést a listából.';
 
   @override
@@ -1762,6 +1767,12 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get settingsNotifyCallsHint => 'Mindig be van kapcsolva, hogy ne maradj le egy hívásról sem.';
+
+  @override
+  String get settingsNotifyHidePreview => 'Feladó és üzenetszöveg elrejtése';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Csak a NeoPBX és az Új üzenet jelenik meg, gyors válasz nélkül.';
 
   @override
   String get settingsNotifyMessages => 'Üzenetek';

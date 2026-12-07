@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/core/display_time.dart';
 import 'package:neopbx/features/chat/chat_providers.dart';
 import 'package:neopbx/features/chat/chat_repository.dart';
 
@@ -10,6 +11,9 @@ import '../../support/harness.dart';
 
 /// Golden tests for the Chat screens across light, dark, 200 % text, tablet split and Arabic RTL.
 void main() {
+  setUp(() => setDisplayTimeConverter(toUtcDisplayTime));
+  tearDown(() => setDisplayTimeConverter(toLocalDisplayTime));
+
   final fixedNow = DateTime.utc(2026, 12, 7, 9, 45);
 
   final looks = {'light': (false, 1.0), 'dark': (true, 1.0), 'large': (false, 2.0)};

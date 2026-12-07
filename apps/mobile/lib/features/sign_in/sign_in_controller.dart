@@ -193,6 +193,25 @@ class SignInState {
   );
 }
 
+/// Counts mounted sign-in screens so the app switcher covers credentials and
+/// second-factor codes even when no phone system is signed in yet.
+final signInActiveCountProvider = NotifierProvider<SignInActiveCountNotifier, int>(SignInActiveCountNotifier.new);
+
+class SignInActiveCountNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void enter() {
+    if (!ref.mounted) return;
+    state = state + 1;
+  }
+
+  void leave() {
+    if (!ref.mounted) return;
+    state = state > 0 ? state - 1 : 0;
+  }
+}
+
 /// The sign-in of one phone system: discover app sign-in methods first, create
 /// a per-system hardware install key on first sign-in attempt, sign in with
 /// DPoP over `/api/app/sign-in/*`, and store the resulting token pair.
@@ -802,7 +821,12 @@ class SignInFlow extends Notifier<SignInState> {
     _challenge = '';
     _closeConnection();
     if (!ref.mounted) return;
-    state = state.copyWith(step: SignInStep.done, busy: false, signedOutReason: AppSignOutReason.none);
+    state = state.copyWith(
+      step: SignInStep.done,
+      busy: false,
+      signedOutReason: AppSignOutReason.none,
+      clearPendingEnrolment: true,
+    );
   }
 
   String _newKeyId() {

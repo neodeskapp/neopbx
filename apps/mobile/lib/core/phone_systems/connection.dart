@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import '../api/api_caller.dart';
 import '../api/app_api_caller.dart';
@@ -12,8 +14,26 @@ import '../events/live_events.dart';
 import '../net/websocket.dart';
 import '../platform/install_key.dart';
 
+/// A reference-counted lease on a [ServerConnection]'s shared [LiveEventSocket].
+///
+/// Releasing the last active lease stops the socket without closing its streams;
+/// [ServerConnection.close] disposes the socket permanently.
+class LiveEventLease {
+  LiveEventLease._(this.socket, Future<void> Function() onRelease) : _onRelease = onRelease;
+
+  final LiveEventSocket socket;
+  final Future<void> Function() _onRelease;
+  bool _released = false;
+
+  Future<void> release() async {
+    if (_released) return;
+    _released = true;
+    await _onRelease();
+  }
+}
+
 /// Everything the app says to one phone system: the API with its session, and
-/// the live event socket.
+/// one shared live event socket.
 class ServerConnection {
   ServerConnection({
     required this.address,
@@ -21,6 +41,9 @@ class ServerConnection {
     required this.caller,
     required this.openLive,
     this.onClose,
+    this.onSignedOut,
+    this.liveBackoff,
+    this.liveReplacedBackoff,
     this.appSessionId,
     this.onLiveSessionRejected,
     this._openSip,
@@ -32,6 +55,9 @@ class ServerConnection {
   final ApiCaller caller;
   final NeoPbxApi api;
   final void Function({bool force})? onClose;
+  final void Function(ApiException error)? onSignedOut;
+  final Duration Function(int attempt)? liveBackoff;
+  final Duration Function(int attempt)? liveReplacedBackoff;
 
   /// The server's app session ID for this install, or null when not an app
   /// session.
@@ -47,8 +73,55 @@ class ServerConnection {
   /// Opens `/ws/console-events` with this connection's session.
   final LiveSocketOpener openLive;
 
-  /// A live event socket of this connection; the caller starts and stops it.
-  LiveEventSocket liveEvents() => LiveEventSocket(openLive, onSessionRejected: onLiveSessionRejected);
+  LiveEventSocket? _liveSocket;
+  StreamSubscription<LiveConnection>? _liveStateSub;
+  int _liveConsumers = 0;
+  bool _closed = false;
+
+  /// The shared `/ws/console-events` socket of this connection, created on
+  /// demand and disposed in [close]. Never call [LiveEventSocket.dispose] on it
+  /// directly; use [acquireLiveEvents] to tie a feature's lifetime to it.
+  LiveEventSocket liveEvents() {
+    final existing = _liveSocket;
+    if (existing != null) return existing;
+    final socket = LiveEventSocket(
+      openLive,
+      backoff: liveBackoff,
+      replacedBackoff: liveReplacedBackoff,
+      onSessionRejected: onLiveSessionRejected,
+    );
+    if (!_closed) {
+      _liveStateSub = socket.states.listen((conn) {
+        if (conn.status == LiveStatus.signedOut) {
+          onSignedOut?.call(const ApiException(ApiFailure.refused, status: 401, code: 'session_ended'));
+        }
+      });
+      _liveSocket = socket;
+    } else {
+      unawaited(socket.dispose());
+    }
+    return socket;
+  }
+
+  /// Starts the shared live event socket on demand and keeps it running while
+  /// at least one lease is active.
+  LiveEventLease acquireLiveEvents() {
+    final socket = liveEvents();
+    _liveConsumers++;
+    final terminal = socket.state.status == LiveStatus.signedOut || socket.state.status == LiveStatus.refused;
+    if (!_closed && !terminal) {
+      socket.start();
+    }
+    return LiveEventLease._(socket, () async {
+      _liveConsumers = max(0, _liveConsumers - 1);
+      if (_liveConsumers == 0 && !_closed && identical(_liveSocket, socket)) {
+        final ended = socket.state.status == LiveStatus.signedOut || socket.state.status == LiveStatus.refused;
+        if (!ended) {
+          await socket.stop();
+        }
+      }
+    });
+  }
 
   /// Opens `/ws/sip?device=<deviceId>` with subprotocol `sip` and DPoP
   /// authentication (omitting `Origin`).
@@ -89,8 +162,18 @@ class ServerConnection {
     }
   }
 
-  /// Closes the connection's HTTP client and forgets any cached state.
+  /// Closes the connection's HTTP client, disposes the shared live event
+  /// socket, and forgets any cached state.
   void close({bool force = false}) {
+    _closed = true;
+    _liveConsumers = 0;
+    unawaited(_liveStateSub?.cancel());
+    _liveStateSub = null;
+    final live = _liveSocket;
+    _liveSocket = null;
+    if (live != null) {
+      unawaited(live.dispose());
+    }
     final c = caller;
     if (c is HttpApiCaller) c.resetCsrf();
     if (c is AppApiCaller) c.sessionManager.dispose();
@@ -115,11 +198,14 @@ abstract interface class ConnectionFactory {
 /// [connectPublic]) and legacy cookie connections ([connect]) for existing
 /// feature tests.
 class HttpConnectionFactory implements ConnectionFactory {
-  HttpConnectionFactory({this.language, HttpClient Function()? client}) : _client = client ?? secureHttpClient;
+  HttpConnectionFactory({this.language, HttpClient Function()? client, this.liveBackoff, this.liveReplacedBackoff})
+    : _client = client ?? secureHttpClient;
 
   /// The person's language for the server's sentences.
   String? language;
   final HttpClient Function() _client;
+  final Duration Function(int attempt)? liveBackoff;
+  final Duration Function(int attempt)? liveReplacedBackoff;
 
   @override
   ServerConnection connect(
@@ -142,6 +228,9 @@ class HttpConnectionFactory implements ConnectionFactory {
       ),
       openLive: () => openServerSocket(address, '/ws/console-events', cookies: cookies, client: http),
       onClose: http.close,
+      onSignedOut: onSignedOut,
+      liveBackoff: liveBackoff,
+      liveReplacedBackoff: liveReplacedBackoff,
     );
   }
 
@@ -224,6 +313,13 @@ class HttpConnectionFactory implements ConnectionFactory {
       appSessionId: session.sessionId,
       openLive: () => openAppSocket(address, '/ws/console-events', authHeaders: socketAuthHeaders, client: http),
       onLiveSessionRejected: handleSocketSessionRejected,
+      onSignedOut: (error) {
+        if (!manager.isRevoked) {
+          unawaited(onRevoked(AppSignOutReason.refreshRefused, error));
+        }
+      },
+      liveBackoff: liveBackoff,
+      liveReplacedBackoff: liveReplacedBackoff,
       openSip: openSip,
       authHeaders: socketAuthHeaders,
       onClose: ({bool force = false}) {

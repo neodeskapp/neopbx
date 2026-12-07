@@ -9,10 +9,12 @@ import '../../l10n/l10n.dart';
 import 'app_lock_guard.dart';
 import 'settings_providers.dart';
 
-/// Wraps the whole app: covers app content while inactive/backgrounded when
-/// app lock is turned on, and locks behind the system biometric/passcode prompt
-/// on cold launch or after the configured timeout. Shares its lock state with
-/// [AppLockGuard] so refresh token use is guarded by the same timeout.
+/// Wraps the whole app: covers app content while inactive/backgrounded whenever
+/// app-switcher protection is active (any signed-in phone system, an open
+/// sign-in step, or biometric app lock), and locks behind the system
+/// biometric/passcode prompt on cold launch or after the configured timeout
+/// when app lock is on. Shares its lock state with [AppLockGuard] so refresh
+/// token use is guarded by the same timeout.
 class AppLockGate extends ConsumerStatefulWidget {
   const AppLockGate({required this.child, super.key});
 
@@ -24,6 +26,7 @@ class AppLockGate extends ConsumerStatefulWidget {
 
 class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingObserver {
   bool _initialChecked = false;
+  (bool, bool)? _lastShieldState;
   int _bgGeneration = 0;
   AppLockGuard? _guard;
 
@@ -66,14 +69,31 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final guard = ref.read(appLockGuardProvider);
     final settings = ref.read(appLockSettingsProvider).value;
-    if (settings == null || !settings.enabled) {
-      guard.markDisabled();
+    final lockEnabled = settings?.enabled ?? false;
+    final protectSwitcher = ref.read(appSwitcherProtectedProvider);
+    final inSettingsAuth = ref.read(appLockSettingsProvider.notifier).inAppAuthInProgress;
+
+    if (!lockEnabled) {
+      if (!protectSwitcher) {
+        guard.markDisabled();
+        return;
+      }
+      switch (state) {
+        case AppLifecycleState.inactive:
+        case AppLifecycleState.hidden:
+        case AppLifecycleState.paused:
+          if (inSettingsAuth && state == AppLifecycleState.inactive) return;
+          guard.setCovered(true);
+        case AppLifecycleState.detached:
+          break;
+        case AppLifecycleState.resumed:
+          guard.markDisabled();
+      }
       return;
     }
 
     final wallNow = ref.read(settingsClockProvider)();
     final monoNow = ref.read(monotonicClockProvider)();
-    final inSettingsAuth = ref.read(appLockSettingsProvider.notifier).inAppAuthInProgress;
 
     switch (state) {
       case AppLifecycleState.inactive:
@@ -108,7 +128,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
 
         final immediateLock =
             guard.isLocked ||
-            guard.hasTimedOut(settings: settings, wallNow: wallNow, monoNow: monoNow, bgWall: bgWall, bgMono: bgMono);
+            guard.hasTimedOut(settings: settings!, wallNow: wallNow, monoNow: monoNow, bgWall: bgWall, bgMono: bgMono);
 
         if (immediateLock || bgBoot == null) {
           if (immediateLock) FocusManager.instance.primaryFocus?.unfocus();
@@ -155,6 +175,13 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
     final guard = ref.read(appLockGuardProvider);
     final asyncSettings = ref.watch(appLockSettingsProvider);
     final settings = asyncSettings.value;
+    final lockEnabled = settings?.enabled ?? false;
+    final protectSwitcher = ref.watch(appSwitcherProtectedProvider);
+    final shieldState = (protectSwitcher, lockEnabled);
+    if (_lastShieldState != shieldState) {
+      _lastShieldState = shieldState;
+      unawaited(ref.read(appSwitcherShieldProvider).setProtected(protectSwitcher, blockScreenshots: lockEnabled));
+    }
     if (!_initialChecked) {
       if (settings != null) {
         _initialChecked = true;
@@ -170,8 +197,13 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
         FocusManager.instance.primaryFocus?.unfocus();
         WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_authenticate()));
       }
-    } else if (settings != null && !settings.enabled && (guard.isLocked || guard.isCovered)) {
-      guard.markDisabled(notify: false);
+    } else if (settings != null && !settings.enabled) {
+      if (!protectSwitcher) {
+        guard.markDisabled(notify: false);
+      } else if (guard.isLocked) {
+        guard.clearBackgroundTimestamps();
+        guard.setLockState(locked: false, covered: guard.isCovered, notify: false);
+      }
     }
 
     final showCover = !_initialChecked || guard.isCovered;

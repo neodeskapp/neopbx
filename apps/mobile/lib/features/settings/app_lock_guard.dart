@@ -84,12 +84,12 @@ class AppLockGuard extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setLockState({required bool locked, required bool covered}) {
+  void setLockState({required bool locked, required bool covered, bool notify = true}) {
     final changed = _locked != locked || _covered != covered;
     _locked = locked;
     _covered = covered;
     if (!locked) _unlockedOnce = true;
-    if (changed) notifyListeners();
+    if (changed && notify) notifyListeners();
   }
 
   void clearBackgroundTimestamps() {

@@ -1,10 +1,11 @@
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/core/api/generated/neopbx_api.g.dart';
 import 'package:neopbx/features/chat/chat_cache.dart';
 import 'package:neopbx/features/chat/chat_models.dart';
+import 'package:neopbx/features/chat/chat_platform.dart';
 
 ChatConversation _sampleConversation(String id, String title) => ChatConversation(
   id: id,
@@ -187,5 +188,82 @@ void main() {
     expect((await cache.readMessages('fernhill', '..')).single.body, 'Safe path');
     final all = await cache.readAllMessages('fernhill');
     expect(all['..']?.single.body, 'Safe path');
+  });
+
+  test('drafts and outbox survive OS eviction of the cache folder and are still wiped on sign-out', () async {
+    final cacheDir = Directory.systemTemp.createTempSync('neopbx-chat-evict-cache-');
+    final persistentDir = Directory.systemTemp.createTempSync('neopbx-chat-evict-persist-');
+    addTearDown(() {
+      if (cacheDir.existsSync()) cacheDir.deleteSync(recursive: true);
+      if (persistentDir.existsSync()) persistentDir.deleteSync(recursive: true);
+    });
+
+    final splitStore = FileChatCacheStore(() async => cacheDir, persistentRootProvider: () async => persistentDir);
+    await splitStore.writeSnapshot(
+      'fernhill',
+      ChatSystemSnapshot(
+        conversations: [_sampleConversation('1', 'Jonas Weber')],
+        unread: const ChatUnread(conversations: 1, messages: 1, waiting: 0),
+        viewer: const ChatViewer(accountId: '1', username: 'clara', displayName: 'Clara'),
+      ),
+    );
+    await splitStore.writeMessages('fernhill', '1', [_sampleMessage('10', 'Cached thread message')]);
+    await splitStore.writeFile('fernhill', '99', 'doc.pdf', Uint8List.fromList([7, 8, 9]));
+    await splitStore.writeDraft('fernhill', '1', 'Unsent draft text');
+    await splitStore.writeOutbox('fernhill', [
+      const OutboxMessage(
+        clientId: 'cid-offline',
+        conversationId: '1',
+        body: 'Queued while offline',
+        createdAt: '2026-12-07T09:10:00.000Z',
+        status: OutboxStatus.queued,
+      ),
+    ]);
+    await splitStore.writeDraft('kanzlei', '2', 'Other system draft');
+
+    // Simulate the OS purging the entire cache directory while the app is closed.
+    cacheDir.deleteSync(recursive: true);
+    cacheDir.createSync(recursive: true);
+
+    final reloaded = FileChatCacheStore(() async => cacheDir, persistentRootProvider: () async => persistentDir);
+    expect(await reloaded.readSnapshot('fernhill'), isNull);
+    expect(await reloaded.readMessages('fernhill', '1'), isEmpty);
+    expect(await reloaded.readFile('fernhill', '99', 'doc.pdf'), isNull);
+
+    // Drafts and outbox survived in non-evictable storage.
+    expect(await reloaded.readDrafts('fernhill'), {'1': 'Unsent draft text'});
+    final outbox = await reloaded.readOutbox('fernhill');
+    expect(outbox, hasLength(1));
+    expect(outbox.single.body, 'Queued while offline');
+    expect((await reloaded.cachedSystemIds()).toSet(), {'fernhill', 'kanzlei'});
+
+    // Sign-out / removal wipes both cache and persistent storage for fernhill only.
+    await reloaded.clearSystem('fernhill');
+    expect(await reloaded.readDrafts('fernhill'), isEmpty);
+    expect(await reloaded.readOutbox('fernhill'), isEmpty);
+    expect(await reloaded.cachedSystemIds(), ['kanzlei']);
+    expect(await reloaded.readDrafts('kanzlei'), {'2': 'Other system draft'});
+  });
+
+  test('PlatformChatPlatform.persistentRoot queries persistentDir on native channel', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final methods = <String>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      PlatformChatPlatform.channel,
+      (call) async {
+        methods.add(call.method);
+        if (call.method == 'persistentDir') return '/private/no_backup/neopbx_chat';
+        return null;
+      },
+    );
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        PlatformChatPlatform.channel,
+        null,
+      ),
+    );
+    final dir = await const PlatformChatPlatform().persistentRoot();
+    expect(methods, ['persistentDir']);
+    expect(dir?.path, '/private/no_backup/neopbx_chat');
   });
 }

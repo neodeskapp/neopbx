@@ -195,4 +195,19 @@ void main() {
     expect(find.text('Phone system: pbx.fernhill.example'), findsOneWidget);
     expect(find.textContaining(secret), findsNothing);
   });
+
+  testWidgets('enrolConfirm renders cleanly while busy after pendingEnrolment secret is cleared', (tester) async {
+    await pumpApp(
+      tester,
+      systems: [],
+      overrides: [
+        signInProvider.overrideWith(
+          () => _Preset(SignInState(step: SignInStep.enrolConfirm, address: fernhill().address, busy: true)),
+        ),
+      ],
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Confirm setup'), findsOneWidget);
+    expect(find.text('Phone system: pbx.fernhill.example'), findsOneWidget);
+  });
 }
