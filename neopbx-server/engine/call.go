@@ -222,8 +222,9 @@ type Call struct {
 
 	e            *Engine
 	state        CallState
-	wakeDevices  map[string]Device
-	declinedWake map[string]bool
+	wakeDevices    map[string]Device
+	declinedWake   map[string]bool
+	pendingAnswers map[*Leg]*pendingAnswer
 	caller       *Leg
 	legs         []*Leg
 	bridge       asterisk.BridgeID
@@ -800,6 +801,7 @@ func (c *Call) Enter(app Application) {
 		c.app = nil
 		old.Leave(c)
 	}
+	c.abortPendingAnswers(nil, false)
 	c.cancelTimers()
 	c.clearWake()
 	c.app = app
@@ -853,6 +855,7 @@ func (c *Call) Connect(leg *Leg) {
 		c.app = nil
 		old.Leave(c)
 	}
+	c.abortPendingAnswers(leg, true)
 	pickedUp := c.pickedUp
 	c.pickedUp = false
 	c.cancelTimers()
@@ -993,6 +996,7 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 		old.Leave(c)
 	}
 	c.abortMove()
+	c.abortPendingAnswers(nil, false)
 	c.endCompanions()
 	c.ended = true
 	c.cancelTimers()

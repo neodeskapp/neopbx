@@ -190,6 +190,104 @@ func TestRingDevicesStopsWakesWhenRingerStops(t *testing.T) {
 	h.settle()
 }
 
+func TestAnswerPendingTakesExactCallAmongTwoRingingCalls(t *testing.T) {
+	wakeable := map[string]bool{"b-sleep": true}
+	h := newHarness(t, func(c *Config) {
+		c.Pickup.Code = "*20*"
+		c.Wakeable = func(id string) bool { return wakeable[id] }
+	})
+	alice := Extension{ID: "alice", Number: "201", Name: "Alice", DepartmentID: "d1"}
+	bob := Extension{ID: "bob", Number: "202", Name: "Bob", DepartmentID: "d1"}
+	carol := Extension{ID: "carol", Number: "203", Name: "Carol", DepartmentID: "d1"}
+	dave := Extension{ID: "dave", Number: "204", Name: "Dave", DepartmentID: "d1"}
+	for _, x := range []Extension{alice, bob, carol, dave} {
+		h.dir.AddExtension(x)
+	}
+	a1 := h.device(alice, "a1", fake.Behaviour{})
+	c1 := h.device(carol, "c1", fake.Behaviour{})
+	_ = h.device(dave, "d1", fake.Behaviour{})
+	bSleep := h.device(bob, "b-sleep", fake.Behaviour{})
+	bSleep.SetOnline(false)
+
+	// Two calls arrive for Bob while only his sleeping app device is wakeable.
+	a1.Dial("202")
+	h.advance(time.Second)
+	c1.Dial("202")
+	h.settle()
+
+	live := h.liveCalls()
+	if len(live) != 2 {
+		t.Fatalf("expected 2 ringing calls, got %+v", live)
+	}
+	firstID, secondID := live[0].ID, live[1].ID
+
+	// Unauthorized callers and devices cannot take Bob's call.
+	if _, err := h.eng.AnswerPending(t.Context(), AnswerPendingRequest{CallID: secondID, ExtensionID: "dave", DeviceID: "d1"}); err != ErrNotParty {
+		t.Fatalf("another extension taking Bob's call: %v, want %v", err, ErrNotParty)
+	}
+	if _, err := h.eng.AnswerPending(t.Context(), AnswerPendingRequest{CallID: secondID, ExtensionID: "bob", DeviceID: "d1"}); err != ErrDeviceNotMine {
+		t.Fatalf("another extension's device: %v, want %v", err, ErrDeviceNotMine)
+	}
+
+	// Bob's phone wakes up, registers, and takes the SECOND call specifically.
+	bSleep.SetOnline(true)
+	st, err := h.eng.AnswerPending(t.Context(), AnswerPendingRequest{CallID: secondID, ExtensionID: "bob", DeviceID: "b-sleep"})
+	if err != nil {
+		t.Fatalf("AnswerPending(%s): %v", secondID, err)
+	}
+	if st.CallID != secondID || st.DeviceID != "b-sleep" || st.State != MoveRinging {
+		t.Fatalf("AnswerPending state = %+v", st)
+	}
+	h.settle()
+	if !bSleep.Ringing() {
+		t.Fatal("woken device did not ring for exact pending call")
+	}
+	if got := bSleep.Variables()["PJSIP_HEADER(add,"+TakeHeader+")"]; got != secondID {
+		t.Fatalf("take header = %q, want %q", got, secondID)
+	}
+	// Duplicate attempt on the same device while already ringing is refused.
+	if _, err := h.eng.AnswerPending(t.Context(), AnswerPendingRequest{CallID: secondID, ExtensionID: "bob", DeviceID: "b-sleep"}); err != ErrAnswerInProgress {
+		t.Fatalf("duplicate AnswerPending: %v, want %v", err, ErrAnswerInProgress)
+	}
+
+	// Answering connects Carol (second call) while Alice (first call) stays ringing.
+	if !bSleep.Answer() {
+		t.Fatal("woken device could not answer")
+	}
+	h.settle()
+	if !c1.TalksTo(bSleep) || !bSleep.TalksTo(c1) {
+		t.Fatal("woken device is not talking to second caller (Carol)")
+	}
+	if a1.TalksTo(bSleep) {
+		t.Fatal("woken device picked up the first caller (Alice) instead of the second")
+	}
+	if _, err := h.eng.AnswerPending(t.Context(), AnswerPendingRequest{CallID: secondID, ExtensionID: "bob", DeviceID: "b-sleep"}); err != ErrCallNotRinging {
+		t.Fatalf("AnswerPending after answer: %v, want %v", err, ErrCallNotRinging)
+	}
+
+	// Alice's call is still ringing and a desk phone can still take it via directed pickup.
+	var firstStillRinging bool
+	for _, call := range h.liveCalls() {
+		if call.ID == firstID && call.State == CallRinging {
+			firstStillRinging = true
+		}
+	}
+	if !firstStillRinging {
+		t.Fatalf("first call %s did not remain ringing: %+v", firstID, h.liveCalls())
+	}
+	bDesk := h.device(bob, "b-desk", fake.Behaviour{})
+	bDesk.Dial("*20*202")
+	h.settle()
+	if !a1.TalksTo(bDesk) || !bDesk.TalksTo(a1) {
+		t.Fatal("directed pickup did not take the remaining ringing call")
+	}
+
+	bSleep.HangUp()
+	bDesk.HangUp()
+	h.settle()
+	h.assertClean()
+}
+
 type wakeStopApp struct {
 	ext    Extension
 	ringer *Ringer
