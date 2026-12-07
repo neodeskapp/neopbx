@@ -280,6 +280,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get decline => 'Elutasítás';
 
   @override
+  String get deleteLabel => 'Törlés';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name újrahívása, $number';
   }
@@ -384,6 +387,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get queuesTitle => 'Saját várólistáim';
+
+  @override
+  String get readOnlyPage => 'Ezt az oldalt megtekintheti, de nem módosíthatja.';
 
   @override
   String get recentAddContact => 'Hozzáadás a névjegyekhez';
@@ -546,6 +552,15 @@ class AppLocalizationsHu extends AppLocalizations {
   String get recoveryCode => 'Helyreállító kód';
 
   @override
+  String get refresh => 'Frissítés';
+
+  @override
+  String get retry => 'Újra';
+
+  @override
+  String get save => 'Mentés';
+
+  @override
   String get settingsAbout => 'Névjegy';
 
   @override
@@ -650,6 +665,35 @@ class AppLocalizationsHu extends AppLocalizations {
   String get speaker => 'Hangszóró';
 
   @override
+  String get speechMakeTranscript => 'Átírás';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Újbóli átírás';
+
+  @override
+  String get speechSummaryPending => 'Az összefoglaló készül.';
+
+  @override
+  String get speechSummaryTitle => 'Összefoglaló';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Nincs átirat: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'Az átirat készül.';
+
+  @override
+  String get speechTranscriptSilent => 'Senki sem beszélt benne.';
+
+  @override
+  String get speechTranscriptTitle => 'Átirat';
+
+  @override
+  String get statusActive => 'Aktív';
+
+  @override
   String get statusAvailable => 'Elérhető';
 
   @override
@@ -674,6 +718,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get statusTitle => 'Állapotod';
+
+  @override
+  String get stop => 'Leállítás';
 
   @override
   String get systemsAdd => 'Telefonrendszer hozzáadása';
@@ -812,11 +859,389 @@ class AppLocalizationsHu extends AppLocalizations {
   String get themeLight => 'Világos';
 
   @override
+  String get today => 'Ma';
+
+  @override
+  String get undo => 'Visszavonás';
+
+  @override
   String get username => 'Felhasználónév';
+
+  @override
+  String get voicemailAccessDenied =>
+      'Nincs jogosultságod ennek a hangpostafióknak a megtekintéséhez vagy módosításához.';
+
+  @override
+  String get voicemailActionFailed => 'Ez nem sikerült. Próbáld újra.';
+
+  @override
+  String get voicemailActiveGreeting => 'Aktív üdvözlés';
+
+  @override
+  String get voicemailAudioFailed => 'A felvételt nem sikerült lejátszani. Próbáld újra.';
+
+  @override
+  String get voicemailAudioOutput => 'Hangkimenet';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Hangkimenet: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Ki: a hívók nem hagyhatnak üzenetet';
+
+  @override
+  String get voicemailBoxPicker => 'Hangposta';
+
+  @override
+  String get voicemailCallBack => 'Visszahívás';
+
+  @override
+  String get voicemailChatUnavailable => 'Nem sikerült megnyitni a csevegést ezzel a kollégával.';
+
+  @override
+  String get voicemailColCaller => 'Hívó';
+
+  @override
+  String get voicemailColLength => 'Hossz';
+
+  @override
+  String get voicemailColReceived => 'Érkezett';
+
+  @override
+  String get voicemailDelete => 'Üzenet törlése';
+
+  @override
+  String get voicemailDeletedDone => 'Az üzenet törölve.';
+
+  @override
+  String get voicemailDeliveryAttach => 'E-mail a felvétellel';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'E-mail a felvétellel, utána törlés';
+
+  @override
+  String get voicemailDeliveryNone => 'Nincs e-mail';
+
+  @override
+  String get voicemailDeliveryNotify => 'E-mail egy hivatkozással';
+
+  @override
+  String get voicemailEarpiece => 'Beszédhangszóró';
+
+  @override
+  String get voicemailEmptyFiltered => 'Egy üzenet sem felel meg a szűrőnek.';
 
   @override
   String get voicemailEmptyText => 'A neked szóló üzenetek és a meghallgatható postafiókok itt jelennek meg.';
 
   @override
   String get voicemailEmptyTitle => 'Nincsenek üzenetek';
+
+  @override
+  String get voicemailFilterAll => 'Mind';
+
+  @override
+  String get voicemailFilterHeard => 'Meghallgatott';
+
+  @override
+  String get voicemailFilterNew => 'Új';
+
+  @override
+  String get voicemailForward => 'Továbbítás';
+
+  @override
+  String get voicemailForwardHint => 'A hangposta másolatot kap; ez megtartja az üzenetet.';
+
+  @override
+  String get voicemailForwardPick => 'Válassz hangpostát';
+
+  @override
+  String get voicemailForwardTitle => 'Az üzenet továbbítása';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'Egy másolat ment ide: $box.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'Hívásban';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Akkor szól, amikor másik hívásban vagy.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Telefonon felvéve';
+
+  @override
+  String get voicemailGreetingDefault => 'Alapértelmezett bemondás';
+
+  @override
+  String get voicemailGreetingDelete => 'Köszöntés törlése';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return 'Törlöd a(z) $greeting köszöntést? Újra az alapértelmezett bemondás szól.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'Törlöd ezt a köszöntést?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'A(z) $greeting köszöntés törölve.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'A neved';
+
+  @override
+  String get voicemailGreetingNameHint => 'Az alapértelmezett bemondásban hangzik el a szám helyett.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Ideiglenes';
+
+  @override
+  String get voicemailGreetingTemporaryHint => 'A többi helyett szól, amíg be van kapcsolva, például szabadság idején.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'Nem elérhető';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'Akkor szól, ha senki nem veszi fel, vagy egy telefon sincs online.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'A(z) $greeting köszöntés mentve.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Feltöltve';
+
+  @override
+  String get voicemailGreetingsFailed => 'A köszöntések betöltése nem sikerült.';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'A hívók köszöntést hallanak a hangjelzés előtt. Saját köszöntés nélkül az alapértelmezett bemondás szól.';
+
+  @override
+  String get voicemailGroupAdmin => 'Hangposta';
+
+  @override
+  String get voicemailGroupMenu => 'Behívási menü';
+
+  @override
+  String get voicemailGroupMenuDesc =>
+      'Tárcsázd a *97-et egy telefonon, vagy hívj be kívülről, és add meg a hangpostát és a PIN-jét.';
+
+  @override
+  String get voicemailGroupTemporary => 'Ideiglenes köszöntés';
+
+  @override
+  String get voicemailHeadphones => 'Fejhallgató';
+
+  @override
+  String get voicemailLanguageDe => 'Német';
+
+  @override
+  String get voicemailLanguageDefault => 'Mint az osztályé';
+
+  @override
+  String get voicemailLanguageEn => 'Angol';
+
+  @override
+  String get voicemailListFailed => 'Az üzenetek betöltése nem sikerült.';
+
+  @override
+  String get voicemailListen => 'Meghallgatás';
+
+  @override
+  String get voicemailLoadFailed => 'A hangpostáid betöltése nem sikerült.';
+
+  @override
+  String get voicemailLoadMore => 'Több megjelenítése';
+
+  @override
+  String get voicemailLockedUntil => 'Hibás PIN-ek miatt zárolva eddig:';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Adj meg egy érvényes e-mail-címet, vagy hagyd üresen.';
+
+  @override
+  String get voicemailMarkHeard => 'Megjelölés meghallgatottként';
+
+  @override
+  String get voicemailMarkNew => 'Megjelölés újként';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'A NeoPBX-nek szüksége van a mikrofonra az üdvözlés felvételéhez. Kapcsold be a mikrofont a NeoPBX számára a telefon beállításaiban, majd próbáld újra.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count új';
+  }
+
+  @override
+  String get voicemailNoBox => 'A fiókodnak nincs melléke, ezért hangpostája sincs.';
+
+  @override
+  String get voicemailNoForwardTargets => 'Nincs más elérhető hangpostafiók a továbbításhoz.';
+
+  @override
+  String get voicemailPause => 'Szünet';
+
+  @override
+  String get voicemailPinAgain => 'Ugyanaz a PIN még egyszer';
+
+  @override
+  String get voicemailPinChange => 'PIN módosítása…';
+
+  @override
+  String get voicemailPinChoose => 'PIN megadása…';
+
+  @override
+  String get voicemailPinInvalid => 'Adj meg 4–12 számjegyet.';
+
+  @override
+  String get voicemailPinMismatch => 'A két PIN nem egyezik.';
+
+  @override
+  String get voicemailPinNew => 'Új PIN';
+
+  @override
+  String get voicemailPinRules =>
+      'Csak számjegyek, legalább négy. Az ismétlődő számjegyeket, az 1234-hez hasonló sorokat és a mellék számát elutasítjuk.';
+
+  @override
+  String get voicemailPinSave => 'PIN mentése';
+
+  @override
+  String get voicemailPinSaved => 'A PIN mentve.';
+
+  @override
+  String get voicemailPinSetHelp => 'A hangpostának van PIN-je.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'PIN nélkül a hangposta csak a saját telefonjairól nyílik meg.';
+
+  @override
+  String get voicemailPlay => 'Lejátszás';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Lejátszási sebesség: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Felvétel újra';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return '$greeting felvétele';
+  }
+
+  @override
+  String get voicemailRecording => 'Felvétel folyamatban';
+
+  @override
+  String get voicemailScrubPosition => 'Pozíció az üzenetben';
+
+  @override
+  String get voicemailSelectMessage => 'Válassz egy üzenetet a meghallgatáshoz és az átirat elolvasásához.';
+
+  @override
+  String get voicemailSetDelivery => 'E-mail az új üzenetekről';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Az alábbi címre megy, különben a fiók címére.';
+
+  @override
+  String get voicemailSetEnabled => 'A hívók hagyhatnak üzenetet';
+
+  @override
+  String get voicemailSetEnabledHelp => 'Ki: senki nem éri el a hangpostát, és az üzenetjelző lámpa sötét marad.';
+
+  @override
+  String get voicemailSetLanguage => 'A bemondások nyelve';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Amit a hívók és a behívási menü hallanak.';
+
+  @override
+  String get voicemailSetLocked => 'Zárolás';
+
+  @override
+  String get voicemailSetMailAddress => 'E-mail-cím';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Üres: a fiókod címe.';
+
+  @override
+  String get voicemailSetPin => 'PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Az üzenet előtt mondja be, ki hívott';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Mondja be, mikor érkezett az üzenet';
+
+  @override
+  String get voicemailSetSkipPin => 'Nincs PIN a saját telefonjaimról';
+
+  @override
+  String get voicemailSetSkipPinHelp => 'A *97 valamelyik eszközödön azonnal megnyitja a hangpostát.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'A fel nem vett hívások fogadása';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'Ha egyik átirányítási szabály sem veszi át a fel nem vett, foglalt vagy telefont nem találó hívást, ide kerül.';
+
+  @override
+  String get voicemailSetTemporary => 'Az ideiglenes köszöntés lejátszása';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'A hívók ezt hallják a többi köszöntés helyett.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Előbb vegyél fel vagy tölts fel egy ideiglenes köszöntést.';
+
+  @override
+  String get voicemailSettingsSaved => 'A hangpostafiók beállításai mentve.';
+
+  @override
+  String get voicemailStateHeard => 'Meghallgatott';
+
+  @override
+  String get voicemailStateNew => 'Új';
+
+  @override
+  String get voicemailTabGreetings => 'Köszöntések';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Hangposta, $count új';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Beállítások';
+
+  @override
+  String get voicemailUnknownCaller => 'Ismeretlen hívó';
+
+  @override
+  String get voicemailUnlock => 'Zárolás feloldása';
+
+  @override
+  String get voicemailUnlocked => 'A zárolás feloldva.';
+
+  @override
+  String get yesterday => 'Tegnap';
 }

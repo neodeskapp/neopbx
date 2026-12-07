@@ -5360,8 +5360,32 @@
       "status_note": "Állapot"
     },
     "voicemail": {
+      "access_denied": "Nincs jogosultságod ennek a hangpostafióknak a megtekintéséhez vagy módosításához.",
+      "active_greeting": "Aktív üdvözlés",
+      "audio_failed": "A felvételt nem sikerült lejátszani. Próbáld újra.",
+      "audio_output": "Hangkimenet",
+      "audio_output_current": "Hangkimenet: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Nem sikerült megnyitni a csevegést ezzel a kollégával.",
+      "earpiece": "Beszédhangszóró",
       "empty_text": "A neked szóló üzenetek és a meghallgatható postafiókok itt jelennek meg.",
-      "empty_title": "Nincsenek üzenetek"
+      "empty_title": "Nincsenek üzenetek",
+      "headphones": "Fejhallgató",
+      "load_more": "Több megjelenítése",
+      "mail_address_invalid": "Adj meg egy érvényes e-mail-címet, vagy hagyd üresen.",
+      "mic_denied_text": "A NeoPBX-nek szüksége van a mikrofonra az üdvözlés felvételéhez. Kapcsold be a mikrofont a NeoPBX számára a telefon beállításaiban, majd próbáld újra.",
+      "new_count": "{count} új",
+      "no_forward_targets": "Nincs más elérhető hangpostafiók a továbbításhoz.",
+      "pause": "Szünet",
+      "pin_invalid": "Adj meg 4–12 számjegyet.",
+      "playback_speed": "Lejátszási sebesség: {speed}",
+      "record_again": "Felvétel újra",
+      "record_greeting": "{greeting} felvétele",
+      "recording": "Felvétel folyamatban",
+      "scrub_position": "Pozíció az üzenetben",
+      "select_message": "Válassz egy üzenetet a meghallgatáshoz és az átirat elolvasásához.",
+      "settings_saved": "A hangpostafiók beállításai mentve.",
+      "tab_new_label": "Hangposta, {count} új"
     }
   },
   "mobile_nav": {

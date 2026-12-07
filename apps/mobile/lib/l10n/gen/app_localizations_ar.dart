@@ -280,6 +280,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get decline => 'رفض';
 
   @override
+  String get deleteLabel => 'حذف';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'الاتصال بـ $name مرة أخرى، $number';
   }
@@ -384,6 +387,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get queuesTitle => 'طوابيري';
+
+  @override
+  String get readOnlyPage => 'يمكنك عرض هذه الصفحة دون تغييرها.';
 
   @override
   String get recentAddContact => 'إضافة إلى جهات الاتصال';
@@ -546,6 +552,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get recoveryCode => 'رمز الاسترداد';
 
   @override
+  String get refresh => 'تحديث';
+
+  @override
+  String get retry => 'إعادة المحاولة';
+
+  @override
+  String get save => 'حفظ';
+
+  @override
   String get settingsAbout => 'حول';
 
   @override
@@ -648,6 +663,35 @@ class AppLocalizationsAr extends AppLocalizations {
   String get speaker => 'السماعة';
 
   @override
+  String get speechMakeTranscript => 'تفريغ';
+
+  @override
+  String get speechMakeTranscriptAgain => 'التفريغ مرة أخرى';
+
+  @override
+  String get speechSummaryPending => 'يجري كتابة الملخص.';
+
+  @override
+  String get speechSummaryTitle => 'الملخص';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'لا يوجد نص مفرغ: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'يجري إنشاء النص المفرغ.';
+
+  @override
+  String get speechTranscriptSilent => 'لم يتحدث فيه أحد.';
+
+  @override
+  String get speechTranscriptTitle => 'النص المفرغ';
+
+  @override
+  String get statusActive => 'نشط';
+
+  @override
   String get statusAvailable => 'متاح';
 
   @override
@@ -672,6 +716,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get statusTitle => 'حالتك';
+
+  @override
+  String get stop => 'إيقاف';
 
   @override
   String get systemsAdd => 'إضافة نظام هاتف';
@@ -810,11 +857,387 @@ class AppLocalizationsAr extends AppLocalizations {
   String get themeLight => 'فاتح';
 
   @override
+  String get today => 'اليوم';
+
+  @override
+  String get undo => 'تراجع';
+
+  @override
   String get username => 'اسم المستخدم';
+
+  @override
+  String get voicemailAccessDenied => 'ليس لديك إذن لعرض صندوق البريد الصوتي هذا أو تغييره.';
+
+  @override
+  String get voicemailActionFailed => 'لم ينجح ذلك. حاول مرة أخرى.';
+
+  @override
+  String get voicemailActiveGreeting => 'التحية النشطة';
+
+  @override
+  String get voicemailAudioFailed => 'تعذر تشغيل التسجيل. حاول مرة أخرى.';
+
+  @override
+  String get voicemailAudioOutput => 'مخرج الصوت';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'مخرج الصوت: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'بلوتوث';
+
+  @override
+  String get voicemailBoxOff => 'متوقف: لا يمكن للمتصلين ترك رسائل';
+
+  @override
+  String get voicemailBoxPicker => 'صندوق البريد الصوتي';
+
+  @override
+  String get voicemailCallBack => 'معاودة الاتصال';
+
+  @override
+  String get voicemailChatUnavailable => 'تعذر فتح المحادثة مع هذا الزميل.';
+
+  @override
+  String get voicemailColCaller => 'المتصل';
+
+  @override
+  String get voicemailColLength => 'المدة';
+
+  @override
+  String get voicemailColReceived => 'وقت الاستلام';
+
+  @override
+  String get voicemailDelete => 'حذف الرسالة';
+
+  @override
+  String get voicemailDeletedDone => 'تم حذف الرسالة.';
+
+  @override
+  String get voicemailDeliveryAttach => 'بريد مع التسجيل';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'بريد مع التسجيل، ثم حذفه';
+
+  @override
+  String get voicemailDeliveryNone => 'بدون بريد';
+
+  @override
+  String get voicemailDeliveryNotify => 'بريد مع رابط';
+
+  @override
+  String get voicemailEarpiece => 'سماعة الأذن';
+
+  @override
+  String get voicemailEmptyFiltered => 'لا توجد رسالة تطابق عامل التصفية.';
 
   @override
   String get voicemailEmptyText => 'تظهر هنا الرسائل الموجهة إليك وصناديق البريد التي يحق لك سماعها.';
 
   @override
   String get voicemailEmptyTitle => 'لا رسائل';
+
+  @override
+  String get voicemailFilterAll => 'الكل';
+
+  @override
+  String get voicemailFilterHeard => 'تم الاستماع إليها';
+
+  @override
+  String get voicemailFilterNew => 'جديدة';
+
+  @override
+  String get voicemailForward => 'إعادة توجيه';
+
+  @override
+  String get voicemailForwardHint => 'يحصل الصندوق على نسخة؛ ويحتفظ هذا الصندوق بالرسالة.';
+
+  @override
+  String get voicemailForwardPick => 'اختر صندوق بريد صوتي';
+
+  @override
+  String get voicemailForwardTitle => 'إعادة توجيه الرسالة';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'أُرسلت نسخة إلى $box.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'في مكالمة';
+
+  @override
+  String get voicemailGreetingBusyHint => 'تُشغَّل وأنت في مكالمة أخرى.';
+
+  @override
+  String get voicemailGreetingByPhone => 'مسجلة بالهاتف';
+
+  @override
+  String get voicemailGreetingDefault => 'الإعلان الافتراضي';
+
+  @override
+  String get voicemailGreetingDelete => 'حذف التحية';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return 'هل تريد حذف التحية $greeting؟ سيُشغَّل الإعلان الافتراضي مرة أخرى.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'هل تريد حذف هذه التحية؟';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'تم حذف التحية $greeting.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'اسمك';
+
+  @override
+  String get voicemailGreetingNameHint => 'يُقال في الإعلان الافتراضي بدلًا من الرقم.';
+
+  @override
+  String get voicemailGreetingTemporary => 'مؤقتة';
+
+  @override
+  String get voicemailGreetingTemporaryHint => 'تُشغَّل بدلًا من الأخريات ما دامت مفعّلة، مثلًا في العطلة.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'غير متاح';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'تُشغَّل عندما لا يرد أحد أو لا يكون أي هاتف متصلًا.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'تم حفظ التحية $greeting.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'مرفوعة';
+
+  @override
+  String get voicemailGreetingsFailed => 'تعذر تحميل التحيات.';
+
+  @override
+  String get voicemailGreetingsIntro => 'يسمع المتصلون تحية قبل النغمة. بدون تحية خاصة بك يُشغَّل الإعلان الافتراضي.';
+
+  @override
+  String get voicemailGroupAdmin => 'صندوق البريد الصوتي';
+
+  @override
+  String get voicemailGroupMenu => 'قائمة الاتصال';
+
+  @override
+  String get voicemailGroupMenuDesc =>
+      'اطلب *97 على هاتف، أو اتصل من الخارج وأدخل صندوق البريد الصوتي ورمز PIN الخاص به.';
+
+  @override
+  String get voicemailGroupTemporary => 'التحية المؤقتة';
+
+  @override
+  String get voicemailHeadphones => 'سماعات الرأس';
+
+  @override
+  String get voicemailLanguageDe => 'الألمانية';
+
+  @override
+  String get voicemailLanguageDefault => 'مثل القسم';
+
+  @override
+  String get voicemailLanguageEn => 'الإنجليزية';
+
+  @override
+  String get voicemailListFailed => 'تعذر تحميل الرسائل.';
+
+  @override
+  String get voicemailListen => 'استماع';
+
+  @override
+  String get voicemailLoadFailed => 'تعذر تحميل صناديق بريدك الصوتي.';
+
+  @override
+  String get voicemailLoadMore => 'عرض المزيد';
+
+  @override
+  String get voicemailLockedUntil => 'مقفل بعد رموز PIN خاطئة حتى';
+
+  @override
+  String get voicemailMailAddressInvalid => 'أدخل عنوان بريد إلكتروني صالحًا أو اتركه فارغًا.';
+
+  @override
+  String get voicemailMarkHeard => 'وضع علامة تم الاستماع';
+
+  @override
+  String get voicemailMarkNew => 'وضع علامة جديدة';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'يحتاج NeoPBX إلى الميكروفون لتسجيل تحية. فعّل الميكروفون لتطبيق NeoPBX في إعدادات الهاتف ثم حاول مرة أخرى.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count جديدة';
+  }
+
+  @override
+  String get voicemailNoBox => 'ليس لحسابك تحويلة، لذا ليس له صندوق بريد صوتي.';
+
+  @override
+  String get voicemailNoForwardTargets => 'لا يوجد صندوق بريد صوتي آخر متاح لإعادة التوجيه إليه.';
+
+  @override
+  String get voicemailPause => 'إيقاف مؤقت';
+
+  @override
+  String get voicemailPinAgain => 'رمز PIN نفسه مرة أخرى';
+
+  @override
+  String get voicemailPinChange => 'تغيير رمز PIN…';
+
+  @override
+  String get voicemailPinChoose => 'اختيار رمز PIN…';
+
+  @override
+  String get voicemailPinInvalid => 'أدخل من 4 إلى 12 رقمًا.';
+
+  @override
+  String get voicemailPinMismatch => 'رمزا PIN غير متطابقين.';
+
+  @override
+  String get voicemailPinNew => 'رمز PIN جديد';
+
+  @override
+  String get voicemailPinRules =>
+      'أرقام فقط، أربعة على الأقل. تُرفض الأرقام المكررة والتسلسلات مثل 1234 ورقم التحويلة.';
+
+  @override
+  String get voicemailPinSave => 'حفظ رمز PIN';
+
+  @override
+  String get voicemailPinSaved => 'تم حفظ رمز PIN.';
+
+  @override
+  String get voicemailPinSetHelp => 'لصندوق البريد الصوتي رمز PIN.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'بدون رمز PIN لا يُفتح الصندوق إلا من هواتفه.';
+
+  @override
+  String get voicemailPlay => 'تشغيل';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'سرعة التشغيل: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'تسجيل مرة أخرى';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return 'تسجيل $greeting';
+  }
+
+  @override
+  String get voicemailRecording => 'جارٍ التسجيل';
+
+  @override
+  String get voicemailScrubPosition => 'الموضع في الرسالة';
+
+  @override
+  String get voicemailSelectMessage => 'اختر رسالة للاستماع وقراءة النص.';
+
+  @override
+  String get voicemailSetDelivery => 'بريد عن الرسائل الجديدة';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'يُرسل إلى العنوان أدناه، وإلا إلى عنوان الحساب.';
+
+  @override
+  String get voicemailSetEnabled => 'يمكن للمتصلين ترك رسائل';
+
+  @override
+  String get voicemailSetEnabledHelp => 'متوقف: لا يصل أحد إلى الصندوق ويبقى مصباح الرسائل مطفأً.';
+
+  @override
+  String get voicemailSetLanguage => 'لغة الإعلانات';
+
+  @override
+  String get voicemailSetLanguageHelp => 'ما يسمعه المتصلون وقائمة الاتصال.';
+
+  @override
+  String get voicemailSetLocked => 'القفل';
+
+  @override
+  String get voicemailSetMailAddress => 'عنوان البريد';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'فارغ: عنوان حسابك.';
+
+  @override
+  String get voicemailSetPin => 'رمز PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => 'قل من اتصل قبل الرسالة';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'قل متى وصلت الرسالة';
+
+  @override
+  String get voicemailSetSkipPin => 'بدون رمز PIN من هواتفي';
+
+  @override
+  String get voicemailSetSkipPinHelp => 'طلب *97 على أحد أجهزتك يفتح الصندوق فورًا.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'استقبال المكالمات التي لا يرد عليها أحد';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'عندما لا تأخذ أي قاعدة تحويل مكالمةً لم يُرد عليها أو مشغولة أو لم تجد هاتفًا، تنتهي هنا.';
+
+  @override
+  String get voicemailSetTemporary => 'تشغيل التحية المؤقتة';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'يسمعها المتصلون بدلًا من التحيات الأخرى.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'سجّل أو ارفع تحية مؤقتة أولًا.';
+
+  @override
+  String get voicemailSettingsSaved => 'تم حفظ إعدادات صندوق البريد الصوتي.';
+
+  @override
+  String get voicemailStateHeard => 'تم الاستماع';
+
+  @override
+  String get voicemailStateNew => 'جديدة';
+
+  @override
+  String get voicemailTabGreetings => 'التحيات';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'البريد الصوتي، $count جديدة';
+  }
+
+  @override
+  String get voicemailTabSettings => 'الإعدادات';
+
+  @override
+  String get voicemailUnknownCaller => 'متصل غير معروف';
+
+  @override
+  String get voicemailUnlock => 'إنهاء القفل';
+
+  @override
+  String get voicemailUnlocked => 'انتهى القفل.';
+
+  @override
+  String get yesterday => 'أمس';
 }

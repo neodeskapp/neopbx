@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,11 @@ import 'package:neopbx/features/recent/recent_providers.dart';
 import 'package:neopbx/features/recent/recent_repository.dart';
 import 'package:neopbx/features/team/team_providers.dart';
 import 'package:neopbx/features/team/team_repository.dart';
+import 'package:neopbx/features/voicemail/voicemail_audio_platform.dart';
+import 'package:neopbx/features/voicemail/voicemail_player.dart';
+import 'package:neopbx/features/voicemail/voicemail_providers.dart';
+import 'package:neopbx/features/voicemail/voicemail_recorder.dart';
+import 'package:neopbx/features/voicemail/voicemail_repository.dart';
 import 'package:neopbx/l10n/l10n.dart';
 
 /// A phone system of the sample company, signed in.
@@ -54,6 +60,7 @@ Future<ProviderContainer> pumpApp(
   List<PhoneSystem>? systems,
   Size size = const Size(390, 844),
   List<Override> overrides = const [],
+  bool includeVoicemailDefaults = true,
   double textScale = 1,
   Locale? locale,
   double pixelRatio = 3,
@@ -78,6 +85,28 @@ Future<ProviderContainer> pumpApp(
     dialContactsProvider.overrideWithValue(const FakeDialContacts()),
     recentRepositoryProvider.overrideWithValue(FakeRecentRepository.empty()),
     teamRepositoryProvider.overrideWithValue(FakeTeamRepository.empty()),
+    if (includeVoicemailDefaults) ...[
+      voicemailRepositoryProvider.overrideWith((ref) {
+        final repo = FakeVoicemailRepository.empty();
+        ref.onDispose(() => unawaited(repo.dispose()));
+        return repo;
+      }),
+      voicemailAudioPlatformProvider.overrideWith((ref) {
+        final platform = FakeVoicemailAudioPlatform();
+        ref.onDispose(() => unawaited(platform.dispose()));
+        return platform;
+      }),
+      voicemailPlayerProvider.overrideWith((ref) {
+        final player = FakeVoicemailAudioPlayer(ref.watch(voicemailAudioPlatformProvider));
+        ref.onDispose(() => unawaited(player.dispose()));
+        return player;
+      }),
+      voicemailRecorderProvider.overrideWith((ref) {
+        final recorder = FakeVoicemailGreetingRecorder();
+        ref.onDispose(() => unawaited(recorder.dispose()));
+        return recorder;
+      }),
+    ],
   ];
   final explicit = {for (final o in overrides) o.origin};
   final container = ProviderContainer(

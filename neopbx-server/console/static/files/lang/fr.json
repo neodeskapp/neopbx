@@ -5360,8 +5360,32 @@
       "status_note": "Statut"
     },
     "voicemail": {
+      "access_denied": "Vous ne pouvez pas consulter ou modifier cette messagerie.",
+      "active_greeting": "Annonce active",
+      "audio_failed": "Impossible de lire l’enregistrement. Réessayez.",
+      "audio_output": "Sortie audio",
+      "audio_output_current": "Sortie audio : {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Impossible d’ouvrir la discussion avec ce collègue.",
+      "earpiece": "Écouteur",
       "empty_text": "Les messages pour vous et les boîtes vocales que vous pouvez écouter apparaissent ici.",
-      "empty_title": "Aucun message"
+      "empty_title": "Aucun message",
+      "headphones": "Casque",
+      "load_more": "Afficher plus",
+      "mail_address_invalid": "Saisissez une adresse e-mail valide ou laissez le champ vide.",
+      "mic_denied_text": "NeoPBX a besoin du microphone pour enregistrer une annonce. Activez le microphone pour NeoPBX dans les réglages du téléphone, puis réessayez.",
+      "new_count": "{count} nouveaux",
+      "no_forward_targets": "Aucune autre messagerie n’est disponible pour transférer.",
+      "pause": "Pause",
+      "pin_invalid": "Saisissez entre 4 et 12 chiffres.",
+      "playback_speed": "Vitesse de lecture : {speed}",
+      "record_again": "Enregistrer à nouveau",
+      "record_greeting": "Enregistrer {greeting}",
+      "recording": "Enregistrement",
+      "scrub_position": "Position dans le message",
+      "select_message": "Sélectionnez un message pour l’écouter et lire sa transcription.",
+      "settings_saved": "Paramètres de la messagerie enregistrés.",
+      "tab_new_label": "Messagerie vocale, {count} nouveaux"
     }
   },
   "mobile_nav": {

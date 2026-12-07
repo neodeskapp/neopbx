@@ -5360,8 +5360,32 @@
       "status_note": "Stare"
     },
     "voicemail": {
+      "access_denied": "Nu ai permisiunea să vezi sau să modifici această căsuță vocală.",
+      "active_greeting": "Mesaj de întâmpinare activ",
+      "audio_failed": "Înregistrarea nu a putut fi redată. Încearcă din nou.",
+      "audio_output": "Ieșire audio",
+      "audio_output_current": "Ieșire audio: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Nu s-a putut deschide chatul cu acest coleg.",
+      "earpiece": "Difuzor ureche",
       "empty_text": "Mesajele pentru tine și căsuțele pe care le poți asculta apar aici.",
-      "empty_title": "Niciun mesaj"
+      "empty_title": "Niciun mesaj",
+      "headphones": "Căști",
+      "load_more": "Arată mai multe",
+      "mail_address_invalid": "Introdu o adresă de e-mail validă sau lasă câmpul gol.",
+      "mic_denied_text": "NeoPBX are nevoie de microfon pentru a înregistra un mesaj de întâmpinare. Activează microfonul pentru NeoPBX în setările telefonului, apoi încearcă din nou.",
+      "new_count": "{count} noi",
+      "no_forward_targets": "Nu există altă căsuță vocală disponibilă pentru redirecționare.",
+      "pause": "Pauză",
+      "pin_invalid": "Introdu între 4 și 12 cifre.",
+      "playback_speed": "Viteză de redare: {speed}",
+      "record_again": "Înregistrează din nou",
+      "record_greeting": "Înregistrează {greeting}",
+      "recording": "Se înregistrează",
+      "scrub_position": "Poziție în mesaj",
+      "select_message": "Selectează un mesaj pentru a-l asculta și a citi transcrierea.",
+      "settings_saved": "Setările căsuței vocale au fost salvate.",
+      "tab_new_label": "Mesagerie vocală, {count} noi"
     }
   },
   "mobile_nav": {

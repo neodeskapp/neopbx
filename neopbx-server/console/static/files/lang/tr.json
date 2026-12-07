@@ -5360,8 +5360,32 @@
       "status_note": "Durum"
     },
     "voicemail": {
+      "access_denied": "Bu sesli mesaj kutusunu görüntüleme veya değiştirme iznin yok.",
+      "active_greeting": "Etkin karşılama",
+      "audio_failed": "Kayıt oynatılamadı. Tekrar dene.",
+      "audio_output": "Ses çıkışı",
+      "audio_output_current": "Ses çıkışı: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Bu iş arkadaşıyla sohbet açılamadı.",
+      "earpiece": "Ahize",
       "empty_text": "Sana gelen mesajlar ve dinleyebildiğin kutular burada görünür.",
-      "empty_title": "Mesaj yok"
+      "empty_title": "Mesaj yok",
+      "headphones": "Kulaklık",
+      "load_more": "Daha fazla göster",
+      "mail_address_invalid": "Geçerli bir e-posta adresi gir veya boş bırak.",
+      "mic_denied_text": "NeoPBX, karşılama kaydetmek için mikrofona ihtiyaç duyar. Telefon ayarlarından NeoPBX için Mikrofon iznini aç ve tekrar dene.",
+      "new_count": "{count} yeni",
+      "no_forward_targets": "Yönlendirilecek başka sesli mesaj kutusu yok.",
+      "pause": "Duraklat",
+      "pin_invalid": "4 ile 12 arasında rakam gir.",
+      "playback_speed": "Oynatma hızı: {speed}",
+      "record_again": "Tekrar kaydet",
+      "record_greeting": "{greeting} kaydet",
+      "recording": "Kaydediliyor",
+      "scrub_position": "Mesajdaki konum",
+      "select_message": "Dinlemek ve dökümü okumak için bir mesaj seç.",
+      "settings_saved": "Sesli mesaj kutusu ayarları kaydedildi.",
+      "tab_new_label": "Sesli mesaj, {count} yeni"
     }
   },
   "mobile_nav": {

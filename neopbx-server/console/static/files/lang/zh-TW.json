@@ -5360,8 +5360,32 @@
       "status_note": "狀態"
     },
     "voicemail": {
+      "access_denied": "你沒有權限檢視或變更此語音信箱。",
+      "active_greeting": "目前的問候語",
+      "audio_failed": "無法播放錄音，請重試。",
+      "audio_output": "音訊輸出",
+      "audio_output_current": "音訊輸出：{output}",
+      "bluetooth": "藍牙",
+      "chat_unavailable": "無法開啟與這位同事的聊天。",
+      "earpiece": "聽筒",
       "empty_text": "給你的留言和你可以收聽的信箱會顯示在這裡。",
-      "empty_title": "沒有留言"
+      "empty_title": "沒有留言",
+      "headphones": "耳機",
+      "load_more": "顯示更多",
+      "mail_address_invalid": "請輸入有效的電子郵件地址，或保持空白。",
+      "mic_denied_text": "NeoPBX 需要使用麥克風來錄製問候語。請在手機設定中為 NeoPBX 開啟麥克風，然後重試。",
+      "new_count": "{count} 則新留言",
+      "no_forward_targets": "沒有其他可轉寄的語音信箱。",
+      "pause": "暫停",
+      "pin_invalid": "請輸入 4 到 12 位數字。",
+      "playback_speed": "播放速度：{speed}",
+      "record_again": "重新錄製",
+      "record_greeting": "錄製{greeting}",
+      "recording": "正在錄製",
+      "scrub_position": "留言播放位置",
+      "select_message": "選擇一則留言以收聽並閱讀逐字稿。",
+      "settings_saved": "已儲存語音信箱設定。",
+      "tab_new_label": "語音信箱，{count} 則新留言"
     }
   },
   "mobile_nav": {

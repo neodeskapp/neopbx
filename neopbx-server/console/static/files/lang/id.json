@@ -5360,8 +5360,32 @@
       "status_note": "Status"
     },
     "voicemail": {
+      "access_denied": "Anda tidak memiliki izin untuk melihat atau mengubah kotak pesan ini.",
+      "active_greeting": "Salam aktif",
+      "audio_failed": "Rekaman tidak dapat diputar. Coba lagi.",
+      "audio_output": "Keluaran audio",
+      "audio_output_current": "Keluaran audio: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Tidak dapat membuka obrolan dengan rekan kerja ini.",
+      "earpiece": "Lubang suara",
       "empty_text": "Pesan untuk Anda dan kotak suara yang boleh Anda dengar muncul di sini.",
-      "empty_title": "Tidak ada pesan"
+      "empty_title": "Tidak ada pesan",
+      "headphones": "Headphone",
+      "load_more": "Tampilkan lebih banyak",
+      "mail_address_invalid": "Masukkan alamat email yang valid atau biarkan kosong.",
+      "mic_denied_text": "NeoPBX memerlukan mikrofon untuk merekam salam. Aktifkan Mikrofon untuk NeoPBX di pengaturan ponsel, lalu coba lagi.",
+      "new_count": "{count} baru",
+      "no_forward_targets": "Tidak ada kotak pesan lain yang tersedia untuk meneruskan.",
+      "pause": "Jeda",
+      "pin_invalid": "Masukkan 4 hingga 12 digit.",
+      "playback_speed": "Kecepatan pemutaran: {speed}",
+      "record_again": "Rekam lagi",
+      "record_greeting": "Rekam {greeting}",
+      "recording": "Merekam",
+      "scrub_position": "Posisi dalam pesan",
+      "select_message": "Pilih pesan untuk mendengarkan dan membaca transkripnya.",
+      "settings_saved": "Pengaturan kotak pesan disimpan.",
+      "tab_new_label": "Pesan suara, {count} baru"
     }
   },
   "mobile_nav": {

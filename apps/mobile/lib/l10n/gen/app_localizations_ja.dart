@@ -279,6 +279,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get decline => '拒否';
 
   @override
+  String get deleteLabel => '削除';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name に再発信、$number';
   }
@@ -383,6 +386,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get queuesTitle => '自分のキュー';
+
+  @override
+  String get readOnlyPage => 'このページは表示できますが、変更はできません。';
 
   @override
   String get recentAddContact => '連絡先に追加';
@@ -545,6 +551,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get recoveryCode => 'リカバリーコード';
 
   @override
+  String get refresh => '更新';
+
+  @override
+  String get retry => '再試行';
+
+  @override
+  String get save => '保存';
+
+  @override
   String get settingsAbout => 'このアプリについて';
 
   @override
@@ -646,6 +661,35 @@ class AppLocalizationsJa extends AppLocalizations {
   String get speaker => 'スピーカー';
 
   @override
+  String get speechMakeTranscript => '文字起こし';
+
+  @override
+  String get speechMakeTranscriptAgain => 'もう一度文字起こし';
+
+  @override
+  String get speechSummaryPending => '要約を作成中です。';
+
+  @override
+  String get speechSummaryTitle => '要約';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return '文字起こしなし：$reason';
+  }
+
+  @override
+  String get speechTranscriptPending => '文字起こしを作成中です。';
+
+  @override
+  String get speechTranscriptSilent => '誰も話していません。';
+
+  @override
+  String get speechTranscriptTitle => '文字起こし';
+
+  @override
+  String get statusActive => '有効';
+
+  @override
   String get statusAvailable => '在席';
 
   @override
@@ -670,6 +714,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get statusTitle => 'あなたのステータス';
+
+  @override
+  String get stop => '停止';
 
   @override
   String get systemsAdd => '電話システムを追加';
@@ -808,11 +855,383 @@ class AppLocalizationsJa extends AppLocalizations {
   String get themeLight => 'ライト';
 
   @override
+  String get today => '今日';
+
+  @override
+  String get undo => '元に戻す';
+
+  @override
   String get username => 'ユーザー名';
+
+  @override
+  String get voicemailAccessDenied => 'このボイスメールボックスを表示または変更する権限がありません。';
+
+  @override
+  String get voicemailActionFailed => 'うまくいきませんでした。もう一度試してください。';
+
+  @override
+  String get voicemailActiveGreeting => '有効な応答メッセージ';
+
+  @override
+  String get voicemailAudioFailed => '録音を再生できませんでした。もう一度試してください。';
+
+  @override
+  String get voicemailAudioOutput => '音声出力';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return '音声出力: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'オフ: 発信者はメッセージを残せません';
+
+  @override
+  String get voicemailBoxPicker => 'ボイスメールボックス';
+
+  @override
+  String get voicemailCallBack => '折り返し電話';
+
+  @override
+  String get voicemailChatUnavailable => 'この同僚とのチャットを開けませんでした。';
+
+  @override
+  String get voicemailColCaller => '発信者';
+
+  @override
+  String get voicemailColLength => '長さ';
+
+  @override
+  String get voicemailColReceived => '受信日時';
+
+  @override
+  String get voicemailDelete => 'メッセージを削除';
+
+  @override
+  String get voicemailDeletedDone => 'メッセージを削除しました。';
+
+  @override
+  String get voicemailDeliveryAttach => '録音を添付したメール';
+
+  @override
+  String get voicemailDeliveryAttachDelete => '録音を添付したメール、その後削除';
+
+  @override
+  String get voicemailDeliveryNone => 'メールなし';
+
+  @override
+  String get voicemailDeliveryNotify => 'リンク付きのメール';
+
+  @override
+  String get voicemailEarpiece => '受話口';
+
+  @override
+  String get voicemailEmptyFiltered => 'フィルターに一致するメッセージはありません。';
 
   @override
   String get voicemailEmptyText => 'あなた宛てのメッセージと、聞くことができるボックスがここに表示されます。';
 
   @override
   String get voicemailEmptyTitle => 'メッセージはありません';
+
+  @override
+  String get voicemailFilterAll => 'すべて';
+
+  @override
+  String get voicemailFilterHeard => '再生済み';
+
+  @override
+  String get voicemailFilterNew => '新着';
+
+  @override
+  String get voicemailForward => '転送';
+
+  @override
+  String get voicemailForwardHint => '転送先にコピーが届き、このボックスにもメッセージは残ります。';
+
+  @override
+  String get voicemailForwardPick => 'ボイスメールボックスを選択';
+
+  @override
+  String get voicemailForwardTitle => 'メッセージを転送';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return '$box にコピーを送りました。';
+  }
+
+  @override
+  String get voicemailGreetingBusy => '通話中';
+
+  @override
+  String get voicemailGreetingBusyHint => '別の通話中に流れます。';
+
+  @override
+  String get voicemailGreetingByPhone => '電話で録音';
+
+  @override
+  String get voicemailGreetingDefault => '既定のアナウンス';
+
+  @override
+  String get voicemailGreetingDelete => '挨拶を削除';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return '挨拶「$greeting」を削除しますか？既定のアナウンスが再び流れます。';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'この挨拶を削除しますか？';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return '挨拶「$greeting」を削除しました。';
+  }
+
+  @override
+  String get voicemailGreetingName => 'あなたの名前';
+
+  @override
+  String get voicemailGreetingNameHint => '既定のアナウンスで番号の代わりに読み上げられます。';
+
+  @override
+  String get voicemailGreetingTemporary => '一時的';
+
+  @override
+  String get voicemailGreetingTemporaryHint => 'オンの間はほかの挨拶の代わりに流れます。休暇中などに使います。';
+
+  @override
+  String get voicemailGreetingUnavailable => '不在';
+
+  @override
+  String get voicemailGreetingUnavailableHint => '誰も出ないとき、またはオンラインの電話がないときに流れます。';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return '挨拶「$greeting」を保存しました。';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'アップロード済み';
+
+  @override
+  String get voicemailGreetingsFailed => '挨拶を読み込めませんでした。';
+
+  @override
+  String get voicemailGreetingsIntro => '発信者は発信音の前に挨拶を聞きます。自分の挨拶がなければ既定のアナウンスが流れます。';
+
+  @override
+  String get voicemailGroupAdmin => 'ボイスメールボックス';
+
+  @override
+  String get voicemailGroupMenu => 'ダイヤルインメニュー';
+
+  @override
+  String get voicemailGroupMenuDesc => '電話で *97 をダイヤルするか、外部から電話してボイスメールボックスと PIN を入力します。';
+
+  @override
+  String get voicemailGroupTemporary => '一時的な挨拶';
+
+  @override
+  String get voicemailHeadphones => 'ヘッドホン';
+
+  @override
+  String get voicemailLanguageDe => 'ドイツ語';
+
+  @override
+  String get voicemailLanguageDefault => '部署と同じ';
+
+  @override
+  String get voicemailLanguageEn => '英語';
+
+  @override
+  String get voicemailListFailed => 'メッセージを読み込めませんでした。';
+
+  @override
+  String get voicemailListen => '聞く';
+
+  @override
+  String get voicemailLoadFailed => 'あなたのボイスメールボックスを読み込めませんでした。';
+
+  @override
+  String get voicemailLoadMore => 'さらに表示';
+
+  @override
+  String get voicemailLockedUntil => 'PIN の誤りによりロック中、解除予定:';
+
+  @override
+  String get voicemailMailAddressInvalid => '有効なメールアドレスを入力するか、空のままにしてください。';
+
+  @override
+  String get voicemailMarkHeard => '再生済みにする';
+
+  @override
+  String get voicemailMarkNew => '新着にする';
+
+  @override
+  String get voicemailMicDeniedText => '応答メッセージを録音するには NeoPBX にマイクの許可が必要です。端末の設定で NeoPBX のマイクをオンにして、もう一度試してください。';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '新着 $count 件';
+  }
+
+  @override
+  String get voicemailNoBox => 'あなたのアカウントには内線がないため、ボイスメールボックスもありません。';
+
+  @override
+  String get voicemailNoForwardTargets => '転送できる他のボイスメールボックスがありません。';
+
+  @override
+  String get voicemailPause => '一時停止';
+
+  @override
+  String get voicemailPinAgain => '同じ PIN をもう一度';
+
+  @override
+  String get voicemailPinChange => 'PIN を変更…';
+
+  @override
+  String get voicemailPinChoose => 'PIN を設定…';
+
+  @override
+  String get voicemailPinInvalid => '4〜12桁の数字を入力してください。';
+
+  @override
+  String get voicemailPinMismatch => '2 つの PIN が一致しません。';
+
+  @override
+  String get voicemailPinNew => '新しい PIN';
+
+  @override
+  String get voicemailPinRules => '数字のみ、4 桁以上。同じ数字の繰り返し、1234 のような並び、内線番号は使えません。';
+
+  @override
+  String get voicemailPinSave => 'PIN を保存';
+
+  @override
+  String get voicemailPinSaved => 'PIN を保存しました。';
+
+  @override
+  String get voicemailPinSetHelp => 'このボイスメールボックスには PIN があります。';
+
+  @override
+  String get voicemailPinUnsetHelp => 'PIN がない場合、ボイスメールボックスは自分の電話からのみ開けます。';
+
+  @override
+  String get voicemailPlay => '再生';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return '再生速度: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'もう一度録音';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return '$greetingを録音';
+  }
+
+  @override
+  String get voicemailRecording => '録音中';
+
+  @override
+  String get voicemailScrubPosition => 'メッセージ内の再生位置';
+
+  @override
+  String get voicemailSelectMessage => 'メッセージを選択すると再生と文字起こしを表示します。';
+
+  @override
+  String get voicemailSetDelivery => '新着メッセージのメール';
+
+  @override
+  String get voicemailSetDeliveryHelp => '下のアドレスに送られます。なければアカウントのアドレスに送られます。';
+
+  @override
+  String get voicemailSetEnabled => '発信者がメッセージを残せる';
+
+  @override
+  String get voicemailSetEnabledHelp => 'オフ: 誰もボイスメールボックスに届かず、メッセージランプは消えたままです。';
+
+  @override
+  String get voicemailSetLanguage => 'アナウンスの言語';
+
+  @override
+  String get voicemailSetLanguageHelp => '発信者とダイヤルインメニューが聞く言語です。';
+
+  @override
+  String get voicemailSetLocked => 'ロック';
+
+  @override
+  String get voicemailSetMailAddress => 'メールアドレス';
+
+  @override
+  String get voicemailSetMailAddressHelp => '空欄: あなたのアカウントのアドレス。';
+
+  @override
+  String get voicemailSetPin => 'PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => 'メッセージの前に発信者を読み上げる';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'メッセージの受信日時を読み上げる';
+
+  @override
+  String get voicemailSetSkipPin => '自分の電話からは PIN 不要';
+
+  @override
+  String get voicemailSetSkipPinHelp => '自分の端末で *97 をダイヤルすると、すぐにボイスメールボックスが開きます。';
+
+  @override
+  String get voicemailSetTakeUnanswered => '応答のない通話を受ける';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp => '応答なし、話し中、電話が見つからない通話をどの転送ルールも受けないとき、ここに届きます。';
+
+  @override
+  String get voicemailSetTemporary => '一時的な挨拶を流す';
+
+  @override
+  String get voicemailSetTemporaryHelp => '発信者はほかの挨拶の代わりにこれを聞きます。';
+
+  @override
+  String get voicemailSetTemporaryMissing => '先に一時的な挨拶を録音またはアップロードしてください。';
+
+  @override
+  String get voicemailSettingsSaved => 'ボイスメールの設定を保存しました。';
+
+  @override
+  String get voicemailStateHeard => '再生済み';
+
+  @override
+  String get voicemailStateNew => '新着';
+
+  @override
+  String get voicemailTabGreetings => '挨拶';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'ボイスメール、新着 $count 件';
+  }
+
+  @override
+  String get voicemailTabSettings => '設定';
+
+  @override
+  String get voicemailUnknownCaller => '不明な発信者';
+
+  @override
+  String get voicemailUnlock => 'ロックを解除';
+
+  @override
+  String get voicemailUnlocked => 'ロックを解除しました。';
+
+  @override
+  String get yesterday => '昨日';
 }

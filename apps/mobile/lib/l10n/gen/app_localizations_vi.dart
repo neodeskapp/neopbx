@@ -280,6 +280,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get decline => 'Từ chối';
 
   @override
+  String get deleteLabel => 'Xóa';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Gọi lại $name, $number';
   }
@@ -384,6 +387,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get queuesTitle => 'Hàng đợi của tôi';
+
+  @override
+  String get readOnlyPage => 'Bạn có thể xem trang này nhưng không thể thay đổi.';
 
   @override
   String get recentAddContact => 'Thêm vào danh bạ';
@@ -546,6 +552,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get recoveryCode => 'Mã khôi phục';
 
   @override
+  String get refresh => 'Làm mới';
+
+  @override
+  String get retry => 'Thử lại';
+
+  @override
+  String get save => 'Lưu';
+
+  @override
   String get settingsAbout => 'Giới thiệu';
 
   @override
@@ -648,6 +663,35 @@ class AppLocalizationsVi extends AppLocalizations {
   String get speaker => 'Loa';
 
   @override
+  String get speechMakeTranscript => 'Chép lời';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Chép lời lại';
+
+  @override
+  String get speechSummaryPending => 'Đang viết bản tóm tắt.';
+
+  @override
+  String get speechSummaryTitle => 'Tóm tắt';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Không có bản chép lời: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'Đang làm bản chép lời.';
+
+  @override
+  String get speechTranscriptSilent => 'Không ai nói gì.';
+
+  @override
+  String get speechTranscriptTitle => 'Bản chép lời';
+
+  @override
+  String get statusActive => 'Đang hoạt động';
+
+  @override
   String get statusAvailable => 'Sẵn sàng';
 
   @override
@@ -672,6 +716,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get statusTitle => 'Trạng thái của bạn';
+
+  @override
+  String get stop => 'Dừng';
 
   @override
   String get systemsAdd => 'Thêm hệ thống điện thoại';
@@ -810,11 +857,387 @@ class AppLocalizationsVi extends AppLocalizations {
   String get themeLight => 'Sáng';
 
   @override
+  String get today => 'Hôm nay';
+
+  @override
+  String get undo => 'Hoàn tác';
+
+  @override
   String get username => 'Tên người dùng';
+
+  @override
+  String get voicemailAccessDenied => 'Bạn không có quyền xem hoặc thay đổi hộp thư thoại này.';
+
+  @override
+  String get voicemailActionFailed => 'Không thành công. Hãy thử lại.';
+
+  @override
+  String get voicemailActiveGreeting => 'Lời chào đang dùng';
+
+  @override
+  String get voicemailAudioFailed => 'Không thể phát bản ghi âm. Hãy thử lại.';
+
+  @override
+  String get voicemailAudioOutput => 'Đầu ra âm thanh';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Đầu ra âm thanh: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Tắt: người gọi không thể để lại tin nhắn';
+
+  @override
+  String get voicemailBoxPicker => 'Hộp thư';
+
+  @override
+  String get voicemailCallBack => 'Gọi lại';
+
+  @override
+  String get voicemailChatUnavailable => 'Không thể mở cuộc trò chuyện với đồng nghiệp này.';
+
+  @override
+  String get voicemailColCaller => 'Người gọi';
+
+  @override
+  String get voicemailColLength => 'Thời lượng';
+
+  @override
+  String get voicemailColReceived => 'Đã nhận';
+
+  @override
+  String get voicemailDelete => 'Xóa tin nhắn';
+
+  @override
+  String get voicemailDeletedDone => 'Đã xóa tin nhắn.';
+
+  @override
+  String get voicemailDeliveryAttach => 'Email kèm bản ghi';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'Email kèm bản ghi, sau đó xóa bản ghi';
+
+  @override
+  String get voicemailDeliveryNone => 'Không gửi email';
+
+  @override
+  String get voicemailDeliveryNotify => 'Email kèm liên kết';
+
+  @override
+  String get voicemailEarpiece => 'Loa trong';
+
+  @override
+  String get voicemailEmptyFiltered => 'Không có tin nhắn nào khớp với bộ lọc.';
 
   @override
   String get voicemailEmptyText => 'Tin nhắn cho bạn và các hộp thư bạn được nghe sẽ hiện ở đây.';
 
   @override
   String get voicemailEmptyTitle => 'Không có tin nhắn';
+
+  @override
+  String get voicemailFilterAll => 'Tất cả';
+
+  @override
+  String get voicemailFilterHeard => 'Đã nghe';
+
+  @override
+  String get voicemailFilterNew => 'Mới';
+
+  @override
+  String get voicemailForward => 'Chuyển tiếp';
+
+  @override
+  String get voicemailForwardHint => 'Hộp thư kia nhận một bản sao; hộp này vẫn giữ tin nhắn.';
+
+  @override
+  String get voicemailForwardPick => 'Chọn hộp thư';
+
+  @override
+  String get voicemailForwardTitle => 'Chuyển tiếp tin nhắn';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'Đã gửi một bản sao đến $box.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'Đang gọi';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Phát khi bạn đang ở cuộc gọi khác.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Ghi âm qua điện thoại';
+
+  @override
+  String get voicemailGreetingDefault => 'Lời nhắc mặc định';
+
+  @override
+  String get voicemailGreetingDelete => 'Xóa lời chào';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return 'Xóa lời chào $greeting? Lời nhắc mặc định sẽ phát lại.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'Xóa lời chào này?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'Đã xóa lời chào $greeting.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'Tên của bạn';
+
+  @override
+  String get voicemailGreetingNameHint => 'Được đọc trong lời nhắc mặc định thay cho số.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Tạm thời';
+
+  @override
+  String get voicemailGreetingTemporaryHint => 'Phát thay cho các lời chào khác khi được bật, ví dụ trong kỳ nghỉ.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'Không có mặt';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'Phát khi không ai nghe máy hoặc không có điện thoại nào trực tuyến.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'Đã lưu lời chào $greeting.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Đã tải lên';
+
+  @override
+  String get voicemailGreetingsFailed => 'Không tải được các lời chào.';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'Người gọi nghe một lời chào trước tiếng bíp. Nếu bạn không có lời chào riêng, lời nhắc mặc định sẽ phát.';
+
+  @override
+  String get voicemailGroupAdmin => 'Hộp thư';
+
+  @override
+  String get voicemailGroupMenu => 'Menu truy cập';
+
+  @override
+  String get voicemailGroupMenuDesc =>
+      'Bấm *97 trên điện thoại, hoặc gọi từ bên ngoài rồi nhập hộp thư và mã PIN của nó.';
+
+  @override
+  String get voicemailGroupTemporary => 'Lời chào tạm thời';
+
+  @override
+  String get voicemailHeadphones => 'Tai nghe';
+
+  @override
+  String get voicemailLanguageDe => 'Tiếng Đức';
+
+  @override
+  String get voicemailLanguageDefault => 'Giống phòng ban';
+
+  @override
+  String get voicemailLanguageEn => 'Tiếng Anh';
+
+  @override
+  String get voicemailListFailed => 'Không tải được tin nhắn.';
+
+  @override
+  String get voicemailListen => 'Nghe';
+
+  @override
+  String get voicemailLoadFailed => 'Không tải được hộp thư của bạn.';
+
+  @override
+  String get voicemailLoadMore => 'Xem thêm';
+
+  @override
+  String get voicemailLockedUntil => 'Bị khóa do nhập sai PIN đến';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Nhập địa chỉ email hợp lệ hoặc để trống.';
+
+  @override
+  String get voicemailMarkHeard => 'Đánh dấu đã nghe';
+
+  @override
+  String get voicemailMarkNew => 'Đánh dấu là mới';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'NeoPBX cần micro để ghi âm lời chào. Bật Micro cho NeoPBX trong cài đặt điện thoại rồi thử lại.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count mới';
+  }
+
+  @override
+  String get voicemailNoBox => 'Tài khoản của bạn không có số nội bộ nên không có hộp thư.';
+
+  @override
+  String get voicemailNoForwardTargets => 'Không có hộp thư thoại nào khác để chuyển tiếp.';
+
+  @override
+  String get voicemailPause => 'Tạm dừng';
+
+  @override
+  String get voicemailPinAgain => 'Nhập lại cùng mã PIN';
+
+  @override
+  String get voicemailPinChange => 'Đổi mã PIN…';
+
+  @override
+  String get voicemailPinChoose => 'Chọn mã PIN…';
+
+  @override
+  String get voicemailPinInvalid => 'Nhập từ 4 đến 12 chữ số.';
+
+  @override
+  String get voicemailPinMismatch => 'Hai mã PIN không giống nhau.';
+
+  @override
+  String get voicemailPinNew => 'Mã PIN mới';
+
+  @override
+  String get voicemailPinRules => 'Chỉ chữ số, ít nhất bốn. Chữ số lặp lại, dãy như 1234 và số nội bộ sẽ bị từ chối.';
+
+  @override
+  String get voicemailPinSave => 'Lưu mã PIN';
+
+  @override
+  String get voicemailPinSaved => 'Đã lưu mã PIN.';
+
+  @override
+  String get voicemailPinSetHelp => 'Hộp thư có mã PIN.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'Không có mã PIN, hộp thư chỉ mở được từ điện thoại của chính nó.';
+
+  @override
+  String get voicemailPlay => 'Phát';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Tốc độ phát: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Ghi lại';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return 'Ghi âm $greeting';
+  }
+
+  @override
+  String get voicemailRecording => 'Đang ghi âm';
+
+  @override
+  String get voicemailScrubPosition => 'Vị trí trong tin nhắn';
+
+  @override
+  String get voicemailSelectMessage => 'Chọn một tin nhắn để nghe và đọc bản chép lời.';
+
+  @override
+  String get voicemailSetDelivery => 'Email về tin nhắn mới';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Gửi đến địa chỉ bên dưới, nếu không thì đến địa chỉ của tài khoản.';
+
+  @override
+  String get voicemailSetEnabled => 'Người gọi có thể để lại tin nhắn';
+
+  @override
+  String get voicemailSetEnabledHelp => 'Tắt: không ai vào được hộp thư và đèn báo tin nhắn luôn tắt.';
+
+  @override
+  String get voicemailSetLanguage => 'Ngôn ngữ của lời nhắc';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Những gì người gọi và menu truy cập nghe thấy.';
+
+  @override
+  String get voicemailSetLocked => 'Khóa';
+
+  @override
+  String get voicemailSetMailAddress => 'Địa chỉ email';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Để trống: địa chỉ tài khoản của bạn.';
+
+  @override
+  String get voicemailSetPin => 'Mã PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Đọc người gọi trước mỗi tin nhắn';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Đọc thời điểm tin nhắn đến';
+
+  @override
+  String get voicemailSetSkipPin => 'Không cần PIN từ điện thoại của tôi';
+
+  @override
+  String get voicemailSetSkipPinHelp => '*97 trên một thiết bị của bạn mở hộp thư ngay.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'Nhận cuộc gọi không ai trả lời';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'Khi không có quy tắc chuyển tiếp nào nhận cuộc gọi không được trả lời, bận hoặc không tìm thấy điện thoại, cuộc gọi kết thúc ở đây.';
+
+  @override
+  String get voicemailSetTemporary => 'Phát lời chào tạm thời';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'Người gọi nghe lời chào này thay cho các lời chào khác.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Hãy ghi âm hoặc tải lên lời chào tạm thời trước.';
+
+  @override
+  String get voicemailSettingsSaved => 'Đã lưu cài đặt hộp thư thoại.';
+
+  @override
+  String get voicemailStateHeard => 'Đã nghe';
+
+  @override
+  String get voicemailStateNew => 'Mới';
+
+  @override
+  String get voicemailTabGreetings => 'Lời chào';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Hộp thư thoại, $count mới';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Cài đặt';
+
+  @override
+  String get voicemailUnknownCaller => 'Người gọi không xác định';
+
+  @override
+  String get voicemailUnlock => 'Mở khóa';
+
+  @override
+  String get voicemailUnlocked => 'Đã mở khóa.';
+
+  @override
+  String get yesterday => 'Hôm qua';
 }

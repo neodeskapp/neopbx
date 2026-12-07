@@ -5360,8 +5360,32 @@
       "status_note": "الحالة"
     },
     "voicemail": {
+      "access_denied": "ليس لديك إذن لعرض صندوق البريد الصوتي هذا أو تغييره.",
+      "active_greeting": "التحية النشطة",
+      "audio_failed": "تعذر تشغيل التسجيل. حاول مرة أخرى.",
+      "audio_output": "مخرج الصوت",
+      "audio_output_current": "مخرج الصوت: {output}",
+      "bluetooth": "بلوتوث",
+      "chat_unavailable": "تعذر فتح المحادثة مع هذا الزميل.",
+      "earpiece": "سماعة الأذن",
       "empty_text": "تظهر هنا الرسائل الموجهة إليك وصناديق البريد التي يحق لك سماعها.",
-      "empty_title": "لا رسائل"
+      "empty_title": "لا رسائل",
+      "headphones": "سماعات الرأس",
+      "load_more": "عرض المزيد",
+      "mail_address_invalid": "أدخل عنوان بريد إلكتروني صالحًا أو اتركه فارغًا.",
+      "mic_denied_text": "يحتاج NeoPBX إلى الميكروفون لتسجيل تحية. فعّل الميكروفون لتطبيق NeoPBX في إعدادات الهاتف ثم حاول مرة أخرى.",
+      "new_count": "{count} جديدة",
+      "no_forward_targets": "لا يوجد صندوق بريد صوتي آخر متاح لإعادة التوجيه إليه.",
+      "pause": "إيقاف مؤقت",
+      "pin_invalid": "أدخل من 4 إلى 12 رقمًا.",
+      "playback_speed": "سرعة التشغيل: {speed}",
+      "record_again": "تسجيل مرة أخرى",
+      "record_greeting": "تسجيل {greeting}",
+      "recording": "جارٍ التسجيل",
+      "scrub_position": "الموضع في الرسالة",
+      "select_message": "اختر رسالة للاستماع وقراءة النص.",
+      "settings_saved": "تم حفظ إعدادات صندوق البريد الصوتي.",
+      "tab_new_label": "البريد الصوتي، {count} جديدة"
     }
   },
   "mobile_nav": {

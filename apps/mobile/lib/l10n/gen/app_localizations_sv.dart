@@ -280,6 +280,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get decline => 'Avvisa';
 
   @override
+  String get deleteLabel => 'Ta bort';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Ring $name igen, $number';
   }
@@ -384,6 +387,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get queuesTitle => 'Mina köer';
+
+  @override
+  String get readOnlyPage => 'Du kan visa den här sidan men inte ändra den.';
 
   @override
   String get recentAddContact => 'Lägg till i kontakter';
@@ -546,6 +552,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recoveryCode => 'Återställningskod';
 
   @override
+  String get refresh => 'Uppdatera';
+
+  @override
+  String get retry => 'Försök igen';
+
+  @override
+  String get save => 'Spara';
+
+  @override
   String get settingsAbout => 'Om';
 
   @override
@@ -650,6 +665,35 @@ class AppLocalizationsSv extends AppLocalizations {
   String get speaker => 'Högtalare';
 
   @override
+  String get speechMakeTranscript => 'Transkribera';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Transkribera igen';
+
+  @override
+  String get speechSummaryPending => 'Sammanfattningen skrivs.';
+
+  @override
+  String get speechSummaryTitle => 'Sammanfattning';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Ingen transkription: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'Transkriptionen görs.';
+
+  @override
+  String get speechTranscriptSilent => 'Ingen talade i den.';
+
+  @override
+  String get speechTranscriptTitle => 'Transkription';
+
+  @override
+  String get statusActive => 'Aktivt';
+
+  @override
   String get statusAvailable => 'Tillgänglig';
 
   @override
@@ -674,6 +718,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get statusTitle => 'Din status';
+
+  @override
+  String get stop => 'Stoppa';
 
   @override
   String get systemsAdd => 'Lägg till ett telefonsystem';
@@ -812,11 +859,389 @@ class AppLocalizationsSv extends AppLocalizations {
   String get themeLight => 'Ljust';
 
   @override
+  String get today => 'I dag';
+
+  @override
+  String get undo => 'Ångra';
+
+  @override
   String get username => 'Användarnamn';
+
+  @override
+  String get voicemailAccessDenied => 'Du har inte behörighet att visa eller ändra den här röstbrevlådan.';
+
+  @override
+  String get voicemailActionFailed => 'Det fungerade inte. Försök igen.';
+
+  @override
+  String get voicemailActiveGreeting => 'Aktiv hälsning';
+
+  @override
+  String get voicemailAudioFailed => 'Inspelningen kunde inte spelas upp. Försök igen.';
+
+  @override
+  String get voicemailAudioOutput => 'Ljudutgång';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Ljudutgång: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Av: uppringare kan inte lämna meddelanden';
+
+  @override
+  String get voicemailBoxPicker => 'Röstbrevlåda';
+
+  @override
+  String get voicemailCallBack => 'Ring tillbaka';
+
+  @override
+  String get voicemailChatUnavailable => 'Kunde inte öppna chatten med den här kollegan.';
+
+  @override
+  String get voicemailColCaller => 'Uppringare';
+
+  @override
+  String get voicemailColLength => 'Längd';
+
+  @override
+  String get voicemailColReceived => 'Mottaget';
+
+  @override
+  String get voicemailDelete => 'Ta bort meddelandet';
+
+  @override
+  String get voicemailDeletedDone => 'Meddelandet har tagits bort.';
+
+  @override
+  String get voicemailDeliveryAttach => 'Ett mejl med inspelningen';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'Ett mejl med inspelningen, sedan tas den bort';
+
+  @override
+  String get voicemailDeliveryNone => 'Inget mejl';
+
+  @override
+  String get voicemailDeliveryNotify => 'Ett mejl med en länk';
+
+  @override
+  String get voicemailEarpiece => 'Hörlur';
+
+  @override
+  String get voicemailEmptyFiltered => 'Inget meddelande matchar filtret.';
 
   @override
   String get voicemailEmptyText => 'Meddelanden till dig och de brevlådor du får lyssna på visas här.';
 
   @override
   String get voicemailEmptyTitle => 'Inga meddelanden';
+
+  @override
+  String get voicemailFilterAll => 'Alla';
+
+  @override
+  String get voicemailFilterHeard => 'Avlyssnade';
+
+  @override
+  String get voicemailFilterNew => 'Nya';
+
+  @override
+  String get voicemailForward => 'Vidarebefordra';
+
+  @override
+  String get voicemailForwardHint => 'Röstbrevlådan får en kopia; den här behåller meddelandet.';
+
+  @override
+  String get voicemailForwardPick => 'Välj en röstbrevlåda';
+
+  @override
+  String get voicemailForwardTitle => 'Vidarebefordra meddelandet';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'En kopia skickades till $box.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'I samtal';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Spelas medan du är i ett annat samtal.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Inspelad via telefon';
+
+  @override
+  String get voicemailGreetingDefault => 'Standardmeddelande';
+
+  @override
+  String get voicemailGreetingDelete => 'Ta bort hälsningen';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return 'Ta bort hälsningen $greeting? Standardmeddelandet spelas igen.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'Ta bort den här hälsningen?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'Hälsningen $greeting har tagits bort.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'Ditt namn';
+
+  @override
+  String get voicemailGreetingNameHint => 'Sägs i standardmeddelandet i stället för numret.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Tillfällig';
+
+  @override
+  String get voicemailGreetingTemporaryHint =>
+      'Spelas i stället för de andra medan den är påslagen, till exempel under semestern.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'Inte tillgänglig';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'Spelas när ingen svarar eller ingen telefon är online.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'Hälsningen $greeting har sparats.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Uppladdad';
+
+  @override
+  String get voicemailGreetingsFailed => 'Hälsningarna kunde inte läsas in.';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'Uppringare hör en hälsning före tonen. Utan en egen spelas standardmeddelandet.';
+
+  @override
+  String get voicemailGroupAdmin => 'Röstbrevlåda';
+
+  @override
+  String get voicemailGroupMenu => 'Inringningsmeny';
+
+  @override
+  String get voicemailGroupMenuDesc =>
+      'Slå *97 på en telefon, eller ring in utifrån och ange röstbrevlådan och dess PIN-kod.';
+
+  @override
+  String get voicemailGroupTemporary => 'Tillfällig hälsning';
+
+  @override
+  String get voicemailHeadphones => 'Hörlurar';
+
+  @override
+  String get voicemailLanguageDe => 'Tyska';
+
+  @override
+  String get voicemailLanguageDefault => 'Som avdelningen';
+
+  @override
+  String get voicemailLanguageEn => 'Engelska';
+
+  @override
+  String get voicemailListFailed => 'Meddelandena kunde inte läsas in.';
+
+  @override
+  String get voicemailListen => 'Lyssna';
+
+  @override
+  String get voicemailLoadFailed => 'Dina röstbrevlådor kunde inte läsas in.';
+
+  @override
+  String get voicemailLoadMore => 'Visa fler';
+
+  @override
+  String get voicemailLockedUntil => 'Spärrad efter felaktiga PIN-koder till';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Ange en giltig e-postadress eller lämna fältet tomt.';
+
+  @override
+  String get voicemailMarkHeard => 'Markera som avlyssnat';
+
+  @override
+  String get voicemailMarkNew => 'Markera som nytt';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'NeoPBX behöver mikrofonen för att spela in en hälsning. Slå på Mikrofon för NeoPBX i telefonens inställningar och försök igen.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count nya';
+  }
+
+  @override
+  String get voicemailNoBox => 'Ditt konto har ingen anknytning och därför ingen röstbrevlåda.';
+
+  @override
+  String get voicemailNoForwardTargets => 'Ingen annan röstbrevlåda är tillgänglig att vidarebefordra till.';
+
+  @override
+  String get voicemailPause => 'Pausa';
+
+  @override
+  String get voicemailPinAgain => 'Samma PIN-kod igen';
+
+  @override
+  String get voicemailPinChange => 'Byt PIN-kod…';
+
+  @override
+  String get voicemailPinChoose => 'Välj en PIN-kod…';
+
+  @override
+  String get voicemailPinInvalid => 'Ange 4 till 12 siffror.';
+
+  @override
+  String get voicemailPinMismatch => 'De två PIN-koderna är inte likadana.';
+
+  @override
+  String get voicemailPinNew => 'Ny PIN-kod';
+
+  @override
+  String get voicemailPinRules =>
+      'Bara siffror, minst fyra. Upprepade siffror, följder som 1234 och anknytningens nummer avvisas.';
+
+  @override
+  String get voicemailPinSave => 'Spara PIN-kod';
+
+  @override
+  String get voicemailPinSaved => 'PIN-koden har sparats.';
+
+  @override
+  String get voicemailPinSetHelp => 'Röstbrevlådan har en PIN-kod.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'Utan PIN-kod öppnas röstbrevlådan bara från sina egna telefoner.';
+
+  @override
+  String get voicemailPlay => 'Spela upp';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Uppspelningshastighet: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Spela in igen';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return 'Spela in $greeting';
+  }
+
+  @override
+  String get voicemailRecording => 'Spelar in';
+
+  @override
+  String get voicemailScrubPosition => 'Position i meddelandet';
+
+  @override
+  String get voicemailSelectMessage => 'Välj ett meddelande för att lyssna och läsa transkriberingen.';
+
+  @override
+  String get voicemailSetDelivery => 'Mejl om nya meddelanden';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Går till adressen nedan, annars till kontots adress.';
+
+  @override
+  String get voicemailSetEnabled => 'Uppringare kan lämna meddelanden';
+
+  @override
+  String get voicemailSetEnabledHelp => 'Av: ingen når röstbrevlådan och meddelandelampan förblir släckt.';
+
+  @override
+  String get voicemailSetLanguage => 'Språk för meddelandena';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Det som uppringare och inringningsmenyn hör.';
+
+  @override
+  String get voicemailSetLocked => 'Spärr';
+
+  @override
+  String get voicemailSetMailAddress => 'Mejladress';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Tom: ditt kontos adress.';
+
+  @override
+  String get voicemailSetPin => 'PIN-kod';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Säg vem som ringde före ett meddelande';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Säg när ett meddelande kom';
+
+  @override
+  String get voicemailSetSkipPin => 'Ingen PIN-kod från mina egna telefoner';
+
+  @override
+  String get voicemailSetSkipPinHelp => '*97 på en av dina enheter öppnar röstbrevlådan direkt.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'Ta samtal som ingen svarar på';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'När ingen vidarekopplingsregel tar ett samtal som inte besvaras, är upptaget eller inte hittar någon telefon, hamnar det här.';
+
+  @override
+  String get voicemailSetTemporary => 'Spela den tillfälliga hälsningen';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'Uppringare hör den i stället för de andra hälsningarna.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Spela in eller ladda upp en tillfällig hälsning först.';
+
+  @override
+  String get voicemailSettingsSaved => 'Röstbrevlådans inställningar har sparats.';
+
+  @override
+  String get voicemailStateHeard => 'Avlyssnat';
+
+  @override
+  String get voicemailStateNew => 'Nytt';
+
+  @override
+  String get voicemailTabGreetings => 'Hälsningar';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Röstbrevlåda, $count nya';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Inställningar';
+
+  @override
+  String get voicemailUnknownCaller => 'Okänd uppringare';
+
+  @override
+  String get voicemailUnlock => 'Avsluta spärren';
+
+  @override
+  String get voicemailUnlocked => 'Spärren har avslutats.';
+
+  @override
+  String get yesterday => 'I går';
 }

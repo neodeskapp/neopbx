@@ -70,6 +70,10 @@ fake until the real one exists:
 | `ConnectionFactory` | `connectionFactoryProvider` | the fake server in tests | `ServerConnection`: the API and the live event socket of one phone system |
 | `BrowserSignIn` | `browserSignInProvider` | test fakes | The system browser for an identity provider |
 | `SecretStore`, `PreferencesStore` | `secretStoreProvider`, `preferencesProvider` | `MemorySecretStore`, `MemoryPreferencesStore` | Storage |
+| `VoicemailRepository` | `voicemailRepositoryProvider` | `FakeVoicemailRepository` | Mailboxes, messages, transcripts, greetings, settings and live refreshes |
+| `VoicemailAudioPlatform` | `voicemailAudioPlatformProvider` | `FakeVoicemailAudioPlatform` | Output route switching, proximity sensor monitoring and screen-off keep-alive |
+| `VoicemailAudioPlayer` | `voicemailPlayerProvider` | `FakeVoicemailAudioPlayer` | In-memory WAV playback with scrub, speed and route control |
+| `VoicemailGreetingRecorder` | `voicemailRecorderProvider` | `FakeVoicemailGreetingRecorder` | Microphone recording to in-memory 16 kHz mono PCM WAV with live level meter |
 
 A real repository reads the server through `ref.watch(activeConnectionProvider)`, which is the
 `ServerConnection` of the active phone system (null while it is signed out), and its `api` (the
@@ -201,6 +205,48 @@ session cannot be read on another phone.
 The mobile-sign-in workstream adds passkeys, the QR code and the link from the web caller, and
 the app lock: a step in `SignInFlow` and buttons on the password step, where a comment marks the
 place.
+
+## Voicemail
+
+`lib/features/voicemail/` implements the Voicemail tab (`/voicemail`), greeting management and
+recording (`/voicemail/greetings`) and mailbox settings (`/voicemail/settings`), all nested under
+the voicemail tab branch in `router.dart`.
+
+- **Mailboxes and messages**: `ServerVoicemailRepository` loads the person's own and shared
+  mailboxes from `GET /api/voicemail/my-boxes` and permissions from `GET /api/console/bootstrap`.
+  When the person has more than one mailbox, a switcher chooses the active box and the tab bar
+  shows the total new count across every reachable mailbox. Messages list in pages from
+  `GET /api/voicemail/boxes/{id}/messages`, filter by all, new or heard, and expand inline on a
+  phone or open in the end column on a tablet. Swipe actions (call back, delete with a 5 second
+  undo bar) have matching buttons in the detail view for screen readers and keyboards. Starting a
+  call back goes through `callStarterProvider`; opening a chat with a colleague uses
+  `GET /api/chat/people` and `POST /api/chat/conversations`.
+- **Private audio in memory only**: voicemail recordings (`GET /api/voicemail/messages/{id}/audio`)
+  are private and the server marks them `Cache-Control: private, no-store`.
+  `JustAudioVoicemailPlayer` keeps downloaded WAV bytes in RAM only and serves them to `just_audio`
+  through a `StreamAudioSource` over its in-process loopback proxy; it never writes recordings to
+  storage. The byte buffer is zero-filled on stop, when switching messages or phone systems, on
+  sign-out and on dispose. `android/app/src/main/res/xml/network_security_config.xml` leaves
+  cleartext off globally and permits only `127.0.0.1` for that loopback stream.
+- **Audio routing, proximity and background playback**: playback starts through the earpiece and
+  lets the person switch to the speaker or a connected Bluetooth headset, change speed (1, 1.5, 2)
+  and scrub. `VoicemailAudioPlatform` is the seam for output routes, phone-call proximity behaviour
+  (active only while playing through the earpiece) and screen-off playback (`UIBackgroundModes`
+  `audio` on iOS, `WAKE_LOCK` and audio session on Android). `AudioSessionVoicemailPlatform`
+  handles OS output routing through `audio_session`; override `voicemailAudioPlatformProvider` with
+  an adapter over `packages/telecom` once the calling workstream connects it. Playback pauses when
+  a phone call starts.
+- **Transcripts, greetings and settings**: full selectable transcripts load from
+  `GET /api/speech/voicemail/{id}` with retry through `POST /api/speech/voicemail/{id}/transcribe`.
+  Greeting recording captures 16 kHz mono 16-bit PCM into memory with a live level meter, encodes a
+  RIFF/WAVE buffer (`wav_encoder.dart`) for preview before saving, uploads it as multipart `file`
+  to `PUT /api/voicemail/boxes/{id}/greetings/{kind}` and wipes the buffer afterwards. Temporary
+  greeting toggling, email delivery and PIN changes use `PATCH /api/voicemail/boxes/{id}`,
+  `PUT /api/voicemail/boxes/{id}/pin` and `POST /api/voicemail/boxes/{id}/unlock` when the account
+  is allowed to edit the selected mailbox.
+- **Live updates**: `ServerVoicemailRepository` listens on `/ws/console-events` and refreshes
+  mailboxes and messages on `voicemail.*` events, `call.ended` with `outcome` `"voicemail"` and
+  `resync`.
 
 ## Recent calls, team, queues and dial pad matches
 

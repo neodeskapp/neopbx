@@ -5360,8 +5360,32 @@
       "status_note": "Status"
     },
     "voicemail": {
+      "access_denied": "Je hebt geen rechten om deze voicemailbox te bekijken of te wijzigen.",
+      "active_greeting": "Actieve begroeting",
+      "audio_failed": "De opname kon niet worden afgespeeld. Probeer het opnieuw.",
+      "audio_output": "Audio-uitvoer",
+      "audio_output_current": "Audio-uitvoer: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "De chat met deze collega kon niet worden geopend.",
+      "earpiece": "Oorspeaker",
       "empty_text": "Berichten voor jou en de voicemailboxen die je mag beluisteren, verschijnen hier.",
-      "empty_title": "Geen berichten"
+      "empty_title": "Geen berichten",
+      "headphones": "Koptelefoon",
+      "load_more": "Meer tonen",
+      "mail_address_invalid": "Vul een geldig e-mailadres in of laat het veld leeg.",
+      "mic_denied_text": "NeoPBX heeft de microfoon nodig om een begroeting op te nemen. Zet Microfoon aan voor NeoPBX in de telefooninstellingen en probeer het opnieuw.",
+      "new_count": "{count} nieuw",
+      "no_forward_targets": "Er is geen andere voicemailbox beschikbaar om naar door te sturen.",
+      "pause": "Pauzeren",
+      "pin_invalid": "Vul 4 tot 12 cijfers in.",
+      "playback_speed": "Afspeelsnelheid: {speed}",
+      "record_again": "Opnieuw opnemen",
+      "record_greeting": "{greeting} opnemen",
+      "recording": "Bezig met opnemen",
+      "scrub_position": "Positie in bericht",
+      "select_message": "Kies een bericht om te luisteren en het transcript te lezen.",
+      "settings_saved": "Instellingen van de voicemailbox opgeslagen.",
+      "tab_new_label": "Voicemail, {count} nieuw"
     }
   },
   "mobile_nav": {

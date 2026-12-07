@@ -5360,8 +5360,32 @@
       "status_note": "状态"
     },
     "voicemail": {
+      "access_denied": "你没有权限查看或更改此语音信箱。",
+      "active_greeting": "当前问候语",
+      "audio_failed": "无法播放录音，请重试。",
+      "audio_output": "音频输出",
+      "audio_output_current": "音频输出：{output}",
+      "bluetooth": "蓝牙",
+      "chat_unavailable": "无法打开与此同事的聊天。",
+      "earpiece": "听筒",
       "empty_text": "给你的留言和你可以收听的信箱会显示在这里。",
-      "empty_title": "没有留言"
+      "empty_title": "没有留言",
+      "headphones": "耳机",
+      "load_more": "显示更多",
+      "mail_address_invalid": "请输入有效的邮箱地址，或将其留空。",
+      "mic_denied_text": "NeoPBX 需要使用麦克风来录制问候语。请在手机设置中为 NeoPBX 开启麦克风，然后重试。",
+      "new_count": "{count} 条新留言",
+      "no_forward_targets": "没有其他可转发的语音信箱。",
+      "pause": "暂停",
+      "pin_invalid": "请输入 4 到 12 位数字。",
+      "playback_speed": "播放速度：{speed}",
+      "record_again": "重新录制",
+      "record_greeting": "录制{greeting}",
+      "recording": "正在录制",
+      "scrub_position": "留言播放位置",
+      "select_message": "选择一条留言以收听并阅读文字转写。",
+      "settings_saved": "语音信箱设置已保存。",
+      "tab_new_label": "语音信箱，{count} 条新留言"
     }
   },
   "mobile_nav": {

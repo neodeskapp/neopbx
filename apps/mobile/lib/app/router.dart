@@ -13,6 +13,8 @@ import '../features/shell/home_shell.dart';
 import '../features/sign_in/sign_in_screen.dart';
 import '../features/team/person_detail_screen.dart';
 import '../features/team/team_screen.dart';
+import '../features/voicemail/voicemail_box_settings_screen.dart';
+import '../features/voicemail/voicemail_greetings_screen.dart';
 import '../features/voicemail/voicemail_screen.dart';
 import 'providers.dart';
 
@@ -87,6 +89,16 @@ List<RouteBase> _tabSubRoutes(HomeTab tab) => switch (tab) {
     GoRoute(
       path: ':id',
       builder: (context, state) => PersonDetailScreen(extensionId: Uri.decodeComponent(state.pathParameters['id']!)),
+    ),
+  ],
+  HomeTab.voicemail => [
+    GoRoute(
+      path: 'greetings',
+      builder: (context, state) => VoicemailGreetingsScreen(boxId: state.uri.queryParameters['box'] ?? ''),
+    ),
+    GoRoute(
+      path: 'settings',
+      builder: (context, state) => VoicemailBoxSettingsScreen(boxId: state.uri.queryParameters['box'] ?? ''),
     ),
   ],
   _ => const [],

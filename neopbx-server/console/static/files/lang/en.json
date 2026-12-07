@@ -5360,8 +5360,32 @@
       "status_note": "Status"
     },
     "voicemail": {
+      "access_denied": "You do not have permission to view or change this mailbox.",
+      "active_greeting": "Active greeting",
+      "audio_failed": "The recording could not be played. Try again.",
+      "audio_output": "Audio output",
+      "audio_output_current": "Audio output: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Could not open chat with this colleague.",
+      "earpiece": "Earpiece",
       "empty_text": "Messages for you and the mailboxes you may hear show up here.",
-      "empty_title": "No messages"
+      "empty_title": "No messages",
+      "headphones": "Headphones",
+      "load_more": "Show more",
+      "mail_address_invalid": "Enter a valid mail address or leave it empty.",
+      "mic_denied_text": "NeoPBX needs the microphone to record a greeting. Turn on Microphone for NeoPBX in the phone's settings, then try again.",
+      "new_count": "{count} new",
+      "no_forward_targets": "No other mailbox is available to forward to.",
+      "pause": "Pause",
+      "pin_invalid": "Enter 4 to 12 digits.",
+      "playback_speed": "Playback speed: {speed}",
+      "record_again": "Record again",
+      "record_greeting": "Record {greeting}",
+      "recording": "Recording",
+      "scrub_position": "Position in message",
+      "select_message": "Select a message to listen and read the transcript.",
+      "settings_saved": "Mailbox settings saved.",
+      "tab_new_label": "Voicemail, {count} new"
     }
   },
   "mobile_nav": {

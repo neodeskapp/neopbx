@@ -5360,8 +5360,32 @@
       "status_note": "Estado"
     },
     "voicemail": {
+      "access_denied": "No tienes permiso para ver o cambiar este buzón.",
+      "active_greeting": "Saludo activo",
+      "audio_failed": "No se pudo reproducir la grabación. Inténtalo de nuevo.",
+      "audio_output": "Salida de audio",
+      "audio_output_current": "Salida de audio: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "No se pudo abrir el chat con esta persona.",
+      "earpiece": "Auricular",
       "empty_text": "Aquí aparecen los mensajes para ti y los buzones que puedes escuchar.",
-      "empty_title": "No hay mensajes"
+      "empty_title": "No hay mensajes",
+      "headphones": "Auriculares",
+      "load_more": "Mostrar más",
+      "mail_address_invalid": "Introduce una dirección de correo válida o déjala vacía.",
+      "mic_denied_text": "NeoPBX necesita el micrófono para grabar un saludo. Activa el micrófono para NeoPBX en los ajustes del teléfono e inténtalo de nuevo.",
+      "new_count": "{count} nuevas",
+      "no_forward_targets": "No hay otro buzón disponible para reenviar.",
+      "pause": "Pausar",
+      "pin_invalid": "Introduce entre 4 y 12 dígitos.",
+      "playback_speed": "Velocidad de reproducción: {speed}",
+      "record_again": "Grabar de nuevo",
+      "record_greeting": "Grabar {greeting}",
+      "recording": "Grabando",
+      "scrub_position": "Posición en el mensaje",
+      "select_message": "Selecciona un mensaje para escucharlo y leer la transcripción.",
+      "settings_saved": "Ajustes del buzón guardados.",
+      "tab_new_label": "Buzón de voz, {count} nuevas"
     }
   },
   "mobile_nav": {

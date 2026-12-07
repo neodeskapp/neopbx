@@ -280,6 +280,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get decline => 'Weigeren';
 
   @override
+  String get deleteLabel => 'Verwijderen';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name opnieuw bellen, $number';
   }
@@ -384,6 +387,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get queuesTitle => 'Mijn wachtrijen';
+
+  @override
+  String get readOnlyPage => 'U kunt deze pagina bekijken, maar niet wijzigen.';
 
   @override
   String get recentAddContact => 'Toevoegen aan contacten';
@@ -546,6 +552,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recoveryCode => 'Herstelcode';
 
   @override
+  String get refresh => 'Vernieuwen';
+
+  @override
+  String get retry => 'Opnieuw';
+
+  @override
+  String get save => 'Opslaan';
+
+  @override
   String get settingsAbout => 'Over';
 
   @override
@@ -650,6 +665,35 @@ class AppLocalizationsNl extends AppLocalizations {
   String get speaker => 'Luidspreker';
 
   @override
+  String get speechMakeTranscript => 'Transcriberen';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Opnieuw transcriberen';
+
+  @override
+  String get speechSummaryPending => 'De samenvatting wordt geschreven.';
+
+  @override
+  String get speechSummaryTitle => 'Samenvatting';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Geen transcriptie: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'De transcriptie wordt gemaakt.';
+
+  @override
+  String get speechTranscriptSilent => 'Er werd niets in gezegd.';
+
+  @override
+  String get speechTranscriptTitle => 'Transcriptie';
+
+  @override
+  String get statusActive => 'Actief';
+
+  @override
   String get statusAvailable => 'Beschikbaar';
 
   @override
@@ -674,6 +718,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get statusTitle => 'Je status';
+
+  @override
+  String get stop => 'Stoppen';
 
   @override
   String get systemsAdd => 'Telefooncentrale toevoegen';
@@ -812,11 +859,389 @@ class AppLocalizationsNl extends AppLocalizations {
   String get themeLight => 'Licht';
 
   @override
+  String get today => 'Vandaag';
+
+  @override
+  String get undo => 'Ongedaan maken';
+
+  @override
   String get username => 'Gebruikersnaam';
+
+  @override
+  String get voicemailAccessDenied => 'Je hebt geen rechten om deze voicemailbox te bekijken of te wijzigen.';
+
+  @override
+  String get voicemailActionFailed => 'Dat is niet gelukt. Probeer het opnieuw.';
+
+  @override
+  String get voicemailActiveGreeting => 'Actieve begroeting';
+
+  @override
+  String get voicemailAudioFailed => 'De opname kon niet worden afgespeeld. Probeer het opnieuw.';
+
+  @override
+  String get voicemailAudioOutput => 'Audio-uitvoer';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Audio-uitvoer: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Uit: bellers kunnen geen bericht achterlaten';
+
+  @override
+  String get voicemailBoxPicker => 'Voicemailbox';
+
+  @override
+  String get voicemailCallBack => 'Terugbellen';
+
+  @override
+  String get voicemailChatUnavailable => 'De chat met deze collega kon niet worden geopend.';
+
+  @override
+  String get voicemailColCaller => 'Beller';
+
+  @override
+  String get voicemailColLength => 'Duur';
+
+  @override
+  String get voicemailColReceived => 'Ontvangen';
+
+  @override
+  String get voicemailDelete => 'Bericht verwijderen';
+
+  @override
+  String get voicemailDeletedDone => 'Het bericht is verwijderd.';
+
+  @override
+  String get voicemailDeliveryAttach => 'Een mail met de opname';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'Een mail met de opname, daarna verwijderen';
+
+  @override
+  String get voicemailDeliveryNone => 'Geen mail';
+
+  @override
+  String get voicemailDeliveryNotify => 'Een mail met een link';
+
+  @override
+  String get voicemailEarpiece => 'Oorspeaker';
+
+  @override
+  String get voicemailEmptyFiltered => 'Geen bericht past bij het filter.';
 
   @override
   String get voicemailEmptyText => 'Berichten voor jou en de voicemailboxen die je mag beluisteren, verschijnen hier.';
 
   @override
   String get voicemailEmptyTitle => 'Geen berichten';
+
+  @override
+  String get voicemailFilterAll => 'Alle';
+
+  @override
+  String get voicemailFilterHeard => 'Beluisterd';
+
+  @override
+  String get voicemailFilterNew => 'Nieuw';
+
+  @override
+  String get voicemailForward => 'Doorsturen';
+
+  @override
+  String get voicemailForwardHint => 'De voicemailbox krijgt een kopie; deze houdt het bericht.';
+
+  @override
+  String get voicemailForwardPick => 'Kies een voicemailbox';
+
+  @override
+  String get voicemailForwardTitle => 'Het bericht doorsturen';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'Er is een kopie naar $box gegaan.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'In gesprek';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Speelt terwijl je in een ander gesprek bent.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Via de telefoon opgenomen';
+
+  @override
+  String get voicemailGreetingDefault => 'Standaardmelding';
+
+  @override
+  String get voicemailGreetingDelete => 'Begroeting verwijderen';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return 'De begroeting $greeting verwijderen? De standaardmelding speelt weer.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'Deze begroeting verwijderen?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'De begroeting $greeting is verwijderd.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'Je naam';
+
+  @override
+  String get voicemailGreetingNameHint => 'Wordt in de standaardmelding gezegd in plaats van het nummer.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Tijdelijk';
+
+  @override
+  String get voicemailGreetingTemporaryHint =>
+      'Speelt in plaats van de andere zolang hij aan staat, bijvoorbeeld tijdens vakantie.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'Niet bereikbaar';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'Speelt als niemand opneemt of geen telefoon online is.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'De begroeting $greeting is opgeslagen.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Geüpload';
+
+  @override
+  String get voicemailGreetingsFailed => 'De begroetingen konden niet worden geladen.';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'Bellers horen een begroeting voor de toon. Zonder eigen begroeting speelt de standaardmelding.';
+
+  @override
+  String get voicemailGroupAdmin => 'Voicemailbox';
+
+  @override
+  String get voicemailGroupMenu => 'Inbelmenu';
+
+  @override
+  String get voicemailGroupMenuDesc =>
+      'Kies *97 op een telefoon, of bel van buiten in en voer de voicemailbox en de pincode in.';
+
+  @override
+  String get voicemailGroupTemporary => 'Tijdelijke begroeting';
+
+  @override
+  String get voicemailHeadphones => 'Koptelefoon';
+
+  @override
+  String get voicemailLanguageDe => 'Duits';
+
+  @override
+  String get voicemailLanguageDefault => 'Zoals de afdeling';
+
+  @override
+  String get voicemailLanguageEn => 'Engels';
+
+  @override
+  String get voicemailListFailed => 'De berichten konden niet worden geladen.';
+
+  @override
+  String get voicemailListen => 'Beluisteren';
+
+  @override
+  String get voicemailLoadFailed => 'Je voicemailboxen konden niet worden geladen.';
+
+  @override
+  String get voicemailLoadMore => 'Meer tonen';
+
+  @override
+  String get voicemailLockedUntil => 'Geblokkeerd na verkeerde pincodes tot';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Vul een geldig e-mailadres in of laat het veld leeg.';
+
+  @override
+  String get voicemailMarkHeard => 'Markeren als beluisterd';
+
+  @override
+  String get voicemailMarkNew => 'Markeren als nieuw';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'NeoPBX heeft de microfoon nodig om een begroeting op te nemen. Zet Microfoon aan voor NeoPBX in de telefooninstellingen en probeer het opnieuw.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count nieuw';
+  }
+
+  @override
+  String get voicemailNoBox => 'Je account heeft geen toestel en dus geen voicemailbox.';
+
+  @override
+  String get voicemailNoForwardTargets => 'Er is geen andere voicemailbox beschikbaar om naar door te sturen.';
+
+  @override
+  String get voicemailPause => 'Pauzeren';
+
+  @override
+  String get voicemailPinAgain => 'Dezelfde pincode nog een keer';
+
+  @override
+  String get voicemailPinChange => 'Pincode wijzigen…';
+
+  @override
+  String get voicemailPinChoose => 'Een pincode kiezen…';
+
+  @override
+  String get voicemailPinInvalid => 'Vul 4 tot 12 cijfers in.';
+
+  @override
+  String get voicemailPinMismatch => 'De twee pincodes zijn niet gelijk.';
+
+  @override
+  String get voicemailPinNew => 'Nieuwe pincode';
+
+  @override
+  String get voicemailPinRules =>
+      'Alleen cijfers, minstens vier. Herhaalde cijfers, reeksen als 1234 en het nummer van het toestel worden geweigerd.';
+
+  @override
+  String get voicemailPinSave => 'Pincode opslaan';
+
+  @override
+  String get voicemailPinSaved => 'De pincode is opgeslagen.';
+
+  @override
+  String get voicemailPinSetHelp => 'De voicemailbox heeft een pincode.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'Zonder pincode opent de voicemailbox alleen vanaf de eigen telefoons.';
+
+  @override
+  String get voicemailPlay => 'Afspelen';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Afspeelsnelheid: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Opnieuw opnemen';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return '$greeting opnemen';
+  }
+
+  @override
+  String get voicemailRecording => 'Bezig met opnemen';
+
+  @override
+  String get voicemailScrubPosition => 'Positie in bericht';
+
+  @override
+  String get voicemailSelectMessage => 'Kies een bericht om te luisteren en het transcript te lezen.';
+
+  @override
+  String get voicemailSetDelivery => 'Mail over nieuwe berichten';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Gaat naar het adres hieronder, anders naar het adres van het account.';
+
+  @override
+  String get voicemailSetEnabled => 'Bellers kunnen berichten achterlaten';
+
+  @override
+  String get voicemailSetEnabledHelp => 'Uit: niemand bereikt de voicemailbox en het berichtlampje blijft uit.';
+
+  @override
+  String get voicemailSetLanguage => 'Taal van de meldingen';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Wat bellers en het inbelmenu horen.';
+
+  @override
+  String get voicemailSetLocked => 'Blokkering';
+
+  @override
+  String get voicemailSetMailAddress => 'Mailadres';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Leeg: het adres van je account.';
+
+  @override
+  String get voicemailSetPin => 'Pincode';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Zeggen wie er belde voor een bericht';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Zeggen wanneer een bericht binnenkwam';
+
+  @override
+  String get voicemailSetSkipPin => 'Geen pincode vanaf mijn eigen telefoons';
+
+  @override
+  String get voicemailSetSkipPinHelp => '*97 op een van je apparaten opent de voicemailbox meteen.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'Onbeantwoorde gesprekken aannemen';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'Als geen doorschakelregel een gesprek aanneemt dat niet wordt opgenomen, in gesprek is of geen telefoon vindt, eindigt het hier.';
+
+  @override
+  String get voicemailSetTemporary => 'De tijdelijke begroeting afspelen';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'Bellers horen hem in plaats van de andere begroetingen.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Neem eerst een tijdelijke begroeting op of upload er een.';
+
+  @override
+  String get voicemailSettingsSaved => 'Instellingen van de voicemailbox opgeslagen.';
+
+  @override
+  String get voicemailStateHeard => 'Beluisterd';
+
+  @override
+  String get voicemailStateNew => 'Nieuw';
+
+  @override
+  String get voicemailTabGreetings => 'Begroetingen';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Voicemail, $count nieuw';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Instellingen';
+
+  @override
+  String get voicemailUnknownCaller => 'Onbekende beller';
+
+  @override
+  String get voicemailUnlock => 'Blokkering beëindigen';
+
+  @override
+  String get voicemailUnlocked => 'De blokkering is beëindigd.';
+
+  @override
+  String get yesterday => 'Gisteren';
 }

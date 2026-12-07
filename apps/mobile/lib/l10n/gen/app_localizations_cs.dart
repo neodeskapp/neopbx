@@ -280,6 +280,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get decline => 'Odmítnout';
 
   @override
+  String get deleteLabel => 'Smazat';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Znovu zavolat $name, $number';
   }
@@ -384,6 +387,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get queuesTitle => 'Moje fronty';
+
+  @override
+  String get readOnlyPage => 'Tuto stránku můžete zobrazit, ale ne měnit.';
 
   @override
   String get recentAddContact => 'Přidat do kontaktů';
@@ -546,6 +552,15 @@ class AppLocalizationsCs extends AppLocalizations {
   String get recoveryCode => 'Obnovovací kód';
 
   @override
+  String get refresh => 'Obnovit';
+
+  @override
+  String get retry => 'Zkusit znovu';
+
+  @override
+  String get save => 'Uložit';
+
+  @override
   String get settingsAbout => 'O aplikaci';
 
   @override
@@ -648,6 +663,35 @@ class AppLocalizationsCs extends AppLocalizations {
   String get speaker => 'Reproduktor';
 
   @override
+  String get speechMakeTranscript => 'Přepsat';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Přepsat znovu';
+
+  @override
+  String get speechSummaryPending => 'Shrnutí se píše.';
+
+  @override
+  String get speechSummaryTitle => 'Shrnutí';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Žádný přepis: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'Přepis se vytváří.';
+
+  @override
+  String get speechTranscriptSilent => 'Nikdo v ní nemluvil.';
+
+  @override
+  String get speechTranscriptTitle => 'Přepis';
+
+  @override
+  String get statusActive => 'Aktivní';
+
+  @override
   String get statusAvailable => 'Dostupný';
 
   @override
@@ -672,6 +716,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get statusTitle => 'Tvůj stav';
+
+  @override
+  String get stop => 'Zastavit';
 
   @override
   String get systemsAdd => 'Přidat telefonní ústřednu';
@@ -810,11 +857,386 @@ class AppLocalizationsCs extends AppLocalizations {
   String get themeLight => 'Světlý';
 
   @override
+  String get today => 'Dnes';
+
+  @override
+  String get undo => 'Zpět';
+
+  @override
   String get username => 'Uživatelské jméno';
+
+  @override
+  String get voicemailAccessDenied => 'Nemáš oprávnění zobrazit nebo měnit tuto schránku.';
+
+  @override
+  String get voicemailActionFailed => 'Nepovedlo se to. Zkus to znovu.';
+
+  @override
+  String get voicemailActiveGreeting => 'Aktivní uvítání';
+
+  @override
+  String get voicemailAudioFailed => 'Nahrávku se nepodařilo přehrát. Zkus to znovu.';
+
+  @override
+  String get voicemailAudioOutput => 'Zvukový výstup';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Zvukový výstup: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Vypnuto: volající nemohou zanechat zprávy';
+
+  @override
+  String get voicemailBoxPicker => 'Schránka';
+
+  @override
+  String get voicemailCallBack => 'Zavolat zpět';
+
+  @override
+  String get voicemailChatUnavailable => 'Chat s tímto kolegou se nepodařilo otevřít.';
+
+  @override
+  String get voicemailColCaller => 'Volající';
+
+  @override
+  String get voicemailColLength => 'Délka';
+
+  @override
+  String get voicemailColReceived => 'Přijato';
+
+  @override
+  String get voicemailDelete => 'Smazat zprávu';
+
+  @override
+  String get voicemailDeletedDone => 'Zpráva byla smazána.';
+
+  @override
+  String get voicemailDeliveryAttach => 'E-mail s nahrávkou';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'E-mail s nahrávkou, potom ji smazat';
+
+  @override
+  String get voicemailDeliveryNone => 'Žádný e-mail';
+
+  @override
+  String get voicemailDeliveryNotify => 'E-mail s odkazem';
+
+  @override
+  String get voicemailEarpiece => 'Sluchátko';
+
+  @override
+  String get voicemailEmptyFiltered => 'Filtru neodpovídá žádná zpráva.';
 
   @override
   String get voicemailEmptyText => 'Zprávy pro tebe a schránky, které smíš poslouchat, se zobrazí tady.';
 
   @override
   String get voicemailEmptyTitle => 'Žádné zprávy';
+
+  @override
+  String get voicemailFilterAll => 'Vše';
+
+  @override
+  String get voicemailFilterHeard => 'Poslechnuté';
+
+  @override
+  String get voicemailFilterNew => 'Nové';
+
+  @override
+  String get voicemailForward => 'Přeposlat';
+
+  @override
+  String get voicemailForwardHint => 'Schránka dostane kopii; tato si zprávu ponechá.';
+
+  @override
+  String get voicemailForwardPick => 'Vyber schránku';
+
+  @override
+  String get voicemailForwardTitle => 'Přeposlat zprávu';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'Kopie odešla do $box.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'Při hovoru';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Hraje, když máš jiný hovor.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Namluveno telefonem';
+
+  @override
+  String get voicemailGreetingDefault => 'Výchozí hlášení';
+
+  @override
+  String get voicemailGreetingDelete => 'Smazat pozdrav';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return 'Smazat pozdrav $greeting? Znovu bude hrát výchozí hlášení.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'Smazat tento pozdrav?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'Pozdrav $greeting byl smazán.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'Tvoje jméno';
+
+  @override
+  String get voicemailGreetingNameHint => 'Řekne se ve výchozím hlášení místo čísla.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Dočasný';
+
+  @override
+  String get voicemailGreetingTemporaryHint => 'Hraje místo ostatních, dokud je zapnutý, třeba o dovolené.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'Nedostupný';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'Hraje, když nikdo nezvedá nebo není online žádný telefon.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'Pozdrav $greeting byl uložen.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Nahráno';
+
+  @override
+  String get voicemailGreetingsFailed => 'Pozdravy se nepodařilo načíst.';
+
+  @override
+  String get voicemailGreetingsIntro => 'Volající uslyší pozdrav před tónem. Bez vlastního hraje výchozí hlášení.';
+
+  @override
+  String get voicemailGroupAdmin => 'Schránka';
+
+  @override
+  String get voicemailGroupMenu => 'Přístupové menu';
+
+  @override
+  String get voicemailGroupMenuDesc => 'Vytoč na telefonu *97 nebo zavolej zvenku a zadej schránku a její PIN.';
+
+  @override
+  String get voicemailGroupTemporary => 'Dočasný pozdrav';
+
+  @override
+  String get voicemailHeadphones => 'Sluchátka';
+
+  @override
+  String get voicemailLanguageDe => 'Němčina';
+
+  @override
+  String get voicemailLanguageDefault => 'Jako oddělení';
+
+  @override
+  String get voicemailLanguageEn => 'Angličtina';
+
+  @override
+  String get voicemailListFailed => 'Zprávy se nepodařilo načíst.';
+
+  @override
+  String get voicemailListen => 'Poslechnout';
+
+  @override
+  String get voicemailLoadFailed => 'Tvoje schránky se nepodařilo načíst.';
+
+  @override
+  String get voicemailLoadMore => 'Zobrazit další';
+
+  @override
+  String get voicemailLockedUntil => 'Zamčeno po chybných PIN až do';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Zadej platnou e-mailovou adresu, nebo pole nech prázdné.';
+
+  @override
+  String get voicemailMarkHeard => 'Označit jako poslechnuté';
+
+  @override
+  String get voicemailMarkNew => 'Označit jako nové';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'NeoPBX potřebuje mikrofon k nahrání uvítání. Povol mikrofon pro NeoPBX v nastavení telefonu a zkus to znovu.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count nové';
+  }
+
+  @override
+  String get voicemailNoBox => 'Tvůj účet nemá pobočku, a proto nemá schránku.';
+
+  @override
+  String get voicemailNoForwardTargets => 'K přeposlání není dostupná žádná jiná schránka.';
+
+  @override
+  String get voicemailPause => 'Pozastavit';
+
+  @override
+  String get voicemailPinAgain => 'Stejný PIN ještě jednou';
+
+  @override
+  String get voicemailPinChange => 'Změnit PIN…';
+
+  @override
+  String get voicemailPinChoose => 'Zvolit PIN…';
+
+  @override
+  String get voicemailPinInvalid => 'Zadej 4 až 12 číslic.';
+
+  @override
+  String get voicemailPinMismatch => 'Oba PIN nejsou stejné.';
+
+  @override
+  String get voicemailPinNew => 'Nový PIN';
+
+  @override
+  String get voicemailPinRules =>
+      'Jen číslice, aspoň čtyři. Opakované číslice, řady jako 1234 a číslo pobočky jsou odmítnuty.';
+
+  @override
+  String get voicemailPinSave => 'Uložit PIN';
+
+  @override
+  String get voicemailPinSaved => 'PIN byl uložen.';
+
+  @override
+  String get voicemailPinSetHelp => 'Schránka má PIN.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'Bez PIN se schránka otevře jen z vlastních telefonů.';
+
+  @override
+  String get voicemailPlay => 'Přehrát';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Rychlost přehrávání: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Nahrát znovu';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return 'Nahrát $greeting';
+  }
+
+  @override
+  String get voicemailRecording => 'Nahrávání';
+
+  @override
+  String get voicemailScrubPosition => 'Pozice ve zprávě';
+
+  @override
+  String get voicemailSelectMessage => 'Vyber zprávu pro poslech a čtení přepisu.';
+
+  @override
+  String get voicemailSetDelivery => 'E-mail o nových zprávách';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Jde na adresu níže, jinak na adresu účtu.';
+
+  @override
+  String get voicemailSetEnabled => 'Volající mohou zanechat zprávy';
+
+  @override
+  String get voicemailSetEnabledHelp => 'Vypnuto: nikdo se do schránky nedostane a kontrolka zpráv zůstane zhasnutá.';
+
+  @override
+  String get voicemailSetLanguage => 'Jazyk hlášení';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Co slyší volající a přístupové menu.';
+
+  @override
+  String get voicemailSetLocked => 'Zámek';
+
+  @override
+  String get voicemailSetMailAddress => 'E-mailová adresa';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Prázdné: adresa tvého účtu.';
+
+  @override
+  String get voicemailSetPin => 'PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Říct před zprávou, kdo volal';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Říct, kdy zpráva přišla';
+
+  @override
+  String get voicemailSetSkipPin => 'Bez PIN z mých telefonů';
+
+  @override
+  String get voicemailSetSkipPinHelp => '*97 na některém z tvých zařízení otevře schránku hned.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'Přijímat nepřijaté hovory';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'Když žádné pravidlo přesměrování nepřevezme hovor, který není přijat, je obsazeno nebo nenajde telefon, skončí tady.';
+
+  @override
+  String get voicemailSetTemporary => 'Přehrávat dočasný pozdrav';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'Volající ho uslyší místo ostatních pozdravů.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Nejdřív namluv nebo nahraj dočasný pozdrav.';
+
+  @override
+  String get voicemailSettingsSaved => 'Nastavení schránky bylo uloženo.';
+
+  @override
+  String get voicemailStateHeard => 'Poslechnuto';
+
+  @override
+  String get voicemailStateNew => 'Nové';
+
+  @override
+  String get voicemailTabGreetings => 'Pozdravy';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Hlasová schránka, $count nové';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Nastavení';
+
+  @override
+  String get voicemailUnknownCaller => 'Neznámý volající';
+
+  @override
+  String get voicemailUnlock => 'Ukončit zámek';
+
+  @override
+  String get voicemailUnlocked => 'Zámek byl ukončen.';
+
+  @override
+  String get yesterday => 'Včera';
 }

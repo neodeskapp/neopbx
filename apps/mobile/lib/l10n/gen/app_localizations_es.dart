@@ -280,6 +280,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get decline => 'Rechazar';
 
   @override
+  String get deleteLabel => 'Eliminar';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Volver a llamar a $name, $number';
   }
@@ -384,6 +387,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get queuesTitle => 'Mis colas';
+
+  @override
+  String get readOnlyPage => 'Puede ver esta página, pero no cambiarla.';
 
   @override
   String get recentAddContact => 'Añadir a contactos';
@@ -547,6 +553,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get recoveryCode => 'Código de recuperación';
 
   @override
+  String get refresh => 'Actualizar';
+
+  @override
+  String get retry => 'Reintentar';
+
+  @override
+  String get save => 'Guardar';
+
+  @override
   String get settingsAbout => 'Acerca de';
 
   @override
@@ -651,6 +666,35 @@ class AppLocalizationsEs extends AppLocalizations {
   String get speaker => 'Altavoz';
 
   @override
+  String get speechMakeTranscript => 'Transcribir';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Transcribir de nuevo';
+
+  @override
+  String get speechSummaryPending => 'Se está escribiendo el resumen.';
+
+  @override
+  String get speechSummaryTitle => 'Resumen';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Sin transcripción: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'Se está haciendo la transcripción.';
+
+  @override
+  String get speechTranscriptSilent => 'Nadie habló en ella.';
+
+  @override
+  String get speechTranscriptTitle => 'Transcripción';
+
+  @override
+  String get statusActive => 'Activa';
+
+  @override
   String get statusAvailable => 'Disponible';
 
   @override
@@ -675,6 +719,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get statusTitle => 'Tu estado';
+
+  @override
+  String get stop => 'Detener';
 
   @override
   String get systemsAdd => 'Añadir una centralita';
@@ -813,11 +860,388 @@ class AppLocalizationsEs extends AppLocalizations {
   String get themeLight => 'Claro';
 
   @override
+  String get today => 'Hoy';
+
+  @override
+  String get undo => 'Deshacer';
+
+  @override
   String get username => 'Nombre de usuario';
+
+  @override
+  String get voicemailAccessDenied => 'No tienes permiso para ver o cambiar este buzón.';
+
+  @override
+  String get voicemailActionFailed => 'No ha funcionado. Inténtalo de nuevo.';
+
+  @override
+  String get voicemailActiveGreeting => 'Saludo activo';
+
+  @override
+  String get voicemailAudioFailed => 'No se pudo reproducir la grabación. Inténtalo de nuevo.';
+
+  @override
+  String get voicemailAudioOutput => 'Salida de audio';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Salida de audio: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Desactivado: quien llama no puede dejar mensajes';
+
+  @override
+  String get voicemailBoxPicker => 'Buzón';
+
+  @override
+  String get voicemailCallBack => 'Devolver la llamada';
+
+  @override
+  String get voicemailChatUnavailable => 'No se pudo abrir el chat con esta persona.';
+
+  @override
+  String get voicemailColCaller => 'Llamante';
+
+  @override
+  String get voicemailColLength => 'Duración';
+
+  @override
+  String get voicemailColReceived => 'Recibido';
+
+  @override
+  String get voicemailDelete => 'Eliminar mensaje';
+
+  @override
+  String get voicemailDeletedDone => 'Se ha eliminado el mensaje.';
+
+  @override
+  String get voicemailDeliveryAttach => 'Un correo con la grabación';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'Un correo con la grabación y después eliminarla';
+
+  @override
+  String get voicemailDeliveryNone => 'Sin correo';
+
+  @override
+  String get voicemailDeliveryNotify => 'Un correo con un enlace';
+
+  @override
+  String get voicemailEarpiece => 'Auricular';
+
+  @override
+  String get voicemailEmptyFiltered => 'Ningún mensaje coincide con el filtro.';
 
   @override
   String get voicemailEmptyText => 'Aquí aparecen los mensajes para ti y los buzones que puedes escuchar.';
 
   @override
   String get voicemailEmptyTitle => 'No hay mensajes';
+
+  @override
+  String get voicemailFilterAll => 'Todos';
+
+  @override
+  String get voicemailFilterHeard => 'Escuchados';
+
+  @override
+  String get voicemailFilterNew => 'Nuevos';
+
+  @override
+  String get voicemailForward => 'Reenviar';
+
+  @override
+  String get voicemailForwardHint => 'El buzón recibe una copia; este conserva el mensaje.';
+
+  @override
+  String get voicemailForwardPick => 'Elige un buzón';
+
+  @override
+  String get voicemailForwardTitle => 'Reenviar el mensaje';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'Se ha enviado una copia a $box.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'En una llamada';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Suena mientras estás en otra llamada.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Grabado por teléfono';
+
+  @override
+  String get voicemailGreetingDefault => 'Locución predeterminada';
+
+  @override
+  String get voicemailGreetingDelete => 'Eliminar saludo';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return '¿Eliminar el saludo $greeting? Volverá a sonar la locución predeterminada.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => '¿Eliminar este saludo?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'Se ha eliminado el saludo $greeting.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'Tu nombre';
+
+  @override
+  String get voicemailGreetingNameHint => 'Se dice en la locución predeterminada en lugar del número.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Temporal';
+
+  @override
+  String get voicemailGreetingTemporaryHint =>
+      'Suena en lugar de los demás mientras está activado, por ejemplo en vacaciones.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'No disponible';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'Suena cuando nadie contesta o no hay ningún teléfono conectado.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'Se ha guardado el saludo $greeting.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Subido';
+
+  @override
+  String get voicemailGreetingsFailed => 'No se han podido cargar los saludos.';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'Quien llama oye un saludo antes del tono. Sin uno propio suena la locución predeterminada.';
+
+  @override
+  String get voicemailGroupAdmin => 'Buzón';
+
+  @override
+  String get voicemailGroupMenu => 'Menú de acceso';
+
+  @override
+  String get voicemailGroupMenuDesc => 'Marca *97 en un teléfono o llama desde fuera e introduce el buzón y su PIN.';
+
+  @override
+  String get voicemailGroupTemporary => 'Saludo temporal';
+
+  @override
+  String get voicemailHeadphones => 'Auriculares';
+
+  @override
+  String get voicemailLanguageDe => 'Alemán';
+
+  @override
+  String get voicemailLanguageDefault => 'Como el departamento';
+
+  @override
+  String get voicemailLanguageEn => 'Inglés';
+
+  @override
+  String get voicemailListFailed => 'No se han podido cargar los mensajes.';
+
+  @override
+  String get voicemailListen => 'Escuchar';
+
+  @override
+  String get voicemailLoadFailed => 'No se han podido cargar tus buzones.';
+
+  @override
+  String get voicemailLoadMore => 'Mostrar más';
+
+  @override
+  String get voicemailLockedUntil => 'Bloqueado tras PIN incorrectos hasta';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Introduce una dirección de correo válida o déjala vacía.';
+
+  @override
+  String get voicemailMarkHeard => 'Marcar como escuchado';
+
+  @override
+  String get voicemailMarkNew => 'Marcar como nuevo';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'NeoPBX necesita el micrófono para grabar un saludo. Activa el micrófono para NeoPBX en los ajustes del teléfono e inténtalo de nuevo.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count nuevas';
+  }
+
+  @override
+  String get voicemailNoBox => 'Tu cuenta no tiene extensión, así que no tiene buzón.';
+
+  @override
+  String get voicemailNoForwardTargets => 'No hay otro buzón disponible para reenviar.';
+
+  @override
+  String get voicemailPause => 'Pausar';
+
+  @override
+  String get voicemailPinAgain => 'El mismo PIN otra vez';
+
+  @override
+  String get voicemailPinChange => 'Cambiar PIN…';
+
+  @override
+  String get voicemailPinChoose => 'Elegir un PIN…';
+
+  @override
+  String get voicemailPinInvalid => 'Introduce entre 4 y 12 dígitos.';
+
+  @override
+  String get voicemailPinMismatch => 'Los dos PIN no son iguales.';
+
+  @override
+  String get voicemailPinNew => 'PIN nuevo';
+
+  @override
+  String get voicemailPinRules =>
+      'Solo dígitos, al menos cuatro. Se rechazan los dígitos repetidos, las secuencias como 1234 y el número de la extensión.';
+
+  @override
+  String get voicemailPinSave => 'Guardar PIN';
+
+  @override
+  String get voicemailPinSaved => 'Se ha guardado el PIN.';
+
+  @override
+  String get voicemailPinSetHelp => 'El buzón tiene un PIN.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'Sin PIN, el buzón solo se abre desde sus propios teléfonos.';
+
+  @override
+  String get voicemailPlay => 'Reproducir';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Velocidad de reproducción: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Grabar de nuevo';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return 'Grabar $greeting';
+  }
+
+  @override
+  String get voicemailRecording => 'Grabando';
+
+  @override
+  String get voicemailScrubPosition => 'Posición en el mensaje';
+
+  @override
+  String get voicemailSelectMessage => 'Selecciona un mensaje para escucharlo y leer la transcripción.';
+
+  @override
+  String get voicemailSetDelivery => 'Correo sobre mensajes nuevos';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Va a la dirección de abajo o, si no hay, a la de la cuenta.';
+
+  @override
+  String get voicemailSetEnabled => 'Quien llama puede dejar mensajes';
+
+  @override
+  String get voicemailSetEnabledHelp => 'Desactivado: nadie llega al buzón y la luz de mensajes queda apagada.';
+
+  @override
+  String get voicemailSetLanguage => 'Idioma de las locuciones';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Lo que oyen quienes llaman y el menú de acceso.';
+
+  @override
+  String get voicemailSetLocked => 'Bloqueo';
+
+  @override
+  String get voicemailSetMailAddress => 'Dirección de correo';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Vacía: la dirección de tu cuenta.';
+
+  @override
+  String get voicemailSetPin => 'PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Decir quién llamó antes de un mensaje';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Decir cuándo llegó un mensaje';
+
+  @override
+  String get voicemailSetSkipPin => 'Sin PIN desde mis propios teléfonos';
+
+  @override
+  String get voicemailSetSkipPinHelp => '*97 en uno de tus dispositivos abre el buzón al momento.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'Atender las llamadas que nadie contesta';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'Cuando ninguna regla de desvío toma una llamada sin respuesta, ocupada o sin teléfono, termina aquí.';
+
+  @override
+  String get voicemailSetTemporary => 'Reproducir el saludo temporal';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'Quien llama lo oye en lugar de los otros saludos.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Primero graba o sube un saludo temporal.';
+
+  @override
+  String get voicemailSettingsSaved => 'Ajustes del buzón guardados.';
+
+  @override
+  String get voicemailStateHeard => 'Escuchado';
+
+  @override
+  String get voicemailStateNew => 'Nuevo';
+
+  @override
+  String get voicemailTabGreetings => 'Saludos';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Buzón de voz, $count nuevas';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Ajustes';
+
+  @override
+  String get voicemailUnknownCaller => 'Llamante desconocido';
+
+  @override
+  String get voicemailUnlock => 'Terminar el bloqueo';
+
+  @override
+  String get voicemailUnlocked => 'El bloqueo ha terminado.';
+
+  @override
+  String get yesterday => 'Ayer';
 }

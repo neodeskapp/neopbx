@@ -392,6 +392,10 @@
   "@decline": {
     "description": "Product key webcaller.incoming.decline"
   },
+  "deleteLabel": "Delete",
+  "@deleteLabel": {
+    "description": "Product key chat.delete"
+  },
   "dialCallAgain": "Call {name} again, {number}",
   "@dialCallAgain": {
     "description": "Product key mobile.dial.call_again",
@@ -547,6 +551,10 @@
   "queuesTitle": "My queues",
   "@queuesTitle": {
     "description": "Product key server.nav.my_queues"
+  },
+  "readOnlyPage": "You can view this page but not change it.",
+  "@readOnlyPage": {
+    "description": "Product key common.read_only_page"
   },
   "recentAddContact": "Add to contacts",
   "@recentAddContact": {
@@ -773,6 +781,18 @@
   "@recoveryCode": {
     "description": "Product key auth.recovery_code"
   },
+  "refresh": "Refresh",
+  "@refresh": {
+    "description": "Product key common.refresh"
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "Product key actions.retry"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Product key webcaller.contacts.save"
+  },
   "settingsAbout": "About",
   "@settingsAbout": {
     "description": "Product key mobile.settings.about"
@@ -927,6 +947,47 @@
   "@speaker": {
     "description": "Product key webcaller.settings.speaker"
   },
+  "speechMakeTranscript": "Transcribe",
+  "@speechMakeTranscript": {
+    "description": "Product key speech.make_transcript"
+  },
+  "speechMakeTranscriptAgain": "Transcribe again",
+  "@speechMakeTranscriptAgain": {
+    "description": "Product key speech.make_transcript_again"
+  },
+  "speechSummaryPending": "The summary is being written.",
+  "@speechSummaryPending": {
+    "description": "Product key speech.summary_pending"
+  },
+  "speechSummaryTitle": "Summary",
+  "@speechSummaryTitle": {
+    "description": "Product key speech.summary_title"
+  },
+  "speechTranscriptFailed": "No transcript: {reason}",
+  "@speechTranscriptFailed": {
+    "description": "Product key speech.transcript_failed",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "speechTranscriptPending": "The transcript is being made.",
+  "@speechTranscriptPending": {
+    "description": "Product key speech.transcript_pending"
+  },
+  "speechTranscriptSilent": "Nobody spoke in it.",
+  "@speechTranscriptSilent": {
+    "description": "Product key speech.transcript_silent"
+  },
+  "speechTranscriptTitle": "Transcript",
+  "@speechTranscriptTitle": {
+    "description": "Product key speech.transcript_title"
+  },
+  "statusActive": "Active",
+  "@statusActive": {
+    "description": "Product key users.status_active"
+  },
   "statusAvailable": "Available",
   "@statusAvailable": {
     "description": "Product key webcaller.status.available"
@@ -963,6 +1024,10 @@
   "statusTitle": "Your status",
   "@statusTitle": {
     "description": "Product key mobile.status.title"
+  },
+  "stop": "Stop",
+  "@stop": {
+    "description": "Product key webcaller.settings.stop_test"
   },
   "systemsAdd": "Add a phone system",
   "@systemsAdd": {
@@ -1176,9 +1241,110 @@
   "@themeLight": {
     "description": "Product key theme.light"
   },
+  "today": "Today",
+  "@today": {
+    "description": "Product key reports.period_today"
+  },
+  "undo": "Undo",
+  "@undo": {
+    "description": "Product key settings_ui.undo"
+  },
   "username": "Username",
   "@username": {
     "description": "Product key auth.username"
+  },
+  "voicemailAccessDenied": "You do not have permission to view or change this mailbox.",
+  "@voicemailAccessDenied": {
+    "description": "Product key mobile.voicemail.access_denied"
+  },
+  "voicemailActionFailed": "That did not work. Try again.",
+  "@voicemailActionFailed": {
+    "description": "Product key voicemail.action_failed"
+  },
+  "voicemailActiveGreeting": "Active greeting",
+  "@voicemailActiveGreeting": {
+    "description": "Product key mobile.voicemail.active_greeting"
+  },
+  "voicemailAudioFailed": "The recording could not be played. Try again.",
+  "@voicemailAudioFailed": {
+    "description": "Product key mobile.voicemail.audio_failed"
+  },
+  "voicemailAudioOutput": "Audio output",
+  "@voicemailAudioOutput": {
+    "description": "Product key mobile.voicemail.audio_output"
+  },
+  "voicemailAudioOutputCurrent": "Audio output: {output}",
+  "@voicemailAudioOutputCurrent": {
+    "description": "Product key mobile.voicemail.audio_output_current",
+    "placeholders": {
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailBluetooth": "Bluetooth",
+  "@voicemailBluetooth": {
+    "description": "Product key mobile.voicemail.bluetooth"
+  },
+  "voicemailBoxOff": "Off: callers cannot leave messages",
+  "@voicemailBoxOff": {
+    "description": "Product key voicemail.box_off"
+  },
+  "voicemailBoxPicker": "Mailbox",
+  "@voicemailBoxPicker": {
+    "description": "Product key voicemail.box_picker"
+  },
+  "voicemailCallBack": "Call back",
+  "@voicemailCallBack": {
+    "description": "Product key voicemail.call_back"
+  },
+  "voicemailChatUnavailable": "Could not open chat with this colleague.",
+  "@voicemailChatUnavailable": {
+    "description": "Product key mobile.voicemail.chat_unavailable"
+  },
+  "voicemailColCaller": "Caller",
+  "@voicemailColCaller": {
+    "description": "Product key voicemail.col_caller"
+  },
+  "voicemailColLength": "Length",
+  "@voicemailColLength": {
+    "description": "Product key voicemail.col_length"
+  },
+  "voicemailColReceived": "Received",
+  "@voicemailColReceived": {
+    "description": "Product key voicemail.col_received"
+  },
+  "voicemailDelete": "Delete message",
+  "@voicemailDelete": {
+    "description": "Product key voicemail.delete"
+  },
+  "voicemailDeletedDone": "The message was deleted.",
+  "@voicemailDeletedDone": {
+    "description": "Product key voicemail.deleted_done"
+  },
+  "voicemailDeliveryAttach": "A mail with the recording",
+  "@voicemailDeliveryAttach": {
+    "description": "Product key voicemail.delivery_attach"
+  },
+  "voicemailDeliveryAttachDelete": "A mail with the recording, then delete it",
+  "@voicemailDeliveryAttachDelete": {
+    "description": "Product key voicemail.delivery_attach_delete"
+  },
+  "voicemailDeliveryNone": "No mail",
+  "@voicemailDeliveryNone": {
+    "description": "Product key voicemail.delivery_none"
+  },
+  "voicemailDeliveryNotify": "A mail with a link",
+  "@voicemailDeliveryNotify": {
+    "description": "Product key voicemail.delivery_notify"
+  },
+  "voicemailEarpiece": "Earpiece",
+  "@voicemailEarpiece": {
+    "description": "Product key mobile.voicemail.earpiece"
+  },
+  "voicemailEmptyFiltered": "No message matches the filter.",
+  "@voicemailEmptyFiltered": {
+    "description": "Product key voicemail.empty_filtered"
   },
   "voicemailEmptyText": "Messages for you and the mailboxes you may hear show up here.",
   "@voicemailEmptyText": {
@@ -1187,5 +1353,421 @@
   "voicemailEmptyTitle": "No messages",
   "@voicemailEmptyTitle": {
     "description": "Product key mobile.voicemail.empty_title"
+  },
+  "voicemailFilterAll": "All",
+  "@voicemailFilterAll": {
+    "description": "Product key voicemail.filter_all"
+  },
+  "voicemailFilterHeard": "Heard",
+  "@voicemailFilterHeard": {
+    "description": "Product key voicemail.filter_heard"
+  },
+  "voicemailFilterNew": "New",
+  "@voicemailFilterNew": {
+    "description": "Product key voicemail.filter_new"
+  },
+  "voicemailForward": "Forward",
+  "@voicemailForward": {
+    "description": "Product key voicemail.forward"
+  },
+  "voicemailForwardHint": "The mailbox gets a copy; this one keeps the message.",
+  "@voicemailForwardHint": {
+    "description": "Product key voicemail.forward_hint"
+  },
+  "voicemailForwardPick": "Choose a mailbox",
+  "@voicemailForwardPick": {
+    "description": "Product key voicemail.forward_pick"
+  },
+  "voicemailForwardTitle": "Forward the message",
+  "@voicemailForwardTitle": {
+    "description": "Product key voicemail.forward_title"
+  },
+  "voicemailForwardedDone": "A copy went to {box}.",
+  "@voicemailForwardedDone": {
+    "description": "Product key voicemail.forwarded_done",
+    "placeholders": {
+      "box": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailGreetingBusy": "On a call",
+  "@voicemailGreetingBusy": {
+    "description": "Product key voicemail.greeting_busy"
+  },
+  "voicemailGreetingBusyHint": "Plays while you are on another call.",
+  "@voicemailGreetingBusyHint": {
+    "description": "Product key voicemail.greeting_busy_hint"
+  },
+  "voicemailGreetingByPhone": "Recorded by phone",
+  "@voicemailGreetingByPhone": {
+    "description": "Product key voicemail.greeting_by_phone"
+  },
+  "voicemailGreetingDefault": "Default prompt",
+  "@voicemailGreetingDefault": {
+    "description": "Product key voicemail.greeting_default"
+  },
+  "voicemailGreetingDelete": "Delete greeting",
+  "@voicemailGreetingDelete": {
+    "description": "Product key voicemail.greeting_delete"
+  },
+  "voicemailGreetingDeleteConfirm": "Delete the greeting {greeting}? The default prompt plays again.",
+  "@voicemailGreetingDeleteConfirm": {
+    "description": "Product key voicemail.greeting_delete_confirm",
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailGreetingDeleteTitle": "Delete this greeting?",
+  "@voicemailGreetingDeleteTitle": {
+    "description": "Product key voicemail.greeting_delete_title"
+  },
+  "voicemailGreetingDeleted": "The greeting {greeting} was deleted.",
+  "@voicemailGreetingDeleted": {
+    "description": "Product key voicemail.greeting_deleted",
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailGreetingName": "Your name",
+  "@voicemailGreetingName": {
+    "description": "Product key voicemail.greeting_name"
+  },
+  "voicemailGreetingNameHint": "Said in the default prompt instead of the number.",
+  "@voicemailGreetingNameHint": {
+    "description": "Product key voicemail.greeting_name_hint"
+  },
+  "voicemailGreetingTemporary": "For a while",
+  "@voicemailGreetingTemporary": {
+    "description": "Product key voicemail.greeting_temporary"
+  },
+  "voicemailGreetingTemporaryHint": "Plays instead of the others while it is switched on, for holidays.",
+  "@voicemailGreetingTemporaryHint": {
+    "description": "Product key voicemail.greeting_temporary_hint"
+  },
+  "voicemailGreetingUnavailable": "Not available",
+  "@voicemailGreetingUnavailable": {
+    "description": "Product key voicemail.greeting_unavailable"
+  },
+  "voicemailGreetingUnavailableHint": "Plays when nobody answers or no phone is online.",
+  "@voicemailGreetingUnavailableHint": {
+    "description": "Product key voicemail.greeting_unavailable_hint"
+  },
+  "voicemailGreetingUploaded": "The greeting {greeting} was saved.",
+  "@voicemailGreetingUploaded": {
+    "description": "Product key voicemail.greeting_uploaded",
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailGreetingUploadedState": "Uploaded",
+  "@voicemailGreetingUploadedState": {
+    "description": "Product key voicemail.greeting_uploaded_state"
+  },
+  "voicemailGreetingsFailed": "The greetings could not be loaded.",
+  "@voicemailGreetingsFailed": {
+    "description": "Product key voicemail.greetings_failed"
+  },
+  "voicemailGreetingsIntro": "Callers hear a greeting before the tone. Without one of your own the default prompt plays.",
+  "@voicemailGreetingsIntro": {
+    "description": "Product key voicemail.greetings_intro"
+  },
+  "voicemailGroupAdmin": "Mailbox",
+  "@voicemailGroupAdmin": {
+    "description": "Product key voicemail.group_admin"
+  },
+  "voicemailGroupMenu": "Dial-in menu",
+  "@voicemailGroupMenu": {
+    "description": "Product key voicemail.group_menu"
+  },
+  "voicemailGroupMenuDesc": "Dial *97 on a phone, or call in from outside and enter the mailbox and its PIN.",
+  "@voicemailGroupMenuDesc": {
+    "description": "Product key voicemail.group_menu_desc"
+  },
+  "voicemailGroupTemporary": "Temporary greeting",
+  "@voicemailGroupTemporary": {
+    "description": "Product key voicemail.group_temporary"
+  },
+  "voicemailHeadphones": "Headphones",
+  "@voicemailHeadphones": {
+    "description": "Product key mobile.voicemail.headphones"
+  },
+  "voicemailLanguageDe": "German",
+  "@voicemailLanguageDe": {
+    "description": "Product key voicemail.language_de"
+  },
+  "voicemailLanguageDefault": "Like the department",
+  "@voicemailLanguageDefault": {
+    "description": "Product key voicemail.language_default"
+  },
+  "voicemailLanguageEn": "English",
+  "@voicemailLanguageEn": {
+    "description": "Product key voicemail.language_en"
+  },
+  "voicemailListFailed": "The messages could not be loaded.",
+  "@voicemailListFailed": {
+    "description": "Product key voicemail.list_failed"
+  },
+  "voicemailListen": "Listen",
+  "@voicemailListen": {
+    "description": "Product key voicemail.listen"
+  },
+  "voicemailLoadFailed": "Your mailboxes could not be loaded.",
+  "@voicemailLoadFailed": {
+    "description": "Product key voicemail.load_failed"
+  },
+  "voicemailLoadMore": "Show more",
+  "@voicemailLoadMore": {
+    "description": "Product key mobile.voicemail.load_more"
+  },
+  "voicemailLockedUntil": "Locked after wrong PINs until",
+  "@voicemailLockedUntil": {
+    "description": "Product key voicemail.locked_until"
+  },
+  "voicemailMailAddressInvalid": "Enter a valid mail address or leave it empty.",
+  "@voicemailMailAddressInvalid": {
+    "description": "Product key mobile.voicemail.mail_address_invalid"
+  },
+  "voicemailMarkHeard": "Mark as heard",
+  "@voicemailMarkHeard": {
+    "description": "Product key voicemail.mark_heard"
+  },
+  "voicemailMarkNew": "Mark as new",
+  "@voicemailMarkNew": {
+    "description": "Product key voicemail.mark_new"
+  },
+  "voicemailMicDeniedText": "NeoPBX needs the microphone to record a greeting. Turn on Microphone for NeoPBX in the phone's settings, then try again.",
+  "@voicemailMicDeniedText": {
+    "description": "Product key mobile.voicemail.mic_denied_text"
+  },
+  "voicemailNewCount": "{count} new",
+  "@voicemailNewCount": {
+    "description": "Product key mobile.voicemail.new_count",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailNoBox": "Your account has no extension, so it has no mailbox.",
+  "@voicemailNoBox": {
+    "description": "Product key voicemail.no_box"
+  },
+  "voicemailNoForwardTargets": "No other mailbox is available to forward to.",
+  "@voicemailNoForwardTargets": {
+    "description": "Product key mobile.voicemail.no_forward_targets"
+  },
+  "voicemailPause": "Pause",
+  "@voicemailPause": {
+    "description": "Product key mobile.voicemail.pause"
+  },
+  "voicemailPinAgain": "The same PIN again",
+  "@voicemailPinAgain": {
+    "description": "Product key voicemail.pin_again"
+  },
+  "voicemailPinChange": "Change PIN…",
+  "@voicemailPinChange": {
+    "description": "Product key voicemail.pin_change"
+  },
+  "voicemailPinChoose": "Choose a PIN…",
+  "@voicemailPinChoose": {
+    "description": "Product key voicemail.pin_choose"
+  },
+  "voicemailPinInvalid": "Enter 4 to 12 digits.",
+  "@voicemailPinInvalid": {
+    "description": "Product key mobile.voicemail.pin_invalid"
+  },
+  "voicemailPinMismatch": "The two PINs are not the same.",
+  "@voicemailPinMismatch": {
+    "description": "Product key voicemail.pin_mismatch"
+  },
+  "voicemailPinNew": "New PIN",
+  "@voicemailPinNew": {
+    "description": "Product key voicemail.pin_new"
+  },
+  "voicemailPinRules": "Only digits, at least four. Repeated digits, runs like 1234 and the extension's number are refused.",
+  "@voicemailPinRules": {
+    "description": "Product key voicemail.pin_rules"
+  },
+  "voicemailPinSave": "Save PIN",
+  "@voicemailPinSave": {
+    "description": "Product key voicemail.pin_save"
+  },
+  "voicemailPinSaved": "The PIN was saved.",
+  "@voicemailPinSaved": {
+    "description": "Product key voicemail.pin_saved"
+  },
+  "voicemailPinSetHelp": "The mailbox has a PIN.",
+  "@voicemailPinSetHelp": {
+    "description": "Product key voicemail.pin_set_help"
+  },
+  "voicemailPinUnsetHelp": "Without a PIN the mailbox opens only from its own phones.",
+  "@voicemailPinUnsetHelp": {
+    "description": "Product key voicemail.pin_unset_help"
+  },
+  "voicemailPlay": "Play",
+  "@voicemailPlay": {
+    "description": "Product key voicemail.play"
+  },
+  "voicemailPlaybackSpeed": "Playback speed: {speed}",
+  "@voicemailPlaybackSpeed": {
+    "description": "Product key mobile.voicemail.playback_speed",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailRecordAgain": "Record again",
+  "@voicemailRecordAgain": {
+    "description": "Product key mobile.voicemail.record_again"
+  },
+  "voicemailRecordGreeting": "Record {greeting}",
+  "@voicemailRecordGreeting": {
+    "description": "Product key mobile.voicemail.record_greeting",
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailRecording": "Recording",
+  "@voicemailRecording": {
+    "description": "Product key mobile.voicemail.recording"
+  },
+  "voicemailScrubPosition": "Position in message",
+  "@voicemailScrubPosition": {
+    "description": "Product key mobile.voicemail.scrub_position"
+  },
+  "voicemailSelectMessage": "Select a message to listen and read the transcript.",
+  "@voicemailSelectMessage": {
+    "description": "Product key mobile.voicemail.select_message"
+  },
+  "voicemailSetDelivery": "Mail about new messages",
+  "@voicemailSetDelivery": {
+    "description": "Product key voicemail.set_delivery"
+  },
+  "voicemailSetDeliveryHelp": "Goes to the address below, else to the account's address.",
+  "@voicemailSetDeliveryHelp": {
+    "description": "Product key voicemail.set_delivery_help"
+  },
+  "voicemailSetEnabled": "Callers can leave messages",
+  "@voicemailSetEnabled": {
+    "description": "Product key voicemail.set_enabled"
+  },
+  "voicemailSetEnabledHelp": "Off: nobody reaches the mailbox and the message lamp stays dark.",
+  "@voicemailSetEnabledHelp": {
+    "description": "Product key voicemail.set_enabled_help"
+  },
+  "voicemailSetLanguage": "Language of the prompts",
+  "@voicemailSetLanguage": {
+    "description": "Product key voicemail.set_language"
+  },
+  "voicemailSetLanguageHelp": "What callers and the dial-in menu hear.",
+  "@voicemailSetLanguageHelp": {
+    "description": "Product key voicemail.set_language_help"
+  },
+  "voicemailSetLocked": "Lockout",
+  "@voicemailSetLocked": {
+    "description": "Product key voicemail.set_locked"
+  },
+  "voicemailSetMailAddress": "Mail address",
+  "@voicemailSetMailAddress": {
+    "description": "Product key voicemail.set_mail_address"
+  },
+  "voicemailSetMailAddressHelp": "Empty: the address of your account.",
+  "@voicemailSetMailAddressHelp": {
+    "description": "Product key voicemail.set_mail_address_help"
+  },
+  "voicemailSetPin": "PIN",
+  "@voicemailSetPin": {
+    "description": "Product key voicemail.set_pin"
+  },
+  "voicemailSetPlayCallerId": "Say who called before a message",
+  "@voicemailSetPlayCallerId": {
+    "description": "Product key voicemail.set_play_caller_id"
+  },
+  "voicemailSetPlayReceivedAt": "Say when a message came",
+  "@voicemailSetPlayReceivedAt": {
+    "description": "Product key voicemail.set_play_received_at"
+  },
+  "voicemailSetSkipPin": "No PIN from my own phones",
+  "@voicemailSetSkipPin": {
+    "description": "Product key voicemail.set_skip_pin"
+  },
+  "voicemailSetSkipPinHelp": "*97 on one of your devices opens the mailbox at once.",
+  "@voicemailSetSkipPinHelp": {
+    "description": "Product key voicemail.set_skip_pin_help"
+  },
+  "voicemailSetTakeUnanswered": "Take calls nobody answers",
+  "@voicemailSetTakeUnanswered": {
+    "description": "Product key voicemail.set_take_unanswered"
+  },
+  "voicemailSetTakeUnansweredHelp": "When no forwarding rule takes a call that is not answered, busy or finds no phone, it ends here.",
+  "@voicemailSetTakeUnansweredHelp": {
+    "description": "Product key voicemail.set_take_unanswered_help"
+  },
+  "voicemailSetTemporary": "Play the temporary greeting",
+  "@voicemailSetTemporary": {
+    "description": "Product key voicemail.set_temporary"
+  },
+  "voicemailSetTemporaryHelp": "Callers hear it instead of the other greetings.",
+  "@voicemailSetTemporaryHelp": {
+    "description": "Product key voicemail.set_temporary_help"
+  },
+  "voicemailSetTemporaryMissing": "Record or upload a temporary greeting first.",
+  "@voicemailSetTemporaryMissing": {
+    "description": "Product key voicemail.set_temporary_missing"
+  },
+  "voicemailSettingsSaved": "Mailbox settings saved.",
+  "@voicemailSettingsSaved": {
+    "description": "Product key mobile.voicemail.settings_saved"
+  },
+  "voicemailStateHeard": "Heard",
+  "@voicemailStateHeard": {
+    "description": "Product key voicemail.state_heard"
+  },
+  "voicemailStateNew": "New",
+  "@voicemailStateNew": {
+    "description": "Product key voicemail.state_new"
+  },
+  "voicemailTabGreetings": "Greetings",
+  "@voicemailTabGreetings": {
+    "description": "Product key voicemail.tab_greetings"
+  },
+  "voicemailTabNewLabel": "Voicemail, {count} new",
+  "@voicemailTabNewLabel": {
+    "description": "Product key mobile.voicemail.tab_new_label",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailTabSettings": "Settings",
+  "@voicemailTabSettings": {
+    "description": "Product key voicemail.tab_settings"
+  },
+  "voicemailUnknownCaller": "Unknown caller",
+  "@voicemailUnknownCaller": {
+    "description": "Product key voicemail.unknown_caller"
+  },
+  "voicemailUnlock": "End lockout",
+  "@voicemailUnlock": {
+    "description": "Product key voicemail.unlock"
+  },
+  "voicemailUnlocked": "The lockout ended.",
+  "@voicemailUnlocked": {
+    "description": "Product key voicemail.unlocked"
+  },
+  "yesterday": "Yesterday",
+  "@yesterday": {
+    "description": "Product key reports.period_yesterday"
   }
 }

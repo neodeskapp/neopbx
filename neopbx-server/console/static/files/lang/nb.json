@@ -5360,8 +5360,32 @@
       "status_note": "Status"
     },
     "voicemail": {
+      "access_denied": "Du har ikke tilgang til å se eller endre denne talepostkassen.",
+      "active_greeting": "Aktiv hilsen",
+      "audio_failed": "Opptaket kunne ikke spilles av. Prøv igjen.",
+      "audio_output": "Lydutgang",
+      "audio_output_current": "Lydutgang: {output}",
+      "bluetooth": "Bluetooth",
+      "chat_unavailable": "Kunne ikke åpne chat med denne kollegaen.",
+      "earpiece": "Ørehøyttaler",
       "empty_text": "Meldinger til deg og postkassene du kan lytte til, vises her.",
-      "empty_title": "Ingen meldinger"
+      "empty_title": "Ingen meldinger",
+      "headphones": "Hodetelefoner",
+      "load_more": "Vis flere",
+      "mail_address_invalid": "Skriv inn en gyldig e-postadresse, eller la feltet stå tomt.",
+      "mic_denied_text": "NeoPBX trenger mikrofonen for å spille inn en hilsen. Slå på Mikrofon for NeoPBX i telefoninnstillingene og prøv igjen.",
+      "new_count": "{count} nye",
+      "no_forward_targets": "Ingen annen talepostkasse er tilgjengelig å videresende til.",
+      "pause": "Pause",
+      "pin_invalid": "Skriv inn 4 til 12 sifre.",
+      "playback_speed": "Avspillingshastighet: {speed}",
+      "record_again": "Spill inn på nytt",
+      "record_greeting": "Spill inn {greeting}",
+      "recording": "Tar opp",
+      "scrub_position": "Posisjon i meldingen",
+      "select_message": "Velg en melding for å lytte og lese utskriften.",
+      "settings_saved": "Innstillinger for talepostkassen er lagret.",
+      "tab_new_label": "Talepost, {count} nye"
     }
   },
   "mobile_nav": {
