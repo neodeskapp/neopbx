@@ -167,7 +167,7 @@ struct RunnerTests {
     }
 
     #if !NEOPBX_CARPLAY_ENABLED
-    @Test func defaultBuildOmitsCarPlaySceneSiriAndSceneDelegateClass() throws {
+    @Test func defaultBuildOmitsCarPlaySceneSiriAndHostIntegration() throws {
         let info = Bundle.main.infoDictionary ?? [:]
         let config = CarPlayConfiguration.fromInfoDictionary(info)
         #expect(config.isCarPlayEnabled == false)
@@ -176,7 +176,7 @@ struct RunnerTests {
         #expect(info["INIntentsSupported"] == nil)
         #expect(info["NSSiriUsageDescription"] == nil)
         #expect(info["NSUserActivityTypes"] == nil)
-        #expect(NSClassFromString("NeoPbxCarPlaySceneDelegate") == nil)
+        #expect(CarDataStore.shared.currentHostIntegration() == nil)
 
         let plugin = NeopbxCarPlugin(
             store: CarDataStore(),
@@ -199,6 +199,7 @@ struct RunnerTests {
         #expect(config.hasDeclaredCarPlayScene == true)
         #expect(config.isSiriEnabled == true)
         #expect(NSClassFromString("NeoPbxCarPlaySceneDelegate") != nil)
+        #expect(CarDataStore.shared.currentHostIntegration() != nil)
 
         let plugin = NeopbxCarPlugin(
             store: CarDataStore(),

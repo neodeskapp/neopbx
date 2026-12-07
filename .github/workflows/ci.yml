@@ -1404,8 +1404,8 @@ jobs:
         run: |
           flutter pub get
           flutter build ios --simulator --debug --no-codesign
-          plist="build/ios/iphonesimulator/Runner.app/Info.plist"
-          bin="build/ios/iphonesimulator/Runner.app/Runner"
+          app_dir="build/ios/iphonesimulator/Runner.app"
+          plist="$app_dir/Info.plist"
           for key in \
             CPTemplateApplicationSceneSessionRoleApplication \
             NeoPbxCarPlayEnabled \
@@ -1418,15 +1418,20 @@ jobs:
               exit 1
             fi
           done
-          if otool -L "$bin" | grep -E -q "CarPlay\.framework|Intents\.framework"; then
-            echo "Default build binary must not link CarPlay.framework or Intents.framework."
-            otool -L "$bin"
-            exit 1
-          fi
-          if nm "$bin" | grep -E -q "NeoPbxCarPlaySceneDelegate|INVocabulary|INStartCallIntent"; then
-            echo "Default build binary must not contain CarPlay or Siri symbols."
-            exit 1
-          fi
+          while IFS= read -r -d '' candidate; do
+            if ! file "$candidate" | grep -q "Mach-O"; then
+              continue
+            fi
+            if otool -L "$candidate" | grep -E -q "CarPlay\.framework|Intents\.framework"; then
+              echo "Default build Mach-O $candidate must not link CarPlay.framework or Intents.framework."
+              otool -L "$candidate"
+              exit 1
+            fi
+            if nm "$candidate" 2>/dev/null | grep -E -q "NeoPbxCarPlaySceneDelegate|INVocabulary|INStartCallIntent"; then
+              echo "Default build Mach-O $candidate must not contain CarPlay or Siri symbols."
+              exit 1
+            fi
+          done < <(find "$app_dir" -type f -print0)
           ent=$(xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -showBuildSettings | awk -F ' = ' '/^ *CODE_SIGN_ENTITLEMENTS =/{print $2; exit}')
           if [ -n "$ent" ]; then
             echo "Default build must not attach entitlements (got: $ent)."
@@ -1458,19 +1463,23 @@ jobs:
             -scheme Runner \
             -configuration Debug \
             -destination "id=$sim_id" \
+            -parallel-testing-enabled NO \
             -derivedDataPath "$RUNNER_TEMP/car-ios-test-off" \
             -resultBundlePath "$RUNNER_TEMP/car-ios-test-off.xcresult" \
             CODE_SIGN_IDENTITY="-" \
             CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_ENTITLEMENTS="" \
             DEVELOPMENT_TEAM="" \
             ENABLE_DEBUG_DYLIB=NO \
-            test
+            test > "$RUNNER_TEMP/car-ios-test-off.log" 2>&1
           rc_off=$?
+          grep -E "Test (Suite|suite|Case|case)|Testing |TEST |error:|✘" "$RUNNER_TEMP/car-ios-test-off.log" || true
           xcodebuild \
             -workspace Runner.xcworkspace \
             -scheme Runner \
             -configuration Debug \
             -destination "id=$sim_id" \
+            -parallel-testing-enabled NO \
             -derivedDataPath "$RUNNER_TEMP/car-ios-test-on" \
             -resultBundlePath "$RUNNER_TEMP/car-ios-test-on.xcresult" \
             CODE_SIGN_IDENTITY="-" \
@@ -1479,11 +1488,20 @@ jobs:
             DEVELOPMENT_TEAM="" \
             ENABLE_DEBUG_DYLIB=NO \
             NEOPBX_ENABLE_CARPLAY=1 \
-            test
+            test > "$RUNNER_TEMP/car-ios-test-on.log" 2>&1
           rc_on=$?
+          grep -E "Test (Suite|suite|Case|case)|Testing |TEST |error:|✘" "$RUNNER_TEMP/car-ios-test-on.log" || true
           set -e
           if [ "$rc_off" -ne 0 ] || [ "$rc_on" -ne 0 ]; then
             echo "xcodebuild test failed (off=$rc_off, on=$rc_on)"
+            if [ "$rc_off" -ne 0 ]; then
+              echo "=== Tail of car-ios-test-off.log ==="
+              tail -n 120 "$RUNNER_TEMP/car-ios-test-off.log"
+            fi
+            if [ "$rc_on" -ne 0 ]; then
+              echo "=== Tail of car-ios-test-on.log ==="
+              tail -n 120 "$RUNNER_TEMP/car-ios-test-on.log"
+            fi
             ls -la "$HOME/Library/Logs/DiagnosticReports" || true
             for crash in "$HOME/Library/Logs/DiagnosticReports"/Runner*; do
               if [ -f "$crash" ]; then
