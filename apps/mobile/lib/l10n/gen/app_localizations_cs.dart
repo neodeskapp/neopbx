@@ -241,7 +241,49 @@ class AppLocalizationsCs extends AppLocalizations {
   String get commonDone => 'Hotovo';
 
   @override
+  String get commonLoading => 'Načítání...';
+
+  @override
   String get commonNobodyMatches => 'Nikdo neodpovídá.';
+
+  @override
+  String get commonNone => 'Žádné';
+
+  @override
+  String get commonOff => 'Vypnuto';
+
+  @override
+  String get commonOn => 'Zapnuto';
+
+  @override
+  String get commonReadOnlyPage => 'Tuto stránku můžete zobrazit, ale ne měnit.';
+
+  @override
+  String get commonRefresh => 'Obnovit';
+
+  @override
+  String get commonRetry => 'Zkusit znovu';
+
+  @override
+  String get dayFriday => 'Friday';
+
+  @override
+  String get dayMonday => 'Monday';
+
+  @override
+  String get daySaturday => 'Saturday';
+
+  @override
+  String get daySunday => 'Sunday';
+
+  @override
+  String get dayThursday => 'Thursday';
+
+  @override
+  String get dayTuesday => 'Tuesday';
+
+  @override
+  String get dayWednesday => 'Wednesday';
 
   @override
   String get decline => 'Odmítnout';
@@ -288,6 +330,341 @@ class AppLocalizationsCs extends AppLocalizations {
   String get dialStar => 'Hvězdička';
 
   @override
+  String get errorNetwork => 'Server není dostupný. Zkontrolujte připojení a zkuste to znovu.';
+
+  @override
+  String get errorNoPermission => 'K této akci nemáte oprávnění. Obraťte se na správce.';
+
+  @override
+  String get errorTryAgain => 'Zkusit znovu';
+
+  @override
+  String forwardingAllCallers(String when) {
+    return '$when: všichni volající';
+  }
+
+  @override
+  String get forwardingAllCallersShort => 'Všichni volající';
+
+  @override
+  String get forwardingBoxUnknown => 'Schránka, kterou nevidíš';
+
+  @override
+  String get forwardingBusyNow => 'Obsazeno';
+
+  @override
+  String get forwardingCallerPattern => 'Volající';
+
+  @override
+  String get forwardingCallerPatternHint =>
+      'Číslo, linka, anonymous nebo číslice s * na začátku či na konci. Prázdné pro všechny volající.';
+
+  @override
+  String forwardingCallersLine(String pattern) {
+    return 'Volající: $pattern';
+  }
+
+  @override
+  String get forwardingChooseBox => 'Vyber schránku';
+
+  @override
+  String get forwardingChooseExtension => 'Vyberte linku';
+
+  @override
+  String get forwardingColDays => 'Dny';
+
+  @override
+  String get forwardingDaysEvery => 'Každý den';
+
+  @override
+  String forwardingDaysHours(String days, String from, String to) {
+    return '$days, od $from do $to';
+  }
+
+  @override
+  String get forwardingDaysWeekdays => 'Pondělí až pátek';
+
+  @override
+  String get forwardingDaysWeekend => 'Víkend';
+
+  @override
+  String get forwardingDid => 'Volané číslo';
+
+  @override
+  String get forwardingDidHint => 'Jen hovory na toto číslo. Prázdné pro každý hovor.';
+
+  @override
+  String forwardingDidLine(String number) {
+    return 'Na $number';
+  }
+
+  @override
+  String get forwardingDndNote =>
+      'Nerušit nenechá vyzvánět žádné zařízení. Hovory jdou tam, kam říkají pravidla níže, nebo skončí.';
+
+  @override
+  String get forwardingDuration => 'Na jak dlouho';
+
+  @override
+  String get forwardingDurationHint => 'Potom se stav vrátí na předchozí.';
+
+  @override
+  String get forwardingDurationNone => 'Dokud ho nezměním';
+
+  @override
+  String get forwardingExceptionAdd => 'Přidat výjimku';
+
+  @override
+  String get forwardingExceptionAddTitle => 'Přidat výjimku';
+
+  @override
+  String get forwardingExceptionDelete => 'Smazat';
+
+  @override
+  String forwardingExceptionDeleteConfirm(String name) {
+    return 'Smazat výjimku $name? Její hovory se znovu řídí pravidly stavu.';
+  }
+
+  @override
+  String get forwardingExceptionDeleteTitle => 'Smazat výjimku';
+
+  @override
+  String get forwardingExceptionDeleted => 'Výjimka smazána.';
+
+  @override
+  String get forwardingExceptionDestination => 'Kam hovory jdou';
+
+  @override
+  String get forwardingExceptionEdit => 'Upravit';
+
+  @override
+  String get forwardingExceptionEditTitle => 'Upravit výjimku';
+
+  @override
+  String get forwardingExceptionName => 'Název';
+
+  @override
+  String get forwardingExceptionNameHint => 'Abyste ji znovu našli, například Kancelář Hamburk.';
+
+  @override
+  String get forwardingExceptionSave => 'Uložit výjimku';
+
+  @override
+  String get forwardingExceptionSaved => 'Výjimka uložena.';
+
+  @override
+  String get forwardingExceptionUnnamed => 'Bez názvu';
+
+  @override
+  String get forwardingExceptionsEmpty => 'Žádné výjimky. Každý hovor se řídí pravidly stavu.';
+
+  @override
+  String get forwardingExceptionsNote =>
+      'Výjimky mají přednost před pravidly stavu, v tomto pořadí. Hovor převezme první, která odpovídá volajícímu, číslu a času.';
+
+  @override
+  String get forwardingExceptionsTitle => 'Výjimky';
+
+  @override
+  String forwardingExtensionOption(String name, String number) {
+    return '$number $name';
+  }
+
+  @override
+  String forwardingExternalCallers(String when) {
+    return '$when: volající zvenku';
+  }
+
+  @override
+  String get forwardingFrom => 'Od';
+
+  @override
+  String get forwardingHoursInvalid => 'Zadejte oba časy, nebo žádný, a dva různé časy.';
+
+  @override
+  String get forwardingHoursNote =>
+      'Bez dnů platí každý den. Bez časů platí celý den. Časy jsou v časovém pásmu oddělení.';
+
+  @override
+  String get forwardingHoursTitle => 'Dny a časy';
+
+  @override
+  String get forwardingIgnoreRingGroups => 'Vynechat mě z hovorů na vyzváněcí skupiny';
+
+  @override
+  String forwardingInternalCallers(String when) {
+    return '$when: volající z této ústředny';
+  }
+
+  @override
+  String get forwardingLoadFailed => 'Načtení se nepodařilo.';
+
+  @override
+  String get forwardingMessage => 'Zpráva';
+
+  @override
+  String get forwardingMessageHint => 'Ostatní ji vidí u vašeho stavu, například Zpět ve 14:00.';
+
+  @override
+  String get forwardingMobileConfirm => 'Přijímat hovory na mobilu klávesou 1';
+
+  @override
+  String get forwardingMobileConfirmHint =>
+      'Mobil uslyší tón a přijme hovor klávesou 1. Když hovor přijme hlasová schránka mobilu, počítá se jako nepřijatý.';
+
+  @override
+  String get forwardingMobileNumber => 'Číslo mobilu';
+
+  @override
+  String get forwardingMobileNumberHint =>
+      'Číslo, které volá Můj mobil. Hovor odchází jako hovor, který voláte vy, s vaším blokováním hovorů.';
+
+  @override
+  String get forwardingMobileTitle => 'Můj mobil';
+
+  @override
+  String get forwardingMultipleCalls => 'Přijímat další hovory během hovoru';
+
+  @override
+  String get forwardingMultipleCallsHint => 'Vypnuto: během hovoru jdou nové hovory podle pravidla pro obsazeno.';
+
+  @override
+  String get forwardingNameCustom1 => 'Název prvního vlastního stavu';
+
+  @override
+  String get forwardingNameCustom2 => 'Název druhého vlastního stavu';
+
+  @override
+  String get forwardingNamesNote => 'Vaše názvy dvou vlastních stavů. Prázdné převezme název ústředny.';
+
+  @override
+  String get forwardingNamesTitle => 'Názvy stavů';
+
+  @override
+  String get forwardingNoExtension => 'Váš účet nemá linku, a tedy ani stav a přesměrování. Požádejte o ni správce.';
+
+  @override
+  String get forwardingPush => 'Upozorňovat aplikace na příchozí hovory';
+
+  @override
+  String get forwardingQueues => 'Fronty';
+
+  @override
+  String get forwardingQueuesHint => 'Co tento stav udělá s vašimi přihlášeními do front.';
+
+  @override
+  String get forwardingQueuesKeep => 'Nechat beze změny';
+
+  @override
+  String get forwardingQueuesLogIn => 'Přihlásit do mých front';
+
+  @override
+  String get forwardingQueuesLogOut => 'Odhlásit z mých front';
+
+  @override
+  String get forwardingRingDevices => 'Vyzvánět na mých zařízeních';
+
+  @override
+  String get forwardingRingDevicesHint => 'Vypnuto pošle každý hovor hned na pravidlo pro nepřijatý hovor.';
+
+  @override
+  String get forwardingRingMobile => 'Vyzvánět zároveň na mém mobilu';
+
+  @override
+  String get forwardingRingMobileHint => 'Potřebuje číslo mobilu níže.';
+
+  @override
+  String get forwardingRingSeconds => 'Doba vyzvánění v sekundách';
+
+  @override
+  String get forwardingRingSecondsHint =>
+      'Jak dlouho zařízení vyzvánějí, než se hovor počítá jako nepřijatý. 0 převezme dobu linky.';
+
+  @override
+  String get forwardingRingSecondsInvalid => 'Doba vyzvánění je 0 nebo 5 až 600 sekund.';
+
+  @override
+  String get forwardingRulesNote =>
+      'Vyberte stav a určete, kam jdou jeho hovory. Volající z této ústředny a zvenku mohou jít na různá místa.';
+
+  @override
+  String get forwardingRulesTitle => 'Přesměrování podle stavu';
+
+  @override
+  String get forwardingSameForAll => 'Stejně pro všechny volající';
+
+  @override
+  String get forwardingSave => 'Uložit přesměrování';
+
+  @override
+  String get forwardingSaveFailed => 'Přesměrování se nepodařilo uložit.';
+
+  @override
+  String get forwardingSaved => 'Přesměrování uloženo.';
+
+  @override
+  String get forwardingSendTo => 'Posílat hovory na';
+
+  @override
+  String get forwardingStatusCustom1 => 'Oběd';
+
+  @override
+  String get forwardingStatusCustom2 => 'Služební cesta';
+
+  @override
+  String get forwardingTargetBusy => 'Obsazovací tón';
+
+  @override
+  String get forwardingTargetExtension => 'Jiná linka';
+
+  @override
+  String get forwardingTargetExternal => 'Externí číslo';
+
+  @override
+  String forwardingTargetIncomplete(String status) {
+    return 'Pravidlu stavu $status chybí linka nebo číslo.';
+  }
+
+  @override
+  String get forwardingTargetMissing => 'Vyberte linku nebo zadejte číslo.';
+
+  @override
+  String get forwardingTargetMyMobile => 'Můj mobil';
+
+  @override
+  String get forwardingTargetNone => 'Nikam, ukončit hovor';
+
+  @override
+  String get forwardingTargetVoicemail => 'Hlasová schránka';
+
+  @override
+  String get forwardingTo => 'Do';
+
+  @override
+  String forwardingUntilLine(String at, String status) {
+    return 'Do $at, potom $status';
+  }
+
+  @override
+  String get forwardingWhenBusy => 'Při obsazení';
+
+  @override
+  String get forwardingWhenBusyHint => 'Když už nepřijímáte další hovory nebo jeden odmítnete.';
+
+  @override
+  String get forwardingWhenNoAnswer => 'Když nikdo nepřijme';
+
+  @override
+  String get forwardingWhenNoAnswerHint => 'Po době vyzvánění, nebo hned, když nevyzvání žádné zařízení.';
+
+  @override
+  String get forwardingWhenUnregistered => 'Když žádné zařízení není online';
+
+  @override
+  String get forwardingWhenUnregisteredHint =>
+      'Když není přihlášený žádný z vašich telefonů, aplikací ani webových telefonů.';
+
+  @override
   String get hold => 'Podržet';
 
   @override
@@ -318,22 +695,221 @@ class AppLocalizationsCs extends AppLocalizations {
   String get recoveryCode => 'Obnovovací kód';
 
   @override
+  String get sessionsEmpty => 'Žádné relace.';
+
+  @override
+  String get sessionsEnd => 'Ukončit';
+
+  @override
+  String get sessionsEndFailed => 'Relaci se nepodařilo ukončit.';
+
+  @override
+  String sessionsLastSeen(String time) {
+    return 'Naposledy aktivní: $time';
+  }
+
+  @override
+  String get sessionsLoadFailed => 'Relace se nepodařilo načíst.';
+
+  @override
+  String get sessionsOwnNote => 'Kde je tvůj účet právě přihlášený.';
+
+  @override
+  String get sessionsSignOutEverywhere => 'Odhlásit všude…';
+
+  @override
+  String get sessionsSignOutEverywhereConfirm => 'Každá relace tvého účtu skončí, i tato. Pak se znovu přihlásíš.';
+
+  @override
+  String sessionsStartedAt(String date) {
+    return 'Přihlášeno $date';
+  }
+
+  @override
+  String sessionsStartedFrom(String date, String ip) {
+    return 'Přihlášeno $date z $ip';
+  }
+
+  @override
+  String get sessionsTitle => 'Relace';
+
+  @override
+  String get sessionsUnknownDevice => 'Neznámý prohlížeč';
+
+  @override
   String get settingsAbout => 'O aplikaci';
+
+  @override
+  String get settingsAllowNotifications => 'Povolit oznámení';
+
+  @override
+  String get settingsAppLock => 'Zámek aplikace';
+
+  @override
+  String get settingsAppLock15m => '15 minut';
+
+  @override
+  String get settingsAppLock1m => '1 minuta';
+
+  @override
+  String get settingsAppLock30m => '30 minut';
+
+  @override
+  String get settingsAppLock5m => '5 minut';
+
+  @override
+  String get settingsAppLockAfter => 'Zamknout po';
+
+  @override
+  String get settingsAppLockHint =>
+      'Vyžaduje odemknutí otiskem prstu nebo obličejem a skryje obsah v přepínači aplikací.';
+
+  @override
+  String get settingsAppLockImmediately => 'Okamžitě';
+
+  @override
+  String get settingsAppLockUnavailable =>
+      'Nejprve nastavte otisk prstu, obličej nebo zámek obrazovky v nastavení telefonu.';
+
+  @override
+  String get settingsAppLockedReason => 'Odemknout NeoPBX';
+
+  @override
+  String get settingsAppLockedTitle => 'NeoPBX je zamčený';
+
+  @override
+  String get settingsAppUnlock => 'Odemknout';
 
   @override
   String get settingsAppearance => 'Vzhled';
 
   @override
+  String get settingsCallWaiting => 'Čekající hovor';
+
+  @override
+  String get settingsCallWaitingHint => 'Povolit vyzvánění druhého hovoru během probíhajícího hovoru.';
+
+  @override
+  String get settingsCalls => 'Hovory';
+
+  @override
   String get settingsClose => 'Zavřít nastavení';
 
   @override
+  String get settingsDefaultRoute => 'Výchozí zvukový výstup';
+
+  @override
+  String get settingsDeviceOffline => 'Offline';
+
+  @override
+  String get settingsDeviceOnline => 'Online';
+
+  @override
+  String get settingsDevicesEmpty => 'Žádná registrovaná zařízení.';
+
+  @override
+  String get settingsDevicesHeading => 'Registrovaná zařízení';
+
+  @override
+  String get settingsDevicesNoPermission => 'Seznam zařízení v této telefonní ústředně mohou zobrazit jen správci.';
+
+  @override
+  String get settingsDiagnostics => 'Uložit diagnostiku';
+
+  @override
+  String get settingsDiagnosticsFailed => 'Diagnostický soubor se nepodařilo uložit.';
+
+  @override
+  String get settingsDiagnosticsHint => 'Zapíše soubor bez tokenů, telefonních čísel a jmen.';
+
+  @override
+  String settingsDiagnosticsSaved(String path) {
+    return 'Diagnostika uložena do $path.';
+  }
+
+  @override
+  String get settingsForwarding => 'Přesměrování';
+
+  @override
+  String get settingsForwardingTitle => 'Stav a přesměrování';
+
+  @override
   String get settingsGallery => 'Galerie komponent';
+
+  @override
+  String get settingsInputLevel => 'Vstupní úroveň';
 
   @override
   String get settingsLanguage => 'Jazyk';
 
   @override
   String get settingsLicences => 'Licence';
+
+  @override
+  String get settingsLicencesNotices => 'Oznámení třetích stran';
+
+  @override
+  String get settingsLicencesPackages => 'Balíčky';
+
+  @override
+  String get settingsMoveDown => 'Posunout dolů';
+
+  @override
+  String get settingsMoveUp => 'Posunout nahoru';
+
+  @override
+  String get settingsNoiseDefault => 'Potlačení hluku ve výchozím nastavení';
+
+  @override
+  String get settingsNotifications => 'Oznámení';
+
+  @override
+  String get settingsNotifyCalls => 'Příchozí hovory';
+
+  @override
+  String get settingsNotifyCallsHint => 'Vždy zapnuto, aby vám neunikl žádný hovor.';
+
+  @override
+  String get settingsNotifyMessages => 'Zprávy';
+
+  @override
+  String get settingsNotifyMissed => 'Zmeškané hovory';
+
+  @override
+  String get settingsNotifyPermissionOff => 'Oznámení jsou v nastavení telefonu vypnutá.';
+
+  @override
+  String get settingsNotifyVoicemail => 'Hlasová schránka';
+
+  @override
+  String get settingsOpenPhoneSettings => 'Otevřít nastavení telefonu';
+
+  @override
+  String get settingsPermissionDefault => 'Zatím nedotázáno';
+
+  @override
+  String get settingsPermissionDenied => 'Blokováno';
+
+  @override
+  String get settingsPermissionGranted => 'Povoleno';
+
+  @override
+  String get settingsPhoneCallList => 'Zobrazovat hovory v seznamu hovorů telefonu';
+
+  @override
+  String get settingsPhoneSystemActive => 'Číselník volá z této ústředny';
+
+  @override
+  String get settingsPhoneSystemName => 'Název v tomto telefonu';
+
+  @override
+  String get settingsPhoneSystemRename => 'Přejmenovat';
+
+  @override
+  String get settingsPhoneSystemRenameTitle => 'Přejmenovat telefonní ústřednu';
+
+  @override
+  String get settingsPlayTone => 'Přehrát vyzvánění';
 
   @override
   String get settingsRemove => 'Odebrat z tohoto telefonu';
@@ -347,18 +923,135 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get settingsRingTone => 'Vyzvánění';
+
+  @override
+  String get settingsRingToneSystem => 'Výchozí v telefonu';
+
+  @override
+  String get settingsRouteBluetooth => 'Bluetooth nebo sluchátka';
+
+  @override
+  String get settingsRouteEarpiece => 'Telefon';
+
+  @override
+  String get settingsRouteSpeaker => 'Reproduktor';
+
+  @override
+  String get settingsRunSetup => 'Spustit nastavení znovu';
+
+  @override
   String get settingsSameAsPhone => 'Stejně jako telefon';
+
+  @override
+  String get settingsSecurity => 'Zabezpečení';
+
+  @override
+  String settingsServerVersion(String name, String version) {
+    return '$name: server $version';
+  }
+
+  @override
+  String settingsServerVersionUnknown(String name) {
+    return '$name: verze není dostupná';
+  }
+
+  @override
+  String get settingsSessionsAndDevices => 'Relace a zařízení';
+
+  @override
+  String get settingsSessionsThisPhone => 'Tento telefon';
 
   @override
   String get settingsSignInAgain => 'Znovu se přihlásit';
 
   @override
+  String get settingsSignOutPhone => 'Odhlásit se v tomto telefonu';
+
+  @override
+  String settingsSignOutPhoneConfirm(String name) {
+    return 'Na tomto telefonu nebudete dostávat hovory z $name, dokud se znovu nepřihlásíte.';
+  }
+
+  @override
+  String get settingsStopTest => 'Zastavit';
+
+  @override
+  String get settingsTestMic => 'Vyzkoušet mikrofon';
+
+  @override
+  String get settingsTestSpeaker => 'Přehrát zkušební tón';
+
+  @override
+  String get settingsTextSize => 'Velikost textu';
+
+  @override
+  String get settingsTextSizeHint => 'Řídí se nastavením velikosti textu v telefonu.';
+
+  @override
   String get settingsTitle => 'Nastavení';
+
+  @override
+  String get settingsToneBright => 'Jasné';
+
+  @override
+  String get settingsToneChord => 'Akord';
+
+  @override
+  String get settingsToneClassic => 'Klasické';
+
+  @override
+  String get settingsToneSoft => 'Jemné';
 
   @override
   String settingsVersion(String version) {
     return 'Verze $version';
   }
+
+  @override
+  String get settingsVibration => 'Vibrace';
+
+  @override
+  String get setupAudioText => 'Řekněte něco. Pruhem se pohne, jakmile vás mikrofon uslyší.';
+
+  @override
+  String get setupAudioTitle => 'Otestujte zvuk';
+
+  @override
+  String get setupMicAllow => 'Povolit mikrofon';
+
+  @override
+  String get setupMicAllowed => 'Mikrofon je povolený.';
+
+  @override
+  String get setupMicText => 'NeoPBX potřebuje mikrofon k volání a přijímání hovorů. Zvuk se přenáší jen během hovoru.';
+
+  @override
+  String get setupNotificationsAllowed => 'Oznámení jsou povolená.';
+
+  @override
+  String get setupNotificationsText => 'NeoPBX používá oznámení pro příchozí hovory, zprávy a hlasovou schránku.';
+
+  @override
+  String get setupPlayTestSound => 'Přehrát zkušební zvuk';
+
+  @override
+  String get setupSkip => 'Přeskočit';
+
+  @override
+  String get setupStart => 'Spustit';
+
+  @override
+  String setupStep(String current, String total) {
+    return 'Krok $current z $total';
+  }
+
+  @override
+  String get setupSystemText =>
+      'Hovory z číselníku jdou přes tuto telefonní ústřednu. Další můžete přidat později v Nastavení.';
+
+  @override
+  String get setupSystemTitle => 'Vyberte svou telefonní ústřednu';
 
   @override
   String get signIn => 'Přihlásit se';
@@ -437,13 +1130,48 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get statusClear => 'Vymazat stav';
+
+  @override
+  String get statusCustomTime => 'Vybrat čas';
+
+  @override
   String get statusDnd => 'Nerušit';
 
   @override
   String get statusDndDetail => 'Hovory jdou do hlasové schránky';
 
   @override
+  String get statusDuration1h => '1 hodina';
+
+  @override
+  String get statusDuration2h => '2 hodiny';
+
+  @override
+  String get statusDuration30m => '30 minut';
+
+  @override
+  String get statusDuration4h => '4 hodiny';
+
+  @override
+  String get statusDuration8h => '8 hodin';
+
+  @override
+  String get statusNoRingDetail => 'Hovory nevyzvánějí na vašich zařízeních';
+
+  @override
+  String get statusRevertTo => 'Poté přepnout zpět na';
+
+  @override
+  String get statusSave => 'Uložit';
+
+  @override
   String get statusTitle => 'Tvůj stav';
+
+  @override
+  String statusUntilShort(String time) {
+    return 'do $time';
+  }
 
   @override
   String get systemsAdd => 'Přidat telefonní ústřednu';

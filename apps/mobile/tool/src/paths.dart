@@ -24,3 +24,13 @@ const arbDir = 'lib/l10n/arb';
 
 /// The server's contract goldens, the fake server's recorded answers.
 const goldenCasesDir = '../../neopbx-server/console/contract/testdata/golden/cases';
+
+/// The third-party notices at the top of the repository.
+const thirdPartyNoticesPath = '../../THIRD_PARTY_NOTICES.md';
+
+/// The pinned packages of the phone app.
+const pubspecLockPath = 'pubspec.lock';
+
+/// The generated open-source licences table from [pubspecLockPath] and
+/// [thirdPartyNoticesPath].
+const licencesDartPath = 'lib/core/licences.g.dart';
