@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/netip"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -25,6 +26,8 @@ const (
 	KeyTURNUser   = "media.turn_username"
 	KeyTURNPass   = "media.turn_password"
 	KeyTURNSecret = "media.turn_secret"
+	KeyTURNTLS    = "media.turn_tls_server"
+	KeyTURNVia    = "media.turn_transports"
 	KeyICEHosts   = "media.ice_host_candidates"
 	KeyToneZone   = "media.tone_zone"
 )
@@ -57,7 +60,13 @@ type Settings struct {
 	// TURNSecret is the TURN server's shared secret (coturn's
 	// static-auth-secret), from which web callers get credentials that
 	// last a day.
-	TURNSecret        string
+	TURNSecret string
+	// TURNTransports are the ways web callers and apps reach the TURN
+	// server: "udp", "tcp" and "tls". Empty means udp and tcp.
+	TURNTransports []string
+	// TURNTLSServer is the "host:port" of the TURN server's TLS listener
+	// (turns:); "" is the TURN server's host on port 5349.
+	TURNTLSServer     string
 	ICEHostCandidates []ICEHostCandidate
 	// ToneZone is the zone of the call progress tones; "" follows the
 	// server's country.
@@ -102,6 +111,48 @@ func splitList(s string) []string {
 	return out
 }
 
+// TURNTransports are the ways to reach the TURN server a web caller or an
+// app may be given.
+var TURNTransports = []string{"udp", "tcp", "tls"}
+
+// DefaultTURNTransports are used while none are saved.
+var DefaultTURNTransports = []string{"udp", "tcp"}
+
+// Transports returns the saved TURN transports, or the default ones.
+func (s Settings) Transports() []string {
+	if len(s.TURNTransports) == 0 {
+		return slices.Clone(DefaultTURNTransports)
+	}
+	return slices.Clone(s.TURNTransports)
+}
+
+// TURNURLs are the TURN addresses a web caller or an app gets, in the
+// order of the transports: turn:host?transport=udp, ...=tcp, and
+// turns:host:port?transport=tcp for TLS. Nil without a TURN server.
+func (s Settings) TURNURLs() []string {
+	if s.TURNServer == "" {
+		return nil
+	}
+	var out []string
+	for _, t := range s.Transports() {
+		switch t {
+		case "udp", "tcp":
+			out = append(out, "turn:"+s.TURNServer+"?transport="+t)
+		case "tls":
+			tls := s.TURNTLSServer
+			if tls == "" {
+				host, _, err := net.SplitHostPort(s.TURNServer)
+				if err != nil {
+					host = s.TURNServer
+				}
+				tls = net.JoinHostPort(host, "5349")
+			}
+			out = append(out, "turns:"+tls+"?transport=tcp")
+		}
+	}
+	return out
+}
+
 // Load reads the settings.
 func Load(ctx context.Context, q store.Querier, s Sealer) (Settings, error) {
 	out := Settings{Kinds: map[string]Profile{}}
@@ -123,11 +174,17 @@ func Load(ctx context.Context, q store.Querier, s Sealer) (Settings, error) {
 	if err := rows.Err(); err != nil {
 		return out, err
 	}
-	for key, dst := range map[string]*string{KeySTUN: &out.STUNServer, KeyTURN: &out.TURNServer, KeyTURNUser: &out.TURNUsername, KeyToneZone: &out.ToneZone} {
+	for key, dst := range map[string]*string{KeySTUN: &out.STUNServer, KeyTURN: &out.TURNServer, KeyTURNUser: &out.TURNUsername,
+		KeyToneZone: &out.ToneZone, KeyTURNTLS: &out.TURNTLSServer} {
 		if *dst, err = config(ctx, q, key); err != nil {
 			return out, err
 		}
 	}
+	via, err := config(ctx, q, KeyTURNVia)
+	if err != nil {
+		return out, err
+	}
+	out.TURNTransports = splitList(via)
 	for key, dst := range map[string]*string{KeyTURNPass: &out.TURNPassword, KeyTURNSecret: &out.TURNSecret} {
 		sealed, err := config(ctx, q, key)
 		if err != nil {
@@ -193,6 +250,22 @@ func (s Settings) Check() error {
 	if err := checkServer(s.TURNServer); err != nil {
 		return err
 	}
+	if err := checkServer(s.TURNTLSServer); err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	for _, t := range s.TURNTransports {
+		if !slices.Contains(TURNTransports, t) || seen[t] {
+			return ErrTURNTransport
+		}
+		seen[t] = true
+	}
+	if s.TURNTransports != nil && len(s.TURNTransports) == 0 {
+		return ErrTURNTransport
+	}
+	if s.TURNServer == "" && s.TURNTLSServer != "" {
+		return ErrTURN
+	}
 	if (s.TURNUsername == "") != (s.TURNPassword == "") || (s.TURNServer == "" && (s.TURNUsername != "" || s.TURNSecret != "")) {
 		return ErrTURN
 	}
@@ -244,7 +317,8 @@ func Save(ctx context.Context, tx *store.Tx, sealer Sealer, s Settings) error {
 			return err
 		}
 	}
-	for key, v := range map[string]string{KeySTUN: s.STUNServer, KeyTURN: s.TURNServer, KeyTURNUser: s.TURNUsername, KeyToneZone: s.ToneZone} {
+	for key, v := range map[string]string{KeySTUN: s.STUNServer, KeyTURN: s.TURNServer, KeyTURNUser: s.TURNUsername, KeyToneZone: s.ToneZone,
+		KeyTURNTLS: s.TURNTLSServer, KeyTURNVia: joinList(s.TURNTransports)} {
 		if err := setConfig(ctx, tx, key, v); err != nil {
 			return err
 		}
