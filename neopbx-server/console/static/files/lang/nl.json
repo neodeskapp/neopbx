@@ -5315,6 +5315,7 @@
       "offline_queued": "Wacht op verbinding",
       "open_file": "Bestand openen",
       "person_info": "Details voor {name}",
+      "photo_unsupported": "Locatiegegevens konden niet uit deze foto worden verwijderd. Sla deze op als JPEG of PNG, of gebruik {chooseFile}.",
       "retry": "Opnieuw proberen",
       "save_file": "Bestand opslaan",
       "signed_out": "Log opnieuw in om berichten te lezen en te versturen.",

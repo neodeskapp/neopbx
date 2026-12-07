@@ -167,6 +167,7 @@
   "chatOpenFile": "Deschide fișierul",
   "chatPeopleFailed": "Persoanele nu au putut fi încărcate.",
   "chatPersonInfo": "Detalii pentru {name}",
+  "chatPhotoUnsupported": "Datele de localizare nu au putut fi eliminate din această fotografie. Salveaz-o ca JPEG sau PNG sau folosește {chooseFile}.",
   "chatPick": "Alege o conversație din listă.",
   "chatPreviewBy": "{name}: {text}",
   "chatQuickReplies": "Răspunsuri rapide",

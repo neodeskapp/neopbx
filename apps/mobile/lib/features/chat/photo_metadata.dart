@@ -82,6 +82,7 @@ const _iccHeader = [0x49, 0x43, 0x43, 0x5F, 0x50, 0x52, 0x4F, 0x46, 0x49, 0x4C, 
 Uint8List _stripJpeg(Uint8List bytes) {
   final out = BytesBuilder(copy: false)..add(const [0xFF, 0xD8]);
   var pos = 2;
+  var sawSof = false;
   var sawSos = false;
   var sawEoi = false;
   var emittedOrientation = false;
@@ -97,6 +98,9 @@ Uint8List _stripJpeg(Uint8List bytes) {
       throw const FormatException('Truncated JPEG marker');
     }
     final marker = bytes[pos++];
+    if (marker == 0x00) {
+      throw const FormatException('Unexpected stuffed byte outside JPEG scan');
+    }
 
     if (marker == 0xD9) {
       out.add(const [0xFF, 0xD9]);
@@ -211,13 +215,16 @@ Uint8List _stripJpeg(Uint8List bytes) {
     }
 
     // Keep coding/table/frame segments (SOFn, DHT, DQT, DRI, DAC, DNL, etc.).
+    if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC) {
+      sawSof = true;
+    }
     out
       ..addByte(0xFF)
       ..addByte(marker)
       ..add(Uint8List.sublistView(bytes, payloadStart - 2, payloadEnd));
   }
 
-  if (!sawSos || !sawEoi) {
+  if (!sawSof || !sawSos || !sawEoi) {
     throw const FormatException('Incomplete JPEG image');
   }
   return out.takeBytes();
@@ -301,6 +308,7 @@ Uint8List _stripPng(Uint8List bytes) {
   final out = BytesBuilder(copy: false)..add(Uint8List.sublistView(bytes, 0, 8));
   var pos = 8;
   var sawIhdr = false;
+  var sawImageData = false;
   var sawIend = false;
 
   while (pos < bytes.length) {
@@ -314,7 +322,15 @@ Uint8List _stripPng(Uint8List bytes) {
     final type = String.fromCharCodes(bytes, pos + 4, pos + 8);
     final chunkEnd = pos + 12 + length;
 
-    if (type == 'IHDR') sawIhdr = true;
+    if (!sawIhdr) {
+      if (type != 'IHDR' || length != 13) {
+        throw const FormatException('Missing PNG IHDR header');
+      }
+      sawIhdr = true;
+    }
+    if (type == 'IDAT' || type == 'fdAT') {
+      sawImageData = true;
+    }
     if (_pngDisplayChunks.contains(type)) {
       out.add(Uint8List.sublistView(bytes, pos, chunkEnd));
     }
@@ -325,7 +341,7 @@ Uint8List _stripPng(Uint8List bytes) {
     }
   }
 
-  if (!sawIhdr || !sawIend) {
+  if (!sawIhdr || !sawImageData || !sawIend) {
     throw const FormatException('Incomplete PNG image');
   }
   return out.takeBytes();
@@ -334,23 +350,28 @@ Uint8List _stripPng(Uint8List bytes) {
 const _webpDisplayChunks = <String>{'VP8 ', 'VP8L', 'VP8X', 'ICCP', 'ALPH', 'ANIM', 'ANMF'};
 
 Uint8List _stripWebp(Uint8List bytes) {
+  final declaredRiffSize = bytes[4] | (bytes[5] << 8) | (bytes[6] << 16) | (bytes[7] << 24);
+  if (declaredRiffSize < 4 || 8 + declaredRiffSize > bytes.length) {
+    throw const FormatException('Invalid WebP RIFF size');
+  }
+  final riffEnd = 8 + declaredRiffSize;
   final chunks = BytesBuilder(copy: false);
   var pos = 12;
   var sawImage = false;
 
-  while (pos < bytes.length) {
-    if (pos + 8 > bytes.length) {
+  while (pos < riffEnd) {
+    if (pos + 8 > riffEnd) {
       throw const FormatException('Truncated WebP chunk');
     }
     final fourcc = String.fromCharCodes(bytes, pos, pos + 4);
     final size = bytes[pos + 4] | (bytes[pos + 5] << 8) | (bytes[pos + 6] << 16) | (bytes[pos + 7] << 24);
-    if (size < 0 || pos + 8 + size > bytes.length) {
+    if (size < 0 || pos + 8 + size > riffEnd) {
       throw const FormatException('Invalid WebP chunk size');
     }
     final payloadStart = pos + 8;
     final payloadEnd = payloadStart + size;
     final paddedEnd = payloadEnd + (size & 1);
-    pos = paddedEnd <= bytes.length ? paddedEnd : payloadEnd;
+    pos = paddedEnd <= riffEnd ? paddedEnd : payloadEnd;
 
     if (!_webpDisplayChunks.contains(fourcc)) {
       continue;

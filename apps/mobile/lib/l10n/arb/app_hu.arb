@@ -167,6 +167,7 @@
   "chatOpenFile": "Fájl megnyitása",
   "chatPeopleFailed": "A személyeket nem sikerült betölteni.",
   "chatPersonInfo": "{name} adatai",
+  "chatPhotoUnsupported": "Nem sikerült eltávolítani a helyadatokat erről a fényképről. Mentsd JPEG vagy PNG formátumban, vagy használd ezt: {chooseFile}.",
   "chatPick": "Válassz egy beszélgetést a listából.",
   "chatPreviewBy": "{name}: {text}",
   "chatQuickReplies": "Gyors válaszok",

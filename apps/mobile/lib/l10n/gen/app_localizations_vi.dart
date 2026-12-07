@@ -570,6 +570,11 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'Không thể xóa dữ liệu vị trí khỏi ảnh này. Hãy lưu dưới dạng JPEG hoặc PNG, hoặc dùng $chooseFile.';
+  }
+
+  @override
   String get chatPick => 'Chọn một cuộc trò chuyện trong danh sách.';
 
   @override

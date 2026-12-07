@@ -167,6 +167,7 @@
   "chatOpenFile": "ファイルを開く",
   "chatPeopleFailed": "ユーザーを読み込めませんでした。",
   "chatPersonInfo": "{name} の詳細",
+  "chatPhotoUnsupported": "この写真から位置情報を削除できませんでした。JPEGまたはPNGとして保存するか、{chooseFile}を使用してください。",
   "chatPick": "一覧から会話を選んでください。",
   "chatPreviewBy": "{name}: {text}",
   "chatQuickReplies": "クイック返信",

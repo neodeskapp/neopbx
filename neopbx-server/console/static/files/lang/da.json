@@ -5315,6 +5315,7 @@
       "offline_queued": "Venter på forbindelse",
       "open_file": "Åbn fil",
       "person_info": "Detaljer for {name}",
+      "photo_unsupported": "Placeringsdata kunne ikke fjernes fra dette billede. Gem det som JPEG eller PNG, eller brug {chooseFile}.",
       "retry": "Prøv igen",
       "save_file": "Gem fil",
       "signed_out": "Log ind igen for at læse og sende beskeder.",

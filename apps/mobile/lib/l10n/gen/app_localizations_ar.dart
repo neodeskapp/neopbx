@@ -568,6 +568,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'تعذرت إزالة بيانات الموقع من هذه الصورة. احفظها بصيغة JPEG أو PNG، أو استخدم $chooseFile.';
+  }
+
+  @override
   String get chatPick => 'اختر محادثة من القائمة.';
 
   @override

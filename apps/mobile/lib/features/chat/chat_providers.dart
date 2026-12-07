@@ -266,6 +266,10 @@ class _ChatCoordinator {
   Future<void> dispose() => events.close();
 }
 
+/// Sentinel stored in [PendingUpload.error] when photo metadata removal refuses
+/// an unsupported or corrupt image container before upload.
+const photoUnsupportedUploadError = 'photo_unsupported';
+
 /// Active phone system's conversation list, unread counts, search, drafts, outbox and live events.
 final chatControllerProvider = NotifierProvider<ChatController, ChatListState>(ChatController.new);
 
@@ -1554,6 +1558,22 @@ class ChatThreadController extends Notifier<ChatThreadState> {
         localId,
         (u) => u.copyWith(status: AttachmentUploadStatus.uploaded, progress: 1, uploaded: uploaded, clearError: true),
       );
+    } on FormatException catch (e) {
+      if (file.stripMetadata) {
+        unawaited(platform.deleteTemporaryFile(file.path));
+        if (epoch != _epoch) return;
+        _patchUpload(
+          localId,
+          (u) => u.copyWith(status: AttachmentUploadStatus.failed, error: photoUnsupportedUploadError),
+        );
+        return;
+      }
+      if (epoch != _epoch) {
+        unawaited(platform.deleteTemporaryFile(file.path));
+        return;
+      }
+      _failedTempUploadPaths.add(file.path);
+      _patchUpload(localId, (u) => u.copyWith(status: AttachmentUploadStatus.failed, error: e.toString()));
     } on ApiException catch (e) {
       if (epoch != _epoch) {
         unawaited(platform.deleteTemporaryFile(file.path));

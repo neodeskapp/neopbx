@@ -567,6 +567,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return '이 사진에서 위치 데이터를 제거할 수 없습니다. JPEG 또는 PNG로 저장하거나 $chooseFile을(를) 사용하세요.';
+  }
+
+  @override
   String get chatPick => '목록에서 대화를 선택하세요.';
 
   @override

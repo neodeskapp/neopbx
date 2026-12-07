@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/core/api/cookie_jar.dart';
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/phone_systems/connection.dart';
@@ -40,22 +41,30 @@ final _cleanPng = Uint8List.fromList([
 ]);
 
 /// Builds a JPEG carrying EXIF GPS coordinates (Berlin 52.52N 13.405E), camera
-/// Make/Model, device serial number, XMP, IPTC and a JPEG comment.
-Uint8List _jpegWithLocationAndDeviceMetadata({int orientation = 1}) {
-  // Build a big-endian TIFF structure with:
-  //   IFD0: Make, Model, Orientation, GPSInfoIFDPointer (0x8825)
-  //   GPS IFD: GPSLatitudeRef='N', GPSLatitude=52°31'12", GPSLongitudeRef='E', GPSLongitude=13°24'18"
+/// Make/Model, Exif SubIFD with MakerNote and BodySerialNumber, IFD1 thumbnail,
+/// JFIF RGB thumbnail, XMP, IPTC and a JPEG comment.
+Uint8List _jpegWithLocationMakerNoteAndThumbnails({int orientation = 1}) {
   final makeBytes = utf8.encode('Apple\x00'); // 6 bytes
-  final modelBytes = utf8.encode('iPhone-SN-998877\x00'); // 17 bytes -> pad to 18
+  final modelBytes = utf8.encode('iPhone-SN-998877\x00\x00'); // 18 bytes
+  final makerNoteBytes = utf8.encode('Apple iOS\x00MakerNote-GPS-52.5200-Lens-MN7788\x00'); // 44 bytes
+  final serialBytes = utf8.encode('BODY-SN-112233\x00\x00'); // 16 bytes
+  final thumbSecret = utf8.encode('IFD1-THUMBNAIL-GPS-SECRET!'); // 26 bytes
 
   const ifd0Offset = 8;
-  const ifd0Size = 2 + 4 * 12 + 4; // 54 bytes -> ends at 62
-  const makeOffset = ifd0Offset + ifd0Size; // 62
-  const modelOffset = makeOffset + 6; // 68
-  const gpsIfdOffset = modelOffset + 18; // 86
-  const gpsIfdSize = 2 + 4 * 12 + 4; // 54 bytes -> ends at 140
-  const latValuesOffset = gpsIfdOffset + gpsIfdSize; // 140 (24 bytes)
-  const lonValuesOffset = latValuesOffset + 24; // 164 (24 bytes)
+  const ifd0Size = 2 + 5 * 12 + 4; // 66 -> ends at 74
+  const makeOffset = ifd0Offset + ifd0Size; // 74..80
+  const modelOffset = makeOffset + 6; // 80..98
+  const exifIfdOffset = modelOffset + 18; // 98
+  const exifIfdSize = 2 + 2 * 12 + 4; // 30 -> ends at 128
+  const makerNoteOffset = exifIfdOffset + exifIfdSize; // 128..172
+  const serialOffset = makerNoteOffset + 44; // 172..188
+  const gpsIfdOffset = serialOffset + 16; // 188
+  const gpsIfdSize = 2 + 4 * 12 + 4; // 54 -> ends at 242
+  const latValuesOffset = gpsIfdOffset + gpsIfdSize; // 242..266
+  const lonValuesOffset = latValuesOffset + 24; // 266..290
+  const ifd1Offset = lonValuesOffset + 24; // 290
+  const ifd1Size = 2 + 2 * 12 + 4; // 30 -> ends at 320
+  const thumbDataOffset = ifd1Offset + ifd1Size; // 320..346
 
   final tiff = BytesBuilder();
   void addU16(int v) => tiff.add([(v >> 8) & 0xFF, v & 0xFF]);
@@ -67,47 +76,64 @@ Uint8List _jpegWithLocationAndDeviceMetadata({int orientation = 1}) {
     addU32(valueOrOffset);
   }
 
-  // TIFF header ("MM", 42, IFD0=8)
   tiff.add(const [0x4D, 0x4D, 0x00, 0x2A]);
   addU32(ifd0Offset);
 
-  // IFD0 (4 entries)
-  addU16(4);
+  // IFD0 (5 entries) + pointer to IFD1 thumbnail directory
+  addU16(5);
   addEntry(0x010F, 2, makeBytes.length, makeOffset); // Make
-  addEntry(0x0110, 2, modelBytes.length, modelOffset); // Model / serial
+  addEntry(0x0110, 2, modelBytes.length, modelOffset); // Model
   addEntry(0x0112, 3, 1, (orientation & 0xFFFF) << 16); // Orientation
+  addEntry(0x8769, 4, 1, exifIfdOffset); // ExifIFDPointer
   addEntry(0x8825, 4, 1, gpsIfdOffset); // GPSInfoIFDPointer
-  addU32(0); // next IFD
+  addU32(ifd1Offset);
 
   tiff
     ..add(makeBytes)
-    ..add(modelBytes)
-    ..addByte(0); // pad to 18 bytes
+    ..add(modelBytes);
+
+  // Exif SubIFD (2 entries: MakerNote 0x927C + BodySerialNumber 0xA431)
+  addU16(2);
+  addEntry(0x927C, 7, makerNoteBytes.length, makerNoteOffset);
+  addEntry(0xA431, 2, serialBytes.length, serialOffset);
+  addU32(0);
+
+  tiff
+    ..add(makerNoteBytes)
+    ..add(serialBytes);
 
   // GPS IFD (4 entries)
   addU16(4);
-  addEntry(0x0001, 2, 2, 0x4E000000); // GPSLatitudeRef = "N\0"
-  addEntry(0x0002, 5, 3, latValuesOffset); // GPSLatitude (3 RATIONALs)
-  addEntry(0x0003, 2, 2, 0x45000000); // GPSLongitudeRef = "E\0"
-  addEntry(0x0004, 5, 3, lonValuesOffset); // GPSLongitude (3 RATIONALs)
+  addEntry(0x0001, 2, 2, 0x4E000000);
+  addEntry(0x0002, 5, 3, latValuesOffset);
+  addEntry(0x0003, 2, 2, 0x45000000);
+  addEntry(0x0004, 5, 3, lonValuesOffset);
   addU32(0);
 
-  // 52° 31' 12" N
-  for (final pair in [(52, 1), (31, 1), (12, 1)]) {
-    addU32(pair.$1);
-    addU32(pair.$2);
-  }
-  // 13° 24' 18" E
-  for (final pair in [(13, 1), (24, 1), (18, 1)]) {
+  for (final pair in [(52, 1), (31, 1), (12, 1), (13, 1), (24, 1), (18, 1)]) {
     addU32(pair.$1);
     addU32(pair.$2);
   }
 
-  final exifPayload = BytesBuilder()
-    ..add(utf8.encode('Exif\x00\x00'))
-    ..add(tiff.takeBytes());
-  final exifBytes = exifPayload.takeBytes();
+  // IFD1 embedded thumbnail directory
+  addU16(2);
+  addEntry(0x0201, 4, 1, thumbDataOffset); // JPEGInterchangeFormat
+  addEntry(0x0202, 4, 1, thumbSecret.length); // JPEGInterchangeFormatLength
+  addU32(0);
+  tiff.add(thumbSecret);
 
+  final exifBytes =
+      (BytesBuilder()
+            ..add(utf8.encode('Exif\x00\x00'))
+            ..add(tiff.takeBytes()))
+          .takeBytes();
+
+  final jfifWithThumb = <int>[
+    0x4A, 0x46, 0x49, 0x46, 0x00, // "JFIF\0"
+    0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01,
+    0x02, 0x02, // 2x2 uncompressed RGB thumbnail (12 bytes)
+    ...ascii.encode('JFIFTHUMBGPS'),
+  ];
   final xmpBytes = utf8.encode(
     'http://ns.adobe.com/xap/1.0/\x00'
     '<x:xmpmeta><rdf:RDF exif:GPSLatitude="52,31.2N" aux:SerialNumber="SN-XMP-4455"/></rdf:RDF></x:xmpmeta>',
@@ -120,13 +146,16 @@ Uint8List _jpegWithLocationAndDeviceMetadata({int orientation = 1}) {
     return Uint8List.fromList([0xFF, marker, (len >> 8) & 0xFF, len & 0xFF, ...payload]);
   }
 
+  // Skip SOI (2 bytes) and clean JFIF segment (18 bytes) from _cleanJpeg.
   return Uint8List.fromList([
-    0xFF, 0xD8, // SOI
-    ...segment(0xE1, exifBytes), // APP1 EXIF with GPS + device serial
-    ...segment(0xE1, xmpBytes), // APP1 XMP with GPS + serial
-    ...segment(0xED, iptcBytes), // APP13 IPTC/Photoshop
-    ...segment(0xFE, commentBytes), // COM comment
-    ..._cleanJpeg.sublist(2), // rest of JPEG through EOI
+    0xFF,
+    0xD8,
+    ...segment(0xE0, jfifWithThumb),
+    ...segment(0xE1, exifBytes),
+    ...segment(0xE1, xmpBytes),
+    ...segment(0xED, iptcBytes),
+    ...segment(0xFE, commentBytes),
+    ..._cleanJpeg.sublist(20),
     ...utf8.encode('TRAILING-SECRET-BYTES'),
   ]);
 }
@@ -160,17 +189,119 @@ int _crc32(List<int> bytes) {
   return crc ^ 0xFFFFFFFF;
 }
 
+final _ztxtCompressedPayload = zlib.encode(utf8.encode('ZTXT-GPS-52.5200-MakerNote-Canon'));
+
 Uint8List _pngWithLocationMetadata() {
-  // Insert eXIf, tEXt, iTXt, tIME chunks before IEND (last 12 bytes of _cleanPng).
+  // Insert eXIf, tEXt, zTXt, iTXt, tIME and private prIv chunks before IEND, plus trailing bytes.
   final beforeIend = _cleanPng.sublist(0, _cleanPng.length - 12);
   final iend = _cleanPng.sublist(_cleanPng.length - 12);
   return Uint8List.fromList([
     ...beforeIend,
-    ..._pngChunk('eXIf', utf8.encode('MM\x00*GPS:52.52,13.405;SN-998877')),
+    ..._pngChunk('eXIf', utf8.encode('MM\x00*GPS:52.52,13.405;SN-998877;MakerNote-PNG')),
     ..._pngChunk('tEXt', utf8.encode('Comment\x00Office Berlin 52.52N')),
+    ..._pngChunk('zTXt', [...utf8.encode('Location\x00\x00'), ..._ztxtCompressedPayload]),
     ..._pngChunk('iTXt', utf8.encode('XML:com.adobe.xmp\x00\x00\x00\x00\x00GPSLatitude=52.52')),
     ..._pngChunk('tIME', const [0x07, 0xEA, 0x0C, 0x07, 0x0A, 0x1E, 0x00]),
+    ..._pngChunk('prIv', utf8.encode('PRIVATE-PNG-CHUNK-GPS')),
     ...iend,
+    ...utf8.encode('PNG-TRAILING-GPS-SECRET'),
+  ]);
+}
+
+Uint8List _webpChunk(String fourcc, List<int> payload) {
+  final size = payload.length;
+  return Uint8List.fromList([
+    ...ascii.encode(fourcc),
+    size & 0xFF,
+    (size >> 8) & 0xFF,
+    (size >> 16) & 0xFF,
+    (size >> 24) & 0xFF,
+    ...payload,
+    if ((size & 1) == 1) 0,
+  ]);
+}
+
+Uint8List _webpWithLocationMetadata() {
+  final body = BytesBuilder()
+    ..add(_webpChunk('VP8X', const [0x0C, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
+    ..add(_webpChunk('VP8 ', const [0x00, 0x00, 0x00, 0x00]))
+    ..add(_webpChunk('EXIF', utf8.encode('Exif\x00\x00GPS 52.52N 13.405E MakerNote-WEBP SN-998877')))
+    ..add(_webpChunk('XMP ', utf8.encode('<x:xmpmeta>Berlin-52.52N-13.405E</x:xmpmeta>')))
+    ..add(_webpChunk('META', utf8.encode('UNKNOWN-WEBP-CHUNK-SECRET')));
+  final bodyBytes = body.takeBytes();
+  final riffSize = bodyBytes.length + 4;
+  return Uint8List.fromList([
+    ...ascii.encode('RIFF'),
+    riffSize & 0xFF,
+    (riffSize >> 8) & 0xFF,
+    (riffSize >> 16) & 0xFF,
+    (riffSize >> 24) & 0xFF,
+    ...ascii.encode('WEBP'),
+    ...bodyBytes,
+    ...utf8.encode('WEBP-TRAILING-SECRET'),
+  ]);
+}
+
+Uint8List _gifWithCommentsAndAdobeXmp() {
+  // Real Adobe XMP Specification Part 3 GIF layout: raw UTF-8 XML followed by the 258-byte magic trailer.
+  final adobeXmpPacket = utf8.encode(
+    '<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>'
+    '<x:xmpmeta><rdf:RDF exif:GPSLatitude="52,31.2N" aux:Lens="MakerNote-GIF"/></rdf:RDF></x:xmpmeta>'
+    '<?xpacket end="r"?>',
+  );
+  final magicTrailer = <int>[0x01, for (var b = 0xFF; b >= 0x00; b--) b, 0x00];
+  return Uint8List.fromList([
+    ...ascii.encode('GIF89a'),
+    1,
+    0,
+    1,
+    0,
+    0x80,
+    0,
+    0,
+    0,
+    0,
+    0,
+    255,
+    255,
+    255,
+    0x21,
+    0xFF,
+    11,
+    ...ascii.encode('NETSCAPE2.0'),
+    3,
+    1,
+    0,
+    0,
+    0,
+    0x21,
+    0xFE,
+    19,
+    ...ascii.encode('GIF-COMMENT-52.520N'),
+    0,
+    0x21,
+    0xFF,
+    11,
+    ...ascii.encode('XMP DataXMP'),
+    ...adobeXmpPacket,
+    ...magicTrailer,
+    0x2C,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0,
+    2,
+    2,
+    0x4C,
+    0x01,
+    0,
+    0x3B,
+    ...utf8.encode('GIF-TRAILING-SECRET'),
   ]);
 }
 
@@ -227,18 +358,28 @@ Uint8List _extractMultipartFileBytes(Uint8List multipart, String contentType) {
 
 void main() {
   test(
-    'stripPhotoMetadata removes GPS, EXIF, serial, XMP, IPTC and comments from JPEG while keeping a valid image',
+    'stripPhotoMetadata removes GPS, EXIF, MakerNote, thumbnails, serial, XMP, IPTC and comments from JPEG',
     () async {
       TestWidgetsFlutterBinding.ensureInitialized();
-      final dirty = _jpegWithLocationAndDeviceMetadata();
+      final dirty = _jpegWithLocationMakerNoteAndThumbnails();
       expect(_containsAscii(dirty, 'iPhone-SN-998877'), isTrue);
+      expect(_containsAscii(dirty, 'MakerNote-GPS-52.5200-Lens-MN7788'), isTrue);
+      expect(_containsAscii(dirty, 'BODY-SN-112233'), isTrue);
+      expect(_containsAscii(dirty, 'IFD1-THUMBNAIL-GPS-SECRET!'), isTrue);
+      expect(_containsAscii(dirty, 'JFIFTHUMBGPS'), isTrue);
       expect(_containsAscii(dirty, '52,31.2N'), isTrue);
-      expect(_containsBytes(dirty, const [0x88, 0x25]), isTrue); // GPSInfoIFDPointer
+      expect(_containsBytes(dirty, const [0x88, 0x25]), isTrue);
+      expect(_containsBytes(dirty, const [0x92, 0x7C]), isTrue);
 
       final clean = stripPhotoMetadata(dirty);
       expect(_containsAscii(clean, 'Exif'), isFalse);
       expect(_containsAscii(clean, 'Apple'), isFalse);
       expect(_containsAscii(clean, 'iPhone-SN-998877'), isFalse);
+      expect(_containsAscii(clean, 'MakerNote'), isFalse);
+      expect(_containsAscii(clean, 'MN7788'), isFalse);
+      expect(_containsAscii(clean, 'BODY-SN-112233'), isFalse);
+      expect(_containsAscii(clean, 'IFD1-THUMBNAIL'), isFalse);
+      expect(_containsAscii(clean, 'JFIFTHUMBGPS'), isFalse);
       expect(_containsAscii(clean, '52,31.2N'), isFalse);
       expect(_containsAscii(clean, 'SN-XMP-4455'), isFalse);
       expect(_containsAscii(clean, 'Photoshop'), isFalse);
@@ -258,34 +399,41 @@ void main() {
     },
   );
 
-  test('stripPhotoMetadata preserves non-default JPEG orientation while dropping GPS and device tags', () {
-    final rotated = _jpegWithLocationAndDeviceMetadata(orientation: 6);
+  test('stripPhotoMetadata preserves non-default JPEG orientation while dropping GPS, MakerNote and device tags', () {
+    final rotated = _jpegWithLocationMakerNoteAndThumbnails(orientation: 6);
     final clean = stripPhotoMetadata(rotated);
 
     expect(_containsAscii(clean, 'Apple'), isFalse);
     expect(_containsAscii(clean, 'iPhone-SN-998877'), isFalse);
+    expect(_containsAscii(clean, 'MakerNote'), isFalse);
+    expect(_containsAscii(clean, 'BODY-SN-112233'), isFalse);
     expect(_containsAscii(clean, '52,31.2N'), isFalse);
-    expect(_containsBytes(clean, const [0x88, 0x25]), isFalse); // GPSInfoIFDPointer gone
-    // Minimal Orientation=6 EXIF segment (tag 0x0112, type 3, count 1, value 6) kept.
+    expect(_containsBytes(clean, const [0x88, 0x25]), isFalse);
+    expect(_containsBytes(clean, const [0x92, 0x7C]), isFalse);
     expect(
       _containsBytes(clean, const [0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x06, 0x00, 0x00]),
       isTrue,
     );
   });
 
-  test('stripPhotoMetadata removes eXIf, tEXt, iTXt and tIME from PNG while keeping a valid image', () async {
+  test('stripPhotoMetadata removes eXIf, tEXt, zTXt, iTXt, tIME and private chunks from PNG', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final dirty = _pngWithLocationMetadata();
     expect(_containsAscii(dirty, '52.52'), isTrue);
     expect(_containsAscii(dirty, 'SN-998877'), isTrue);
+    expect(_containsBytes(dirty, _ztxtCompressedPayload), isTrue);
 
     final clean = stripPhotoMetadata(dirty);
     expect(_containsAscii(clean, 'eXIf'), isFalse);
     expect(_containsAscii(clean, 'tEXt'), isFalse);
+    expect(_containsAscii(clean, 'zTXt'), isFalse);
     expect(_containsAscii(clean, 'iTXt'), isFalse);
     expect(_containsAscii(clean, 'tIME'), isFalse);
+    expect(_containsAscii(clean, 'prIv'), isFalse);
+    expect(_containsBytes(clean, _ztxtCompressedPayload), isFalse);
     expect(_containsAscii(clean, '52.52'), isFalse);
     expect(_containsAscii(clean, 'SN-998877'), isFalse);
+    expect(_containsAscii(clean, 'PNG-TRAILING-GPS-SECRET'), isFalse);
 
     final codec = await ui.instantiateImageCodec(clean);
     final frame = await codec.getNextFrame();
@@ -295,71 +443,34 @@ void main() {
     codec.dispose();
   });
 
-  test('stripPhotoMetadata removes EXIF and XMP from WebP and clears VP8X flags', () {
-    Uint8List chunk(String fourcc, List<int> payload) {
-      final size = payload.length;
-      return Uint8List.fromList([
-        ...ascii.encode(fourcc),
-        size & 0xFF,
-        (size >> 8) & 0xFF,
-        (size >> 16) & 0xFF,
-        (size >> 24) & 0xFF,
-        ...payload,
-        if ((size & 1) == 1) 0,
-      ]);
-    }
-
-    final body = BytesBuilder()
-      ..add(chunk('VP8X', const [0x0C, 0, 0, 0, 0, 0, 0, 0, 0, 0])) // EXIF + XMP bits set
-      ..add(chunk('VP8 ', const [0x00, 0x00, 0x00, 0x00]))
-      ..add(chunk('EXIF', utf8.encode('GPS 52.52N 13.405E SN-998877')))
-      ..add(chunk('XMP ', utf8.encode('<xmp>Berlin</xmp>')));
-    final bodyBytes = body.takeBytes();
-    final riffSize = bodyBytes.length + 4;
-    final webp = Uint8List.fromList([
-      ...ascii.encode('RIFF'),
-      riffSize & 0xFF,
-      (riffSize >> 8) & 0xFF,
-      (riffSize >> 16) & 0xFF,
-      (riffSize >> 24) & 0xFF,
-      ...ascii.encode('WEBP'),
-      ...bodyBytes,
-    ]);
-
+  test('stripPhotoMetadata removes EXIF, XMP and unknown chunks from WebP and clears VP8X flags', () {
+    final webp = _webpWithLocationMetadata();
     final clean = stripPhotoMetadata(webp);
     expect(_containsAscii(clean, 'EXIF'), isFalse);
     expect(_containsAscii(clean, 'XMP '), isFalse);
+    expect(_containsAscii(clean, 'META'), isFalse);
     expect(_containsAscii(clean, '52.52N'), isFalse);
+    expect(_containsAscii(clean, 'MakerNote-WEBP'), isFalse);
     expect(_containsAscii(clean, 'Berlin'), isFalse);
-    // VP8X flags byte at offset 12 + 8 = 20 has bits 0x0C cleared.
+    expect(_containsAscii(clean, 'WEBP-TRAILING-SECRET'), isFalse);
     expect(clean[20] & 0x0C, 0);
+    final riffSize = clean[4] | (clean[5] << 8) | (clean[6] << 16) | (clean[7] << 24);
+    expect(riffSize + 8, clean.length);
   });
 
-  test('stripPhotoMetadata removes comment and XMP extensions from GIF while keeping frames and loop extension', () {
-    final gif = Uint8List.fromList([
-      ...ascii.encode('GIF89a'),
-      1, 0, 1, 0, 0x80, 0, 0, // 1x1 logical screen with 2-colour global table
-      0, 0, 0, 255, 255, 255, // global colour table
-      // NETSCAPE2.0 loop extension (must be kept)
-      0x21, 0xFF, 11, ...ascii.encode('NETSCAPE2.0'), 3, 1, 0, 0, 0,
-      // Comment extension (must be dropped)
-      0x21, 0xFE, 12, ...ascii.encode('GPS52.52,13E'), 0,
-      // XMP application extension (must be dropped)
-      0x21, 0xFF, 11, ...ascii.encode('XMP DataXMP'), 8, ...ascii.encode('SN-99887'), 0,
-      // 1x1 image descriptor + LZW data
-      0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x4C, 0x01, 0,
-      // Trailer
-      0x3B,
-    ]);
+  test('stripPhotoMetadata removes comment and real Adobe XMP extensions from GIF while keeping frames and loop', () {
+    final gif = _gifWithCommentsAndAdobeXmp();
     final clean = stripPhotoMetadata(gif);
     expect(_containsAscii(clean, 'NETSCAPE2.0'), isTrue);
-    expect(_containsAscii(clean, 'GPS52.52'), isFalse);
+    expect(_containsAscii(clean, 'GIF-COMMENT-52.520N'), isFalse);
     expect(_containsAscii(clean, 'XMP DataXMP'), isFalse);
-    expect(_containsAscii(clean, 'SN-99887'), isFalse);
+    expect(_containsAscii(clean, '52,31.2N'), isFalse);
+    expect(_containsAscii(clean, 'MakerNote-GIF'), isFalse);
+    expect(_containsAscii(clean, 'GIF-TRAILING-SECRET'), isFalse);
     expect(clean.last, 0x3B);
   });
 
-  test('stripPhotoMetadata rejects unstripped HEIC or unknown photo formats instead of leaking metadata', () {
+  test('stripPhotoMetadata rejects unstripped HEIC, truncated and hostile inputs with FormatException', () {
     final fakeHeic = Uint8List.fromList([
       0x00,
       0x00,
@@ -368,7 +479,71 @@ void main() {
       ...ascii.encode('ftypheic'),
       ...utf8.encode('GPS 52.52N 13.405E'),
     ]);
-    expect(() => stripPhotoMetadata(fakeHeic), throwsFormatException);
+
+    // Truncated WebP cut cleanly right before its EXIF chunk while declared RIFF size still includes EXIF.
+    final fullWebp = _webpWithLocationMetadata();
+    final cutWebp = Uint8List.sublistView(fullWebp, 0, 38);
+
+    // PNG with IHDR + eXIf + IEND but zero IDAT image chunks.
+    final noIdatPng = Uint8List.fromList([
+      ..._cleanPng.sublist(0, 33),
+      ..._pngChunk('eXIf', utf8.encode('GPS 52.52N')),
+      ..._cleanPng.sublist(_cleanPng.length - 12),
+    ]);
+
+    // PNG claiming a 2 GiB chunk payload.
+    final hugeChunkPng = Uint8List.fromList([
+      ..._cleanPng.sublist(0, 33),
+      0x7F,
+      0xFF,
+      0xFF,
+      0xFF,
+      ...ascii.encode('tEXt'),
+      0,
+      0,
+      0,
+      0,
+    ]);
+
+    // JPEG with stuffed 0xFF 0x00 outside SOS scan, and JPEG truncated before EOI.
+    final stuffedOutsideScanJpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0x00, 0x00, 0x02, 0xFF, 0xD9]);
+    final noEoiJpeg = _jpegWithLocationMakerNoteAndThumbnails().sublist(0, 120);
+
+    // GIF with unterminated comment sub-block and GIF missing 0x3B trailer.
+    final truncatedGif = Uint8List.fromList([
+      ...ascii.encode('GIF89a'),
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0x21,
+      0xFE,
+      50,
+      ...ascii.encode('GPS'),
+    ]);
+    final noTrailerGif = _gifWithCommentsAndAdobeXmp().sublist(0, 60);
+
+    final hostileInputs = <Uint8List>[
+      Uint8List(0),
+      Uint8List.fromList(const [0xFF]),
+      Uint8List.fromList(const [0xFF, 0xD8]),
+      Uint8List.fromList(const [0xFF, 0xD8, 0xFF, 0xE1, 0xFF, 0xFF, 0x45, 0x78]),
+      fakeHeic,
+      cutWebp,
+      noIdatPng,
+      hugeChunkPng,
+      stuffedOutsideScanJpeg,
+      noEoiJpeg,
+      truncatedGif,
+      noTrailerGif,
+    ];
+
+    for (final bad in hostileInputs) {
+      expect(() => stripPhotoMetadata(bad), throwsFormatException);
+    }
   });
 
   test(
@@ -426,8 +601,24 @@ void main() {
 
       final dir = await Directory.systemTemp.createTemp('neopbx_photo_meta_');
       addTearDown(() => dir.delete(recursive: true));
-      final dirty = _jpegWithLocationAndDeviceMetadata();
-      final photoFile = File('${dir.path}/with_gps.jpg')..writeAsBytesSync(dirty);
+      final dirtyJpeg = _jpegWithLocationMakerNoteAndThumbnails();
+      final dirtyPng = _pngWithLocationMetadata();
+      final dirtyWebp = _webpWithLocationMetadata();
+      final dirtyGif = _gifWithCommentsAndAdobeXmp();
+      final heicBytes = Uint8List.fromList([
+        0x00,
+        0x00,
+        0x00,
+        0x18,
+        ...ascii.encode('ftypheic'),
+        ...utf8.encode('GPS 52.52N 13.405E'),
+      ]);
+
+      final jpegFile = File('${dir.path}/with_gps.jpg')..writeAsBytesSync(dirtyJpeg);
+      final pngFile = File('${dir.path}/with_exif.png')..writeAsBytesSync(dirtyPng);
+      final webpFile = File('${dir.path}/with_xmp.webp')..writeAsBytesSync(dirtyWebp);
+      final gifFile = File('${dir.path}/with_comment.gif')..writeAsBytesSync(dirtyGif);
+      final heicFile = File('${dir.path}/unstripped.heic')..writeAsBytesSync(heicBytes);
 
       final (address, _) = ServerAddress.parse('http://127.0.0.1:${server.port}', allowPlainHttp: true);
       final cookies = CookieJar();
@@ -438,31 +629,107 @@ void main() {
         conn.close();
       });
 
-      // 1. Photo upload (stripMetadata: true) removes GPS and identifying metadata.
+      // 1. JPEG upload strips GPS, MakerNote, serial, thumbnails, XMP, IPTC and comments.
       await repo.uploadFile(
         ChatPickedFile(
-          path: photoFile.path,
+          path: jpegFile.path,
           name: 'with_gps.jpg',
           mimeType: 'image/jpeg',
-          sizeBytes: dirty.length,
+          sizeBytes: dirtyJpeg.length,
           stripMetadata: true,
         ),
       );
       expect(received.length, 1);
-      final uploadedPhoto = _extractMultipartFileBytes(received[0].$2, received[0].$1);
-      expect(_containsAscii(uploadedPhoto, 'Exif'), isFalse);
-      expect(_containsAscii(uploadedPhoto, 'iPhone-SN-998877'), isFalse);
-      expect(_containsAscii(uploadedPhoto, '52,31.2N'), isFalse);
-      expect(_containsBytes(uploadedPhoto, const [0x88, 0x25]), isFalse);
-      expect(_containsAscii(uploadedPhoto, 'office roof'), isFalse);
+      final uploadedJpeg = _extractMultipartFileBytes(received[0].$2, received[0].$1);
+      for (final leak in [
+        'Exif',
+        'iPhone-SN-998877',
+        'MakerNote',
+        'MN7788',
+        'BODY-SN-112233',
+        '52,31.2N',
+        'office roof',
+        'IFD1-THUMBNAIL',
+        'JFIFTHUMBGPS',
+      ]) {
+        expect(_containsAscii(uploadedJpeg, leak), isFalse, reason: 'JPEG leaked $leak');
+      }
+      expect(_containsBytes(uploadedJpeg, const [0x88, 0x25]), isFalse);
+      expect(_containsBytes(uploadedJpeg, const [0x92, 0x7C]), isFalse);
 
-      // 2. "Choose a file" upload (stripMetadata: false) leaves bytes completely untouched.
+      // 2. PNG upload strips eXIf, tEXt, zTXt, iTXt, tIME, private chunks and trailing bytes.
       await repo.uploadFile(
-        ChatPickedFile(path: photoFile.path, name: 'with_gps.jpg', mimeType: 'image/jpeg', sizeBytes: dirty.length),
+        ChatPickedFile(
+          path: pngFile.path,
+          name: 'with_exif.png',
+          mimeType: 'image/png',
+          sizeBytes: dirtyPng.length,
+          stripMetadata: true,
+        ),
       );
       expect(received.length, 2);
-      final uploadedFile = _extractMultipartFileBytes(received[1].$2, received[1].$1);
-      expect(uploadedFile, equals(dirty));
+      final uploadedPng = _extractMultipartFileBytes(received[1].$2, received[1].$1);
+      for (final leak in ['eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME', 'prIv', '52.52', 'SN-998877', 'MakerNote-PNG']) {
+        expect(_containsAscii(uploadedPng, leak), isFalse, reason: 'PNG leaked $leak');
+      }
+      expect(_containsBytes(uploadedPng, _ztxtCompressedPayload), isFalse);
+
+      // 3. WebP upload strips EXIF, XMP and unknown chunks and clears VP8X metadata flags.
+      await repo.uploadFile(
+        ChatPickedFile(
+          path: webpFile.path,
+          name: 'with_xmp.webp',
+          mimeType: 'image/webp',
+          sizeBytes: dirtyWebp.length,
+          stripMetadata: true,
+        ),
+      );
+      expect(received.length, 3);
+      final uploadedWebp = _extractMultipartFileBytes(received[2].$2, received[2].$1);
+      for (final leak in ['EXIF', 'XMP ', 'META', '52.52N', 'MakerNote-WEBP', 'Berlin']) {
+        expect(_containsAscii(uploadedWebp, leak), isFalse, reason: 'WebP leaked $leak');
+      }
+      expect(uploadedWebp[20] & 0x0C, 0);
+
+      // 4. GIF upload strips comments and Adobe XMP while keeping animation loop extension.
+      await repo.uploadFile(
+        ChatPickedFile(
+          path: gifFile.path,
+          name: 'with_comment.gif',
+          mimeType: 'image/gif',
+          sizeBytes: dirtyGif.length,
+          stripMetadata: true,
+        ),
+      );
+      expect(received.length, 4);
+      final uploadedGif = _extractMultipartFileBytes(received[3].$2, received[3].$1);
+      expect(_containsAscii(uploadedGif, 'NETSCAPE2.0'), isTrue);
+      for (final leak in ['GIF-COMMENT-52.520N', 'XMP DataXMP', '52,31.2N', 'MakerNote-GIF', 'GIF-TRAILING-SECRET']) {
+        expect(_containsAscii(uploadedGif, leak), isFalse, reason: 'GIF leaked $leak');
+      }
+
+      // 5. Unstripped HEIC is refused before a single HTTP upload request reaches the server.
+      await expectLater(
+        repo.uploadFile(
+          ChatPickedFile(
+            path: heicFile.path,
+            name: 'unstripped.heic',
+            mimeType: 'image/heic',
+            sizeBytes: heicBytes.length,
+            stripMetadata: true,
+          ),
+        ),
+        throwsFormatException,
+      );
+      expect(received.length, 4);
+
+      // 6. "Choose a file" upload (stripMetadata: false) leaves bytes completely untouched.
+      await repo.uploadFile(
+        ChatPickedFile(path: jpegFile.path, name: 'with_gps.jpg', mimeType: 'image/jpeg', sizeBytes: dirtyJpeg.length),
+      );
+      expect(received.length, 5);
+      final uploadedFile = _extractMultipartFileBytes(received[4].$2, received[4].$1);
+      expect(uploadedFile, equals(dirtyJpeg));
     },
   );
 
@@ -475,7 +742,7 @@ void main() {
 
       final dir = Directory.systemTemp.createTempSync('neopbx_photo_ui_${targetPlatform.name}_');
       addTearDown(() => dir.deleteSync(recursive: true));
-      final dirty = _jpegWithLocationAndDeviceMetadata();
+      final dirty = _jpegWithLocationMakerNoteAndThumbnails();
       final galleryPhoto = File('${dir.path}/gallery.jpg')..writeAsBytesSync(dirty);
       final cameraPhoto = File('${dir.path}/camera.jpg')..writeAsBytesSync(dirty);
       final plainFile = File('${dir.path}/original.jpg')..writeAsBytesSync(dirty);
@@ -549,4 +816,85 @@ void main() {
       expect(uploadedOriginal, equals(dirty));
     });
   }
+
+  testWidgets('refusing HEIC or unstrippable photo shows a plain localized instruction and never uploads', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('neopbx_heic_refused_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final heicBytes = Uint8List.fromList([
+      0x00,
+      0x00,
+      0x00,
+      0x18,
+      ...ascii.encode('ftypheic'),
+      ...utf8.encode('GPS 52.52N 13.405E'),
+    ]);
+    final heicFile = File('${dir.path}/IMG_0042.jpg')..writeAsBytesSync(heicBytes);
+
+    final platform = FakeChatPlatform(
+      photoUnsupported: true,
+      nextPhoto: ChatPickedFile(
+        path: heicFile.path,
+        name: 'IMG_0042.jpg',
+        mimeType: 'image/jpeg',
+        sizeBytes: heicBytes.length,
+      ),
+    );
+    final repo = FakeChatRepository.fernhill();
+    addTearDown(repo.dispose);
+
+    await pumpApp(tester, chatRepositoryFor: (_) => repo, chatPlatform: platform);
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jonas Weber'));
+    await tester.pumpAndSettle();
+
+    // 1. Native picker rejects an unstrippable photo with PlatformException('photo_unsupported').
+    await tester.tap(find.bySemanticsLabel('Attach files'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose a photo'));
+    await tester.pumpAndSettle();
+
+    const expectedNotice =
+        'Location data could not be removed from this photo. Save it as JPEG or PNG, or use Choose a file.';
+    expect(find.text(expectedNotice), findsOneWidget);
+
+    // Clear the banner and let unstripped HEIC bytes reach Dart's second-pass upload check.
+    platform.photoUnsupported = false;
+    await tester.tap(find.bySemanticsLabel('Attach files'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose a photo'));
+    await tester.pumpAndSettle();
+
+    // Dart refuses to upload the unstripped HEIC bytes, deletes the temp path, and shows the same plain sentence.
+    expect(find.text(expectedNotice), findsAtLeastNWidgets(1));
+    expect(find.textContaining('FormatException'), findsNothing);
+    expect(find.text('Retry'), findsNothing);
+    expect(platform.deletedTempPaths, contains(heicFile.path));
+  });
+
+  testWidgets('German notice for unstrippable photos addresses the person with du', (tester) async {
+    final platform = FakeChatPlatform(photoUnsupported: true);
+    final repo = FakeChatRepository.fernhill();
+    addTearDown(repo.dispose);
+
+    await pumpApp(tester, locale: const Locale('de'), chatRepositoryFor: (_) => repo, chatPlatform: platform);
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jonas Weber'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Dateien anhängen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Foto auswählen'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Standortdaten konnten aus diesem Foto nicht entfernt werden. Speichere es als JPEG oder PNG oder nutze Datei auswählen.',
+      ),
+      findsOneWidget,
+    );
+  });
 }

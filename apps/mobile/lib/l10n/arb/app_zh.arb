@@ -167,6 +167,7 @@
   "chatOpenFile": "打开文件",
   "chatPeopleFailed": "无法加载人员列表。",
   "chatPersonInfo": "{name} 的详情",
+  "chatPhotoUnsupported": "无法从此照片中移除位置数据。请将其另存为 JPEG 或 PNG，或使用“{chooseFile}”。",
   "chatPick": "请从列表中选择一个会话。",
   "chatPreviewBy": "{name}: {text}",
   "chatQuickReplies": "快速回复",

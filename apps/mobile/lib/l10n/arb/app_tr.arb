@@ -167,6 +167,7 @@
   "chatOpenFile": "Dosyayı aç",
   "chatPeopleFailed": "Kişiler yüklenemedi.",
   "chatPersonInfo": "{name} ayrıntıları",
+  "chatPhotoUnsupported": "Bu fotoğraftan konum verileri kaldırılamadı. JPEG veya PNG olarak kaydedin ya da {chooseFile} seçeneğini kullanın.",
   "chatPick": "Listeden bir konuşma seç.",
   "chatPreviewBy": "{name}: {text}",
   "chatQuickReplies": "Hızlı yanıtlar",

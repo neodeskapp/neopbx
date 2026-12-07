@@ -567,6 +567,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return '无法从此照片中移除位置数据。请将其另存为 JPEG 或 PNG，或使用“$chooseFile”。';
+  }
+
+  @override
   String get chatPick => '请从列表中选择一个会话。';
 
   @override
@@ -3144,6 +3149,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String chatPersonInfo(String name) {
     return '$name 的詳細資訊';
+  }
+
+  @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return '無法從此照片移除位置資料。請另存為 JPEG 或 PNG，或使用「$chooseFile」。';
   }
 
   @override

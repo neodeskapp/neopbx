@@ -5315,6 +5315,7 @@
       "offline_queued": "等待連線",
       "open_file": "開啟檔案",
       "person_info": "{name} 的詳細資訊",
+      "photo_unsupported": "無法從此照片移除位置資料。請另存為 JPEG 或 PNG，或使用「{chooseFile}」。",
       "retry": "重試",
       "save_file": "儲存檔案",
       "signed_out": "請重新登入以閱讀和傳送訊息。",

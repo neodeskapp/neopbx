@@ -627,7 +627,9 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
       callback?(nil)
       return
     }
-    let typeId = item.registeredTypeIdentifiers.first ?? UTType.image.identifier
+    let typeId = item.hasItemConformingToTypeIdentifier(UTType.image.identifier)
+      ? UTType.image.identifier
+      : (item.registeredTypeIdentifiers.first ?? UTType.image.identifier)
     item.loadFileRepresentation(forTypeIdentifier: typeId) { [weak self] url, _ in
       var picked: [String: Any]? = nil
       if let url = url, let rawData = try? Data(contentsOf: url) {
@@ -644,7 +646,11 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
         }
       }
       DispatchQueue.main.async {
-        callback?(picked)
+        if let picked = picked {
+          callback?(picked)
+        } else {
+          callback?(FlutterError(code: "photo_unsupported", message: "Photo metadata could not be removed", details: nil))
+        }
       }
     }
   }
@@ -657,7 +663,7 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
     let callback = pendingResult
     pendingResult = nil
     guard let image = info[.originalImage] as? UIImage else {
-      callback?(nil)
+      callback?(FlutterError(code: "photo_unsupported", message: "Photo metadata could not be removed", details: nil))
       return
     }
     let name = "photo_\(Int(Date().timeIntervalSince1970)).jpg"
@@ -671,7 +677,11 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
         )
       }
       DispatchQueue.main.async {
-        callback?(picked)
+        if let picked = picked {
+          callback?(picked)
+        } else {
+          callback?(FlutterError(code: "photo_unsupported", message: "Photo metadata could not be removed", details: nil))
+        }
       }
     }
   }
@@ -721,7 +731,19 @@ enum PhotoMetadataStripper {
     let mimeType: String
   }
 
+  private static let maxRawBytes = 100 * 1024 * 1024
+  private static let maxDimension = 16384
+  private static let maxPixels: Int64 = 100_000_000
+
+  private static func validDimensions(width: Int, height: Int) -> Bool {
+    guard width > 0, height > 0, width <= maxDimension, height <= maxDimension else {
+      return false
+    }
+    return Int64(width) * Int64(height) <= maxPixels
+  }
+
   static func strip(data: Data, preferredName: String) -> StrippedPhoto? {
+    guard !data.isEmpty, data.count <= maxRawBytes else { return nil }
     if let cleanGif = stripGifMetadata(data) {
       return StrippedPhoto(
         data: cleanGif,
@@ -729,13 +751,22 @@ enum PhotoMetadataStripper {
         mimeType: "image/gif"
       )
     }
-    guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-          let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil)
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
+      return nil
+    }
+    let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+    if let w = (props?[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
+       let h = (props?[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue,
+       !validDimensions(width: w, height: h)
+    {
+      return nil
+    }
+    guard let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil),
+          validDimensions(width: cgImage.width, height: cgImage.height)
     else {
       return nil
     }
     let sourceType = CGImageSourceGetType(source) as String?
-    let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
     let rawOrientation: UInt32?
     if let value = props?[kCGImagePropertyOrientation] as? UInt32 {
       rawOrientation = value

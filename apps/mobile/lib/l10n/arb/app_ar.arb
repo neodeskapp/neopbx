@@ -167,6 +167,7 @@
   "chatOpenFile": "فتح الملف",
   "chatPeopleFailed": "تعذّر تحميل الأشخاص.",
   "chatPersonInfo": "تفاصيل {name}",
+  "chatPhotoUnsupported": "تعذرت إزالة بيانات الموقع من هذه الصورة. احفظها بصيغة JPEG أو PNG، أو استخدم {chooseFile}.",
   "chatPick": "اختر محادثة من القائمة.",
   "chatPreviewBy": "{name}: {text}",
   "chatQuickReplies": "ردود سريعة",

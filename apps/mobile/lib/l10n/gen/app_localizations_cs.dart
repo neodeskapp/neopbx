@@ -569,6 +569,11 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'Z této fotky se nepodařilo odstranit údaje o poloze. Uložte ji jako JPEG nebo PNG, nebo použijte $chooseFile.';
+  }
+
+  @override
   String get chatPick => 'Vyberte konverzaci ze seznamu.';
 
   @override

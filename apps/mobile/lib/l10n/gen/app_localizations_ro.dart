@@ -569,6 +569,11 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'Datele de localizare nu au putut fi eliminate din această fotografie. Salveaz-o ca JPEG sau PNG sau folosește $chooseFile.';
+  }
+
+  @override
   String get chatPick => 'Alege o conversație din listă.';
 
   @override

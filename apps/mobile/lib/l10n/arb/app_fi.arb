@@ -167,6 +167,7 @@
   "chatOpenFile": "Avaa tiedosto",
   "chatPeopleFailed": "Henkilöitä ei voitu ladata.",
   "chatPersonInfo": "Henkilön {name} tiedot",
+  "chatPhotoUnsupported": "Sijaintitietoja ei voitu poistaa tästä kuvasta. Tallenna se JPEG- tai PNG-muodossa tai käytä vaihtoehtoa {chooseFile}.",
   "chatPick": "Valitse keskustelu luettelosta.",
   "chatPreviewBy": "{name}: {text}",
   "chatQuickReplies": "Pikavastaukset",

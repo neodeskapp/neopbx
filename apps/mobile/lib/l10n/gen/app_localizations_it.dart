@@ -570,6 +570,11 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'Non è stato possibile rimuovere i dati sulla posizione da questa foto. Salvala come JPEG o PNG oppure usa $chooseFile.';
+  }
+
+  @override
   String get chatPick => 'Scegli una conversazione dall’elenco.';
 
   @override

@@ -5315,6 +5315,7 @@
       "offline_queued": "Oczekiwanie na połączenie",
       "open_file": "Otwórz plik",
       "person_info": "Szczegóły dla {name}",
+      "photo_unsupported": "Nie udało się usunąć danych o lokalizacji z tego zdjęcia. Zapisz je jako JPEG lub PNG albo użyj opcji {chooseFile}.",
       "retry": "Spróbuj ponownie",
       "save_file": "Zapisz plik",
       "signed_out": "Zaloguj się ponownie, aby czytać i wysyłać wiadomości.",

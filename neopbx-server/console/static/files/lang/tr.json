@@ -5315,6 +5315,7 @@
       "offline_queued": "Bağlantı bekleniyor",
       "open_file": "Dosyayı aç",
       "person_info": "{name} ayrıntıları",
+      "photo_unsupported": "Bu fotoğraftan konum verileri kaldırılamadı. JPEG veya PNG olarak kaydedin ya da {chooseFile} seçeneğini kullanın.",
       "retry": "Tekrar dene",
       "save_file": "Dosyayı kaydet",
       "signed_out": "Mesajları okumak ve göndermek için yeniden giriş yapın.",

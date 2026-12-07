@@ -569,6 +569,11 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'Bu fotoğraftan konum verileri kaldırılamadı. JPEG veya PNG olarak kaydedin ya da $chooseFile seçeneğini kullanın.';
+  }
+
+  @override
   String get chatPick => 'Listeden bir konuşma seç.';
 
   @override

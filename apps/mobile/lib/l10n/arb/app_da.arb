@@ -167,6 +167,7 @@
   "chatOpenFile": "Åbn fil",
   "chatPeopleFailed": "Personerne kunne ikke indlæses.",
   "chatPersonInfo": "Detaljer for {name}",
+  "chatPhotoUnsupported": "Placeringsdata kunne ikke fjernes fra dette billede. Gem det som JPEG eller PNG, eller brug {chooseFile}.",
   "chatPick": "Vælg en samtale på listen.",
   "chatPreviewBy": "{name}: {text}",
   "chatQuickReplies": "Hurtige svar",

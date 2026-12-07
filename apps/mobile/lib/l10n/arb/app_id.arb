@@ -167,6 +167,7 @@
   "chatOpenFile": "Buka file",
   "chatPeopleFailed": "Daftar orang tidak dapat dimuat.",
   "chatPersonInfo": "Detail untuk {name}",
+  "chatPhotoUnsupported": "Data lokasi tidak dapat dihapus dari foto ini. Simpan sebagai JPEG atau PNG, atau gunakan {chooseFile}.",
   "chatPick": "Pilih percakapan dari daftar.",
   "chatPreviewBy": "{name}: {text}",
   "chatQuickReplies": "Balasan cepat",

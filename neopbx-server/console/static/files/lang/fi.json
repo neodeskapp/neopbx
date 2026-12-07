@@ -5315,6 +5315,7 @@
       "offline_queued": "Odottaa yhteyttä",
       "open_file": "Avaa tiedosto",
       "person_info": "Henkilön {name} tiedot",
+      "photo_unsupported": "Sijaintitietoja ei voitu poistaa tästä kuvasta. Tallenna se JPEG- tai PNG-muodossa tai käytä vaihtoehtoa {chooseFile}.",
       "retry": "Yritä uudelleen",
       "save_file": "Tallenna tiedosto",
       "signed_out": "Kirjaudu sisään uudelleen lukeaksesi ja lähettääksesi viestejä.",

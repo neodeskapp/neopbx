@@ -569,6 +569,11 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'Sijaintitietoja ei voitu poistaa tästä kuvasta. Tallenna se JPEG- tai PNG-muodossa tai käytä vaihtoehtoa $chooseFile.';
+  }
+
+  @override
   String get chatPick => 'Valitse keskustelu luettelosta.';
 
   @override

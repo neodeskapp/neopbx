@@ -567,6 +567,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'この写真から位置情報を削除できませんでした。JPEGまたはPNGとして保存するか、$chooseFileを使用してください。';
+  }
+
+  @override
   String get chatPick => '一覧から会話を選んでください。';
 
   @override

@@ -1141,6 +1141,12 @@ abstract class AppLocalizations {
   /// **'Details for {name}'**
   String chatPersonInfo(String name);
 
+  /// Product key mobile.chat.photo_unsupported
+  ///
+  /// In en, this message translates to:
+  /// **'Location data could not be removed from this photo. Save it as JPEG or PNG, or use {chooseFile}.'**
+  String chatPhotoUnsupported(String chooseFile);
+
   /// Product key chat.pick
   ///
   /// In en, this message translates to:

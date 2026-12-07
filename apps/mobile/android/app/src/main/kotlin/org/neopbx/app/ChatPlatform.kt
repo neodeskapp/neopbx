@@ -208,8 +208,18 @@ class ChatPlatform(private val activity: Activity) {
                     return true
                 }
                 Thread {
-                    val stripped = PhotoMetadataStripper.stripUriToCache(activity, uri)
-                    activity.runOnUiThread { callback?.success(stripped) }
+                    val stripped = try {
+                        PhotoMetadataStripper.stripUriToCache(activity, uri)
+                    } catch (_: Throwable) {
+                        null
+                    }
+                    activity.runOnUiThread {
+                        if (stripped != null) {
+                            callback?.success(stripped)
+                        } else {
+                            callback?.error("photo_unsupported", "Photo metadata could not be removed", null)
+                        }
+                    }
                 }.start()
                 return true
             }
@@ -223,10 +233,18 @@ class ChatPlatform(private val activity: Activity) {
                 Thread {
                     val stripped = try {
                         PhotoMetadataStripper.stripFileToCache(activity, cameraFile, cameraFile.name, "image/jpeg")
+                    } catch (_: Throwable) {
+                        null
                     } finally {
                         cameraFile.delete()
                     }
-                    activity.runOnUiThread { callback?.success(stripped) }
+                    activity.runOnUiThread {
+                        if (stripped != null) {
+                            callback?.success(stripped)
+                        } else {
+                            callback?.error("photo_unsupported", "Photo metadata could not be removed", null)
+                        }
+                    }
                 }.start()
                 return true
             }

@@ -5315,6 +5315,7 @@
       "offline_queued": "等待连接",
       "open_file": "打开文件",
       "person_info": "{name} 的详情",
+      "photo_unsupported": "无法从此照片中移除位置数据。请将其另存为 JPEG 或 PNG，或使用“{chooseFile}”。",
       "retry": "重试",
       "save_file": "保存文件",
       "signed_out": "请重新登录以阅读和发送消息。",

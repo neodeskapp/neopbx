@@ -166,6 +166,7 @@
   "chatOpenFile": "mobile.chat.open_file",
   "chatPeopleFailed": "chat.people_failed",
   "chatPersonInfo": "mobile.chat.person_info",
+  "chatPhotoUnsupported": "mobile.chat.photo_unsupported",
   "chatPick": "chat.pick",
   "chatPreviewBy": "chat.preview_by",
   "chatQuickReplies": "chat.quick_replies",

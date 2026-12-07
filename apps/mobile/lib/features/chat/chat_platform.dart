@@ -19,11 +19,13 @@ abstract interface class ChatPlatform {
   /// Lets the person choose one or more files from the phone.
   Future<List<ChatPickedFile>> pickFiles({List<String> allowedExtensions = const []});
 
-  /// Lets the person choose one photo from the phone.
+  /// Lets the person choose one photo from the phone; throws [PlatformException]
+  /// with code `photo_unsupported` when metadata cannot be removed safely.
   Future<ChatPickedFile?> pickPhoto();
 
   /// Takes a photo with the phone's camera; throws [PlatformException] with
-  /// code `camera_unavailable` when no camera exists.
+  /// code `camera_unavailable` when no camera exists or `photo_unsupported`
+  /// when metadata cannot be removed safely.
   Future<ChatPickedFile?> takePhoto();
 
   /// Opens a downloaded file through the system viewer / share sheet.
@@ -199,6 +201,7 @@ class FakeChatPlatform implements ChatPlatform {
     this.nextPhoto,
     this.nextCameraPhoto,
     this.cameraUnavailable = false,
+    this.photoUnsupported = false,
     this.openUrlResult = true,
     this.openFileResult = true,
     this.saveFileResult = true,
@@ -210,6 +213,7 @@ class FakeChatPlatform implements ChatPlatform {
   ChatPickedFile? nextPhoto;
   ChatPickedFile? nextCameraPhoto;
   bool cameraUnavailable;
+  bool photoUnsupported;
   bool openUrlResult;
   bool openFileResult;
   bool saveFileResult;
@@ -233,12 +237,20 @@ class FakeChatPlatform implements ChatPlatform {
   Future<List<ChatPickedFile>> pickFiles({List<String> allowedExtensions = const []}) async => nextPickedFiles;
 
   @override
-  Future<ChatPickedFile?> pickPhoto() async => nextPhoto;
+  Future<ChatPickedFile?> pickPhoto() async {
+    if (photoUnsupported) {
+      throw PlatformException(code: 'photo_unsupported');
+    }
+    return nextPhoto;
+  }
 
   @override
   Future<ChatPickedFile?> takePhoto() async {
     if (cameraUnavailable) {
       throw PlatformException(code: 'camera_unavailable');
+    }
+    if (photoUnsupported) {
+      throw PlatformException(code: 'photo_unsupported');
     }
     return nextCameraPhoto;
   }

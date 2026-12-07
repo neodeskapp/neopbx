@@ -167,6 +167,7 @@
   "chatOpenFile": "Mở tệp",
   "chatPeopleFailed": "Không thể tải danh sách người.",
   "chatPersonInfo": "Chi tiết về {name}",
+  "chatPhotoUnsupported": "Không thể xóa dữ liệu vị trí khỏi ảnh này. Hãy lưu dưới dạng JPEG hoặc PNG, hoặc dùng {chooseFile}.",
   "chatPick": "Chọn một cuộc trò chuyện trong danh sách.",
   "chatPreviewBy": "{name}: {text}",
   "chatQuickReplies": "Trả lời nhanh",

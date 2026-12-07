@@ -8,7 +8,11 @@ import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.util.UUID
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 /**
  * Strips location and non-display metadata from chat photos before upload.
@@ -20,61 +24,99 @@ import java.util.UUID
  * their frames and loop extensions while dropping comment and XMP blocks.
  */
 object PhotoMetadataStripper {
+    private const val MAX_GIF_BYTES = 64 * 1024 * 1024
+    private const val MAX_SOURCE_DIMENSION = 32768
+    private const val MAX_TARGET_DIMENSION = 8192
+
     fun stripUriToCache(context: Context, uri: Uri): Map<String, Any>? {
-        val resolver = context.contentResolver
-        var originalName = "photo.jpg"
-        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (idx >= 0) {
-                    val value = cursor.getString(idx)
-                    if (!value.isNullOrBlank()) originalName = value
+        return try {
+            val resolver = context.contentResolver
+            var originalName = "photo.jpg"
+            try {
+                resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (idx >= 0) {
+                            val value = cursor.getString(idx)
+                            if (!value.isNullOrBlank()) originalName = value
+                        }
+                    }
+                }
+            } catch (_: Throwable) {
+                // Keep fallback file name when a ContentProvider refuses metadata queries.
+            }
+            val mime = (
+                try {
+                    resolver.getType(uri)
+                } catch (_: Throwable) {
+                    null
+                }
+                    ?: MimeTypeMap.getSingleton()
+                        .getMimeTypeFromExtension(originalName.substringAfterLast('.', "").lowercase())
+                    ?: "image/jpeg"
+                ).substringBefore(';').trim().lowercase()
+
+            if (mime == "image/gif" || originalName.endsWith(".gif", ignoreCase = true)) {
+                val raw = try {
+                    resolver.openInputStream(uri)?.use { readBoundedBytes(it, MAX_GIF_BYTES) }
+                } catch (_: Throwable) {
+                    null
+                }
+                if (raw != null) {
+                    val cleanGif = stripGifMetadata(raw)
+                    if (cleanGif != null) {
+                        return writeTempPhoto(context, cleanGif, replaceExtension(originalName, "gif"), "image/gif")
+                    }
                 }
             }
-        }
-        val mime = (
-            resolver.getType(uri)
-                ?: MimeTypeMap.getSingleton()
-                    .getMimeTypeFromExtension(originalName.substringAfterLast('.', "").lowercase())
-                ?: "image/jpeg"
-            ).substringBefore(';').trim().lowercase()
 
-        if (mime == "image/gif" || originalName.endsWith(".gif", ignoreCase = true)) {
-            val raw = try {
-                resolver.openInputStream(uri)?.use { it.readBytes() }
-            } catch (_: Exception) {
-                null
-            }
-            if (raw != null) {
-                val cleanGif = stripGifMetadata(raw)
-                if (cleanGif != null) {
-                    return writeTempPhoto(context, cleanGif, replaceExtension(originalName, "gif"), "image/gif")
-                }
-            }
+            val source = ImageDecoder.createSource(resolver, uri)
+            reencodeSourceToCache(context, source, originalName, mime)
+        } catch (_: Throwable) {
+            null
         }
-
-        val source = ImageDecoder.createSource(resolver, uri)
-        return reencodeSourceToCache(context, source, originalName, mime)
     }
 
     fun stripFileToCache(context: Context, file: File, originalName: String, mimeType: String): Map<String, Any>? {
-        val mime = mimeType.substringBefore(';').trim().lowercase()
-        if (mime == "image/gif" || originalName.endsWith(".gif", ignoreCase = true)) {
-            val raw = try {
-                file.readBytes()
-            } catch (_: Exception) {
-                null
-            }
-            if (raw != null) {
-                val cleanGif = stripGifMetadata(raw)
-                if (cleanGif != null) {
-                    return writeTempPhoto(context, cleanGif, replaceExtension(originalName, "gif"), "image/gif")
+        return try {
+            val mime = mimeType.substringBefore(';').trim().lowercase()
+            if (mime == "image/gif" || originalName.endsWith(".gif", ignoreCase = true)) {
+                val raw = if (file.length() in 1..MAX_GIF_BYTES.toLong()) {
+                    try {
+                        file.inputStream().use { readBoundedBytes(it, MAX_GIF_BYTES) }
+                    } catch (_: Throwable) {
+                        null
+                    }
+                } else {
+                    null
+                }
+                if (raw != null) {
+                    val cleanGif = stripGifMetadata(raw)
+                    if (cleanGif != null) {
+                        return writeTempPhoto(context, cleanGif, replaceExtension(originalName, "gif"), "image/gif")
+                    }
                 }
             }
-        }
 
-        val source = ImageDecoder.createSource(file)
-        return reencodeSourceToCache(context, source, originalName, mime)
+            val source = ImageDecoder.createSource(file)
+            reencodeSourceToCache(context, source, originalName, mime)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun readBoundedBytes(input: InputStream, maxBytes: Int): ByteArray? {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(16 * 1024)
+        var total = 0
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            total += n
+            if (total > maxBytes) return null
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
     }
 
     private fun reencodeSourceToCache(
@@ -85,7 +127,19 @@ object PhotoMetadataStripper {
     ): Map<String, Any>? {
         var bitmap: Bitmap? = null
         return try {
-            bitmap = ImageDecoder.decodeBitmap(source) { decoder, _, _ ->
+            bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                val width = info.size.width
+                val height = info.size.height
+                if (width <= 0 || height <= 0 || width > MAX_SOURCE_DIMENSION || height > MAX_SOURCE_DIMENSION) {
+                    throw IOException("Unsupported image dimensions")
+                }
+                val longest = max(width, height)
+                if (longest > MAX_TARGET_DIMENSION) {
+                    val scale = MAX_TARGET_DIMENSION.toDouble() / longest.toDouble()
+                    val targetW = max(1, (width * scale).roundToInt())
+                    val targetH = max(1, (height * scale).roundToInt())
+                    decoder.setTargetSize(targetW, targetH)
+                }
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                 decoder.isMutableRequired = false
             }
@@ -102,9 +156,7 @@ object PhotoMetadataStripper {
                 buffer.toByteArray()
             }
             writeTempPhoto(context, bytes, outName, outMime)
-        } catch (_: Exception) {
-            null
-        } catch (_: OutOfMemoryError) {
+        } catch (_: Throwable) {
             null
         } finally {
             bitmap?.recycle()

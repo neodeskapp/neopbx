@@ -167,6 +167,7 @@
   "chatOpenFile": "Ouvrir le fichier",
   "chatPeopleFailed": "Les personnes n'ont pas pu être chargées.",
   "chatPersonInfo": "Détails de {name}",
+  "chatPhotoUnsupported": "Impossible de supprimer les données de localisation de cette photo. Enregistrez-la en JPEG ou PNG, ou utilisez {chooseFile}.",
   "chatPick": "Choisissez une conversation dans la liste.",
   "chatPreviewBy": "{name}: {text}",
   "chatQuickReplies": "Réponses rapides",

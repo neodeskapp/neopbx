@@ -167,6 +167,7 @@
   "chatOpenFile": "फ़ाइल खोलें",
   "chatPeopleFailed": "लोग लोड नहीं हो सके।",
   "chatPersonInfo": "{name} का विवरण",
+  "chatPhotoUnsupported": "इस फ़ोटो से स्थान डेटा नहीं हटाया जा सका। इसे JPEG या PNG के रूप में सहेजें, या {chooseFile} का उपयोग करें।",
   "chatPick": "सूची से कोई बातचीत चुनें।",
   "chatPreviewBy": "{name}: {text}",
   "chatQuickReplies": "त्वरित जवाब",

@@ -5315,6 +5315,7 @@
       "offline_queued": "Väntar på anslutning",
       "open_file": "Öppna fil",
       "person_info": "Uppgifter för {name}",
+      "photo_unsupported": "Platsdata kunde inte tas bort från det här fotot. Spara det som JPEG eller PNG, eller använd {chooseFile}.",
       "retry": "Försök igen",
       "save_file": "Spara fil",
       "signed_out": "Logga in igen för att läsa och skicka meddelanden.",

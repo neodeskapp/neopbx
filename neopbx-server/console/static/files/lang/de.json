@@ -5315,6 +5315,7 @@
       "offline_queued": "Wartet auf Verbindung",
       "open_file": "Datei öffnen",
       "person_info": "Details zu {name}",
+      "photo_unsupported": "Standortdaten konnten aus diesem Foto nicht entfernt werden. Speichere es als JPEG oder PNG oder nutze {chooseFile}.",
       "retry": "Erneut versuchen",
       "save_file": "Datei speichern",
       "signed_out": "Melde dich erneut an, um Nachrichten zu lesen und zu senden.",

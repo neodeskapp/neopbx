@@ -5315,6 +5315,7 @@
       "offline_queued": "In attesa di connessione",
       "open_file": "Apri file",
       "person_info": "Dettagli di {name}",
+      "photo_unsupported": "Non è stato possibile rimuovere i dati sulla posizione da questa foto. Salvala come JPEG o PNG oppure usa {chooseFile}.",
       "retry": "Riprova",
       "save_file": "Salva file",
       "signed_out": "Accedi di nuovo per leggere e inviare messaggi.",

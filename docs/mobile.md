@@ -315,7 +315,9 @@ SMS where the server and permissions allow it).
   metadata includes GPS coordinates, EXIF camera, device, lens, serial number and timestamp tags,
   MakerNotes, TIFF tags, XMP, IPTC/Photoshop blocks, text comments (`COM`, `tEXt`, `zTXt`, `iTXt`,
   `tIME`) and embedded thumbnails; display orientation, image pixels and colour profiles are
-  preserved. Files sent through "Choose a file" are left untouched.
+  preserved. Formats or damaged images whose metadata cannot be removed are refused rather than
+  sent unstripped, with a notice telling the person to save as JPEG or PNG or use "Choose a file".
+  Files sent through "Choose a file" are left untouched.
 - **Platform channels.** `org.neopbx.app/chat_platform` handles system browser links, file and
   photo pickers, camera capture, opening or saving received files, and the cache folder.
   `org.neopbx.app/chat_notifications` shows and cancels local notifications and returns tap and

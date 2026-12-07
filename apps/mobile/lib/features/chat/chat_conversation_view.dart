@@ -118,9 +118,17 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
 
   Future<void> _handlePickPhoto() async {
     final l10n = context.l10n;
-    final file = await ref.read(chatPlatformProvider).pickPhoto();
-    if (!mounted || file == null) return;
-    _stageFiles([file.copyWith(stripMetadata: true)], l10n);
+    try {
+      final file = await ref.read(chatPlatformProvider).pickPhoto();
+      if (!mounted || file == null) return;
+      _stageFiles([file.copyWith(stripMetadata: true)], l10n);
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final text = e.code == 'photo_unsupported'
+          ? l10n.chatPhotoUnsupported(l10n.chatChooseFile)
+          : l10n.chatUploadFailed;
+      _showNotice(text, isError: true);
+    }
   }
 
   Future<void> _handleTakePhoto() async {
@@ -129,8 +137,12 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
       final file = await ref.read(chatPlatformProvider).takePhoto();
       if (!mounted || file == null) return;
       _stageFiles([file.copyWith(stripMetadata: true)], l10n);
-    } on PlatformException {
-      if (mounted) _showNotice(l10n.chatCameraUnavailable, isError: true);
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final text = e.code == 'photo_unsupported'
+          ? l10n.chatPhotoUnsupported(l10n.chatChooseFile)
+          : l10n.chatCameraUnavailable;
+      _showNotice(text, isError: true);
     }
   }
 
@@ -1460,7 +1472,9 @@ class _UploadProgressChip extends StatelessWidget {
                     ),
                     Text(
                       failed
-                          ? (upload.error?.isNotEmpty == true ? upload.error! : l10n.chatUploadFailed)
+                          ? (upload.error == photoUnsupportedUploadError
+                                ? l10n.chatPhotoUnsupported(l10n.chatChooseFile)
+                                : (upload.error?.isNotEmpty == true ? upload.error! : l10n.chatUploadFailed))
                           : uploading
                           ? l10n.chatUploading(percent.toString())
                           : formatFileSize(upload.file.sizeBytes),
@@ -1469,7 +1483,8 @@ class _UploadProgressChip extends StatelessWidget {
                   ],
                 ),
               ),
-              if (failed) NeoTextButton(label: l10n.chatRetry, onPressed: onRetry),
+              if (failed && upload.error != photoUnsupportedUploadError)
+                NeoTextButton(label: l10n.chatRetry, onPressed: onRetry),
               NeoIconButton(icon: NeoIcons.close, label: l10n.chatRemoveFile(upload.file.name), onPressed: onRemove),
             ],
           ),

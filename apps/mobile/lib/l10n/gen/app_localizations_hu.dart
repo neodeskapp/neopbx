@@ -569,6 +569,11 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'Nem sikerült eltávolítani a helyadatokat erről a fényképről. Mentsd JPEG vagy PNG formátumban, vagy használd ezt: $chooseFile.';
+  }
+
+  @override
   String get chatPick => 'Válassz egy beszélgetést a listából.';
 
   @override

@@ -5315,6 +5315,7 @@
       "offline_queued": "Đang chờ kết nối",
       "open_file": "Mở tệp",
       "person_info": "Chi tiết về {name}",
+      "photo_unsupported": "Không thể xóa dữ liệu vị trí khỏi ảnh này. Hãy lưu dưới dạng JPEG hoặc PNG, hoặc dùng {chooseFile}.",
       "retry": "Thử lại",
       "save_file": "Lưu tệp",
       "signed_out": "Đăng nhập lại để đọc và gửi tin nhắn.",
