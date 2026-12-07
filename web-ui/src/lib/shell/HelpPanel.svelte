@@ -71,8 +71,8 @@
 		width: var(--side-w);
 		height: calc(100vh - var(--topbar-h));
 		height: calc(100dvh - var(--topbar-h));
-		border-inline-start: 1px solid var(--rule);
-		background: var(--bg-subtle);
+		border-inline-start: 1px solid var(--np-line);
+		background: var(--np-raised);
 	}
 	.help-head {
 		display: flex;
@@ -82,10 +82,14 @@
 		gap: var(--space-2);
 		min-height: var(--topbar-h);
 		padding-inline: var(--space-4) var(--space-2);
-		border-bottom: 1px solid var(--rule);
+		border-bottom: 1px solid var(--np-line);
 	}
 	.help-title {
-		font-size: var(--text-md);
+		font-family: var(--np-font-display);
+		font-size: 20px;
+		font-weight: 500;
+		line-height: 26px;
+		letter-spacing: -0.015em;
 	}
 	.help-body {
 		flex: 1;

@@ -7,36 +7,41 @@ import * as v from 'valibot';
 import { Ok, api, wrapped, TimeMsSet } from './client.ts';
 import { AccessibilitySaved } from './accessibility.ts';
 
-/** A page of the navigation, as the server sends it: it decides which pages a person sees */
-export const NavPage = v.object({
-	/** The page's id, unique in the navigation */
-	page: v.string(),
-	/** Its address without the base: "/extensions", "/settings?tab=mail" */
+/** A sub-page of a navigation entry, shown as a tab under the page title or a Settings section */
+export const NavTab = v.object({
+	id: v.string(),
+	/** Its address without the base: "/admin/people/extensions" */
 	href: v.string(),
 	/** Its name in the console language */
 	text: v.string(),
-	/** The group heading it sits under in "More" ('' for none) */
-	group: v.string(),
-	/** Shown all the time; the other pages of a section sit under "More" */
-	core: v.boolean(),
-	/** More words the search finds it by, in the console language */
-	keywords: v.string(),
-	/** Opens in a new tab */
-	external: v.boolean(),
-	/** A Material Symbols name, shown in the bottom bar on phones */
-	icon: v.string(),
-	/** In the bottom bar on phones */
-	bottom: v.boolean()
+	/** More words the search finds it by */
+	keywords: v.string()
 });
-export type NavPage = v.InferOutput<typeof NavPage>;
+export type NavTab = v.InferOutput<typeof NavTab>;
 
-export const NavSection = v.object({
+/** One entry in an area's flat menu list */
+export const NavEntry = v.object({
+	id: v.string(),
+	/** Its landing address without the base */
+	href: v.string(),
+	/** Its name in the console language */
+	text: v.string(),
+	/** More words the search finds it by */
+	keywords: v.string(),
+	/** Sub-pages shown as a tab row under the page title (or side list on Settings) */
+	tabs: v.array(NavTab)
+});
+export type NavEntry = v.InferOutput<typeof NavEntry>;
+
+/** One area on the far-left rail (phone, supervisor, admin); only sent when the account may open it */
+export const NavArea = v.object({
 	id: v.string(),
 	icon: v.string(),
 	text: v.string(),
-	pages: v.array(NavPage)
+	href: v.string(),
+	entries: v.array(NavEntry)
 });
-export type NavSection = v.InferOutput<typeof NavSection>;
+export type NavArea = v.InferOutput<typeof NavArea>;
 
 export const Language = v.object({
 	code: v.string(),
@@ -96,7 +101,7 @@ export const Bootstrap = v.object({
 	access: v.nullable(PanelAccess),
 	/** The owner: every permission, whatever the role table says */
 	is_owner: v.boolean(),
-	nav: v.array(NavSection),
+	nav: v.array(NavArea),
 	lang: v.object({
 		code: v.string(),
 		dir: v.picklist(['ltr', 'rtl']),

@@ -95,7 +95,7 @@
 				</Option>
 			{/each}
 		</Rows>
-		<LineRow label={t('webcaller.status.forwarding')} glyph="transfer" href={link('/status')} />
+		<LineRow label={t('webcaller.status.forwarding')} glyph="transfer" href={link('/phone/status')} />
 	{:else if kind === 'system'}
 		<Rows role="radiogroup" name={t('caller.system.title')}>
 			<Option

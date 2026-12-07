@@ -48,14 +48,23 @@
 	import { t, tf } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import BrandLogo from '#lib/shell/BrandLogo.svelte';
+	import HelpPanel from '#lib/shell/HelpPanel.svelte';
 	import IdleWarning from '#lib/shell/IdleWarning.svelte';
+	import PhoneBottomRail from '#lib/shell/PhoneBottomRail.svelte';
+	import Rail from '#lib/shell/Rail.svelte';
+	import RailIcon from '#lib/shell/RailIcon.svelte';
+	import { hasRail, phoneMoreEntries } from '#lib/shell/nav-model.ts';
 	import { goLogin, startGuard, stopGuard } from '#lib/shell/session-guard.svelte.ts';
+	import { signOut } from '#lib/shell/sign-out.ts';
 	import { ERROR_KEY } from '#lib/softphone/labels.ts';
 	import type { CallSnapshot } from '#lib/softphone/types.ts';
 	import { session, startSession } from '#lib/state/session.svelte.ts';
 	import { initTheme } from '#lib/state/theme.svelte.ts';
 	import { announce } from '#lib/ui/announce.svelte.ts';
 	import DialogHost from '#lib/ui/DialogHost.svelte';
+	import Menu from '#lib/ui/Menu.svelte';
+	import MenuDivider from '#lib/ui/MenuDivider.svelte';
+	import MenuItem from '#lib/ui/MenuItem.svelte';
 	import { openLayers } from '#lib/ui/layers.ts';
 	import SkipLink from '#lib/ui/SkipLink.svelte';
 	import ToastHost from '#lib/ui/ToastHost.svelte';
@@ -70,6 +79,15 @@
 	let starting = $state(false);
 	let main = $state<HTMLElement | null>(null);
 	let search = $state<HTMLInputElement | null>(null);
+	let helpOpen = $state(false);
+	let helpButton = $state<HTMLButtonElement | null>(null);
+	let moreOpen = $state(false);
+	let moreButton = $state<HTMLButtonElement | null>(null);
+	const uid = $props.id();
+	const helpId = `${uid}-help`;
+	const inDesktopApp = $derived(typeof window !== 'undefined' && !!desktopBridge());
+	const showAreaRail = $derived(hasRail(session.nav) && !inDesktopApp);
+	const moreEntries = $derived(phoneMoreEntries(session.nav));
 
 	async function start() {
 		starting = true;
@@ -353,34 +371,78 @@
 
 {#if session.ready}
 	<SkipLink />
-	<div class={['np-app', `layout-${viewport.layout}`, ui.firstRun && 'first-run']}>
-		<header class="np-bar">
-			<a class="logo" href={link('/phone')}><BrandLogo name="NeoPBX" /></a>
-			{#if viewport.layout === 'wide' && !ui.firstRun}
-				<SearchBox
-					bind:element={search}
-					oncall={(n) => void ui.dial(n)}
-					onrecent={(id) => {
-						const row = recent.rows().find((r) => r.id === id);
-						if (row)
-							ui.selected = { kind: 'recent', row, call: recent.calls.find((c) => c.id === id) ?? null };
-						// eslint-disable-next-line svelte/no-navigation-without-resolve
-						void goto(link('/phone/recent'));
-					}}
-				/>
-			{/if}
-			<span class="fill"></span>
-			{#if !ui.firstRun}
-				{#if viewport.layout !== 'phone'}<StatusButton />{/if}
-				<SystemButton />
-				<a
-					class="icon-link"
-					href={link(settingsOpen ? '/phone' : '/phone/settings')}
-					aria-label={settingsOpen ? t('caller.close_settings') : t('caller.settings.title')}
-					aria-current={settingsOpen ? 'page' : undefined}><Glyph name="settings" /></a
-				>
-			{/if}
-		</header>
+	<div class="caller-frame">
+		{#if showAreaRail}
+			<Rail
+				areas={session.nav}
+				activeAreaId="phone"
+				{helpOpen}
+				{helpId}
+				bind:helpButton
+				onhelp={() => (helpOpen = !helpOpen)}
+			/>
+		{/if}
+		<div class={['np-app', `layout-${viewport.layout}`, ui.firstRun && 'first-run']}>
+			<header class="np-bar">
+				<a class="logo" href={link('/phone')}><BrandLogo name="NeoPBX" /></a>
+				{#if viewport.layout === 'wide' && !ui.firstRun}
+					<SearchBox
+						bind:element={search}
+						oncall={(n) => void ui.dial(n)}
+						onrecent={(id) => {
+							const row = recent.rows().find((r) => r.id === id);
+							if (row)
+								ui.selected = { kind: 'recent', row, call: recent.calls.find((c) => c.id === id) ?? null };
+							// eslint-disable-next-line svelte/no-navigation-without-resolve
+							void goto(link('/phone/recent'));
+						}}
+					/>
+				{/if}
+				<span class="fill"></span>
+				{#if !ui.firstRun}
+					{#if viewport.layout !== 'phone'}<StatusButton />{/if}
+					<SystemButton />
+					<a
+						class="icon-link"
+						href={link(settingsOpen ? '/phone' : '/phone/settings')}
+						aria-label={settingsOpen ? t('caller.close_settings') : t('caller.settings.title')}
+						aria-current={settingsOpen ? 'page' : undefined}><Glyph name="settings" /></a
+					>
+					{#if !inDesktopApp && (moreEntries.length > 0 || !showAreaRail)}
+						<button
+							bind:this={moreButton}
+							type="button"
+							class="icon-link more-btn"
+							aria-label={tf('phone.more', 'More')}
+							aria-haspopup="menu"
+							aria-expanded={moreOpen}
+							aria-controls={moreOpen ? `${uid}-more` : undefined}
+							onclick={() => (moreOpen = !moreOpen)}
+						>
+							<RailIcon name="more" />
+						</button>
+						<Menu
+							bind:open={moreOpen}
+							anchor={moreButton}
+							align="end"
+							id={`${uid}-more`}
+							label={tf('phone.more', 'More')}
+							onclose={(ret) => {
+								if (ret) moreButton?.focus();
+							}}
+						>
+							{#each moreEntries as entry (entry.id)}
+								<MenuItem href={link(entry.href)}>{entry.text}</MenuItem>
+							{/each}
+							{#if moreEntries.length > 0}<MenuDivider />{/if}
+							<MenuItem href={link('/account')}>{t('account.title')}</MenuItem>
+							<MenuItem onselect={() => (helpOpen = true)}>{t('nav.help')}</MenuItem>
+							<MenuDivider />
+							<MenuItem onselect={signOut}>{t('user_menu.sign_out')}</MenuItem>
+						</Menu>
+					{/if}
+				{/if}
+			</header>
 
 		{#if reg === 'other_tab' || (reg === 'failed' && snap?.error) || (!ui.firstRun && caller.profile?.features.move && caller.own.elsewhere.length > 0)}
 			<div class="np-strips">
@@ -499,24 +561,31 @@
 					</div>
 				{/if}
 			</main>
-			{#if viewport.layout === 'phone'}
-				<nav class="np-tabbar" aria-label={t('caller.sections')}>
-					{#each CALLER_TABS as tb (tb.id)}
-						<a
-							href={link(tb.href)}
-							class="tab"
-							aria-current={tab === tb.id && !callCovers ? 'page' : undefined}
-							onclick={(e) => {
-								e.preventDefault();
-								openTab(tb.href);
-							}}><Glyph name={tb.glyph} /><span>{t(tb.key)}</span></a
-						>
-					{/each}
-				</nav>
+				{#if viewport.layout === 'phone'}
+					<nav class="np-tabbar" aria-label={t('caller.sections')}>
+						{#each CALLER_TABS as tb (tb.id)}
+							<a
+								href={link(tb.href)}
+								class="tab"
+								aria-current={tab === tb.id && !callCovers ? 'page' : undefined}
+								onclick={(e) => {
+									e.preventDefault();
+									openTab(tb.href);
+								}}><Glyph name={tb.glyph} /><span>{t(tb.key)}</span></a
+							>
+						{/each}
+					</nav>
+				{/if}
 			{/if}
-		{/if}
+			{#if showAreaRail}
+				<div class="np-areas">
+					<PhoneBottomRail areas={session.nav} activeAreaId="phone" inline />
+				</div>
+			{/if}
+		</div>
 	</div>
 	{#if ui.notice}<div class="np-notice" role="status">{ui.notice}</div>{/if}
+	<HelpPanel bind:open={helpOpen} docked={false} id={helpId} opener={helpButton} />
 	<SheetHost />
 	<IdleWarning />
 	<DialogHost />
@@ -537,13 +606,29 @@
 	:global(body:has(.np-app)) {
 		background: var(--np-bg);
 	}
-	.np-app {
-		display: grid;
-		grid-template-rows: 56px auto minmax(0, 1fr) auto;
-		grid-template-areas: 'bar' 'strip' 'main' 'tabs';
+	.caller-frame {
+		display: flex;
 		height: 100vh;
 		height: 100dvh;
 		overflow: hidden;
+	}
+	.np-app {
+		display: grid;
+		flex: 1;
+		grid-template-rows: 56px auto minmax(0, 1fr) auto auto;
+		grid-template-areas: 'bar' 'strip' 'main' 'tabs' 'areas';
+		min-width: 0;
+		height: 100%;
+		overflow: hidden;
+	}
+	.np-areas {
+		grid-area: areas;
+	}
+	.more-btn {
+		padding: 0;
+		border: 0;
+		background: transparent;
+		cursor: pointer;
 	}
 	.np-bar {
 		grid-area: bar;

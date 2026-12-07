@@ -10,7 +10,9 @@
  */
 
 /** The page each intent goes to (without the base) */
-export const INTENT_PAGES: Readonly<Record<string, string>> = {};
+export const INTENT_PAGES: Readonly<Record<string, string>> = {
+	'add-person': '/admin/people'
+};
 
 export type Intent = string;
 

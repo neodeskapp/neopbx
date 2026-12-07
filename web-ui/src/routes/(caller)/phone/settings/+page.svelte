@@ -37,6 +37,7 @@
 	import { formatRelative } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
+	import { defaultHref } from '#lib/shell/nav-model.ts';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { StepUpCancelled, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { browserMedia, RING_TONE_IDS } from '#lib/softphone/media.ts';
@@ -409,7 +410,7 @@
 							>
 						</button>
 					{/if}
-					<LineRow label={t('webcaller.status.forwarding')} glyph="transfer" href={link('/status')} />
+					<LineRow label={t('webcaller.status.forwarding')} glyph="transfer" href={link('/phone/status')} />
 				</div>
 			</div>
 
@@ -427,9 +428,11 @@
 				{:else}
 					<p class="quiet">{t('webcaller.settings.install_manual')}</p>
 				{/if}
-				<div class="console">
-					<LineRow label={t('caller.settings.console')} glyph="open" href={link('/')} />
-				</div>
+				{#if session.nav.length > 1}
+					<div class="console">
+						<LineRow label={t('caller.settings.console')} glyph="open" href={link(defaultHref(session.nav))} />
+					</div>
+				{/if}
 			</div>
 
 			{#if server}

@@ -9,7 +9,7 @@
 </script>
 
 <h1 class="sr-only" tabindex="-1">{t('caller.tabs.chat')}</h1>
-<div class="np-chat"><ChatView base="/phone/chat" compact /></div>
+<div class="np-chat"><ChatView base="/phone/chat" settingsHref="/admin/messaging" compact /></div>
 
 <style>
 	.np-chat {
