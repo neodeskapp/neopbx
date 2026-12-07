@@ -49,26 +49,28 @@ class CallControl extends StatelessWidget {
               AnimatedScale(
                 scale: state.pressed ? 0.95 : 1,
                 duration: context.reduceMotion ? Duration.zero : NeoMotion.press,
-                child: AnimatedContainer(
-                  duration: duration,
-                  curve: NeoMotion.easeOut,
+                child: SizedBox(
                   width: size,
                   height: size,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isOn ? c.ink : (state.pressed ? c.pressed : Colors.transparent),
-                    border: Border.all(color: isOn ? c.ink : c.lineStrong),
-                  ),
-                  foregroundDecoration: state.focused
-                      ? BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: c.focus, width: 2),
-                        )
-                      : null,
-                  child: TweenAnimationBuilder<Color?>(
-                    tween: ColorTween(end: isOn ? c.inverse : c.ink),
+                  child: AnimatedContainer(
                     duration: duration,
-                    builder: (context, color, _) => Icon(icon, size: iconSize, color: color),
+                    curve: NeoMotion.easeOut,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isOn ? c.ink : (state.pressed ? c.pressed : Colors.transparent),
+                      border: Border.all(color: isOn ? c.ink : c.lineStrong),
+                    ),
+                    foregroundDecoration: state.focused
+                        ? BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: c.focus, width: 2),
+                          )
+                        : null,
+                    child: TweenAnimationBuilder<Color?>(
+                      tween: ColorTween(end: isOn ? c.inverse : c.ink),
+                      duration: duration,
+                      builder: (context, color, _) => Icon(icon, size: iconSize, color: color),
+                    ),
                   ),
                 ),
               ),
@@ -111,9 +113,13 @@ class RecordingLabel extends StatelessWidget {
           decoration: BoxDecoration(color: c.red, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(
-          time,
-          style: NeoText.caption.copyWith(color: c.ink, fontWeight: FontWeight.w500),
+        Flexible(
+          child: Text(
+            time,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: NeoText.caption.copyWith(color: c.ink, fontWeight: FontWeight.w500),
+          ),
         ),
       ],
     );
