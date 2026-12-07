@@ -1,0 +1,137 @@
+{
+  "key": {
+    "scalar_hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+    "x": "UVw9brnjlrkE0_7Kf1T9zQzB6Ze_N13KUVrQpsO0A18",
+    "y": "RTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q",
+    "thumbprint": "6UoWwDCkLjV0J-pQG8c0THxbVhBcpR0AZDift1Yl5DM"
+  },
+  "clock_unix": 1796655600,
+  "vectors": [
+    {
+      "name": "public password sign-in without ath",
+      "method": "POST",
+      "address": "https://pbx.example",
+      "path": "/api/app/sign-in/password",
+      "target": "https://pbx.example/api/app/sign-in/password",
+      "token": "",
+      "ath": "",
+      "jti": "vector-jti-password-0001",
+      "proof_parts": [
+        "eyJhbGciOiJFUzI1NiIsImp3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6IlVWdzlicm5qbHJrRTBfN0tmMVQ5elF6QjZaZV9OMTNLVVZyUXBzTzBBMTgiLCJ5IjoiUlRhLU9sRHpHUHY1cFVkWkFxSWhVQ3Z2RFZmZ2pGT3l6QXBXOFgyZmsxUSJ9LCJ0eXAiOiJkcG9wK2p3dCJ9",
+        "eyJodG0iOiJQT1NUIiwiaHR1IjoiaHR0cHM6Ly9wYnguZXhhbXBsZS9hcGkvYXBwL3NpZ24taW4vcGFzc3dvcmQiLCJpYXQiOjE3OTY2NTU2MDAsImp0aSI6InZlY3Rvci1qdGktcGFzc3dvcmQtMDAwMSJ9",
+        "bUFO5GMBZ_9kb7sYn6Dq4EiH1WHkbOrdsEXrCNwDsdLm8nxVdPeGqdqYPVGYhsAXAlQloSW8ldKJAZeJCGn-8Q"
+      ],
+      "client_proof_parts": [
+        "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiVVZ3OWJybmpscmtFMF83S2YxVDl6UXpCNlplX04xM0tVVnJRcHNPMEExOCIsInkiOiJSVGEtT2xEekdQdjVwVWRaQXFJaFVDdnZEVmZnakZPeXpBcFc4WDJmazFRIn19",
+        "eyJqdGkiOiJ2ZWN0b3ItanRpLXBhc3N3b3JkLTAwMDEtZGFydCIsImh0bSI6IlBPU1QiLCJodHUiOiJodHRwczovL3BieC5leGFtcGxlL2FwaS9hcHAvc2lnbi1pbi9wYXNzd29yZCIsImlhdCI6MTc5NjY1NTYwMH0",
+        "ujmUMJp3hLK8drtIPF_NfYLJO_4LwFm0ATiQNNgUZPK_4_LbfHDnSJVHVMdk2IkrKOieUbJVDWifPRGD1deimQ"
+      ]
+    },
+    {
+      "name": "authenticated GET with access token and query stripped",
+      "method": "GET",
+      "address": "https://pbx.example",
+      "path": "/api/me?limit=10",
+      "target": "https://pbx.example/api/me",
+      "token": "npa_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ath": "1W9ZCm5yrg8wthdLXZjFGm1pwDvfO6HS857HMujHsT4",
+      "jti": "vector-jti-api-get-0002",
+      "proof_parts": [
+        "eyJhbGciOiJFUzI1NiIsImp3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6IlVWdzlicm5qbHJrRTBfN0tmMVQ5elF6QjZaZV9OMTNLVVZyUXBzTzBBMTgiLCJ5IjoiUlRhLU9sRHpHUHY1cFVkWkFxSWhVQ3Z2RFZmZ2pGT3l6QXBXOFgyZmsxUSJ9LCJ0eXAiOiJkcG9wK2p3dCJ9",
+        "eyJhdGgiOiIxVzlaQ201eXJnOHd0aGRMWFpqRkdtMXB3RHZmTzZIUzg1N0hNdWpIc1Q0IiwiaHRtIjoiR0VUIiwiaHR1IjoiaHR0cHM6Ly9wYnguZXhhbXBsZS9hcGkvbWUiLCJpYXQiOjE3OTY2NTU2MDAsImp0aSI6InZlY3Rvci1qdGktYXBpLWdldC0wMDAyIn0",
+        "kWrequ4XcMl4amG21BXnryEWvoGqrOx5D0TErT6wM0pUkut5r3vANS05HpMbm87MnVdDlHlN60QeDPbTXo2ONQ"
+      ],
+      "client_proof_parts": [
+        "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiVVZ3OWJybmpscmtFMF83S2YxVDl6UXpCNlplX04xM0tVVnJRcHNPMEExOCIsInkiOiJSVGEtT2xEekdQdjVwVWRaQXFJaFVDdnZEVmZnakZPeXpBcFc4WDJmazFRIn19",
+        "eyJqdGkiOiJ2ZWN0b3ItanRpLWFwaS1nZXQtMDAwMi1kYXJ0IiwiaHRtIjoiR0VUIiwiaHR1IjoiaHR0cHM6Ly9wYnguZXhhbXBsZS9hcGkvbWUiLCJpYXQiOjE3OTY2NTU2MDAsImF0aCI6IjFXOVpDbTV5cmc4d3RoZExYWmpGR20xcHdEdmZPNkhTODU3SE11akhzVDQifQ",
+        "p-VQ6HGUG-kL741sulPSbHR6rDdzQRXpRYdWf5qboQOk5EaDRH6yEW-mCrY_0W3Oqy3ljDTTM5zU1BzTLla3DA"
+      ]
+    },
+    {
+      "name": "refresh token rotation with custom port",
+      "method": "POST",
+      "address": "https://pbx.example:8443",
+      "path": "/api/app/refresh",
+      "target": "https://pbx.example:8443/api/app/refresh",
+      "token": "npr_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "ath": "29iFxC5v3Pe2ZSn2j5l8UJl3EK_1XJs3BbSxP2cBU-I",
+      "jti": "vector-jti-refresh-0003",
+      "proof_parts": [
+        "eyJhbGciOiJFUzI1NiIsImp3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6IlVWdzlicm5qbHJrRTBfN0tmMVQ5elF6QjZaZV9OMTNLVVZyUXBzTzBBMTgiLCJ5IjoiUlRhLU9sRHpHUHY1cFVkWkFxSWhVQ3Z2RFZmZ2pGT3l6QXBXOFgyZmsxUSJ9LCJ0eXAiOiJkcG9wK2p3dCJ9",
+        "eyJhdGgiOiIyOWlGeEM1djNQZTJaU24yajVsOFVKbDNFS18xWEpzM0JiU3hQMmNCVS1JIiwiaHRtIjoiUE9TVCIsImh0dSI6Imh0dHBzOi8vcGJ4LmV4YW1wbGU6ODQ0My9hcGkvYXBwL3JlZnJlc2giLCJpYXQiOjE3OTY2NTU2MDAsImp0aSI6InZlY3Rvci1qdGktcmVmcmVzaC0wMDAzIn0",
+        "Jd0YhkeJKl5e7VeZ8Pk74zmc36c-EgXxCQYxj1Q5Ad0OeTOf6LN9bG78RxP-ptMTa41H27dyxYVuoxUjVdsPeQ"
+      ],
+      "client_proof_parts": [
+        "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiVVZ3OWJybmpscmtFMF83S2YxVDl6UXpCNlplX04xM0tVVnJRcHNPMEExOCIsInkiOiJSVGEtT2xEekdQdjVwVWRaQXFJaFVDdnZEVmZnakZPeXpBcFc4WDJmazFRIn19",
+        "eyJqdGkiOiJ2ZWN0b3ItanRpLXJlZnJlc2gtMDAwMy1kYXJ0IiwiaHRtIjoiUE9TVCIsImh0dSI6Imh0dHBzOi8vcGJ4LmV4YW1wbGU6ODQ0My9hcGkvYXBwL3JlZnJlc2giLCJpYXQiOjE3OTY2NTU2MDAsImF0aCI6IjI5aUZ4QzV2M1BlMlpTbjJqNWw4VUpsM0VLXzFYSnMzQmJTeFAyY0JVLUkifQ",
+        "VqP0wNya3LNGZyz0CQkQATV6Cqpo9V6puc4KAI9lF3kg7Wvq7dpyxC9iF3zNgM7JAI6mt7dO9GdgdYOhMNHfMA"
+      ]
+    },
+    {
+      "name": "websocket upgrade uses https target and strips device query",
+      "method": "GET",
+      "address": "https://pbx.example",
+      "path": "/ws/sip?device=dev-1",
+      "target": "https://pbx.example/ws/sip",
+      "token": "npa_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ath": "1W9ZCm5yrg8wthdLXZjFGm1pwDvfO6HS857HMujHsT4",
+      "jti": "vector-jti-wss-sip-0004",
+      "proof_parts": [
+        "eyJhbGciOiJFUzI1NiIsImp3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6IlVWdzlicm5qbHJrRTBfN0tmMVQ5elF6QjZaZV9OMTNLVVZyUXBzTzBBMTgiLCJ5IjoiUlRhLU9sRHpHUHY1cFVkWkFxSWhVQ3Z2RFZmZ2pGT3l6QXBXOFgyZmsxUSJ9LCJ0eXAiOiJkcG9wK2p3dCJ9",
+        "eyJhdGgiOiIxVzlaQ201eXJnOHd0aGRMWFpqRkdtMXB3RHZmTzZIUzg1N0hNdWpIc1Q0IiwiaHRtIjoiR0VUIiwiaHR1IjoiaHR0cHM6Ly9wYnguZXhhbXBsZS93cy9zaXAiLCJpYXQiOjE3OTY2NTU2MDAsImp0aSI6InZlY3Rvci1qdGktd3NzLXNpcC0wMDA0In0",
+        "qkCt5Y9d_PbGi9jS5uV6fS6imy0hFtgYVcIl-RY0HTeOUsK8YXuie3qNDQjhF2eRNw0Ptv4DEy45OMiNsf49Bg"
+      ],
+      "client_proof_parts": [
+        "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiVVZ3OWJybmpscmtFMF83S2YxVDl6UXpCNlplX04xM0tVVnJRcHNPMEExOCIsInkiOiJSVGEtT2xEekdQdjVwVWRaQXFJaFVDdnZEVmZnakZPeXpBcFc4WDJmazFRIn19",
+        "eyJqdGkiOiJ2ZWN0b3ItanRpLXdzcy1zaXAtMDAwNC1kYXJ0IiwiaHRtIjoiR0VUIiwiaHR1IjoiaHR0cHM6Ly9wYnguZXhhbXBsZS93cy9zaXAiLCJpYXQiOjE3OTY2NTU2MDAsImF0aCI6IjFXOVpDbTV5cmc4d3RoZExYWmpGR20xcHdEdmZPNkhTODU3SE11akhzVDQifQ",
+        "SdNRxptvnHzTzNsCom-k6cGOer62KwrfeKYhvfc-f2z8IIMFBA4buAugm9c8wpHlU8STVgWyloVZwESobpFSMw"
+      ]
+    },
+    {
+      "name": "loopback http development server",
+      "method": "GET",
+      "address": "http://127.0.0.1:3376",
+      "path": "/ws/console-events",
+      "target": "http://127.0.0.1:3376/ws/console-events",
+      "token": "npa_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ath": "1W9ZCm5yrg8wthdLXZjFGm1pwDvfO6HS857HMujHsT4",
+      "jti": "vector-jti-loopback-0005",
+      "proof_parts": [
+        "eyJhbGciOiJFUzI1NiIsImp3ayI6eyJjcnYiOiJQLTI1NiIsImt0eSI6IkVDIiwieCI6IlVWdzlicm5qbHJrRTBfN0tmMVQ5elF6QjZaZV9OMTNLVVZyUXBzTzBBMTgiLCJ5IjoiUlRhLU9sRHpHUHY1cFVkWkFxSWhVQ3Z2RFZmZ2pGT3l6QXBXOFgyZmsxUSJ9LCJ0eXAiOiJkcG9wK2p3dCJ9",
+        "eyJhdGgiOiIxVzlaQ201eXJnOHd0aGRMWFpqRkdtMXB3RHZmTzZIUzg1N0hNdWpIc1Q0IiwiaHRtIjoiR0VUIiwiaHR1IjoiaHR0cDovLzEyNy4wLjAuMTozMzc2L3dzL2NvbnNvbGUtZXZlbnRzIiwiaWF0IjoxNzk2NjU1NjAwLCJqdGkiOiJ2ZWN0b3ItanRpLWxvb3BiYWNrLTAwMDUifQ",
+        "E0ZzQlnistYKE3cfdMu0iDex5ucPeR2cPvyvqVtVkMNKqWPmMu_XvGfgNm2ybNckR3wk-6_fqtrExDw72oDIjQ"
+      ],
+      "client_proof_parts": [
+        "eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7Imt0eSI6IkVDIiwiY3J2IjoiUC0yNTYiLCJ4IjoiVVZ3OWJybmpscmtFMF83S2YxVDl6UXpCNlplX04xM0tVVnJRcHNPMEExOCIsInkiOiJSVGEtT2xEekdQdjVwVWRaQXFJaFVDdnZEVmZnakZPeXpBcFc4WDJmazFRIn19",
+        "eyJqdGkiOiJ2ZWN0b3ItanRpLWxvb3BiYWNrLTAwMDUtZGFydCIsImh0bSI6IkdFVCIsImh0dSI6Imh0dHA6Ly8xMjcuMC4wLjE6MzM3Ni93cy9jb25zb2xlLWV2ZW50cyIsImlhdCI6MTc5NjY1NTYwMCwiYXRoIjoiMVc5WkNtNXlyZzh3dGhkTFhaakZHbTFwd0R2Zk82SFM4NTdITXVqSHNUNCJ9",
+        "7cPkZn3ZJycz5W48qWVSOawS3S_BC5fVId0ZY0hkt2xhmNptpColxkWuJL_omY1nRa3pxJK2YZB0qXAramEBcA"
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "scheme": "https",
+      "host": "PBX.EXAMPLE:443",
+      "path": "/api/me?limit=1",
+      "target": "https://pbx.example/api/me"
+    },
+    {
+      "scheme": "https",
+      "host": "[2001:DB8::1]:443",
+      "path": "/api/me",
+      "target": "https://[2001:db8::1]/api/me"
+    },
+    {
+      "scheme": "https",
+      "host": "PBX.EXAMPLE:8443",
+      "path": "/api/me?a=1",
+      "target": "https://pbx.example:8443/api/me"
+    },
+    {
+      "scheme": "http",
+      "host": "127.0.0.1:80",
+      "path": "/api/me",
+      "target": "http://127.0.0.1/api/me"
+    }
+  ]
+}

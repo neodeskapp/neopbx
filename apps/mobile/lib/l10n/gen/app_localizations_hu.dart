@@ -16,6 +16,10 @@ class AppLocalizationsHu extends AppLocalizations {
   String get addChecking => 'A cím ellenőrzése';
 
   @override
+  String get addErrorAppTooOld =>
+      'Ez az alkalmazás túl régi a telefonrendszerhez. Frissítsd az alkalmazást, és próbáld újra.';
+
+  @override
   String get addErrorCertificate => 'Ennek a címnek a tanúsítványa nem érvényes, ezért az alkalmazás nem csatlakozik.';
 
   @override
@@ -32,6 +36,10 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Ezen a címen nem válaszol NeoPBX.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'Ez a telefonrendszer túl régi az alkalmazáshoz. Kérd meg a rendszergazdát, hogy frissítse.';
 
   @override
   String get addText => 'Írd be a telefonrendszered címét. A rendszergazdád meg tudja mondani.';
@@ -1192,10 +1200,19 @@ class AppLocalizationsHu extends AppLocalizations {
   String get dialStar => 'Csillag';
 
   @override
+  String get errorAddressBlocked => 'Az Ön címéről érkező kérések le vannak tiltva.';
+
+  @override
   String get errorNetwork => 'A szerver nem érhető el. Ellenőrizze a kapcsolatot, és próbálja újra.';
 
   @override
   String get errorNoPermission => 'Ehhez nincs jogosultsága. Forduljon egy rendszergazdához.';
+
+  @override
+  String get errorRateLimited => 'Túl sok kérés. Várjon egy kicsit, és próbálja újra.';
+
+  @override
+  String get errorServer => 'Hiba történt a kiszolgálón. Próbáld újra.';
 
   @override
   String get errorTryAgain => 'Újrapróbálás';
@@ -1765,6 +1782,15 @@ class AppLocalizationsHu extends AppLocalizations {
   String get save => 'Mentés';
 
   @override
+  String get sessionsAppHeading => 'Alkalmazás-munkamenetek';
+
+  @override
+  String get sessionsBrowserHeading => 'Böngészős munkamenetek';
+
+  @override
+  String get sessionsBrowserWebOnly => 'A böngészős munkamenetek csak a webes konzolon tekinthetők meg és zárhatók le.';
+
+  @override
   String get sessionsEmpty => 'Nincsenek munkamenetek.';
 
   @override
@@ -1772,6 +1798,10 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'A munkamenetet nem sikerült befejezni.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Ez kijelentkezteti ezt a telefont ebből a telefonrendszerből. Később újra bejelentkezhetsz.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2136,6 +2166,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get signIn => 'Bejelentkezés';
 
   @override
+  String get signInAddressNotAllowed => 'Ez a telefonrendszer nem érhető el a címedről.';
+
+  @override
   String get signInCode => 'Kód';
 
   @override
@@ -2146,14 +2179,69 @@ class AppLocalizationsHu extends AppLocalizations {
   String get signInCodeTitle => 'Add meg a kódot';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Fiók: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Folytatás előtt győződj meg róla, hogy megbízol ebben a telefonrendszerben. A telefon abba a fiókba jelentkezik be, amely a kódot létrehozta.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Engedélyezd a kamera hozzáférését a telefon beállításaiban a QR-kód beolvasásához, vagy importálj inkább beállítási fájlt.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Ezen az eszközön nincs elérhető kamera. Importálj inkább beállítási fájlt.';
+
+  @override
+  String get signInEnrolConfirm => 'Bejelentkezés ebbe a telefonrendszerbe';
+
+  @override
+  String get signInEnrolExpired =>
+      'Ez a beállítási kód lejárt vagy már felhasználták. Készíts újat a webes konzolon, és próbáld újra.';
+
+  @override
+  String get signInEnrolInvalid => 'Ez a beállítási kód vagy fájl érvénytelen.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Ezen a telefonon már be van jelentkezve $account ezen a telefonrendszeren. A folytatás lecseréli azt a bejelentkezést.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Telefonrendszer: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Beállítás megerősítése';
+
+  @override
   String get signInErrorUnknown => 'Valami hiba történt. Próbáld újra.';
+
+  @override
+  String get signInImportFile => 'Beállítási fájl importálása';
 
   @override
   String get signInMustEnrol =>
       'A telefonrendszered először második faktort kér. Állítsd be a webes konzolon, majd jelentkezz be itt.';
 
   @override
+  String get signInNoMethods => 'Ez a telefonrendszer nem kínál bejelentkezési módot ehhez az alkalmazáshoz.';
+
+  @override
   String get signInOtherAddress => 'Másik cím használata';
+
+  @override
+  String get signInPasskey => 'Bejelentkezés jelkulccsal';
+
+  @override
+  String get signInPasskeyFailed => 'A bejelentkezés a jelkulccsal nem sikerült.';
+
+  @override
+  String get signInPasskeyNone => 'Ezen a telefonon nem található hozzáférési kulcs ehhez a telefonrendszerhez.';
 
   @override
   String signInProvider(String name) {
@@ -2171,9 +2259,19 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'QR-kód beolvasása';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'A munkameneted véget ért a szerveren, ezért újra be kell jelentkezned.';
+
+  @override
+  String get signInSessionMigrated =>
+      'Az alkalmazás frissítette a bejelentkezés módját, ezért újra be kell jelentkezned.';
 
   @override
   String signInTitle(String name) {

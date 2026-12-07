@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/platform/install_key.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/calls/call_screens.dart';
@@ -117,6 +118,7 @@ void main() {
         overrides: [
           secretStoreProvider.overrideWithValue(PlatformSecretStore()),
           preferencesProvider.overrideWithValue(PlatformPreferencesStore()),
+          installKeyStoreProvider.overrideWithValue(const PlatformInstallKeyStore()),
         ],
         child: const NeoPbxApp(),
       ),
@@ -154,6 +156,15 @@ void main() {
       timeout: const Duration(seconds: 35),
     );
     final deviceId = callService.deviceIdOf(systemId)!;
+    final activeConn = await container.read(activeConnectionProvider.future);
+    expect(activeConn, isNotNull);
+    expect(activeConn!.appSessionId, isNotNull);
+    expect(activeConn.appSessionId, isNotEmpty);
+    final ownDevices = await activeConn.api.listMyDevices();
+    final appDevice = ownDevices.items.where((d) => d.id == deviceId).firstOrNull;
+    expect(appDevice, isNotNull);
+    expect(appDevice!.kind, 'app');
+    expect(appDevice.clientKind, 'mobile');
     await control.post('/verify/registered', <String, Object?>{'device_id': deviceId});
 
     // 3. Place outgoing call to farm phone B (201) via dial pad.

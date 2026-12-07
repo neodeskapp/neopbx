@@ -84,6 +84,7 @@ class LiveEventSocket {
     Duration Function(int attempt)? backoff,
     Duration Function(int attempt)? replacedBackoff,
     DateTime Function()? now,
+    this._onSessionRejected,
   }) : _backoff = backoff ?? liveBackoff,
        _replacedBackoff = replacedBackoff ?? liveReplacedBackoff,
        _now = now ?? DateTime.now;
@@ -98,6 +99,7 @@ class LiveEventSocket {
   final Duration Function(int attempt) _backoff;
   final Duration Function(int attempt) _replacedBackoff;
   final DateTime Function() _now;
+  final Future<bool> Function()? _onSessionRejected;
   final _messages = StreamController<LiveMessage>.broadcast();
   final _states = StreamController<LiveConnection>.broadcast();
   WebSocket? _socket;
@@ -175,11 +177,36 @@ class LiveEventSocket {
       );
     } on SocketRefused catch (e) {
       if (gen != _generation) return;
-      if (e.status == 401) return _end(LiveStatus.signedOut);
+      if (e.status == 401) {
+        await _handleSessionRejected(gen);
+        return;
+      }
       if (e.status == 403) return _end(LiveStatus.refused);
       _scheduleRetry(gen);
     } on Object {
       if (gen != _generation) return;
+      _scheduleRetry(gen);
+    }
+  }
+
+  Future<void> _handleSessionRejected(int gen) async {
+    final recover = _onSessionRejected;
+    if (recover == null) {
+      _end(LiveStatus.signedOut);
+      return;
+    }
+    try {
+      final recovered = await recover();
+      if (!_running || gen != _generation) return;
+      if (recovered) {
+        _attempt = 0;
+        unawaited(_connect(gen));
+      } else {
+        _end(LiveStatus.signedOut);
+      }
+    } on Object {
+      if (!_running || gen != _generation) return;
+      // Transient failure (network offline or app lock active): keep retrying.
       _scheduleRetry(gen);
     }
   }
@@ -215,8 +242,12 @@ class LiveEventSocket {
     unawaited(_subscription?.cancel());
     _subscription = null;
     if (!_running) return;
-    // 1008 "session ended": the server's check of the session failed.
-    if (closeCode == 1008) return _end(LiveStatus.signedOut);
+    // 1008 "session ended": either the access token expired or the session
+    // was revoked. Let app sessions refresh before declaring signed out.
+    if (closeCode == 1008) {
+      unawaited(_handleSessionRejected(_generation));
+      return;
+    }
     _scheduleRetry(_generation, replaced: closeCode == closeReplaced);
   }
 

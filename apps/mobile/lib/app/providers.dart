@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/api/app_session.dart';
 import '../core/api/cookie_jar.dart';
 import '../core/api/server_address.dart';
 import '../core/events/live_events.dart';
@@ -17,9 +18,13 @@ import '../core/phone_systems/phone_system.dart';
 import '../core/phone_systems/phone_systems_repository.dart';
 import '../core/platform/browser_sign_in.dart';
 import '../core/platform/device_contacts.dart';
+import '../core/platform/enrolment_platform.dart';
+import '../core/platform/install_key.dart';
+import '../core/platform/passkey_sign_in.dart';
 import '../core/platform/recording_audio.dart';
 import '../core/storage/stores.dart';
 import '../features/chat/chat_providers.dart';
+import '../features/settings/app_lock_guard.dart';
 import '../features/voicemail/voicemail_providers.dart';
 
 /// Settings fixed at build time.
@@ -52,8 +57,81 @@ final preferencesProvider = Provider<PreferencesStore>(
 
 final connectionFactoryProvider = Provider<ConnectionFactory>((ref) => HttpConnectionFactory());
 
+/// Non-exportable P-256 install keys in the platform's Keychain or Android
+/// Keystore, one per install and phone system.
+final installKeyStoreProvider = Provider<InstallKeyStore>((ref) => const PlatformInstallKeyStore());
+
+/// Serializes token refreshes per phone system across callers and isolates.
+final sessionRefreshLockProvider = Provider<SessionRefreshLock>(
+  (ref) => FileSessionRefreshLock(() => ref.read(installKeyStoreProvider).lockDirectory()),
+);
+
+/// App-lock gate consulted before using a refresh token.
+final refreshGateProvider = Provider<RefreshGate?>((ref) => ref.read(appLockGuardProvider).authorizeRefresh);
+
 /// The system browser for an identity provider's sign-in.
 final browserSignInProvider = Provider<BrowserSignIn>((ref) => const PlatformBrowserSignIn());
+
+/// Native passkey assertions through iOS AuthenticationServices or Android
+/// Credential Manager.
+final passkeySignInProvider = Provider<PasskeySignIn>((ref) => const PlatformPasskeySignIn());
+
+/// Platform QR scanner, `.enrolment` file picker and `neopbx://enrol#...` deep links.
+final enrolmentPlatformProvider = Provider<EnrolmentPlatform>((ref) {
+  final platform = PlatformEnrolmentPlatform();
+  ref.onDispose(platform.dispose);
+  return platform;
+});
+
+/// Holds an incoming `neopbx://enrol#...` deep link in memory until
+/// [SignInScreen] consumes it, keeping the one-time secret out of router URLs.
+final pendingEnrolmentLinkProvider = NotifierProvider<PendingEnrolmentLink, String?>(PendingEnrolmentLink.new);
+
+class PendingEnrolmentLink extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void offer(String link) => state = link;
+
+  String? take() {
+    final current = state;
+    if (current != null) state = null;
+    return current;
+  }
+}
+
+/// Tracks non-revoking reachability blocks (`403 address_not_allowed`, `429`,
+/// `5xx`) per signed-in phone system so the shell can show a clear sentence
+/// while keeping the install key and tokens intact.
+final systemReachabilityProvider = NotifierProvider<SystemReachabilityController, Map<String, AppReachabilityBlock>>(
+  SystemReachabilityController.new,
+);
+
+class SystemReachabilityController extends Notifier<Map<String, AppReachabilityBlock>> {
+  @override
+  Map<String, AppReachabilityBlock> build() => const {};
+
+  void setBlock(String systemId, AppReachabilityBlock? block) {
+    if (block == null) {
+      if (!state.containsKey(systemId)) return;
+      state = {
+        for (final entry in state.entries)
+          if (entry.key != systemId) entry.key: entry.value,
+      };
+      return;
+    }
+    if (state[systemId] == block) return;
+    state = {...state, systemId: block};
+  }
+}
+
+/// Current reachability block for [activeSystemProvider], or null when
+/// reachable or signed out.
+final activeReachabilityBlockProvider = Provider<AppReachabilityBlock?>((ref) {
+  final active = ref.watch(activeSystemProvider);
+  if (active == null || !active.signedIn) return null;
+  return ref.watch(systemReachabilityProvider.select((blocks) => blocks[active.id]));
+});
 
 /// The phone's own address book, read on the device only with permission.
 final deviceContactsProvider = Provider<DeviceContacts>((ref) => const PlatformDeviceContacts());
@@ -83,7 +161,9 @@ final liveEventMessagesProvider = StreamProvider<LiveMessage>((ref) {
   });
   void handleState(LiveConnection conn) {
     if (conn.status == LiveStatus.signedOut) {
-      unawaited(ref.read(phoneSystemsProvider.notifier).markSignedOut(system.id));
+      unawaited(
+        ref.read(phoneSystemsProvider.notifier).markSignedOut(system.id, reason: AppSignOutReason.refreshRefused),
+      );
     }
   }
 
@@ -140,13 +220,76 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
   final _signingOut = <String, Future<void>>{};
 
   @override
-  Future<PhoneSystems> build() => _repo.load();
+  Future<PhoneSystems> build() async {
+    final loaded = await _repo.load();
+    var changed = false;
+    final migrated = <PhoneSystem>[];
+    for (final system in loaded.systems) {
+      if (system.signedIn && await _repo.hasLegacyCookieSession(system)) {
+        await _repo.forgetSession(system);
+        migrated.add(
+          system.copyWith(signedIn: false, installKeyId: '', signedOutReason: AppSignOutReason.sessionMigrated),
+        );
+        changed = true;
+      } else if (system.signedIn && await _repo.appSession(system) == null) {
+        // Preferences survived without device-only Keychain/Keystore credentials
+        // (for example after an iOS device backup restore): sign out cleanly.
+        await _repo.forgetSession(system);
+        if (system.installKeyId.isNotEmpty) {
+          await _deleteInstallKey(system.installKeyId);
+        }
+        migrated.add(
+          system.copyWith(signedIn: false, installKeyId: '', signedOutReason: AppSignOutReason.refreshRefused),
+        );
+        changed = true;
+      } else {
+        migrated.add(system);
+      }
+    }
+    if (!changed) return loaded;
+    final next = PhoneSystems(List.unmodifiable(migrated), loaded.activeId);
+    await _repo.save(next);
+    return next;
+  }
 
   Future<PhoneSystems> _current() async => state.value ?? await future;
 
   Future<void> _set(PhoneSystems value) async {
     state = AsyncData(value);
     await _repo.save(value);
+  }
+
+  /// Adds [system] signed in with a DPoP [session], or replaces the one with
+  /// its id or address (signing in again), and makes it the active one.
+  Future<void> addAppSession(PhoneSystem system, AppSessionCredentials session) async {
+    final now = await _current();
+    final same = now.systems.where((s) => s.id == system.id || s.address == system.address).firstOrNull;
+    final stored = (same == null ? system : system.withId(same.id)).copyWith(
+      signedIn: true,
+      installKeyId: session.keyId,
+      signedOutReason: AppSignOutReason.none,
+    );
+    final oldKeyId = same?.installKeyId ?? '';
+    if (same != null && same.username != stored.username) {
+      await _wipeSystemData(stored.id, clearPrefsAndSecrets: true, stopActiveMedia: now.activeId == stored.id);
+    }
+    await _repo.saveAppSession(stored, session);
+    ref.read(systemReachabilityProvider.notifier).setBlock(stored.id, null);
+    if (oldKeyId.isNotEmpty && oldKeyId != session.keyId) {
+      await _deleteInstallKey(oldKeyId);
+    }
+    final list = [
+      for (final s in now.systems)
+        if (s.id == stored.id) stored else s,
+      if (same == null) stored,
+    ];
+    if (now.systems.isEmpty) {
+      final prefs = ref.read(preferencesProvider);
+      if (await prefs.getString('first_run_done') != 'true') {
+        await prefs.setString('first_run_pending', 'true');
+      }
+    }
+    await _set(PhoneSystems(List.unmodifiable(list), stored.id));
   }
 
   /// Adds [system] signed in with [cookies], or replaces the one with its
@@ -247,26 +390,45 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
     await _set(PhoneSystems(now.systems, id));
   }
 
+  Future<void> _deleteInstallKey(String keyId) async {
+    if (keyId.isEmpty) return;
+    try {
+      await ref.read(installKeyStoreProvider).deleteKey(keyId);
+    } on Object {
+      // Best-effort when no platform binding exists in bare unit tests.
+    }
+  }
+
   Future<void> _signOutOnServer(PhoneSystem system) async {
     try {
       // Its own connection: the shared one depends on this controller.
-      final cookies = await _repo.session(system);
-      if (cookies.hasSession) {
-        final temp = ref.read(connectionFactoryProvider).connect(system.address, cookies);
+      final appSession = await _repo.appSession(system);
+      final factory = ref.read(connectionFactoryProvider);
+      if (appSession != null && factory is HttpConnectionFactory) {
+        final temp = factory.connectApp(
+          systemId: system.id,
+          address: system.address,
+          session: appSession,
+          keyStore: ref.read(installKeyStoreProvider),
+          readStored: () => _repo.appSession(system),
+          writeStored: (next) => _repo.saveAppSession(system, next),
+          onRevoked: (_, _) async {},
+          lock: ref.read(sessionRefreshLockProvider),
+        );
         try {
-          await temp.api.signOut();
+          await temp.api.removeMyAppSession(sessionId: appSession.sessionId);
         } finally {
-          temp.cookies.clear();
           temp.close();
         }
       }
     } on Object {
-      // Signed out here anyway: the session is forgotten below.
+      // Signed out here anyway: the session and key are wiped below.
     }
   }
 
-  /// Signs out on the server (when it answers) and forgets the session.
-  /// The phone system stays in the list, signed out.
+  /// Signs out on the server (when it answers) and wipes the session, install
+  /// key, SIP credentials and cached account data. The phone system stays in
+  /// the list, signed out.
   Future<void> signOut(String id) async {
     final now = await _current();
     final system = now.byId(id);
@@ -275,40 +437,67 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
     await markSignedOut(id);
   }
 
-  /// The server ended the session: forget it here.
-  Future<void> markSignedOut(String id) {
+  /// The server ended or refused the session: wipe credentials, install key
+  /// and cached account data here.
+  Future<void> markSignedOut(String id, {AppSignOutReason reason = AppSignOutReason.none}) {
     final inflight = _signingOut[id];
     if (inflight != null) return inflight;
-    final work = _doMarkSignedOut(id);
+    final work = _doMarkSignedOut(id, reason: reason);
     _signingOut[id] = work;
     return work.whenComplete(() => _signingOut.remove(id));
   }
 
-  Future<void> _doMarkSignedOut(String id) async {
+  Future<void> _doMarkSignedOut(String id, {required AppSignOutReason reason}) async {
     final now = await _current();
+    if (!ref.mounted) return;
     final system = now.byId(id);
     if (system == null) return;
+    final stored = await _repo.appSession(system);
     await _repo.forgetSession(system);
-    await _wipeSystemData(id, clearPrefsAndSecrets: false, stopActiveMedia: now.activeId == id);
+    if (stored != null && stored.keyId.isNotEmpty) {
+      await _deleteInstallKey(stored.keyId);
+    }
+    if (system.installKeyId.isNotEmpty && system.installKeyId != stored?.keyId) {
+      await _deleteInstallKey(system.installKeyId);
+    }
+    if (!ref.mounted) return;
+    await _wipeSystemData(id, clearPrefsAndSecrets: true, stopActiveMedia: now.activeId == id);
+    if (!ref.mounted) return;
     final latest = await _current();
+    ref.read(systemReachabilityProvider.notifier).setBlock(id, null);
     final currentSystem = latest.byId(id);
-    if (currentSystem == null || !currentSystem.signedIn) return;
+    if (currentSystem == null) return;
+    if (!currentSystem.signedIn && currentSystem.signedOutReason == reason && currentSystem.installKeyId.isEmpty) {
+      return;
+    }
     await _set(
-      PhoneSystems([for (final s in latest.systems) s.id == id ? s.copyWith(signedIn: false) : s], latest.activeId),
+      PhoneSystems([
+        for (final s in latest.systems)
+          s.id == id ? s.copyWith(signedIn: false, installKeyId: '', signedOutReason: reason) : s,
+      ], latest.activeId),
     );
   }
 
-  /// Signs out, clears per-system data on this phone, and removes the system.
+  /// Signs out, clears per-system data and install key on this phone, and
+  /// removes the system.
   Future<void> remove(String id) async {
     final before = await _current();
     final system = before.byId(id);
     final wasActive = before.activeId == id;
     if (system != null) {
+      final stored = await _repo.appSession(system);
       await _signOutOnServer(system);
       await _repo.forgetSession(system);
+      if (stored != null && stored.keyId.isNotEmpty) {
+        await _deleteInstallKey(stored.keyId);
+      }
+      if (system.installKeyId.isNotEmpty && system.installKeyId != stored?.keyId) {
+        await _deleteInstallKey(system.installKeyId);
+      }
     }
     await _wipeSystemData(id, clearPrefsAndSecrets: true, stopActiveMedia: wasActive);
     await ref.read(secretStoreProvider).delete('session.$id');
+    ref.read(systemReachabilityProvider.notifier).setBlock(id, null);
     final now = await _current();
     final rest = now.systems.where((s) => s.id != id).toList();
     final active = now.activeId == id ? rest.firstOrNull?.id : now.activeId;
@@ -352,28 +541,41 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
 }
 
 /// The connection to a signed-in phone system, null while it is signed out.
-/// It is made again only when the system's address, sign-in or user changes.
+/// It is made again only when the system's address, sign-in, user or install
+/// key changes.
 final connectionProvider = FutureProvider.family<ServerConnection?, String>((ref, id) async {
   final key = await ref.watch(
     phoneSystemsProvider.selectAsync((v) {
       final s = v.byId(id);
-      return s == null ? null : (s.address.origin, s.signedIn, s.username);
+      return s == null ? null : (s.address.origin, s.signedIn, s.username, s.installKeyId);
     }),
   );
   if (key == null || !key.$2) return null;
   final systems = await ref.read(phoneSystemsProvider.future);
   final system = systems.byId(id)!;
   final repo = ref.read(phoneSystemsRepositoryProvider);
-  final cookies = await repo.session(system);
-  if (!cookies.hasSession) return null;
-  final connection = ref
-      .read(connectionFactoryProvider)
-      .connect(
-        system.address,
-        cookies,
-        onCookiesChanged: () => repo.saveSession(system, cookies),
-        onSignedOut: (_) => ref.read(phoneSystemsProvider.notifier).markSignedOut(id),
-      );
+  final appSession = await repo.appSession(system);
+  if (appSession == null) return null;
+  final factory = ref.read(connectionFactoryProvider);
+  if (factory is! HttpConnectionFactory) return null;
+  final connection = factory.connectApp(
+    systemId: id,
+    address: system.address,
+    session: appSession,
+    keyStore: ref.read(installKeyStoreProvider),
+    readStored: () => repo.appSession(system),
+    writeStored: (next) => repo.saveAppSession(system, next),
+    onRevoked: (reason, _) async {
+      if (!ref.mounted) return;
+      await ref.read(phoneSystemsProvider.notifier).markSignedOut(id, reason: reason);
+    },
+    onReachabilityChanged: (block) {
+      if (!ref.mounted) return;
+      ref.read(systemReachabilityProvider.notifier).setBlock(id, block);
+    },
+    lock: ref.read(sessionRefreshLockProvider),
+    refreshGate: ref.read(refreshGateProvider),
+  );
   ref.onDispose(() {
     connection.cookies.clear();
     connection.close();

@@ -16,6 +16,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get addChecking => 'Kontrola adresy';
 
   @override
+  String get addErrorAppTooOld => 'Tahle aplikace je pro ústřednu příliš stará. Aktualizuj ji a zkus to znovu.';
+
+  @override
   String get addErrorCertificate => 'Certifikát této adresy není platný, proto se aplikace nepřipojí.';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Na této adrese neodpovídá žádná NeoPBX.';
+
+  @override
+  String get addErrorServerTooOld => 'Tahle ústředna je pro aplikaci příliš stará. Požádej správce o aktualizaci.';
 
   @override
   String get addText => 'Zadej adresu své telefonní ústředny. Řekne ti ji tvůj správce.';
@@ -1190,10 +1196,19 @@ class AppLocalizationsCs extends AppLocalizations {
   String get dialStar => 'Hvězdička';
 
   @override
+  String get errorAddressBlocked => 'Požadavky z vaší adresy jsou blokovány.';
+
+  @override
   String get errorNetwork => 'Server není dostupný. Zkontrolujte připojení a zkuste to znovu.';
 
   @override
   String get errorNoPermission => 'K této akci nemáte oprávnění. Obraťte se na správce.';
+
+  @override
+  String get errorRateLimited => 'Příliš mnoho požadavků. Chvíli počkejte a zkuste to znovu.';
+
+  @override
+  String get errorServer => 'Na serveru došlo k chybě. Zkuste to znovu.';
 
   @override
   String get errorTryAgain => 'Zkusit znovu';
@@ -1762,6 +1777,15 @@ class AppLocalizationsCs extends AppLocalizations {
   String get save => 'Uložit';
 
   @override
+  String get sessionsAppHeading => 'Relace aplikací';
+
+  @override
+  String get sessionsBrowserHeading => 'Relace v prohlížeči';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Relace v prohlížeči lze zobrazit a ukončit jen ve webové konzoli.';
+
+  @override
   String get sessionsEmpty => 'Žádné relace.';
 
   @override
@@ -1769,6 +1793,10 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Relaci se nepodařilo ukončit.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Tím se tenhle telefon odhlásí od téhle ústředny. Později se můžeš přihlásit znovu.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2130,6 +2158,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get signIn => 'Přihlásit se';
 
   @override
+  String get signInAddressNotAllowed => 'Tahle ústředna není z vaší adresy dostupná.';
+
+  @override
   String get signInCode => 'Kód';
 
   @override
@@ -2139,14 +2170,69 @@ class AppLocalizationsCs extends AppLocalizations {
   String get signInCodeTitle => 'Zadej kód';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Účet: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Než budeš pokračovat, ujisti se, že téhle ústředně důvěřuješ. Telefon se přihlásí k účtu, který kód vytvořil.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Povol v nastavení telefonu přístup ke kameře pro skenování QR kódu, nebo místo toho importuj soubor nastavení.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'V tomhle zařízení není dostupná kamera. Importuj místo toho soubor nastavení.';
+
+  @override
+  String get signInEnrolConfirm => 'Přihlásit se k téhle ústředně';
+
+  @override
+  String get signInEnrolExpired =>
+      'Tenhle nastavovací kód vypršel nebo už byl použit. Vytvoř nový ve webové konzoli a zkus to znovu.';
+
+  @override
+  String get signInEnrolInvalid => 'Tenhle nastavovací kód nebo soubor není platný.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'V tomhle telefonu už je na téhle ústředně účet $account. Pokračováním to přihlášení nahradíš.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Ústředna: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Potvrdit nastavení';
+
+  @override
   String get signInErrorUnknown => 'Něco se pokazilo. Zkus to znovu.';
+
+  @override
+  String get signInImportFile => 'Importovat soubor nastavení';
 
   @override
   String get signInMustEnrol =>
       'Tvoje ústředna nejdřív vyžaduje druhý faktor. Nastav ho ve webové konzoli a pak se přihlas tady.';
 
   @override
+  String get signInNoMethods => 'Tahle ústředna nenabízí žádný způsob přihlášení pro tuto aplikaci.';
+
+  @override
   String get signInOtherAddress => 'Použít jinou adresu';
+
+  @override
+  String get signInPasskey => 'Přihlásit se přístupovým klíčem';
+
+  @override
+  String get signInPasskeyFailed => 'Přihlášení přístupovým klíčem nefungovalo.';
+
+  @override
+  String get signInPasskeyNone => 'V tomto telefonu nebyl nalezen žádný přístupový klíč pro tuto ústřednu.';
 
   @override
   String signInProvider(String name) {
@@ -2164,9 +2250,18 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'Naskenovat QR kód';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Tvoje relace na serveru skončila, přihlas se prosím znovu.';
+
+  @override
+  String get signInSessionMigrated => 'Aplikace změnila způsob přihlašování, přihlas se prosím znovu.';
 
   @override
   String signInTitle(String name) {

@@ -16,6 +16,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get addChecking => '주소 확인 중';
 
   @override
+  String get addErrorAppTooOld => '이 앱은 전화 시스템에 비해 너무 오래되었습니다. 앱을 업데이트한 뒤 다시 시도하세요.';
+
+  @override
   String get addErrorCertificate => '이 주소의 인증서가 유효하지 않아 앱이 연결하지 않습니다.';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => '이 주소에서 응답하는 NeoPBX가 없습니다.';
+
+  @override
+  String get addErrorServerTooOld => '이 전화 시스템은 앱에 비해 너무 오래되었습니다. 관리자에게 업데이트를 요청하세요.';
 
   @override
   String get addText => '전화 시스템의 주소를 입력하세요. 관리자가 알려 줄 수 있습니다.';
@@ -1186,10 +1192,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dialStar => '별표';
 
   @override
+  String get errorAddressBlocked => '사용자 주소에서 온 요청이 차단되었습니다.';
+
+  @override
   String get errorNetwork => '서버에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.';
 
   @override
   String get errorNoPermission => '이 작업을 할 권한이 없습니다. 관리자에게 문의하세요.';
+
+  @override
+  String get errorRateLimited => '요청이 너무 많습니다. 잠시 기다린 후 다시 시도하세요.';
+
+  @override
+  String get errorServer => '서버에서 오류가 발생했습니다. 다시 시도하세요.';
 
   @override
   String get errorTryAgain => '다시 시도';
@@ -1749,6 +1764,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get save => '저장';
 
   @override
+  String get sessionsAppHeading => '앱 세션';
+
+  @override
+  String get sessionsBrowserHeading => '브라우저 세션';
+
+  @override
+  String get sessionsBrowserWebOnly => '브라우저 세션은 웹 콘솔에서만 보고 종료할 수 있습니다.';
+
+  @override
   String get sessionsEmpty => '세션이 없습니다.';
 
   @override
@@ -1756,6 +1780,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => '세션을 종료하지 못했습니다.';
+
+  @override
+  String get sessionsEndThisPhone => '이 휴대폰이 이 전화 시스템에서 로그아웃됩니다. 나중에 다시 로그인할 수 있습니다.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2114,6 +2141,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get signIn => '로그인';
 
   @override
+  String get signInAddressNotAllowed => '현재 주소에서는 이 전화 시스템에 연결할 수 없습니다.';
+
+  @override
   String get signInCode => '코드';
 
   @override
@@ -2123,13 +2153,64 @@ class AppLocalizationsKo extends AppLocalizations {
   String get signInCodeTitle => '코드 입력';
 
   @override
+  String signInEnrolAccount(String account) {
+    return '계정: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote => '계속하기 전에 이 전화 시스템을 신뢰할 수 있는지 확인하세요. 코드를 만든 계정으로 이 휴대폰에 로그인합니다.';
+
+  @override
+  String get signInEnrolCameraDenied => 'QR 코드를 스캔하려면 휴대폰 설정에서 카메라 접근을 허용하거나 대신 설정 파일을 가져오세요.';
+
+  @override
+  String get signInEnrolCameraUnavailable => '이 기기에서는 카메라를 사용할 수 없습니다. 대신 설정 파일을 가져오세요.';
+
+  @override
+  String get signInEnrolConfirm => '이 전화 시스템에 로그인';
+
+  @override
+  String get signInEnrolExpired => '이 설정 코드는 만료되었거나 이미 사용되었습니다. 웹 콘솔에서 새 코드를 만든 뒤 다시 시도하세요.';
+
+  @override
+  String get signInEnrolInvalid => '해당 설정 코드 또는 파일이 올바르지 않습니다.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return '이 휴대폰에는 이미 이 전화 시스템의 $account 계정이 있습니다. 계속하면 해당 로그인을 대체합니다.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return '전화 시스템: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => '설정 확인';
+
+  @override
   String get signInErrorUnknown => '문제가 발생했습니다. 다시 시도하세요.';
+
+  @override
+  String get signInImportFile => '설정 파일 가져오기';
 
   @override
   String get signInMustEnrol => '전화 시스템이 먼저 2단계 인증을 요구합니다. 웹 콘솔에서 설정한 뒤 여기서 로그인하세요.';
 
   @override
+  String get signInNoMethods => '이 전화 시스템은 이 앱으로 로그인할 방법을 제공하지 않습니다.';
+
+  @override
   String get signInOtherAddress => '다른 주소 사용';
+
+  @override
+  String get signInPasskey => '패스키로 로그인';
+
+  @override
+  String get signInPasskeyFailed => '패스키로 로그인하지 못했습니다.';
+
+  @override
+  String get signInPasskeyNone => '이 휴대폰에서 이 전화 시스템의 패스키를 찾을 수 없습니다.';
 
   @override
   String signInProvider(String name) {
@@ -2147,9 +2228,18 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'QR 코드 스캔';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => '서버에서 세션이 종료되어 다시 로그인해야 합니다.';
+
+  @override
+  String get signInSessionMigrated => '앱의 로그인 방식이 업데이트되어 다시 로그인해야 합니다.';
 
   @override
   String signInTitle(String name) {
