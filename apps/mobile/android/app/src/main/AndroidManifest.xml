@@ -46,6 +46,7 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="org.neopbx.app" android:path="/sign-in"/>
+                <data android:scheme="org.neopbx.app" android:path="/oauth/callback"/>
             </intent-filter>
         </activity>
         <provider
@@ -70,6 +71,9 @@
             <data android:mimeType="text/plain"/>
         </intent>
         <!-- A browser for the identity provider's sign-in and links in chat. -->
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService"/>
+        </intent>
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <category android:name="android.intent.category.BROWSABLE"/>

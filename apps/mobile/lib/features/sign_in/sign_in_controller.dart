@@ -14,6 +14,7 @@ import '../../core/api/server_address.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/phone_systems/phone_system.dart';
 import '../../core/platform/install_key.dart';
+import 'provider_sign_in.dart';
 
 /// Return URL schemes this app handles for browser-based identity provider
 /// sign-in.
@@ -450,10 +451,47 @@ class SignInFlow extends Notifier<SignInState> {
 
   void useRecovery(bool recovery) => state = state.copyWith(useRecovery: recovery, clearProblem: true);
 
-  /// Signs in through an identity provider in the system browser.
+  /// Signs in through an identity provider in the system browser over
+  /// `/api/app/sign-in/provider/start` and `/api/app/sign-in/provider/exchange`.
   Future<void> provider(SignInProvider provider) async {
-    if (_publicConnection == null) return;
-    state = state.copyWith(busy: false, problem: SignInProblem.providerUnsupported, problemProvider: provider.name);
+    final connection = _publicConnection;
+    if (connection == null) return;
+    final returnUrl = pickSupportedReturnUrl(state.returnUrls);
+    if (returnUrl == null) {
+      state = state.copyWith(busy: false, problem: SignInProblem.providerUnsupported, problemProvider: provider.name);
+      return;
+    }
+    state = state.copyWith(busy: true, clearProblem: true);
+    try {
+      final (_, install) = await _ensureSigningReady(connection);
+      final result = await ProviderSignIn(ref.read(browserSignInProvider))
+          .run(connection, providerId: provider.id, returnUrl: returnUrl, install: install);
+      if (!ref.mounted) return;
+      switch (result.outcome) {
+        case ProviderOutcome.signedIn:
+          await _finish(result.tokens!, username: '');
+        case ProviderOutcome.cancelled:
+          state = state.copyWith(busy: false);
+        case ProviderOutcome.unsupported:
+          state = state.copyWith(
+            busy: false,
+            problem: SignInProblem.providerUnsupported,
+            problemProvider: provider.name,
+          );
+        case ProviderOutcome.failed:
+          if (result.serverMessage.isNotEmpty) {
+            state = state.copyWith(busy: false, problem: SignInProblem.refused, serverMessage: result.serverMessage);
+          } else {
+            state = state.copyWith(busy: false, problem: SignInProblem.providerFailed, problemProvider: provider.name);
+          }
+      }
+    } on ApiException catch (e) {
+      if (!ref.mounted) return;
+      state = _failed(e);
+    } on Object {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.providerFailed, problemProvider: provider.name);
+    }
   }
 
   /// Learns the server's name, the person's name and extension using the new

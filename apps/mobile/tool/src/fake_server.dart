@@ -42,6 +42,26 @@ class _AppChallenge {
   final String binding;
 }
 
+class _ProviderFlow {
+  _ProviderFlow({
+    required this.providerId,
+    required this.returnUrl,
+    required this.state,
+    required this.codeChallenge,
+    required this.thumbprint,
+    required this.installName,
+    required this.installKind,
+  });
+
+  final String providerId;
+  final String returnUrl;
+  final String state;
+  final String codeChallenge;
+  final String thumbprint;
+  final String installName;
+  final String installKind;
+}
+
 class _FakeAppSession {
   _FakeAppSession({
     required this.id,
@@ -144,6 +164,9 @@ class FakeNeoPbx {
   /// Return URLs advertised by `/api/app/discovery`.
   List<String> returnUrls;
 
+  /// When non-null, `/api/app/sign-in/provider/browser` returns `#error=<val>&state=...`.
+  String? providerBrowserError;
+
   /// Records whether any `/api/app/*` or DPoP request ever carried a Cookie header.
   bool sawCookieOnAppRequest = false;
 
@@ -168,6 +191,8 @@ class FakeNeoPbx {
   final _appSessions = <String, _FakeAppSession>{};
   final _challenges = <String, FakeAccount>{};
   final _appChallenges = <String, _AppChallenge>{};
+  final _providerTickets = <String, _ProviderFlow>{};
+  final _providerCodes = <String, _ProviderFlow>{};
   final _appCodes = <String, String>{};
   final _sockets = <WebSocket>[];
   final _cases = <String, Map<String, Object?>>{};
@@ -487,6 +512,92 @@ class FakeNeoPbx {
         }
         _appChallenges.remove(challenge);
         final created = _createAppSession(pending.account, thumbprint, install.$1, install.$2);
+        return _send(r, 200, {'success': true, 'data': created.toPairJson()});
+      case ('POST', '/api/app/sign-in/provider/start'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        final thumbprint = _verifyPublicProof(r);
+        if (thumbprint == null) return;
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final returnUrl = body['return_url'];
+        if (returnUrl is! String || !returnUrls.contains(returnUrl)) {
+          return _fail(r, 400, 'app_return_invalid', 'Invalid return URL.');
+        }
+        final install = _parseInstall(body['install']);
+        if (install == null) return _fail(r, 400, 'app_install_invalid', 'Invalid install.');
+        final providerId = body['provider_id'];
+        final state = body['state'];
+        final codeChallenge = body['code_challenge'];
+        final hasProvider = providers.any((p) => p['id'] == providerId);
+        if (!hasProvider) return _fail(r, 400, 'provider_unavailable', 'Provider unavailable.');
+        if (state is! String ||
+            state.length < 16 ||
+            state.length > 128 ||
+            codeChallenge is! String ||
+            codeChallenge.isEmpty) {
+          return _fail(r, 400, 'app_provider_invalid', 'Invalid provider request.');
+        }
+        final ticket = _token(16);
+        _providerTickets[ticket] = _ProviderFlow(
+          providerId: providerId! as String,
+          returnUrl: returnUrl,
+          state: state,
+          codeChallenge: codeChallenge,
+          thumbprint: thumbprint,
+          installName: install.$1,
+          installKind: install.$2,
+        );
+        return _send(r, 200, {
+          'success': true,
+          'data': {'browser_url': '${address.origin}/api/app/sign-in/provider/browser?ticket=$ticket'},
+        });
+      case ('GET', '/api/app/sign-in/provider/browser'):
+        final ticket = r.uri.queryParameters['ticket'];
+        final flow = ticket == null ? null : _providerTickets.remove(ticket);
+        if (flow == null) {
+          r.response
+            ..statusCode = HttpStatus.found
+            ..headers.set(HttpHeaders.locationHeader, '/login?error=provider_refused');
+          return r.response.close();
+        }
+        final err = providerBrowserError;
+        final String fragment;
+        if (err != null) {
+          fragment = 'error=${Uri.encodeQueryComponent(err)}&state=${Uri.encodeQueryComponent(flow.state)}';
+        } else {
+          final code = _token(16);
+          _providerCodes[code] = flow;
+          fragment = 'code=${Uri.encodeQueryComponent(code)}&state=${Uri.encodeQueryComponent(flow.state)}';
+        }
+        r.response
+          ..statusCode = HttpStatus.found
+          ..headers.set('Referrer-Policy', 'no-referrer')
+          ..headers.set(HttpHeaders.locationHeader, '${flow.returnUrl}#$fragment');
+        return r.response.close();
+      case ('POST', '/api/app/sign-in/provider/exchange'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        final thumbprint = _verifyPublicProof(r);
+        if (thumbprint == null) return;
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final code = body['code'];
+        final verifier = body['code_verifier'];
+        final state = body['state'];
+        final returnUrl = body['return_url'];
+        if (returnUrl is! String || !returnUrls.contains(returnUrl)) {
+          return _fail(r, 400, 'app_return_invalid', 'Invalid return URL.');
+        }
+        final flow = code is String ? _providerCodes.remove(code) : null;
+        if (flow == null ||
+            verifier is! String ||
+            state is! String ||
+            flow.thumbprint != thumbprint ||
+            flow.state != state ||
+            flow.returnUrl != returnUrl ||
+            _s256(verifier) != flow.codeChallenge) {
+          return _fail(r, 401, 'invalid_credentials', 'Invalid provider exchange.');
+        }
+        final created = _createAppSession(accounts.first, thumbprint, flow.installName, flow.installKind);
         return _send(r, 200, {'success': true, 'data': created.toPairJson()});
       case ('POST', '/api/app/refresh'):
         final body = await _jsonBody(r);

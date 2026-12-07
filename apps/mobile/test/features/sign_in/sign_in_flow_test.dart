@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/app_session.dart';
+import 'package:neopbx/core/platform/browser_sign_in.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/sign_in/sign_in_controller.dart';
 
@@ -11,12 +12,40 @@ import '../../../tool/src/fake_server.dart';
 import '../../../tool/src/paths.dart';
 import '../../support/memory_install_key.dart';
 
+/// Plays the system browser by following the fake server's redirect to the
+/// custom-scheme return URL (preserving its `#fragment`).
+class _FakeBrowser implements BrowserSignIn {
+  Uri? opened;
+  bool cancel = false;
+  Uri? Function(Uri redirect)? tamper;
+
+  @override
+  Future<Uri?> authenticate(Uri start) async {
+    opened = start;
+    if (cancel) return null;
+    final client = HttpClient();
+    try {
+      final request = await client.getUrl(start);
+      request.followRedirects = false;
+      final response = await request.close();
+      await response.drain<void>();
+      final location = response.headers.value(HttpHeaders.locationHeader);
+      if (location == null) return null;
+      final uri = Uri.parse(location);
+      return tamper == null ? uri : tamper!(uri);
+    } finally {
+      client.close();
+    }
+  }
+}
+
 void main() {
   late FakeNeoPbx server;
   late String url;
   late ProviderContainer container;
   late MemorySecretStore secrets;
   late MemoryInstallKeyStore keys;
+  late _FakeBrowser browser;
 
   setUp(() async {
     HttpOverrides.global = null;
@@ -24,6 +53,7 @@ void main() {
     url = (await server.start()).toString();
     secrets = MemorySecretStore();
     keys = MemoryInstallKeyStore();
+    browser = _FakeBrowser();
     container = ProviderContainer(
       retry: (_, _) => null,
       overrides: [
@@ -32,6 +62,7 @@ void main() {
         preferencesProvider.overrideWithValue(MemoryPreferencesStore()),
         installKeyStoreProvider.overrideWithValue(keys),
         sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
+        browserSignInProvider.overrideWithValue(browser),
       ],
     );
     container.listen(signInProvider, (_, _) {});
@@ -208,5 +239,74 @@ void main() {
     expect(systems.single.signedIn, isTrue);
     expect(systems.single.installKeyId, isNot(firstKeyId));
     expect(await keys.hasKey(systems.single.installKeyId), isTrue);
+  });
+
+  test('identity provider signs in via /api/app/sign-in/provider/start and exchange with PKCE and fragment', () async {
+    await flow().checkAddress(url);
+    await flow().provider(state().providers.single);
+    expect(state().step, SignInStep.done);
+    expect(browser.opened?.path, '/api/app/sign-in/provider/browser');
+    expect(browser.opened?.queryParameters['ticket'], isNotEmpty);
+    expect(
+      server.requests,
+      containsAllInOrder([
+        'GET /api/app/discovery',
+        'POST /api/app/sign-in/provider/start',
+        'GET /api/app/sign-in/provider/browser',
+        'POST /api/app/sign-in/provider/exchange',
+      ]),
+    );
+    expect(server.sawCookieOnAppRequest, isFalse);
+
+    final active = container.read(phoneSystemsProvider).value!.active!;
+    expect(active.signedIn, isTrue);
+    expect(active.displayName, 'Clara Fernhill');
+    expect(AppSessionCredentials.decode(await secrets.read(active.sessionKey)), isNotNull);
+  });
+
+  test('identity provider cancel leaves the screen ready without an error or exchange call', () async {
+    await flow().checkAddress(url);
+    browser.cancel = true;
+    await flow().provider(state().providers.single);
+    expect(state().step, SignInStep.password);
+    expect(state().problem, isNull);
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
+    expect(secrets.values, isEmpty);
+  });
+
+  test('forged state, query return, duplicate fragment keys, wrong path or provider error skip exchange', () async {
+    await flow().checkAddress(url);
+
+    // Forged state in fragment.
+    browser.tamper = (u) => u.replace(fragment: '${u.fragment.split('&').first}&state=forged');
+    await flow().provider(state().providers.single);
+    expect(state().problem, SignInProblem.providerFailed);
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
+
+    // Code passed in query instead of fragment.
+    browser.tamper = (u) => Uri.parse('${u.scheme}:${u.path}?${u.fragment}');
+    await flow().provider(state().providers.single);
+    expect(state().problem, SignInProblem.providerFailed);
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
+
+    // Duplicate state key in fragment.
+    browser.tamper = (u) => u.replace(fragment: '${u.fragment}&state=extra');
+    await flow().provider(state().providers.single);
+    expect(state().problem, SignInProblem.providerFailed);
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
+
+    // Wrong callback path.
+    browser.tamper = (u) => u.replace(path: '/elsewhere');
+    await flow().provider(state().providers.single);
+    expect(state().problem, SignInProblem.providerFailed);
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
+
+    // Error fragment from server.
+    browser.tamper = null;
+    server.providerBrowserError = 'account_disabled';
+    await flow().provider(state().providers.single);
+    expect(state().problem, SignInProblem.providerFailed);
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
+    expect(secrets.values, isEmpty);
   });
 }

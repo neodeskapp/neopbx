@@ -170,6 +170,7 @@ licence page lists every package's licence text, which Flutter collects at build
 | material_color_utilities, clock, fake_async | Apache-2.0 | Parts of material_ui and the SDK |
 | uuid, yaml | MIT | Parts of the SDK's tools that come with the packages above |
 | collection, characters, meta, path, path_provider, plugin_platform_interface, platform, async, vector_math, web, win32, ffi, jni, objective_c, xdg_directories and the other parts of the packages above | BSD-3-Clause | Parts of the packages above |
+| androidx.browser:browser 1.9.0 | Apache-2.0 | Android Auth Tab and Custom Tabs for identity provider sign-in |
 
 ### Phone app fonts and images
 

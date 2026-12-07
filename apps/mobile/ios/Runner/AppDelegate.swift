@@ -79,20 +79,26 @@ class BrowserSignIn: NSObject, FlutterPlugin, ASWebAuthenticationPresentationCon
       return
     }
     session?.cancel()
-    let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { callback, error in
-      if let callback = callback {
-        result(callback.absoluteString)
-      } else if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
-        result(nil)
-      } else {
-        result(FlutterError(code: "browser_failed", message: error?.localizedDescription, details: nil))
+    let authSession = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { [weak self] callback, error in
+      DispatchQueue.main.async {
+        self?.session = nil
+        if let callback = callback {
+          result(callback.absoluteString)
+        } else if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
+          result(nil)
+        } else {
+          result(FlutterError(code: "browser_failed", message: error?.localizedDescription, details: nil))
+        }
       }
     }
     // No shared cookies with Safari: each sign-in starts clean.
-    session.prefersEphemeralWebBrowserSession = true
-    session.presentationContextProvider = self
-    self.session = session
-    session.start()
+    authSession.prefersEphemeralWebBrowserSession = true
+    authSession.presentationContextProvider = self
+    self.session = authSession
+    if !authSession.start() {
+      self.session = nil
+      result(FlutterError(code: "browser_failed", message: "Could not open the sign-in browser.", details: nil))
+    }
   }
 
   func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
