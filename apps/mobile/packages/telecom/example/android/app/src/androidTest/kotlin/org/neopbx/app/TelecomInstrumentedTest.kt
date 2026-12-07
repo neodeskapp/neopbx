@@ -105,6 +105,7 @@ class TelecomInstrumentedTest {
             Manifest.permission.FOREGROUND_SERVICE,
             "android.permission.FOREGROUND_SERVICE_PHONE_CALL",
             "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+            Manifest.permission.VIBRATE,
             "android.permission.POST_NOTIFICATIONS",
             Manifest.permission.USE_FULL_SCREEN_INTENT,
             Manifest.permission.BLUETOOTH_CONNECT,

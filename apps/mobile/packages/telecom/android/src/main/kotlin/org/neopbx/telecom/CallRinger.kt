@@ -66,7 +66,13 @@ class AndroidCallRinger(context: Context) : RingerPort {
                     "filter=${notificationManager.currentInterruptionFilter}",
             )
             if (decision.sound) startSound()
-            if (decision.vibrate) startVibration()
+            if (decision.vibrate) {
+                try {
+                    startVibration()
+                } catch (error: RuntimeException) {
+                    CallDiagnostics.record("ringer_vibrate_failed", error.javaClass.simpleName)
+                }
+            }
         }
     }
 

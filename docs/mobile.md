@@ -489,15 +489,40 @@ PushKit and Android self-managed `ConnectionService`).
   opens the phone's own dialer over `org.neopbx.app/phone` and shows an explanatory sheet without
   sending a SIP `INVITE` or `REFER`.
 - **System call integration and audio**: incoming and outgoing calls report to CallKit on iOS and
-  the self-managed `ConnectionService` foreground service on Android without placing SIP usernames,
-  tokens or passwords in handles or logs. On iOS, CallKit owns `AVAudioSession` activation and
-  bridges `didActivate`/`didDeactivate` to WebRTC's `RTCAudioSession`; ringback tones play without
-  activating `AVAudioSession` on their own. On Android, `Telecom` owns `AudioManager` focus and
-  `setCommunicationDevice` while `FlutterWebRTC`'s internal `AudioSwitch` is disabled.
-  `TelecomAudioRouteBridge` maps earpiece, speaker, wired, Bluetooth and car routes and enables the
-  proximity sensor only on the earpiece during an active call. `TelecomCallAudioService` powers
-  Settings -> Calls (synthesized ring tones and test chime in `call_tones.dart`, route list and
-  live PCM16 microphone meter).
+  the self-managed `ConnectionService` on Android without placing SIP usernames, tokens or
+  passwords in handles or logs. On iOS, CallKit owns `AVAudioSession` activation and bridges
+  `didActivate`/`didDeactivate` to WebRTC's `RTCAudioSession`; ringback tones play without
+  activating `AVAudioSession` on their own. On Android, Telecom owns the audio mode, audio focus
+  and the route of every call it carries (`FlutterWebRTC`'s internal `AudioSwitch` is disabled):
+  the routes come from the connection's endpoint callbacks, a change is asked of Telecom, and the
+  call screen shows a route only once Telecom reports it (`TelecomAudioRouteBridge`,
+  `TelecomAudioRoutes.kt`). The bridge maps earpiece, speaker, wired, Bluetooth and car routes
+  and enables the proximity sensor only on the earpiece during an active call.
+  `TelecomCallAudioService` powers Settings -> Calls (synthesized ring tones and test chime in
+  `call_tones.dart`, route list and live PCM16 microphone meter).
+- **Call sounds on Android**: Telecom does not ring for a self-managed call, so the app does
+  (`CallRinger.kt`): in a loop on the ring stream, with the ring tone of Settings -> Calls (the
+  app writes the synthesized tone to a file) or the phone's own, silent in silent mode, only
+  vibrating in vibrate mode, held back by Do Not Disturb unless it lets calls from anyone
+  through, vibrating as the phone vibrates for calls and only when the app's vibration setting is
+  on. It stops on answer, end, decline and a volume key. During a call a second call plays the
+  call-waiting tone instead. Ring-back while the other side rings, the busy tone and the
+  call-ended tone play on the call's own voice stream (`CallTones.kt`, 425 Hz as in Germany), so
+  they come out where the call's audio comes out; `TelecomCallTonePlayer` falls back to
+  `just_audio` on iOS. A call that ended busy or from the other side keeps its route for 1.5 s
+  for the tone.
+- **Calls in the background**: the call's foreground service has the type `phoneCall`, and
+  `microphone` whenever the app is visible during a call, which keeps the microphone once the app
+  leaves the screen (docs/mobile-telecom.md, rule 3). The notification's Answer opens the
+  incoming call screen, which answers while visible. A ringing or running call holds a partial
+  wake lock and a Wi-Fi lock. The Flutter engine that runs SIP and WebRTC belongs to the process
+  (`MainActivity` keeps it in `FlutterEngineCache`), so a destroyed activity does not end a call;
+  the next activity shows the same engine.
+- **Diagnostics**: `CallDiagnosticsLog` (`call_diagnostics.dart`) records registration and call
+  states with their reasons, routes and media statistics, and the Android side records Telecom
+  callbacks, focus, routes, the foreground service, the ringer and the locks
+  (`CallDiagnostics.kt`). Settings -> Save diagnostics puts both into the file, in time order,
+  without numbers, names, logins or tokens.
 - **In-call controls, move, take and push wakes**: `MobileCallService` drives mute, hold/resume,
   two-call swap, conference merge (`POST /api/calls/{id}/merge`), blind and attended transfer
   (`POST /api/calls/{id}/transfer` with SIP `REFER` fallback), RFC 4733 / SIP `INFO` DTMF, noise
@@ -521,6 +546,51 @@ PushKit and Android self-managed `ConnectionService`).
   on Android, `NWPathMonitor` on iOS) so `CallEngine` re-registers and runs ICE restarts on network
   switches. `org.neopbx.app/permissions` also checks and requests Android 12+ `BLUETOOTH_CONNECT`
   when the person picks a Bluetooth route.
+
+## Testing calls on a phone
+
+The CI job `mobile-calling-android` proves on an emulator: ring-back by frequency while the far
+phone rings; the route the app shows equals the device Android routes the call to
+(`dumpsys audio`) for each route Telecom offers; two-way audio after the home button, with
+another app in front, with the screen off, after a minute in the background and with the app's
+activity destroyed ("Don't keep activities"), with a wake lock held; an incoming call that rings
+out loud and keeps ringing while another app is in front, answered and hung up from the
+notification; an incoming call on a locked phone that turns the screen on and is answered over
+the lock screen. The emulator has no earpiece (Telecom offers it only the speaker), no Bluetooth
+or wired headset, no proximity sensor, no vibration motor and none of a manufacturer's battery
+rules. These need a phone. Install a debug build, sign in, and call a colleague or the echo
+service; for each check, Settings -> Save diagnostics right after a failure and send the file.
+
+1. Earpiece: place a call with the phone at your ear. You hear the ring-back (a 425 Hz beep, one
+   second in five) until the other side answers, then both of you hear each other. The screen
+   turns off when the phone is at your ear and on again when you take it away.
+2. Speaker and back: open Audio in the call and pick Speaker, then Phone. The sound moves each
+   time, and the call screen shows the route you hear. With a watch or a car that can switch the
+   route, switch it there: the app follows.
+3. Headsets: plug in a wired headset during a call, then connect a Bluetooth headset or car. The
+   sound moves to each, the Audio sheet lists it by name and shows it as the route. Unplug or
+   disconnect: the sound returns to the earpiece. On Android 12 and later the app asks for the
+   nearby devices permission the first time you pick Bluetooth.
+4. Leaving the app: during a call press Home, open another app, lock the phone, wait two
+   minutes. The other side hears you all the time and you hear them. Tap the call notification:
+   the call screen opens. Hang up from the notification: the call ends on both sides.
+5. Incoming, app closed: close the app from the recent apps list, lock the phone, call it. The
+   screen turns on with the incoming call over the lock screen and the phone rings with your ring
+   tone until you answer. Answer: you talk in both directions, also after the screen goes off.
+6. Incoming, another app in front: the call shows as a notification and rings; Answer in the
+   notification opens the call screen and the microphone works.
+7. Ringer settings: set the phone to vibrate, then silent, then turn on Do Not Disturb; call it
+   each time. Vibrate: only vibration. Silent: neither sound nor vibration. Do Not Disturb: no
+   ring unless it lets calls from anyone through. Press a volume key while it rings: the ring
+   stops and the call keeps ringing on screen.
+8. Busy and ended: call a colleague who is busy (or declines): you hear the busy tone. Let the
+   other side hang up a call: you hear three short beeps.
+9. Battery rules: on a Samsung, Settings -> Apps -> NeoPBX -> Battery: try "Unrestricted" and
+   "Optimised", and "Put unused apps to sleep" in Battery -> Background usage limits. With the
+   app in the background for an hour, a call must still ring. If it does not with "Optimised",
+   say so with the diagnostics file.
+10. A second call: during a call, let a colleague call you. You hear the call-waiting beeps in the
+    call, not the ring. Answer: the first call is held; swap and end each one.
 
 ## The fake server
 
