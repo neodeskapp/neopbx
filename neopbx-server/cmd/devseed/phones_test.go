@@ -15,6 +15,7 @@ import (
 // The phones step: the store reads the seeded phones back with their
 // devices, sealed admin passwords and fetch log.
 func TestSeedGivesFernhillDeskPhonesOfFourVendors(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	db := storetest.SQLite(t)
 	migrated(t, db)

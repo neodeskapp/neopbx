@@ -13,6 +13,7 @@ import (
 )
 
 func TestTheSampleWeekHasEveryKindOfCallWithItsLegs(t *testing.T) {
+	t.Parallel()
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		migrated(t, db)
 		ctx := context.Background()

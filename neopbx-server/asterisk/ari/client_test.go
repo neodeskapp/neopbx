@@ -924,3 +924,28 @@ func TestStopClosesTheSocketNormally(t *testing.T) {
 		srv.Close()
 	}
 }
+
+// Asterisk answers the WebSocket's upgrade before it registers the
+// application, and the subscription is 404 until then. The connection is
+// reported once Asterisk knows the application (#326).
+func TestTheConnectionIsReportedOnceAsteriskKnowsTheApplication(t *testing.T) {
+	s := newARIServer(t)
+	const path = "/applications/neopbx/subscription"
+	s.answerFirst("POST", path, http.StatusNotFound, `{"message":"Application not found"}`)
+	s.answerFirst("POST", path, http.StatusNotFound, `{"message":"Application not found"}`)
+	c := s.client(t)
+	run(t, c)
+	accept(t, s)
+	if ev := next(t, c); ev.Kind() != "ConnectionRestored" {
+		t.Fatalf("got %s, want ConnectionRestored", ev.Kind())
+	}
+	n := 0
+	for _, r := range s.recorded() {
+		if r.Path == path {
+			n++
+		}
+	}
+	if n != 3 {
+		t.Errorf("%d subscription attempts before the connection was reported, want 3", n)
+	}
+}

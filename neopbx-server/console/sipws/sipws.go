@@ -577,6 +577,15 @@ func (p *Proxy) run(l *link, ss authn.SocketSession, dev Device) {
 				l.browser.Close(CloseDeviceGone, "the device was disabled")
 				return false
 			} else if errors.Is(err, ErrNotYours) {
+				// An app session's device goes with the session. When the
+				// session ended after the check above, the device is gone
+				// because of it: that is a sign-out, which the apps take as
+				// final (#786)
+				if !p.sessions.SocketSessionActive(ctx, ss) && ctx.Err() == nil {
+					l.setReason("signed_out")
+					l.browser.Close(CloseSignedOut, "signed out")
+					return false
+				}
 				l.setReason("device")
 				l.browser.Close(CloseDeviceRemoved, "the device was removed")
 				return false

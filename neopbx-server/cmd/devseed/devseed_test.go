@@ -51,6 +51,7 @@ func readSecret(t *testing.T, dir, name string) string {
 }
 
 func TestSeedRefusesADatabaseWithoutTheMarker(t *testing.T) {
+	t.Parallel()
 	db := storetest.Migrated(t)
 	ctx := context.Background()
 	err := seed(ctx, db, testSecret, t.TempDir(), &bytes.Buffer{})
@@ -70,6 +71,7 @@ func TestSeedRefusesADatabaseWithoutTheMarker(t *testing.T) {
 }
 
 func TestMarkRefusesADatabaseWithAccounts(t *testing.T) {
+	t.Parallel()
 	db := storetest.Migrated(t)
 	ctx := context.Background()
 	err := db.InTx(ctx, func(tx *store.Tx) error {
@@ -88,6 +90,7 @@ func TestMarkRefusesADatabaseWithAccounts(t *testing.T) {
 }
 
 func TestSeedFillsFernhillIT(t *testing.T) {
+	t.Parallel()
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		migrated(t, db)
 		ctx := context.Background()
@@ -387,6 +390,7 @@ func TestTheBackupTrunkIsOffWithARealAsterisk(t *testing.T) {
 }
 
 func TestAnExistingPasswordFileIsKept(t *testing.T) {
+	t.Parallel()
 	db := storetest.Migrated(t)
 	ctx := context.Background()
 	if err := mark(ctx, db); err != nil {
@@ -410,6 +414,9 @@ func TestAnExistingPasswordFileIsKept(t *testing.T) {
 
 // The command reads the server's settings: mark, then seed, then steps.
 func TestTheCommandMarksAndSeedsTheServersDatabase(t *testing.T) {
+	// run sets the media folder for the steps after it: set it back
+	old := mediaDir
+	t.Cleanup(func() { mediaDir = old })
 	data := t.TempDir()
 	t.Setenv("NEOPBX_DATA_DIR", data)
 	t.Setenv("NEOPBX_SECRET", testSecret)

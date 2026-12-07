@@ -193,7 +193,13 @@ func TestWallboardsAndTheirKioskLink(t *testing.T) {
 		if r := kiosk.do("GET", "/api/wallboards/"+id, nil); r.status != 401 {
 			t.Fatalf("the kiosk token on another route: %d %s", r.status, r.raw)
 		}
-		for _, bad := range []string{"", "npk_nothing", token[:len(token)-2] + "00"} {
+		// The token with its last two characters changed; a random token
+		// can end in 00 itself.
+		changed := token[:len(token)-2] + "00"
+		if changed == token {
+			changed = token[:len(token)-2] + "ff"
+		}
+		for _, bad := range []string{"", "npk_nothing", changed} {
 			kiosk.headers["X-NeoPBX-Kiosk"] = bad
 			if r := kiosk.do("GET", "/api/kiosk/wallboard", nil); r.status != 401 || r.code() != "kiosk_token_invalid" {
 				t.Fatalf("token %q: %d %s", bad, r.status, r.raw)

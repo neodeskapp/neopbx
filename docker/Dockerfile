@@ -39,7 +39,14 @@ WORKDIR /src/neopbx-server
 COPY neopbx-server/go.mod neopbx-server/go.sum ./
 COPY relay/go.mod /src/relay/go.mod
 COPY relay/protocol/ /src/relay/protocol/
-RUN go mod download
+# proxy.golang.org breaks a download stream now and then (#773): up to three
+# tries. A missing module or one that does not match go.sum fails all three.
+RUN for try in 1 2 3; do \
+		go mod download && exit 0; \
+		echo "go mod download failed, try $try of 3"; \
+		[ "$try" = 3 ] || sleep $((try * 15)); \
+	done; \
+	exit 1
 COPY neopbx-server/ ./
 COPY --from=web /src/web-ui/build /src/web-ui/build
 RUN go run ./cmd/embed-webui -from /src/web-ui/build
@@ -104,7 +111,7 @@ LABEL org.opencontainers.image.title="neopbx" \
 	org.opencontainers.image.description="The NeoPBX server: call engine, API, command line and web console" \
 	org.opencontainers.image.source="https://github.com/neodeskapp/neopbx" \
 	org.opencontainers.image.licenses="AGPL-3.0-or-later" \
-	org.opencontainers.image.version="0.0.116"
+	org.opencontainers.image.version="0.0.118"
 
 # In a container the server listens on every address of its network; with
 # the compose file that is the host's network. The data folder is a volume.

@@ -308,23 +308,46 @@ func (c *Client) dial(ctx context.Context) (*websocket.Conn, error) {
 	return conn, nil
 }
 
+// appWait is how long the client waits for Asterisk to register the
+// application of a new event connection.
+const appWait = 2 * time.Second
+
 // subscribe subscribes the application to the configured event sources
 // and reports whether that worked. Asterisk 24 refuses endpoint:PJSIP with
 // 422 while no PJSIP endpoint exists, as on a new server without devices.
+//
+// Asterisk answers the event WebSocket's upgrade before it registers the
+// application, and refuses the subscription with 404 until then. A channel
+// sent to the application in that time gets no StasisStart, so the client
+// tries again for up to appWait before it reports the connection (#326).
 func (c *Client) subscribe(ctx context.Context, warn bool) bool {
 	if len(c.cfg.Subscriptions) == 0 {
 		return true
 	}
-	sctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
 	q := url.Values{"eventSource": {strings.Join(c.cfg.Subscriptions, ",")}}
-	if err := c.do(sctx, "subscribe", http.MethodPost, "applications/"+seg(c.cfg.App)+"/subscription", q, nil, nil, nil); err != nil {
+	until := time.Now().Add(appWait)
+	pause := 5 * time.Millisecond
+	for {
+		sctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		err := c.do(sctx, "subscribe", http.MethodPost, "applications/"+seg(c.cfg.App)+"/subscription", q, nil, nil, nil)
+		cancel()
+		if err == nil {
+			return true
+		}
+		if errors.Is(err, asterisk.ErrNotFound) && time.Now().Add(pause).Before(until) {
+			select {
+			case <-time.After(pause):
+			case <-ctx.Done():
+				return false
+			}
+			pause = min(pause*2, 100*time.Millisecond)
+			continue
+		}
 		if warn {
 			c.log.Warn("could not subscribe to event sources; trying again while connected", "sources", c.cfg.Subscriptions, "err", err)
 		}
 		return false
 	}
-	return true
 }
 
 // resubscribe tries the subscription again with a growing pause until it
