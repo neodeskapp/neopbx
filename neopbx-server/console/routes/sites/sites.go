@@ -621,7 +621,18 @@ func (h *handlers) socket(u *ws.Upgrade) {
 		return
 	}
 	defer c.Wait()
-	h.svc.Serve(context.Background(), sbc.NewWSLink(&socketConn{c: c, remote: u.R.RemoteAddr}))
+	h.svc.Serve(context.Background(), sbc.NewWSLink(&socketConn{c: c, remote: h.clientAddress(u.R)}))
+}
+
+// clientAddress is the gateway's address behind a trusted proxy, so the
+// count of failed hellos and the address the console shows are the
+// gateway's and not the proxy's. Sockets bypass the pipeline, which reads
+// it for the other routes.
+func (h *handlers) clientAddress(r *http.Request) string {
+	if h.d.Config != nil {
+		return h.d.Config.TrustProxy.ClientIP(r)
+	}
+	return httpx.SocketIP(r)
 }
 
 // socketConn is the console's accepted socket as the link's MessageConn.
