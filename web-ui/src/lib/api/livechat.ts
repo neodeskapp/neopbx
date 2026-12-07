@@ -130,7 +130,6 @@ export const BlockPage = pageOf(Block);
 
 const widgetPath = (id: string) => `/api/live-chat/widgets/${encodeURIComponent(id)}`;
 const visitorPath = (id: string) => `/api/live-chat/visitors/${encodeURIComponent(id)}`;
-const blockPath = (id: string) => `/api/live-chat/blocks/${encodeURIComponent(id)}`;
 
 export function listWidgets(
 	query: { q?: string; limit: number; offset: number },
@@ -199,5 +198,5 @@ export function listBlocks(
 }
 
 export function deleteBlock(id: string): Promise<unknown> {
-	return api(Ok, blockPath(id), { method: 'DELETE' });
+	return api(Ok, `/api/live-chat/blocks/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
