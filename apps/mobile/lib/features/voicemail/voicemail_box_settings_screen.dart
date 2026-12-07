@@ -216,17 +216,16 @@ class _VoicemailBoxSettingsScreenState extends ConsumerState<VoicemailBoxSetting
     final canEdit = box != null && (vmState?.access.canChangeBox(box) ?? false);
     if (box != null) _syncFromBox(box);
 
-    return Scaffold(
-      backgroundColor: c.bg,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s5),
-              child: PageBar(backLabel: l10n.commonBack),
-            ),
-            Expanded(
+    return Material(
+      color: c.bg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s5),
+            child: PageBar(backLabel: l10n.commonBack),
+          ),
+          Expanded(
               child: box == null
                   ? Center(
                       child: EmptyState(
@@ -396,9 +395,8 @@ class _VoicemailBoxSettingsScreenState extends ConsumerState<VoicemailBoxSetting
                           ),
                       ],
                     ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

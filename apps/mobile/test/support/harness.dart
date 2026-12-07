@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,11 @@ import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/phone_systems/phone_systems_repository.dart';
 import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/voicemail/voicemail_audio_platform.dart';
+import 'package:neopbx/features/voicemail/voicemail_player.dart';
+import 'package:neopbx/features/voicemail/voicemail_providers.dart';
+import 'package:neopbx/features/voicemail/voicemail_recorder.dart';
+import 'package:neopbx/features/voicemail/voicemail_repository.dart';
 import 'package:neopbx/l10n/l10n.dart';
 
 /// A phone system of the sample company, signed in.
@@ -65,6 +71,26 @@ Future<ProviderContainer> pumpApp(
     overrides: [
       preferencesProvider.overrideWithValue(prefs),
       secretStoreProvider.overrideWithValue(secrets),
+      voicemailRepositoryProvider.overrideWith((ref) {
+        final repo = FakeVoicemailRepository.empty();
+        ref.onDispose(() => unawaited(repo.dispose()));
+        return repo;
+      }),
+      voicemailAudioPlatformProvider.overrideWith((ref) {
+        final platform = FakeVoicemailAudioPlatform();
+        ref.onDispose(() => unawaited(platform.dispose()));
+        return platform;
+      }),
+      voicemailPlayerProvider.overrideWith((ref) {
+        final player = FakeVoicemailAudioPlayer(ref.watch(voicemailAudioPlatformProvider));
+        ref.onDispose(() => unawaited(player.dispose()));
+        return player;
+      }),
+      voicemailRecorderProvider.overrideWith((ref) {
+        final recorder = FakeVoicemailGreetingRecorder();
+        ref.onDispose(() => unawaited(recorder.dispose()));
+        return recorder;
+      }),
       ...overrides,
     ],
   );

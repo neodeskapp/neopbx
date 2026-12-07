@@ -152,17 +152,16 @@ class _VoicemailGreetingsScreenState extends ConsumerState<VoicemailGreetingsScr
     final greetingsAsync = ref.watch(voicemailGreetingsProvider(widget.boxId));
     final playback = ref.watch(voicemailPlaybackProvider).value ?? ref.watch(voicemailPlayerProvider).current;
 
-    return Scaffold(
-      backgroundColor: c.bg,
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s5),
-              child: PageBar(backLabel: l10n.commonBack),
-            ),
-            Expanded(
+    return Material(
+      color: c.bg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s5),
+            child: PageBar(backLabel: l10n.commonBack),
+          ),
+          Expanded(
               child: box == null
                   ? Center(
                       child: EmptyState(
@@ -288,9 +287,8 @@ class _VoicemailGreetingsScreenState extends ConsumerState<VoicemailGreetingsScr
                         ],
                       ),
                     ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

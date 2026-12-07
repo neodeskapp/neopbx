@@ -11,6 +11,8 @@ import '../features/settings/settings_screen.dart';
 import '../features/shell/home_shell.dart';
 import '../features/sign_in/sign_in_screen.dart';
 import '../features/team/team_screen.dart';
+import '../features/voicemail/voicemail_box_settings_screen.dart';
+import '../features/voicemail/voicemail_greetings_screen.dart';
 import '../features/voicemail/voicemail_screen.dart';
 import 'providers.dart';
 
@@ -54,7 +56,26 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           for (final tab in HomeTab.values)
             StatefulShellBranch(
-              routes: [GoRoute(path: tab.path, builder: (context, state) => _tabScreen(tab))],
+              routes: [
+                GoRoute(
+                  path: tab.path,
+                  builder: (context, state) => _tabScreen(tab),
+                  routes: tab == HomeTab.voicemail
+                      ? [
+                          GoRoute(
+                            path: 'greetings',
+                            builder: (context, state) =>
+                                VoicemailGreetingsScreen(boxId: state.uri.queryParameters['box'] ?? ''),
+                          ),
+                          GoRoute(
+                            path: 'settings',
+                            builder: (context, state) =>
+                                VoicemailBoxSettingsScreen(boxId: state.uri.queryParameters['box'] ?? ''),
+                          ),
+                        ]
+                      : const [],
+                ),
+              ],
             ),
         ],
       ),
