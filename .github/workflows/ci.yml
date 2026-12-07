@@ -2068,6 +2068,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           working-directory: apps/mobile
           script: >-
+            (timeout 90 adb shell am wait-for-broadcast-idle || true) &&
             adb reverse tcp:$NEOPBX_TEST_PORT tcp:$NEOPBX_TEST_PORT &&
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/sign_in_test.dart
             --dart-define=NEOPBX_ALLOW_HTTP=true --dart-define=NEOPBX_TEST_URL=$NEOPBX_TEST_URL
