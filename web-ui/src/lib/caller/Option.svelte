@@ -13,6 +13,7 @@
 		title: string;
 		detail?: string;
 		checked: boolean;
+		role?: 'radio' | 'checkbox';
 		unavailable?: boolean;
 		start?: Snippet;
 		sub?: Snippet;
@@ -20,13 +21,23 @@
 		onpick: () => void;
 	}
 
-	let { title, detail = '', checked, unavailable = false, start, sub, end, onpick }: Props = $props();
+	let {
+		title,
+		detail = '',
+		checked,
+		role = 'radio',
+		unavailable = false,
+		start,
+		sub,
+		end,
+		onpick
+	}: Props = $props();
 </script>
 
 <button
 	type="button"
 	class="np-option"
-	role="radio"
+	{role}
 	aria-checked={checked}
 	aria-disabled={unavailable ? 'true' : undefined}
 	onclick={() => !unavailable && onpick()}

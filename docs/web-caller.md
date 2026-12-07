@@ -72,7 +72,7 @@ What the socket holds a browser to:
 | What the browser sends | a CRLF keep-alive, a SIP response, or a request of a method a web caller uses (REGISTER, INVITE, ACK, BYE, CANCEL, OPTIONS, INFO, UPDATE, REFER, NOTIFY, SUBSCRIBE, MESSAGE, PRACK); its header lines end in CRLF and carry From and To once; a request outside a dialog names the device's own user in From, and credentials name the device's user | close 1008 |
 | Sockets per device | one; a newer one closes the older (each browser has a device of its own, so this is the same browser after a reload) | close 4000 |
 | The session | checked again every 5 seconds; a sign-out, a disabled account or the start of signing in as someone else closes the socket | close 4401 |
-| The device | checked again every 5 seconds; disabled or gone closes the socket | close 4403 |
+| The device | checked again every 5 seconds; disabled closes with 4403, removed closes with 4404 | close 4403, 4404 |
 | Asterisk | its side closing or failing closes the browser's | close 1013 |
 
 Credentials that run out do not close an open socket: calls go on, and the next REGISTER needs
@@ -201,14 +201,14 @@ Every state has a name a page turns into text with `labels.ts`:
 | Registration | off, other_tab, fetching_credentials, connecting, registering, registered, reconnecting, failed |
 | Call | dialing, ringing_out, ringing_in, connecting, active, held, remote_held, recovering, ended |
 | Microphone | unknown, asking, granted, denied, unavailable |
-| Error (`SoftphoneError.code`) | no_extension, device_disabled, signed_out, replaced, registration_refused, unsupported_browser, microphone_denied, microphone_unavailable, network, device_limit, server |
+| Error (`SoftphoneError.code`) | no_extension, device_disabled, device_removed, signed_out, replaced, registration_refused, unsupported_browser, microphone_denied, microphone_unavailable, network, device_limit, server |
 | End of a call | local, remote, busy, declined, not_found, unavailable, no_answer, answered_elsewhere, transferred, moved, network, microphone, failed |
 
 What it does:
 
 - Registration: fetches the credentials, opens the socket and registers. A refused credentials
   request stops with its error; a server that cannot be reached is tried again with a growing
-  pause. Close codes 4401, 4403, 4000 and 1008 stop it with their error; any other loss
+  pause. Close codes 4401, 4403, 4404, 4000 and 1008 stop it with their error; any other loss
   reconnects (JsSIP's pause grows from 1 to 30 seconds), and after two failed connects in a row it
   asks for the credentials again, which tells a sign-out from a network problem. A refused
   REGISTER takes a new password once.
@@ -307,8 +307,8 @@ is on hold or reconnecting.
 | Dial pad (`/phone`) | The typed number, large, written as people read it. Up to three matches from the colleagues (with their presence), both phonebooks (searched on the server) and the recent calls, the best first: digits match numbers, extensions and names spelled on the keys, letters typed on a desktop keyboard match names; Enter calls the best match. With nothing typed the last number dialled waits as a redial row. The status and one's extension at the top on a phone. A pasted "+49 (0)30 231 25-000" becomes `+493023125000`. On a desktop `/phone` shows the recent calls next to the dial pad. |
 | The call | Who, how the call came ("Called you from 030 23125 417"), the time since the answer with the quality bars; Mute, Hold, Keypad, Audio, Transfer, Add person, Record and Mini window as round controls; Move this call; Hang up at the bottom. On hold the time says "On hold 00:42" and Resume is the action. A second call: the one on hold at the top with Swap, and Join where the engine can join; a call that rings during another shows a card with Decline and Hold and answer. While the socket recovers the controls are dimmed and Hang up still works. |
 | Recent (`/phone/recent`) | The journal of one's own extension (`GET /api/calls?extension_id=`) by day, filtered All, Missed, Incoming or Outgoing; a call's detail with Call back, what kind of call, when, how long, and its recording when there is one (`GET /api/recordings?call_id=`). `/phone/history` leads here. |
-| Team (`/phone/team`) | Colleagues with their presence, favourites first, search and favourites only; a person with Call (Pick up while a call rings there) and the favourite switch. The phonebook (`/phone/contacts`) is one row under the search. |
-| Chat (`/phone/chat`) | The console's chat, one column at a time, in the caller's colours. |
+| Team (`/phone/team`) | Colleagues with their presence, favourites first, search and favourites only; a person with Call (Pick up while a call rings there), Chat and the favourite switch. The phonebook (`/phone/contacts`) sits under the search as a Quiet screen for colleagues, personal and company contacts (add, edit, delete, CSV/vCard import and export). |
+| Chat (`/phone/chat`) | Built in the Quiet design over the shared `ChatState` (`lib/caller/chat.svelte.ts`): conversation list in the middle column (search, filter chips for agents, New conversation sheet) and the open thread in the right column on desktop (or full column on phones / during a call) with day-grouped bubbles, live presence, Call button, attachments and conversation actions. |
 | Voicemail (`/phone/voicemail`) | The messages of one's own box (`GET /api/voicemail/my-boxes`, then its messages), all, new or heard; a message with its play bar (playing marks it heard), the transcript the speech part made (docs/speech.md), Call back and Delete. |
 | Settings (`/phone/settings`) | Speaker, microphone with its level and a test, the ringing device and ring tone, the phone system, Your devices (rename and remove the browsers and apps), the status and the forwarding rules (`/status`), notifications, push for this browser and the list of browsers, installing, the console, and the server's push settings for server.config. |
 
@@ -343,16 +343,22 @@ the model desk phones use, so they live on the server and follow the person to e
 Incoming calls: the softphone rings with the chosen ring tone on the chosen device; the call is
 looked up, announced to screen readers at once (`webcaller.incoming.announce`, assertive), and while
 the tab is hidden shown as a notification when the person allowed them. Answer takes the focus, so
-Enter answers; Escape declines. Not built yet on the incoming call: Send to voicemail and Reply with
-a message (#668).
+Enter answers; Escape declines. When the call engine runs, a ringing call also offers Send to
+voicemail (`POST /api/me/calls/{id}/voicemail`, shown when the person has an enabled voicemail box)
+and Reply with a message (`POST /api/me/calls/{id}/reply`, sending a direct chat message to a
+colleague or an SMS to an outside caller when an enabled SMS number is available, and declining the
+call).
 
 One owner across tabs stays the core's: a second tab says that the phone is open in another tab
 and offers "Use the phone here" (`takeOver()`).
 
 `/phone?dial=<number>` puts a number on the dial pad, ready to call with Enter. In the desktop
-app the web caller connects to the app's bridge (`lib/desktop/bridge.ts`): phone links and the
-shortcut dial through it, the incoming call window answers through it, and the web caller reports
-its state to the tray ([apps.md](apps.md)).
+app the web caller connects to the app's bridge (`lib/desktop/bridge.ts` and
+`lib/desktop/systems.svelte.ts`): phone links and shortcuts dial, hold and hang up through it, the
+incoming call window answers and declines through it, the web caller reports its registration, live
+calls, status, unread counts and recent numbers to the tray, silences local ringtones while OS Do
+Not Disturb is on, recovers signalling after sleep or network changes, and lists all configured
+phone systems in the phone system switcher and settings ([apps.md](apps.md)).
 
 Accessibility: every control is a button with a name, toggles carry `aria-pressed`, the call timer
 is a `timer`, touch targets are at least 44 px (the keys 72 px), presence marks have their word

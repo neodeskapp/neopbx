@@ -22,9 +22,20 @@
 		autofocus?: boolean;
 		onanswer: () => void;
 		ondecline: () => void;
+		onvoicemail?: () => void;
+		onreply?: (anchor: HTMLElement | null) => void;
 	}
 
-	let { call, panel = false, othersUp = false, autofocus = true, onanswer, ondecline }: Props = $props();
+	let {
+		call,
+		panel = false,
+		othersUp = false,
+		autofocus = true,
+		onanswer,
+		ondecline,
+		onvoicemail,
+		onreply
+	}: Props = $props();
 
 	let answer = $state<HTMLButtonElement | null>(null);
 	onMount(() => {
@@ -45,6 +56,25 @@
 		</div>
 	</div>
 	{#if othersUp}<p class="note">{t('webcaller.incoming.holds_current')}</p>{/if}
+	{#if onvoicemail || onreply}
+		<div class="quiet-actions">
+			{#if onvoicemail}
+				<button type="button" class="quiet-action" onclick={onvoicemail}>
+					{t('caller.incoming.send_voicemail')}
+				</button>
+			{/if}
+			{#if onreply}
+				<button
+					type="button"
+					class="quiet-action"
+					aria-haspopup="dialog"
+					onclick={(e) => onreply(e.currentTarget)}
+				>
+					{t('caller.incoming.reply')}
+				</button>
+			{/if}
+		</div>
+	{/if}
 	<div class="actions">
 		{#if panel}
 			<Pill
@@ -123,6 +153,38 @@
 		color: var(--np-ink-2);
 		text-align: center;
 	}
+	.quiet-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--np-space-1);
+		margin-top: var(--np-space-4);
+	}
+	.quiet-action {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--np-touch);
+		padding: 0 var(--np-space-3);
+		border: 0;
+		border-radius: var(--np-radius-m);
+		background: none;
+		color: var(--np-ink-2);
+		font-size: var(--np-size-2);
+		font-weight: 500;
+		line-height: var(--np-line-2);
+		cursor: pointer;
+	}
+	.quiet-action:focus-visible {
+		color: var(--np-ink);
+		outline: 2px solid var(--np-focus);
+		outline-offset: 2px;
+	}
+	@media (hover: hover) {
+		.quiet-action:hover {
+			background: var(--np-hover);
+			color: var(--np-ink);
+		}
+	}
 	.actions {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
@@ -158,9 +220,18 @@
 		margin: var(--np-space-3) 0 0;
 		text-align: start;
 	}
+	.panel .quiet-actions {
+		justify-content: flex-start;
+		margin: var(--np-space-3) calc(var(--np-space-3) * -1) 0;
+	}
 	.panel .actions {
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--np-space-2);
-		justify-items: stretch;
-		margin-top: var(--np-space-4);
+		margin-top: var(--np-space-3);
+	}
+	.panel .actions > :global(.np-pill) {
+		flex: 1 1 0;
+		min-width: max-content;
 	}
 </style>

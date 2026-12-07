@@ -50,6 +50,7 @@ export const MICROPHONE_LABEL: Record<MicrophoneState, { key: string; tone: Tone
 export const ERROR_KEY: Record<ErrorCode, string> = {
 	no_extension: 'softphone.error.no_extension',
 	device_disabled: 'softphone.error.device_disabled',
+	device_removed: 'softphone.error.device_removed',
 	signed_out: 'softphone.error.signed_out',
 	replaced: 'softphone.error.replaced',
 	registration_refused: 'softphone.error.registration_refused',

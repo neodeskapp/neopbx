@@ -20,6 +20,10 @@ export interface HistoryRow {
 	talk_seconds: number;
 	/** Someone else took it (a pickup, a group) */
 	elsewhere: boolean;
+	/** The line or queue an incoming call came through, '' for a direct call */
+	line: string;
+	/** The other side's extension id when it is an internal extension, '' otherwise */
+	extension_id: string;
 }
 
 /**
@@ -34,12 +38,11 @@ export function historyRow(
 	mine: string,
 	extNumber: (id: string) => string = () => ''
 ): HistoryRow {
-	const outgoing = call.from_extension_id === mine;
+	const outgoing = mine !== '' && call.from_extension_id === mine;
+	const extension_id = outgoing ? call.to_extension_id : call.from_extension_id;
 	const name = outgoing ? call.to_name : call.from_name;
 	// An internal caller is journalled by its extension; its number comes from the directory
-	const number =
-		(outgoing ? call.to_number : call.from_number) ||
-		extNumber(outgoing ? call.to_extension_id : call.from_extension_id);
+	const number = (outgoing ? call.to_number : call.from_number) || extNumber(extension_id);
 	const answered = call.answered_at !== null;
 	const kind: HistoryKind = outgoing ? 'outgoing' : answered ? 'incoming' : 'missed';
 	return {
@@ -51,7 +54,9 @@ export function historyRow(
 		at: call.started_at,
 		talk_seconds: Math.round(call.talk_ms / 1000),
 		elsewhere:
-			!outgoing && answered && call.answered_extension_id !== '' && call.answered_extension_id !== mine
+			!outgoing && answered && call.answered_extension_id !== '' && call.answered_extension_id !== mine,
+		line: !outgoing && call.to_extension_id === '' ? call.to_name : '',
+		extension_id
 	};
 }
 
