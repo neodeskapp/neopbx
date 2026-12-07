@@ -588,6 +588,16 @@ func (c *checker) system(s System) {
 			c.add("system.http.address", "must be a loopback address")
 		}
 	}
+	if len(s.HTTP.Peers) > MaxHTTPPeers {
+		c.add("system.http.peers", "holds more than %d networks", MaxHTTPPeers)
+	}
+	for i, n := range s.HTTP.Peers {
+		// The peers reach every web caller's and app's endpoint without a
+		// check of the session: never a public network.
+		if p, err := netip.ParsePrefix(n); err != nil || !innerNetwork(p) {
+			c.add(fmt.Sprintf("system.http.peers[%d]", i), "must be a loopback or private network in CIDR form")
+		}
+	}
 	if s.HTTP.Port < 1 || s.HTTP.Port > 65535 {
 		c.add("system.http.port", "must be 1 to 65535")
 	}
@@ -942,4 +952,25 @@ func checkRoute(c *checker, field string, route []EmergencyHop, trunks map[strin
 			c.add(f+".trunk_id", "the trunk sets from_user, so it needs send_pai to carry the emergency caller ID")
 		}
 	}
+}
+
+// innerNetworks are the loopback and private networks.
+var innerNetworks = []netip.Prefix{
+	netip.MustParsePrefix("127.0.0.0/8"), netip.MustParsePrefix("::1/128"),
+	netip.MustParsePrefix("10.0.0.0/8"), netip.MustParsePrefix("172.16.0.0/12"),
+	netip.MustParsePrefix("192.168.0.0/16"), netip.MustParsePrefix("fc00::/7"),
+}
+
+// innerNetwork reports whether p lies wholly in a loopback or private
+// network.
+func innerNetwork(p netip.Prefix) bool {
+	if p.Addr().Zone() != "" || p.Addr().Is4In6() {
+		return false
+	}
+	for _, n := range innerNetworks {
+		if n.Addr().BitLen() == p.Addr().BitLen() && p.Bits() >= n.Bits() && n.Contains(p.Addr()) {
+			return true
+		}
+	}
+	return false
 }

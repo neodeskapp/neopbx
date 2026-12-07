@@ -101,6 +101,11 @@ more than half of the password's time (12 hours) is left the same password comes
 the server makes a new one, writes the audit entry `webcaller.credentials_issued` and the old one
 stops working. The softphone asks again when 40 % of the time is left.
 
+The login works only through the server's socket. The endpoints of web and app devices take SIP
+requests only from the addresses the server connects to Asterisk from (the loopback addresses), so
+the same user and password over UDP, TCP or TLS from anywhere else get 403, also from a client
+whose session ended while its password still had time left.
+
 The route and the socket get web devices from the interface `sipws.Devices`. The server gives
 them core calling's store (`calling.Store.IssueWebCredential` and `WebDevice`, wired in
 `console.New`); `MemoryDevices` stands in for the browser call tests, which write Asterisk's
