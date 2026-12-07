@@ -14,7 +14,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 
 | Group | What it is for | Commands |
 |---|---|---|
-| [account](account.md) | You: the account the token acts as. | 4 |
+| [account](account.md) | You: the account the token acts as. | 5 |
 | [api-tokens](api-tokens.md) | API tokens for scripts, this command line and AI agents. | 3 |
 | [audit](audit.md) | The audit log: who changed what, when and from where. | 1 |
 | [call-flows](call-flows.md) | Call flows: voice applications built from components, with drafts, versions and test runs. | 21 |

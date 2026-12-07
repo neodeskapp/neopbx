@@ -1041,10 +1041,13 @@
   },
   "app_sign_in": {
     "copy": "Kopier lenke",
+    "done": "Telefonen er satt opp som {name}.",
     "expired": "Oppsettlenken er utløpt.",
     "file": "Last ned oppsettfil",
+    "hide": "Skjul",
     "link": "Lenke for oppsett av telefonappen",
     "qr": "QR-kode for oppsett av telefonappen",
+    "replace": "Erstatt",
     "scan": "Skann denne koden i NeoPBX-appen. Lenken virker én gang og utløper etter fem minutter.",
     "sessions": "Appøkter",
     "setup": "Sett opp telefonappen",

@@ -232,7 +232,7 @@ func (h *handlers) providerExchange(w http.ResponseWriter, r *http.Request) {
 	}
 	hash := sha256.Sum256([]byte(in.Verifier))
 	challenge := base64.RawURLEncoding.EncodeToString(hash[:])
-	pair, err := h.s.Redeem(ctx, in.Code, codeGrant, appsession.SignIn{Thumbprint: key, Method: "provider", IP: kit.ClientIP(r)},
+	pair, _, err := h.s.Redeem(ctx, in.Code, codeGrant, appsession.SignIn{Thumbprint: key, Method: "provider", IP: kit.ClientIP(r)},
 		func(_ store.Querier, g appsession.Grant, signIn *appsession.SignIn) error {
 			var flow providerFlow
 			if err := json.Unmarshal(g.Data, &flow); err != nil {

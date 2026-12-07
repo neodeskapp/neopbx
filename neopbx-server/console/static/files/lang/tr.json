@@ -1041,10 +1041,13 @@
   },
   "app_sign_in": {
     "copy": "Bağlantıyı kopyala",
+    "done": "Telefon {name} olarak kuruldu.",
     "expired": "Kurulum bağlantısının süresi doldu.",
     "file": "Kurulum dosyasını indir",
+    "hide": "Gizle",
     "link": "Telefon uygulaması kurulum bağlantısı",
     "qr": "Telefon uygulaması kurulum QR kodu",
+    "replace": "Değiştir",
     "scan": "Bu kodu NeoPBX uygulamasında tara. Bağlantı bir kez kullanılır ve beş dakika sonra süresi dolar.",
     "sessions": "Uygulama oturumları",
     "setup": "Telefon uygulamasını kur",

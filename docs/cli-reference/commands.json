@@ -233,6 +233,26 @@
           "examples": []
         },
         {
+          "name": "account cancel-app-enrolment",
+          "action": "cancel-app-enrolment",
+          "summary": "Cancel your pending app enrolment.",
+          "usage": "neopbx account cancel-app-enrolment [flags]",
+          "method": "DELETE",
+          "path": "/api/me/app-enrolments",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": []
+        },
+        {
           "name": "account enrol-app",
           "action": "enrol-app",
           "summary": "Create an app enrolment for yourself.",
@@ -27968,7 +27988,7 @@
     }
   ],
   "counts": {
-    "commands": 651,
+    "commands": 652,
     "excluded": 112,
     "groups": 74
   }

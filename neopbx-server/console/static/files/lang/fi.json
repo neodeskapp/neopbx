@@ -1041,10 +1041,13 @@
   },
   "app_sign_in": {
     "copy": "Kopioi linkki",
+    "done": "Puhelin on otettu käyttöön nimellä {name}.",
     "expired": "Käyttöönottolinkki on vanhentunut.",
     "file": "Lataa asetustiedosto",
+    "hide": "Piilota",
     "link": "Puhelinsovelluksen käyttöönottolinkki",
     "qr": "Puhelinsovelluksen käyttöönoton QR-koodi",
+    "replace": "Korvaa",
     "scan": "Skannaa tämä koodi NeoPBX-sovelluksessa. Linkki toimii kerran ja vanhenee viidessä minuutissa.",
     "sessions": "Sovellusistunnot",
     "setup": "Ota puhelinsovellus käyttöön",

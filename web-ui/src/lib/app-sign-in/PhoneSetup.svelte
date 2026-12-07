@@ -2,6 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import Btn from '#lib/caller/Btn.svelte';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import QR from '#lib/ui/QR.svelte';
@@ -13,7 +14,23 @@
 	const heading = $props.id();
 	let message = $state('');
 	let error = $state(false);
-	const statusMessage = $derived(enrolment.expired ? t('app_sign_in.expired') : message);
+	const statusMessage = $derived(
+		error
+			? message
+			: enrolment.expired
+				? t('app_sign_in.expired')
+				: enrolment.redeemedName
+					? t('app_sign_in.done', { name: enrolment.redeemedName })
+					: message
+	);
+	$effect(() =>
+		onConsoleEvents((e) => {
+			if (enrolment.onEvent(e)) {
+				error = false;
+				message = '';
+			}
+		})
+	);
 	onDestroy(() => enrolment.clear());
 
 	async function create() {
@@ -21,6 +38,17 @@
 		error = false;
 		try {
 			await enrolment.create();
+		} catch (err) {
+			error = true;
+			message = err instanceof Error ? err.message : t('api_errors.internal');
+		}
+	}
+
+	async function hide() {
+		message = '';
+		error = false;
+		try {
+			await enrolment.hide();
 		} catch (err) {
 			error = true;
 			message = err instanceof Error ? err.message : t('api_errors.internal');
@@ -62,6 +90,9 @@
 				<Btn onclick={() => enrolment.current && download(enrolment.current.link)}
 					>{t('app_sign_in.file')}</Btn
 				>
+				<Btn disabled={enrolment.busy} onclick={() => void create()}>{t('app_sign_in.replace')}</Btn>
+				<Btn variant="text" disabled={enrolment.busy} onclick={() => void hide()}>{t('app_sign_in.hide')}</Btn
+				>
 			</div>
 		{:else}
 			<div class="np-actions">
@@ -94,6 +125,10 @@
 				>
 				<Button onclick={() => enrolment.current && download(enrolment.current.link)}
 					>{t('app_sign_in.file')}</Button
+				>
+				<Button busy={enrolment.busy} onclick={() => void create()}>{t('app_sign_in.replace')}</Button>
+				<Button variant="ghost" busy={enrolment.busy} onclick={() => void hide()}
+					>{t('app_sign_in.hide')}</Button
 				>
 			</div>
 		{:else}

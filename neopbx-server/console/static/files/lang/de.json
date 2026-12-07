@@ -1041,10 +1041,13 @@
   },
   "app_sign_in": {
     "copy": "Link kopieren",
+    "done": "Handy als {name} eingerichtet.",
     "expired": "Der Einrichtungslink ist abgelaufen.",
     "file": "Einrichtungsdatei herunterladen",
+    "hide": "Ausblenden",
     "link": "Link zum Einrichten der Handy-App",
     "qr": "QR-Code zum Einrichten der Handy-App",
+    "replace": "Ersetzen",
     "scan": "Scanne diesen Code in der NeoPBX-App. Der Link funktioniert einmal und läuft nach fünf Minuten ab.",
     "sessions": "App-Sitzungen",
     "setup": "Handy-App einrichten",

@@ -1041,10 +1041,13 @@
   },
   "app_sign_in": {
     "copy": "Salin tautan",
+    "done": "Ponsel disiapkan sebagai {name}.",
     "expired": "Tautan penyiapan telah kedaluwarsa.",
     "file": "Unduh berkas penyiapan",
+    "hide": "Sembunyikan",
     "link": "Tautan penyiapan aplikasi ponsel",
     "qr": "Kode QR penyiapan aplikasi ponsel",
+    "replace": "Ganti",
     "scan": "Pindai kode ini di aplikasi NeoPBX. Tautan berlaku sekali dan kedaluwarsa dalam lima menit.",
     "sessions": "Sesi aplikasi",
     "setup": "Siapkan aplikasi di ponsel",

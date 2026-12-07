@@ -1041,10 +1041,13 @@
   },
   "app_sign_in": {
     "copy": "Link kopiëren",
+    "done": "Telefoon ingesteld als {name}.",
     "expired": "De instellink is verlopen.",
     "file": "Installatiebestand downloaden",
+    "hide": "Verbergen",
     "link": "Instellink voor de telefoonapp",
     "qr": "QR-code voor het instellen van de telefoonapp",
+    "replace": "Vervangen",
     "scan": "Scan deze code in de NeoPBX-app. De link werkt één keer en verloopt na vijf minuten.",
     "sessions": "Appsessies",
     "setup": "De telefoonapp instellen",

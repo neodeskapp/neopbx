@@ -1381,6 +1381,56 @@
             "$ref": "#/components/responses/RateLimited"
           }
         }
+      },
+      "delete": {
+        "operationId": "cancelAppEnrolment",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Cancel your pending app enrolment",
+        "description": "Cancels any unused setup code or link for your account so it stops working immediately.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          },
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
       }
     },
     "/api/me/app-sessions": {

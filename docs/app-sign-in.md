@@ -185,12 +185,17 @@ certificate fingerprints start empty, so a new server makes no claim to a releas
    The signed-in person's request to `POST /api/me/app-enrolments` returns the link
    and expiry. The account comes from the authenticated request. The optional `name`
    overrides the name supplied by the phone. The latest link replaces any previous
-   link from that account.
+   link from that account immediately (**Replace** issues a new one; **Hide** clears it
+   from the page and calls `DELETE /api/me/app-enrolments` so the code stops working
+   at once).
 2. Scan the QR code in the app, open the link, or import the `.enrolment` file.
    All three carry the same URI. The file is the URI as one UTF-8 line.
 3. Confirm the server address and send the `secret` and `install` with a fresh proof
    to `POST /api/app/sign-in/enrolment`. The server signs the app into the account that
-   created the link. The grant works once and expires in five minutes.
+   created the link. The grant works once and expires in five minutes. When redeemed,
+   the server publishes `app_enrolment.redeemed` over `/ws/console-events` to that
+   person's own browsers ([live-events.md](live-events.md)), which clears the shown code
+   at once, confirms the setup with the device's name and reloads the app sessions list.
 
 The format is
 `neopbx://enrol#v=1&server=https%3A%2F%2Fpbx.example.com&secret=<one-time-secret>`.
@@ -202,6 +207,7 @@ permission could turn a link into a long-lived session with that person's rights
 command line, `neopbx account enrol-app --password-stdin` uses a full, writable API token
 and confirms the account password and any second factor. Use `--code-fd` or `--code-stdin`
 when needed. The command prints the link and draws a QR code when output is a terminal.
+`neopbx account cancel-app-enrolment` cancels a pending setup link.
 `neopbx account app-sessions` and `neopbx account remove-app-session` manage installs.
 
 ## Threats

@@ -1041,10 +1041,13 @@
   },
   "app_sign_in": {
     "copy": "Copiază linkul",
+    "done": "Telefonul a fost configurat ca {name}.",
     "expired": "Linkul de configurare a expirat.",
     "file": "Descarcă fișierul de configurare",
+    "hide": "Ascunde",
     "link": "Link pentru configurarea aplicației",
     "qr": "Cod QR pentru configurarea aplicației",
+    "replace": "Înlocuiește",
     "scan": "Scanează acest cod în aplicația NeoPBX. Linkul funcționează o singură dată și expiră după cinci minute.",
     "sessions": "Sesiuni ale aplicațiilor",
     "setup": "Configurează aplicația pe telefon",

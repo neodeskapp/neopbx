@@ -132,7 +132,7 @@ func (s *Store) Create(ctx context.Context, in SignIn) (Pair, error) {
 	var evicted bool
 	err := s.db.InTx(ctx, func(tx *store.Tx) error {
 		var err error
-		pair, _, evicted, err = s.create(ctx, tx, in)
+		pair, _, _, evicted, err = s.create(ctx, tx, in)
 		return err
 	})
 	if err == nil && evicted {
@@ -141,7 +141,7 @@ func (s *Store) Create(ctx context.Context, in SignIn) (Pair, error) {
 	return pair, err
 }
 
-func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, string, bool, error) {
+func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, string, string, bool, error) {
 	// Serialize sign-ins, password changes and disable for this account.
 	lock := s.db.Pick("", " FOR UPDATE")
 	var username, status string
@@ -149,16 +149,16 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, stri
 	err := tx.QueryRow(ctx, `SELECT username, status, app_auth_version FROM accounts WHERE id = ?`+lock, in.AccountID).
 		Scan(&username, &status, &version)
 	if errors.Is(err, sql.ErrNoRows) || err == nil && (status != "active" || version != in.AuthVersion) {
-		return Pair{}, "", false, ErrInvalid
+		return Pair{}, "", "", false, ErrInvalid
 	}
 	if err != nil {
-		return Pair{}, "", false, err
+		return Pair{}, "", "", false, err
 	}
 	now := s.now()
 	var id string
 	if err := tx.QueryRow(ctx, `SELECT id FROM app_sessions WHERE account_id = ? AND thumbprint = ?`,
 		in.AccountID, in.Thumbprint).Scan(&id); err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return Pair{}, "", false, err
+		return Pair{}, "", "", false, err
 	}
 	actor := auditlog.Actor{ID: in.AccountID, Name: username, Via: auditlog.ViaApp, IP: in.IP}
 	reusedInstall := id != ""
@@ -166,12 +166,12 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, stri
 	// keeps the same session and calling device when still active.
 	if id == "" {
 		if id, err = auth.NewToken(); err != nil {
-			return Pair{}, "", false, err
+			return Pair{}, "", "", false, err
 		}
 	}
 	pair, err := newPair(id, now, now.Add(RefreshLifetime))
 	if err != nil {
-		return Pair{}, "", false, err
+		return Pair{}, "", "", false, err
 	}
 	name := in.Install.Name
 	if reusedInstall {
@@ -179,7 +179,7 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, stri
 		if err := tx.QueryRow(ctx, `SELECT name FROM devices WHERE app_session_id = ?`, id).Scan(&devName); err == nil && devName != "" {
 			name = devName
 		} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return Pair{}, "", false, err
+			return Pair{}, "", "", false, err
 		}
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO app_sessions
@@ -189,58 +189,58 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, stri
 		last_used_at = excluded.last_used_at, access_expires_at = excluded.access_expires_at, expires_at = excluded.expires_at, step_up_at = NULL`,
 		id, in.AccountID, name, in.Install.Kind, in.Thumbprint, digest(pair.AccessToken),
 		store.TimeValue(now), store.TimeValue(now), store.TimeValue(pair.AccessExpiresAt.Time), store.TimeValue(pair.RefreshExpiresAt.Time)); err != nil {
-		return Pair{}, "", false, err
+		return Pair{}, "", "", false, err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM app_refresh_tokens WHERE session_id = ?`, id); err != nil {
-		return Pair{}, "", false, err
+		return Pair{}, "", "", false, err
 	}
 	if reusedInstall {
 		// A new sign-in on an existing install must not inherit stale push
 		// registrations or pending wake items from the previous sign-in.
 		if _, err := tx.Exec(ctx, `DELETE FROM mobile_push_devices WHERE app_session_id = ?`, id); err != nil {
-			return Pair{}, "", false, err
+			return Pair{}, "", "", false, err
 		}
 	}
 	if err := saveRefresh(ctx, tx, pair); err != nil {
-		return Pair{}, "", false, err
+		return Pair{}, "", "", false, err
 	}
 	// Evict the least recently used installs, and all their credentials.
 	rows, err := tx.Query(ctx, `SELECT id FROM app_sessions WHERE account_id = ? AND id <> ?
 		ORDER BY last_used_at DESC, id LIMIT 100 OFFSET ?`, in.AccountID, id, MaxSessions-1)
 	if err != nil {
-		return Pair{}, "", false, err
+		return Pair{}, "", "", false, err
 	}
 	var old []string
 	for rows.Next() {
 		var stale string
 		if err := rows.Scan(&stale); err != nil {
 			rows.Close()
-			return Pair{}, "", false, err
+			return Pair{}, "", "", false, err
 		}
 		old = append(old, stale)
 	}
 	if err := rows.Close(); err != nil {
-		return Pair{}, "", false, err
+		return Pair{}, "", "", false, err
 	}
 	if err := rows.Err(); err != nil {
-		return Pair{}, "", false, err
+		return Pair{}, "", "", false, err
 	}
 	for _, stale := range old {
 		if _, err := tx.Exec(ctx, `DELETE FROM app_sessions WHERE id = ?`, stale); err != nil {
-			return Pair{}, "", false, err
+			return Pair{}, "", "", false, err
 		}
 		if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "app_session.removed", TargetType: "app_session",
 			TargetID: stale, Details: map[string]any{"reason": "limit"}}); err != nil {
-			return Pair{}, "", false, err
+			return Pair{}, "", "", false, err
 		}
 	}
 	if _, err := tx.Exec(ctx, `UPDATE accounts SET last_sign_in_at = ?, last_sign_in_ip = ? WHERE id = ?`,
 		store.TimeValue(now), in.IP, in.AccountID); err != nil {
-		return Pair{}, "", false, err
+		return Pair{}, "", "", false, err
 	}
 	err = auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "app_session.signed_in", TargetType: "app_session",
 		TargetID: id, Details: map[string]any{"method": in.Method, "kind": in.Install.Kind}})
-	return pair, username, len(old) > 0 || reusedInstall, err
+	return pair, username, name, len(old) > 0 || reusedInstall, err
 }
 
 const columns = `s.id, s.account_id, s.name, s.kind, s.thumbprint, s.access_used, s.created_at, s.last_used_at,

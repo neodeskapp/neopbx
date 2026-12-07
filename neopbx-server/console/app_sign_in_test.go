@@ -1223,3 +1223,118 @@ func TestAppSessionPushRegistrationLifecycleAndRemoval(t *testing.T) {
 		assertPushGone("refresh reuse revocation", dev3)
 	})
 }
+
+func TestAppEnrolmentCancelAndLiveEvent(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ls := newLiveServer(t, db)
+		s := ls.server
+		owner := s.setup()
+		owner.https = true
+		owner.stepUp(ownerPassword)
+		aliceID := s.addUser(owner, "alice", "", "user")
+
+		alice := secureClient(s, "192.0.2.185")
+		alice.do("POST", "/api/auth/login", map[string]string{"username": "alice", "password": "alice-password"}).want(t, 200, "alice login")
+
+		secretOf := func(link string) string {
+			t.Helper()
+			u, err := url.Parse(link)
+			if err != nil {
+				t.Fatal(err)
+			}
+			params, err := url.ParseQuery(u.Fragment)
+			if err != nil || params.Get("secret") == "" {
+				t.Fatalf("bad enrolment link: %q", link)
+			}
+			return params.Get("secret")
+		}
+
+		// Cancel revokes an active enrolment immediately and is idempotent.
+		link := alice.do("POST", "/api/me/app-enrolments", map[string]string{"name": "Cancelled phone"}).want(t, 201, "issue enrolment").data()["link"].(string)
+		cancelledSecret := secretOf(link)
+		alice.do("DELETE", "/api/me/app-enrolments", nil).want(t, 200, "cancel enrolment")
+		alice.do("DELETE", "/api/me/app-enrolments", nil).want(t, 200, "cancel when none active")
+		app := newPhoneApp(s)
+		app.request("POST", "/api/app/sign-in/enrolment", "", "", map[string]any{"secret": cancelledSecret, "install": appInstall}).
+			want(t, 401, "cancelled enrolment cannot be redeemed")
+		if entries := owner.do("GET", "/api/audit-log?action=app_enrolment.cancelled", nil).want(t, 200, "cancel audit").items(); len(entries) != 1 {
+			t.Fatalf("expected 1 app_enrolment.cancelled audit entry, got %v", entries)
+		}
+
+		// Scoped API tokens and impersonating admins cannot cancel an enrolment.
+		scopedTok := owner.do("POST", "/api/tokens", map[string]any{"name": "scoped-cancel", "permissions": []string{"account.view"}}).want(t, 201, "scoped token").data()["token"].(string)
+		scoped := secureClient(s, "198.51.100.88")
+		scoped.bearer = scopedTok
+		scoped.do("DELETE", "/api/me/app-enrolments", nil).want(t, 403, "scoped token cannot cancel enrolment")
+
+		// Another ordinary account's socket and an impersonating admin's socket
+		// must not receive Alice's app_enrolment.redeemed event.
+		s.addUser(owner, "bob", "", "user")
+		bob := secureClient(s, "192.0.2.186")
+		bob.do("POST", "/api/auth/login", map[string]string{"username": "bob", "password": "bob-password"}).want(t, 200, "bob login")
+		bobSock, status := ls.dial(bob)
+		if bobSock == nil {
+			t.Fatalf("dial bob socket: status %d", status)
+		}
+
+		owner.do("POST", "/api/impersonation/start", map[string]string{"user_id": aliceID, "reason": "check"}).want(t, 200, "start impersonation")
+		owner.do("DELETE", "/api/me/app-enrolments", nil).want(t, 403, "impersonation cannot cancel enrolment")
+		impersonatingSock, status := ls.dial(owner)
+		if impersonatingSock == nil {
+			t.Fatalf("dial impersonating socket: status %d", status)
+		}
+
+		aliceSock, status := ls.dial(alice)
+		if aliceSock == nil {
+			t.Fatalf("dial alice socket: status %d", status)
+		}
+
+		// Issue and redeem an enrolment for Alice.
+		activeLink := alice.do("POST", "/api/me/app-enrolments", map[string]string{}).want(t, 201, "issue active enrolment").data()["link"].(string)
+		activeSecret := secretOf(activeLink)
+		p := phoneTokens(t, app.request("POST", "/api/app/sign-in/enrolment", "", "", map[string]any{
+			"secret":  activeSecret,
+			"install": map[string]string{"name": "Alice Pixel 9", "kind": "mobile"},
+		}).want(t, 200, "redeem enrolment").data())
+
+		// Alice's socket must receive app_enrolment.redeemed with no secrets.
+		var frame string
+		select {
+		case frame = <-aliceSock.frames:
+		case <-time.After(3 * time.Second):
+			t.Fatal("alice socket did not receive app_enrolment.redeemed")
+		}
+		for _, forbidden := range []string{activeSecret, p.AccessToken, p.RefreshToken, "neopbx://enrol"} {
+			if strings.Contains(frame, forbidden) {
+				t.Fatalf("live event leaked secret material: %s", frame)
+			}
+		}
+		var ev struct {
+			Type      string `json:"type"`
+			Enrolment struct {
+				SessionID string `json:"session_id"`
+				Name      string `json:"name"`
+				Kind      string `json:"kind"`
+			} `json:"enrolment"`
+		}
+		if err := json.Unmarshal([]byte(frame), &ev); err != nil {
+			t.Fatalf("decode event %s: %v", frame, err)
+		}
+		if ev.Type != "app_enrolment.redeemed" || ev.Enrolment.SessionID != p.SessionID ||
+			ev.Enrolment.Name != "Alice Pixel 9" || ev.Enrolment.Kind != "mobile" {
+			t.Fatalf("unexpected live event: %s", frame)
+		}
+
+		// Neither Bob's socket nor the impersonating admin's socket receives the event.
+		for label, sock := range map[string]*sock{"bob": bobSock, "impersonating admin": impersonatingSock} {
+			select {
+			case got, ok := <-sock.frames:
+				if ok && strings.Contains(got, "app_enrolment") {
+					t.Fatalf("%s socket received alice's enrolment event: %s", label, got)
+				}
+			case <-time.After(350 * time.Millisecond):
+			}
+		}
+		owner.do("POST", "/api/impersonation/stop", nil).want(t, 200, "stop impersonation")
+	})
+}

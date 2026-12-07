@@ -1041,10 +1041,13 @@
   },
   "app_sign_in": {
     "copy": "Zkopírovat odkaz",
+    "done": "Telefon je nastaven jako {name}.",
     "expired": "Platnost odkazu pro nastavení vypršela.",
     "file": "Stáhnout soubor nastavení",
+    "hide": "Skrýt",
     "link": "Odkaz pro nastavení aplikace",
     "qr": "QR kód pro nastavení aplikace",
+    "replace": "Nahradit",
     "scan": "Naskenujte tento kód v aplikaci NeoPBX. Odkaz funguje jednou a platí pět minut.",
     "sessions": "Relace aplikací",
     "setup": "Nastavit aplikaci v telefonu",

@@ -115,10 +115,37 @@ func (s *Store) take(ctx context.Context, tx *store.Tx, secret, purpose string) 
 	return nil
 }
 
+// CancelEnrolment removes any pending enrolment of this account so a
+// shown QR code or link stops working immediately.
+func (s *Store) CancelEnrolment(ctx context.Context, account int64, actor auditlog.Actor) error {
+	return s.db.InTx(ctx, func(tx *store.Tx) error {
+		var id int64
+		err := tx.QueryRow(ctx, `SELECT id FROM accounts WHERE id = ?`+s.db.Pick("", " FOR UPDATE"), account).Scan(&id)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		res, err := tx.Exec(ctx, `DELETE FROM app_grants WHERE account_id = ? AND purpose = ?`, account, Enrolment)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil || n == 0 {
+			return err
+		}
+		return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "app_enrolment.cancelled", TargetType: "account",
+			TargetID: strconv.FormatInt(account, 10)})
+	})
+}
+
 // Redeem uses a previously checked grant and creates a session atomically.
 // The callback checks the grant's install binding or supplies its saved name.
-func (s *Store) Redeem(ctx context.Context, secret, purpose string, in SignIn, check func(store.Querier, Grant, *SignIn) error) (Pair, error) {
+// It returns the issued token pair and the session's saved install name.
+func (s *Store) Redeem(ctx context.Context, secret, purpose string, in SignIn, check func(store.Querier, Grant, *SignIn) error) (Pair, string, error) {
 	var pair Pair
+	var savedName string
 	var evicted bool
 	err := s.db.InTx(ctx, func(tx *store.Tx) error {
 		g, err := s.peek(ctx, tx, secret, purpose)
@@ -132,7 +159,7 @@ func (s *Store) Redeem(ctx context.Context, secret, purpose string, in SignIn, c
 		// Take the account lock before deleting the grant. Account changes
 		// and new enrolments also lock the account before deleting grants.
 		var username string
-		if pair, username, evicted, err = s.create(ctx, tx, in); err != nil {
+		if pair, username, savedName, evicted, err = s.create(ctx, tx, in); err != nil {
 			return err
 		}
 		if err := s.take(ctx, tx, secret, purpose); err != nil {
@@ -147,5 +174,5 @@ func (s *Store) Redeem(ctx context.Context, secret, purpose string, in SignIn, c
 	if err == nil && evicted {
 		s.notifyRevoked()
 	}
-	return pair, err
+	return pair, savedName, err
 }

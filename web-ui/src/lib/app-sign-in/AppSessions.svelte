@@ -4,6 +4,7 @@
 	import { type AppSession, AppSessionPage } from '#lib/api/users.ts';
 	import { formatRelative } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import ListRow from '#lib/ui/ListRow.svelte';
@@ -36,6 +37,16 @@
 		const address = path;
 		void revision;
 		untrack(() => void load(address).catch(report));
+	});
+
+	$effect(() => {
+		if (account) return;
+		const address = path;
+		return onConsoleEvents((e) => {
+			if (e.type === 'app_enrolment.redeemed' || e.type === 'resync') {
+				void load(address).catch(report);
+			}
+		});
 	});
 
 	async function remove(id: string) {

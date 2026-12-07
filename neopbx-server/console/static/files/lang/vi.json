@@ -1041,10 +1041,13 @@
   },
   "app_sign_in": {
     "copy": "Sao chép liên kết",
+    "done": "Đã thiết lập điện thoại là {name}.",
     "expired": "Liên kết thiết lập đã hết hạn.",
     "file": "Tải tệp thiết lập",
+    "hide": "Ẩn",
     "link": "Liên kết thiết lập ứng dụng điện thoại",
     "qr": "Mã QR thiết lập ứng dụng điện thoại",
+    "replace": "Thay thế",
     "scan": "Quét mã này trong ứng dụng NeoPBX. Liên kết chỉ dùng một lần và hết hạn sau năm phút.",
     "sessions": "Phiên ứng dụng",
     "setup": "Thiết lập ứng dụng trên điện thoại",

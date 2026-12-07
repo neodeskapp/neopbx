@@ -1041,10 +1041,13 @@
   },
   "app_sign_in": {
     "copy": "Copiar ligação",
+    "done": "Telemóvel configurado como {name}.",
     "expired": "A ligação de configuração expirou.",
     "file": "Descarregar ficheiro de configuração",
+    "hide": "Ocultar",
     "link": "Ligação de configuração da aplicação",
     "qr": "Código QR de configuração da aplicação",
+    "replace": "Substituir",
     "scan": "Leia este código na aplicação NeoPBX. A ligação funciona uma vez e expira após cinco minutos.",
     "sessions": "Sessões de aplicações",
     "setup": "Configurar a aplicação no telemóvel",

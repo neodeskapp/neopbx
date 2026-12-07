@@ -12,6 +12,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 )
 
 type enrolmentData struct {
@@ -95,6 +96,22 @@ func (h *handlers) issueEnrolment(w http.ResponseWriter, r *http.Request) {
 	}{link, httpx.TimeOf(expires)})
 }
 
+func (h *handlers) cancelEnrolment(w http.ResponseWriter, r *http.Request) {
+	id, ok := ownAccount(w, r)
+	if !ok {
+		return
+	}
+	if p := authn.From(r); p.Token != nil && (!p.Token.Full || p.Token.ReadOnly) {
+		fail(w, r, http.StatusForbidden, "token_not_allowed")
+		return
+	}
+	if err := h.s.CancelEnrolment(r.Context(), id, authn.Actor(r)); err != nil {
+		routeutil.Internal(w, r, "cancel enrolment", err)
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
 func (h *handlers) enrol(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Secret  string             `json:"secret"`
@@ -118,7 +135,8 @@ func (h *handlers) enrol(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "sign-in settings", err)
 		return
 	}
-	pair, err := h.s.Redeem(ctx, in.Secret, appsession.Enrolment,
+	var accountID int64
+	pair, savedName, err := h.s.Redeem(ctx, in.Secret, appsession.Enrolment,
 		appsession.SignIn{Install: install, Thumbprint: key, Method: "enrolment", IP: kit.ClientIP(r)},
 		func(q store.Querier, g appsession.Grant, signIn *appsession.SignIn) error {
 			var data enrolmentData
@@ -137,7 +155,15 @@ func (h *handlers) enrol(w http.ResponseWriter, r *http.Request) {
 			if data.Name != "" {
 				signIn.Install.Name = data.Name
 			}
+			accountID = g.AccountID
 			return nil
 		})
+	if err == nil {
+		live.PublishAppEnrolmentRedeemed(h.d.Bus, accountID, live.AppEnrolment{
+			SessionID: pair.SessionID,
+			Name:      savedName,
+			Kind:      install.Kind,
+		})
+	}
 	h.answerPair(w, r, pair, err, "enrolment")
 }

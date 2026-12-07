@@ -1041,10 +1041,13 @@
   },
   "app_sign_in": {
     "copy": "Copier le lien",
+    "done": "Téléphone configuré en tant que {name}.",
     "expired": "Le lien de configuration a expiré.",
     "file": "Télécharger le fichier de configuration",
+    "hide": "Masquer",
     "link": "Lien de configuration de l’application",
     "qr": "Code QR de configuration de l’application",
+    "replace": "Remplacer",
     "scan": "Scannez ce code dans l’application NeoPBX. Le lien fonctionne une fois et expire au bout de cinq minutes.",
     "sessions": "Sessions des applications",
     "setup": "Configurer l’application pour téléphone",

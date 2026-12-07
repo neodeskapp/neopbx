@@ -1041,10 +1041,13 @@
   },
   "app_sign_in": {
     "copy": "Hivatkozás másolása",
+    "done": "A telefon beállítva ezen a néven: {name}.",
     "expired": "A beállítási hivatkozás lejárt.",
     "file": "Beállítási fájl letöltése",
+    "hide": "Elrejtés",
     "link": "A telefonos alkalmazás beállítási hivatkozása",
     "qr": "A telefonos alkalmazás beállítási QR-kódja",
+    "replace": "Csere",
     "scan": "Olvasd be ezt a kódot a NeoPBX alkalmazásban. A hivatkozás egyszer használható, és öt perc után lejár.",
     "sessions": "Alkalmazás-munkamenetek",
     "setup": "A telefonos alkalmazás beállítása",

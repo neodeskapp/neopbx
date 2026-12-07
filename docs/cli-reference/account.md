@@ -18,6 +18,16 @@ neopbx account app-sessions [flags]
 
 Needs a signed-in account; only reads. Calls `GET /api/me/app-sessions`.
 
+### neopbx account cancel-app-enrolment
+
+Cancel your pending app enrolment.
+
+```sh
+neopbx account cancel-app-enrolment [flags]
+```
+
+Needs a signed-in account; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given; changes who may do what. Calls `DELETE /api/me/app-enrolments`.
+
 ### neopbx account enrol-app
 
 Create an app enrolment for yourself.

@@ -12,7 +12,10 @@ für die sie zuständig sind.
 2. Scanne den Code in der NeoPBX-App. Du kannst auch den Link kopieren oder die
    Einrichtungsdatei herunterladen und auf dem Handy öffnen.
 3. Prüfe die Serveradresse, bevor du sie bestätigst. Der Link funktioniert einmal und
-   läuft nach fünf Minuten ab. Ein neuer Link ersetzt den bisherigen.
+   läuft nach fünf Minuten ab. Sobald die App angemeldet ist, verschwindet der QR-Code
+   sofort von der Seite. Mit **Ersetzen** erzeugst du einen neuen Code und machst den
+   alten sofort ungültig; mit **Ausblenden** entfernst du den Code und brichst ihn auf
+   dem Server ab.
 
 Admins können keinen Einrichtungslink für ein anderes Konto erstellen. Sonst könnten sie
 über den Link eine Sitzung mit den Berechtigungen dieser Person beginnen.

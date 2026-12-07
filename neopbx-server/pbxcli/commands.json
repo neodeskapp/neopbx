@@ -329,6 +329,13 @@
       ]
     },
     {
+      "name": "account cancel-app-enrolment",
+      "summary": "Cancel your pending app enrolment.",
+      "route": "DELETE /api/me/app-enrolments",
+      "destructive": true,
+      "changes_access": true
+    },
+    {
       "name": "account app-sessions",
       "summary": "List your own app sessions.",
       "route": "GET /api/me/app-sessions",

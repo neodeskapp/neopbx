@@ -7,11 +7,9 @@ import { expect, test } from './fixtures.ts';
 // The seeded browser test stack runs without an Asterisk SIP socket.
 test.use({ allowProblems: /WebSocket connection to .*\/ws\/sip.*Unexpected response code: 503/ });
 
-test('sets up the phone app by QR code and offers the same link as a file', async ({ page, browserName }) => {
-	test.skip(process.env.NEOPBX_FIXTURES === '1', 'Needs the real app sign-in routes');
-	test.skip(browserName !== 'chromium', 'The test creates the only active enrolment for the kept account');
+function makeAppKey() {
 	const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-	const proof = (method: string, url: string, token?: string) => {
+	return (method: string, url: string, token?: string) => {
 		const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
 		const header = encode({ alg: 'ES256', typ: 'dpop+jwt', jwk: publicKey.export({ format: 'jwk' }) });
 		const claims = encode({
@@ -28,38 +26,62 @@ test('sets up the phone app by QR code and offers the same link as a file', asyn
 			sign('sha256', Buffer.from(input), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')
 		);
 	};
-	await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
-	await page.goto('/phone/settings');
-	const section = page.getByRole('region', { name: 'Set up the phone app' });
-	await section.getByRole('button', { name: 'Show QR code' }).click();
-	await expect(section.getByRole('img', { name: 'Phone app setup QR code' })).toBeVisible();
-	const link = await section.getByRole('textbox', { name: 'Phone app setup link' }).inputValue();
+}
+
+function secretFromLink(link: string, expectedBase: string): string {
 	const url = new URL(link);
 	const params = new URLSearchParams(url.hash.slice(1));
 	expect([...params.keys()].sort()).toEqual(['secret', 'server', 'v']);
 	expect(params.get('v')).toBe('1');
-	const [download] = await Promise.all([
-		page.waitForEvent('download'),
-		section.getByRole('button', { name: 'Download setup file' }).click()
-	]);
-	expect(download.suggestedFilename()).toBe('neopbx.enrolment');
-	const downloaded = await download.path();
-	expect((await readFile(downloaded, 'utf8')).trim()).toBe(link);
+	expect(params.get('server')).toBe(expectedBase);
+	const secret = params.get('secret') ?? '';
+	expect(secret).not.toBe('');
+	return secret;
+}
 
+test('sets up the phone app by QR code, supports hide and replace, and clears on redeem', async ({
+	page,
+	browserName
+}) => {
+	test.skip(process.env.NEOPBX_FIXTURES === '1', 'Needs the real app sign-in routes');
+	test.skip(browserName !== 'chromium', 'The test creates the only active enrolment for the kept account');
+	await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+	await page.goto('/phone/settings');
 	const base = new URL(page.url()).origin;
-	expect(params.get('server')).toBe(base);
-	const path = '/api/app/sign-in/enrolment';
+	const enrolPath = '/api/app/sign-in/enrolment';
 	const app = await request.newContext({ baseURL: base, storageState: { cookies: [], origins: [] } });
+	const cleanup: Array<{ id: string; access: string; proof: ReturnType<typeof makeAppKey> }> = [];
 	try {
-		const redeem = () =>
-			app.post(path, {
-				headers: { DPoP: proof('POST', base + path), 'X-NeoPBX-App-Version': '1' },
-				data: { secret: params.get('secret'), install: { kind: 'mobile', name: 'NeoPBX on test phone' } }
-			});
-		const result = await redeem();
-		expect(result.status(), result.ok() ? undefined : (await result.json()).code).toBe(200);
-		const session = (await result.json()).data;
-		expect((await redeem()).status()).toBe(401);
+		const section = page.getByRole('region', { name: 'Set up the phone app' });
+		await section.getByRole('button', { name: 'Show QR code' }).click();
+		await expect(section.getByRole('img', { name: 'Phone app setup QR code' })).toBeVisible();
+		const firstLink = await section.getByRole('textbox', { name: 'Phone app setup link' }).inputValue();
+		const firstSecret = secretFromLink(firstLink, base);
+
+		// Download setup file matches the shown link.
+		const [download] = await Promise.all([
+			page.waitForEvent('download'),
+			section.getByRole('button', { name: 'Download setup file' }).click()
+		]);
+		expect(download.suggestedFilename()).toBe('neopbx.enrolment');
+		const downloaded = await download.path();
+		expect((await readFile(downloaded, 'utf8')).trim()).toBe(firstLink);
+
+		// Replace issues a new code and invalidates the old one immediately.
+		await section.getByRole('button', { name: 'Replace' }).click();
+		await expect(section.getByRole('textbox', { name: 'Phone app setup link' })).not.toHaveValue(firstLink);
+		const replacedLink = await section.getByRole('textbox', { name: 'Phone app setup link' }).inputValue();
+		const replacedSecret = secretFromLink(replacedLink, base);
+		expect(replacedSecret).not.toBe(firstSecret);
+		const proof1 = makeAppKey();
+		expect(
+			(
+				await app.post(enrolPath, {
+					headers: { DPoP: proof1('POST', base + enrolPath), 'X-NeoPBX-App-Version': '1' },
+					data: { secret: firstSecret, install: { kind: 'mobile', name: 'NeoPBX on old phone' } }
+				})
+			).status()
+		).toBe(401);
 
 		const screenshots = process.env.APP_SIGN_IN_SCREENSHOT_DIR;
 		if (screenshots && browserName === 'chromium') {
@@ -70,22 +92,83 @@ test('sets up the phone app by QR code and offers the same link as a file', asyn
 			}
 		}
 
-		await page.goto('/account');
-		await expect(page.getByRole('region', { name: 'Set up the phone app' })).toBeVisible();
-		const row = page
-			.getByRole('list', { name: 'App sessions' })
-			.getByText('NeoPBX on test phone', { exact: true });
-		await expect(row).toBeVisible();
-		const remove = '/api/me/app-sessions/' + session.session_id;
-		const access = session.access_token;
+		// Hide clears the code from the page and cancels it on the server immediately.
+		await section.getByRole('button', { name: 'Hide' }).click();
+		await expect(section.getByRole('img', { name: 'Phone app setup QR code' })).toHaveCount(0);
+		await expect(section.getByRole('textbox', { name: 'Phone app setup link' })).toHaveCount(0);
 		expect(
 			(
-				await app.delete(remove, {
-					headers: { Authorization: 'DPoP ' + access, DPoP: proof('DELETE', base + remove, access) }
+				await app.post(enrolPath, {
+					headers: { DPoP: proof1('POST', base + enrolPath), 'X-NeoPBX-App-Version': '1' },
+					data: { secret: replacedSecret, install: { kind: 'mobile', name: 'NeoPBX on hidden phone' } }
 				})
 			).status()
-		).toBe(200);
+		).toBe(401);
+
+		// Show a fresh code and redeem it: the code clears at once and confirms the device name.
+		await section.getByRole('button', { name: 'Show QR code' }).click();
+		await expect(section.getByRole('img', { name: 'Phone app setup QR code' })).toBeVisible();
+		const activeLink = await section.getByRole('textbox', { name: 'Phone app setup link' }).inputValue();
+		const activeSecret = secretFromLink(activeLink, base);
+		const redeem1 = await app.post(enrolPath, {
+			headers: { DPoP: proof1('POST', base + enrolPath), 'X-NeoPBX-App-Version': '1' },
+			data: { secret: activeSecret, install: { kind: 'mobile', name: 'NeoPBX on test phone' } }
+		});
+		expect(redeem1.status(), redeem1.ok() ? undefined : (await redeem1.json()).code).toBe(200);
+		const session1 = (await redeem1.json()).data;
+		cleanup.push({ id: session1.session_id, access: session1.access_token, proof: proof1 });
+		expect(
+			(
+				await app.post(enrolPath, {
+					headers: { DPoP: proof1('POST', base + enrolPath), 'X-NeoPBX-App-Version': '1' },
+					data: { secret: activeSecret, install: { kind: 'mobile', name: 'NeoPBX on test phone' } }
+				})
+			).status()
+		).toBe(401);
+
+		await expect(section.getByRole('img', { name: 'Phone app setup QR code' })).toHaveCount(0);
+		await expect(section.getByRole('textbox', { name: 'Phone app setup link' })).toHaveCount(0);
+		await expect(section.getByText('Phone set up as NeoPBX on test phone.', { exact: true })).toBeVisible();
+
+		// On /account, the first session is listed, and redeeming a code there clears it
+		// and refreshes the App sessions list without reloading the page.
+		await page.goto('/account');
+		const accountSection = page.getByRole('region', { name: 'Set up the phone app' });
+		await expect(accountSection).toBeVisible();
+		const sessionsList = page.getByRole('list', { name: 'App sessions' });
+		await expect(sessionsList.getByText('NeoPBX on test phone', { exact: true })).toBeVisible();
+
+		await accountSection.getByRole('button', { name: 'Show QR code' }).click();
+		await expect(accountSection.getByRole('img', { name: 'Phone app setup QR code' })).toBeVisible();
+		await expect(accountSection.getByRole('button', { name: 'Replace' })).toBeVisible();
+		await expect(accountSection.getByRole('button', { name: 'Hide' })).toBeVisible();
+		const accountLink = await accountSection
+			.getByRole('textbox', { name: 'Phone app setup link' })
+			.inputValue();
+		const accountSecret = secretFromLink(accountLink, base);
+
+		const proof2 = makeAppKey();
+		const redeem2 = await app.post(enrolPath, {
+			headers: { DPoP: proof2('POST', base + enrolPath), 'X-NeoPBX-App-Version': '1' },
+			data: { secret: accountSecret, install: { kind: 'mobile', name: 'NeoPBX on second phone' } }
+		});
+		expect(redeem2.status(), redeem2.ok() ? undefined : (await redeem2.json()).code).toBe(200);
+		const session2 = (await redeem2.json()).data;
+		cleanup.push({ id: session2.session_id, access: session2.access_token, proof: proof2 });
+
+		await expect(accountSection.getByRole('img', { name: 'Phone app setup QR code' })).toHaveCount(0);
+		await expect(accountSection.getByRole('textbox', { name: 'Phone app setup link' })).toHaveCount(0);
+		await expect(
+			accountSection.getByText('Phone set up as NeoPBX on second phone.', { exact: true })
+		).toBeVisible();
+		await expect(sessionsList.getByText('NeoPBX on second phone', { exact: true })).toBeVisible();
 	} finally {
+		for (const s of cleanup) {
+			const remove = '/api/me/app-sessions/' + s.id;
+			await app.delete(remove, {
+				headers: { Authorization: 'DPoP ' + s.access, DPoP: s.proof('DELETE', base + remove, s.access) }
+			});
+		}
 		await app.dispose();
 	}
 });

@@ -34,6 +34,9 @@ type ConsoleSocket struct {
 	ip            string
 }
 
+// Impersonating reports whether the socket views another account via "sign in as".
+func (cs ConsoleSocket) Impersonating() bool { return cs.impersonating != 0 }
+
 // Why a console socket is refused or closed.
 const (
 	SocketRefusedSignedOut  = "signed_out"
