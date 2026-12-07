@@ -1,9 +1,10 @@
 <!--
   Settings of the web caller (/phone/settings, the gear), each applies
   right away: audio (speaker, microphone with its level, the ringing
-  device, a test sound), the ring tone, the phone system, the status and
-  the forwarding rules, notifications and push for incoming calls when no
-  tab is open, installing the app, the console, and for people with
+  device, a test sound), the ring tone, the phone system, Your devices
+  (the browsers and apps of the person, to rename and remove), the status
+  and the forwarding rules, notifications and push for incoming calls when
+  no tab is open, installing the app, the console, and for people with
   server.config the server's push settings. Two columns on the desktop.
 -->
 <script lang="ts">
@@ -43,6 +44,7 @@
 	import { caller, CALLER_PREF } from '#lib/webcaller/caller.svelte.ts';
 	import { install, promptInstall, registration } from '#lib/webcaller/install.svelte.ts';
 	import { NOTIFY_PREF } from '#lib/webcaller/notify.ts';
+	import OwnDevices from '#lib/webcaller/OwnDevices.svelte';
 	import { browserLabel, enablePush, pushSupport } from '#lib/webcaller/push.ts';
 
 	const phone = $derived(caller.phone);
@@ -376,6 +378,11 @@
 						onpick={() => undefined}
 					/>
 				</Rows>
+			</div>
+
+			<div class="group">
+				<h2 class="label">{t('own_devices.title')}</h2>
+				<OwnDevices thisDevice={snap?.device_id ?? null} onchange={() => void caller.loadMyDevices()} />
 			</div>
 
 			<div class="group">

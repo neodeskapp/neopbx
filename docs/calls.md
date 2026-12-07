@@ -36,7 +36,9 @@ ended it, ring and talk time, department, trunk, the number called (DID), the ca
 and as sent, the hangup cause, and the call's id to copy. Below them the timeline: the call's
 steps (ringing, talking, dialling out; later parts add queues and voicemail) and its legs (the
 caller, each device that rang, the trunk), each as a line of words and a bar on one scale from the
-call's start.
+call's start. A leg of a web caller or phone app that sent its quality summary gets a section
+"Call quality": the level with its main reason, the score, the means, the worst ten seconds and the
+share of each level ([call-quality.md](call-quality.md)).
 
 **Export CSV** (the page's one primary action) writes the calls of the current filters into a CSV
 file, at most 100,000, and says how many it holds. The file is UTF-8 with a byte order mark, comma
@@ -84,7 +86,7 @@ trunk, the link) and every 30 seconds, unless live updates are paused.
 | Route | Command | What |
 |---|---|---|
 | `GET /api/calls` | `neopbx calls list` | the journal; filters `extension_id`, `direction`, `outcome`, `trunk_id`, `number`, `department_id`, `ended_by`, `from`, `to` |
-| `GET /api/calls/{id}` | `neopbx calls show` | a call with its legs and segments |
+| `GET /api/calls/{id}` | `neopbx calls show` | a call with its legs (with the quality a device measured) and segments |
 | `GET /api/calls/export` | `neopbx calls export -o calls.csv` | the journal as CSV, the same filters |
 | `GET /api/calls/filters` | `neopbx calls filters` | departments, extensions and trunks the log can filter by |
 | `GET /api/calls/live` | `neopbx calls live` | the calls up now |

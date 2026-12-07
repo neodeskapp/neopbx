@@ -38,6 +38,9 @@ const (
 	// RouteTransfer hands a call on, blind or to the party of another
 	// call (an attended transfer the engine carries out).
 	RouteTransfer = "POST /api/calls/{id}/transfer"
+	// RouteMove moves a call to another device of the person
+	// (docs/own-devices.md).
+	RouteMove = "POST /api/me/calls/{id}/move"
 )
 
 type handlers struct {
@@ -119,6 +122,9 @@ type features struct {
 	// Transfer: the call engine runs and completes a transfer that asked
 	// first, so the app needs no REFER with Replaces.
 	Transfer bool `json:"transfer"`
+	// Move: the call engine runs and moves a call to another device of
+	// the person, or takes it from one.
+	Move bool `json:"move"`
 	// PickupCode is the code that picks up a call ringing at an
 	// extension, followed by its number.
 	PickupCode string `json:"pickup_code"`
@@ -149,6 +155,7 @@ func (h *handlers) me(w http.ResponseWriter, r *http.Request) {
 		Record:     h.hasRoute(RouteRecord) && h.d.PBX != nil,
 		Merge:      h.hasRoute(RouteMerge) && h.d.PBX != nil,
 		Transfer:   h.hasRoute(RouteTransfer) && h.d.PBX != nil,
+		Move:       h.hasRoute(RouteMove) && h.d.Moves != nil,
 		PickupCode: presence.PickupCode,
 	}}
 	x, found, err := calling.ExtensionOfAccount(ctx, h.d.Store, accountOf(r))

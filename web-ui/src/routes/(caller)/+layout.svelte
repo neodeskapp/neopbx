@@ -24,6 +24,7 @@
 	import { page } from '$app/state';
 	import { ApiError } from '#lib/api/client.ts';
 	import CallArea from '#lib/caller/CallArea.svelte';
+	import DeskCallStrip from '#lib/caller/DeskCallStrip.svelte';
 	import DialPad from '#lib/caller/DialPad.svelte';
 	import FirstRun from '#lib/caller/FirstRun.svelte';
 	import Glyph from '#lib/caller/Glyph.svelte';
@@ -381,16 +382,48 @@
 			{/if}
 		</header>
 
-		{#if reg === 'other_tab' || (reg === 'failed' && snap?.error)}
-			<div class="np-strip" role="status">
-				{#if reg === 'other_tab'}
-					<span>{t('webcaller.other_tab')}</span>
-					<button type="button" onclick={() => phone?.phone.takeOver()}>{t('webcaller.take_over')}</button>
-				{:else if snap?.error}
-					<span>{t(ERROR_KEY[snap.error])}</span>
-					{#if snap.error !== 'no_extension' && snap.error !== 'unsupported_browser'}
-						<button type="button" onclick={() => phone?.start()}>{t('errors.try_again')}</button>
-					{/if}
+		{#if reg === 'other_tab' || (reg === 'failed' && snap?.error) || (!ui.firstRun && caller.profile?.features.move && caller.own.elsewhere.length > 0)}
+			<div class="np-strips">
+				{#if reg === 'other_tab' || (reg === 'failed' && snap?.error)}
+					<div class="np-strip" role="status">
+						{#if reg === 'other_tab'}
+							<span>{t('webcaller.other_tab')}</span>
+							<button type="button" onclick={() => phone?.phone.takeOver()}>{t('webcaller.take_over')}</button
+							>
+						{:else if snap?.error}
+							<span>{t(ERROR_KEY[snap.error])}</span>
+							{#if snap.error !== 'no_extension' && snap.error !== 'unsupported_browser'}
+								<button type="button" onclick={() => phone?.start()}>{t('errors.try_again')}</button>
+							{/if}
+						{/if}
+					</div>
+				{/if}
+				{#if !ui.firstRun && caller.profile?.features.move}
+					{#each caller.own.elsewhere as oc (oc.id)}
+						{@const device = oc.device_name || oc.device_id}
+						{@const name =
+							caller.nameOf(oc.remote.extension || oc.remote.number, oc.remote.name) ||
+							oc.remote.extension ||
+							oc.remote.number}
+						{@const mv = caller.own.moves[oc.id] ?? null}
+						{@const taking = mv?.take === true && mv.state === 'ringing'}
+						{@const failed = mv?.take === true && mv.state === 'failed'}
+						{@const err = ui.takeErrors[oc.id] ?? ''}
+						<DeskCallStrip
+							{device}
+							{name}
+							busy={taking || !!ui.taking[oc.id]}
+							disabled={snap?.registration !== 'registered'}
+							status={err ||
+								(taking
+									? t('webcaller.elsewhere.taking')
+									: failed
+										? t('webcaller.elsewhere.take_failed', { device })
+										: '')}
+							error={!!err || failed}
+							ontake={() => void ui.takeHere(oc.id, device)}
+						/>
+					{/each}
 				{/if}
 			</div>
 		{/if}
@@ -549,8 +582,12 @@
 		outline: 2px solid var(--np-focus);
 		outline-offset: 2px;
 	}
-	.np-strip {
+	.np-strips {
 		grid-area: strip;
+		display: flex;
+		flex-direction: column;
+	}
+	.np-strip {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;

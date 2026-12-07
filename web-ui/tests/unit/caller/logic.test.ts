@@ -17,10 +17,19 @@ import { qualityLevel, weakReason } from '../../../src/lib/caller/quality.ts';
 import { searchAll } from '../../../src/lib/caller/search.ts';
 import { tabOf } from '../../../src/lib/caller/tabs.ts';
 import { layoutFor } from '../../../src/lib/caller/viewport.svelte.ts';
-import { callView, inSentence, ringingView, type ViewContext } from '../../../src/lib/caller/views.ts';
+import {
+	callView,
+	inSentence,
+	MOVE_MOBILE_ID,
+	moveDevices,
+	moveStatus,
+	ringingView,
+	type ViewContext
+} from '../../../src/lib/caller/views.ts';
 import { formatClock, formatPhone } from '../../../src/lib/i18n/format.ts';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
-import type { CallSnapshot } from '../../../src/lib/softphone/types.ts';
+import type { CallMove, OwnDevice } from '../../../src/lib/api/owndevices.ts';
+import type { CallSnapshot, Quality } from '../../../src/lib/softphone/types.ts';
 import type { HistoryRow } from '../../../src/lib/webcaller/history.ts';
 
 type Strings = Parameters<typeof setStrings>[2];
@@ -201,18 +210,37 @@ describe('the dial pad matches', () => {
 	});
 });
 
+function quality(over: Partial<Quality> = {}): Quality {
+	return {
+		rtt_ms: 40,
+		jitter_ms: 5,
+		packets_lost_percent: 0.5,
+		concealed_percent: 0,
+		bitrate_kbps: 32,
+		codec: 'opus',
+		relayed: false,
+		mos: 4.3,
+		level: 'good',
+		reason: null,
+		...over
+	};
+}
+
 describe('call quality', () => {
-	test('is unknown without numbers, weak with loss or delay, good otherwise', () => {
+	test('is unknown without a reading, weak when fair or poor, good otherwise', () => {
 		expect(qualityLevel(null)).toBe('unknown');
-		expect(qualityLevel({ rtt_ms: null, jitter_ms: null, packets_lost_percent: null, codec: null })).toBe(
-			'unknown'
-		);
-		expect(qualityLevel({ rtt_ms: 40, jitter_ms: 5, packets_lost_percent: 0.5, codec: 'opus' })).toBe('good');
-		const loss = { rtt_ms: 40, jitter_ms: 5, packets_lost_percent: 8, codec: 'opus' };
+		expect(qualityLevel(quality())).toBe('good');
+		expect(weakReason(quality())).toBeNull();
+		const loss = quality({ packets_lost_percent: 8, mos: 3.1, level: 'poor', reason: 'packet_loss' });
 		expect(qualityLevel(loss)).toBe('weak');
 		expect(weakReason(loss)).toBe('loss');
-		const late = { rtt_ms: 700, jitter_ms: 5, packets_lost_percent: 0, codec: 'opus' };
+		const silent = quality({ mos: 1, level: 'poor', reason: 'no_audio' });
+		expect(weakReason(silent)).toBe('loss');
+		const late = quality({ rtt_ms: 700, mos: 3.7, level: 'fair', reason: 'latency' });
+		expect(qualityLevel(late)).toBe('weak');
 		expect(weakReason(late)).toBe('delay');
+		const jitter = quality({ jitter_ms: 90, mos: 3.7, level: 'fair', reason: 'jitter' });
+		expect(weakReason(jitter)).toBe('delay');
 	});
 });
 
@@ -303,6 +331,7 @@ describe('call views', () => {
 		remote_hold: false,
 		transferring: false,
 		quality: null,
+		recovering_since: null,
 		...over
 	});
 	const ctx = (over: Partial<ViewContext> = {}): ViewContext => ({
@@ -340,8 +369,8 @@ describe('call views', () => {
 		expect(held.held).toBe(true);
 		expect(held.heldSeconds).toBe(42);
 		const rec = callView(
-			call({ state: 'recovering' }),
-			ctx({ recoveringSince: { a: 94_000 }, recordingSince: { a: 86_000 } })
+			call({ state: 'recovering', recovering_since: 94_000 }),
+			ctx({ recordingSince: { a: 86_000 } })
 		);
 		expect(rec.reconnectingSeconds).toBe(4);
 		expect(rec.recordingSeconds).toBe(12);
@@ -349,11 +378,92 @@ describe('call views', () => {
 
 	test('a weak call says why', () => {
 		const v = callView(
-			call({ quality: { rtt_ms: 50, jitter_ms: 4, packets_lost_percent: 9, codec: 'opus' } }),
+			call({
+				quality: quality({
+					rtt_ms: 50,
+					jitter_ms: 4,
+					packets_lost_percent: 9,
+					level: 'poor',
+					reason: 'packet_loss'
+				})
+			}),
 			ctx()
 		);
 		expect(v.quality).toBe('weak');
 		expect(v.weakText).toBe('Weak connection: your network is losing audio');
+	});
+
+	test('moveDevices lists other connected devices, mobile and the current device last', () => {
+		const list: OwnDevice[] = [
+			{
+				id: '1',
+				name: 'Chrome on Linux',
+				kind: 'web',
+				client_kind: 'web',
+				own: true,
+				enabled: true,
+				registered: true,
+				last_seen_at: null,
+				created_at: '2026-12-07T09:00:00.000Z'
+			},
+			{
+				id: '2',
+				name: 'Desk phone',
+				kind: 'desk_phone',
+				client_kind: '',
+				own: false,
+				enabled: true,
+				registered: true,
+				last_seen_at: null,
+				created_at: '2026-12-07T09:00:00.000Z'
+			},
+			{
+				id: '3',
+				name: 'Offline phone',
+				kind: 'app',
+				client_kind: 'mobile',
+				own: true,
+				enabled: true,
+				registered: false,
+				last_seen_at: null,
+				created_at: '2026-12-07T09:00:00.000Z'
+			}
+		];
+		expect(moveDevices(list, '1', true)).toEqual([
+			{ id: '2', name: 'Desk phone', kind: 'desk', detail: 'Desk phone', current: false },
+			{ id: MOVE_MOBILE_ID, name: 'My mobile', kind: 'mobile', detail: '', current: false },
+			{ id: '1', name: 'Chrome on Linux', kind: 'web', detail: '', current: true }
+		]);
+	});
+
+	test('moveStatus says how a move goes', () => {
+		const baseMove: CallMove = {
+			call_id: 'c1',
+			extension_id: '1',
+			from_device_id: '1',
+			to_device_id: '2',
+			to_mobile: false,
+			take: false,
+			state: 'ringing',
+			reason: '',
+			started_at: '2026-12-07T09:00:00.000Z',
+			ended_at: null
+		};
+		expect(moveStatus(baseMove, () => 'Desk phone')).toEqual({
+			message: 'Ringing on Desk phone…',
+			error: false
+		});
+		expect(moveStatus({ ...baseMove, state: 'failed', reason: 'busy' }, () => 'Desk phone')).toEqual({
+			message: 'Desk phone is busy. The call stays here.',
+			error: true
+		});
+		expect(
+			moveStatus({ ...baseMove, state: 'failed', reason: 'unavailable', to_mobile: true }, () => 'Desk phone')
+		).toEqual({
+			message: 'My mobile cannot be reached. The call stays here.',
+			error: true
+		});
+		expect(moveStatus({ ...baseMove, take: true }, () => 'Desk phone')).toBeNull();
 	});
 
 	test('a ringing call shows the name and the number apart', () => {

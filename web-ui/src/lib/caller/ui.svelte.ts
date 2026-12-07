@@ -12,6 +12,7 @@
 
 import { ApiError } from '#lib/api/client.ts';
 import { liveCalls, transferCall, type Call } from '#lib/api/calls.ts';
+import type { MoveTarget } from '#lib/api/owndevices.ts';
 import type { Message } from '#lib/api/voicemail.ts';
 import { t } from '#lib/i18n/i18n.svelte.ts';
 import { formatClock } from '#lib/i18n/format.ts';
@@ -74,6 +75,10 @@ class CallerUi {
 	firstRun = $state(false);
 	/** A second Escape within 2 seconds hangs up */
 	escapeAt = $state(0);
+	/** Calls on other devices being taken here right now, by engine call id */
+	taking = $state.raw<Record<string, boolean>>({});
+	/** Error from a failed take request, by engine call id */
+	takeErrors = $state.raw<Record<string, string>>({});
 
 	private noticeTimer: ReturnType<typeof setTimeout> | null = null;
 	private pressTimer: ReturnType<typeof setTimeout> | null = null;
@@ -300,6 +305,33 @@ class CallerUi {
 					? t('webcaller.call.record_not_found')
 					: this.errorText(err)
 			);
+		}
+	}
+
+	/** Moves a call of this device to another device of the person, or the mobile */
+	async moveCall(call: CallSnapshot, target: MoveTarget): Promise<void> {
+		try {
+			await caller.moveCall(call, target);
+		} catch (err) {
+			this.say(err instanceof ApiError && err.message ? err.message : t('webcaller.move.failed'));
+		}
+	}
+
+	/** Takes a call of another device here; this device rings and answers by itself */
+	async takeHere(callId: string, device: string): Promise<void> {
+		this.taking = { ...this.taking, [callId]: true };
+		this.takeErrors = without(this.takeErrors, callId);
+		try {
+			await caller.takeHere(callId);
+		} catch (err) {
+			const msg =
+				err instanceof ApiError && err.message
+					? err.message
+					: t('webcaller.elsewhere.take_failed', { device });
+			this.takeErrors = { ...this.takeErrors, [callId]: msg };
+			this.say(msg);
+		} finally {
+			this.taking = without(this.taking, callId);
 		}
 	}
 

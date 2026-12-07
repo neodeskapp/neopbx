@@ -13,16 +13,26 @@
 		name: string;
 		/** The call is being taken right now */
 		busy?: boolean;
+		/** This device cannot take the call yet (for example, not registered) */
+		disabled?: boolean;
+		/** Short status while taking, or why taking failed */
+		status?: string;
+		/** True when `status` reports an error */
+		error?: boolean;
 		ontake: () => void;
 	}
 
-	let { device, name, busy = false, ontake }: Props = $props();
+	let { device, name, busy = false, disabled = false, status = '', error = false, ontake }: Props = $props();
 </script>
 
 <div class="np-desk-call" role="group" aria-label={t('caller.move.on_device', { device })}>
 	<Glyph name="deskphone" />
-	<span class="copy"><strong>{t('caller.move.on_device', { device })}</strong><span>{name}</span></span>
-	<button type="button" class="take" disabled={busy} onclick={ontake}
+	<span class="copy">
+		<strong>{t('caller.move.on_device', { device })}</strong>
+		<span>{name}</span>
+		{#if status}<span class={['status', error && 'err']} role="status">{status}</span>{/if}
+	</span>
+	<button type="button" class="take" disabled={busy || disabled} onclick={ontake}
 		><Glyph name="call" size={20} /><span>{t('caller.move.take_here')}</span></button
 	>
 </div>
@@ -58,6 +68,9 @@
 	}
 	.copy span {
 		color: var(--np-ink-2);
+	}
+	.copy .err {
+		color: var(--np-red);
 	}
 	.take {
 		display: inline-flex;

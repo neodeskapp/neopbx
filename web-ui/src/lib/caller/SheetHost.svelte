@@ -15,6 +15,7 @@
 	import Btn from './Btn.svelte';
 	import Keypad from './Keypad.svelte';
 	import LineRow from './LineRow.svelte';
+	import MoveCallSheet from './MoveCallSheet.svelte';
 	import Option from './Option.svelte';
 	import { statusMark } from './people.ts';
 	import PickTarget, { type Target } from './PickTarget.svelte';
@@ -23,6 +24,7 @@
 	import Sheet from './Sheet.svelte';
 	import { myStatus } from './status.svelte.ts';
 	import { ui, upCalls } from './ui.svelte.ts';
+	import { MOVE_MOBILE_ID, moveDevices } from './views.ts';
 	import { viewport } from './viewport.svelte.ts';
 
 	const phone = $derived(caller.phone);
@@ -34,9 +36,13 @@
 	);
 
 	let target = $state.raw<Target | null>(null);
+	let moveTarget = $state<string | null>(null);
+	const moveList = $derived(moveDevices(caller.myDevices, snap?.device_id ?? null, caller.hasMobile));
+	const hasMoveTarget = $derived(moveList.some((d) => !d.current));
 	$effect(() => {
 		void kind;
 		target = null;
+		moveTarget = null;
 	});
 
 	const TITLE: Record<string, string> = {
@@ -72,13 +78,13 @@
 {/snippet}
 
 <Sheet
-	open={kind !== null && kind !== 'move'}
+	open={kind !== null}
 	{title}
 	kind={kind ?? undefined}
 	mode={viewport.sheetMode}
 	anchor={ui.sheet?.anchor ?? null}
 	onclose={() => ui.closeSheet()}
-	foot={kind === 'transfer' || kind === 'add' ? targetFoot : done}
+	foot={kind === 'transfer' || kind === 'add' ? targetFoot : kind === 'move' ? moveFoot : done}
 >
 	{#if kind === 'status' && myStatus.current}
 		{@const now = myStatus.current.status}
@@ -140,8 +146,28 @@
 		<Keypad label={t('caller.dial.keys')} small pressed={ui.pressed} onkey={(k) => ui.tone(k)} />
 	{:else if kind === 'transfer' || kind === 'add'}
 		<PickTarget colleagues={caller.others} picked={target} onpick={(x) => (target = x)} />
+	{:else if kind === 'move'}
+		{#if !hasMoveTarget}
+			<p class="quiet">{t('webcaller.move.none')}</p>
+		{/if}
+		{#if moveList.length > 0}
+			<MoveCallSheet devices={moveList} picked={moveTarget} onpick={(id) => (moveTarget = id)} />
+		{/if}
 	{/if}
 </Sheet>
+
+{#snippet moveFoot()}
+	<Btn
+		variant="primary"
+		disabled={!moveTarget || !call}
+		onclick={() => {
+			const c = call;
+			const id = moveTarget;
+			ui.closeSheet();
+			if (c && id) void ui.moveCall(c, id === MOVE_MOBILE_ID ? { to: 'mobile' } : { device_id: id });
+		}}>{t('caller.move.title')}</Btn
+	>
+{/snippet}
 
 {#snippet targetFoot()}
 	{#if kind === 'transfer'}
@@ -181,5 +207,9 @@
 		font: 500 var(--np-size-4) / var(--np-line-4) var(--np-font-display);
 		letter-spacing: 0.04em;
 		text-align: center;
+	}
+	.quiet {
+		margin: var(--np-space-2) 0;
+		color: var(--np-ink-2);
 	}
 </style>

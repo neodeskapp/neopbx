@@ -25,7 +25,11 @@ const DESKTOP = { width: 1280, height: 800 };
 
 /** Opens a page of the caller with the first run (the audio test) done in this browser */
 async function openCaller(page: Page, path: string): Promise<void> {
-	await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+	// Keep one client id across tests so the suite reuses one browser device (docs/own-devices.md)
+	await page.addInitScript(() => {
+		localStorage.setItem('neopbx_caller_first_run', 'done');
+		localStorage.setItem('neopbx_client_id', 'e2e-webcaller-app-0001');
+	});
 	await page.goto(`${UI}${path}`);
 	await expect(page.locator('.np-app')).toBeVisible();
 }

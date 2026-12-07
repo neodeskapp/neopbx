@@ -93,6 +93,7 @@
      "data": {
       "items": [
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -101,6 +102,7 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-12",
         "transport": "udp",
@@ -144,6 +146,7 @@
      "data": {
       "items": [
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -152,12 +155,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-8",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -166,12 +171,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
+        "last_seen_at": null,
         "name": "Web caller",
         "sip_username": "dev-9",
         "transport": "ws",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -180,12 +187,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-10",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -194,12 +203,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
+        "last_seen_at": null,
         "name": "Web caller",
         "sip_username": "dev-11",
         "transport": "ws",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -208,12 +219,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-17",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -222,12 +235,46 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "sip",
+        "last_seen_at": null,
         "name": "Headset softphone",
         "sip_username": "dev-18",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "web",
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "web",
+        "last_seen_at": "<time>",
+        "name": "Firefox on Linux",
+        "sip_username": "dev-21",
+        "transport": "ws",
+        "updated_at": "<time>"
+       },
+       {
+        "client_kind": "desktop",
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "web",
+        "last_seen_at": "<time>",
+        "name": "Desktop app on fernhill-ben",
+        "sip_username": "dev-22",
+        "transport": "ws",
+        "updated_at": "<time>"
+       },
+       {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": "<time>",
         "department_id": "<id>",
@@ -236,15 +283,16 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
+        "last_seen_at": null,
         "name": "Web caller",
-        "sip_username": "dev-21",
+        "sip_username": "dev-23",
         "transport": "ws",
         "updated_at": "<time>"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 7
+      "total": 9
      },
      "success": true
     }
@@ -279,6 +327,7 @@
      "data": {
       "items": [
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -287,12 +336,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-1",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -301,12 +352,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
+        "last_seen_at": null,
         "name": "Web caller",
         "sip_username": "dev-2",
         "transport": "ws",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -315,12 +368,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-3",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -329,12 +384,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-4",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": "<time>",
         "department_id": "<id>",
@@ -343,12 +400,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
+        "last_seen_at": null,
         "name": "Web caller",
         "sip_username": "dev-5",
         "transport": "ws",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -357,12 +416,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "app",
+        "last_seen_at": null,
         "name": "Phone app",
         "sip_username": "dev-6",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -371,12 +432,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-7",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -385,12 +448,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-8",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": "<time>",
         "department_id": "<id>",
@@ -399,12 +464,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
+        "last_seen_at": null,
         "name": "Web caller",
         "sip_username": "dev-9",
         "transport": "ws",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -413,12 +480,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-10",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -427,12 +496,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
+        "last_seen_at": null,
         "name": "Web caller",
         "sip_username": "dev-11",
         "transport": "ws",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -441,12 +512,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-12",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -455,12 +528,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-13",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -469,12 +544,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "sip",
+        "last_seen_at": null,
         "name": "Conference phone",
         "sip_username": "dev-14",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -483,12 +560,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "adapter",
+        "last_seen_at": null,
         "name": "Door station",
         "sip_username": "dev-15",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -497,12 +576,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-16",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -511,12 +592,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-17",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -525,12 +608,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "sip",
+        "last_seen_at": null,
         "name": "Headset softphone",
         "sip_username": "dev-18",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -539,12 +624,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk by the window",
         "sip_username": "dev-19",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -553,26 +640,46 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk by the door",
         "sip_username": "dev-20",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "web",
         "created_at": "<time>",
-        "credential_expires_at": "<time>",
+        "credential_expires_at": null,
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
-        "name": "Web caller",
+        "last_seen_at": "<time>",
+        "name": "Firefox on Linux",
         "sip_username": "dev-21",
         "transport": "ws",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "desktop",
+        "created_at": "<time>",
+        "credential_expires_at": null,
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "web",
+        "last_seen_at": "<time>",
+        "name": "Desktop app on fernhill-ben",
+        "sip_username": "dev-22",
+        "transport": "ws",
+        "updated_at": "<time>"
+       },
+       {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": "<time>",
         "department_id": "<id>",
@@ -581,15 +688,32 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
+        "last_seen_at": null,
         "name": "Web caller",
-        "sip_username": "dev-22",
+        "sip_username": "dev-23",
+        "transport": "ws",
+        "updated_at": "<time>"
+       },
+       {
+        "client_kind": "",
+        "created_at": "<time>",
+        "credential_expires_at": "<time>",
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "web",
+        "last_seen_at": null,
+        "name": "Web caller",
+        "sip_username": "dev-24",
         "transport": "ws",
         "updated_at": "<time>"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 22
+      "total": 24
      },
      "success": true
     }
@@ -624,6 +748,7 @@
      "data": {
       "items": [
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -632,12 +757,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-1",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -646,12 +773,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
+        "last_seen_at": null,
         "name": "Web caller",
         "sip_username": "dev-2",
         "transport": "ws",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -660,12 +789,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-3",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -674,12 +805,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-4",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": "<time>",
         "department_id": "<id>",
@@ -688,12 +821,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
+        "last_seen_at": null,
         "name": "Web caller",
         "sip_username": "dev-5",
         "transport": "ws",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -702,12 +837,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "app",
+        "last_seen_at": null,
         "name": "Phone app",
         "sip_username": "dev-6",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -716,12 +853,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-7",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -730,12 +869,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-8",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": "<time>",
         "department_id": "<id>",
@@ -744,12 +885,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
+        "last_seen_at": null,
         "name": "Web caller",
         "sip_username": "dev-9",
         "transport": "ws",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -758,12 +901,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-10",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -772,12 +917,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
+        "last_seen_at": null,
         "name": "Web caller",
         "sip_username": "dev-11",
         "transport": "ws",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -786,12 +933,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-12",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -800,12 +949,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-13",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -814,12 +965,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "sip",
+        "last_seen_at": null,
         "name": "Conference phone",
         "sip_username": "dev-14",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -828,12 +981,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "adapter",
+        "last_seen_at": null,
         "name": "Door station",
         "sip_username": "dev-15",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -842,12 +997,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-16",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -856,12 +1013,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-17",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -870,12 +1029,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "sip",
+        "last_seen_at": null,
         "name": "Headset softphone",
         "sip_username": "dev-18",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -884,12 +1045,14 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk by the window",
         "sip_username": "dev-19",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "<id>",
@@ -898,40 +1061,46 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk by the door",
         "sip_username": "dev-20",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "web",
         "created_at": "<time>",
-        "credential_expires_at": "<time>",
+        "credential_expires_at": null,
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
-        "name": "Web caller",
+        "last_seen_at": "<time>",
+        "name": "Firefox on Linux",
         "sip_username": "dev-21",
         "transport": "ws",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "desktop",
         "created_at": "<time>",
-        "credential_expires_at": "<time>",
+        "credential_expires_at": null,
         "department_id": "<id>",
         "emergency_caller_id": "",
         "enabled": true,
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
-        "name": "Web caller",
+        "last_seen_at": "<time>",
+        "name": "Desktop app on fernhill-ben",
         "sip_username": "dev-22",
         "transport": "ws",
         "updated_at": "<time>"
        },
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": "<time>",
         "department_id": "<id>",
@@ -940,15 +1109,48 @@
         "extension_id": "<id>",
         "id": "<id>",
         "kind": "web",
+        "last_seen_at": null,
         "name": "Web caller",
         "sip_username": "dev-23",
+        "transport": "ws",
+        "updated_at": "<time>"
+       },
+       {
+        "client_kind": "",
+        "created_at": "<time>",
+        "credential_expires_at": "<time>",
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "web",
+        "last_seen_at": null,
+        "name": "Web caller",
+        "sip_username": "dev-24",
+        "transport": "ws",
+        "updated_at": "<time>"
+       },
+       {
+        "client_kind": "",
+        "created_at": "<time>",
+        "credential_expires_at": "<time>",
+        "department_id": "<id>",
+        "emergency_caller_id": "",
+        "enabled": true,
+        "extension_id": "<id>",
+        "id": "<id>",
+        "kind": "web",
+        "last_seen_at": null,
+        "name": "Web caller",
+        "sip_username": "dev-25",
         "transport": "ws",
         "updated_at": "<time>"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 23
+      "total": 25
      },
      "success": true
     }

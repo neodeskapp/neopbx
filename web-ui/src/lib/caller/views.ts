@@ -3,12 +3,18 @@
  * snapshot. Pure, so the tests and the kit get the same words as the app.
  */
 
+import type { CallMove, OwnDevice } from '#lib/api/owndevices.ts';
 import { formatPhone } from '#lib/i18n/format.ts';
 import { i18n, t } from '#lib/i18n/i18n.svelte.ts';
 import { CALL_LABEL } from '#lib/softphone/labels.ts';
 import type { CallSnapshot } from '#lib/softphone/types.ts';
+import { kindKey } from '#lib/webcaller/owndevices.ts';
+import type { MoveDevice } from './MoveCallSheet.svelte';
 import { qualityLevel, weakReason } from './quality.ts';
 import type { CallView, ParkedView, RingingView } from './types.ts';
+
+/** Special choice id in MoveCallSheet for moving a call to the person's mobile number */
+export const MOVE_MOBILE_ID = '__mobile__';
 
 export interface ViewContext {
 	now: number;
@@ -58,7 +64,9 @@ export function callView(c: CallSnapshot, x: ViewContext): CallView {
 		heldSeconds: held ? (secondsSince(x.now, x.heldSince[c.id]) ?? 0) : null,
 		muted: x.muted,
 		reconnectingSeconds:
-			c.state === 'recovering' ? (secondsSince(x.now, x.recoveringSince[c.id]) ?? 0) : null,
+			c.state === 'recovering'
+				? (secondsSince(x.now, c.recovering_since ?? x.recoveringSince[c.id]) ?? 0)
+				: null,
 		quality: qualityLevel(c.quality),
 		weakText: reason ? t(reason === 'loss' ? 'caller.call.weak_loss' : 'caller.call.weak_delay') : '',
 		recordingSeconds: secondsSince(x.now, x.recordingSince[c.id]),
@@ -83,4 +91,74 @@ export function ringingView(c: CallSnapshot, nameOf: (call: CallSnapshot) => str
 		detail: name && c.remote.number ? formatPhone(c.remote.number) : '',
 		line: t('webcaller.incoming.title')
 	};
+}
+
+const MOVE_FAILED: Record<string, string> = {
+	no_answer: 'webcaller.move.failed_no_answer',
+	busy: 'webcaller.move.failed_busy',
+	declined: 'webcaller.move.failed_declined',
+	unavailable: 'webcaller.move.failed_unavailable',
+	not_confirmed: 'webcaller.move.failed_not_confirmed'
+};
+
+/** Where a call move goes, as the person named it */
+export function moveTargetName(m: CallMove, deviceName: (id: string) => string): string {
+	return m.to_mobile ? t('webcaller.move.mobile') : deviceName(m.to_device_id) || m.to_device_id;
+}
+
+/** One line about a move of this device's call, null while none is under way */
+export function moveStatus(
+	m: CallMove | null,
+	deviceName: (id: string) => string
+): { message: string; error: boolean } | null {
+	if (!m || m.take) return null;
+	const device = moveTargetName(m, deviceName);
+	if (m.state === 'ringing') return { message: t('webcaller.move.ringing', { device }), error: false };
+	if (m.state === 'moved') return { message: t('webcaller.move.done', { device }), error: false };
+	const key = MOVE_FAILED[m.reason];
+	return { message: key ? t(key, { device }) : t('webcaller.move.failed'), error: true };
+}
+
+function moveDeviceKind(d: Pick<OwnDevice, 'kind' | 'client_kind'>): MoveDevice['kind'] {
+	if (d.client_kind === 'desktop') return 'desktop';
+	if (d.client_kind === 'mobile' || d.kind === 'app') return 'mobile';
+	if (d.client_kind === 'web' || d.kind === 'web') return 'web';
+	return 'desk';
+}
+
+/** The choices for MoveCallSheet: other connected devices, the mobile when set, and this device greyed out */
+export function moveDevices(
+	devices: readonly OwnDevice[],
+	currentId: string | null,
+	hasMobile: boolean
+): MoveDevice[] {
+	const out: MoveDevice[] = devices
+		.filter((d) => d.id !== currentId && d.enabled && d.registered !== false)
+		.map((d) => ({
+			id: d.id,
+			name: d.name,
+			kind: moveDeviceKind(d),
+			detail: t(kindKey(d)),
+			current: false
+		}));
+	if (hasMobile) {
+		out.push({
+			id: MOVE_MOBILE_ID,
+			name: t('webcaller.move.mobile'),
+			kind: 'mobile',
+			detail: '',
+			current: false
+		});
+	}
+	const here = currentId ? devices.find((d) => d.id === currentId) : null;
+	if (here) {
+		out.push({
+			id: here.id,
+			name: here.name,
+			kind: moveDeviceKind(here),
+			detail: '',
+			current: true
+		});
+	}
+	return out;
 }

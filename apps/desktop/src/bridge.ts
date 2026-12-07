@@ -95,3 +95,13 @@ export function readCallAction(v: unknown): CallAction | null {
 		return null;
 	return { action: v.action, call_id: v.call_id };
 }
+
+/**
+ * The computer's name as the web caller may send it to name its device:
+ * letters, digits, dots, dashes and underscores, at most 40, the first
+ * label of a dotted name.
+ */
+export function deviceNameHint(host: string): string {
+	const first = host.split('.')[0] ?? '';
+	return first.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+}

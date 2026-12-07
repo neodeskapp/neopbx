@@ -39,6 +39,10 @@
 		here?: 'phone' | 'computer';
 		/** What a lookup provider knows about the other side, such as a NeoDesk contact with their computers (docs/lookup.md) */
 		contact?: LookupContact | null;
+		/** A move of this call is ringing right now */
+		moveBusy?: boolean;
+		/** Status of a move of this call (ringing on the target, or why it failed) */
+		moveNote?: { message: string; error?: boolean } | null;
 		on: {
 			mute: () => void;
 			hold: () => void;
@@ -69,6 +73,8 @@
 		column = false,
 		here = 'computer',
 		contact = null,
+		moveBusy = false,
+		moveNote = null,
 		on
 	}: Props = $props();
 
@@ -241,11 +247,14 @@
 						label={t('caller.move.title')}
 						glyph="move"
 						haspopup
-						disabled={reconnecting}
+						disabled={off || moveBusy}
 						onclick={(e) => on.move(anchor(e))}
 					/>
 				{/if}
 			</div>
+		{/if}
+		{#if moveNote}
+			<p class={['move-note', moveNote.error && 'err']} role="status">{moveNote.message}</p>
 		{/if}
 	{/if}
 
@@ -383,6 +392,14 @@
 	}
 	.column .rows {
 		margin-top: var(--np-space-4);
+	}
+	.move-note {
+		margin: var(--np-space-3) 0 0;
+		color: var(--np-ink-2);
+		text-align: center;
+	}
+	.move-note.err {
+		color: var(--np-red);
 	}
 	.contact {
 		margin-top: var(--np-space-4);

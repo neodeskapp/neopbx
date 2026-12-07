@@ -15,7 +15,14 @@
 	import { secondNow } from './tick.svelte.ts';
 	import type { CallFeatures } from './types.ts';
 	import { ringingCalls, ui, upCalls } from './ui.svelte.ts';
-	import { callView, parkedView, ringingView, type ViewContext } from './views.ts';
+	import {
+		callView,
+		moveStatus,
+		moveTargetName,
+		parkedView,
+		ringingView,
+		type ViewContext
+	} from './views.ts';
 	import { viewport } from './viewport.svelte.ts';
 
 	let { column = false, children }: { column?: boolean; children?: Snippet } = $props();
@@ -40,11 +47,20 @@
 		recordingSince: ui.recordingSince
 	});
 
+	const currentMove = $derived(current ? caller.moveOf(current) : null);
+	const movedTo = $derived(
+		currentMove && !currentMove.take && currentMove.state === 'moved'
+			? moveTargetName(currentMove, (id) => caller.deviceName(id))
+			: null
+	);
+	const moveNote = $derived(movedTo ? null : moveStatus(currentMove, (id) => caller.deviceName(id)));
+	const moveBusy = $derived(currentMove?.take === false && currentMove.state === 'ringing');
+
 	const features = $derived<CallFeatures>({
 		record: caller.profile?.features.record ?? false,
 		join: caller.profile?.features.merge ?? false,
 		noise: null,
-		move: false,
+		move: caller.profile?.features.move ?? false,
 		mini: mini.kind !== null && !mini.open,
 		tips: viewport.layout !== 'phone'
 	});
@@ -61,7 +77,7 @@
 {#if current}
 	{@const waitingCall = ringing[0]}
 	<CallPanel
-		call={callView(current, ctx)}
+		call={{ ...callView(current, ctx), movedTo }}
 		{features}
 		{column}
 		here={viewport.layout === 'phone' ? 'phone' : 'computer'}
@@ -69,6 +85,8 @@
 		{transferring}
 		contact={contactOf(caller.names[current.remote.number])}
 		waiting={waitingCall ? ringingView(waitingCall, nameOf) : null}
+		{moveBusy}
+		{moveNote}
 		on={{
 			mute: () => ui.toggleMute(),
 			hold: () => ui.toggleHold(current),
@@ -88,7 +106,7 @@
 			declineWaiting: () => waitingCall && ui.decline(waitingCall),
 			noise: () => undefined,
 			move: (a) => ui.openSheet('move', a),
-			moveBack: () => undefined,
+			moveBack: () => currentMove && void ui.takeHere(currentMove.call_id, movedTo ?? ''),
 			mini: () => void mini.show()
 		}}
 	/>

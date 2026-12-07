@@ -75,6 +75,7 @@
       },
       "features": {
        "merge": false,
+       "move": false,
        "pickup_code": "*20*",
        "record": false,
        "status": true,
@@ -85,7 +86,7 @@
        "public_key": "<volatile>",
        "show_caller": false
       },
-      "web_device_id": null
+      "web_device_id": "<id>"
      },
      "success": true
     }
@@ -128,6 +129,7 @@
       },
       "features": {
        "merge": false,
+       "move": false,
        "pickup_code": "*20*",
        "record": false,
        "status": true,
@@ -181,6 +183,7 @@
       },
       "features": {
        "merge": false,
+       "move": false,
        "pickup_code": "*20*",
        "record": false,
        "status": true,
@@ -234,6 +237,7 @@
       },
       "features": {
        "merge": false,
+       "move": false,
        "pickup_code": "*20*",
        "record": false,
        "status": true,
@@ -287,6 +291,7 @@
       },
       "features": {
        "merge": false,
+       "move": false,
        "pickup_code": "*20*",
        "record": false,
        "status": true,
@@ -340,6 +345,7 @@
       },
       "features": {
        "merge": false,
+       "move": false,
        "pickup_code": "*20*",
        "record": false,
        "status": true,

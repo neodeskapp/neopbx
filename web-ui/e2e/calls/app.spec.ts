@@ -3,11 +3,13 @@ import { expectNoAxeViolations } from '../fixtures.ts';
 import {
 	BROWSER_TONE,
 	browserHearsOnly,
+	cutSockets,
 	deviceState,
 	expectCallState,
 	logConsole,
 	newestCallId,
 	phone,
+	shot,
 	signIn,
 	waitIdle,
 	type PhoneCall
@@ -214,4 +216,38 @@ test.fixme('Ask first calls the target while the first call waits, then Transfer
 	await expectCallState(page, id, 'ended');
 	await toCleo.do('hangup');
 	await far.do('wait-ended');
+});
+
+test('the call screen shows how good the connection is, and how long a call has been reconnecting', async ({
+	page
+}) => {
+	await openApp(page);
+	const { id, far, farTone } = await dialFromPad(page, '202', 'b1');
+	const good = page.getByRole('img', { name: 'Good connection' });
+	await expect(good).toBeVisible({ timeout: 15_000 });
+	await shot(page, 'phone-call-good');
+
+	// The far end's audio drops in bursts: the connection turns weak
+	await far.do('loss-start');
+	await expect(page.getByRole('img', { name: 'Weak connection' })).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByText('Weak connection: your network is losing audio')).toBeVisible();
+	await shot(page, 'phone-call-poor');
+	await far.do('loss-stop');
+	await expect(good).toBeVisible({ timeout: 15_000 });
+
+	expect(await cutSockets(8)).toBe(1);
+	const recovering = page.getByText(/^Reconnecting, \d+ s$/);
+	await expect(recovering).toBeVisible();
+	await expect(good).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Mute' })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Hang up' })).toBeEnabled();
+	await expectNoAxeViolations(page);
+	await shot(page, 'phone-call-recovering');
+
+	await expect(recovering).toHaveCount(0, { timeout: 20_000 });
+	await expectCallState(page, id, 'active');
+	await expect(good).toBeVisible({ timeout: 10_000 });
+	await browserHearsOnly(page, id, farTone);
+	await far.do('hangup');
+	await expectCallState(page, id, 'ended');
 });

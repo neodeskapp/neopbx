@@ -739,7 +739,8 @@ The call log's full record of a call that ended.
       "answered_at": "2026-12-05T09:14:03.120Z",
       "ended_at": "2026-12-05T09:15:26.120Z",
       "result": "hung_up",
-      "cause": 16
+      "cause": 16,
+      "quality": null
     },
     {
       "channel_id": "8b77f6ec61610162-2",
@@ -753,7 +754,8 @@ The call log's full record of a call that ended.
       "answered_at": "2026-12-05T09:14:03.120Z",
       "ended_at": "2026-12-05T09:15:26.120Z",
       "result": "answered",
-      "cause": 16
+      "cause": 16,
+      "quality": null
     }
   ],
   "segments": [

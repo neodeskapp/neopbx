@@ -1,0 +1,1809 @@
+import 'dart:async';
+import 'dart:math';
+
+import '../connectivity/connectivity_monitor.dart';
+import '../media/audio_hooks.dart';
+import '../media/media_engine.dart';
+import '../media/quality_stats.dart';
+import '../media/sdp.dart';
+import '../models/audio_route.dart';
+import '../models/call_engine_state.dart';
+import '../models/call_snapshot.dart';
+import '../models/call_state.dart';
+import '../models/call_statistics.dart';
+import '../models/credentials.dart';
+import '../models/errors.dart';
+import '../models/ice_server.dart';
+import '../models/network_status.dart';
+import '../sip/io_sip_socket.dart';
+import '../sip/sip_client.dart';
+import '../sip/sip_socket.dart';
+import '../sip/sip_ua.dart';
+import 'call_match.dart';
+import 'dial_target.dart';
+import 'end_reason.dart';
+
+/// Configuration and injected ports for [CallEngine].
+class CallEngineConfig {
+  CallEngineConfig({
+    required this.socketBase,
+    required this.credentialProvider,
+    required this.mediaEngine,
+    this.socketConnector,
+    this.userAgentFactory,
+    List<IceServer> iceServers = const <IceServer>[],
+    this.iceServerProvider,
+    this.connectivityMonitor = const StaticConnectivityMonitor(),
+    AudioRouteController? audioRouteController,
+    NoiseSuppressionController? noiseSuppressionController,
+    this.mergeDelegate,
+    this.audioCaptureConfig = const AudioCaptureConfig(),
+    this.registerExpires = const Duration(seconds: 300),
+    this.keepAliveInterval = const Duration(seconds: 25),
+    this.reconnectMin = const Duration(seconds: 1),
+    this.reconnectMax = const Duration(seconds: 30),
+    this.recoveryTimeout = const Duration(seconds: 30),
+    this.maxIceRestartAttempts = 3,
+    this.statisticsInterval = const Duration(seconds: 2),
+    this.endedCallRetention = const Duration(seconds: 5),
+    this.refetchCredentialsAfterFailures = 2,
+    this.iceGatheringTimeout = const Duration(seconds: 3),
+    this.userAgent = 'NeoPBX mobile',
+    DateTime Function()? clock,
+  })  : iceServers = List<IceServer>.unmodifiable(iceServers),
+        audioRouteController =
+            audioRouteController ?? NoopAudioRouteController(),
+        noiseSuppressionController = noiseSuppressionController ??
+            DefaultNoiseSuppressionController(
+              initialEnabled: audioCaptureConfig.noiseSuppression,
+            ),
+        clock = clock ?? _utcNow;
+
+  /// Base WebSocket URL of the NeoPBX server (`wss://pbx.example.com`).
+  final Uri socketBase;
+
+  /// Fetches and renews short-lived device SIP credentials.
+  final CredentialProvider credentialProvider;
+
+  /// Creates peer connections and opens the microphone.
+  final MediaEngine mediaEngine;
+
+  /// Opens SIP WebSockets; defaults to [IoSipSocket.connect].
+  final SipSocketConnector? socketConnector;
+
+  /// Optional custom SIP UA factory; defaults to [SipClient].
+  final SipUserAgentFactory? userAgentFactory;
+
+  /// Initial STUN and TURN servers supplied by the app.
+  final List<IceServer> iceServers;
+
+  /// Optional provider to refresh STUN and TURN servers alongside credentials.
+  final IceServerProvider? iceServerProvider;
+
+  /// Feeds Wi-Fi, mobile data and offline transitions into the engine.
+  final ConnectivityMonitor connectivityMonitor;
+
+  /// Hook for routing audio (earpiece, speaker, Bluetooth, wired) and OS audio sessions.
+  final AudioRouteController audioRouteController;
+
+  /// Hook for switching on-device noise suppression on and off.
+  final NoiseSuppressionController noiseSuppressionController;
+
+  /// Optional server merge handler (`POST /api/calls/{id}/merge`) for three-way calls.
+  final CallMergeDelegate? mergeDelegate;
+
+  /// Audio capture constraints (echo cancellation, noise suppression, AGC).
+  final AudioCaptureConfig audioCaptureConfig;
+
+  final Duration registerExpires;
+  final Duration keepAliveInterval;
+  final Duration reconnectMin;
+  final Duration reconnectMax;
+  final Duration recoveryTimeout;
+  final int maxIceRestartAttempts;
+  final Duration statisticsInterval;
+  final Duration endedCallRetention;
+  final int refetchCredentialsAfterFailures;
+  final Duration iceGatheringTimeout;
+  final String userAgent;
+  final DateTime Function() clock;
+
+  static DateTime _utcNow() => DateTime.now().toUtc();
+}
+
+const Map<int, CallEngineErrorCode> _fatalCloseErrors =
+    <int, CallEngineErrorCode>{
+  4000: CallEngineErrorCode.replaced,
+  4401: CallEngineErrorCode.signedOut,
+  4403: CallEngineErrorCode.deviceDisabled,
+  1008: CallEngineErrorCode.server,
+  1009: CallEngineErrorCode.server,
+};
+
+/// Signalling, media and call state engine for NeoPBX mobile apps.
+///
+/// Exposes immutable [CallEngineState] snapshots via [state] and [states].
+/// Contains no UI, CallKit, ConnectionService or push code.
+class CallEngine {
+  CallEngine(this._config)
+      : _iceServers = List<IceServer>.from(_config.iceServers),
+        _noiseSuppressionEnabled = _config.noiseSuppressionController.isEnabled,
+        _audioRoute = _config.audioRouteController.currentRoute,
+        _lastNetwork = _config.connectivityMonitor.current {
+    _state = _buildState();
+  }
+
+  final CallEngineConfig _config;
+
+  final StreamController<CallEngineState> _stateController =
+      StreamController<CallEngineState>.broadcast();
+  final Map<String, _ManagedCall> _calls = <String, _ManagedCall>{};
+  final List<String> _callOrder = <String>[];
+
+  SipUserAgent? _ua;
+  SipCredentials? _credentials;
+  List<IceServer> _iceServers;
+  LocalAudioTrack? _micTrack;
+  Future<LocalAudioTrack>? _openingMic;
+
+  RegistrationState _registration = RegistrationState.off;
+  CallEngineErrorCode? _error;
+  String? _activeCallId;
+  bool _muted = false;
+  bool _noiseSuppressionEnabled;
+  AudioRoute _audioRoute;
+  bool _audioActive = false;
+
+  bool _started = false;
+  bool _disposed = false;
+  bool _everConnected = false;
+  bool _refetchingCredentials = false;
+  int _generation = 0;
+  int _consecutiveFailures = 0;
+
+  NetworkStatus _lastNetwork;
+  StreamSubscription<NetworkStatus>? _connectivitySub;
+  StreamSubscription<AudioRoute>? _routeSub;
+
+  Timer? _credentialRefreshTimer;
+  Timer? _credentialRetryTimer;
+  Timer? _statisticsTimer;
+
+  late CallEngineState _state;
+
+  /// Current immutable state snapshot.
+  CallEngineState get state => _state;
+
+  /// Broadcast stream emitting every state transition.
+  Stream<CallEngineState> get states => _stateController.stream;
+
+  /// Emits [state] immediately, then every subsequent [CallEngineState].
+  Stream<CallEngineState> watchState() async* {
+    yield _state;
+    yield* _stateController.stream;
+  }
+
+  /// Replaces the STUN and TURN servers used for subsequent calls.
+  void setIceServers(List<IceServer> servers) {
+    _iceServers = List<IceServer>.from(servers);
+  }
+
+  /// Starts credential fetch, SIP WebSocket connection and registration.
+  Future<void> start() async {
+    _ensureNotDisposed();
+    if (_started) {
+      return;
+    }
+    _started = true;
+    _error = null;
+    _lastNetwork = _config.connectivityMonitor.current;
+    _connectivitySub =
+        _config.connectivityMonitor.changes.listen(_handleNetworkChange);
+    _routeSub = _config.audioRouteController.routeChanges.listen((route) {
+      if (_audioRoute != route) {
+        _audioRoute = route;
+        _emit();
+      }
+    });
+    await _connect();
+  }
+
+  /// Ends live calls, unregisters cleanly and closes the SIP WebSocket.
+  Future<void> stop() async {
+    if (!_started && _registration == RegistrationState.off) {
+      return;
+    }
+    _started = false;
+    _cancelExternalSubscriptions();
+    await _teardown(endLiveCalls: true);
+    _setRegistration(RegistrationState.off, clearError: true);
+  }
+
+  /// Stops the engine and closes its state stream permanently.
+  Future<void> dispose() async {
+    if (_disposed) {
+      return;
+    }
+    _disposed = true;
+    await stop();
+    await _stateController.close();
+  }
+
+  // ---- Calling controls ----------------------------------------------------
+
+  /// Places an outgoing call to [input] and returns its call ID.
+  ///
+  /// Throws [ArgumentError] if [input] is not a dialable number, or
+  /// [CallEngineException] when not registered.
+  Future<String> dial(String input) async {
+    _ensureNotDisposed();
+    final target = dialTarget(input);
+    if (target == null) {
+      throw ArgumentError.value(input, 'input', 'Not a dialable number');
+    }
+    final ua = _ua;
+    if (ua == null || _registration != RegistrationState.registered) {
+      throw const CallEngineException(
+        CallEngineErrorCode.network,
+        'Call engine is not registered',
+      );
+    }
+
+    await _holdOthers(exceptId: null);
+
+    final pc = await _config.mediaEngine.createPeerConnection(
+      iceServers: _iceServers,
+      iceGatheringTimeout: _config.iceGatheringTimeout,
+    );
+    await pc.addAudioTransceiver();
+
+    final String offer;
+    try {
+      offer = await pc.createOffer();
+    } catch (e) {
+      await pc.close();
+      rethrow;
+    }
+
+    if (_disposed ||
+        !_started ||
+        !identical(_ua, ua) ||
+        _registration != RegistrationState.registered) {
+      await pc.close();
+      throw const CallEngineException(
+        CallEngineErrorCode.network,
+        'Call engine disconnected before INVITE could be sent',
+      );
+    }
+
+    _ManagedCall? call;
+    final SipCallSession session;
+    try {
+      session = await ua.invite(
+        target,
+        offer,
+        onCreated: (created) {
+          call = _registerCall(
+            session: created,
+            initialState: CallState.dialing,
+            peerConnection: pc,
+            fallbackNumber: target,
+          );
+          _activeCallId = call!.id;
+        },
+      );
+    } catch (e) {
+      if (call != null) {
+        _calls.remove(call!.id);
+        _callOrder.remove(call!.id);
+        if (_activeCallId == call!.id) {
+          _activeCallId = null;
+        }
+      }
+      await pc.close();
+      rethrow;
+    }
+
+    call ??= _registerCall(
+      session: session,
+      initialState: CallState.dialing,
+      peerConnection: pc,
+      fallbackNumber: target,
+    );
+    if (!call!.isEnded) {
+      _activeCallId = call!.id;
+    }
+    _emit();
+    return call!.id;
+  }
+
+  /// Answers a ringing incoming call; holds any currently active call.
+  Future<void> answer(String callId) async {
+    _ensureNotDisposed();
+    final call = _requireLiveCall(callId);
+    if (call.state != CallState.ringingIn || call.answering) {
+      return;
+    }
+    call.answering = true;
+
+    LocalAudioTrack mic;
+    try {
+      mic = await _ensureMicrophone();
+    } on CallEngineException {
+      call.answering = false;
+      if (!call.isEnded) {
+        await _finishCall(call, CallEndReason.microphoneError);
+        unawaited(call.session.hangup(rejectStatusCode: 480));
+      }
+      rethrow;
+    }
+
+    if (call.isEnded || !_started || _disposed) {
+      call.answering = false;
+      await _releaseAudioIfIdle();
+      return;
+    }
+
+    await _ensureAudioActivated();
+    await _holdOthers(exceptId: call.id);
+
+    if (call.isEnded || !_started || _disposed) {
+      call.answering = false;
+      await _releaseAudioIfIdle();
+      return;
+    }
+
+    final pc = await _config.mediaEngine.createPeerConnection(
+      iceServers: _iceServers,
+      iceGatheringTimeout: _config.iceGatheringTimeout,
+    );
+    if (call.isEnded || !_started || _disposed) {
+      call.answering = false;
+      await pc.close();
+      await _releaseAudioIfIdle();
+      return;
+    }
+    await call.attachPeerConnection(
+      pc,
+      onIceChange: (s) => _onIceStateChanged(call, s),
+    );
+
+    try {
+      final remoteOffer = call.session.initialRemoteSdp;
+      if (remoteOffer == null || remoteOffer.isEmpty) {
+        throw const CallEngineException(
+          CallEngineErrorCode.server,
+          'Incoming INVITE has no SDP offer',
+        );
+      }
+      await pc.setRemoteOffer(remoteOffer);
+      await pc.attachLocalTrack(mic);
+      await pc.setRemoteAudioEnabled(enabled: true);
+      final answerSdp = await pc.createAnswer(direction: SdpDirection.sendrecv);
+      if (call.isEnded || !_started || _disposed) {
+        call.answering = false;
+        await call.closePeerConnection();
+        await _releaseAudioIfIdle();
+        return;
+      }
+      call.answering = false;
+      call.state = CallState.connecting;
+      _activeCallId = call.id;
+      _emit();
+      await call.session.answer(answerSdp);
+    } catch (e) {
+      call.answering = false;
+      if (!call.isEnded) {
+        await _finishCall(call, CallEndReason.failed, sipStatusCode: 500);
+        unawaited(call.session.hangup(rejectStatusCode: 500));
+      } else {
+        await call.closePeerConnection();
+        await _releaseAudioIfIdle();
+      }
+      rethrow;
+    }
+  }
+
+  /// Declines a ringing incoming call with SIP `603 Decline`.
+  Future<void> decline(String callId) async {
+    _ensureNotDisposed();
+    final call = _requireLiveCall(callId);
+    if (call.state != CallState.ringingIn) {
+      return;
+    }
+    await _finishCall(call, CallEndReason.declined, sipStatusCode: 603);
+    await call.session.hangup(rejectStatusCode: 603, rejectReason: 'Decline');
+  }
+
+  /// Cancels a dialling/ringing outgoing call, declines an incoming call, or hangs up.
+  Future<void> hangup(String callId) async {
+    _ensureNotDisposed();
+    final call = _requireLiveCall(callId);
+    await call.session.hangup();
+    await _finishCall(call, CallEndReason.localHangup);
+  }
+
+  /// Puts a talking call on hold via an in-dialog re-INVITE (`sendonly`/`inactive`).
+  Future<void> hold(String callId) async {
+    _ensureNotDisposed();
+    final call = _requireLiveCall(callId);
+    if (call.localHold ||
+        (call.state != CallState.answered &&
+            call.state != CallState.heldByRemote)) {
+      return;
+    }
+    final pc = call.peerConnection;
+    if (pc == null) {
+      return;
+    }
+    final previousState = call.state;
+    call.localHold = true;
+    call.state = CallState.heldByMe;
+    await pc.setRemoteAudioEnabled(enabled: false);
+    await pc.attachLocalTrack(null);
+    _emit();
+
+    final dir =
+        call.remoteHold ? SdpDirection.inactive : SdpDirection.sendonly;
+    try {
+      final offer = await pc.createReInviteOffer(direction: dir);
+      final answer = await call.session.sendReInvite(offer);
+      if (!call.isEnded && answer.isNotEmpty) {
+        await pc.setRemoteAnswer(answer);
+      }
+    } catch (_) {
+      if (!call.isEnded) {
+        call.localHold = false;
+        call.state = previousState;
+        await pc.setRemoteAudioEnabled(enabled: true);
+        if (_micTrack != null) {
+          await pc.attachLocalTrack(_micTrack);
+        }
+        _emit();
+      }
+      rethrow;
+    }
+  }
+
+  /// Resumes a locally held call via re-INVITE (`sendrecv`/`recvonly`), holding other calls.
+  Future<void> resume(String callId) async {
+    _ensureNotDisposed();
+    final call = _requireLiveCall(callId);
+    if (!call.localHold) {
+      return;
+    }
+    final pc = call.peerConnection;
+    if (pc == null) {
+      return;
+    }
+
+    await _holdOthers(exceptId: call.id);
+    if (call.isEnded || !_started || _disposed) {
+      return;
+    }
+    final mic = await _ensureMicrophone();
+    if (call.isEnded || !_started || _disposed) {
+      await _releaseAudioIfIdle();
+      return;
+    }
+    call.localHold = false;
+    call.state = _talkingState(call);
+    _activeCallId = call.id;
+    await pc.attachLocalTrack(mic);
+    await pc.setRemoteAudioEnabled(enabled: true);
+    _emit();
+
+    final dir =
+        call.remoteHold ? SdpDirection.recvonly : SdpDirection.sendrecv;
+    try {
+      final offer = await pc.createReInviteOffer(direction: dir);
+      final answer = await call.session.sendReInvite(offer);
+      if (!call.isEnded && answer.isNotEmpty) {
+        await pc.setRemoteAnswer(answer);
+      }
+    } catch (_) {
+      if (!call.isEnded) {
+        call.localHold = true;
+        call.state = CallState.heldByMe;
+        await pc.attachLocalTrack(null);
+        await pc.setRemoteAudioEnabled(enabled: false);
+        _emit();
+      }
+      rethrow;
+    }
+  }
+
+  /// Switches the active call to [callId], holding all other live calls.
+  Future<void> switchTo(String callId) async {
+    _ensureNotDisposed();
+    final call = _requireLiveCall(callId);
+    if (call.localHold) {
+      await resume(callId);
+      return;
+    }
+    await _holdOthers(exceptId: call.id);
+    if (call.isEnded || !_started || _disposed) {
+      return;
+    }
+    _activeCallId = call.id;
+    final pc = call.peerConnection;
+    if (pc != null) {
+      final mic = await _ensureMicrophone();
+      if (call.isEnded || !_started || _disposed) {
+        await _releaseAudioIfIdle();
+        return;
+      }
+      await pc.attachLocalTrack(mic);
+      await pc.setRemoteAudioEnabled(enabled: true);
+    }
+    _emit();
+  }
+
+  /// Swaps between the active call and another held live call.
+  Future<void> swap() async {
+    _ensureNotDisposed();
+    final live = _liveCalls();
+    if (live.length < 2) {
+      return;
+    }
+    _ManagedCall? heldTarget;
+    for (final c in live) {
+      if (c.id != _activeCallId && c.localHold) {
+        heldTarget = c;
+        break;
+      }
+    }
+    heldTarget ??= live.firstWhere((c) => c.id != _activeCallId);
+    await switchTo(heldTarget.id);
+  }
+
+  /// Sends DTMF tones (`0-9`, `*`, `#`, `A-D`) as RFC 4733 events with SIP INFO fallback.
+  Future<void> sendDtmf(String callId, String tones) async {
+    _ensureNotDisposed();
+    final normalized = normalizeDtmfTones(tones);
+    if (normalized == null) {
+      throw ArgumentError.value(tones, 'tones', 'Not valid DTMF keys');
+    }
+    final call = _requireLiveCall(callId);
+    if (call.state != CallState.answered &&
+        call.state != CallState.heldByRemote) {
+      return;
+    }
+
+    final pc = call.peerConnection;
+    final sentViaRtp = pc != null &&
+        await pc.sendDtmf(
+          normalized,
+          durationMs: 100,
+          interToneGapMs: 70,
+        );
+    if (sentViaRtp) {
+      return;
+    }
+
+    // Fallback to SIP INFO (`application/dtmf-relay`).
+    for (var i = 0; i < normalized.length; i++) {
+      if (call.isEnded) {
+        return;
+      }
+      await call.session.sendDtmfInfo(normalized[i], durationMs: 100);
+      if (i + 1 < normalized.length) {
+        await Future<void>.delayed(const Duration(milliseconds: 170));
+      }
+    }
+  }
+
+  /// Hands [callId] to [target] via SIP REFER (blind transfer).
+  Future<void> blindTransfer(String callId, String target) async {
+    _ensureNotDisposed();
+    final cleaned = dialTarget(target);
+    if (cleaned == null) {
+      throw ArgumentError.value(target, 'target', 'Not a dialable number');
+    }
+    final call = _requireLiveCall(callId);
+    call.transferring = true;
+    _emit();
+    await call.session.refer(cleaned);
+  }
+
+  /// Connects the remote parties of [callId] and [consultCallId] via REFER with Replaces.
+  ///
+  /// Matches the web caller (`softphone.ts`). See open issue #403 for Asterisk
+  /// handling of WebSocket attended transfers.
+  Future<void> attendedTransfer(String callId, String consultCallId) async {
+    _ensureNotDisposed();
+    final call = _requireLiveCall(callId);
+    final consult = _requireLiveCall(consultCallId);
+    final consultTarget = dialTarget(consult.remote.number);
+    if (consultTarget == null) {
+      throw ArgumentError.value(
+        consult.remote.number,
+        'consultCallId',
+        'Consultation party is not a dialable number',
+      );
+    }
+    final replaces = consult.session.replacesTarget;
+    if (replaces == null) {
+      throw StateError('Consultation call dialog is not established yet');
+    }
+    call.transferring = true;
+    call.partnerId = consult.id;
+    _emit();
+    await call.session.refer(consultTarget, replaces: replaces);
+  }
+
+  /// Merges two calls into a three-way conference using [CallEngineConfig.mergeDelegate],
+  /// then resumes [firstCallId] where all three parties talk.
+  Future<void> mergeCalls(String firstCallId, String secondCallId) async {
+    _ensureNotDisposed();
+    final delegate = _config.mergeDelegate;
+    if (delegate == null) {
+      throw StateError('No CallMergeDelegate configured for three-way merge');
+    }
+    final deviceId = _credentials?.deviceId;
+    if (deviceId == null || deviceId.isEmpty) {
+      throw StateError('Call engine has no registered device ID');
+    }
+    final first = _requireLiveCall(firstCallId);
+    final second = _requireLiveCall(secondCallId);
+
+    await delegate.mergeCalls(
+      first: first.toSnapshot(),
+      second: second.toSnapshot(),
+      deviceId: deviceId,
+    );
+
+    if (!first.isEnded) {
+      first.merged = true;
+      if (first.localHold) {
+        await resume(first.id);
+      } else {
+        _emit();
+      }
+    }
+  }
+
+  // ---- Audio controls ------------------------------------------------------
+
+  /// Mutes or unmutes the microphone across active calls.
+  Future<void> setMuted({required bool muted}) async {
+    _ensureNotDisposed();
+    _muted = muted;
+    final mic = _micTrack;
+    if (mic != null) {
+      mic.enabled = !muted;
+    }
+    _emit();
+  }
+
+  /// Requests an audio route change through the app's [AudioRouteController].
+  Future<void> setAudioRoute(AudioRoute route) async {
+    _ensureNotDisposed();
+    await _config.audioRouteController.setRoute(route);
+    _audioRoute = _config.audioRouteController.currentRoute;
+    _emit();
+  }
+
+  /// Switches the on-device noise suppression stage on or off.
+  Future<void> setNoiseSuppression({required bool enabled}) async {
+    _ensureNotDisposed();
+    _noiseSuppressionEnabled = enabled;
+    await _config.noiseSuppressionController.setEnabled(enabled: enabled);
+    if (_micTrack != null) {
+      final oldMic = _micTrack!;
+      final nextMic = await _openRawMicrophone();
+      if (_disposed || !_started || !identical(_micTrack, oldMic)) {
+        await nextMic.dispose();
+        return;
+      }
+      _micTrack = nextMic;
+      for (final call in _liveCalls()) {
+        if (!call.localHold && call.peerConnection != null) {
+          await call.peerConnection!.attachLocalTrack(nextMic);
+        }
+      }
+      await oldMic.dispose();
+    }
+    _emit();
+  }
+
+  // ---- Registration & credential lifecycle ---------------------------------
+
+  Future<void> _connect() async {
+    final gen = ++_generation;
+    _setRegistration(RegistrationState.fetchingCredentials, clearError: true);
+
+    final credsResult = await _fetchCredentials();
+    if (gen != _generation || !_started) {
+      return;
+    }
+    if (credsResult.error != null) {
+      final err = credsResult.error!;
+      if (err == CallEngineErrorCode.network ||
+          err == CallEngineErrorCode.server) {
+        _setRegistration(RegistrationState.reconnecting, error: err);
+        final delayMs = min(
+          _config.reconnectMin.inMilliseconds * (1 << min(_consecutiveFailures, 10)),
+          _config.reconnectMax.inMilliseconds,
+        );
+        _consecutiveFailures++;
+        _credentialRetryTimer?.cancel();
+        _credentialRetryTimer = Timer(Duration(milliseconds: delayMs), () {
+          if (gen == _generation && _started) {
+            unawaited(_connect());
+          }
+        });
+        return;
+      }
+      _enterFailedRegistration(err);
+      return;
+    }
+
+    final creds = credsResult.credentials!;
+    _credentials = creds;
+    _scheduleCredentialRefresh(creds);
+    await _refreshIceServersBestEffort();
+    if (gen != _generation || !_started) {
+      return;
+    }
+
+    final uaConfig = SipUaConfig(
+      socketUri: creds.buildSocketUri(_config.socketBase),
+      username: creds.username,
+      password: creds.password,
+      domain: creds.domain,
+      displayName: creds.displayName,
+      socketHeaders: creds.socketHeaders,
+      registerExpires: _config.registerExpires,
+      keepAliveInterval: _config.keepAliveInterval,
+      reconnectMin: _config.reconnectMin,
+      reconnectMax: _config.reconnectMax,
+      userAgent: _config.userAgent,
+    );
+
+    final ua = _createUa(uaConfig);
+    _ua = ua;
+
+    bool isMine() => identical(_ua, ua);
+
+    ua.onConnected = () {
+      if (!isMine()) {
+        return;
+      }
+      _consecutiveFailures = 0;
+      _everConnected = true;
+      _setRegistration(RegistrationState.registering, clearError: true);
+    };
+    ua.onDisconnected = (int code, String reason) {
+      if (!isMine()) {
+        return;
+      }
+      _handleSocketLost(code, reason);
+    };
+    ua.onRegistered = () {
+      if (!isMine()) {
+        return;
+      }
+      _setRegistration(RegistrationState.registered, clearError: true);
+      _recoverReconnectingCalls();
+    };
+    ua.onUnregistered = () {
+      if (!isMine() || !_started) {
+        return;
+      }
+      if (_registration == RegistrationState.registered) {
+        _setRegistration(RegistrationState.registering, clearError: true);
+      }
+    };
+    ua.onRegistrationFailed = (int status) {
+      if (!isMine()) {
+        return;
+      }
+      if (status == 401 || status == 403) {
+        unawaited(_refreshCredentials(afterRefusal: true));
+        return;
+      }
+      _setRegistration(
+        RegistrationState.reconnecting,
+        error: CallEngineErrorCode.network,
+      );
+    };
+    ua.onIncomingCall = (SipCallSession session) {
+      if (!isMine()) {
+        return;
+      }
+      _handleIncomingCall(session);
+    };
+
+    _setRegistration(RegistrationState.connecting, clearError: true);
+    ua.start();
+  }
+
+  SipUserAgent _createUa(SipUaConfig config) {
+    final factory = _config.userAgentFactory;
+    if (factory != null) {
+      return factory(config);
+    }
+    return SipClient(
+      config: config,
+      connectSocket: _config.socketConnector ?? IoSipSocket.connect,
+    );
+  }
+
+  Future<({SipCredentials? credentials, CallEngineErrorCode? error})>
+      _fetchCredentials() async {
+    try {
+      final creds = await _config.credentialProvider.fetchCredentials();
+      return (credentials: creds, error: null);
+    } on CallEngineException catch (e) {
+      return (credentials: null, error: e.code);
+    } catch (_) {
+      return (credentials: null, error: CallEngineErrorCode.network);
+    }
+  }
+
+  Future<void> _refreshIceServersBestEffort() async {
+    final provider = _config.iceServerProvider;
+    if (provider == null) {
+      return;
+    }
+    try {
+      _iceServers = List<IceServer>.from(await provider.fetchIceServers());
+    } catch (_) {
+      // Relay credentials are helpful, not mandatory for LAN or direct ICE.
+    }
+  }
+
+  void _scheduleCredentialRefresh(SipCredentials creds) {
+    _credentialRefreshTimer?.cancel();
+    final remaining = creds.expiresAt.difference(_config.clock());
+    if (remaining <= Duration.zero) {
+      _credentialRefreshTimer = Timer(const Duration(seconds: 30), () {
+        unawaited(_refreshCredentials(afterRefusal: false));
+      });
+      return;
+    }
+    // Ask again when 40% of remaining time is left (after 60% elapsed), matching softphone.ts.
+    final delayMs = max((remaining.inMilliseconds * 0.6).round(), 30000);
+    _credentialRefreshTimer = Timer(Duration(milliseconds: delayMs), () {
+      unawaited(_refreshCredentials(afterRefusal: false));
+    });
+  }
+
+  Future<void> _refreshCredentials({required bool afterRefusal}) async {
+    if (_refetchingCredentials || _ua == null) {
+      return;
+    }
+    _refetchingCredentials = true;
+    final gen = _generation;
+    try {
+      final result = await _fetchCredentials();
+      if (gen != _generation || _ua == null) {
+        return;
+      }
+      if (result.error != null) {
+        final err = result.error!;
+        if (err == CallEngineErrorCode.network ||
+            err == CallEngineErrorCode.server) {
+          if (afterRefusal) {
+            _setRegistration(
+              RegistrationState.reconnecting,
+              error: CallEngineErrorCode.registrationRefused,
+            );
+          }
+          _scheduleCredentialRefreshRetry(afterRefusal: afterRefusal);
+          return;
+        }
+        await _teardown(endLiveCalls: true);
+        _enterFailedRegistration(err);
+        return;
+      }
+
+      final creds = result.credentials!;
+      final previous = _credentials;
+      final changed = creds.password != previous?.password;
+      final identityChanged = previous != null &&
+          (creds.deviceId != previous.deviceId ||
+              creds.username != previous.username ||
+              creds.domain != previous.domain ||
+              creds.socketPath != previous.socketPath);
+      _credentials = creds;
+      _scheduleCredentialRefresh(creds);
+      await _refreshIceServersBestEffort();
+      if (gen != _generation || _ua == null) {
+        return;
+      }
+
+      if (identityChanged && _liveCalls().isEmpty) {
+        _refetchingCredentials = false;
+        await _teardown(endLiveCalls: false);
+        if (_started && !_disposed) {
+          await _connect();
+        }
+        return;
+      }
+
+      _ua!.updateCredentials(
+        password: creds.password,
+        socketHeaders: creds.socketHeaders,
+      );
+      if (changed) {
+        _ua!.register();
+      } else if (afterRefusal) {
+        await _teardown(endLiveCalls: true);
+        _enterFailedRegistration(CallEngineErrorCode.registrationRefused);
+      }
+    } finally {
+      _refetchingCredentials = false;
+    }
+  }
+
+  void _scheduleCredentialRefreshRetry({required bool afterRefusal}) {
+    final gen = _generation;
+    final delayMs = min(
+      _config.reconnectMin.inMilliseconds *
+          (1 << min(_consecutiveFailures, 10)),
+      _config.reconnectMax.inMilliseconds,
+    );
+    _credentialRetryTimer?.cancel();
+    _credentialRetryTimer = Timer(Duration(milliseconds: delayMs), () {
+      if (gen == _generation && _started && _ua != null) {
+        unawaited(_refreshCredentials(afterRefusal: afterRefusal));
+      }
+    });
+  }
+
+  void _handleSocketLost(int closeCode, [String reason = '']) {
+    final fatal = _fatalCloseErrors[closeCode];
+    if (fatal != null) {
+      unawaited(_teardown(endLiveCalls: true));
+      _enterFailedRegistration(fatal);
+      return;
+    }
+
+    for (final call in _liveCalls()) {
+      if (call.isEstablished || call.state == CallState.connecting) {
+        _markCallReconnecting(call);
+      }
+    }
+
+    _consecutiveFailures++;
+    _setRegistration(
+      RegistrationState.reconnecting,
+      error: CallEngineErrorCode.network,
+    );
+    final authHandshakeRefused =
+        reason.startsWith('HTTP 401:') || reason.startsWith('HTTP 403:');
+    if (authHandshakeRefused ||
+        _consecutiveFailures >= _config.refetchCredentialsAfterFailures) {
+      unawaited(_refreshCredentials(afterRefusal: false));
+    }
+  }
+
+  Future<void> _teardown({required bool endLiveCalls}) async {
+    _generation++;
+    _credentialRefreshTimer?.cancel();
+    _credentialRefreshTimer = null;
+    _credentialRetryTimer?.cancel();
+    _credentialRetryTimer = null;
+    _stopStatisticsTimer();
+
+    if (endLiveCalls) {
+      for (final call in _liveCalls()) {
+        unawaited(call.session.hangup());
+        await _finishCall(call, CallEndReason.localHangup);
+      }
+    }
+
+    final ua = _ua;
+    _ua = null;
+    if (ua != null) {
+      await ua.stop();
+    }
+
+    _everConnected = false;
+    _consecutiveFailures = 0;
+    await _releaseAudioIfIdle(force: true);
+  }
+
+  // ---- Connectivity & ICE restart recovery ---------------------------------
+
+  void _handleNetworkChange(NetworkStatus next) {
+    final previous = _lastNetwork;
+    _lastNetwork = next;
+    final ua = _ua;
+    if (ua == null || !_everConnected) {
+      return;
+    }
+
+    if (!next.connected) {
+      for (final call in _liveCalls()) {
+        if (call.isEstablished || call.state == CallState.connecting) {
+          _markCallReconnecting(call);
+        }
+      }
+      _emit();
+      return;
+    }
+
+    final cameOnline = !previous.connected && next.connected;
+    final switchedTransport =
+        previous.connected && next.connected && previous.type != next.type;
+
+    if (cameOnline || switchedTransport) {
+      final hasCalls = _liveCalls().isNotEmpty;
+      if (hasCalls) {
+        for (final call in _liveCalls()) {
+          if (call.isEstablished || call.state == CallState.connecting) {
+            _markCallReconnecting(call);
+          }
+        }
+      }
+      if (hasCalls ||
+          switchedTransport ||
+          _registration != RegistrationState.registered) {
+        ua.reconnectNow();
+      }
+    }
+  }
+
+  void _markCallReconnecting(_ManagedCall call) {
+    if (call.isEnded) {
+      return;
+    }
+    if (call.recovering) {
+      return;
+    }
+    call.recovering = true;
+    call.state = CallState.reconnecting;
+    call.recoveryTimer?.cancel();
+    call.recoveryTimer = Timer(_config.recoveryTimeout, () {
+      if (call.isEnded) {
+        return;
+      }
+      unawaited(_finishCall(call, CallEndReason.lostNetwork));
+      unawaited(call.session.hangup());
+    });
+    _emit();
+  }
+
+  void _recoverReconnectingCalls() {
+    for (final call in _liveCalls()) {
+      if (call.recovering && !call.recoveryInFlight) {
+        unawaited(_runIceRestartRecovery(call));
+      }
+    }
+  }
+
+  Future<void> _runIceRestartRecovery(_ManagedCall call) async {
+    if (call.isEnded || !call.recovering || call.recoveryInFlight) {
+      return;
+    }
+    final pc = call.peerConnection;
+    if (pc == null) {
+      return;
+    }
+    call.recoveryInFlight = true;
+    try {
+      while (!call.isEnded &&
+          call.recovering &&
+          _registration == RegistrationState.registered) {
+        if (call.iceRestartAttempts >= _config.maxIceRestartAttempts) {
+          await _finishCall(call, CallEndReason.lostNetwork);
+          unawaited(call.session.hangup());
+          return;
+        }
+        call.iceRestartAttempts++;
+        try {
+          final dir = _desiredOfferDirection(call);
+          final offer = await pc.createReInviteOffer(
+            direction: dir,
+            iceRestart: true,
+          );
+          final answer = await call.session.sendReInvite(offer);
+          if (call.isEnded) {
+            return;
+          }
+          if (answer.isNotEmpty) {
+            await pc.setRemoteAnswer(answer);
+          }
+          call.recovering = false;
+          if (pc.iceState == PeerIceState.connected ||
+              pc.iceState == PeerIceState.completed) {
+            call.iceRestartAttempts = 0;
+          }
+          call.recoveryTimer?.cancel();
+          call.recoveryTimer = null;
+          call.state = _talkingState(call);
+          _emit();
+          return;
+        } on SipTransactionException catch (e) {
+          // Non-recoverable SIP error (for example 481 Call/Transaction Does Not Exist).
+          if (e.statusCode >= 400 &&
+              e.statusCode != 408 &&
+              e.statusCode != 491 &&
+              e.statusCode != 503) {
+            await _finishCall(
+              call,
+              CallEndReason.lostNetwork,
+              sipStatusCode: e.statusCode,
+              sipReasonPhrase: e.reasonPhrase,
+            );
+            unawaited(call.session.hangup());
+            return;
+          }
+          if (call.iceRestartAttempts >= _config.maxIceRestartAttempts) {
+            await _finishCall(
+              call,
+              CallEndReason.lostNetwork,
+              sipStatusCode: e.statusCode == 0 ? null : e.statusCode,
+              sipReasonPhrase: e.reasonPhrase.isEmpty ? null : e.reasonPhrase,
+            );
+            unawaited(call.session.hangup());
+            return;
+          }
+          await Future<void>.delayed(_config.reconnectMin);
+        } catch (_) {
+          if (call.iceRestartAttempts >= _config.maxIceRestartAttempts) {
+            await _finishCall(call, CallEndReason.lostNetwork);
+            unawaited(call.session.hangup());
+            return;
+          }
+          await Future<void>.delayed(_config.reconnectMin);
+        }
+      }
+    } finally {
+      call.recoveryInFlight = false;
+    }
+  }
+
+  void _onIceStateChanged(_ManagedCall call, PeerIceState iceState) {
+    if (call.isEnded) {
+      return;
+    }
+    if (iceState == PeerIceState.connected ||
+        iceState == PeerIceState.completed) {
+      call.iceRestartAttempts = 0;
+      return;
+    }
+    if (iceState == PeerIceState.failed && call.isEstablished) {
+      if (call.iceRestartAttempts >= _config.maxIceRestartAttempts) {
+        unawaited(_finishCall(call, CallEndReason.lostNetwork));
+        unawaited(call.session.hangup());
+        return;
+      }
+      _markCallReconnecting(call);
+      if (_registration == RegistrationState.registered) {
+        unawaited(_runIceRestartRecovery(call));
+      }
+    }
+  }
+
+  // ---- Call lifecycle wiring -----------------------------------------------
+
+  void _handleIncomingCall(SipCallSession session) {
+    // Do NOT open microphone or activate audio while ringing in.
+    _registerCall(
+      session: session,
+      initialState: CallState.ringingIn,
+      peerConnection: null,
+    );
+    _emit();
+  }
+
+  _ManagedCall _registerCall({
+    required SipCallSession session,
+    required CallState initialState,
+    required CallPeerConnection? peerConnection,
+    String? fallbackNumber,
+  }) {
+    final party = session.remote.number.isEmpty && fallbackNumber != null
+        ? session.remote.copyWith(number: fallbackNumber)
+        : session.remote;
+
+    final call = _ManagedCall(
+      id: session.id,
+      session: session,
+      direction: session.direction,
+      state: initialState,
+      remote: party,
+      createdAt: _config.clock(),
+    );
+    if (peerConnection != null) {
+      call.attachPeerConnectionSync(
+        peerConnection,
+        onIceChange: (s) => _onIceStateChanged(call, s),
+      );
+    }
+
+    _calls[call.id] = call;
+    _callOrder.add(call.id);
+
+    session.onProgress = (int statusCode, String? remoteSdp) {
+      unawaited(_onSessionProgress(call, statusCode, remoteSdp));
+    };
+    session.onAccepted = (String remoteSdp) =>
+        _onSessionAccepted(call, remoteSdp);
+    session.onConfirmed = () {
+      _onSessionConfirmed(call);
+    };
+    session.onEnded = (SipSessionEnd end) {
+      final reason =
+          mapSessionEndReason(end, transferredOk: call.transferredOk);
+      unawaited(
+        _finishCall(
+          call,
+          reason,
+          sipStatusCode: end.statusCode == 0 ? null : end.statusCode,
+          sipReasonPhrase: end.reasonPhrase.isEmpty ? null : end.reasonPhrase,
+        ),
+      );
+    };
+    session.onRemoteReInvite =
+        (String? remoteSdp, CallParty? updatedParty) async {
+      return _onRemoteReInvite(call, remoteSdp, updatedParty);
+    };
+    session.onRemoteAckAnswer = (String remoteSdp) {
+      unawaited(_onRemoteAckAnswer(call, remoteSdp));
+    };
+    session.onRemoteIdentityUpdate = (CallParty updated) {
+      if (!call.isEnded) {
+        call.remote = updated;
+        _emit();
+      }
+    };
+    session.onTransferResult = (bool ok, int? _) {
+      unawaited(_onTransferResult(call, ok: ok));
+    };
+
+    return call;
+  }
+
+  Future<void> _onSessionProgress(
+    _ManagedCall call,
+    int statusCode,
+    String? remoteSdp,
+  ) async {
+    if (call.isEnded ||
+        (call.state != CallState.dialing &&
+            call.state != CallState.ringingOut &&
+            call.state != CallState.earlyMedia)) {
+      return;
+    }
+    await _ensureAudioActivated();
+    if (call.isEnded) {
+      return;
+    }
+
+    if (statusCode == 183 && remoteSdp != null && remoteSdp.isNotEmpty) {
+      call.state = CallState.earlyMedia;
+      final pc = call.peerConnection;
+      if (pc != null) {
+        await pc.setRemoteAnswer(remoteSdp, provisional: true);
+        call.lastProvisionalRemoteSdp = remoteSdp;
+        await pc.setRemoteAudioEnabled(enabled: true);
+      }
+      _emit();
+      return;
+    }
+
+    if (call.state == CallState.dialing) {
+      call.state = CallState.ringingOut;
+      _emit();
+    }
+  }
+
+  Future<void> _onSessionAccepted(_ManagedCall call, String remoteSdp) async {
+    if (call.isEnded) {
+      return;
+    }
+    await _ensureAudioActivated();
+    final pc = call.peerConnection;
+    final finalSdp = remoteSdp.isNotEmpty
+        ? remoteSdp
+        : (call.lastProvisionalRemoteSdp ?? '');
+    if (pc != null && finalSdp.isNotEmpty) {
+      await pc.setRemoteAnswer(finalSdp);
+      call.lastProvisionalRemoteSdp = null;
+      await pc.setRemoteAudioEnabled(enabled: !call.localHold);
+    }
+
+    try {
+      final mic = await _ensureMicrophone();
+      if (!call.isEnded && pc != null && !call.localHold) {
+        await pc.attachLocalTrack(mic);
+      }
+    } on CallEngineException {
+      await _finishCall(call, CallEndReason.microphoneError);
+      unawaited(call.session.hangup());
+      return;
+    }
+
+    if (!call.isEnded && call.state != CallState.answered) {
+      call.state = CallState.connecting;
+      _emit();
+    }
+  }
+
+  void _onSessionConfirmed(_ManagedCall call) {
+    if (call.isEnded) {
+      return;
+    }
+    call.answeredAt ??= _config.clock();
+    if (!call.recovering) {
+      call.state = _talkingState(call);
+    }
+    _startStatisticsTimer();
+    _emit();
+  }
+
+  Future<String> _onRemoteReInvite(
+    _ManagedCall call,
+    String? remoteSdp,
+    CallParty? updatedParty,
+  ) async {
+    if (updatedParty != null) {
+      call.remote = updatedParty;
+    }
+    final pc = call.peerConnection;
+    if (pc == null) {
+      throw StateError('No peer connection for re-INVITE');
+    }
+    if (remoteSdp == null || remoteSdp.isEmpty) {
+      final dir = _desiredOfferDirection(call);
+      return pc.createReInviteOffer(direction: dir);
+    }
+
+    call.remoteHold = isRemoteHoldSdp(remoteSdp);
+    await pc.setRemoteOffer(remoteSdp);
+
+    final SdpDirection answerDir;
+    if (call.localHold && call.remoteHold) {
+      answerDir = SdpDirection.inactive;
+    } else if (call.localHold) {
+      answerDir = SdpDirection.sendonly;
+    } else if (call.remoteHold) {
+      // Keep receiving remote audio (music on hold) while held by remote.
+      answerDir = SdpDirection.recvonly;
+    } else {
+      answerDir = SdpDirection.sendrecv;
+    }
+
+    await pc.setRemoteAudioEnabled(enabled: !call.localHold);
+    final answer = await pc.createAnswer(direction: answerDir);
+
+    if (!call.isEnded && !call.recovering) {
+      call.state = _talkingState(call);
+      _emit();
+    }
+    return answer;
+  }
+
+  Future<void> _onRemoteAckAnswer(_ManagedCall call, String remoteSdp) async {
+    if (call.isEnded || remoteSdp.isEmpty) {
+      return;
+    }
+    final pc = call.peerConnection;
+    if (pc == null) {
+      return;
+    }
+    call.remoteHold = isRemoteHoldSdp(remoteSdp);
+    await pc.setRemoteAnswer(remoteSdp);
+    if (call.isEnded) {
+      return;
+    }
+    await pc.setRemoteAudioEnabled(enabled: !call.localHold);
+    if (!call.recovering) {
+      call.state = _talkingState(call);
+      _emit();
+    }
+  }
+
+  Future<void> _onTransferResult(_ManagedCall call, {required bool ok}) async {
+    call.transferring = false;
+    call.transferredOk = ok;
+    _emit();
+    if (!ok) {
+      return;
+    }
+    final partner =
+        call.partnerId != null ? _calls[call.partnerId] : null;
+    for (final leg in <_ManagedCall?>[call, partner]) {
+      if (leg == null || leg.isEnded) {
+        continue;
+      }
+      leg.transferredOk = true;
+      await _finishCall(leg, CallEndReason.transferred);
+      unawaited(leg.session.hangup());
+    }
+  }
+
+  Future<void> _finishCall(
+    _ManagedCall call,
+    CallEndReason reason, {
+    int? sipStatusCode,
+    String? sipReasonPhrase,
+  }) async {
+    if (call.isEnded) {
+      return;
+    }
+    call.recoveryTimer?.cancel();
+    call.recoveryTimer = null;
+    call.recovering = false;
+    call.transferring = false;
+    call.state = CallState.ended;
+    call.endReason = call.transferredOk ? CallEndReason.transferred : reason;
+    call.sipStatusCode = sipStatusCode;
+    call.sipReasonPhrase = sipReasonPhrase;
+    call.endedAt = _config.clock();
+    await call.closePeerConnection();
+
+    if (_activeCallId == call.id) {
+      _ManagedCall? nextActive;
+      for (final other in _liveCalls()) {
+        if (other.state == CallState.answered ||
+            other.state == CallState.heldByMe ||
+            other.state == CallState.heldByRemote) {
+          nextActive = other;
+          break;
+        }
+      }
+      _activeCallId = nextActive?.id;
+    }
+
+    if (_liveCalls().isEmpty) {
+      _stopStatisticsTimer();
+    }
+    await _releaseAudioIfIdle();
+    _emit();
+
+    call.retentionTimer?.cancel();
+    if (_config.endedCallRetention <= Duration.zero) {
+      _calls.remove(call.id);
+      _callOrder.remove(call.id);
+      _emit();
+      return;
+    }
+    call.retentionTimer = Timer(_config.endedCallRetention, () {
+      if (_disposed) {
+        return;
+      }
+      _calls.remove(call.id);
+      _callOrder.remove(call.id);
+      _emit();
+    });
+  }
+
+  Future<void> _holdOthers({required String? exceptId}) async {
+    for (final other in _liveCalls()) {
+      if (other.id == exceptId || other.localHold) {
+        continue;
+      }
+      if (other.state == CallState.answered ||
+          other.state == CallState.heldByRemote) {
+        try {
+          await hold(other.id);
+        } catch (_) {
+          // Keep proceeding with the new call if hold fails on an older leg.
+        }
+      }
+    }
+  }
+
+  CallState _talkingState(_ManagedCall call) {
+    if (call.localHold) {
+      return CallState.heldByMe;
+    }
+    if (call.remoteHold) {
+      return CallState.heldByRemote;
+    }
+    return CallState.answered;
+  }
+
+  SdpDirection _desiredOfferDirection(_ManagedCall call) {
+    if (call.localHold && call.remoteHold) {
+      return SdpDirection.inactive;
+    }
+    if (call.localHold) {
+      return SdpDirection.sendonly;
+    }
+    if (call.remoteHold) {
+      return SdpDirection.recvonly;
+    }
+    return SdpDirection.sendrecv;
+  }
+
+  // ---- Audio session & microphone management -------------------------------
+
+  Future<LocalAudioTrack> _ensureMicrophone() async {
+    if (_micTrack != null) {
+      return _micTrack!;
+    }
+    if (_openingMic != null) {
+      return _openingMic!;
+    }
+    final future = _openRawMicrophone();
+    _openingMic = future;
+    try {
+      final track = await future;
+      if (_disposed || !_started) {
+        await track.dispose();
+        throw const CallEngineException(
+          CallEngineErrorCode.microphoneUnavailable,
+          'Call engine stopped while opening microphone',
+        );
+      }
+      _micTrack = track;
+      return track;
+    } finally {
+      if (identical(_openingMic, future)) {
+        _openingMic = null;
+      }
+    }
+  }
+
+  Future<LocalAudioTrack> _openRawMicrophone() async {
+    final capture = AudioCaptureConfig(
+      echoCancellation: _config.audioCaptureConfig.echoCancellation,
+      noiseSuppression: _noiseSuppressionEnabled,
+      autoGainControl: _config.audioCaptureConfig.autoGainControl,
+    );
+    var track = await _config.mediaEngine.openMicrophone(capture);
+    track = await _config.noiseSuppressionController.applyToTrack(
+      track,
+      enabled: _noiseSuppressionEnabled,
+    );
+    track.enabled = !_muted;
+    return track;
+  }
+
+  Future<void> _ensureAudioActivated() async {
+    if (_audioActive) {
+      return;
+    }
+    _audioActive = true;
+    await _config.audioRouteController.onCallAudioActivated();
+  }
+
+  Future<void> _releaseAudioIfIdle({bool force = false}) async {
+    final anyAudioCall = !force &&
+        _liveCalls().any(
+          (c) => c.state != CallState.ringingIn && c.state != CallState.dialing,
+        );
+    if (anyAudioCall) {
+      return;
+    }
+    final mic = _micTrack;
+    _micTrack = null;
+    if (mic != null) {
+      await mic.dispose();
+    }
+    if (_audioActive) {
+      _audioActive = false;
+      await _config.audioRouteController.onCallAudioDeactivated();
+    }
+  }
+
+  // ---- Periodic 2-second audio statistics ----------------------------------
+
+  void _startStatisticsTimer() {
+    if (_statisticsTimer != null || _config.statisticsInterval <= Duration.zero) {
+      return;
+    }
+    _statisticsTimer = Timer.periodic(_config.statisticsInterval, (_) {
+      unawaited(_pollStatistics());
+    });
+  }
+
+  void _stopStatisticsTimer() {
+    _statisticsTimer?.cancel();
+    _statisticsTimer = null;
+  }
+
+  Future<void> _pollStatistics() async {
+    if (_disposed) {
+      return;
+    }
+    var changed = false;
+    final now = _config.clock();
+    for (final call in _liveCalls()) {
+      final pc = call.peerConnection;
+      if (pc == null || call.answeredAt == null) {
+        continue;
+      }
+      try {
+        final raw = await pc.getStats();
+        if (call.isEnded) {
+          continue;
+        }
+        call.statistics = parseCallStatistics(raw, sampledAt: now);
+        changed = true;
+      } catch (_) {
+        // Ignore stats errors on closing peer connections.
+      }
+    }
+    if (changed && !_disposed) {
+      _emit();
+    }
+  }
+
+  // ---- Helpers -------------------------------------------------------------
+
+  List<_ManagedCall> _liveCalls() =>
+      _callOrder.map((id) => _calls[id]).whereType<_ManagedCall>().where((c) => !c.isEnded).toList();
+
+  _ManagedCall _requireLiveCall(String callId) {
+    final call = _calls[callId];
+    if (call == null || call.isEnded) {
+      throw StateError('No active call with id $callId');
+    }
+    return call;
+  }
+
+  void _cancelExternalSubscriptions() {
+    if (_connectivitySub != null) {
+      unawaited(_connectivitySub!.cancel());
+      _connectivitySub = null;
+    }
+    if (_routeSub != null) {
+      unawaited(_routeSub!.cancel());
+      _routeSub = null;
+    }
+  }
+
+  void _enterFailedRegistration(CallEngineErrorCode error) {
+    _started = false;
+    _cancelExternalSubscriptions();
+    _setRegistration(RegistrationState.failed, error: error);
+  }
+
+  void _setRegistration(
+    RegistrationState next, {
+    CallEngineErrorCode? error,
+    bool clearError = false,
+  }) {
+    _registration = next;
+    if (clearError) {
+      _error = null;
+    } else if (error != null) {
+      _error = error;
+    }
+    _emit();
+  }
+
+  CallEngineState _buildState() {
+    final snapshots = <CallSnapshot>[
+      for (final id in _callOrder)
+        if (_calls[id] != null) _calls[id]!.toSnapshot(),
+    ];
+    return CallEngineState(
+      registration: _registration,
+      error: _error,
+      deviceId: _credentials?.deviceId,
+      extension: _credentials?.extension,
+      displayName: _credentials?.displayName,
+      muted: _muted,
+      noiseSuppressionEnabled: _noiseSuppressionEnabled,
+      audioRoute: _audioRoute,
+      calls: snapshots,
+      activeCallId: _activeCallId,
+    );
+  }
+
+  void _emit() {
+    if (_disposed) {
+      return;
+    }
+    _state = _buildState();
+    if (!_stateController.isClosed) {
+      _stateController.add(_state);
+    }
+  }
+
+  void _ensureNotDisposed() {
+    if (_disposed) {
+      throw StateError('CallEngine has been disposed');
+    }
+  }
+}
+
+class _ManagedCall {
+  _ManagedCall({
+    required this.id,
+    required this.session,
+    required this.direction,
+    required this.state,
+    required this.remote,
+    required this.createdAt,
+  });
+
+  final String id;
+  final SipCallSession session;
+  final CallDirection direction;
+  CallState state;
+  CallParty remote;
+  final DateTime createdAt;
+
+  DateTime? answeredAt;
+  DateTime? endedAt;
+  CallEndReason? endReason;
+  int? sipStatusCode;
+  String? sipReasonPhrase;
+
+  bool localHold = false;
+  bool remoteHold = false;
+  bool answering = false;
+  bool transferring = false;
+  bool transferredOk = false;
+  bool merged = false;
+  String? lastProvisionalRemoteSdp;
+  String? partnerId;
+
+  bool recovering = false;
+  bool recoveryInFlight = false;
+  int iceRestartAttempts = 0;
+  Timer? recoveryTimer;
+  Timer? retentionTimer;
+
+  CallStatistics? statistics;
+  CallPeerConnection? peerConnection;
+  StreamSubscription<PeerIceState>? _iceSub;
+
+  bool get isEnded => state == CallState.ended;
+
+  bool get isEstablished =>
+      state == CallState.answered ||
+      state == CallState.heldByMe ||
+      state == CallState.heldByRemote ||
+      state == CallState.reconnecting;
+
+  void attachPeerConnectionSync(
+    CallPeerConnection pc, {
+    required void Function(PeerIceState state) onIceChange,
+  }) {
+    peerConnection = pc;
+    _iceSub = pc.iceStateChanges.listen(onIceChange);
+  }
+
+  Future<void> attachPeerConnection(
+    CallPeerConnection pc, {
+    required void Function(PeerIceState state) onIceChange,
+  }) async {
+    if (peerConnection != null && !identical(peerConnection, pc)) {
+      await closePeerConnection();
+    }
+    attachPeerConnectionSync(pc, onIceChange: onIceChange);
+  }
+
+  Future<void> closePeerConnection() async {
+    if (_iceSub != null) {
+      unawaited(_iceSub!.cancel());
+      _iceSub = null;
+    }
+    final pc = peerConnection;
+    peerConnection = null;
+    if (pc != null) {
+      await pc.close();
+    }
+  }
+
+  CallSnapshot toSnapshot() {
+    return CallSnapshot(
+      id: id,
+      direction: direction,
+      state: state,
+      remote: remote,
+      createdAt: createdAt,
+      answeredAt: answeredAt,
+      endedAt: endedAt,
+      endReason: endReason,
+      sipStatusCode: sipStatusCode,
+      sipReasonPhrase: sipReasonPhrase,
+      localHold: localHold,
+      remoteHold: remoteHold,
+      transferring: transferring,
+      merged: merged,
+      statistics: statistics,
+    );
+  }
+}

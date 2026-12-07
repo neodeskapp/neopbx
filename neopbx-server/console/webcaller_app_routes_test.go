@@ -30,7 +30,7 @@ func TestTheWebCallersControlsAreRoutesOfTheServer(t *testing.T) {
 	for _, rt := range s.srv.Deps().Router.Routes() {
 		have[rt.Method+" "+rt.Path] = true
 	}
-	for _, route := range []string{webcaller.RouteStatus, webcaller.RouteRecord, webcaller.RouteMerge, webcaller.RouteTransfer} {
+	for _, route := range []string{webcaller.RouteStatus, webcaller.RouteRecord, webcaller.RouteMerge, webcaller.RouteTransfer, webcaller.RouteMove} {
 		if !have[route] {
 			t.Errorf("the web caller looks for %s, which the server does not have", route)
 		}
@@ -59,7 +59,7 @@ func TestWebCallerProfileNamesTheExtensionAndOnlyControlsTheServerHas(t *testing
 		f := me["features"].(map[string]any)
 		// No engine runs in this test: neither merge nor recording; the
 		// statuses part is on the server: its GET /api/me/status is there.
-		if f["merge"] != false || f["transfer"] != false || f["record"] != false || f["status"] != true || f["pickup_code"] != "*20*" {
+		if f["merge"] != false || f["transfer"] != false || f["move"] != false || f["record"] != false || f["status"] != true || f["pickup_code"] != "*20*" {
 			t.Errorf("features %v", f)
 		}
 		if p := me["push"].(map[string]any); p["enabled"] != true || len(p["public_key"].(string)) != 87 {

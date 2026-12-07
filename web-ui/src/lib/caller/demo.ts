@@ -44,11 +44,16 @@ let nextId = 0;
 /** A call of the demo line; `did` lists what the softphone asked of it */
 export class DemoSession implements SipSession {
 	readonly id = `demo${++nextId}`;
+	readonly takeId: string | null = null;
 	readonly did: string[] = [];
 	referred: string | null = null;
 	dtmf = '';
 	/** What getStats answers: loss in percent and round trip in seconds */
 	stats = { lost: 0, rtt: 0.04 };
+	private rx = 0;
+	private lost = 0;
+	private bytes = 0;
+	private responses = 0;
 	private on_: Listeners<SessionEvents> = {};
 
 	constructor(
@@ -66,6 +71,9 @@ export class DemoSession implements SipSession {
 	hangup() {
 		this.did.push('hangup');
 	}
+	decline() {
+		this.did.push('decline');
+	}
 	hold() {
 		this.did.push('hold');
 	}
@@ -79,25 +87,37 @@ export class DemoSession implements SipSession {
 		this.referred = target;
 		this.did.push('refer');
 	}
-	renegotiate() {
+	renegotiate(): boolean {
 		this.did.push('renegotiate');
+		return true;
+	}
+	setRelayOnly() {
+		this.did.push('relay-only');
 	}
 	async replaceTrack() {
 		this.did.push('replace-track');
 	}
 	peerConnection() {
-		const s = this.stats;
 		return {
-			getStats: async () =>
-				new Map<string, Record<string, unknown>>([
+			iceConnectionState: 'connected',
+			getStats: async () => {
+				const step = 100;
+				const stepLost = Math.min(step, Math.max(0, this.stats.lost));
+				const stepRx = step - stepLost;
+				this.rx += stepRx;
+				this.lost += stepLost;
+				this.bytes += stepRx * 160;
+				this.responses += 1;
+				return new Map<string, Record<string, unknown>>([
 					[
 						'in',
 						{
 							id: 'in',
 							type: 'inbound-rtp',
 							kind: 'audio',
-							packetsLost: s.lost,
-							packetsReceived: 100 - s.lost,
+							packetsLost: this.lost,
+							packetsReceived: this.rx,
+							bytesReceived: this.bytes,
 							jitter: 0.004
 						}
 					],
@@ -108,10 +128,13 @@ export class DemoSession implements SipSession {
 							type: 'candidate-pair',
 							state: 'succeeded',
 							nominated: true,
-							currentRoundTripTime: s.rtt
+							currentRoundTripTime: this.stats.rtt,
+							responsesReceived: this.responses,
+							bytesReceived: this.bytes
 						}
 					]
-				])
+				]);
+			}
 		} as unknown as RTCPeerConnection;
 	}
 	on<K extends keyof SessionEvents>(event: K, fn: SessionEvents[K]) {
@@ -143,6 +166,7 @@ export class DemoUA implements SipUA {
 	register() {}
 	setPassword() {}
 	reconnect() {}
+	connectNow() {}
 	call(target: string): SipSession {
 		const s = new DemoSession('outgoing', { number: target, name: '' });
 		this.sessions.push(s);
@@ -237,6 +261,8 @@ export function demoLine(extension: string, displayName: string): Demo {
 	const deps: SoftphoneDeps = {
 		credentials: async () => ({
 			device_id: 'demo',
+			device_name: 'Demo browser',
+			client_kind: 'web',
 			username: 'dev-demo',
 			password: 'demo',
 			extension,

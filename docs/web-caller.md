@@ -70,7 +70,7 @@ What the socket holds a browser to:
 | Message size from the browser | 64 KiB | close 1009 |
 | Messages from the browser | 20 per second on average, 60 at once | close 1008 |
 | What the browser sends | a CRLF keep-alive, a SIP response, or a request of a method a web caller uses (REGISTER, INVITE, ACK, BYE, CANCEL, OPTIONS, INFO, UPDATE, REFER, NOTIFY, SUBSCRIBE, MESSAGE, PRACK); its header lines end in CRLF and carry From and To once; a request outside a dialog names the device's own user in From, and credentials name the device's user | close 1008 |
-| Sockets per device | one; a newer one closes the older | close 4000 |
+| Sockets per device | one; a newer one closes the older (each browser has a device of its own, so this is the same browser after a reload) | close 4000 |
 | The session | checked again every 5 seconds; a sign-out, a disabled account or the start of signing in as someone else closes the socket | close 4401 |
 | The device | checked again every 5 seconds; disabled or gone closes the socket | close 4403 |
 | Asterisk | its side closing or failing closes the browser's | close 1013 |
@@ -92,7 +92,11 @@ names a socket's device when it opens and closes, and why; it never logs a messa
 
 `POST /api/webcaller/credentials` (browser sessions only, no permission: a person calls from
 their own extension) answers the device's SIP user `dev-<device_id>`, its password, the
-extension, the display name, the host for SIP URIs and when the password stops working. While
+extension, the display name, the device's name and its client's kind, the host for SIP URIs and
+when the password stops working. Every browser and desktop app install is a device of its own: the
+softphone sends its kept client id (`client_id`, `client_kind`, the desktop app's computer name in
+`client_name`), and the server finds that client's device or makes one, up to
+`NEOPBX_OWN_DEVICES_MAX` per person ([own-devices.md](own-devices.md)). While
 more than half of the password's time (12 hours) is left the same password comes back; otherwise
 the server makes a new one, writes the audit entry `webcaller.credentials_issued` and the old one
 stops working. The softphone asks again when 40 % of the time is left.
@@ -132,6 +136,36 @@ removes the contact when its WebSocket closes. Asterisk pings each WebSocket wit
 (RFC 5626) and the browser answers with one; the socket lets both through. See
 [asterisk-config.md](asterisk-config.md).
 
+### What keeps a call up across the network
+
+A call has two paths: its signalling over the socket (browser, `/ws/sip`, Asterisk's WebSocket
+transport) and its audio over ICE between the browser and Asterisk's RTP port. Either can break
+while the other goes on. What Asterisk does, and what NeoPBX sets for it:
+
+| Setting on a web device's endpoint | Value | Why |
+|---|---|---|
+| `rtp_timeout` | 45 | Asterisk hangs up a call that sent it no audio for this long: a tab that was closed or a laptop that went to sleep. The web caller restarts ICE within 30 seconds of a network change, so a call that recovers is never hit. Without it such a call stayed up on Asterisk's side until the far end hung up. |
+| `rtp_timeout_hold` | 300 | The same on hold. The browser keeps sending audio on hold, but the far end may hold a call for long. |
+| `timers` | `no` | The web caller never asks for session timers. With them Asterisk may send its own refresh re-INVITE, and one that meets a socket that is reconnecting ends the call. Liveness comes from `rtp_timeout` and the socket instead. |
+
+What happens when the socket closes:
+
+- The proxy closes Asterisk's side of the connection; Asterisk removes the device's contact, so a
+  new call to the person rings their other devices (or fails over) until the browser registers
+  again. The call's dialog stays: Asterisk does not hang up a call because its transport closed.
+- The browser opens a new socket and registers (JsSIP registers for 300 seconds and refreshes
+  before; Asterisk's aor takes it). Then it sends a re-INVITE with an ICE restart in the call's
+  dialog over the new socket. The re-INVITE is a target refresh: Asterisk takes the new contact as
+  the dialog's target, so its requests in the call (a BYE, a re-INVITE for hold) go over the new
+  socket from then on. Each socket is its own connection to Asterisk; there is no connection to
+  reuse, and none is needed.
+- A request Asterisk sends while the socket is down (the far end hangs up) fails; Asterisk ends
+  its side, and the browser's re-INVITE later gets 481 and the call ends as `network`.
+- The audio does not use the socket and keeps running where its path still works.
+
+The registration's `qualify_frequency` of 60 seconds finds a browser that went away without
+closing its socket; `remove_unavailable` then drops the contact.
+
 ## The softphone library
 
 `web-ui/src/lib/softphone` is framework-free TypeScript; one Svelte state module sits on top.
@@ -143,11 +177,14 @@ removes the contact when its WebSocket closes. Asterisk pings each WebSocket wit
 | `jssip.ts` | The port on JsSIP |
 | `media.ts` | The port to the browser's media: microphone, devices, speaker, tones |
 | `owner.ts` | One owner across tabs |
-| `quality.ts` | Call quality from `getStats()` |
+| `quality.ts` | Call quality from `getStats()`: the stretch between two readings, the score, the summary ([call-quality.md](call-quality.md)) |
+| `diagnostics.ts` | A call's connection in words for the console: states, candidate pairs |
 | `softphone.ts` | The state machines of registration and calls |
 | `softphone.svelte.ts` | `SoftphoneState`: the snapshot as `$state` |
 | `browser.ts` | The real dependencies: the credentials route, JsSIP, media, the tab lock |
 | `labels.ts` | The language key and status tone of every state |
+| `client.ts` | The client's kept id and kind, sent with every credentials request |
+| `owncalls.ts` | The person's calls on all their devices: take and move ([own-devices.md](own-devices.md)) |
 
 ```ts
 const phone = new SoftphoneState(browserSoftphoneDeps());
@@ -164,8 +201,8 @@ Every state has a name a page turns into text with `labels.ts`:
 | Registration | off, other_tab, fetching_credentials, connecting, registering, registered, reconnecting, failed |
 | Call | dialing, ringing_out, ringing_in, connecting, active, held, remote_held, recovering, ended |
 | Microphone | unknown, asking, granted, denied, unavailable |
-| Error (`SoftphoneError.code`) | no_extension, device_disabled, signed_out, replaced, registration_refused, unsupported_browser, microphone_denied, microphone_unavailable, network, server |
-| End of a call | local, remote, busy, declined, not_found, unavailable, no_answer, answered_elsewhere, transferred, network, microphone, failed |
+| Error (`SoftphoneError.code`) | no_extension, device_disabled, signed_out, replaced, registration_refused, unsupported_browser, microphone_denied, microphone_unavailable, network, device_limit, server |
+| End of a call | local, remote, busy, declined, not_found, unavailable, no_answer, answered_elsewhere, transferred, moved, network, microphone, failed |
 
 What it does:
 
@@ -183,6 +220,10 @@ What it does:
 - Keys go out as RFC 4733 events. A browser does not hand received RFC 4733 events to the page.
 - Blind transfer (REFER) and attended transfer (REFER with Replaces of the consultation call);
   both calls end as transferred when the far end reports success.
+- Decline answers a ringing call with 603 Decline, which declines it on every device of the person;
+  a call another device answered or declined ends as answered_elsewhere, so it is no missed call.
+- A call that rings with the header `X-NeoPBX-Take` of a call this device asked to take
+  (`expectTake`) is answered at once; a call that moved to another device ends as moved.
 - Audio devices: the microphone can change during a call (the track is replaced, no re-INVITE);
   the speaker and the ring tone's device change with `setSinkId` where the browser has it
   (`can_choose_speaker`).
@@ -190,20 +231,57 @@ What it does:
   media, and a ring tone on the chosen device. Both are generated with Web Audio; no sound files.
 - The microphone is opened only for a call and closed with the last one, so the browser's
   recording mark goes away. `requestMicrophone()` asks ahead and closes it again.
-- Quality: round trip, jitter, loss and codec every two seconds during a call.
-- Recovery: when the socket drops during a call the call becomes recovering; the audio keeps
-  flowing over its own path. Once the softphone is registered again it sends a re-INVITE with an
-  ICE restart over the new socket, so Asterisk knows where the call's signalling now goes. A call
-  that does not recover within 30 seconds, or whose re-INVITE fails, ends as network. A changed
-  network (the browser came online again, or its connection type changed) starts a new socket at
-  once while a call is up.
+- Quality: every two seconds per call from `getStats()`: loss, concealment, jitter, round trip,
+  bitrate and codec, with a score on the MOS scale, a level and the main reason; a summary to the
+  server when the call ends ([call-quality.md](call-quality.md)).
+- Recovery ([below](#a-call-across-the-network)).
 - One owner across tabs: the tab that holds the Web Lock `neopbx-web-caller` registers, rings and
   plays calls; the others show other_tab and take over when it closes. A tab can ask for it with
   `takeOver()` over a BroadcastChannel; the owner lets go only when it has no call. A shared
   worker cannot own the phone, because WebRTC and the microphone exist only in a page.
 
-Unit tests are in `web-ui/tests/unit/softphone`, with fakes of the SIP port, the media and the tab
-lock (`fakes.ts`).
+### A call across the network
+
+A call from the web caller survives a socket that drops, a network that changes under it (Wi-Fi to
+cable or mobile, a VPN that goes up or down, sleep and wake) and a transport that stalls.
+
+- **The socket drops.** Answered calls become `recovering` (`recovering_since` in the snapshot)
+  and the registration `reconnecting` (`reconnecting_since`). The audio keeps its own path. While a
+  call waits, the softphone tries a new socket every two seconds and drops an attempt that hangs
+  longer than four, so it is back within a few seconds of the network; without a call JsSIP's own
+  pause applies (1 to 30 seconds). Once registered again each call sends a re-INVITE with an ICE
+  restart over the new socket.
+- **The network changes.** The browser's `online` event, a change of `navigator.connection`, or a
+  timer that fires far too late (the machine slept) drop the socket at once, even if it still
+  looks open, and the calls recover over the new one with an ICE restart.
+- **The transport stalls.** Every second the softphone reads each answered call's statistics. A
+  recovery round starts only when the transport is in trouble (not on hold here): ICE changes to
+  `disconnected` or `failed`, or the selected candidate pair receives neither STUN consent
+  responses nor any bytes at all (RTP and RTCP together) for ten seconds, never on missing audio
+  packets alone. Silence from a muted or held far side, silence suppression or a voicemail
+  recording therefore does not disturb the call. When a stall triggers, the softphone logs the
+  connection (candidate pairs, ICE and DTLS states) to the browser's console, drops the socket when
+  no other call would lose a transaction by it (a re-INVITE sent on a dead socket ends the call),
+  and restarts ICE. The call stays `recovering` until the transport shows life again (STUN consent
+  responses or received bytes on a healthy ICE state). From the second round on, a call with a TURN
+  relay in its ICE servers uses the relay only (`iceTransportPolicy` relay).
+- **It gives up.** A call that has not recovered after 30 seconds is hung up and ends as `network`.
+  The registration keeps trying, so the phone comes back by itself.
+- A socket closed for a message over 64 KiB (1009) stops with the error `server` like a refused
+  message (1008); trying again would send the same message (#272).
+
+Diagnostics go to the browser's console as warnings that start with `[web caller]`:
+`socket_lost`, `network_changed`, `call_stalled` (with the connection), `call_recovering`,
+`call_renegotiating`, `call_relay_only`, `call_recovered`, `call_lost`, and ICE or connection
+states that fail or drop.
+
+The desktop app runs this same code. The phone apps use the same routes: the ICE servers with TURN
+credentials (`GET /api/media/ice-servers`, sessions and API tokens) and the quality summary
+(`POST /api/webcaller/quality`).
+
+Unit tests are in `web-ui/tests/unit/softphone`, with fakes of the SIP port, the media, the peer
+connection's statistics and the tab lock (`fakes.ts`); `network.test.ts` plays the recovery with a
+fake clock.
 
 ## The app
 
@@ -227,12 +305,12 @@ is on hold or reconnecting.
 | Page | What it does |
 |---|---|
 | Dial pad (`/phone`) | The typed number, large, written as people read it. Up to three matches from the colleagues (with their presence), both phonebooks (searched on the server) and the recent calls, the best first: digits match numbers, extensions and names spelled on the keys, letters typed on a desktop keyboard match names; Enter calls the best match. With nothing typed the last number dialled waits as a redial row. The status and one's extension at the top on a phone. A pasted "+49 (0)30 231 25-000" becomes `+493023125000`. On a desktop `/phone` shows the recent calls next to the dial pad. |
-| The call | Who, how the call came ("Called you from 030 23125 417"), the time since the answer with the quality bars; Mute, Hold, Keypad, Audio, Transfer, Add person, Record and Mini window as round controls; Hang up at the bottom. On hold the time says "On hold 00:42" and Resume is the action. A second call: the one on hold at the top with Swap, and Join where the engine can join; a call that rings during another shows a card with Decline and Hold and answer. While the socket recovers the controls are dimmed and Hang up still works. |
+| The call | Who, how the call came ("Called you from 030 23125 417"), the time since the answer with the quality bars; Mute, Hold, Keypad, Audio, Transfer, Add person, Record and Mini window as round controls; Move this call; Hang up at the bottom. On hold the time says "On hold 00:42" and Resume is the action. A second call: the one on hold at the top with Swap, and Join where the engine can join; a call that rings during another shows a card with Decline and Hold and answer. While the socket recovers the controls are dimmed and Hang up still works. |
 | Recent (`/phone/recent`) | The journal of one's own extension (`GET /api/calls?extension_id=`) by day, filtered All, Missed, Incoming or Outgoing; a call's detail with Call back, what kind of call, when, how long, and its recording when there is one (`GET /api/recordings?call_id=`). `/phone/history` leads here. |
 | Team (`/phone/team`) | Colleagues with their presence, favourites first, search and favourites only; a person with Call (Pick up while a call rings there) and the favourite switch. The phonebook (`/phone/contacts`) is one row under the search. |
 | Chat (`/phone/chat`) | The console's chat, one column at a time, in the caller's colours. |
 | Voicemail (`/phone/voicemail`) | The messages of one's own box (`GET /api/voicemail/my-boxes`, then its messages), all, new or heard; a message with its play bar (playing marks it heard), the transcript the speech part made (docs/speech.md), Call back and Delete. |
-| Settings (`/phone/settings`) | Speaker, microphone with its level and a test, the ringing device and ring tone, the phone system, the status and the forwarding rules (`/status`), notifications, push for this browser and the list of browsers, installing, the console, and the server's push settings for server.config. |
+| Settings (`/phone/settings`) | Speaker, microphone with its level and a test, the ringing device and ring tone, the phone system, Your devices (rename and remove the browsers and apps), the status and the forwarding rules (`/status`), notifications, push for this browser and the list of browsers, installing, the console, and the server's push settings for server.config. |
 
 The first time a browser opens the caller it offers an audio test (speaker, microphone with its
 level, a test sound, Skip or Start). When the browser blocks the microphone, a call shows what to
@@ -251,6 +329,10 @@ server cannot carry out is not shown:
 - Record: only when the server has `POST /api/calls/{id}/recording` and a link to Asterisk
   (`features.record`); the control is pressed and shows the recording's own time while it records.
   What the recording rules allow the server decides, and the page says why it refused.
+- Move this call: when the server moves calls (`features.move`), a sheet (`MoveCallSheet`) lists
+  the person's other connected devices and the mobile next to the current device; the line under
+  the controls says how the move goes. A call on another device of the person shows above the
+  caller as a strip (`DeskCallStrip`) with Take it here ([own-devices.md](own-devices.md)).
 - Status: when the statuses part's `GET /api/me/status` exists (`features.status`), the status shows
   on the dial pad (phone) or in the top bar (desktop) and opens the status sheet.
 - Mini window: where the browser has Document Picture-in-Picture, or in the desktop app.
@@ -311,7 +393,18 @@ sandbox network (internal: no route out)
   taps the received audio and measures the table's tones with Goertzel filters in 20 ms blocks,
   with the phone farm's thresholds; DTMF keys in the audio are detected the same way.
 - The specs drive the phones through a small control API of the Go test (dial, answer, hold,
-  keys, audio checks, breaking the browser's socket, Asterisk's endpoint state).
+  keys, audio checks, breaking or refusing the browser's socket, loss on a phone's audio, the
+  TURN relay, the console's call journal, Asterisk's endpoint state).
+- The engine writes its call journal into the console's store too, so the quality summaries the
+  browser sends find their leg.
+- After these specs a second run puts Chromium on a network of its own: the test process (console
+  and control API) and a coturn container (`coturn/coturn:4.7.0`, a test tool only) stand in both
+  networks, Asterisk only in the first. The console hands out the relay with credentials from its
+  shared secret, so the audio can reach Asterisk only through the relay. Its specs (`relay.spec.ts`,
+  Playwright project `relay`): a call through the relay where both hear each other and the summary
+  says `relayed`; and the relay paused for eight seconds during a call, which the call notices when
+  ICE drops or the selected pair sees no consent responses or bytes, then recovers with an ICE
+  restart once the relay runs again.
 
 | Spec | What it shows |
 |---|---|
@@ -322,8 +415,15 @@ sandbox network (internal: no route out)
 | mute sends silence | the phone hears silence, then the tone again |
 | two tabs | only the first tab registers and rings; the second takes over when the first closes |
 | a call goes on when the socket drops and comes back | the audio keeps flowing, the call recovers over the new socket, and the phone's hang-up reaches the browser |
+| the socket is gone for ten seconds | the server refuses new sockets for ten seconds; the registration says reconnecting with its time, audio runs both ways meanwhile, the softphone is registered again within five seconds after, the tones are heard both ways and the far end's hang-up arrives |
+| the browser goes offline and online | Playwright's offline mode for four seconds; the call goes through recovering, restarts ICE and both hear each other again |
+| the far side holds for fifteen seconds | the phone holds for fifteen seconds while music plays; the call never enters recovering, records zero recoveries and both hear each other again after resume |
+| the far side sends no RTP packets for fifteen seconds | the phone pauses RTP for fifteen seconds so zero inbound audio packets arrive while ICE consent stays healthy; the call stays active with zero recoveries and both hear each other again after RTP resumes |
+| a call with lost audio | the phone drops its audio in bursts (30 % of the time); the call view shows "Poor connection: high packet loss" and the summary stored on the browser's leg says poor |
 | signing out ends the registration | the socket closes, Asterisk drops the contact, a call to the browser fails |
 | a blind transfer hands the phone to another one | marked fixme until the engine carries out transfers (#233) |
+| two browsers of one person (`devices.spec.ts`) | both ring; the one that answers takes the call and the other ends as answered elsewhere; a decline in one declines in both |
+| Move this call, Take it here (`devices.spec.ts`) | the browser's call moves to Ada's desk phone, and a call on the desk phone comes to the browser, which answers by itself; audio checked both ways. The page's own calls and devices are answered by the spec, because the harness's console has no store of Ada's devices; the moves go through the harness's engine |
 | (the first spec) | axe finds no violation on the test page during a call |
 
 `e2e/calls/app.spec.ts` runs the app (`/phone`, at 1280 px) the same way, through its buttons: a
@@ -339,18 +439,24 @@ Run them (Linux, Docker, the Asterisk image, about 3.6 GB for the Playwright ima
 docker/asterisk/get.sh
 (cd web-ui && npx -y npm@11.6.2 ci && NEOPBX_KIT=1 npm run build)
 docker pull mcr.microsoft.com/playwright:v1.64.1-noble     # the version of @playwright/test
+docker pull coturn/coturn:4.7.0                            # the TURN relay of the relay run
 cd neopbx-server
 go test -tags browsercalls -v ./calls/browsercalls/
 go test -tags browsercalls -v ./calls/browsercalls/ -calls.grep 'holds' -calls.repeat 5
+go test -tags browsercalls -v ./calls/browsercalls/ -calls.grep 'how good' -calls.shots /tmp/shots   # screenshots of the call screen
 ```
 
-CI runs them in the job "browser calls through Asterisk". Before this part was handed back the
+CI runs them in the job "browser calls through Asterisk". Before the first part was handed back the
 set ran 20 times in a row on one stack, twice: 160 of 160 calls passed in one run and 159 of 160 in
-the other, where one answered call stayed silent in the browser (#266).
+the other, where one answered call stayed silent in the browser (#266). When the transport is
+broken, such a call heals itself through the transport stall check and logs its connection
+(candidate pairs, ICE and DTLS states, packet counts) to the test output. The two call specs ran
+150 times each on one stack (300 answered calls): all heard the tones both ways and none stalled,
+so the cause of #266 is still unknown; the next occurrence leaves its candidate pairs, ICE and DTLS
+states in the test's output.
 
 ## Not built yet
 
-- STUN and TURN for browsers behind networks that block UDP to the server.
 - Video calls between users (#396) and QR sign-in for the phone apps (#397).
 - Choosing the calling device or outbound number, banners and branding (#402). The mini window
   covers the pop-out dialer.

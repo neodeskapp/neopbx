@@ -4,7 +4,8 @@
   segments (ringing, talking, dialling out) and the legs (each channel:
   the caller, each device that rang, a trunk) on one scale from the call's
   start. Each bar is drawn for the eye; its row says the same in words for
-  screen readers and narrow screens.
+  screen readers and narrow screens. Legs of web and app devices that sent
+  a quality summary get a section with it (docs/call-quality.md).
 -->
 <script lang="ts">
 	import { getCall, type Call } from '#lib/api/calls.ts';
@@ -25,6 +26,7 @@
 		type Bar,
 		type Names
 	} from '#lib/calls/calllog.ts';
+	import { qualityFacts, qualityLine, qualityTone } from '#lib/calls/quality.ts';
 	import { formatClock, formatDuration } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -64,6 +66,9 @@
 
 	const c = $derived(full ?? call);
 	const line = $derived(full ? timeline(full) : null);
+	const measured = $derived((full?.legs ?? []).filter((l) => l.quality !== null));
+	const legName = (l: { extension_id: string; device_id: string; number: string }) =>
+		(l.extension_id && names.extension(l.extension_id)) || l.number || l.device_id;
 
 	const who = (b: Bar): string => {
 		if (b.extensionId) return names.extension(b.extensionId) || b.number || b.extensionId;
@@ -171,19 +176,40 @@
 			{/if}
 		{/if}
 	</section>
+	{#if measured.length}
+		<section class="call-quality" aria-labelledby="call-quality-title">
+			<h3 id="call-quality-title">{t('calls.quality_title')}</h3>
+			{#each measured as leg (leg.channel_id)}
+				{#if leg.quality}
+					{@const q = leg.quality}
+					<h4>{t('calls.quality_of', { who: legName(leg) })}</h4>
+					<p data-testid="leg-quality" data-level={q.level}>
+						<Status tone={qualityTone(q.level)} label={qualityLine(q, t)} />
+					</p>
+					<Facts items={qualityFacts(q, t)} label={t('calls.quality_of', { who: legName(leg) })} />
+				{/if}
+			{/each}
+		</section>
+	{/if}
 	{#snippet footer()}
 		<Button onclick={onclose}>{t('common.close')}</Button>
 	{/snippet}
 </Sheet>
 
 <style>
-	.call-timeline {
+	.call-timeline,
+	.call-quality {
 		margin-block-start: var(--space-5);
 	}
-	.call-timeline h3 {
+	.call-timeline h3,
+	.call-quality h3 {
 		margin: 0 0 var(--space-2);
 	}
-	.call-timeline h4 {
+	.call-quality p {
+		margin: 0 0 var(--space-2);
+	}
+	.call-timeline h4,
+	.call-quality h4 {
 		margin: var(--space-4) 0 var(--space-2);
 		font-size: var(--text-base);
 	}
