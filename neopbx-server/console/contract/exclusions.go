@@ -77,6 +77,9 @@ var matrixVolatile = map[string][]string{
 	// The seeded lookup provider NeoDesk asks the test stack's fake
 	// NeoDesk, on a port that changes from run to run
 	"GET /api/lookup/providers": {"data.items[*].base_url"},
+	// Whether a seeded schedule is open, closed or on a holiday depends on
+	// the day and the time the contract runs (#697)
+	"GET /api/schedules": {"data.items[*].state.state", "data.items[*].state.reason", "data.items[*].state.holiday"},
 	// The speech status names the server's CPU: whether it can run the
 	// local engine and how many threads a job takes
 	"GET /api/speech/status": {"data.default_threads", "data.local.cpu_supported", "data.local.arch"},
