@@ -179,7 +179,7 @@ test.describe('as the receptionist', () => {
 	test.use({ role: 'receptionist' });
 
 	test('sees the slots of their department but cannot add, change or delete them', async ({ page }) => {
-		await open(page, '/admin/devices/parking', /^(Devices|Parking)$/);
+		await open(page, '/supervisor/live/parking', /^(Live|Parking)$/);
 		await expect(said(page, '2 slots')).toBeVisible();
 		await expect(page.getByRole('row', { name: /Front desk/ })).toBeVisible();
 		await expect(page.getByRole('row', { name: /Support hand-over/ })).toHaveCount(0);

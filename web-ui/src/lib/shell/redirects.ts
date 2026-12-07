@@ -185,9 +185,10 @@ export function resolveLegacyRedirect(
 		return appendRest(dest, params, hash);
 	}
 
-	// /devices/:id/keys -> /admin/devices/:id/keys
+	// /devices/:id/keys -> Admin > Devices when the account can open it, else Phone
 	if (/^\/devices\/[^/]+\/keys$/.test(clean)) {
-		return appendRest(`/admin${clean}`, params, hash);
+		const prefix = navHasHref(nav, '/admin/devices') ? '/admin' : '/phone';
+		return appendRest(`${prefix}${clean}`, params, hash);
 	}
 
 	// Exact static redirects

@@ -205,8 +205,12 @@ test.describe('Settings › Calling', () => {
 			await expectNoAxeViolations(page);
 			await page.getByLabel('Keep calls for days').fill('400');
 			const sent = nextRequest(page, 'PATCH', /^\/api\/calling\/settings$/);
+			const saved = page.waitForResponse(
+				(r) => r.request().method() === 'PATCH' && r.url().endsWith('/api/calling/settings') && r.ok()
+			);
 			await page.getByRole('button', { name: 'Save changes' }).click();
 			expect(bodyOf(await sent)).toEqual({ journal_retention_days: 400 });
+			await saved;
 			await page.reload();
 			await expect(page.getByLabel('Keep calls for days')).toHaveValue('400');
 		} finally {

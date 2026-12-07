@@ -173,7 +173,7 @@ test.describe('A manager', () => {
 	test.use({ role: 'manager' });
 
 	test('has no lookup providers in the navigation', async ({ page }) => {
-		await page.goto('/');
-		await expect(page.getByRole('link', { name: PAGE })).toHaveCount(0);
+		await page.goto('/admin/settings');
+		await expect(page.getByRole('link', { name: 'Lookup providers' })).toHaveCount(0);
 	});
 });

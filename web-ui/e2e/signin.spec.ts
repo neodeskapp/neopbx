@@ -116,7 +116,7 @@ test.describe('a recovery code', () => {
 	// The fresh test user has no extension, so landing on /phone gets 409/403 from the caller endpoints
 	test.use({
 		allowProblems:
-			/http 401: POST .*\/api\/auth\/login\/second-factor$|status of 401|http 409: GET .*\/api\/me\/calls|status of 409|http 403: POST .*\/api\/webcaller\/credentials|status of 403|\/ws\/sip|WebSocket connection/
+			/http 401: (POST .*\/api\/auth\/login\/second-factor|GET .*\/api\/console\/bootstrap)$|status of 401|http 409: GET .*\/api\/me\/calls|status of 409|http 403: POST .*\/api\/webcaller\/credentials|status of 403|\/ws\/sip|WebSocket connection/
 	});
 
 	test('signs in, and works once', async ({ page, baseURL }) => {

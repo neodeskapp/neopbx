@@ -63,6 +63,7 @@ describe('resolveLegacyRedirect', () => {
 		expect(resolveLegacyRedirect('/sites/8', '', '', owner)).toBe('/admin/lines/sites/8');
 		expect(resolveLegacyRedirect('/phones/11', '', '', owner)).toBe('/admin/devices/phones/11');
 		expect(resolveLegacyRedirect('/devices/11/keys', '', '', owner)).toBe('/admin/devices/11/keys');
+		expect(resolveLegacyRedirect('/devices/11/keys', '', '', user)).toBe('/phone/devices/11/keys');
 		expect(resolveLegacyRedirect('/conference-rooms/4', '', '', owner)).toBe('/admin/devices/conferences/4');
 		expect(resolveLegacyRedirect('/statuses/6', '', '', owner)).toBe('/supervisor/live/statuses/6');
 		expect(resolveLegacyRedirect('/wallboard/3', '', '', owner)).toBe('/supervisor/wallboard/3');

@@ -36,7 +36,7 @@ interface Settings {
 async function openMedia(page: import('@playwright/test').Page): Promise<void> {
 	await page.goto(`${UI}/settings?tab=media`);
 	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-	await expect(page.getByRole('tab', { name: 'Media', selected: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Media' })).toHaveAttribute('aria-current', 'page');
 	await expect(page.locator('#media-desk_phone')).toBeVisible();
 }
 

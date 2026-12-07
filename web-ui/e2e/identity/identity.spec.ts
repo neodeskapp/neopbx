@@ -162,7 +162,7 @@ test.describe('Settings › Directory', () => {
 		const ctx = await browser.newContext({ storageState: 'e2e/.auth/manager.json' });
 		const page = await ctx.newPage();
 		await page.goto(`${UI}/settings?tab=sso`);
-		await expect(page.getByRole('tab', { name: 'Single sign-on' })).toBeHidden();
+		await expect(page.getByRole('link', { name: 'Single sign-on' })).toBeHidden();
 		await ctx.close();
 	});
 });

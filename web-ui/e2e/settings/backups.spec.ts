@@ -157,6 +157,6 @@ test.describe('as a manager', () => {
 	test('the tab is not offered', async ({ page }) => {
 		await page.goto('/settings?tab=backups');
 		await expect(page.getByRole('heading', { name: 'Backups', level: 2 })).toBeHidden();
-		await expect(page.getByRole('tab', { name: 'Backups' })).toBeHidden();
+		await expect(page.getByRole('link', { name: 'Backups' })).toBeHidden();
 	});
 });

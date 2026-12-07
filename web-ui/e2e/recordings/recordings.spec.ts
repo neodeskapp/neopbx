@@ -173,9 +173,8 @@ test.describe('as a manager of Support', () => {
 		await expect(page.getByRole('button', { name: 'Actions for Support hotline' })).toBeVisible();
 		await expect(page.getByRole('row', { name: /Sales on demand/ })).toHaveCount(0);
 		await open(page, '/supervisor/calls/recordings', /^(Calls|Recordings)$/);
-		await expect(
-			page.getByText('Recorded calls of your extension and of the departments you may see.', { exact: false })
-		).toBeVisible();
+		await expect(page.getByRole('row', { name: /Mira Novak/ }).first()).toBeVisible();
+		await expect(page.getByRole('row', { name: /Tobias Lang/ })).toHaveCount(0);
 	});
 });
 

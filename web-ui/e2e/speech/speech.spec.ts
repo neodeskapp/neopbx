@@ -48,7 +48,7 @@ test.describe('Transcripts', () => {
 		await expect(s.getByText(/Made on this server with small\./)).toBeVisible();
 		await expect(s.getByRole('link', { name: 'Open the message' })).toHaveAttribute(
 			'href',
-			/\/voicemail\?box=/
+			/\/phone\/voicemail\/manage\?box=/
 		);
 		await expectNoAxeViolations(page);
 	});

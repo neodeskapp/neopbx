@@ -17,8 +17,9 @@ test.skip(!idle || !password, 'E2E_IDLE_URL and E2E_IDLE_SECRETS_DIR name no ser
 test.use({
 	role: 'anonymous',
 	baseURL: idle,
-	// The session ends on purpose: the requests after it are refused
-	allowProblems: /http 401: GET .*\/api\/|status of 401|\/ws\/sip|WebSocket connection/
+	// The session ends on purpose: requests after it (including web caller credentials) are refused
+	allowProblems:
+		/http 401: (GET|POST) .*\/api\/|http 403: POST .*\/api\/webcaller\/credentials|status of 40[13]|\/ws\/sip|WebSocket connection/
 });
 
 test('the server signs an idle session out and the sign-in page says why', async ({ page, context }) => {
