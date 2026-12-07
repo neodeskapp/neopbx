@@ -19,6 +19,7 @@ import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deviceNameHint } from '../src/bridge.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(here, '..');
@@ -202,7 +203,17 @@ test('adds two phone systems with isolated partitions and switches without reloa
 	await expect(pageA.locator('#server-label')).toHaveText('Fernhill IT');
 
 	// Store partition-scoped state and capture boot id
-	await pageA.evaluate(() => localStorage.setItem('partition_marker', 'system-a'));
+	const expectedDeviceName = deviceNameHint(os.hostname());
+	expect(expectedDeviceName.length).toBeGreaterThan(0);
+	expect(
+		await pageA.evaluate(
+			() => (window as unknown as { neopbxDesktop?: { deviceName?: string } }).neopbxDesktop?.deviceName
+		)
+	).toBe(expectedDeviceName);
+	await pageA.evaluate(() => {
+		localStorage.setItem('partition_marker', 'system-a');
+		localStorage.setItem('neopbx_client_id', 'desktop-client-system-a-0001');
+	});
 	const bootA = await pageA.evaluate(() => (window as unknown as { __bootId: string }).__bootId);
 
 	// Open settings from bridge to add the second phone system
@@ -222,9 +233,18 @@ test('adds two phone systems with isolated partitions and switches without reloa
 	await expect(pageB.locator('#server-label')).toHaveText('Branch Office');
 	await settingsWin.close();
 
-	// Partitions are isolated: system B does not see system A's localStorage
+	// Partitions are isolated: system B does not see system A's localStorage and exposes the device name
+	expect(
+		await pageB.evaluate(
+			() => (window as unknown as { neopbxDesktop?: { deviceName?: string } }).neopbxDesktop?.deviceName
+		)
+	).toBe(expectedDeviceName);
 	expect(await pageB.evaluate(() => localStorage.getItem('partition_marker'))).toBeNull();
-	await pageB.evaluate(() => localStorage.setItem('partition_marker', 'system-b'));
+	expect(await pageB.evaluate(() => localStorage.getItem('neopbx_client_id'))).toBeNull();
+	await pageB.evaluate(() => {
+		localStorage.setItem('partition_marker', 'system-b');
+		localStorage.setItem('neopbx_client_id', 'desktop-client-system-b-0002');
+	});
 	const bootB = await pageB.evaluate(() => (window as unknown as { __bootId: string }).__bootId);
 
 	// Bridge lists both systems without exposing origins or partitions
@@ -261,6 +281,8 @@ test('adds two phone systems with isolated partitions and switches without reloa
 	expect(await pageB.evaluate(() => (window as unknown as { __bootId: string }).__bootId)).toBe(bootB);
 	expect(await pageA.evaluate(() => localStorage.getItem('partition_marker'))).toBe('system-a');
 	expect(await pageB.evaluate(() => localStorage.getItem('partition_marker'))).toBe('system-b');
+	expect(await pageA.evaluate(() => localStorage.getItem('neopbx_client_id'))).toBe('desktop-client-system-a-0001');
+	expect(await pageB.evaluate(() => localStorage.getItem('neopbx_client_id'))).toBe('desktop-client-system-b-0002');
 });
 
 test('rings on a background system during a live call without interrupting and brings it forward on answer', async () => {
@@ -756,5 +778,11 @@ test('renames, reorders and removes a phone system while clearing its partition'
 	await expect(pageB2.locator('#server-label')).toHaveText('Branch Office');
 	expect(await pageB2.evaluate(() => localStorage.getItem('wipe_check'))).toBeNull();
 	expect(await pageB2.evaluate(() => localStorage.getItem('partition_marker'))).toBeNull();
+	expect(await pageB2.evaluate(() => localStorage.getItem('neopbx_client_id'))).toBeNull();
+	expect(
+		await pageB2.evaluate(
+			() => (window as unknown as { neopbxDesktop?: { deviceName?: string } }).neopbxDesktop?.deviceName
+		)
+	).toBe(deviceNameHint(os.hostname()));
 	await settingsWin.close();
 });
