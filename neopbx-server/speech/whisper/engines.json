@@ -6,5 +6,20 @@
     "tag": "v1.9.6",
     "commit": "96ec4d9823e9d0211944172da35f9f29134af990"
   },
-  "builds": []
+  "builds": [
+    {
+      "arch": "amd64",
+      "version": "v1.9.6",
+      "tag": "speech-whisper-v1.9.6-amd64",
+      "digest": "sha256:636a92e290c837244d6407feb3b14d215fdd2a1d71eaf9e5156e95aba0354b18",
+      "size_bytes": 1884720
+    },
+    {
+      "arch": "arm64",
+      "version": "v1.9.6",
+      "tag": "speech-whisper-v1.9.6-arm64",
+      "digest": "sha256:6093d33f01decc85daecdec147db84f3c39aaf7c3bad62d91e4d1b855da5415f",
+      "size_bytes": 1753618
+    }
+  ]
 }
