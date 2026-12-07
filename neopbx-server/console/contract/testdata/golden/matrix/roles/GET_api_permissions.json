@@ -320,6 +320,12 @@
         "system": false
        },
        {
+        "about": "Search lookup providers and add contacts.",
+        "name": "lookup.search",
+        "section": "phonebook",
+        "system": false
+       },
+       {
         "about": "See trunks and bridges.",
         "name": "trunk.view",
         "section": "trunks",

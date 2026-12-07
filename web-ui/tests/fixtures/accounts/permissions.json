@@ -225,6 +225,12 @@
 				"about": "Change the company phonebook."
 			},
 			{
+				"name": "lookup.search",
+				"section": "phonebook",
+				"system": false,
+				"about": "Search lookup providers and add contacts."
+			},
+			{
 				"name": "trunk.view",
 				"section": "trunks",
 				"system": false,

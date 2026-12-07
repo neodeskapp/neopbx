@@ -334,12 +334,43 @@ func (h *handlers) lookup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	// An internal number: the extension's name, when the account may see
-	// its department in directories.
-	if n, found, err := calling.Lookup(ctx, h.d.Store, raw); err != nil {
+	n, internal, err := calling.Lookup(ctx, h.d.Store, raw)
+	if err != nil {
 		routeutil.Internal(w, r, "lookup", err)
 		return
-	} else if found {
+	}
+	number := raw
+	if !internal {
+		plan, area, err := h.plan(r)
+		if err != nil {
+			routeutil.Internal(w, r, "plan", err)
+			return
+		}
+		number, err = plan.Dialled(raw, area)
+		if err != nil {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.phonebook_number_invalid", "phonebook_number_invalid")
+			return
+		}
+	}
+	extension, found, err := calling.ExtensionOfAccount(ctx, h.d.Store, v.AccountID)
+	if err != nil {
+		routeutil.Internal(w, r, "extension", err)
+		return
+	}
+	if !found {
+		noCallerLookup(w, r)
+		return
+	}
+	otherExtID := ""
+	if internal && n.Kind == calling.KindExtension {
+		otherExtID = n.OwnerID
+	}
+	if !h.hasCallWith(w, r, extension, otherExtID, raw, number) {
+		return
+	}
+	// An internal number: the extension's name, when the account may see
+	// its department in directories.
+	if internal {
 		ans := lookupAnswer{Number: raw}
 		if n.Kind == calling.KindExtension {
 			if dept := n.DepartmentID; v.Grants.Directory(v.Published, v.MultiCompany).Contains(dept) {
@@ -351,20 +382,9 @@ func (h *handlers) lookup(w http.ResponseWriter, r *http.Request) {
 		kit.OK(w, r, ans)
 		return
 	}
-	plan, area, err := h.plan(r)
-	if err != nil {
-		routeutil.Internal(w, r, "plan", err)
-		return
-	}
-	e164, err := plan.Dialled(raw, area)
-	if err != nil {
-		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.phonebook_number_invalid", "phonebook_number_invalid")
-		return
-	}
-	ans := lookupAnswer{Number: e164}
-	// The phonebooks first, then the lookup providers of the person's
-	// departments (docs/lookup.md), in the one place every lookup goes
-	// through. A provider that is slow counts as not knowing the number.
+	ans := lookupAnswer{Number: number}
+	// The phonebooks first, then the lookup providers of the extension's
+	// department. A slow provider counts as not knowing the number.
 	book := func(ctx context.Context, n string) (lookup.BookMatch, bool, error) {
 		m, found, err := phonebook.Lookup(ctx, h.d.Store, v, n)
 		if err != nil || !found {
@@ -372,7 +392,7 @@ func (h *handlers) lookup(w http.ResponseWriter, r *http.Request) {
 		}
 		return lookup.BookMatch{Source: m.Entry.Scope, EntryID: m.Entry.ID, Name: m.Entry.DisplayName, Company: m.Entry.Company, Kind: m.Kind}, true, nil
 	}
-	q := lookup.Query{E164: e164, Departments: lookuproutes.Departments(r), Book: book,
+	q := lookup.Query{E164: number, Departments: []int64{extension.DepartmentID}, Book: book,
 		NoProviders: r.URL.Query().Get("providers") == "off"}
 	lctx, cancel := context.WithTimeout(ctx, lookupWait)
 	defer cancel()

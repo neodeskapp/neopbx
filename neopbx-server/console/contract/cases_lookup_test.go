@@ -69,7 +69,8 @@ func init() {
 		},
 		contract.Case{Name: "search", Path: "/api/lookup/search", Query: url.Values{"q": {"vogel"}}, Volatile: links},
 		contract.Case{Name: "search-short", Path: "/api/lookup/search", Query: url.Values{"q": {"v"}}, Roles: owner},
-		contract.Case{Name: "lookup-provider-contact", Path: "/api/phonebook/lookup", Query: url.Values{"number": {"+493023125700"}}, Volatile: links},
+		contract.Case{Name: "lookup-without-a-call", Path: "/api/phonebook/lookup", Query: url.Values{"number": {"+493023125700"}}},
+		contract.Case{Name: "lookup-own-call", Path: "/api/phonebook/lookup", Query: url.Values{"number": {"300"}}, Roles: contract.Roles("user")},
 		contract.Case{
 			Name: "create-contact-refused-address", Method: "POST", Path: "/api/lookup/providers/{provider}/contacts",
 			Body: map[string]any{"number": "030 23125799", "first_name": "Pia"},
