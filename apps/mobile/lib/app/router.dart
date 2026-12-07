@@ -11,6 +11,7 @@ import '../features/recent/recent_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/home_shell.dart';
 import '../features/sign_in/sign_in_screen.dart';
+import '../features/team/person_detail_screen.dart';
 import '../features/team/team_screen.dart';
 import '../features/voicemail/voicemail_screen.dart';
 import 'providers.dart';
@@ -80,6 +81,12 @@ List<RouteBase> _tabSubRoutes(HomeTab tab) => switch (tab) {
     GoRoute(
       path: ':id',
       builder: (context, state) => RecentDetailScreen(callId: Uri.decodeComponent(state.pathParameters['id']!)),
+    ),
+  ],
+  HomeTab.team => [
+    GoRoute(
+      path: ':id',
+      builder: (context, state) => PersonDetailScreen(extensionId: Uri.decodeComponent(state.pathParameters['id']!)),
     ),
   ],
   _ => const [],

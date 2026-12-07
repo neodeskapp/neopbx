@@ -17,6 +17,8 @@ import 'package:neopbx/features/dialpad/dial_contacts.dart';
 import 'package:neopbx/features/dialpad/dial_controller.dart';
 import 'package:neopbx/features/recent/recent_providers.dart';
 import 'package:neopbx/features/recent/recent_repository.dart';
+import 'package:neopbx/features/team/team_providers.dart';
+import 'package:neopbx/features/team/team_repository.dart';
 import 'package:neopbx/l10n/l10n.dart';
 
 /// A phone system of the sample company, signed in.
@@ -75,6 +77,7 @@ Future<ProviderContainer> pumpApp(
     liveEventMessagesProvider.overrideWith((ref) => const Stream<LiveMessage>.empty()),
     dialContactsProvider.overrideWithValue(const FakeDialContacts()),
     recentRepositoryProvider.overrideWithValue(FakeRecentRepository.empty()),
+    teamRepositoryProvider.overrideWithValue(FakeTeamRepository.empty()),
   ];
   final explicit = {for (final o in overrides) o.origin};
   final container = ProviderContainer(
