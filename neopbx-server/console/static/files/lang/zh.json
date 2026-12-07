@@ -5376,6 +5376,20 @@
       "done": "完成",
       "nobody_matches": "没有匹配的人。"
     },
+    "contacts": {
+      "empty_text": "电话系统通讯录中的联系人会显示在这里。",
+      "empty_title": "还没有联系人",
+      "not_found": "未找到联系人",
+      "on_phone": "此手机上",
+      "permission_allow": "允许访问联系人",
+      "permission_denied_text": "手机设置中已关闭联系人权限。联系人仅保留在此设备上，绝不会上传。",
+      "permission_text": "NeoPBX 仅在此设备上读取手机联系人，绝不会上传。",
+      "permission_title": "此手机上的联系人",
+      "phone_empty_text": "手机通讯录中带有电话号码的联系人会显示在这里。",
+      "phone_empty_title": "此手机上没有联系人",
+      "source_company": "公司通讯录",
+      "source_personal": "个人通讯录"
+    },
     "dial": {
       "call_again": "再次呼叫 {name}，{number}",
       "call_target": "呼叫 {name}",
@@ -5384,8 +5398,12 @@
       "fills_in": "呼叫，填入 {name}",
       "hash": "井号",
       "nothing_typed": "未输入内容",
+      "paste": "粘贴",
+      "paste_not_a_number": "其中不包含电话号码。",
       "placeholder": "输入姓名或号码",
       "plus": "添加加号",
+      "smart_paste_call_copied": "拨打已复制的号码",
+      "smart_paste_label": "剪贴板中的号码",
       "star": "星号"
     },
     "recent": {
@@ -5485,6 +5503,8 @@
       "sign_in_again": "重新登录",
       "sign_out_phone": "从此手机退出登录",
       "sign_out_phone_confirm": "在重新登录之前，此手机将不再接收来自 {name} 的来电。",
+      "smart_paste": "智能粘贴",
+      "smart_paste_hint": "剪贴板中有电话号码时，提供拨打或粘贴选项。",
       "text_size": "文字大小",
       "text_size_hint": "跟随手机的文字大小设置。",
       "title": "设置",

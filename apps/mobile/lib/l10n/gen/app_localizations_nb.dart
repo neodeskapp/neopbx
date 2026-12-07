@@ -1120,6 +1120,70 @@ class AppLocalizationsNb extends AppLocalizations {
   String get contactKindWork => 'Arbeid';
 
   @override
+  String get contactsCompany => 'Firma';
+
+  @override
+  String get contactsEmail => 'E-post';
+
+  @override
+  String get contactsEmptyText => 'Kontakter fra telefonsystemets telefonbok vises her.';
+
+  @override
+  String get contactsEmptyTitle => 'Ingen kontakter ennå';
+
+  @override
+  String get contactsLoadFailed => 'Telefonboken kunne ikke lastes inn.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'De første $count vises. Søk for å finne de andre.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Ingenting passer til søket.';
+
+  @override
+  String get contactsNotFound => 'Kontakten ble ikke funnet';
+
+  @override
+  String get contactsOnPhone => 'På denne telefonen';
+
+  @override
+  String get contactsPermissionAllow => 'Tillat kontakter';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'Tilgang til kontakter er slått av i telefonens innstillinger. Kontakter blir på denne enheten og lastes aldri opp.';
+
+  @override
+  String get contactsPermissionText =>
+      'NeoPBX leser telefonens kontakter kun på denne enheten og laster dem aldri opp.';
+
+  @override
+  String get contactsPermissionTitle => 'Kontakter på denne telefonen';
+
+  @override
+  String get contactsPersonal => 'Personlig';
+
+  @override
+  String get contactsPhoneEmptyText => 'Kontakter med telefonnummer i telefonens adressebok vises her.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'Ingen kontakter på denne telefonen';
+
+  @override
+  String get contactsPhonebook => 'Telefonkatalog';
+
+  @override
+  String get contactsSearch => 'Søk i kontakter';
+
+  @override
+  String get contactsSourceCompany => 'Firmatelefonbok';
+
+  @override
+  String get contactsSourcePersonal => 'Personlig telefonbok';
+
+  @override
   String get dayFriday => 'Fredag';
 
   @override
@@ -1179,10 +1243,22 @@ class AppLocalizationsNb extends AppLocalizations {
   String get dialPad => 'Talltastatur';
 
   @override
+  String get dialPaste => 'Lim inn';
+
+  @override
+  String get dialPasteNotANumber => 'Dette inneholder ikke et telefonnummer.';
+
+  @override
   String get dialPlaceholder => 'Skriv et navn eller nummer';
 
   @override
   String get dialPlus => 'Legg til et plusstegn';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Ring kopiert nummer';
+
+  @override
+  String get dialSmartPasteLabel => 'Nummer fra utklippstavlen';
 
   @override
   String get dialStar => 'Stjerne';
@@ -2047,6 +2123,12 @@ class AppLocalizationsNb extends AppLocalizations {
   }
 
   @override
+  String get settingsSmartPaste => 'Smart innliming';
+
+  @override
+  String get settingsSmartPasteHint => 'Tilby å ringe eller lime inn når utklippstavlen inneholder et telefonnummer.';
+
+  @override
   String get settingsStopTest => 'Stopp';
 
   @override
@@ -2300,6 +2382,9 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get tabsChat => 'Chat';
+
+  @override
+  String get tabsContacts => 'Kontakter';
 
   @override
   String get tabsRecent => 'Siste';

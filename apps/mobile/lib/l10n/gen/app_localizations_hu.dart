@@ -1124,6 +1124,70 @@ class AppLocalizationsHu extends AppLocalizations {
   String get contactKindWork => 'Munkahelyi';
 
   @override
+  String get contactsCompany => 'Cég';
+
+  @override
+  String get contactsEmail => 'E-mail';
+
+  @override
+  String get contactsEmptyText => 'A telefonrendszer telefonkönyvének névjegyei itt jelennek meg.';
+
+  @override
+  String get contactsEmptyTitle => 'Még nincsenek névjegyek';
+
+  @override
+  String get contactsLoadFailed => 'A telefonkönyvet nem sikerült betölteni.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'Az első $count látszik. Keress a többiért.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Semmi sem felel meg a keresésnek.';
+
+  @override
+  String get contactsNotFound => 'A névjegy nem található';
+
+  @override
+  String get contactsOnPhone => 'Ezen a telefonon';
+
+  @override
+  String get contactsPermissionAllow => 'Névjegyek engedélyezése';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'A névjegyekhez való hozzáférés ki van kapcsolva a telefon beállításaiban. A névjegyek ezen az eszközön maradnak, és sosem töltődnek fel.';
+
+  @override
+  String get contactsPermissionText =>
+      'A NeoPBX csak ezen az eszközön olvassa a telefon névjegyeit, és sosem tölti fel őket.';
+
+  @override
+  String get contactsPermissionTitle => 'Névjegyek ezen a telefonon';
+
+  @override
+  String get contactsPersonal => 'Személyes';
+
+  @override
+  String get contactsPhoneEmptyText => 'A telefon címjegyzékének telefonszámmal rendelkező névjegyei itt jelennek meg.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'Nincsenek névjegyek ezen a telefonon';
+
+  @override
+  String get contactsPhonebook => 'Telefonkönyv';
+
+  @override
+  String get contactsSearch => 'Névjegyek keresése';
+
+  @override
+  String get contactsSourceCompany => 'Céges telefonkönyv';
+
+  @override
+  String get contactsSourcePersonal => 'Személyes telefonkönyv';
+
+  @override
   String get dayFriday => 'Péntek';
 
   @override
@@ -1183,10 +1247,22 @@ class AppLocalizationsHu extends AppLocalizations {
   String get dialPad => 'Tárcsázó';
 
   @override
+  String get dialPaste => 'Beillesztés';
+
+  @override
+  String get dialPasteNotANumber => 'Ez nem tartalmaz telefonszámot.';
+
+  @override
   String get dialPlaceholder => 'Írj be egy nevet vagy számot';
 
   @override
   String get dialPlus => 'Pluszjel hozzáadása';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Másolt szám hívása';
+
+  @override
+  String get dialSmartPasteLabel => 'Szám a vágólapról';
 
   @override
   String get dialStar => 'Csillag';
@@ -2052,6 +2128,12 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get settingsSmartPaste => 'Intelligens beillesztés';
+
+  @override
+  String get settingsSmartPasteHint => 'Hívás vagy beillesztés felajánlása, ha telefonszám van a vágólapon.';
+
+  @override
   String get settingsStopTest => 'Leállítás';
 
   @override
@@ -2304,6 +2386,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get tabsChat => 'Csevegés';
+
+  @override
+  String get tabsContacts => 'Névjegyek';
 
   @override
   String get tabsRecent => 'Legutóbbi';

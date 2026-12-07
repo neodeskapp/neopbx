@@ -20,9 +20,10 @@ import '../voicemail/voicemail_providers.dart';
 
 /// The tabs in their order; the router's branches follow it.
 enum HomeTab {
+  team('/team'),
+  contacts('/contacts'),
   dial('/dial'),
   recent('/recent'),
-  team('/team'),
   chat('/chat'),
   voicemail('/voicemail');
 
@@ -30,6 +31,8 @@ enum HomeTab {
 
   final String path;
 }
+
+const _tabletTabs = [HomeTab.team, HomeTab.contacts, HomeTab.recent, HomeTab.chat, HomeTab.voicemail];
 
 /// While a call is up the person can look at the tabs; the call then sits
 /// in the "Back to the call" strip.
@@ -102,7 +105,9 @@ class HomeShell extends ConsumerWidget {
         // The dial pad is always on the start side; the end side shows a list.
         WidgetsBinding.instance.addPostFrameCallback((_) => shell.goBranch(HomeTab.recent.index));
       }
-      final current = shell.currentIndex == 0 ? 0 : shell.currentIndex - 1;
+      final currentTab = HomeTab.values[shell.currentIndex];
+      final currentIdx = _tabletTabs.indexOf(currentTab);
+      final current = currentIdx >= 0 ? currentIdx : _tabletTabs.indexOf(HomeTab.recent);
       body = Row(
         children: [
           const SizedBox(width: NeoLayout.dialColumnWidth, child: DialScreen()),
@@ -114,17 +119,24 @@ class HomeShell extends ConsumerWidget {
                     children: [
                       ?strip,
                       NeoListTabs(
-                        tabs: [l10n.tabsRecent, l10n.tabsTeam, l10n.tabsChat, l10n.tabsVoicemail],
-                        badges: [missedCount, 0, chatUnread, voicemailUnread],
+                        tabs: [l10n.tabsTeam, l10n.tabsContacts, l10n.tabsRecent, l10n.tabsChat, l10n.tabsVoicemail],
+                        badges: [0, 0, missedCount, chatUnread, voicemailUnread],
                         badgeKeys: const [
-                          Key('recent_tab_badge'),
                           null,
+                          null,
+                          Key('recent_tab_badge'),
                           Key('chat_tab_badge'),
                           Key('voicemail_tab_badge'),
                         ],
-                        semanticLabels: [recentSemantic, l10n.tabsTeam, chatSemantic, voicemailSemantic],
+                        semanticLabels: [
+                          l10n.tabsTeam,
+                          l10n.tabsContacts,
+                          recentSemantic,
+                          chatSemantic,
+                          voicemailSemantic,
+                        ],
                         current: current,
-                        onSelected: (i) => goTab(i + 1),
+                        onSelected: (i) => goTab(_tabletTabs[i].index),
                       ),
                       Expanded(child: shell),
                     ],
@@ -158,6 +170,8 @@ class HomeShell extends ConsumerWidget {
                     current: showCall ? null : shell.currentIndex,
                     onSelected: goTab,
                     tabs: [
+                      NeoTab(icon: NeoIcons.team, label: l10n.tabsTeam),
+                      NeoTab(icon: NeoIcons.contacts, label: l10n.tabsContacts),
                       NeoTab(icon: NeoIcons.dialPad, label: l10n.dialPad),
                       NeoTab(
                         icon: NeoIcons.recent,
@@ -166,7 +180,6 @@ class HomeShell extends ConsumerWidget {
                         badgeKey: const Key('recent_tab_badge'),
                         semanticLabel: recentSemantic,
                       ),
-                      NeoTab(icon: NeoIcons.team, label: l10n.tabsTeam),
                       NeoTab(
                         icon: NeoIcons.chat,
                         label: l10n.tabsChat,

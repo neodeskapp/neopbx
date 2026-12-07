@@ -1122,6 +1122,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactKindWork => 'Work';
 
   @override
+  String get contactsCompany => 'Company';
+
+  @override
+  String get contactsEmail => 'Email';
+
+  @override
+  String get contactsEmptyText => 'Contacts from your phone system\'s phonebook show up here.';
+
+  @override
+  String get contactsEmptyTitle => 'No contacts yet';
+
+  @override
+  String get contactsLoadFailed => 'The phonebook could not be loaded.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'Showing the first $count. Search to find the others.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Nothing matches the search.';
+
+  @override
+  String get contactsNotFound => 'Contact not found';
+
+  @override
+  String get contactsOnPhone => 'On this phone';
+
+  @override
+  String get contactsPermissionAllow => 'Allow contacts';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'Contacts access is turned off in your phone\'s settings. Contacts stay on this device and are never uploaded.';
+
+  @override
+  String get contactsPermissionText =>
+      'NeoPBX reads your phone\'s contacts only on this device and never uploads them.';
+
+  @override
+  String get contactsPermissionTitle => 'Contacts on this phone';
+
+  @override
+  String get contactsPersonal => 'Personal';
+
+  @override
+  String get contactsPhoneEmptyText => 'Contacts with a phone number in your phone\'s address book show up here.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'No contacts on this phone';
+
+  @override
+  String get contactsPhonebook => 'Phonebook';
+
+  @override
+  String get contactsSearch => 'Search contacts';
+
+  @override
+  String get contactsSourceCompany => 'Company phonebook';
+
+  @override
+  String get contactsSourcePersonal => 'Personal phonebook';
+
+  @override
   String get dayFriday => 'Friday';
 
   @override
@@ -1181,10 +1245,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dialPad => 'Dial pad';
 
   @override
+  String get dialPaste => 'Paste';
+
+  @override
+  String get dialPasteNotANumber => 'That does not contain a phone number.';
+
+  @override
   String get dialPlaceholder => 'Type a name or number';
 
   @override
   String get dialPlus => 'Add a plus sign';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Call copied number';
+
+  @override
+  String get dialSmartPasteLabel => 'Number from clipboard';
 
   @override
   String get dialStar => 'Star';
@@ -2047,6 +2123,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsSmartPaste => 'Smart paste';
+
+  @override
+  String get settingsSmartPasteHint => 'Offer to call or paste when the clipboard holds a phone number.';
+
+  @override
   String get settingsStopTest => 'Stop';
 
   @override
@@ -2299,6 +2381,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tabsChat => 'Chat';
+
+  @override
+  String get tabsContacts => 'Contacts';
 
   @override
   String get tabsRecent => 'Recent';

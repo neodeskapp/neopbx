@@ -5376,6 +5376,20 @@
       "done": "Gata",
       "nobody_matches": "Nu se potrivește nimeni."
     },
+    "contacts": {
+      "empty_text": "Contactele din agenda sistemului telefonic apar aici.",
+      "empty_title": "Niciun contact încă",
+      "not_found": "Contactul nu a fost găsit",
+      "on_phone": "Pe acest telefon",
+      "permission_allow": "Permite contactele",
+      "permission_denied_text": "Accesul la contacte este oprit în setările telefonului. Contactele rămân pe acest dispozitiv și nu sunt încărcate niciodată.",
+      "permission_text": "NeoPBX citește contactele telefonului doar pe acest dispozitiv și nu le încarcă niciodată.",
+      "permission_title": "Contacte pe acest telefon",
+      "phone_empty_text": "Contactele cu număr de telefon din agenda telefonului apar aici.",
+      "phone_empty_title": "Niciun contact pe acest telefon",
+      "source_company": "Agenda companiei",
+      "source_personal": "Agenda personală"
+    },
     "dial": {
       "call_again": "Sună din nou pe {name}, {number}",
       "call_target": "Sună pe {name}",
@@ -5384,8 +5398,12 @@
       "fills_in": "Sună, completează {name}",
       "hash": "Diez",
       "nothing_typed": "Nimic scris",
+      "paste": "Lipește",
+      "paste_not_a_number": "Nu conține un număr de telefon.",
       "placeholder": "Scrie un nume sau un număr",
       "plus": "Adaugă semnul plus",
+      "smart_paste_call_copied": "Apelează numărul copiat",
+      "smart_paste_label": "Număr din clipboard",
       "star": "Stea"
     },
     "recent": {
@@ -5485,6 +5503,8 @@
       "sign_in_again": "Conectează-te din nou",
       "sign_out_phone": "Deconectează-te de pe acest telefon",
       "sign_out_phone_confirm": "Nu vei mai primi apeluri de la {name} pe acest telefon până nu te conectezi din nou.",
+      "smart_paste": "Lipire inteligentă",
+      "smart_paste_hint": "Oferă apelarea sau lipirea când în clipboard se află un număr de telefon.",
       "text_size": "Dimensiunea textului",
       "text_size_hint": "Urmează setarea dimensiunii textului din telefon.",
       "title": "Setări",
