@@ -37,6 +37,10 @@ func Register(d *kit.Deps, _ *authn.Service) {
 	h := &handlers{d: d, s: d.Queues}
 	d.Router.Get("/api/queues", h.list, d.RequirePermission("queue.view"))
 	d.Router.Post("/api/queues", h.create, d.RequirePermission("queue.edit"))
+	d.Router.Get("/api/queues/break-reasons", h.listBreakReasons, d.RequirePermission("queue.view"))
+	d.Router.Post("/api/queues/break-reasons", h.createBreakReason, d.RequirePermission("queue.edit"))
+	d.Router.Patch("/api/queues/break-reasons/{id}", h.updateBreakReason, d.RequirePermission("queue.edit"))
+	d.Router.Delete("/api/queues/break-reasons/{id}", h.deleteBreakReason, d.RequirePermission("queue.edit"))
 	d.Router.Get("/api/queues/{id}", h.get, d.RequirePermission("queue.view"))
 	d.Router.Patch("/api/queues/{id}", h.update, d.RequirePermission("queue.edit"))
 	d.Router.Delete("/api/queues/{id}", h.delete, d.RequirePermission("queue.edit"))
@@ -48,6 +52,7 @@ func Register(d *kit.Deps, _ *authn.Service) {
 	d.Router.Patch("/api/me/queues/{id}", h.setMyQueue, d.RequireAuth)
 	d.Router.Get("/api/me/agent", h.myAgent, d.RequireAuth)
 	d.Router.Patch("/api/me/agent", h.setMyAgent, d.RequireAuth)
+	d.Router.Get("/api/me/agent/break-reasons", h.myBreakReasons, d.RequireAuth)
 }
 
 // fail answers a refusal of the store with its code, anything else as 500.

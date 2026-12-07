@@ -2,6 +2,7 @@ package queues
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
@@ -129,6 +130,8 @@ type agent struct {
 	LoggedInQueues int         `json:"logged_in_queues"`
 	OnBreak        bool        `json:"on_break"`
 	BreakStartedAt *httpx.Time `json:"break_started_at"`
+	BreakReason    string      `json:"break_reason"`
+	BreakReasonID  *string     `json:"break_reason_id"`
 }
 
 func (h *handlers) agentOf(r *http.Request, ext int64) (agent, error) {
@@ -143,11 +146,20 @@ func (h *handlers) agentOf(r *http.Request, ext int64) (agent, error) {
 			out.LoggedInQueues++
 		}
 	}
-	out.BreakStartedAt, err = queuestore.Break(r.Context(), h.d.Store, ext)
-	out.OnBreak = out.BreakStartedAt != nil
-	return out, err
+	br, err := queuestore.BreakDetails(r.Context(), h.d.Store, ext)
+	if err != nil {
+		return out, err
+	}
+	out.BreakStartedAt = br.StartedAt
+	out.OnBreak = br.StartedAt != nil
+	out.BreakReason = br.Reason
+	out.BreakReasonID = br.ReasonID
+	return out, nil
 }
 
+// myAgent serves GET /api/me/agent for the signed-in account's own
+// extension without extra permissions. It returns queue counts, break
+// state, active break_reason and break_reason_id.
 func (h *handlers) myAgent(w http.ResponseWriter, r *http.Request) {
 	x, ok := h.own(w, r)
 	if !ok {
@@ -162,11 +174,17 @@ func (h *handlers) myAgent(w http.ResponseWriter, r *http.Request) {
 }
 
 type agentChange struct {
-	OnBreak  *bool `json:"on_break"`
-	LoggedIn *bool `json:"logged_in"`
+	OnBreak  *bool   `json:"on_break"`
+	LoggedIn *bool   `json:"logged_in"`
+	Reason   *string `json:"reason"`
+	ReasonID *string `json:"reason_id"`
 }
 
-// setMyAgent starts or ends a break, and logs into or out of every queue.
+// setMyAgent serves PATCH /api/me/agent for the signed-in account's own
+// extension without extra permissions. on_break starts or ends a break,
+// logged_in logs into or out of every queue, and reason or reason_id sets
+// the break reason. A reason_id must refer to a server-wide break reason
+// or one belonging to the extension's own department (404 otherwise).
 func (h *handlers) setMyAgent(w http.ResponseWriter, r *http.Request) {
 	x, ok := h.own(w, r)
 	if !ok {
@@ -176,27 +194,81 @@ func (h *handlers) setMyAgent(w http.ResponseWriter, r *http.Request) {
 	if !kit.Bind(w, r, &in) {
 		return
 	}
-	if in.OnBreak == nil && in.LoggedIn == nil {
+	hasReason := in.Reason != nil || in.ReasonID != nil
+	if in.OnBreak == nil && in.LoggedIn == nil && !hasReason {
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.invalid_body", "invalid_body")
 		return
 	}
 	if in.LoggedIn != nil && !h.login(w, r, 0, x.ID, *in.LoggedIn, "self") {
 		return
 	}
-	if in.OnBreak != nil && !h.write(w, r, "break", func(tx *store.Tx) error {
-		changed, err := h.s.Store.SetBreak(r.Context(), tx, x.ID, *in.OnBreak)
-		if err != nil || !changed {
-			return err
+	if in.OnBreak != nil || hasReason {
+		if !h.write(w, r, "break", func(tx *store.Tx) error {
+			cur, err := queuestore.BreakDetails(r.Context(), tx, x.ID)
+			if err != nil {
+				return err
+			}
+			// Ending a break clears any active reason.
+			if in.OnBreak != nil && !*in.OnBreak {
+				changed, err := h.s.Store.SetBreakWithReason(r.Context(), tx, x.ID, false, "", nil)
+				if err != nil || !changed {
+					return err
+				}
+				return audit(r, tx, auditlog.Entry{
+					Action:       "queue.break_ended",
+					TargetType:   "extension",
+					TargetID:     idText(x.ID),
+					DepartmentID: x.DepartmentID,
+				})
+			}
+			// Updating reason without on_break requires an active break.
+			if in.OnBreak == nil && cur.StartedAt == nil {
+				return &calling.Problem{Status: http.StatusBadRequest, Code: "invalid_body"}
+			}
+			// Legacy {on_break: true} while already on break leaves the current reason intact.
+			if cur.StartedAt != nil && !hasReason {
+				return nil
+			}
+			var reason string
+			var reasonID *int64
+			if in.ReasonID != nil && strings.TrimSpace(*in.ReasonID) != "" {
+				rid, ok := routeutil.ParseID(strings.TrimSpace(*in.ReasonID))
+				if !ok {
+					return &calling.Problem{Status: http.StatusNotFound, Code: "not_found"}
+				}
+				br, found, err := queuestore.GetBreakReason(r.Context(), tx, rid)
+				if err != nil {
+					return err
+				}
+				if !found || (br.Department != nil && *br.Department != x.DepartmentID) {
+					return &calling.Problem{Status: http.StatusNotFound, Code: "not_found"}
+				}
+				reason = br.Name
+				reasonID = &br.ID
+			} else if in.Reason != nil {
+				reason = strings.TrimSpace(*in.Reason)
+			}
+			changed, err := h.s.Store.SetBreakWithReason(r.Context(), tx, x.ID, true, reason, reasonID)
+			if err != nil || !changed {
+				return err
+			}
+			details := map[string]any{}
+			if reason != "" {
+				details["reason"] = reason
+			}
+			if reasonID != nil {
+				details["reason_id"] = idText(*reasonID)
+			}
+			return audit(r, tx, auditlog.Entry{
+				Action:       "queue.break_started",
+				TargetType:   "extension",
+				TargetID:     idText(x.ID),
+				DepartmentID: x.DepartmentID,
+				Details:      details,
+			})
+		}) {
+			return
 		}
-		e := auditlog.Entry{TargetType: "extension", TargetID: idText(x.ID), DepartmentID: x.DepartmentID}
-		if *in.OnBreak {
-			e.Action = "queue.break_started"
-		} else {
-			e.Action = "queue.break_ended"
-		}
-		return audit(r, tx, e)
-	}) {
-		return
 	}
 	a, err := h.agentOf(r, x.ID)
 	if err != nil {
