@@ -1,7 +1,16 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../core/platform/app_permissions.dart';
+import '../../core/platform/app_security.dart';
+import 'call_audio_service.dart';
+
+/// Injectable clock for app-lock timeouts and diagnostics timestamps.
+final settingsClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
 /// System, light or dark; stored on this phone.
 final themeModeProvider = AsyncNotifierProvider<ThemeModeController, ThemeMode>(ThemeModeController.new);
@@ -45,5 +54,310 @@ class LocaleController extends AsyncNotifier<Locale?> {
     } else {
       await prefs.setString(key, [locale.languageCode, if (locale.countryCode != null) locale.countryCode].join('_'));
     }
+  }
+}
+
+/// Call audio and telephony preferences stored on this phone.
+@immutable
+class CallSettings {
+  const CallSettings({
+    this.ringTone = RingToneChoice.chord,
+    this.vibration = true,
+    this.defaultRoute = AudioRouteChoice.earpiece,
+    this.callWaiting = true,
+    this.showInPhoneCallList = true,
+    this.noiseSuppressionDefault = true,
+  });
+
+  factory CallSettings.fromJson(Map<String, Object?> json) => CallSettings(
+    ringTone: RingToneChoice.values.where((e) => e.name == json['ring_tone']).firstOrNull ?? RingToneChoice.chord,
+    vibration: json['vibration'] is bool ? json['vibration']! as bool : true,
+    defaultRoute:
+        AudioRouteChoice.values.where((e) => e.name == json['default_route']).firstOrNull ?? AudioRouteChoice.earpiece,
+    callWaiting: json['call_waiting'] is bool ? json['call_waiting']! as bool : true,
+    showInPhoneCallList: json['show_in_phone_call_list'] is bool ? json['show_in_phone_call_list']! as bool : true,
+    noiseSuppressionDefault: json['noise_suppression_default'] is bool
+        ? json['noise_suppression_default']! as bool
+        : true,
+  );
+
+  final RingToneChoice ringTone;
+  final bool vibration;
+  final AudioRouteChoice defaultRoute;
+  final bool callWaiting;
+  final bool showInPhoneCallList;
+  final bool noiseSuppressionDefault;
+
+  CallSettings copyWith({
+    RingToneChoice? ringTone,
+    bool? vibration,
+    AudioRouteChoice? defaultRoute,
+    bool? callWaiting,
+    bool? showInPhoneCallList,
+    bool? noiseSuppressionDefault,
+  }) => CallSettings(
+    ringTone: ringTone ?? this.ringTone,
+    vibration: vibration ?? this.vibration,
+    defaultRoute: defaultRoute ?? this.defaultRoute,
+    callWaiting: callWaiting ?? this.callWaiting,
+    showInPhoneCallList: showInPhoneCallList ?? this.showInPhoneCallList,
+    noiseSuppressionDefault: noiseSuppressionDefault ?? this.noiseSuppressionDefault,
+  );
+
+  Map<String, Object?> toJson() => {
+    'ring_tone': ringTone.name,
+    'vibration': vibration,
+    'default_route': defaultRoute.name,
+    'call_waiting': callWaiting,
+    'show_in_phone_call_list': showInPhoneCallList,
+    'noise_suppression_default': noiseSuppressionDefault,
+  };
+}
+
+final callSettingsProvider = AsyncNotifierProvider<CallSettingsController, CallSettings>(CallSettingsController.new);
+
+class CallSettingsController extends AsyncNotifier<CallSettings> {
+  static const key = 'call_settings';
+
+  @override
+  Future<CallSettings> build() async {
+    final raw = await ref.read(preferencesProvider).getString(key);
+    if (raw == null || raw.isEmpty) return const CallSettings();
+    try {
+      final map = jsonDecode(raw);
+      if (map is Map<String, Object?>) return CallSettings.fromJson(map);
+    } on FormatException {
+      // Fall back to defaults if corrupt.
+    }
+    return const CallSettings();
+  }
+
+  Future<void> updateSettings(CallSettings Function(CallSettings current) transform) async {
+    final current = state.value ?? await future;
+    final next = transform(current);
+    state = AsyncData(next);
+    await ref.read(preferencesProvider).setString(key, jsonEncode(next.toJson()));
+  }
+}
+
+/// Which events notify on this phone. Incoming calls always notify.
+@immutable
+class NotificationSettings {
+  const NotificationSettings({this.messages = true, this.voicemail = true, this.missedCalls = true});
+
+  factory NotificationSettings.fromJson(Map<String, Object?> json) => NotificationSettings(
+    messages: json['messages'] is bool ? json['messages']! as bool : true,
+    voicemail: json['voicemail'] is bool ? json['voicemail']! as bool : true,
+    missedCalls: json['missed_calls'] is bool ? json['missed_calls']! as bool : true,
+  );
+
+  bool get incomingCalls => true;
+  final bool messages;
+  final bool voicemail;
+  final bool missedCalls;
+
+  NotificationSettings copyWith({bool? messages, bool? voicemail, bool? missedCalls}) => NotificationSettings(
+    messages: messages ?? this.messages,
+    voicemail: voicemail ?? this.voicemail,
+    missedCalls: missedCalls ?? this.missedCalls,
+  );
+
+  Map<String, Object?> toJson() => {'messages': messages, 'voicemail': voicemail, 'missed_calls': missedCalls};
+}
+
+final notificationSettingsProvider = AsyncNotifierProvider<NotificationSettingsController, NotificationSettings>(
+  NotificationSettingsController.new,
+);
+
+class NotificationSettingsController extends AsyncNotifier<NotificationSettings> {
+  static const key = 'notification_settings';
+
+  @override
+  Future<NotificationSettings> build() async {
+    final raw = await ref.read(preferencesProvider).getString(key);
+    if (raw == null || raw.isEmpty) return const NotificationSettings();
+    try {
+      final map = jsonDecode(raw);
+      if (map is Map<String, Object?>) return NotificationSettings.fromJson(map);
+    } on FormatException {
+      // Fall back to defaults.
+    }
+    return const NotificationSettings();
+  }
+
+  Future<void> updateSettings(NotificationSettings Function(NotificationSettings current) transform) async {
+    final current = state.value ?? await future;
+    final next = transform(current);
+    state = AsyncData(next);
+    await ref.read(preferencesProvider).setString(key, jsonEncode(next.toJson()));
+  }
+}
+
+/// Allowed app-lock timeout options in seconds.
+const appLockTimeouts = [0, 60, 300, 900, 1800];
+
+/// Biometric app-lock preference stored on this phone.
+@immutable
+class AppLockSettings {
+  const AppLockSettings({this.enabled = false, this.timeoutSeconds = 60});
+
+  factory AppLockSettings.fromJson(Map<String, Object?> json) {
+    final rawTimeout = json['timeout_seconds'];
+    final timeout = rawTimeout is num && appLockTimeouts.contains(rawTimeout.toInt()) ? rawTimeout.toInt() : 60;
+    return AppLockSettings(
+      enabled: json['enabled'] is bool ? json['enabled']! as bool : false,
+      timeoutSeconds: timeout,
+    );
+  }
+
+  final bool enabled;
+  final int timeoutSeconds;
+
+  AppLockSettings copyWith({bool? enabled, int? timeoutSeconds}) =>
+      AppLockSettings(enabled: enabled ?? this.enabled, timeoutSeconds: timeoutSeconds ?? this.timeoutSeconds);
+
+  Map<String, Object?> toJson() => {'enabled': enabled, 'timeout_seconds': timeoutSeconds};
+}
+
+final appLockSettingsProvider = AsyncNotifierProvider<AppLockSettingsController, AppLockSettings>(
+  AppLockSettingsController.new,
+);
+
+class AppLockSettingsController extends AsyncNotifier<AppLockSettings> {
+  static const key = 'app_lock_settings';
+
+  @override
+  Future<AppLockSettings> build() async {
+    final raw = await ref.read(preferencesProvider).getString(key);
+    var parsed = const AppLockSettings();
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final map = jsonDecode(raw);
+        if (map is Map<String, Object?>) parsed = AppLockSettings.fromJson(map);
+      } on FormatException {
+        // Fall back to defaults.
+      }
+    }
+    unawaited(ref.read(appSwitcherShieldProvider).setProtected(parsed.enabled));
+    return parsed;
+  }
+
+  Future<void> setEnabled(bool enabled) async {
+    final current = state.value ?? await future;
+    final next = current.copyWith(enabled: enabled);
+    state = AsyncData(next);
+    await ref.read(preferencesProvider).setString(key, jsonEncode(next.toJson()));
+    await ref.read(appSwitcherShieldProvider).setProtected(enabled);
+  }
+
+  Future<void> setTimeoutSeconds(int seconds) async {
+    if (!appLockTimeouts.contains(seconds)) return;
+    final current = state.value ?? await future;
+    final next = current.copyWith(timeoutSeconds: seconds);
+    state = AsyncData(next);
+    await ref.read(preferencesProvider).setString(key, jsonEncode(next.toJson()));
+  }
+}
+
+/// Current microphone and notification permission states.
+@immutable
+class PermissionsSnapshot {
+  const PermissionsSnapshot({required this.microphone, required this.notifications});
+
+  final PermissionState microphone;
+  final PermissionState notifications;
+
+  PermissionsSnapshot copyWith({PermissionState? microphone, PermissionState? notifications}) => PermissionsSnapshot(
+    microphone: microphone ?? this.microphone,
+    notifications: notifications ?? this.notifications,
+  );
+}
+
+final permissionsProvider = AsyncNotifierProvider<PermissionsController, PermissionsSnapshot>(
+  PermissionsController.new,
+);
+
+class PermissionsController extends AsyncNotifier<PermissionsSnapshot> {
+  @override
+  Future<PermissionsSnapshot> build() async {
+    final perms = ref.watch(appPermissionsProvider);
+    final mic = await perms.microphoneStatus();
+    final notify = await perms.notificationsStatus();
+    return PermissionsSnapshot(microphone: mic, notifications: notify);
+  }
+
+  Future<void> refresh() async {
+    final perms = ref.read(appPermissionsProvider);
+    final mic = await perms.microphoneStatus();
+    final notify = await perms.notificationsStatus();
+    state = AsyncData(PermissionsSnapshot(microphone: mic, notifications: notify));
+  }
+
+  Future<PermissionState> requestMicrophone() async {
+    final perms = ref.read(appPermissionsProvider);
+    final next = await perms.requestMicrophone();
+    final current =
+        state.value ??
+        const PermissionsSnapshot(
+          microphone: PermissionState.notDetermined,
+          notifications: PermissionState.notDetermined,
+        );
+    state = AsyncData(current.copyWith(microphone: next));
+    return next;
+  }
+
+  Future<PermissionState> requestNotifications() async {
+    final perms = ref.read(appPermissionsProvider);
+    final next = await perms.requestNotifications();
+    final current =
+        state.value ??
+        const PermissionsSnapshot(
+          microphone: PermissionState.notDetermined,
+          notifications: PermissionState.notDetermined,
+        );
+    state = AsyncData(current.copyWith(notifications: next));
+    return next;
+  }
+
+  Future<bool> openAppSettings() => ref.read(appPermissionsProvider).openAppSettings();
+}
+
+/// First-run onboarding state stored on this phone.
+@immutable
+class FirstRunState {
+  const FirstRunState({required this.pending, required this.completed});
+
+  final bool pending;
+  final bool completed;
+}
+
+final firstRunProvider = AsyncNotifierProvider<FirstRunController, FirstRunState>(FirstRunController.new);
+
+class FirstRunController extends AsyncNotifier<FirstRunState> {
+  static const pendingKey = 'first_run_pending';
+  static const doneKey = 'first_run_done';
+
+  @override
+  Future<FirstRunState> build() async {
+    // Reload whenever phone systems change (e.g. first sign-in marks pending).
+    ref.watch(phoneSystemsProvider.select((s) => s.value?.systems.length));
+    final prefs = ref.read(preferencesProvider);
+    final pending = await prefs.getString(pendingKey) == 'true';
+    final completed = await prefs.getString(doneKey) == 'true';
+    return FirstRunState(pending: pending && !completed, completed: completed);
+  }
+
+  Future<void> finish() async {
+    final prefs = ref.read(preferencesProvider);
+    await prefs.remove(pendingKey);
+    await prefs.setString(doneKey, 'true');
+    state = const AsyncData(FirstRunState(pending: false, completed: true));
+  }
+
+  Future<void> restart() async {
+    final prefs = ref.read(preferencesProvider);
+    await prefs.setString(pendingKey, 'true');
+    await prefs.remove(doneKey);
+    state = const AsyncData(FirstRunState(pending: true, completed: false));
   }
 }

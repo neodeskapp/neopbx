@@ -9,7 +9,12 @@ import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/phone_systems/phone_systems_repository.dart';
+import 'package:neopbx/core/platform/app_permissions.dart';
+import 'package:neopbx/core/platform/app_security.dart';
+import 'package:neopbx/core/platform/diagnostics_exporter.dart';
 import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/settings/account_security_repository.dart';
+import 'package:neopbx/features/settings/call_audio_service.dart';
 import 'package:neopbx/features/settings/forwarding_repository.dart';
 import 'package:neopbx/features/status/status_repository.dart';
 import 'package:neopbx/l10n/l10n.dart';
@@ -49,6 +54,13 @@ Future<ProviderContainer> pumpApp(
   List<Override> overrides = const [],
   StatusRepository? statusRepository,
   ForwardingRepository? forwardingRepository,
+  AccountSecurityRepository? accountSecurityRepository,
+  AppPermissions? appPermissions,
+  BiometricAuthenticator? biometricAuthenticator,
+  AppSwitcherShield? appSwitcherShield,
+  DiagnosticsExporter? diagnosticsExporter,
+  CallAudioService? callAudioService,
+  Map<String, String> extraPrefs = const {},
   double textScale = 1,
   Locale? locale,
   double pixelRatio = 3,
@@ -63,6 +75,7 @@ Future<ProviderContainer> pumpApp(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final (prefs, secrets) = storesWith(systems ?? [fernhill()]);
+  prefs.values.addAll(extraPrefs);
   if (locale != null) prefs.values['language'] = localeTag(locale);
   final container = ProviderContainer(
     retry: (count, error) => null,
@@ -76,6 +89,17 @@ Future<ProviderContainer> pumpApp(
         return repo;
       }),
       forwardingRepositoryProvider.overrideWithValue(forwardingRepository ?? FakeForwardingRepository()),
+      accountSecurityRepositoryProvider.overrideWithValue(accountSecurityRepository ?? FakeAccountSecurityRepository()),
+      appPermissionsProvider.overrideWithValue(appPermissions ?? FakeAppPermissions()),
+      biometricAuthenticatorProvider.overrideWithValue(biometricAuthenticator ?? FakeBiometricAuthenticator()),
+      appSwitcherShieldProvider.overrideWithValue(appSwitcherShield ?? FakeAppSwitcherShield()),
+      diagnosticsExporterProvider.overrideWithValue(diagnosticsExporter ?? FakeDiagnosticsExporter()),
+      callAudioServiceProvider.overrideWith((ref) {
+        if (callAudioService != null) return callAudioService;
+        final audio = FakeCallAudioService();
+        ref.onDispose(audio.dispose);
+        return audio;
+      }),
       ...overrides,
     ],
   );

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
+import '../features/settings/app_lock_gate.dart';
 import '../features/settings/settings_providers.dart';
 import '../l10n/l10n.dart';
 import 'router.dart';
@@ -24,6 +25,7 @@ class NeoPbxApp extends ConsumerWidget {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => AppLockGate(child: child ?? const SizedBox.shrink()),
     );
   }
 }

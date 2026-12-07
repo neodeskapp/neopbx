@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,89 +7,637 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../core/api/http_api_caller.dart';
 import '../../core/phone_systems/phone_system.dart';
+import '../../core/platform/app_permissions.dart';
+import '../../core/platform/app_security.dart';
+import '../../core/platform/diagnostics_exporter.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../shell/home_shell.dart';
+import '../status/status_repository.dart';
+import '../status/status_view.dart';
+import 'account_security_repository.dart';
+import 'audio_test_panel.dart';
+import 'call_audio_service.dart';
+import 'diagnostics_builder.dart';
 import 'settings_providers.dart';
 
-/// Settings: phone systems, appearance, language and about. The screens
-/// workstream adds audio, ring tone, notifications, status and forwarding
-/// as groups of their own above the phone systems.
-class SettingsScreen extends ConsumerWidget {
+/// All settings as sections of one screen: phone systems, appearance and
+/// language, status and forwarding, calls, notifications, security and about.
+/// Two balanced columns on a tablet.
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  String? _securityNotice;
+  String? _diagnosticsNotice;
+  bool _diagnosticsIsError = false;
+  bool _exportingDiagnostics = false;
+
+  Future<void> _toggleAppLock(bool enable) async {
     final l10n = context.l10n;
-    final systems = ref.watch(phoneSystemsProvider).value ?? PhoneSystems.empty;
-    final mode = ref.watch(themeModeProvider).value ?? ThemeMode.system;
-    final locale = ref.watch(localeProvider).value;
-    final config = ref.watch(appConfigProvider);
-    return Scaffold(
-      backgroundColor: context.neo.bg,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: ListView(
-              padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, 0, NeoSpace.s5, NeoSpace.s6),
+    if (!enable) {
+      setState(() => _securityNotice = null);
+      await ref.read(appLockSettingsProvider.notifier).setEnabled(false);
+      return;
+    }
+    final bio = ref.read(biometricAuthenticatorProvider);
+    final supported = await bio.isSupported();
+    if (!mounted) return;
+    if (!supported) {
+      setState(() => _securityNotice = l10n.settingsAppLockUnavailable);
+      return;
+    }
+    final ok = await bio.authenticate(localizedReason: l10n.settingsAppLockedReason);
+    if (!mounted) return;
+    if (!ok) return;
+    setState(() => _securityNotice = null);
+    await ref.read(appLockSettingsProvider.notifier).setEnabled(true);
+  }
+
+  Future<void> _pickRingTone(BuildContext anchor, CallSettings current) async {
+    final l10n = context.l10n;
+    final audio = ref.read(callAudioServiceProvider);
+    var previewing = false;
+    var selected = current.ringTone;
+    await showNeoSheet<void>(
+      context: context,
+      anchor: anchor,
+      builder: (context, bottom) => StatefulBuilder(
+        builder: (context, setSheetState) => NeoSheet(
+          title: l10n.settingsRingTone,
+          bottom: bottom,
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Hairline(),
+              for (final tone in RingToneChoice.values)
+                OptionRow(
+                  title: _ringToneLabel(l10n, tone),
+                  selected: tone == selected,
+                  onPressed: () {
+                    setSheetState(() => selected = tone);
+                    unawaited(
+                      ref.read(callSettingsProvider.notifier).updateSettings((s) => s.copyWith(ringTone: tone)),
+                    );
+                  },
+                ),
+            ],
+          ),
+          actions: [
+            NeoButton(
+              label: previewing ? l10n.settingsStopTest : l10n.settingsPlayTone,
+              icon: NeoIcons.audio,
+              height: bottom ? 48 : 44,
+              onPressed: () async {
+                if (previewing) {
+                  await audio.stopRingTone();
+                  setSheetState(() => previewing = false);
+                } else {
+                  await audio.playRingTone(selected);
+                  setSheetState(() => previewing = true);
+                }
+              },
+            ),
+            NeoButton(
+              label: l10n.commonDone,
+              kind: NeoButtonKind.primary,
+              height: bottom ? 48 : 44,
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (previewing) await audio.stopRingTone();
+  }
+
+  Future<void> _pickDefaultRoute(BuildContext anchor, CallSettings current) async {
+    final l10n = context.l10n;
+    final routes = await ref.read(callAudioServiceProvider).availableRoutes();
+    if (!mounted || !anchor.mounted) return;
+    await showNeoSheet<void>(
+      context: context,
+      anchor: anchor,
+      builder: (context, bottom) => Consumer(
+        builder: (context, ref, _) {
+          final route = ref.watch(callSettingsProvider).value?.defaultRoute ?? current.defaultRoute;
+          return NeoSheet(
+            title: l10n.settingsDefaultRoute,
+            bottom: bottom,
+            body: Column(
               children: [
-                PageBar(backLabel: l10n.settingsClose, onBack: () => context.pop()),
-                PageTitle(l10n.settingsTitle),
-                GroupLabel(l10n.systemsHeading),
                 const Hairline(),
-                for (final s in systems.systems) _SystemRow(system: s, active: s.id == systems.active?.id),
-                Padding(
-                  padding: const EdgeInsets.only(top: NeoSpace.s3),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: NeoButton(
-                      label: l10n.systemsAdd,
-                      icon: NeoIcons.plus,
-                      onPressed: () => context.push('/add'),
+                for (final r in routes)
+                  OptionRow(
+                    title: _routeLabel(l10n, r),
+                    selected: r == route,
+                    onPressed: () => unawaited(
+                      ref.read(callSettingsProvider.notifier).updateSettings((s) => s.copyWith(defaultRoute: r)),
                     ),
                   ),
-                ),
-                GroupLabel(l10n.settingsAppearance),
-                const Hairline(),
-                for (final (m, label) in [
-                  (ThemeMode.system, l10n.settingsSameAsPhone),
-                  (ThemeMode.light, l10n.themeLight),
-                  (ThemeMode.dark, l10n.themeDark),
-                ])
-                  OptionRow(
-                    title: label,
-                    selected: m == mode,
-                    onPressed: () => ref.read(themeModeProvider.notifier).set(m),
-                  ),
-                GroupLabel(l10n.settingsLanguage),
+              ],
+            ),
+            actions: [
+              NeoButton(
+                label: l10n.commonDone,
+                kind: NeoButtonKind.primary,
+                height: bottom ? 48 : 44,
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _pickLanguage(BuildContext anchor) async {
+    final l10n = context.l10n;
+    await showNeoSheet<void>(
+      context: context,
+      anchor: anchor,
+      builder: (context, bottom) => Consumer(
+        builder: (context, ref, _) {
+          final locale = ref.watch(localeProvider).value;
+          return NeoSheet(
+            title: l10n.settingsLanguage,
+            bottom: bottom,
+            body: Column(
+              children: [
                 const Hairline(),
                 OptionRow(
                   title: l10n.settingsSameAsPhone,
                   selected: locale == null,
-                  onPressed: () => ref.read(localeProvider.notifier).set(null),
+                  onPressed: () => unawaited(ref.read(localeProvider.notifier).set(null)),
                 ),
                 for (final l in appLocales)
                   OptionRow(
                     title: localeNames[localeTag(l)] ?? localeTag(l),
                     selected: locale != null && localeTag(locale) == localeTag(l),
-                    onPressed: () => ref.read(localeProvider.notifier).set(l),
+                    onPressed: () => unawaited(ref.read(localeProvider.notifier).set(l)),
                   ),
-                GroupLabel(l10n.settingsAbout),
+              ],
+            ),
+            actions: [
+              NeoButton(
+                label: l10n.commonDone,
+                kind: NeoButtonKind.primary,
+                height: bottom ? 48 : 44,
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _pickLockTimeout(BuildContext anchor, AppLockSettings current) async {
+    final l10n = context.l10n;
+    await showNeoSheet<void>(
+      context: context,
+      anchor: anchor,
+      builder: (context, bottom) => Consumer(
+        builder: (context, ref, _) {
+          final timeout = ref.watch(appLockSettingsProvider).value?.timeoutSeconds ?? current.timeoutSeconds;
+          return NeoSheet(
+            title: l10n.settingsAppLockAfter,
+            bottom: bottom,
+            body: Column(
+              children: [
                 const Hairline(),
-                NeoRow(title: 'NeoPBX', subtitle: l10n.settingsVersion(appVersion)),
-                NeoRow(
-                  title: l10n.settingsLicences,
-                  trailing: const Icon(NeoIcons.next),
-                  onPressed: () =>
-                      showLicensePage(context: context, applicationName: 'NeoPBX', applicationVersion: appVersion),
-                ),
-                if (config.showGallery)
-                  NeoRow(
-                    title: l10n.settingsGallery,
-                    trailing: const Icon(NeoIcons.next),
-                    onPressed: () => context.push('/gallery'),
+                for (final seconds in appLockTimeouts)
+                  OptionRow(
+                    title: _lockTimeoutLabel(l10n, seconds),
+                    selected: seconds == timeout,
+                    onPressed: () => unawaited(ref.read(appLockSettingsProvider.notifier).setTimeoutSeconds(seconds)),
                   ),
+              ],
+            ),
+            actions: [
+              NeoButton(
+                label: l10n.commonDone,
+                kind: NeoButtonKind.primary,
+                height: bottom ? 48 : 44,
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _confirmSignOutPhone() async {
+    final l10n = context.l10n;
+    final activeName = ref.read(activeSystemProvider)?.name ?? 'NeoPBX';
+    final yes = await showNeoSheet<bool>(
+      context: context,
+      builder: (context, bottom) => NeoSheet(
+        title: l10n.settingsSignOutPhone,
+        bottom: bottom,
+        body: Text(l10n.settingsSignOutPhoneConfirm(activeName), style: NeoText.body.copyWith(color: context.neo.ink)),
+        actions: [
+          NeoButton(label: l10n.cancel, height: bottom ? 48 : 44, onPressed: () => Navigator.of(context).pop(false)),
+          NeoButton(
+            label: l10n.signOut,
+            kind: NeoButtonKind.primary,
+            height: bottom ? 48 : 44,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (!(yes ?? false) || !mounted) return;
+    final systems = ref.read(phoneSystemsProvider).value?.systems ?? const <PhoneSystem>[];
+    final controller = ref.read(phoneSystemsProvider.notifier);
+    for (final s in systems) {
+      if (s.signedIn) await controller.signOut(s.id);
+    }
+  }
+
+  Future<void> _saveDiagnostics() async {
+    final l10n = context.l10n;
+    setState(() {
+      _exportingDiagnostics = true;
+      _diagnosticsNotice = null;
+      _diagnosticsIsError = false;
+    });
+    final now = ref.read(settingsClockProvider)();
+    final content = buildRedactedDiagnostics(
+      timestamp: now,
+      systems: ref.read(phoneSystemsProvider).value ?? PhoneSystems.empty,
+      serverVersions: ref.read(serverVersionsProvider).value ?? const {},
+      themeMode: ref.read(themeModeProvider).value ?? ThemeMode.system,
+      locale: ref.read(localeProvider).value,
+      callSettings: ref.read(callSettingsProvider).value ?? const CallSettings(),
+      notificationSettings: ref.read(notificationSettingsProvider).value ?? const NotificationSettings(),
+      appLockSettings: ref.read(appLockSettingsProvider).value ?? const AppLockSettings(),
+      permissions: ref.read(permissionsProvider).value,
+    );
+    final stamp = now.toUtc().toIso8601String().replaceAll(':', '-').split('.').first;
+    try {
+      final savedPath = await ref
+          .read(diagnosticsExporterProvider)
+          .export(filename: 'neopbx-diagnostics-$stamp.txt', content: content);
+      if (!mounted) return;
+      setState(() {
+        _exportingDiagnostics = false;
+        _diagnosticsNotice = l10n.settingsDiagnosticsSaved(savedPath);
+        _diagnosticsIsError = false;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _exportingDiagnostics = false;
+        _diagnosticsNotice = l10n.settingsDiagnosticsFailed;
+        _diagnosticsIsError = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.neo;
+    final isTablet = NeoLayout.of(context).isTablet;
+    final systems = ref.watch(phoneSystemsProvider).value ?? PhoneSystems.empty;
+    final mode = ref.watch(themeModeProvider).value ?? ThemeMode.system;
+    final locale = ref.watch(localeProvider).value;
+    final callSettings = ref.watch(callSettingsProvider).value ?? const CallSettings();
+    final notifySettings = ref.watch(notificationSettingsProvider).value ?? const NotificationSettings();
+    final appLock = ref.watch(appLockSettingsProvider).value ?? const AppLockSettings();
+    final permissions = ref.watch(permissionsProvider).value;
+    final status = ref.watch(myStatusProvider).value;
+    final versions = ref.watch(serverVersionsProvider).value ?? const <String, String>{};
+    final config = ref.watch(appConfigProvider);
+
+    final phoneSystemsItems = <Widget>[
+      GroupLabel(l10n.systemsHeading),
+      const Hairline(),
+      for (var i = 0; i < systems.systems.length; i++)
+        _SystemRow(
+          system: systems.systems[i],
+          active: systems.systems[i].id == systems.active?.id,
+          index: i,
+          total: systems.systems.length,
+        ),
+      Padding(
+        padding: const EdgeInsets.only(top: NeoSpace.s3),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: NeoButton(label: l10n.systemsAdd, icon: NeoIcons.plus, onPressed: () => context.push('/add')),
+        ),
+      ),
+    ];
+
+    final appearanceItems = <Widget>[
+      GroupLabel(l10n.settingsAppearance),
+      const Hairline(),
+      for (final (m, label) in [
+        (ThemeMode.system, l10n.settingsSameAsPhone),
+        (ThemeMode.light, l10n.themeLight),
+        (ThemeMode.dark, l10n.themeDark),
+      ])
+        OptionRow(title: label, selected: m == mode, onPressed: () => ref.read(themeModeProvider.notifier).set(m)),
+      Builder(
+        builder: (anchor) => NeoRow(
+          leading: const Icon(NeoIcons.language),
+          title: l10n.settingsLanguage,
+          subtitle: locale == null ? l10n.settingsSameAsPhone : (localeNames[localeTag(locale)] ?? localeTag(locale)),
+          trailing: const Icon(NeoIcons.next),
+          onPressed: () => _pickLanguage(anchor),
+        ),
+      ),
+      NeoRow(
+        leading: const Icon(NeoIcons.appearance),
+        title: l10n.settingsTextSize,
+        subtitle: l10n.settingsTextSizeHint,
+      ),
+    ];
+
+    final statusForwardingItems = <Widget>[
+      GroupLabel(l10n.settingsForwardingTitle),
+      const Hairline(),
+      Builder(
+        builder: (anchor) => NeoRow(
+          leading: PresenceMark(kind: status?.currentKind ?? PresenceKind.offline),
+          title: l10n.statusTitle,
+          subtitle: status == null
+              ? l10n.commonLoading
+              : (!status.hasExtension ? l10n.forwardingNoExtension : statusSummaryLine(context, l10n, status)),
+          trailing: const Icon(NeoIcons.next),
+          onPressed: () => showStatusSheet(context, ref, anchor: anchor),
+        ),
+      ),
+      NeoRow(
+        leading: const Icon(NeoIcons.transfer),
+        title: l10n.settingsForwarding,
+        trailing: const Icon(NeoIcons.next),
+        onPressed: () => context.push('/settings/forwarding'),
+      ),
+    ];
+
+    final callsItems = <Widget>[
+      GroupLabel(l10n.settingsCalls),
+      const Hairline(),
+      Builder(
+        builder: (anchor) => NeoRow(
+          leading: const Icon(NeoIcons.audio),
+          title: l10n.settingsRingTone,
+          subtitle: _ringToneLabel(l10n, callSettings.ringTone),
+          trailing: const Icon(NeoIcons.next),
+          onPressed: () => _pickRingTone(anchor, callSettings),
+        ),
+      ),
+      LineRow(
+        icon: NeoIcons.mobile,
+        label: l10n.settingsVibration,
+        switchValue: callSettings.vibration,
+        onPressed: () => unawaited(
+          ref.read(callSettingsProvider.notifier).updateSettings((s) => s.copyWith(vibration: !s.vibration)),
+        ),
+      ),
+      Builder(
+        builder: (anchor) => NeoRow(
+          leading: const Icon(NeoIcons.audio),
+          title: l10n.settingsDefaultRoute,
+          subtitle: _routeLabel(l10n, callSettings.defaultRoute),
+          trailing: const Icon(NeoIcons.next),
+          onPressed: () => _pickDefaultRoute(anchor, callSettings),
+        ),
+      ),
+      LineRow(
+        icon: NeoIcons.call,
+        label: l10n.settingsCallWaiting,
+        switchValue: callSettings.callWaiting,
+        onPressed: () => unawaited(
+          ref.read(callSettingsProvider.notifier).updateSettings((s) => s.copyWith(callWaiting: !s.callWaiting)),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s1),
+        child: Text(l10n.settingsCallWaitingHint, style: NeoText.caption.copyWith(color: c.ink2)),
+      ),
+      LineRow(
+        icon: NeoIcons.recent,
+        label: l10n.settingsPhoneCallList,
+        switchValue: callSettings.showInPhoneCallList,
+        onPressed: () => unawaited(
+          ref
+              .read(callSettingsProvider.notifier)
+              .updateSettings((s) => s.copyWith(showInPhoneCallList: !s.showInPhoneCallList)),
+        ),
+      ),
+      LineRow(
+        icon: NeoIcons.noise,
+        label: l10n.settingsNoiseDefault,
+        switchValue: callSettings.noiseSuppressionDefault,
+        onPressed: () => unawaited(
+          ref
+              .read(callSettingsProvider.notifier)
+              .updateSettings((s) => s.copyWith(noiseSuppressionDefault: !s.noiseSuppressionDefault)),
+        ),
+      ),
+      const SizedBox(height: NeoSpace.s2),
+      const AudioTestPanel(),
+      const SizedBox(height: NeoSpace.s2),
+      const Hairline(),
+      NeoRow(
+        leading: const Icon(NeoIcons.settings),
+        title: l10n.settingsRunSetup,
+        trailing: const Icon(NeoIcons.next),
+        onPressed: () => context.push('/setup'),
+      ),
+    ];
+
+    final notifyPermission = permissions?.notifications ?? PermissionState.notDetermined;
+    final notificationsItems = <Widget>[
+      GroupLabel(l10n.settingsNotifications),
+      const Hairline(),
+      NeoRow(
+        leading: const Icon(NeoIcons.notifications),
+        title: l10n.settingsNotifications,
+        subtitle: _permissionLabel(l10n, notifyPermission),
+        trailing: notifyPermission == PermissionState.granted
+            ? Icon(NeoIcons.check, color: c.ink)
+            : NeoTextButton(
+                label: notifyPermission == PermissionState.denied
+                    ? l10n.settingsOpenPhoneSettings
+                    : l10n.settingsAllowNotifications,
+                onPressed: () {
+                  if (notifyPermission == PermissionState.denied) {
+                    unawaited(ref.read(permissionsProvider.notifier).openAppSettings());
+                  } else {
+                    unawaited(ref.read(permissionsProvider.notifier).requestNotifications());
+                  }
+                },
+              ),
+      ),
+      if (notifyPermission == PermissionState.denied)
+        Padding(
+          padding: const EdgeInsets.only(top: NeoSpace.s2, bottom: NeoSpace.s2),
+          child: NoticeBox(icon: NeoIcons.notifications, text: l10n.settingsNotifyPermissionOff),
+        ),
+      LineRow(icon: NeoIcons.call, label: l10n.settingsNotifyCalls, switchValue: true),
+      Padding(
+        padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s1),
+        child: Text(l10n.settingsNotifyCallsHint, style: NeoText.caption.copyWith(color: c.ink2)),
+      ),
+      LineRow(
+        icon: NeoIcons.chat,
+        label: l10n.settingsNotifyMessages,
+        switchValue: notifySettings.messages,
+        onPressed: () => unawaited(
+          ref.read(notificationSettingsProvider.notifier).updateSettings((s) => s.copyWith(messages: !s.messages)),
+        ),
+      ),
+      LineRow(
+        icon: NeoIcons.voicemail,
+        label: l10n.settingsNotifyVoicemail,
+        switchValue: notifySettings.voicemail,
+        onPressed: () => unawaited(
+          ref.read(notificationSettingsProvider.notifier).updateSettings((s) => s.copyWith(voicemail: !s.voicemail)),
+        ),
+      ),
+      LineRow(
+        icon: NeoIcons.missed,
+        label: l10n.settingsNotifyMissed,
+        switchValue: notifySettings.missedCalls,
+        onPressed: () => unawaited(
+          ref
+              .read(notificationSettingsProvider.notifier)
+              .updateSettings((s) => s.copyWith(missedCalls: !s.missedCalls)),
+        ),
+      ),
+    ];
+
+    final securityItems = <Widget>[
+      GroupLabel(l10n.settingsSecurity),
+      const Hairline(),
+      LineRow(
+        icon: NeoIcons.lock,
+        label: l10n.settingsAppLock,
+        switchValue: appLock.enabled,
+        onPressed: () => unawaited(_toggleAppLock(!appLock.enabled)),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s1),
+        child: Text(l10n.settingsAppLockHint, style: NeoText.caption.copyWith(color: c.ink2)),
+      ),
+      if (_securityNotice != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: NeoSpace.s2),
+          child: NoticeBox(icon: NeoIcons.problem, text: _securityNotice!),
+        ),
+      if (appLock.enabled)
+        Builder(
+          builder: (anchor) => NeoRow(
+            leading: const Icon(NeoIcons.lock),
+            title: l10n.settingsAppLockAfter,
+            subtitle: _lockTimeoutLabel(l10n, appLock.timeoutSeconds),
+            trailing: const Icon(NeoIcons.next),
+            onPressed: () => _pickLockTimeout(anchor, appLock),
+          ),
+        ),
+      NeoRow(
+        leading: const Icon(NeoIcons.move),
+        title: l10n.settingsSessionsAndDevices,
+        trailing: const Icon(NeoIcons.next),
+        onPressed: () => context.push('/settings/sessions'),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: NeoSpace.s3),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: NeoButton(
+            label: l10n.settingsSignOutPhone,
+            icon: NeoIcons.signOut,
+            onPressed: systems.systems.any((s) => s.signedIn) ? _confirmSignOutPhone : null,
+          ),
+        ),
+      ),
+    ];
+
+    final aboutItems = <Widget>[
+      GroupLabel(l10n.settingsAbout),
+      const Hairline(),
+      NeoRow(leading: const Icon(NeoIcons.about), title: 'NeoPBX', subtitle: l10n.settingsVersion(appVersion)),
+      for (final s in systems.systems)
+        NeoRow(
+          leading: const Icon(NeoIcons.system),
+          title: s.name,
+          subtitle: _serverVersionLine(l10n, s.name, versions[s.id] ?? s.version),
+        ),
+      NeoRow(
+        leading: const Icon(NeoIcons.about),
+        title: l10n.settingsLicences,
+        trailing: const Icon(NeoIcons.next),
+        onPressed: () => context.push('/settings/licences'),
+      ),
+      NeoRow(
+        leading: const Icon(NeoIcons.send),
+        title: l10n.settingsDiagnostics,
+        subtitle: l10n.settingsDiagnosticsHint,
+        trailing: const Icon(NeoIcons.next),
+        onPressed: _exportingDiagnostics ? null : _saveDiagnostics,
+      ),
+      if (_diagnosticsNotice != null)
+        Padding(
+          padding: const EdgeInsets.only(top: NeoSpace.s2),
+          child: NoticeBox(icon: _diagnosticsIsError ? NeoIcons.problem : NeoIcons.check, text: _diagnosticsNotice!),
+        ),
+      if (config.showGallery)
+        NeoRow(
+          title: l10n.settingsGallery,
+          trailing: const Icon(NeoIcons.next),
+          onPressed: () => context.push('/gallery'),
+        ),
+    ];
+
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: isTablet ? 980 : 640),
+            child: ListView(
+              padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, 0, NeoSpace.s5, NeoSpace.s7),
+              children: [
+                PageBar(backLabel: l10n.settingsClose, onBack: () => context.pop()),
+                PageTitle(l10n.settingsTitle),
+                if (isTablet)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [...phoneSystemsItems, ...statusForwardingItems, ...callsItems],
+                        ),
+                      ),
+                      const SizedBox(width: NeoSpace.s6),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [...appearanceItems, ...notificationsItems, ...securityItems, ...aboutItems],
+                        ),
+                      ),
+                    ],
+                  )
+                else ...[
+                  ...phoneSystemsItems,
+                  ...appearanceItems,
+                  ...statusForwardingItems,
+                  ...callsItems,
+                  ...notificationsItems,
+                  ...securityItems,
+                  ...aboutItems,
+                ],
               ],
             ),
           ),
@@ -97,24 +647,28 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// A phone system with what can be done with it: switch to it, sign out or
-/// in again, remove it.
+/// A phone system with what can be done with it: choose for dial pad, rename,
+/// reorder, sign out or in again, and remove with confirmation.
 class _SystemRow extends ConsumerWidget {
-  const _SystemRow({required this.system, required this.active});
+  const _SystemRow({required this.system, required this.active, required this.index, required this.total});
 
   final PhoneSystem system;
   final bool active;
+  final int index;
+  final int total;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final controller = ref.read(phoneSystemsProvider.notifier);
+    final detail = phoneSystemDetail(l10n, system);
+    final subtitleLines = [detail, system.address.display, if (active) l10n.settingsPhoneSystemActive];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         OptionRow(
           title: system.name,
-          subtitle: '${phoneSystemDetail(l10n, system)}\n${system.address.display}',
+          subtitle: subtitleLines.join('\n'),
           selected: active,
           onPressed: () => controller.setActive(system.id),
         ),
@@ -131,6 +685,11 @@ class _SystemRow extends ConsumerWidget {
                   label: l10n.settingsSignInAgain,
                   onPressed: () => context.push('/add?system=${Uri.encodeComponent(system.id)}'),
                 ),
+              NeoButton(label: l10n.settingsPhoneSystemRename, onPressed: () => _rename(context, ref)),
+              if (total > 1 && index > 0)
+                NeoTextButton(label: l10n.settingsMoveUp, onPressed: () => controller.reorder(index, index - 1)),
+              if (total > 1 && index < total - 1)
+                NeoTextButton(label: l10n.settingsMoveDown, onPressed: () => controller.reorder(index, index + 1)),
               NeoButton(
                 label: l10n.settingsRemove,
                 icon: NeoIcons.remove,
@@ -142,6 +701,16 @@ class _SystemRow extends ConsumerWidget {
         const Hairline(),
       ],
     );
+  }
+
+  Future<void> _rename(BuildContext context, WidgetRef ref) async {
+    final saved = await showNeoSheet<String>(
+      context: context,
+      builder: (context, bottom) => _RenameSystemSheet(bottom: bottom, initialName: system.name),
+    );
+    if (saved != null && saved.trim().isNotEmpty) {
+      await ref.read(phoneSystemsProvider.notifier).rename(system.id, saved);
+    }
   }
 
   Future<void> _confirmRemove(BuildContext context, WidgetRef ref) async {
@@ -166,3 +735,88 @@ class _SystemRow extends ConsumerWidget {
     if (yes ?? false) await ref.read(phoneSystemsProvider.notifier).remove(system.id);
   }
 }
+
+class _RenameSystemSheet extends StatefulWidget {
+  const _RenameSystemSheet({required this.bottom, required this.initialName});
+
+  final bool bottom;
+  final String initialName;
+
+  @override
+  State<_RenameSystemSheet> createState() => _RenameSystemSheetState();
+}
+
+class _RenameSystemSheetState extends State<_RenameSystemSheet> {
+  late final TextEditingController _controller = TextEditingController(text: widget.initialName);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return NeoSheet(
+      title: l10n.settingsPhoneSystemRenameTitle,
+      bottom: widget.bottom,
+      body: Padding(
+        padding: const EdgeInsets.only(top: NeoSpace.s2),
+        child: NeoTextField(
+          fieldKey: const Key('rename-system-field'),
+          label: l10n.settingsPhoneSystemName,
+          controller: _controller,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (value) => Navigator.of(context).pop(value),
+        ),
+      ),
+      actions: [
+        NeoButton(
+          label: l10n.cancel,
+          height: widget.bottom ? 48 : 44,
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        NeoButton(
+          label: l10n.statusSave,
+          kind: NeoButtonKind.primary,
+          height: widget.bottom ? 48 : 44,
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+        ),
+      ],
+    );
+  }
+}
+
+String _ringToneLabel(AppLocalizations l10n, RingToneChoice tone) => switch (tone) {
+  RingToneChoice.system => l10n.settingsRingToneSystem,
+  RingToneChoice.chord => l10n.settingsToneChord,
+  RingToneChoice.classic => l10n.settingsToneClassic,
+  RingToneChoice.bright => l10n.settingsToneBright,
+  RingToneChoice.soft => l10n.settingsToneSoft,
+};
+
+String _routeLabel(AppLocalizations l10n, AudioRouteChoice route) => switch (route) {
+  AudioRouteChoice.earpiece => l10n.settingsRouteEarpiece,
+  AudioRouteChoice.speaker => l10n.settingsRouteSpeaker,
+  AudioRouteChoice.bluetooth => l10n.settingsRouteBluetooth,
+};
+
+String _permissionLabel(AppLocalizations l10n, PermissionState state) => switch (state) {
+  PermissionState.granted => l10n.settingsPermissionGranted,
+  PermissionState.denied => l10n.settingsPermissionDenied,
+  PermissionState.notDetermined => l10n.settingsPermissionDefault,
+};
+
+String _lockTimeoutLabel(AppLocalizations l10n, int seconds) => switch (seconds) {
+  0 => l10n.settingsAppLockImmediately,
+  60 => l10n.settingsAppLock1m,
+  300 => l10n.settingsAppLock5m,
+  900 => l10n.settingsAppLock15m,
+  1800 => l10n.settingsAppLock30m,
+  _ => l10n.settingsAppLock1m,
+};
+
+String _serverVersionLine(AppLocalizations l10n, String name, String version) =>
+    version.isEmpty ? l10n.settingsServerVersionUnknown(name) : l10n.settingsServerVersion(name, version);

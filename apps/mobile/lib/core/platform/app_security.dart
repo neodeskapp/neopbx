@@ -1,0 +1,99 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:local_auth/local_auth.dart';
+
+/// Prompts the person's fingerprint, face or device unlock via `local_auth`.
+abstract interface class BiometricAuthenticator {
+  Future<bool> isSupported();
+  Future<bool> authenticate({required String localizedReason});
+}
+
+/// Real [BiometricAuthenticator] backed by `local_auth`.
+class PlatformBiometricAuthenticator implements BiometricAuthenticator {
+  PlatformBiometricAuthenticator([LocalAuthentication? auth]) : _auth = auth ?? LocalAuthentication();
+
+  final LocalAuthentication _auth;
+
+  @override
+  Future<bool> isSupported() async {
+    try {
+      final supported = await _auth.isDeviceSupported();
+      final canCheck = await _auth.canCheckBiometrics;
+      return supported || canCheck;
+    } on Object {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> authenticate({required String localizedReason}) async {
+    try {
+      return await _auth.authenticate(
+        localizedReason: localizedReason,
+        sensitiveTransaction: true,
+        persistAcrossBackgrounding: true,
+      );
+    } on Object {
+      return false;
+    }
+  }
+}
+
+/// In-memory [BiometricAuthenticator] fake for tests.
+class FakeBiometricAuthenticator implements BiometricAuthenticator {
+  FakeBiometricAuthenticator({this.supported = true, this.nextResult = true});
+
+  bool supported;
+  bool nextResult;
+  final List<String> reasons = [];
+
+  @override
+  Future<bool> isSupported() async => supported;
+
+  @override
+  Future<bool> authenticate({required String localizedReason}) async {
+    reasons.add(localizedReason);
+    return nextResult;
+  }
+}
+
+/// Controls native app-switcher privacy protection (`FLAG_SECURE` on Android,
+/// privacy overlay in `SceneDelegate` on iOS).
+abstract interface class AppSwitcherShield {
+  Future<void> setProtected(bool enabled);
+}
+
+/// [AppSwitcherShield] over the platform channel `org.neopbx.app/app_security`.
+class PlatformAppSwitcherShield implements AppSwitcherShield {
+  const PlatformAppSwitcherShield([MethodChannel? channel]) : _channel = channel ?? defaultChannel;
+
+  static const defaultChannel = MethodChannel('org.neopbx.app/app_security');
+  final MethodChannel _channel;
+
+  @override
+  Future<void> setProtected(bool enabled) async {
+    try {
+      await _channel.invokeMethod<void>('setScreenProtection', {'enabled': enabled});
+    } on MissingPluginException {
+      // Non-mobile platforms ignore screen protection.
+    } on PlatformException {
+      // Best effort; the Dart lifecycle cover still protects the screen.
+    }
+  }
+}
+
+/// In-memory [AppSwitcherShield] fake for tests.
+class FakeAppSwitcherShield implements AppSwitcherShield {
+  bool protected = false;
+  final List<bool> history = [];
+
+  @override
+  Future<void> setProtected(bool enabled) async {
+    protected = enabled;
+    history.add(enabled);
+  }
+}
+
+final biometricAuthenticatorProvider = Provider<BiometricAuthenticator>((ref) => PlatformBiometricAuthenticator());
+
+final appSwitcherShieldProvider = Provider<AppSwitcherShield>((ref) => const PlatformAppSwitcherShield());

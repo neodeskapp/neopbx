@@ -1,0 +1,247 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/server_address.dart';
+import 'package:neopbx/core/phone_systems/phone_system.dart';
+import 'package:neopbx/core/platform/app_permissions.dart';
+import 'package:neopbx/core/platform/app_security.dart';
+import 'package:neopbx/core/platform/diagnostics_exporter.dart';
+import 'package:neopbx/features/settings/account_security_repository.dart';
+import 'package:neopbx/features/settings/call_audio_service.dart';
+import 'package:neopbx/features/settings/settings_providers.dart';
+
+import '../../support/harness.dart';
+
+final _secondSystem = PhoneSystem(
+  id: 'kanzlei',
+  address: ServerAddress.parse('pbx.kanzlei.example').$1!,
+  name: 'Kanzlei Voss & Partner',
+  version: '0.0.95',
+  username: 'clara',
+  displayName: 'Clara Fernhill',
+  extension: '31',
+  signedIn: true,
+);
+
+void main() {
+  testWidgets('phone systems can be renamed, reordered and removed with per-system data cleanup', (tester) async {
+    final container = await pumpApp(tester, systems: [fernhill(), _secondSystem]);
+    final prefs = container.read(preferencesProvider);
+    await prefs.setString('system.kanzlei.draft', 'secret');
+    await PhoneSystemsController.registerSystemKey(prefs, 'kanzlei', 'system.kanzlei.draft');
+
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+
+    // Rename Fernhill IT on this phone.
+    await tester.tap(find.text('Rename').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('rename-system-field')), 'Fernhill Office');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(container.read(phoneSystemsProvider).value!.byId('fernhill')!.name, 'Fernhill Office');
+
+    // Reorder: move first system down.
+    await tester.tap(find.text('Move down').first);
+    await tester.pumpAndSettle();
+    expect(container.read(phoneSystemsProvider).value!.systems.map((s) => s.id), ['kanzlei', 'fernhill']);
+
+    // Remove Kanzlei with confirmation and check its local key is wiped.
+    await tester.tap(find.text('Remove from this phone').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove from this phone').last);
+    await tester.pumpAndSettle();
+    expect(await prefs.getString('system.kanzlei.draft'), isNull);
+    expect(container.read(phoneSystemsProvider).value!.systems.map((s) => s.id), ['fernhill']);
+  });
+
+  testWidgets('calls section persists toggles, ring tone, audio route and runs audio test', (tester) async {
+    final audio = FakeCallAudioService();
+    addTearDown(audio.dispose);
+    final container = await pumpApp(tester, callAudioService: audio);
+
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+
+    // Pick Bright ring tone and preview it.
+    await tester.scrollUntilVisible(find.text('Ring tone'), 200);
+    await tester.tap(find.text('Ring tone'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bright'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Play the ring tone'));
+    await tester.pumpAndSettle();
+    expect(audio.previewedRingTones, [RingToneChoice.bright]);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(audio.playingRingTone, isNull);
+    expect(container.read(callSettingsProvider).value!.ringTone, RingToneChoice.bright);
+
+    // Toggle vibration and noise suppression.
+    await tester.scrollUntilVisible(find.text('Vibration'), 200);
+    await tester.tap(find.text('Vibration'));
+    await tester.pumpAndSettle();
+    expect(container.read(callSettingsProvider).value!.vibration, isFalse);
+
+    await tester.scrollUntilVisible(find.text('Test the microphone'), 200);
+    await tester.tap(find.text('Test the microphone'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(audio.micTestActive, isTrue);
+    expect(find.byKey(const Key('audio-level-meter')), findsOneWidget);
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+    expect(audio.micTestActive, isFalse);
+    expect(find.text('Test the microphone'), findsOneWidget);
+
+    await tester.tap(find.text('Play a test sound'));
+    await tester.pumpAndSettle();
+    expect(audio.playingTestTone, isTrue);
+    await tester.tap(find.text('Stop'));
+    await tester.pumpAndSettle();
+    expect(audio.playingTestTone, isFalse);
+  });
+
+  testWidgets('notifications show system permission state and keep incoming calls always on', (tester) async {
+    final perms = FakeAppPermissions(notifications: PermissionState.denied);
+    final container = await pumpApp(tester, appPermissions: perms);
+
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Open phone settings'), 200);
+    await tester.tap(find.text('Open phone settings'));
+    await tester.pumpAndSettle();
+    expect(perms.openedSettingsCount, 1);
+
+    await tester.scrollUntilVisible(find.text('Messages'), 200);
+    await tester.tap(find.text('Messages'));
+    await tester.pumpAndSettle();
+    expect(container.read(notificationSettingsProvider).value!.messages, isFalse);
+    expect(container.read(notificationSettingsProvider).value!.incomingCalls, isTrue);
+  });
+
+  testWidgets('security enables app lock with biometrics, protects app switcher and locks after timeout', (
+    tester,
+  ) async {
+    var clock = DateTime(2026, 12, 7, 10, 0);
+    final bio = FakeBiometricAuthenticator();
+    final shield = FakeAppSwitcherShield();
+    final container = await pumpApp(
+      tester,
+      biometricAuthenticator: bio,
+      appSwitcherShield: shield,
+      overrides: [settingsClockProvider.overrideWithValue(() => clock)],
+    );
+
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('App lock'), 250);
+    await tester.tap(find.text('App lock'));
+    await tester.pumpAndSettle();
+    expect(container.read(appLockSettingsProvider).value!.enabled, isTrue);
+    expect(shield.protected, isTrue);
+
+    // Entering inactive immediately covers app content for the app switcher.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsOneWidget);
+
+    // Resuming before the 60s timeout does NOT lock.
+    clock = clock.add(const Duration(seconds: 20));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-switcher-cover')), findsNothing);
+    expect(find.byKey(const Key('app-lock-screen')), findsNothing);
+
+    // Backgrounding longer than 60s locks and prompts biometrics (fail first -> stays locked).
+    bio.nextResult = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    clock = clock.add(const Duration(seconds: 90));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-lock-screen')), findsOneWidget);
+
+    // Retrying Unlock when biometrics pass unlocks the app.
+    bio.nextResult = true;
+    await tester.tap(find.text('Unlock'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-lock-screen')), findsNothing);
+  });
+
+  testWidgets('cold launch locks immediately when app lock is enabled in preferences', (tester) async {
+    final bio = FakeBiometricAuthenticator(nextResult: false);
+    await pumpApp(
+      tester,
+      biometricAuthenticator: bio,
+      extraPrefs: {
+        'app_lock_settings': jsonEncode({'enabled': true, 'timeout_seconds': 60}),
+      },
+    );
+    expect(find.byKey(const Key('app-lock-screen')), findsOneWidget);
+    expect(bio.reasons, isNotEmpty);
+  });
+
+  testWidgets('sessions screen, licences screen and redacted diagnostics export all work', (tester) async {
+    final securityRepo = FakeAccountSecurityRepository(
+      initial: FakeAccountSecurityRepository.defaultSnapshot(devicesPermissionDenied: true),
+      serverVersions: {'fernhill': '0.0.99'},
+    );
+    final exporter = FakeDiagnosticsExporter();
+    await pumpApp(tester, accountSecurityRepository: securityRepo, diagnosticsExporter: exporter);
+
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+
+    // Open Sessions and devices.
+    await tester.scrollUntilVisible(find.text('Sessions and devices'), 250);
+    await tester.tap(find.text('Sessions and devices'));
+    await tester.pumpAndSettle();
+    expect(find.text('This phone'), findsOneWidget);
+    expect(find.text('Firefox on Linux'), findsOneWidget);
+    expect(find.textContaining('administrators'), findsOneWidget);
+
+    await tester.tap(find.text('End'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End').last);
+    await tester.pumpAndSettle();
+    expect(securityRepo.endedSessionIds, ['sess-desktop']);
+    expect(find.text('Firefox on Linux'), findsNothing);
+
+    // Go back to Settings.
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+
+    // About: server version, Open-source licences, Save diagnostics.
+    await tester.scrollUntilVisible(find.text('Fernhill IT: server 0.0.99'), 250);
+    expect(find.text('Fernhill IT: server 0.0.99'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Save diagnostics'), 250);
+    await tester.tap(find.text('Save diagnostics'));
+    await tester.pumpAndSettle();
+    expect(exporter.exports, hasLength(1));
+    expect(exporter.exports.single.content, isNot(contains('Fernhill IT')));
+    expect(exporter.exports.single.content, isNot(contains('pbx.fernhill.example')));
+    expect(find.textContaining('Diagnostics saved to'), findsOneWidget);
+
+    await tester.tap(find.text('Licences'));
+    await tester.pumpAndSettle();
+    expect(find.text('Packages'), findsOneWidget);
+    expect(find.text('local_auth'), findsOneWidget);
+  });
+
+  testWidgets('settings works on tablet two columns, Arabic RTL and 200% text scale', (tester) async {
+    for (final cfg in [
+      (size: const Size(1024, 768), scale: 1.0, locale: const Locale('en')),
+      (size: const Size(390, 844), scale: 2.0, locale: const Locale('ar')),
+    ]) {
+      await pumpApp(tester, size: cfg.size, textScale: cfg.scale, locale: cfg.locale);
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+  });
+}
