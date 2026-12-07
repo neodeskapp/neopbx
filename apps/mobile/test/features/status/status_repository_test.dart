@@ -285,6 +285,16 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 40));
     }
     expect(updates.last.status, 'available');
+
+    server.statusData = {...server.statusData, 'status': 'custom_1', 'message': 'Focus block'};
+    server.sendLive({
+      'type': 'extension_status_changed',
+      'data': {'extension_id': '200'},
+    });
+    for (var i = 0; i < 40 && updates.last.status != 'custom_1'; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+    }
+    expect(updates.last.status, 'custom_1');
   });
 
   test('surfaces server validation errors on setStatus', () async {

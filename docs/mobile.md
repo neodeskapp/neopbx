@@ -218,11 +218,11 @@ place.
   in Settings.
 - **Forwarding** (`lib/features/settings/forwarding_repository.dart`, `forwarding_screen.dart`):
   `ServerForwardingRepository` reads the person's own extension via `GET /api/me/status`, reads
-  and updates rules via `GET`/`PUT /api/extensions/{id}/forwarding`, reads server status names via
-  `GET /api/settings/statuses`, lists colleague targets via `GET /api/statuses` (excluding self)
+  and updates rules via `GET`/`PATCH /api/extensions/{id}/forwarding`, reads server status names
+  via `GET /api/status-settings`, lists colleague targets via `GET /api/statuses` (excluding self)
   and voicemail boxes via `GET /api/voicemail/my-boxes`, and manages exceptions via
   `GET`/`POST /api/extensions/{id}/forwarding/exceptions` and
-  `PUT`/`DELETE /api/extensions/{id}/forwarding/exceptions/{exception_id}`. Server validation
+  `PATCH`/`DELETE /api/extensions/{id}/forwarding/exceptions/{exception_id}`. Server validation
   messages are shown at the field that failed.
 - **Settings** (`lib/features/settings/`): one screen (two columns on a tablet) with Phone systems
   (active system for the dial pad, add, sign in again, rename on this phone, reorder and remove
@@ -234,9 +234,9 @@ place.
   settings when off; calls stay on; toggles for messages, voicemail and missed calls), Security
   (biometric app lock through `local_auth` with configurable timeout and app switcher privacy
   cover, Sessions and devices via `GET /api/me/sessions`, `DELETE /api/me/sessions/{id}`,
-  `POST /api/auth/logout-all`, and `GET /api/devices` + `GET /api/devices/registrations` when
-  permitted, and sign out of this phone), and About (app version, server version per phone system
-  from `GET /api/health`, open-source licences and Save diagnostics).
+  `POST /api/auth/logout-everywhere`, and `GET /api/devices` + `GET /api/devices/registrations`
+  when permitted, and sign out of this phone), and About (app version, server version per phone
+  system from `GET /api/health`, open-source licences and Save diagnostics).
 - **First run and microphone state** (`lib/features/settings/first_run_screen.dart`,
   `no_microphone_view.dart`): after the first sign-in, `/setup` walks through confirming the phone
   system, microphone permission with a plain reason, notification permission and the audio test.

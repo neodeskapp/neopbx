@@ -127,6 +127,7 @@ class _ForwardingScreenState extends ConsumerState<ForwardingScreen> {
   String? _ringSecondsError;
   String? _targetError;
   String? _namesError;
+  String? _custom2Error;
   String? _formError;
 
   @override
@@ -194,6 +195,7 @@ class _ForwardingScreenState extends ConsumerState<ForwardingScreen> {
       _ringSecondsError = null;
       _targetError = null;
       _namesError = null;
+      _custom2Error = null;
       _formError = null;
     });
 
@@ -222,7 +224,15 @@ class _ForwardingScreenState extends ConsumerState<ForwardingScreen> {
           case 'phone_number_invalid':
             _mobileError = msg;
           case 'status_profile_invalid':
-            _ringSecondsError = msg;
+            if (_invalidStatusName(body.custom1Name ?? '')) {
+              _namesError = msg;
+            } else if (_invalidStatusName(body.custom2Name ?? '')) {
+              _custom2Error = msg;
+            } else if (_selectedStatus == 'dnd') {
+              _formError = msg;
+            } else {
+              _ringSecondsError = msg;
+            }
           case 'forward_target_invalid':
             _targetError = msg;
           case 'name_invalid':
@@ -465,8 +475,10 @@ class _ForwardingScreenState extends ConsumerState<ForwardingScreen> {
           hint: snapshot.serverNames.custom2.isNotEmpty ? snapshot.serverNames.custom2 : l10n.forwardingStatusCustom2,
           controller: _custom2Controller,
           enabled: !_saving,
+          errorText: _custom2Error,
           onChanged: (_) => setState(() {
             _namesError = null;
+            _custom2Error = null;
             _saved = false;
           }),
         ),
@@ -1431,6 +1443,8 @@ String _exceptionSummary(AppLocalizations l10n, ForwardingSnapshot snapshot, For
   ];
   return parts.join(', ');
 }
+
+bool _invalidStatusName(String value) => value.runes.length > 40 || value.runes.any((r) => r < 0x20 || r == 0x7f);
 
 bool _hoursInvalid(String from, String to) {
   if (from.isEmpty && to.isEmpty) return false;

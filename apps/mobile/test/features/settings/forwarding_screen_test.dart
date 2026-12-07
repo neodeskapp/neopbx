@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/core/api/api_caller.dart';
+import 'package:neopbx/design/design.dart';
 import 'package:neopbx/features/settings/forwarding_repository.dart';
 
 import '../../support/harness.dart';
@@ -92,7 +93,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save forwarding'));
     await tester.pumpAndSettle();
-    expect(find.text('Enter a valid mobile number.'), findsOneWidget);
+    expect(
+      tester
+          .widget<NeoTextField>(
+            find.ancestor(of: find.byKey(const Key('forwarding-mobile-field')), matching: find.byType(NeoTextField)),
+          )
+          .errorText,
+      'Enter a valid mobile number.',
+    );
+    expect(find.byType(NoticeBox), findsNothing);
 
     repo.saveError = const ApiException(
       ApiFailure.refused,
@@ -102,7 +111,64 @@ void main() {
     );
     await tester.tap(find.text('Save forwarding'));
     await tester.pumpAndSettle();
-    expect(find.text('Ring time must be between 5 and 600 seconds.'), findsOneWidget);
+    expect(
+      tester
+          .widget<NeoTextField>(
+            find.ancestor(
+              of: find.byKey(const Key('forwarding-ring-seconds-field')),
+              matching: find.byType(NeoTextField),
+            ),
+          )
+          .errorText,
+      'Ring time must be between 5 and 600 seconds.',
+    );
+    expect(find.byType(NoticeBox), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const Key('forwarding-custom2-field')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('forwarding-custom2-field')), 'x' * 41);
+    repo.saveError = const ApiException(
+      ApiFailure.refused,
+      status: 400,
+      code: 'status_profile_invalid',
+      message: 'Status name is too long.',
+    );
+    await tester.ensureVisible(find.text('Save forwarding'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save forwarding'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<NeoTextField>(
+            find.ancestor(of: find.byKey(const Key('forwarding-custom2-field')), matching: find.byType(NeoTextField)),
+          )
+          .errorText,
+      'Status name is too long.',
+    );
+    expect(find.byType(NoticeBox), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const Key('forwarding-custom2-field')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('forwarding-custom2-field')), 'Deep work');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    for (final s in tester.stateList<ScrollableState>(find.byType(Scrollable))) {
+      if (s.position.axis == Axis.vertical) s.position.jumpTo(0);
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Do not disturb'));
+    await tester.pumpAndSettle();
+    repo.saveError = const ApiException(
+      ApiFailure.refused,
+      status: 400,
+      code: 'status_profile_invalid',
+      message: 'Status profile could not be saved.',
+    );
+    await tester.ensureVisible(find.text('Save forwarding'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save forwarding'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(NoticeBox, 'Status profile could not be saved.'), findsOneWidget);
   });
 
   testWidgets('adds, shows field errors on, and deletes forwarding exceptions', (tester) async {

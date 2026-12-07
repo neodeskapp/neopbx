@@ -75,8 +75,11 @@ class ServerAccountSecurityRepository implements AccountSecurityRepository {
     String? extensionId;
     try {
       final status = await conn.api.getMyStatus();
-      extensionId = status.extensionId;
+      extensionId = status.extensionId.trim();
     } on ApiException {
+      return (const <RegisteredDeviceInfo>[], false);
+    }
+    if (extensionId.isEmpty) {
       return (const <RegisteredDeviceInfo>[], false);
     }
 
@@ -95,12 +98,13 @@ class ServerAccountSecurityRepository implements AccountSecurityRepository {
       }
       final list = [
         for (final d in page.items)
-          RegisteredDeviceInfo(
-            id: d.id,
-            name: d.name.isNotEmpty ? d.name : d.sipUsername,
-            deviceType: d.kind,
-            registered: onlineIds.contains(d.id),
-          ),
+          if (d.extensionId == extensionId)
+            RegisteredDeviceInfo(
+              id: d.id,
+              name: d.name.isNotEmpty ? d.name : d.sipUsername,
+              deviceType: d.kind,
+              registered: onlineIds.contains(d.id),
+            ),
       ];
       return (list, false);
     } on ApiException catch (e) {

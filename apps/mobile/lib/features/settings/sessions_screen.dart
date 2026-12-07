@@ -202,7 +202,6 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                       leading: Icon(_deviceIcon(d.deviceType)),
                       title: d.name,
                       subtitle: d.registered ? l10n.settingsDeviceOnline : l10n.settingsDeviceOffline,
-                      trailing: PresenceMark(kind: d.registered ? PresenceKind.available : PresenceKind.offline),
                     ),
                 ],
               ],

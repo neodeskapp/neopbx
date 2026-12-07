@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../core/api/http_api_caller.dart';
+import '../../core/phone_systems/connection.dart';
 import '../../core/platform/app_permissions.dart';
 import '../../core/platform/app_security.dart';
 import 'call_audio_service.dart';
@@ -45,20 +48,51 @@ class LocaleController extends AsyncNotifier<Locale?> {
 
   @override
   Future<Locale?> build() async {
+    ref.listen(activeConnectionProvider, (_, next) {
+      final caller = next.value?.caller;
+      if (caller is HttpApiCaller) caller.language = _effectiveTag(state.value);
+    });
     final stored = await ref.read(preferencesProvider).getString(key);
-    if (stored == null || stored.isEmpty) return null;
-    final parts = stored.split('_');
-    return Locale(parts.first, parts.length > 1 ? parts[1] : null);
+    Locale? parsed;
+    if (stored != null && stored.isNotEmpty) {
+      final parts = stored.split('_');
+      parsed = Locale(parts.first, parts.length > 1 ? parts[1] : null);
+    }
+    _syncConnectionLanguage(parsed);
+    return parsed;
   }
 
   /// [locale] null follows the phone.
   Future<void> set(Locale? locale) async {
     state = AsyncData(locale);
+    _syncConnectionLanguage(locale);
     final prefs = ref.read(preferencesProvider);
     if (locale == null) {
       await prefs.remove(key);
     } else {
       await prefs.setString(key, [locale.languageCode, if (locale.countryCode != null) locale.countryCode].join('_'));
+    }
+  }
+
+  String _effectiveTag(Locale? locale) {
+    if (locale != null) return locale.toLanguageTag();
+    try {
+      return WidgetsBinding.instance.platformDispatcher.locale.toLanguageTag();
+    } on Object {
+      return PlatformDispatcher.instance.locale.toLanguageTag();
+    }
+  }
+
+  void _syncConnectionLanguage(Locale? locale) {
+    final tag = _effectiveTag(locale);
+    final factory = ref.read(connectionFactoryProvider);
+    if (factory is HttpConnectionFactory) factory.language = tag;
+    final activeCaller = ref.read(activeConnectionProvider).value?.caller;
+    if (activeCaller is HttpApiCaller) activeCaller.language = tag;
+    final systems = ref.read(phoneSystemsProvider).value?.systems ?? const [];
+    for (final s in systems) {
+      final caller = ref.read(connectionProvider(s.id)).value?.caller;
+      if (caller is HttpApiCaller) caller.language = tag;
     }
   }
 }

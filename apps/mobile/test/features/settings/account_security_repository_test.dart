@@ -1,22 +1,31 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Locale;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/cookie_jar.dart';
 import 'package:neopbx/core/api/http_api_caller.dart';
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/phone_systems/connection.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
+import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/settings/account_security_repository.dart';
+import 'package:neopbx/features/settings/settings_providers.dart';
 
 class _LocalSecurityServer {
   _LocalSecurityServer._(this._server);
 
   final HttpServer _server;
   int devicesStatus = 200;
+  int devicesCalls = 0;
+  String extensionId = '200';
   final List<String> endedSessions = [];
+  int logoutCalls = 0;
   int logoutEverywhereCalls = 0;
+  String? lastAcceptLanguage;
 
   static Future<_LocalSecurityServer> start() async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -41,6 +50,7 @@ class _LocalSecurityServer {
   Future<void> _serve() async {
     await for (final req in _server) {
       final path = req.uri.path;
+      lastAcceptLanguage = req.headers.value(HttpHeaders.acceptLanguageHeader);
       if (req.method == 'GET' && path == '/api/auth/state') {
         req.response.headers.add(HttpHeaders.setCookieHeader, 'neopbx_csrf=csrf.mac; Path=/; HttpOnly');
         _reply(req, 200, {
@@ -94,6 +104,11 @@ class _LocalSecurityServer {
         _reply(req, 200, {'success': true, 'data': null});
         continue;
       }
+      if (req.method == 'POST' && path == '/api/auth/logout') {
+        logoutCalls++;
+        _reply(req, 200, {'success': true, 'data': null});
+        continue;
+      }
       if (req.method == 'POST' && path == '/api/auth/logout-everywhere') {
         logoutEverywhereCalls++;
         _reply(req, 200, {
@@ -106,7 +121,7 @@ class _LocalSecurityServer {
         _reply(req, 200, {
           'success': true,
           'data': {
-            'extension_id': '200',
+            'extension_id': extensionId,
             'number': '200',
             'name': 'Clara Fernhill',
             'department_id': '1',
@@ -122,6 +137,7 @@ class _LocalSecurityServer {
         continue;
       }
       if (req.method == 'GET' && path == '/api/devices') {
+        devicesCalls++;
         if (devicesStatus != 200) {
           _reply(req, devicesStatus, {'success': false, 'code': 'permission_denied', 'error': 'No access.'});
           continue;
@@ -143,8 +159,21 @@ class _LocalSecurityServer {
                 'created_at': '2026-12-01T00:00:00.000Z',
                 'updated_at': '2026-12-01T00:00:00.000Z',
               },
+              {
+                'id': 'd2',
+                'extension_id': '201',
+                'department_id': '1',
+                'name': 'Other colleague phone',
+                'kind': 'desk_phone',
+                'transport': 'tls',
+                'sip_username': '201-desk',
+                'emergency_caller_id': '',
+                'enabled': true,
+                'created_at': '2026-12-01T00:00:00.000Z',
+                'updated_at': '2026-12-01T00:00:00.000Z',
+              },
             ],
-            'total': 1,
+            'total': 2,
             'limit': 100,
             'offset': 0,
           },
@@ -240,5 +269,121 @@ void main() {
     expect(snapshot.sessions, hasLength(2));
     expect(snapshot.devices, isEmpty);
     expect(snapshot.devicesPermissionDenied, isTrue);
+  });
+
+  test('skips GET /api/devices when the signed-in account has no extension', () async {
+    final server = await _LocalSecurityServer.start();
+    addTearDown(server.close);
+    server.extensionId = '';
+    final conn = server.connection();
+    final repo = ServerAccountSecurityRepository(
+      getActiveConnection: () async => conn,
+      getConnectionForSystem: (_) async => conn,
+    );
+
+    final snapshot = await repo.loadSessionsAndDevices();
+    expect(snapshot.devices, isEmpty);
+    expect(snapshot.devicesPermissionDenied, isFalse);
+    expect(server.devicesCalls, 0);
+  });
+
+  test(
+    'removing a phone system signs out on that server, wipes its session and keys, and keeps other systems',
+    () async {
+      final fernhillServer = await _LocalSecurityServer.start();
+      final kanzleiServer = await _LocalSecurityServer.start();
+      addTearDown(fernhillServer.close);
+      addTearDown(kanzleiServer.close);
+
+      final prefs = MemoryPreferencesStore();
+      final secrets = MemorySecretStore();
+      final container = ProviderContainer(
+        overrides: [
+          appConfigProvider.overrideWithValue(const AppConfig(allowPlainHttp: true)),
+          preferencesProvider.overrideWithValue(prefs),
+          secretStoreProvider.overrideWithValue(secrets),
+          connectionFactoryProvider.overrideWithValue(HttpConnectionFactory(client: HttpClient.new)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final fernhill = PhoneSystem(
+        id: 'fernhill',
+        address: fernhillServer.address,
+        name: 'Fernhill IT',
+        version: '0.1.5',
+        username: 'clara',
+        signedIn: true,
+      );
+      final kanzlei = PhoneSystem(
+        id: 'kanzlei',
+        address: kanzleiServer.address,
+        name: 'Kanzlei',
+        version: '0.1.5',
+        username: 'clara',
+        signedIn: true,
+      );
+
+      await container.read(phoneSystemsProvider.notifier).add(fernhill, CookieJar({'neopbx.sid': 'a' * 64}));
+      await container.read(phoneSystemsProvider.notifier).add(kanzlei, CookieJar({'neopbx.sid': 'b' * 64}));
+      await prefs.setString('draft.fernhill', 'keep');
+      await prefs.setString('draft.kanzlei', 'wipe');
+      await PhoneSystemsController.registerSystemKey(prefs, 'fernhill', 'draft.fernhill');
+      await PhoneSystemsController.registerSystemKey(prefs, 'kanzlei', 'draft.kanzlei');
+
+      expect(await secrets.read(fernhill.sessionKey), isNotNull);
+      expect(await secrets.read(kanzlei.sessionKey), isNotNull);
+
+      await container.read(phoneSystemsProvider.notifier).remove('kanzlei');
+
+      expect(kanzleiServer.logoutCalls, 1);
+      expect(fernhillServer.logoutCalls, 0);
+      expect(await secrets.read(kanzlei.sessionKey), isNull);
+      expect(await prefs.getString('draft.kanzlei'), isNull);
+      expect(await prefs.getString('system_keys.kanzlei'), isNull);
+      expect(await container.read(connectionProvider('kanzlei').future), isNull);
+
+      expect(await secrets.read(fernhill.sessionKey), isNotNull);
+      expect(await prefs.getString('draft.fernhill'), 'keep');
+      expect((await container.read(phoneSystemsProvider.future)).activeId, 'fernhill');
+    },
+  );
+
+  test('localeProvider propagates Accept-Language to active and newly opened HTTP connections', () async {
+    final server = await _LocalSecurityServer.start();
+    addTearDown(server.close);
+
+    final prefs = MemoryPreferencesStore();
+    final secrets = MemorySecretStore();
+    final container = ProviderContainer(
+      overrides: [
+        appConfigProvider.overrideWithValue(const AppConfig(allowPlainHttp: true)),
+        preferencesProvider.overrideWithValue(prefs),
+        secretStoreProvider.overrideWithValue(secrets),
+        connectionFactoryProvider.overrideWithValue(HttpConnectionFactory(client: HttpClient.new)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container
+        .read(phoneSystemsProvider.notifier)
+        .add(
+          PhoneSystem(
+            id: 'fernhill',
+            address: server.address,
+            name: 'Fernhill IT',
+            version: '0.1.5',
+            username: 'clara',
+            signedIn: true,
+          ),
+          CookieJar({'neopbx.sid': 'c' * 64}),
+        );
+
+    final active = await container.read(activeConnectionProvider.future);
+    await container.read(localeProvider.future);
+    await container.read(localeProvider.notifier).set(const Locale('de'));
+
+    await active!.api.getHealth();
+    expect(server.lastAcceptLanguage, 'de');
   });
 }
