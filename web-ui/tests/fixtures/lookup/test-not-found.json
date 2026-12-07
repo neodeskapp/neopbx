@@ -1,0 +1,19 @@
+{
+	"success": true,
+	"data": {
+		"contact": null,
+		"duration_ms": 7,
+		"error": "",
+		"found": false,
+		"number": "+493023125799",
+		"requests": [
+			{
+				"method": "GET",
+				"url": "http://127.0.0.1:40825/api/integrations/neopbx/contacts?number=%2B493023125799",
+				"status": 200,
+				"duration_ms": 7,
+				"error": ""
+			}
+		]
+	}
+}

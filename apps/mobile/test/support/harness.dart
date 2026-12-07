@@ -21,7 +21,7 @@ import 'package:neopbx/l10n/l10n.dart';
 /// A phone system of the sample company, signed in.
 PhoneSystem fernhill({bool signedIn = true}) => PhoneSystem(
   id: 'fernhill',
-  address: ServerAddress.parse('pbx.fernhill.example')!.$1!,
+  address: ServerAddress.parse('pbx.fernhill.example').$1!,
   name: 'Fernhill IT',
   version: '0.0.92',
   username: 'e2e_owner',

@@ -122,7 +122,7 @@
       },
       "local": {
        "arch": "<volatile>",
-       "build_published": false,
+       "build_published": true,
        "cpu_supported": false,
        "engine_installed": false,
        "engine_version": "",

@@ -21,6 +21,7 @@
 	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import CallScreen from '#lib/webcaller/CallScreen.svelte';
+	import { contactOf } from '#lib/webcaller/contact.ts';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import DialPad from '#lib/webcaller/DialPad.svelte';
 	import { appendKey, cleanNumber, isNumberLike, pasted } from '#lib/webcaller/dial.ts';
@@ -233,6 +234,7 @@
 	<CallScreen
 		{phone}
 		{nameOf}
+		contactOf={(c) => contactOf(caller.names[c.remote.number])}
 		canMerge={caller.profile?.features.merge ?? false}
 		onrecord={caller.profile?.features.record ? (c) => void toggleRecord(c) : undefined}
 		recording={current ? (recording[current.id] ?? false) : false}
