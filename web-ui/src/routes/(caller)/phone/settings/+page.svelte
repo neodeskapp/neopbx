@@ -123,8 +123,12 @@
 		} catch {
 			subsState = 'error';
 		}
-		const reg = await registration();
-		thisEndpoint = (await reg?.pushManager?.getSubscription())?.endpoint ?? null;
+		try {
+			const reg = await registration();
+			thisEndpoint = (await reg?.pushManager?.getSubscription())?.endpoint ?? null;
+		} catch {
+			thisEndpoint = null;
+		}
 	}
 
 	const pushOn = $derived(thisEndpoint !== null);
