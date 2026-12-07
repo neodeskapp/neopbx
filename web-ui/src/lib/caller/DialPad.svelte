@@ -116,6 +116,7 @@
 			</div>
 		{/if}
 		<TypedNumber
+			{column}
 			value={ui.number}
 			placeholder={t('caller.dial.empty')}
 			emptyLabel={t('caller.dial.nothing_typed')}

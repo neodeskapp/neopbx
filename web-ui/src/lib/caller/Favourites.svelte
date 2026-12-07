@@ -58,7 +58,7 @@
 	}
 	.label {
 		margin: 0;
-		padding: var(--np-space-5) var(--np-space-1) var(--np-space-2);
+		padding: var(--np-space-6) var(--np-space-1) var(--np-space-2);
 		color: var(--np-ink-2);
 		font-size: var(--np-size-1);
 		font-weight: 500;

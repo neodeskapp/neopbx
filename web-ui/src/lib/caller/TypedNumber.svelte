@@ -16,15 +16,17 @@
 		emptyLabel: string;
 		/** The id the dial pad's controls point at */
 		id?: string;
+		/** The desktop's column: the empty line in the text size */
+		column?: boolean;
 	}
 
-	let { value, placeholder, emptyLabel, id }: Props = $props();
+	let { value, placeholder, emptyLabel, id, column = false }: Props = $props();
 
 	const shown = $derived(/[a-zäöüß]/i.test(value) ? value : formatPhone(value));
 	const chars = $derived([...shown].map((c, i) => ({ c, i })));
 </script>
 
-<output {id} class="np-typed" aria-live="polite" aria-label={shown || emptyLabel}>
+<output {id} class={['np-typed', column && 'column']} aria-live="polite" aria-label={shown || emptyLabel}>
 	{#if shown}
 		<span class="line" use:fitText={shown}>
 			{#each chars as ch (ch.i + ch.c)}
@@ -69,6 +71,9 @@
 		font-size: var(--np-size-4);
 		font-weight: 400;
 		letter-spacing: 0;
+	}
+	.column .line.empty {
+		font-size: var(--np-size-3);
 	}
 	.d {
 		display: inline-block;
