@@ -160,21 +160,21 @@
 			</nav>
 
 			<div class="settings-pane">
-				{#if activeSection}
-					<h2 class="settings-section-title">{t(activeSection.labelKey)}</h2>
-				{/if}
-				{#if activeSection && activeSection.items.length > 1}
-					<nav class="settings-subtabs" aria-label={t(activeSection.labelKey)}>
-						{#each activeSection.items as item (item.id)}
-							<a
-								class="settings-subtab"
-								href={link(item.href)}
-								aria-current={item.id === activeItem?.id ? 'page' : undefined}
-							>
-								{t(item.labelKey)}
-							</a>
-						{/each}
-					</nav>
+				{#if matched.section && matched.item}
+					<h2 class="settings-section-title">{t(matched.section.labelKey)}</h2>
+					{#if matched.section.items.length > 1}
+						<nav class="settings-subtabs" aria-label={t(matched.section.labelKey)}>
+							{#each matched.section.items as item (item.id)}
+								<a
+									class="settings-subtab"
+									href={link(item.href)}
+									aria-current={item.id === activeItem?.id ? 'page' : undefined}
+								>
+									{t(item.labelKey)}
+								</a>
+							{/each}
+						</nav>
+					{/if}
 				{/if}
 
 				<div class="settings-pane-body">

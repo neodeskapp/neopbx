@@ -211,8 +211,8 @@ test('the server gets the microphone and camera while other permissions are deni
 });
 
 test('the incoming call window answers through the bridge', async () => {
-	// On the console's start page the web caller does not report its own state
-	await phone.goto(`${server}/`);
+	// On the account page the web caller is not mounted and does not report its own state
+	await phone.goto(`${server}/account`);
 	await phone.evaluate(() => {
 		const w = window as unknown as {
 			actions: unknown[];

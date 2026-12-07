@@ -28,7 +28,7 @@ interface ActionDef {
 const ACTIONS: readonly ActionDef[] = [
 	{
 		id: 'add-person',
-		icon: 'person_add',
+		icon: 'add',
 		title: (c) => c.t('search.action_add_person'),
 		keywords: 'add person new user account create member person hinzufugen benutzer anlegen konto',
 		allowed: (c) => c.can('account.create')
