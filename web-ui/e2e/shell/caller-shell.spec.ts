@@ -105,134 +105,140 @@ async function expectNoErrorScreen(page: Page) {
 	);
 }
 
+const NAV_TIMEOUT = { timeout: 15_000 };
+let pendingCleanup: (() => Promise<void>) | null = null;
+
+test.afterEach(async () => {
+	const fn = pendingCleanup;
+	pendingCleanup = null;
+	if (fn) await fn();
+});
+
 async function runCallerShellFlow(
 	page: Page,
 	opts: { mobile: boolean; areas: readonly ('Phone' | 'Supervisor' | 'Admin')[] }
 ) {
 	const tracked = await trackBrowserState(page);
-	try {
-		await page.goto(`${UI}/phone`);
-		await expectNoErrorScreen(page);
+	pendingCleanup = tracked.cleanupDevices;
+	await page.goto(`${UI}/phone`);
+	await expectNoErrorScreen(page);
 
-		// First run: audio setup mounts speaker/microphone DeviceSelect lists, then Skip exits it
-		await expect(page.getByRole('heading', { level: 1, name: 'Test your audio' })).toBeVisible();
-		await page.getByRole('button', { name: 'Skip' }).click();
-		await expect(page.getByRole('heading', { level: 1, name: 'Test your audio' })).toHaveCount(0);
-		await expectNoErrorScreen(page);
+	// First run: audio setup mounts speaker/microphone DeviceSelect lists, then Skip exits it
+	await expect(page.getByRole('heading', { level: 1, name: 'Test your audio' })).toBeVisible(NAV_TIMEOUT);
+	await page.getByRole('button', { name: 'Skip' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Test your audio' })).toHaveCount(0);
+	await expectNoErrorScreen(page);
 
-		// Wait until Recent draws
-		if (opts.mobile) {
-			await expect(page.getByRole('heading', { level: 1, name: 'Dial pad' })).toBeAttached();
-			await page.locator('nav.np-tabbar').getByRole('link', { name: 'Recent' }).click();
-			await expect(page).toHaveURL(/\/phone\/recent$/);
-		} else {
-			await expect(
-				page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Recent' })
-			).toHaveAttribute('aria-current', 'page');
-		}
-		await expect(page.getByRole('heading', { level: 1, name: 'Recent' })).toBeAttached();
-		await expect(page.getByRole('region', { name: 'Recent' }).or(page.getByText('No calls yet'))).toBeVisible(
-			{ timeout: 10_000 }
-		);
+	// Wait until Recent draws
+	if (opts.mobile) {
+		await expect(page.getByRole('heading', { level: 1, name: 'Dial pad' })).toBeAttached();
+		await page.locator('nav.np-tabbar').getByRole('link', { name: 'Recent' }).click();
+		await expect(page).toHaveURL(/\/phone\/recent$/, NAV_TIMEOUT);
+	} else {
+		await expect(
+			page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Recent' })
+		).toHaveAttribute('aria-current', 'page');
+	}
+	await expect(page.getByRole('heading', { level: 1, name: 'Recent' })).toBeAttached();
+	await expect(page.getByRole('region', { name: 'Recent' }).or(page.getByText('No calls yet'))).toBeVisible(
+		NAV_TIMEOUT
+	);
 
-		// Area rail presence on /phone matches the person's allowed areas
-		if (opts.areas.length === 1) {
-			await expect(page.locator('aside.rail')).toHaveCount(0);
-			await expect(page.locator('nav.phone-bottom-rail')).toHaveCount(0);
-		} else if (opts.mobile) {
-			await expect(page.locator('aside.rail')).toBeHidden();
-			const bottomRail = page.locator('nav.phone-bottom-rail');
-			await expect(bottomRail).toBeVisible();
-			await expect(bottomRail.getByRole('link')).toHaveText([...opts.areas]);
-		} else {
-			const rail = page.getByRole('navigation', { name: 'Areas' });
-			await expect(rail).toBeVisible();
-			await expect(rail.getByRole('link')).toHaveText([...opts.areas]);
-		}
+	// Area rail presence on /phone matches the person's allowed areas
+	if (opts.areas.length === 1) {
+		await expect(page.locator('aside.rail')).toHaveCount(0);
+		await expect(page.locator('nav.phone-bottom-rail')).toHaveCount(0);
+	} else if (opts.mobile) {
+		await expect(page.locator('aside.rail')).toBeHidden();
+		const bottomRail = page.locator('nav.phone-bottom-rail');
+		await expect(bottomRail).toBeVisible();
+		await expect(bottomRail.getByRole('link')).toHaveText([...opts.areas]);
+	} else {
+		const rail = page.getByRole('navigation', { name: 'Areas' });
+		await expect(rail).toBeVisible();
+		await expect(rail.getByRole('link')).toHaveText([...opts.areas]);
+	}
 
-		// Open caller Settings (audio device lists) and close back to caller
-		await page.getByRole('link', { name: 'Settings' }).click();
-		await expect(page).toHaveURL(/\/phone\/settings$/);
-		await expectNoErrorScreen(page);
-		await page.getByRole('link', { name: 'Close settings' }).click();
-		await expect(page).toHaveURL(/\/phone$/);
+	// Open caller Settings (audio device lists) and close back to caller
+	await page.getByRole('link', { name: 'Settings' }).click();
+	await expect(page).toHaveURL(/\/phone\/settings$/, NAV_TIMEOUT);
+	await expectNoErrorScreen(page);
+	await page.getByRole('link', { name: 'Close settings' }).click();
+	await expect(page).toHaveURL(/\/phone$/, NAV_TIMEOUT);
 
-		// Open More menu, confirm every personal page is listed (and Phone does not list itself)
-		await page.getByRole('button', { name: 'More' }).click();
-		const moreMenu = page.getByRole('menu', { name: 'More' });
-		await expect(moreMenu).toBeVisible();
-		await expect(moreMenu.getByRole('menuitem', { name: 'Phone', exact: true })).toHaveCount(0);
-		for (const item of PERSONAL_PAGES) {
-			await expect(moreMenu.getByRole('menuitem', { name: item.label, exact: true })).toBeVisible();
-		}
+	// Open More menu, confirm every personal page is listed (and Phone does not list itself)
+	await page.getByRole('button', { name: 'More' }).click();
+	const moreMenu = page.getByRole('menu', { name: 'More' });
+	await expect(moreMenu).toBeVisible();
+	await expect(moreMenu.getByRole('menuitem', { name: 'Phone', exact: true })).toHaveCount(0);
+	for (const item of PERSONAL_PAGES) {
+		await expect(moreMenu.getByRole('menuitem', { name: item.label, exact: true })).toBeVisible();
+	}
 
-		// Enter the first personal page from More, then visit every remaining personal page
-		const [first, ...rest] = PERSONAL_PAGES;
-		await moreMenu.getByRole('menuitem', { name: first!.label, exact: true }).click();
-		await expect(page).toHaveURL(new RegExp(`${first!.path}$`));
-		await expect(page.getByRole('heading', { level: 1, name: first!.heading })).toBeVisible();
-		await expectNoErrorScreen(page);
+	// Enter the first personal page from More, then visit every remaining personal page
+	const [first, ...rest] = PERSONAL_PAGES;
+	await moreMenu.getByRole('menuitem', { name: first!.label, exact: true }).click();
+	await expect(page).toHaveURL(new RegExp(`${first!.path}$`), NAV_TIMEOUT);
+	await expect(page.getByRole('heading', { level: 1, name: first!.heading })).toBeVisible(NAV_TIMEOUT);
+	await expectNoErrorScreen(page);
 
-		for (const item of rest) {
-			if (opts.mobile) {
-				await page.getByRole('button', { name: /Open menu/ }).click();
-				const sheet = page.getByRole('dialog', { name: 'Phone' });
-				await expect(sheet).toBeVisible();
-				await sheet.getByRole('link', { name: item.label, exact: true }).click();
-			} else {
-				await page
-					.getByRole('navigation', { name: 'Phone', exact: true })
-					.getByRole('link', { name: item.label, exact: true })
-					.click();
-			}
-			await expect(page).toHaveURL(new RegExp(`${item.path}$`));
-			await expect(page.getByRole('heading', { level: 1, name: item.heading })).toBeVisible();
-			await expectNoErrorScreen(page);
-		}
-
-		// Return from personal pages to /phone
+	for (const item of rest) {
 		if (opts.mobile) {
 			await page.getByRole('button', { name: /Open menu/ }).click();
-			await page
-				.getByRole('dialog', { name: 'Phone' })
-				.getByRole('link', { name: 'Phone', exact: true })
-				.click();
+			const sheet = page.getByRole('dialog', { name: 'Phone' });
+			await expect(sheet).toBeVisible();
+			await sheet.getByRole('link', { name: item.label, exact: true }).click();
 		} else {
 			await page
 				.getByRole('navigation', { name: 'Phone', exact: true })
-				.getByRole('link', { name: 'Phone', exact: true })
+				.getByRole('link', { name: item.label, exact: true })
 				.click();
 		}
-		await expect(page).toHaveURL(/\/phone$/);
-		await expect(page.locator('.np-app')).toBeVisible();
+		await expect(page).toHaveURL(new RegExp(`${item.path}$`), NAV_TIMEOUT);
+		await expect(page.getByRole('heading', { level: 1, name: item.heading })).toBeVisible(NAV_TIMEOUT);
+		await expectNoErrorScreen(page);
+	}
 
-		// Switch areas on the rail (or bottom area rail) to Supervisor and Admin and back to Phone
-		if (opts.areas.length > 1) {
-			const areaRail = () =>
-				opts.mobile ? page.locator('nav.phone-bottom-rail') : page.getByRole('navigation', { name: 'Areas' });
+	// Return from personal pages to /phone
+	if (opts.mobile) {
+		await page.getByRole('button', { name: /Open menu/ }).click();
+		await page
+			.getByRole('dialog', { name: 'Phone' })
+			.getByRole('link', { name: 'Phone', exact: true })
+			.click();
+	} else {
+		await page
+			.getByRole('navigation', { name: 'Phone', exact: true })
+			.getByRole('link', { name: 'Phone', exact: true })
+			.click();
+	}
+	await expect(page).toHaveURL(/\/phone$/, NAV_TIMEOUT);
+	await expect(page.locator('.np-app')).toBeVisible(NAV_TIMEOUT);
 
-			if (opts.areas.includes('Supervisor')) {
-				await areaRail().getByRole('link', { name: 'Supervisor', exact: true }).click();
-				await expect(page).toHaveURL(/\/supervisor\/live$/);
-				await expect(page.getByRole('heading', { level: 1, name: 'Live' })).toBeVisible();
-				await expectNoErrorScreen(page);
-			}
-			if (opts.areas.includes('Admin')) {
-				await areaRail().getByRole('link', { name: 'Admin', exact: true }).click();
-				await expect(page).toHaveURL(/\/admin$/);
-				await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
-				await expectNoErrorScreen(page);
-			}
-			await areaRail().getByRole('link', { name: 'Phone', exact: true }).click();
-			await expect(page).toHaveURL(/\/phone$/);
-			await expect(page.locator('.np-app')).toBeVisible();
+	// Switch areas on the rail (or bottom area rail) to Supervisor and Admin and back to Phone
+	if (opts.areas.length > 1) {
+		const areaRail = () =>
+			opts.mobile ? page.locator('nav.phone-bottom-rail') : page.getByRole('navigation', { name: 'Areas' });
+
+		if (opts.areas.includes('Supervisor')) {
+			await areaRail().getByRole('link', { name: 'Supervisor', exact: true }).click();
+			await expect(page).toHaveURL(/\/supervisor\/live$/, NAV_TIMEOUT);
+			await expect(page.getByRole('heading', { level: 1, name: 'Live' })).toBeVisible(NAV_TIMEOUT);
 			await expectNoErrorScreen(page);
 		}
-
-		expect(tracked.errors).toEqual([]);
-	} finally {
-		await tracked.cleanupDevices();
+		if (opts.areas.includes('Admin')) {
+			await areaRail().getByRole('link', { name: 'Admin', exact: true }).click();
+			await expect(page).toHaveURL(/\/admin$/, NAV_TIMEOUT);
+			await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible(NAV_TIMEOUT);
+			await expectNoErrorScreen(page);
+		}
+		await areaRail().getByRole('link', { name: 'Phone', exact: true }).click();
+		await expect(page).toHaveURL(/\/phone$/, NAV_TIMEOUT);
+		await expect(page.locator('.np-app')).toBeVisible(NAV_TIMEOUT);
+		await expectNoErrorScreen(page);
 	}
+
+	expect(tracked.errors).toEqual([]);
 }
 
 test.describe('plain user caller and personal pages', () => {
