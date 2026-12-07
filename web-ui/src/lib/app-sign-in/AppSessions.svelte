@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import * as v from 'valibot';
 	import { api, Ok, wrapped } from '#lib/api/client.ts';
+	import { type AppSession, AppSessionPage } from '#lib/api/users.ts';
 	import { formatRelative } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -14,9 +14,8 @@
 	const path = $derived(
 		account ? '/api/users/' + encodeURIComponent(account) + '/app-sessions' : '/api/me/app-sessions'
 	);
-	const row = v.object({ id: v.string(), name: v.string(), last_used_at: v.string() });
-	const page = wrapped(v.object({ items: v.array(row) }));
-	let items = $state.raw<v.InferOutput<typeof row>[] | null>(null);
+	const page = wrapped(AppSessionPage);
+	let items = $state.raw<AppSession[] | null>(null);
 	let problem = $state('');
 	let busy = $state('');
 
