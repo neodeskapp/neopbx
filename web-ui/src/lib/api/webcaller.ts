@@ -90,6 +90,7 @@ export const WebCallerProfile = v.object({
 		status: v.boolean(),
 		record: v.boolean(),
 		merge: v.boolean(),
+		transfer: v.boolean(),
 		/** A call can move to another device of the person, or be taken from one */
 		move: v.boolean(),
 		pickup_code: v.string()

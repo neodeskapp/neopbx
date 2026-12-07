@@ -1,0 +1,123 @@
+<!--
+  The live call, wired to the softphone: the call screen (CallPanel) for
+  the current call with the one waiting on hold and a call that rings
+  during it, or the incoming call when only a call rings. The phone shows
+  it over the screen; the desktop in the right column (`column`), where a
+  ringing call without a call up is a compact panel above `children`.
+-->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { caller } from '#lib/webcaller/caller.svelte.ts';
+	import { contactOf } from '#lib/webcaller/contact.ts';
+	import CallPanel from './CallPanel.svelte';
+	import IncomingPanel from './IncomingPanel.svelte';
+	import { mini } from './mini.svelte.ts';
+	import { secondNow } from './tick.svelte.ts';
+	import type { CallFeatures } from './types.ts';
+	import { ringingCalls, ui, upCalls } from './ui.svelte.ts';
+	import {
+		callView,
+		moveStatus,
+		moveTargetName,
+		parkedView,
+		ringingView,
+		type ViewContext
+	} from './views.ts';
+	import { viewport } from './viewport.svelte.ts';
+
+	let { column = false, children }: { column?: boolean; children?: Snippet } = $props();
+
+	const phone = $derived(caller.phone);
+	const snap = $derived(phone?.snapshot ?? null);
+	const up = $derived(upCalls(snap));
+	const ringing = $derived(ringingCalls(snap));
+	const current = $derived(
+		phone?.currentCall && up.some((c) => c.id === phone.currentCall?.id) ? phone.currentCall : (up[0] ?? null)
+	);
+	const other = $derived(up.find((c) => c.id !== current?.id) ?? null);
+	const nameOf = (c: { remote: { number: string; name: string } }) =>
+		caller.nameOf(c.remote.number, c.remote.name);
+
+	const ctx = $derived<ViewContext>({
+		now: up.length ? secondNow() : Date.now(),
+		nameOf,
+		muted: snap?.muted ?? false,
+		heldSince: ui.heldSince,
+		recoveringSince: ui.recoveringSince,
+		recordingSince: ui.recordingSince
+	});
+
+	const currentMove = $derived(current ? caller.moveOf(current) : null);
+	const movedTo = $derived(
+		currentMove && !currentMove.take && currentMove.state === 'moved'
+			? moveTargetName(currentMove, (id) => caller.deviceName(id))
+			: null
+	);
+	const moveNote = $derived(movedTo ? null : moveStatus(currentMove, (id) => caller.deviceName(id)));
+	const moveBusy = $derived(currentMove?.take === false && currentMove.state === 'ringing');
+
+	const features = $derived<CallFeatures>({
+		record: caller.profile?.features.record ?? false,
+		join: caller.profile?.features.merge ?? false,
+		noise: null,
+		move: caller.profile?.features.move ?? false,
+		mini: mini.kind !== null && !mini.open,
+		tips: viewport.layout !== 'phone'
+	});
+
+	const transferring = $derived(
+		!!ui.consult &&
+			!!current &&
+			!!other &&
+			ui.consult.consult === current.id &&
+			ui.consult.original === other.id
+	);
+</script>
+
+{#if current}
+	{@const waitingCall = ringing[0]}
+	<CallPanel
+		call={{ ...callView(current, ctx), movedTo }}
+		{features}
+		{column}
+		here={viewport.layout === 'phone' ? 'phone' : 'computer'}
+		parked={other ? parkedView(other, ctx) : null}
+		{transferring}
+		contact={contactOf(caller.names[current.remote.number])}
+		waiting={waitingCall ? ringingView(waitingCall, nameOf) : null}
+		{moveBusy}
+		{moveNote}
+		on={{
+			mute: () => ui.toggleMute(),
+			hold: () => ui.toggleHold(current),
+			keypad: (a) =>
+				viewport.layout === 'phone'
+					? ui.openSheet('keypad', a)
+					: document.querySelector<HTMLElement>('.np-dial-col .np-key')?.focus(),
+			audio: (a) => ui.openSheet('audio', a),
+			transfer: (a) => ui.openSheet('transfer', a),
+			add: (a) => ui.openSheet('add', a),
+			record: () => void ui.toggleRecord(current),
+			hangup: () => ui.hangup(current),
+			swap: () => other && ui.swap(other),
+			join: () => other && void ui.join(other, current),
+			completeTransfer: () => void ui.completeTransfer(),
+			answerWaiting: () => waitingCall && void ui.answer(waitingCall),
+			declineWaiting: () => waitingCall && ui.decline(waitingCall),
+			noise: () => undefined,
+			move: (a) => ui.openSheet('move', a),
+			moveBack: () => currentMove && void ui.takeHere(currentMove.call_id, movedTo ?? ''),
+			mini: () => void mini.show()
+		}}
+	/>
+{:else}
+	{#each ringing.slice(0, 1) as call (call.id)}
+		<IncomingPanel
+			call={ringingView(call, nameOf)}
+			panel={column}
+			onanswer={() => void ui.answer(call)}
+			ondecline={() => ui.decline(call)}
+		/>
+	{/each}
+	{#if column && children}{@render children()}{/if}
+{/if}

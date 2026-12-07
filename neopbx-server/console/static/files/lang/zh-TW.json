@@ -1570,6 +1570,208 @@
     "transport_hint": "UDP 幾乎處處可用；TLS 會加密信令。",
     "use": "使用"
   },
+  "caller": {
+    "add": {
+      "add": "加入通話",
+      "title": "將某人加入通話"
+    },
+    "call": {
+      "add": "新增人員",
+      "audio": "音訊",
+      "called_you": "從 {number} 打給你",
+      "controls": "通話控制",
+      "duration": "通話時間",
+      "ended_after": "通話已結束，時間 {time}",
+      "escape_again": "再按一次 Escape 掛斷",
+      "good_connection": "連線良好",
+      "hangup": "掛斷",
+      "hold": "保留",
+      "hold_and_answer": "保留並接聽",
+      "incoming_call": "來電",
+      "join": "合併",
+      "joined": "{name} 加入了通話",
+      "keypad": "撥號鍵盤",
+      "label": "與 {name} 通話",
+      "mute": "靜音",
+      "noise": "降噪",
+      "on_hold": "保留中 {time}",
+      "outgoing_call": "撥出電話",
+      "reconnecting": "正在重新連線，{seconds} 秒",
+      "record": "錄音",
+      "resume": "繼續",
+      "second_call": "第二通電話",
+      "swap": "切換",
+      "transfer": "轉接",
+      "weak_connection": "連線較弱",
+      "weak_delay": "連線較弱：你的聲音延遲抵達",
+      "weak_loss": "連線較弱：你的網路正在遺失音訊",
+      "you_called": "你撥打了 {number}"
+    },
+    "close": "關閉",
+    "close_settings": "關閉設定",
+    "day": {
+      "at": "{day} {time}",
+      "today": "今天",
+      "yesterday": "昨天"
+    },
+    "dial": {
+      "call": "撥打",
+      "call_name": "撥給 {name}",
+      "empty": "輸入姓名或號碼",
+      "erase": "刪除最後一個字元",
+      "extension": "分機 {number}",
+      "fill_redial": "撥打，填入 {name}",
+      "keys": "按鍵",
+      "nothing_typed": "尚未輸入",
+      "plus": "加入加號",
+      "title": "撥號鍵盤",
+      "tones_sent": "已送出的按鍵音",
+      "tones_to": "按鍵會向 {name} 送出按鍵音"
+    },
+    "done": "完成",
+    "incoming": {
+      "declined": "已拒接"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "井字號",
+      "star": "星號"
+    },
+    "loading": "載入中",
+    "mic": {
+      "allowed": "已允許麥克風",
+      "ask_again": "再問一次",
+      "missing_text": "請連接麥克風或關閉正在使用它的程式，然後再試一次。",
+      "missing_title": "找不到麥克風",
+      "text": "NeoPBX 需要麥克風來撥打和接聽電話。瀏覽器詢問時請選擇允許，或透過網址旁的圖示允許。",
+      "title": "允許使用麥克風"
+    },
+    "mini": {
+      "empty": "通話期間顯示",
+      "open": "小視窗",
+      "with_parked": "{state}，{name} 保留中"
+    },
+    "move": {
+      "back_computer": "移回這台電腦",
+      "back_phone": "移回這支手機",
+      "devices": "裝置",
+      "here_now": "這通電話現在在這裡",
+      "now_on": "現在在 {device} 上",
+      "on_device": "正在你的 {device} 上通話",
+      "take_here": "在這裡接聽",
+      "title": "移動這通電話"
+    },
+    "pick": {
+      "colleagues": "同事",
+      "find": "尋找同事或輸入號碼",
+      "nobody": "沒有符合的人。"
+    },
+    "player": {
+      "pause": "暫停",
+      "play": "播放",
+      "position": "位置",
+      "position_of": "{position} / {length}"
+    },
+    "recent": {
+      "back": "返回最近通話",
+      "empty_text": "你在任何裝置上撥打和接聽的電話都會顯示在這裡。",
+      "empty_title": "還沒有通話",
+      "fact_call": "通話",
+      "fact_length": "長度",
+      "fact_when": "時間",
+      "filter": "顯示通話",
+      "line_incoming": "來電，{number}",
+      "line_missed": "未接，{number}",
+      "line_outgoing": "撥出，{number}",
+      "no_extension_title": "還沒有分機",
+      "none_incoming": "沒有來電。",
+      "none_missed": "沒有未接來電。",
+      "none_outgoing": "沒有撥出電話。",
+      "open_dial_pad": "開啟撥號鍵盤",
+      "recording": "錄音"
+    },
+    "search": {
+      "call_number": "撥打 {number}",
+      "label": "搜尋人員、號碼和通話",
+      "nothing": "沒有符合的項目。",
+      "numbers": "號碼",
+      "open": "開啟",
+      "people": "人員",
+      "recent": "最近通話",
+      "results": "搜尋結果"
+    },
+    "sections": "區段",
+    "settings": {
+      "console": "開啟主控台",
+      "input_level": "輸入音量",
+      "last_sent": "最近通知 {when}",
+      "sound": "聲音",
+      "status_forwarding": "狀態與轉接",
+      "systems": "電話系統",
+      "title": "設定"
+    },
+    "setup": {
+      "skip": "略過",
+      "start": "開始",
+      "step": "第 {n} 步，共 {total} 步",
+      "test_sound": "播放測試音",
+      "text": "說點什麼。麥克風聽到你時，長條會移動。",
+      "title": "測試你的音訊"
+    },
+    "status": {
+      "button": "你的狀態：{status}。變更狀態",
+      "title": "你的狀態"
+    },
+    "system": {
+      "button": "電話系統：{name}",
+      "detail": "{name}，分機 {number}",
+      "title": "電話系統"
+    },
+    "tabs": {
+      "chat": "聊天",
+      "dial": "撥號",
+      "recent": "最近",
+      "team": "團隊",
+      "voicemail": "語音信箱"
+    },
+    "team": {
+      "back": "返回團隊",
+      "choose_favourites": "請在團隊中選擇",
+      "everyone": "所有人",
+      "extension": "分機",
+      "favourite": "最愛",
+      "favourites_only": "只顯示最愛",
+      "nobody": "團隊中沒有符合的人。",
+      "phonebook": "電話簿",
+      "search": "搜尋團隊"
+    },
+    "transfer": {
+      "done": "{name} 現在與 {target} 通話",
+      "send_now": "立即轉接",
+      "sent": "正在將 {name} 轉接給 {target}"
+    },
+    "voicemail": {
+      "back": "返回語音信箱",
+      "delete": "刪除",
+      "delete_ask": "刪除…",
+      "delete_message": "這則留言會從你的語音信箱中移除。",
+      "delete_title": "刪除來自 {name} 的留言？",
+      "deleted": "留言已刪除。",
+      "filter": "顯示留言",
+      "heard": "已聽",
+      "load_failed": "無法載入留言。",
+      "new": "新留言",
+      "no_box_text": "請向管理員申請語音信箱。",
+      "no_box_title": "沒有語音信箱",
+      "none": "沒有留言。",
+      "none_heard": "沒有已聽的留言。",
+      "none_new": "沒有新留言。",
+      "transcript": "逐字稿",
+      "transcript_pending": "正在產生逐字稿。",
+      "when_from": "{when}，{number}"
+    }
+  },
   "callflows": {
     "action_failed": "操作未成功。請再試一次。",
     "actions": "操作",
@@ -9461,23 +9663,7 @@
   "webcaller": {
     "back_to_call": "返回通話",
     "call": {
-      "add": "新增通話",
-      "controls": "通話控制",
-      "duration": "通話時長",
-      "end": "掛斷",
-      "hold": "保留",
-      "keypad": "撥號鍵盤",
-      "merge": "合併通話",
-      "mute": "靜音",
-      "other_calls": "其他通話",
-      "record": "錄音",
-      "record_not_found": "電話系統還不知道這通電話。請稍後再試。",
-      "recording_off": "已停止錄製。",
-      "recording_on": "正在錄製通話。",
-      "recovering_for": "已重試 {time}",
-      "switch": "切換",
-      "title": "通話",
-      "transfer_ask": "轉接…"
+      "record_not_found": "電話系統還不知道這通電話。請稍後再試。"
     },
     "call_button": "撥打",
     "call_failed": "無法開始通話。",
@@ -9548,11 +9734,7 @@
       "skipped_one": "已略過 {count} 筆，第 {line} 行：{reason}",
       "skipped_other": "已略過：{count}。第一筆在第 {line} 行：{reason}"
     },
-    "delete_digit": "刪除最後一位數字",
-    "dial_pad": "撥號盤",
     "elsewhere": {
-      "banner": "正在 {device} 上與 {name} 通話。",
-      "take": "在這裡接聽",
       "take_failed": "無法接手通話。通話仍在 {device} 上。",
       "taking": "正在接手通話…"
     },
@@ -9560,7 +9742,6 @@
       "add": "加入最愛",
       "added": "{name} 已加入最愛。",
       "call_name": "撥打給 {name}",
-      "choose": "在聯絡人中選擇",
       "empty": "還沒有最愛。",
       "failed": "無法儲存最愛。",
       "pickup": "代接",
@@ -9572,11 +9753,7 @@
     "history": {
       "all": "全部",
       "call_back": "回撥",
-      "call_back_name": "回撥給 {name}",
       "elsewhere": "由他人接聽",
-      "empty": "還沒有通話。",
-      "empty_missed": "本頁沒有未接來電。",
-      "filter": "顯示",
       "hidden_number": "隱藏號碼",
       "incoming": "來電",
       "load_failed": "無法載入通話。",
@@ -9590,7 +9767,6 @@
       "holds_current": "接聽後，目前的通話會保留。",
       "title": "來電"
     },
-    "key_zero": "0，長按輸入加號",
     "lamp": {
       "away": "離開",
       "busy": "通話中",
@@ -9601,7 +9777,6 @@
       "ringing": "響鈴中"
     },
     "merge_not_found": "電話系統尚未辨識這兩通電話。請稍後再試。",
-    "merged": "通話已合併。現在三方可以一起通話。",
     "move": {
       "done": "通話已轉到 {device}。",
       "failed": "無法轉移通話。通話仍在這裡。",
@@ -9610,21 +9785,14 @@
       "failed_no_answer": "{device} 未接聽。通話仍在這裡。",
       "failed_not_confirmed": "{device} 上沒有人按 1。通話仍在這裡。",
       "failed_unavailable": "無法聯絡 {device}。通話仍在這裡。",
-      "menu": "轉移此通話",
       "mobile": "我的手機",
       "none": "你的其他裝置都未連線。",
       "ringing": "正在 {device} 上響鈴…"
     },
     "nav": {
-      "chat": "聊天",
-      "contacts": "聯絡人",
-      "history": "記錄",
-      "phone": "電話",
-      "settings": "設定"
+      "contacts": "聯絡人"
     },
-    "number_label": "號碼或姓名",
     "number_needed": "輸入號碼，或從清單中選擇聯絡人。",
-    "open_console": "主控台",
     "other_tab": "電話已在此瀏覽器的另一個分頁開啟。來電會在那裡響鈴。",
     "push": {
       "browsers": "接收你來電的瀏覽器",
@@ -9637,7 +9805,6 @@
       "explain": "沒有開啟電話分頁時，接收來電通知。點一下即可開啟電話，若仍在響鈴就會接聽。",
       "failed": "無法切換推播。請再試一次。",
       "install_first": "在 iPhone 和 iPad 上，請先將電話加入主畫面（分享，然後加入主畫面），再從那裡開啟。",
-      "last_sent": "最近一次通知",
       "missed": "未接來電",
       "off": "此瀏覽器不再透過推播接收你的來電。",
       "on": "此瀏覽器現在透過推播接收你的來電。",
@@ -9654,21 +9821,14 @@
       "test_sent": "收到測試的瀏覽器：{count}。",
       "test_title": "通知運作正常",
       "this_browser": "沒有開啟分頁時在此瀏覽器接收來電",
-      "title": "未開啟分頁時的來電",
       "unsupported": "此瀏覽器無法接收推播通知。"
     },
     "push_call": {
       "ended": "你開啟的通話已結束。",
       "taken": "其他人已接聽這通電話。"
     },
-    "search": {
-      "colleague": "同事",
-      "results": "符合項目"
-    },
     "settings": {
-      "allow_mic": "允許使用麥克風",
       "allow_notifications": "允許通知",
-      "applies_now": "立即生效",
       "audio": "音訊",
       "default_device": "系統預設",
       "install": "安裝應用程式",
@@ -9677,21 +9837,15 @@
       "install_manual": "使用瀏覽器選單安裝電話或將它加入主畫面。",
       "installed": "電話正以已安裝的應用程式執行。",
       "microphone": "麥克風",
-      "microphone_access": "麥克風存取權",
       "microphone_n": "麥克風 {n}",
       "no_speaker_choice": "此瀏覽器透過系統喇叭播放通話。請在系統音效設定中選擇其他喇叭。",
       "notifications": "通知",
       "notifications_unsupported": "此瀏覽器無法顯示通知。",
       "notify_hidden_tab": "此分頁在背景時顯示來電通知",
-      "permission": "此瀏覽器中的通知",
-      "permission_default": "尚未詢問",
-      "permission_denied": "已封鎖",
       "permission_denied_hint": "請在瀏覽器的網站設定中允許此網站的通知。",
-      "permission_granted": "已允許",
       "play_tone": "播放鈴聲",
       "ring_tone": "鈴聲",
       "ringer": "響鈴裝置",
-      "ringer_hint": "來電在哪裡響鈴，例如耳機播放通話時由喇叭響鈴。",
       "save_failed": "無法儲存設定。",
       "saved": "已儲存。",
       "server": "此伺服器的推播",
@@ -9714,20 +9868,12 @@
       "changed": "你的狀態現在是 {status}。",
       "custom_1": "午餐",
       "custom_2": "出差",
-      "forwarding": "轉接規則",
-      "label": "狀態：{status}"
+      "forwarding": "轉接規則"
     },
     "take_over": "在這裡使用電話",
     "title": "電話",
     "transfer": {
       "ask_first": "先詢問",
-      "asking": "正在撥打 {number}。你的另一通電話正在保留中等候。",
-      "complete": "完成轉接",
-      "completing": "正在移交通話。",
-      "hint": "立即轉接會馬上移交通話。先詢問會在來電者保留等候時撥給目標。",
-      "now": "立即轉接",
-      "number_needed": "輸入要轉接到的號碼。",
-      "sent": "正在將通話轉接到 {number}。",
       "title": "轉接 {name}"
     }
   },

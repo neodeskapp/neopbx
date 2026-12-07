@@ -33,6 +33,7 @@ files merged with `apps/desktop/locales/*.json` at build time.
 | Calls across systems | The front window's title, the tray and notifications name which phone system a call is on when more than one system is configured. Answering a call on a background system brings that system to the front. If a call is already live on another system, the incoming call rings without interrupting audio until the person answers, at which point the app asks the other system to hold its active call and answers the new one. |
 | Tray and badges | The tray shows the aggregated state across systems (Ready to call, Connecting, Not connected, In a call, A call is ringing, Unread) with a status indicator drawn on the icon, a system switcher, the active system's user status (Available, Away, Do not disturb, Custom 1, Custom 2), the last three dialled or answered numbers for one-click redial, Show NeoPBX, Settings and Quit. Missed calls, unread voicemails and unread chats drive OS badges (Windows taskbar overlay icon, macOS dock badge, Linux launcher count). |
 | Native notifications and incoming window | Every ringing call posts a native OS notification with Answer and Decline actions next to the always-on-top incoming call window. System Do Not Disturb or Focus mode silences notification sounds only; incoming calls are always shown. |
+| Mini window | The web caller's mini window (Mini window on the call screen) is a 320 by 120 window that stays on top of other windows: the name, the time, Mute, Hold and Hang up, or Answer and Decline while a call rings. It opens at the bottom corner of the main screen, or where it was last moved to while that place is still on a screen, and closes when the last call is over. The app lets only a configured system window's blank window named `neopbx-mini` through (`src/mini.ts`); the page draws into it ([caller-design.md](caller-design.md)). |
 | Phone links (`tel:`, `callto:`, `sip:`) | The app registers for `tel:`, `callto:` and `sip:` links during installation and on first run (toggleable in settings). Incoming numbers are normalised before use. A confirmation window shows the formatted number, lets you choose which phone system to use when several exist (with an optional default), and offers Call, Put in dial pad or Cancel. Emergency numbers (such as 110, 112, 911, 999) always require explicit confirmation and focus Cancel first, even if link confirmation is switched off. |
 | Global shortcuts | Three configurable global shortcuts: call the selected number (`CommandOrControl+Shift+D` by default; reads the X11/Wayland primary selection on Linux and the clipboard on Windows and macOS), answer a ringing call, and hang up the active call. Settings validate each shortcut and report duplicate shortcuts or bindings already claimed by another application. |
 | Page for incoming calls | A setting: a web address containing `{number}` (such as a CRM lookup) opens in the default browser once per call, either when the call starts ringing or once it is answered (#528). |
@@ -41,10 +42,10 @@ files merged with `apps/desktop/locales/*.json` at build time.
 | Start at sign-in | A setting: Windows and macOS through the login item, Linux through `~/.config/autostart/neopbx.desktop`. The app starts hidden in the tray. |
 | Diagnostics | Settings include Save diagnostics, which writes a plain-text report (app version, Electron/Chromium/Node versions, OS, system states, recent events) with phone numbers, bearer tokens, passwords, cookies and secret URL parameters redacted. |
 
-Settings migrate automatically from v1 (`server` and `hotkey`) to v2 (`systems[]`, `hotkeys`,
-`confirmLinks`, `callPageTrigger`, `windowBounds`). A migrated system keeps the `persist:neopbx`
-partition so existing sign-in sessions stay signed in; newly added systems receive fresh
-`persist:neopbx-sys_<id>` partitions.
+Settings migrate automatically from v1 (`server`, `hotkey` and `mini`) to v2 (`systems[]`, `hotkeys`,
+`confirmLinks`, `callPageTrigger`, `windowBounds`, `mini`). A migrated system keeps the
+`persist:neopbx` partition so existing sign-in sessions stay signed in; newly added systems receive
+fresh `persist:neopbx-sys_<id>` partitions.
 
 Command line, for deployment and tests:
 
@@ -136,7 +137,8 @@ Three Electron Playwright suites test the packaged main process and preloads:
   removed system's partition.
 - `e2e/desktop.spec.ts` runs against the `main` instance of the test stack ([test-stack.md](test-stack.md))
   and tests v1-to-v2 profile migration, first-start validation, real login into `/phone`, `tel:`
-  confirmation into `#dial-number`, external navigation, permissions and the incoming call window.
+  confirmation onto the dial pad, the mini window, external navigation, permissions and the
+  incoming call window.
 - `e2e/asterisk-call.spec.ts` (#527) runs in CI job `desktop-calls` against a seeded NeoPBX server
   paired with a real Asterisk container: two Electron desktop instances (`e2e_owner` on 200 and
   `e2e_receptionist` on 202) register over `/ws/sip`, place a real call, answer from the hidden

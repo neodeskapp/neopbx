@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readBounds, type WindowBounds } from './bounds.ts';
 import { canonicalHotkey } from './hotkey.ts';
+import { readPoint, type Point } from './mini.ts';
 import { serverOrigin } from './server.ts';
 import {
 	defaultSystemName,
@@ -62,6 +63,8 @@ export interface Settings {
 	callPageTrigger: CallPageTrigger;
 	/** Last window position and size keyed by display work area */
 	windowBounds: Record<string, WindowBounds>;
+	/** Where the mini window was last moved to, null for the screen's corner */
+	mini: Point | null;
 }
 
 export const DEFAULTS: Settings = {
@@ -74,7 +77,8 @@ export const DEFAULTS: Settings = {
 	hotkeys: { ...DEFAULT_HOTKEYS },
 	callPage: '',
 	callPageTrigger: 'ringing',
-	windowBounds: {}
+	windowBounds: {},
+	mini: null
 };
 
 /** The part of safeStorage the settings use. */
@@ -100,6 +104,7 @@ interface FileShapeV1 {
 	protocols?: boolean;
 	hotkey?: string;
 	callPage?: string;
+	mini?: Point | null;
 }
 
 interface FileShapeV2 {
@@ -115,6 +120,7 @@ interface FileShapeV2 {
 	callPage: string;
 	callPageTrigger: CallPageTrigger;
 	windowBounds: Record<string, WindowBounds>;
+	mini?: Point | null;
 }
 
 /**
@@ -189,6 +195,7 @@ function migrateV1(raw: FileShapeV1, sealer: Sealer): Settings {
 	if (typeof raw.launchAtLogin === 'boolean') out.launchAtLogin = raw.launchAtLogin;
 	if (typeof raw.protocols === 'boolean') out.protocols = raw.protocols;
 	if (typeof raw.callPage === 'string' && readCallPage(raw.callPage) !== null) out.callPage = raw.callPage;
+	out.mini = readPoint(raw.mini);
 	if (typeof raw.hotkey === 'string') {
 		if (raw.hotkey === '') {
 			out.hotkeys = { dial: '', answer: '', hangup: '' };
@@ -247,6 +254,7 @@ function loadV2(raw: Partial<FileShapeV2>, sealer: Sealer): Settings {
 			if (b && k.length > 0 && k.length <= 64) out.windowBounds[k] = b;
 		}
 	}
+	out.mini = readPoint(raw.mini);
 
 	const sealed = raw.sealed === true;
 	const seenIds = new Set<string>();
@@ -329,7 +337,8 @@ export class Config {
 			hotkeys: { ...s.hotkeys },
 			callPage: s.callPage,
 			callPageTrigger: s.callPageTrigger,
-			windowBounds: { ...s.windowBounds }
+			windowBounds: { ...s.windowBounds },
+			mini: s.mini
 		};
 		fs.mkdirSync(path.dirname(this.file), { recursive: true, mode: 0o700 });
 		const tmp = `${this.file}.tmp`;

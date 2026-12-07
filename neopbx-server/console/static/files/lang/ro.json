@@ -1570,6 +1570,208 @@
     "transport_hint": "UDP merge aproape oriunde; TLS criptează semnalizarea.",
     "use": "Utilizare"
   },
+  "caller": {
+    "add": {
+      "add": "Adaugă la apel",
+      "title": "Adaugă o persoană la apel"
+    },
+    "call": {
+      "add": "Adaugă persoană",
+      "audio": "Audio",
+      "called_you": "Te-a sunat de la {number}",
+      "controls": "Comenzile apelului",
+      "duration": "Durata apelului",
+      "ended_after": "Apel încheiat după {time}",
+      "escape_again": "Apasă din nou Escape ca să închizi",
+      "good_connection": "Conexiune bună",
+      "hangup": "Închide",
+      "hold": "Așteptare",
+      "hold_and_answer": "Pune în așteptare și răspunde",
+      "incoming_call": "Apel primit",
+      "join": "Unește",
+      "joined": "{name} s-a alăturat apelului",
+      "keypad": "Tastatură",
+      "label": "Apel cu {name}",
+      "mute": "Fără sunet",
+      "noise": "Reducerea zgomotului",
+      "on_hold": "În așteptare {time}",
+      "outgoing_call": "Apel efectuat",
+      "reconnecting": "Reconectare, {seconds} s",
+      "record": "Înregistrează",
+      "resume": "Reia",
+      "second_call": "Al doilea apel",
+      "swap": "Comută",
+      "transfer": "Transferă",
+      "weak_connection": "Conexiune slabă",
+      "weak_delay": "Conexiune slabă: vocea ta ajunge cu întârziere",
+      "weak_loss": "Conexiune slabă: rețeaua ta pierde sunet",
+      "you_called": "Ai sunat la {number}"
+    },
+    "close": "Închide",
+    "close_settings": "Închide setările",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "Azi",
+      "yesterday": "Ieri"
+    },
+    "dial": {
+      "call": "Sună",
+      "call_name": "Sună pe {name}",
+      "empty": "Scrie un nume sau un număr",
+      "erase": "Șterge ultimul caracter",
+      "extension": "Interior {number}",
+      "fill_redial": "Sună, completează {name}",
+      "keys": "Taste",
+      "nothing_typed": "Nimic scris",
+      "plus": "Adaugă semnul plus",
+      "title": "Tastatură de apelare",
+      "tones_sent": "Tonuri trimise",
+      "tones_to": "Tastele trimit tonuri către {name}"
+    },
+    "done": "Gata",
+    "incoming": {
+      "declined": "Respins"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "Diez",
+      "star": "Stea"
+    },
+    "loading": "Se încarcă",
+    "mic": {
+      "allowed": "Microfon permis",
+      "ask_again": "Întreabă din nou",
+      "missing_text": "Conectează un microfon sau închide programul care îl folosește, apoi încearcă din nou.",
+      "missing_title": "Nu s-a găsit niciun microfon",
+      "text": "NeoPBX are nevoie de microfon ca să faci și să primești apeluri. Alege Permite când întreabă browserul sau permite-l din pictograma de lângă adresă.",
+      "title": "Permite microfonul"
+    },
+    "mini": {
+      "empty": "Apare în timpul unui apel",
+      "open": "Mini fereastră",
+      "with_parked": "{state}, {name} în așteptare"
+    },
+    "move": {
+      "back_computer": "Mută înapoi pe acest computer",
+      "back_phone": "Mută înapoi pe acest telefon",
+      "devices": "Dispozitive",
+      "here_now": "Apelul este aici acum",
+      "now_on": "Acum pe {device}",
+      "on_device": "Într-un apel pe {device}",
+      "take_here": "Preia aici",
+      "title": "Mută acest apel"
+    },
+    "pick": {
+      "colleagues": "Colegi",
+      "find": "Caută un coleg sau scrie un număr",
+      "nobody": "Nu se potrivește nimeni."
+    },
+    "player": {
+      "pause": "Pauză",
+      "play": "Redă",
+      "position": "Poziție",
+      "position_of": "{position} din {length}"
+    },
+    "recent": {
+      "back": "Înapoi la apelurile recente",
+      "empty_text": "Apelurile pe care le faci și le primești pe dispozitivele tale apar aici.",
+      "empty_title": "Încă niciun apel",
+      "fact_call": "Apel",
+      "fact_length": "Durată",
+      "fact_when": "Când",
+      "filter": "Arată apelurile",
+      "line_incoming": "Primit, {number}",
+      "line_missed": "Pierdut, {number}",
+      "line_outgoing": "Efectuat, {number}",
+      "no_extension_title": "Încă fără interior",
+      "none_incoming": "Niciun apel primit.",
+      "none_missed": "Niciun apel pierdut.",
+      "none_outgoing": "Niciun apel efectuat.",
+      "open_dial_pad": "Deschide tastatura",
+      "recording": "Înregistrare"
+    },
+    "search": {
+      "call_number": "Sună la {number}",
+      "label": "Caută persoane, numere și apeluri",
+      "nothing": "Nu se potrivește nimic.",
+      "numbers": "Numere",
+      "open": "Deschide",
+      "people": "Persoane",
+      "recent": "Apeluri recente",
+      "results": "Rezultatele căutării"
+    },
+    "sections": "Secțiuni",
+    "settings": {
+      "console": "Deschide consola",
+      "input_level": "Nivel de intrare",
+      "last_sent": "Ultima notificare {when}",
+      "sound": "Sunet",
+      "status_forwarding": "Stare și redirecționare",
+      "systems": "Centrale telefonice",
+      "title": "Setări"
+    },
+    "setup": {
+      "skip": "Sari peste",
+      "start": "Începe",
+      "step": "Pasul {n} din {total}",
+      "test_sound": "Redă un sunet de test",
+      "text": "Spune ceva. Bara se mișcă atunci când microfonul te aude.",
+      "title": "Testează-ți sunetul"
+    },
+    "status": {
+      "button": "Starea ta: {status}. Schimbă starea",
+      "title": "Starea ta"
+    },
+    "system": {
+      "button": "Centrală: {name}",
+      "detail": "{name}, interior {number}",
+      "title": "Centrală"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "dial": "Tastatură",
+      "recent": "Recente",
+      "team": "Echipă",
+      "voicemail": "Mesagerie vocală"
+    },
+    "team": {
+      "back": "Înapoi la echipă",
+      "choose_favourites": "Alege-i în Echipă",
+      "everyone": "Toți",
+      "extension": "Interior",
+      "favourite": "Favorit",
+      "favourites_only": "Arată doar favoriții",
+      "nobody": "Nu se potrivește nimeni din echipă.",
+      "phonebook": "Agendă",
+      "search": "Caută în echipă"
+    },
+    "transfer": {
+      "done": "{name} este acum cu {target}",
+      "send_now": "Transferă acum",
+      "sent": "Se transferă {name} către {target}"
+    },
+    "voicemail": {
+      "back": "Înapoi la mesageria vocală",
+      "delete": "Șterge",
+      "delete_ask": "Șterge…",
+      "delete_message": "Mesajul este eliminat din mesageria ta vocală.",
+      "delete_title": "Ștergi mesajul de la {name}?",
+      "deleted": "Mesajul a fost șters.",
+      "filter": "Arată mesajele",
+      "heard": "Ascultate",
+      "load_failed": "Mesajele nu au putut fi încărcate.",
+      "new": "Noi",
+      "no_box_text": "Cere unui administrator o căsuță vocală.",
+      "no_box_title": "Nicio căsuță vocală",
+      "none": "Niciun mesaj.",
+      "none_heard": "Niciun mesaj ascultat.",
+      "none_new": "Niciun mesaj nou.",
+      "transcript": "Transcriere",
+      "transcript_pending": "Transcrierea se scrie.",
+      "when_from": "{when}, {number}"
+    }
+  },
   "callflows": {
     "action_failed": "Nu a mers. Încearcă din nou.",
     "actions": "Acțiuni",
@@ -9464,23 +9666,7 @@
   "webcaller": {
     "back_to_call": "Înapoi la apel",
     "call": {
-      "add": "Adaugă apel",
-      "controls": "Comenzile apelului",
-      "duration": "Durata apelului",
-      "end": "Închide",
-      "hold": "Așteptare",
-      "keypad": "Tastatură",
-      "merge": "Unește apelurile",
-      "mute": "Fără sunet",
-      "other_calls": "Alte apeluri",
-      "record": "Înregistrează",
-      "record_not_found": "Centrala nu cunoaște încă acest apel. Încearcă din nou peste un moment.",
-      "recording_off": "Înregistrarea s-a oprit.",
-      "recording_on": "Apelul este înregistrat.",
-      "recovering_for": "Se reîncearcă de {time}",
-      "switch": "Comută",
-      "title": "Apel",
-      "transfer_ask": "Transferă…"
+      "record_not_found": "Centrala nu cunoaște încă acest apel. Încearcă din nou peste un moment."
     },
     "call_button": "Sună",
     "call_failed": "Apelul nu a putut fi pornit.",
@@ -9551,11 +9737,7 @@
       "skipped_one": "{count} omis, rândul {line}: {reason}",
       "skipped_other": "Omise: {count}. Primul, rândul {line}: {reason}"
     },
-    "delete_digit": "Șterge ultima cifră",
-    "dial_pad": "Tastatură de formare",
     "elsewhere": {
-      "banner": "În apel cu {name} pe {device}.",
-      "take": "Preia aici",
       "take_failed": "Apelul nu a putut fi preluat. Rămâne pe {device}.",
       "taking": "Se preia apelul…"
     },
@@ -9563,7 +9745,6 @@
       "add": "Adaugă la favorite",
       "added": "{name} este acum favorit.",
       "call_name": "Sună-l pe {name}",
-      "choose": "Alege-i în Contacte",
       "empty": "Încă nu există favorite.",
       "failed": "Favoritele nu au putut fi salvate.",
       "pickup": "Preia",
@@ -9575,11 +9756,7 @@
     "history": {
       "all": "Toate",
       "call_back": "Sună înapoi",
-      "call_back_name": "Sună-l înapoi pe {name}",
       "elsewhere": "Preluat de altcineva",
-      "empty": "Încă nu există apeluri.",
-      "empty_missed": "Nu există apeluri pierdute pe această pagină.",
-      "filter": "Afișează",
       "hidden_number": "Număr ascuns",
       "incoming": "Primit",
       "load_failed": "Apelurile nu au putut fi încărcate.",
@@ -9593,7 +9770,6 @@
       "holds_current": "Răspunzând, apelul curent trece în așteptare.",
       "title": "Apel primit"
     },
-    "key_zero": "0, ține apăsat pentru plus",
     "lamp": {
       "away": "Absent",
       "busy": "În apel",
@@ -9604,7 +9780,6 @@
       "ringing": "Sună"
     },
     "merge_not_found": "Centrala nu cunoaște încă ambele apeluri. Încearcă din nou peste un moment.",
-    "merged": "Apelurile au fost unite. Acum puteți vorbi câte trei.",
     "move": {
       "done": "Apelul a trecut pe {device}.",
       "failed": "Apelul nu a putut fi mutat. Rămâne aici.",
@@ -9613,21 +9788,14 @@
       "failed_no_answer": "{device} nu a răspuns. Apelul rămâne aici.",
       "failed_not_confirmed": "Nimeni nu a apăsat 1 pe {device}. Apelul rămâne aici.",
       "failed_unavailable": "{device} nu poate fi contactat. Apelul rămâne aici.",
-      "menu": "Mută acest apel",
       "mobile": "Mobilul meu",
       "none": "Niciunul dintre celelalte dispozitive ale tale nu este conectat.",
       "ringing": "Sună pe {device}…"
     },
     "nav": {
-      "chat": "Chat",
-      "contacts": "Contacte",
-      "history": "Istoric",
-      "phone": "Telefon",
-      "settings": "Setări"
+      "contacts": "Contacte"
     },
-    "number_label": "Număr sau nume",
     "number_needed": "Scrie un număr sau alege un contact din listă.",
-    "open_console": "Consolă",
     "other_tab": "Telefonul este deschis în altă filă a acestui browser. Apelurile sună acolo.",
     "push": {
       "browsers": "Browsere care primesc apelurile tale",
@@ -9640,7 +9808,6 @@
       "explain": "Primește o notificare pentru apelurile primite când nicio filă a telefonului nu este deschisă. Un clic deschide telefonul și răspunde dacă apelul încă sună.",
       "failed": "Push-ul nu a putut fi comutat. Încearcă din nou.",
       "install_first": "Pe iPhone și iPad, adaugă mai întâi telefonul pe ecranul principal (Partajează, apoi Adaugă pe ecranul principal) și deschide-l de acolo.",
-      "last_sent": "Ultima notificare",
       "missed": "Apel pierdut",
       "off": "Acest browser nu mai primește apelurile tale prin push.",
       "on": "Acest browser primește acum apelurile tale prin push.",
@@ -9657,21 +9824,14 @@
       "test_sent": "Browsere care au primit testul: {count}.",
       "test_title": "Notificările funcționează",
       "this_browser": "Primește apeluri în acest browser când nicio filă nu este deschisă",
-      "title": "Apeluri fără filă deschisă",
       "unsupported": "Acest browser nu poate primi notificări push."
     },
     "push_call": {
       "ended": "Apelul deschis s-a încheiat deja.",
       "taken": "Altcineva a preluat apelul."
     },
-    "search": {
-      "colleague": "Coleg",
-      "results": "Rezultate"
-    },
     "settings": {
-      "allow_mic": "Permite microfonul",
       "allow_notifications": "Permite notificările",
-      "applies_now": "Se aplică imediat",
       "audio": "Audio",
       "default_device": "Implicitul sistemului",
       "install": "Instalează aplicația",
@@ -9680,21 +9840,15 @@
       "install_manual": "Folosește meniul browserului ca să instalezi telefonul sau să îl adaugi pe ecranul principal.",
       "installed": "Telefonul rulează ca aplicație instalată.",
       "microphone": "Microfon",
-      "microphone_access": "Acces la microfon",
       "microphone_n": "Microfon {n}",
       "no_speaker_choice": "Acest browser redă apelurile în difuzorul sistemului. Alege altul în setările de sunet ale sistemului.",
       "notifications": "Notificări",
       "notifications_unsupported": "Acest browser nu poate afișa notificări.",
       "notify_hidden_tab": "Afișează o notificare pentru apelurile primite cât timp fila este în fundal",
-      "permission": "Notificări în acest browser",
-      "permission_default": "Încă nu s-a cerut",
-      "permission_denied": "Blocate",
       "permission_denied_hint": "Permite notificările pentru acest site în setările site-ului din browser.",
-      "permission_granted": "Permise",
       "play_tone": "Redă tonul de apel",
       "ring_tone": "Ton de apel",
       "ringer": "Dispozitiv de sonerie",
-      "ringer_hint": "Unde sună apelurile primite, de exemplu difuzoarele cât timp căștile redau apelul.",
       "save_failed": "Setarea nu a putut fi salvată.",
       "saved": "Salvat.",
       "server": "Push pe acest server",
@@ -9717,20 +9871,12 @@
       "changed": "Starea ta este acum {status}.",
       "custom_1": "Prânz",
       "custom_2": "Deplasare",
-      "forwarding": "Reguli de redirecționare",
-      "label": "Stare: {status}"
+      "forwarding": "Reguli de redirecționare"
     },
     "take_over": "Folosește telefonul aici",
     "title": "Telefon",
     "transfer": {
       "ask_first": "Întreabă întâi",
-      "asking": "Se sună {number}. Celălalt apel așteaptă în așteptare.",
-      "complete": "Finalizează transferul",
-      "completing": "Apelul este predat.",
-      "hint": "Transferă acum predă apelul imediat. Întreabă întâi sună destinația cât timp apelantul așteaptă.",
-      "now": "Transferă acum",
-      "number_needed": "Scrie numărul către care transferi.",
-      "sent": "Apelul este transferat către {number}.",
       "title": "Transferă {name}"
     }
   },

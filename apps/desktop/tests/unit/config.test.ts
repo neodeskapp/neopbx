@@ -148,7 +148,8 @@ describe('the settings', () => {
 				launchAtLogin: true,
 				protocols: false,
 				hotkey: 'Ctrl+Alt+D',
-				callPage: 'https://crm.example.com/find?q={number}'
+				callPage: 'https://crm.example.com/find?q={number}',
+				mini: { x: 420, y: 310 }
 			})
 		);
 		const loaded = new Config(d, s).load();
@@ -171,6 +172,7 @@ describe('the settings', () => {
 		});
 		expect(loaded.callPage).toBe('https://crm.example.com/find?q={number}');
 		expect(loaded.callPageTrigger).toBe('ringing');
+		expect(loaded.mini).toEqual({ x: 420, y: 310 });
 
 		// Saving writes version 2 and keeps the migrated partition
 		new Config(d, s).save(loaded);
@@ -244,5 +246,18 @@ describe('the page for incoming calls', () => {
 		);
 		expect(safeCallPageUrl('https://crm.example.com/{number}', '123\n456')).toBeNull();
 		expect(safeCallPageUrl('https://{number}.example.com/', 'evil.org#')).toBeNull();
+	});
+});
+
+describe('the mini window’s place', () => {
+	it('is kept across starts, and a broken one is forgotten', () => {
+		const d = dir();
+		const c = new Config(d, sealer());
+		c.save({ ...DEFAULTS, mini: { x: 1200, y: 640 } });
+		expect(c.load().mini).toEqual({ x: 1200, y: 640 });
+		const file = path.join(d, 'settings.json');
+		const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+		fs.writeFileSync(file, JSON.stringify({ ...raw, mini: { x: 'left', y: 3 } }));
+		expect(c.load().mini).toBeNull();
 	});
 });

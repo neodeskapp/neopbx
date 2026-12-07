@@ -49,7 +49,10 @@ async function secondBrowser(browser: Browser): Promise<Page> {
 		permissions: ['microphone'],
 		viewport: { width: 1280, height: 900 }
 	});
-	await ctx.addInitScript((id) => window.localStorage.setItem('neopbx_client_id', id), SECOND_CLIENT);
+	await ctx.addInitScript((id) => {
+		window.localStorage.setItem('neopbx_client_id', id);
+		window.localStorage.setItem('neopbx_caller_first_run', 'done');
+	}, SECOND_CLIENT);
 	const page = await ctx.newPage();
 	logConsole(page, 'second');
 	await signIn(page);
@@ -58,6 +61,7 @@ async function secondBrowser(browser: Browser): Promise<Page> {
 
 /** Opens the app in a page and waits until its device is online in Asterisk. */
 async function openApp(page: Page, device: string): Promise<void> {
+	await page.addInitScript(() => window.localStorage.setItem('neopbx_caller_first_run', 'done'));
 	await page.goto('/phone');
 	await expect
 		.poll(
@@ -267,10 +271,14 @@ test("Move this call moves the browser's call to the desk phone with audio both 
 	await browserHearsOnly(page, id, benTone);
 
 	await page.getByRole('button', { name: 'Move this call' }).click();
-	const menu = page.getByRole('menu');
-	await expect(menu.getByRole('menuitem', { name: 'Chrome on Linux' })).toHaveCount(0);
+	const sheet = page.getByRole('dialog', { name: 'Move this call' });
+	await expect(sheet.getByRole('radio', { name: /Chrome on Linux/ })).toHaveAttribute(
+		'aria-disabled',
+		'true'
+	);
 	await expectNoAxeViolations(page);
-	await menu.getByRole('menuitem', { name: 'Desk phone' }).click();
+	await sheet.getByRole('radio', { name: /Desk phone/ }).click();
+	await sheet.getByRole('button', { name: 'Move this call' }).click();
 	await expect(page.getByText('Ringing on Desk phone…')).toBeVisible();
 	expect(sent.moves).toEqual([{ device_id: 'a2' }]);
 
@@ -305,13 +313,11 @@ test('Take it here takes the call from the desk phone; the browser answers by it
 
 	// The page learns of the call on the desk phone and offers to take it
 	await openApp(page, 'web1');
-	const banner = page.getByText('In a call with Ben Kohl on Desk phone.');
-	await expect(banner).toBeVisible({ timeout: 40_000 });
+	const banner = page.getByRole('group', { name: 'In a call on your Desk phone' });
+	await expect(banner).toContainText('Ben Kohl', { timeout: 40_000 });
 	await expectNoAxeViolations(page);
-	await page.getByRole('button', { name: 'Take it here' }).click();
-	await expect(page.locator('.notice').filter({ hasText: 'In a call with' }).getByRole('status')).toHaveText(
-		'Taking the call…'
-	);
+	await banner.getByRole('button', { name: 'Take it here' }).click();
+	await expect(banner.getByRole('status')).toHaveText('Taking the call…');
 	const taken = await newestCallId(page);
 	await expectCallState(page, taken, 'active');
 	expect(sent.moves).toEqual([{ take: 'web1' }]);

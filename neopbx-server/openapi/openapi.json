@@ -65382,6 +65382,7 @@
               "status",
               "record",
               "merge",
+              "transfer",
               "move",
               "pickup_code"
             ],
@@ -65398,6 +65399,10 @@
               "merge": {
                 "type": "boolean",
                 "description": "Two calls can be joined into a call of three."
+              },
+              "transfer": {
+                "type": "boolean",
+                "description": "The call engine completes a transfer that asked first (POST /api/calls/{id}/transfer with call_id)."
               },
               "move": {
                 "type": "boolean",
