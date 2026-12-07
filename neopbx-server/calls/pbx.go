@@ -553,6 +553,9 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 	// only on the container's address there.
 	cfg.System.HTTP.Address = p.ip
 	cfg.System.HTTP.AllowPrivateAddress = true
+	// The test process's sockets (the web caller's, the guests') reach
+	// Asterisk from its address on the sandbox network.
+	cfg.System.HTTP.Peers = []string{p.Sandbox.IP + "/32"}
 	cfg.MusicOnHold = []astconf.MusicOnHoldClass{{Name: "default", Directory: "/var/lib/neopbx/moh/default", Sort: "alpha"}}
 	seen := map[string]bool{}
 	for _, u := range s.Extensions {

@@ -57,7 +57,7 @@ Two tabs of one browser share its device; the tab lock decides which one rings.
 other devices an admin made with `own: false`, the clients' devices with `own: true`, each with its
 kind, the kind of its client (`web`, `desktop`, `mobile`), whether it is registered and when it was
 last used. The person renames (`PATCH /api/me/devices/{id}`) and removes (`DELETE`) their own; a
-device an admin made answers `device_not_own`. Removing one closes its socket at once (4403) and
+device an admin made answers `device_not_own`. Removing one closes its socket at once (4404) and
 takes its endpoint out of Asterisk's configuration, so its registration ends; its client gets a new
 device the next time it asks for credentials. An admin sees the clients' devices on the extension's
 page with their kind and last use, and removes them there like any device.
@@ -80,6 +80,16 @@ A call for the person rings every device of the extension that their status and 
   or busy). The web caller's Decline sends 603. A device that is busy (486) or cannot be reached is
   not a decline: the others go on ringing. Desk phones decline with whatever code they are set to;
   set them to answer a rejected call with 603 for this to hold on them too.
+- **Sent to voicemail or answered with a message**: while a direct call rings at the person's
+  extension, `POST /api/me/calls/{id}/voicemail` stops the person's devices with cause 26, diverts
+  the caller straight to the person's own enabled voicemail box, and writes the audit entry
+  `call.sent_to_voicemail` (shared ring-group and queue calls are refused with `transfer_refused` so
+  one agent cannot take a group call away from the others). `POST /api/me/calls/{id}/reply` sends a
+  short message to the caller (a direct chat message to an internal colleague with an account, or an
+  SMS through an enabled SMS number after screening the caller's number against the person's
+  outbound rules and emergency numbers), declines the ringing call for the person's extension, and
+  writes `call.replied`. Both routes act on the signed-in person's own extension only and are
+  refused while an admin is signed in as someone else.
 
 ## Live calls on all devices
 

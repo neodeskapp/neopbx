@@ -4,11 +4,15 @@
   it in place of the team list (Back); the desktop in the side column.
 -->
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import type { ChatPersonResult } from '#lib/api/chat.ts';
 	import type { PresenceEntry } from '#lib/api/presence.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { link } from '#lib/nav.ts';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import { lamp } from '#lib/webcaller/lamp.ts';
 	import Btn from './Btn.svelte';
+	import { findChatPeer, openDirectChat } from './chat-peer.ts';
 	import DetailHead from './DetailHead.svelte';
 	import Facts from './Facts.svelte';
 	import LineRow from './LineRow.svelte';
@@ -25,6 +29,36 @@
 	);
 	const favourite = $derived(caller.isFavourite(person.extension_id));
 	let saving = $state(false);
+	let chatPeer = $state.raw<ChatPersonResult | null>(null);
+	let openingChat = $state(false);
+
+	$effect(() => {
+		const ext = person.number;
+		chatPeer = null;
+		if (!ext) return;
+		const ac = new AbortController();
+		findChatPeer(ext, ac.signal)
+			.then((peer) => {
+				if (!ac.signal.aborted) chatPeer = peer;
+			})
+			.catch(() => undefined);
+		return () => ac.abort();
+	});
+
+	async function startChat() {
+		if (!chatPeer || openingChat) return;
+		openingChat = true;
+		try {
+			const id = await openDirectChat(chatPeer.id);
+			ui.selected = null;
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			void goto(link(`/phone/chat?c=${encodeURIComponent(id)}`));
+		} catch {
+			ui.say(t('caller.recent.chat_failed'));
+		} finally {
+			openingChat = false;
+		}
+	}
 
 	async function toggle() {
 		saving = true;
@@ -63,6 +97,9 @@
 				disabled={busy}
 				onclick={() => void ui.dial(person.number)}>{t('caller.dial.call')}</Btn
 			>
+		{/if}
+		{#if chatPeer}
+			<Btn glyph="chat" disabled={openingChat} onclick={() => void startChat()}>{t('caller.tabs.chat')}</Btn>
 		{/if}
 	</div>
 	<Facts items={[{ label: t('caller.team.extension'), value: person.number }]} />

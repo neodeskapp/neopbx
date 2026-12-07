@@ -3,9 +3,11 @@ package calling
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
@@ -104,6 +106,17 @@ func (h *handlers) mayRead(r *http.Request, dept string, extensions ...string) b
 	return false
 }
 
+// getCall serves GET /api/calls/{id}. A person may read calls of their
+// own extension or of departments where they hold call.view; any other
+// call answers 404. On a call the caller may read:
+//   - trunk_name is included only for trunks visible to the caller's
+//     trunk.view or call.view departments (calling.TrunkVisible);
+//   - queue_name on queue segments is included only when the caller holds
+//     queue.view or queue.edit in the queue's department or their own
+//     extension is an agent or supervisor of that queue;
+//   - device names (from_device_name, answered_device_name, leg and
+//     segment device_name) are included only for devices of the caller's
+//     own extension or of departments where the caller holds device.view.
 func (h *handlers) getCall(w http.ResponseWriter, r *http.Request) {
 	c, found, err := calling.GetCall(r.Context(), h.d.Store, r.PathValue("id"))
 	if err != nil {
@@ -114,7 +127,60 @@ func (h *handlers) getCall(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.call_not_found", "call_not_found")
 		return
 	}
+	g := authn.Grants(r)
+	own, hasOwn := h.ownExtension(r)
+	multi, err := access.MultiCompany(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	var ownID int64
+	if hasOwn {
+		ownID = own.ID
+	}
+	acc := calling.CallNameAccess{
+		TrunkScope:     unionScope(g.Scope("trunk.view"), g.Scope("call.view")),
+		OwnExtensionID: ownID,
+		MaySeeQueue: func(_ int64, deptID int64, isMember bool) bool {
+			if g.HasIn("queue.view", deptID) || g.HasIn("queue.edit", deptID) {
+				return true
+			}
+			if !isMember {
+				return false
+			}
+			if multi {
+				return g.Member(deptID) || (hasOwn && own.DepartmentID == deptID)
+			}
+			return true
+		},
+		MaySeeDevice: func(extID, deptID int64) bool {
+			return (hasOwn && extID == own.ID) || g.HasIn("device.view", deptID) || g.HasIn("device.edit", deptID)
+		},
+	}
+	if err := calling.ResolveCallNames(r.Context(), h.d.Store, &c, acc); err != nil {
+		routeutil.Internal(w, r, "names", err)
+		return
+	}
 	kit.OK(w, r, c)
+}
+
+func unionScope(a, b access.Scope) access.Scope {
+	if a.All || b.All {
+		return access.Scope{All: true}
+	}
+	seen := make(map[int64]bool, len(a.IDs)+len(b.IDs))
+	for _, id := range a.IDs {
+		seen[id] = true
+	}
+	for _, id := range b.IDs {
+		seen[id] = true
+	}
+	ids := make([]int64, 0, len(seen))
+	for id := range seen {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return access.Scope{IDs: ids}
 }
 
 // liveCalls answers the calls up now, from the engine's state, in the

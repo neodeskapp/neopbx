@@ -789,6 +789,8 @@
     "redirect_not_set_up": "이 리디렉션 서비스의 계정이 설정되지 않았습니다. 프로비저닝 설정에서 입력하세요.",
     "refused_range_not_found": "이 범위가 없습니다.",
     "refused_range_taken": "이 범위는 이미 거부되어 있습니다.",
+    "reply_body_invalid": "1~500자의 답장을 입력하세요.",
+    "reply_unavailable": "이 발신자에게는 메시지를 보낼 수 없습니다.",
     "report_filter_invalid": "보고서 필터가 올바르지 않습니다: {param}.",
     "report_not_found": "이 보고서가 없거나 실행할 권한이 없습니다.",
     "report_schedule_invalid": "보고서를 얼마나 자주, 몇 시에, 어떤 형식으로 보내는지 확인하세요.",
@@ -968,6 +970,7 @@
     "voicemail_no_box": "이 내선에는 아직 사서함이 없습니다.",
     "voicemail_no_extension": "계정에 전화가 울릴 수 있는 내선이 없습니다.",
     "voicemail_no_phone": "지금은 전화 시스템이 전화를 걸 수 없습니다.",
+    "voicemail_off": "음성 사서함이 꺼져 있습니다.",
     "voicemail_pin_digits_invalid": "PIN에는 숫자만 쓸 수 있습니다.",
     "voicemail_pin_length_invalid": "PIN이 너무 짧거나 깁니다.",
     "voicemail_pin_rules_invalid": "PIN 규칙이 범위를 벗어났습니다: 4~12자리, 1~20회 시도, 60초~하루 잠금.",
@@ -1643,6 +1646,9 @@
       "weak_loss": "연결 약함: 네트워크에서 소리가 끊깁니다",
       "you_called": "{number}에 전화했습니다"
     },
+    "chat": {
+      "write": "메시지 입력"
+    },
     "close": "닫기",
     "close_settings": "설정 닫기",
     "day": {
@@ -1666,7 +1672,19 @@
     },
     "done": "완료",
     "incoming": {
-      "declined": "거절함"
+      "declined": "거절함",
+      "replied": "답장을 보냈습니다.",
+      "reply": "메시지로 답장",
+      "reply_custom_label": "직접 입력한 답장",
+      "reply_group": "답장",
+      "reply_placeholder": "또는 직접 입력",
+      "reply_preset_1": "몇 분 뒤에 다시 전화드리겠습니다.",
+      "reply_preset_2": "다른 통화 중입니다. 메시지를 남겨 주세요.",
+      "reply_preset_3": "채팅 메시지를 보내 주실 수 있나요?",
+      "reply_send": "보내고 거절",
+      "reply_title": "{name}에게 답장",
+      "send_voicemail": "음성 사서함으로 보내기",
+      "sent_voicemail": "음성 사서함으로 보냈습니다."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1710,7 +1728,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "연락처에 추가",
       "back": "최근 통화로 돌아가기",
+      "chat_failed": "채팅을 열 수 없습니다.",
       "empty_text": "어느 기기에서든 걸고 받은 통화가 여기에 표시됩니다.",
       "empty_title": "아직 통화가 없습니다",
       "fact_call": "통화",
@@ -1718,7 +1738,9 @@
       "fact_when": "언제",
       "filter": "통화 보기",
       "line_incoming": "수신, {number}",
+      "line_incoming_on": "{line} 수신",
       "line_missed": "부재중, {number}",
+      "line_missed_on": "{line} 부재중",
       "line_outgoing": "발신, {number}",
       "no_extension_title": "아직 내선이 없습니다",
       "none_incoming": "수신 통화가 없습니다.",
@@ -1762,7 +1784,9 @@
     "system": {
       "button": "전화 시스템: {name}",
       "detail": "{name}, 내선 {number}",
-      "title": "전화 시스템"
+      "manage": "전화 시스템 관리",
+      "title": "전화 시스템",
+      "unread": "읽지 않음 {count}개"
     },
     "tabs": {
       "chat": "채팅",
@@ -5880,7 +5904,8 @@
   },
   "own_devices": {
     "actions_for": "{name} 작업",
-    "connected": "연결됨",
+    "detail_connected": "{kind}, 연결됨",
+    "detail_not_connected": "{kind}, 연결 안 됨",
     "empty": "아직 설정된 기기가 없습니다.",
     "failed": "기기를 불러오지 못했습니다.",
     "kind_app": "휴대폰 앱",
@@ -5892,11 +5917,11 @@
     "loading": "기기를 불러오는 중…",
     "managed": "관리자가 설정함",
     "name": "이름",
-    "not_connected": "연결 안 됨",
     "remove": "제거…",
     "remove_confirm": "제거",
     "remove_failed": "기기를 제거하지 못했습니다.",
     "remove_message": "즉시 벨이 멈추고 내선에서 로그아웃됩니다. 그 기기에서 다시 전화를 걸면 새 기기로 돌아옵니다.",
+    "remove_this_message": "다시 연결하거나 페이지를 새로 고칠 때까지 이 브라우저에서 전화 벨이 울리지 않습니다.",
     "remove_title": "{name}을(를) 제거할까요?",
     "removed": "{name}을(를) 제거했습니다.",
     "rename": "이름 바꾸기…",
@@ -8755,6 +8780,7 @@
     "error": {
       "device_disabled": "웹 전화가 꺼져 있습니다. 관리자에게 켜 달라고 요청하세요.",
       "device_limit": "허용된 만큼의 기기를 이미 사용하고 있습니다. 설정의 내 기기에서 하나를 제거하세요.",
+      "device_removed": "이 기기가 제거되었습니다. 여기서 전화를 걸고 받으려면 다시 연결하세요.",
       "microphone_denied": "브라우저가 마이크를 차단하고 있습니다. 사이트 설정에서 허용하세요.",
       "microphone_unavailable": "마이크를 찾을 수 없거나 다른 프로그램이 사용 중입니다.",
       "network": "서버에 연결할 수 없습니다.",
@@ -10085,7 +10111,6 @@
       "colleagues": "동료",
       "colleagues_failed": "동료를 불러올 수 없습니다.",
       "company": "회사",
-      "company_book": "회사 전화번호부",
       "delete": "삭제",
       "delete_ask": "삭제…",
       "delete_failed": "연락처를 삭제할 수 없습니다.",
@@ -10121,9 +10146,7 @@
       "more_than_shown": "처음 {count}개를 표시합니다. 나머지는 검색하세요.",
       "no_colleagues": "아직 볼 수 있는 동료가 없습니다.",
       "no_match": "검색과 일치하는 항목이 없습니다.",
-      "number_hint": "번호는 전화를 걸 때처럼 쓰세요. 국가 번호와 함께 저장됩니다.",
       "personal": "개인",
-      "personal_book": "내 전화번호부",
       "save": "저장",
       "save_failed": "연락처를 저장할 수 없습니다.",
       "saved": "{name}을(를) 저장했습니다.",

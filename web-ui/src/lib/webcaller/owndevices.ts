@@ -24,3 +24,22 @@ export function kindKey(d: Pick<OwnDevice, 'kind' | 'client_kind'>): string {
 	}
 	return 'own_devices.kind_other';
 }
+
+/** One muted sentence describing a device in Your devices. */
+export function deviceDetail(
+	d: Pick<OwnDevice, 'kind' | 'client_kind' | 'registered' | 'last_seen_at' | 'own'>,
+	isThis: boolean,
+	translate: (key: string, params?: Record<string, string>) => string,
+	formatTime: (iso: string) => string
+): string {
+	const sentences: string[] = [];
+	if (isThis) sentences.push(translate('own_devices.this_device'));
+	const kind = translate(kindKey(d));
+	if (d.registered === true) sentences.push(translate('own_devices.detail_connected', { kind }));
+	else if (d.registered === false) sentences.push(translate('own_devices.detail_not_connected', { kind }));
+	else sentences.push(kind);
+	if (d.last_seen_at)
+		sentences.push(translate('own_devices.last_seen', { time: formatTime(d.last_seen_at) }));
+	if (!d.own) sentences.push(translate('own_devices.managed'));
+	return `${sentences.join('. ')}.`;
+}

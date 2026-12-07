@@ -63,6 +63,8 @@
     "kind": "json",
     "json": {
      "data": {
+      "break_reason": "",
+      "break_reason_id": null,
       "break_started_at": null,
       "extension_id": "{ext301}",
       "logged_in_queues": 1,
@@ -98,6 +100,8 @@
     "kind": "json",
     "json": {
      "data": {
+      "break_reason": "",
+      "break_reason_id": null,
       "break_started_at": null,
       "extension_id": "{q820}",
       "logged_in_queues": 1,
@@ -134,6 +138,8 @@
     "kind": "json",
     "json": {
      "data": {
+      "break_reason": "",
+      "break_reason_id": null,
       "break_started_at": null,
       "extension_id": "<id>",
       "logged_in_queues": 0,
@@ -170,6 +176,8 @@
     "kind": "json",
     "json": {
      "data": {
+      "break_reason": "",
+      "break_reason_id": null,
       "break_started_at": null,
       "extension_id": "<id>",
       "logged_in_queues": 1,

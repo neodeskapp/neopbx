@@ -431,6 +431,10 @@ func renderDevices(cfg Config) *confWriter {
 			// Asterisk sends no refresh re-INVITE on its own, which would end
 			// the call when it met a socket that is reconnecting.
 			w.set("timers", "no")
+			// The browser and the apps receive this login. It works only
+			// over the server's own socket, which checks their session,
+			// not from a SIP client anywhere on the network.
+			socketPeersOnly(w, cfg.System.HTTP)
 		} else {
 			w.setBool("rtp_symmetric", !d.NATOff)
 			w.setBool("force_rport", !d.NATOff)

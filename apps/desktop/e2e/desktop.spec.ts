@@ -143,12 +143,14 @@ test('the mini window stays on top at the corner of the screen and opens where i
 		const shown = app.waitForEvent('window');
 		const opened = await phone.evaluate(() => {
 			const w = window.open('', 'neopbx-mini', 'popup,width=320,height=120');
-			(window as { e2eMini?: Window | null }).e2eMini = w;
+			(window as unknown as { __mini?: Window | null }).__mini = w;
 			return !!w;
 		});
 		expect(opened).toBe(true);
 		return shown;
 	};
+	const closedInOpener = () =>
+		phone.evaluate(() => (window as unknown as { __mini?: Window | null }).__mini?.closed ?? true);
 	const info = () =>
 		app.evaluate(({ BrowserWindow, screen }) => {
 			const w = BrowserWindow.getAllWindows().find(
@@ -172,11 +174,7 @@ test('the mini window stays on top at the corner of the screen and opens where i
 	await expect.poll(() => fs.readFileSync(path.join(profile, 'settings.json'), 'utf8')).toContain('"x": 100');
 	await first.close();
 	await expect.poll(info).toBeNull();
-	// The page learns of the close after the main process does. Until then a
-	// window.open of the same name gets the closing window back, not a new one
-	await expect
-		.poll(() => phone.evaluate(() => (window as { e2eMini?: Window | null }).e2eMini?.closed))
-		.toBe(true);
+	await expect.poll(closedInOpener).toBe(true);
 	await mini();
 	expect((await info())?.bounds).toMatchObject({ x: 100, y: 120 });
 	// Any other window the page asks for is refused
@@ -187,6 +185,7 @@ test('the mini window stays on top at the corner of the screen and opens where i
 			?.close();
 	});
 	await expect.poll(info).toBeNull();
+	await expect.poll(closedInOpener).toBe(true);
 });
 
 test('other sites open in the browser, never in the app', async () => {

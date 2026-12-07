@@ -13,12 +13,16 @@ package owndevices
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/chat"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
@@ -28,7 +32,9 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 )
 
 // Sockets closes the web caller socket of a device that was removed
@@ -37,23 +43,33 @@ type Sockets interface {
 	Drop(deviceID string)
 }
 
-type handlers struct {
-	d       *kit.Deps
-	sockets Sockets
+type callGate struct {
+	mu   sync.Mutex
+	refs int
 }
 
-// Register adds the routes. sockets may be nil.
-func Register(d *kit.Deps, sockets Sockets) {
+type handlers struct {
+	d        *kit.Deps
+	sockets  Sockets
+	chat     *chat.Service
+	callMu   sync.Mutex
+	inFlight map[string]*callGate
+}
+
+// Register adds the routes. sockets and chatSvc may be nil.
+func Register(d *kit.Deps, sockets Sockets, chatSvc *chat.Service) {
 	if d.Store == nil || d.Calling == nil {
 		return
 	}
-	h := &handlers{d: d, sockets: sockets}
+	h := &handlers{d: d, sockets: sockets, chat: chatSvc}
 	d.Router.Get("/api/me/devices", h.list, d.RequireAuth)
 	d.Router.Patch("/api/me/devices/{id}", h.rename, d.RequireAuth, ownOnly)
 	d.Router.Delete("/api/me/devices/{id}", h.remove, d.RequireAuth, ownOnly)
 	d.Router.Get("/api/me/calls", h.calls, d.RequireAuth)
 	d.Router.Post("/api/me/calls/{id}/move", h.move, d.RequireAuth, ownOnly)
 	d.Router.Post("/api/me/calls/{id}/take", h.take, d.RequireAuth, ownOnly)
+	d.Router.Post("/api/me/calls/{id}/voicemail", h.sendVoicemail, d.RequireAuth, ownOnly)
+	d.Router.Post("/api/me/calls/{id}/reply", h.replyCall, d.RequireAuth, ownOnly)
 }
 
 // ownOnly refuses a request while an admin is signed in as someone else:
@@ -417,4 +433,335 @@ func moveFailed(w http.ResponseWriter, r *http.Request, err error) {
 	default:
 		routeutil.Internal(w, r, "move", err)
 	}
+}
+
+// lockCall serializes concurrent voicemail or reply requests on one call id
+// so two devices acting at once cannot send two replies or race the engine.
+func (h *handlers) lockCall(callID string) func() {
+	h.callMu.Lock()
+	if h.inFlight == nil {
+		h.inFlight = make(map[string]*callGate)
+	}
+	g, ok := h.inFlight[callID]
+	if !ok {
+		g = &callGate{}
+		h.inFlight[callID] = g
+	}
+	g.refs++
+	h.callMu.Unlock()
+	g.mu.Lock()
+	return func() {
+		g.mu.Unlock()
+		h.callMu.Lock()
+		g.refs--
+		if g.refs == 0 {
+			delete(h.inFlight, callID)
+		}
+		h.callMu.Unlock()
+	}
+}
+
+// ownRingingCall finds a call currently ringing at the signed-in person's
+// extension. It answers false after writing the HTTP error.
+func (h *handlers) ownRingingCall(w http.ResponseWriter, r *http.Request, ext string) (engine.OwnCall, bool) {
+	if h.d.PBX == nil || h.d.Moves == nil {
+		moveFailed(w, r, pbx.ErrOff)
+		return engine.OwnCall{}, false
+	}
+	list, err := h.d.Moves.OwnCalls(r.Context(), ext)
+	if err != nil {
+		moveFailed(w, r, err)
+		return engine.OwnCall{}, false
+	}
+	callID := r.PathValue("id")
+	for _, oc := range list {
+		if oc.Call.ID != callID {
+			continue
+		}
+		ringing := oc.DeviceID == "" && !oc.Call.Emergency &&
+			(oc.Call.State == engine.CallRinging || (oc.Call.State == engine.CallRouting && len(oc.RingingDeviceIDs) > 0))
+		if !ringing {
+			routeutil.Fail(w, r, http.StatusConflict, "api_errors.call_not_waiting", "call_not_waiting")
+			return engine.OwnCall{}, false
+		}
+		return oc, true
+	}
+	routeutil.Fail(w, r, http.StatusNotFound, "api_errors.call_not_found", "call_not_found")
+	return engine.OwnCall{}, false
+}
+
+// screenReplyNumber normalizes an outside caller's number to E.164 and checks
+// that ext is allowed to contact it (not an emergency, barred, blocked or
+// refused number).
+func (h *handlers) screenReplyNumber(ctx context.Context, raw, ext string) (string, bool, error) {
+	dir := h.d.Calling.Directory()
+	routing, err := dir.Routing(ctx)
+	if err != nil {
+		return "", false, err
+	}
+	if routing == nil || routing.Plan == nil {
+		return "", false, nil
+	}
+	if _, ok := routing.Plan.Emergency(raw); ok {
+		return "", false, nil
+	}
+	em, err := calling.GetEmergency(ctx, h.d.Store)
+	if err != nil {
+		return "", false, err
+	}
+	e164, err := routing.Plan.Dialled(raw, em.AreaCode)
+	if err != nil {
+		return "", false, nil
+	}
+	if _, ok := routing.Plan.Emergency(routing.Plan.Format(e164, numbering.FormatNational)); ok {
+		return "", false, nil
+	}
+	u, err := dir.Extension(ctx, ext)
+	if err != nil {
+		return "", false, nil
+	}
+	if routing.Screen(e164, u) != "" {
+		return "", false, nil
+	}
+	return e164, true, nil
+}
+
+// sendVoicemail diverts a call ringing at the person's own extension to
+// their own enabled voicemail box.
+func (h *handlers) sendVoicemail(w http.ResponseWriter, r *http.Request) {
+	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, accountOf(r))
+	if err != nil {
+		routeutil.Internal(w, r, "voicemail", err)
+		return
+	}
+	if !found {
+		noExtension(w, r)
+		return
+	}
+	box, err := voicemail.BoxOfExtension(r.Context(), h.d.Store, x.ID)
+	if errors.Is(err, voicemail.ErrNoBox) || errors.Is(err, voicemail.ErrBoxNotFound) || (err == nil && !box.Enabled) {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.voicemail_off", "voicemail_off")
+		return
+	}
+	if err != nil {
+		routeutil.Internal(w, r, "voicemail", err)
+		return
+	}
+	unlock := h.lockCall(r.PathValue("id"))
+	defer unlock()
+	ext := routeutil.IDText(x.ID)
+	oc, ok := h.ownRingingCall(w, r, ext)
+	if !ok {
+		return
+	}
+	dest := engine.Destination{
+		Kind: engine.DestinationKind(voicemail.KindVoicemail),
+		ID:   routeutil.IDText(box.ID),
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	if err := h.d.PBX.Engine().DivertTo(ctx, oc.Call.ID, dest, ext); err != nil {
+		switch {
+		case errors.Is(err, engine.ErrCallNotFound), errors.Is(err, engine.ErrNotParty):
+			routeutil.Fail(w, r, http.StatusNotFound, "api_errors.call_not_found", "call_not_found")
+		case errors.Is(err, engine.ErrNotWaiting):
+			routeutil.Fail(w, r, http.StatusConflict, "api_errors.call_not_waiting", "call_not_waiting")
+		case errors.Is(err, engine.ErrTransferRefused):
+			routeutil.Fail(w, r, http.StatusConflict, "api_errors.transfer_refused", "transfer_refused")
+		case errors.Is(err, engine.ErrStopped), errors.Is(err, context.DeadlineExceeded):
+			moveFailed(w, r, pbx.ErrOff)
+		default:
+			routeutil.Internal(w, r, "voicemail", err)
+		}
+		return
+	}
+	dept, _ := routeutil.ParseID(oc.Call.DepartmentID)
+	if dept == 0 {
+		dept = x.DepartmentID
+	}
+	if err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{
+			Action: "call.sent_to_voicemail", TargetType: "call", TargetID: oc.Call.ID, DepartmentID: dept,
+			Details: map[string]any{"box_id": routeutil.IDText(box.ID)},
+		})
+	}); err != nil {
+		routeutil.Internal(w, r, "voicemail", err)
+		return
+	}
+	kit.OK(w, r, nil)
+}
+
+type replyIn struct {
+	Body string `json:"body"`
+}
+
+type replyAnswer struct {
+	Channel        string `json:"channel"`
+	ConversationID string `json:"conversation_id"`
+}
+
+// maxReplyRunes caps the short message sent when declining a ringing call.
+const maxReplyRunes = 500
+
+// replyCall sends a short message to the caller of a ringing call (direct
+// team chat for a colleague with an account, SMS for an outside caller when
+// an enabled SMS number is available) and declines the ringing call.
+func (h *handlers) replyCall(w http.ResponseWriter, r *http.Request) {
+	var in replyIn
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	body := strings.TrimSpace(in.Body)
+	if body == "" || utf8.RuneCountInString(body) > maxReplyRunes {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.reply_body_invalid", "reply_body_invalid")
+		return
+	}
+	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, accountOf(r))
+	if err != nil {
+		routeutil.Internal(w, r, "reply", err)
+		return
+	}
+	if !found {
+		noExtension(w, r)
+		return
+	}
+	unlock := h.lockCall(r.PathValue("id"))
+	defer unlock()
+	ext := routeutil.IDText(x.ID)
+	oc, ok := h.ownRingingCall(w, r, ext)
+	if !ok {
+		return
+	}
+	if h.chat == nil {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.reply_unavailable", "reply_unavailable")
+		return
+	}
+	viewer, err := chat.ViewerOf(r.Context(), h.d.Store, accountOf(r), authn.Grants(r))
+	if err != nil {
+		routeutil.Internal(w, r, "reply", err)
+		return
+	}
+	remote := remoteOf(oc.Call, ext)
+	var channelName, convID string
+	switch {
+	case remote.ExtensionID != "":
+		otherExt, ok := routeutil.ParseID(remote.ExtensionID)
+		if !ok {
+			routeutil.Fail(w, r, http.StatusConflict, "api_errors.reply_unavailable", "reply_unavailable")
+			return
+		}
+		var acc sql.NullInt64
+		err := h.d.Store.QueryRow(r.Context(), `SELECT account_id FROM extensions WHERE id = ?`, otherExt).Scan(&acc)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && !acc.Valid) {
+			routeutil.Fail(w, r, http.StatusConflict, "api_errors.reply_unavailable", "reply_unavailable")
+			return
+		}
+		if err != nil {
+			routeutil.Internal(w, r, "reply", err)
+			return
+		}
+		conv, _, err := h.chat.Create(r.Context(), viewer, authn.Actor(r), chat.CreateInput{
+			Kind:      chat.KindDirect,
+			AccountID: routeutil.IDText(acc.Int64),
+		})
+		if err != nil {
+			if _, ok := chat.AsProblem(err); ok {
+				routeutil.Fail(w, r, http.StatusConflict, "api_errors.reply_unavailable", "reply_unavailable")
+				return
+			}
+			routeutil.Internal(w, r, "reply", err)
+			return
+		}
+		convIDNum, ok := routeutil.ParseID(conv.ID)
+		if !ok {
+			routeutil.Internal(w, r, "reply", errors.New("invalid conversation id"))
+			return
+		}
+		if _, err := h.chat.Send(r.Context(), viewer, authn.Actor(r), convIDNum, chat.SendInput{Body: body}); err != nil {
+			if _, ok := chat.AsProblem(err); ok {
+				routeutil.Fail(w, r, http.StatusConflict, "api_errors.reply_unavailable", "reply_unavailable")
+				return
+			}
+			routeutil.Internal(w, r, "reply", err)
+			return
+		}
+		channelName, convID = "chat", conv.ID
+	case remote.Number != "" && !strings.EqualFold(remote.Number, "anonymous"):
+		ch, ok := h.chat.Channels().Get(chat.ChannelSMS)
+		if !ok || !ch.Ready(r.Context()) {
+			routeutil.Fail(w, r, http.StatusConflict, "api_errors.reply_unavailable", "reply_unavailable")
+			return
+		}
+		e164, allowed, err := h.screenReplyNumber(r.Context(), remote.Number, ext)
+		if err != nil {
+			routeutil.Internal(w, r, "reply", err)
+			return
+		}
+		if !allowed {
+			routeutil.Fail(w, r, http.StatusConflict, "api_errors.reply_unavailable", "reply_unavailable")
+			return
+		}
+		nums, _, err := h.chat.SMSNumbers(r.Context(), viewer, 50, 0)
+		if err != nil {
+			routeutil.Internal(w, r, "reply", err)
+			return
+		}
+		var picked *chat.SMSNumber
+		ownDept := routeutil.IDText(x.DepartmentID)
+		for i := range nums {
+			if !nums[i].Enabled {
+				continue
+			}
+			if picked == nil || nums[i].DepartmentID == ownDept {
+				picked = &nums[i]
+				if nums[i].DepartmentID == ownDept {
+					break
+				}
+			}
+		}
+		if picked == nil {
+			routeutil.Fail(w, r, http.StatusConflict, "api_errors.reply_unavailable", "reply_unavailable")
+			return
+		}
+		conv, _, err := h.chat.Create(r.Context(), viewer, authn.Actor(r), chat.CreateInput{
+			Kind:     chat.KindExternal,
+			Channel:  chat.ChannelSMS,
+			NumberID: picked.ID,
+			To:       e164,
+			Body:     body,
+		})
+		if err != nil {
+			if _, ok := chat.AsProblem(err); ok {
+				routeutil.Fail(w, r, http.StatusConflict, "api_errors.reply_unavailable", "reply_unavailable")
+				return
+			}
+			routeutil.Internal(w, r, "reply", err)
+			return
+		}
+		channelName, convID = "sms", conv.ID
+	default:
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.reply_unavailable", "reply_unavailable")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	if err := h.d.PBX.Engine().DeclineRinging(ctx, oc.Call.ID, ext); err != nil &&
+		!errors.Is(err, engine.ErrCallNotFound) && !errors.Is(err, engine.ErrNotWaiting) && !errors.Is(err, engine.ErrNotParty) {
+		routeutil.Internal(w, r, "reply decline", err)
+		return
+	}
+	dept, _ := routeutil.ParseID(oc.Call.DepartmentID)
+	if dept == 0 {
+		dept = x.DepartmentID
+	}
+	if err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{
+			Action: "call.replied", TargetType: "call", TargetID: oc.Call.ID, DepartmentID: dept,
+			Details: map[string]any{"channel": channelName, "conversation_id": convID},
+		})
+	}); err != nil {
+		routeutil.Internal(w, r, "reply", err)
+		return
+	}
+	kit.OK(w, r, replyAnswer{Channel: channelName, ConversationID: convID})
 }

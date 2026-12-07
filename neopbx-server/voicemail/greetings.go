@@ -136,6 +136,7 @@ func (s *Service) saveGreetingRecording(ctx context.Context, b Box, kind, name s
 		return err
 	}
 	s.RemoveFiles(old)
+	s.PublishBoxUpdated(ctx, b.ID)
 	return nil
 }
 

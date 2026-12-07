@@ -153,7 +153,12 @@ const call = (over: Partial<Call>): Call => ({
 
 describe('history from one extension', () => {
 	test('incoming, outgoing and missed, with call back', () => {
-		expect(historyRow(call({}), '1')).toMatchObject({ kind: 'missed', name: 'Ben Kohl', callback: '202' });
+		expect(historyRow(call({}), '1')).toMatchObject({
+			kind: 'missed',
+			name: 'Ben Kohl',
+			callback: '202',
+			extension_id: '2'
+		});
 		expect(
 			historyRow(
 				call({ answered_at: '2026-12-05T09:00:05.000Z', answered_extension_id: '1', talk_ms: 61400 }),
@@ -164,7 +169,12 @@ describe('history from one extension', () => {
 			talk_seconds: 61,
 			elsewhere: false
 		});
-		expect(historyRow(call({}), '2')).toMatchObject({ kind: 'outgoing', name: 'Ada Lang', number: '201' });
+		expect(historyRow(call({}), '2')).toMatchObject({
+			kind: 'outgoing',
+			name: 'Ada Lang',
+			number: '201',
+			extension_id: '1'
+		});
 	});
 
 	test('a call someone else took is incoming and marked; a hidden number has no call back', () => {
@@ -177,6 +187,28 @@ describe('history from one extension', () => {
 		expect(
 			historyRows([call({}), call({ id: 'c2', from_extension_id: '1' })], '1', true).map((r) => r.id)
 		).toEqual(['c1']);
+		expect(
+			historyRow(
+				call({
+					direction: 'inbound',
+					from_extension_id: '',
+					from_name: '',
+					from_number: '+493023125329',
+					to_extension_id: '',
+					to_name: 'Support line',
+					answered_at: '2026-12-05T09:00:05.000Z',
+					answered_extension_id: '1'
+				}),
+				'1'
+			)
+		).toMatchObject({
+			kind: 'incoming',
+			name: '',
+			number: '+493023125329',
+			line: 'Support line',
+			extension_id: ''
+		});
+		expect(historyRow(call({}), '1').line).toBe('');
 	});
 });
 

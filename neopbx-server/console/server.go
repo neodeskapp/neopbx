@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/certs"
+	"github.com/neodeskapp/neopbx/neopbx-server/chat"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/brandmail"
@@ -306,7 +307,7 @@ func New(o Options) (*Server, error) {
 			o.Supervisor = supervisor.New(o.Store, nil, "")
 		}
 		if o.Voicemail == nil {
-			if o.Voicemail, err = voicemail.New(voicemail.Options{DB: o.Store, Secret: o.Secret, MediaDir: cfg.MediaDir, Now: o.Now,
+			if o.Voicemail, err = voicemail.New(voicemail.Options{DB: o.Store, Secret: o.Secret, Bus: o.Bus, MediaDir: cfg.MediaDir, Now: o.Now,
 				DefaultLanguage: func() string { return cfg.DefaultLanguage }}); err != nil {
 				return nil, err
 			}
@@ -505,7 +506,7 @@ func New(o Options) (*Server, error) {
 			o.Voicemail.SetPush(o.Notifier.Voicemail)
 		}
 	}
-	chat := registerRoutes(d, auth, phones, o.Push, o.MobilePush, o.Notifier, flows)
+	chatGroup := registerRoutes(d, auth, phones, o.Push, o.MobilePush, o.Notifier, flows)
 	meetingroutes.Register(d, auth, o.Meetings)
 	bindMCP, err := startWebhooks(d, auth, &o)
 	if err != nil {
@@ -513,7 +514,7 @@ func New(o Options) (*Server, error) {
 	}
 	if auth != nil {
 		if lp := startLivePush(d, auth); lp != nil {
-			chat.SetOnline(lp.Connected)
+			chatGroup.SetOnline(lp.Connected)
 		}
 	}
 	if auth != nil && o.Security != nil {
@@ -535,7 +536,11 @@ func New(o Options) (*Server, error) {
 	if auth != nil || o.WebCaller.Sessions != nil {
 		s.webCaller = sipws.Register(d, auth, o.WebCaller)
 		if auth != nil {
-			owndevices.Register(d, s.webCaller)
+			var chatSvc *chat.Service
+			if chatGroup != nil {
+				chatSvc = chatGroup.Service
+			}
+			owndevices.Register(d, s.webCaller, chatSvc)
 		}
 		if o.Widgets != nil {
 			sipws.RegisterGuests(s.webCaller, guestGrants{o.Widgets}, "")

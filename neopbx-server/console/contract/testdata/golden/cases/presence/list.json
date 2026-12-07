@@ -38,9 +38,95 @@
   {
    "roles": [
     "user",
-    "receptionist",
     "group_admin",
-    "manager",
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "changed_at": "<time>",
+        "department_id": "{depext200}",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "{depext200}",
+        "line": "offline",
+        "name": "Clara Fernhill",
+        "number": "200",
+        "numbers": [
+         {
+          "kind": "did",
+          "number": "+493023125001"
+         }
+        ],
+        "ringing": false,
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "changed_at": "<time>",
+        "department_id": "{depext200}",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "{depext300}",
+        "line": "offline",
+        "name": "Jonas Weber",
+        "number": "201",
+        "numbers": [
+         {
+          "kind": "did",
+          "number": "+493023125002"
+         }
+        ],
+        "ringing": false,
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "changed_at": "<time>",
+        "department_id": "{depext200}",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "{ext202}",
+        "line": "offline",
+        "name": "Lea Brandt",
+        "number": "202",
+        "numbers": [],
+        "ringing": false,
+        "status": "away",
+        "status_message": ""
+       }
+      ],
+      "limit": 3,
+      "offset": 0,
+      "total": 13
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist",
     "system_admin",
     "owner"
    ],
@@ -69,11 +155,22 @@
        {
         "changed_at": "<time>",
         "department_id": "{depext200}",
+        "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "{depext200}",
         "line": "offline",
         "name": "Clara Fernhill",
         "number": "200",
+        "numbers": [
+         {
+          "kind": "did",
+          "number": "+493023125001"
+         },
+         {
+          "kind": "mobile",
+          "number": "+493023125090"
+         }
+        ],
         "ringing": false,
         "status": "available",
         "status_message": ""
@@ -81,11 +178,18 @@
        {
         "changed_at": "<time>",
         "department_id": "{depext200}",
+        "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "{depext300}",
         "line": "offline",
         "name": "Jonas Weber",
         "number": "201",
+        "numbers": [
+         {
+          "kind": "did",
+          "number": "+493023125002"
+         }
+        ],
         "ringing": false,
         "status": "available",
         "status_message": ""
@@ -93,11 +197,13 @@
        {
         "changed_at": "<time>",
         "department_id": "{depext200}",
+        "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "{ext202}",
         "line": "offline",
         "name": "Lea Brandt",
         "number": "202",
+        "numbers": [],
         "ringing": false,
         "status": "away",
         "status_message": ""

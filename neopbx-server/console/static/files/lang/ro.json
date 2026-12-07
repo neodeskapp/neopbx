@@ -789,6 +789,8 @@
     "redirect_not_set_up": "Contul acestui serviciu de redirecționare nu este configurat. Introdu-l în setările de configurare.",
     "refused_range_not_found": "Acest interval nu există.",
     "refused_range_taken": "Acest interval este deja refuzat.",
+    "reply_body_invalid": "Scrieți un răspuns între 1 și 500 de caractere.",
+    "reply_unavailable": "Nu se poate trimite un mesaj acestui apelant.",
     "report_filter_invalid": "Un filtru al raportului nu este valid: {param}.",
     "report_not_found": "Acest raport nu există sau nu ai voie să-l rulezi.",
     "report_schedule_invalid": "Verifică cât de des, la ce oră și în ce format pleacă raportul.",
@@ -968,6 +970,7 @@
     "voicemail_no_box": "Acest interior nu are încă o căsuță vocală.",
     "voicemail_no_extension": "Contul tău nu are un interior al cărui telefon ar putea suna.",
     "voicemail_no_phone": "Centrala nu poate iniția apeluri acum.",
+    "voicemail_off": "Mesageria vocală este dezactivată.",
     "voicemail_pin_digits_invalid": "PIN-ul poate conține doar cifre.",
     "voicemail_pin_length_invalid": "PIN-ul este prea scurt sau prea lung.",
     "voicemail_pin_rules_invalid": "Regulile PIN sunt în afara limitelor: 4 până la 12 cifre, 1 până la 20 de încercări, o blocare de la 60 de secunde la o zi.",
@@ -1643,6 +1646,9 @@
       "weak_loss": "Conexiune slabă: rețeaua ta pierde sunet",
       "you_called": "Ai sunat la {number}"
     },
+    "chat": {
+      "write": "Scrie un mesaj"
+    },
     "close": "Închide",
     "close_settings": "Închide setările",
     "day": {
@@ -1666,7 +1672,19 @@
     },
     "done": "Gata",
     "incoming": {
-      "declined": "Respins"
+      "declined": "Respins",
+      "replied": "Răspuns trimis.",
+      "reply": "Răspunde cu un mesaj",
+      "reply_custom_label": "Propriul răspuns",
+      "reply_group": "Răspuns",
+      "reply_placeholder": "Sau scrie propriul răspuns",
+      "reply_preset_1": "Te sun înapoi în câteva minute.",
+      "reply_preset_2": "Sunt într-un alt apel. Te rog lasă un mesaj.",
+      "reply_preset_3": "Îmi poți trimite un mesaj pe chat?",
+      "reply_send": "Trimite și respinge",
+      "reply_title": "Răspuns către {name}",
+      "send_voicemail": "Trimite la mesageria vocală",
+      "sent_voicemail": "Trimis la mesageria vocală."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1710,7 +1728,9 @@
       "position_of": "{position} din {length}"
     },
     "recent": {
+      "add_contact": "Adaugă la contacte",
       "back": "Înapoi la apelurile recente",
+      "chat_failed": "Chatul nu a putut fi deschis.",
       "empty_text": "Apelurile pe care le faci și le primești pe dispozitivele tale apar aici.",
       "empty_title": "Încă niciun apel",
       "fact_call": "Apel",
@@ -1718,7 +1738,9 @@
       "fact_when": "Când",
       "filter": "Arată apelurile",
       "line_incoming": "Primit, {number}",
+      "line_incoming_on": "Primit pe {line}",
       "line_missed": "Pierdut, {number}",
+      "line_missed_on": "Pierdut pe {line}",
       "line_outgoing": "Efectuat, {number}",
       "no_extension_title": "Încă fără interior",
       "none_incoming": "Niciun apel primit.",
@@ -1762,7 +1784,9 @@
     "system": {
       "button": "Centrală: {name}",
       "detail": "{name}, interior {number}",
-      "title": "Centrală"
+      "manage": "Gestionează sistemele telefonice",
+      "title": "Centrală",
+      "unread": "{count} necitite"
     },
     "tabs": {
       "chat": "Chat",
@@ -5880,7 +5904,8 @@
   },
   "own_devices": {
     "actions_for": "Acțiuni pentru {name}",
-    "connected": "Conectat",
+    "detail_connected": "{kind}, conectat",
+    "detail_not_connected": "{kind}, neconectat",
     "empty": "Încă nu este configurat niciun dispozitiv pentru tine.",
     "failed": "Dispozitivele tale nu au putut fi încărcate.",
     "kind_app": "Aplicație pentru telefon",
@@ -5892,11 +5917,11 @@
     "loading": "Se încarcă dispozitivele tale…",
     "managed": "Configurat de un administrator",
     "name": "Nume",
-    "not_connected": "Neconectat",
     "remove": "Elimină…",
     "remove_confirm": "Elimină",
     "remove_failed": "Dispozitivul nu a putut fi eliminat.",
     "remove_message": "Nu mai sună imediat și este deconectat de la interiorul tău. Dacă suni din nou de acolo, revine ca dispozitiv nou.",
+    "remove_this_message": "Acest browser nu va mai suna pentru apeluri până nu îl conectezi din nou sau nu reîncarci pagina.",
     "remove_title": "Elimini {name}?",
     "removed": "{name} a fost eliminat.",
     "rename": "Redenumește…",
@@ -8757,6 +8782,7 @@
     "error": {
       "device_disabled": "Telefonul tău web este oprit. Cere unui administrator să îl pornească.",
       "device_limit": "Folosești deja câte dispozitive ai voie. Elimină unul din Dispozitivele tale, în setări.",
+      "device_removed": "Acest dispozitiv a fost eliminat. Conectează-te din nou pentru a efectua și primi apeluri aici.",
       "microphone_denied": "Browserul blochează microfonul. Permite-l în setările site-ului.",
       "microphone_unavailable": "Nu s-a găsit niciun microfon sau îl folosește alt program.",
       "network": "Serverul nu poate fi contactat.",
@@ -10088,7 +10114,6 @@
       "colleagues": "Colegi",
       "colleagues_failed": "Colegii nu au putut fi încărcați.",
       "company": "Firmă",
-      "company_book": "Agenda firmei",
       "delete": "Șterge",
       "delete_ask": "Șterge…",
       "delete_failed": "Contactul nu a putut fi șters.",
@@ -10124,9 +10149,7 @@
       "more_than_shown": "Sunt afișate primele {count}. Caută ca să le găsești pe celelalte.",
       "no_colleagues": "Încă nu există colegi pe care îi poți vedea.",
       "no_match": "Nimic nu se potrivește căutării.",
-      "number_hint": "Scrie numerele așa cum le formezi; sunt salvate cu prefixul țării.",
       "personal": "Personal",
-      "personal_book": "Agenda ta",
       "save": "Salvează",
       "save_failed": "Contactul nu a putut fi salvat.",
       "saved": "{name} a fost salvat.",

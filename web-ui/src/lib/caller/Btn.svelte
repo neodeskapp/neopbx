@@ -15,6 +15,7 @@
 		disabled?: boolean;
 		href?: string;
 		type?: 'button' | 'submit';
+		form?: string;
 		label?: string;
 		haspopup?: boolean;
 		element?: HTMLElement | null;
@@ -29,6 +30,7 @@
 		disabled = false,
 		href,
 		type = 'button',
+		form,
 		label,
 		haspopup = false,
 		element = $bindable(null),
@@ -45,6 +47,7 @@
 	<button
 		bind:this={element}
 		{type}
+		{form}
 		class={['np-btn', variant, wide && 'wide']}
 		aria-label={label}
 		aria-haspopup={haspopup ? 'dialog' : undefined}

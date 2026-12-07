@@ -789,6 +789,8 @@
     "redirect_not_set_up": "Účet této přesměrovací služby není nastaven. Zadejte ho v nastavení zřizování.",
     "refused_range_not_found": "Tento rozsah neexistuje.",
     "refused_range_taken": "Tento rozsah je už odmítán.",
+    "reply_body_invalid": "Napište odpověď v délce 1 až 500 znaků.",
+    "reply_unavailable": "Tomuto volajícímu nelze poslat zprávu.",
     "report_filter_invalid": "Filtr přehledu je neplatný: {param}.",
     "report_not_found": "Tento přehled neexistuje nebo ho nemůžeš spustit.",
     "report_schedule_invalid": "Zkontroluj, jak často, v kolik hodin a v jakém formátu se přehled posílá.",
@@ -968,6 +970,7 @@
     "voicemail_no_box": "Tato pobočka zatím nemá schránku.",
     "voicemail_no_extension": "Tvůj účet nemá pobočku, jejíž telefon by mohl zazvonit.",
     "voicemail_no_phone": "Telefonní ústředna teď nemůže sestavovat hovory.",
+    "voicemail_off": "Vaše hlasová schránka je vypnutá.",
     "voicemail_pin_digits_invalid": "PIN smí obsahovat jen číslice.",
     "voicemail_pin_length_invalid": "PIN je příliš krátký nebo příliš dlouhý.",
     "voicemail_pin_rules_invalid": "Pravidla PIN jsou mimo rozsah: 4 až 12 číslic, 1 až 20 pokusů, blokace na 60 sekund až jeden den.",
@@ -1643,6 +1646,9 @@
       "weak_loss": "Slabé spojení: vaše síť ztrácí zvuk",
       "you_called": "Volali jste na {number}"
     },
+    "chat": {
+      "write": "Napište zprávu"
+    },
     "close": "Zavřít",
     "close_settings": "Zavřít nastavení",
     "day": {
@@ -1666,7 +1672,19 @@
     },
     "done": "Hotovo",
     "incoming": {
-      "declined": "Odmítnuto"
+      "declined": "Odmítnuto",
+      "replied": "Odpověď odeslána.",
+      "reply": "Odpovědět zprávou",
+      "reply_custom_label": "Vlastní odpověď",
+      "reply_group": "Odpověď",
+      "reply_placeholder": "Nebo napište vlastní",
+      "reply_preset_1": "Zavolám vám zpět za pár minut.",
+      "reply_preset_2": "Mám jiný hovor. Zanechte mi prosím zprávu.",
+      "reply_preset_3": "Můžete mi poslat zprávu v chatu?",
+      "reply_send": "Odeslat a odmítnout",
+      "reply_title": "Odpověď pro {name}",
+      "send_voicemail": "Přesměrovat do hlasové schránky",
+      "sent_voicemail": "Přesměrováno do hlasové schránky."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1710,7 +1728,9 @@
       "position_of": "{position} z {length}"
     },
     "recent": {
+      "add_contact": "Přidat do kontaktů",
       "back": "Zpět na poslední hovory",
+      "chat_failed": "Chat se nepodařilo otevřít.",
       "empty_text": "Hovory, které uskutečníte a přijmete na svých zařízeních, se zobrazí tady.",
       "empty_title": "Zatím žádné hovory",
       "fact_call": "Hovor",
@@ -1718,7 +1738,9 @@
       "fact_when": "Kdy",
       "filter": "Zobrazit hovory",
       "line_incoming": "Příchozí, {number}",
+      "line_incoming_on": "Příchozí na {line}",
       "line_missed": "Zmeškaný, {number}",
+      "line_missed_on": "Zmeškaný na {line}",
       "line_outgoing": "Odchozí, {number}",
       "no_extension_title": "Zatím žádná linka",
       "none_incoming": "Žádné příchozí hovory.",
@@ -1762,7 +1784,9 @@
     "system": {
       "button": "Ústředna: {name}",
       "detail": "{name}, linka {number}",
-      "title": "Ústředna"
+      "manage": "Spravovat telefonní systémy",
+      "title": "Ústředna",
+      "unread": "{count} nepřečtených"
     },
     "tabs": {
       "chat": "Chat",
@@ -5880,7 +5904,8 @@
   },
   "own_devices": {
     "actions_for": "Akce pro {name}",
-    "connected": "Připojeno",
+    "detail_connected": "{kind}, připojeno",
+    "detail_not_connected": "{kind}, nepřipojeno",
     "empty": "Zatím pro vás není nastavené žádné zařízení.",
     "failed": "Vaše zařízení se nepodařilo načíst.",
     "kind_app": "Aplikace v telefonu",
@@ -5892,11 +5917,11 @@
     "loading": "Načítání vašich zařízení…",
     "managed": "Nastavil administrátor",
     "name": "Název",
-    "not_connected": "Nepřipojeno",
     "remove": "Odebrat…",
     "remove_confirm": "Odebrat",
     "remove_failed": "Zařízení se nepodařilo odebrat.",
     "remove_message": "Hned přestane zvonit a odhlásí se z vaší linky. Když z něj znovu zavoláte, vrátí se jako nové zařízení.",
+    "remove_this_message": "Tento prohlížeč přestane vyzvánět, dokud jej znovu nepřipojíte nebo nenačtete stránku znovu.",
     "remove_title": "Odebrat {name}?",
     "removed": "Zařízení {name} bylo odebráno.",
     "rename": "Přejmenovat…",
@@ -8757,6 +8782,7 @@
     "error": {
       "device_disabled": "Tvůj webový telefon je vypnutý. Požádej správce, aby ho zapnul.",
       "device_limit": "Už používáte tolik zařízení, kolik smíte. Odeberte jedno v nastavení v části Vaše zařízení.",
+      "device_removed": "Toto zařízení bylo odebráno. Připojte se znovu, abyste zde mohli volat a přijímat hovory.",
       "microphone_denied": "Prohlížeč blokuje mikrofon. Povol ho v nastavení webu.",
       "microphone_unavailable": "Nebyl nalezen žádný mikrofon nebo ho používá jiný program.",
       "network": "Server není dostupný.",
@@ -10088,7 +10114,6 @@
       "colleagues": "Kolegové",
       "colleagues_failed": "Kolegy se nepodařilo načíst.",
       "company": "Firma",
-      "company_book": "Firemní telefonní seznam",
       "delete": "Smazat",
       "delete_ask": "Smazat…",
       "delete_failed": "Kontakt se nepodařilo smazat.",
@@ -10124,9 +10149,7 @@
       "more_than_shown": "Zobrazeno prvních položek: {count}. Vyhledáváním najdete ostatní.",
       "no_colleagues": "Zatím tu nejsou žádní kolegové, které můžete vidět.",
       "no_match": "Vyhledávání nic nenašlo.",
-      "number_hint": "Pište čísla tak, jak je vytáčíte; uloží se s předvolbou země.",
       "personal": "Osobní",
-      "personal_book": "Váš telefonní seznam",
       "save": "Uložit",
       "save_failed": "Kontakt se nepodařilo uložit.",
       "saved": "Uloženo: {name}.",

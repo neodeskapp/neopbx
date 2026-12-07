@@ -21,12 +21,16 @@ import {
 import { getWebCallerProfile, type WebCallerProfile } from '#lib/api/webcaller.ts';
 import { liveCalls, mergeCalls } from '#lib/api/calls.ts';
 import { getForwarding } from '#lib/api/forwarding.ts';
+import { listSMSNumbers } from '#lib/api/chat.ts';
 import {
 	listMyCalls,
 	listMyDevices,
 	moveMyCall,
+	replyMyCall,
+	sendMyCallToVoicemail,
 	takeMyCall,
 	type CallMove,
+	type CallReply,
 	type MoveTarget,
 	type OwnDevice
 } from '#lib/api/owndevices.ts';
@@ -53,6 +57,10 @@ export interface IncomingHooks {
 	onIncoming?(call: CallSnapshot): void;
 	/** Stand-in calls (?demo=) do not exist on the server, so skip /api/phonebook/lookup */
 	skipLookup?: boolean;
+	/** Stand-in handler for Send to voicemail in ?demo= builds */
+	onDemoVoicemail?(call: CallSnapshot): Promise<void>;
+	/** Stand-in handler for Reply with a message in ?demo= builds */
+	onDemoReply?(call: CallSnapshot, body: string): Promise<void>;
 }
 
 class Caller {
@@ -75,6 +83,8 @@ class Caller {
 	myDevices = $state.raw<OwnDevice[]>([]);
 	/** The person has a mobile number a call can move to */
 	hasMobile = $state(false);
+	/** An enabled SMS number is available for replying to outside callers */
+	hasSMS = $state(false);
 
 	private ownCalls: OwnCalls | null = null;
 	private ownTimer: ReturnType<typeof setTimeout> | null = null;
@@ -140,6 +150,7 @@ class Caller {
 			if (this.profile.extension) {
 				void this.loadMyDevices();
 				void this.loadMobile(this.profile.extension.id);
+				void this.loadSMS();
 			}
 		} catch {
 			this.profileFailed = true;
@@ -161,6 +172,50 @@ class Caller {
 		} catch {
 			this.hasMobile = false;
 		}
+	}
+
+	private async loadSMS(): Promise<void> {
+		try {
+			this.hasSMS = (await listSMSNumbers()).items.some((n) => n.enabled);
+		} catch {
+			this.hasSMS = false;
+		}
+	}
+
+	/** Demo stand-in hooks for incoming voicemail and reply controls. */
+	get demoIncoming(): boolean {
+		return Boolean(this.hooks.onDemoVoicemail);
+	}
+
+	private async resolveRingingCallId(call: CallSnapshot): Promise<string> {
+		if (!this.ownCalls) throw new ApiError('', 404, { code: 'call_not_found' });
+		let oc = this.ownCalls.ringingEngineCallOf(call);
+		if (!oc) {
+			await this.ownCalls.refresh();
+			oc = this.ownCalls.ringingEngineCallOf(call);
+		}
+		if (!oc) throw new ApiError('', 404, { code: 'call_not_found' });
+		return oc.id;
+	}
+
+	/** Sends a ringing call straight to the person's enabled voicemail box. */
+	async sendToVoicemail(call: CallSnapshot): Promise<void> {
+		if (this.hooks.onDemoVoicemail) {
+			await this.hooks.onDemoVoicemail(call);
+			return;
+		}
+		const id = await this.resolveRingingCallId(call);
+		await sendMyCallToVoicemail(id);
+	}
+
+	/** Sends a short chat or SMS message to the caller and declines the ringing call. */
+	async replyToCall(call: CallSnapshot, body: string): Promise<CallReply | null> {
+		if (this.hooks.onDemoReply) {
+			await this.hooks.onDemoReply(call, body);
+			return null;
+		}
+		const id = await this.resolveRingingCallId(call);
+		return replyMyCall(id, body);
 	}
 
 	/** Reads the live calls of every device again, once for a burst of events. */
