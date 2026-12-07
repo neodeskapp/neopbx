@@ -145,6 +145,8 @@ type started struct {
 type trackInfo struct {
 	Name     string
 	OffsetMS int64
+	// Channel is the file's channel the track goes to (track.Channel).
+	Channel int
 }
 
 // ended is the message of a span that ended.
@@ -566,7 +568,7 @@ func (s *Service) makeFile(ctx context.Context, id string, tracks []trackInfo, r
 			}
 			return err
 		}
-		parts = append(parts, track{Path: f.Name(), OffsetMS: t.OffsetMS})
+		parts = append(parts, track{Path: f.Name(), OffsetMS: t.OffsetMS, Channel: t.Channel})
 		fetched = append(fetched, t.Name)
 	}
 	if len(parts) == 0 {

@@ -161,6 +161,10 @@ func (e *Engine) MoveCall(ctx context.Context, req MoveRequest) (MoveState, erro
 // leg talks and before the old one hangs up: a call that listens to the
 // old leg makes a new snoop channel on the new one (package monitor).
 func (e *Engine) OnMove(fn func(c *Call, from, to *Leg)) {
+	if e.started.Load() {
+		e.post(func() { e.moveWatchers = append(e.moveWatchers, fn) })
+		return
+	}
 	e.moveWatchers = append(e.moveWatchers, fn)
 }
 

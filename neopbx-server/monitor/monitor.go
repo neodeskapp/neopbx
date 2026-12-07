@@ -157,7 +157,25 @@ func New(o Options) *Service {
 }
 
 // Attach gives the service the engine it starts sessions in.
-func (s *Service) Attach(e *engine.Engine) { s.eng = e }
+func (s *Service) Attach(e *engine.Engine) {
+	s.eng = e
+	e.OnMove(s.moved)
+}
+
+// moved follows a party that moved its call to another of its devices
+// (docs/own-devices.md): every session that listens to that party makes a
+// new snoop channel on the new leg, so it goes on.
+func (s *Service) moved(c *engine.Call, from, to *engine.Leg) {
+	s.eng.EachCall(func(mc *engine.Call) {
+		a, ok := mc.App().(*app)
+		if !ok || !a.active || a.target.CallID != c.ID || a.target.Party.ExtensionID != from.Device.ExtensionID {
+			return
+		}
+		if err := a.resnoop(mc, a.mode, "moved"); err != nil {
+			mc.Logger().Warn("could not follow the party listened to after it moved", "err", err)
+		}
+	})
+}
 
 // The errors of the service.
 var (
@@ -417,11 +435,27 @@ func (a *app) setMode(c *engine.Call, mode Mode) error {
 		return nil
 	}
 	from := a.mode
+	if err := a.resnoop(c, mode, "mode_changed"); err != nil {
+		return err
+	}
+	a.mode = mode
+	c.CloseSegmentWith("mode_changed", "")
+	c.OpenSegment(string(mode), engine.Ref{Kind: "call", ID: a.target.CallID})
+	c.SetSegmentTarget(engine.Ref{Kind: "call", ID: a.target.CallID}, a.target.Party.ExtensionID)
+	c.SetMonitor(&engine.Monitor{Mode: string(mode), CallID: a.target.CallID, ExtensionID: a.target.Party.ExtensionID, DepartmentID: a.target.DepartmentID})
+	a.record(c, Change{Kind: "mode_changed", From: from})
+	return nil
+}
+
+// resnoop replaces the snoop channel with one in mode on the target
+// party's current leg; the old one ends with result. When that fails the
+// session ends.
+func (a *app) resnoop(c *engine.Call, mode Mode, result string) error {
 	spy, whisper := mode.Directions()
 	old := a.snoop
 	a.snoop = nil
 	if old != nil {
-		c.Hangup(old, asterisk.CauseNormal, engine.LegResult("mode_changed"))
+		c.Hangup(old, asterisk.CauseNormal, engine.LegResult(result))
 	}
 	leg, err := c.Snoop(a.target, spy, whisper)
 	if err != nil {
@@ -433,12 +467,6 @@ func (a *app) setMode(c *engine.Call, mode Mode) error {
 		c.End(engine.OutcomeAnswered, engine.EndedBySystem, asterisk.CauseNormal)
 		return fmt.Errorf("monitor: %w", err)
 	}
-	a.mode = mode
-	c.CloseSegmentWith("mode_changed", "")
-	c.OpenSegment(string(mode), engine.Ref{Kind: "call", ID: a.target.CallID})
-	c.SetSegmentTarget(engine.Ref{Kind: "call", ID: a.target.CallID}, a.target.Party.ExtensionID)
-	c.SetMonitor(&engine.Monitor{Mode: string(mode), CallID: a.target.CallID, ExtensionID: a.target.Party.ExtensionID, DepartmentID: a.target.DepartmentID})
-	a.record(c, Change{Kind: "mode_changed", From: from})
 	return nil
 }
 
