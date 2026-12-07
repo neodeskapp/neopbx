@@ -165,4 +165,55 @@ void main() {
     final callBtn = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Call'));
     expect(callBtn.kind, NeoButtonKind.outline);
   });
+
+  testWidgets('changing search while viewing On this phone never queries server until returning to Phonebook', (
+    tester,
+  ) async {
+    final repo = FakeContactsRepository.sample();
+    final deviceContacts = FakeDeviceContacts(
+      permission: ContactsPermission.granted,
+      contacts: const [
+        DeviceContact(
+          id: 'd1',
+          name: 'Lotta Berg',
+          numbers: [DeviceContactNumber(number: '+493023125777', label: 'mobile')],
+        ),
+      ],
+    );
+    await pumpApp(
+      tester,
+      overrides: [
+        contactsRepositoryProvider.overrideWithValue(repo),
+        deviceContactsProvider.overrideWithValue(deviceContacts),
+      ],
+    );
+
+    await tester.tap(find.text('Contacts'));
+    await tester.pumpAndSettle();
+    expect(repo.searchQueries, [null]);
+
+    // Filter phonebook to Greta.
+    await tester.enterText(find.byType(TextField), 'Greta');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(repo.searchQueries, [null, 'Greta']);
+    expect(find.text('Greta Hansen'), findsOneWidget);
+    expect(find.text('Kanzlei Voss & Partner'), findsNothing);
+
+    // Switch to On this phone and clear the search field: no server request while viewing phone contacts.
+    await tester.tap(find.text('On this phone'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Lotta Berg'), findsOneWidget);
+    expect(repo.searchQueries, [null, 'Greta']);
+
+    // Returning to Phonebook reloads the full list instead of staying stuck on Greta.
+    await tester.tap(find.text('Phonebook'));
+    await tester.pumpAndSettle();
+    expect(repo.searchQueries, [null, 'Greta', null]);
+    expect(find.text('Kanzlei Voss & Partner'), findsOneWidget);
+    expect(find.text('Greta Hansen'), findsOneWidget);
+  });
 }

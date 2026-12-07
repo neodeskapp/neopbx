@@ -103,6 +103,7 @@ final contactsProvider = AsyncNotifierProvider<ContactsController, ContactsState
 class ContactsController extends AsyncNotifier<ContactsState> {
   Timer? _searchDebounce;
   int _searchGen = 0;
+  String _loadedPhonebookQuery = '';
 
   @override
   Future<ContactsState> build() async {
@@ -119,6 +120,7 @@ class ContactsController extends AsyncNotifier<ContactsState> {
       // Pure Dart unit tests run without a WidgetsBinding.
     }
 
+    _loadedPhonebookQuery = '';
     final snapshot = await repo.loadPhonebook();
     return ContactsState(phonebook: snapshot);
   }
@@ -129,9 +131,12 @@ class ContactsController extends AsyncNotifier<ContactsState> {
   Future<void> setSection(ContactsSection section) async {
     final current = state.value;
     if (current == null || current.section == section) return;
+    _searchDebounce?.cancel();
     state = AsyncData(current.copyWith(section: section, clearSelection: true));
     if (section == ContactsSection.phone && current.phonePermission == null) {
       await _loadPhoneSection();
+    } else if (section == ContactsSection.phonebook && current.query.trim() != _loadedPhonebookQuery) {
+      await _searchPhonebook(current.query, ++_searchGen);
     }
   }
 
@@ -212,11 +217,13 @@ class ContactsController extends AsyncNotifier<ContactsState> {
 
   Future<void> _searchPhonebook(String query, int gen) async {
     final repo = ref.read(contactsRepositoryProvider);
+    final trimmed = query.trim();
     try {
-      final snapshot = await repo.loadPhonebook(search: query.trim().isEmpty ? null : query.trim());
+      final snapshot = await repo.loadPhonebook(search: trimmed.isEmpty ? null : trimmed);
       if (!ref.mounted || gen != _searchGen) return;
       final current = state.value;
       if (current == null) return;
+      _loadedPhonebookQuery = trimmed;
       state = AsyncData(current.copyWith(phonebook: snapshot));
     } on Object {
       // Keep current results when a background search fails.
@@ -239,6 +246,7 @@ class ContactsController extends AsyncNotifier<ContactsState> {
     if (!ref.mounted) return;
     final latest = state.value;
     if (latest == null) return;
+    _loadedPhonebookQuery = q;
     state = AsyncData(latest.copyWith(phonebook: snapshot));
   }
 
