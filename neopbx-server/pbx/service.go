@@ -700,7 +700,11 @@ func (s *Service) loop(ctx context.Context) {
 			if wait := at.Sub(s.clock.Now()); wait > 0 {
 				timer = s.clock.NewTimer(wait)
 				fire = timer.C()
-			} else {
+			}
+			// Checked again once the timer is set: a clock that moves on
+			// between the reading and the timer (a test's manual clock)
+			// leaves the timer waiting past the time it was for (#249)
+			if !s.clock.Now().Before(at) {
 				s.take()
 				_, _ = s.apply(ctx, "change")
 				continue

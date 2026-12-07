@@ -69,21 +69,19 @@ func (farmTracer) SIPTraceWrite(_, laddr, raddr string, msg []byte) {
 	}
 }
 
+// A request a phone writes names the phone in its top Via, and wins over
+// what the tracer knew of the local address: a closed connection's port
+// can come back as another phone's outgoing connection (#784).
 func tracePhone(laddr string, written []byte) *Phone {
 	traceMu.Lock()
 	defer traceMu.Unlock()
-	if p, ok := traceAddr[laddr]; ok {
-		return p
+	if sentBy := topVia(written); sentBy != "" && sentBy != laddr {
+		if p, ok := traceAddr[sentBy]; ok {
+			traceAddr[laddr] = p
+			return p
+		}
 	}
-	if written == nil {
-		return nil
-	}
-	sentBy := topVia(written)
-	if p, ok := traceAddr[sentBy]; ok && sentBy != "" {
-		traceAddr[laddr] = p
-		return p
-	}
-	return nil
+	return traceAddr[laddr]
 }
 
 // topVia returns the sent-by host:port of the first Via header of a raw

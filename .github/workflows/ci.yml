@@ -65,9 +65,17 @@ jobs:
         run: go run ./cmd/repotool parity --check
 
   go:
-    name: go vet and test
+    name: go vet and test (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The packages' tests with the race detector take 40 to 50 minutes of
+    # a runner's four cores together. They run in five parts on their own
+    # runners: the server's main package and devseed, the longest two, in
+    # one each; every other package in turn in the other three
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [main, devseed, rest-1, rest-2, rest-3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -79,6 +87,7 @@ jobs:
           cache-dependency-path: neopbx-server/go.mod
 
       - name: gofmt
+        if: matrix.part == 'rest-1'
         working-directory: neopbx-server
         run: |
           files=$(gofmt -l .)
@@ -89,6 +98,7 @@ jobs:
           fi
 
       - name: go vet
+        if: matrix.part == 'rest-1'
         working-directory: neopbx-server
         run: go vet ./...
 
@@ -97,7 +107,26 @@ jobs:
       # ten minute limit here
       - name: go test
         working-directory: neopbx-server
-        run: go test -race -count=1 $(go list ./... | grep -v '/neopbx-server/console$')
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          main=github.com/neodeskapp/neopbx/neopbx-server
+          devseed=github.com/neodeskapp/neopbx/neopbx-server/cmd/devseed
+          case "$PART" in
+            main) pkgs=$main ;;
+            devseed) pkgs=$devseed ;;
+            *)
+              n=${PART#rest-}
+              pkgs=$(go list ./... | grep -v '/neopbx-server/console$' | grep -vxF -e "$main" -e "$devseed" |
+                awk -v n="$n" 'NR % 3 == n % 3')
+              ;;
+          esac
+          if [ -z "$pkgs" ]; then
+            echo "No packages for $PART"
+            exit 1
+          fi
+          # shellcheck disable=SC2086
+          go test -race -count=1 $pkgs
 
   phonefarm:
     name: phone farm
@@ -1740,7 +1769,7 @@ jobs:
         id: changed
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/telecom; then
+            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/telecom .github/emulator; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "apps/mobile/packages/telecom is unchanged; skipping."
           else
@@ -1817,7 +1846,8 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: cd apps/mobile/packages/telecom/example/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon
+          # Bounded: a hang ends the step after ten minutes, not the job (#787)
+          script: cd apps/mobile/packages/telecom/example/android && ../../../../../../.github/emulator/bounded.sh 600 ./gradlew :app:connectedDebugAndroidTest --no-daemon
 
   # Mobile telecom plugin on iOS (docs/mobile-telecom.md): unsigned simulator
   # build of the example app and Swift unit tests on the iOS simulator.
@@ -1926,7 +1956,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
             git diff --quiet HEAD^1 HEAD -- apps/mobile design/quiet neopbx-server/openapi/openapi.json \
               neopbx-server/console/static/files/lang neopbx-server/console/contract/testdata/golden/cases \
-              .github/workflows/ci.yml .github/test-stack; then
+              .github/workflows/ci.yml .github/test-stack .github/emulator; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "Nothing the phone app reads changed."
           else
@@ -2065,7 +2095,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           working-directory: apps/mobile
+          # Bounded: a hang ends the step after ten minutes, not the job, and
+          # a driver that does not return after passed tests is stopped (#787)
           script: >-
+            ../../.github/emulator/bounded.sh 600
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/sign_in_test.dart
             --dart-define=NEOPBX_ALLOW_HTTP=true --dart-define=NEOPBX_TEST_URL=$NEOPBX_TEST_URL
             --dart-define=NEOPBX_TEST_PASSWORD=$NEOPBX_TEST_PASSWORD --dart-define=NEOPBX_TEST_TOTP_SECRET=$NEOPBX_TEST_TOTP_SECRET
@@ -2111,6 +2144,7 @@ jobs:
               apps/mobile \
               .github/workflows/ci.yml \
               .github/test-stack \
+              .github/emulator \
               docker/asterisk \
               neopbx-server/calling \
               neopbx-server/console/sipws \
@@ -2350,7 +2384,10 @@ jobs:
           profile: pixel_7
           disable-animations: true
           emulator-options: -gpu swiftshader_indirect -no-boot-anim -no-snapshot -no-metrics -qemu -allow-host-audio
-          script: bash apps/mobile/tool/ci_android_calling.sh
+          # Bounded: a hang ends the step after 25 minutes, before the job's
+          # limit, and a driver that does not return after passed tests is
+          # stopped (#787)
+          script: .github/emulator/bounded.sh 1500 bash apps/mobile/tool/ci_android_calling.sh
 
       - name: Keep calling screenshots
         if: always() && steps.changed.outputs.run == 'true'

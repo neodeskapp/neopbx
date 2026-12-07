@@ -204,13 +204,14 @@ test.describe('Settings › Calling', () => {
 			await expect(page.getByLabel('Area code')).toHaveValue('30');
 			await expectNoAxeViolations(page);
 			await page.getByLabel('Keep calls for days').fill('400');
-			const sent = nextRequest(page, 'PATCH', /^\/api\/calling\/settings$/);
+			// A reload before the answer can cancel the save: wait for it
 			const saved = page.waitForResponse(
-				(r) => r.request().method() === 'PATCH' && r.url().endsWith('/api/calling/settings') && r.ok()
+				(r) => r.request().method() === 'PATCH' && new URL(r.url()).pathname === '/api/calling/settings'
 			);
 			await page.getByRole('button', { name: 'Save changes' }).click();
-			expect(bodyOf(await sent)).toEqual({ journal_retention_days: 400 });
-			await saved;
+			const answer = await saved;
+			expect(bodyOf(answer.request())).toEqual({ journal_retention_days: 400 });
+			expect(answer.status()).toBe(200);
 			await page.reload();
 			await expect(page.getByLabel('Keep calls for days')).toHaveValue('400');
 		} finally {

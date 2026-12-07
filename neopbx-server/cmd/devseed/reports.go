@@ -20,6 +20,23 @@ import (
 // 600 and the main menu 800, the queue agents' states and logins, events
 // of the server, and two scheduled reports with their runs. Outside
 // numbers come from +49 30 23125 (decision P24).
+// seedTimeZone is the server's time zone the seed sets.
+const seedTimeZone = "Europe/Berlin"
+
+// sampleDay0 is the day after the sample weeks of calls: today's date in
+// the seed's time zone, at 00:00 UTC. The reports' default period is the
+// last seven days in that zone, and from 23:00 UTC (22:00 in summer) its
+// date is a day ahead of UTC's: weeks counted back from the UTC date would
+// lose their first day (#783). The calls keep their UTC hours.
+func sampleDay0(now time.Time) time.Time {
+	loc, err := time.LoadLocation(seedTimeZone)
+	if err != nil {
+		loc = time.UTC
+	}
+	y, m, d := now.In(loc).Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+}
+
 func seedReports(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	id := func(sqlText string, args ...any) (int64, error) {
 		var n int64
@@ -45,7 +62,7 @@ func seedReports(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	qref := engine.Ref{Kind: "queue", ID: fmt.Sprint(queue)}
 	gref := engine.Ref{Kind: "ring_group", ID: fmt.Sprint(group)}
 	mref := engine.Ref{Kind: "ivr_menu", ID: fmt.Sprint(menu)}
-	day0 := s.now.UTC().Truncate(24 * time.Hour)
+	day0 := sampleDay0(s.now)
 	var recs []engine.CallRecord
 	seq := 0
 	// One day of the support queue: the wait, which agents rang, who

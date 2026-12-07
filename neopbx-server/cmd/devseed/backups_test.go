@@ -17,6 +17,7 @@ import (
 // secrets folder, a daily schedule copying to it, and two backups, one
 // encrypted with the passphrase in the secrets folder.
 func TestSeedMakesATargetAScheduleAndTwoBackups(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	root := t.TempDir()
 	cfg, err := config.Load(func(k string) string {
