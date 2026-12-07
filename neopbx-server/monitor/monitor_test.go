@@ -570,3 +570,35 @@ func TestEmergencyCallIsNeverListenedTo(t *testing.T) {
 	agent.HangUp()
 	h.assertClean()
 }
+
+// The agent moves the call to another device: the supervisor goes on
+// hearing both, now through the new device (docs/own-devices.md).
+func TestListeningFollowsTheAgentToAnotherDevice(t *testing.T) {
+	h := newHarness(t)
+	caller, agent, sup := h.talking()
+	h.dir.AddDevice(engine.Device{ID: "da2", ExtensionID: "a"})
+	agent2 := h.ast.AddPhone(engine.EndpointPrefix+"da2", asterisk.Party{Name: "Ext 201", Number: "201"}, fake.Behaviour{})
+	sup.Dial("*80201")
+	h.settleAsync(func() bool { return audible(sup) != "" })
+	if _, err := h.eng.MoveCall(context.Background(), engine.MoveRequest{CallID: "c1", ExtensionID: "a", DeviceID: "da2"}); err != nil {
+		t.Fatal(err)
+	}
+	h.settle()
+	agent2.Answer()
+	h.settle()
+	if !caller.TalksTo(agent2) || agent.Calls() != 0 {
+		t.Fatal("the call did not move")
+	}
+	if got := audible(sup); got != "PJSIP/da2,PJSIP/dk" {
+		t.Fatalf("supervisor hears %q after the move, want the new device and the caller", got)
+	}
+	if sup.Calls() != 1 {
+		t.Fatal("the listening call ended")
+	}
+	if got := audible(caller); got != "PJSIP/da2" {
+		t.Fatalf("caller hears %q", got)
+	}
+	sup.HangUp()
+	caller.HangUp()
+	h.assertClean()
+}

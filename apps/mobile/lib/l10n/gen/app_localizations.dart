@@ -259,7 +259,7 @@ abstract class AppLocalizations {
   /// **'Called you from {number}'**
   String callCalledYou(String number);
 
-  /// Product key webcaller.call.controls
+  /// Product key caller.call.controls
   ///
   /// In en, this message translates to:
   /// **'Call controls'**
@@ -601,7 +601,7 @@ abstract class AppLocalizations {
   /// **'Nothing typed'**
   String get dialNothingTyped;
 
-  /// Product key webcaller.dial_pad
+  /// Product key caller.dial.title
   ///
   /// In en, this message translates to:
   /// **'Dial pad'**
@@ -625,13 +625,13 @@ abstract class AppLocalizations {
   /// **'Star'**
   String get dialStar;
 
-  /// Product key webcaller.call.hold
+  /// Product key caller.call.hold
   ///
   /// In en, this message translates to:
   /// **'Hold'**
   String get hold;
 
-  /// Product key webcaller.call.keypad
+  /// Product key caller.call.keypad
   ///
   /// In en, this message translates to:
   /// **'Keypad'**
@@ -643,7 +643,7 @@ abstract class AppLocalizations {
   /// **'Microphone'**
   String get microphone;
 
-  /// Product key webcaller.call.mute
+  /// Product key caller.call.mute
   ///
   /// In en, this message translates to:
   /// **'Mute'**
@@ -673,7 +673,7 @@ abstract class AppLocalizations {
   /// **'Open the dial pad'**
   String get recentOpenDialPad;
 
-  /// Product key webcaller.call.record
+  /// Product key caller.call.record
   ///
   /// In en, this message translates to:
   /// **'Record'**

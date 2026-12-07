@@ -74,7 +74,7 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
-  String get callControls => 'Hívásvezérlés';
+  String get callControls => 'Hívásvezérlők';
 
   @override
   String get callFindColleague => 'Kolléga keresése';
@@ -312,7 +312,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get recentOpenDialPad => 'Billentyűzet megnyitása';
 
   @override
-  String get record => 'Rögzítés';
+  String get record => 'Felvétel';
 
   @override
   String get recoveryCode => 'Helyreállító kód';

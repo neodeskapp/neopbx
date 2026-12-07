@@ -88,3 +88,23 @@ func TestDevicesGetTheExternalAddressInFrom(t *testing.T) {
 		t.Errorf("from_domain without an external address: %v", o["from_domain"])
 	}
 }
+
+// A web caller's call survives a network change: Asterisk hangs it up
+// only after 45 seconds without audio (300 on hold) and sends it no
+// session timer refresh, which would end it on a socket that reconnects.
+// Desk phones keep Asterisk's defaults.
+func TestWebCallersSurviveANetworkChange(t *testing.T) {
+	files := renderSample(t, nil)
+	web := sectionOptions(t, files[FilePJSIPDevices], "dev-w9c8")
+	for k, want := range map[string]string{"rtp_timeout": "45", "rtp_timeout_hold": "300", "timers": "no"} {
+		if !reflect.DeepEqual(web[k], []string{want}) {
+			t.Errorf("web caller %s = %v, want %s", k, web[k], want)
+		}
+	}
+	desk := sectionOptions(t, files[FilePJSIPDevices], "dev-d1a2")
+	for _, k := range []string{"rtp_timeout", "rtp_timeout_hold", "timers"} {
+		if len(desk[k]) != 0 {
+			t.Errorf("desk phone %s = %v", k, desk[k])
+		}
+	}
+}

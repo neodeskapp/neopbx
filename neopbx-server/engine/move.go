@@ -1,0 +1,680 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// Moving a live call between the devices of one person
+// (docs/own-devices.md).
+//
+// A person talks on one device and asks for the call on another one: one
+// of their own devices ("send" from the device in the call, "take" from
+// the other device), or their mobile number. The engine rings the new
+// device as a new leg of the same call, with the other party's name and
+// number. When it answers, the engine adds the new leg to the call's
+// bridge (or the conference room's) and then hangs up the old one, so the
+// other party hears at most a short gap and no music. The call keeps its
+// id, its record, its recording and its companions; the journal closes the
+// talk segment with "moved", adds a "move" segment naming both devices and
+// opens a new one. When the new device does not answer in time, is busy,
+// declines or cannot be reached, its leg ends and the call stays where it
+// was.
+//
+// No client sends a REFER for this: the engine does it with ARI bridges
+// alone, so it works for every kind of device and for calls over trunks.
+
+// RoleMove is a leg that rang another device of a party to take the call
+// over from it.
+const RoleMove LegRole = "move"
+
+// LegMoved: the leg handed its call to another device of the same person.
+const LegMoved LegResult = "moved"
+
+// SegmentMove is the journal segment of a move: ExtensionID and DeviceID
+// (or TrunkID for the mobile) name where the call went, Detail the device
+// it came from.
+const SegmentMove = "move"
+
+// TakeHeader is the SIP header the engine adds to the INVITE that rings a
+// device for a take. Its value is the call's id; the web caller answers
+// such a call by itself when it asked for exactly this call.
+const TakeHeader = "X-NeoPBX-Take"
+
+// The errors of a move.
+var (
+	ErrMoveInProgress = errors.New("engine: the call is moving already")
+	ErrMoveSameDevice = errors.New("engine: the call is on this device already")
+	ErrNotMovable     = errors.New("engine: this call cannot move")
+	ErrMoveHeld       = errors.New("engine: the call is on hold from this device")
+	ErrDeviceNotMine  = errors.New("engine: the device is not one of the extension's")
+	ErrDeviceOffline  = errors.New("engine: the device is not registered")
+	// ErrNotOnDevice: the call is on no device now: parked, waiting in a
+	// queue or a menu.
+	ErrNotOnDevice = errors.New("engine: the call is on no device")
+)
+
+// MoveRefused is the error of a move to a number the person may not call
+// from here; Reason is a decision kind (barred, blocked, refused,
+// no_route), "emergency" or "limited".
+type MoveRefused struct{ Reason string }
+
+func (e *MoveRefused) Error() string { return "engine: the number may not be called: " + e.Reason }
+
+// MoveRequest asks to move the extension's part of a live call to one of
+// its devices (DeviceID) or to an outside number (Number in E.164, the
+// person's mobile).
+type MoveRequest struct {
+	CallID      string
+	ExtensionID string
+	DeviceID    string
+	Number      string
+	// Confirm makes the mobile press 1 before it takes the call, so a
+	// mailbox that answers does not take it.
+	Confirm bool
+	// Take marks the dial with TakeHeader: the device asked for the call
+	// and answers by itself.
+	Take bool
+	// Timeout is how long the new device rings; zero takes the
+	// extension's ring time.
+	Timeout time.Duration
+}
+
+// The states of a move.
+const (
+	MoveRinging = "ringing"
+	MoveDone    = "moved"
+	MoveFailed  = "failed"
+)
+
+// The reasons a move failed.
+const (
+	MoveNoAnswer     = "no_answer"
+	MoveBusy         = "busy"
+	MoveDeclined     = "declined"
+	MoveUnavailable  = "unavailable"
+	MoveCallEnded    = "call_ended"
+	MoveNotConfirmed = "not_confirmed"
+	MoveError        = "failed"
+)
+
+// MoveState is a move as the API and the live events show it.
+type MoveState struct {
+	CallID       string
+	ExtensionID  string
+	DepartmentID string
+	FromDeviceID string
+	ToDeviceID   string
+	ToNumber     string
+	Take         bool
+	State        string
+	Reason       string
+	StartedAt    time.Time
+	At           time.Time
+}
+
+// moving is a move that rings.
+type moving struct {
+	req     MoveRequest
+	from    *Leg
+	leg     *Leg
+	started time.Time
+	ring    *timer
+	// The mobile: the trunks to try, the next one, and its confirmation.
+	trunks     []TrunkChoice
+	next       int
+	confirming bool
+	confirm    *timer
+	announce   asterisk.PlaybackID
+	// trunk is the call's own trunk before the mobile's leg was dialled,
+	// kept for its call limits.
+	trunk, trunkDept string
+}
+
+// moveTone is what the mobile hears until its person presses 1.
+const moveTone = "tone:!2400/300,!0/700"
+
+// confirmTimeout is how long the mobile has to press 1.
+const confirmTimeout = 15 * time.Second
+
+// MoveCall starts a move (see MoveRequest) and returns its state once the
+// new device rings. The outcome follows as the live event call.move.
+func (e *Engine) MoveCall(ctx context.Context, req MoveRequest) (MoveState, error) {
+	var st MoveState
+	err := e.inLoop(ctx, func() error {
+		c, ok := e.calls[req.CallID]
+		if !ok || c.ended {
+			return ErrCallNotFound
+		}
+		var err error
+		st, err = c.startMove(req)
+		return err
+	})
+	return st, err
+}
+
+// OnMove runs fn in the loop after each move that completed, once the new
+// leg talks and before the old one hangs up: a call that listens to the
+// old leg makes a new snoop channel on the new one (package monitor).
+func (e *Engine) OnMove(fn func(c *Call, from, to *Leg)) {
+	if e.started.Load() {
+		e.post(func() { e.moveWatchers = append(e.moveWatchers, fn) })
+		return
+	}
+	e.moveWatchers = append(e.moveWatchers, fn)
+}
+
+// EachCall runs fn for every live call, oldest first. Loop only.
+func (e *Engine) EachCall(fn func(c *Call)) {
+	for _, c := range append([]*Call(nil), e.order...) {
+		if !c.ended {
+			fn(c)
+		}
+	}
+}
+
+// Mover is a companion that follows a party to its new device (a recorder
+// that records each party on its own track).
+type Mover interface {
+	Moved(c *Call, from, to *Leg)
+}
+
+// moverLeg finds the leg through which an extension takes part in an
+// answered call on one of its devices.
+func (c *Call) moverLeg(extensionID string) (*Leg, error) {
+	if c.ended {
+		return nil, ErrCallNotFound
+	}
+	switch c.state {
+	case CallTalking:
+	case CallRinging:
+		return nil, ErrNotAnswered
+	default:
+		return nil, ErrNotOnDevice
+	}
+	if c.MonitorOf() != nil {
+		return nil, ErrNotMovable
+	}
+	switch c.app.(type) {
+	case *Talk:
+		if l := partyLegOf(c, extensionID); l != nil && l.Device.ID != "" {
+			return l, nil
+		}
+	case *confApp:
+		if l := c.caller; l != nil && !l.Gone && l.Device.ID != "" && l.Device.ExtensionID == extensionID {
+			return l, nil
+		}
+	default:
+		return nil, ErrNotMovable
+	}
+	return nil, ErrNotParty
+}
+
+func (c *Call) startMove(req MoveRequest) (MoveState, error) {
+	x, err := c.moverLeg(req.ExtensionID)
+	if err != nil {
+		return MoveState{}, err
+	}
+	if c.move != nil {
+		return MoveState{}, ErrMoveInProgress
+	}
+	if c.holder == x {
+		return MoveState{}, ErrMoveHeld
+	}
+	ctx, cancel := c.e.command()
+	u, err := c.Directory().Extension(ctx, req.ExtensionID)
+	cancel()
+	if err != nil {
+		return MoveState{}, err
+	}
+	timeout := req.Timeout
+	if timeout <= 0 {
+		timeout = u.RingTimeout
+	}
+	if timeout <= 0 {
+		timeout = c.e.cfg.RingTimeout
+	}
+	m := &moving{req: req, from: x, started: c.e.now(), trunk: c.trunk, trunkDept: c.trunkDept}
+	shown := c.moveShown(x)
+	switch {
+	case req.DeviceID != "" && req.Number == "":
+		if req.DeviceID == x.Device.ID {
+			return MoveState{}, ErrMoveSameDevice
+		}
+		ctx, cancel := c.e.command()
+		devices, err := c.Directory().Devices(ctx, req.ExtensionID)
+		cancel()
+		if err != nil {
+			return MoveState{}, err
+		}
+		var dev *Device
+		for i := range devices {
+			if devices[i].ID == req.DeviceID {
+				dev = &devices[i]
+			}
+		}
+		if dev == nil {
+			return MoveState{}, ErrDeviceNotMine
+		}
+		if known, _ := endpointState(c, *dev); !known {
+			return MoveState{}, ErrDeviceOffline
+		}
+		var vars map[string]string
+		if req.Take {
+			vars = map[string]string{"PJSIP_HEADER(add," + TakeHeader + ")": c.ID}
+		}
+		leg, err := c.dialAs(*dev, timeout, vars, &shown)
+		if err != nil {
+			c.dropLeg(leg)
+			return MoveState{}, ErrDeviceOffline
+		}
+		leg.Role = RoleMove
+		c.syncLeg(leg)
+		m.leg = leg
+	case req.Number != "" && req.DeviceID == "":
+		d, reason := c.decideMoveNumber(u, x.Device, req.Number)
+		if reason != "" {
+			return MoveState{}, &MoveRefused{Reason: reason}
+		}
+		m.trunks = d.Trunks
+		c.move = m
+		if reason := c.dialMoveTrunk(m); reason != "" {
+			c.move = nil
+			c.trunk, c.trunkDept = m.trunk, m.trunkDept
+			return MoveState{}, &MoveRefused{Reason: reason}
+		}
+	default:
+		return MoveState{}, ErrDeviceNotMine
+	}
+	c.move = m
+	m.ring = c.e.after(timeout, func() {
+		m.ring = nil
+		if c.move != m || c.ended {
+			return
+		}
+		if m.leg != nil && !m.leg.Gone {
+			c.Hangup(m.leg, asterisk.CauseNormal, LegNoAnswer)
+		}
+		c.failMove(MoveNoAnswer)
+		c.saveIfDirty()
+	})
+	st := c.moveState(m, MoveRinging, "")
+	c.publishMove(st)
+	c.Logger().Info("moving a call", "from", x.Device.ID, "to_device", req.DeviceID, "to_number", req.Number != "", "take", req.Take)
+	return st, nil
+}
+
+// moveShown is how the new device shows the call: the other party, or the
+// conference room.
+func (c *Call) moveShown(x *Leg) asterisk.Party {
+	if _, ok := c.app.(*confApp); ok && c.rec.AnsweredBy != nil {
+		return asterisk.Party{Name: c.rec.AnsweredBy.Name, Number: c.rec.AnsweredBy.Number}
+	}
+	for _, l := range c.parties {
+		if l != x && !l.Gone {
+			return c.shownParty(l)
+		}
+	}
+	return asterisk.Party{Name: c.rec.To.Name, Number: c.rec.To.Number}
+}
+
+// decideMoveNumber checks an outside number the way the person would dial
+// it, with their barring, the block lists, the refused ranges and their
+// outbound rules. An emergency number is refused: a move never makes an
+// emergency call.
+func (c *Call) decideMoveNumber(u Extension, dev Device, e164 string) (Decision, string) {
+	ctx, cancel := c.e.command()
+	defer cancel()
+	routing, err := c.e.routing(ctx)
+	if err != nil || routing == nil || routing.Plan == nil {
+		return Decision{}, string(DecideNoRoute)
+	}
+	plan := routing.Plan
+	dialled := plan.Format(e164, "national")
+	if _, ok := plan.Emergency(dialled); ok {
+		return Decision{}, "emergency"
+	}
+	if _, ok := plan.Emergency(e164); ok {
+		return Decision{}, "emergency"
+	}
+	d, err := Decide(ctx, c.Directory(), routing, u, dev, dialled, false)
+	if err != nil {
+		return d, string(DecideNoRoute)
+	}
+	if d.Kind != DecideOutbound {
+		return d, string(d.Kind)
+	}
+	return d, ""
+}
+
+// dialMoveTrunk dials the mobile through the next usable trunk and
+// returns why none took it ("" when one rings).
+func (c *Call) dialMoveTrunk(m *moving) string {
+	why := string(DecideNoRoute)
+	for m.next < len(m.trunks) {
+		choice := m.trunks[m.next]
+		m.next++
+		if choice.Skipped != "" {
+			continue
+		}
+		if r := c.e.trunkUnusable(c, choice.TrunkID, false); r != "" {
+			continue
+		}
+		leg, err := c.dialTrunk(choice, false, nil, nil)
+		c.Cancel("outbound")
+		if errors.Is(err, ErrLimited) {
+			c.trunk, c.trunkDept = m.trunk, m.trunkDept
+			return "limited"
+		}
+		if err != nil {
+			c.trunk, c.trunkDept = m.trunk, m.trunkDept
+			continue
+		}
+		leg.Role = RoleMove
+		c.syncLeg(leg)
+		m.leg = leg
+		if m.trunk != "" {
+			// The call counts once against its own trunk.
+			c.trunk, c.trunkDept = m.trunk, m.trunkDept
+		}
+		return ""
+	}
+	return why
+}
+
+// moveEvent follows the leg that rings for a move.
+func (c *Call) moveEvent(leg *Leg, ev asterisk.Event) {
+	m := c.move
+	if leg.State == LegUp && !leg.Gone {
+		if m.req.Number != "" && m.req.Confirm {
+			if !m.confirming {
+				m.confirming = true
+				c.cancelTimer(&m.ring)
+				m.announce, _ = c.Play(leg, moveTone)
+				m.confirm = c.e.after(confirmTimeout, func() {
+					m.confirm = nil
+					if c.move != m || c.ended {
+						return
+					}
+					c.Hangup(m.leg, asterisk.CauseNormal, LegNoAnswer)
+					c.failMove(MoveNotConfirmed)
+					c.saveIfDirty()
+				})
+				return
+			}
+			if d, ok := ev.(asterisk.ChannelDTMF); ok {
+				if d.Digit != "1" {
+					c.Hangup(leg, asterisk.CauseNormal, LegRejected)
+					c.failMove(MoveNotConfirmed)
+					return
+				}
+				if m.announce != "" {
+					id := m.announce
+					m.announce = ""
+					c.Do("stop playback", func(ctx context.Context, p asterisk.Port) error { return p.StopPlayback(ctx, id) })
+				}
+				c.completeMove()
+			}
+			return
+		}
+		c.completeMove()
+		return
+	}
+	if !leg.Gone && leg.DialStatus.Final() && leg.DialStatus != asterisk.DialAnswer {
+		c.Hangup(leg, asterisk.CauseNormal, resultFor(leg))
+	}
+	if !leg.Gone {
+		return
+	}
+	if m.req.Number != "" && leg.State != LegUp && failover(leg.Cause, leg.DialStatus) {
+		c.trunk, c.trunkDept = m.trunk, m.trunkDept
+		if c.dialMoveTrunk(m) == "" {
+			return
+		}
+	}
+	reason := MoveUnavailable
+	switch leg.Result {
+	case LegBusy:
+		reason = MoveBusy
+	case LegRejected:
+		reason = MoveDeclined
+	case LegNoAnswer:
+		reason = MoveNoAnswer
+	}
+	if m.confirming {
+		reason = MoveNotConfirmed
+	}
+	c.failMove(reason)
+}
+
+// completeMove puts the new leg in the old one's place: into the bridge,
+// into the parties, as the caller when the old one was, and hangs the old
+// one up.
+func (c *Call) completeMove() {
+	m := c.move
+	x, nl := m.from, m.leg
+	now := c.e.now()
+	if x.Gone || c.ended {
+		c.Hangup(nl, asterisk.CauseNormal, LegCancelled)
+		c.failMove(MoveCallEnded)
+		return
+	}
+	conf, inRoom := c.app.(*confApp)
+	var room *confRoom
+	if inRoom {
+		room = c.e.confs().rooms[conf.room.ID]
+		if room == nil {
+			c.Hangup(nl, asterisk.CauseNormal, LegFailed)
+			c.failMove(MoveError)
+			return
+		}
+		opts := asterisk.BridgeOptions{AbsorbDTMF: !conf.room.DTMFPassthrough}
+		if err := c.Do("join conference", func(ctx context.Context, p asterisk.Port) error {
+			return p.AddToBridge(ctx, room.bridge, nl.Channel, opts)
+		}); err != nil {
+			c.Hangup(nl, asterisk.CauseNormal, LegFailed)
+			c.failMove(MoveError)
+			return
+		}
+		nl.bridge = room.bridge
+		c.Do("talk detection", func(ctx context.Context, p asterisk.Port) error {
+			return p.SetVariable(ctx, nl.Channel, asterisk.TalkDetectVar, "")
+		})
+		if conf.muted {
+			id := nl.Channel
+			c.Do("mute", func(ctx context.Context, p asterisk.Port) error { return p.Mute(ctx, id, asterisk.DirectionIn) })
+		}
+	} else {
+		c.presentAs(nl)
+		if err := c.addToBridge(nl); err != nil {
+			c.Hangup(nl, asterisk.CauseNormal, LegFailed)
+			c.failMove(MoveError)
+			return
+		}
+	}
+	c.cancelMoveTimers(m)
+	c.move = nil
+	if m.req.Number != "" && c.trunk == "" {
+		c.trunk, c.trunkDept = nl.Trunk, c.rec.DepartmentID
+	}
+	// The new leg takes the old one's place.
+	nl.seat = x.Seat()
+	nl.Result = LegAnswered
+	c.syncLeg(nl)
+	for i, p := range c.parties {
+		if p == x {
+			c.parties[i] = nl
+		}
+	}
+	if c.caller == x {
+		c.caller = nl
+	}
+	wasHeld := x.held
+	from := x.Device.ID
+	c.closeSegment(string(LegMoved))
+	c.rec.Segments = append(c.rec.Segments, Segment{Kind: SegmentMove, ExtensionID: m.req.ExtensionID, DeviceID: nl.Device.ID,
+		TrunkID: nl.Trunk, StartedAt: now, EndedAt: now, Result: string(LegMoved), Detail: from})
+	if inRoom {
+		c.openSegment("conference_room", nl.Device.ExtensionID, nl.Device.ID)
+	} else {
+		c.openTalk()
+	}
+	c.dirty = true
+	for _, fn := range c.e.moveWatchers {
+		fn(c, x, nl)
+	}
+	for _, comp := range append([]Companion(nil), c.companions...) {
+		if mv, ok := comp.(Mover); ok {
+			mv.Moved(c, x, nl)
+		}
+	}
+	c.partiesChanged()
+	x.Result = LegMoved
+	c.syncLeg(x)
+	c.Hangup(x, asterisk.CauseNormal, LegMoved)
+	if wasHeld {
+		// The old device held the call: Asterisk played music to the
+		// others for it.
+		for _, p := range c.parties {
+			if p != nl {
+				c.unholdFor(p)
+			}
+		}
+	}
+	c.Logger().Info("call moved", "from", from, "to_device", nl.Device.ID, "to_trunk", nl.Trunk)
+	if inRoom {
+		c.e.confChanged(room)
+	}
+	c.publish(LiveCallChanged)
+	st := c.moveState(m, MoveDone, "")
+	st.At = now
+	c.publishMove(st)
+	c.save()
+}
+
+// failMove ends a move that did not happen; the call stays where it was.
+func (c *Call) failMove(reason string) {
+	m := c.move
+	if m == nil {
+		return
+	}
+	c.cancelMoveTimers(m)
+	c.move = nil
+	if m.req.Number != "" {
+		c.trunk, c.trunkDept = m.trunk, m.trunkDept
+	}
+	c.Logger().Info("a move failed", "reason", reason)
+	c.publishMove(c.moveState(m, MoveFailed, reason))
+	c.dirty = true
+}
+
+// abortMove ends a move because the call ends; End hangs up its leg.
+func (c *Call) abortMove() {
+	if c.move != nil {
+		c.failMove(MoveCallEnded)
+	}
+}
+
+func (c *Call) cancelMoveTimers(m *moving) {
+	c.cancelTimer(&m.ring)
+	c.cancelTimer(&m.confirm)
+}
+
+func (c *Call) cancelTimer(t **timer) {
+	if *t != nil {
+		c.e.cancel(*t)
+		*t = nil
+	}
+}
+
+func (c *Call) saveIfDirty() {
+	if !c.ended && c.dirty {
+		c.save()
+	}
+}
+
+func (c *Call) moveState(m *moving, state, reason string) MoveState {
+	st := MoveState{
+		CallID: c.ID, ExtensionID: m.req.ExtensionID, DepartmentID: c.rec.DepartmentID, FromDeviceID: m.from.Device.ID,
+		ToDeviceID: m.req.DeviceID, ToNumber: m.req.Number, Take: m.req.Take, State: state, Reason: reason,
+		StartedAt: m.started, At: c.e.now(),
+	}
+	return st
+}
+
+func (c *Call) publishMove(st MoveState) {
+	c.e.sink.Publish(LiveEvent{Type: LiveCallMove, At: c.e.now(), Move: &st})
+}
+
+// Seat names the place a leg holds among the call's parties: its own
+// channel, or for a leg that took a call over from another device the
+// seat of that one. A recorder keeps its span while the seats stay.
+func (l *Leg) Seat() string {
+	if l.seat != "" {
+		return l.seat
+	}
+	return string(l.Channel)
+}
+
+// OwnCall is a live call of an extension as the person sees it on all
+// their devices: where it is, and whether it can move.
+type OwnCall struct {
+	Call CallSnapshot
+	// DeviceID is the person's device in the call now; "" while the call
+	// rings at their devices.
+	DeviceID string
+	// RingingDeviceIDs are the person's devices that ring for it.
+	RingingDeviceIDs []string
+	// Movable is set when the person may move it now (MoveCall).
+	Movable bool
+	// Move is the move that rings, nil when none does.
+	Move *MoveState
+}
+
+// OwnCalls returns the live calls an extension takes part in on its
+// devices, oldest first.
+func (e *Engine) OwnCalls(ctx context.Context, extensionID string) ([]OwnCall, error) {
+	var out []OwnCall
+	err := e.inLoop(ctx, func() error {
+		for _, c := range e.order {
+			if c.ended || extensionID == "" || c.MonitorOf() != nil {
+				continue
+			}
+			oc := OwnCall{}
+			if l, err := c.moverLeg(extensionID); err == nil {
+				oc.DeviceID = l.Device.ID
+				oc.Movable = c.move == nil && c.holder != l
+			} else if c.state != CallTalking && c.caller != nil && !c.caller.Gone && c.caller.Device.ExtensionID == extensionID {
+				oc.DeviceID = c.caller.Device.ID
+			}
+			if c.state != CallTalking {
+				for _, l := range c.legs {
+					if l.Role == RoleCallee && !l.Gone && l.State != LegUp && l.Device.ExtensionID == extensionID {
+						oc.RingingDeviceIDs = append(oc.RingingDeviceIDs, l.Device.ID)
+					}
+				}
+			}
+			if oc.DeviceID == "" && len(oc.RingingDeviceIDs) == 0 {
+				continue
+			}
+			if m := c.move; m != nil && m.req.ExtensionID == extensionID {
+				st := c.moveState(m, MoveRinging, "")
+				st.At = m.started
+				oc.Move = &st
+			}
+			oc.Call = c.snapshot()
+			out = append(out, oc)
+		}
+		return nil
+	})
+	return out, err
+}
+
+// String helps logs and tests.
+func (m MoveState) String() string {
+	return fmt.Sprintf("%s %s->%s%s %s %s", m.CallID, m.FromDeviceID, m.ToDeviceID, m.ToNumber, m.State, m.Reason)
+}

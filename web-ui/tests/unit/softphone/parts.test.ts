@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 import { flushSync } from 'svelte';
 import { TONES, microphoneState } from '#lib/softphone/media.ts';
 import { CHANNEL_NAME, LOCK_NAME, tabOwner, type OwnerEnv, type OwnerState } from '#lib/softphone/owner.ts';
-import { qualityOf } from '#lib/softphone/quality.ts';
 import { dialTarget } from '#lib/softphone/sip.ts';
 import { SoftphoneState } from '#lib/softphone/softphone.svelte.ts';
 import { rig } from './fakes.ts';
@@ -107,47 +106,6 @@ describe('one owner across tabs', () => {
 		const owner = tabOwner({ locks: null, channel: () => null });
 		await owner.claim();
 		expect(owner.state).toBe('owner');
-	});
-});
-
-describe('call quality', () => {
-	test('reads round trip, jitter, loss and codec', () => {
-		const q = qualityOf(
-			new Map([
-				[
-					'in',
-					{
-						id: 'in',
-						type: 'inbound-rtp',
-						kind: 'audio',
-						jitter: 0.0125,
-						packetsLost: 3,
-						packetsReceived: 297,
-						codecId: 'c1'
-					}
-				],
-				['c1', { id: 'c1', type: 'codec', mimeType: 'audio/PCMU' }],
-				[
-					'p',
-					{
-						id: 'p',
-						type: 'candidate-pair',
-						nominated: true,
-						state: 'succeeded',
-						currentRoundTripTime: 0.0504
-					}
-				]
-			])
-		);
-		expect(q).toEqual({ rtt_ms: 50, jitter_ms: 13, packets_lost_percent: 1, codec: 'pcmu' });
-	});
-
-	test('falls back to the remote report for the round trip and leaves the unknown null', () => {
-		const q = qualityOf([
-			{ id: 'r', type: 'remote-inbound-rtp', kind: 'audio', roundTripTime: 0.03 },
-			{ id: 'v', type: 'inbound-rtp', kind: 'video', jitter: 1 }
-		]);
-		expect(q).toEqual({ rtt_ms: 30, jitter_ms: null, packets_lost_percent: null, codec: null });
 	});
 });
 

@@ -276,7 +276,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get dialNothingTyped => 'Intet skrevet';
 
   @override
-  String get dialPad => 'Opkaldstastatur';
+  String get dialPad => 'Taltastatur';
 
   @override
   String get dialPlaceholder => 'Skriv et navn eller nummer';

@@ -50,6 +50,26 @@ test('the call log filters by direction and shows a call with its timeline', asy
 	await expect(page).toHaveURL(/\/calls$/);
 });
 
+test("a web caller's call shows the quality its browser measured", async ({ page }) => {
+	// Extension 302 calls only from its web caller; the seed put quality
+	// summaries on the newest web caller legs (cmd/devseed, step call-quality),
+	// the newest one fair for packet loss.
+	await open(page, '/calls', 'Call log');
+	const filters = (await (await page.request.get('/api/calls/filters')).json()) as {
+		data: { extensions: { id: string; number: string }[] };
+	};
+	const ext = filters.data.extensions.find((x) => x.number === '302');
+	expect(ext, 'extension 302 of the seed').toBeTruthy();
+	await open(page, `/calls?extension=${ext!.id}&outcome=answered`, 'Call log');
+	await rows(page).first().getByRole('button').first().click();
+	const sheet = page.getByRole('dialog', { name: / to / });
+	await expect(sheet.getByRole('heading', { name: 'Call quality' })).toBeVisible();
+	await expect(sheet.getByTestId('leg-quality')).toHaveAttribute('data-level', 'fair');
+	await expect(sheet.getByTestId('leg-quality')).toContainText('Fair connection: high packet loss');
+	await expect(sheet.getByText('Worst 10 seconds')).toBeVisible();
+	await expectNoAxeViolations(page);
+});
+
 test('a number finds its calls and a day without calls says so', async ({ page }) => {
 	await open(page, '/calls?number=23125991', 'Call log');
 	await expect(rows(page)).toHaveCount(1);

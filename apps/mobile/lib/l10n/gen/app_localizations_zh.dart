@@ -764,7 +764,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get dialNothingTyped => '尚未輸入';
 
   @override
-  String get dialPad => '撥號盤';
+  String get dialPad => '撥號鍵盤';
 
   @override
   String get dialPlaceholder => '輸入姓名或號碼';

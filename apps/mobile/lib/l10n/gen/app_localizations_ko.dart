@@ -74,7 +74,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get callControls => '통화 제어';
+  String get callControls => '통화 조작';
 
   @override
   String get callFindColleague => '동료 찾기';

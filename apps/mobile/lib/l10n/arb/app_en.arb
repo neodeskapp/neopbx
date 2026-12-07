@@ -92,7 +92,7 @@
   },
   "callControls": "Call controls",
   "@callControls": {
-    "description": "Product key webcaller.call.controls"
+    "description": "Product key caller.call.controls"
   },
   "callFindColleague": "Find a colleague",
   "@callFindColleague": {
@@ -401,7 +401,7 @@
   },
   "dialPad": "Dial pad",
   "@dialPad": {
-    "description": "Product key webcaller.dial_pad"
+    "description": "Product key caller.dial.title"
   },
   "dialPlaceholder": "Type a name or number",
   "@dialPlaceholder": {
@@ -417,11 +417,11 @@
   },
   "hold": "Hold",
   "@hold": {
-    "description": "Product key webcaller.call.hold"
+    "description": "Product key caller.call.hold"
   },
   "keypad": "Keypad",
   "@keypad": {
-    "description": "Product key webcaller.call.keypad"
+    "description": "Product key caller.call.keypad"
   },
   "microphone": "Microphone",
   "@microphone": {
@@ -429,7 +429,7 @@
   },
   "mute": "Mute",
   "@mute": {
-    "description": "Product key webcaller.call.mute"
+    "description": "Product key caller.call.mute"
   },
   "password": "Password",
   "@password": {
@@ -449,7 +449,7 @@
   },
   "record": "Record",
   "@record": {
-    "description": "Product key webcaller.call.record"
+    "description": "Product key caller.call.record"
   },
   "recoveryCode": "Recovery code",
   "@recoveryCode": {

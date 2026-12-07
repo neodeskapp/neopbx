@@ -5,6 +5,7 @@
 			{
 				"urls": ["stun:stun.example.net:3478"]
 			}
-		]
+		],
+		"expires_at": null
 	}
 }

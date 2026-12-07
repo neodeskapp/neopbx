@@ -74,7 +74,7 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
-  String get callControls => 'Sterowanie połączeniem';
+  String get callControls => 'Przyciski rozmowy';
 
   @override
   String get callFindColleague => 'Znajdź współpracownika';
@@ -276,7 +276,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get dialNothingTyped => 'Nic nie wpisano';
 
   @override
-  String get dialPad => 'Klawiatura wybierania';
+  String get dialPad => 'Klawiatura numeryczna';
 
   @override
   String get dialPlaceholder => 'Wpisz nazwę lub numer';
@@ -312,7 +312,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get recentOpenDialPad => 'Otwórz klawiaturę';
 
   @override
-  String get record => 'Nagraj';
+  String get record => 'Nagrywaj';
 
   @override
   String get recoveryCode => 'Kod odzyskiwania';

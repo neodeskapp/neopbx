@@ -1,6 +1,6 @@
-# Packages dist/ for Linux (AppImage, deb), Windows (NSIS) and macOS (dmg).
-# CI builds them without signing; docs/apps.md says what signing and
-# notarising need (the owner's keys) and where they plug in.
+# Packages dist/ for Linux (AppImage, deb, rpm), Windows (NSIS) and macOS
+# (dmg for arm64 and x64). CI builds them without signing; docs/apps.md says
+# what signing and notarising need (the owner's keys) and where they plug in.
 appId: org.neopbx.desktop
 productName: NeoPBX
 copyright: NeoPBX contributors, AGPL-3.0-or-later
@@ -24,20 +24,25 @@ electronFuses:
   grantFileProtocolExtraPrivileges: false
 protocols:
   - name: Phone numbers
-    schemes: [tel, callto]
+    schemes: [tel, callto, sip]
 publish: null
 linux:
-  target: [AppImage, deb]
+  target: [AppImage, deb, rpm]
   category: Network;Telephony
   icon: build/icons
   executableName: neopbx-desktop
   syncDesktopName: true
   synopsis: NeoPBX phone for the desktop
+  vendor: NeoPBX
+  # Kept as NeoPBX <support@neode.sk> per decision P50 and #569 (same contact
+  # address as the website's legal pages).
   maintainer: NeoPBX <support@neode.sk>
   desktop:
     entry:
       StartupWMClass: NeoPBX
 deb:
+  packageName: neopbx-desktop
+rpm:
   packageName: neopbx-desktop
 artifactName: neopbx-desktop-${version}-${os}-${arch}.${ext}
 win:
@@ -49,7 +54,9 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
 mac:
-  target: [dmg]
+  target:
+    - target: dmg
+      arch: [arm64, x64]
   icon: build/app-icon.icns
   category: public.app-category.business
   hardenedRuntime: true
@@ -57,3 +64,5 @@ mac:
   entitlementsInherit: build/entitlements.mac.plist
   extendInfo:
     NSMicrophoneUsageDescription: NeoPBX uses the microphone for your calls.
+    NSCameraUsageDescription: NeoPBX uses the camera for video calls and meetings.
+    NSUserNotificationAlertStyle: alert

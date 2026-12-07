@@ -74,7 +74,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get callControls => 'ปุ่มควบคุมสาย';
+  String get callControls => 'ปุ่มควบคุมการโทร';
 
   @override
   String get callFindColleague => 'ค้นหาเพื่อนร่วมงาน';
@@ -276,7 +276,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get dialNothingTyped => 'ยังไม่ได้พิมพ์';
 
   @override
-  String get dialPad => 'แป้นโทร';
+  String get dialPad => 'แป้นหมุนหมายเลข';
 
   @override
   String get dialPlaceholder => 'พิมพ์ชื่อหรือหมายเลข';
@@ -291,7 +291,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get hold => 'พักสาย';
 
   @override
-  String get keypad => 'แป้นกด';
+  String get keypad => 'แป้นตัวเลข';
 
   @override
   String get microphone => 'ไมโครโฟน';
@@ -312,7 +312,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get recentOpenDialPad => 'เปิดแป้นกด';
 
   @override
-  String get record => 'บันทึก';
+  String get record => 'บันทึกเสียง';
 
   @override
   String get recoveryCode => 'รหัสกู้คืน';

@@ -74,7 +74,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get callControls => 'Керування дзвінком';
+  String get callControls => 'Керування викликом';
 
   @override
   String get callFindColleague => 'Знайти колегу';
@@ -288,7 +288,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get dialStar => 'Зірочка';
 
   @override
-  String get hold => 'Утримати';
+  String get hold => 'Утримання';
 
   @override
   String get keypad => 'Клавіатура';

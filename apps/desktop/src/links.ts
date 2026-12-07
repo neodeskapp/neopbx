@@ -1,0 +1,75 @@
+/**
+ * Decides what happens when a tel:, callto: or sip: link arrives from the
+ * operating system. Links can come from any web page, so a link never places
+ * a call without the person confirming. Emergency numbers always ask for
+ * explicit confirmation, and when more than one phone system is configured
+ * without a default, the person picks which system to use.
+ */
+
+import { isEmergencyNumber, numberOfLink, schemeOfLink, type LinkScheme } from './numbers.ts';
+import type { PhoneSystem } from './systems.ts';
+
+export interface LinkContext {
+	systems: readonly PhoneSystem[];
+	activeSystemId: string;
+	defaultLinkSystemId: string;
+	confirmLinks: boolean;
+}
+
+export type LinkDecision =
+	| { kind: 'ignore' }
+	| { kind: 'no-system'; number: string; scheme: LinkScheme; emergency: boolean }
+	| {
+			kind: 'confirm';
+			number: string;
+			scheme: LinkScheme;
+			emergency: boolean;
+			targetSystemId: string;
+			needsSystemChoice: boolean;
+	  }
+	| {
+			kind: 'prefill';
+			number: string;
+			scheme: LinkScheme;
+			targetSystemId: string;
+	  };
+
+/** Decides how to handle an incoming OS phone link. */
+export function decideLinkAction(link: string, ctx: LinkContext): LinkDecision {
+	const scheme = schemeOfLink(link);
+	const number = numberOfLink(link);
+	if (!scheme || !number) return { kind: 'ignore' };
+	const emergency = isEmergencyNumber(number);
+	if (ctx.systems.length === 0) return { kind: 'no-system', number, scheme, emergency };
+
+	const validDefault =
+		ctx.defaultLinkSystemId && ctx.systems.some((s) => s.id === ctx.defaultLinkSystemId)
+			? ctx.defaultLinkSystemId
+			: '';
+	const validActive =
+		ctx.activeSystemId && ctx.systems.some((s) => s.id === ctx.activeSystemId)
+			? ctx.activeSystemId
+			: ctx.systems[0]!.id;
+
+	const needsSystemChoice = ctx.systems.length > 1 && !validDefault;
+	const targetSystemId = ctx.systems.length === 1 ? ctx.systems[0]!.id : validDefault || validActive;
+
+	if (emergency || needsSystemChoice || ctx.confirmLinks) {
+		return {
+			kind: 'confirm',
+			number,
+			scheme,
+			emergency,
+			targetSystemId,
+			needsSystemChoice
+		};
+	}
+
+	// Even with confirmation turned off, links only prefill the dial field and never dial directly
+	return {
+		kind: 'prefill',
+		number,
+		scheme,
+		targetSystemId
+	};
+}

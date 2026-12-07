@@ -200,6 +200,14 @@ func (h *Hub) engineEvent(ev engine.LiveEvent) {
 		}
 		return
 	}
+	if ev.Type == engine.LiveCallMove && ev.Move != nil {
+		// Only the person who moves the call, and who may see the call
+		// anyway, learn of it.
+		m := MoveOf(*ev.Move)
+		h.publish(&Message{Type: TypeCallMove, Move: &m,
+			Audience: Audience{Permission: "call.view", Department: parseID(ev.Move.DepartmentID), Extensions: []string{ev.Move.ExtensionID}}})
+		return
+	}
 	if ev.Call == nil {
 		return
 	}

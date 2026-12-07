@@ -148,6 +148,7 @@
        "fax.view",
        "ivr.edit",
        "ivr.view",
+       "lookup.search",
        "meeting.edit",
        "meeting.view",
        "number.edit",

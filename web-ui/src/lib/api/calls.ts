@@ -18,6 +18,40 @@ import { pageOf } from './users.ts';
 
 const TimeOrNull = v.nullable(v.string());
 
+const NumOrNull = v.nullable(v.number());
+
+/** What a web or app device measured on its leg (docs/call-quality.md). */
+export const CallQuality = v.object({
+	device_id: v.string(),
+	reported_at: v.string(),
+	duration_ms: v.number(),
+	samples: v.number(),
+	codec: v.nullable(v.string()),
+	mos: v.number(),
+	level: v.picklist(['good', 'fair', 'poor']),
+	reason: v.nullable(v.picklist(['packet_loss', 'latency', 'jitter', 'no_audio'])),
+	average: v.object({
+		packets_lost_percent: NumOrNull,
+		jitter_ms: NumOrNull,
+		rtt_ms: NumOrNull,
+		bitrate_kbps: NumOrNull,
+		concealed_percent: NumOrNull
+	}),
+	worst: v.object({
+		offset_ms: v.number(),
+		duration_ms: v.number(),
+		mos: v.number(),
+		reason: v.nullable(v.picklist(['packet_loss', 'latency', 'jitter', 'no_audio'])),
+		packets_lost_percent: NumOrNull,
+		jitter_ms: NumOrNull,
+		rtt_ms: NumOrNull
+	}),
+	levels_percent: v.object({ good: v.number(), fair: v.number(), poor: v.number() }),
+	recoveries: v.number(),
+	relayed: v.boolean()
+});
+export type CallQuality = v.InferOutput<typeof CallQuality>;
+
 export const CallLeg = v.object({
 	channel_id: v.string(),
 	/** caller, callee or transfer */
@@ -31,7 +65,9 @@ export const CallLeg = v.object({
 	answered_at: TimeOrNull,
 	ended_at: TimeOrNull,
 	result: v.string(),
-	cause: v.number()
+	cause: v.number(),
+	/** What the device measured, for a web or app device that sent it; null otherwise */
+	quality: v.nullable(CallQuality)
 });
 export type CallLeg = v.InferOutput<typeof CallLeg>;
 
@@ -209,6 +245,15 @@ export async function hangUpCall(id: string): Promise<void> {
 /** Joins the other party of call `other` into call `id`: a call of three */
 export async function mergeCalls(id: string, other: string): Promise<void> {
 	await api(Ok, `/api/calls/${encodeURIComponent(id)}/merge`, { method: 'POST', body: { call_id: other } });
+}
+
+/**
+ * Transfers a call of one's own extension: blind to `number`, or attended
+ * to the party of the extension's other call `call_id` (both leave this
+ * extension). POST /api/calls/{id}/transfer.
+ */
+export async function transferCall(id: string, to: { number?: string; call_id?: string }): Promise<void> {
+	await api(Ok, `/api/calls/${encodeURIComponent(id)}/transfer`, { method: 'POST', body: to });
 }
 
 export const OverviewDevice = v.object({

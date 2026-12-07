@@ -982,6 +982,17 @@
         "value": "<volatile>"
        },
        {
+        "about": "Browsers, desktop apps and phone apps one person may use at once; 0 for no limit.",
+        "default": "10",
+        "name": "NEOPBX_OWN_DEVICES_MAX",
+        "restart": true,
+        "saved_key": "",
+        "secret": false,
+        "set": false,
+        "source": "<volatile>",
+        "value": "<volatile>"
+       },
+       {
         "about": "On makes a second factor mandatory for every local account.",
         "default": "off",
         "name": "NEOPBX_REQUIRE_SECOND_FACTOR",
@@ -1248,7 +1259,7 @@
       ],
       "limit": 200,
       "offset": 0,
-      "total": 103
+      "total": 104
      },
      "success": true
     }

@@ -312,7 +312,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recentOpenDialPad => 'डायल पैड खोलें';
 
   @override
-  String get record => 'रिकॉर्ड';
+  String get record => 'रिकॉर्ड करें';
 
   @override
   String get recoveryCode => 'रिकवरी कोड';

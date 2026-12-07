@@ -1,0 +1,194 @@
+# A person's own devices
+
+A person usually has several devices at once: a desk phone, the web caller in one or more
+browsers, the desktop app, and soon the phone apps. This page describes how NeoPBX treats them as
+one person: each is a device of its own, a call rings all of them, answering or declining on one
+settles the others, and a live call moves from one device to another without the other party
+noticing more than a short gap.
+
+| Part | Where |
+|---|---|
+| Devices of clients, credentials, the limit | `calling/credentials.go`, `calling/owndevices.go`, `console/sipws` |
+| Routes | `console/routes/owndevices` (`/api/me/devices`, `/api/me/calls`) |
+| Ringing, answered and declined elsewhere | `engine/ring.go`, `forwarding/ring.go` |
+| Moving a call | `engine/move.go`, followed by `recording/companion.go` and `monitor/monitor.go` |
+| Live events | `call.move` ([live-events.md](live-events.md)) |
+| Web caller | `web-ui/src/lib/softphone` (`client.ts`, `owncalls.ts`, `softphone.ts`), `web-ui/src/lib/webcaller` |
+
+## Every client is a device
+
+Every browser, every desktop app install and every phone app keeps a random id of its own (the web
+caller in the browser's local storage under `neopbx_client_id`, 32 characters) and sends it with
+each request for its login:
+
+```http
+POST /api/webcaller/credentials
+{"client_id": "k3J9...", "client_kind": "web"}
+```
+
+- The server finds the device of that client on the person's extension (`devices.client_id`, unique
+  per extension) or makes one: a web device for a browser or the desktop app, an app device for a
+  phone app, both on the WebSocket transport, each with its own SIP login of 12 hours that the
+  client renews (decision P42).
+- The new device gets a name the server proposes from the client, in the request's language: a
+  browser's from its User-Agent ("Chrome on Windows", "Firefox on Linux"), the desktop app's from
+  the computer's name it sends (`client_name`, "Desktop app on clara-laptop"), a phone app's from its
+  model ("Phone app on Pixel 8"). A second device of the same name gets a number: "Chrome on
+  Windows (2)". The person changes the name under Your devices.
+- `last_seen_at` is set on each credentials request and when the device's socket opens.
+- A client without an id gets the person's one web device without one, as before (#270). The web
+  device the web caller made before clients had ids ("Web caller") becomes the first client's, with
+  its favourites; it gets a new password.
+- `NEOPBX_OWN_DEVICES_MAX` (10 by default, 0 for no limit) is how many devices a person's clients
+  may have. A client beyond it is refused with `device_limit` until the person removes one; a client
+  that has its device keeps it at the limit. Desk phones and other devices an admin made do not
+  count.
+- Two requests at once of the same person are one after the other: the extension's row is locked
+  (`SELECT ... FOR UPDATE` on PostgreSQL; SQLite has one writer) and the unique index holds the rest,
+  so they make one device and hand out one password that works (#328).
+
+Each device has its own socket (`/ws/sip?device=`), so two browsers of one person register at once.
+A newer socket of the same device still closes the older one (4000): the same browser in a reload.
+Two tabs of one browser share its device; the tab lock decides which one rings.
+
+## Your devices
+
+`GET /api/me/devices` lists every device of the person's extension, oldest first: desk phones and
+other devices an admin made with `own: false`, the clients' devices with `own: true`, each with its
+kind, the kind of its client (`web`, `desktop`, `mobile`), whether it is registered and when it was
+last used. The person renames (`PATCH /api/me/devices/{id}`) and removes (`DELETE`) their own; a
+device an admin made answers `device_not_own`. Removing one closes its socket at once (4403) and
+takes its endpoint out of Asterisk's configuration, so its registration ends; its client gets a new
+device the next time it asks for credentials. An admin sees the clients' devices on the extension's
+page with their kind and last use, and removes them there like any device.
+
+The web caller has the list as Your devices on its settings page.
+
+## Ringing all devices
+
+A call for the person rings every device of the extension that their status and ring rules name
+([forwarding.md](forwarding.md)), and the mobile when the status says so.
+
+- **Answered on one**: the others stop with cause 26. Asterisk sends their CANCEL with
+  `Reason: SIP;cause=200;text="Call completed elsewhere"`, which desk phones and the web caller read
+  as answered elsewhere, so they show no missed call. The journal records their legs as
+  `answered_elsewhere`.
+- **Declined on one**: a decline is a decline for the person, on every device. A device that answers
+  the INVITE with 603 Decline (cause 21) declines the call; the others and the mobile stop the same
+  way as when one answers (cause 26, so no missed call there), their legs are recorded as
+  `declined_elsewhere`, and the call takes the person's busy rule (voicemail, another destination,
+  or busy). The web caller's Decline sends 603. A device that is busy (486) or cannot be reached is
+  not a decline: the others go on ringing. Desk phones decline with whatever code they are set to;
+  set them to answer a rejected call with 603 for this to hold on them too.
+
+## Live calls on all devices
+
+`GET /api/me/calls` lists the person's live calls with the device each is on (`device_id`,
+`device_name`), the devices that ring for it (`ringing_device_ids`), the other side (`remote`),
+whether it is on hold, whether the person may move it now (`movable`) and the move that rings
+(`move`). The phone apps poll it; the web caller reads it after each call event of its socket. It
+answers without a permission and only the person's own calls: a person without `call.view` sees
+their calls here and in the web caller (#343).
+
+## Moving a live call
+
+The person moves an answered call from the device it is on to another of their devices, or to the
+mobile number of their forwarding settings:
+
+- **Send**: from the device in the call, "Move this call" picks the target
+  (`POST /api/me/calls/{id}/move` with `{"device_id": "14"}` or `{"to": "mobile"}`).
+- **Take**: every other device learns "you are in a call on Desk phone" and offers "Take it here"
+  (`POST /api/me/calls/{id}/take` with its own device). The engine rings only that device, with the
+  SIP header `X-NeoPBX-Take: <call id>`; the web caller answers such a call by itself when it asked
+  for exactly that call, and rings as usual for any other.
+
+### The engine's steps
+
+1. The engine finds the person's leg in the call: a party of an answered call on a device of their
+   extension, or the caller of a conference room's call.
+2. It dials the target device as a new leg of the same call (role `move`), showing the other
+   party's name and number (the room's for a conference). For the mobile it decides the number like
+   one the person dials: their barring, the block lists, the refused ranges, their outbound rules
+   and trunks; the call guard counts the new leg like any outside call ([security.md](security.md));
+   an emergency number is refused. With the forwarding setting "the mobile confirms", the person
+   presses 1 there first, so a mailbox that answers does not take the call.
+3. The call goes on as it was while the target rings: no hold, no music.
+4. When the target answers, the engine adds its channel to the call's bridge (or the room's, muted
+   when the person was muted there), then hangs up the old leg with the result `moved`. The new leg
+   takes the old one's place among the parties and as the caller when the old one was. The other
+   party hears at most the moment between the two.
+5. When the old device held the call, the hold ends: the other party hears the person again.
+6. The journal closes the talk segment with `moved`, adds a segment `move` (the new device or trunk,
+   the old device in `detail`, the time) and opens a new talk segment. The call keeps its id, its
+   answer time and its outcome, so reports count it once.
+
+When the target does not answer within the person's ring time, is busy, declines, cannot be reached
+or does not confirm, its leg ends and the call stays where it was; the live event `call.move` says
+why (`no_answer`, `busy`, `declined`, `unavailable`, `not_confirmed`). When the call ends while the
+target rings, the target stops and the move fails with `call_ended`.
+
+### What moves with the call
+
+- **Calls over a trunk**, both ways: the trunk's leg stays, only the person's leg changes. The call
+  counts once against its trunk's limits.
+- **Queue calls**: the agent stays busy while the call moves and after; the queue counts one answered
+  call with its whole talk time, and the wrap-up starts when the call ends.
+- **Recording**: a recording of the mixed bridge goes on without a break. A stereo recording ends the
+  person's piece on the old leg and starts the next on the new one; the file has both pieces in the
+  person's channel at their times, so the gap in the file is the gap in the call. A paused recording
+  stays paused, and the person resumes it from the new device. It stays one recording.
+- **Listening in**: a supervisor who listens to the person goes on listening, through a new snoop
+  channel on the new leg.
+- **Conference rooms**: the person stays in the room with their role and mute state.
+
+### What does not move
+
+| Refusal | Code | Status |
+|---|---|---|
+| The call still rings: a ringing call is not a live call yet | `call_not_answered` | 409 |
+| The call is on no device: parked, waiting in a queue or a menu | `call_not_on_device` | 409 |
+| A call that listens to another call, a fax | `call_not_movable` | 409 |
+| The person held the call through the API (a hold by the other side is fine) | `call_on_hold` | 409 |
+| A move of the call rings already | `move_in_progress` | 409 |
+| The call is on that device already | `same_device` | 409 |
+| The device is not connected | `device_offline` | 409 |
+| No mobile number in the forwarding settings | `no_mobile` | 409 |
+| The mobile may not be called from here (emergency, barred, blocked, a call limit) | `number_refused` | 409 |
+| The call does not exist, or the person takes no part in it | `call_not_found` | 404 |
+| A device that is not the person's | `device_not_found` | 404 |
+
+Only the person moves their own part of a call (decision P43: on an answered call only its parties
+act on it). Nobody else does: the routes act on the signed-in person's own extension only, an admin
+cannot move someone's call, and both routes are refused while an admin is signed in as someone
+else. Each move and take writes the audit entry `call.move_started` or `call.take_started`; the
+journal has the outcome.
+
+## The web caller
+
+- The softphone sends its client id, kind and (in the desktop app) the computer's name with every
+  credentials request (`lib/softphone/client.ts`) and shows the device's name.
+- `OwnCalls` (`lib/softphone/owncalls.ts`) keeps the person's live calls on all devices, the calls on
+  other devices (`elsewhere`), `take()` and `move()`, and the moves the live events report. A take
+  first tells the softphone to expect the call (`expectTake`); a move marks the softphone's call
+  (`markMoving`), so it ends as `moved` instead of hung up when the engine lets go of it.
+- The app shows a line per call on another device with Take it here, the call screen has Move this
+  call with the person's connected devices and the mobile, and the settings page has Your devices.
+
+## Tests
+
+| Where | What |
+|---|---|
+| `calling/owndevices_test.go` | a device per client, the limit, requests at once on SQLite and PostgreSQL, the old web device, rename and remove |
+| `console/sipws/proxy_test.go` | two browsers of one person stay connected; removing one closes its socket |
+| `engine/move_test.go` | moves of callee and caller, take, failures, refusals, hold, decline and answer elsewhere, own calls, trunk calls and the mobile, the mobile's confirmation, conference rooms |
+| `forwarding/engine_test.go` | a decline on one device stops the others and the mobile, and the busy rule takes the call |
+| `recording/move_test.go`, `monitor/monitor_test.go`, `queues/move_test.go` | one recording in stereo and mixed, the pause kept, listening follows, the queue's numbers |
+| `console/own_devices_routes_test.go` | the routes through the whole server with the engine on the fake Asterisk |
+| `calls/move_test.go` | through the real Asterisk with audio checked both ways before and after: internal, inbound and outbound trunk calls, a queue call, a recorded call read back from the file, and the Reason other devices get |
+| `web-ui/e2e/calls/devices.spec.ts` | in Chromium against the real Asterisk: two browsers ring, the other stops as answered elsewhere, a decline in one, Move this call and Take it here with audio |
+| `web-ui/e2e/webcaller/devices.spec.ts` | Your devices and the line about a call on another device against seeded servers |
+
+## Not built yet
+
+- The phone apps send `client_kind: mobile`; until they exist only the routes are ready for them.
+- A take from a desk phone (a dial code) is not built; desk phones can be the target of a move.

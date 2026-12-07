@@ -42,6 +42,8 @@ export interface DesktopState {
 
 export interface DesktopBridge {
 	readonly version: 1;
+	/** The computer's name, which names the app's device on the server (docs/own-devices.md). */
+	readonly deviceName?: string;
 	onDial(listener: (req: DialRequest) => void): () => void;
 	onCallAction(listener: (action: CallAction) => void): () => void;
 	reportState(state: DesktopState): void;

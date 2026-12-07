@@ -276,7 +276,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get dialNothingTyped => 'Nimic scris';
 
   @override
-  String get dialPad => 'Tastatură de formare';
+  String get dialPad => 'Tastatură de apelare';
 
   @override
   String get dialPlaceholder => 'Scrie un nume sau un număr';
