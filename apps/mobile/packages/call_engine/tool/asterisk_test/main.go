@@ -118,8 +118,16 @@ func run() error {
 		return fmt.Errorf("pulseaudio streams: %w", err)
 	}
 
+	proxy, err := startSipProxy(serverURL)
+	if err != nil {
+		return fmt.Errorf("sip proxy: %w", err)
+	}
+	defer proxy.Close()
+
 	ctl := &controlServer{
+		runCtx:  ctx,
 		api:     api,
+		proxy:   proxy,
 		phoneB:  phoneB,
 		phoneC:  phoneC,
 		speaker: speaker,
@@ -130,16 +138,18 @@ func run() error {
 	}
 	defer closeCtl()
 
-	fmt.Printf("asterisk_test: launching %s against %s (control %s)\n", appBin, serverURL, ctlURL)
+	fmt.Printf("asterisk_test: launching %s via proxy %s -> %s (control %s)\n", appBin, proxy.URL(), serverURL, ctlURL)
 	cmd := exec.CommandContext(ctx, "xvfb-run", "-a", appBin)
 	cmd.Env = append(os.Environ(),
 		"CALL_ENGINE_SCENARIO=ci",
-		"CALL_ENGINE_SERVER_URL="+serverURL,
+		"CALL_ENGINE_SERVER_URL="+proxy.URL(),
 		"CALL_ENGINE_CONTROL_URL="+ctlURL,
 		"CALL_ENGINE_USERNAME=e2e_owner",
 		"CALL_ENGINE_PASSWORD="+password,
 		"CALL_ENGINE_TARGET=201",
 		"CALL_ENGINE_TRANSFER_TARGET=203",
+		"CALL_ENGINE_SELF_EXTENSION=200",
+		"CALL_ENGINE_CLIENT_KIND=mobile",
 		"CALL_ENGINE_DISABLE_AUDIO_PROCESSING=1",
 	)
 	cmd.Stdout = os.Stdout
@@ -202,19 +212,26 @@ func startPulseAudioStreams(ctx context.Context, speaker *speakerAnalyser) error
 }
 
 type controlServer struct {
+	runCtx  context.Context
 	api     *adminClient
+	proxy   *sipProxy
 	phoneB  *phonefarm.Phone
 	phoneC  *phonefarm.Phone
 	speaker *speakerAnalyser
 
-	mu          sync.Mutex
-	activeCallB *phonefarm.Call
+	mu              sync.Mutex
+	activeCallB     *phonefarm.Call
+	pendingDialDone <-chan error
 }
 
 func (c *controlServer) start() (string, func(), error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /verify/registered", c.verifyRegistered)
 	mux.HandleFunc("POST /step/answer-b", c.answerB)
+	mux.HandleFunc("POST /step/call-from-b", c.callFromB)
+	mux.HandleFunc("POST /step/wait-b-answered", c.waitBAnswered)
+	mux.HandleFunc("POST /step/drop-sip-socket", c.dropSipSocket)
+	mux.HandleFunc("POST /step/hangup-b", c.hangupB)
 	mux.HandleFunc("POST /step/verify-two-way", c.verifyTwoWay)
 	mux.HandleFunc("POST /step/verify-held", c.verifyHeld)
 	mux.HandleFunc("POST /step/verify-dtmf", c.verifyDTMF)
@@ -272,6 +289,95 @@ func (c *controlServer) getCallB() *phonefarm.Call {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.activeCallB
+}
+
+func (c *controlServer) callFromB(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Target string `json:"target"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&in)
+	if in.Target == "" {
+		in.Target = "200"
+	}
+
+	done := make(chan error, 1)
+	c.mu.Lock()
+	c.activeCallB = nil
+	c.pendingDialDone = done
+	c.mu.Unlock()
+
+	go func() {
+		dialCtx, cancel := context.WithTimeout(c.runCtx, stepTimeout)
+		defer cancel()
+		call, err := c.phoneB.Dial(dialCtx, in.Target)
+		if err == nil {
+			c.mu.Lock()
+			c.activeCallB = call
+			c.mu.Unlock()
+		}
+		done <- err
+		close(done)
+	}()
+
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (c *controlServer) waitBAnswered(w http.ResponseWriter, r *http.Request) {
+	c.mu.Lock()
+	done := c.pendingDialDone
+	c.mu.Unlock()
+	if done == nil {
+		if c.getCallB() != nil {
+			writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+			return
+		}
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "no outgoing call from phone B in flight"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
+	defer cancel()
+	select {
+	case err := <-done:
+		c.mu.Lock()
+		if c.pendingDialDone == done {
+			c.pendingDialDone = nil
+		}
+		c.mu.Unlock()
+		if err != nil {
+			writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B dial failed: %v", err)})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	case <-ctx.Done():
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B dial wait timed out: %v", ctx.Err())})
+	}
+}
+
+func (c *controlServer) dropSipSocket(w http.ResponseWriter, r *http.Request) {
+	dropped := c.proxy.DropSipSockets()
+	if dropped == 0 {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "no active /ws/sip socket to drop"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"dropped": dropped})
+}
+
+func (c *controlServer) hangupB(w http.ResponseWriter, r *http.Request) {
+	callB := c.getCallB()
+	if callB == nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "no active phone B call"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
+	defer cancel()
+	if err := callB.Hangup(ctx); err != nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B hangup: %v", err)})
+		return
+	}
+	c.mu.Lock()
+	c.activeCallB = nil
+	c.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 func (c *controlServer) verifyTwoWay(w http.ResponseWriter, r *http.Request) {
