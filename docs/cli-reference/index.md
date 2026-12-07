@@ -59,7 +59,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [phonebook](phonebook.md) | The personal and the company phonebooks: people and companies outside the phone system. | 8 |
 | [webcaller](webcaller.md) | The web caller: what it offers you, the browsers that get your calls by push, and the push settings. | 7 |
 | [my-devices](my-devices.md) | Your own devices: the browsers, desktop apps and phone apps you call from, and the desk phones of your extension. | 3 |
-| [my-calls](my-calls.md) | Your live calls on all your devices, and moving one to another device of yours. | 3 |
+| [my-calls](my-calls.md) | Your live calls on all your devices, and moving one to another device of yours. | 4 |
 | [recordings](recordings.md) | Call recordings: list, play, download and delete them, and the recording settings. | 7 |
 | [recording-rules](recording-rules.md) | Recording rules: which calls are recorded, with announcement, control and retention. | 5 |
 | [speech](speech.md) | Transcripts, summaries and the speech engines: the local engine and an OpenAI-compatible service. | 15 |

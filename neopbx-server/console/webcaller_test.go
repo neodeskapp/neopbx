@@ -208,6 +208,11 @@ func TestTheSIPSocketKeepsTheConsolesSignInRules(t *testing.T) {
 		if _, status := sipSocket(t, web.URL, owner, "web1"); status != 403 {
 			t.Fatalf("while signed in as someone else: %d", status)
 		}
+		if a := owner.do("POST", "/api/webcaller/credentials", map[string]any{
+			"client_id": "mobile0000000000000001", "client_kind": "mobile", "client_name": "Pixel 8",
+		}); a.status != 403 || a.code() != "not_while_impersonating" {
+			t.Fatalf("mobile credentials while signed in as someone else: %d %s", a.status, a.raw)
+		}
 		owner.do("POST", "/api/impersonation/stop", nil).want(t, 200, "stop")
 		if _, status := sipSocket(t, web.URL, owner, "web1"); status != 101 {
 			t.Fatalf("after signing in as someone else ended: %d", status)

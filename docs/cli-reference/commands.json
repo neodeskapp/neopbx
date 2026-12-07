@@ -16457,6 +16457,43 @@
       "summary": "Your live calls on all your devices, and moving one to another device of yours.",
       "commands": [
         {
+          "name": "my-calls answer",
+          "action": "answer",
+          "summary": "Answer one of your ringing calls on a device of yours that answers by itself.",
+          "description": "The engine rings only that device, with a mark the phone app answers by itself, and cancels the other ringing legs once it connects.",
+          "usage": "neopbx my-calls answer \u003cid\u003e --device DEVICE [flags]",
+          "method": "POST",
+          "path": "/api/me/calls/{id}/answer",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx my-calls list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "device",
+              "in": "body",
+              "type": "string",
+              "help": "the device that answers the call",
+              "required": true,
+              "field": "device_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx my-calls answer 8b77f6ec61610162 --device 14"
+          ]
+        },
+        {
           "name": "my-calls list",
           "action": "list",
           "summary": "List your live calls with the device each is on.",
@@ -28050,7 +28087,7 @@
     }
   ],
   "counts": {
-    "commands": 654,
+    "commands": 655,
     "excluded": 113,
     "groups": 74
   }
