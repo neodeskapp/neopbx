@@ -47442,7 +47442,7 @@
           "chat"
         ],
         "summary": "Read the messages of a conversation",
-        "description": "A page of messages, oldest first; offset counts back from the newest message, so offset 0 is the newest page. With after_id, the messages after that one (offset is ignored), for catching up after the events socket was lost.",
+        "description": "A page of messages, oldest first; offset counts back from the newest message, so offset 0 is the newest page. With before_id, up to limit messages older than that id (offset is ignored), for stable upward paging while new messages arrive. With after_id, the messages after that one (offset is ignored), for catching up after the events socket was lost.",
         "security": [
           {
             "session": []
@@ -47461,13 +47461,22 @@
             }
           },
           {
+            "name": "before_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only the messages older than this id (mutually exclusive with after_id)."
+          },
+          {
             "name": "after_id",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string"
             },
-            "description": "Only the messages after this id."
+            "description": "Only the messages after this id (mutually exclusive with before_id)."
           },
           {
             "name": "limit",

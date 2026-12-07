@@ -725,9 +725,11 @@ type Page struct {
 }
 
 // MessagesPage reads a page of a conversation: limit messages, offset
-// back from the newest, oldest first; with afterID, the messages after it
-// (offset is ignored), for a page catching up after a lost socket.
-func (s *Service) MessagesPage(ctx context.Context, v Viewer, id, afterID int64, limit, offset int) (Page, error) {
+// back from the newest, oldest first; with beforeID, up to limit messages
+// older than beforeID (offset is ignored), oldest first; with afterID,
+// the messages after it (offset is ignored), for a page catching up after
+// a lost socket.
+func (s *Service) MessagesPage(ctx context.Context, v Viewer, id, beforeID, afterID int64, limit, offset int) (Page, error) {
 	c, _, err := readable(ctx, s.o.DB, v, id)
 	if err != nil {
 		return Page{}, err
@@ -739,6 +741,10 @@ func (s *Service) MessagesPage(ctx context.Context, v Viewer, id, afterID int64,
 	if afterID > 0 {
 		p, err := s.Messages(ctx, v, id, 0, afterID, limit)
 		return Page{Items: p.Items, Total: total, HasMore: false}, err
+	}
+	if beforeID > 0 {
+		p, err := s.Messages(ctx, v, id, beforeID, 0, limit)
+		return Page{Items: p.Items, Total: total, HasMore: p.HasMore}, err
 	}
 	st, err := ReadSettings(ctx, s.o.DB)
 	if err != nil {

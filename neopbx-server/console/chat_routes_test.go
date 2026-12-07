@@ -316,3 +316,70 @@ func idOf(n int64) string {
 	b, _ := json.Marshal(n)
 	return string(b)
 }
+
+// #689: GET /api/chat/conversations/{id}/messages accepts before_id for
+// stable upward cursor pagination without leaking conversations across
+// departments.
+func TestChatMessagesBeforeIDCursorPagination(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		support := s.department(owner, "Support")
+		sales := s.department(owner, "Sales")
+		owner.do("PATCH", "/api/departments/"+support, map[string]any{"published": false}).want(t, 200, "unpublish support")
+		owner.do("PATCH", "/api/departments/"+sales, map[string]any{"published": false}).want(t, 200, "unpublish sales")
+
+		s.addUser(owner, "alice", support, "user")
+		carolID := s.addUser(owner, "carol", support, "user")
+		s.addUser(owner, "bob", sales, "user")
+
+		alice := s.login("alice", "alice-password", "192.0.2.51")
+		carol := s.login("carol", "carol-password", "192.0.2.52")
+		bob := s.login("bob", "bob-password", "192.0.2.53")
+
+		conv := alice.do("POST", "/api/chat/conversations", map[string]any{"kind": "direct", "account_id": carolID}).want(t, 201, "direct").data()["id"].(string)
+		ids := make([]string, 0, 5)
+		for _, body := range []string{"m1", "m2", "m3", "m4", "m5"} {
+			m := alice.do("POST", "/api/chat/conversations/"+conv+"/messages", map[string]any{"body": body}).want(t, 201, body).data()
+			ids = append(ids, m["id"].(string))
+		}
+
+		// Newest page: [m4, m5] with has_more = true.
+		p1 := alice.do("GET", "/api/chat/conversations/"+conv+"/messages?limit=2", nil).want(t, 200, "page 1").data()
+		items1 := p1["items"].([]any)
+		if len(items1) != 2 || items1[0].(map[string]any)["body"] != "m4" || items1[1].(map[string]any)["body"] != "m5" || p1["has_more"] != true {
+			t.Fatalf("page 1: %v", p1)
+		}
+
+		// Carol sends m6 while Alice pages upwards: before_id=m4 must not shift or repeat m4.
+		carol.do("POST", "/api/chat/conversations/"+conv+"/messages", map[string]any{"body": "m6"}).want(t, 201, "m6")
+		p2 := alice.do("GET", "/api/chat/conversations/"+conv+"/messages?limit=2&before_id="+ids[3], nil).want(t, 200, "page 2").data()
+		items2 := p2["items"].([]any)
+		if len(items2) != 2 || items2[0].(map[string]any)["body"] != "m2" || items2[1].(map[string]any)["body"] != "m3" || p2["has_more"] != true {
+			t.Fatalf("page 2: %v", p2)
+		}
+		if p2["total"] != float64(6) {
+			t.Errorf("total %v, want 6", p2["total"])
+		}
+
+		// Oldest page: [m1] with has_more = false.
+		p3 := alice.do("GET", "/api/chat/conversations/"+conv+"/messages?limit=2&before_id="+ids[1], nil).want(t, 200, "page 3").data()
+		items3 := p3["items"].([]any)
+		if len(items3) != 1 || items3[0].(map[string]any)["body"] != "m1" || p3["has_more"] != false {
+			t.Fatalf("page 3: %v", p3)
+		}
+
+		// Validation errors.
+		if a := alice.do("GET", "/api/chat/conversations/"+conv+"/messages?before_id=nope", nil); a.status != 400 {
+			t.Errorf("bad before_id: %d %s", a.status, a.raw)
+		}
+		if a := alice.do("GET", "/api/chat/conversations/"+conv+"/messages?before_id="+ids[3]+"&after_id="+ids[0], nil); a.status != 400 || a.code() != "filter_invalid" {
+			t.Errorf("before_id and after_id together: %d %s", a.status, a.raw)
+		}
+
+		// Bob in another department (non-member) receives 404 even with before_id.
+		if a := bob.do("GET", "/api/chat/conversations/"+conv+"/messages?before_id="+ids[3], nil); a.status != 404 || a.code() != "chat_conversation_not_found" {
+			t.Errorf("bob reading alice/carol chat: %d %s", a.status, a.raw)
+		}
+	})
+}

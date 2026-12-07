@@ -222,7 +222,7 @@ supervisors get them by `chat.edit` in the department too.
 | `POST /api/chat/conversations` | signed in | start a direct conversation, a group, or an SMS conversation |
 | `GET`, `PATCH`, `DELETE /api/chat/conversations/{id}` | signed in | read, rename and mute, delete |
 | `GET`, `POST /api/chat/conversations/{id}/members`, `PATCH`, `DELETE …/members/{account_id}` | signed in | members, roles, leave |
-| `GET`, `POST /api/chat/conversations/{id}/messages` | signed in | a page of messages (offset back from the newest, or `after_id`), send |
+| `GET`, `POST /api/chat/conversations/{id}/messages` | signed in | a page of messages (offset back from the newest, `before_id` for older pages, or `after_id`), send |
 | `POST …/read`, `…/typing`, `…/take`, `…/transfer`, `…/close`, `…/reopen` | signed in | read mark, typing, the external workflow |
 | `GET …/export` | signed in | the transcript as text or JSON |
 | `PATCH`, `DELETE /api/chat/messages/{id}` | signed in | edit, delete |
