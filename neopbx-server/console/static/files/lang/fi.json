@@ -4877,9 +4877,37 @@
       "star": "Tähti"
     },
     "recent": {
+      "add_contact": "Lisää yhteystietoihin",
+      "contacts_denied": "Salli yhteystiedot puhelimen asetuksissa tallentaaksesi tämän numeron.",
+      "copy_number": "Kopioi numero",
+      "earpiece": "Kuuloke",
+      "empty_incoming": "Ei saapuneita puheluita.",
+      "empty_missed": "Ei vastaamattomia puheluita.",
+      "empty_outgoing": "Ei soitettuja puheluita.",
       "empty_text": "Puhelut, jotka soitat ja vastaanotat millä tahansa laitteellasi, näkyvät tässä.",
       "empty_title": "Ei vielä puheluita",
-      "open_dial_pad": "Avaa näppäimistö"
+      "fact_call": "Puhelu",
+      "fact_quality": "Laatu",
+      "fact_queue": "Jono",
+      "kind_incoming": "Saapunut, {number}",
+      "kind_incoming_line": "Saapunut linjalla {line}",
+      "kind_missed": "Vastaamaton, {number}",
+      "kind_outgoing": "Soitettu, {number}",
+      "load_more": "Lataa lisää",
+      "no_extension": "Tililläsi ei ole vielä alanumeroa.",
+      "open_dial_pad": "Avaa näppäimistö",
+      "pause": "Keskeytä",
+      "position": "Kohta",
+      "quality_fair": "Kohtalainen",
+      "quality_good": "Hyvä",
+      "quality_poor": "Heikko",
+      "quality_reason_jitter": "Epävakaa yhteys",
+      "quality_reason_latency": "Suuri viive",
+      "quality_reason_no_audio": "Ääni katkesi",
+      "quality_reason_packet_loss": "Pakettihäviö",
+      "recording_forbidden": "Et voi kuunnella tallenteita tällä palvelimella.",
+      "recording_processing": "Tallennetta valmistellaan.",
+      "saved_contact": "Tallennettu yhteystietoihin"
     },
     "settings": {
       "about": "Tietoja",
@@ -4928,12 +4956,27 @@
     "tabs": {
       "chat": "Chat",
       "recent": "Viimeisimmät",
+      "recent_count": "Viimeisimmät ({count})",
+      "recent_missed_label": "Viimeisimmät, {count} vastaamatonta",
       "team": "Tiimi",
       "voicemail": "Vastaaja"
     },
     "team": {
+      "department_extension": "{department}, alanumero {number}",
       "empty_text": "Kollegasi ja heidän tilansa näkyvät tässä.",
-      "empty_title": "Ei näytettäviä kollegoita"
+      "empty_title": "Ei näytettäviä kollegoita",
+      "extension_line": "Alanumero {number}",
+      "favourite": "Suosikki",
+      "favourite_failed": "Suosikkia ei voitu tallentaa. Yritä uudelleen.",
+      "favourites_only": "Näytä vain suosikit",
+      "nobody_matches": "Kukaan tiimissä ei vastaa hakua.",
+      "numbers": "Numerot",
+      "queue_break": "Tauolla",
+      "queue_none_waiting": "Kukaan ei jonota",
+      "queue_waiting": "{count} jonossa",
+      "queues_summary": "{active} / {total} aktiivisena",
+      "search": "Hae tiimistä",
+      "status_note": "Tila"
     },
     "voicemail": {
       "empty_text": "Viestit sinulle ja vastaajat, joita saat kuunnella, näkyvät tässä.",

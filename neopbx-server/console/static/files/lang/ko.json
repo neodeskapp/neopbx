@@ -4877,9 +4877,37 @@
       "star": "별표"
     },
     "recent": {
+      "add_contact": "연락처에 추가",
+      "contacts_denied": "이 번호를 저장하려면 휴대전화 설정에서 연락처 접근을 허용하세요.",
+      "copy_number": "번호 복사",
+      "earpiece": "수화기",
+      "empty_incoming": "수신 통화가 없습니다.",
+      "empty_missed": "부재중 통화가 없습니다.",
+      "empty_outgoing": "발신 통화가 없습니다.",
       "empty_text": "어느 기기에서든 걸고 받은 통화가 여기에 표시됩니다.",
       "empty_title": "아직 통화가 없습니다",
-      "open_dial_pad": "다이얼 패드 열기"
+      "fact_call": "통화",
+      "fact_quality": "품질",
+      "fact_queue": "대기열",
+      "kind_incoming": "수신, {number}",
+      "kind_incoming_line": "{line} 수신",
+      "kind_missed": "부재중, {number}",
+      "kind_outgoing": "발신, {number}",
+      "load_more": "더 불러오기",
+      "no_extension": "계정에 아직 내선 번호가 없습니다.",
+      "open_dial_pad": "다이얼 패드 열기",
+      "pause": "일시정지",
+      "position": "재생 위치",
+      "quality_fair": "보통",
+      "quality_good": "좋음",
+      "quality_poor": "나쁨",
+      "quality_reason_jitter": "불안정한 연결",
+      "quality_reason_latency": "높은 지연",
+      "quality_reason_no_audio": "오디오 끊김",
+      "quality_reason_packet_loss": "패킷 손실",
+      "recording_forbidden": "이 서버에서는 녹음을 들을 수 없습니다.",
+      "recording_processing": "녹음을 준비하고 있습니다.",
+      "saved_contact": "연락처에 저장됨"
     },
     "settings": {
       "about": "정보",
@@ -4928,12 +4956,27 @@
     "tabs": {
       "chat": "채팅",
       "recent": "최근",
+      "recent_count": "최근 ({count})",
+      "recent_missed_label": "최근, 부재중 {count}건",
       "team": "팀",
       "voicemail": "음성 사서함"
     },
     "team": {
+      "department_extension": "{department}, 내선 {number}",
       "empty_text": "동료와 그 상태가 여기에 표시됩니다.",
-      "empty_title": "표시할 동료가 없습니다"
+      "empty_title": "표시할 동료가 없습니다",
+      "extension_line": "내선 {number}",
+      "favourite": "즐겨찾기",
+      "favourite_failed": "즐겨찾기를 저장하지 못했습니다. 다시 시도하세요.",
+      "favourites_only": "즐겨찾기만 보기",
+      "nobody_matches": "일치하는 팀원이 없습니다.",
+      "numbers": "번호",
+      "queue_break": "휴식 중",
+      "queue_none_waiting": "대기 없음",
+      "queue_waiting": "{count}명 대기 중",
+      "queues_summary": "{total}개 중 {active}개 활성",
+      "search": "팀 검색",
+      "status_note": "상태"
     },
     "voicemail": {
       "empty_text": "나에게 온 메시지와 들을 수 있는 사서함이 여기에 표시됩니다.",

@@ -4877,9 +4877,37 @@
       "star": "Stea"
     },
     "recent": {
+      "add_contact": "Adaugă la contacte",
+      "contacts_denied": "Permite accesul la contacte în setările telefonului pentru a salva acest număr.",
+      "copy_number": "Copiază numărul",
+      "earpiece": "Cască",
+      "empty_incoming": "Niciun apel primit.",
+      "empty_missed": "Niciun apel pierdut.",
+      "empty_outgoing": "Niciun apel efectuat.",
       "empty_text": "Apelurile pe care le faci și le primești pe oricare dintre dispozitivele tale apar aici.",
       "empty_title": "Încă nu sunt apeluri",
-      "open_dial_pad": "Deschide tastatura"
+      "fact_call": "Apel",
+      "fact_quality": "Calitate",
+      "fact_queue": "Coadă",
+      "kind_incoming": "Primit, {number}",
+      "kind_incoming_line": "Primit pe {line}",
+      "kind_missed": "Pierdut, {number}",
+      "kind_outgoing": "Efectuat, {number}",
+      "load_more": "Încarcă mai multe",
+      "no_extension": "Contul tău nu are încă o extensie.",
+      "open_dial_pad": "Deschide tastatura",
+      "pause": "Pauză",
+      "position": "Poziție",
+      "quality_fair": "Acceptabilă",
+      "quality_good": "Bună",
+      "quality_poor": "Slabă",
+      "quality_reason_jitter": "Conexiune instabilă",
+      "quality_reason_latency": "Întârziere mare",
+      "quality_reason_no_audio": "Sunet pierdut",
+      "quality_reason_packet_loss": "Pierdere de pachete",
+      "recording_forbidden": "Nu poți asculta înregistrări pe acest server.",
+      "recording_processing": "Înregistrarea este în curs de pregătire.",
+      "saved_contact": "Salvat în contacte"
     },
     "settings": {
       "about": "Despre",
@@ -4928,12 +4956,27 @@
     "tabs": {
       "chat": "Chat",
       "recent": "Recente",
+      "recent_count": "Recente ({count})",
+      "recent_missed_label": "Recente, {count} pierdute",
       "team": "Echipă",
       "voicemail": "Mesagerie vocală"
     },
     "team": {
+      "department_extension": "{department}, extensia {number}",
       "empty_text": "Colegii tăi și starea lor apar aici.",
-      "empty_title": "Niciun coleg de afișat"
+      "empty_title": "Niciun coleg de afișat",
+      "extension_line": "Extensia {number}",
+      "favourite": "Favorit",
+      "favourite_failed": "Favoritul nu a putut fi salvat. Încearcă din nou.",
+      "favourites_only": "Arată doar favoritele",
+      "nobody_matches": "Nimeni din echipă nu se potrivește.",
+      "numbers": "Numere",
+      "queue_break": "În pauză",
+      "queue_none_waiting": "Nimeni nu așteaptă",
+      "queue_waiting": "{count} în așteptare",
+      "queues_summary": "{active} din {total} active",
+      "search": "Caută în echipă",
+      "status_note": "Stare"
     },
     "voicemail": {
       "empty_text": "Mesajele pentru tine și căsuțele pe care le poți asculta apar aici.",

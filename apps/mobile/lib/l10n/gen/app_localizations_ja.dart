@@ -237,10 +237,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get commonContinue => '続行';
 
   @override
+  String get commonCopied => 'クリップボードにコピーしました';
+
+  @override
   String get commonDone => '完了';
 
   @override
   String get commonNobodyMatches => '一致する人はいません。';
+
+  @override
+  String get commonRefresh => '更新';
+
+  @override
+  String get commonRetry => '再試行';
+
+  @override
+  String get commonToday => '今日';
+
+  @override
+  String get commonYesterday => '昨日';
 
   @override
   String get decline => '拒否';
@@ -302,13 +317,229 @@ class AppLocalizationsJa extends AppLocalizations {
   String get password => 'パスワード';
 
   @override
+  String get queuesActionFailed => 'うまくいきませんでした。もう一度お試しください。';
+
+  @override
+  String get queuesEndBreak => '休憩を終了';
+
+  @override
+  String get queuesLogInAll => 'すべてにログイン';
+
+  @override
+  String get queuesLogOutAll => 'すべてからログアウト';
+
+  @override
+  String get queuesLoggedIn => 'ログイン中';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return '$name にログイン中';
+  }
+
+  @override
+  String get queuesMineFailed => 'キューを読み込めませんでした。';
+
+  @override
+  String get queuesOnBreakSince => '休憩開始';
+
+  @override
+  String get queuesStateAvailable => '空き';
+
+  @override
+  String get queuesStateBusy => '通話中';
+
+  @override
+  String get queuesStateLoggedOut => 'ログアウト中';
+
+  @override
+  String get queuesStateOnBreak => '休憩中';
+
+  @override
+  String get queuesStateRinging => '呼び出し中';
+
+  @override
+  String get queuesStateWrapUp => '後処理中';
+
+  @override
+  String get queuesTakeBreak => '休憩する';
+
+  @override
+  String get queuesTitle => '自分のキュー';
+
+  @override
+  String get recentAddContact => '連絡先に追加';
+
+  @override
+  String get recentAll => 'すべて';
+
+  @override
+  String get recentCallBack => '折り返す';
+
+  @override
+  String get recentContactsDenied => 'この番号を保存するには、端末の設定で連絡先を許可してください。';
+
+  @override
+  String get recentCopyNumber => '番号をコピー';
+
+  @override
+  String get recentDetailFailed => '通話の詳細を読み込めませんでした。';
+
+  @override
+  String get recentEarpiece => '受話口';
+
+  @override
+  String get recentElsewhere => 'ほかの人が応答';
+
+  @override
+  String get recentEmptyIncoming => '着信はありません。';
+
+  @override
+  String get recentEmptyMissed => '不在着信はありません。';
+
+  @override
+  String get recentEmptyOutgoing => '発信はありません。';
+
+  @override
   String get recentEmptyText => 'どのデバイスでかけた通話も受けた通話もここに表示されます。';
 
   @override
   String get recentEmptyTitle => 'まだ通話はありません';
 
   @override
+  String get recentFactCall => '通話';
+
+  @override
+  String get recentFactDevice => 'デバイス';
+
+  @override
+  String get recentFactLength => '長さ';
+
+  @override
+  String get recentFactLine => '回線';
+
+  @override
+  String get recentFactQuality => '品質';
+
+  @override
+  String get recentFactQueue => 'キュー';
+
+  @override
+  String get recentFactWhen => '日時';
+
+  @override
+  String get recentHiddenNumber => '非通知';
+
+  @override
+  String get recentIncoming => '着信';
+
+  @override
+  String recentKindIncoming(String number) {
+    return '着信、$number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return '$line への着信';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return '不在着信、$number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return '発信、$number';
+  }
+
+  @override
+  String get recentLoadFailed => '通話を読み込めませんでした。';
+
+  @override
+  String get recentLoadMore => 'さらに読み込む';
+
+  @override
+  String get recentMissed => '不在着信';
+
+  @override
+  String get recentNoExtension => 'アカウントに内線番号がまだありません。';
+
+  @override
   String get recentOpenDialPad => 'ダイヤルパッドを開く';
+
+  @override
+  String get recentOutgoing => '発信';
+
+  @override
+  String get recentPause => '一時停止';
+
+  @override
+  String get recentPlay => '再生';
+
+  @override
+  String get recentPlayerFailed => '音声を再生できませんでした。';
+
+  @override
+  String get recentPosition => '再生位置';
+
+  @override
+  String get recentQualityFair => '普通';
+
+  @override
+  String get recentQualityGood => '良好';
+
+  @override
+  String get recentQualityPoor => '不良';
+
+  @override
+  String get recentQualityReasonJitter => '不安定な接続';
+
+  @override
+  String get recentQualityReasonLatency => '遅延が大きい';
+
+  @override
+  String get recentQualityReasonNoAudio => '音声途切れ';
+
+  @override
+  String get recentQualityReasonPacketLoss => 'パケット損失';
+
+  @override
+  String get recentRecordingForbidden => 'このサーバーでは録音を再生できません。';
+
+  @override
+  String get recentRecordingProcessing => '録音を準備しています。';
+
+  @override
+  String get recentRecordingTitle => '録音';
+
+  @override
+  String get recentSavedContact => '連絡先に保存しました';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return '話者 $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => '要約';
+
+  @override
+  String get recentTranscribe => '文字起こし';
+
+  @override
+  String get recentTranscriptLoadFailed => '文字起こしを読み込めませんでした。';
+
+  @override
+  String get recentTranscriptNone => '文字起こしはありません。';
+
+  @override
+  String get recentTranscriptPending => '文字起こしを作成中です。';
+
+  @override
+  String get recentTranscriptSilent => '誰も話していません。';
+
+  @override
+  String get recentTranscriptTitle => '文字起こし';
 
   @override
   String get record => '録音';
@@ -467,16 +698,109 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tabsRecent => '履歴';
 
   @override
+  String tabsRecentCount(String count) {
+    return '履歴 ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return '履歴、不在着信 $count 件';
+  }
+
+  @override
   String get tabsTeam => 'チーム';
 
   @override
   String get tabsVoicemail => 'ボイスメール';
 
   @override
+  String get teamAllDepartments => 'すべての部署';
+
+  @override
+  String get teamChatAction => 'チャット';
+
+  @override
+  String get teamDepartment => '部署';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department、内線 $number';
+  }
+
+  @override
   String get teamEmptyText => '同僚とそのステータスがここに表示されます。';
 
   @override
   String get teamEmptyTitle => '表示する同僚はいません';
+
+  @override
+  String get teamEveryone => '全員';
+
+  @override
+  String teamExtensionLine(String number) {
+    return '内線 $number';
+  }
+
+  @override
+  String get teamFavourite => 'お気に入り';
+
+  @override
+  String get teamFavouriteFailed => 'お気に入りを保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get teamFavourites => 'お気に入り';
+
+  @override
+  String get teamFavouritesOnly => 'お気に入りのみ表示';
+
+  @override
+  String get teamLoadFailed => '同僚を読み込めませんでした。';
+
+  @override
+  String get teamNobodyMatches => '一致するメンバーはいません。';
+
+  @override
+  String get teamNumbers => '番号';
+
+  @override
+  String get teamPresenceOffline => 'オフライン';
+
+  @override
+  String get teamPresenceOnCall => '通話中';
+
+  @override
+  String get teamPresenceOnHold => '保留中';
+
+  @override
+  String get teamPresenceRinging => '呼び出し中';
+
+  @override
+  String get teamQueueBreak => '休憩中';
+
+  @override
+  String get teamQueueNoneWaiting => '待機なし';
+
+  @override
+  String teamQueueWaiting(String count) {
+    return '$count 件待機中';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$total 件中 $active 件が有効';
+  }
+
+  @override
+  String get teamSearch => 'チームを検索';
+
+  @override
+  String get teamStatusCustom1 => '昼休み';
+
+  @override
+  String get teamStatusCustom2 => '出張';
+
+  @override
+  String get teamStatusNote => 'ステータス';
 
   @override
   String get themeDark => 'ダーク';

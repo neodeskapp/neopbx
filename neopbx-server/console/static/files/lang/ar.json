@@ -4877,9 +4877,37 @@
       "star": "نجمة"
     },
     "recent": {
+      "add_contact": "إضافة إلى جهات الاتصال",
+      "contacts_denied": "اسمح بالوصول إلى جهات الاتصال في إعدادات الهاتف لحفظ هذا الرقم.",
+      "copy_number": "نسخ الرقم",
+      "earpiece": "سماعة الأذن",
+      "empty_incoming": "لا مكالمات واردة.",
+      "empty_missed": "لا مكالمات فائتة.",
+      "empty_outgoing": "لا مكالمات صادرة.",
       "empty_text": "تظهر هنا المكالمات التي تجريها وتتلقاها على أي من أجهزتك.",
       "empty_title": "لا مكالمات بعد",
-      "open_dial_pad": "فتح لوحة الاتصال"
+      "fact_call": "المكالمة",
+      "fact_quality": "الجودة",
+      "fact_queue": "قائمة الانتظار",
+      "kind_incoming": "واردة، {number}",
+      "kind_incoming_line": "واردة على {line}",
+      "kind_missed": "فائتة، {number}",
+      "kind_outgoing": "صادرة، {number}",
+      "load_more": "تحميل المزيد",
+      "no_extension": "لا يحتوي حسابك على تحويلة بعد.",
+      "open_dial_pad": "فتح لوحة الاتصال",
+      "pause": "إيقاف مؤقت",
+      "position": "الموضع",
+      "quality_fair": "متوسطة",
+      "quality_good": "جيدة",
+      "quality_poor": "ضعيفة",
+      "quality_reason_jitter": "اتصال غير مستقر",
+      "quality_reason_latency": "تأخير مرتفع",
+      "quality_reason_no_audio": "انقطع الصوت",
+      "quality_reason_packet_loss": "فقدان الحزم",
+      "recording_forbidden": "لا يمكنك الاستماع إلى التسجيلات على هذا الخادم.",
+      "recording_processing": "جار تجهيز التسجيل.",
+      "saved_contact": "تم الحفظ في جهات الاتصال"
     },
     "settings": {
       "about": "حول",
@@ -4928,12 +4956,27 @@
     "tabs": {
       "chat": "الدردشة",
       "recent": "الأخيرة",
+      "recent_count": "الأخيرة ({count})",
+      "recent_missed_label": "الأخيرة، {count} فائتة",
       "team": "الفريق",
       "voicemail": "البريد الصوتي"
     },
     "team": {
+      "department_extension": "{department}، تحويلة {number}",
       "empty_text": "يظهر هنا زملاؤك وحالاتهم.",
-      "empty_title": "لا زملاء لعرضهم"
+      "empty_title": "لا زملاء لعرضهم",
+      "extension_line": "تحويلة {number}",
+      "favourite": "مفضل",
+      "favourite_failed": "تعذر حفظ المفضلة. حاول مرة أخرى.",
+      "favourites_only": "إظهار المفضلة فقط",
+      "nobody_matches": "لا يوجد أحد في الفريق يطابق البحث.",
+      "numbers": "الأرقام",
+      "queue_break": "في استراحة",
+      "queue_none_waiting": "لا أحد ينتظر",
+      "queue_waiting": "{count} في الانتظار",
+      "queues_summary": "{active} من {total} نشطة",
+      "search": "البحث في الفريق",
+      "status_note": "الحالة"
     },
     "voicemail": {
       "empty_text": "تظهر هنا الرسائل الموجهة إليك وصناديق البريد التي يحق لك سماعها.",

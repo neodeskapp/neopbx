@@ -237,10 +237,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String get commonContinue => '계속';
 
   @override
+  String get commonCopied => '클립보드에 복사됨';
+
+  @override
   String get commonDone => '완료';
 
   @override
   String get commonNobodyMatches => '일치하는 사람이 없습니다.';
+
+  @override
+  String get commonRefresh => '새로고침';
+
+  @override
+  String get commonRetry => '다시 시도';
+
+  @override
+  String get commonToday => '오늘';
+
+  @override
+  String get commonYesterday => '어제';
 
   @override
   String get decline => '거절';
@@ -302,13 +317,229 @@ class AppLocalizationsKo extends AppLocalizations {
   String get password => '비밀번호';
 
   @override
+  String get queuesActionFailed => '실패했습니다. 다시 시도하세요.';
+
+  @override
+  String get queuesEndBreak => '휴식 끝내기';
+
+  @override
+  String get queuesLogInAll => '모두 로그인';
+
+  @override
+  String get queuesLogOutAll => '모두 로그아웃';
+
+  @override
+  String get queuesLoggedIn => '로그인됨';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return '$name에 로그인됨';
+  }
+
+  @override
+  String get queuesMineFailed => '내 대기열을 불러오지 못했습니다.';
+
+  @override
+  String get queuesOnBreakSince => '휴식 시작';
+
+  @override
+  String get queuesStateAvailable => '여유';
+
+  @override
+  String get queuesStateBusy => '통화 중';
+
+  @override
+  String get queuesStateLoggedOut => '로그아웃됨';
+
+  @override
+  String get queuesStateOnBreak => '휴식 중';
+
+  @override
+  String get queuesStateRinging => '울리는 중';
+
+  @override
+  String get queuesStateWrapUp => '후처리 중';
+
+  @override
+  String get queuesTakeBreak => '휴식하기';
+
+  @override
+  String get queuesTitle => '내 대기열';
+
+  @override
+  String get recentAddContact => '연락처에 추가';
+
+  @override
+  String get recentAll => '전체';
+
+  @override
+  String get recentCallBack => '다시 걸기';
+
+  @override
+  String get recentContactsDenied => '이 번호를 저장하려면 휴대전화 설정에서 연락처 접근을 허용하세요.';
+
+  @override
+  String get recentCopyNumber => '번호 복사';
+
+  @override
+  String get recentDetailFailed => '통화 세부 정보를 불러오지 못했습니다.';
+
+  @override
+  String get recentEarpiece => '수화기';
+
+  @override
+  String get recentElsewhere => '다른 사람이 받음';
+
+  @override
+  String get recentEmptyIncoming => '수신 통화가 없습니다.';
+
+  @override
+  String get recentEmptyMissed => '부재중 통화가 없습니다.';
+
+  @override
+  String get recentEmptyOutgoing => '발신 통화가 없습니다.';
+
+  @override
   String get recentEmptyText => '어느 기기에서든 걸고 받은 통화가 여기에 표시됩니다.';
 
   @override
   String get recentEmptyTitle => '아직 통화가 없습니다';
 
   @override
+  String get recentFactCall => '통화';
+
+  @override
+  String get recentFactDevice => '기기';
+
+  @override
+  String get recentFactLength => '길이';
+
+  @override
+  String get recentFactLine => '회선';
+
+  @override
+  String get recentFactQuality => '품질';
+
+  @override
+  String get recentFactQueue => '대기열';
+
+  @override
+  String get recentFactWhen => '일시';
+
+  @override
+  String get recentHiddenNumber => '발신자 번호 숨김';
+
+  @override
+  String get recentIncoming => '수신';
+
+  @override
+  String recentKindIncoming(String number) {
+    return '수신, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return '$line 수신';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return '부재중, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return '발신, $number';
+  }
+
+  @override
+  String get recentLoadFailed => '통화를 불러올 수 없습니다.';
+
+  @override
+  String get recentLoadMore => '더 불러오기';
+
+  @override
+  String get recentMissed => '부재중';
+
+  @override
+  String get recentNoExtension => '계정에 아직 내선 번호가 없습니다.';
+
+  @override
   String get recentOpenDialPad => '다이얼 패드 열기';
+
+  @override
+  String get recentOutgoing => '발신';
+
+  @override
+  String get recentPause => '일시정지';
+
+  @override
+  String get recentPlay => '재생';
+
+  @override
+  String get recentPlayerFailed => '오디오를 재생할 수 없습니다.';
+
+  @override
+  String get recentPosition => '재생 위치';
+
+  @override
+  String get recentQualityFair => '보통';
+
+  @override
+  String get recentQualityGood => '좋음';
+
+  @override
+  String get recentQualityPoor => '나쁨';
+
+  @override
+  String get recentQualityReasonJitter => '불안정한 연결';
+
+  @override
+  String get recentQualityReasonLatency => '높은 지연';
+
+  @override
+  String get recentQualityReasonNoAudio => '오디오 끊김';
+
+  @override
+  String get recentQualityReasonPacketLoss => '패킷 손실';
+
+  @override
+  String get recentRecordingForbidden => '이 서버에서는 녹음을 들을 수 없습니다.';
+
+  @override
+  String get recentRecordingProcessing => '녹음을 준비하고 있습니다.';
+
+  @override
+  String get recentRecordingTitle => '녹음';
+
+  @override
+  String get recentSavedContact => '연락처에 저장됨';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return '화자 $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => '요약';
+
+  @override
+  String get recentTranscribe => '전사';
+
+  @override
+  String get recentTranscriptLoadFailed => '전사를 불러오지 못했습니다.';
+
+  @override
+  String get recentTranscriptNone => '전사가 없습니다.';
+
+  @override
+  String get recentTranscriptPending => '전사를 만드는 중입니다.';
+
+  @override
+  String get recentTranscriptSilent => '아무도 말하지 않았습니다.';
+
+  @override
+  String get recentTranscriptTitle => '전사';
 
   @override
   String get record => '녹음';
@@ -467,16 +698,109 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tabsRecent => '최근';
 
   @override
+  String tabsRecentCount(String count) {
+    return '최근 ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return '최근, 부재중 $count건';
+  }
+
+  @override
   String get tabsTeam => '팀';
 
   @override
   String get tabsVoicemail => '음성 사서함';
 
   @override
+  String get teamAllDepartments => '모든 부서';
+
+  @override
+  String get teamChatAction => '채팅';
+
+  @override
+  String get teamDepartment => '부서';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, 내선 $number';
+  }
+
+  @override
   String get teamEmptyText => '동료와 그 상태가 여기에 표시됩니다.';
 
   @override
   String get teamEmptyTitle => '표시할 동료가 없습니다';
+
+  @override
+  String get teamEveryone => '모두';
+
+  @override
+  String teamExtensionLine(String number) {
+    return '내선 $number';
+  }
+
+  @override
+  String get teamFavourite => '즐겨찾기';
+
+  @override
+  String get teamFavouriteFailed => '즐겨찾기를 저장하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get teamFavourites => '즐겨찾기';
+
+  @override
+  String get teamFavouritesOnly => '즐겨찾기만 보기';
+
+  @override
+  String get teamLoadFailed => '동료를 불러올 수 없습니다.';
+
+  @override
+  String get teamNobodyMatches => '일치하는 팀원이 없습니다.';
+
+  @override
+  String get teamNumbers => '번호';
+
+  @override
+  String get teamPresenceOffline => '오프라인';
+
+  @override
+  String get teamPresenceOnCall => '통화 중';
+
+  @override
+  String get teamPresenceOnHold => '보류 중';
+
+  @override
+  String get teamPresenceRinging => '울리는 중';
+
+  @override
+  String get teamQueueBreak => '휴식 중';
+
+  @override
+  String get teamQueueNoneWaiting => '대기 없음';
+
+  @override
+  String teamQueueWaiting(String count) {
+    return '$count명 대기 중';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$total개 중 $active개 활성';
+  }
+
+  @override
+  String get teamSearch => '팀 검색';
+
+  @override
+  String get teamStatusCustom1 => '점심';
+
+  @override
+  String get teamStatusCustom2 => '출장';
+
+  @override
+  String get teamStatusNote => '상태';
 
   @override
   String get themeDark => '다크';

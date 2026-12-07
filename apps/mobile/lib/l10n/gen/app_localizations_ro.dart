@@ -238,10 +238,25 @@ class AppLocalizationsRo extends AppLocalizations {
   String get commonContinue => 'Continuă';
 
   @override
+  String get commonCopied => 'Copiat în clipboard';
+
+  @override
   String get commonDone => 'Gata';
 
   @override
   String get commonNobodyMatches => 'Nu se potrivește nimeni.';
+
+  @override
+  String get commonRefresh => 'Reîmprospătează';
+
+  @override
+  String get commonRetry => 'Încercați din nou';
+
+  @override
+  String get commonToday => 'Azi';
+
+  @override
+  String get commonYesterday => 'Ieri';
 
   @override
   String get decline => 'Respinge';
@@ -303,6 +318,89 @@ class AppLocalizationsRo extends AppLocalizations {
   String get password => 'Parolă';
 
   @override
+  String get queuesActionFailed => 'Nu a funcționat. Încearcă din nou.';
+
+  @override
+  String get queuesEndBreak => 'Încheie pauza';
+
+  @override
+  String get queuesLogInAll => 'Conectează peste tot';
+
+  @override
+  String get queuesLogOutAll => 'Deconectează peste tot';
+
+  @override
+  String get queuesLoggedIn => 'Conectat';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Conectat la $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Cozile tale nu au putut fi încărcate.';
+
+  @override
+  String get queuesOnBreakSince => 'În pauză din';
+
+  @override
+  String get queuesStateAvailable => 'Liber';
+
+  @override
+  String get queuesStateBusy => 'În apel';
+
+  @override
+  String get queuesStateLoggedOut => 'Deconectat';
+
+  @override
+  String get queuesStateOnBreak => 'În pauză';
+
+  @override
+  String get queuesStateRinging => 'Sună';
+
+  @override
+  String get queuesStateWrapUp => 'Post-apel';
+
+  @override
+  String get queuesTakeBreak => 'Ia o pauză';
+
+  @override
+  String get queuesTitle => 'Cozile mele';
+
+  @override
+  String get recentAddContact => 'Adaugă la contacte';
+
+  @override
+  String get recentAll => 'Toate';
+
+  @override
+  String get recentCallBack => 'Sună înapoi';
+
+  @override
+  String get recentContactsDenied => 'Permite accesul la contacte în setările telefonului pentru a salva acest număr.';
+
+  @override
+  String get recentCopyNumber => 'Copiază numărul';
+
+  @override
+  String get recentDetailFailed => 'Detaliile apelului nu au putut fi încărcate.';
+
+  @override
+  String get recentEarpiece => 'Cască';
+
+  @override
+  String get recentElsewhere => 'Preluat de altcineva';
+
+  @override
+  String get recentEmptyIncoming => 'Niciun apel primit.';
+
+  @override
+  String get recentEmptyMissed => 'Niciun apel pierdut.';
+
+  @override
+  String get recentEmptyOutgoing => 'Niciun apel efectuat.';
+
+  @override
   String get recentEmptyText =>
       'Apelurile pe care le faci și le primești pe oricare dintre dispozitivele tale apar aici.';
 
@@ -310,7 +408,140 @@ class AppLocalizationsRo extends AppLocalizations {
   String get recentEmptyTitle => 'Încă nu sunt apeluri';
 
   @override
+  String get recentFactCall => 'Apel';
+
+  @override
+  String get recentFactDevice => 'Dispozitiv';
+
+  @override
+  String get recentFactLength => 'Durată';
+
+  @override
+  String get recentFactLine => 'Linie';
+
+  @override
+  String get recentFactQuality => 'Calitate';
+
+  @override
+  String get recentFactQueue => 'Coadă';
+
+  @override
+  String get recentFactWhen => 'Când';
+
+  @override
+  String get recentHiddenNumber => 'Număr ascuns';
+
+  @override
+  String get recentIncoming => 'Primit';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Primit, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Primit pe $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Pierdut, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Efectuat, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Apelurile nu au putut fi încărcate.';
+
+  @override
+  String get recentLoadMore => 'Încarcă mai multe';
+
+  @override
+  String get recentMissed => 'Pierdut';
+
+  @override
+  String get recentNoExtension => 'Contul tău nu are încă o extensie.';
+
+  @override
   String get recentOpenDialPad => 'Deschide tastatura';
+
+  @override
+  String get recentOutgoing => 'Efectuat';
+
+  @override
+  String get recentPause => 'Pauză';
+
+  @override
+  String get recentPlay => 'Redă';
+
+  @override
+  String get recentPlayerFailed => 'Sunetul nu a putut fi redat.';
+
+  @override
+  String get recentPosition => 'Poziție';
+
+  @override
+  String get recentQualityFair => 'Acceptabilă';
+
+  @override
+  String get recentQualityGood => 'Bună';
+
+  @override
+  String get recentQualityPoor => 'Slabă';
+
+  @override
+  String get recentQualityReasonJitter => 'Conexiune instabilă';
+
+  @override
+  String get recentQualityReasonLatency => 'Întârziere mare';
+
+  @override
+  String get recentQualityReasonNoAudio => 'Sunet pierdut';
+
+  @override
+  String get recentQualityReasonPacketLoss => 'Pierdere de pachete';
+
+  @override
+  String get recentRecordingForbidden => 'Nu poți asculta înregistrări pe acest server.';
+
+  @override
+  String get recentRecordingProcessing => 'Înregistrarea este în curs de pregătire.';
+
+  @override
+  String get recentRecordingTitle => 'Înregistrare';
+
+  @override
+  String get recentSavedContact => 'Salvat în contacte';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Vorbitor $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Rezumat';
+
+  @override
+  String get recentTranscribe => 'Transcrie';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Transcrierea nu a putut fi încărcată.';
+
+  @override
+  String get recentTranscriptNone => 'Nu există transcriere.';
+
+  @override
+  String get recentTranscriptPending => 'Transcrierea se face acum.';
+
+  @override
+  String get recentTranscriptSilent => 'Nimeni nu a vorbit.';
+
+  @override
+  String get recentTranscriptTitle => 'Transcriere';
 
   @override
   String get record => 'Înregistrează';
@@ -472,16 +703,109 @@ class AppLocalizationsRo extends AppLocalizations {
   String get tabsRecent => 'Recente';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Recente ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Recente, $count pierdute';
+  }
+
+  @override
   String get tabsTeam => 'Echipă';
 
   @override
   String get tabsVoicemail => 'Mesagerie vocală';
 
   @override
+  String get teamAllDepartments => 'Toate departamentele';
+
+  @override
+  String get teamChatAction => 'Chat';
+
+  @override
+  String get teamDepartment => 'Departament';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, extensia $number';
+  }
+
+  @override
   String get teamEmptyText => 'Colegii tăi și starea lor apar aici.';
 
   @override
   String get teamEmptyTitle => 'Niciun coleg de afișat';
+
+  @override
+  String get teamEveryone => 'Toți';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Extensia $number';
+  }
+
+  @override
+  String get teamFavourite => 'Favorit';
+
+  @override
+  String get teamFavouriteFailed => 'Favoritul nu a putut fi salvat. Încearcă din nou.';
+
+  @override
+  String get teamFavourites => 'Favorite';
+
+  @override
+  String get teamFavouritesOnly => 'Arată doar favoritele';
+
+  @override
+  String get teamLoadFailed => 'Colegii nu au putut fi încărcați.';
+
+  @override
+  String get teamNobodyMatches => 'Nimeni din echipă nu se potrivește.';
+
+  @override
+  String get teamNumbers => 'Numere';
+
+  @override
+  String get teamPresenceOffline => 'Offline';
+
+  @override
+  String get teamPresenceOnCall => 'În apel';
+
+  @override
+  String get teamPresenceOnHold => 'În așteptare';
+
+  @override
+  String get teamPresenceRinging => 'Sună';
+
+  @override
+  String get teamQueueBreak => 'În pauză';
+
+  @override
+  String get teamQueueNoneWaiting => 'Nimeni nu așteaptă';
+
+  @override
+  String teamQueueWaiting(String count) {
+    return '$count în așteptare';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active din $total active';
+  }
+
+  @override
+  String get teamSearch => 'Caută în echipă';
+
+  @override
+  String get teamStatusCustom1 => 'Prânz';
+
+  @override
+  String get teamStatusCustom2 => 'Deplasare';
+
+  @override
+  String get teamStatusNote => 'Stare';
 
   @override
   String get themeDark => 'Întunecat';

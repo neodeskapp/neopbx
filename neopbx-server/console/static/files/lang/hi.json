@@ -4877,9 +4877,37 @@
       "star": "स्टार"
     },
     "recent": {
+      "add_contact": "संपर्कों में जोड़ें",
+      "contacts_denied": "इस नंबर को सहेजने के लिए फ़ोन की सेटिंग में संपर्कों की अनुमति दें।",
+      "copy_number": "नंबर कॉपी करें",
+      "earpiece": "ईयरपीस",
+      "empty_incoming": "कोई इनकमिंग कॉल नहीं।",
+      "empty_missed": "कोई मिस्ड कॉल नहीं।",
+      "empty_outgoing": "कोई आउटगोइंग कॉल नहीं।",
       "empty_text": "आपके किसी भी डिवाइस पर की गई और ली गई कॉल यहाँ दिखती हैं.",
       "empty_title": "अभी कोई कॉल नहीं",
-      "open_dial_pad": "डायल पैड खोलें"
+      "fact_call": "कॉल",
+      "fact_quality": "गुणवत्ता",
+      "fact_queue": "कतार",
+      "kind_incoming": "इनकमिंग, {number}",
+      "kind_incoming_line": "{line} पर इनकमिंग",
+      "kind_missed": "मिस्ड, {number}",
+      "kind_outgoing": "आउटगोइंग, {number}",
+      "load_more": "और लोड करें",
+      "no_extension": "आपके खाते में अभी कोई एक्सटेंशन नहीं है।",
+      "open_dial_pad": "डायल पैड खोलें",
+      "pause": "रोकें",
+      "position": "स्थिति",
+      "quality_fair": "ठीक",
+      "quality_good": "अच्छी",
+      "quality_poor": "कमज़ोर",
+      "quality_reason_jitter": "अस्थिर कनेक्शन",
+      "quality_reason_latency": "अधिक विलंब",
+      "quality_reason_no_audio": "ऑडियो टूटा",
+      "quality_reason_packet_loss": "पैकेट हानि",
+      "recording_forbidden": "आप इस सर्वर पर रिकॉर्डिंग नहीं सुन सकते।",
+      "recording_processing": "रिकॉर्डिंग तैयार हो रही है।",
+      "saved_contact": "संपर्कों में सहेजा गया"
     },
     "settings": {
       "about": "परिचय",
@@ -4928,12 +4956,27 @@
     "tabs": {
       "chat": "चैट",
       "recent": "हाल के",
+      "recent_count": "हालिया ({count})",
+      "recent_missed_label": "हालिया, {count} मिस्ड",
       "team": "टीम",
       "voicemail": "वॉइसमेल"
     },
     "team": {
+      "department_extension": "{department}, एक्सटेंशन {number}",
       "empty_text": "आपके सहकर्मी और उनकी स्थिति यहाँ दिखती है.",
-      "empty_title": "दिखाने के लिए कोई सहकर्मी नहीं"
+      "empty_title": "दिखाने के लिए कोई सहकर्मी नहीं",
+      "extension_line": "एक्सटेंशन {number}",
+      "favourite": "पसंदीदा",
+      "favourite_failed": "पसंदीदा सहेजा नहीं जा सका। फिर से कोशिश करें।",
+      "favourites_only": "केवल पसंदीदा दिखाएं",
+      "nobody_matches": "टीम में कोई मेल नहीं खाता।",
+      "numbers": "नंबर",
+      "queue_break": "ब्रेक पर",
+      "queue_none_waiting": "कोई प्रतीक्षा में नहीं",
+      "queue_waiting": "{count} प्रतीक्षा में",
+      "queues_summary": "{total} में से {active} सक्रिय",
+      "search": "टीम में खोजें",
+      "status_note": "स्थिति"
     },
     "voicemail": {
       "empty_text": "आपके लिए संदेश और जिन मेलबॉक्स को आप सुन सकते हैं, वे यहाँ दिखते हैं.",

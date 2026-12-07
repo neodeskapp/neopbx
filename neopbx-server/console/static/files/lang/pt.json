@@ -4877,9 +4877,37 @@
       "star": "Asterisco"
     },
     "recent": {
+      "add_contact": "Adicionar aos contatos",
+      "contacts_denied": "Permita o acesso aos contatos nas definições do telefone para guardar este número.",
+      "copy_number": "Copiar número",
+      "earpiece": "Auscultador",
+      "empty_incoming": "Sem chamadas recebidas.",
+      "empty_missed": "Sem chamadas perdidas.",
+      "empty_outgoing": "Sem chamadas efetuadas.",
       "empty_text": "As chamadas que fazes e atendes em qualquer dos teus dispositivos aparecem aqui.",
       "empty_title": "Ainda sem chamadas",
-      "open_dial_pad": "Abrir o teclado"
+      "fact_call": "Chamada",
+      "fact_quality": "Qualidade",
+      "fact_queue": "Fila",
+      "kind_incoming": "Recebida, {number}",
+      "kind_incoming_line": "Recebida em {line}",
+      "kind_missed": "Perdida, {number}",
+      "kind_outgoing": "Efetuada, {number}",
+      "load_more": "Carregar mais",
+      "no_extension": "A sua conta ainda não tem extensão.",
+      "open_dial_pad": "Abrir o teclado",
+      "pause": "Pausar",
+      "position": "Posição",
+      "quality_fair": "Razoável",
+      "quality_good": "Boa",
+      "quality_poor": "Fraca",
+      "quality_reason_jitter": "Ligação instável",
+      "quality_reason_latency": "Atraso elevado",
+      "quality_reason_no_audio": "Áudio perdido",
+      "quality_reason_packet_loss": "Perda de pacotes",
+      "recording_forbidden": "Não pode ouvir gravações neste servidor.",
+      "recording_processing": "A gravação está a ser preparada.",
+      "saved_contact": "Guardado nos contatos"
     },
     "settings": {
       "about": "Acerca",
@@ -4928,12 +4956,27 @@
     "tabs": {
       "chat": "Chat",
       "recent": "Recentes",
+      "recent_count": "Recentes ({count})",
+      "recent_missed_label": "Recentes, {count} perdidas",
       "team": "Equipa",
       "voicemail": "Correio de voz"
     },
     "team": {
+      "department_extension": "{department}, extensão {number}",
       "empty_text": "Os teus colegas e o estado deles aparecem aqui.",
-      "empty_title": "Sem colegas para mostrar"
+      "empty_title": "Sem colegas para mostrar",
+      "extension_line": "Extensão {number}",
+      "favourite": "Favorito",
+      "favourite_failed": "Não foi possível guardar o favorito. Tente novamente.",
+      "favourites_only": "Mostrar apenas favoritos",
+      "nobody_matches": "Ninguém na equipa corresponde.",
+      "numbers": "Números",
+      "queue_break": "Em pausa",
+      "queue_none_waiting": "Ninguém em espera",
+      "queue_waiting": "{count} em espera",
+      "queues_summary": "{active} de {total} ativas",
+      "search": "Pesquisar na equipa",
+      "status_note": "Estado"
     },
     "voicemail": {
       "empty_text": "As mensagens para ti e as caixas que podes ouvir aparecem aqui.",

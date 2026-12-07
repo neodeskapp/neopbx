@@ -4877,9 +4877,37 @@
       "star": "Csillag"
     },
     "recent": {
+      "add_contact": "Hozzáadás a névjegyekhez",
+      "contacts_denied": "Engedélyezd a névjegyeket a telefon beállításaiban a szám mentéséhez.",
+      "copy_number": "Szám másolása",
+      "earpiece": "Hallgató",
+      "empty_incoming": "Nincs bejövő hívás.",
+      "empty_missed": "Nincs nem fogadott hívás.",
+      "empty_outgoing": "Nincs kimenő hívás.",
       "empty_text": "Az eszközeiden indított és fogadott hívások itt jelennek meg.",
       "empty_title": "Még nincsenek hívások",
-      "open_dial_pad": "Billentyűzet megnyitása"
+      "fact_call": "Hívás",
+      "fact_quality": "Minőség",
+      "fact_queue": "Sor",
+      "kind_incoming": "Bejövő, {number}",
+      "kind_incoming_line": "Bejövő itt: {line}",
+      "kind_missed": "Nem fogadott, {number}",
+      "kind_outgoing": "Kimenő, {number}",
+      "load_more": "Továbbiak betöltése",
+      "no_extension": "A fiókodhoz még nincs mellék rendelve.",
+      "open_dial_pad": "Billentyűzet megnyitása",
+      "pause": "Szünet",
+      "position": "Pozíció",
+      "quality_fair": "Közepes",
+      "quality_good": "Jó",
+      "quality_poor": "Gyenge",
+      "quality_reason_jitter": "Ingadozó kapcsolat",
+      "quality_reason_latency": "Nagy késleltetés",
+      "quality_reason_no_audio": "Megszakadt hang",
+      "quality_reason_packet_loss": "Csomagvesztés",
+      "recording_forbidden": "Ezen a szerveren nem hallgathatsz meg felvételeket.",
+      "recording_processing": "A felvétel előkészítés alatt áll.",
+      "saved_contact": "Mentve a névjegyekhez"
     },
     "settings": {
       "about": "Névjegy",
@@ -4928,12 +4956,27 @@
     "tabs": {
       "chat": "Csevegés",
       "recent": "Legutóbbi",
+      "recent_count": "Legutóbbi ({count})",
+      "recent_missed_label": "Legutóbbi, {count} nem fogadott",
       "team": "Csapat",
       "voicemail": "Hangposta"
     },
     "team": {
+      "department_extension": "{department}, {number} mellék",
       "empty_text": "A kollégáid és az állapotuk itt jelennek meg.",
-      "empty_title": "Nincs megjeleníthető kolléga"
+      "empty_title": "Nincs megjeleníthető kolléga",
+      "extension_line": "{number} mellék",
+      "favourite": "Kedvenc",
+      "favourite_failed": "A kedvenc mentése nem sikerült. Próbáld újra.",
+      "favourites_only": "Csak a kedvencek megjelenítése",
+      "nobody_matches": "Senki sem felel meg a csapatból.",
+      "numbers": "Számok",
+      "queue_break": "Szüneten",
+      "queue_none_waiting": "Senki sem várakozik",
+      "queue_waiting": "{count} várakozik",
+      "queues_summary": "{active} / {total} aktív",
+      "search": "Keresés a csapatban",
+      "status_note": "Állapot"
     },
     "voicemail": {
       "empty_text": "A neked szóló üzenetek és a meghallgatható postafiókok itt jelennek meg.",

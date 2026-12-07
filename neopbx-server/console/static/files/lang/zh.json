@@ -4877,9 +4877,37 @@
       "star": "星号"
     },
     "recent": {
+      "add_contact": "添加到联系人",
+      "contacts_denied": "请在手机设置中允许访问联系人以保存此号码。",
+      "copy_number": "复制号码",
+      "earpiece": "听筒",
+      "empty_incoming": "没有来电。",
+      "empty_missed": "没有未接来电。",
+      "empty_outgoing": "没有去电。",
       "empty_text": "你在任何设备上拨打和接听的电话都会显示在这里。",
       "empty_title": "还没有通话",
-      "open_dial_pad": "打开拨号盘"
+      "fact_call": "通话",
+      "fact_quality": "质量",
+      "fact_queue": "队列",
+      "kind_incoming": "来电，{number}",
+      "kind_incoming_line": "经由 {line} 来电",
+      "kind_missed": "未接，{number}",
+      "kind_outgoing": "去电，{number}",
+      "load_more": "加载更多",
+      "no_extension": "你的账号还没有分机号。",
+      "open_dial_pad": "打开拨号盘",
+      "pause": "暂停",
+      "position": "位置",
+      "quality_fair": "一般",
+      "quality_good": "良好",
+      "quality_poor": "较差",
+      "quality_reason_jitter": "连接不稳定",
+      "quality_reason_latency": "延迟过高",
+      "quality_reason_no_audio": "音频中断",
+      "quality_reason_packet_loss": "丢包",
+      "recording_forbidden": "你无法在此服务器上收听录音。",
+      "recording_processing": "正在准备录音。",
+      "saved_contact": "已保存到联系人"
     },
     "settings": {
       "about": "关于",
@@ -4928,12 +4956,27 @@
     "tabs": {
       "chat": "聊天",
       "recent": "最近",
+      "recent_count": "最近 ({count})",
+      "recent_missed_label": "最近，{count} 个未接来电",
       "team": "团队",
       "voicemail": "语音信箱"
     },
     "team": {
+      "department_extension": "{department}，分机 {number}",
       "empty_text": "你的同事及其状态会显示在这里。",
-      "empty_title": "没有可显示的同事"
+      "empty_title": "没有可显示的同事",
+      "extension_line": "分机 {number}",
+      "favourite": "收藏",
+      "favourite_failed": "无法保存收藏。请重试。",
+      "favourites_only": "仅显示收藏",
+      "nobody_matches": "团队中没有匹配项。",
+      "numbers": "号码",
+      "queue_break": "休息中",
+      "queue_none_waiting": "无人等待",
+      "queue_waiting": "{count} 人等待",
+      "queues_summary": "{active}/{total} 已激活",
+      "search": "搜索团队",
+      "status_note": "状态"
     },
     "voicemail": {
       "empty_text": "给你的留言和你可以收听的信箱会显示在这里。",

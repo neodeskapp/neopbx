@@ -4877,9 +4877,37 @@
       "star": "Hvězdička"
     },
     "recent": {
+      "add_contact": "Přidat do kontaktů",
+      "contacts_denied": "Povolte přístup ke kontaktům v nastavení telefonu pro uložení tohoto čísla.",
+      "copy_number": "Kopírovat číslo",
+      "earpiece": "Sluchátko",
+      "empty_incoming": "Žádné příchozí hovory.",
+      "empty_missed": "Žádné zmeškané hovory.",
+      "empty_outgoing": "Žádné odchozí hovory.",
       "empty_text": "Hovory, které vedeš a přijímáš na svých zařízeních, se zobrazí tady.",
       "empty_title": "Zatím žádné hovory",
-      "open_dial_pad": "Otevřít klávesnici"
+      "fact_call": "Hovor",
+      "fact_quality": "Kvalita",
+      "fact_queue": "Fronta",
+      "kind_incoming": "Příchozí, {number}",
+      "kind_incoming_line": "Příchozí na {line}",
+      "kind_missed": "Zmeškaný, {number}",
+      "kind_outgoing": "Odchozí, {number}",
+      "load_more": "Načíst další",
+      "no_extension": "Váš účet zatím nemá klapku.",
+      "open_dial_pad": "Otevřít klávesnici",
+      "pause": "Pozastavit",
+      "position": "Pozice",
+      "quality_fair": "Střední",
+      "quality_good": "Dobrá",
+      "quality_poor": "Slabá",
+      "quality_reason_jitter": "Nestabilní připojení",
+      "quality_reason_latency": "Vysoké zpoždění",
+      "quality_reason_no_audio": "Ztráta zvuku",
+      "quality_reason_packet_loss": "Ztráta paketů",
+      "recording_forbidden": "Na tomto serveru nemůžete poslouchat nahrávky.",
+      "recording_processing": "Nahrávka se připravuje.",
+      "saved_contact": "Uloženo do kontaktů"
     },
     "settings": {
       "about": "O aplikaci",
@@ -4928,12 +4956,27 @@
     "tabs": {
       "chat": "Chat",
       "recent": "Nedávné",
+      "recent_count": "Poslední ({count})",
+      "recent_missed_label": "Poslední, {count} zmeškaných",
       "team": "Tým",
       "voicemail": "Hlasová schránka"
     },
     "team": {
+      "department_extension": "{department}, klapka {number}",
       "empty_text": "Tví kolegové a jejich stav se zobrazí tady.",
-      "empty_title": "Žádní kolegové k zobrazení"
+      "empty_title": "Žádní kolegové k zobrazení",
+      "extension_line": "Klapka {number}",
+      "favourite": "Oblíbený",
+      "favourite_failed": "Oblíbeného se nepodařilo uložit. Zkuste to znovu.",
+      "favourites_only": "Zobrazit jen oblíbené",
+      "nobody_matches": "Nikdo z týmu neodpovídá.",
+      "numbers": "Čísla",
+      "queue_break": "Na přestávce",
+      "queue_none_waiting": "Nikdo nečeká",
+      "queue_waiting": "{count} čeká",
+      "queues_summary": "{active} z {total} aktivních",
+      "search": "Hledat v týmu",
+      "status_note": "Stav"
     },
     "voicemail": {
       "empty_text": "Zprávy pro tebe a schránky, které smíš poslouchat, se zobrazí tady.",

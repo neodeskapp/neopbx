@@ -336,6 +336,10 @@
   "@commonContinue": {
     "description": "Product key mobile.common.continue"
   },
+  "commonCopied": "Copied to clipboard",
+  "@commonCopied": {
+    "description": "Product key common.copied"
+  },
   "commonDone": "Done",
   "@commonDone": {
     "description": "Product key mobile.common.done"
@@ -343,6 +347,22 @@
   "commonNobodyMatches": "Nobody matches.",
   "@commonNobodyMatches": {
     "description": "Product key mobile.common.nobody_matches"
+  },
+  "commonRefresh": "Refresh",
+  "@commonRefresh": {
+    "description": "Product key common.refresh"
+  },
+  "commonRetry": "Try again",
+  "@commonRetry": {
+    "description": "Product key errors.try_again"
+  },
+  "commonToday": "Today",
+  "@commonToday": {
+    "description": "Product key reports.period_today"
+  },
+  "commonYesterday": "Yesterday",
+  "@commonYesterday": {
+    "description": "Product key reports.period_yesterday"
   },
   "decline": "Decline",
   "@decline": {
@@ -435,6 +455,119 @@
   "@password": {
     "description": "Product key auth.password"
   },
+  "queuesActionFailed": "That did not work. Try again.",
+  "@queuesActionFailed": {
+    "description": "Product key queues.action_failed"
+  },
+  "queuesEndBreak": "End break",
+  "@queuesEndBreak": {
+    "description": "Product key queues.end_break"
+  },
+  "queuesLogInAll": "Log into all",
+  "@queuesLogInAll": {
+    "description": "Product key queues.log_in_all"
+  },
+  "queuesLogOutAll": "Log out of all",
+  "@queuesLogOutAll": {
+    "description": "Product key queues.log_out_all"
+  },
+  "queuesLoggedIn": "Logged in",
+  "@queuesLoggedIn": {
+    "description": "Product key queues.logged_in"
+  },
+  "queuesLoggedInTo": "Logged into {name}",
+  "@queuesLoggedInTo": {
+    "description": "Product key queues.logged_in_to",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "queuesMineFailed": "Your queues could not be loaded.",
+  "@queuesMineFailed": {
+    "description": "Product key queues.mine_failed"
+  },
+  "queuesOnBreakSince": "On a break since",
+  "@queuesOnBreakSince": {
+    "description": "Product key queues.on_break_since"
+  },
+  "queuesStateAvailable": "Free",
+  "@queuesStateAvailable": {
+    "description": "Product key queues.state_available"
+  },
+  "queuesStateBusy": "On a call",
+  "@queuesStateBusy": {
+    "description": "Product key queues.state_busy"
+  },
+  "queuesStateLoggedOut": "Logged out",
+  "@queuesStateLoggedOut": {
+    "description": "Product key queues.state_logged_out"
+  },
+  "queuesStateOnBreak": "On a break",
+  "@queuesStateOnBreak": {
+    "description": "Product key queues.state_on_break"
+  },
+  "queuesStateRinging": "Ringing",
+  "@queuesStateRinging": {
+    "description": "Product key queues.state_ringing"
+  },
+  "queuesStateWrapUp": "Wrapping up",
+  "@queuesStateWrapUp": {
+    "description": "Product key queues.state_wrap_up"
+  },
+  "queuesTakeBreak": "Take a break",
+  "@queuesTakeBreak": {
+    "description": "Product key queues.take_break"
+  },
+  "queuesTitle": "My queues",
+  "@queuesTitle": {
+    "description": "Product key server.nav.my_queues"
+  },
+  "recentAddContact": "Add to contacts",
+  "@recentAddContact": {
+    "description": "Product key mobile.recent.add_contact"
+  },
+  "recentAll": "All",
+  "@recentAll": {
+    "description": "Product key webcaller.history.all"
+  },
+  "recentCallBack": "Call back",
+  "@recentCallBack": {
+    "description": "Product key webcaller.history.call_back"
+  },
+  "recentContactsDenied": "Allow contacts in the phone's settings to save this number.",
+  "@recentContactsDenied": {
+    "description": "Product key mobile.recent.contacts_denied"
+  },
+  "recentCopyNumber": "Copy number",
+  "@recentCopyNumber": {
+    "description": "Product key mobile.recent.copy_number"
+  },
+  "recentDetailFailed": "The call's details could not be loaded.",
+  "@recentDetailFailed": {
+    "description": "Product key calls.detail_failed"
+  },
+  "recentEarpiece": "Earpiece",
+  "@recentEarpiece": {
+    "description": "Product key mobile.recent.earpiece"
+  },
+  "recentElsewhere": "Answered by someone else",
+  "@recentElsewhere": {
+    "description": "Product key webcaller.history.elsewhere"
+  },
+  "recentEmptyIncoming": "No incoming calls.",
+  "@recentEmptyIncoming": {
+    "description": "Product key mobile.recent.empty_incoming"
+  },
+  "recentEmptyMissed": "No missed calls.",
+  "@recentEmptyMissed": {
+    "description": "Product key mobile.recent.empty_missed"
+  },
+  "recentEmptyOutgoing": "No outgoing calls.",
+  "@recentEmptyOutgoing": {
+    "description": "Product key mobile.recent.empty_outgoing"
+  },
   "recentEmptyText": "Calls you make and take on any of your devices show up here.",
   "@recentEmptyText": {
     "description": "Product key mobile.recent.empty_text"
@@ -443,9 +576,198 @@
   "@recentEmptyTitle": {
     "description": "Product key mobile.recent.empty_title"
   },
+  "recentFactCall": "Call",
+  "@recentFactCall": {
+    "description": "Product key mobile.recent.fact_call"
+  },
+  "recentFactDevice": "Device",
+  "@recentFactDevice": {
+    "description": "Product key home.col_device"
+  },
+  "recentFactLength": "Length",
+  "@recentFactLength": {
+    "description": "Product key recordings.fact_duration"
+  },
+  "recentFactLine": "Line",
+  "@recentFactLine": {
+    "description": "Product key presence.line"
+  },
+  "recentFactQuality": "Quality",
+  "@recentFactQuality": {
+    "description": "Product key mobile.recent.fact_quality"
+  },
+  "recentFactQueue": "Queue",
+  "@recentFactQueue": {
+    "description": "Product key mobile.recent.fact_queue"
+  },
+  "recentFactWhen": "When",
+  "@recentFactWhen": {
+    "description": "Product key meetings.field_when"
+  },
+  "recentHiddenNumber": "Hidden number",
+  "@recentHiddenNumber": {
+    "description": "Product key webcaller.history.hidden_number"
+  },
+  "recentIncoming": "Incoming",
+  "@recentIncoming": {
+    "description": "Product key webcaller.history.incoming"
+  },
+  "recentKindIncoming": "Incoming, {number}",
+  "@recentKindIncoming": {
+    "description": "Product key mobile.recent.kind_incoming",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recentKindIncomingLine": "Incoming on {line}",
+  "@recentKindIncomingLine": {
+    "description": "Product key mobile.recent.kind_incoming_line",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "recentKindMissed": "Missed, {number}",
+  "@recentKindMissed": {
+    "description": "Product key mobile.recent.kind_missed",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recentKindOutgoing": "Outgoing, {number}",
+  "@recentKindOutgoing": {
+    "description": "Product key mobile.recent.kind_outgoing",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recentLoadFailed": "The calls could not be loaded.",
+  "@recentLoadFailed": {
+    "description": "Product key webcaller.history.load_failed"
+  },
+  "recentLoadMore": "Load more",
+  "@recentLoadMore": {
+    "description": "Product key mobile.recent.load_more"
+  },
+  "recentMissed": "Missed",
+  "@recentMissed": {
+    "description": "Product key webcaller.history.missed"
+  },
+  "recentNoExtension": "Your account has no extension yet.",
+  "@recentNoExtension": {
+    "description": "Product key mobile.recent.no_extension"
+  },
   "recentOpenDialPad": "Open the dial pad",
   "@recentOpenDialPad": {
     "description": "Product key mobile.recent.open_dial_pad"
+  },
+  "recentOutgoing": "Outgoing",
+  "@recentOutgoing": {
+    "description": "Product key webcaller.history.outgoing"
+  },
+  "recentPause": "Pause",
+  "@recentPause": {
+    "description": "Product key mobile.recent.pause"
+  },
+  "recentPlay": "Play",
+  "@recentPlay": {
+    "description": "Product key voicemail.play"
+  },
+  "recentPlayerFailed": "The audio could not be played.",
+  "@recentPlayerFailed": {
+    "description": "Product key recordings.player_failed"
+  },
+  "recentPosition": "Position",
+  "@recentPosition": {
+    "description": "Product key mobile.recent.position"
+  },
+  "recentQualityFair": "Fair",
+  "@recentQualityFair": {
+    "description": "Product key mobile.recent.quality_fair"
+  },
+  "recentQualityGood": "Good",
+  "@recentQualityGood": {
+    "description": "Product key mobile.recent.quality_good"
+  },
+  "recentQualityPoor": "Poor",
+  "@recentQualityPoor": {
+    "description": "Product key mobile.recent.quality_poor"
+  },
+  "recentQualityReasonJitter": "Unsteady connection",
+  "@recentQualityReasonJitter": {
+    "description": "Product key mobile.recent.quality_reason_jitter"
+  },
+  "recentQualityReasonLatency": "High delay",
+  "@recentQualityReasonLatency": {
+    "description": "Product key mobile.recent.quality_reason_latency"
+  },
+  "recentQualityReasonNoAudio": "Lost audio",
+  "@recentQualityReasonNoAudio": {
+    "description": "Product key mobile.recent.quality_reason_no_audio"
+  },
+  "recentQualityReasonPacketLoss": "Packet loss",
+  "@recentQualityReasonPacketLoss": {
+    "description": "Product key mobile.recent.quality_reason_packet_loss"
+  },
+  "recentRecordingForbidden": "You cannot listen to recordings on this server.",
+  "@recentRecordingForbidden": {
+    "description": "Product key mobile.recent.recording_forbidden"
+  },
+  "recentRecordingProcessing": "The recording is being prepared.",
+  "@recentRecordingProcessing": {
+    "description": "Product key mobile.recent.recording_processing"
+  },
+  "recentRecordingTitle": "Recording",
+  "@recentRecordingTitle": {
+    "description": "Product key audit.target_recording"
+  },
+  "recentSavedContact": "Saved to contacts",
+  "@recentSavedContact": {
+    "description": "Product key mobile.recent.saved_contact"
+  },
+  "recentSpeakerChannel": "Speaker {channel}",
+  "@recentSpeakerChannel": {
+    "description": "Product key speech.speaker_channel",
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "recentSummaryTitle": "Summary",
+  "@recentSummaryTitle": {
+    "description": "Product key speech.summary_title"
+  },
+  "recentTranscribe": "Transcribe",
+  "@recentTranscribe": {
+    "description": "Product key speech.make_transcript"
+  },
+  "recentTranscriptLoadFailed": "The transcript could not be loaded.",
+  "@recentTranscriptLoadFailed": {
+    "description": "Product key speech.transcript_load_failed"
+  },
+  "recentTranscriptNone": "There is no transcript.",
+  "@recentTranscriptNone": {
+    "description": "Product key speech.transcript_none"
+  },
+  "recentTranscriptPending": "The transcript is being made.",
+  "@recentTranscriptPending": {
+    "description": "Product key speech.transcript_pending"
+  },
+  "recentTranscriptSilent": "Nobody spoke in it.",
+  "@recentTranscriptSilent": {
+    "description": "Product key speech.transcript_silent"
+  },
+  "recentTranscriptTitle": "Transcript",
+  "@recentTranscriptTitle": {
+    "description": "Product key speech.transcript_title"
   },
   "record": "Record",
   "@record": {
@@ -682,6 +1004,24 @@
   "@tabsRecent": {
     "description": "Product key mobile.tabs.recent"
   },
+  "tabsRecentCount": "Recent ({count})",
+  "@tabsRecentCount": {
+    "description": "Product key mobile.tabs.recent_count",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tabsRecentMissedLabel": "Recent, {count} missed",
+  "@tabsRecentMissedLabel": {
+    "description": "Product key mobile.tabs.recent_missed_label",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "tabsTeam": "Team",
   "@tabsTeam": {
     "description": "Product key mobile.tabs.team"
@@ -690,6 +1030,30 @@
   "@tabsVoicemail": {
     "description": "Product key mobile.tabs.voicemail"
   },
+  "teamAllDepartments": "All departments",
+  "@teamAllDepartments": {
+    "description": "Product key calls.department_any"
+  },
+  "teamChatAction": "Chat",
+  "@teamChatAction": {
+    "description": "Product key chat.title"
+  },
+  "teamDepartment": "Department",
+  "@teamDepartment": {
+    "description": "Product key calls.department"
+  },
+  "teamDepartmentExtension": "{department}, extension {number}",
+  "@teamDepartmentExtension": {
+    "description": "Product key mobile.team.department_extension",
+    "placeholders": {
+      "department": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
   "teamEmptyText": "Your colleagues and their status show up here.",
   "@teamEmptyText": {
     "description": "Product key mobile.team.empty_text"
@@ -697,6 +1061,108 @@
   "teamEmptyTitle": "No colleagues to show",
   "@teamEmptyTitle": {
     "description": "Product key mobile.team.empty_title"
+  },
+  "teamEveryone": "Everyone",
+  "@teamEveryone": {
+    "description": "Product key paging.intercom_scope_everyone"
+  },
+  "teamExtensionLine": "Extension {number}",
+  "@teamExtensionLine": {
+    "description": "Product key mobile.team.extension_line",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "teamFavourite": "Favourite",
+  "@teamFavourite": {
+    "description": "Product key mobile.team.favourite"
+  },
+  "teamFavouriteFailed": "Could not save the favourite. Try again.",
+  "@teamFavouriteFailed": {
+    "description": "Product key mobile.team.favourite_failed"
+  },
+  "teamFavourites": "Favourites",
+  "@teamFavourites": {
+    "description": "Product key webcaller.favourites.title"
+  },
+  "teamFavouritesOnly": "Show favourites only",
+  "@teamFavouritesOnly": {
+    "description": "Product key mobile.team.favourites_only"
+  },
+  "teamLoadFailed": "The colleagues could not be loaded.",
+  "@teamLoadFailed": {
+    "description": "Product key webcaller.contacts.colleagues_failed"
+  },
+  "teamNobodyMatches": "Nobody in the team matches.",
+  "@teamNobodyMatches": {
+    "description": "Product key mobile.team.nobody_matches"
+  },
+  "teamNumbers": "Numbers",
+  "@teamNumbers": {
+    "description": "Product key mobile.team.numbers"
+  },
+  "teamPresenceOffline": "Offline",
+  "@teamPresenceOffline": {
+    "description": "Product key webcaller.lamp.offline"
+  },
+  "teamPresenceOnCall": "On a call",
+  "@teamPresenceOnCall": {
+    "description": "Product key webcaller.lamp.busy"
+  },
+  "teamPresenceOnHold": "On hold",
+  "@teamPresenceOnHold": {
+    "description": "Product key webcaller.lamp.held"
+  },
+  "teamPresenceRinging": "Ringing",
+  "@teamPresenceRinging": {
+    "description": "Product key webcaller.lamp.ringing"
+  },
+  "teamQueueBreak": "On a break",
+  "@teamQueueBreak": {
+    "description": "Product key mobile.team.queue_break"
+  },
+  "teamQueueNoneWaiting": "Nobody waiting",
+  "@teamQueueNoneWaiting": {
+    "description": "Product key mobile.team.queue_none_waiting"
+  },
+  "teamQueueWaiting": "{count} waiting",
+  "@teamQueueWaiting": {
+    "description": "Product key mobile.team.queue_waiting",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "teamQueuesSummary": "{active} of {total} active",
+  "@teamQueuesSummary": {
+    "description": "Product key mobile.team.queues_summary",
+    "placeholders": {
+      "active": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "teamSearch": "Search the team",
+  "@teamSearch": {
+    "description": "Product key mobile.team.search"
+  },
+  "teamStatusCustom1": "Lunch",
+  "@teamStatusCustom1": {
+    "description": "Product key webcaller.status.custom_1"
+  },
+  "teamStatusCustom2": "Business trip",
+  "@teamStatusCustom2": {
+    "description": "Product key webcaller.status.custom_2"
+  },
+  "teamStatusNote": "Status",
+  "@teamStatusNote": {
+    "description": "Product key mobile.team.status_note"
   },
   "themeDark": "Dark",
   "@themeDark": {

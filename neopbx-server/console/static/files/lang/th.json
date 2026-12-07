@@ -4877,9 +4877,37 @@
       "star": "ดอกจัน"
     },
     "recent": {
+      "add_contact": "เพิ่มในรายชื่อ",
+      "contacts_denied": "อนุญาตการเข้าถึงรายชื่อในการตั้งค่าโทรศัพท์เพื่อบันทึกหมายเลขนี้",
+      "copy_number": "คัดลอกหมายเลข",
+      "earpiece": "ลำโพงแนบหู",
+      "empty_incoming": "ไม่มีสายเรียกเข้า",
+      "empty_missed": "ไม่มีสายที่ไม่ได้รับ",
+      "empty_outgoing": "ไม่มีสายโทรออก",
       "empty_text": "การโทรที่คุณโทรออกและรับสายในอุปกรณ์ใดก็ตามจะแสดงที่นี่",
       "empty_title": "ยังไม่มีการโทร",
-      "open_dial_pad": "เปิดแป้นกด"
+      "fact_call": "สาย",
+      "fact_quality": "คุณภาพ",
+      "fact_queue": "คิว",
+      "kind_incoming": "สายเข้า, {number}",
+      "kind_incoming_line": "สายเข้าทาง {line}",
+      "kind_missed": "ไม่ได้รับสาย, {number}",
+      "kind_outgoing": "โทรออก, {number}",
+      "load_more": "โหลดเพิ่มเติม",
+      "no_extension": "บัญชีของคุณยังไม่มีหมายเลขภายใน",
+      "open_dial_pad": "เปิดแป้นกด",
+      "pause": "หยุดชั่วคราว",
+      "position": "ตำแหน่ง",
+      "quality_fair": "พอใช้",
+      "quality_good": "ดี",
+      "quality_poor": "อ่อน",
+      "quality_reason_jitter": "การเชื่อมต่อไม่เสถียร",
+      "quality_reason_latency": "ความหน่วงสูง",
+      "quality_reason_no_audio": "เสียงขาดหาย",
+      "quality_reason_packet_loss": "แพ็กเก็ตสูญหาย",
+      "recording_forbidden": "คุณไม่สามารถฟังการบันทึกเสียงบนเซิร์ฟเวอร์นี้ได้",
+      "recording_processing": "กำลังเตรียมการบันทึกเสียง",
+      "saved_contact": "บันทึกในรายชื่อแล้ว"
     },
     "settings": {
       "about": "เกี่ยวกับ",
@@ -4928,12 +4956,27 @@
     "tabs": {
       "chat": "แชท",
       "recent": "ล่าสุด",
+      "recent_count": "ล่าสุด ({count})",
+      "recent_missed_label": "ล่าสุด, ไม่ได้รับสาย {count}",
       "team": "ทีม",
       "voicemail": "ข้อความเสียง"
     },
     "team": {
+      "department_extension": "{department}, ภายใน {number}",
       "empty_text": "เพื่อนร่วมงานและสถานะของพวกเขาจะแสดงที่นี่",
-      "empty_title": "ไม่มีเพื่อนร่วมงานที่จะแสดง"
+      "empty_title": "ไม่มีเพื่อนร่วมงานที่จะแสดง",
+      "extension_line": "ภายใน {number}",
+      "favourite": "รายการโปรด",
+      "favourite_failed": "ไม่สามารถบันทึกรายการโปรดได้ ลองอีกครั้ง",
+      "favourites_only": "แสดงเฉพาะรายการโปรด",
+      "nobody_matches": "ไม่มีใครในทีมที่ตรงกัน",
+      "numbers": "หมายเลข",
+      "queue_break": "กำลังพัก",
+      "queue_none_waiting": "ไม่มีผู้รอสาย",
+      "queue_waiting": "รอสาย {count} ราย",
+      "queues_summary": "เปิดใช้งาน {active} จาก {total}",
+      "search": "ค้นหาในทีม",
+      "status_note": "สถานะ"
     },
     "voicemail": {
       "empty_text": "ข้อความถึงคุณและกล่องข้อความที่คุณฟังได้จะแสดงที่นี่",

@@ -238,10 +238,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get commonContinue => 'متابعة';
 
   @override
+  String get commonCopied => 'تم النسخ إلى الحافظة';
+
+  @override
   String get commonDone => 'تم';
 
   @override
   String get commonNobodyMatches => 'لا أحد يطابق.';
+
+  @override
+  String get commonRefresh => 'تحديث';
+
+  @override
+  String get commonRetry => 'حاول مرة أخرى';
+
+  @override
+  String get commonToday => 'اليوم';
+
+  @override
+  String get commonYesterday => 'أمس';
 
   @override
   String get decline => 'رفض';
@@ -303,13 +318,229 @@ class AppLocalizationsAr extends AppLocalizations {
   String get password => 'كلمة المرور';
 
   @override
+  String get queuesActionFailed => 'لم ينجح ذلك. حاول مرة أخرى.';
+
+  @override
+  String get queuesEndBreak => 'إنهاء الاستراحة';
+
+  @override
+  String get queuesLogInAll => 'تسجيل الدخول في الكل';
+
+  @override
+  String get queuesLogOutAll => 'تسجيل الخروج من الكل';
+
+  @override
+  String get queuesLoggedIn => 'مسجّل الدخول';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'مسجّل الدخول في $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'تعذّر تحميل طوابيرك.';
+
+  @override
+  String get queuesOnBreakSince => 'في استراحة منذ';
+
+  @override
+  String get queuesStateAvailable => 'متاح';
+
+  @override
+  String get queuesStateBusy => 'في مكالمة';
+
+  @override
+  String get queuesStateLoggedOut => 'مسجّل الخروج';
+
+  @override
+  String get queuesStateOnBreak => 'في استراحة';
+
+  @override
+  String get queuesStateRinging => 'يرنّ';
+
+  @override
+  String get queuesStateWrapUp => 'إنهاء المهام';
+
+  @override
+  String get queuesTakeBreak => 'أخذ استراحة';
+
+  @override
+  String get queuesTitle => 'طوابيري';
+
+  @override
+  String get recentAddContact => 'إضافة إلى جهات الاتصال';
+
+  @override
+  String get recentAll => 'الكل';
+
+  @override
+  String get recentCallBack => 'معاودة الاتصال';
+
+  @override
+  String get recentContactsDenied => 'اسمح بالوصول إلى جهات الاتصال في إعدادات الهاتف لحفظ هذا الرقم.';
+
+  @override
+  String get recentCopyNumber => 'نسخ الرقم';
+
+  @override
+  String get recentDetailFailed => 'تعذّر تحميل تفاصيل المكالمة.';
+
+  @override
+  String get recentEarpiece => 'سماعة الأذن';
+
+  @override
+  String get recentElsewhere => 'ردّ عليها شخص آخر';
+
+  @override
+  String get recentEmptyIncoming => 'لا مكالمات واردة.';
+
+  @override
+  String get recentEmptyMissed => 'لا مكالمات فائتة.';
+
+  @override
+  String get recentEmptyOutgoing => 'لا مكالمات صادرة.';
+
+  @override
   String get recentEmptyText => 'تظهر هنا المكالمات التي تجريها وتتلقاها على أي من أجهزتك.';
 
   @override
   String get recentEmptyTitle => 'لا مكالمات بعد';
 
   @override
+  String get recentFactCall => 'المكالمة';
+
+  @override
+  String get recentFactDevice => 'الجهاز';
+
+  @override
+  String get recentFactLength => 'المدة';
+
+  @override
+  String get recentFactLine => 'الخط';
+
+  @override
+  String get recentFactQuality => 'الجودة';
+
+  @override
+  String get recentFactQueue => 'قائمة الانتظار';
+
+  @override
+  String get recentFactWhen => 'متى';
+
+  @override
+  String get recentHiddenNumber => 'رقم مخفي';
+
+  @override
+  String get recentIncoming => 'واردة';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'واردة، $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'واردة على $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'فائتة، $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'صادرة، $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'تعذر تحميل المكالمات.';
+
+  @override
+  String get recentLoadMore => 'تحميل المزيد';
+
+  @override
+  String get recentMissed => 'فائتة';
+
+  @override
+  String get recentNoExtension => 'لا يحتوي حسابك على تحويلة بعد.';
+
+  @override
   String get recentOpenDialPad => 'فتح لوحة الاتصال';
+
+  @override
+  String get recentOutgoing => 'صادرة';
+
+  @override
+  String get recentPause => 'إيقاف مؤقت';
+
+  @override
+  String get recentPlay => 'تشغيل';
+
+  @override
+  String get recentPlayerFailed => 'تعذر تشغيل الصوت.';
+
+  @override
+  String get recentPosition => 'الموضع';
+
+  @override
+  String get recentQualityFair => 'متوسطة';
+
+  @override
+  String get recentQualityGood => 'جيدة';
+
+  @override
+  String get recentQualityPoor => 'ضعيفة';
+
+  @override
+  String get recentQualityReasonJitter => 'اتصال غير مستقر';
+
+  @override
+  String get recentQualityReasonLatency => 'تأخير مرتفع';
+
+  @override
+  String get recentQualityReasonNoAudio => 'انقطع الصوت';
+
+  @override
+  String get recentQualityReasonPacketLoss => 'فقدان الحزم';
+
+  @override
+  String get recentRecordingForbidden => 'لا يمكنك الاستماع إلى التسجيلات على هذا الخادم.';
+
+  @override
+  String get recentRecordingProcessing => 'جار تجهيز التسجيل.';
+
+  @override
+  String get recentRecordingTitle => 'تسجيل';
+
+  @override
+  String get recentSavedContact => 'تم الحفظ في جهات الاتصال';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'المتحدث $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'الملخص';
+
+  @override
+  String get recentTranscribe => 'تفريغ';
+
+  @override
+  String get recentTranscriptLoadFailed => 'تعذّر تحميل النص المفرغ.';
+
+  @override
+  String get recentTranscriptNone => 'لا يوجد نص مفرغ.';
+
+  @override
+  String get recentTranscriptPending => 'يجري إنشاء النص المفرغ.';
+
+  @override
+  String get recentTranscriptSilent => 'لم يتحدث فيه أحد.';
+
+  @override
+  String get recentTranscriptTitle => 'النص المفرغ';
 
   @override
   String get record => 'تسجيل';
@@ -469,16 +700,109 @@ class AppLocalizationsAr extends AppLocalizations {
   String get tabsRecent => 'الأخيرة';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'الأخيرة ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'الأخيرة، $count فائتة';
+  }
+
+  @override
   String get tabsTeam => 'الفريق';
 
   @override
   String get tabsVoicemail => 'البريد الصوتي';
 
   @override
+  String get teamAllDepartments => 'كل الأقسام';
+
+  @override
+  String get teamChatAction => 'الدردشة';
+
+  @override
+  String get teamDepartment => 'القسم';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department، تحويلة $number';
+  }
+
+  @override
   String get teamEmptyText => 'يظهر هنا زملاؤك وحالاتهم.';
 
   @override
   String get teamEmptyTitle => 'لا زملاء لعرضهم';
+
+  @override
+  String get teamEveryone => 'الجميع';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'تحويلة $number';
+  }
+
+  @override
+  String get teamFavourite => 'مفضل';
+
+  @override
+  String get teamFavouriteFailed => 'تعذر حفظ المفضلة. حاول مرة أخرى.';
+
+  @override
+  String get teamFavourites => 'المفضلة';
+
+  @override
+  String get teamFavouritesOnly => 'إظهار المفضلة فقط';
+
+  @override
+  String get teamLoadFailed => 'تعذر تحميل الزملاء.';
+
+  @override
+  String get teamNobodyMatches => 'لا يوجد أحد في الفريق يطابق البحث.';
+
+  @override
+  String get teamNumbers => 'الأرقام';
+
+  @override
+  String get teamPresenceOffline => 'غير متصل';
+
+  @override
+  String get teamPresenceOnCall => 'في مكالمة';
+
+  @override
+  String get teamPresenceOnHold => 'قيد الانتظار';
+
+  @override
+  String get teamPresenceRinging => 'يرن';
+
+  @override
+  String get teamQueueBreak => 'في استراحة';
+
+  @override
+  String get teamQueueNoneWaiting => 'لا أحد ينتظر';
+
+  @override
+  String teamQueueWaiting(String count) {
+    return '$count في الانتظار';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active من $total نشطة';
+  }
+
+  @override
+  String get teamSearch => 'البحث في الفريق';
+
+  @override
+  String get teamStatusCustom1 => 'الغداء';
+
+  @override
+  String get teamStatusCustom2 => 'رحلة عمل';
+
+  @override
+  String get teamStatusNote => 'الحالة';
 
   @override
   String get themeDark => 'داكن';

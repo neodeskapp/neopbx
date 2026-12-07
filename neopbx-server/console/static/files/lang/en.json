@@ -4877,9 +4877,37 @@
       "star": "Star"
     },
     "recent": {
+      "add_contact": "Add to contacts",
+      "contacts_denied": "Allow contacts in the phone's settings to save this number.",
+      "copy_number": "Copy number",
+      "earpiece": "Earpiece",
+      "empty_incoming": "No incoming calls.",
+      "empty_missed": "No missed calls.",
+      "empty_outgoing": "No outgoing calls.",
       "empty_text": "Calls you make and take on any of your devices show up here.",
       "empty_title": "No calls yet",
-      "open_dial_pad": "Open the dial pad"
+      "fact_call": "Call",
+      "fact_quality": "Quality",
+      "fact_queue": "Queue",
+      "kind_incoming": "Incoming, {number}",
+      "kind_incoming_line": "Incoming on {line}",
+      "kind_missed": "Missed, {number}",
+      "kind_outgoing": "Outgoing, {number}",
+      "load_more": "Load more",
+      "no_extension": "Your account has no extension yet.",
+      "open_dial_pad": "Open the dial pad",
+      "pause": "Pause",
+      "position": "Position",
+      "quality_fair": "Fair",
+      "quality_good": "Good",
+      "quality_poor": "Poor",
+      "quality_reason_jitter": "Unsteady connection",
+      "quality_reason_latency": "High delay",
+      "quality_reason_no_audio": "Lost audio",
+      "quality_reason_packet_loss": "Packet loss",
+      "recording_forbidden": "You cannot listen to recordings on this server.",
+      "recording_processing": "The recording is being prepared.",
+      "saved_contact": "Saved to contacts"
     },
     "settings": {
       "about": "About",
@@ -4928,12 +4956,27 @@
     "tabs": {
       "chat": "Chat",
       "recent": "Recent",
+      "recent_count": "Recent ({count})",
+      "recent_missed_label": "Recent, {count} missed",
       "team": "Team",
       "voicemail": "Voicemail"
     },
     "team": {
+      "department_extension": "{department}, extension {number}",
       "empty_text": "Your colleagues and their status show up here.",
-      "empty_title": "No colleagues to show"
+      "empty_title": "No colleagues to show",
+      "extension_line": "Extension {number}",
+      "favourite": "Favourite",
+      "favourite_failed": "Could not save the favourite. Try again.",
+      "favourites_only": "Show favourites only",
+      "nobody_matches": "Nobody in the team matches.",
+      "numbers": "Numbers",
+      "queue_break": "On a break",
+      "queue_none_waiting": "Nobody waiting",
+      "queue_waiting": "{count} waiting",
+      "queues_summary": "{active} of {total} active",
+      "search": "Search the team",
+      "status_note": "Status"
     },
     "voicemail": {
       "empty_text": "Messages for you and the mailboxes you may hear show up here.",
