@@ -45,18 +45,24 @@ CREATE INDEX app_grants_expiry ON app_grants (expires_at);
 ALTER TABLE devices ADD COLUMN app_session_id TEXT REFERENCES app_sessions (id) ON DELETE CASCADE;
 CREATE UNIQUE INDEX devices_app_session ON devices (app_session_id);
 
-CREATE TABLE mobile_push_devices_new (
+CREATE TEMP TABLE _mpd AS SELECT device_id, session_id, credential_hash FROM mobile_push_devices;
+CREATE TEMP TABLE _mpt AS SELECT device_id, platform, kind, app_version, app_id, sealed_token, token_hash FROM mobile_push_tokens;
+CREATE TEMP TABLE _mpp AS SELECT handle, device_id, session_id, kind, item_id, state, boot_id, from_name, from_number, created_at FROM mobile_push_pending;
+
+DROP TABLE mobile_push_pending;
+DROP TABLE mobile_push_tokens;
+DROP TABLE mobile_push_devices;
+
+CREATE TABLE mobile_push_devices (
     device_id INTEGER PRIMARY KEY REFERENCES devices (id) ON DELETE CASCADE,
     session_id INTEGER REFERENCES sessions (id) ON DELETE CASCADE,
     app_session_id TEXT REFERENCES app_sessions (id) ON DELETE CASCADE,
     credential_hash TEXT NOT NULL,
     CHECK ((session_id IS NOT NULL) <> (app_session_id IS NOT NULL))
 );
-INSERT INTO mobile_push_devices_new (device_id, session_id, credential_hash)
-SELECT device_id, session_id, credential_hash FROM mobile_push_devices;
 
-CREATE TABLE mobile_push_tokens_new (
-    device_id INTEGER NOT NULL REFERENCES mobile_push_devices_new (device_id) ON DELETE CASCADE,
+CREATE TABLE mobile_push_tokens (
+    device_id INTEGER NOT NULL REFERENCES mobile_push_devices (device_id) ON DELETE CASCADE,
     platform TEXT NOT NULL,
     kind TEXT NOT NULL,
     app_version TEXT NOT NULL,
@@ -66,12 +72,10 @@ CREATE TABLE mobile_push_tokens_new (
     PRIMARY KEY (device_id, platform),
     UNIQUE (platform, token_hash)
 );
-INSERT INTO mobile_push_tokens_new (device_id, platform, kind, app_version, app_id, sealed_token, token_hash)
-SELECT device_id, platform, kind, app_version, app_id, sealed_token, token_hash FROM mobile_push_tokens;
 
-CREATE TABLE mobile_push_pending_new (
+CREATE TABLE mobile_push_pending (
     handle TEXT PRIMARY KEY,
-    device_id INTEGER NOT NULL REFERENCES mobile_push_devices_new (device_id) ON DELETE CASCADE,
+    device_id INTEGER NOT NULL REFERENCES mobile_push_devices (device_id) ON DELETE CASCADE,
     session_id INTEGER REFERENCES sessions (id) ON DELETE CASCADE,
     app_session_id TEXT REFERENCES app_sessions (id) ON DELETE CASCADE,
     kind TEXT NOT NULL,
@@ -83,16 +87,17 @@ CREATE TABLE mobile_push_pending_new (
     created_at TEXT NOT NULL,
     CHECK ((session_id IS NOT NULL) <> (app_session_id IS NOT NULL))
 );
-INSERT INTO mobile_push_pending_new (handle, device_id, session_id, kind, item_id, state, boot_id, from_name, from_number, created_at)
-SELECT handle, device_id, session_id, kind, item_id, state, boot_id, from_name, from_number, created_at FROM mobile_push_pending;
 
-DROP TABLE mobile_push_pending;
-DROP TABLE mobile_push_tokens;
-DROP TABLE mobile_push_devices;
+INSERT INTO mobile_push_devices (device_id, session_id, credential_hash)
+SELECT device_id, session_id, credential_hash FROM _mpd;
+INSERT INTO mobile_push_tokens (device_id, platform, kind, app_version, app_id, sealed_token, token_hash)
+SELECT device_id, platform, kind, app_version, app_id, sealed_token, token_hash FROM _mpt;
+INSERT INTO mobile_push_pending (handle, device_id, session_id, kind, item_id, state, boot_id, from_name, from_number, created_at)
+SELECT handle, device_id, session_id, kind, item_id, state, boot_id, from_name, from_number, created_at FROM _mpp;
 
-ALTER TABLE mobile_push_devices_new RENAME TO mobile_push_devices;
-ALTER TABLE mobile_push_tokens_new RENAME TO mobile_push_tokens;
-ALTER TABLE mobile_push_pending_new RENAME TO mobile_push_pending;
+DROP TABLE _mpp;
+DROP TABLE _mpt;
+DROP TABLE _mpd;
 
 CREATE INDEX mobile_push_devices_session ON mobile_push_devices (session_id);
 CREATE INDEX mobile_push_devices_app_session ON mobile_push_devices (app_session_id);
