@@ -1,0 +1,21 @@
+// Default: CarPlay is off (0) so normal builds need no Apple CarPlay
+// entitlement and declare no CarPlay scene in Info.plist.
+//
+// Turn on locally by creating Flutter/CarPlay.local.xcconfig with:
+//   NEOPBX_ENABLE_CARPLAY = 1
+// or by passing NEOPBX_ENABLE_CARPLAY=1 to xcodebuild.
+NEOPBX_ENABLE_CARPLAY = 0
+#include? "CarPlay.local.xcconfig"
+
+NEOPBX_CARPLAY_INFOPLIST_0 = Runner/Info.plist
+NEOPBX_CARPLAY_INFOPLIST_1 = Runner/Info-CarPlay.plist
+
+NEOPBX_CARPLAY_ENTITLEMENTS_0 =
+NEOPBX_CARPLAY_ENTITLEMENTS_1 = Runner/Runner-CarPlay.entitlements
+
+NEOPBX_CARPLAY_SWIFT_FLAGS_0 =
+NEOPBX_CARPLAY_SWIFT_FLAGS_1 = NEOPBX_CARPLAY_ENABLED
+
+INFOPLIST_FILE = $(NEOPBX_CARPLAY_INFOPLIST_$(NEOPBX_ENABLE_CARPLAY))
+CODE_SIGN_ENTITLEMENTS = $(NEOPBX_CARPLAY_ENTITLEMENTS_$(NEOPBX_ENABLE_CARPLAY))
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(NEOPBX_CARPLAY_SWIFT_FLAGS_$(NEOPBX_ENABLE_CARPLAY))
