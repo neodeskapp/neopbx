@@ -385,6 +385,7 @@ func New(o Options) (*Server, error) {
 		Metrics:      o.Metrics,
 		Mail:         mailer,
 		PBX:          o.PBX,
+		Moves:        movesOf(o),
 		Live:         o.Live,
 		Calling:      o.Calling,
 		Queues:       o.Queues,
@@ -565,4 +566,14 @@ func (g guestGrants) OpenGuest(token, origin string) (sipws.GuestCall, error) {
 		return nil, err
 	}
 	return c, nil
+}
+
+// movesOf is the call engine that moves a person's calls: the link's, or
+// none without one (a nil *pbx.Service must not become a non-nil
+// interface).
+func movesOf(o Options) kit.Moves {
+	if o.PBX != nil {
+		return o.PBX
+	}
+	return nil
 }

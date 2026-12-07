@@ -15,6 +15,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
@@ -57,6 +58,10 @@ type Deps struct {
 	// PBX is the link to Asterisk, nil when NEOPBX_ASTERISK is off. Its
 	// methods answer as "off" on nil.
 	PBX *pbx.Service
+	// Moves moves a person's calls between their devices
+	// (docs/own-devices.md): the call engine behind PBX. Nil without a
+	// link to Asterisk.
+	Moves Moves
 	// Live is the live state of calls, registrations and presence
 	// (package live). Its methods answer empty on nil.
 	Live *live.Hub
@@ -141,4 +146,10 @@ func (d *Deps) DefaultLanguage() string {
 // return when its context ends.
 func (d *Deps) Job(name string, run func(ctx context.Context)) {
 	d.Jobs.Add(name, run)
+}
+
+// Moves is what the own devices routes need of the call engine.
+type Moves interface {
+	OwnCalls(ctx context.Context, extensionID string) ([]engine.OwnCall, error)
+	MoveCall(ctx context.Context, req engine.MoveRequest) (engine.MoveState, error)
 }

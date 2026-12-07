@@ -255,8 +255,8 @@ func (h *handlers) calls(w http.ResponseWriter, r *http.Request) {
 	}
 	ext := routeutil.IDText(x.ID)
 	var list []engine.OwnCall
-	if h.d.PBX != nil {
-		list, err = h.d.PBX.OwnCalls(r.Context(), ext)
+	if h.d.Moves != nil {
+		list, err = h.d.Moves.OwnCalls(r.Context(), ext)
 		if err != nil && !errors.Is(err, engine.ErrStopped) {
 			routeutil.Internal(w, r, "own calls", err)
 			return
@@ -343,9 +343,13 @@ func (h *handlers) start(w http.ResponseWriter, r *http.Request, take bool) {
 		}
 		req.DeviceID = routeutil.IDText(d.ID)
 	}
+	if h.d.Moves == nil {
+		moveFailed(w, r, pbx.ErrOff)
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
-	st, err := h.d.PBX.MoveCall(ctx, req)
+	st, err := h.d.Moves.MoveCall(ctx, req)
 	if err != nil {
 		moveFailed(w, r, err)
 		return

@@ -180,6 +180,8 @@ export class OwnCalls {
 
 	/** Moves a call of this device's softphone to another device of the person, or the mobile. */
 	async move(call: CallSnapshot, target: MoveTarget): Promise<CallMove> {
+		// The list may lag behind the call: read it once more before giving up.
+		if (!this.engineCallOf(call)) await this.refresh();
 		const oc = this.engineCallOf(call);
 		if (!oc)
 			throw Object.assign(new Error('owncalls: the phone system does not know this call yet'), {

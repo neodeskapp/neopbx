@@ -148,7 +148,7 @@ func (h *handlers) me(w http.ResponseWriter, r *http.Request) {
 		Status:     h.hasRoute(RouteStatus),
 		Record:     h.hasRoute(RouteRecord) && h.d.PBX != nil,
 		Merge:      h.hasRoute(RouteMerge) && h.d.PBX != nil,
-		Move:       h.hasRoute(RouteMove) && h.d.PBX != nil,
+		Move:       h.hasRoute(RouteMove) && h.d.Moves != nil,
 		PickupCode: presence.PickupCode,
 	}}
 	x, found, err := calling.ExtensionOfAccount(ctx, h.d.Store, accountOf(r))
