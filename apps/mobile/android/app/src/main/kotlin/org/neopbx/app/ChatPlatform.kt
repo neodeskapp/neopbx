@@ -202,11 +202,15 @@ class ChatPlatform(private val activity: Activity) {
             }
 
             REQ_PICK_PHOTO -> {
-                if (resultCode != Activity.RESULT_OK || data?.data == null) {
+                val uri = data?.data
+                if (resultCode != Activity.RESULT_OK || uri == null) {
                     callback?.success(null)
                     return true
                 }
-                callback?.success(copyUriToCache(data.data!!))
+                Thread {
+                    val stripped = PhotoMetadataStripper.stripUriToCache(activity, uri)
+                    activity.runOnUiThread { callback?.success(stripped) }
+                }.start()
                 return true
             }
 
@@ -216,14 +220,14 @@ class ChatPlatform(private val activity: Activity) {
                     callback?.success(null)
                     return true
                 }
-                callback?.success(
-                    mapOf(
-                        "path" to cameraFile.absolutePath,
-                        "name" to cameraFile.name,
-                        "mimeType" to "image/jpeg",
-                        "sizeBytes" to cameraFile.length(),
-                    )
-                )
+                Thread {
+                    val stripped = try {
+                        PhotoMetadataStripper.stripFileToCache(activity, cameraFile, cameraFile.name, "image/jpeg")
+                    } finally {
+                        cameraFile.delete()
+                    }
+                    activity.runOnUiThread { callback?.success(stripped) }
+                }.start()
                 return true
             }
 

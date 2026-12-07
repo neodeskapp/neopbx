@@ -11,6 +11,7 @@ import '../../core/events/live_events.dart';
 import '../../core/phone_systems/connection.dart';
 import 'chat_logic.dart';
 import 'chat_models.dart';
+import 'photo_metadata.dart';
 
 /// Everything chat reads from and writes to one phone system, plus its live
 /// event stream (`/ws/console-events`).
@@ -240,7 +241,8 @@ class ServerChatRepository implements ChatRepository {
 
   @override
   Future<ChatFile> uploadFile(ChatPickedFile file, {void Function(double progress)? onProgress}) async {
-    final fileBytes = await File(file.path).readAsBytes();
+    final rawBytes = await File(file.path).readAsBytes();
+    final fileBytes = file.stripMetadata ? stripPhotoMetadata(rawBytes) : rawBytes;
     final boundary =
         'neopbx-${List<int>.generate(12, (_) => _random.nextInt(256)).map((b) => b.toRadixString(16).padLeft(2, '0')).join()}';
     final safeName = file.name.replaceAll(RegExp(r'["\r\n\\]'), '_');
@@ -1784,12 +1786,20 @@ class FakeChatRepository implements ChatRepository {
     if (failUpload != null) throw failUpload!;
     onProgress?.call(1);
     final id = '${++_nextId}';
-    _fileBytes[id] = Uint8List.fromList(utf8.encode('fake-file-$id'));
+    final diskFile = file.path.isNotEmpty ? File(file.path) : null;
+    final Uint8List bytes;
+    if (diskFile != null && diskFile.existsSync()) {
+      final raw = diskFile.readAsBytesSync();
+      bytes = file.stripMetadata ? stripPhotoMetadata(raw) : raw;
+    } else {
+      bytes = Uint8List.fromList(utf8.encode('fake-file-$id'));
+    }
+    _fileBytes[id] = bytes;
     final uploaded = ChatFile(
       id: id,
       name: file.name,
       mediaType: file.mimeType,
-      sizeBytes: file.sizeBytes,
+      sizeBytes: diskFile != null && diskFile.existsSync() ? bytes.length : file.sizeBytes,
       url: '/api/chat/files/$id',
     );
     _uploadedFiles[id] = uploaded;

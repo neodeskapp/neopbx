@@ -120,7 +120,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
     final l10n = context.l10n;
     final file = await ref.read(chatPlatformProvider).pickPhoto();
     if (!mounted || file == null) return;
-    _stageFiles([file], l10n);
+    _stageFiles([file.copyWith(stripMetadata: true)], l10n);
   }
 
   Future<void> _handleTakePhoto() async {
@@ -128,7 +128,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
     try {
       final file = await ref.read(chatPlatformProvider).takePhoto();
       if (!mounted || file == null) return;
-      _stageFiles([file], l10n);
+      _stageFiles([file.copyWith(stripMetadata: true)], l10n);
     } on PlatformException {
       if (mounted) _showNotice(l10n.chatCameraUnavailable, isError: true);
     }

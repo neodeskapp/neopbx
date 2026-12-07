@@ -2,6 +2,7 @@ import AVFoundation
 import AuthenticationServices
 import Contacts
 import Flutter
+import ImageIO
 import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
@@ -602,12 +603,18 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
     let typeId = item.registeredTypeIdentifiers.first ?? UTType.image.identifier
     item.loadFileRepresentation(forTypeIdentifier: typeId) { [weak self] url, _ in
       var picked: [String: Any]? = nil
-      if let url = url {
+      if let url = url, let rawData = try? Data(contentsOf: url) {
         let name = item.suggestedName.map { base in
           let ext = url.pathExtension
           return ext.isEmpty ? base : "\(base).\(ext)"
         } ?? url.lastPathComponent
-        picked = self?.copyToTemp(url: url, preferredName: name)
+        if let stripped = PhotoMetadataStripper.strip(data: rawData, preferredName: name) {
+          picked = self?.writeTempData(
+            data: stripped.data,
+            name: stripped.name,
+            mimeType: stripped.mimeType
+          )
+        }
       }
       DispatchQueue.main.async {
         callback?(picked)
@@ -622,27 +629,43 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
     picker.dismiss(animated: true)
     let callback = pendingResult
     pendingResult = nil
-    guard let image = info[.originalImage] as? UIImage,
-          let data = image.jpegData(compressionQuality: 0.9)
-    else {
+    guard let image = info[.originalImage] as? UIImage else {
       callback?(nil)
       return
     }
+    let name = "photo_\(Int(Date().timeIntervalSince1970)).jpg"
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      var picked: [String: Any]? = nil
+      if let stripped = PhotoMetadataStripper.strip(image: image, preferredName: name) {
+        picked = self?.writeTempData(
+          data: stripped.data,
+          name: stripped.name,
+          mimeType: stripped.mimeType
+        )
+      }
+      DispatchQueue.main.async {
+        callback?(picked)
+      }
+    }
+  }
+
+  private func writeTempData(data: Data, name: String, mimeType: String) -> [String: Any]? {
     let fm = FileManager.default
     let dir = fm.temporaryDirectory.appendingPathComponent("neopbx_chat_picked", isDirectory: true)
     try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
-    let name = "photo_\(Int(Date().timeIntervalSince1970)).jpg"
-    let dest = dir.appendingPathComponent("\(UUID().uuidString)_\(name)")
+    let safeName = name.replacingOccurrences(of: "[^A-Za-z0-9._-]", with: "_", options: .regularExpression)
+    let cleanSafe = (safeName.isEmpty || safeName == "." || safeName == "..") ? "photo.jpg" : safeName
+    let dest = dir.appendingPathComponent("\(UUID().uuidString)_\(cleanSafe)")
     do {
       try data.write(to: dest, options: .atomic)
-      callback?([
+      return [
         "path": dest.path,
         "name": name,
-        "mimeType": "image/jpeg",
+        "mimeType": mimeType,
         "sizeBytes": data.count,
-      ])
+      ]
     } catch {
-      callback?(nil)
+      return nil
     }
   }
 
@@ -657,6 +680,217 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
     _ controller: UIDocumentInteractionController
   ) -> UIViewController {
     return topViewController() ?? UIViewController()
+  }
+}
+
+/// Removes GPS location and non-display metadata from chat photos before upload.
+/// Re-encodes decoded upright pixel buffers through ImageIO without copying
+/// source metadata dictionaries ({GPS}, {Exif}, {ExifAux}, {TIFF}, {IPTC},
+/// {MakerApple}, XMP, comments or embedded thumbnails).
+enum PhotoMetadataStripper {
+  struct StrippedPhoto {
+    let data: Data
+    let name: String
+    let mimeType: String
+  }
+
+  static func strip(data: Data, preferredName: String) -> StrippedPhoto? {
+    if let cleanGif = stripGifMetadata(data) {
+      return StrippedPhoto(
+        data: cleanGif,
+        name: replaceExtension(preferredName, ext: "gif"),
+        mimeType: "image/gif"
+      )
+    }
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+          let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil)
+    else {
+      return nil
+    }
+    let sourceType = CGImageSourceGetType(source) as String?
+    let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+    let rawOrientation: UInt32?
+    if let value = props?[kCGImagePropertyOrientation] as? UInt32 {
+      rawOrientation = value
+    } else if let value = props?[kCGImagePropertyOrientation] as? Int, value > 0 {
+      rawOrientation = UInt32(value)
+    } else {
+      rawOrientation = nil
+    }
+    let orientation = rawOrientation.flatMap(CGImagePropertyOrientation.init(rawValue:)) ?? .up
+    let upright = normalizeOrientation(cgImage, orientation: orientation)
+    let keepPng = (sourceType == UTType.png.identifier) || hasAlpha(upright)
+    return encode(upright, keepPng: keepPng, preferredName: preferredName)
+  }
+
+  static func strip(image: UIImage, preferredName: String) -> StrippedPhoto? {
+    let upright: CGImage
+    if image.imageOrientation == .up, let cgImage = image.cgImage {
+      upright = cgImage
+    } else {
+      let format = UIGraphicsImageRendererFormat()
+      format.scale = 1.0
+      format.opaque = true
+      format.preferredRange = .automatic
+      let pixelSize = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+      let renderer = UIGraphicsImageRenderer(size: pixelSize, format: format)
+      let rendered = renderer.image { _ in
+        image.draw(in: CGRect(origin: .zero, size: pixelSize))
+      }
+      guard let cgImage = rendered.cgImage else { return nil }
+      upright = cgImage
+    }
+    return encode(upright, keepPng: false, preferredName: preferredName)
+  }
+
+  private static func encode(_ cgImage: CGImage, keepPng: Bool, preferredName: String) -> StrippedPhoto? {
+    let uti: CFString = keepPng ? (UTType.png.identifier as CFString) : (UTType.jpeg.identifier as CFString)
+    let outMime = keepPng ? "image/png" : "image/jpeg"
+    let outExt = keepPng ? "png" : "jpg"
+    let destData = NSMutableData()
+    guard let dest = CGImageDestinationCreateWithData(destData, uti, 1, nil) else {
+      return nil
+    }
+    let options: CFDictionary? = keepPng ? nil : ([kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+    CGImageDestinationAddImage(dest, cgImage, options)
+    guard CGImageDestinationFinalize(dest) else {
+      return nil
+    }
+    return StrippedPhoto(
+      data: destData as Data,
+      name: replaceExtension(preferredName, ext: outExt),
+      mimeType: outMime
+    )
+  }
+
+  private static func normalizeOrientation(
+    _ cgImage: CGImage,
+    orientation: CGImagePropertyOrientation
+  ) -> CGImage {
+    guard orientation != .up else { return cgImage }
+    let uiOrientation: UIImage.Orientation
+    switch orientation {
+    case .up: uiOrientation = .up
+    case .upMirrored: uiOrientation = .upMirrored
+    case .down: uiOrientation = .down
+    case .downMirrored: uiOrientation = .downMirrored
+    case .leftMirrored: uiOrientation = .leftMirrored
+    case .right: uiOrientation = .right
+    case .rightMirrored: uiOrientation = .rightMirrored
+    case .left: uiOrientation = .left
+    }
+    let uiImage = UIImage(cgImage: cgImage, scale: 1.0, orientation: uiOrientation)
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1.0
+    format.opaque = !hasAlpha(cgImage)
+    format.preferredRange = .automatic
+    let renderer = UIGraphicsImageRenderer(size: uiImage.size, format: format)
+    let rendered = renderer.image { _ in
+      uiImage.draw(in: CGRect(origin: .zero, size: uiImage.size))
+    }
+    return rendered.cgImage ?? cgImage
+  }
+
+  private static func hasAlpha(_ image: CGImage) -> Bool {
+    switch image.alphaInfo {
+    case .first, .last, .premultipliedFirst, .premultipliedLast:
+      return true
+    default:
+      return false
+    }
+  }
+
+  private static func replaceExtension(_ name: String, ext: String) -> String {
+    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    let clean = trimmed.isEmpty ? "photo" : trimmed
+    let stem = (clean as NSString).deletingPathExtension
+    return "\(stem.isEmpty ? clean : stem).\(ext)"
+  }
+
+  private static func stripGifMetadata(_ data: Data) -> Data? {
+    let bytes = [UInt8](data)
+    guard bytes.count >= 13 else { return nil }
+    guard bytes[0] == 0x47, bytes[1] == 0x49, bytes[2] == 0x46, bytes[3] == 0x38,
+          (bytes[4] == 0x37 || bytes[4] == 0x39), bytes[5] == 0x61
+    else {
+      return nil
+    }
+    var out = Data()
+    out.reserveCapacity(bytes.count)
+    let packed = bytes[10]
+    var pos = 13
+    if (packed & 0x80) != 0 {
+      let gctSize = 3 * (1 << (Int(packed & 0x07) + 1))
+      guard pos + gctSize <= bytes.count else { return nil }
+      pos += gctSize
+    }
+    out.append(contentsOf: bytes[0..<pos])
+
+    func skipSubBlocks(_ start: Int) -> Int? {
+      var cursor = start
+      while cursor < bytes.count {
+        let len = Int(bytes[cursor])
+        cursor += 1
+        if len == 0 { return cursor }
+        guard cursor + len <= bytes.count else { return nil }
+        cursor += len
+      }
+      return nil
+    }
+
+    var sawImage = false
+    var sawTrailer = false
+    while pos < bytes.count {
+      let introducer = bytes[pos]
+      if introducer == 0x3B {
+        out.append(0x3B)
+        sawTrailer = true
+        break
+      } else if introducer == 0x2C {
+        guard pos + 10 <= bytes.count else { return nil }
+        let blockStart = pos
+        let imgPacked = bytes[pos + 9]
+        pos += 10
+        if (imgPacked & 0x80) != 0 {
+          let lctSize = 3 * (1 << (Int(imgPacked & 0x07) + 1))
+          guard pos + lctSize <= bytes.count else { return nil }
+          pos += lctSize
+        }
+        guard pos < bytes.count else { return nil }
+        pos += 1
+        guard let next = skipSubBlocks(pos) else { return nil }
+        pos = next
+        out.append(contentsOf: bytes[blockStart..<pos])
+        sawImage = true
+      } else if introducer == 0x21 {
+        guard pos + 2 <= bytes.count else { return nil }
+        let blockStart = pos
+        let label = bytes[pos + 1]
+        pos += 2
+        if label == 0xF9 {
+          guard let next = skipSubBlocks(pos) else { return nil }
+          pos = next
+          out.append(contentsOf: bytes[blockStart..<pos])
+        } else if label == 0xFF {
+          var keep = false
+          if pos < bytes.count, bytes[pos] == 11, pos + 12 <= bytes.count {
+            let appId = String(bytes: bytes[(pos + 1)..<(pos + 12)], encoding: .ascii)
+            keep = appId == "NETSCAPE2.0" || appId == "ANIMEXTS1.0"
+          }
+          guard let next = skipSubBlocks(pos) else { return nil }
+          pos = next
+          if keep {
+            out.append(contentsOf: bytes[blockStart..<pos])
+          }
+        } else {
+          guard let next = skipSubBlocks(pos) else { return nil }
+          pos = next
+        }
+      } else {
+        return nil
+      }
+    }
+    return (sawImage && sawTrailer) ? out : nil
   }
 }
 

@@ -307,11 +307,20 @@ SMS where the server and permissions allow it).
   is turned on under Settings (`NotificationSettings.hideMessagePreview`), chat notifications show
   only `NeoPBX` and the localized "New message" text and omit the inline reply action even when OS
   lock-screen previews stay enabled for other apps.
+- **Photo metadata removal.** Every photo chosen through "Choose a photo" or captured with
+  "Take a photo" has location and other non-display metadata removed before upload on both Android
+  (`PhotoMetadataStripper.kt` via `ImageDecoder` and `Bitmap.compress`) and iOS
+  (`PhotoMetadataStripper` in `AppDelegate.swift` via `ImageIO`), with `stripPhotoMetadata` in
+  `lib/features/chat/photo_metadata.dart` as a second pass before the multipart upload. Removed
+  metadata includes GPS coordinates, EXIF camera, device, lens, serial number and timestamp tags,
+  MakerNotes, TIFF tags, XMP, IPTC/Photoshop blocks, text comments (`COM`, `tEXt`, `zTXt`, `iTXt`,
+  `tIME`) and embedded thumbnails; display orientation, image pixels and colour profiles are
+  preserved. Files sent through "Choose a file" are left untouched.
 - **Platform channels.** `org.neopbx.app/chat_platform` handles system browser links, file and
   photo pickers, camera capture, opening or saving received files, and the cache folder.
   `org.neopbx.app/chat_notifications` shows and cancels local notifications and returns tap and
   inline-reply actions. Both live in `ios/Runner/AppDelegate.swift` and
-  `android/app/src/main/kotlin/org/neopbx/app/{ChatPlatform,ChatNotifications}.kt`.
+  `android/app/src/main/kotlin/org/neopbx/app/{ChatPlatform,PhotoMetadataStripper,ChatNotifications}.kt`.
 
 ## Voicemail
 

@@ -85,7 +85,7 @@ class PlatformChatPlatform implements ChatPlatform {
   Future<ChatPickedFile?> pickPhoto() async {
     try {
       final raw = await channel.invokeMapMethod<Object?, Object?>('pickPhoto');
-      return raw == null ? null : _parseFile(raw);
+      return raw == null ? null : _parseFile(raw, stripMetadata: true);
     } on MissingPluginException {
       return null;
     }
@@ -95,7 +95,7 @@ class PlatformChatPlatform implements ChatPlatform {
   Future<ChatPickedFile?> takePhoto() async {
     try {
       final raw = await channel.invokeMapMethod<Object?, Object?>('takePhoto');
-      return raw == null ? null : _parseFile(raw);
+      return raw == null ? null : _parseFile(raw, stripMetadata: true);
     } on MissingPluginException {
       throw PlatformException(code: 'camera_unavailable');
     }
@@ -183,11 +183,12 @@ class PlatformChatPlatform implements ChatPlatform {
     }
   }
 
-  static ChatPickedFile _parseFile(Map<Object?, Object?> map) => ChatPickedFile(
+  static ChatPickedFile _parseFile(Map<Object?, Object?> map, {bool stripMetadata = false}) => ChatPickedFile(
     path: map['path'] as String? ?? '',
     name: map['name'] as String? ?? 'file',
     mimeType: map['mimeType'] as String? ?? 'application/octet-stream',
     sizeBytes: (map['sizeBytes'] as num?)?.toInt() ?? 0,
+    stripMetadata: stripMetadata,
   );
 }
 
