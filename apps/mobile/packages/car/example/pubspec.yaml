@@ -1,6 +1,7 @@
 name: neopbx_car_example
 description: Example app for running NeoPBX CarPlay and Android Auto screens with Fernhill IT sample data.
 publish_to: none
+version: 0.0.1+1
 
 environment:
   sdk: ^3.14.2

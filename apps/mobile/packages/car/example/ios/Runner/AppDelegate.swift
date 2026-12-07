@@ -16,8 +16,11 @@ import neopbx_car
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
   }
 
-  func application(_ application: UIApplication, handlerFor intent: INIntent) -> Any? {
-    return NeopbxCarPlugin.handler(for: intent)
+  override func application(_ application: UIApplication, handlerFor intent: INIntent) -> Any? {
+    if let handler = NeopbxCarPlugin.handler(for: intent) {
+      return handler
+    }
+    return super.application(application, handlerFor: intent)
   }
 
   override func application(
