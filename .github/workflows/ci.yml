@@ -1138,8 +1138,190 @@ jobs:
             install/sbc/test.sh "$system" dist
           done
 
+  # The phone app (apps/mobile, docs/mobile.md). A pull request runs it only
+  # when the app or a file it reads changed; the nightly run and a run by
+  # hand always do. checks: format, analyze, the generated files, unit,
+  # widget and golden tests. android: a debug build and the sign-in on an
+  # emulator against a seeded server, with the screenshots. ios: a simulator
+  # build without signing.
+  mobile:
+    name: phone app (${{ matrix.part }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: checks
+            os: ubuntu-latest
+          - part: android
+            os: ubuntu-latest
+          - part: ios
+            os: macos-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The merge commit and its first parent, the base it is tested on
+          fetch-depth: 2
+
+      - name: Did the app or what it reads change?
+        id: changed
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- apps/mobile design/quiet neopbx-server/openapi/openapi.json \
+              neopbx-server/console/static/files/lang neopbx-server/console/contract/testdata/golden/cases \
+              .github/workflows/ci.yml .github/test-stack; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing the phone app reads changed."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: apps/mobile/pubspec.yaml
+          cache: true
+          pub-cache: true
+
+      - name: Packages
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile
+        run: flutter pub get --enforce-lockfile
+
+      - name: Formatted, and the analyzer finds nothing
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'checks'
+        working-directory: apps/mobile
+        run: |
+          sh tool/format.sh --check
+          flutter analyze --fatal-infos
+
+      - name: The generated files are current (tokens, API client, languages)
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'checks'
+        working-directory: apps/mobile
+        run: |
+          dart run tool/gen_tokens.dart
+          dart run tool/gen_api.dart
+          dart run tool/l10n.dart
+          flutter gen-l10n
+          git diff --exit-code -- . || {
+            echo "Run the generators in apps/mobile (docs/mobile.md) and commit what they write."
+            exit 1
+          }
+
+      - name: Unit, widget and golden tests
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'checks'
+        working-directory: apps/mobile
+        run: flutter test
+
+      - name: Keep the golden differences
+        if: failure() && matrix.part == 'checks'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mobile-golden-failures
+          path: apps/mobile/test/**/failures/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Gradle's caches
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Android debug build
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        working-directory: apps/mobile
+        run: flutter build apk --debug
+
+      - name: Keep the debug APK
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mobile-debug-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
+
+      - if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      # The app needs the API only, so the server is built without the web app
+      - name: Build the server and devseed, and start a seeded server
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        run: |
+          (cd neopbx-server \
+            && CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" . \
+            && CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed)
+          s=.github/test-stack/up.sh
+          STACK_SESSION_LIMIT=off $s start mobile "$RUNNER_TEMP/bin"
+          secrets="$($s secrets mobile)"
+          port="$($s url mobile | sed 's/.*://')"
+          {
+            echo "NEOPBX_TEST_URL=http://10.0.2.2:$port"
+            echo "NEOPBX_TEST_PASSWORD=$(cat "$secrets/e2e_password")"
+            echo "NEOPBX_TEST_TOTP_SECRET=$(cat "$secrets/second_factor_totp_secret")"
+          } >> "$GITHUB_ENV"
+          echo "::add-mask::$(cat "$secrets/e2e_password")"
+
+      - name: Let the emulator use KVM
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Sign-in on an Android emulator against the seeded server
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          working-directory: apps/mobile
+          script: >-
+            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/sign_in_test.dart
+            --dart-define=NEOPBX_ALLOW_HTTP=true --dart-define=NEOPBX_TEST_URL=$NEOPBX_TEST_URL
+            --dart-define=NEOPBX_TEST_PASSWORD=$NEOPBX_TEST_PASSWORD --dart-define=NEOPBX_TEST_TOTP_SECRET=$NEOPBX_TEST_TOTP_SECRET
+
+      - name: Keep the emulator's screenshots
+        if: always() && steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mobile-screenshots
+          path: apps/mobile/build/screenshots/
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: The server's log
+        if: failure() && matrix.part == 'android'
+        run: .github/test-stack/up.sh logs mobile || true
+
+      - name: iOS simulator build without signing
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'ios'
+        working-directory: apps/mobile
+        run: flutter build ios --simulator --debug --no-codesign
+
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, mobile]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest
