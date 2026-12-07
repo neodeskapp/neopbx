@@ -13,9 +13,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/calls"
+	"github.com/neodeskapp/neopbx/neopbx-server/calls/docker"
 	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
 )
 
@@ -26,41 +29,64 @@ import (
 type control struct {
 	pbx   *calls.PBX
 	proxy *sipws.Proxy
+	db    *store.DB
+	sb    *sandbox.Sandbox
 
 	mu    sync.Mutex
 	calls map[string]*phonefarm.Call
 	n     int
+	// lossy stops the loss a phone's call makes (loss-start), by call.
+	lossy map[string]func()
+	// relay is the TURN relay's container once the relay run starts.
+	relay string
+}
+
+// controlServer is the control API and where it listens.
+type controlServer struct {
+	url string
+	c   *control
+	mux http.Handler
 }
 
 const stepTimeout = 20 * time.Second
 
-func startControl(t *testing.T, sb *sandbox.Sandbox, pbx *calls.PBX, proxy *sipws.Proxy) string {
+func startControl(t *testing.T, sb *sandbox.Sandbox, pbx *calls.PBX, proxy *sipws.Proxy, db *store.DB) controlServer {
 	t.Helper()
-	c := &control{pbx: pbx, proxy: proxy, calls: map[string]*phonefarm.Call{}}
+	c := &control{pbx: pbx, proxy: proxy, db: db, sb: sb, calls: map[string]*phonefarm.Call{}, lossy: map[string]func(){}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /phones/{dev}/tone", c.tone)
 	mux.HandleFunc("POST /phones/{dev}/dial", c.dial)
 	mux.HandleFunc("POST /phones/{dev}/wait-call", c.waitCall)
 	mux.HandleFunc("POST /calls/{call}/{action}", c.act)
 	mux.HandleFunc("POST /sockets/drop", c.drop)
+	mux.HandleFunc("POST /sockets/cut", c.cut)
+	mux.HandleFunc("GET /calls/latest", c.latest)
+	mux.HandleFunc("POST /relay/{action}", c.relayAction)
 	mux.HandleFunc("GET /devices/{dev}/state", c.deviceState)
 	mux.HandleFunc("POST /idle", c.idle)
 	mux.HandleFunc("POST /asterisk", c.cli)
-	ln, err := net.Listen("tcp", net.JoinHostPort(sb.IP, "0"))
+	return controlServer{url: serveHTTP(t, mux, sb.IP), c: c, mux: mux}
+}
+
+// serveHTTP serves the handler on plain HTTP at the address.
+func serveHTTP(t *testing.T, h http.Handler, ip string) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", net.JoinHostPort(ip, "0"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	hs := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	hs := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = hs.Serve(ln) }()
 	t.Cleanup(func() { _ = hs.Close() })
 	return "http://" + ln.Addr().String()
 }
 
 type stepBody struct {
-	Target string  `json:"target"`
-	Keys   string  `json:"keys"`
-	Hz     float64 `json:"hz"`
-	Held   bool    `json:"held"`
+	Target  string  `json:"target"`
+	Keys    string  `json:"keys"`
+	Hz      float64 `json:"hz"`
+	Held    bool    `json:"held"`
+	Seconds float64 `json:"seconds"`
 }
 
 func answer(w http.ResponseWriter, v any) {
@@ -199,6 +225,10 @@ func (c *control) act(w http.ResponseWriter, r *http.Request) {
 		err = call.HearsSilence(ctx)
 	case "hears-other":
 		err = call.HearsOtherAudio(ctx)
+	case "loss-start":
+		c.startLoss(r.PathValue("call"), call)
+	case "loss-stop":
+		c.stopLoss(r.PathValue("call"))
 	default:
 		fail(w, fmt.Errorf("no action %q", r.PathValue("action")))
 		return
@@ -216,6 +246,116 @@ func (c *control) drop(w http.ResponseWriter, r *http.Request) {
 	answer(w, map[string]int{"dropped": n})
 }
 
+// The loss a phone makes on purpose: of every lossEvery, it sends nothing
+// for lossGap, so the browser misses 30 % of the far end's audio in short
+// bursts, as on a congested link.
+const (
+	lossEvery = 200 * time.Millisecond
+	lossGap   = 60 * time.Millisecond
+)
+
+// startLoss makes the phone's call drop its audio in bursts until
+// stopLoss.
+func (c *control) startLoss(id string, call *phonefarm.Call) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.lossy[id] != nil {
+		return
+	}
+	done := make(chan struct{})
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		defer call.PauseRTP(false)
+		t := time.NewTicker(lossEvery)
+		defer t.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-t.C:
+				call.PauseRTP(true)
+				time.Sleep(lossGap)
+				call.PauseRTP(false)
+			}
+		}
+	}()
+	c.lossy[id] = func() { close(done); <-stopped }
+}
+
+func (c *control) stopLoss(id string) {
+	c.mu.Lock()
+	stop := c.lossy[id]
+	delete(c.lossy, id)
+	c.mu.Unlock()
+	if stop != nil {
+		stop()
+	}
+}
+
+// cut breaks every web caller socket and refuses new ones for the seconds
+// asked, as a network that is gone for a while. The audio does not use
+// the socket and keeps its path.
+func (c *control) cut(w http.ResponseWriter, r *http.Request) {
+	d := time.Duration(body(r).Seconds * float64(time.Second))
+	answer(w, map[string]int{"dropped": c.proxy.RefuseFor(d)})
+}
+
+// latest answers the newest call of the browser's device as the console's
+// call journal has it (GET /api/calls/{id}), with the quality summaries on
+// its legs.
+func (c *control) latest(w http.ResponseWriter, r *http.Request) {
+	recs := c.pbx.Journal.All()
+	for i := len(recs) - 1; i >= 0; i-- {
+		mine := false
+		for _, l := range recs[i].Legs {
+			mine = mine || l.DeviceID == browserDevice
+		}
+		if !mine {
+			continue
+		}
+		call, found, err := calling.GetCall(r.Context(), c.db, recs[i].ID)
+		if err != nil || !found {
+			fail(w, fmt.Errorf("call %s is not in the console's journal yet: %v", recs[i].ID, err))
+			return
+		}
+		answer(w, call)
+		return
+	}
+	fail(w, errors.New("no call of the browser yet"))
+}
+
+// relayAction pauses or resumes the TURN relay's container: a paused relay
+// keeps its allocations but passes no packet, as a path that went away.
+func (c *control) relayAction(w http.ResponseWriter, r *http.Request) {
+	c.mu.Lock()
+	id := c.relay
+	c.mu.Unlock()
+	if id == "" {
+		fail(w, errors.New("no relay in this run"))
+		return
+	}
+	var err error
+	switch r.PathValue("action") {
+	case "pause":
+		err = c.sb.Docker.PauseContainer(r.Context(), id)
+	case "resume":
+		// Resuming a relay that runs is no error: every spec resumes it
+		// when it ends.
+		var ct docker.Container
+		if ct, err = c.sb.Docker.InspectContainer(r.Context(), id); err == nil && ct.State.Status == "paused" {
+			err = c.sb.Docker.UnpauseContainer(r.Context(), id)
+		}
+	default:
+		err = fmt.Errorf("no relay action %q", r.PathValue("action"))
+	}
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	answer(w, map[string]bool{"ok": true})
+}
+
 func (c *control) deviceState(w http.ResponseWriter, r *http.Request) {
 	state, err := c.pbx.EndpointState(r.Context(), r.PathValue("dev"))
 	if err != nil {
@@ -230,6 +370,15 @@ func (c *control) deviceState(w http.ResponseWriter, r *http.Request) {
 func (c *control) idle(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
 	defer cancel()
+	c.mu.Lock()
+	lossy := make([]string, 0, len(c.lossy))
+	for id := range c.lossy {
+		lossy = append(lossy, id)
+	}
+	c.mu.Unlock()
+	for _, id := range lossy {
+		c.stopLoss(id)
+	}
 	c.mu.Lock()
 	open := make([]*phonefarm.Call, 0, len(c.calls))
 	for id, call := range c.calls {

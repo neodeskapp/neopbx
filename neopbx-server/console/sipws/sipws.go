@@ -130,6 +130,8 @@ type Proxy struct {
 	mu    sync.Mutex
 	open  map[string]*link
 	nextN int64
+	// refuseUntil: until then every upgrade is refused (RefuseFor).
+	refuseUntil time.Time
 }
 
 // link is one browser socket and its connection to Asterisk.
@@ -219,6 +221,24 @@ func (p *Proxy) DropAll() {
 	}
 }
 
+// RefuseFor ends every socket at once and refuses new ones for d, as a
+// network that is gone for a while. For the browser call tests: the web
+// caller must keep its call and come back when the time is over.
+func (p *Proxy) RefuseFor(d time.Duration) int {
+	p.mu.Lock()
+	p.refuseUntil = p.now().Add(d)
+	p.mu.Unlock()
+	n := p.Open()
+	p.DropAll()
+	return n
+}
+
+func (p *Proxy) refusing() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.now().Before(p.refuseUntil)
+}
+
 type credentialsAnswer struct {
 	DeviceID    string     `json:"device_id"`
 	Username    string     `json:"username"`
@@ -284,6 +304,10 @@ func offersSIP(r *http.Request) bool {
 
 func (p *Proxy) socket(u *ws.Upgrade) {
 	if !u.CheckOrigin() {
+		return
+	}
+	if p.refusing() {
+		p.refuse(u, http.StatusServiceUnavailable, "unavailable")
 		return
 	}
 	r := u.R

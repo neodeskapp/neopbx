@@ -485,6 +485,10 @@ jobs:
       - name: Pull the Playwright image of the pinned version
         run: docker pull --quiet "mcr.microsoft.com/playwright:v$(node -p "require('./web-ui/node_modules/@playwright/test/package.json').version")-noble"
 
+      # The TURN relay of the relay run (coturnImage in calls/browsercalls/relay_test.go)
+      - name: Pull the TURN relay's image
+        run: docker pull --quiet coturn/coturn:4.7.0
+
       - name: go vet with the browsercalls tag
         working-directory: neopbx-server
         run: go vet -tags browsercalls ./calls/...

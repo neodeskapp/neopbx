@@ -151,6 +151,12 @@ describe('a report', () => {
 		});
 	});
 
+	test("reads a browser's RTCStatsReport, a maplike whose iterator gives [id, report] pairs", () => {
+		const m = new Map([['in', { id: 'in', type: 'inbound-rtp', kind: 'audio', packetsReceived: 10 }]]);
+		const maplike = { values: () => m.values(), [Symbol.iterator]: () => m.entries() };
+		expect(sampleOf(maplike as never, 0).packets_received).toBe(10);
+	});
+
 	test('falls back to the remote report for the round trip and leaves the unknown null', () => {
 		const s = sampleOf(
 			[

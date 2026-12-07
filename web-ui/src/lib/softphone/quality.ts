@@ -44,8 +44,18 @@ export interface Sample {
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
+/**
+ * The reports of a getStats() answer. A browser's RTCStatsReport is a
+ * maplike, not a Map: iterating it gives [id, report] pairs, so read its
+ * values(); an array of reports (tests) has values() too.
+ */
+export function statsList(report: Iterable<Stat> | Map<string, Stat> | RTCStatsReport): Stat[] {
+	const r = report as { values?: () => Iterable<Stat> };
+	return typeof r.values === 'function' ? [...r.values()] : [...(report as Iterable<Stat>)];
+}
+
 function list(report: Iterable<Stat> | Map<string, Stat>): Stat[] {
-	return report instanceof Map ? [...report.values()] : [...report];
+	return statsList(report);
 }
 
 /** The selected candidate pair of a report. */

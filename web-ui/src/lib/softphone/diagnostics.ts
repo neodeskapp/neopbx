@@ -6,6 +6,8 @@
  * of it is sent to the server.
  */
 
+import { statsList } from './quality.ts';
+
 type Stat = Record<string, unknown> & { type: string; id: string };
 
 export interface PairInfo {
@@ -44,7 +46,7 @@ export function connectionInfo(
 	pc: Pick<RTCPeerConnection, 'iceConnectionState' | 'connectionState' | 'signalingState'>,
 	report: Iterable<Stat> | Map<string, Stat>
 ): ConnectionInfo {
-	const stats = report instanceof Map ? [...report.values()] : [...report];
+	const stats = statsList(report);
 	const byId = new Map(stats.map((s) => [s.id, s]));
 	const transport = stats.find((s) => s.type === 'transport');
 	const selected = text(transport?.selectedCandidatePairId);

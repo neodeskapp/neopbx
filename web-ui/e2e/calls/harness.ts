@@ -122,6 +122,70 @@ export async function dropSockets(): Promise<number> {
 	return (await step('/sockets/drop')).dropped as number;
 }
 
+/** Breaks every web caller socket and refuses new ones for the seconds given. */
+export async function cutSockets(seconds: number): Promise<number> {
+	return (await step('/sockets/cut', { seconds })).dropped as number;
+}
+
+/** Pauses the TURN relay of the relay run, or lets it run again. */
+export async function relay(action: 'pause' | 'resume'): Promise<void> {
+	await step(`/relay/${action}`);
+}
+
+/** A leg of a call in the console's journal, with what its device measured. */
+export interface JournalLeg {
+	device_id: string;
+	quality: {
+		level: string;
+		reason: string | null;
+		mos: number;
+		samples: number;
+		recoveries: number;
+		relayed: boolean;
+	} | null;
+}
+
+/** The newest call of the browser's device as the console's journal has it. */
+export async function latestCall(): Promise<{ id: string; legs: JournalLeg[] }> {
+	return (await step('/calls/latest', {}, 'GET')) as unknown as { id: string; legs: JournalLeg[] };
+}
+
+/** Records every state the call goes through, for a spec that must see a short one. */
+export async function recordStates(page: Page, callId: string): Promise<void> {
+	await page.evaluate((cid) => {
+		const w = window as unknown as {
+			neopbxWebCaller: {
+				phone: { subscribe(fn: (s: { calls: { id: string; state: string }[] }) => void): void };
+			};
+			__states?: string[];
+		};
+		w.__states = [];
+		w.neopbxWebCaller.phone.subscribe((s) => {
+			const st = s.calls.find((c) => c.id === cid)?.state;
+			if (st && w.__states?.at(-1) !== st) w.__states?.push(st);
+		});
+	}, callId);
+}
+
+/** The states recordStates saw. */
+export async function seenStates(page: Page): Promise<string[]> {
+	return page.evaluate(() => (window as unknown as { __states?: string[] }).__states ?? []);
+}
+
+/** The call's last measured quality, as the softphone has it. */
+export async function callQuality(page: Page, callId: string) {
+	return page.evaluate((cid) => {
+		const w = window as unknown as {
+			neopbxWebCaller: {
+				snapshot: {
+					calls: { id: string; quality: { level: string; reason: string | null; relayed: boolean } | null }[];
+				};
+			};
+		};
+		return w.neopbxWebCaller.snapshot.calls.find((c) => c.id === cid)?.quality ?? null;
+	}, callId);
+}
+
 /** What Asterisk says about a device's endpoint: "online" with a registration. */
 export async function deviceState(device: string): Promise<string> {
 	return (await step(`/devices/${device}/state`, {}, 'GET')).state as string;
