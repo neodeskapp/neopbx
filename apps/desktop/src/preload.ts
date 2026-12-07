@@ -1,20 +1,41 @@
 /**
  * The bridge the web caller sees as window.neopbxDesktop (docs/apps.md).
- * It exists only on the configured server's own pages: the origin is
- * compared with the server the main process names in the arguments, so
- * an identity provider's page during a sign-in gets nothing. Every value
- * is checked here and again in the main process.
+ * Exposed only in the top-level frame of this window's assigned phone system
+ * origin: subframes, other phone systems and identity provider sign-in pages
+ * receive nothing. Every value is validated here and again in the main process.
+ *
+ * When a system window shows the built-in unreachable page
+ * (neopbx-app://pages/offline.html), a separate narrow window.neopbxOffline
+ * API is exposed for retry and opening settings only.
  */
 
 import { contextBridge, ipcRenderer } from 'electron';
-import { CHANNEL, readCallAction, readDial, readState, type CallAction, type DialRequest } from './bridge.ts';
+import {
+	CHANNEL,
+	readCallAction,
+	readDial,
+	readState,
+	readSystemEvent,
+	readSystemId,
+	readSystemsSnapshot,
+	readUserStatus,
+	type CallAction,
+	type DialRequest,
+	type SystemLifecycleEvent,
+	type UserStatus
+} from './bridge.ts';
+import type { SystemsSnapshot } from './systems.ts';
 
 const server =
 	process.argv.find((a) => a.startsWith('--neopbx-server='))?.slice('--neopbx-server='.length) ?? '';
+const isTopFrame = window === window.top;
 
-if (server && location.origin === server) {
+if (isTopFrame && server && location.origin === server) {
 	const dialListeners = new Set<(r: DialRequest) => void>();
 	const actionListeners = new Set<(a: CallAction) => void>();
+	const systemsListeners = new Set<(s: SystemsSnapshot) => void>();
+	const statusListeners = new Set<(s: UserStatus) => void>();
+	const eventListeners = new Set<(e: SystemLifecycleEvent) => void>();
 	// A phone link can arrive before the web caller listens: keep the last few
 	const waiting: DialRequest[] = [];
 
@@ -27,6 +48,18 @@ if (server && location.origin === server) {
 	ipcRenderer.on(CHANNEL.callAction, (_e, v: unknown) => {
 		const a = readCallAction(v);
 		if (a) for (const l of actionListeners) l(a);
+	});
+	ipcRenderer.on(CHANNEL.systemsChange, (_e, v: unknown) => {
+		const snap = readSystemsSnapshot(v);
+		if (snap) for (const l of systemsListeners) l(snap);
+	});
+	ipcRenderer.on(CHANNEL.statusChange, (_e, v: unknown) => {
+		const st = readUserStatus(v);
+		if (st) for (const l of statusListeners) l(st);
+	});
+	ipcRenderer.on(CHANNEL.systemEvent, (_e, v: unknown) => {
+		const ev = readSystemEvent(v);
+		if (ev) for (const l of eventListeners) l(ev);
 	});
 
 	contextBridge.exposeInMainWorld('neopbxDesktop', {
@@ -47,6 +80,57 @@ if (server && location.origin === server) {
 		reportState(state: unknown): void {
 			const s = readState(state);
 			if (s) ipcRenderer.send(CHANNEL.state, s);
+		},
+		async getSystems(): Promise<SystemsSnapshot> {
+			const raw: unknown = await ipcRenderer.invoke(CHANNEL.systemsGet);
+			return readSystemsSnapshot(raw) ?? { activeId: '', systems: [] };
+		},
+		onSystemsChange(listener: unknown): () => void {
+			if (typeof listener !== 'function') return () => undefined;
+			const l = listener as (s: SystemsSnapshot) => void;
+			systemsListeners.add(l);
+			return () => systemsListeners.delete(l);
+		},
+		async switchSystem(id: unknown): Promise<boolean> {
+			const checked = readSystemId(id);
+			if (!checked) return false;
+			return (await ipcRenderer.invoke(CHANNEL.systemsSwitch, checked)) === true;
+		},
+		openSystemsManager(): void {
+			ipcRenderer.send(CHANNEL.systemsManage);
+		},
+		onStatusChange(listener: unknown): () => void {
+			if (typeof listener !== 'function') return () => undefined;
+			const l = listener as (s: UserStatus) => void;
+			statusListeners.add(l);
+			return () => statusListeners.delete(l);
+		},
+		onSystemEvent(listener: unknown): () => void {
+			if (typeof listener !== 'function') return () => undefined;
+			const l = listener as (e: SystemLifecycleEvent) => void;
+			eventListeners.add(l);
+			return () => eventListeners.delete(l);
+		},
+		async getSystemQuiet(): Promise<boolean> {
+			return (await ipcRenderer.invoke(CHANNEL.systemQuietGet)) === true;
 		}
+	});
+} else if (
+	isTopFrame &&
+	location.protocol === 'neopbx-app:' &&
+	location.host === 'pages' &&
+	location.pathname === '/offline.html'
+) {
+	contextBridge.exposeInMainWorld('neopbxOffline', {
+		texts: (): Promise<unknown> => ipcRenderer.invoke('neopbx:texts'),
+		info: (): Promise<unknown> => ipcRenderer.invoke(CHANNEL.offlineInfo),
+		onInfo(listener: unknown): () => void {
+			if (typeof listener !== 'function') return () => undefined;
+			const handler = (_e: unknown, v: unknown) => (listener as (info: unknown) => void)(v);
+			ipcRenderer.on(CHANNEL.offlineInfo, handler);
+			return () => ipcRenderer.off(CHANNEL.offlineInfo, handler);
+		},
+		retryNow: (): Promise<unknown> => ipcRenderer.invoke(CHANNEL.offlineRetry),
+		openSettings: (): void => ipcRenderer.send(CHANNEL.offlineSettings)
 	});
 }
