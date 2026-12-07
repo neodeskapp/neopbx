@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/design/design.dart';
@@ -71,5 +72,45 @@ void main() {
     final textField = tester.widget<TextField>(find.byType(TextField));
     expect(textField.enableSuggestions, isFalse);
     expect(textField.autocorrect, isFalse);
+  });
+
+  testWidgets('NeoTopBar gives the phone system picker full available width without truncating Fernhill IT', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: neoTheme(neoLight),
+        home: Scaffold(
+          body: SizedBox(
+            width: 390,
+            child: NeoTopBar(
+              logoLabel: 'NeoPBX',
+              system: PickerButton(
+                label: 'Fernhill IT',
+                semanticLabel: 'Phone system: Fernhill IT. Switch',
+                onPressed: () {},
+              ),
+              settings: NeoIconButton(icon: NeoIcons.settings, label: 'Settings', onPressed: () {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(
+      () => precacheImage(const AssetImage('assets/logo/logo-on-light-128h.png'), tester.element(find.byType(NeoLogo))),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.getSize(find.byType(NeoLogo)).width, greaterThan(80));
+    final paragraph = tester.renderObject<RenderParagraph>(find.text('Fernhill IT'));
+    expect(
+      paragraph.didExceedMaxLines,
+      isFalse,
+      reason: 'Fernhill IT fits inside the 390 px top bar and must not truncate to Fernhill...',
+    );
+    // Still aligned to the end next to the settings icon.
+    final pickerRect = tester.getRect(find.byType(PickerButton));
+    final settingsRect = tester.getRect(find.byType(NeoIconButton));
+    expect(settingsRect.left - pickerRect.right, closeTo(NeoSpace.s2, 1));
   });
 }
