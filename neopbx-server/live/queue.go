@@ -54,7 +54,7 @@ func (q Queue) MarshalJSON() ([]byte, error) {
 		ID       string `json:"id"`
 		Waiting  int    `json:"waiting"`
 		LoggedIn *bool  `json:"logged_in,omitempty"`
-		State    string `json:"state,omitempty"`
+		State    string `json:"state"`
 	}{
 		ID:       q.ID,
 		Waiting:  q.Waiting,

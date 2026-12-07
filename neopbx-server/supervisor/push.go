@@ -77,19 +77,14 @@ func readAudience(ctx context.Context, db *store.DB, queueID string) audience {
 	return a
 }
 
-// readQueueAgents returns each agent's own live state in the queue, taken
-// from the engine's LiveSummary payload when present and falling back to
-// queue_agents/queue_breaks otherwise.
+// readQueueAgents returns each current queue_agents member's own live state
+// in the queue, overlaying the engine's LiveSummary states onto the current
+// queue_agents rows so an agent removed from the queue stops receiving
+// queue.changed immediately even when an in-flight LiveSummary still listed
+// them.
 func readQueueAgents(ctx context.Context, db *store.DB, queueID string, payload any) map[string]live.QueueAgent {
-	if ls, ok := payload.(queues.LiveSummary); ok {
-		out := make(map[string]live.QueueAgent, len(ls.Members))
-		for ext, st := range ls.Members {
-			out[ext] = live.QueueAgent{
-				LoggedIn: st != queues.AgentLoggedOut,
-				State:    string(st),
-			}
-		}
-		return out
+	if db == nil {
+		return nil
 	}
 	id, err := strconv.ParseInt(queueID, 10, 64)
 	if err != nil {
@@ -104,6 +99,7 @@ func readQueueAgents(ctx context.Context, db *store.DB, queueID string, payload 
 		return nil
 	}
 	defer rows.Close()
+	liveSummary, hasLive := payload.(queues.LiveSummary)
 	out := map[string]live.QueueAgent{}
 	for rows.Next() {
 		var ext int64
@@ -112,13 +108,23 @@ func readQueueAgents(ctx context.Context, db *store.DB, queueID string, payload 
 		if err := rows.Scan(&ext, &loggedIn, &onBreak); err != nil {
 			continue
 		}
+		extText := strconv.FormatInt(ext, 10)
+		if hasLive {
+			if st, ok := liveSummary.Members[extText]; ok {
+				out[extText] = live.QueueAgent{
+					LoggedIn: st != queues.AgentLoggedOut,
+					State:    string(st),
+				}
+				continue
+			}
+		}
 		st := string(queues.AgentAvailable)
 		if loggedIn == 0 {
 			st = string(queues.AgentLoggedOut)
 		} else if onBreak {
 			st = string(queues.AgentOnBreak)
 		}
-		out[strconv.FormatInt(ext, 10)] = live.QueueAgent{
+		out[extText] = live.QueueAgent{
 			LoggedIn: loggedIn != 0,
 			State:    st,
 		}

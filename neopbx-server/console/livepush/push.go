@@ -76,6 +76,9 @@ type Options struct {
 	// OnOnline runs when an account's count of active non-restricted
 	// sockets moves between zero and one.
 	OnOnline func(accountID int64, online bool)
+	// OnOnlineBatch, when set, receives coalesced 0 <-> 1 online
+	// transitions in batches instead of OnOnline one by one.
+	OnOnlineBatch func(transitions map[int64]bool)
 	// Dropped counts the live messages lost on the way (the bus's and
 	// the hub's); when it grows every socket gets resync. Nil counts the
 	// bus's.
@@ -90,13 +93,16 @@ type Options struct {
 type Service struct {
 	o Options
 
-	mu      sync.Mutex
-	clients map[*client]struct{}
+	mu              sync.Mutex
+	clients         map[*client]struct{}
+	activeByAccount map[int64]int
+	pendingOnline   map[int64]struct{}
+	publishedOnline map[int64]bool
+	onlineDraining  bool
+	stopped         bool
+	onlineWG        sync.WaitGroup
 	// recheck asks every socket's watch to check now.
 	recheck chan struct{}
-
-	onlineMu   sync.Mutex
-	lastOnline map[int64]bool
 
 	sent, frames int64
 }
@@ -121,32 +127,42 @@ func New(o Options) *Service {
 	if o.Extension == nil {
 		o.Extension = func(context.Context, int64) (string, error) { return "", nil }
 	}
-	return &Service{o: o, clients: map[*client]struct{}{}, recheck: make(chan struct{})}
+	return &Service{
+		o:               o,
+		clients:         map[*client]struct{}{},
+		activeByAccount: map[int64]int{},
+		pendingOnline:   map[int64]struct{}{},
+		publishedOnline: map[int64]bool{},
+		recheck:         make(chan struct{}),
+	}
 }
 
 // Sees reports whether an account with these grants and this extension
 // may get a message for the audience.
 func Sees(a live.Audience, g *access.Grants, extension string) bool {
-	if g != nil && slices.Contains(a.Accounts, g.AccountID) {
+	if g == nil {
+		return false
+	}
+	if g.Restricted {
+		return a.Permission == "" && len(a.Permissions) == 0 &&
+			len(a.MemberDepartments) == 0 && !a.PublishedDepartment &&
+			len(a.Accounts) == 0 && len(a.Extensions) == 0
+	}
+	if slices.Contains(a.Accounts, g.AccountID) {
 		return true
 	}
-	if g != nil && extension != "" && slices.Contains(a.Extensions, extension) {
+	if extension != "" && slices.Contains(a.Extensions, extension) {
 		return true
 	}
 	if a.Permission == "" && len(a.Permissions) == 0 && len(a.MemberDepartments) == 0 && !a.PublishedDepartment {
 		return len(a.Accounts) == 0 && len(a.Extensions) == 0
 	}
-	if g == nil {
-		return false
+	if a.PublishedDepartment {
+		return true
 	}
-	if !g.Restricted {
-		if a.PublishedDepartment {
+	for _, d := range a.MemberDepartments {
+		if g.Member(d) {
 			return true
-		}
-		for _, d := range a.MemberDepartments {
-			if g.Member(d) {
-				return true
-			}
 		}
 	}
 	if a.Permission == "" && len(a.Permissions) == 0 {
@@ -178,6 +194,8 @@ func Sees(a live.Audience, g *access.Grants, extension string) bool {
 type client struct {
 	send          func(text []byte)
 	impersonating bool
+	// countedAccount is guarded by Service.mu.
+	countedAccount int64
 
 	mu        sync.Mutex
 	grants    *access.Grants
@@ -207,7 +225,7 @@ func (c *client) queue(m *live.Message) {
 	g, ext := c.who()
 	full := Sees(m.Audience, g, ext)
 	if m.For != nil {
-		if g == nil {
+		if g == nil || g.Restricted {
 			return
 		}
 		m = m.For(full, ext)
@@ -296,11 +314,7 @@ func (s *Service) serve(u *ws.Upgrade) {
 	defer conn.Wait()
 	c := &client{send: func(b []byte) { conn.SendText(string(b)) }, impersonating: cs.Impersonating(), grants: g, extension: ext}
 	s.add(c)
-	defer func() {
-		s.remove(c)
-		s.notifyOnline(cs.AccountID)
-	}()
-	s.notifyOnline(cs.AccountID)
+	defer s.remove(c)
 	stop := s.watch(conn, c, cs)
 	defer stop()
 	if err := conn.Discard(); err != nil {
@@ -318,15 +332,64 @@ func refusal(reason string) int {
 	return http.StatusUnauthorized
 }
 
+func activeAccountOf(c *client, g *access.Grants) int64 {
+	if c == nil || c.impersonating || g == nil || g.Restricted || g.AccountID <= 0 {
+		return 0
+	}
+	return g.AccountID
+}
+
 func (s *Service) add(c *client) {
+	g, _ := c.who()
+	acct := activeAccountOf(c, g)
 	s.mu.Lock()
 	s.clients[c] = struct{}{}
+	if acct != 0 {
+		c.countedAccount = acct
+		s.activeByAccount[acct]++
+		if s.activeByAccount[acct] == 1 {
+			s.scheduleOnlineLocked(acct)
+		}
+	}
 	s.mu.Unlock()
 }
 
 func (s *Service) remove(c *client) {
 	s.mu.Lock()
 	delete(s.clients, c)
+	if acct := c.countedAccount; acct != 0 {
+		c.countedAccount = 0
+		if s.activeByAccount[acct] <= 1 {
+			delete(s.activeByAccount, acct)
+			s.scheduleOnlineLocked(acct)
+		} else {
+			s.activeByAccount[acct]--
+		}
+	}
+	s.mu.Unlock()
+}
+
+func (s *Service) updateClient(c *client, g *access.Grants, ext string) {
+	c.set(g, ext)
+	next := activeAccountOf(c, g)
+	s.mu.Lock()
+	if _, alive := s.clients[c]; alive && c.countedAccount != next {
+		if prev := c.countedAccount; prev != 0 {
+			if s.activeByAccount[prev] <= 1 {
+				delete(s.activeByAccount, prev)
+				s.scheduleOnlineLocked(prev)
+			} else {
+				s.activeByAccount[prev]--
+			}
+		}
+		c.countedAccount = next
+		if next != 0 {
+			s.activeByAccount[next]++
+			if s.activeByAccount[next] == 1 {
+				s.scheduleOnlineLocked(next)
+			}
+		}
+	}
 	s.mu.Unlock()
 }
 
@@ -334,36 +397,67 @@ func (s *Service) remove(c *client) {
 // socket: a tab of the console or the web caller that gets its live
 // messages (the chat pushes to browsers only when none is open).
 func (s *Service) Connected(accountID int64) bool {
-	for _, c := range s.list() {
-		if g, _ := c.who(); g != nil && !g.Restricted && g.AccountID == accountID {
-			return true
-		}
+	if accountID <= 0 {
+		return false
 	}
-	return false
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.activeByAccount[accountID] > 0
 }
 
-// notifyOnline reports a 0 <-> 1 online transition to Options.OnOnline.
-// Serialising on onlineMu guarantees concurrent connects and disconnects
-// never publish out of order.
-func (s *Service) notifyOnline(accountID int64) {
-	if s.o.OnOnline == nil || accountID == 0 {
+func (s *Service) scheduleOnlineLocked(accountID int64) {
+	if s.stopped || (s.o.OnOnline == nil && s.o.OnOnlineBatch == nil) || accountID <= 0 {
 		return
 	}
-	s.onlineMu.Lock()
-	defer s.onlineMu.Unlock()
-	now := s.Connected(accountID)
-	if s.lastOnline == nil {
-		s.lastOnline = map[int64]bool{}
+	s.pendingOnline[accountID] = struct{}{}
+	if !s.onlineDraining {
+		s.onlineDraining = true
+		s.onlineWG.Add(1)
+		go func() {
+			defer s.onlineWG.Done()
+			s.drainOnline()
+		}()
 	}
-	if s.lastOnline[accountID] == now {
-		return
+}
+
+// drainOnline delivers 0 <-> 1 online transitions outside s.mu, coalescing
+// rapid reconnect flaps and batching sign-in bursts so WebSocket upgrades
+// never block on database queries.
+func (s *Service) drainOnline() {
+	for {
+		s.mu.Lock()
+		if s.stopped || len(s.pendingOnline) == 0 {
+			clear(s.pendingOnline)
+			s.onlineDraining = false
+			s.mu.Unlock()
+			return
+		}
+		batch := make(map[int64]bool, len(s.pendingOnline))
+		for id := range s.pendingOnline {
+			delete(s.pendingOnline, id)
+			now := s.activeByAccount[id] > 0
+			if s.publishedOnline[id] == now {
+				continue
+			}
+			if now {
+				s.publishedOnline[id] = true
+			} else {
+				delete(s.publishedOnline, id)
+			}
+			batch[id] = now
+		}
+		s.mu.Unlock()
+		if len(batch) == 0 {
+			continue
+		}
+		if s.o.OnOnlineBatch != nil {
+			s.o.OnOnlineBatch(batch)
+		} else if s.o.OnOnline != nil {
+			for id, online := range batch {
+				s.o.OnOnline(id, online)
+			}
+		}
 	}
-	if now {
-		s.lastOnline[accountID] = true
-	} else {
-		delete(s.lastOnline, accountID)
-	}
-	s.o.OnOnline(accountID, now)
 }
 
 // Clients counts the open sockets.
@@ -421,8 +515,7 @@ func (s *Service) check(parent context.Context, c *client, cs authn.ConsoleSocke
 	if err != nil {
 		return true
 	}
-	c.set(g, ext)
-	s.notifyOnline(cs.AccountID)
+	s.updateClient(c, g, ext)
 	return true
 }
 
@@ -431,6 +524,13 @@ func (s *Service) Run(ctx context.Context) {
 	if s.o.Bus == nil {
 		return
 	}
+	defer func() {
+		s.mu.Lock()
+		s.stopped = true
+		clear(s.pendingOnline)
+		s.mu.Unlock()
+		s.onlineWG.Wait()
+	}()
 	sub := s.o.Bus.SubscribeBuffered(live.BusType, 4096)
 	defer s.o.Bus.Unsubscribe(sub)
 	settings := s.o.Bus.Subscribe(events.TypeSettingsChanged)
