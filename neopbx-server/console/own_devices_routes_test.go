@@ -236,7 +236,9 @@ func TestOwnDevicesRoutes(t *testing.T) {
 
 		// Bob dials Uma first, then Carol dials Uma second.
 		b1.Dial("201")
-		waitFor(t, func() bool { return len(office.do("GET", "/api/me/calls", nil).want(t, 200, "first ringing").items()) == 1 })
+		waitFor(t, func() bool {
+			return len(office.do("GET", "/api/me/calls", nil).want(t, 200, "first ringing").items()) == 1
+		})
 		firstCallID := office.do("GET", "/api/me/calls", nil).want(t, 200, "first call").items()[0].(map[string]any)["id"].(string)
 
 		c1Phone.Dial("201")

@@ -220,24 +220,24 @@ type Call struct {
 	// ID is the call's id.
 	ID string
 
-	e            *Engine
-	state        CallState
+	e              *Engine
+	state          CallState
 	wakeDevices    map[string]Device
 	declinedWake   map[string]bool
 	pendingAnswers map[*Leg]*pendingAnswer
-	caller       *Leg
-	legs         []*Leg
-	bridge       asterisk.BridgeID
-	bridgeAlive  bool
-	app          Application
-	timers       map[string]*timer
-	ended        bool
-	dirty        bool
-	seq          int
-	rec          CallRecord
-	segment      int // index of the open segment, or -1
-	dest         Destination
-	endCause     asterisk.Cause
+	caller         *Leg
+	legs           []*Leg
+	bridge         asterisk.BridgeID
+	bridgeAlive    bool
+	app            Application
+	timers         map[string]*timer
+	ended          bool
+	dirty          bool
+	seq            int
+	rec            CallRecord
+	segment        int // index of the open segment, or -1
+	dest           Destination
+	endCause       asterisk.Cause
 	// shownNumber is the caller's number as devices show it, for calls
 	// from the outside world (the national form of the country).
 	shownNumber string
