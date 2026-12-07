@@ -6,6 +6,7 @@ import Flutter
 import ImageIO
 import Network
 import PhotosUI
+import Security
 import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
@@ -63,6 +64,15 @@ final class AppSecurityState {
     if let registrar = registry.registrar(forPlugin: "ChatNotifications") {
       ChatNotificationsPlugin.register(with: registrar)
     }
+    if let registrar = registry.registrar(forPlugin: "InstallKey") {
+      InstallKeyPlugin.register(with: registrar)
+    }
+    if let registrar = registry.registrar(forPlugin: "PasskeySignIn") {
+      PasskeySignInPlugin.register(with: registrar)
+    }
+    if let registrar = registry.registrar(forPlugin: "Enrolment") {
+      EnrolmentPlugin.register(with: registrar)
+    }
     if let registrar = registry.registrar(forPlugin: "PhonePlatform") {
       PhonePlatformPlugin.register(with: registrar)
     }
@@ -91,20 +101,29 @@ class BrowserSignIn: NSObject, FlutterPlugin, ASWebAuthenticationPresentationCon
       return
     }
     session?.cancel()
-    let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { callback, error in
-      if let callback = callback {
-        result(callback.absoluteString)
-      } else if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
-        result(nil)
-      } else {
-        result(FlutterError(code: "browser_failed", message: error?.localizedDescription, details: nil))
+    var authSession: ASWebAuthenticationSession?
+    authSession = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { [weak self] callback, error in
+      DispatchQueue.main.async {
+        if self?.session === authSession {
+          self?.session = nil
+        }
+        if let callback = callback {
+          result(callback.absoluteString)
+        } else if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
+          result(nil)
+        } else {
+          result(FlutterError(code: "browser_failed", message: error?.localizedDescription, details: nil))
+        }
       }
     }
     // No shared cookies with Safari: each sign-in starts clean.
-    session.prefersEphemeralWebBrowserSession = true
-    session.presentationContextProvider = self
-    self.session = session
-    session.start()
+    authSession?.prefersEphemeralWebBrowserSession = true
+    authSession?.presentationContextProvider = self
+    self.session = authSession
+    if authSession?.start() != true {
+      self.session = nil
+      result(FlutterError(code: "browser_failed", message: "Could not open the sign-in browser.", details: nil))
+    }
   }
 
   func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
@@ -1270,6 +1289,624 @@ class DiagnosticsPlugin: NSObject, FlutterPlugin {
       }
     } catch {
       result(FlutterError(code: "export_failed", message: error.localizedDescription, details: nil))
+    }
+  }
+}
+
+/// The channel org.neopbx.app/install_key: generates and uses non-exportable
+/// P-256 signing keys in the Secure Enclave when available (otherwise the
+/// device-only Keychain), never included in backups, one per phone system.
+class InstallKeyPlugin: NSObject, FlutterPlugin {
+  private let queue = DispatchQueue(label: "org.neopbx.app.install_key")
+  private static let keyIdPattern = try! NSRegularExpression(pattern: "^[A-Za-z0-9._-]{1,128}$")
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "org.neopbx.app/install_key", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(InstallKeyPlugin(), channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "ensureKey":
+      guard let args = call.arguments as? [String: Any],
+            let keyId = args["keyId"] as? String,
+            isValidKeyId(keyId)
+      else {
+        result(FlutterError(code: "bad_arguments", message: "invalid keyId", details: nil))
+        return
+      }
+      queue.async {
+        let reply = self.ensureKey(keyId: keyId)
+        DispatchQueue.main.async { result(reply) }
+      }
+    case "sign":
+      guard let args = call.arguments as? [String: Any],
+            let keyId = args["keyId"] as? String,
+            isValidKeyId(keyId),
+            let message = args["message"] as? FlutterStandardTypedData
+      else {
+        result(FlutterError(code: "bad_arguments", message: "invalid keyId or message", details: nil))
+        return
+      }
+      queue.async {
+        let reply = self.sign(keyId: keyId, message: message.data)
+        DispatchQueue.main.async { result(reply) }
+      }
+    case "deleteKey":
+      guard let args = call.arguments as? [String: Any],
+            let keyId = args["keyId"] as? String,
+            isValidKeyId(keyId)
+      else {
+        result(FlutterError(code: "bad_arguments", message: "invalid keyId", details: nil))
+        return
+      }
+      queue.async {
+        self.deleteKey(keyId: keyId)
+        DispatchQueue.main.async { result(nil) }
+      }
+    case "hasKey":
+      guard let args = call.arguments as? [String: Any],
+            let keyId = args["keyId"] as? String,
+            isValidKeyId(keyId)
+      else {
+        result(FlutterError(code: "bad_arguments", message: "invalid keyId", details: nil))
+        return
+      }
+      queue.async {
+        let exists = self.findKey(keyId: keyId) != nil
+        DispatchQueue.main.async { result(exists) }
+      }
+    case "installName":
+      let model = UIDevice.current.model.trimmingCharacters(in: .whitespacesAndNewlines)
+      result(model.isEmpty ? "NeoPBX" : "NeoPBX on \(model)")
+    case "lockDirectory":
+      let dir = FileManager.default.temporaryDirectory.appendingPathComponent("neopbx_locks", isDirectory: true)
+      do {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        result(dir.path)
+      } catch {
+        result(FlutterError(code: "lock_dir_failed", message: error.localizedDescription, details: nil))
+      }
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func isValidKeyId(_ keyId: String) -> Bool {
+    let range = NSRange(keyId.startIndex..<keyId.endIndex, in: keyId)
+    return Self.keyIdPattern.firstMatch(in: keyId, range: range) != nil
+  }
+
+  private func tagData(for keyId: String) -> Data {
+    Data("org.neopbx.app.install.\(keyId)".utf8)
+  }
+
+  private func findKey(keyId: String) -> (SecKey, Bool)? {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassKey,
+      kSecAttrApplicationTag as String: tagData(for: keyId),
+      kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+      kSecAttrKeyClass as String: kSecAttrKeyClassPrivate,
+      kSecAttrSynchronizable as String: false,
+      kSecReturnRef as String: true,
+      kSecReturnAttributes as String: true,
+    ]
+    var item: CFTypeRef?
+    let status = SecItemCopyMatching(query as CFDictionary, &item)
+    guard status == errSecSuccess,
+          let dict = item as? [String: Any],
+          let ref = dict[kSecValueRef as String]
+    else {
+      return nil
+    }
+    let key = ref as! SecKey
+    let tokenId = dict[kSecAttrTokenID as String] as? String
+    return (key, tokenId == (kSecAttrTokenIDSecureEnclave as String))
+  }
+
+  private func createKey(keyId: String) -> (SecKey?, Bool, String?) {
+    let tag = tagData(for: keyId)
+    #if !targetEnvironment(simulator)
+    var acError: Unmanaged<CFError>?
+    if let access = SecAccessControlCreateWithFlags(
+      kCFAllocatorDefault,
+      kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+      .privateKeyUsage,
+      &acError
+    ) {
+      let enclaveAttrs: [String: Any] = [
+        kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+        kSecAttrKeySizeInBits as String: 256,
+        kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave,
+        kSecPrivateKeyAttrs as String: [
+          kSecAttrIsPermanent as String: true,
+          kSecAttrApplicationTag as String: tag,
+          kSecAttrAccessControl as String: access,
+        ],
+      ]
+      var enclaveErr: Unmanaged<CFError>?
+      if let key = SecKeyCreateRandomKey(enclaveAttrs as CFDictionary, &enclaveErr) {
+        return (key, true, nil)
+      }
+    }
+    #endif
+    let keychainAttrs: [String: Any] = [
+      kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+      kSecAttrKeySizeInBits as String: 256,
+      kSecAttrSynchronizable as String: false,
+      kSecPrivateKeyAttrs as String: [
+        kSecAttrIsPermanent as String: true,
+        kSecAttrIsExtractable as String: false,
+        kSecAttrApplicationTag as String: tag,
+        kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+      ],
+    ]
+    var err: Unmanaged<CFError>?
+    if let key = SecKeyCreateRandomKey(keychainAttrs as CFDictionary, &err) {
+      return (key, false, nil)
+    }
+    let message = err?.takeRetainedValue().localizedDescription ?? "could not create install key"
+    return (nil, false, message)
+  }
+
+  private func ensureKey(keyId: String) -> Any {
+    let privateKey: SecKey
+    let hardwareBacked: Bool
+    if let existing = findKey(keyId: keyId) {
+      privateKey = existing.0
+      hardwareBacked = existing.1
+    } else {
+      let created = createKey(keyId: keyId)
+      guard let key = created.0 else {
+        return FlutterError(code: "keystore_error", message: created.2 ?? "key creation failed", details: nil)
+      }
+      privateKey = key
+      hardwareBacked = created.1
+    }
+    guard let publicKey = SecKeyCopyPublicKey(privateKey) else {
+      return FlutterError(code: "keystore_error", message: "could not read public key", details: nil)
+    }
+    var err: Unmanaged<CFError>?
+    guard let raw = SecKeyCopyExternalRepresentation(publicKey, &err) as Data? else {
+      return FlutterError(code: "keystore_error", message: err?.takeRetainedValue().localizedDescription, details: nil)
+    }
+    guard raw.count == 65, raw[0] == 0x04 else {
+      return FlutterError(code: "keystore_error", message: "unexpected P-256 public key format", details: nil)
+    }
+    let x = raw.subdata(in: 1..<33)
+    let y = raw.subdata(in: 33..<65)
+    return [
+      "keyId": keyId,
+      "x": FlutterStandardTypedData(bytes: x),
+      "y": FlutterStandardTypedData(bytes: y),
+      "hardwareBacked": hardwareBacked,
+    ]
+  }
+
+  private func sign(keyId: String, message: Data) -> Any {
+    guard let (privateKey, _) = findKey(keyId: keyId) else {
+      return FlutterError(code: "key_not_found", message: "install key missing", details: nil)
+    }
+    var err: Unmanaged<CFError>?
+    guard let sig = SecKeyCreateSignature(
+      privateKey,
+      .ecdsaSignatureMessageX962SHA256,
+      message as CFData,
+      &err
+    ) as Data? else {
+      return FlutterError(code: "sign_failed", message: err?.takeRetainedValue().localizedDescription, details: nil)
+    }
+    return FlutterStandardTypedData(bytes: sig)
+  }
+
+  private func deleteKey(keyId: String) {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassKey,
+      kSecAttrApplicationTag as String: tagData(for: keyId),
+      kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+      kSecAttrKeyClass as String: kSecAttrKeyClassPrivate,
+      kSecAttrSynchronizable as String: false,
+    ]
+    SecItemDelete(query as CFDictionary)
+  }
+}
+
+/// The channel org.neopbx.app/passkey: asserts a passkey through iOS
+/// AuthenticationServices (iOS 15+) and returns the W3C WebAuthn assertion
+/// JSON string, or nil when the person cancelled.
+class PasskeySignInPlugin: NSObject, FlutterPlugin, ASAuthorizationControllerDelegate,
+  ASAuthorizationControllerPresentationContextProviding
+{
+  private var controller: ASAuthorizationController?
+  private var pendingResult: FlutterResult?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "org.neopbx.app/passkey", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(PasskeySignInPlugin(), channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "getAssertion",
+          let args = call.arguments as? [String: Any],
+          let requestJson = args["requestJson"] as? String,
+          let requestData = requestJson.data(using: .utf8),
+          let parsed = try? JSONSerialization.jsonObject(with: requestData) as? [String: Any],
+          let rpId = parsed["rpId"] as? String, !rpId.isEmpty,
+          let challengeStr = parsed["challenge"] as? String,
+          let challengeData = Self.decodeBase64Url(challengeStr)
+    else {
+      result(FlutterError(code: "bad_arguments", message: "valid requestJson with rpId and challenge is required", details: nil))
+      return
+    }
+
+    if let previous = pendingResult {
+      previous(nil)
+      pendingResult = nil
+    }
+    controller = nil
+
+    let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: rpId)
+    let assertionRequest = provider.createCredentialAssertionRequest(challenge: challengeData)
+    if let uv = parsed["userVerification"] as? String {
+      switch uv {
+      case "required":
+        assertionRequest.userVerificationPreference = .required
+      case "discouraged":
+        assertionRequest.userVerificationPreference = .discouraged
+      default:
+        assertionRequest.userVerificationPreference = .preferred
+      }
+    }
+    if let allowList = parsed["allowCredentials"] as? [[String: Any]] {
+      var descriptors: [ASAuthorizationPlatformPublicKeyCredentialDescriptor] = []
+      for item in allowList {
+        if let idStr = item["id"] as? String, let idData = Self.decodeBase64Url(idStr) {
+          descriptors.append(ASAuthorizationPlatformPublicKeyCredentialDescriptor(credentialID: idData))
+        }
+      }
+      if !descriptors.isEmpty {
+        assertionRequest.allowedCredentials = descriptors
+      }
+    }
+
+    let authController = ASAuthorizationController(authorizationRequests: [assertionRequest])
+    authController.delegate = self
+    authController.presentationContextProvider = self
+    pendingResult = result
+    controller = authController
+    authController.performRequests()
+  }
+
+  func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    return scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? ASPresentationAnchor()
+  }
+
+  func authorizationController(
+    controller: ASAuthorizationController,
+    didCompleteWithAuthorization authorization: ASAuthorization
+  ) {
+    DispatchQueue.main.async {
+      let callback = self.pendingResult
+      self.pendingResult = nil
+      self.controller = nil
+      guard let assertion = authorization.credential as? ASAuthorizationPlatformPublicKeyCredentialAssertion else {
+        callback?(FlutterError(code: "passkey_failed", message: "Unexpected credential type.", details: nil))
+        return
+      }
+      let credId = Self.encodeBase64Url(assertion.credentialID)
+      var response: [String: Any] = [
+        "clientDataJSON": Self.encodeBase64Url(assertion.rawClientDataJSON),
+        "authenticatorData": Self.encodeBase64Url(assertion.rawAuthenticatorData),
+        "signature": Self.encodeBase64Url(assertion.signature),
+      ]
+      if let userID = assertion.userID, !userID.isEmpty {
+        response["userHandle"] = Self.encodeBase64Url(userID)
+      }
+      let payload: [String: Any] = [
+        "id": credId,
+        "rawId": credId,
+        "type": "public-key",
+        "response": response,
+      ]
+      guard let data = try? JSONSerialization.data(withJSONObject: payload),
+            let json = String(data: data, encoding: .utf8)
+      else {
+        callback?(FlutterError(code: "passkey_failed", message: "Could not encode assertion.", details: nil))
+        return
+      }
+      callback?(json)
+    }
+  }
+
+  func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+    DispatchQueue.main.async {
+      let callback = self.pendingResult
+      self.pendingResult = nil
+      self.controller = nil
+      if let authError = error as? ASAuthorizationError, authError.code == .canceled {
+        callback?(nil)
+      } else {
+        callback?(FlutterError(code: "passkey_failed", message: error.localizedDescription, details: nil))
+      }
+    }
+  }
+
+  private static func encodeBase64Url(_ data: Data) -> String {
+    data.base64EncodedString()
+      .replacingOccurrences(of: "+", with: "-")
+      .replacingOccurrences(of: "/", with: "_")
+      .replacingOccurrences(of: "=", with: "")
+  }
+
+  private static func decodeBase64Url(_ input: String) -> Data? {
+    var base64 = input
+      .replacingOccurrences(of: "-", with: "+")
+      .replacingOccurrences(of: "_", with: "/")
+    let rem = base64.count % 4
+    if rem == 2 {
+      base64 += "=="
+    } else if rem == 3 {
+      base64 += "="
+    } else if rem == 1 {
+      return nil
+    }
+    return Data(base64Encoded: base64)
+  }
+}
+
+/// The channel org.neopbx.app/enrolment: QR code scanning via AVFoundation
+/// (asking camera permission only on first use), `.enrolment` file picking,
+/// and incoming `neopbx://enrol#...` deep links.
+class EnrolmentPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate {
+  private static var sharedChannel: FlutterMethodChannel?
+  private static var pendingInitialLink: String?
+  private static let maxSetupFileBytes = 8192
+
+  private var pendingFileResult: FlutterResult?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "org.neopbx.app/enrolment", binaryMessenger: registrar.messenger())
+    sharedChannel = channel
+    registrar.addMethodCallDelegate(EnrolmentPlugin(), channel: channel)
+  }
+
+  @discardableResult
+  static func deliver(url: URL) -> Bool {
+    guard url.scheme?.lowercased() == "neopbx", url.host?.lowercased() == "enrol" else {
+      return false
+    }
+    let raw = url.absoluteString
+    let safe = raw.utf8.count > maxSetupFileBytes ? "neopbx://enrol#oversized" : raw
+    if let channel = sharedChannel {
+      DispatchQueue.main.async {
+        channel.invokeMethod("onLink", arguments: safe)
+      }
+    } else {
+      pendingInitialLink = safe
+    }
+    return true
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "scanQrCode":
+      scanQrCode(result: result)
+    case "pickSetupFile":
+      pickSetupFile(result: result)
+    case "takeInitialLink":
+      let link = Self.pendingInitialLink
+      Self.pendingInitialLink = nil
+      result(link)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func topViewController() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    var top = scenes.flatMap { $0.windows }.first { $0.isKeyWindow }?.rootViewController
+    while let presented = top?.presentedViewController {
+      top = presented
+    }
+    return top
+  }
+
+  private func scanQrCode(result: @escaping FlutterResult) {
+    guard AVCaptureDevice.default(for: .video) != nil else {
+      result(FlutterError(code: "camera_unavailable", message: nil, details: nil))
+      return
+    }
+    switch AVCaptureDevice.authorizationStatus(for: .video) {
+    case .authorized:
+      presentScanner(result: result)
+    case .notDetermined:
+      AVCaptureDevice.requestAccess(for: .video) { granted in
+        DispatchQueue.main.async {
+          if granted {
+            self.presentScanner(result: result)
+          } else {
+            result(FlutterError(code: "camera_denied", message: nil, details: nil))
+          }
+        }
+      }
+    case .denied, .restricted:
+      result(FlutterError(code: "camera_denied", message: nil, details: nil))
+    @unknown default:
+      result(FlutterError(code: "camera_denied", message: nil, details: nil))
+    }
+  }
+
+  private func presentScanner(result: @escaping FlutterResult) {
+    guard let presenter = topViewController() else {
+      result(FlutterError(code: "camera_unavailable", message: nil, details: nil))
+      return
+    }
+    let scanner = QrScannerViewController { scanned in
+      result(scanned)
+    }
+    scanner.modalPresentationStyle = .fullScreen
+    presenter.present(scanner, animated: true)
+  }
+
+  private func pickSetupFile(result: @escaping FlutterResult) {
+    guard let presenter = topViewController() else {
+      result(FlutterError(code: "file_read_failed", message: "No presenter available.", details: nil))
+      return
+    }
+    pendingFileResult?(nil)
+    pendingFileResult = result
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.item], asCopy: true)
+    picker.delegate = self
+    picker.allowsMultipleSelection = false
+    presenter.present(picker, animated: true)
+  }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    let callback = pendingFileResult
+    pendingFileResult = nil
+    guard let url = urls.first else {
+      callback?(nil)
+      return
+    }
+    DispatchQueue.global(qos: .userInitiated).async {
+      defer { try? FileManager.default.removeItem(at: url) }
+      do {
+        let attrs = try FileManager.default.attributesOfItem(atPath: url.path)
+        if let size = attrs[.size] as? NSNumber, size.intValue > Self.maxSetupFileBytes {
+          DispatchQueue.main.async {
+            callback?(FlutterError(code: "file_too_large", message: "Setup file is too large.", details: nil))
+          }
+          return
+        }
+        let data = try Data(contentsOf: url)
+        guard data.count <= Self.maxSetupFileBytes, let text = String(data: data, encoding: .utf8) else {
+          DispatchQueue.main.async {
+            callback?(FlutterError(code: "file_read_failed", message: "Setup file is not valid UTF-8.", details: nil))
+          }
+          return
+        }
+        DispatchQueue.main.async { callback?(text) }
+      } catch {
+        DispatchQueue.main.async {
+          callback?(FlutterError(code: "file_read_failed", message: error.localizedDescription, details: nil))
+        }
+      }
+    }
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    let callback = pendingFileResult
+    pendingFileResult = nil
+    callback?(nil)
+  }
+}
+
+private final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
+  private let completion: (String?) -> Void
+  private let session = AVCaptureSession()
+  private var previewLayer: AVCaptureVideoPreviewLayer?
+  private var finished = false
+
+  init(completion: @escaping (String?) -> Void) {
+    self.completion = completion
+    super.init(nibName: nil, bundle: nil)
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    view.backgroundColor = .black
+
+    guard let device = AVCaptureDevice.default(for: .video),
+          let input = try? AVCaptureDeviceInput(device: device),
+          session.canAddInput(input)
+    else {
+      finish(with: nil)
+      return
+    }
+    session.addInput(input)
+
+    let output = AVCaptureMetadataOutput()
+    guard session.canAddOutput(output) else {
+      finish(with: nil)
+      return
+    }
+    session.addOutput(output)
+    output.setMetadataObjectsDelegate(self, queue: DispatchQueue.main)
+    output.metadataObjectTypes = [.qr]
+
+    let layer = AVCaptureVideoPreviewLayer(session: session)
+    layer.videoGravity = .resizeAspectFill
+    layer.frame = view.bounds
+    view.layer.addSublayer(layer)
+    previewLayer = layer
+
+    let cancelButton = UIButton(type: .system)
+    cancelButton.setTitle(NSLocalizedString("Cancel", comment: ""), for: .normal)
+    cancelButton.setTitleColor(.white, for: .normal)
+    cancelButton.backgroundColor = UIColor.black.withAlphaComponent(0.6)
+    cancelButton.layer.cornerRadius = 8
+    cancelButton.contentEdgeInsets = UIEdgeInsets(top: 8, left: 14, bottom: 8, right: 14)
+    cancelButton.translatesAutoresizingMaskIntoConstraints = false
+    cancelButton.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
+    view.addSubview(cancelButton)
+    NSLayoutConstraint.activate([
+      cancelButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16),
+      cancelButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+    ])
+
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      self?.session.startRunning()
+    }
+  }
+
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    previewLayer?.frame = view.bounds
+  }
+
+  override func viewWillDisappear(_ animated: Bool) {
+    super.viewWillDisappear(animated)
+    if session.isRunning {
+      DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        self?.session.stopRunning()
+      }
+    }
+  }
+
+  @objc private func cancelTapped() {
+    finish(with: nil)
+  }
+
+  func metadataOutput(
+    _ output: AVCaptureMetadataOutput,
+    didOutput metadataObjects: [AVMetadataObject],
+    from connection: AVCaptureConnection
+  ) {
+    guard let readable = metadataObjects.first as? AVMetadataMachineReadableCodeObject,
+          let value = readable.stringValue,
+          !value.isEmpty
+    else {
+      return
+    }
+    finish(with: value)
+  }
+
+  private func finish(with value: String?) {
+    guard !finished else { return }
+    finished = true
+    if session.isRunning {
+      DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        self?.session.stopRunning()
+      }
+    }
+    dismiss(animated: true) { [completion] in
+      completion(value)
     }
   }
 }

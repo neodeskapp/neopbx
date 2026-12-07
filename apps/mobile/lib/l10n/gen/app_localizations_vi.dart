@@ -16,6 +16,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get addChecking => 'Đang kiểm tra địa chỉ';
 
   @override
+  String get addErrorAppTooOld => 'Ứng dụng này quá cũ đối với hệ thống điện thoại. Hãy cập nhật ứng dụng rồi thử lại.';
+
+  @override
   String get addErrorCertificate => 'Chứng chỉ của địa chỉ này không hợp lệ nên ứng dụng không kết nối.';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Không có NeoPBX nào trả lời tại địa chỉ này.';
+
+  @override
+  String get addErrorServerTooOld => 'Hệ thống điện thoại này quá cũ đối với ứng dụng. Hãy nhờ quản trị viên cập nhật.';
 
   @override
   String get addText => 'Nhập địa chỉ hệ thống điện thoại của bạn. Quản trị viên có thể cho bạn biết.';
@@ -1191,10 +1197,19 @@ class AppLocalizationsVi extends AppLocalizations {
   String get dialStar => 'Dấu sao';
 
   @override
+  String get errorAddressBlocked => 'Yêu cầu từ địa chỉ của bạn bị chặn.';
+
+  @override
   String get errorNetwork => 'Không kết nối được máy chủ. Hãy kiểm tra kết nối rồi thử lại.';
 
   @override
   String get errorNoPermission => 'Bạn không có quyền làm việc này. Hãy hỏi quản trị viên.';
+
+  @override
+  String get errorRateLimited => 'Quá nhiều yêu cầu. Hãy đợi một chút rồi thử lại.';
+
+  @override
+  String get errorServer => 'Máy chủ gặp lỗi. Hãy thử lại.';
 
   @override
   String get errorTryAgain => 'Thử lại';
@@ -1765,6 +1780,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get save => 'Lưu';
 
   @override
+  String get sessionsAppHeading => 'Phiên ứng dụng';
+
+  @override
+  String get sessionsBrowserHeading => 'Phiên trình duyệt';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Chỉ có thể xem và kết thúc phiên trình duyệt trong bảng điều khiển web.';
+
+  @override
   String get sessionsEmpty => 'Không có phiên.';
 
   @override
@@ -1772,6 +1796,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Không kết thúc được phiên.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Thao tác này sẽ đăng xuất điện thoại này khỏi hệ thống điện thoại này. Bạn có thể đăng nhập lại sau.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2135,6 +2163,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get signIn => 'Đăng nhập';
 
   @override
+  String get signInAddressNotAllowed => 'Không thể kết nối tới hệ thống điện thoại này từ địa chỉ của bạn.';
+
+  @override
   String get signInCode => 'Mã';
 
   @override
@@ -2144,14 +2175,68 @@ class AppLocalizationsVi extends AppLocalizations {
   String get signInCodeTitle => 'Nhập mã';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Tài khoản: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Hãy chắc chắn rằng bạn tin cậy hệ thống điện thoại này trước khi tiếp tục. Điện thoại này sẽ đăng nhập vào tài khoản đã tạo mã.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Cho phép truy cập máy ảnh trong cài đặt điện thoại để quét mã QR, hoặc nhập tệp thiết lập thay thế.';
+
+  @override
+  String get signInEnrolCameraUnavailable => 'Thiết bị này không có máy ảnh. Hãy nhập tệp thiết lập thay thế.';
+
+  @override
+  String get signInEnrolConfirm => 'Đăng nhập vào hệ thống điện thoại này';
+
+  @override
+  String get signInEnrolExpired =>
+      'Mã thiết lập này đã hết hạn hoặc đã được dùng. Hãy tạo mã mới trong bảng điều khiển web rồi thử lại.';
+
+  @override
+  String get signInEnrolInvalid => 'Mã hoặc tệp thiết lập đó không hợp lệ.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Điện thoại này đã có $account trên hệ thống điện thoại này. Tiếp tục sẽ thay thế lần đăng nhập đó.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Hệ thống điện thoại: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Xác nhận thiết lập';
+
+  @override
   String get signInErrorUnknown => 'Đã xảy ra lỗi. Hãy thử lại.';
+
+  @override
+  String get signInImportFile => 'Nhập tệp thiết lập';
 
   @override
   String get signInMustEnrol =>
       'Hệ thống điện thoại của bạn yêu cầu yếu tố thứ hai trước. Hãy thiết lập trong bảng điều khiển web rồi đăng nhập ở đây.';
 
   @override
+  String get signInNoMethods => 'Hệ thống điện thoại này không cung cấp cách đăng nhập nào cho ứng dụng này.';
+
+  @override
   String get signInOtherAddress => 'Dùng địa chỉ khác';
+
+  @override
+  String get signInPasskey => 'Đăng nhập bằng khóa truy cập';
+
+  @override
+  String get signInPasskeyFailed => 'Đăng nhập bằng khóa truy cập không thành công.';
+
+  @override
+  String get signInPasskeyNone => 'Không tìm thấy khóa truy cập cho hệ thống điện thoại này trên điện thoại này.';
 
   @override
   String signInProvider(String name) {
@@ -2169,9 +2254,18 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'Quét mã QR';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Phiên của bạn đã kết thúc trên máy chủ nên bạn cần đăng nhập lại.';
+
+  @override
+  String get signInSessionMigrated => 'Ứng dụng đã cập nhật cách đăng nhập nên bạn cần đăng nhập lại.';
 
   @override
   String signInTitle(String name) {

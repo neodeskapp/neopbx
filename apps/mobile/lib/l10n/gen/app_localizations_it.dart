@@ -16,6 +16,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get addChecking => 'Verifica dell’indirizzo';
 
   @override
+  String get addErrorAppTooOld => 'Questa app è troppo vecchia per il centralino. Aggiorna l’app e riprova.';
+
+  @override
   String get addErrorCertificate => 'Il certificato di questo indirizzo non è valido, quindi l’app non si collega.';
 
   @override
@@ -32,6 +35,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Nessun NeoPBX risponde a questo indirizzo.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'Questo centralino è troppo vecchio per l’app. Chiedi all’amministratore di aggiornarlo.';
 
   @override
   String get addText => 'Digita l’indirizzo del tuo centralino. Il tuo amministratore può dirtelo.';
@@ -1191,10 +1198,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get dialStar => 'Asterisco';
 
   @override
+  String get errorAddressBlocked => 'Le richieste dal tuo indirizzo sono bloccate.';
+
+  @override
   String get errorNetwork => 'Impossibile raggiungere il server. Controlla la connessione e riprova.';
 
   @override
   String get errorNoPermission => 'Non hai i permessi per farlo. Chiedi a un amministratore.';
+
+  @override
+  String get errorRateLimited => 'Troppe richieste. Attendi un momento e riprova.';
+
+  @override
+  String get errorServer => 'Si è verificato un errore sul server. Riprova.';
 
   @override
   String get errorTryAgain => 'Riprova';
@@ -1764,6 +1780,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get save => 'Salva';
 
   @override
+  String get sessionsAppHeading => 'Sessioni delle app';
+
+  @override
+  String get sessionsBrowserHeading => 'Sessioni del browser';
+
+  @override
+  String get sessionsBrowserWebOnly =>
+      'Le sessioni del browser possono essere viste e terminate solo nella console web.';
+
+  @override
   String get sessionsEmpty => 'Nessuna sessione.';
 
   @override
@@ -1771,6 +1797,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Impossibile chiudere la sessione.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Questo disconnette questo telefono da questo centralino. Puoi accedere di nuovo più tardi.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2137,6 +2167,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get signIn => 'Accedi';
 
   @override
+  String get signInAddressNotAllowed => 'Questo centralino non è raggiungibile dal tuo indirizzo.';
+
+  @override
   String get signInCode => 'Codice';
 
   @override
@@ -2147,14 +2180,69 @@ class AppLocalizationsIt extends AppLocalizations {
   String get signInCodeTitle => 'Inserisci il codice';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Account: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Assicurati di fidarti di questo centralino prima di continuare. Il telefono accederà all’account che ha creato il codice.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Consenti l’accesso alla fotocamera nelle impostazioni del telefono per scansionare un codice QR, oppure importa un file di configurazione.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Nessuna fotocamera disponibile su questo dispositivo. Importa invece un file di configurazione.';
+
+  @override
+  String get signInEnrolConfirm => 'Accedi a questo centralino';
+
+  @override
+  String get signInEnrolExpired =>
+      'Questo codice di configurazione è scaduto o è già stato usato. Creane uno nuovo nella console web e riprova.';
+
+  @override
+  String get signInEnrolInvalid => 'Questo codice o file di configurazione non è valido.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Questo telefono ha già $account su questo centralino. Continuando sostituirai quell’accesso.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Centralino: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Conferma configurazione';
+
+  @override
   String get signInErrorUnknown => 'Qualcosa è andato storto. Riprova.';
+
+  @override
+  String get signInImportFile => 'Importa file di configurazione';
 
   @override
   String get signInMustEnrol =>
       'Il tuo centralino chiede prima un secondo fattore. Configuralo nella console web, poi accedi qui.';
 
   @override
+  String get signInNoMethods => 'Questo centralino non offre alcun modo per accedere da questa app.';
+
+  @override
   String get signInOtherAddress => 'Usa un altro indirizzo';
+
+  @override
+  String get signInPasskey => 'Accedi con una passkey';
+
+  @override
+  String get signInPasskeyFailed => 'L\'accesso con la passkey non ha funzionato.';
+
+  @override
+  String get signInPasskeyNone => 'Nessuna passkey per questo centralino trovata su questo telefono.';
 
   @override
   String signInProvider(String name) {
@@ -2172,9 +2260,18 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'Scansiona codice QR';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'La tua sessione è terminata sul server, quindi devi accedere di nuovo.';
+
+  @override
+  String get signInSessionMigrated => 'L’app ha aggiornato il metodo di accesso, quindi devi accedere di nuovo.';
 
   @override
   String signInTitle(String name) {

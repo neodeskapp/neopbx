@@ -8,6 +8,10 @@ import 'sip_socket.dart';
 
 /// `dart:io` implementation of [SipSocket] for mobile, desktop and CLI targets.
 class IoSipSocket implements SipSocket {
+  /// Wraps an already-upgraded [WebSocket] (such as an app-session DPoP SIP
+  /// socket opened by `ServerConnection.openSipSocket`).
+  IoSipSocket.fromWebSocket(WebSocket socket) : this._(socket);
+
   IoSipSocket._(this._socket) {
     _subscription = _socket.listen(
       (dynamic event) {

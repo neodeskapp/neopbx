@@ -16,6 +16,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get addChecking => 'पता जाँचा जा रहा है';
 
   @override
+  String get addErrorAppTooOld => 'यह ऐप फ़ोन सिस्टम के लिए बहुत पुराना है. ऐप अपडेट करें और फिर कोशिश करें.';
+
+  @override
   String get addErrorCertificate => 'इस पते का प्रमाणपत्र मान्य नहीं है, इसलिए ऐप नहीं जुड़ता.';
 
   @override
@@ -32,6 +35,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'इस पते पर कोई NeoPBX जवाब नहीं देता.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'यह फ़ोन सिस्टम इस ऐप के लिए बहुत पुराना है. अपने एडमिन से इसे अपडेट करने को कहें.';
 
   @override
   String get addText => 'अपने फ़ोन सिस्टम का पता लिखें. आपके व्यवस्थापक इसे बता सकते हैं.';
@@ -1190,10 +1197,19 @@ class AppLocalizationsHi extends AppLocalizations {
   String get dialStar => 'स्टार';
 
   @override
+  String get errorAddressBlocked => 'आपके पते से आने वाले अनुरोध ब्लॉक हैं।';
+
+  @override
   String get errorNetwork => 'सर्वर तक नहीं पहुँच सके। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
   String get errorNoPermission => 'आपको यह करने की अनुमति नहीं है। किसी व्यवस्थापक से पूछें।';
+
+  @override
+  String get errorRateLimited => 'बहुत सारे अनुरोध। थोड़ा रुकें और फिर कोशिश करें।';
+
+  @override
+  String get errorServer => 'सर्वर में कोई गड़बड़ी हुई। फिर से कोशिश करें।';
 
   @override
   String get errorTryAgain => 'फिर से कोशिश करें';
@@ -1763,6 +1779,15 @@ class AppLocalizationsHi extends AppLocalizations {
   String get save => 'सहेजें';
 
   @override
+  String get sessionsAppHeading => 'ऐप सत्र';
+
+  @override
+  String get sessionsBrowserHeading => 'ब्राउज़र सत्र';
+
+  @override
+  String get sessionsBrowserWebOnly => 'ब्राउज़र सत्र केवल वेब कंसोल में देखे और समाप्त किए जा सकते हैं.';
+
+  @override
   String get sessionsEmpty => 'कोई सेशन नहीं।';
 
   @override
@@ -1770,6 +1795,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'सेशन खत्म नहीं हो सका।';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'इससे यह फ़ोन इस फ़ोन सिस्टम से साइन आउट हो जाएगा. आप बाद में फिर साइन इन कर सकते हैं.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2133,6 +2162,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get signIn => 'साइन इन करें';
 
   @override
+  String get signInAddressNotAllowed => 'इस फ़ोन सिस्टम तक आपके पते से नहीं पहुँचा जा सकता।';
+
+  @override
   String get signInCode => 'कोड';
 
   @override
@@ -2142,14 +2174,69 @@ class AppLocalizationsHi extends AppLocalizations {
   String get signInCodeTitle => 'कोड डालें';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'खाता: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'आगे बढ़ने से पहले पक्का करें कि आप इस फ़ोन सिस्टम पर भरोसा करते हैं. यह फ़ोन उस खाते में साइन इन होगा जिसने कोड बनाया था.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'QR कोड स्कैन करने के लिए फ़ोन की सेटिंग्स में कैमरा अनुमति दें, या इसके बजाय सेटअप फ़ाइल इम्पोर्ट करें.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'इस डिवाइस पर कोई कैमरा उपलब्ध नहीं है. इसके बजाय सेटअप फ़ाइल इम्पोर्ट करें.';
+
+  @override
+  String get signInEnrolConfirm => 'इस फ़ोन सिस्टम में साइन इन करें';
+
+  @override
+  String get signInEnrolExpired =>
+      'यह सेटअप कोड समाप्त हो गया है या पहले ही उपयोग हो चुका है. वेब कंसोल में नया कोड बनाएँ और फिर कोशिश करें.';
+
+  @override
+  String get signInEnrolInvalid => 'वह सेटअप कोड या फ़ाइल मान्य नहीं है.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'इस फ़ोन पर इस फ़ोन सिस्टम के लिए $account पहले से है. आगे बढ़ने पर वह साइन-इन बदल जाएगा.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'फ़ोन सिस्टम: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'सेटअप की पुष्टि करें';
+
+  @override
   String get signInErrorUnknown => 'कुछ गड़बड़ हो गई. फिर से कोशिश करें.';
+
+  @override
+  String get signInImportFile => 'सेटअप फ़ाइल इम्पोर्ट करें';
 
   @override
   String get signInMustEnrol =>
       'आपका फ़ोन सिस्टम पहले दूसरा फ़ैक्टर माँगता है. उसे वेब कंसोल में सेट करें, फिर यहाँ साइन इन करें.';
 
   @override
+  String get signInNoMethods => 'यह फ़ोन सिस्टम इस ऐप से साइन इन करने का कोई तरीका नहीं देता.';
+
+  @override
   String get signInOtherAddress => 'दूसरा पता इस्तेमाल करें';
+
+  @override
+  String get signInPasskey => 'पासकी से साइन इन करें';
+
+  @override
+  String get signInPasskeyFailed => 'पासकी से साइन इन नहीं हो पाया।';
+
+  @override
+  String get signInPasskeyNone => 'इस फ़ोन पर इस फ़ोन सिस्टम के लिए कोई पासकी नहीं मिली.';
 
   @override
   String signInProvider(String name) {
@@ -2167,9 +2254,18 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'QR कोड स्कैन करें';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'सर्वर पर आपका सत्र समाप्त हो गया है, इसलिए आपको फिर से साइन इन करना होगा.';
+
+  @override
+  String get signInSessionMigrated => 'इस ऐप में साइन-इन का तरीका अपडेट हुआ है, इसलिए आपको फिर से साइन इन करना होगा.';
 
   @override
   String signInTitle(String name) {

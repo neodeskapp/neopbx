@@ -34,3 +34,6 @@ const pubspecLockPath = 'pubspec.lock';
 /// The generated open-source licences table from [pubspecLockPath] and
 /// [thirdPartyNoticesPath].
 const licencesDartPath = 'lib/core/licences.g.dart';
+
+/// The shared DPoP test vectors verified by both Go and Dart.
+const dpopVectorsPath = '../../neopbx-server/console/appsession/testdata/dpop_vectors.json';

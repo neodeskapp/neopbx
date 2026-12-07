@@ -15,6 +15,10 @@ void main() {
     final sampleSid = List.filled(4, '0123456789abcdef').join();
     final sampleToken = ['npt', 'sample123', 'XYZ'].join('_');
     final standaloneToken = ['npt', 'standalone987', 'ABC'].join('_');
+    final sampleAccessToken = ['npa', 'accessSecret123', 'XYZ'].join('_');
+    final sampleRefreshToken = ['npr', 'refreshSecret987', 'ABC'].join('_');
+    final enrolSecret = 'enrolSecretValue_987654321';
+    final oauthCode = 'oauthCodeValue_987654321';
     final system = fernhill();
     final shortUserSystem = PhoneSystem(
       id: 'short',
@@ -43,6 +47,7 @@ void main() {
         'Standalone key $standaloneToken and Cookie: neopbx.sid=$sampleSid; neopbx.csrf=shortcsrf',
         'token=$sampleToken wss://sip.relay.example/ws/sip turn:turn.relay.example:3478 sips:200@sip.relay.example',
         'Call from Clara Fernhill (+49 30 23125 200) ext 200 to 030 23125 417 and 030/23125 999 at 198.51.100.42 and [2001:db8::42]:5061 clara@fernhill.example',
+        'DPoP $sampleAccessToken refresh=$sampleRefreshToken standalone $sampleRefreshToken neopbx://enrol#v=1&secret=$enrolSecret org.neopbx.app:/sign-in#code=$oauthCode',
       ],
     );
 
@@ -70,6 +75,10 @@ void main() {
       'e2e_owner',
       sampleToken,
       standaloneToken,
+      sampleAccessToken,
+      sampleRefreshToken,
+      enrolSecret,
+      oauthCode,
       sampleJwt,
       rawJwt,
       sampleSid,

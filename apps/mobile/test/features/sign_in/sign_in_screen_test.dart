@@ -3,7 +3,9 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/core/api/app_session.dart';
 import 'package:neopbx/core/api/server_address.dart';
+import 'package:neopbx/features/sign_in/enrolment_uri.dart';
 import 'package:neopbx/features/sign_in/sign_in_controller.dart';
 
 import '../../support/harness.dart';
@@ -86,5 +88,126 @@ void main() {
       overrides: [signInProvider.overrideWith(() => _Preset(states['password']!))],
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a server too old for app sessions shows one sentence explaining it needs an update', (tester) async {
+    await pumpApp(
+      tester,
+      systems: [],
+      overrides: [signInProvider.overrideWith(() => _Preset(const SignInState(problem: SignInProblem.serverTooOld)))],
+    );
+    expect(find.textContaining('too old for the app'), findsOneWidget);
+  });
+
+  testWidgets('hides password fields when discovery disables password sign-in', (tester) async {
+    await pumpApp(
+      tester,
+      systems: [],
+      overrides: [
+        signInProvider.overrideWith(
+          () => _Preset(
+            SignInState(
+              step: SignInStep.password,
+              address: _address,
+              version: '0.0.92',
+              passwordEnabled: false,
+              providers: const [SignInProvider('1', 'Fernhill Login')],
+            ),
+          ),
+        ),
+      ],
+    );
+    expect(find.byKey(const ValueKey('username')), findsNothing);
+    expect(find.byKey(const ValueKey('password')), findsNothing);
+    expect(find.text('Sign in with Fernhill Login'), findsOneWidget);
+  });
+
+  testWidgets('a phone system signed out after refused refresh shows why in the shell', (tester) async {
+    await pumpApp(
+      tester,
+      systems: [fernhill(signedIn: false).copyWith(signedOutReason: AppSignOutReason.refreshRefused)],
+    );
+    expect(find.text('Your session ended on the server, so you need to sign in again.'), findsOneWidget);
+    expect(find.text('Sign in again'), findsOneWidget);
+  });
+
+  testWidgets('shows passkey button only when discovery enables passkeys for this platform', (tester) async {
+    await pumpApp(
+      tester,
+      systems: [],
+      overrides: [
+        signInProvider.overrideWith(
+          () => _Preset(
+            SignInState(step: SignInStep.password, address: _address, version: '0.0.92', passkeyEnabled: true),
+          ),
+        ),
+      ],
+    );
+    expect(find.text('Sign in with a passkey'), findsOneWidget);
+  });
+
+  testWidgets('enrolment confirmation shows server and account before sending and never shows secret', (tester) async {
+    const secret = 'never_show_this_enrolment_secret_12345';
+    final enrol = EnrolmentLink(server: _address, secret: secret, account: 'Clara Fernhill');
+    await pumpApp(
+      tester,
+      systems: [],
+      overrides: [
+        signInProvider.overrideWith(
+          () => _Preset(
+            SignInState(
+              step: SignInStep.enrolConfirm,
+              address: _address,
+              pendingEnrolment: enrol,
+              existingEnrolAccount: 'Ada Kim',
+            ),
+          ),
+        ),
+      ],
+    );
+    expect(find.text('Confirm setup'), findsOneWidget);
+    expect(find.text('Phone system: pbx.fernhill.example'), findsOneWidget);
+    expect(find.text('Account: Clara Fernhill'), findsOneWidget);
+    expect(find.textContaining('Ada Kim'), findsOneWidget);
+    expect(find.textContaining(secret), findsNothing);
+    expect(find.text('Sign in to this phone system'), findsOneWidget);
+  });
+
+  testWidgets('expired setup code shows a plain sentence and buttons to try again', (tester) async {
+    await pumpApp(
+      tester,
+      systems: [],
+      overrides: [signInProvider.overrideWith(() => _Preset(const SignInState(problem: SignInProblem.enrolExpired)))],
+    );
+    expect(find.textContaining('expired or was already used'), findsOneWidget);
+    expect(find.text('Scan QR code'), findsOneWidget);
+    expect(find.text('Import setup file'), findsOneWidget);
+  });
+
+  testWidgets('incoming neopbx://enrol deep link navigates to confirmation without sending anything', (tester) async {
+    const secret = 'deep_link_secret_value_1234567890';
+    final enrolment = FakeEnrolmentPlatform(
+      initialLink: 'neopbx://enrol#v=1&server=https%3A%2F%2Fpbx.fernhill.example&secret=$secret',
+    );
+    addTearDown(enrolment.dispose);
+    await pumpApp(tester, systems: [], enrolmentPlatform: enrolment);
+    expect(find.text('Confirm setup'), findsOneWidget);
+    expect(find.text('Phone system: pbx.fernhill.example'), findsOneWidget);
+    expect(find.textContaining(secret), findsNothing);
+  });
+
+  testWidgets('enrolConfirm renders cleanly while busy after pendingEnrolment secret is cleared', (tester) async {
+    await pumpApp(
+      tester,
+      systems: [],
+      overrides: [
+        signInProvider.overrideWith(
+          () => _Preset(SignInState(step: SignInStep.enrolConfirm, address: fernhill().address, busy: true)),
+        ),
+      ],
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Confirm setup'), findsOneWidget);
+    expect(find.text('Phone system: pbx.fernhill.example'), findsOneWidget);
   });
 }

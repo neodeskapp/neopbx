@@ -16,6 +16,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addChecking => 'Checking the address';
 
   @override
+  String get addErrorAppTooOld => 'This app is too old for the phone system. Update the app and try again.';
+
+  @override
   String get addErrorCertificate => 'The certificate of this address is not valid, so the app does not connect.';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'No NeoPBX answers at this address.';
+
+  @override
+  String get addErrorServerTooOld => 'This phone system is too old for the app. Ask your administrator to update it.';
 
   @override
   String get addText => 'Type the address of your phone system. Your administrator can tell you what it is.';
@@ -1190,10 +1196,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dialStar => 'Star';
 
   @override
+  String get errorAddressBlocked => 'Requests from your address are blocked.';
+
+  @override
   String get errorNetwork => 'Could not reach the server. Check your connection and try again.';
 
   @override
   String get errorNoPermission => 'You don\'t have permission to do this. Ask an administrator.';
+
+  @override
+  String get errorRateLimited => 'Too many requests. Wait a moment and try again.';
+
+  @override
+  String get errorServer => 'Something went wrong on the server. Try again.';
 
   @override
   String get errorTryAgain => 'Try again';
@@ -1761,6 +1776,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get save => 'Save';
 
   @override
+  String get sessionsAppHeading => 'App sessions';
+
+  @override
+  String get sessionsBrowserHeading => 'Browser sessions';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Browser sessions can only be viewed and ended in the web console.';
+
+  @override
   String get sessionsEmpty => 'No sessions.';
 
   @override
@@ -1768,6 +1792,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Could not end the session.';
+
+  @override
+  String get sessionsEndThisPhone => 'This signs this phone out of this phone system. You can sign in again later.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2132,6 +2159,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signIn => 'Sign in';
 
   @override
+  String get signInAddressNotAllowed => 'This phone system cannot be reached from your address.';
+
+  @override
   String get signInCode => 'Code';
 
   @override
@@ -2141,14 +2171,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInCodeTitle => 'Enter the code';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Account: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Make sure you trust this phone system before continuing. It will sign this phone into the account that created the code.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Allow camera access in your phone settings to scan a QR code, or import a setup file instead.';
+
+  @override
+  String get signInEnrolCameraUnavailable => 'No camera is available on this device. Import a setup file instead.';
+
+  @override
+  String get signInEnrolConfirm => 'Sign in to this phone system';
+
+  @override
+  String get signInEnrolExpired =>
+      'This setup code has expired or was already used. Make a new one in the web console and try again.';
+
+  @override
+  String get signInEnrolInvalid => 'That setup code or file is not valid.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'This phone already has $account on this phone system. Continuing replaces that sign-in.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Phone system: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Confirm setup';
+
+  @override
   String get signInErrorUnknown => 'Something went wrong. Try again.';
+
+  @override
+  String get signInImportFile => 'Import setup file';
 
   @override
   String get signInMustEnrol =>
       'Your phone system asks for a second factor first. Set one up in the web console, then sign in here.';
 
   @override
+  String get signInNoMethods => 'This phone system offers no way for this app to sign in.';
+
+  @override
   String get signInOtherAddress => 'Use another address';
+
+  @override
+  String get signInPasskey => 'Sign in with a passkey';
+
+  @override
+  String get signInPasskeyFailed => 'Signing in with the passkey did not work.';
+
+  @override
+  String get signInPasskeyNone => 'No passkey for this phone system was found on this phone.';
 
   @override
   String signInProvider(String name) {
@@ -2166,9 +2250,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'Scan QR code';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Your session ended on the server, so you need to sign in again.';
+
+  @override
+  String get signInSessionMigrated => 'This app updated how sign-in works, so you need to sign in again.';
 
   @override
   String signInTitle(String name) {

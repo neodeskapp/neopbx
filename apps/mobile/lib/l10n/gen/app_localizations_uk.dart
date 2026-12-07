@@ -16,6 +16,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get addChecking => 'Перевірка адреси';
 
   @override
+  String get addErrorAppTooOld => 'Цей застосунок застарий для телефонної системи. Онови застосунок і спробуй ще раз.';
+
+  @override
   String get addErrorCertificate => 'Сертифікат цієї адреси недійсний, тому застосунок не під’єднується.';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'За цією адресою не відповідає NeoPBX.';
+
+  @override
+  String get addErrorServerTooOld => 'Ця телефонна система застара для застосунку. Попроси адміністратора оновити її.';
 
   @override
   String get addText => 'Введи адресу своєї телефонної системи. Її може підказати адміністратор.';
@@ -1191,10 +1197,19 @@ class AppLocalizationsUk extends AppLocalizations {
   String get dialStar => 'Зірочка';
 
   @override
+  String get errorAddressBlocked => 'Запити з вашої адреси заблоковано.';
+
+  @override
   String get errorNetwork => 'Не вдалося зв\'язатися із сервером. Перевірте з\'єднання й спробуйте ще раз.';
 
   @override
   String get errorNoPermission => 'У вас немає дозволу на цю дію. Зверніться до адміністратора.';
+
+  @override
+  String get errorRateLimited => 'Забагато запитів. Зачекайте трохи й спробуйте ще раз.';
+
+  @override
+  String get errorServer => 'На сервері сталася помилка. Спробуйте ще раз.';
 
   @override
   String get errorTryAgain => 'Спробувати ще раз';
@@ -1762,6 +1777,15 @@ class AppLocalizationsUk extends AppLocalizations {
   String get save => 'Зберегти';
 
   @override
+  String get sessionsAppHeading => 'Сеанси застосунків';
+
+  @override
+  String get sessionsBrowserHeading => 'Сесії браузера';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Сесії браузера можна переглядати та завершувати лише у вебконсолі.';
+
+  @override
   String get sessionsEmpty => 'Сеансів немає.';
 
   @override
@@ -1769,6 +1793,10 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Не вдалося завершити сеанс.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Це вийде з цієї телефонної системи на цьому телефоні. Ти зможеш увійти знову пізніше.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2133,6 +2161,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get signIn => 'Увійти';
 
   @override
+  String get signInAddressNotAllowed => 'Ця телефонна система недоступна з вашої адреси.';
+
+  @override
   String get signInCode => 'Код';
 
   @override
@@ -2143,14 +2174,69 @@ class AppLocalizationsUk extends AppLocalizations {
   String get signInCodeTitle => 'Введи код';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Обліковий запис: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Перш ніж продовжити, переконайся, що довіряєш цій телефонній системі. Телефон увійде в обліковий запис, який створив код.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Дозволь доступ до камери в налаштуваннях телефону, щоб сканувати QR-код, або імпортуй файл налаштування.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'На цьому пристрої немає доступної камери. Імпортуй натомість файл налаштування.';
+
+  @override
+  String get signInEnrolConfirm => 'Увійти в цю телефонну систему';
+
+  @override
+  String get signInEnrolExpired =>
+      'Термін дії цього коду налаштування минув або його вже використано. Створи новий у вебконсолі та спробуй ще раз.';
+
+  @override
+  String get signInEnrolInvalid => 'Цей код або файл налаштування недійсний.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'На цьому телефоні вже є $account у цій телефонній системі. Продовження замінить цей вхід.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Телефонна система: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Підтвердити налаштування';
+
+  @override
   String get signInErrorUnknown => 'Щось пішло не так. Спробуй ще раз.';
+
+  @override
+  String get signInImportFile => 'Імпортувати файл налаштування';
 
   @override
   String get signInMustEnrol =>
       'Твоя телефонна система спершу вимагає другий фактор. Налаштуй його у вебконсолі, а потім увійди тут.';
 
   @override
+  String get signInNoMethods => 'Ця телефонна система не пропонує жодного способу входу для цього застосунку.';
+
+  @override
   String get signInOtherAddress => 'Використати іншу адресу';
+
+  @override
+  String get signInPasskey => 'Увійти з ключем доступу';
+
+  @override
+  String get signInPasskeyFailed => 'Вхід за ключем доступу не вдався.';
+
+  @override
+  String get signInPasskeyNone => 'На цьому телефоні не знайдено ключа доступу для цієї телефонної системи.';
 
   @override
   String signInProvider(String name) {
@@ -2168,9 +2254,18 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'Сканувати QR-код';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Твою сесію завершено на сервері, тому потрібно увійти ще раз.';
+
+  @override
+  String get signInSessionMigrated => 'У застосунку оновлено спосіб входу, тому потрібно увійти ще раз.';
 
   @override
   String signInTitle(String name) {
