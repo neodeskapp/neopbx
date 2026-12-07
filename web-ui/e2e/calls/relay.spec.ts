@@ -71,8 +71,8 @@ test('the relay stops passing audio for eight seconds: the call notices, restart
 	await openWebCaller(page);
 	const { id, far, benTone } = await callBen(page);
 	await relay('pause');
-	// No audio for three seconds makes the call recover
-	await expectCallState(page, id, 'recovering', 10_000);
+	// ICE drops or the selected pair sees no STUN consent responses or bytes, so the call recovers
+	await expectCallState(page, id, 'recovering', 15_000);
 	await page.waitForTimeout(5000);
 	await relay('resume');
 	await expectCallState(page, id, 'active', 30_000);

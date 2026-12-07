@@ -47,7 +47,7 @@ export class FakePC {
 	signalingState = 'stable';
 	/** The inbound audio counters the next getStats() reports. */
 	inbound: Record<string, unknown> = { packetsReceived: 0, packetsLost: 0 };
-	pair: Record<string, unknown> = { currentRoundTripTime: 0.02 };
+	pair: Record<string, unknown> = { currentRoundTripTime: 0.02, responsesReceived: 0, bytesReceived: 0 };
 	async getStats() {
 		return new Map<string, Record<string, unknown>>([
 			['in', { id: 'in', type: 'inbound-rtp', kind: 'audio', codecId: 'c', ...this.inbound }],
@@ -55,7 +55,7 @@ export class FakePC {
 			['p', { id: 'p', type: 'candidate-pair', nominated: true, state: 'succeeded', ...this.pair }]
 		]);
 	}
-	/** Audio arrives: n more packets (and their bytes and samples). */
+	/** Audio arrives: n more packets (and their bytes and samples, also counted on the selected pair). */
 	receive(n: number, lost = 0, concealedSamples = 0) {
 		const add = (k: string, v: number) =>
 			(this.inbound[k] = ((this.inbound[k] as number | undefined) ?? 0) + v);
@@ -64,6 +64,15 @@ export class FakePC {
 		add('bytesReceived', n * 80);
 		add('totalSamplesReceived', (n + lost) * 960);
 		add('concealedSamples', concealedSamples);
+		this.receiveTransport(n * 80);
+	}
+	/** A STUN consent response arrives on the selected candidate pair (no audio packet needed). */
+	consent(n = 1) {
+		this.pair.responsesReceived = ((this.pair.responsesReceived as number | undefined) ?? 0) + n;
+	}
+	/** Transport bytes arrive on the selected candidate pair (such as RTCP without audio). */
+	receiveTransport(bytes: number) {
+		this.pair.bytesReceived = ((this.pair.bytesReceived as number | undefined) ?? 0) + bytes;
 	}
 }
 

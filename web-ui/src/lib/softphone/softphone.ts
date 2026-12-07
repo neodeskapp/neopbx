@@ -16,7 +16,7 @@
 import { dialTarget, type CreateUA, type SessionEnd, type SipSession, type SipUA } from './sip.ts';
 import { microphoneState, type AudioOutput, type Media } from './media.ts';
 import type { OwnerState, TabOwner } from './owner.ts';
-import { QualityTracker, sampleOf } from './quality.ts';
+import { QualityTracker, sampleOf, transportOf } from './quality.ts';
 import { connectionInfo } from './diagnostics.ts';
 import {
 	SoftphoneError,
@@ -69,7 +69,7 @@ export interface SoftphoneDeps {
 	statsEveryMs?: number;
 	/** How often a call's quality is worked out from them. */
 	qualityEveryMs?: number;
-	/** How long an answered call may go without an audio packet before it recovers. */
+	/** How long an answered call's selected pair may go with no STUN consent responses and no received bytes before it recovers. */
 	stallMs?: number;
 	/** How often a call that waits for the socket tries to connect. */
 	retryEveryMs?: number;
@@ -88,8 +88,15 @@ export const ENDED_KEEP_MS = 5000;
 /** How many failed connects in a row make the softphone ask for credentials again. */
 const REFETCH_AFTER_FAILURES = 2;
 
-/** After this many rounds of recovery without audio, a call tries the TURN relay only. */
+/** After this many rounds of recovery without a working transport, a call tries the TURN relay only. */
 const RELAY_AFTER_STALLS = 2;
+
+/**
+ * Default limit for no STUN consent responses and no received bytes on the
+ * selected candidate pair before starting recovery. Longer than Chromium's
+ * 4 to 6 s RFC 7675 consent interval so healthy silent calls are left alone.
+ */
+const DEFAULT_STALL_MS = 10_000;
 
 /**
  * Where a call's recovery is: waiting for the socket and the registration,
@@ -116,14 +123,16 @@ interface Call {
 	recovery: RecoveryPhase | null;
 	recoveringSince: number | null;
 	recoverTimer: ReturnType<typeof setTimeout> | null;
-	/** Rounds of recovery because the audio stopped, since it last flowed. */
+	/** Rounds of recovery because the transport stalled or ICE dropped, since it last showed life. */
 	stalls: number;
-	/** The recovery started because the audio stopped: it ends only when audio comes again. */
+	/** The recovery started because the transport stalled or ICE dropped: it ends only when the transport shows life again. */
 	mediaLost: boolean;
 	relayOnly: boolean;
-	/** Audio packets received at the last reading, and when that number last grew. */
-	packets: number | null;
-	packetsAt: number;
+	/** Selected candidate pair id and counters at the last reading, and when the transport last showed life. */
+	pairId: string | null;
+	pairResponses: number | null;
+	pairBytes: number | null;
+	transportAt: number;
 	qualityAt: number | null;
 	tracker: QualityTracker;
 	output: AudioOutput;
@@ -657,8 +666,10 @@ export class Softphone {
 			stalls: 0,
 			mediaLost: false,
 			relayOnly: false,
-			packets: null,
-			packetsAt: 0,
+			pairId: null,
+			pairResponses: null,
+			pairBytes: null,
+			transportAt: 0,
 			qualityAt: null,
 			tracker: new QualityTracker(),
 			output,
@@ -684,7 +695,10 @@ export class Softphone {
 			this.stopTone(c);
 			if (c.state === 'ended') return;
 			c.answeredAt ??= this.now();
-			c.packetsAt = this.now();
+			c.transportAt = this.now();
+			c.pairId = null;
+			c.pairResponses = null;
+			c.pairBytes = null;
 			if (!c.recovery) c.state = this.talkingState(c);
 			this.startStats();
 			this.emit();
@@ -698,7 +712,8 @@ export class Softphone {
 		session.on('renegotiated', (ok) => this.renegotiated(c, ok));
 		session.on('connectionState', (st) => {
 			this.log('connection_state', { call: c.id, ...st });
-			if (st.ice === 'failed' && c.answeredAt !== null && c.state !== 'ended') void this.checkCall(c, true);
+			if ((st.ice === 'failed' || st.ice === 'disconnected') && c.answeredAt !== null && c.state !== 'ended')
+				void this.checkCall(c, st.ice);
 		});
 		session.on('transferResult', (ok) => {
 			c.transferring = false;
@@ -834,8 +849,8 @@ export class Softphone {
 		if (!c.localHold) return;
 		this.holdOthers(c.id);
 		c.localHold = false;
-		// Audio comes again after the re-INVITE: the stall check waits from now.
-		c.packetsAt = this.now();
+		// Transport gets a fresh window after local hold ends.
+		c.transportAt = this.now();
 		c.session.unhold();
 		if (!c.recovery) c.state = this.talkingState(c);
 		this.current = c.id;
@@ -947,14 +962,19 @@ export class Softphone {
 			this.finish(c, 'network');
 			return;
 		}
-		// The audio may have run all along (only the socket broke); otherwise
-		// it has stallMs from now to show up.
-		if (c.localHold || (!c.mediaLost && this.now() - c.packetsAt < (this.deps.stallMs ?? 3000))) {
+		// The transport may have stayed healthy all along (only the socket
+		// broke); otherwise it has stallMs from now to show life.
+		const ice = c.session.peerConnection()?.iceConnectionState;
+		const iceHealthy = ice !== 'disconnected' && ice !== 'failed';
+		if (
+			c.localHold ||
+			(!c.mediaLost && iceHealthy && this.now() - c.transportAt < (this.deps.stallMs ?? DEFAULT_STALL_MS))
+		) {
 			this.recovered(c);
 			return;
 		}
 		c.recovery = 'media';
-		c.packetsAt = this.now();
+		c.transportAt = this.now();
 		this.emit();
 	}
 
@@ -979,14 +999,20 @@ export class Softphone {
 	}
 
 	/**
-	 * The audio of an answered call stopped (no packet for stallMs) or its
-	 * ICE failed: log what the connection looks like, then restart ICE. The
-	 * socket is renewed too when no other call would lose a transaction by
-	 * it, because a network that dropped the audio usually dropped the
-	 * socket as well, and a re-INVITE sent on a dead socket ends the call.
-	 * After RELAY_AFTER_STALLS rounds the call tries the TURN relay only.
+	 * The transport of an answered call is in trouble (ICE disconnected or
+	 * failed, or the selected candidate pair saw neither STUN consent
+	 * responses nor any received bytes for stallMs): log what the connection
+	 * looks like, then restart ICE. The socket is renewed too when no other
+	 * call would lose a transaction by it, because a network that dropped the
+	 * transport usually dropped the socket as well, and a re-INVITE sent on a
+	 * dead socket ends the call. After RELAY_AFTER_STALLS rounds the call
+	 * tries the TURN relay only.
 	 */
-	private stalled(c: Call, why: 'no_audio' | 'ice_failed', info: Record<string, unknown>) {
+	private stalled(
+		c: Call,
+		why: 'transport_stalled' | 'ice_disconnected' | 'ice_failed',
+		info: Record<string, unknown>
+	) {
 		c.stalls++;
 		c.mediaLost = true;
 		c.tracker.recoveries++;
@@ -996,7 +1022,7 @@ export class Softphone {
 			c.session.setRelayOnly();
 			this.log('call_relay_only', { call: c.id });
 		}
-		c.packetsAt = this.now();
+		c.transportAt = this.now();
 		if (this.registration === 'registered' && this.ua && this.safeToDropSocket()) {
 			this.forceReconnect();
 			return;
@@ -1021,17 +1047,18 @@ export class Softphone {
 	private async readStats() {
 		let changed = false;
 		for (const c of this.liveCalls()) {
-			if (await this.checkCall(c, false)) changed = true;
+			if (await this.checkCall(c, null)) changed = true;
 		}
 		if (changed) this.emit();
 	}
 
 	/**
 	 * Reads one call's statistics: its quality every qualityEveryMs, and
-	 * whether its audio stopped. iceFailed checks at once after the
-	 * browser said ICE failed. Answers whether the snapshot changed.
+	 * whether its transport is in trouble. iceEvent checks at once after the
+	 * browser said ICE disconnected or failed. Answers whether the snapshot
+	 * changed.
 	 */
-	private async checkCall(c: Call, iceFailed: boolean): Promise<boolean> {
+	private async checkCall(c: Call, iceEvent: 'disconnected' | 'failed' | null): Promise<boolean> {
 		const pc = c.session.peerConnection();
 		if (!pc || c.answeredAt === null || c.state === 'ended') return false;
 		let report: Map<string, never>;
@@ -1045,31 +1072,67 @@ export class Softphone {
 		if ((c.state as CallState) === 'ended') return false;
 		const now = this.now();
 		const sample = sampleOf(report, now);
+		const tr = transportOf(report);
 		let changed = false;
-		const got = sample.packets_received;
-		if (got !== null && (c.packets === null ? got > 0 : got > c.packets)) {
-			c.packetsAt = now;
-			if (c.recovery === 'media') {
+		const pcIce = (pc as RTCPeerConnection).iceConnectionState;
+		const ice =
+			pcIce === 'failed' || iceEvent === 'failed'
+				? 'failed'
+				: pcIce === 'disconnected' || iceEvent === 'disconnected'
+					? 'disconnected'
+					: pcIce;
+		let transportAlive = false;
+		if (tr.pair_id !== null) {
+			const switched = c.pairId !== null && tr.pair_id !== c.pairId;
+			const respGrew =
+				tr.responses_received !== null &&
+				(switched || c.pairResponses === null
+					? tr.responses_received > 0
+					: tr.responses_received > c.pairResponses);
+			const bytesGrew =
+				tr.bytes_received !== null &&
+				(switched || c.pairBytes === null ? tr.bytes_received > 0 : tr.bytes_received > c.pairBytes);
+			if (switched) {
+				transportAlive = respGrew || bytesGrew;
+			} else if (c.pairId === null) {
+				// First reading on this call: only received bytes advance transportAt,
+				// so a call whose initial ICE check succeeded at answer but never
+				// received consent responses or packets (#266) still recovers.
+				transportAlive = bytesGrew;
+			} else {
+				transportAlive = respGrew || bytesGrew;
+			}
+			c.pairId = tr.pair_id;
+			c.pairResponses = tr.responses_received;
+			c.pairBytes = tr.bytes_received;
+		}
+		if (transportAlive) {
+			c.transportAt = now;
+			if (c.recovery === 'media' && ice !== 'disconnected' && ice !== 'failed') {
 				this.recovered(c);
 				changed = true;
 			}
 		}
-		if (got !== null) c.packets = got;
 		// The stall check: answered, not on hold here, not waiting for the
-		// socket or a re-INVITE.
+		// socket or a re-INVITE. Starts recovery only when the transport is
+		// in trouble, never on missing audio packets alone.
 		const watching =
 			!c.localHold &&
 			(c.recovery === null || c.recovery === 'media') &&
 			['active', 'remote_held', 'recovering'].includes(c.state);
-		const ice = (pc as RTCPeerConnection).iceConnectionState;
-		if (watching && (iceFailed || ice === 'failed' || now - c.packetsAt >= (this.deps.stallMs ?? 3000))) {
+		const limit = this.deps.stallMs ?? DEFAULT_STALL_MS;
+		const iceTrouble = ice === 'failed' || (ice === 'disconnected' && c.recovery === null);
+		const transportTimedOut = now - c.transportAt >= limit;
+		if (watching && (iceTrouble || transportTimedOut)) {
 			let info: Record<string, unknown> = {};
 			try {
 				info = { ...connectionInfo(pc, report) };
 			} catch {
 				// a fake connection in tests has fewer fields
 			}
-			this.stalled(c, iceFailed || ice === 'failed' ? 'ice_failed' : 'no_audio', info);
+			const why =
+				ice === 'failed' ? 'ice_failed' : ice === 'disconnected' ? 'ice_disconnected' : 'transport_stalled';
+			this.stalled(c, why, info);
 			changed = true;
 		}
 		if (c.localHold) return changed;

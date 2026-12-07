@@ -233,7 +233,7 @@ What it does:
 ### A call across the network
 
 A call from the web caller survives a socket that drops, a network that changes under it (Wi-Fi to
-cable or mobile, a VPN that goes up or down, sleep and wake) and audio that stops.
+cable or mobile, a VPN that goes up or down, sleep and wake) and a transport that stalls.
 
 - **The socket drops.** Answered calls become `recovering` (`recovering_since` in the snapshot)
   and the registration `reconnecting` (`reconnecting_since`). The audio keeps its own path. While a
@@ -244,13 +244,17 @@ cable or mobile, a VPN that goes up or down, sleep and wake) and audio that stop
 - **The network changes.** The browser's `online` event, a change of `navigator.connection`, or a
   timer that fires far too late (the machine slept) drop the socket at once, even if it still
   looks open, and the calls recover over the new one with an ICE restart.
-- **The audio stops.** Every second the softphone reads each answered call's statistics. No audio
-  packet for three seconds (not on hold here), or ICE that failed, starts a round of recovery: it
-  logs the connection (candidate pairs, ICE and DTLS states) to the browser's console, drops the
-  socket when no other call would lose a transaction by it (a re-INVITE sent on a dead socket ends
-  the call), and restarts ICE. The call stays `recovering` until audio arrives again. From the
-  second round on, a call with a TURN relay in its ICE servers uses the relay only
-  (`iceTransportPolicy` relay).
+- **The transport stalls.** Every second the softphone reads each answered call's statistics. A
+  recovery round starts only when the transport is in trouble (not on hold here): ICE changes to
+  `disconnected` or `failed`, or the selected candidate pair receives neither STUN consent
+  responses nor any bytes at all (RTP and RTCP together) for ten seconds, never on missing audio
+  packets alone. Silence from a muted or held far side, silence suppression or a voicemail
+  recording therefore does not disturb the call. When a stall triggers, the softphone logs the
+  connection (candidate pairs, ICE and DTLS states) to the browser's console, drops the socket when
+  no other call would lose a transaction by it (a re-INVITE sent on a dead socket ends the call),
+  and restarts ICE. The call stays `recovering` until the transport shows life again (STUN consent
+  responses or received bytes on a healthy ICE state). From the second round on, a call with a TURN
+  relay in its ICE servers uses the relay only (`iceTransportPolicy` relay).
 - **It gives up.** A call that has not recovered after 30 seconds is hung up and ends as `network`.
   The registration keeps trying, so the phone comes back by itself.
 - A socket closed for a message over 64 KiB (1009) stops with the error `server` like a refused
@@ -373,8 +377,9 @@ sandbox network (internal: no route out)
   networks, Asterisk only in the first. The console hands out the relay with credentials from its
   shared secret, so the audio can reach Asterisk only through the relay. Its specs (`relay.spec.ts`,
   Playwright project `relay`): a call through the relay where both hear each other and the summary
-  says `relayed`; and the relay paused for eight seconds during a call, which the call notices
-  after three, then recovers with an ICE restart once the relay runs again.
+  says `relayed`; and the relay paused for eight seconds during a call, which the call notices when
+  ICE drops or the selected pair sees no consent responses or bytes, then recovers with an ICE
+  restart once the relay runs again.
 
 | Spec | What it shows |
 |---|---|
@@ -387,6 +392,8 @@ sandbox network (internal: no route out)
 | a call goes on when the socket drops and comes back | the audio keeps flowing, the call recovers over the new socket, and the phone's hang-up reaches the browser |
 | the socket is gone for ten seconds | the server refuses new sockets for ten seconds; the registration says reconnecting with its time, audio runs both ways meanwhile, the softphone is registered again within five seconds after, the tones are heard both ways and the far end's hang-up arrives |
 | the browser goes offline and online | Playwright's offline mode for four seconds; the call goes through recovering, restarts ICE and both hear each other again |
+| the far side holds for fifteen seconds | the phone holds for fifteen seconds while music plays; the call never enters recovering, records zero recoveries and both hear each other again after resume |
+| the far side sends no RTP packets for fifteen seconds | the phone pauses RTP for fifteen seconds so zero inbound audio packets arrive while ICE consent stays healthy; the call stays active with zero recoveries and both hear each other again after RTP resumes |
 | a call with lost audio | the phone drops its audio in bursts (30 % of the time); the call view shows "Poor connection: high packet loss" and the summary stored on the browser's leg says poor |
 | signing out ends the registration | the socket closes, Asterisk drops the contact, a call to the browser fails |
 | a blind transfer hands the phone to another one | marked fixme until the engine carries out transfers (#233) |
@@ -413,10 +420,11 @@ go test -tags browsercalls -v ./calls/browsercalls/ -calls.grep 'how good' -call
 
 CI runs them in the job "browser calls through Asterisk". Before the first part was handed back the
 set ran 20 times in a row on one stack, twice: 160 of 160 calls passed in one run and 159 of 160 in
-the other, where one answered call stayed silent in the browser (#266). Such a call now heals itself
-(the audio that stops starts a recovery) and logs its connection. The two call specs then ran 150
-times each on one stack (300 answered calls): all heard the tones both ways and none stalled, so
-the cause of #266 is still unknown; the next occurrence leaves its candidate pairs, ICE and DTLS
+the other, where one answered call stayed silent in the browser (#266). When the transport is
+broken, such a call heals itself through the transport stall check and logs its connection
+(candidate pairs, ICE and DTLS states, packet counts) to the test output. The two call specs ran
+150 times each on one stack (300 answered calls): all heard the tones both ways and none stalled,
+so the cause of #266 is still unknown; the next occurrence leaves its candidate pairs, ICE and DTLS
 states in the test's output.
 
 ## Not built yet

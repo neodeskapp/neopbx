@@ -26,6 +26,12 @@ All of it is about the audio this device receives, so it says how the call sound
 at this device. A stretch without a single audio packet is poor with the reason `no_audio`. On
 hold the device does not measure; the stretch after a resume starts fresh.
 
+Missing audio packets alone do not start a call recovery: a muted or held far side, silence
+suppression or a voicemail recording can pause inbound audio on a healthy call. The softphone
+treats a call as stalled only when the transport itself is in trouble: ICE changes to
+`disconnected` or `failed`, or the selected candidate pair receives neither STUN consent responses
+nor any bytes (RTP and RTCP together) for ten seconds ([web-caller.md](web-caller.md#a-call-across-the-network)).
+
 ## The score
 
 The score is on the MOS scale (1 to 4.5) and comes from a simple form of the ITU-T G.107
@@ -81,7 +87,7 @@ call's direction and:
 | `average` | Means of loss, jitter, round trip, bitrate and concealment |
 | `worst` | The ten seconds with the lowest mean score: where they start (`offset_ms`), how long, the score, the reason and the means |
 | `levels_percent` | Share of the stretches at each level |
-| `recoveries` | How often the audio stopped and the device restarted ICE |
+| `recoveries` | How often the transport stalled or ICE dropped and the device restarted ICE |
 | `relayed` | Whether the audio ran through a TURN relay at some point |
 
 There is no audio, no address and no phone number in it.

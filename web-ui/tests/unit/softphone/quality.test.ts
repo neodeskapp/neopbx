@@ -6,6 +6,7 @@ import {
 	qualityBetween,
 	sampleOf,
 	scoreOf,
+	transportOf,
 	type Sample
 } from '#lib/softphone/quality.ts';
 
@@ -259,5 +260,38 @@ describe('the summary of a call', () => {
 		expect(t.add(s)).toBeNull();
 		t.add(next(s, 100));
 		expect(t.summary(30_000)).toMatchObject({ samples: 2, levels_percent: { good: 100, fair: 0, poor: 0 } });
+	});
+});
+
+describe('transportOf', () => {
+	test('reads STUN responses and bytes received of the selected candidate pair', () => {
+		const report = [
+			{ id: 't1', type: 'transport', selectedCandidatePairId: 'p2', bytesReceived: 900 },
+			{ id: 'p1', type: 'candidate-pair', state: 'failed', responsesReceived: 1, bytesReceived: 0 },
+			{ id: 'p2', type: 'candidate-pair', state: 'succeeded', responsesReceived: 4, bytesReceived: 820 }
+		];
+		expect(transportOf(report)).toEqual({
+			pair_id: 'p2',
+			responses_received: 4,
+			bytes_received: 820
+		});
+	});
+
+	test('falls back to transport bytesReceived when the pair omits it, and returns nulls without a pair', () => {
+		expect(
+			transportOf([
+				{ id: 't1', type: 'transport', selectedCandidatePairId: 'p1', bytesReceived: 320 },
+				{ id: 'p1', type: 'candidate-pair', state: 'succeeded', responsesReceived: 2 }
+			])
+		).toEqual({
+			pair_id: 'p1',
+			responses_received: 2,
+			bytes_received: 320
+		});
+		expect(transportOf([{ id: 't1', type: 'transport', bytesReceived: 100 }])).toEqual({
+			pair_id: null,
+			responses_received: null,
+			bytes_received: null
+		});
 	});
 });

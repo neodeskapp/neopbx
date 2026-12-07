@@ -2,8 +2,10 @@ import { expect, test } from '@playwright/test';
 import {
 	BROWSER_TONE,
 	browserHearsOnly,
+	browserHearsOther,
 	cutSockets,
 	expectCallState,
+	latestCall,
 	logConsole,
 	newestCallId,
 	openWebCaller,
@@ -94,4 +96,70 @@ test('the browser goes offline and online: the call restarts ICE and both hear e
 	await far.do('hears-only', { hz: BROWSER_TONE });
 	await far.do('hangup');
 	await expectCallState(page, id, 'ended');
+});
+
+test('the far side holds for fifteen seconds: the call is not disturbed', async ({ page }) => {
+	await openWebCaller(page);
+	const { id, far, benTone } = await callBen(page);
+	await recordStates(page, id);
+	await far.do('hold');
+	await browserHearsOther(page, id);
+	await page.waitForTimeout(15_000);
+	expect(await seenStates(page)).not.toContain('recovering');
+	await expect(registration(page)).toHaveAttribute('data-state', 'registered');
+	await far.do('resume');
+	await browserHearsOnly(page, id, benTone);
+	await far.do('hears-only', { hz: BROWSER_TONE });
+	await far.do('hangup');
+	await expectCallState(page, id, 'ended');
+	await expect
+		.poll(
+			async () => (await latestCall()).legs.find((l) => l.device_id === 'web1')?.quality?.recoveries ?? null,
+			{
+				timeout: 20_000
+			}
+		)
+		.toBe(0);
+});
+
+test('the far side sends no RTP packets for fifteen seconds: the call is not disturbed', async ({ page }) => {
+	await openWebCaller(page);
+	const { id, far, benTone } = await callBen(page);
+	await recordStates(page, id);
+	await far.do('pause-rtp');
+	await page.waitForTimeout(1000);
+	const inboundPackets = () =>
+		page.evaluate(async (cid) => {
+			const w = window as unknown as {
+				neopbxWebCaller: { phone: { connection(id: string): RTCPeerConnection | null } };
+			};
+			const pc = w.neopbxWebCaller.phone.connection(cid);
+			if (!pc) return -1;
+			let count = 0;
+			(await pc.getStats()).forEach((s: { type: string; kind?: string; packetsReceived?: number }) => {
+				if (s.type === 'inbound-rtp' && s.kind === 'audio' && typeof s.packetsReceived === 'number')
+					count = s.packetsReceived;
+			});
+			return count;
+		}, id);
+	const before = await inboundPackets();
+	await page.waitForTimeout(15_000);
+	const after = await inboundPackets();
+	expect(after - before, 'no inbound audio packets arrived during the silent stretch').toBeLessThanOrEqual(5);
+	expect(await seenStates(page)).not.toContain('recovering');
+	await expectCallState(page, id, 'active');
+	await expect(registration(page)).toHaveAttribute('data-state', 'registered');
+	await far.do('resume-rtp');
+	await browserHearsOnly(page, id, benTone);
+	await far.do('hears-only', { hz: BROWSER_TONE });
+	await far.do('hangup');
+	await expectCallState(page, id, 'ended');
+	await expect
+		.poll(
+			async () => (await latestCall()).legs.find((l) => l.device_id === 'web1')?.quality?.recoveries ?? null,
+			{
+				timeout: 20_000
+			}
+		)
+		.toBe(0);
 });

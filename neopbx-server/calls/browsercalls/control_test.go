@@ -229,6 +229,10 @@ func (c *control) act(w http.ResponseWriter, r *http.Request) {
 		c.startLoss(r.PathValue("call"), call)
 	case "loss-stop":
 		c.stopLoss(r.PathValue("call"))
+	case "pause-rtp":
+		call.PauseRTP(true)
+	case "resume-rtp":
+		call.PauseRTP(false)
 	default:
 		fail(w, fmt.Errorf("no action %q", r.PathValue("action")))
 		return

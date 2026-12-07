@@ -5,10 +5,11 @@ import { FakePC, rig, type FakeSession, type Rig } from './fakes.ts';
 
 /**
  * How a call survives the network: the socket that breaks and comes back,
- * audio that stops (no packet for three seconds, or ICE failed), the TURN
- * relay as the last way out, giving up after the limit, and the summary a
- * call sends when it ends. Fake timers drive the clock; a FakePC plays the
- * call's statistics.
+ * a transport that stalls (ICE disconnected/failed, or no STUN consent
+ * responses and no bytes received at all for the limit), healthy silence
+ * left alone, the TURN relay as the last way out, giving up after the
+ * limit, and the summary a call sends when it ends. Fake timers drive the
+ * clock; a FakePC plays the call's statistics.
  */
 
 let r: Rig;
@@ -122,11 +123,37 @@ describe('a socket that breaks during a call', () => {
 	});
 });
 
-describe('audio that stops', () => {
-	test('three seconds without a packet: logs the connection, renews the socket and restarts ICE', async () => {
+describe('transport stalls and healthy silence', () => {
+	test('a call whose far side is muted for 30 seconds with a healthy transport starts no recovery', async () => {
 		const { s, pc } = await inCall();
 		const reconnects = r.ua().reconnects;
-		await vi.advanceTimersByTimeAsync(2000);
+		// No inbound audio packets for 30 s, only RFC 7675 STUN consent responses every 5 s.
+		for (let sec = 1; sec <= 30; sec++) {
+			if (sec % 5 === 0) pc.consent(1);
+			await vi.advanceTimersByTimeAsync(1000);
+		}
+		expect(call().state).toBe('active');
+		expect(phone.snapshot().registration).toBe('registered');
+		expect(r.ua().reconnects).toBe(reconnects);
+		expect(s.did).not.toContain('renegotiate');
+		expect(logs.map((l) => l.event)).not.toContain('call_stalled');
+	});
+
+	test('RTCP bytes on the selected pair without audio packets also keep the call out of recovery', async () => {
+		const { s, pc } = await inCall();
+		for (let sec = 1; sec <= 30; sec++) {
+			if (sec % 5 === 0) pc.receiveTransport(60);
+			await vi.advanceTimersByTimeAsync(1000);
+		}
+		expect(call().state).toBe('active');
+		expect(s.did).not.toContain('renegotiate');
+		expect(logs.map((l) => l.event)).not.toContain('call_stalled');
+	});
+
+	test('a transport without STUN consent responses or received bytes for the limit logs the connection, renews the socket and restarts ICE', async () => {
+		const { s, pc } = await inCall();
+		const reconnects = r.ua().reconnects;
+		await vi.advanceTimersByTimeAsync(9000);
 		expect(call().state).toBe('active');
 		await vi.advanceTimersByTimeAsync(1000);
 		expect(call().state).toBe('recovering');
@@ -134,7 +161,7 @@ describe('audio that stops', () => {
 		expect(r.ua().reconnects).toBe(reconnects + 1);
 		const stalled = logs.find((l) => l.event === 'call_stalled')!;
 		expect(stalled.detail).toMatchObject({
-			why: 'no_audio',
+			why: 'transport_stalled',
 			round: 1,
 			ice: 'connected',
 			packets_received: 150
@@ -143,9 +170,25 @@ describe('audio that stops', () => {
 		r.ua().up();
 		expect(s.did).toContain('renegotiate');
 		s.emit('renegotiated', true);
-		// Still waiting for audio after the re-INVITE
+		// Still waiting for the transport to show life after the re-INVITE
 		expect(call().state).toBe('recovering');
 		await flowing(pc, 1);
+		expect(call()).toMatchObject({ state: 'active', recovering_since: null });
+	});
+
+	test('ICE that disconnected starts the recovery at once', async () => {
+		const { s, pc } = await inCall();
+		pc.iceConnectionState = 'disconnected';
+		s.emit('connectionState', { ice: 'disconnected', connection: 'disconnected' });
+		await settle();
+		expect(call().state).toBe('recovering');
+		expect(logs.find((l) => l.event === 'call_stalled')!.detail).toMatchObject({ why: 'ice_disconnected' });
+		r.ua().up();
+		s.emit('renegotiated', true);
+		expect(call().state).toBe('recovering');
+		pc.iceConnectionState = 'connected';
+		pc.consent(1);
+		await vi.advanceTimersByTimeAsync(1000);
 		expect(call()).toMatchObject({ state: 'active', recovering_since: null });
 	});
 
@@ -158,24 +201,48 @@ describe('audio that stops', () => {
 		expect(logs.find((l) => l.event === 'call_stalled')!.detail).toMatchObject({ why: 'ice_failed' });
 	});
 
-	test('after a second round without audio the call tries the TURN relay only', async () => {
+	test('silence right after answer with a dead transport recovers and logs what was seen', async () => {
+		phone = new Softphone(r.deps);
+		phone.start();
+		await settle();
+		r.ua().up();
+		await phone.call('202');
+		const s = r.ua().sessions[0]!;
+		const pc = new FakePC();
+		// Initial ICE check responded once during setup, then nothing ever arrives (#266).
+		pc.pair.responsesReceived = 1;
+		pc.pair.bytesReceived = 0;
+		s.pc = pc;
+		s.emit('confirmed');
+		await vi.advanceTimersByTimeAsync(9000);
+		expect(call().state).toBe('active');
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(call().state).toBe('recovering');
+		expect(logs.find((l) => l.event === 'call_stalled')!.detail).toMatchObject({
+			why: 'transport_stalled',
+			packets_received: 0
+		});
+		expect(logs.find((l) => l.event === 'call_stalled')!.detail.pairs).toHaveLength(1);
+	});
+
+	test('after a second round without transport activity the call tries the TURN relay only', async () => {
 		relay = true;
 		const { s } = await inCall();
-		await vi.advanceTimersByTimeAsync(3000);
+		await vi.advanceTimersByTimeAsync(10_000);
 		r.ua().up();
 		s.emit('renegotiated', true);
 		expect(s.relayOnly).toBe(false);
-		await vi.advanceTimersByTimeAsync(3000);
+		await vi.advanceTimersByTimeAsync(10_000);
 		expect(s.relayOnly).toBe(true);
 		expect(logs.map((l) => l.event)).toContain('call_relay_only');
 	});
 
 	test('without a relay the call stays on direct candidates', async () => {
 		const { s } = await inCall();
-		await vi.advanceTimersByTimeAsync(3000);
+		await vi.advanceTimersByTimeAsync(10_000);
 		r.ua().up();
 		s.emit('renegotiated', true);
-		await vi.advanceTimersByTimeAsync(3000);
+		await vi.advanceTimersByTimeAsync(10_000);
 		expect(s.relayOnly).toBe(false);
 		expect(call().state).toBe('recovering');
 	});
@@ -183,7 +250,7 @@ describe('audio that stops', () => {
 	test('a call on hold here sends no audio back and is left alone', async () => {
 		await inCall();
 		phone.hold(call().id);
-		await vi.advanceTimersByTimeAsync(10_000);
+		await vi.advanceTimersByTimeAsync(20_000);
 		expect(call().state).toBe('held');
 		expect(logs.map((l) => l.event)).not.toContain('call_stalled');
 	});
@@ -192,7 +259,7 @@ describe('audio that stops', () => {
 		const { s } = await inCall();
 		r.ua().ring('203');
 		const reconnects = r.ua().reconnects;
-		await vi.advanceTimersByTimeAsync(3000);
+		await vi.advanceTimersByTimeAsync(10_000);
 		expect(call().state).toBe('recovering');
 		expect(r.ua().reconnects).toBe(reconnects);
 		expect(phone.snapshot().registration).toBe('registered');
@@ -224,7 +291,7 @@ describe('the summary of a call', () => {
 
 	test('counts recoveries and the silence of a stall', async () => {
 		const { s, pc } = await inCall();
-		await vi.advanceTimersByTimeAsync(3000);
+		await vi.advanceTimersByTimeAsync(10_000);
 		r.ua().up();
 		s.emit('renegotiated', true);
 		await flowing(pc, 4);

@@ -102,6 +102,29 @@ export function sampleOf(report: Iterable<Stat> | Map<string, Stat>, at: number)
 	};
 }
 
+/** What one getStats() reading says about the selected transport path (STUN consent and RTP/RTCP bytes). */
+export interface TransportSample {
+	/** Selected candidate pair id, null when ICE has not chosen a pair. */
+	pair_id: string | null;
+	/** STUN binding/consent responses received on the selected candidate pair. */
+	responses_received: number | null;
+	/** Total bytes received on the selected pair (RTP and RTCP together; falls back to transport bytesReceived). */
+	bytes_received: number | null;
+}
+
+/** Reads the selected candidate pair's liveness counters from a report. */
+export function transportOf(report: Iterable<Stat> | Map<string, Stat>): TransportSample {
+	const stats = list(report);
+	const byId = new Map(stats.map((s) => [s.id, s]));
+	const transport = stats.find((s) => s.type === 'transport');
+	const pair = selectedPair(stats, byId);
+	return {
+		pair_id: pair ? String(pair.id) : null,
+		responses_received: num(pair?.responsesReceived),
+		bytes_received: pair ? (num(pair.bytesReceived) ?? num(transport?.bytesReceived)) : null
+	};
+}
+
 const round1 = (v: number) => Math.round(v * 10) / 10;
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
