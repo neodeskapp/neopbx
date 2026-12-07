@@ -16,9 +16,8 @@
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
 	import States from '#lib/ui/States.svelte';
-	import Status from '#lib/ui/Status.svelte';
 	import { ICONS } from '#lib/util/display.ts';
-	import { kindKey } from './owndevices.ts';
+	import { deviceDetail } from './owndevices.ts';
 
 	let {
 		thisDevice = null,
@@ -114,22 +113,9 @@
 	<ul class="rows" aria-label={t('own_devices.title')}>
 		{#each devices as d (d.id)}
 			<li class="row">
-				<div class="what">
-					<span class="name">{d.name}</span>
-					<span class="meta">
-						{#if d.id === thisDevice}<span class="this">{t('own_devices.this_device')}</span>{/if}
-						<span>{t(kindKey(d))}</span>
-						{#if d.registered !== null}
-							<Status
-								tone={d.registered ? 'good' : 'neutral'}
-								label={d.registered ? t('own_devices.connected') : t('own_devices.not_connected')}
-							/>
-						{/if}
-						{#if d.last_seen_at}<span
-								>{t('own_devices.last_seen', { time: formatDateTime(d.last_seen_at) })}</span
-							>{/if}
-						{#if !d.own}<span>{t('own_devices.managed')}</span>{/if}
-					</span>
+				<div class="copy">
+					<strong class="name">{d.name}</strong>
+					<span class="detail">{deviceDetail(d, d.id === thisDevice, t, formatDateTime)}</span>
 				</div>
 				{#if d.own}
 					<MenuButton kebab label={t('own_devices.actions_for', { name: d.name })}>
@@ -159,28 +145,28 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: var(--space-3);
-		min-height: 44px;
-		padding-block: var(--space-2);
-		border-bottom: 1px solid var(--rule);
+		gap: var(--np-space-3, var(--space-3));
+		min-height: var(--np-row, 56px);
+		padding: var(--np-space-2, var(--space-2)) var(--np-space-1, var(--space-1));
+		border-bottom: 1px solid var(--np-line, var(--rule));
 	}
-	.what {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
+	.copy {
+		display: grid;
+		flex: 1;
 		min-width: 0;
 	}
 	.name {
-		overflow-wrap: anywhere;
+		overflow: hidden;
+		font-size: var(--np-size-3, var(--text-md));
+		font-weight: 500;
+		line-height: var(--np-line-3, 1.375);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		unicode-bidi: plaintext;
 	}
-	.this {
-		color: var(--text);
-	}
-	.meta {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1) var(--space-3);
-		color: var(--text-muted);
-		font-size: var(--text-sm);
+	.detail {
+		color: var(--np-ink-2, var(--text-muted));
+		font-size: var(--np-size-2, var(--text-base));
+		line-height: var(--np-line-2, 1.43);
 	}
 </style>

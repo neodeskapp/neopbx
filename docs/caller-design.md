@@ -26,7 +26,7 @@ Colour:
 - The live call is marked by the tint background and a 2 px lime rule on its top edge: the
   desktop's call column, the split layout's call, the mini window, the phone's "Back to the call"
   strip. The phone's own call screen is not tinted.
-- Text on lime is on-lime (dark) in both themes. Text on red is white.
+- Text on lime is white in light and on-lime (dark) in dark. Text on red is white.
 
 Numbers:
 

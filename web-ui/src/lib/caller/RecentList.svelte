@@ -50,6 +50,15 @@
 		incoming: 'caller.recent.line_incoming',
 		outgoing: 'caller.recent.line_outgoing'
 	};
+	const KIND_ONLY: Record<HistoryKind, string> = {
+		missed: 'webcaller.history.missed',
+		incoming: 'webcaller.history.incoming',
+		outgoing: 'webcaller.history.outgoing'
+	};
+	const KIND_ON: Record<'incoming' | 'missed', string> = {
+		incoming: 'caller.recent.line_incoming_on',
+		missed: 'caller.recent.line_missed_on'
+	};
 	const EMPTY: Record<Filter, string> = {
 		all: 'caller.recent.empty_title',
 		missed: 'caller.recent.none_missed',
@@ -59,6 +68,11 @@
 
 	function number(r: HistoryRow) {
 		return r.number ? formatPhone(r.number) : t('webcaller.history.hidden_number');
+	}
+	function detail(r: HistoryRow) {
+		if (r.line && r.kind !== 'outgoing') return t(KIND_ON[r.kind], { line: r.line });
+		if (!r.name) return t(KIND_ONLY[r.kind]);
+		return t(KIND_LINE[r.kind], { number: inSentence(number(r)) });
 	}
 	function open(r: HistoryRow) {
 		ui.selected = { kind: 'recent', row: r, call: recent.calls.find((c) => c.id === r.id) ?? null };
@@ -103,7 +117,7 @@
 				{#each g.rows as r (r.id)}
 					<Row
 						title={r.name || number(r)}
-						detail={t(KIND_LINE[r.kind], { number: inSentence(number(r)) })}
+						detail={detail(r)}
 						strong={r.kind === 'missed'}
 						selected={viewport.layout === 'wide' && selected?.id === r.id}
 						onclick={() => open(r)}

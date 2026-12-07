@@ -177,6 +177,21 @@ describe('history from one extension', () => {
 		expect(
 			historyRows([call({}), call({ id: 'c2', from_extension_id: '1' })], '1', true).map((r) => r.id)
 		).toEqual(['c1']);
+		expect(
+			historyRow(
+				call({
+					direction: 'inbound',
+					from_name: '',
+					from_number: '+493023125329',
+					to_extension_id: '',
+					to_name: 'Support line',
+					answered_at: '2026-12-05T09:00:05.000Z',
+					answered_extension_id: '1'
+				}),
+				'1'
+			)
+		).toMatchObject({ kind: 'incoming', name: '', number: '+493023125329', line: 'Support line' });
+		expect(historyRow(call({}), '1').line).toBe('');
 	});
 });
 

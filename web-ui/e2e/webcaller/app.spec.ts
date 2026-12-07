@@ -343,6 +343,39 @@ test.describe('on a desktop', () => {
 		await expect(page.getByRole('heading', { level: 2, name: 'Favourites' })).toBeVisible();
 	});
 
+	test('team does not repeat favourites when the favourites column is up, and keeps one order', async ({
+		page
+	}) => {
+		await openCaller(page, '/phone/team');
+		const side = page.locator('.np-live-col');
+		const list = page.locator('.col-list');
+		await expect(side.getByRole('heading', { level: 2, name: 'Favourites' })).toBeVisible();
+		const sideNames = (await side.locator('.fav strong').allTextContents()).map((s) => s.trim());
+		expect(sideNames.length).toBeGreaterThan(1);
+		await expect(list.getByRole('heading', { level: 3, name: 'Favourites' })).toHaveCount(0);
+		// Selecting someone replaces the favourites column, so Favourites shows in the list in the same order
+		await side.locator('.fav .who').first().click();
+		await expect(list.getByRole('heading', { level: 3, name: 'Favourites' })).toBeVisible();
+		const listFavNames = (
+			await list.locator('h3:has-text("Favourites") + .np-rows strong').allTextContents()
+		).map((s) => s.trim());
+		expect(listFavNames).toEqual(sideNames);
+		await expectNoAxeViolations(page);
+	});
+
+	test('an unnamed recent caller does not repeat its number in the second line', async ({ page }) => {
+		await openCaller(page, '/phone/recent');
+		const rows = page.locator('.np-row');
+		await expect(rows.first()).toBeVisible();
+		const unnamed = rows.filter({ has: page.locator('strong', { hasText: /^\+49 / }) }).first();
+		await expect(unnamed).toBeVisible();
+		const title = (await unnamed.locator('strong').textContent())?.trim() ?? '';
+		const sub = (await unnamed.locator('.copy span').textContent())?.trim() ?? '';
+		expect(title).toMatch(/^\+49 /);
+		expect(sub).not.toContain(title);
+		expect(sub).toMatch(/^(Incoming|Missed|Outgoing)/);
+	});
+
 	test('Ctrl+K opens the search; Enter on a person calls, arrows move', async ({ page }) => {
 		await openCaller(page, '/phone');
 		await page.keyboard.press('Control+k');

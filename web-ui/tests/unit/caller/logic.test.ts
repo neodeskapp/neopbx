@@ -298,6 +298,7 @@ describe('the search', () => {
 		at: '2026-12-07T09:18:00.000Z',
 		talk_seconds: 0,
 		elsewhere: false,
+		line: '',
 		...over
 	});
 	const s = {

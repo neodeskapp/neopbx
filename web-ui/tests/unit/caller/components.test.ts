@@ -19,10 +19,16 @@ import LineRow from '../../../src/lib/caller/LineRow.svelte';
 import MiniCall from '../../../src/lib/caller/MiniCall.svelte';
 import MoveCallSheet from '../../../src/lib/caller/MoveCallSheet.svelte';
 import QualityBars from '../../../src/lib/caller/QualityBars.svelte';
+import RecentList from '../../../src/lib/caller/RecentList.svelte';
 import Sheet from '../../../src/lib/caller/Sheet.svelte';
+import TeamList from '../../../src/lib/caller/TeamList.svelte';
 import TypedNumber from '../../../src/lib/caller/TypedNumber.svelte';
+import { recent } from '../../../src/lib/caller/recent.svelte.ts';
 import type { CallFeatures, CallView } from '../../../src/lib/caller/types.ts';
+import { ui } from '../../../src/lib/caller/ui.svelte.ts';
+import { viewport } from '../../../src/lib/caller/viewport.svelte.ts';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { caller } from '../../../src/lib/webcaller/caller.svelte.ts';
 
 type Strings = Parameters<typeof setStrings>[2];
 
@@ -407,5 +413,188 @@ describe('the parts of the several devices part', () => {
 		expect(ontake).toHaveBeenCalledOnce();
 		await rerender({ device: 'desk phone', name: 'Nordlicht Bäckerei', busy: true, ontake });
 		expect(screen.getByRole('button', { name: 'Take it here' })).toBeDisabled();
+	});
+});
+
+describe('team favourites and recent call details (#739)', () => {
+	test('TeamList hides favourites when the wide favourites column is showing, and keeps key order elsewhere', async () => {
+		caller.profile = {
+			extension: { id: '200', number: '200', name: 'Clara Fernhill', department_id: '1', enabled: true },
+			web_device_id: 'd1',
+			features: { transfer: true, merge: true, record: true, status: true, move: true, pickup_code: '*20*' },
+			push: { enabled: false, public_key: '', show_caller: false }
+		};
+		caller.colleaguesState = 'ready';
+		caller.colleagues = [
+			{
+				extension_id: '201',
+				number: '201',
+				name: 'Jonas Weber',
+				department_id: '1',
+				status: 'available',
+				status_message: '',
+				line: 'idle',
+				ringing: false,
+				devices_online: 1,
+				changed_at: '2026-12-07T09:00:00.000Z'
+			},
+			{
+				extension_id: '202',
+				number: '202',
+				name: 'Lea Brandt',
+				department_id: '1',
+				status: 'available',
+				status_message: '',
+				line: 'idle',
+				ringing: false,
+				devices_online: 1,
+				changed_at: '2026-12-07T09:00:00.000Z'
+			},
+			{
+				extension_id: '203',
+				number: '203',
+				name: 'Lukas Meyer',
+				department_id: '1',
+				status: 'away',
+				status_message: '',
+				line: 'idle',
+				ringing: false,
+				devices_online: 0,
+				changed_at: '2026-12-07T09:00:00.000Z'
+			}
+		];
+		// Lea (202) comes before Jonas (201) in key order, opposite to extension order.
+		caller.favKeys = [
+			{
+				position: 1,
+				kind: 'blf',
+				label: 'Lea',
+				extension_id: '202',
+				number: '202',
+				name: 'Lea Brandt',
+				value: '',
+				line: 1
+			},
+			{
+				position: 2,
+				kind: 'blf',
+				label: 'Jonas',
+				extension_id: '201',
+				number: '201',
+				name: 'Jonas Weber',
+				value: '',
+				line: 1
+			}
+		];
+		ui.selected = null;
+		ui.micPrompt = false;
+		viewport.layout = 'wide';
+
+		const { container, unmount } = render(TeamList);
+		expect(screen.queryByRole('heading', { level: 3, name: 'Favourites' })).toBeNull();
+		expect(screen.getByRole('heading', { level: 3, name: 'Everyone' })).toBeVisible();
+		expect(container.querySelectorAll('.np-row')).toHaveLength(1);
+		expect(screen.getByText('Lukas Meyer')).toBeVisible();
+
+		// Searching still finds favourites in key order
+		await fireEvent.input(screen.getByRole('searchbox', { name: 'Search the team' }), {
+			target: { value: '20' }
+		});
+		const favGroup = screen.getByRole('heading', { level: 3, name: 'Favourites' }).nextElementSibling!;
+		const names = [...favGroup.querySelectorAll('strong')].map((el) => el.textContent);
+		expect(names).toEqual(['Lea Brandt', 'Jonas Weber']);
+		unmount();
+
+		// On a phone (no side favourites column), favourites appear first in key order
+		viewport.layout = 'phone';
+		const phoneView = render(TeamList);
+		const phoneFavs = screen.getByRole('heading', { level: 3, name: 'Favourites' }).nextElementSibling!;
+		expect([...phoneFavs.querySelectorAll('strong')].map((el) => el.textContent)).toEqual([
+			'Lea Brandt',
+			'Jonas Weber'
+		]);
+		phoneView.unmount();
+	});
+
+	test('RecentList does not repeat an unnamed caller number and shows the line when present', () => {
+		caller.profile = {
+			extension: { id: '200', number: '200', name: 'Clara Fernhill', department_id: '1', enabled: true },
+			web_device_id: 'd1',
+			features: { transfer: true, merge: true, record: true, status: true, move: true, pickup_code: '*20*' },
+			push: { enabled: false, public_key: '', show_caller: false }
+		};
+		recent.state = 'ready';
+		recent.calls = [
+			{
+				id: 'c1',
+				department_id: '1',
+				direction: 'inbound',
+				from_number: '+493023125329',
+				from_name: '',
+				from_extension_id: '',
+				from_device_id: '',
+				to_number: '200',
+				to_name: 'Clara Fernhill',
+				to_extension_id: '200',
+				answered_extension_id: '200',
+				answered_device_id: 'd1',
+				trunk_id: '1',
+				did: '',
+				outbound_rule_id: '',
+				caller_id_received: '',
+				caller_id_presented: '',
+				anonymous: false,
+				emergency: false,
+				started_at: '2026-12-07T09:42:00.000Z',
+				answered_at: '2026-12-07T09:42:03.000Z',
+				ended_at: '2026-12-07T09:45:00.000Z',
+				ring_ms: 3000,
+				talk_ms: 177000,
+				outcome: 'answered',
+				ended_by: 'caller',
+				cause: 16
+			},
+			{
+				id: 'c2',
+				department_id: '1',
+				direction: 'inbound',
+				from_number: '+493023125417',
+				from_name: '',
+				from_extension_id: '',
+				from_device_id: '',
+				to_number: '700',
+				to_name: 'Support line',
+				to_extension_id: '',
+				answered_extension_id: '200',
+				answered_device_id: 'd1',
+				trunk_id: '1',
+				did: '',
+				outbound_rule_id: '',
+				caller_id_received: '',
+				caller_id_presented: '',
+				anonymous: false,
+				emergency: false,
+				started_at: '2026-12-07T09:18:00.000Z',
+				answered_at: '2026-12-07T09:18:02.000Z',
+				ended_at: '2026-12-07T09:20:00.000Z',
+				ring_ms: 2000,
+				talk_ms: 118000,
+				outcome: 'answered',
+				ended_by: 'caller',
+				cause: 16
+			}
+		];
+		ui.selected = null;
+		viewport.layout = 'wide';
+
+		const { container, unmount } = render(RecentList);
+		const rows = [...container.querySelectorAll('.np-row')];
+		expect(rows).toHaveLength(2);
+		expect(rows[0]!.querySelector('strong')).toHaveTextContent('+49 30 23125 329');
+		expect(rows[0]!.querySelector('.copy span')).toHaveTextContent('Incoming');
+		expect(rows[0]!.querySelector('.copy span')?.textContent).not.toContain('329');
+		expect(rows[1]!.querySelector('strong')).toHaveTextContent('+49 30 23125 417');
+		expect(rows[1]!.querySelector('.copy span')).toHaveTextContent('Incoming on Support line');
+		unmount();
 	});
 });

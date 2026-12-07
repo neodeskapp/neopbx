@@ -44,6 +44,9 @@ test.describe('Your devices', () => {
 		// Named from the browser's User-Agent
 		const here = list.getByRole('listitem').filter({ hasText: 'This device' });
 		await expect(here).toContainText(/Chrome on \w+/);
+		await expect(here.locator('.detail')).toHaveText(/^This device\. Browser(, (connected|not connected))?\./);
+		const box = await here.boundingBox();
+		expect(box && box.height >= 56).toBe(true);
 		const hereName = (await here.locator('.name').textContent())?.trim() ?? '';
 		await expectNoAxeViolations(page);
 

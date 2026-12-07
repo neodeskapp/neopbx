@@ -97,6 +97,39 @@ describe('the caller tokens', () => {
 		for (const k of ['digit', 'press', 'fill', 'sheet']) expect(reduced.get(`--np-motion-${k}`)).toBe('0ms');
 		expect(reduced.get('--np-press-scale')).toBe('1');
 	});
+
+	test('every text and button colour pair reaches WCAG AA contrast in both themes', () => {
+		const lum = (hex: string) => {
+			const n = hex.slice(1);
+			const [r, g, b] = [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16) / 255);
+			const f = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+			return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!);
+		};
+		const contrast = (a: string, b: string) => {
+			const [l1, l2] = [lum(a), lum(b)].sort((x, y) => y - x);
+			return (l1! + 0.05) / (l2! + 0.05);
+		};
+		for (const mode of ['light', 'dark'] as const) {
+			const c = json.color[mode];
+			expect(contrast(c['on-lime']!, c.lime!), `${mode} on-lime on lime`).toBeGreaterThanOrEqual(5);
+			expect(
+				contrast(c['on-lime']!, c['lime-hover']!),
+				`${mode} on-lime on lime-hover`
+			).toBeGreaterThanOrEqual(5);
+			expect(
+				contrast(c['on-lime']!, c['lime-pressed']!),
+				`${mode} on-lime on lime-pressed`
+			).toBeGreaterThanOrEqual(5);
+			expect(contrast(c['on-red']!, c.red!), `${mode} on-red on red`).toBeGreaterThanOrEqual(4.5);
+			expect(contrast(c.ink!, c.bg!), `${mode} ink on bg`).toBeGreaterThanOrEqual(4.5);
+			expect(contrast(c['ink-2']!, c.bg!), `${mode} ink-2 on bg`).toBeGreaterThanOrEqual(4.5);
+			expect(contrast(c['lime-ink']!, c.bg!), `${mode} lime-ink on bg`).toBeGreaterThanOrEqual(4.5);
+			expect(contrast(c.amber!, c.bg!), `${mode} amber on bg`).toBeGreaterThanOrEqual(4.5);
+			expect(contrast(c.amber!, c.tint!), `${mode} amber on tint`).toBeGreaterThanOrEqual(4.5);
+			expect(contrast(c.lime!, c.bg!), `${mode} lime button on bg`).toBeGreaterThanOrEqual(3);
+			expect(contrast(c.red!, c.bg!), `${mode} red button on bg`).toBeGreaterThanOrEqual(3);
+		}
+	});
 });
 
 describe('the installable app', () => {

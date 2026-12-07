@@ -40,10 +40,18 @@
 			.catch(() => undefined);
 	});
 
+	const callKind = $derived(
+		row.line && row.kind !== 'outgoing'
+			? t(row.kind === 'incoming' ? 'caller.recent.line_incoming_on' : 'caller.recent.line_missed_on', {
+					line: row.line
+				})
+			: t(KIND_LABEL[row.kind].key)
+	);
+
 	const facts = $derived([
 		{
 			label: t('caller.recent.fact_call'),
-			value: t(KIND_LABEL[row.kind].key) + (row.elsewhere ? `, ${t('webcaller.history.elsewhere')}` : '')
+			value: callKind + (row.elsewhere ? `, ${t('webcaller.history.elsewhere')}` : '')
 		},
 		{ label: t('caller.recent.fact_when'), value: whenText(row.at) },
 		...(row.talk_seconds > 0
