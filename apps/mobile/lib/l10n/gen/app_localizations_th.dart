@@ -16,8 +16,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get addChecking => 'กำลังตรวจสอบที่อยู่';
 
   @override
-  String get addErrorCertificate =>
-      'ใบรับรองของที่อยู่นี้ไม่ถูกต้อง แอปจึงไม่เชื่อมต่อ';
+  String get addErrorCertificate => 'ใบรับรองของที่อยู่นี้ไม่ถูกต้อง แอปจึงไม่เชื่อมต่อ';
 
   @override
   String get addErrorEmpty => 'พิมพ์ที่อยู่ก่อน';
@@ -29,15 +28,13 @@ class AppLocalizationsTh extends AppLocalizations {
   String get addErrorInvalid => 'นี่ไม่ใช่ที่อยู่ พิมพ์แบบ pbx.example.com';
 
   @override
-  String get addErrorNetwork =>
-      'ติดต่อที่อยู่นี้ไม่ได้ ตรวจสอบที่อยู่และการเชื่อมต่อ';
+  String get addErrorNetwork => 'ติดต่อที่อยู่นี้ไม่ได้ ตรวจสอบที่อยู่และการเชื่อมต่อ';
 
   @override
   String get addErrorNotNeopbx => 'ไม่มี NeoPBX ตอบที่ที่อยู่นี้';
 
   @override
-  String get addText =>
-      'พิมพ์ที่อยู่ของระบบโทรศัพท์ของคุณ ผู้ดูแลระบบบอกคุณได้';
+  String get addText => 'พิมพ์ที่อยู่ของระบบโทรศัพท์ของคุณ ผู้ดูแลระบบบอกคุณได้';
 
   @override
   String get answer => 'รับสาย';
@@ -226,8 +223,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get cancel => 'ยกเลิก';
 
   @override
-  String get chatEmptyText =>
-      'แชทกับเพื่อนร่วมงานและข้อความจากภายนอกจะแสดงที่นี่';
+  String get chatEmptyText => 'แชทกับเพื่อนร่วมงานและข้อความจากภายนอกจะแสดงที่นี่';
 
   @override
   String get chatEmptyTitle => 'ยังไม่มีการสนทนา';
@@ -307,8 +303,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get password => 'รหัสผ่าน';
 
   @override
-  String get recentEmptyText =>
-      'การโทรที่คุณโทรออกและรับสายในอุปกรณ์ใดก็ตามจะแสดงที่นี่';
+  String get recentEmptyText => 'การโทรที่คุณโทรออกและรับสายในอุปกรณ์ใดก็ตามจะแสดงที่นี่';
 
   @override
   String get recentEmptyTitle => 'ยังไม่มีการโทร';
@@ -344,8 +339,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get settingsRemove => 'ลบออกจากโทรศัพท์เครื่องนี้';
 
   @override
-  String get settingsRemoveText =>
-      'แอปจะออกจากระบบและลืมระบบโทรศัพท์นี้ คุณเพิ่มกลับมาได้ในภายหลัง';
+  String get settingsRemoveText => 'แอปจะออกจากระบบและลืมระบบโทรศัพท์นี้ คุณเพิ่มกลับมาได้ในภายหลัง';
 
   @override
   String settingsRemoveTitle(String name) {
@@ -373,8 +367,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get signInCode => 'รหัส';
 
   @override
-  String get signInCodeText =>
-      'เปิดแอปยืนยันตัวตนแล้วป้อนตัวเลขหกหลักที่แสดงสำหรับระบบโทรศัพท์นี้';
+  String get signInCodeText => 'เปิดแอปยืนยันตัวตนแล้วป้อนตัวเลขหกหลักที่แสดงสำหรับระบบโทรศัพท์นี้';
 
   @override
   String get signInCodeTitle => 'ป้อนรหัส';
@@ -383,8 +376,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get signInErrorUnknown => 'เกิดข้อผิดพลาด ลองอีกครั้ง';
 
   @override
-  String get signInMustEnrol =>
-      'ระบบโทรศัพท์ของคุณต้องการปัจจัยที่สองก่อน ตั้งค่าในเว็บคอนโซลแล้วเข้าสู่ระบบที่นี่';
+  String get signInMustEnrol => 'ระบบโทรศัพท์ของคุณต้องการปัจจัยที่สองก่อน ตั้งค่าในเว็บคอนโซลแล้วเข้าสู่ระบบที่นี่';
 
   @override
   String get signInOtherAddress => 'ใช้ที่อยู่อื่น';
@@ -497,8 +489,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get username => 'ชื่อผู้ใช้';
 
   @override
-  String get voicemailEmptyText =>
-      'ข้อความถึงคุณและกล่องข้อความที่คุณฟังได้จะแสดงที่นี่';
+  String get voicemailEmptyText => 'ข้อความถึงคุณและกล่องข้อความที่คุณฟังได้จะแสดงที่นี่';
 
   @override
   String get voicemailEmptyTitle => 'ไม่มีข้อความ';

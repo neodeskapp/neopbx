@@ -105,15 +105,21 @@ class NeoSheet extends StatelessWidget {
               if (actions.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: NeoSpace.s4),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      for (var i = 0; i < actions.length; i++) ...[
-                        if (i > 0) const SizedBox(width: NeoSpace.s2),
-                        if (bottom) Expanded(child: actions[i]) else actions[i],
-                      ],
-                    ],
-                  ),
+                  child: bottom
+                      ? Row(
+                          children: [
+                            for (var i = 0; i < actions.length; i++) ...[
+                              if (i > 0) const SizedBox(width: NeoSpace.s2),
+                              Expanded(child: actions[i]),
+                            ],
+                          ],
+                        )
+                      : Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: NeoSpace.s2,
+                          runSpacing: NeoSpace.s2,
+                          children: actions,
+                        ),
                 ),
             ],
           ),

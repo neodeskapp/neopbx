@@ -16,8 +16,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get addChecking => 'Verifica dell’indirizzo';
 
   @override
-  String get addErrorCertificate =>
-      'Il certificato di questo indirizzo non è valido, quindi l’app non si collega.';
+  String get addErrorCertificate => 'Il certificato di questo indirizzo non è valido, quindi l’app non si collega.';
 
   @override
   String get addErrorEmpty => 'Digita prima l’indirizzo.';
@@ -26,19 +25,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get addErrorHttp => 'L’app si collega solo tramite https.';
 
   @override
-  String get addErrorInvalid =>
-      'Questo non è un indirizzo. Scrivilo come pbx.example.com.';
+  String get addErrorInvalid => 'Questo non è un indirizzo. Scrivilo come pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'L’indirizzo non è raggiungibile. Controllalo e controlla la connessione.';
+  String get addErrorNetwork => 'L’indirizzo non è raggiungibile. Controllalo e controlla la connessione.';
 
   @override
   String get addErrorNotNeopbx => 'Nessun NeoPBX risponde a questo indirizzo.';
 
   @override
-  String get addText =>
-      'Digita l’indirizzo del tuo centralino. Il tuo amministratore può dirtelo.';
+  String get addText => 'Digita l’indirizzo del tuo centralino. Il tuo amministratore può dirtelo.';
 
   @override
   String get answer => 'Rispondi';
@@ -159,8 +155,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get callReply => 'Rispondi con un messaggio';
 
   @override
-  String get callReplyBusy =>
-      'Sono in un’altra chiamata. Lascia un messaggio, per favore.';
+  String get callReplyBusy => 'Sono in un’altra chiamata. Lascia un messaggio, per favore.';
 
   @override
   String get callReplyChat => 'Puoi mandarmi un messaggio in chat?';
@@ -212,8 +207,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get callWeak => 'Connessione debole';
 
   @override
-  String get callWeakNote =>
-      'Connessione debole: la tua rete sta perdendo audio';
+  String get callWeakNote => 'Connessione debole: la tua rete sta perdendo audio';
 
   @override
   String callWith(String name) {
@@ -229,8 +223,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get cancel => 'Annulla';
 
   @override
-  String get chatEmptyText =>
-      'Qui compaiono le chat con i colleghi e i messaggi dall’esterno.';
+  String get chatEmptyText => 'Qui compaiono le chat con i colleghi e i messaggi dall’esterno.';
 
   @override
   String get chatEmptyTitle => 'Ancora nessuna conversazione';
@@ -310,8 +303,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get password => 'Password';
 
   @override
-  String get recentEmptyText =>
-      'Qui compaiono le chiamate che fai e ricevi su qualsiasi tuo dispositivo.';
+  String get recentEmptyText => 'Qui compaiono le chiamate che fai e ricevi su qualsiasi tuo dispositivo.';
 
   @override
   String get recentEmptyTitle => 'Ancora nessuna chiamata';
@@ -433,15 +425,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get statusAvailable => 'Disponibile';
 
   @override
-  String get statusAvailableDetail =>
-      'Le chiamate squillano su tutti i tuoi dispositivi';
+  String get statusAvailableDetail => 'Le chiamate squillano su tutti i tuoi dispositivi';
 
   @override
   String get statusAway => 'Assente';
 
   @override
-  String get statusAwayDetail =>
-      'Le chiamate squillano ancora, il team vede che sei assente';
+  String get statusAwayDetail => 'Le chiamate squillano ancora, il team vede che sei assente';
 
   @override
   String statusChange(String status) {
@@ -502,8 +492,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get username => 'Nome utente';
 
   @override
-  String get voicemailEmptyText =>
-      'Qui compaiono i messaggi per te e le caselle che puoi ascoltare.';
+  String get voicemailEmptyText => 'Qui compaiono i messaggi per te e le caselle che puoi ascoltare.';
 
   @override
   String get voicemailEmptyTitle => 'Nessun messaggio';

@@ -67,35 +67,36 @@ class NeoColors extends ThemeExtension<NeoColors> {
   final BoxShadow shadow;
 
   @override
-  NeoColors copyWith({Brightness? brightness, BoxShadow? shadow}) => NeoColors(
-    brightness: brightness ?? this.brightness,
-    bg: bg,
-    canvas: canvas,
-    raised: raised,
-    fill: fill,
-    hover: hover,
-    pressed: pressed,
-    ink: ink,
-    ink2: ink2,
-    ink3: ink3,
-    inverse: inverse,
-    line: line,
-    lineStrong: lineStrong,
-    tint: tint,
-    lime: lime,
-    limeHover: limeHover,
-    limePressed: limePressed,
-    onLime: onLime,
-    limeInk: limeInk,
-    red: red,
-    redHover: redHover,
-    redPressed: redPressed,
-    onRed: onRed,
-    amber: amber,
-    focus: focus,
-    scrim: scrim,
-    shadow: shadow ?? this.shadow,
-  );
+  NeoColors copyWith({Brightness? brightness, BoxShadow? shadow}) =>
+      NeoColors(
+        brightness: brightness ?? this.brightness,
+        bg: bg,
+        canvas: canvas,
+        raised: raised,
+        fill: fill,
+        hover: hover,
+        pressed: pressed,
+        ink: ink,
+        ink2: ink2,
+        ink3: ink3,
+        inverse: inverse,
+        line: line,
+        lineStrong: lineStrong,
+        tint: tint,
+        lime: lime,
+        limeHover: limeHover,
+        limePressed: limePressed,
+        onLime: onLime,
+        limeInk: limeInk,
+        red: red,
+        redHover: redHover,
+        redPressed: redPressed,
+        onRed: onRed,
+        amber: amber,
+        focus: focus,
+        scrim: scrim,
+        shadow: shadow ?? this.shadow,
+      );
 
   @override
   NeoColors lerp(NeoColors? other, double t) {
@@ -199,23 +200,18 @@ abstract final class NeoType {
   /// Labels under controls, captions, tab labels.
   static const size1 = 12.0;
   static const line1 = 16.0;
-
   /// Body, secondary row text, buttons in sheets.
   static const size2 = 14.0;
   static const line2 = 20.0;
-
   /// Row titles, primary buttons.
   static const size3 = 16.0;
   static const line3 = 22.0;
-
   /// Page titles, call timer, typed number at its smallest.
   static const size4 = 24.0;
   static const line4 = 30.0;
-
   /// Names on call screens, typed number when long.
   static const size5 = 32.0;
   static const line5 = 38.0;
-
   /// Typed number.
   static const size6 = 44.0;
   static const line6 = 50.0;

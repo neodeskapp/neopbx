@@ -113,8 +113,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callMicOpen => '전화 설정 열기';
 
   @override
-  String get callMicText =>
-      'NeoPBX가 전화를 걸고 받으려면 마이크가 필요합니다. 전화 설정에서 NeoPBX의 마이크를 켠 뒤 돌아오세요.';
+  String get callMicText => 'NeoPBX가 전화를 걸고 받으려면 마이크가 필요합니다. 전화 설정에서 NeoPBX의 마이크를 켠 뒤 돌아오세요.';
 
   @override
   String get callMicTitle => '마이크 허용';
@@ -339,8 +338,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsRemove => '이 전화에서 제거';
 
   @override
-  String get settingsRemoveText =>
-      '앱이 로그아웃하고 이 전화 시스템을 잊습니다. 나중에 다시 추가할 수 있습니다.';
+  String get settingsRemoveText => '앱이 로그아웃하고 이 전화 시스템을 잊습니다. 나중에 다시 추가할 수 있습니다.';
 
   @override
   String settingsRemoveTitle(String name) {
@@ -377,8 +375,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get signInErrorUnknown => '문제가 발생했습니다. 다시 시도하세요.';
 
   @override
-  String get signInMustEnrol =>
-      '전화 시스템이 먼저 2단계 인증을 요구합니다. 웹 콘솔에서 설정한 뒤 여기서 로그인하세요.';
+  String get signInMustEnrol => '전화 시스템이 먼저 2단계 인증을 요구합니다. 웹 콘솔에서 설정한 뒤 여기서 로그인하세요.';
 
   @override
   String get signInOtherAddress => '다른 주소 사용';

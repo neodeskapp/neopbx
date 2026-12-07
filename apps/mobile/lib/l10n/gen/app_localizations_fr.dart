@@ -26,19 +26,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get addErrorHttp => 'L’application se connecte uniquement en https.';
 
   @override
-  String get addErrorInvalid =>
-      'Ce n’est pas une adresse. Saisissez-la comme pbx.example.com.';
+  String get addErrorInvalid => 'Ce n’est pas une adresse. Saisissez-la comme pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'L’adresse est injoignable. Vérifiez-la ainsi que la connexion.';
+  String get addErrorNetwork => 'L’adresse est injoignable. Vérifiez-la ainsi que la connexion.';
 
   @override
   String get addErrorNotNeopbx => 'Aucun NeoPBX ne répond à cette adresse.';
 
   @override
-  String get addText =>
-      'Saisissez l’adresse de votre standard téléphonique. Votre administrateur peut vous la donner.';
+  String get addText => 'Saisissez l’adresse de votre standard téléphonique. Votre administrateur peut vous la donner.';
 
   @override
   String get answer => 'Répondre';
@@ -159,8 +156,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get callReply => 'Répondre par un message';
 
   @override
-  String get callReplyBusy =>
-      'Je suis sur un autre appel. Merci de laisser un message.';
+  String get callReplyBusy => 'Je suis sur un autre appel. Merci de laisser un message.';
 
   @override
   String get callReplyChat => 'Pouvez-vous m’envoyer un message de chat ?';
@@ -228,8 +224,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cancel => 'Annuler';
 
   @override
-  String get chatEmptyText =>
-      'Les chats avec vos collègues et les messages de l’extérieur apparaissent ici.';
+  String get chatEmptyText => 'Les chats avec vos collègues et les messages de l’extérieur apparaissent ici.';
 
   @override
   String get chatEmptyTitle => 'Pas encore de conversations';
@@ -309,8 +304,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get password => 'Mot de passe';
 
   @override
-  String get recentEmptyText =>
-      'Les appels que vous passez et recevez sur vos appareils apparaissent ici.';
+  String get recentEmptyText => 'Les appels que vous passez et recevez sur vos appareils apparaissent ici.';
 
   @override
   String get recentEmptyTitle => 'Pas encore d’appels';
@@ -432,15 +426,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get statusAvailable => 'Disponible';
 
   @override
-  String get statusAvailableDetail =>
-      'Les appels sonnent sur tous vos appareils';
+  String get statusAvailableDetail => 'Les appels sonnent sur tous vos appareils';
 
   @override
   String get statusAway => 'Absent';
 
   @override
-  String get statusAwayDetail =>
-      'Les appels sonnent toujours, l’équipe voit que vous êtes absent';
+  String get statusAwayDetail => 'Les appels sonnent toujours, l’équipe voit que vous êtes absent';
 
   @override
   String statusChange(String status) {

@@ -16,8 +16,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get addChecking => 'Adres controleren';
 
   @override
-  String get addErrorCertificate =>
-      'Het certificaat van dit adres is niet geldig, dus de app maakt geen verbinding.';
+  String get addErrorCertificate => 'Het certificaat van dit adres is niet geldig, dus de app maakt geen verbinding.';
 
   @override
   String get addErrorEmpty => 'Typ eerst het adres.';
@@ -26,19 +25,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get addErrorHttp => 'De app maakt alleen verbinding via https.';
 
   @override
-  String get addErrorInvalid =>
-      'Dit is geen adres. Typ het zoals pbx.example.com.';
+  String get addErrorInvalid => 'Dit is geen adres. Typ het zoals pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'Het adres is niet bereikbaar. Controleer het adres en de verbinding.';
+  String get addErrorNetwork => 'Het adres is niet bereikbaar. Controleer het adres en de verbinding.';
 
   @override
   String get addErrorNotNeopbx => 'Op dit adres antwoordt geen NeoPBX.';
 
   @override
-  String get addText =>
-      'Typ het adres van je telefooncentrale. Je beheerder kan je zeggen wat het is.';
+  String get addText => 'Typ het adres van je telefooncentrale. Je beheerder kan je zeggen wat het is.';
 
   @override
   String get answer => 'Aannemen';
@@ -159,8 +155,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callReply => 'Antwoorden met een bericht';
 
   @override
-  String get callReplyBusy =>
-      'Ik zit in een ander gesprek. Laat een bericht achter.';
+  String get callReplyBusy => 'Ik zit in een ander gesprek. Laat een bericht achter.';
 
   @override
   String get callReplyChat => 'Kun je me een chatbericht sturen?';
@@ -228,8 +223,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get cancel => 'Annuleren';
 
   @override
-  String get chatEmptyText =>
-      'Chats met je collega’s en berichten van buiten verschijnen hier.';
+  String get chatEmptyText => 'Chats met je collega’s en berichten van buiten verschijnen hier.';
 
   @override
   String get chatEmptyTitle => 'Nog geen gesprekken in de chat';
@@ -309,8 +303,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get password => 'Wachtwoord';
 
   @override
-  String get recentEmptyText =>
-      'Gesprekken die je op een van je apparaten voert en aanneemt, verschijnen hier.';
+  String get recentEmptyText => 'Gesprekken die je op een van je apparaten voert en aanneemt, verschijnen hier.';
 
   @override
   String get recentEmptyTitle => 'Nog geen gesprekken';
@@ -438,8 +431,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get statusAway => 'Afwezig';
 
   @override
-  String get statusAwayDetail =>
-      'Gesprekken gaan nog over, het team ziet dat je afwezig bent';
+  String get statusAwayDetail => 'Gesprekken gaan nog over, het team ziet dat je afwezig bent';
 
   @override
   String statusChange(String status) {
@@ -500,8 +492,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get username => 'Gebruikersnaam';
 
   @override
-  String get voicemailEmptyText =>
-      'Berichten voor jou en de voicemailboxen die je mag beluisteren, verschijnen hier.';
+  String get voicemailEmptyText => 'Berichten voor jou en de voicemailboxen die je mag beluisteren, verschijnen hier.';
 
   @override
   String get voicemailEmptyTitle => 'Geen berichten';

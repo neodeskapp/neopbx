@@ -16,8 +16,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addChecking => 'جارٍ التحقق من العنوان';
 
   @override
-  String get addErrorCertificate =>
-      'شهادة هذا العنوان غير صالحة، لذلك لا يتصل التطبيق.';
+  String get addErrorCertificate => 'شهادة هذا العنوان غير صالحة، لذلك لا يتصل التطبيق.';
 
   @override
   String get addErrorEmpty => 'اكتب العنوان أولًا.';
@@ -29,15 +28,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addErrorInvalid => 'هذا ليس عنوانًا. اكتبه مثل pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'تعذّر الوصول إلى العنوان. تحقّق منه ومن الاتصال.';
+  String get addErrorNetwork => 'تعذّر الوصول إلى العنوان. تحقّق منه ومن الاتصال.';
 
   @override
   String get addErrorNotNeopbx => 'لا يجيب أي NeoPBX على هذا العنوان.';
 
   @override
-  String get addText =>
-      'اكتب عنوان نظام الهاتف الخاص بك. يمكن لمسؤولك أن يخبرك به.';
+  String get addText => 'اكتب عنوان نظام الهاتف الخاص بك. يمكن لمسؤولك أن يخبرك به.';
 
   @override
   String get answer => 'رد';
@@ -306,8 +303,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get password => 'كلمة المرور';
 
   @override
-  String get recentEmptyText =>
-      'تظهر هنا المكالمات التي تجريها وتتلقاها على أي من أجهزتك.';
+  String get recentEmptyText => 'تظهر هنا المكالمات التي تجريها وتتلقاها على أي من أجهزتك.';
 
   @override
   String get recentEmptyTitle => 'لا مكالمات بعد';
@@ -343,8 +339,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsRemove => 'إزالة من هذا الهاتف';
 
   @override
-  String get settingsRemoveText =>
-      'يسجّل التطبيق الخروج وينسى نظام الهاتف هذا. يمكنك إضافته مرة أخرى لاحقًا.';
+  String get settingsRemoveText => 'يسجّل التطبيق الخروج وينسى نظام الهاتف هذا. يمكنك إضافته مرة أخرى لاحقًا.';
 
   @override
   String settingsRemoveTitle(String name) {
@@ -372,8 +367,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInCode => 'الرمز';
 
   @override
-  String get signInCodeText =>
-      'افتح تطبيق المصادقة وأدخل الأرقام الستة التي يعرضها لنظام الهاتف هذا.';
+  String get signInCodeText => 'افتح تطبيق المصادقة وأدخل الأرقام الستة التي يعرضها لنظام الهاتف هذا.';
 
   @override
   String get signInCodeTitle => 'أدخل الرمز';
@@ -496,8 +490,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get username => 'اسم المستخدم';
 
   @override
-  String get voicemailEmptyText =>
-      'تظهر هنا الرسائل الموجهة إليك وصناديق البريد التي يحق لك سماعها.';
+  String get voicemailEmptyText => 'تظهر هنا الرسائل الموجهة إليك وصناديق البريد التي يحق لك سماعها.';
 
   @override
   String get voicemailEmptyTitle => 'لا رسائل';

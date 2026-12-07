@@ -10,6 +10,7 @@ import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/phone_systems/phone_systems_repository.dart';
 import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/l10n/l10n.dart';
 
 /// A phone system of the sample company, signed in.
 PhoneSystem fernhill({bool signedIn = true}) => PhoneSystem(
@@ -45,14 +46,20 @@ Future<ProviderContainer> pumpApp(
   Size size = const Size(390, 844),
   List<Override> overrides = const [],
   double textScale = 1,
+  Locale? locale,
+  double pixelRatio = 3,
+  bool dark = false,
 }) async {
   tester.view
-    ..physicalSize = size * 3
-    ..devicePixelRatio = 3;
+    ..physicalSize = size * pixelRatio
+    ..devicePixelRatio = pixelRatio;
+  tester.platformDispatcher.platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light;
+  addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final (prefs, secrets) = storesWith(systems ?? [fernhill()]);
+  if (locale != null) prefs.values['language'] = localeTag(locale);
   final container = ProviderContainer(
     retry: (count, error) => null,
     overrides: [
@@ -64,5 +71,16 @@ Future<ProviderContainer> pumpApp(
   addTearDown(container.dispose);
   await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const NeoPbxApp()));
   await tester.pumpAndSettle();
+  await settleImages(tester);
   return container;
+}
+
+/// Decodes every image on screen (the logo) so a picture never misses one.
+Future<void> settleImages(WidgetTester tester) async {
+  await tester.runAsync(() async {
+    for (final element in find.byType(Image).evaluate()) {
+      await precacheImage((element.widget as Image).image, element);
+    }
+  });
+  await tester.pumpAndSettle();
 }

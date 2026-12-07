@@ -16,29 +16,25 @@ class AppLocalizationsHu extends AppLocalizations {
   String get addChecking => 'A cím ellenőrzése';
 
   @override
-  String get addErrorCertificate =>
-      'Ennek a címnek a tanúsítványa nem érvényes, ezért az alkalmazás nem csatlakozik.';
+  String get addErrorCertificate => 'Ennek a címnek a tanúsítványa nem érvényes, ezért az alkalmazás nem csatlakozik.';
 
   @override
   String get addErrorEmpty => 'Előbb írd be a címet.';
 
   @override
-  String get addErrorHttp =>
-      'Az alkalmazás csak https-en keresztül csatlakozik.';
+  String get addErrorHttp => 'Az alkalmazás csak https-en keresztül csatlakozik.';
 
   @override
   String get addErrorInvalid => 'Ez nem cím. Így írd be: pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'A cím nem érhető el. Ellenőrizd a címet és a kapcsolatot.';
+  String get addErrorNetwork => 'A cím nem érhető el. Ellenőrizd a címet és a kapcsolatot.';
 
   @override
   String get addErrorNotNeopbx => 'Ezen a címen nem válaszol NeoPBX.';
 
   @override
-  String get addText =>
-      'Írd be a telefonrendszered címét. A rendszergazdád meg tudja mondani.';
+  String get addText => 'Írd be a telefonrendszered címét. A rendszergazdád meg tudja mondani.';
 
   @override
   String get answer => 'Felvétel';
@@ -227,8 +223,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get cancel => 'Mégse';
 
   @override
-  String get chatEmptyText =>
-      'A kollégákkal folytatott csevegések és a kívülről érkező üzenetek itt jelennek meg.';
+  String get chatEmptyText => 'A kollégákkal folytatott csevegések és a kívülről érkező üzenetek itt jelennek meg.';
 
   @override
   String get chatEmptyTitle => 'Még nincsenek beszélgetések';
@@ -308,8 +303,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get password => 'Jelszó';
 
   @override
-  String get recentEmptyText =>
-      'Az eszközeiden indított és fogadott hívások itt jelennek meg.';
+  String get recentEmptyText => 'Az eszközeiden indított és fogadott hívások itt jelennek meg.';
 
   @override
   String get recentEmptyTitle => 'Még nincsenek hívások';
@@ -437,8 +431,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get statusAway => 'Távol';
 
   @override
-  String get statusAwayDetail =>
-      'A hívások továbbra is csengenek, a csapat látja, hogy távol vagy';
+  String get statusAwayDetail => 'A hívások továbbra is csengenek, a csapat látja, hogy távol vagy';
 
   @override
   String statusChange(String status) {
@@ -499,8 +492,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get username => 'Felhasználónév';
 
   @override
-  String get voicemailEmptyText =>
-      'A neked szóló üzenetek és a meghallgatható postafiókok itt jelennek meg.';
+  String get voicemailEmptyText => 'A neked szóló üzenetek és a meghallgatható postafiókok itt jelennek meg.';
 
   @override
   String get voicemailEmptyTitle => 'Nincsenek üzenetek';

@@ -16,8 +16,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get addChecking => 'Kontrola adresy';
 
   @override
-  String get addErrorCertificate =>
-      'Certifikát této adresy není platný, proto se aplikace nepřipojí.';
+  String get addErrorCertificate => 'Certifikát této adresy není platný, proto se aplikace nepřipojí.';
 
   @override
   String get addErrorEmpty => 'Nejdřív zadej adresu.';
@@ -26,19 +25,16 @@ class AppLocalizationsCs extends AppLocalizations {
   String get addErrorHttp => 'Aplikace se připojuje jen přes https.';
 
   @override
-  String get addErrorInvalid =>
-      'Tohle není adresa. Zadej ji jako pbx.example.com.';
+  String get addErrorInvalid => 'Tohle není adresa. Zadej ji jako pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'Adresa není dostupná. Zkontroluj ji i připojení.';
+  String get addErrorNetwork => 'Adresa není dostupná. Zkontroluj ji i připojení.';
 
   @override
   String get addErrorNotNeopbx => 'Na této adrese neodpovídá žádná NeoPBX.';
 
   @override
-  String get addText =>
-      'Zadej adresu své telefonní ústředny. Řekne ti ji tvůj správce.';
+  String get addText => 'Zadej adresu své telefonní ústředny. Řekne ti ji tvůj správce.';
 
   @override
   String get answer => 'Přijmout';
@@ -307,8 +303,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get password => 'Heslo';
 
   @override
-  String get recentEmptyText =>
-      'Hovory, které vedeš a přijímáš na svých zařízeních, se zobrazí tady.';
+  String get recentEmptyText => 'Hovory, které vedeš a přijímáš na svých zařízeních, se zobrazí tady.';
 
   @override
   String get recentEmptyTitle => 'Zatím žádné hovory';
@@ -344,8 +339,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get settingsRemove => 'Odebrat z tohoto telefonu';
 
   @override
-  String get settingsRemoveText =>
-      'Aplikace se odhlásí a zapomene tuto ústřednu. Později ji můžeš přidat znovu.';
+  String get settingsRemoveText => 'Aplikace se odhlásí a zapomene tuto ústřednu. Později ji můžeš přidat znovu.';
 
   @override
   String settingsRemoveTitle(String name) {
@@ -373,8 +367,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get signInCode => 'Kód';
 
   @override
-  String get signInCodeText =>
-      'Otevři ověřovací aplikaci a zadej šest číslic, které ukazuje pro tuto ústřednu.';
+  String get signInCodeText => 'Otevři ověřovací aplikaci a zadej šest číslic, které ukazuje pro tuto ústřednu.';
 
   @override
   String get signInCodeTitle => 'Zadej kód';
@@ -497,8 +490,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get username => 'Uživatelské jméno';
 
   @override
-  String get voicemailEmptyText =>
-      'Zprávy pro tebe a schránky, které smíš poslouchat, se zobrazí tady.';
+  String get voicemailEmptyText => 'Zprávy pro tebe a schránky, které smíš poslouchat, se zobrazí tady.';
 
   @override
   String get voicemailEmptyTitle => 'Žádné zprávy';

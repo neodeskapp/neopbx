@@ -16,8 +16,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get addChecking => 'Comprobando la dirección';
 
   @override
-  String get addErrorCertificate =>
-      'El certificado de esta dirección no es válido, así que la app no se conecta.';
+  String get addErrorCertificate => 'El certificado de esta dirección no es válido, así que la app no se conecta.';
 
   @override
   String get addErrorEmpty => 'Escribe primero la dirección.';
@@ -26,19 +25,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get addErrorHttp => 'La app solo se conecta por https.';
 
   @override
-  String get addErrorInvalid =>
-      'Esto no es una dirección. Escríbela como pbx.example.com.';
+  String get addErrorInvalid => 'Esto no es una dirección. Escríbela como pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'No se puede acceder a la dirección. Revísala y revisa la conexión.';
+  String get addErrorNetwork => 'No se puede acceder a la dirección. Revísala y revisa la conexión.';
 
   @override
   String get addErrorNotNeopbx => 'Ningún NeoPBX responde en esta dirección.';
 
   @override
-  String get addText =>
-      'Escribe la dirección de tu centralita. Tu administrador puede decírtela.';
+  String get addText => 'Escribe la dirección de tu centralita. Tu administrador puede decírtela.';
 
   @override
   String get answer => 'Contestar';
@@ -159,8 +155,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get callReply => 'Responder con un mensaje';
 
   @override
-  String get callReplyBusy =>
-      'Estoy en otra llamada. Deja un mensaje, por favor.';
+  String get callReplyBusy => 'Estoy en otra llamada. Deja un mensaje, por favor.';
 
   @override
   String get callReplyChat => '¿Me puedes enviar un mensaje de chat?';
@@ -228,8 +223,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get cancel => 'Cancelar';
 
   @override
-  String get chatEmptyText =>
-      'Aquí aparecen los chats con tus compañeros y los mensajes de fuera.';
+  String get chatEmptyText => 'Aquí aparecen los chats con tus compañeros y los mensajes de fuera.';
 
   @override
   String get chatEmptyTitle => 'Aún no hay conversaciones';
@@ -309,8 +303,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get password => 'Contraseña';
 
   @override
-  String get recentEmptyText =>
-      'Aquí aparecen las llamadas que haces y recibes en cualquiera de tus dispositivos.';
+  String get recentEmptyText => 'Aquí aparecen las llamadas que haces y recibes en cualquiera de tus dispositivos.';
 
   @override
   String get recentEmptyTitle => 'Aún no hay llamadas';
@@ -432,15 +425,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get statusAvailable => 'Disponible';
 
   @override
-  String get statusAvailableDetail =>
-      'Las llamadas suenan en todos tus dispositivos';
+  String get statusAvailableDetail => 'Las llamadas suenan en todos tus dispositivos';
 
   @override
   String get statusAway => 'Ausente';
 
   @override
-  String get statusAwayDetail =>
-      'Las llamadas siguen sonando, el equipo ve que estás ausente';
+  String get statusAwayDetail => 'Las llamadas siguen sonando, el equipo ve que estás ausente';
 
   @override
   String statusChange(String status) {
@@ -501,8 +492,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get username => 'Nombre de usuario';
 
   @override
-  String get voicemailEmptyText =>
-      'Aquí aparecen los mensajes para ti y los buzones que puedes escuchar.';
+  String get voicemailEmptyText => 'Aquí aparecen los mensajes para ti y los buzones que puedes escuchar.';
 
   @override
   String get voicemailEmptyTitle => 'No hay mensajes';

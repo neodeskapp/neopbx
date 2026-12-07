@@ -16,8 +16,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get addChecking => 'Se verifică adresa';
 
   @override
-  String get addErrorCertificate =>
-      'Certificatul acestei adrese nu este valid, așa că aplicația nu se conectează.';
+  String get addErrorCertificate => 'Certificatul acestei adrese nu este valid, așa că aplicația nu se conectează.';
 
   @override
   String get addErrorEmpty => 'Scrie mai întâi adresa.';
@@ -26,20 +25,16 @@ class AppLocalizationsRo extends AppLocalizations {
   String get addErrorHttp => 'Aplicația se conectează doar prin https.';
 
   @override
-  String get addErrorInvalid =>
-      'Aceasta nu este o adresă. Scrie-o ca pbx.example.com.';
+  String get addErrorInvalid => 'Aceasta nu este o adresă. Scrie-o ca pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'Adresa nu poate fi accesată. Verifică adresa și conexiunea.';
+  String get addErrorNetwork => 'Adresa nu poate fi accesată. Verifică adresa și conexiunea.';
 
   @override
-  String get addErrorNotNeopbx =>
-      'Niciun NeoPBX nu răspunde la această adresă.';
+  String get addErrorNotNeopbx => 'Niciun NeoPBX nu răspunde la această adresă.';
 
   @override
-  String get addText =>
-      'Scrie adresa centralei tale telefonice. Administratorul ți-o poate spune.';
+  String get addText => 'Scrie adresa centralei tale telefonice. Administratorul ți-o poate spune.';
 
   @override
   String get answer => 'Răspunde';
@@ -228,8 +223,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get cancel => 'Anulează';
 
   @override
-  String get chatEmptyText =>
-      'Chaturile cu colegii și mesajele din afară apar aici.';
+  String get chatEmptyText => 'Chaturile cu colegii și mesajele din afară apar aici.';
 
   @override
   String get chatEmptyTitle => 'Încă nu sunt conversații';
@@ -432,15 +426,13 @@ class AppLocalizationsRo extends AppLocalizations {
   String get statusAvailable => 'Disponibil';
 
   @override
-  String get statusAvailableDetail =>
-      'Apelurile sună pe toate dispozitivele tale';
+  String get statusAvailableDetail => 'Apelurile sună pe toate dispozitivele tale';
 
   @override
   String get statusAway => 'Plecat';
 
   @override
-  String get statusAwayDetail =>
-      'Apelurile încă sună, echipa vede că ești plecat';
+  String get statusAwayDetail => 'Apelurile încă sună, echipa vede că ești plecat';
 
   @override
   String statusChange(String status) {
@@ -501,8 +493,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get username => 'Nume de utilizator';
 
   @override
-  String get voicemailEmptyText =>
-      'Mesajele pentru tine și căsuțele pe care le poți asculta apar aici.';
+  String get voicemailEmptyText => 'Mesajele pentru tine și căsuțele pe care le poți asculta apar aici.';
 
   @override
   String get voicemailEmptyTitle => 'Niciun mesaj';

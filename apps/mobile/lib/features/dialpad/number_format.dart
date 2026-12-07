@@ -8,7 +8,7 @@ String normalizePastedNumber(String value) {
   final text = value.trim();
   if (!RegExp(r'\d').hasMatch(text)) return text;
   // The national trunk prefix in brackets after a country code is not dialled.
-  final withoutTrunk = text.replaceFirst(RegExp(r'^(\+\d{1,3})\s*\(0\)'), r'$1');
+  final withoutTrunk = text.replaceFirstMapped(RegExp(r'^(\+\d{1,3})\s*\(0\)'), (m) => m[1]!);
   return dialDigits(withoutTrunk.startsWith('00') ? '+${withoutTrunk.substring(2)}' : withoutTrunk);
 }
 

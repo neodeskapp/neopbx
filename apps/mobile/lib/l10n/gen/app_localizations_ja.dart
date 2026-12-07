@@ -113,8 +113,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get callMicOpen => '電話の設定を開く';
 
   @override
-  String get callMicText =>
-      'NeoPBX で通話するにはマイクが必要です。電話の設定で NeoPBX のマイクをオンにしてから戻ってください。';
+  String get callMicText => 'NeoPBX で通話するにはマイクが必要です。電話の設定で NeoPBX のマイクをオンにしてから戻ってください。';
 
   @override
   String get callMicTitle => 'マイクを許可';
@@ -376,8 +375,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signInErrorUnknown => '問題が発生しました。もう一度お試しください。';
 
   @override
-  String get signInMustEnrol =>
-      '電話システムは先に第 2 要素を求めています。ウェブコンソールで設定してから、ここでサインインしてください。';
+  String get signInMustEnrol => '電話システムは先に第 2 要素を求めています。ウェブコンソールで設定してから、ここでサインインしてください。';
 
   @override
   String get signInOtherAddress => '別のアドレスを使う';

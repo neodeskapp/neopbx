@@ -16,8 +16,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get addChecking => 'Memeriksa alamat';
 
   @override
-  String get addErrorCertificate =>
-      'Sertifikat alamat ini tidak valid, jadi aplikasi tidak terhubung.';
+  String get addErrorCertificate => 'Sertifikat alamat ini tidak valid, jadi aplikasi tidak terhubung.';
 
   @override
   String get addErrorEmpty => 'Ketik alamatnya dulu.';
@@ -26,20 +25,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get addErrorHttp => 'Aplikasi hanya terhubung melalui https.';
 
   @override
-  String get addErrorInvalid =>
-      'Ini bukan alamat. Ketik seperti pbx.example.com.';
+  String get addErrorInvalid => 'Ini bukan alamat. Ketik seperti pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'Alamat tidak dapat dijangkau. Periksa alamat dan koneksinya.';
+  String get addErrorNetwork => 'Alamat tidak dapat dijangkau. Periksa alamat dan koneksinya.';
 
   @override
-  String get addErrorNotNeopbx =>
-      'Tidak ada NeoPBX yang menjawab di alamat ini.';
+  String get addErrorNotNeopbx => 'Tidak ada NeoPBX yang menjawab di alamat ini.';
 
   @override
-  String get addText =>
-      'Ketik alamat sistem telepon Anda. Administrator Anda dapat memberitahukannya.';
+  String get addText => 'Ketik alamat sistem telepon Anda. Administrator Anda dapat memberitahukannya.';
 
   @override
   String get answer => 'Jawab';
@@ -160,15 +155,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get callReply => 'Balas dengan pesan';
 
   @override
-  String get callReplyBusy =>
-      'Saya sedang dalam panggilan lain. Silakan tinggalkan pesan.';
+  String get callReplyBusy => 'Saya sedang dalam panggilan lain. Silakan tinggalkan pesan.';
 
   @override
   String get callReplyChat => 'Bisakah Anda mengirim pesan obrolan?';
 
   @override
-  String get callReplyLater =>
-      'Saya akan menelepon balik dalam beberapa menit.';
+  String get callReplyLater => 'Saya akan menelepon balik dalam beberapa menit.';
 
   @override
   String get callReplyOwn => 'Atau tulis sendiri';
@@ -230,8 +223,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get cancel => 'Batalkan';
 
   @override
-  String get chatEmptyText =>
-      'Obrolan dengan rekan dan pesan dari luar muncul di sini.';
+  String get chatEmptyText => 'Obrolan dengan rekan dan pesan dari luar muncul di sini.';
 
   @override
   String get chatEmptyTitle => 'Belum ada percakapan';
@@ -311,8 +303,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get password => 'Kata sandi';
 
   @override
-  String get recentEmptyText =>
-      'Panggilan yang Anda lakukan dan terima di perangkat mana pun muncul di sini.';
+  String get recentEmptyText => 'Panggilan yang Anda lakukan dan terima di perangkat mana pun muncul di sini.';
 
   @override
   String get recentEmptyTitle => 'Belum ada panggilan';
@@ -434,15 +425,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get statusAvailable => 'Tersedia';
 
   @override
-  String get statusAvailableDetail =>
-      'Panggilan berdering di semua perangkat Anda';
+  String get statusAvailableDetail => 'Panggilan berdering di semua perangkat Anda';
 
   @override
   String get statusAway => 'Tidak di tempat';
 
   @override
-  String get statusAwayDetail =>
-      'Panggilan tetap berdering, tim melihat Anda sedang pergi';
+  String get statusAwayDetail => 'Panggilan tetap berdering, tim melihat Anda sedang pergi';
 
   @override
   String statusChange(String status) {
@@ -503,8 +492,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get username => 'Nama pengguna';
 
   @override
-  String get voicemailEmptyText =>
-      'Pesan untuk Anda dan kotak suara yang boleh Anda dengar muncul di sini.';
+  String get voicemailEmptyText => 'Pesan untuk Anda dan kotak suara yang boleh Anda dengar muncul di sini.';
 
   @override
   String get voicemailEmptyTitle => 'Tidak ada pesan';

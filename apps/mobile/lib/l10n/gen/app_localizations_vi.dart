@@ -16,8 +16,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get addChecking => 'Đang kiểm tra địa chỉ';
 
   @override
-  String get addErrorCertificate =>
-      'Chứng chỉ của địa chỉ này không hợp lệ nên ứng dụng không kết nối.';
+  String get addErrorCertificate => 'Chứng chỉ của địa chỉ này không hợp lệ nên ứng dụng không kết nối.';
 
   @override
   String get addErrorEmpty => 'Hãy nhập địa chỉ trước.';
@@ -26,20 +25,16 @@ class AppLocalizationsVi extends AppLocalizations {
   String get addErrorHttp => 'Ứng dụng chỉ kết nối qua https.';
 
   @override
-  String get addErrorInvalid =>
-      'Đây không phải địa chỉ. Hãy nhập như pbx.example.com.';
+  String get addErrorInvalid => 'Đây không phải địa chỉ. Hãy nhập như pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'Không thể truy cập địa chỉ. Hãy kiểm tra địa chỉ và kết nối.';
+  String get addErrorNetwork => 'Không thể truy cập địa chỉ. Hãy kiểm tra địa chỉ và kết nối.';
 
   @override
-  String get addErrorNotNeopbx =>
-      'Không có NeoPBX nào trả lời tại địa chỉ này.';
+  String get addErrorNotNeopbx => 'Không có NeoPBX nào trả lời tại địa chỉ này.';
 
   @override
-  String get addText =>
-      'Nhập địa chỉ hệ thống điện thoại của bạn. Quản trị viên có thể cho bạn biết.';
+  String get addText => 'Nhập địa chỉ hệ thống điện thoại của bạn. Quản trị viên có thể cho bạn biết.';
 
   @override
   String get answer => 'Nghe máy';
@@ -160,12 +155,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callReply => 'Trả lời bằng tin nhắn';
 
   @override
-  String get callReplyBusy =>
-      'Tôi đang có cuộc gọi khác. Vui lòng để lại lời nhắn.';
+  String get callReplyBusy => 'Tôi đang có cuộc gọi khác. Vui lòng để lại lời nhắn.';
 
   @override
-  String get callReplyChat =>
-      'Bạn có thể gửi tin nhắn trò chuyện cho tôi không?';
+  String get callReplyChat => 'Bạn có thể gửi tin nhắn trò chuyện cho tôi không?';
 
   @override
   String get callReplyLater => 'Tôi sẽ gọi lại cho bạn sau vài phút.';
@@ -230,8 +223,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get cancel => 'Hủy bỏ';
 
   @override
-  String get chatEmptyText =>
-      'Trò chuyện với đồng nghiệp và tin nhắn từ bên ngoài sẽ hiện ở đây.';
+  String get chatEmptyText => 'Trò chuyện với đồng nghiệp và tin nhắn từ bên ngoài sẽ hiện ở đây.';
 
   @override
   String get chatEmptyTitle => 'Chưa có cuộc trò chuyện';
@@ -311,8 +303,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get password => 'Mật khẩu';
 
   @override
-  String get recentEmptyText =>
-      'Các cuộc gọi bạn thực hiện và nhận trên bất kỳ thiết bị nào sẽ hiện ở đây.';
+  String get recentEmptyText => 'Các cuộc gọi bạn thực hiện và nhận trên bất kỳ thiết bị nào sẽ hiện ở đây.';
 
   @override
   String get recentEmptyTitle => 'Chưa có cuộc gọi';
@@ -348,8 +339,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settingsRemove => 'Gỡ khỏi điện thoại này';
 
   @override
-  String get settingsRemoveText =>
-      'Ứng dụng sẽ đăng xuất và quên hệ thống điện thoại này. Bạn có thể thêm lại sau.';
+  String get settingsRemoveText => 'Ứng dụng sẽ đăng xuất và quên hệ thống điện thoại này. Bạn có thể thêm lại sau.';
 
   @override
   String settingsRemoveTitle(String name) {
@@ -377,8 +367,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get signInCode => 'Mã';
 
   @override
-  String get signInCodeText =>
-      'Mở ứng dụng xác thực và nhập sáu chữ số nó hiển thị cho hệ thống điện thoại này.';
+  String get signInCodeText => 'Mở ứng dụng xác thực và nhập sáu chữ số nó hiển thị cho hệ thống điện thoại này.';
 
   @override
   String get signInCodeTitle => 'Nhập mã';
@@ -434,15 +423,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get statusAvailable => 'Sẵn sàng';
 
   @override
-  String get statusAvailableDetail =>
-      'Cuộc gọi đổ chuông trên mọi thiết bị của bạn';
+  String get statusAvailableDetail => 'Cuộc gọi đổ chuông trên mọi thiết bị của bạn';
 
   @override
   String get statusAway => 'Vắng mặt';
 
   @override
-  String get statusAwayDetail =>
-      'Cuộc gọi vẫn đổ chuông, nhóm thấy bạn đang vắng mặt';
+  String get statusAwayDetail => 'Cuộc gọi vẫn đổ chuông, nhóm thấy bạn đang vắng mặt';
 
   @override
   String statusChange(String status) {
@@ -503,8 +490,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get username => 'Tên người dùng';
 
   @override
-  String get voicemailEmptyText =>
-      'Tin nhắn cho bạn và các hộp thư bạn được nghe sẽ hiện ở đây.';
+  String get voicemailEmptyText => 'Tin nhắn cho bạn và các hộp thư bạn được nghe sẽ hiện ở đây.';
 
   @override
   String get voicemailEmptyTitle => 'Không có tin nhắn';

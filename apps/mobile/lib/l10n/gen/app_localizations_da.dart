@@ -16,8 +16,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get addChecking => 'Tjekker adressen';
 
   @override
-  String get addErrorCertificate =>
-      'Certifikatet for denne adresse er ikke gyldigt, så appen forbinder ikke.';
+  String get addErrorCertificate => 'Certifikatet for denne adresse er ikke gyldigt, så appen forbinder ikke.';
 
   @override
   String get addErrorEmpty => 'Skriv adressen først.';
@@ -26,19 +25,16 @@ class AppLocalizationsDa extends AppLocalizations {
   String get addErrorHttp => 'Appen forbinder kun via https.';
 
   @override
-  String get addErrorInvalid =>
-      'Det er ikke en adresse. Skriv den som pbx.example.com.';
+  String get addErrorInvalid => 'Det er ikke en adresse. Skriv den som pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'Adressen kan ikke nås. Tjek den og forbindelsen.';
+  String get addErrorNetwork => 'Adressen kan ikke nås. Tjek den og forbindelsen.';
 
   @override
   String get addErrorNotNeopbx => 'Ingen NeoPBX svarer på denne adresse.';
 
   @override
-  String get addText =>
-      'Skriv adressen på dit telefonsystem. Din administrator kan fortælle dig den.';
+  String get addText => 'Skriv adressen på dit telefonsystem. Din administrator kan fortælle dig den.';
 
   @override
   String get answer => 'Besvar';
@@ -159,8 +155,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get callReply => 'Svar med en besked';
 
   @override
-  String get callReplyBusy =>
-      'Jeg er i et andet opkald. Læg venligst en besked.';
+  String get callReplyBusy => 'Jeg er i et andet opkald. Læg venligst en besked.';
 
   @override
   String get callReplyChat => 'Kan du sende mig en chatbesked?';
@@ -228,8 +223,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get cancel => 'Annuller';
 
   @override
-  String get chatEmptyText =>
-      'Chats med dine kolleger og beskeder udefra vises her.';
+  String get chatEmptyText => 'Chats med dine kolleger og beskeder udefra vises her.';
 
   @override
   String get chatEmptyTitle => 'Ingen samtaler endnu';
@@ -309,8 +303,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get password => 'Adgangskode';
 
   @override
-  String get recentEmptyText =>
-      'Opkald, du foretager og tager på dine enheder, vises her.';
+  String get recentEmptyText => 'Opkald, du foretager og tager på dine enheder, vises her.';
 
   @override
   String get recentEmptyTitle => 'Ingen opkald endnu';
@@ -346,8 +339,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get settingsRemove => 'Fjern fra denne telefon';
 
   @override
-  String get settingsRemoveText =>
-      'Appen logger ud og glemmer dette telefonsystem. Du kan tilføje det igen senere.';
+  String get settingsRemoveText => 'Appen logger ud og glemmer dette telefonsystem. Du kan tilføje det igen senere.';
 
   @override
   String settingsRemoveTitle(String name) {
@@ -375,8 +367,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get signInCode => 'Kode';
 
   @override
-  String get signInCodeText =>
-      'Åbn din godkendelsesapp, og indtast de seks cifre, den viser for dette telefonsystem.';
+  String get signInCodeText => 'Åbn din godkendelsesapp, og indtast de seks cifre, den viser for dette telefonsystem.';
 
   @override
   String get signInCodeTitle => 'Indtast koden';
@@ -438,8 +429,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get statusAway => 'Væk';
 
   @override
-  String get statusAwayDetail =>
-      'Opkald ringer stadig, teamet ser, at du er væk';
+  String get statusAwayDetail => 'Opkald ringer stadig, teamet ser, at du er væk';
 
   @override
   String statusChange(String status) {
@@ -500,8 +490,7 @@ class AppLocalizationsDa extends AppLocalizations {
   String get username => 'Brugernavn';
 
   @override
-  String get voicemailEmptyText =>
-      'Beskeder til dig og de postkasser, du må lytte til, vises her.';
+  String get voicemailEmptyText => 'Beskeder til dig og de postkasser, du må lytte til, vises her.';
 
   @override
   String get voicemailEmptyTitle => 'Ingen beskeder';

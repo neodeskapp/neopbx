@@ -16,8 +16,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get addChecking => 'Adres kontrol ediliyor';
 
   @override
-  String get addErrorCertificate =>
-      'Bu adresin sertifikası geçerli değil, bu yüzden uygulama bağlanmaz.';
+  String get addErrorCertificate => 'Bu adresin sertifikası geçerli değil, bu yüzden uygulama bağlanmaz.';
 
   @override
   String get addErrorEmpty => 'Önce adresi yaz.';
@@ -29,15 +28,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get addErrorInvalid => 'Bu bir adres değil. pbx.example.com gibi yaz.';
 
   @override
-  String get addErrorNetwork =>
-      'Adrese ulaşılamıyor. Adresi ve bağlantıyı kontrol et.';
+  String get addErrorNetwork => 'Adrese ulaşılamıyor. Adresi ve bağlantıyı kontrol et.';
 
   @override
   String get addErrorNotNeopbx => 'Bu adreste yanıt veren bir NeoPBX yok.';
 
   @override
-  String get addText =>
-      'Telefon sisteminin adresini yaz. Yöneticin sana söyleyebilir.';
+  String get addText => 'Telefon sisteminin adresini yaz. Yöneticin sana söyleyebilir.';
 
   @override
   String get answer => 'Yanıtla';
@@ -226,8 +223,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get cancel => 'İptal';
 
   @override
-  String get chatEmptyText =>
-      'İş arkadaşlarınla sohbetler ve dışarıdan gelen mesajlar burada görünür.';
+  String get chatEmptyText => 'İş arkadaşlarınla sohbetler ve dışarıdan gelen mesajlar burada görünür.';
 
   @override
   String get chatEmptyTitle => 'Henüz konuşma yok';
@@ -307,8 +303,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get password => 'Parola';
 
   @override
-  String get recentEmptyText =>
-      'Cihazlarından yaptığın ve aldığın aramalar burada görünür.';
+  String get recentEmptyText => 'Cihazlarından yaptığın ve aldığın aramalar burada görünür.';
 
   @override
   String get recentEmptyTitle => 'Henüz arama yok';
@@ -373,8 +368,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signInCode => 'Kod';
 
   @override
-  String get signInCodeText =>
-      'Kimlik doğrulama uygulamanı aç ve bu telefon sistemi için gösterdiği altı haneyi gir.';
+  String get signInCodeText => 'Kimlik doğrulama uygulamanı aç ve bu telefon sistemi için gösterdiği altı haneyi gir.';
 
   @override
   String get signInCodeTitle => 'Kodu gir';
@@ -436,8 +430,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get statusAway => 'Uzakta';
 
   @override
-  String get statusAwayDetail =>
-      'Aramalar yine çalar, ekip uzakta olduğunu görür';
+  String get statusAwayDetail => 'Aramalar yine çalar, ekip uzakta olduğunu görür';
 
   @override
   String statusChange(String status) {
@@ -498,8 +491,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get username => 'Kullanıcı adı';
 
   @override
-  String get voicemailEmptyText =>
-      'Sana gelen mesajlar ve dinleyebildiğin kutular burada görünür.';
+  String get voicemailEmptyText => 'Sana gelen mesajlar ve dinleyebildiğin kutular burada görünür.';
 
   @override
   String get voicemailEmptyTitle => 'Mesaj yok';

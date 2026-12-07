@@ -16,8 +16,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get addChecking => 'Osoitetta tarkistetaan';
 
   @override
-  String get addErrorCertificate =>
-      'Tämän osoitteen varmenne ei ole kelvollinen, joten sovellus ei muodosta yhteyttä.';
+  String get addErrorCertificate => 'Tämän osoitteen varmenne ei ole kelvollinen, joten sovellus ei muodosta yhteyttä.';
 
   @override
   String get addErrorEmpty => 'Kirjoita ensin osoite.';
@@ -26,19 +25,16 @@ class AppLocalizationsFi extends AppLocalizations {
   String get addErrorHttp => 'Sovellus muodostaa yhteyden vain https:n kautta.';
 
   @override
-  String get addErrorInvalid =>
-      'Tämä ei ole osoite. Kirjoita se muodossa pbx.example.com.';
+  String get addErrorInvalid => 'Tämä ei ole osoite. Kirjoita se muodossa pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'Osoitteeseen ei saada yhteyttä. Tarkista osoite ja yhteys.';
+  String get addErrorNetwork => 'Osoitteeseen ei saada yhteyttä. Tarkista osoite ja yhteys.';
 
   @override
   String get addErrorNotNeopbx => 'Tässä osoitteessa ei vastaa NeoPBX.';
 
   @override
-  String get addText =>
-      'Kirjoita puhelinjärjestelmäsi osoite. Ylläpitäjäsi voi kertoa sen.';
+  String get addText => 'Kirjoita puhelinjärjestelmäsi osoite. Ylläpitäjäsi voi kertoa sen.';
 
   @override
   String get answer => 'Vastaa';
@@ -165,8 +161,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callReplyChat => 'Voitko lähettää minulle chat-viestin?';
 
   @override
-  String get callReplyLater =>
-      'Soitan sinulle takaisin muutaman minuutin päästä.';
+  String get callReplyLater => 'Soitan sinulle takaisin muutaman minuutin päästä.';
 
   @override
   String get callReplyOwn => 'Tai kirjoita oma';
@@ -228,8 +223,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get cancel => 'Peruuta';
 
   @override
-  String get chatEmptyText =>
-      'Chatit kollegoiden kanssa ja viestit ulkopuolelta näkyvät tässä.';
+  String get chatEmptyText => 'Chatit kollegoiden kanssa ja viestit ulkopuolelta näkyvät tässä.';
 
   @override
   String get chatEmptyTitle => 'Ei vielä keskusteluja';
@@ -309,8 +303,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get password => 'Salasana';
 
   @override
-  String get recentEmptyText =>
-      'Puhelut, jotka soitat ja vastaanotat millä tahansa laitteellasi, näkyvät tässä.';
+  String get recentEmptyText => 'Puhelut, jotka soitat ja vastaanotat millä tahansa laitteellasi, näkyvät tässä.';
 
   @override
   String get recentEmptyTitle => 'Ei vielä puheluita';
@@ -438,8 +431,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get statusAway => 'Poissa';
 
   @override
-  String get statusAwayDetail =>
-      'Puhelut soivat yhä, tiimi näkee, että olet poissa';
+  String get statusAwayDetail => 'Puhelut soivat yhä, tiimi näkee, että olet poissa';
 
   @override
   String statusChange(String status) {
@@ -500,8 +492,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get username => 'Käyttäjätunnus';
 
   @override
-  String get voicemailEmptyText =>
-      'Viestit sinulle ja vastaajat, joita saat kuunnella, näkyvät tässä.';
+  String get voicemailEmptyText => 'Viestit sinulle ja vastaajat, joita saat kuunnella, näkyvät tässä.';
 
   @override
   String get voicemailEmptyTitle => 'Ei viestejä';

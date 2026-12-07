@@ -16,8 +16,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get addChecking => 'Sprawdzanie adresu';
 
   @override
-  String get addErrorCertificate =>
-      'Certyfikat tego adresu jest nieważny, więc aplikacja się nie łączy.';
+  String get addErrorCertificate => 'Certyfikat tego adresu jest nieważny, więc aplikacja się nie łączy.';
 
   @override
   String get addErrorEmpty => 'Najpierw wpisz adres.';
@@ -26,19 +25,16 @@ class AppLocalizationsPl extends AppLocalizations {
   String get addErrorHttp => 'Aplikacja łączy się tylko przez https.';
 
   @override
-  String get addErrorInvalid =>
-      'To nie jest adres. Wpisz go tak: pbx.example.com.';
+  String get addErrorInvalid => 'To nie jest adres. Wpisz go tak: pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'Adres jest nieosiągalny. Sprawdź go i połączenie.';
+  String get addErrorNetwork => 'Adres jest nieosiągalny. Sprawdź go i połączenie.';
 
   @override
   String get addErrorNotNeopbx => 'Pod tym adresem nie odpowiada żaden NeoPBX.';
 
   @override
-  String get addText =>
-      'Wpisz adres swojej centrali telefonicznej. Administrator może ci go podać.';
+  String get addText => 'Wpisz adres swojej centrali telefonicznej. Administrator może ci go podać.';
 
   @override
   String get answer => 'Odbierz';
@@ -227,8 +223,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get cancel => 'Anuluj';
 
   @override
-  String get chatEmptyText =>
-      'Tu pojawiają się czaty ze współpracownikami i wiadomości z zewnątrz.';
+  String get chatEmptyText => 'Tu pojawiają się czaty ze współpracownikami i wiadomości z zewnątrz.';
 
   @override
   String get chatEmptyTitle => 'Jeszcze brak rozmów';
@@ -308,8 +303,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get password => 'Hasło';
 
   @override
-  String get recentEmptyText =>
-      'Tu pojawiają się połączenia wykonane i odebrane na dowolnym z twoich urządzeń.';
+  String get recentEmptyText => 'Tu pojawiają się połączenia wykonane i odebrane na dowolnym z twoich urządzeń.';
 
   @override
   String get recentEmptyTitle => 'Jeszcze brak połączeń';
@@ -345,8 +339,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get settingsRemove => 'Usuń z tego telefonu';
 
   @override
-  String get settingsRemoveText =>
-      'Aplikacja wyloguje się i zapomni tę centralę. Możesz ją później dodać ponownie.';
+  String get settingsRemoveText => 'Aplikacja wyloguje się i zapomni tę centralę. Możesz ją później dodać ponownie.';
 
   @override
   String settingsRemoveTitle(String name) {
@@ -431,15 +424,13 @@ class AppLocalizationsPl extends AppLocalizations {
   String get statusAvailable => 'Dostępny';
 
   @override
-  String get statusAvailableDetail =>
-      'Połączenia dzwonią na wszystkich twoich urządzeniach';
+  String get statusAvailableDetail => 'Połączenia dzwonią na wszystkich twoich urządzeniach';
 
   @override
   String get statusAway => 'Nieobecny';
 
   @override
-  String get statusAwayDetail =>
-      'Połączenia nadal dzwonią, zespół widzi, że cię nie ma';
+  String get statusAwayDetail => 'Połączenia nadal dzwonią, zespół widzi, że cię nie ma';
 
   @override
   String statusChange(String status) {
@@ -485,8 +476,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get tabsVoicemail => 'Poczta głosowa';
 
   @override
-  String get teamEmptyText =>
-      'Tu pojawiają się twoi współpracownicy i ich status.';
+  String get teamEmptyText => 'Tu pojawiają się twoi współpracownicy i ich status.';
 
   @override
   String get teamEmptyTitle => 'Brak współpracowników do pokazania';
@@ -501,8 +491,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get username => 'Nazwa użytkownika';
 
   @override
-  String get voicemailEmptyText =>
-      'Tu pojawiają się wiadomości dla ciebie i skrzynek, których możesz słuchać.';
+  String get voicemailEmptyText => 'Tu pojawiają się wiadomości dla ciebie i skrzynek, których możesz słuchać.';
 
   @override
   String get voicemailEmptyTitle => 'Brak wiadomości';

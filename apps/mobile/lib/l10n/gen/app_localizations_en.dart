@@ -16,8 +16,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addChecking => 'Checking the address';
 
   @override
-  String get addErrorCertificate =>
-      'The certificate of this address is not valid, so the app does not connect.';
+  String get addErrorCertificate => 'The certificate of this address is not valid, so the app does not connect.';
 
   @override
   String get addErrorEmpty => 'Type the address first.';
@@ -26,19 +25,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addErrorHttp => 'The app only connects over https.';
 
   @override
-  String get addErrorInvalid =>
-      'This is not an address. Type it like pbx.example.com.';
+  String get addErrorInvalid => 'This is not an address. Type it like pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'The address cannot be reached. Check it and the connection.';
+  String get addErrorNetwork => 'The address cannot be reached. Check it and the connection.';
 
   @override
   String get addErrorNotNeopbx => 'No NeoPBX answers at this address.';
 
   @override
-  String get addText =>
-      'Type the address of your phone system. Your administrator can tell you what it is.';
+  String get addText => 'Type the address of your phone system. Your administrator can tell you what it is.';
 
   @override
   String get answer => 'Answer';
@@ -227,8 +223,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
-  String get chatEmptyText =>
-      'Chats with your colleagues and messages from outside show up here.';
+  String get chatEmptyText => 'Chats with your colleagues and messages from outside show up here.';
 
   @override
   String get chatEmptyTitle => 'No conversations yet';
@@ -308,8 +303,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get password => 'Password';
 
   @override
-  String get recentEmptyText =>
-      'Calls you make and take on any of your devices show up here.';
+  String get recentEmptyText => 'Calls you make and take on any of your devices show up here.';
 
   @override
   String get recentEmptyTitle => 'No calls yet';
@@ -345,8 +339,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRemove => 'Remove from this phone';
 
   @override
-  String get settingsRemoveText =>
-      'The app signs out and forgets this phone system. You can add it again later.';
+  String get settingsRemoveText => 'The app signs out and forgets this phone system. You can add it again later.';
 
   @override
   String settingsRemoveTitle(String name) {
@@ -374,8 +367,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInCode => 'Code';
 
   @override
-  String get signInCodeText =>
-      'Open your authenticator app and enter the six digits it shows for this phone system.';
+  String get signInCodeText => 'Open your authenticator app and enter the six digits it shows for this phone system.';
 
   @override
   String get signInCodeTitle => 'Enter the code';
@@ -498,8 +490,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get username => 'Username';
 
   @override
-  String get voicemailEmptyText =>
-      'Messages for you and the mailboxes you may hear show up here.';
+  String get voicemailEmptyText => 'Messages for you and the mailboxes you may hear show up here.';
 
   @override
   String get voicemailEmptyTitle => 'No messages';

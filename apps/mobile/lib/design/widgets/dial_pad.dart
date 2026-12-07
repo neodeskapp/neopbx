@@ -79,12 +79,17 @@ class DialKey extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    digit == '*' ? '∗' : digit,
-                    style: NeoText.keyDigit.copyWith(
-                      color: c.ink,
-                      fontSize: (symbol ? NeoType.size4 : NeoType.size5) * scale,
-                      height: symbol ? NeoType.line1 / NeoType.size4 : 1,
+                  // The design's star (U+2217) is in neither font; the plain
+                  // asterisk sits high in both, so it moves down to the middle.
+                  Transform.translate(
+                    offset: Offset(0, digit == '*' ? 7 * scale : 0),
+                    child: Text(
+                      digit,
+                      style: NeoText.keyDigit.copyWith(
+                        color: c.ink,
+                        fontSize: (symbol ? NeoType.size4 : NeoType.size5) * scale,
+                        height: symbol ? NeoType.line1 / NeoType.size4 : 1,
+                      ),
                     ),
                   ),
                   if (showLetters && size >= 56)

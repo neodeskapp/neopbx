@@ -16,8 +16,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get addChecking => 'पता जाँचा जा रहा है';
 
   @override
-  String get addErrorCertificate =>
-      'इस पते का प्रमाणपत्र मान्य नहीं है, इसलिए ऐप नहीं जुड़ता.';
+  String get addErrorCertificate => 'इस पते का प्रमाणपत्र मान्य नहीं है, इसलिए ऐप नहीं जुड़ता.';
 
   @override
   String get addErrorEmpty => 'पहले पता लिखें.';
@@ -26,19 +25,16 @@ class AppLocalizationsHi extends AppLocalizations {
   String get addErrorHttp => 'ऐप केवल https से जुड़ता है.';
 
   @override
-  String get addErrorInvalid =>
-      'यह पता नहीं है. इसे pbx.example.com जैसे लिखें.';
+  String get addErrorInvalid => 'यह पता नहीं है. इसे pbx.example.com जैसे लिखें.';
 
   @override
-  String get addErrorNetwork =>
-      'पते तक नहीं पहुँचा जा सकता. पता और कनेक्शन जाँचें.';
+  String get addErrorNetwork => 'पते तक नहीं पहुँचा जा सकता. पता और कनेक्शन जाँचें.';
 
   @override
   String get addErrorNotNeopbx => 'इस पते पर कोई NeoPBX जवाब नहीं देता.';
 
   @override
-  String get addText =>
-      'अपने फ़ोन सिस्टम का पता लिखें. आपके व्यवस्थापक इसे बता सकते हैं.';
+  String get addText => 'अपने फ़ोन सिस्टम का पता लिखें. आपके व्यवस्थापक इसे बता सकते हैं.';
 
   @override
   String get answer => 'उठाएँ';
@@ -227,8 +223,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get cancel => 'रद्द करना';
 
   @override
-  String get chatEmptyText =>
-      'सहकर्मियों के साथ चैट और बाहर से आए संदेश यहाँ दिखते हैं.';
+  String get chatEmptyText => 'सहकर्मियों के साथ चैट और बाहर से आए संदेश यहाँ दिखते हैं.';
 
   @override
   String get chatEmptyTitle => 'अभी कोई बातचीत नहीं';
@@ -308,8 +303,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get password => 'पासवर्ड';
 
   @override
-  String get recentEmptyText =>
-      'आपके किसी भी डिवाइस पर की गई और ली गई कॉल यहाँ दिखती हैं.';
+  String get recentEmptyText => 'आपके किसी भी डिवाइस पर की गई और ली गई कॉल यहाँ दिखती हैं.';
 
   @override
   String get recentEmptyTitle => 'अभी कोई कॉल नहीं';
@@ -345,8 +339,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsRemove => 'इस फ़ोन से हटाएँ';
 
   @override
-  String get settingsRemoveText =>
-      'ऐप साइन आउट करके यह फ़ोन सिस्टम भूल जाता है. आप इसे बाद में फिर जोड़ सकते हैं.';
+  String get settingsRemoveText => 'ऐप साइन आउट करके यह फ़ोन सिस्टम भूल जाता है. आप इसे बाद में फिर जोड़ सकते हैं.';
 
   @override
   String settingsRemoveTitle(String name) {
@@ -374,8 +367,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get signInCode => 'कोड';
 
   @override
-  String get signInCodeText =>
-      'अपना ऑथेंटिकेटर ऐप खोलें और इस फ़ोन सिस्टम के लिए दिखाए गए छह अंक डालें.';
+  String get signInCodeText => 'अपना ऑथेंटिकेटर ऐप खोलें और इस फ़ोन सिस्टम के लिए दिखाए गए छह अंक डालें.';
 
   @override
   String get signInCodeTitle => 'कोड डालें';
@@ -437,8 +429,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get statusAway => 'दूर';
 
   @override
-  String get statusAwayDetail =>
-      'कॉल बजती रहती हैं, टीम देखती है कि आप दूर हैं';
+  String get statusAwayDetail => 'कॉल बजती रहती हैं, टीम देखती है कि आप दूर हैं';
 
   @override
   String statusChange(String status) {
@@ -499,8 +490,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get username => 'उपयोगकर्ता नाम';
 
   @override
-  String get voicemailEmptyText =>
-      'आपके लिए संदेश और जिन मेलबॉक्स को आप सुन सकते हैं, वे यहाँ दिखते हैं.';
+  String get voicemailEmptyText => 'आपके लिए संदेश और जिन मेलबॉक्स को आप सुन सकते हैं, वे यहाँ दिखते हैं.';
 
   @override
   String get voicemailEmptyTitle => 'कोई संदेश नहीं';

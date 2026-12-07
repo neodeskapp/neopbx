@@ -253,35 +253,39 @@ class NeoListTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.neo;
     return Container(
+      width: double.infinity,
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: c.line)),
       ),
       padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
-      child: Row(
-        children: [
-          for (var i = 0; i < tabs.length; i++)
-            NeoPressable(
-              onPressed: () => onSelected(i),
-              selected: i == current,
-              builder: (context, state) => Container(
-                constraints: const BoxConstraints(minHeight: 48),
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  border: state.focused
-                      ? Border.all(color: c.focus, width: 2)
-                      : Border(bottom: BorderSide(color: i == current ? c.ink : Colors.transparent, width: 2)),
-                ),
-                child: Text(
-                  tabs[i],
-                  style: NeoText.bodyStrong.copyWith(
-                    color: i == current ? c.ink : c.ink2,
-                    fontWeight: i == current ? FontWeight.w600 : FontWeight.w500,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < tabs.length; i++)
+              NeoPressable(
+                onPressed: () => onSelected(i),
+                selected: i == current,
+                builder: (context, state) => Container(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    border: state.focused
+                        ? Border.all(color: c.focus, width: 2)
+                        : Border(bottom: BorderSide(color: i == current ? c.ink : Colors.transparent, width: 2)),
+                  ),
+                  child: Text(
+                    tabs[i],
+                    style: NeoText.bodyStrong.copyWith(
+                      color: i == current ? c.ink : c.ink2,
+                      fontWeight: i == current ? FontWeight.w600 : FontWeight.w500,
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -349,7 +353,14 @@ class ReturnToCallStrip extends StatelessWidget {
             const SizedBox(width: NeoSpace.s2),
             Text(time, style: NeoText.bodyStrong.copyWith(color: c.ink2)),
             const SizedBox(width: NeoSpace.s2),
-            Text(label, style: NeoText.body.copyWith(color: c.ink2)),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: NeoText.body.copyWith(color: c.ink2),
+              ),
+            ),
             Icon(NeoIcons.next, color: c.ink2),
           ],
         ),

@@ -16,8 +16,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get addChecking => 'Sjekker adressen';
 
   @override
-  String get addErrorCertificate =>
-      'Sertifikatet for denne adressen er ikke gyldig, så appen kobler ikke til.';
+  String get addErrorCertificate => 'Sertifikatet for denne adressen er ikke gyldig, så appen kobler ikke til.';
 
   @override
   String get addErrorEmpty => 'Skriv adressen først.';
@@ -26,19 +25,16 @@ class AppLocalizationsNb extends AppLocalizations {
   String get addErrorHttp => 'Appen kobler til bare over https.';
 
   @override
-  String get addErrorInvalid =>
-      'Dette er ikke en adresse. Skriv den som pbx.example.com.';
+  String get addErrorInvalid => 'Dette er ikke en adresse. Skriv den som pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'Adressen kan ikke nås. Sjekk den og tilkoblingen.';
+  String get addErrorNetwork => 'Adressen kan ikke nås. Sjekk den og tilkoblingen.';
 
   @override
   String get addErrorNotNeopbx => 'Ingen NeoPBX svarer på denne adressen.';
 
   @override
-  String get addText =>
-      'Skriv adressen til telefonsystemet ditt. Administratoren din kan fortelle deg hva den er.';
+  String get addText => 'Skriv adressen til telefonsystemet ditt. Administratoren din kan fortelle deg hva den er.';
 
   @override
   String get answer => 'Svar';
@@ -159,8 +155,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get callReply => 'Svar med en melding';
 
   @override
-  String get callReplyBusy =>
-      'Jeg er i et annet anrop. Legg gjerne igjen en melding.';
+  String get callReplyBusy => 'Jeg er i et annet anrop. Legg gjerne igjen en melding.';
 
   @override
   String get callReplyChat => 'Kan du sende meg en chatmelding?';
@@ -228,8 +223,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get cancel => 'Avbryt';
 
   @override
-  String get chatEmptyText =>
-      'Chatter med kollegene dine og meldinger utenfra vises her.';
+  String get chatEmptyText => 'Chatter med kollegene dine og meldinger utenfra vises her.';
 
   @override
   String get chatEmptyTitle => 'Ingen samtaler ennå';
@@ -309,8 +303,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get password => 'Passord';
 
   @override
-  String get recentEmptyText =>
-      'Anrop du ringer og tar imot på enhetene dine, vises her.';
+  String get recentEmptyText => 'Anrop du ringer og tar imot på enhetene dine, vises her.';
 
   @override
   String get recentEmptyTitle => 'Ingen anrop ennå';
@@ -438,8 +431,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get statusAway => 'Borte';
 
   @override
-  String get statusAwayDetail =>
-      'Anrop ringer fortsatt, teamet ser at du er borte';
+  String get statusAwayDetail => 'Anrop ringer fortsatt, teamet ser at du er borte';
 
   @override
   String statusChange(String status) {
@@ -500,8 +492,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get username => 'Brukernavn';
 
   @override
-  String get voicemailEmptyText =>
-      'Meldinger til deg og postkassene du kan lytte til, vises her.';
+  String get voicemailEmptyText => 'Meldinger til deg og postkassene du kan lytte til, vises her.';
 
   @override
   String get voicemailEmptyTitle => 'Ingen meldinger';

@@ -16,8 +16,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get addChecking => 'Перевірка адреси';
 
   @override
-  String get addErrorCertificate =>
-      'Сертифікат цієї адреси недійсний, тому застосунок не під’єднується.';
+  String get addErrorCertificate => 'Сертифікат цієї адреси недійсний, тому застосунок не під’єднується.';
 
   @override
   String get addErrorEmpty => 'Спочатку введи адресу.';
@@ -35,8 +34,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get addErrorNotNeopbx => 'За цією адресою не відповідає NeoPBX.';
 
   @override
-  String get addText =>
-      'Введи адресу своєї телефонної системи. Її може підказати адміністратор.';
+  String get addText => 'Введи адресу своєї телефонної системи. Її може підказати адміністратор.';
 
   @override
   String get answer => 'Відповісти';
@@ -157,8 +155,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callReply => 'Відповісти повідомленням';
 
   @override
-  String get callReplyBusy =>
-      'Я на іншому дзвінку. Залиш, будь ласка, повідомлення.';
+  String get callReplyBusy => 'Я на іншому дзвінку. Залиш, будь ласка, повідомлення.';
 
   @override
   String get callReplyChat => 'Можеш надіслати мені повідомлення в чат?';
@@ -226,8 +223,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get cancel => 'Скасувати';
 
   @override
-  String get chatEmptyText =>
-      'Тут з’являються чати з колегами та повідомлення ззовні.';
+  String get chatEmptyText => 'Тут з’являються чати з колегами та повідомлення ззовні.';
 
   @override
   String get chatEmptyTitle => 'Ще немає розмов';
@@ -307,8 +303,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get password => 'Пароль';
 
   @override
-  String get recentEmptyText =>
-      'Тут з’являються дзвінки, які ти робиш і приймаєш на будь-якому своєму пристрої.';
+  String get recentEmptyText => 'Тут з’являються дзвінки, які ти робиш і приймаєш на будь-якому своєму пристрої.';
 
   @override
   String get recentEmptyTitle => 'Ще немає дзвінків';
@@ -344,8 +339,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settingsRemove => 'Видалити з цього телефона';
 
   @override
-  String get settingsRemoveText =>
-      'Застосунок вийде й забуде цю телефонну систему. Ти зможеш додати її знову пізніше.';
+  String get settingsRemoveText => 'Застосунок вийде й забуде цю телефонну систему. Ти зможеш додати її знову пізніше.';
 
   @override
   String settingsRemoveTitle(String name) {
@@ -436,8 +430,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get statusAway => 'Відсутній';
 
   @override
-  String get statusAwayDetail =>
-      'Дзвінки й далі лунають, команда бачить, що тебе немає';
+  String get statusAwayDetail => 'Дзвінки й далі лунають, команда бачить, що тебе немає';
 
   @override
   String statusChange(String status) {
@@ -498,8 +491,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get username => 'Ім\'я користувача';
 
   @override
-  String get voicemailEmptyText =>
-      'Тут з’являються повідомлення для тебе та скриньки, які ти можеш слухати.';
+  String get voicemailEmptyText => 'Тут з’являються повідомлення для тебе та скриньки, які ти можеш слухати.';
 
   @override
   String get voicemailEmptyTitle => 'Немає повідомлень';

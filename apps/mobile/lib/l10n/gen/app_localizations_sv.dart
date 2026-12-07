@@ -16,8 +16,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get addChecking => 'Kontrollerar adressen';
 
   @override
-  String get addErrorCertificate =>
-      'Certifikatet för den här adressen är inte giltigt, så appen ansluter inte.';
+  String get addErrorCertificate => 'Certifikatet för den här adressen är inte giltigt, så appen ansluter inte.';
 
   @override
   String get addErrorEmpty => 'Skriv adressen först.';
@@ -26,19 +25,16 @@ class AppLocalizationsSv extends AppLocalizations {
   String get addErrorHttp => 'Appen ansluter bara via https.';
 
   @override
-  String get addErrorInvalid =>
-      'Det här är ingen adress. Skriv den som pbx.example.com.';
+  String get addErrorInvalid => 'Det här är ingen adress. Skriv den som pbx.example.com.';
 
   @override
-  String get addErrorNetwork =>
-      'Adressen går inte att nå. Kontrollera den och anslutningen.';
+  String get addErrorNetwork => 'Adressen går inte att nå. Kontrollera den och anslutningen.';
 
   @override
   String get addErrorNotNeopbx => 'Ingen NeoPBX svarar på den här adressen.';
 
   @override
-  String get addText =>
-      'Skriv adressen till ditt telefonsystem. Din administratör kan säga vad den är.';
+  String get addText => 'Skriv adressen till ditt telefonsystem. Din administratör kan säga vad den är.';
 
   @override
   String get answer => 'Svara';
@@ -159,8 +155,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get callReply => 'Svara med ett meddelande';
 
   @override
-  String get callReplyBusy =>
-      'Jag sitter i ett annat samtal. Lämna gärna ett meddelande.';
+  String get callReplyBusy => 'Jag sitter i ett annat samtal. Lämna gärna ett meddelande.';
 
   @override
   String get callReplyChat => 'Kan du skicka ett chattmeddelande till mig?';
@@ -228,8 +223,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cancel => 'Avbryt';
 
   @override
-  String get chatEmptyText =>
-      'Chattar med dina kollegor och meddelanden utifrån visas här.';
+  String get chatEmptyText => 'Chattar med dina kollegor och meddelanden utifrån visas här.';
 
   @override
   String get chatEmptyTitle => 'Inga konversationer än';
@@ -309,8 +303,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get password => 'Lösenord';
 
   @override
-  String get recentEmptyText =>
-      'Samtal du ringer och tar emot på någon av dina enheter visas här.';
+  String get recentEmptyText => 'Samtal du ringer och tar emot på någon av dina enheter visas här.';
 
   @override
   String get recentEmptyTitle => 'Inga samtal än';
@@ -438,8 +431,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get statusAway => 'Borta';
 
   @override
-  String get statusAwayDetail =>
-      'Samtal ringer fortfarande, teamet ser att du är borta';
+  String get statusAwayDetail => 'Samtal ringer fortfarande, teamet ser att du är borta';
 
   @override
   String statusChange(String status) {
@@ -500,8 +492,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get username => 'Användarnamn';
 
   @override
-  String get voicemailEmptyText =>
-      'Meddelanden till dig och de brevlådor du får lyssna på visas här.';
+  String get voicemailEmptyText => 'Meddelanden till dig och de brevlådor du får lyssna på visas här.';
 
   @override
   String get voicemailEmptyTitle => 'Inga meddelanden';
