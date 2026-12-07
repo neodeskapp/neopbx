@@ -75,6 +75,11 @@ class _Server {
       r.response.write('<html></html>');
       return r.response.close();
     }
+    if (path == '/api/huge') {
+      r.response.headers.contentType = ContentType.json;
+      r.response.write('{"success":true,"data":"${'x' * 4096}"}');
+      return r.response.close();
+    }
     _json(r, 200, {'success': true});
   }
 }
@@ -183,6 +188,27 @@ void main() {
       caller.json('GET', '/api/health'),
       throwsA(isA<ApiException>().having((e) => e.failure, 'failure', ApiFailure.certificate)),
     );
+  });
+
+  test('an oversized body is refused before buffering it all', () async {
+    final caller = HttpApiCaller(address: address, cookies: CookieJar(), maxJsonBytes: 1024);
+    await expectLater(
+      caller.json('GET', '/api/huge'),
+      throwsA(isA<ApiException>().having((e) => e.failure, 'failure', ApiFailure.badAnswer)),
+    );
+  });
+
+  test('raw writes retry a refused CSRF token once and report an ended session', () async {
+    fake.refusals = 1;
+    ApiException? reported;
+    final caller = HttpApiCaller(address: address, cookies: CookieJar(), onSignedOut: (e) => reported = e);
+    final login = await caller.raw('POST', '/api/auth/login', body: ApiBody.json(const {}));
+    expect(login.status, 200);
+    expect(fake.requests.where((r) => r.uri.path == '/api/auth/state'), hasLength(2));
+
+    final ended = await caller.raw('GET', '/api/me');
+    expect(ended.status, 401);
+    expect(reported?.code, 'session_idle');
   });
 }
 

@@ -31,4 +31,22 @@ void main() {
     expect(CookieJar.decode(jar.encode())['neopbx.sid'], 's');
     expect(CookieJar.decode('not json').hasSession, isFalse);
   });
+
+  test('refuses invalid cookie names, control characters, oversized values and cookie flooding', () {
+    final jar = CookieJar();
+    jar.takeSetCookies([
+      'bad name=1; Path=/',
+      'bad\tname=1; Path=/',
+      'ok_ctrl=val\x00ue; Path=/',
+      'too_big=${'x' * 5000}; Path=/',
+      'neopbx.sid=good-session; Path=/; HttpOnly',
+      for (var i = 0; i < 30; i++) 'extra_$i=v$i; Path=/',
+    ]);
+    expect(jar['bad name'], isNull);
+    expect(jar['bad\tname'], isNull);
+    expect(jar['ok_ctrl'], isNull);
+    expect(jar['too_big'], isNull);
+    expect(jar['neopbx.sid'], 'good-session');
+    expect(jar.header!.split('; ').length, lessThanOrEqualTo(16));
+  });
 }

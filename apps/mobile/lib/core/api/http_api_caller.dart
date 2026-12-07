@@ -31,7 +31,16 @@ class HttpApiCaller implements ApiCaller {
     this.onSignedOut,
     this.language,
     this.timeout = const Duration(seconds: 20),
+    this.maxJsonBytes = defaultMaxJsonBytes,
+    this.maxRawBytes = defaultMaxRawBytes,
   }) : _client = client ?? secureHttpClient();
+
+  /// Upper bound on JSON API bodies so a hostile or broken server cannot
+  /// exhaust memory with an unbounded stream or a compressed bomb.
+  static const defaultMaxJsonBytes = 8 * 1024 * 1024;
+
+  /// Upper bound on raw file or audio bodies.
+  static const defaultMaxRawBytes = 64 * 1024 * 1024;
 
   final ServerAddress address;
   final CookieJar cookies;
@@ -47,6 +56,8 @@ class HttpApiCaller implements ApiCaller {
   /// The person's language for the server's sentences ("de").
   String? language;
   final Duration timeout;
+  final int maxJsonBytes;
+  final int maxRawBytes;
   String? _csrfToken;
 
   /// The CSRF token for the current session, null before the first read.
@@ -58,10 +69,10 @@ class HttpApiCaller implements ApiCaller {
   Future<Object?> json(String method, String path, {Map<String, String>? query, Object? body, bool raw = false}) async {
     final payload = body == null ? null : (raw ? body as ApiBody : ApiBody.json(body));
     if (_isWrite(method) && _csrfToken == null) await refreshCsrf();
-    var response = await _send(method, path, query, payload);
+    var response = await _send(method, path, query, payload, maxBytes: maxJsonBytes);
     if (response.status == 403 && _isWrite(method) && _codeOf(response) == 'csrf_invalid') {
       await refreshCsrf();
-      response = await _send(method, path, query, payload);
+      response = await _send(method, path, query, payload, maxBytes: maxJsonBytes);
     }
     return _envelope(response);
   }
@@ -69,13 +80,22 @@ class HttpApiCaller implements ApiCaller {
   @override
   Future<ApiResponse> raw(String method, String path, {Map<String, String>? query, ApiBody? body}) async {
     if (_isWrite(method) && _csrfToken == null) await refreshCsrf();
-    return _send(method, path, query, body);
+    var response = await _send(method, path, query, body, maxBytes: maxRawBytes);
+    if (response.status == 403 && _isWrite(method) && _codeOf(response) == 'csrf_invalid') {
+      await refreshCsrf();
+      response = await _send(method, path, query, body, maxBytes: maxRawBytes);
+    }
+    if (!response.ok) {
+      final error = readEnvelope(response);
+      if (error != null && error.signedOut) onSignedOut?.call(error);
+    }
+    return response;
   }
 
   /// Reads a new CSRF token. Needed after the session changed, because the
   /// token is bound to it.
   Future<String> refreshCsrf() async {
-    final data = _envelope(await _send('GET', '/api/auth/state', null, null));
+    final data = _envelope(await _send('GET', '/api/auth/state', null, null, maxBytes: maxJsonBytes));
     final token = data is Map<String, Object?> ? data['csrf_token'] : null;
     if (token is! String || token.isEmpty) {
       throw const ApiException(ApiFailure.badAnswer, message: 'no CSRF token');
@@ -86,7 +106,16 @@ class HttpApiCaller implements ApiCaller {
   /// Forgets the CSRF token, such as after a sign-in or sign-out.
   void resetCsrf() => _csrfToken = null;
 
-  Future<ApiResponse> _send(String method, String path, Map<String, String>? query, ApiBody? body) async {
+  /// Closes the underlying HTTP client and any idle keep-alive sockets.
+  void close({bool force = false}) => _client.close(force: force);
+
+  Future<ApiResponse> _send(
+    String method,
+    String path,
+    Map<String, String>? query,
+    ApiBody? body, {
+    required int maxBytes,
+  }) async {
     final uri = address.resolve(path, query);
     try {
       final request = await _client.openUrl(method, uri).timeout(timeout);
@@ -106,7 +135,7 @@ class HttpApiCaller implements ApiCaller {
         request.add(body.bytes);
       }
       final response = await request.close().timeout(timeout);
-      final bytes = await _collect(response).timeout(timeout);
+      final bytes = await _collect(response, maxBytes).timeout(timeout);
       final setCookies = response.headers[HttpHeaders.setCookieHeader] ?? const <String>[];
       if (setCookies.isNotEmpty && cookies.takeSetCookies(setCookies)) {
         _csrfToken = null;
@@ -128,9 +157,14 @@ class HttpApiCaller implements ApiCaller {
     }
   }
 
-  static Future<Uint8List> _collect(HttpClientResponse response) async {
+  static Future<Uint8List> _collect(HttpClientResponse response, int maxBytes) async {
     final builder = BytesBuilder(copy: false);
-    await response.forEach(builder.add);
+    await for (final chunk in response) {
+      if (builder.length + chunk.length > maxBytes) {
+        throw ApiException(ApiFailure.badAnswer, status: response.statusCode, message: 'answer too large');
+      }
+      builder.add(chunk);
+    }
     return builder.takeBytes();
   }
 

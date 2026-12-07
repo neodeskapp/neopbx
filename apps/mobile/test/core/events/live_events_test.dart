@@ -135,6 +135,28 @@ void main() {
     expect(liveBackoff(3).inMilliseconds, inInclusiveRange(3200, 4800));
     expect(liveBackoff(20).inMilliseconds, inInclusiveRange(24000, 36000));
   });
+
+  test('a non-101 answer that never closes its body still fails promptly with SocketRefused', () async {
+    final hanging = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => hanging.close(force: true));
+    hanging.listen((r) async {
+      r.response.statusCode = 200;
+      r.response.bufferOutput = false;
+      r.response.write('streaming forever...');
+      await r.response.flush();
+      // Intentionally never close r.response.
+    });
+    final addr = ServerAddress.parse('http://127.0.0.1:${hanging.port}', allowPlainHttp: true).$1!;
+    await expectLater(
+      openServerSocket(
+        addr,
+        '/ws/console-events',
+        cookies: CookieJar(),
+        timeout: const Duration(milliseconds: 300),
+      ).timeout(const Duration(seconds: 2)),
+      throwsA(isA<SocketRefused>().having((e) => e.status, 'status', 200)),
+    );
+  });
 }
 
 Future<void> _until(bool Function() done, {Duration timeout = const Duration(seconds: 5)}) async {

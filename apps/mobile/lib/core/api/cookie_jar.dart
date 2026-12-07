@@ -5,7 +5,7 @@ import 'dart:convert';
 /// itself, per phone system, and stores the session in the system's secure
 /// storage (see SessionStore).
 class CookieJar {
-  CookieJar([Map<String, String>? values]) : _values = {...?values};
+  CookieJar([Map<String, String>? values]) : _values = _sanitize(values);
 
   /// Reads what [encode] wrote; an empty jar for anything else.
   factory CookieJar.decode(String? stored) {
@@ -23,6 +23,31 @@ class CookieJar {
 
   /// The CSRF cookie's name.
   static const csrf = 'neopbx_csrf';
+
+  static const maxCookies = 16;
+  static const maxNameLength = 128;
+  static const maxValueLength = 4096;
+  static final _tokenName = RegExp(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$");
+  static final _badValue = RegExp(r'[\x00-\x1F\x7F;]');
+
+  static bool _validName(String name) => name.isNotEmpty && name.length <= maxNameLength && _tokenName.hasMatch(name);
+
+  static bool _validValue(String value) => value.length <= maxValueLength && !_badValue.hasMatch(value);
+
+  static Map<String, String> _sanitize(Map<String, String>? values) {
+    final out = <String, String>{};
+    if (values == null) return out;
+    for (final entry in values.entries) {
+      if (!_validName(entry.key) || !_validValue(entry.value) || entry.value.isEmpty) continue;
+      if (out.length >= maxCookies && entry.key != session && entry.key != csrf) continue;
+      if (out.length >= maxCookies) {
+        final evict = out.keys.where((k) => k != session && k != csrf).firstOrNull;
+        if (evict != null) out.remove(evict);
+      }
+      out[entry.key] = entry.value;
+    }
+    return out;
+  }
 
   final Map<String, String> _values;
 
@@ -45,6 +70,7 @@ class CookieJar {
       final eq = pair.indexOf('=');
       if (eq <= 0) continue;
       final name = pair.substring(0, eq).trim();
+      if (!_validName(name)) continue;
       var value = pair.substring(eq + 1).trim();
       if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
         value = value.substring(1, value.length - 1);
@@ -64,6 +90,12 @@ class CookieJar {
       if (gone) {
         _values.remove(name);
       } else {
+        if (!_validValue(value)) continue;
+        if (!_values.containsKey(name) && _values.length >= maxCookies) {
+          if (name != session && name != csrf) continue;
+          final evict = _values.keys.where((k) => k != session && k != csrf).firstOrNull;
+          if (evict != null) _values.remove(evict);
+        }
         _values[name] = value;
       }
     }
