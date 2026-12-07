@@ -37,6 +37,16 @@ class _VoicemailBoxSettingsScreenState extends ConsumerState<VoicemailBoxSetting
   String? _mailError;
   String? _notice;
 
+  @override
+  void didUpdateWidget(covariant VoicemailBoxSettingsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.boxId != widget.boxId) {
+      _initialized = false;
+      _mailError = null;
+      _notice = null;
+    }
+  }
+
   void _syncFromBox(VoicemailBox box) {
     if (_initialized) return;
     _initialized = true;
@@ -211,7 +221,8 @@ class _VoicemailBoxSettingsScreenState extends ConsumerState<VoicemailBoxSetting
     final l10n = context.l10n;
     final now = ref.watch(voicemailClockProvider)();
     final locale = Localizations.localeOf(context).toLanguageTag();
-    final vmState = ref.watch(voicemailControllerProvider).value;
+    final vmAsync = ref.watch(voicemailControllerProvider);
+    final vmState = vmAsync.isLoading || vmAsync.hasError ? null : vmAsync.value;
     final box = vmState?.boxes.where((b) => b.id == widget.boxId).firstOrNull;
     final canEdit = box != null && (vmState?.access.canChangeBox(box) ?? false);
     if (box != null) _syncFromBox(box);
@@ -231,7 +242,31 @@ class _VoicemailBoxSettingsScreenState extends ConsumerState<VoicemailBoxSetting
               child: NoticeBox(text: _notice!),
             ),
           Expanded(
-            child: box == null
+            child: vmAsync.isLoading
+                ? Center(
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: c.ink2),
+                    ),
+                  )
+                : vmAsync.hasError
+                ? Center(
+                    child: EmptyState(
+                      icon: vmAsync.error is ApiException && (vmAsync.error! as ApiException).status == 403
+                          ? NeoIcons.lock
+                          : NeoIcons.problem,
+                      title: l10n.voicemailTabSettings,
+                      text: vmAsync.error is ApiException && (vmAsync.error! as ApiException).status == 403
+                          ? l10n.voicemailAccessDenied
+                          : l10n.voicemailLoadFailed,
+                      action: NeoButton(
+                        label: l10n.retry,
+                        onPressed: () => ref.invalidate(voicemailControllerProvider),
+                      ),
+                    ),
+                  )
+                : box == null
                 ? Center(
                     child: EmptyState(
                       icon: NeoIcons.voicemail,

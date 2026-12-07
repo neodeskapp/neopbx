@@ -121,11 +121,16 @@ abstract interface class VoicemailAudioPlayer {
 
 /// Serves WAV bytes directly from RAM to `just_audio` over its in-process
 /// loopback proxy with byte-range seeking and zero disk writes.
+@visibleForTesting
 // ignore: experimental_member_use
-class _MemoryWavAudioSource extends StreamAudioSource {
-  _MemoryWavAudioSource(Uint8List bytes) : _bytes = Uint8List.fromList(bytes);
+class MemoryWavAudioSource extends StreamAudioSource {
+  MemoryWavAudioSource(Uint8List bytes) : _bytes = Uint8List.fromList(bytes);
 
   Uint8List _bytes;
+
+  /// Direct backing buffer for tests verifying in-place zero-filling on clear.
+  @visibleForTesting
+  Uint8List get debugBytes => _bytes;
 
   /// Overwrites and releases the in-memory recording buffer.
   void clear() {
@@ -145,7 +150,7 @@ class _MemoryWavAudioSource extends StreamAudioSource {
       sourceLength: total,
       contentLength: to - from,
       offset: from,
-      stream: Stream<List<int>>.value(_bytes.sublist(from, to)),
+      stream: Stream<List<int>>.value(Uint8List.sublistView(_bytes, from, to)),
       contentType: 'audio/wav',
     );
   }
@@ -163,10 +168,14 @@ class JustAudioVoicemailPlayer implements VoicemailAudioPlayer {
 
   final VoicemailAudioPlatform _platform;
   AudioPlayer? _player;
-  _MemoryWavAudioSource? _source;
+  MemoryWavAudioSource? _source;
   final _states = StreamController<VoicemailPlaybackState>.broadcast();
   VoicemailPlaybackState _state = const VoicemailPlaybackState();
   bool _disposed = false;
+
+  /// Exposes the current in-memory WAV backing buffer for zero-fill tests.
+  @visibleForTesting
+  Uint8List? get debugSourceBytes => _source?.debugBytes;
 
   StreamSubscription<List<VoicemailAudioRoute>>? _routesSub;
   StreamSubscription<bool>? _proximitySub;
@@ -262,6 +271,18 @@ class JustAudioVoicemailPlayer implements VoicemailAudioPlayer {
     _source = null;
   }
 
+  Future<void> _disposePlayerInstance() async {
+    final player = _player;
+    _player = null;
+    await _positionSub?.cancel();
+    _positionSub = null;
+    await _durationSub?.cancel();
+    _durationSub = null;
+    await _playerStateSub?.cancel();
+    _playerStateSub = null;
+    await player?.dispose();
+  }
+
   @override
   VoicemailPlaybackState get current => _state;
 
@@ -283,7 +304,7 @@ class JustAudioVoicemailPlayer implements VoicemailAudioPlayer {
         clearError: true,
       ),
     );
-    final source = _MemoryWavAudioSource(wavBytes);
+    final source = MemoryWavAudioSource(wavBytes);
     _source = source;
     try {
       final loadedDuration = await player.setAudioSource(source);
@@ -311,11 +332,10 @@ class JustAudioVoicemailPlayer implements VoicemailAudioPlayer {
     if (_state.status == VoicemailPlaybackStatus.completed) {
       await player.seek(Duration.zero);
     }
-    await _platform.setAudioRoute(_state.activeRoute.id);
-    await _platform.setPlaybackKeepAlive(true);
-    await _platform.setProximityEnabled(_state.activeRoute.kind == VoicemailAudioRouteKind.earpiece);
     _emit(_state.copyWith(status: VoicemailPlaybackStatus.playing, clearError: true));
     unawaited(player.play());
+    await _platform.setAudioRoute(_state.activeRoute.id);
+    await _syncHardwareState();
   }
 
   @override
@@ -329,6 +349,7 @@ class JustAudioVoicemailPlayer implements VoicemailAudioPlayer {
   Future<void> stop() async {
     await _player?.stop();
     _wipeSource();
+    await _disposePlayerInstance();
     _emit(
       _state.copyWith(
         clearSource: true,
@@ -372,14 +393,10 @@ class JustAudioVoicemailPlayer implements VoicemailAudioPlayer {
     await _platform.setPlaybackKeepAlive(false);
     await _routesSub?.cancel();
     await _proximitySub?.cancel();
-    await _positionSub?.cancel();
-    await _durationSub?.cancel();
-    await _playerStateSub?.cancel();
     await _interruptionSub?.cancel();
     await _noisySub?.cancel();
     _wipeSource();
-    await _player?.dispose();
-    _player = null;
+    await _disposePlayerInstance();
     await _states.close();
   }
 }

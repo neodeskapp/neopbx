@@ -9,7 +9,6 @@ import '../../core/api/api_caller.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../calls/call_providers.dart';
-import '../recent/recent_screen.dart';
 import 'voicemail_message_detail.dart';
 import 'voicemail_models.dart';
 import 'voicemail_providers.dart';
@@ -117,8 +116,8 @@ class VoicemailScreen extends ConsumerWidget {
     final asyncState = ref.watch(voicemailControllerProvider);
     final now = ref.watch(voicemailClockProvider)();
 
-    if (asyncState.isLoading && !asyncState.hasValue) {
-      return TabPage(
+    if (asyncState.isLoading) {
+      return _VoicemailScrollFrame(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: NeoSpace.s7),
           child: Semantics(
@@ -129,13 +128,12 @@ class VoicemailScreen extends ConsumerWidget {
       );
     }
 
-    if (asyncState.hasError && !asyncState.hasValue) {
+    if (asyncState.hasError) {
       final error = asyncState.error;
       final forbidden = error is ApiException && error.status == 403;
-      return TabPage(
-        child: EmptyState(
+      return _VoicemailScrollFrame(
+        child: _VoicemailBlockedState(
           icon: forbidden ? NeoIcons.lock : NeoIcons.problem,
-          title: l10n.tabsVoicemail,
           text: forbidden ? l10n.voicemailAccessDenied : l10n.voicemailLoadFailed,
           action: NeoButton(label: l10n.retry, onPressed: () => ref.invalidate(voicemailControllerProvider)),
         ),
@@ -151,7 +149,7 @@ class VoicemailScreen extends ConsumerWidget {
         color: c.ink,
         backgroundColor: c.raised,
         onRefresh: () => ref.read(voicemailControllerProvider.notifier).refresh(),
-        child: TabPage(
+        child: _VoicemailScrollFrame(
           child: EmptyState(icon: NeoIcons.voicemail, title: l10n.voicemailEmptyTitle, text: l10n.voicemailEmptyText),
         ),
       );
@@ -164,6 +162,15 @@ class VoicemailScreen extends ConsumerWidget {
         final textScale = MediaQuery.textScalerOf(context).scale(1.0);
         final isWide = constraints.maxWidth >= 600 && (constraints.maxWidth / textScale) >= 540;
         final selectedMessage = data.expandedMessage ?? (isWide ? data.messages.firstOrNull : null);
+        if (isWide &&
+            data.expandedMessage == null &&
+            selectedMessage != null &&
+            !data.transcripts.containsKey(selectedMessage.id)) {
+          final autoSelectedId = selectedMessage.id;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (context.mounted) unawaited(controller.loadTranscript(autoSelectedId));
+          });
+        }
 
         final header = _VoicemailHeader(
           data: data,
@@ -359,6 +366,18 @@ class _VoicemailHeader extends StatelessWidget {
             Padding(
               padding: const EdgeInsetsDirectional.only(end: NeoSpace.s2, bottom: NeoSpace.s2),
               child: NoticeBox(text: data.notice!),
+            )
+          else if (data.messagesError != null && data.messages.isNotEmpty)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: NeoSpace.s2, bottom: NeoSpace.s2),
+              child: NoticeBox(
+                icon: data.messagesError is ApiException && (data.messagesError! as ApiException).status == 403
+                    ? NeoIcons.lock
+                    : NeoIcons.problem,
+                text: data.messagesError is ApiException && (data.messagesError! as ApiException).status == 403
+                    ? l10n.voicemailAccessDenied
+                    : l10n.voicemailListFailed,
+              ),
             ),
           if (data.pendingDelete != null)
             Padding(
@@ -450,10 +469,9 @@ class _MessageListArea extends StatelessWidget {
         color: c.ink,
         backgroundColor: c.raised,
         onRefresh: onRefresh,
-        child: TabPage(
-          child: EmptyState(
+        child: _VoicemailScrollFrame(
+          child: _VoicemailBlockedState(
             icon: forbidden ? NeoIcons.lock : NeoIcons.problem,
-            title: l10n.tabsVoicemail,
             text: forbidden ? l10n.voicemailAccessDenied : l10n.voicemailListFailed,
             action: NeoButton(label: l10n.retry, onPressed: () => unawaited(onRetry())),
           ),
@@ -466,7 +484,7 @@ class _MessageListArea extends StatelessWidget {
         color: c.ink,
         backgroundColor: c.raised,
         onRefresh: onRefresh,
-        child: TabPage(
+        child: _VoicemailScrollFrame(
           child: EmptyState(
             icon: NeoIcons.voicemail,
             title: l10n.voicemailEmptyTitle,
@@ -565,15 +583,15 @@ class _MessageListArea extends StatelessWidget {
             key: ValueKey('voicemail_dismiss_${message.id}'),
             direction: message.hasCallerNumber ? DismissDirection.horizontal : DismissDirection.endToStart,
             background: Container(
-              color: c.tint,
+              color: c.fill,
               alignment: AlignmentDirectional.centerStart,
               padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s4),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(NeoIcons.call, size: 20, color: c.limeInk),
+                  Icon(NeoIcons.call, size: 20, color: c.ink),
                   const SizedBox(width: NeoSpace.s2),
-                  Text(l10n.voicemailCallBack, style: NeoText.bodyStrong.copyWith(color: c.limeInk)),
+                  Text(l10n.voicemailCallBack, style: NeoText.bodyStrong.copyWith(color: c.ink)),
                 ],
               ),
             ),
@@ -722,6 +740,56 @@ class _ForwardSheetState extends State<_ForwardSheet> {
                 selected: _selected?.id == target.id,
                 onPressed: _sending ? null : () => setState(() => _selected = target),
               ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VoicemailScrollFrame extends StatelessWidget {
+  const _VoicemailScrollFrame({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s5),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: constraints.maxHeight, minWidth: double.infinity),
+        child: Align(alignment: Alignment.topCenter, child: child),
+      ),
+    ),
+  );
+}
+
+class _VoicemailBlockedState extends StatelessWidget {
+  const _VoicemailBlockedState({required this.icon, required this.text, this.action});
+
+  final IconData icon;
+  final String text;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.neo;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s5, vertical: NeoSpace.s7),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          StateMark(icon: icon),
+          const SizedBox(height: NeoSpace.s4),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 280),
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: NeoText.body.copyWith(color: c.ink2),
+            ),
+          ),
+          if (action != null) ...[const SizedBox(height: NeoSpace.s3), action!],
         ],
       ),
     );

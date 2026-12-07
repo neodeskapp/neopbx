@@ -49,7 +49,10 @@ final voicemailRecorderProvider = Provider<VoicemailGreetingRecorder>((ref) {
 
 /// Voicemail repository bound to the active phone system's session.
 final voicemailRepositoryProvider = Provider<VoicemailRepository>((ref) {
-  final connection = ref.watch(activeConnectionProvider).value;
+  final activeId = ref.watch(activeSystemProvider.select((s) => (s != null && s.signedIn) ? s.id : null));
+  if (activeId == null) return FakeVoicemailRepository.empty();
+  final asyncConnection = ref.watch(connectionProvider(activeId));
+  final connection = asyncConnection.isLoading || asyncConnection.hasError ? null : asyncConnection.value;
   if (connection == null) return FakeVoicemailRepository.empty();
   final repo = ServerVoicemailRepository(connection);
   ref.onDispose(() => unawaited(repo.dispose()));
@@ -155,9 +158,11 @@ class VoicemailState {
 final voicemailControllerProvider = AsyncNotifierProvider<VoicemailController, VoicemailState>(VoicemailController.new);
 
 /// Live unread count across all reachable mailboxes for the tab bar badge.
-final voicemailUnreadCountProvider = Provider<int>(
-  (ref) => ref.watch(voicemailControllerProvider).value?.totalNewMessages ?? 0,
-);
+final voicemailUnreadCountProvider = Provider<int>((ref) {
+  final asyncState = ref.watch(voicemailControllerProvider);
+  if (asyncState.isLoading || asyncState.hasError) return 0;
+  return asyncState.value?.totalNewMessages ?? 0;
+});
 
 class VoicemailController extends AsyncNotifier<VoicemailState> {
   static const _pageSize = 50;
@@ -166,6 +171,7 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
   Timer? _deleteTimer;
   Timer? _transcriptPollTimer;
   int _loadGeneration = 0;
+  String? _loadingAudioKey;
 
   VoicemailRepository get _repo => ref.read(voicemailRepositoryProvider);
   VoicemailAudioPlayer get _player => ref.read(voicemailPlayerProvider);
@@ -212,6 +218,8 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
   }
 
   void _cleanup() {
+    _loadGeneration++;
+    _loadingAudioKey = null;
     unawaited(_liveSub?.cancel());
     _liveSub = null;
     _deleteTimer?.cancel();
@@ -272,11 +280,13 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
 
   /// Switches the active mailbox and loads its messages.
   Future<void> selectBox(String boxId) async {
-    final current = state.value;
-    if (current == null || current.selectedBox?.id == boxId) return;
+    final before = state.value;
+    if (before == null || before.selectedBox?.id == boxId) return;
     await commitPendingDelete();
     await _player.stop();
     _transcriptPollTimer?.cancel();
+    final current = state.value;
+    if (current == null) return;
     final gen = ++_loadGeneration;
     state = AsyncData(
       current.copyWith(
@@ -285,6 +295,7 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
         totalMessages: 0,
         loadingMessages: true,
         clearExpanded: true,
+        clearPendingDelete: true,
         clearMessagesError: true,
         clearNotice: true,
       ),
@@ -310,9 +321,13 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
 
   /// Changes the All / New / Heard filter.
   Future<void> setFilter(VoicemailFilter filter) async {
+    final before = state.value;
+    if (before == null || before.selectedBox == null || before.filter == filter) return;
+    await commitPendingDelete();
     final current = state.value;
     final box = current?.selectedBox;
     if (current == null || box == null || current.filter == filter) return;
+    final previousFilter = current.filter;
     final gen = ++_loadGeneration;
     state = AsyncData(
       current.copyWith(filter: filter, loadingMessages: true, clearMessagesError: true, clearNotice: true),
@@ -327,7 +342,7 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
       state = AsyncData(
         latest.copyWith(
           messages: visible,
-          totalMessages: page.total,
+          totalMessages: pendingId == null ? page.total : (page.total - (page.items.length - visible.length)),
           loadingMessages: false,
           clearMessagesError: true,
           expandedMessageId: keepExpanded ? latest.expandedMessageId : null,
@@ -337,7 +352,13 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
     } on Object catch (e) {
       if (gen != _loadGeneration) return;
       final latest = state.value ?? current;
-      state = AsyncData(latest.copyWith(loadingMessages: false, messagesError: e));
+      state = AsyncData(
+        latest.copyWith(
+          filter: latest.messages.isNotEmpty ? previousFilter : filter,
+          loadingMessages: false,
+          messagesError: e,
+        ),
+      );
     }
   }
 
@@ -373,6 +394,9 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
     final nextId = allowCollapse && current.expandedMessageId == messageId ? null : messageId;
     if (nextId == null) {
       _transcriptPollTimer?.cancel();
+      if (_player.current.sourceKey == 'msg:$messageId') {
+        unawaited(_player.stop());
+      }
       state = AsyncData(current.copyWith(clearExpanded: true));
       return;
     }
@@ -455,17 +479,35 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
       }
       return;
     }
+    if (_loadingAudioKey == key) return;
+    final repo = _repo;
+    final gen = _loadGeneration;
+    final boxId = state.value?.selectedBox?.id;
+    _loadingAudioKey = key;
+    Uint8List? bytes;
     try {
-      final bytes = await _repo.downloadMessageAudio(message.id);
+      bytes = await repo.downloadMessageAudio(message.id);
+      if (gen != _loadGeneration || !identical(repo, _repo) || state.value?.selectedBox?.id != boxId) {
+        return;
+      }
       await _player.loadBytes(key, bytes, fallbackDuration: message.duration);
       await _player.play();
       if (!message.heard) {
         unawaited(markHeard(message.id, heard: true));
       }
     } on ApiException catch (e) {
-      setNotice(e.message.isNotEmpty ? e.message : null);
+      if (gen == _loadGeneration) {
+        setNotice(e.message.isNotEmpty ? e.message : null);
+      }
     } on Object {
       // Player state captures playback errors.
+    } finally {
+      if (bytes != null && bytes.isNotEmpty) {
+        bytes.fillRange(0, bytes.length, 0);
+      }
+      if (_loadingAudioKey == key) {
+        _loadingAudioKey = null;
+      }
     }
   }
 
@@ -516,15 +558,15 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
 
   /// Hides [message] with an undo window before deleting it permanently on the server.
   Future<void> deleteWithUndo(VoicemailEntry message) async {
-    await commitPendingDelete();
     final current = state.value;
     if (current == null) return;
     final index = current.messages.indexWhere((m) => m.id == message.id);
     if (index < 0) return;
 
-    if (_player.current.sourceKey == 'msg:${message.id}') {
-      await _player.stop();
-    }
+    _deleteTimer?.cancel();
+    _deleteTimer = null;
+    final previousPending = current.pendingDelete;
+    final repo = _repo;
 
     final remaining = [...current.messages]..removeAt(index);
     final boxes = _adjustBoxCount(current.boxes, message.boxId, newDelta: message.heard ? 0 : -1, totalDelta: -1);
@@ -539,8 +581,14 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
       ),
     );
 
-    _deleteTimer?.cancel();
     _deleteTimer = Timer(ref.read(voicemailDeleteUndoDurationProvider), () => unawaited(commitPendingDelete()));
+
+    if (_player.current.sourceKey == 'msg:${message.id}') {
+      await _player.stop();
+    }
+    if (previousPending != null) {
+      await _executeDelete(previousPending, repo);
+    }
   }
 
   /// Cancels the pending delete and restores the message to its original position.
@@ -578,17 +626,26 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
     final pending = current?.pendingDelete;
     if (current == null || pending == null) return;
 
+    final repo = _repo;
     state = AsyncData(current.copyWith(clearPendingDelete: true));
+    await _executeDelete(pending, repo);
+  }
+
+  Future<void> _executeDelete(PendingVoicemailDelete pending, VoicemailRepository repo) async {
     try {
-      await _repo.deleteMessage(pending.message.id);
+      await repo.deleteMessage(pending.message.id);
     } on Object catch (e) {
+      if (!identical(repo, _repo)) return;
       // Restore message if the server refused or failed to delete it.
       final latest = state.value;
       if (latest == null) return;
+      final sameBox = latest.selectedBox?.id == pending.message.boxId;
       final restored = [...latest.messages];
-      final insertAt = pending.index.clamp(0, restored.length);
-      if (!restored.any((m) => m.id == pending.message.id)) {
+      var total = latest.totalMessages;
+      if (sameBox && !restored.any((m) => m.id == pending.message.id)) {
+        final insertAt = pending.index.clamp(0, restored.length);
         restored.insert(insertAt, pending.message);
+        total += 1;
       }
       final boxes = _adjustBoxCount(
         latest.boxes,
@@ -597,9 +654,7 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
         totalDelta: 1,
       );
       final msg = e is ApiException && e.message.isNotEmpty ? e.message : null;
-      state = AsyncData(
-        latest.copyWith(boxes: boxes, messages: restored, totalMessages: latest.totalMessages + 1, notice: msg),
-      );
+      state = AsyncData(latest.copyWith(boxes: boxes, messages: restored, totalMessages: total, notice: msg));
     }
   }
 
@@ -720,11 +775,16 @@ class VoicemailGreetingsController extends AsyncNotifier<List<VoicemailGreetingI
   VoicemailGreetingsController(this.boxId);
 
   final String boxId;
+  String? _loadingKey;
 
   VoicemailRepository get _repo => ref.read(voicemailRepositoryProvider);
 
   @override
-  Future<List<VoicemailGreetingItem>> build() => _repo.listGreetings(boxId);
+  Future<List<VoicemailGreetingItem>> build() {
+    final repo = ref.watch(voicemailRepositoryProvider);
+    ref.onDispose(() => _loadingKey = null);
+    return repo.listGreetings(boxId);
+  }
 
   Future<void> refresh() async {
     state = const AsyncLoading();
@@ -775,9 +835,23 @@ class VoicemailGreetingsController extends AsyncNotifier<List<VoicemailGreetingI
       }
       return;
     }
-    final bytes = await _repo.downloadGreetingAudio(boxId, kind);
-    await player.loadBytes(key, bytes, fallbackDuration: fallbackDuration);
-    await player.play();
+    if (_loadingKey == key) return;
+    final repo = _repo;
+    _loadingKey = key;
+    Uint8List? bytes;
+    try {
+      bytes = await repo.downloadGreetingAudio(boxId, kind);
+      if (!identical(repo, _repo)) return;
+      await player.loadBytes(key, bytes, fallbackDuration: fallbackDuration);
+      await player.play();
+    } finally {
+      if (bytes != null && bytes.isNotEmpty) {
+        bytes.fillRange(0, bytes.length, 0);
+      }
+      if (_loadingKey == key) {
+        _loadingKey = null;
+      }
+    }
   }
 }
 

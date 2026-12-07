@@ -255,6 +255,8 @@ class AudioSessionVoicemailPlatform implements VoicemailAudioPlatform {
       if (active) {
         final current = _routes.where((r) => r.active).firstOrNull;
         await _applyOsAudioRoute(current?.kind ?? VoicemailAudioRouteKind.earpiece);
+      } else {
+        await _resetAndroidCommunicationMode();
       }
       await session.setActive(active);
     } on Object {
@@ -262,8 +264,20 @@ class AudioSessionVoicemailPlatform implements VoicemailAudioPlatform {
     }
   }
 
+  Future<void> _resetAndroidCommunicationMode() async {
+    if (!Platform.isAndroid) return;
+    final manager = AndroidAudioManager();
+    await manager.setSpeakerphoneOn(false);
+    await manager.setMode(AndroidAudioHardwareMode.normal);
+  }
+
   @override
   Future<void> dispose() async {
+    try {
+      await _resetAndroidCommunicationMode();
+    } on Object {
+      // Non-mobile hosts ignore Android audio manager cleanup.
+    }
     await _deviceSubscription?.cancel();
     _deviceSubscription = null;
     await _routesController.close();

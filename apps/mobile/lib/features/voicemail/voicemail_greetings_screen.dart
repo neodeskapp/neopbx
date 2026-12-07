@@ -30,6 +30,22 @@ class VoicemailGreetingsScreen extends ConsumerStatefulWidget {
 class _VoicemailGreetingsScreenState extends ConsumerState<VoicemailGreetingsScreen> {
   String? _notice;
   bool _savingTemp = false;
+  late final VoicemailAudioPlayer _player;
+
+  @override
+  void initState() {
+    super.initState();
+    _player = ref.read(voicemailPlayerProvider);
+  }
+
+  @override
+  void dispose() {
+    final key = _player.current.sourceKey;
+    if (key != null && key.startsWith('greeting:${widget.boxId}:')) {
+      unawaited(_player.stop());
+    }
+    super.dispose();
+  }
 
   String _greetingTitle(AppLocalizations l10n, VoicemailGreetingKind kind) => switch (kind) {
     VoicemailGreetingKind.unavailable => l10n.voicemailGreetingUnavailable,
@@ -146,7 +162,8 @@ class _VoicemailGreetingsScreenState extends ConsumerState<VoicemailGreetingsScr
     final c = context.neo;
     final l10n = context.l10n;
     final now = ref.watch(voicemailClockProvider)();
-    final vmState = ref.watch(voicemailControllerProvider).value;
+    final vmAsync = ref.watch(voicemailControllerProvider);
+    final vmState = vmAsync.isLoading || vmAsync.hasError ? null : vmAsync.value;
     final box = vmState?.boxes.where((b) => b.id == widget.boxId).firstOrNull;
     final canEdit = box != null && (vmState?.access.canChangeBox(box) ?? false);
     final greetingsAsync = ref.watch(voicemailGreetingsProvider(widget.boxId));
@@ -167,7 +184,31 @@ class _VoicemailGreetingsScreenState extends ConsumerState<VoicemailGreetingsScr
               child: NoticeBox(text: _notice!),
             ),
           Expanded(
-            child: box == null
+            child: vmAsync.isLoading
+                ? Center(
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: c.ink2),
+                    ),
+                  )
+                : vmAsync.hasError
+                ? Center(
+                    child: EmptyState(
+                      icon: vmAsync.error is ApiException && (vmAsync.error! as ApiException).status == 403
+                          ? NeoIcons.lock
+                          : NeoIcons.problem,
+                      title: l10n.voicemailTabGreetings,
+                      text: vmAsync.error is ApiException && (vmAsync.error! as ApiException).status == 403
+                          ? l10n.voicemailAccessDenied
+                          : l10n.voicemailLoadFailed,
+                      action: NeoButton(
+                        label: l10n.retry,
+                        onPressed: () => ref.invalidate(voicemailControllerProvider),
+                      ),
+                    ),
+                  )
+                : box == null
                 ? Center(
                     child: EmptyState(
                       icon: NeoIcons.voicemail,
@@ -229,7 +270,7 @@ class _VoicemailGreetingsScreenState extends ConsumerState<VoicemailGreetingsScr
                             style: NeoText.caption.copyWith(color: c.ink2),
                           ),
                         ),
-                        if (greetingsAsync.isLoading && !greetingsAsync.hasValue)
+                        if (greetingsAsync.isLoading)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: NeoSpace.s6),
                             child: Center(
@@ -240,7 +281,7 @@ class _VoicemailGreetingsScreenState extends ConsumerState<VoicemailGreetingsScr
                               ),
                             ),
                           )
-                        else if (greetingsAsync.hasError && !greetingsAsync.hasValue)
+                        else if (greetingsAsync.hasError)
                           EmptyState(
                             icon:
                                 greetingsAsync.error is ApiException &&
