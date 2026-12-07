@@ -368,7 +368,7 @@ it names exist and pass.
 | CLI-20 | Desktop app opens a page with the caller's number | planned | 12 | `web:is a web address that holds {number} once`<br>`web:waits until the call is answered when configured for answered` | Desktop app: a web address with {number} opens in the browser when a call rings or once it is answered (#528). |
 | CLI-21 | Desktop app deployment | planned | 12 | `e2e:a tel: link puts its number on the dial pad` | Desktop app: --server, --hidden and --profile on the command line; an MSI for group policies is open (#529). |
 | CLI-22 | Desktop app setup through single sign-on | planned | 12 | `web:lets a sign-in through an identity provider leave the server for a while` | Desktop app: the person signs in in the window, also through an identity provider; the server's address is typed once. |
-| CLI-23 | Set up the phone apps from the desktop app | done | 12 | `e2e:sets up the phone app by QR code and offers the same link as a file` | The desktop app uses the web caller setup section (#530, #397). |
+| CLI-23 | Set up the phone apps from the desktop app | done | 12 | `e2e:sets up the phone app by QR code, supports hide and replace, and clears on redeem` | The desktop app uses the web caller setup section (#530, #397). |
 | CLI-24 | iOS app | planned | 12 |  |  |
 | CLI-25 | Android app | planned | 12 |  |  |
 | CLI-26 | QR and file provisioning | done | 2 | `go:TestAppEnrolmentAndSIPDevice` | One-time app enrolment by QR code, link and file (#397). |
