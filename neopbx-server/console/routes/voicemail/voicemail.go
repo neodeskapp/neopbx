@@ -17,6 +17,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -57,6 +58,9 @@ func Register(d *kit.Deps, a *authn.Service) {
 		return
 	}
 	h := &handlers{d: d, a: a, s: d.Voicemail}
+	if d.Bus != nil {
+		h.s.SetBus(d.Bus)
+	}
 	h.s.SetAudit(func(ctx context.Context, q store.Querier, action string, b vm.Box, details map[string]any) error {
 		return auditlog.Write(ctx, q, auditlog.Actor{Via: auditlog.ViaSystem}, auditlog.Entry{Action: action, TargetType: "voicemail_box",
 			TargetID: routeutil.IDText(b.ID), DepartmentID: b.DepartmentID, Details: details})
@@ -69,6 +73,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	}
 	auth := d.RequireAuth
 	d.Router.Get("/api/voicemail/my-boxes", h.myBoxes, auth)
+	d.Router.Get("/api/voicemail/forward-targets", h.forwardTargets, auth)
 	d.Router.Get("/api/voicemail/boxes", h.listBoxes, d.RequirePermission(PermView))
 	d.Router.Post("/api/voicemail/boxes", h.createBox, d.RequirePermission(PermEdit))
 	d.Router.Get("/api/voicemail/boxes/{id}", h.getBox, auth)
@@ -275,6 +280,79 @@ func (h *handlers) myBoxes(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, kit.Page[myBox]{Items: out, Total: total, Limit: limit, Offset: offset})
 }
 
+// forwardTargets serves GET /api/voicemail/forward-targets. Any signed-in
+// account with voicemail access (an extension, or voicemail.view /
+// voicemail.edit) receives the enabled mailboxes in its visible directory
+// (own departments, presence.view, voicemail.view/edit departments, and
+// outside multi-company mode published departments) plus its own mailbox
+// and, outside multi-company mode, the specific shared mailboxes its
+// extension is a member of. Shared-box membership in an unpublished
+// department never exposes the rest of that department. Accounts with no
+// voicemail access receive an empty list, and in multi-company mode
+// mailboxes of other companies are never returned.
+func (h *handlers) forwardTargets(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	g := authn.Grants(r)
+	var ext int64
+	if p := authn.From(r); p != nil {
+		if x, found, err := calling.ExtensionOfAccount(ctx, h.d.Store, p.Account.ID); err == nil && found {
+			ext = x.ID
+		}
+	}
+	viewScope := g.Scope(PermView)
+	editScope := g.Scope(PermEdit)
+	if ext == 0 && viewScope.None() && editScope.None() {
+		kit.OK(w, r, kit.Page[vm.ForwardTarget]{Items: []vm.ForwardTarget{}, Limit: limit, Offset: offset})
+		return
+	}
+	if err := h.s.Refresh(ctx); err != nil {
+		routeutil.Internal(w, r, "read the boxes", err)
+		return
+	}
+	multi, err := access.MultiCompany(ctx, h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	published, err := access.PublishedDepartments(ctx, h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "departments", err)
+		return
+	}
+	dir := g.Directory(published, multi)
+	var scope access.Scope
+	if dir.All || viewScope.All || editScope.All {
+		scope = access.Scope{All: true}
+	} else {
+		seen := map[int64]bool{}
+		for _, id := range dir.IDs {
+			seen[id] = true
+		}
+		for _, id := range viewScope.IDs {
+			seen[id] = true
+		}
+		for _, id := range editScope.IDs {
+			seen[id] = true
+		}
+		ids := make([]int64, 0, len(seen))
+		for id := range seen {
+			ids = append(ids, id)
+		}
+		slices.Sort(ids)
+		scope = access.Scope{IDs: ids}
+	}
+	list, total, err := vm.ListForwardTargets(ctx, h.d.Store, scope, ext, multi, r.URL.Query().Get("search"), limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list forward targets", err)
+		return
+	}
+	kit.OK(w, r, kit.Page[vm.ForwardTarget]{Items: list, Total: total, Limit: limit, Offset: offset})
+}
+
 func (h *handlers) listBoxes(w http.ResponseWriter, r *http.Request) {
 	limit, offset, ok := kit.PageParams(w, r, 50, 500)
 	if !ok {
@@ -359,6 +437,7 @@ func (h *handlers) createBox(w http.ResponseWriter, r *http.Request) {
 	}) {
 		return
 	}
+	h.s.PublishBoxUpdated(ctx, id)
 	h.answerBox(w, r, id, true)
 }
 
@@ -464,6 +543,7 @@ func (h *handlers) updateBox(w http.ResponseWriter, r *http.Request) {
 	}) {
 		return
 	}
+	h.s.PublishBoxUpdated(ctx, b.ID)
 	h.answerBox(w, r, b.ID, false)
 }
 
@@ -522,6 +602,7 @@ func (h *handlers) deleteBox(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.s.RemoveFiles(files...)
+	h.s.PublishBoxDeleted(b)
 	kit.OK(w, r, nil)
 }
 
@@ -544,6 +625,7 @@ func (h *handlers) setPIN(w http.ResponseWriter, r *http.Request) {
 	}) {
 		return
 	}
+	h.s.PublishBoxUpdated(r.Context(), b.ID)
 	h.answerBox(w, r, b.ID, false)
 }
 
@@ -560,6 +642,7 @@ func (h *handlers) unlock(w http.ResponseWriter, r *http.Request) {
 	}) {
 		return
 	}
+	h.s.PublishBoxUpdated(r.Context(), b.ID)
 	h.answerBox(w, r, b.ID, false)
 }
 
@@ -619,6 +702,7 @@ func (h *handlers) updateMessage(w http.ResponseWriter, r *http.Request) {
 		}) {
 			return
 		}
+		h.s.PublishMessageUpdated(r.Context(), b.ID, m.ID)
 	}
 	h.answerMessage(w, r, m.ID)
 }
@@ -651,6 +735,7 @@ func (h *handlers) deleteMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.s.RemoveFiles(file)
+	h.s.PublishMessageDeleted(r.Context(), b.ID, m.ID)
 	kit.OK(w, r, nil)
 }
 
@@ -763,6 +848,8 @@ func (h *handlers) moveMessage(w http.ResponseWriter, r *http.Request) {
 	}) {
 		return
 	}
+	h.s.PublishMessageDeleted(r.Context(), from.ID, m.ID)
+	h.s.PublishMessageCreated(r.Context(), to.ID, m.ID)
 	h.answerMessage(w, r, m.ID)
 }
 
@@ -805,6 +892,7 @@ func (h *handlers) forwardMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.s.Changed()
+	h.s.PublishMessageCreated(ctx, to.ID, copied.ID)
 	kit.Created(w, r, copied)
 }
 
@@ -881,6 +969,7 @@ func (h *handlers) uploadGreeting(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.s.RemoveFiles(old)
+	h.s.PublishBoxUpdated(r.Context(), b.ID)
 	g, err := vm.GetGreeting(r.Context(), h.d.Store, b.ID, kind)
 	if err != nil {
 		fail(w, r, "read the greeting", err)
@@ -946,6 +1035,7 @@ func (h *handlers) deleteGreeting(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.s.RemoveFiles(folder)
+	h.s.PublishBoxUpdated(r.Context(), b.ID)
 	kit.OK(w, r, nil)
 }
 

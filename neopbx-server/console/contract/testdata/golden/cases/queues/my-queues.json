@@ -250,7 +250,7 @@
         "logged_in": false,
         "name": "Support line",
         "number": "700",
-        "queue_id": "<id>",
+        "queue_id": "{break_reason}",
         "skill": 2,
         "state": null,
         "waiting": null

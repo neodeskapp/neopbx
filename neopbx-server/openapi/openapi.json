@@ -6974,6 +6974,277 @@
         }
       }
     },
+    "/api/me/favourites": {
+      "get": {
+        "operationId": "getMyFavourites",
+        "tags": [
+          "presence"
+        ],
+        "summary": "List your favourites",
+        "description": "Returns the signed-in account's favourite colleague extensions (works without a web device and stays in sync with the web device's BLF keys when one exists). Filters to extensions the account may see in presence. Needs no permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Favourites"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setMyFavourites",
+        "tags": [
+          "presence"
+        ],
+        "summary": "Save your favourites",
+        "description": "Replaces the signed-in account's favourite colleague extensions in order, keeping any web device's BLF keys in sync while preserving non-BLF keys. Every target extension must be visible to the account in presence. Needs no permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "extension_id"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "extension_id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Favourites"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/me/missed-calls": {
+      "get": {
+        "operationId": "getMyMissedCalls",
+        "tags": [
+          "me"
+        ],
+        "summary": "Count unseen missed calls",
+        "description": "Counts ended unanswered calls directed to the signed-in account's own extension after its seen_at watermark. Returns unseen 0 without an extension. Needs no permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MissedCallsSummary"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/me/missed-calls/seen": {
+      "post": {
+        "operationId": "markMyMissedCallsSeen",
+        "tags": [
+          "me"
+        ],
+        "summary": "Mark missed calls seen",
+        "description": "Advances the signed-in account's missed-call seen watermark up to a timestamp, a call of the account's own extension, or now when omitted, and notifies the account's other devices via calls.missed_seen on /ws/console-events. Needs no permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "seen_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Mark missed calls ended at or before this time seen."
+                  },
+                  "call_id": {
+                    "type": "string",
+                    "description": "Mark missed calls up to this call of the signed-in person's own extension seen."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MissedCallsSummary"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/me/calls": {
       "get": {
         "operationId": "listMyLiveCalls",
@@ -28090,7 +28361,7 @@
           "queues"
         ],
         "summary": "Change one's own agent state",
-        "description": "on_break starts or ends a break, in which no queue offers calls; logged_in logs into or out of every queue.",
+        "description": "on_break starts or ends a break, in which no queue offers calls; logged_in logs into or out of every queue. reason sets a free-text break reason, and reason_id selects a server-wide break reason or one of the agent's own department.",
         "security": [
           {
             "session": []
@@ -28112,6 +28383,18 @@
                   },
                   "logged_in": {
                     "type": "boolean"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": "Optional free-text break reason."
+                  },
+                  "reason_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Optional configured break reason id from GET /api/me/agent/break-reasons."
                   }
                 }
               }
@@ -28155,6 +28438,411 @@
             "$ref": "#/components/responses/Error"
           },
           "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/me/agent/break-reasons": {
+      "get": {
+        "operationId": "listMyBreakReasons",
+        "tags": [
+          "queues"
+        ],
+        "summary": "List break reasons available to the signed-in agent",
+        "description": "Returns configured server-wide break reasons and break reasons of the signed-in account's own extension department. Requires no extra permission; accounts without an extension receive 409 queue_no_extension.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/QueueBreakReasonPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/queues/break-reasons": {
+      "get": {
+        "operationId": "listQueueBreakReasons",
+        "tags": [
+          "queues"
+        ],
+        "summary": "List configured queue break reasons",
+        "description": "Needs queue.view. Lists server-wide break reasons and those of departments where the caller holds queue.view.",
+        "x-permission": "queue.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "description": "Filter to one department.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/QueueBreakReasonPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createQueueBreakReason",
+        "tags": [
+          "queues"
+        ],
+        "summary": "Create a queue break reason",
+        "description": "Needs queue.edit in the chosen department, or system-wide queue.edit for a server-wide break reason (department_id null or omitted).",
+        "x-permission": "queue.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "department_id": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Department id, or null for a server-wide break reason."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "position": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/QueueBreakReason"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/queues/break-reasons/{id}": {
+      "patch": {
+        "operationId": "updateQueueBreakReason",
+        "tags": [
+          "queues"
+        ],
+        "summary": "Update a queue break reason",
+        "description": "Needs queue.edit in the break reason's department, or system-wide queue.edit for server-wide reasons.",
+        "x-permission": "queue.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "position": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/QueueBreakReason"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteQueueBreakReason",
+        "tags": [
+          "queues"
+        ],
+        "summary": "Delete a queue break reason",
+        "description": "Needs queue.edit in the break reason's department, or system-wide queue.edit for server-wide reasons.",
+        "x-permission": "queue.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
             "$ref": "#/components/responses/Error"
           },
           "429": {
@@ -28446,6 +29134,87 @@
                     },
                     "data": {
                       "$ref": "#/components/schemas/VoicemailMyBoxPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/voicemail/forward-targets": {
+      "get": {
+        "operationId": "listVoicemailForwardTargets",
+        "tags": [
+          "voicemail"
+        ],
+        "summary": "List voicemail boxes a message may be forwarded to",
+        "description": "Enabled mailboxes (id, number, name, kind) in the caller's visible directory (own departments, presence.view, voicemail.view or voicemail.edit departments, and published departments outside multi-company mode) plus the caller's own mailbox and, outside multi-company mode, the specific shared mailboxes the caller's extension is a member of. Requires voicemail access (an extension or voicemail.view/edit); accounts without it receive an empty list.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Match the mailbox number or name."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VoicemailForwardTargetPage"
                     }
                   }
                 }
@@ -49508,7 +50277,7 @@
           "chat"
         ],
         "summary": "Read the messages of a conversation",
-        "description": "A page of messages, oldest first; offset counts back from the newest message, so offset 0 is the newest page. With after_id, the messages after that one (offset is ignored), for catching up after the events socket was lost.",
+        "description": "A page of messages, oldest first; offset counts back from the newest message, so offset 0 is the newest page. With before_id, up to limit messages older than that id (offset is ignored), for stable upward paging while new messages arrive. With after_id, the messages after that one (offset is ignored), for catching up after the events socket was lost.",
         "security": [
           {
             "session": []
@@ -49527,13 +50296,22 @@
             }
           },
           {
+            "name": "before_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only the messages older than this id (mutually exclusive with after_id)."
+          },
+          {
             "name": "after_id",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string"
             },
-            "description": "Only the messages after this id."
+            "description": "Only the messages after this id (mutually exclusive with before_id)."
           },
           {
             "name": "limit",
@@ -49601,7 +50379,7 @@
           "chat"
         ],
         "summary": "Send a message",
-        "description": "body (at most 4000 characters, 1530 on SMS), reply_to_id (a message of the same conversation), file_ids (up to ten own uploads that no message took; team chat only) and client_id. @username names a reader, who gets a notification even when the conversation is muted. On an external conversation the first agent who answers takes it, and the message goes out through its channel (delivery queued, then sent, delivered or failed). Writes `chat.message_sent`. 400 `chat_body_empty`, `chat_body_too_long`, `chat_reply_invalid`, `chat_attachment_invalid`, `chat_too_many_attachments`; 409 `chat_conversation_closed`, `chat_channel_off`, `chat_contact_opted_out`, `chat_contact_not_reachable`.",
+        "description": "body (at most 4000 characters, 1530 on SMS), reply_to_id (a message of the same conversation), file_ids (up to ten own uploads that no message took; team chat only) and client_id. A non-empty client_id is deduplicated per conversation and author: a retry returns the existing message without creating a duplicate. @username names a reader, who gets a notification even when the conversation is muted. On an external conversation the first agent who answers takes it, and the message goes out through its channel (delivery queued, then sent, delivered or failed). Writes `chat.message_sent`. 400 `chat_body_empty`, `chat_body_too_long`, `chat_reply_invalid`, `chat_attachment_invalid`, `chat_too_many_attachments`; 409 `chat_conversation_closed`, `chat_channel_off`, `chat_contact_opted_out`, `chat_contact_not_reachable`.",
         "security": [
           {
             "session": []
@@ -62989,6 +63767,31 @@
         },
         "description": "A device with its SIP password."
       },
+      "PresenceNumber": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "number"
+        ],
+        "description": "An extra dialable number of an extension that the caller is permitted to see.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "did",
+              "work",
+              "mobile",
+              "home",
+              "fax",
+              "other"
+            ]
+          },
+          "number": {
+            "type": "string"
+          }
+        }
+      },
       "PresenceEntry": {
         "type": "object",
         "additionalProperties": false,
@@ -63019,6 +63822,17 @@
           "department_id": {
             "type": "string",
             "description": "An id: digits as text."
+          },
+          "department_name": {
+            "type": "string",
+            "description": "Display name of the extension's department."
+          },
+          "numbers": {
+            "type": "array",
+            "description": "Extra dialable numbers visible to the caller: direct DIDs of visible departments, forwarding mobile_number only for own extension or forwarding readers, and matching phonebook numbers visible under phonebook rules.",
+            "items": {
+              "$ref": "#/components/schemas/PresenceNumber"
+            }
           },
           "status": {
             "type": "string",
@@ -64215,7 +65029,15 @@
           "role": { "type": "string" },
           "extension_id": { "type": "string" },
           "device_id": { "type": "string" },
+          "device_name": {
+            "type": "string",
+            "description": "Display name of the device when it belongs to the caller's own extension or to a department where the caller holds device.view; omitted otherwise."
+          },
           "trunk_id": { "type": "string" },
+          "trunk_name": {
+            "type": "string",
+            "description": "Display name of the trunk when the leg used one and the trunk is visible to the caller's trunk.view or call.view departments; omitted otherwise."
+          },
           "number": { "type": "string" },
           "started_at": {
             "type": "string",
@@ -64737,16 +65559,28 @@
           "device_id": {
             "type": "string"
           },
+          "device_name": {
+            "type": "string",
+            "description": "Display name of the device when it belongs to the caller's own extension or to a department where the caller holds device.view; omitted otherwise."
+          },
           "trunk_id": {
             "type": "string"
           },
+          "trunk_name": {
+            "type": "string",
+            "description": "Display name of the trunk when the segment used one and the trunk is visible to the caller's trunk.view or call.view departments; omitted otherwise."
+          },
           "target_kind": {
             "type": "string",
-            "description": "What the stretch was about: ivr_menu or schedule; empty for ringing and talking."
+            "description": "What the stretch was about: ivr_menu, schedule or queue; empty for ringing and talking."
           },
           "target_id": {
             "type": "string",
             "description": "The id of what the stretch was about."
+          },
+          "queue_name": {
+            "type": "string",
+            "description": "Display name of the queue when target_kind is queue and the caller holds queue.view/edit in its department or is an agent or supervisor of it; omitted otherwise."
           },
           "started_at": {
             "type": "string",
@@ -64817,12 +65651,24 @@
           "from_name": { "type": "string" },
           "from_extension_id": { "type": "string" },
           "from_device_id": { "type": "string" },
+          "from_device_name": {
+            "type": "string",
+            "description": "Display name of the originating device on GET /api/calls/{id} when it belongs to the caller's own extension or a department where the caller holds device.view; omitted otherwise."
+          },
           "to_number": { "type": "string" },
           "to_name": { "type": "string" },
           "to_extension_id": { "type": "string" },
           "answered_extension_id": { "type": "string" },
           "answered_device_id": { "type": "string" },
+          "answered_device_name": {
+            "type": "string",
+            "description": "Display name of the answering device on GET /api/calls/{id} when it belongs to the caller's own extension or a department where the caller holds device.view; omitted otherwise."
+          },
           "trunk_id": { "type": "string" },
+          "trunk_name": {
+            "type": "string",
+            "description": "Display name of the call's trunk on GET /api/calls/{id} when visible to the caller's trunk.view or call.view departments; omitted otherwise."
+          },
           "did": { "type": "string" },
           "outbound_rule_id": { "type": "string" },
           "caller_id_received": { "type": "string", "description": "The caller's number as the provider sent it." },
@@ -67517,8 +68363,76 @@
             ],
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "break_reason": {
+            "type": "string",
+            "description": "Active break reason text, empty when not on break or none was given."
+          },
+          "break_reason_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Configured break reason id when chosen from configured reasons; null otherwise."
           }
         }
+      },
+      "QueueBreakReason": {
+        "type": "object",
+        "required": [
+          "id",
+          "department_id",
+          "name",
+          "position",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "department_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Department id, or null for a server-wide break reason."
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
+      },
+      "QueueBreakReasonPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QueueBreakReason"
+            }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "CallFilterChoice": {
         "type": "object",
@@ -73164,6 +74078,51 @@
         },
         "unevaluatedProperties": false
       },
+      "VoicemailForwardTarget": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "extension",
+              "shared"
+            ]
+          }
+        }
+      },
+      "VoicemailForwardTargetPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VoicemailForwardTarget"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
       "VoicemailMessagePage": {
         "allOf": [
           {
@@ -77815,6 +78774,14 @@
           },
           "name": {
             "type": "string"
+          },
+          "extension": {
+            "type": "string",
+            "description": "The extension number, empty for none."
+          },
+          "extension_id": {
+            "type": "string",
+            "description": "The extension id as digits, empty for none."
           }
         }
       },
@@ -78371,6 +79338,14 @@
           "name": {
             "type": "string"
           },
+          "extension": {
+            "type": "string",
+            "description": "The extension number, empty for none."
+          },
+          "extension_id": {
+            "type": "string",
+            "description": "The extension id as digits, empty for none."
+          },
           "role": {
             "type": "string",
             "enum": [
@@ -78462,8 +79437,8 @@
           "id",
           "username",
           "name",
-          "online",
           "extension",
+          "online",
           "departments"
         ],
         "additionalProperties": false,
@@ -78484,6 +79459,10 @@
           "extension": {
             "type": "string",
             "description": "The extension number, empty for none."
+          },
+          "extension_id": {
+            "type": "string",
+            "description": "The extension id as digits, empty for none."
           },
           "departments": {
             "type": "string",
@@ -81622,6 +82601,76 @@
           }
         },
         "description": "The standby server's settings and state."
+      },
+      "MissedCallsSummary": {
+        "type": "object",
+        "required": [
+          "unseen",
+          "seen_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "unseen": {
+            "type": "integer"
+          },
+          "seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "Unseen missed calls count and seen watermark for the signed-in person's extension."
+      },
+      "Favourite": {
+        "type": "object",
+        "required": [
+          "position",
+          "extension_id",
+          "number",
+          "name",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "position": {
+            "type": "integer"
+          },
+          "extension_id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "description": "One favourite colleague extension saved on an account."
+      },
+      "Favourites": {
+        "type": "object",
+        "required": [
+          "max",
+          "items"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "max": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Favourite"
+            }
+          }
+        },
+        "description": "An account's favourite colleague extensions in order."
       }
     }
   }

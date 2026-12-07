@@ -91,6 +91,10 @@ type Grants struct {
 	limit auth.Set
 	// ReadOnly is set for a read-only token.
 	ReadOnly bool
+	// Restricted is set for a console socket whose session must enrol a
+	// second factor first: it holds no permissions and is excluded from
+	// directory and chat-online visibility.
+	Restricted bool
 	// disabled is set for a disabled account: it holds no permission, but
 	// its roles and ranks stay for CanManage and RankIn.
 	disabled bool

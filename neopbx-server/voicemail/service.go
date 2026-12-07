@@ -19,6 +19,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
 )
@@ -83,6 +84,8 @@ type Transcriber interface {
 type Options struct {
 	DB     *store.DB
 	Secret string
+	// Bus receives live voicemail events for /ws/console-events.
+	Bus *events.Bus
 	// MediaDir is the media folder; messages and greetings go under
 	// MediaDir/voicemail.
 	MediaDir string
@@ -111,6 +114,7 @@ type Service struct {
 
 	mu          sync.Mutex
 	snap        *snapshot
+	bus         *events.Bus
 	recordings  Recordings
 	lamps       Lamps
 	linkChanged func()
@@ -163,7 +167,7 @@ func New(o Options) (*Service, error) {
 	if o.DefaultLanguage == nil {
 		o.DefaultLanguage = func() string { return "en" }
 	}
-	return &Service{o: o, pins: pins, kick: make(chan struct{}, 1), pushed: map[int64][2]int{}, greetings: map[string]greetingRequest{}}, nil
+	return &Service{o: o, pins: pins, bus: o.Bus, kick: make(chan struct{}, 1), pushed: map[int64][2]int{}, greetings: map[string]greetingRequest{}}, nil
 }
 
 // DB is the store.

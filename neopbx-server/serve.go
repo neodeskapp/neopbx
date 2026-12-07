@@ -302,7 +302,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	// hints into Asterisk's configuration after core calling's.
 	// Voicemail gives every extension a box, takes the messages and runs
 	// the dial-in menu; presence shows its message lamps.
-	vm, err := voicemail.New(voicemail.Options{DB: db, Secret: secret, MediaDir: cfg.MediaDir, Library: mediaFolder.Library,
+	vm, err := voicemail.New(voicemail.Options{DB: db, Secret: secret, Bus: bus, MediaDir: cfg.MediaDir, Library: mediaFolder.Library,
 		DefaultLanguage: func() string { return cfg.DefaultLanguage }})
 	if err != nil {
 		log.Printf("FATAL: voicemail: %v", err)

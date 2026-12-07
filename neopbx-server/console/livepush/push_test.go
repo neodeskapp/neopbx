@@ -3,7 +3,9 @@ package livepush
 import (
 	"encoding/json"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
@@ -42,11 +44,32 @@ func TestSeesByPermissionDepartmentOrOwnExtension(t *testing.T) {
 		{"none of the accounts", live.Audience{Accounts: []int64{3, 4}}, "", false},
 		{"not one of the accounts, but the permission", live.Audience{Permission: "call.view", Department: 7, Accounts: []int64{3}}, "", true},
 		{"one of the accounts, without the permission", live.Audience{Permission: "chat.edit", Department: 7, Accounts: []int64{42}}, "", true},
+		{"member department match", live.Audience{Permission: "presence.view", Department: 8, MemberDepartments: []int64{7}}, "", true},
+		{"member department mismatch", live.Audience{Permission: "presence.view", Department: 8, MemberDepartments: []int64{8}}, "", false},
+		{"published department", live.Audience{Permission: "presence.view", Department: 8, PublishedDepartment: true}, "", true},
+		{"excluded self account", live.Audience{PublishedDepartment: true, MemberDepartments: []int64{7}, Accounts: []int64{42}, ExcludeAccount: 42}, "", false},
+		{"empty audience with exclude is not broadcast", live.Audience{ExcludeAccount: 9}, "", false},
 	}
 	for _, c := range cases {
 		if got := Sees(c.a, g, c.ext); got != c.want {
 			t.Errorf("%s: %v, want %v", c.name, got, c.want)
 		}
+	}
+	restricted := &access.Grants{AccountID: 99, Restricted: true}
+	if Sees(live.Audience{PublishedDepartment: true}, restricted, "5") {
+		t.Error("restricted socket saw published department")
+	}
+	if Sees(live.Audience{MemberDepartments: []int64{7}}, restricted, "5") {
+		t.Error("restricted socket saw member department")
+	}
+	if Sees(live.Audience{Accounts: []int64{99}}, restricted, "5") {
+		t.Error("restricted socket saw own-account message before second-factor enrolment")
+	}
+	if Sees(live.Audience{Extensions: []string{"5"}}, restricted, "5") {
+		t.Error("restricted socket saw own-extension message before second-factor enrolment")
+	}
+	if !Sees(live.Audience{}, restricted, "5") {
+		t.Error("restricted socket did not see broadcast")
 	}
 	if Sees(live.Audience{Permission: "call.view", Department: 7}, nil, "") {
 		t.Error("no grants see a call")
@@ -152,5 +175,136 @@ func TestConnectedNamesTheAccountsWithASocket(t *testing.T) {
 	s.remove(c)
 	if s.Connected(42) {
 		t.Error("an account whose socket closed is still connected")
+	}
+
+	// Restricted pre-2FA and impersonating sockets must not mark the account online.
+	restr, _ := newClient(t, "5")
+	restr.grants = &access.Grants{AccountID: 55, Restricted: true}
+	s.add(restr)
+	if s.Connected(55) {
+		t.Error("restricted pre-2FA socket marked account connected")
+	}
+	s.remove(restr)
+
+	imp, _ := newClient(t, "5")
+	imp.grants.AccountID = 56
+	imp.impersonating = true
+	s.add(imp)
+	if s.Connected(56) {
+		t.Error("impersonating admin socket marked target account connected")
+	}
+	s.remove(imp)
+}
+
+func TestRestrictedSocketReceivesNoForShapedOrAccountMessages(t *testing.T) {
+	s := New(Options{})
+	out := &sent{}
+	c := &client{
+		send:      out.send,
+		grants:    &access.Grants{AccountID: 77, Restricted: true},
+		extension: "201",
+	}
+	s.add(c)
+	logged := true
+	s.Handle(&live.Message{
+		Type: live.TypeQueue,
+		For: func(_ bool, ext string) *live.Message {
+			if ext != "201" {
+				return nil
+			}
+			return &live.Message{
+				Type:  live.TypeQueue,
+				Queue: &live.Queue{ID: "9", Waiting: 2, LoggedIn: &logged, State: "available"},
+			}
+		},
+	})
+	s.Handle(&live.Message{
+		Type:        live.TypeCallsMissedSeen,
+		MissedCalls: &live.MissedCalls{Unseen: 0},
+		Audience:    live.Audience{Accounts: []int64{77}},
+	})
+	s.Handle(&live.Message{
+		Type:      live.TypeVoicemailMessageCreated,
+		Voicemail: &live.Voicemail{BoxID: "1", DepartmentID: "7", NewMessages: 1, TotalMessages: 1},
+		Audience:  live.Audience{Extensions: []string{"201"}},
+	})
+	s.Flush()
+	if len(out.frames) != 0 {
+		t.Fatalf("restricted socket received protected messages: %v", out.frames)
+	}
+}
+
+func TestOnOnlineBatchCoalescesSignInStormAndFlaps(t *testing.T) {
+	var mu sync.Mutex
+	var batches int
+	seen := map[int64]bool{}
+	blockFirst := make(chan struct{})
+	firstEntered := make(chan struct{})
+	var once sync.Once
+
+	s := New(Options{
+		OnOnlineBatch: func(tr map[int64]bool) {
+			once.Do(func() {
+				close(firstEntered)
+				<-blockFirst
+			})
+			mu.Lock()
+			batches++
+			for id, online := range tr {
+				seen[id] = online
+			}
+			mu.Unlock()
+		},
+	})
+
+	// First connect triggers drainOnline and blocks inside OnOnlineBatch while a burst arrives.
+	c1, _ := newClient(t, "")
+	c1.grants.AccountID = 1
+	s.add(c1)
+	<-firstEntered
+
+	// While batch 1 is running, 30 accounts sign in concurrently and account 999 flaps 0->1->0.
+	var wg sync.WaitGroup
+	clients := make([]*client, 30)
+	for i := range 30 {
+		wg.Add(1)
+		go func(idx int) {
+			defer wg.Done()
+			cl, _ := newClient(t, "")
+			cl.grants.AccountID = int64(100 + idx)
+			clients[idx] = cl
+			s.add(cl)
+		}(i)
+	}
+	wg.Wait()
+
+	flap, _ := newClient(t, "")
+	flap.grants.AccountID = 999
+	s.add(flap)
+	s.remove(flap)
+
+	close(blockFirst)
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		mu.Lock()
+		done := len(seen) == 31
+		mu.Unlock()
+		if done {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	if len(seen) != 31 {
+		t.Fatalf("seen online accounts = %d, want 31 (%v)", len(seen), seen)
+	}
+	if _, leakedFlap := seen[999]; leakedFlap {
+		t.Fatalf("0->1->0 flap published transition for 999: %v", seen)
+	}
+	if batches > 3 {
+		t.Fatalf("30 concurrent sign-ins were not coalesced: %d batches", batches)
 	}
 }

@@ -1,8 +1,9 @@
 {
- "id": "HEAD /api/status-settings",
+ "id": "calling/missed-calls-seen",
  "request": {
-  "method": "HEAD",
-  "path": "/api/status-settings"
+  "method": "POST",
+  "path": "/api/me/missed-calls/seen",
+  "body": {}
  },
  "answers": [
   {
@@ -27,7 +28,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -57,7 +63,14 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "seen_at": "<time>",
+      "unseen": 0
+     },
+     "success": true
+    }
    }
   }
  ]

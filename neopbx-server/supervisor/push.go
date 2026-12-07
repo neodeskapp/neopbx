@@ -9,6 +9,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 )
 
@@ -24,8 +25,9 @@ type audience struct {
 
 // PushQueues turns the queue engine's queue_changed events into live
 // messages for the console's events socket (type queue.changed), for
-// queue.view in the queue's department and the queue's supervisors. It
-// runs until ctx ends.
+// queue.view in the queue's department, the queue's supervisors, and
+// (with only the fields of GET /api/me/queues) the queue's own agents.
+// It runs until ctx ends.
 func PushQueues(ctx context.Context, db *store.DB, bus *events.Bus) {
 	if bus == nil {
 		return
@@ -51,7 +53,8 @@ func PushQueues(ctx context.Context, db *store.DB, bus *events.Bus) {
 			if q.DepartmentID == "" {
 				continue
 			}
-			live.PublishQueue(bus, q, httpx.TimeOf(time.Now()), a.supervisors)
+			agents := readQueueAgents(ctx, db, q.ID, ev.Payload)
+			live.PublishQueue(bus, q, httpx.TimeOf(time.Now()), a.supervisors, agents)
 		}
 	}
 }
@@ -74,16 +77,72 @@ func readAudience(ctx context.Context, db *store.DB, queueID string) audience {
 	return a
 }
 
+// readQueueAgents returns each current queue_agents member's own live state
+// in the queue, overlaying the engine's LiveSummary states onto the current
+// queue_agents rows so an agent removed from the queue stops receiving
+// queue.changed immediately even when an in-flight LiveSummary still listed
+// them.
+func readQueueAgents(ctx context.Context, db *store.DB, queueID string, payload any) map[string]live.QueueAgent {
+	if db == nil {
+		return nil
+	}
+	id, err := strconv.ParseInt(queueID, 10, 64)
+	if err != nil {
+		return nil
+	}
+	rows, err := db.Query(ctx, `
+		SELECT a.extension_id, a.logged_in, b.extension_id IS NOT NULL
+		FROM queue_agents a
+		LEFT JOIN queue_breaks b ON b.extension_id = a.extension_id
+		WHERE a.queue_id = ?`, id)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	liveSummary, hasLive := payload.(queues.LiveSummary)
+	out := map[string]live.QueueAgent{}
+	for rows.Next() {
+		var ext int64
+		var loggedIn int
+		var onBreak bool
+		if err := rows.Scan(&ext, &loggedIn, &onBreak); err != nil {
+			continue
+		}
+		extText := strconv.FormatInt(ext, 10)
+		if hasLive {
+			if st, ok := liveSummary.Members[extText]; ok {
+				out[extText] = live.QueueAgent{
+					LoggedIn: st != queues.AgentLoggedOut,
+					State:    string(st),
+				}
+				continue
+			}
+		}
+		st := string(queues.AgentAvailable)
+		if loggedIn == 0 {
+			st = string(queues.AgentLoggedOut)
+		} else if onBreak {
+			st = string(queues.AgentOnBreak)
+		}
+		out[extText] = live.QueueAgent{
+			LoggedIn: loggedIn != 0,
+			State:    st,
+		}
+	}
+	return out
+}
+
 // QueueMessage reads the data of a queue_changed event.
 func QueueMessage(data map[string]string) live.Queue {
 	n := func(k string) int {
 		v, _ := strconv.Atoi(data[k])
 		return v
 	}
-	q := live.Queue{ID: data["queue_id"], Waiting: n("waiting"), Agents: live.QueueAgents{
+	agents := live.QueueAgents{
 		Available: n("agents_available"), Ringing: n("agents_ringing"), Busy: n("agents_busy"),
 		WrapUp: n("agents_wrap_up"), OnBreak: n("agents_on_break"), LoggedOut: n("agents_logged_out"),
-	}}
+	}
+	q := live.Queue{ID: data["queue_id"], Waiting: n("waiting"), Agents: &agents}
 	if s := data["longest_waiting_since"]; s != "" {
 		if t, err := httpx.ParseTime(s); err == nil {
 			ht := httpx.TimeOf(t)

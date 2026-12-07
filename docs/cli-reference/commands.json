@@ -10529,6 +10529,34 @@
           "examples": []
         },
         {
+          "name": "queues break-reasons",
+          "action": "break-reasons",
+          "summary": "List configured queue break reasons.",
+          "usage": "neopbx queues break-reasons [flags]",
+          "method": "GET",
+          "path": "/api/queues/break-reasons",
+          "args": [],
+          "flags": [
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only break reasons of this department id",
+              "field": "department_id"
+            }
+          ],
+          "permission": "queue.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
           "name": "queues create",
           "action": "create",
           "summary": "Add a queue.",
@@ -10807,6 +10835,51 @@
           ]
         },
         {
+          "name": "queues create-break-reason",
+          "action": "create-break-reason",
+          "summary": "Add a configured queue break reason.",
+          "usage": "neopbx queues create-break-reason --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/queues/break-reasons",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "display name of the break reason",
+              "required": true,
+              "field": "name"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "department id; omit for a server-wide break reason",
+              "field": "department_id"
+            },
+            {
+              "name": "position",
+              "in": "body",
+              "type": "int",
+              "help": "sort position (0 to 1000)",
+              "field": "position"
+            }
+          ],
+          "permission": "queue.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx queues create-break-reason --name Lunch --position 1"
+          ]
+        },
+        {
           "name": "queues delete",
           "action": "delete",
           "summary": "Delete a queue; callers waiting in it are let go.",
@@ -10817,6 +10890,31 @@
             {
               "name": "id",
               "help": "the queue's id, from neopbx queues list"
+            }
+          ],
+          "flags": [],
+          "permission": "queue.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "queues delete-break-reason",
+          "action": "delete-break-reason",
+          "summary": "Delete a configured queue break reason.",
+          "usage": "neopbx queues delete-break-reason \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/queues/break-reasons/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the break reason's id, from neopbx queues break-reasons"
             }
           ],
           "flags": [],
@@ -11025,6 +11123,20 @@
               "type": "bool",
               "help": "true logs into every queue, false out of every one",
               "field": "logged_in"
+            },
+            {
+              "name": "reason",
+              "in": "body",
+              "type": "string",
+              "help": "free-text break reason",
+              "field": "reason"
+            },
+            {
+              "name": "reason-id",
+              "in": "body",
+              "type": "string",
+              "help": "configured break reason id",
+              "field": "reason_id"
             }
           ],
           "permission": "a signed-in account",
@@ -11037,7 +11149,7 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx queues set-agent-state --on-break=true"
+            "neopbx queues set-agent-state --on-break=true --reason Lunch"
           ]
         },
         {
@@ -11383,6 +11495,46 @@
           "examples": [
             "neopbx queues update 3 --wrap-up-seconds 30 --sla-seconds 20"
           ]
+        },
+        {
+          "name": "queues update-break-reason",
+          "action": "update-break-reason",
+          "summary": "Change a configured queue break reason.",
+          "usage": "neopbx queues update-break-reason \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/queues/break-reasons/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the break reason's id, from neopbx queues break-reasons"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "new display name",
+              "field": "name"
+            },
+            {
+              "name": "position",
+              "in": "body",
+              "type": "int",
+              "help": "new sort position (0 to 1000)",
+              "field": "position"
+            }
+          ],
+          "permission": "queue.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
         }
       ]
     },
@@ -28328,11 +28480,35 @@
     {
       "route": "POST /api/chat/sms/webhook/{token}",
       "reason": "The SMS provider calls it with incoming messages and delivery reports; nobody calls it by hand."
+    },
+    {
+      "route": "GET /api/me/missed-calls",
+      "reason": "The unseen missed-call badge count of the caller apps; neopbx calls list shows the journal on the command line."
+    },
+    {
+      "route": "POST /api/me/missed-calls/seen",
+      "reason": "Clears the unseen missed-call badge across a person's caller devices; only the caller apps track read state."
+    },
+    {
+      "route": "GET /api/me/favourites",
+      "reason": "The personal favourites list of the caller apps; admins edit a device's keys with neopbx devices keys."
+    },
+    {
+      "route": "PUT /api/me/favourites",
+      "reason": "Saves the signed-in person's favourites from the caller apps; admins edit a device's keys with neopbx devices set-keys."
+    },
+    {
+      "route": "GET /api/me/agent/break-reasons",
+      "reason": "Lists configured break reasons for the signed-in agent's own department in the caller apps; admins manage break reasons with neopbx queues break-reasons."
+    },
+    {
+      "route": "GET /api/voicemail/forward-targets",
+      "reason": "Lists enabled voicemail boxes a user without voicemail.view can forward messages to in the caller apps; admins list boxes with neopbx voicemail boxes."
     }
   ],
   "counts": {
-    "commands": 661,
-    "excluded": 113,
+    "commands": 665,
+    "excluded": 119,
     "groups": 74
   }
 }

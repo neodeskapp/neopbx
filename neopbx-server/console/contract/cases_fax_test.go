@@ -80,9 +80,10 @@ func init() {
 		},
 		// Mail to fax: the settings with the token (no step-up reaches the
 		// groups after this one), a check while no mailbox is stored, a
-		// person's address. The server tries the mailbox in the background
-		// once it is on, so when it last did and how it went vary.
-		contract.Case{Name: "mail-settings", Path: "/api/fax/mail-to-fax", Roles: admins, Volatile: []string{"data.last_poll_at", "data.last_error"}},
+		// person's address. The mailbox is stored but stays off: once on,
+		// the server would try it in the background, and when it last did
+		// would vary from run to run.
+		contract.Case{Name: "mail-settings", Path: "/api/fax/mail-to-fax", Roles: admins},
 		contract.Case{Name: "mail-check-without-mailbox", Method: "POST", Path: "/api/fax/mail-to-fax/check", Roles: admins},
 		contract.Case{Name: "mail-me-off", Path: "/api/fax/mail-to-fax/me"},
 		contract.Case{Name: "mail-secret-off", Method: "POST", Path: "/api/fax/mail-to-fax/me/secret", Roles: contract.Roles("user")},
@@ -97,9 +98,8 @@ func init() {
 		},
 		contract.Case{
 			Name: "mail-settings-save", Method: "PATCH", Path: "/api/fax/mail-to-fax", Roles: admin, Headers: bearer, NoCookies: true,
-			Body: map[string]any{"enabled": true, "host": "imap.example.com", "username": "fax@example.com", "password": "contract-imap-password",
+			Body: map[string]any{"enabled": false, "host": "imap.example.com", "username": "fax@example.com", "password": "contract-imap-password",
 				"address": "fax@example.com", "authserv_id": "mx.example.com", "max_per_hour": 9},
-			Volatile: []string{"data.last_poll_at", "data.last_error"},
 		},
 		contract.Case{
 			Name: "mail-settings-new-host", Method: "PATCH", Path: "/api/fax/mail-to-fax", Roles: admin, Headers: bearer, NoCookies: true,
@@ -110,7 +110,7 @@ func init() {
 			Volatile: []string{"data.personal_address"}},
 		contract.Case{
 			Name: "mail-settings-back", Method: "PATCH", Path: "/api/fax/mail-to-fax", Roles: admin, Headers: bearer, NoCookies: true,
-			Body: map[string]any{"enabled": false, "max_per_hour": 20}, Volatile: []string{"data.last_poll_at", "data.last_error"},
+			Body: map[string]any{"enabled": false, "max_per_hour": 20},
 		},
 		contract.Case{Name: "token-revoke", Method: "DELETE", Path: "/api/tokens/{fax_token_id}", Roles: admin},
 

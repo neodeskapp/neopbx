@@ -34,10 +34,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.last_error",
-    "data.last_poll_at"
-   ],
    "body": {
     "kind": "json",
     "json": {
@@ -49,7 +45,7 @@
       "enabled": false,
       "folder": "INBOX",
       "host": "imap.example.com",
-      "last_error": "<volatile>",
+      "last_error": "",
       "last_poll_at": null,
       "max_per_hour": 20,
       "number_in": "address",
