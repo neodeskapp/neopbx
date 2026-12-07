@@ -244,6 +244,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 /** How an audit entry came in */
 export const VIA_KEY: Readonly<Record<string, string>> = {
 	session: 'audit.via_session',
+	app: 'audit.via_app',
 	token: 'audit.via_token',
 	local: 'audit.via_local',
 	system: 'audit.via_system'

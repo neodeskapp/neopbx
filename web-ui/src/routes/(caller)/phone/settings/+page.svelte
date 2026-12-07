@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import PhoneSetup from '#lib/app-sign-in/PhoneSetup.svelte';
 	import { ApiError } from '#lib/api/client.ts';
 	import {
 		getWebCallerSettings,
@@ -417,6 +418,8 @@
 		</ul>
 	{/if}
 </section>
+
+<PhoneSetup />
 
 <section class="section" aria-labelledby="install-head">
 	<div class="section-head"><h2 id="install-head">{t('webcaller.settings.install')}</h2></div>

@@ -51,6 +51,7 @@
 	import PanelAccessEditor from '#lib/people/PanelAccessEditor.svelte';
 	import PasswordLinkView from '#lib/people/PasswordLinkView.svelte';
 	import { roleList } from '#lib/people/roles-cache.svelte.ts';
+	import AppSessions from '#lib/app-sign-in/AppSessions.svelte';
 	import SessionsList from '#lib/people/SessionsList.svelte';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
@@ -525,6 +526,7 @@
 							endAll={canWrite('account.sessions') ? () => endUserSessions(id) : undefined}
 							endAllConfirm={t('sessions.end_all_confirm_other', { name: user.display_name })}
 						/>
+						<AppSessions account={id} canRemove={canWrite('account.sessions')} />
 					</section>
 				{/if}
 
