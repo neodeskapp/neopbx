@@ -427,14 +427,14 @@ func provenByServer(servID string, m *inbound.Message) bool {
 	return false
 }
 
-// secretAlphabet leaves out letters and digits that look alike.
-const secretAlphabet = "abcdefghijkmnpqrstuvwxyz23456789"
+// readableChars leaves out letters and digits that look alike.
+const readableChars = "abcdefghijkmnpqrstuvwxyz23456789"
 
 func newSecret() string {
 	b := make([]byte, 12)
 	_, _ = rand.Read(b)
 	for i := range b {
-		b[i] = secretAlphabet[int(b[i])%len(secretAlphabet)]
+		b[i] = readableChars[int(b[i])%len(readableChars)]
 	}
 	return string(b)
 }
