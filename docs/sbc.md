@@ -155,13 +155,16 @@ cannot reach. A REGISTER's answer keeps its Contacts: they are the phone's own b
 A gateway may bring traffic only for the devices of its site. The server's relay reads every SIP
 request from the tunnel before it goes to Asterisk:
 
-- The user of From must be `dev-<id>` (decision P8) of a device assigned to the site. Asterisk
-  identifies a device by that user (`identify_by=username`), so this decides which endpoint the
-  request reaches.
-- A request with `Authorization` or `Proxy-Authorization` must name the same user.
+- The request has one From, and its user must be `dev-<id>` (decision P8), spelled as the
+  endpoint is, of a device assigned to the site. Asterisk identifies a device by that user
+  (`identify_by=username`), so this decides which endpoint the request reaches. The relay reads
+  the URI after a quoted display name, as Asterisk does.
+- Every username in `Authorization` and `Proxy-Authorization` must be the same user.
 - The device must be on.
 
 Anything else is answered with `403 Forbidden` by the relay itself and never reaches Asterisk.
+A response from a phone address the relay has no socket for is dropped, and a site's relay keeps
+sockets for at most 2048 phone addresses.
 The site's status counts the refusals and keeps the last one (time, phone address, user, reason),
 and the console shows it. Responses pass, because they only answer transactions Asterisk started
 toward that flow.
@@ -302,7 +305,7 @@ The tunnel's WebSocket is `/ws/sites`, authenticated by the gateway's secret in 
 
 ### The command line
 
-`neopbx sites list|show|create|update|delete|code|unpair|status|devices|set-devices|phones`
+`neopbx sites list|show|create|update|delete|code|unpair|status|devices|set-devices|phones|discovered`
 ([cli-reference/sites.md](cli-reference/sites.md)).
 
 ### The console
