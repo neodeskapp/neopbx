@@ -263,6 +263,12 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM device_keys WHERE kind = 'blf' AND device_id IN (SELECT id FROM devices WHERE kind = 'web')`).Scan(&favs); err != nil || favs != 4 {
 			t.Errorf("%d favourites on web callers, want 4 (%v)", favs, err)
 		}
+		// Quality summaries on three web caller legs, one of each level.
+		var summaries, levels int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*), COUNT(DISTINCT level) FROM call_quality
+			WHERE device_id IN (SELECT CAST(id AS TEXT) FROM devices WHERE kind = 'web')`).Scan(&summaries, &levels); err != nil || summaries != 3 || levels != 3 {
+			t.Errorf("%d quality summaries in %d levels on web caller legs, want 3 and 3 (%v)", summaries, levels, err)
+		}
 		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM presence_shares`).Scan(&shares); err != nil || shares != 1 {
 			t.Errorf("%d presence shares, want 1 (%v)", shares, err)
 		}

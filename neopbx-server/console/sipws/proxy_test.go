@@ -403,6 +403,28 @@ func TestDropAllEndsEverySocketWithoutAHandshake(t *testing.T) {
 	}
 }
 
+func TestRefuseForDropsEverySocketAndRefusesNewOnesForAWhile(t *testing.T) {
+	r := newRig(t)
+	now := time.Now()
+	r.proxy.now = func() time.Time { return now }
+	c, _ := r.dial("account-1", "web1")
+	// The proxy counts the socket once its link to Asterisk is up.
+	waitFor(t, func() bool { return r.proxy.Open() == 1 })
+	if n := r.proxy.RefuseFor(10 * time.Second); n != 1 {
+		t.Fatalf("dropped %d sockets", n)
+	}
+	if code := closeCode(t, c); code != -1 {
+		t.Fatalf("close %d, want none", code)
+	}
+	if _, status := r.dial("account-1", "web1"); status != 503 {
+		t.Fatalf("during the cut: %d", status)
+	}
+	now = now.Add(10 * time.Second)
+	if _, status := r.dial("account-1", "web1"); status != 101 {
+		t.Fatalf("after the cut: %d", status)
+	}
+}
+
 func waitFor(t *testing.T, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(5 * time.Second)

@@ -75,6 +75,7 @@ var steps = []step{
 	{"supervisor", "queue supervisors, two wallboards and a kiosk link", seedSupervisor},
 	{"voicemail", "a box per extension, the shared box 690 of Support, messages in three boxes, a greeting and a PIN of the owner's box", seedVoicemail},
 	{"call-log", "calls of every kind on the five days before the seed, with legs and segments", seedCallLog},
+	{"call-quality", "quality summaries on three web caller legs of the past week: fair for packet loss, good, poor through a TURN relay", seedCallQuality},
 	{"webcaller", "company phonebooks of Fernhill IT and Support, two personal books, and favourites on the owner's web caller", seedWebCaller},
 	{"phones", "desk phones of four vendors, their fetch log and the address for phones", seedPhones},
 	{"meetings", "the owner's personal room, scheduled meetings with invitees, a webinar and an ad hoc meeting", seedMeetings},
