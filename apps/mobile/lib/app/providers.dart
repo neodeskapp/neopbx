@@ -3,15 +3,20 @@
 /// the platform ones; tests override whatever they fake.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/cookie_jar.dart';
 import '../core/api/server_address.dart';
+import '../core/events/live_events.dart';
 import '../core/phone_systems/connection.dart';
 import '../core/phone_systems/phone_system.dart';
 import '../core/phone_systems/phone_systems_repository.dart';
 import '../core/platform/browser_sign_in.dart';
+import '../core/platform/device_contacts.dart';
+import '../core/platform/recording_audio.dart';
 import '../core/storage/stores.dart';
 
 /// Settings fixed at build time.
@@ -46,6 +51,25 @@ final connectionFactoryProvider = Provider<ConnectionFactory>((ref) => HttpConne
 
 /// The system browser for an identity provider's sign-in.
 final browserSignInProvider = Provider<BrowserSignIn>((ref) => const PlatformBrowserSignIn());
+
+/// The phone's own address book, read on the device only with permission.
+final deviceContactsProvider = Provider<DeviceContacts>((ref) => const PlatformDeviceContacts());
+
+/// Plays call recordings through the earpiece or speaker with scrubbing.
+final recordingAudioPlayerProvider = Provider<RecordingAudioPlayer>((ref) {
+  final player = PlatformRecordingAudioPlayer();
+  ref.onDispose(player.dispose);
+  return player;
+});
+
+/// Live messages from the active phone system's `/ws/console-events` socket.
+final liveEventMessagesProvider = StreamProvider<LiveMessage>((ref) async* {
+  final connection = await ref.watch(activeConnectionProvider.future);
+  if (connection == null) return;
+  final socket = connection.liveEvents()..start();
+  ref.onDispose(() => unawaited(socket.dispose()));
+  yield* socket.messages;
+});
 
 final phoneSystemsRepositoryProvider = Provider<PhoneSystemsRepository>(
   (ref) => PhoneSystemsRepository(
