@@ -131,7 +131,7 @@
 {:else}
 	<div class="page page-wide call-flows-page">
 		<div class="page-head">
-			<h1>{entryTitle(session.nav, 'admin', 'incoming_calls', t('server.nav.call_flows'))}</h1>
+			<h1>{entryTitle(session.nav, 'admin', 'incoming-calls', t('server.nav.call_flows'))}</h1>
 			{#if canCreate}
 				<div class="page-actions">
 					<Button class="add-flow" variant="primary" icon={ICONS.add} onclick={() => (adding = true)}
@@ -140,7 +140,7 @@
 				</div>
 			{/if}
 		</div>
-		<EntryTabs area="admin" entry="incoming_calls" />
+		<EntryTabs area="admin" entry="incoming-calls" />
 		<ReadOnlyHint writes={['callflow.edit']} />
 
 		<section class="section" aria-labelledby="flows-title">

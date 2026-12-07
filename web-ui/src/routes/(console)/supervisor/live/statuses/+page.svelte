@@ -29,7 +29,7 @@
 	import type { Column } from '#lib/ui/table.ts';
 
 	const PAGE_SIZE = 100;
-	const allowed = $derived(can('presence.view') && session.nav.some((a) => a.id === 'supervisor'));
+	const allowed = can('presence.view');
 	const opens = mayOpenOthers(can);
 
 	const filter = $derived((page.url.searchParams.get('status') ?? '') as StatusValue | '');

@@ -8,7 +8,7 @@ export interface SettingsSubItem {
 	id: string;
 	href: string;
 	labelKey: string;
-	need: string;
+	need: string | readonly string[];
 }
 
 export interface SettingsSectionDef {
@@ -186,7 +186,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 				id: 'api',
 				href: '/admin/settings/integrations/api',
 				labelKey: 'server.nav.api',
-				need: 'server.config'
+				need: ['token.create', 'integration.view', 'server.config']
 			},
 			{
 				id: 'click-to-call',
@@ -213,7 +213,10 @@ export function visibleSettingsSections(
 ): VisibleSettingsSection[] {
 	const out: VisibleSettingsSection[] = [];
 	for (const sec of SETTINGS_SECTIONS) {
-		const items = sec.items.filter((it) => can(it.need) && !denied(it.href));
+		const items = sec.items.filter((it) => {
+			const ok = typeof it.need === 'string' ? can(it.need) : it.need.some((p) => can(p));
+			return ok && !denied(it.href);
+		});
 		const first = items[0];
 		if (!first) continue;
 		out.push({

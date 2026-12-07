@@ -25,7 +25,12 @@ test.use({
 });
 
 async function openTab(page: Page, tab = '') {
-	await open(page, tab ? `/security?tab=${tab}` : '/security', 'Security');
+	await open(
+		page,
+		tab ? `/admin/settings/security/protection?tab=${tab}` : '/admin/settings/security/protection',
+		'Settings'
+	);
+	await expect(page.getByRole('heading', { level: 2, name: 'Attack protection' })).toBeVisible();
 }
 
 const list = (page: Page) => page.getByRole('table', { name: 'Blocked and allowed addresses' });

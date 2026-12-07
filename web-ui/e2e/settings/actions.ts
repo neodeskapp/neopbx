@@ -8,13 +8,20 @@ import { expect, type Page } from '@playwright/test';
 import { UI, authFile, e2ePassword } from '../roles.ts';
 import { keptSession, write, type ApiSession } from '../stack.ts';
 
+const TAB_PATH: Record<'general' | 'appearance' | 'network' | 'signin', string> = {
+	general: '/admin/settings/server',
+	appearance: '/admin/settings/server/appearance',
+	network: '/admin/settings/network',
+	signin: '/admin/settings/security'
+};
+
 export async function openTab(
 	page: Page,
 	tab: 'general' | 'appearance' | 'network' | 'signin'
 ): Promise<void> {
-	await page.goto(`${UI}/settings${tab === 'general' ? '' : `?tab=${tab}`}`);
+	await page.goto(`${UI}${TAB_PATH[tab]}`);
 	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-	await expect(page.getByRole('tab', { selected: true })).toBeVisible();
+	await expect(page.getByRole('navigation', { name: 'Settings', exact: true })).toBeVisible();
 }
 
 /** Saves the unsaved changes and waits for the bar to go */

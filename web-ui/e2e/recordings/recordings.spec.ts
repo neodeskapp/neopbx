@@ -22,7 +22,7 @@ test.describe('Recordings', () => {
 	test('lists the seeded recordings with direction, length and state; axe finds nothing', async ({
 		page
 	}) => {
-		await open(page, '/recordings', 'Recordings');
+		await open(page, '/supervisor/calls/recordings', /^(Calls|Recordings)$/);
 		await expect(page.getByText('5 recordings')).toBeVisible();
 		const hotline = page.getByRole('row', { name: /Caller from Berlin \(\+493023125992\)/ });
 		await expect(hotline).toContainText('Mira Novak (+493023125003)');
@@ -34,7 +34,7 @@ test.describe('Recordings', () => {
 	});
 
 	test('filters by direction and searches by number, kept in the address', async ({ page }) => {
-		await open(page, '/recordings', 'Recordings');
+		await open(page, '/supervisor/calls/recordings', /^(Calls|Recordings)$/);
 		await page.locator('select.direction-filter').selectOption('outbound');
 		await expect(page).toHaveURL(/direction=outbound/);
 		await expect(page.getByText('1 recording')).toBeVisible();
@@ -47,7 +47,7 @@ test.describe('Recordings', () => {
 	});
 
 	test('opens a stereo recording with its player, its paused span and a download', async ({ page }) => {
-		await open(page, '/recordings', 'Recordings');
+		await open(page, '/supervisor/calls/recordings', /^(Calls|Recordings)$/);
 		await page.getByRole('row', { name: /Tobias Lang/ }).click();
 		const s = sheet(page, /Tobias Lang \(400\) to Spreeblick GmbH/);
 		const audio = s.locator('audio');
@@ -78,7 +78,7 @@ test.describe('Recordings', () => {
 	});
 
 	test('deletes the failed recording after asking', async ({ page }) => {
-		await open(page, '/recordings', 'Recordings');
+		await open(page, '/supervisor/calls/recordings', /^(Calls|Recordings)$/);
 		await rowMenu(page, /Actions for the recording \+493023125995/, 'Delete…');
 		const sent = nextRequest(page, 'DELETE', /^\/api\/recordings\/5eed000000000005$/);
 		await confirm(page, 'Delete this recording?', 'Delete');
@@ -92,8 +92,7 @@ test.describe('as a user', () => {
 	test.use({ role: 'user' });
 
 	test('sees only the recordings of calls of their own extension, and cannot delete', async ({ page }) => {
-		await open(page, '/recordings', 'Recordings');
-		await expect(page.getByText('Recorded calls of your extension. Search by number or name.')).toBeVisible();
+		await open(page, '/phone/recordings', 'Recordings');
 		await expect(page.getByText('1 recording')).toBeVisible();
 		await expect(page.getByRole('row', { name: /Ben Schulz \(301\)/ })).toBeVisible();
 		await page.getByRole('button', { name: /Actions for the recording Ben Schulz/ }).click();
@@ -112,7 +111,7 @@ test.describe('as a user', () => {
 
 test.describe('Recording rules', () => {
 	test('lists the seeded rules in the order they are tried; axe finds nothing', async ({ page }) => {
-		await open(page, '/recording-rules', 'Recording rules');
+		await open(page, '/admin/settings/recording/rules', 'Settings');
 		await expect(page.getByText('6 rules')).toBeVisible();
 		const rows = page.getByRole('row');
 		await expect(rows.nth(1)).toContainText('Works council');
@@ -127,7 +126,7 @@ test.describe('Recording rules', () => {
 	});
 
 	test('adds a rule for an extension, turns it off and deletes it', async ({ page }) => {
-		await open(page, '/recording-rules', 'Recording rules');
+		await open(page, '/admin/settings/recording/rules', 'Settings');
 		await page.getByRole('button', { name: 'Add rule' }).click();
 		const s = sheet(page, 'Add a recording rule');
 		await s.getByRole('textbox', { name: 'Name' }).fill('Reception desk');
@@ -168,12 +167,12 @@ test.describe('as a manager of Support', () => {
 	test.use({ role: 'manager' });
 
 	test('reads the rules of the whole server and changes those of Support only', async ({ page }) => {
-		await open(page, '/recording-rules', 'Recording rules');
+		await open(page, '/admin/settings/recording/rules', 'Settings');
 		await expect(page.getByRole('row', { name: /Emergency calls/ })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Actions for Emergency calls' })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Actions for Support hotline' })).toBeVisible();
 		await expect(page.getByRole('row', { name: /Sales on demand/ })).toHaveCount(0);
-		await open(page, '/recordings', 'Recordings');
+		await open(page, '/supervisor/calls/recordings', /^(Calls|Recordings)$/);
 		await expect(
 			page.getByText('Recorded calls of your extension and of the departments you may see.', { exact: false })
 		).toBeVisible();

@@ -5,7 +5,7 @@
 </script>
 
 {#if can('fax.edit')}
-	<FaxPage area="admin" entry="incoming_calls" tabTitleKey="server.nav.fax_numbers" defaultTab="boxes" />
+	<FaxPage area="admin" entry="incoming-calls" tabTitleKey="server.nav.fax_numbers" defaultTab="boxes" />
 {:else}
 	<NoAccess />
 {/if}

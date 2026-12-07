@@ -190,7 +190,7 @@
 {:else}
 	<div class="page page-wide queues-page">
 		<div class="page-head">
-			<h1>{entryTitle(session.nav, 'admin', 'incoming_calls', t('server.nav.queues'))}</h1>
+			<h1>{entryTitle(session.nav, 'admin', 'incoming-calls', t('server.nav.queues'))}</h1>
 			{#if canEdit}
 				<div class="page-actions">
 					<Button
@@ -202,7 +202,7 @@
 				</div>
 			{/if}
 		</div>
-		<EntryTabs area="admin" entry="incoming_calls" />
+		<EntryTabs area="admin" entry="incoming-calls" />
 
 		<section class="section" aria-labelledby="queues-title">
 			<h2 id="queues-title" class="sr-only">{t('server.nav.queues')}</h2>

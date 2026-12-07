@@ -185,7 +185,7 @@ describe('Phone chrome', () => {
 			onopenSheet,
 			onsearch
 		});
-		await userEvent.click(screen.getByRole('button', { name: 'ux35.open_menu' }));
+		await userEvent.click(screen.getByRole('button', { name: /ux35\.open_menu/ }));
 		expect(onopenSheet).toHaveBeenCalledTimes(1);
 		await userEvent.click(screen.getByRole('button', { name: 'search.title' }));
 		expect(onsearch).toHaveBeenCalledTimes(1);

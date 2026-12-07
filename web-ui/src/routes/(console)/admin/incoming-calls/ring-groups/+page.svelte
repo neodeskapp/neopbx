@@ -215,7 +215,7 @@
 {:else}
 	<div class="page page-wide ring-groups-page">
 		<div class="page-head">
-			<h1>{entryTitle(session.nav, 'admin', 'incoming_calls', t('server.nav.ring_groups'))}</h1>
+			<h1>{entryTitle(session.nav, 'admin', 'incoming-calls', t('server.nav.ring_groups'))}</h1>
 			{#if canEdit}
 				<div class="page-actions">
 					<Button
@@ -227,7 +227,7 @@
 				</div>
 			{/if}
 		</div>
-		<EntryTabs area="admin" entry="incoming_calls" />
+		<EntryTabs area="admin" entry="incoming-calls" />
 		<ReadOnlyHint writes={['ringgroup.edit']} />
 
 		<section class="section" aria-labelledby="ring-groups-title">

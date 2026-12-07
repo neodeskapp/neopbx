@@ -116,7 +116,7 @@
 {:else}
 	<div class="page page-wide office-hours-page">
 		<div class="page-head">
-			<h1>{entryTitle(session.nav, 'admin', 'incoming_calls', t('server.nav.office_hours'))}</h1>
+			<h1>{entryTitle(session.nav, 'admin', 'incoming-calls', t('server.nav.office_hours'))}</h1>
 			{#if canCreate}
 				<div class="page-actions">
 					<Button class="add-schedule" variant="primary" icon={ICONS.add} onclick={() => (adding = true)}
@@ -125,7 +125,7 @@
 				</div>
 			{/if}
 		</div>
-		<EntryTabs area="admin" entry="incoming_calls" />
+		<EntryTabs area="admin" entry="incoming-calls" />
 		<ReadOnlyHint writes={['officehours.edit', 'officehours.override']} />
 
 		<section class="section" aria-labelledby="schedules-title">

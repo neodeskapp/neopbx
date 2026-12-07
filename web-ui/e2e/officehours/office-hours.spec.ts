@@ -19,14 +19,14 @@ test.describe.configure({ mode: 'serial' });
 const SEEDED = 'Fernhill IT office hours';
 
 async function openSeeded(page: import('@playwright/test').Page) {
-	await open(page, '/office-hours', 'Office hours');
+	await open(page, '/admin/incoming-calls/office-hours', /^(Incoming calls|Office hours)$/);
 	await page.getByRole('row', { name: new RegExp(SEEDED) }).click();
 	await expect(page.getByRole('heading', { level: 1, name: SEEDED })).toBeVisible();
 }
 
 test.describe('Office hours as the owner', () => {
 	test('lists the seeded office hours with their state, and axe finds nothing', async ({ page }) => {
-		await open(page, '/office-hours', 'Office hours');
+		await open(page, '/admin/incoming-calls/office-hours', /^(Incoming calls|Office hours)$/);
 		const row = page.getByRole('row', { name: new RegExp(SEEDED) });
 		await expect(row).toContainText(/Open|Closed|On a break|Holiday/);
 		await expect(page.getByRole('row', { name: /Support hotline/ })).toBeVisible();
@@ -96,7 +96,7 @@ test.describe('Office hours as the owner', () => {
 	});
 
 	test('new office hours get a holiday of their own and are deleted again', async ({ page }) => {
-		await open(page, '/office-hours', 'Office hours');
+		await open(page, '/admin/incoming-calls/office-hours', /^(Incoming calls|Office hours)$/);
 		await page.getByRole('button', { name: 'Add office hours' }).click();
 		const sheet = dialog(page, 'Add office hours');
 		await sheet.getByRole('textbox', { name: 'Name' }).fill('Warehouse');
@@ -120,12 +120,14 @@ test.describe('Office hours as the owner', () => {
 		).toHaveCount(2);
 		await page.getByRole('button', { name: 'Delete…' }).click();
 		await confirm(page, 'Delete office hours?', 'Delete office hours');
-		await expect(page.getByRole('heading', { level: 1, name: 'Office hours' })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { level: 1, name: /^(Incoming calls|Office hours)$/ })
+		).toBeVisible();
 		await expect(page.getByRole('row', { name: /Warehouse/ })).toHaveCount(0);
 	});
 
 	test('a number is sent by the office hours to a menu while they are closed', async ({ page }) => {
-		await open(page, '/office-hours', 'Office hours');
+		await open(page, '/admin/incoming-calls/office-hours', /^(Incoming calls|Office hours)$/);
 		await page.getByRole('row', { name: /Support hotline/ }).click();
 		await page.getByRole('button', { name: 'Send a number by these hours…' }).click();
 		const d = dialog(page, 'Send a number by these hours');

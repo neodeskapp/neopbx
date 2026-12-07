@@ -62,14 +62,14 @@ test('the owner listens in from the live calls, barges in and stops in the queue
 }) => {
 	await signIn(context, 'owner');
 	await talkingCall();
-	await open(page, '/calls/live', 'Live calls');
+	await open(page, '/supervisor/live', /^(Live|Calls)$/);
 	const row = page.getByRole('row', { name: /Jonas Weber/ });
 	await expect(row).toBeVisible();
 	await row.getByRole('button', { name: /^Actions for/ }).click();
 	await page.getByRole('menuitem', { name: 'Listen' }).click();
 	await expect(page.getByText('Your phone rings. Answer it to listen to Lukas Meyer.').first()).toBeVisible();
 
-	await open(page, '/queue-monitor', 'Queue monitor');
+	await open(page, '/supervisor/live/queues', /^(Live|Queues)$/);
 	const sessions = page.getByRole('table', { name: 'Listening in now' });
 	await expect(sessions.getByRole('row', { name: /Clara Fernhill/ })).toBeVisible({ timeout: 30_000 });
 	await expectNoAxeViolations(page);
@@ -93,7 +93,7 @@ test('the owner listens in from the live calls, barges in and stops in the queue
 test('the switchboard shows who talks to whom and a waiting call to pick', async ({ page, context }) => {
 	await signIn(context, 'owner');
 	await talkingCall();
-	await open(page, '/switchboard', 'Switchboard');
+	await open(page, '/supervisor/live/switchboard', /^(Live|Switchboard)$/);
 	const jonas = page.locator('.sb-ext').filter({ has: page.locator('.sb-name', { hasText: 'Jonas Weber' }) });
 	await expect(jonas.getByText(/^Talking to Lukas Meyer for/)).toBeVisible({ timeout: 30_000 });
 	await jonas.getByRole('button', { name: 'Pick' }).click();
@@ -108,7 +108,7 @@ test('the switchboard shows who talks to whom and a waiting call to pick', async
 
 test('the wallboard follows the queue live', async ({ page, context }) => {
 	await signIn(context, 'owner');
-	await open(page, '/wallboard', 'Wallboard');
+	await open(page, '/supervisor/wallboard', 'Wallboard');
 	await page.getByRole('link', { name: 'Support floor' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Support floor' })).toBeVisible();
 	await expect(page.getByText('Nobody is waiting')).toBeVisible();

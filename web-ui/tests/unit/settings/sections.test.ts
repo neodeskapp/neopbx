@@ -52,6 +52,11 @@ describe('visibleSettingsSections', () => {
 		expect(vis.map((s) => s.id)).toEqual(['security', 'integrations', 'logs']);
 		expect(vis.find((s) => s.id === 'security')?.href).toBe('/admin/settings/security/sso');
 		expect(vis.find((s) => s.id === 'security')?.items.map((i) => i.id)).toEqual(['sso', 'directory']);
+		expect(vis.find((s) => s.id === 'integrations')?.items.map((i) => i.id)).toEqual([
+			'integrations',
+			'lookup',
+			'api'
+		]);
 		expect(vis.find((s) => s.id === 'logs')?.href).toBe('/admin/settings/logs/events');
 		expect(vis.find((s) => s.id === 'logs')?.items.map((i) => i.id)).toEqual(['events']);
 	});

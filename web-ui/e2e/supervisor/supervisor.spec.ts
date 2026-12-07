@@ -23,7 +23,7 @@ test.describe('Wallboards', () => {
 	test.use({ allowProblems: /http 403: (POST|PATCH) .*\/api\/(wallboards|settings)|status of 403/ });
 
 	test('lists the seeded wallboards and opens one full size', async ({ page }) => {
-		await openPage(page, '/wallboard', 'Wallboard');
+		await openPage(page, '/supervisor/wallboard', 'Wallboard');
 		await expect(page.getByRole('row', { name: /Support floor/ }).getByText('Set up')).toBeVisible();
 		await expect(page.getByRole('row', { name: /Sales team/ }).getByText('None')).toBeVisible();
 		await expectNoAxeViolations(page);
@@ -39,7 +39,7 @@ test.describe('Wallboards', () => {
 		page,
 		browser
 	}) => {
-		await openPage(page, '/wallboard', 'Wallboard');
+		await openPage(page, '/supervisor/wallboard', 'Wallboard');
 		await page.getByRole('button', { name: 'Add wallboard' }).click();
 		const add = dialog(page, 'Add wallboard');
 		await add.getByLabel('Name').fill('Front office board');
@@ -90,7 +90,7 @@ test.describe('Wallboards', () => {
 	});
 
 	test('the dialog refuses a board without a name or a queue before it sends', async ({ page }) => {
-		await openPage(page, '/wallboard', 'Wallboard');
+		await openPage(page, '/supervisor/wallboard', 'Wallboard');
 		let posted = false;
 		page.on('request', (r) => {
 			if (r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/api/wallboards')) posted = true;
@@ -121,7 +121,7 @@ test.describe('The kiosk screen', () => {
 
 test.describe('Queue monitor', () => {
 	test('names the supervisors and logs an agent out and in', async ({ page }) => {
-		await openPage(page, '/queue-monitor', 'Queue monitor');
+		await openPage(page, '/supervisor/live/queues', /^(Live|Queues)$/);
 		await page.getByLabel('Queue', { exact: true }).selectOption({ label: '700 Support line' });
 		await expect(page.getByRole('row', { name: /Lea Brandt/ })).toBeVisible();
 		await expectNoAxeViolations(page);
@@ -145,7 +145,7 @@ test.describe('Queue monitor', () => {
 		test.use({ role: 'manager' });
 
 		test('the manager watches the queues she supervises', async ({ page }) => {
-			await openPage(page, '/queue-monitor', 'Queue monitor');
+			await openPage(page, '/supervisor/live/queues', /^(Live|Queues)$/);
 			const queue = page.getByLabel('Queue', { exact: true });
 			await expect(queue.locator('option', { hasText: '700 Support line' })).toHaveCount(1);
 			await queue.selectOption({ label: '700 Support line' });
@@ -162,7 +162,7 @@ test.describe('Switchboard', () => {
 	test.use({ role: 'receptionist' });
 
 	test('shows the extensions and the receptionist logs out of her queue and back in', async ({ page }) => {
-		await openPage(page, '/switchboard', 'Switchboard');
+		await openPage(page, '/supervisor/live/switchboard', /^(Live|Switchboard)$/);
 		const list = page.getByRole('region', { name: 'Extensions' }).or(page.locator('.sb-extensions'));
 		await expect(list.getByText('Clara Fernhill')).toBeVisible();
 		await page.getByLabel('Search extensions').fill('Lukas');

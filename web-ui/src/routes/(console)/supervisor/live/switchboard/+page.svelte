@@ -59,7 +59,7 @@
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import type { AgentState } from '#lib/api/queues.ts';
 
-	const allowed = $derived(can('presence.view') && session.nav.some((a) => a.id === 'supervisor'));
+	const allowed = can('presence.view');
 
 	let board = $state.raw<Switchboard | null>(null);
 	let loading = $state(true);

@@ -13,10 +13,12 @@ test.skip(process.env.NEOPBX_FIXTURES !== '1', 'runs against the fixture server 
 
 test('the start page: the shell from the bootstrap, the overview, no axe violations', async ({ page }) => {
 	await page.goto(`${UI}/`);
-	await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible();
+	await expect(page).toHaveURL(/\/admin$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 	await expect(page.getByRole('heading', { level: 2, name: 'Devices' })).toBeVisible();
-	await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Extensions' })).toHaveAttribute('href', '/extensions');
+	await expect(page.getByRole('navigation', { name: 'Areas', exact: true })).toBeVisible();
+	await expect(page.getByRole('navigation', { name: 'Admin', exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'People' })).toHaveAttribute('href', '/admin/people');
 	await expect(page.getByRole('link', { name: 'NeoPBX' }).first()).toBeVisible();
 	await expectNoAxeViolations(page);
 });
@@ -34,11 +36,13 @@ test('the component kit draws its sections', async ({ page }) => {
 		await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible();
 });
 
-test('the sidebar width handle is at least 24 px wide', async ({ page }) => {
+test('the far-left rail is 76 px wide and area links have generous hit targets', async ({ page }) => {
 	await page.setViewportSize({ width: 1400, height: 900 });
 	await page.goto(`${UI}/`);
-	const handle = page.getByRole('separator', { name: 'Resize sidebar' });
-	await expect(handle).toBeVisible();
-	const box = await handle.boundingBox();
-	expect(box?.width ?? 0).toBeGreaterThanOrEqual(24);
+	const rail = page.locator('aside.rail');
+	await expect(rail).toBeVisible();
+	const railBox = await rail.boundingBox();
+	expect(Math.round(railBox?.width ?? 0)).toBe(76);
+	const adminBox = await rail.getByRole('link', { name: 'Admin' }).boundingBox();
+	expect(adminBox?.height ?? 0).toBeGreaterThanOrEqual(44);
 });

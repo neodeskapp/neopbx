@@ -28,7 +28,7 @@ async function stepUpIfAsked(page: Page, done: Locator) {
 	if (await asked.isVisible()) await stepUp(page, e2ePassword());
 }
 
-const PAGE = 'Lookup providers';
+const PAGE = 'Settings';
 
 /** Writes wait for the store's one write connection, which other suites on a busy machine hold */
 const SLOW = 30_000;
@@ -38,7 +38,7 @@ const toast = (page: Page, text: string) => page.locator('.toast-message', { has
 
 test.describe('Lookup providers', () => {
 	test('lists the seeded providers in their order; axe finds nothing', async ({ page }) => {
-		await open(page, '/lookup-providers', PAGE);
+		await open(page, '/admin/settings/integrations/lookup', PAGE);
 		const rows = page.getByRole('table', { name: 'Providers' }).getByRole('row');
 		await expect(rows.nth(1)).toContainText('NeoDesk');
 		await expect(rows.nth(2)).toContainText('Fernhill CRM');
@@ -49,7 +49,7 @@ test.describe('Lookup providers', () => {
 	});
 
 	test('a test with a number finds a NeoDesk person and links their computers', async ({ page }) => {
-		await open(page, '/lookup-providers', PAGE);
+		await open(page, '/admin/settings/integrations/lookup', PAGE);
 		await rowMenu(page, 'Actions for NeoDesk', 'Test with a number…');
 		const d = dialog(page, 'Test NeoDesk');
 		await d.getByRole('textbox', { name: /^Number/ }).fill('+49 30 23125700');
@@ -73,7 +73,7 @@ test.describe('Lookup providers', () => {
 	});
 
 	test('a failing provider says why', async ({ page }) => {
-		await open(page, '/lookup-providers', PAGE);
+		await open(page, '/admin/settings/integrations/lookup', PAGE);
 		await rowMenu(page, 'Actions for Fernhill CRM', 'Test with a number…');
 		const d = dialog(page, 'Test Fernhill CRM');
 		await d.getByRole('textbox', { name: /^Number/ }).fill('+49 30 23125700');
@@ -84,7 +84,7 @@ test.describe('Lookup providers', () => {
 	test('adds a provider from the generic template after a step-up, moves it, switches it off and deletes it', async ({
 		page
 	}) => {
-		await open(page, '/lookup-providers', PAGE);
+		await open(page, '/admin/settings/integrations/lookup', PAGE);
 		await page.getByRole('button', { name: 'Add provider' }).click();
 		const s = dialog(page, 'Add a lookup provider');
 		await s

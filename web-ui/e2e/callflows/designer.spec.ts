@@ -19,7 +19,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('call flows as the owner', () => {
 	test('lists the seeded flows with what calls run, and axe finds nothing', async ({ page }) => {
-		await open(page, '/call-flows', 'Call flows');
+		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
 		await expect(page.getByRole('row', { name: /680.*Order line/ })).toContainText('Version 1');
 		await expect(page.getByRole('row', { name: /680.*Order line/ })).toContainText('Changes not published');
 		await expect(page.getByRole('row', { name: /681.*After hours messages/ })).toContainText('Version 2');
@@ -172,7 +172,7 @@ test.describe('call flows as the owner', () => {
 	});
 
 	test('a new flow from the ready-made menu opens in the designer and is deleted', async ({ page }) => {
-		await open(page, '/call-flows', 'Call flows');
+		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
 		await page.getByRole('button', { name: 'Add call flow' }).click();
 		const sheet = dialog(page, 'Add a call flow');
 		await sheet.getByRole('textbox', { name: 'Name' }).fill('E2E menu');
@@ -186,7 +186,9 @@ test.describe('call flows as the owner', () => {
 		).toBeVisible();
 		await more(page, 'Delete call flow…');
 		await confirm(page, 'Delete E2E menu?', 'Delete');
-		await expect(page.getByRole('heading', { level: 1, name: 'Call flows' })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { level: 1, name: /^(Incoming calls|Call flows)$/ })
+		).toBeVisible();
 		await expect(page.getByRole('row', { name: /E2E menu/ })).toHaveCount(0);
 	});
 

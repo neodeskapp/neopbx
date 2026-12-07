@@ -229,6 +229,7 @@
 {#snippet numberCell(n: ChatSMSNumber)}{n.number}{#if n.did_name}<span class="cell-sub">{n.did_name}</span
 		>{/if}{/snippet}
 {#snippet destinationCell(n: ChatSMSNumber)}<DestinationPicker
+		aria-label={`${t('chat.sms.destination')}: ${n.number}`}
 		value={n.destination}
 		none={t('chat.sms.no_destination')}
 		onchange={(d) => void setDestination(n, d)}

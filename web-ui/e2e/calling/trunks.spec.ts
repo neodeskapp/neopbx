@@ -26,7 +26,7 @@ test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 
 test.describe('Trunks', () => {
 	test('lists the trunks with their state, and axe finds nothing', async ({ page }) => {
-		await open(page, '/trunks', 'Trunks');
+		await open(page, '/admin/lines', /^(Lines|Providers)$/);
 		await expect(page.getByRole('row', { name: /Plusnet main line/ })).toContainText('Off');
 		await expect(page.getByRole('row', { name: /Plusnet main line/ })).toContainText(
 			'Plusnet IPfonie Extended'
@@ -45,7 +45,7 @@ test.describe('Trunks', () => {
 		const api = await ownerApi(baseURL!);
 		await removeTrunk(api, name);
 		try {
-			await open(page, '/trunks', 'Trunks');
+			await open(page, '/admin/lines', /^(Lines|Providers)$/);
 			await page.getByRole('button', { name: 'Add trunk' }).click();
 			const sheet = dialog(page, 'Add trunk');
 			await expect(sheet.getByText('Step 1 of 2: the provider')).toBeVisible();
@@ -90,7 +90,7 @@ test.describe('Trunks', () => {
 	});
 
 	test('the steps of Add trunk go on at the next field with the keyboard', async ({ page }) => {
-		await open(page, '/trunks', 'Trunks');
+		await open(page, '/admin/lines', /^(Lines|Providers)$/);
 		await page.getByRole('button', { name: 'Add trunk' }).focus();
 		await page.keyboard.press('Enter');
 		const sheet = dialog(page, 'Add trunk');
@@ -114,7 +114,7 @@ test.describe('Trunks', () => {
 		const api = await ownerApi(baseURL!);
 		await removeTrunk(api, name);
 		try {
-			await open(page, '/trunks', 'Trunks');
+			await open(page, '/admin/lines', /^(Lines|Providers)$/);
 			await page.getByRole('button', { name: 'Add trunk' }).click();
 			const sheet = dialog(page, 'Add trunk');
 			await sheet.getByRole('button', { name: /Generic SIP trunk/ }).click();
@@ -176,7 +176,7 @@ test.describe('Trunks', () => {
 			await expect(page.getByRole('button', { name: 'Turn on' })).toBeVisible();
 			await page.getByRole('button', { name: 'Delete…' }).click();
 			await confirm(page, 'Delete this trunk?', 'Delete trunk');
-			await expect(page.getByRole('heading', { level: 1, name: 'Trunks' })).toBeVisible();
+			await expect(page.getByRole('heading', { level: 1, name: /^(Lines|Providers)$/ })).toBeVisible();
 			await expect(toast(page, `${name} deleted.`)).toBeVisible();
 			await expect(page.getByRole('row', { name: new RegExp(name) })).toHaveCount(0);
 		} finally {
@@ -206,7 +206,7 @@ test.describe('Trunks for a department role', () => {
 	test.use({ role: 'manager' });
 
 	test('a manager sees the trunks Support may use and cannot change them', async ({ page }) => {
-		await open(page, '/trunks', 'Trunks');
+		await open(page, '/admin/lines', /^(Lines|Providers)$/);
 		await expect(page.getByRole('row', { name: /Plusnet main line/ })).toBeVisible();
 		// Telekom sales line is for Sales only
 		await expect(page.getByRole('row', { name: /Telekom sales line/ })).toHaveCount(0);

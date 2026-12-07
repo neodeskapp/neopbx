@@ -69,7 +69,7 @@ test('saving the sender asks for the password again', async ({ page }) => {
 test('a new account with an address gets its password link by mail', async ({ page }) => {
 	const username = uniqueName('mailed');
 	const email = `${username}@fernhill.example`;
-	await open(page, '/users', 'Users');
+	await open(page, '/admin/people', 'People');
 	await addAccount(page, { username, firstName: 'Lotte', lastName: 'Kramer', email });
 	const sheet = dialog(page, 'Account added');
 	await expect(sheet.getByText(`The link also went to ${email} by mail.`)).toBeVisible();

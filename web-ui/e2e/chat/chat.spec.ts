@@ -16,9 +16,13 @@ import { keptSession } from '../stack.ts';
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 
 // A settings save from the browser is answered 403 until the step-up
-test.use({ allowProblems: /status of 403|http 403: (PATCH .*\/api\/chat\/settings|POST .*\/auth\/step-up)/ });
+test.use({
+	allowProblems:
+		/status of 403|http 403: (PATCH .*\/api\/chat\/settings|POST .*\/auth\/step-up)|\/ws\/sip|WebSocket connection/
+});
 
-async function openChat(page: Page, path = '/chat') {
+async function openChat(page: Page, path = '/phone/chat') {
+	await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
 	await page.goto(UI + path);
 	await expect(page.getByLabel('Search conversations')).toBeVisible();
 	await expect(
@@ -199,8 +203,8 @@ test.describe('Chat', () => {
 
 	test('the chat settings keep the edit window and show the webhook address', async ({ page }) => {
 		// The first save is refused until the step-up
-		await page.goto(UI + '/chat/settings');
-		await expect(page.getByRole('heading', { level: 1, name: 'Chat settings' })).toBeVisible();
+		await page.goto(UI + '/admin/messaging');
+		await expect(page.getByRole('heading', { level: 1, name: /^(Messaging|Team chat)$/ })).toBeVisible();
 		await page.getByLabel('Messages can be changed for (minutes)').fill('45');
 		await page.getByRole('button', { name: 'Save settings' }).click();
 		// The server's settings need the password again from a browser (once in five minutes)
@@ -215,13 +219,16 @@ test.describe('Chat', () => {
 		await expect(page.getByText('The settings were saved.')).toBeVisible();
 		await page.reload();
 		await expect(page.getByLabel('Messages can be changed for (minutes)')).toHaveValue('45');
-		await page.getByRole('tab', { name: 'SMS' }).click();
-		await expect(page.getByText(/\/api\/chat\/sms\/webhook\//)).toBeVisible();
-		await expect(page.getByRole('row', { name: /\+493023125005/ })).toBeVisible();
 		await page.getByRole('tab', { name: 'Quick replies' }).click();
 		await expect(page.getByRole('row', { name: /Repair ready/ })).toBeVisible();
 		await page.getByRole('tab', { name: 'Contacts' }).click();
 		await expect(page.getByRole('row', { name: /\+493023125824/ })).toContainText('Sent STOP');
+		await page
+			.getByRole('navigation', { name: 'Messaging', exact: true })
+			.getByRole('link', { name: 'SMS' })
+			.click();
+		await expect(page.getByText(/\/api\/chat\/sms\/webhook\//)).toBeVisible();
+		await expect(page.getByRole('row', { name: /\+493023125005/ })).toBeVisible();
 		await expectNoAxeViolations(page);
 	});
 });

@@ -29,13 +29,13 @@
 		<button
 			type="button"
 			class="phone-menu-trigger"
-			aria-label={t('ux35.open_menu')}
 			aria-expanded={sheetOpen}
 			aria-controls={sheetOpen ? sheetId : undefined}
 			onclick={onopenSheet}
 		>
 			<RailIcon name="menu" />
 			<span class="trigger-text">{displayLabel}</span>
+			<span class="sr-only">, {t('ux35.open_menu')}</span>
 			<RailIcon name="chevDown" size={16} />
 		</button>
 	{:else}

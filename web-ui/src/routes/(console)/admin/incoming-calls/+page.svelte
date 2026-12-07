@@ -208,7 +208,7 @@
 {:else}
 	<div class="page page-wide numbers-page">
 		<div class="page-head">
-			<h1>{entryTitle(session.nav, 'admin', 'incoming_calls', t('server.nav.numbers'))}</h1>
+			<h1>{entryTitle(session.nav, 'admin', 'incoming-calls', t('server.nav.numbers'))}</h1>
 			{#if canEdit && trunks.length}
 				<div class="page-actions">
 					<Button
@@ -220,7 +220,7 @@
 				</div>
 			{/if}
 		</div>
-		<EntryTabs area="admin" entry="incoming_calls" />
+		<EntryTabs area="admin" entry="incoming-calls" />
 		<ReadOnlyHint writes={['number.edit']} />
 
 		<section class="section" aria-labelledby="numbers-title">

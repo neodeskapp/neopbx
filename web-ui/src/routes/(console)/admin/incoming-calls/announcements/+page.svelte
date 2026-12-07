@@ -197,7 +197,7 @@
 {:else}
 	<div class="page page-wide music-page">
 		<div class="page-head">
-			<h1>{entryTitle(session.nav, 'admin', 'incoming_calls', t('server.nav.announcements'))}</h1>
+			<h1>{entryTitle(session.nav, 'admin', 'incoming-calls', t('server.nav.announcements'))}</h1>
 			{#if canEdit}
 				<div class="page-actions">
 					<Button class="add-class" variant="primary" icon={ICONS.add} onclick={() => (creating = true)}
@@ -206,7 +206,7 @@
 				</div>
 			{/if}
 		</div>
-		<EntryTabs area="admin" entry="incoming_calls" />
+		<EntryTabs area="admin" entry="incoming-calls" />
 
 		<section class="section" aria-labelledby="music-classes">
 			<h2 id="music-classes">{t('music.classes')}</h2>

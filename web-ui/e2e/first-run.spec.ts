@@ -58,7 +58,7 @@ test.describe('a new server', () => {
 		await page.getByLabel('Password', { exact: false }).first().fill(owner.password);
 		await page.getByLabel('Password again').fill(owner.password);
 		await page.getByRole('button', { name: 'Create the owner and sign in' }).click();
-		await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible({
+		await expect(page.getByRole('navigation', { name: 'Admin', exact: true })).toBeVisible({
 			timeout: 15_000
 		});
 
@@ -116,7 +116,7 @@ test.describe('a new server', () => {
 		await expect(page.getByRole('list', { name: 'Recovery codes' }).getByRole('listitem')).toHaveCount(8);
 		await expectNoAxeViolations(page);
 		await page.getByRole('button', { name: 'I saved them, continue' }).click();
-		await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible({
+		await expect(page.getByRole('navigation', { name: 'Admin', exact: true })).toBeVisible({
 			timeout: 15_000
 		});
 		expect(new URL(page.url()).search).toBe('?after=enrol');

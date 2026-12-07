@@ -122,7 +122,7 @@
 {:else}
 	<div class="page page-wide receptionists-page">
 		<div class="page-head">
-			<h1>{entryTitle(session.nav, 'admin', 'incoming_calls', t('server.nav.menus'))}</h1>
+			<h1>{entryTitle(session.nav, 'admin', 'incoming-calls', t('server.nav.menus'))}</h1>
 			{#if canCreate}
 				<div class="page-actions">
 					<Button class="add-menu" variant="primary" icon={ICONS.add} onclick={() => (adding = true)}
@@ -131,7 +131,7 @@
 				</div>
 			{/if}
 		</div>
-		<EntryTabs area="admin" entry="incoming_calls" />
+		<EntryTabs area="admin" entry="incoming-calls" />
 		<ReadOnlyHint writes={['ivr.edit']} />
 
 		<section class="section" aria-labelledby="menus-title">

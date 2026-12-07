@@ -207,7 +207,7 @@
 {:else}
 	<div class="page page-wide boxes-page">
 		<div class="page-head">
-			<h1>{entryTitle(session.nav, 'admin', 'incoming_calls', t('server.nav.shared_voicemail'))}</h1>
+			<h1>{entryTitle(session.nav, 'admin', 'incoming-calls', t('server.nav.shared_voicemail'))}</h1>
 			{#if canEdit && tab === 'boxes'}
 				<div class="page-actions">
 					<Button class="add-shared-box" variant="primary" icon={ICONS.add} onclick={startAdding}
@@ -216,7 +216,7 @@
 				</div>
 			{/if}
 		</div>
-		<EntryTabs area="admin" entry="incoming_calls" />
+		<EntryTabs area="admin" entry="incoming-calls" />
 		<ReadOnlyHint writes={['voicemail.edit']} />
 
 		{#if canSettings}
