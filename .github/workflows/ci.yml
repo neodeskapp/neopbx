@@ -1138,8 +1138,27 @@ jobs:
             install/sbc/test.sh "$system" dist
           done
 
+  push-relay:
+    name: mobile push relay
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: relay/go.mod
+          cache-dependency-path: relay/go.mod
+      - name: Build, vet and test the relay
+        working-directory: relay
+        run: |
+          go build ./cmd/neopbx-relay
+          go vet ./...
+          go test -race ./...
+      - name: Build the relay image
+        run: docker build -t neopbx-relay:ci relay
+
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, push-relay]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

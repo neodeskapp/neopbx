@@ -1,0 +1,83 @@
+package relay
+
+import (
+	"context"
+	"encoding/json"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/relay/protocol"
+)
+
+func TestAPNSErrors(t *testing.T) {
+	for _, cases := range []struct {
+		status  int
+		reasons []string
+		want    protocol.Result
+	}{
+		{400, []string{"BadCollapseId", "BadDeviceToken", "BadExpirationDate", "BadMessageId", "BadPriority", "BadTopic", "DeviceTokenNotForTopic", "DuplicateHeaders", "IdleTimeout", "InvalidPushType", "MissingDeviceToken", "MissingTopic", "PayloadEmpty", "TopicDisallowed"}, protocol.Refused},
+		{403, []string{"BadCertificate", "BadCertificateEnvironment", "ExpiredProviderToken", "Forbidden", "InvalidProviderToken", "MissingProviderToken", "UnrelatedKeyIdInToken", "BadEnvironmentKeyIdInToken"}, protocol.Unavailable},
+		{404, []string{"BadPath"}, protocol.Refused},
+		{405, []string{"MethodNotAllowed"}, protocol.Refused},
+		{410, []string{"Unregistered", "ExpiredToken"}, protocol.Gone},
+		{413, []string{"PayloadTooLarge"}, protocol.Refused},
+		{429, []string{"TooManyProviderTokenUpdates", "TooManyRequests"}, protocol.Unavailable},
+		{500, []string{"InternalServerError"}, protocol.Unavailable},
+		{503, []string{"ServiceUnavailable", "Shutdown"}, protocol.Unavailable},
+	} {
+		for _, reason := range cases.reasons {
+			if got := appleResult(cases.status, reason, 0).result; got != cases.want {
+				t.Errorf("%s: %s, want %s", reason, got, cases.want)
+			}
+		}
+	}
+}
+
+func TestFCMErrors(t *testing.T) {
+	for _, row := range []struct {
+		status int
+		body   string
+		want   protocol.Result
+	}{
+		{400, `{"error":{"details":[{"@type":"type.googleapis.com/google.rpc.BadRequest","fieldViolations":[{"field":"message.token"}]}]}}`, protocol.Gone},
+		{400, `{"error":{"details":[{"@type":"type.googleapis.com/google.rpc.BadRequest","fieldViolations":[{"field":"message.data"}]}]}}`, protocol.Refused},
+		{400, `{"error":{"details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"INVALID_ARGUMENT"}]}}`, protocol.Refused},
+		{404, `{"error":{"details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"UNREGISTERED"}]}}`, protocol.Gone},
+		{404, `{}`, protocol.Refused},
+		{403, `{"error":{"details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"SENDER_ID_MISMATCH"}]}}`, protocol.Refused},
+		{429, `{"error":{"details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"QUOTA_EXCEEDED"}]}}`, protocol.Unavailable},
+		{500, `{}`, protocol.Unavailable}, {503, `{}`, protocol.Unavailable}, {401, `{}`, protocol.Unavailable},
+	} {
+		var body googleReply
+		if err := json.Unmarshal([]byte(row.body), &body); err != nil {
+			t.Fatal(err)
+		}
+		if got := googleResult(row.status, body, 0).result; got != row.want {
+			t.Errorf("%d %s: %s, want %s", row.status, row.body, got, row.want)
+		}
+	}
+}
+
+func TestProviderRetriesAndBreaksCircuit(t *testing.T) {
+	now := time.Now()
+	requests := 0
+	result := attempt{result: protocol.Unavailable}
+	p := &provider{now: func() time.Time { return now }, send: func(context.Context, protocol.Wake, string) attempt {
+		requests++
+		return result
+	}}
+	for range 7 {
+		p.Send(t.Context(), protocol.Wake{}, "")
+	}
+	if requests != 5 {
+		t.Fatalf("circuit breaker sent %d requests", requests)
+	}
+	now = now.Add(31 * time.Second)
+	result = attempt{result: protocol.Sent}
+	p.Send(t.Context(), protocol.Wake{}, "")
+	result = attempt{result: protocol.Unavailable, retry: true}
+	p.Send(t.Context(), protocol.Wake{}, "")
+	if requests != 9 {
+		t.Fatalf("retry after circuit closed: sent %d requests", requests)
+	}
+}
