@@ -408,6 +408,8 @@ func TestRefuseForDropsEverySocketAndRefusesNewOnesForAWhile(t *testing.T) {
 	now := time.Now()
 	r.proxy.now = func() time.Time { return now }
 	c, _ := r.dial("account-1", "web1")
+	// The proxy counts the socket once its link to Asterisk is up.
+	waitFor(t, func() bool { return r.proxy.Open() == 1 })
 	if n := r.proxy.RefuseFor(10 * time.Second); n != 1 {
 		t.Fatalf("dropped %d sockets", n)
 	}
