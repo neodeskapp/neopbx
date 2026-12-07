@@ -1,0 +1,188 @@
+import 'package:meta/meta.dart';
+
+import 'call_state.dart';
+import 'call_statistics.dart';
+
+/// Remote party identity reported by SIP headers (`From`, `To`, `P-Asserted-Identity`).
+@immutable
+class CallParty {
+  const CallParty({
+    required this.number,
+    this.displayName = '',
+  });
+
+  final String number;
+  final String displayName;
+
+  CallParty copyWith({
+    String? number,
+    String? displayName,
+  }) {
+    return CallParty(
+      number: number ?? this.number,
+      displayName: displayName ?? this.displayName,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    return other is CallParty &&
+        other.number == number &&
+        other.displayName == displayName;
+  }
+
+  @override
+  int get hashCode => Object.hash(number, displayName);
+
+  @override
+  String toString() => 'CallParty(number: $number, displayName: $displayName)';
+}
+
+/// Immutable snapshot of one call managed by the call engine.
+@immutable
+class CallSnapshot {
+  const CallSnapshot({
+    required this.id,
+    required this.direction,
+    required this.state,
+    required this.remote,
+    required this.createdAt,
+    this.answeredAt,
+    this.endedAt,
+    this.endReason,
+    this.sipStatusCode,
+    this.sipReasonPhrase,
+    this.localHold = false,
+    this.remoteHold = false,
+    this.transferring = false,
+    this.merged = false,
+    this.statistics,
+  });
+
+  final String id;
+  final CallDirection direction;
+  final CallState state;
+  final CallParty remote;
+  final DateTime createdAt;
+  final DateTime? answeredAt;
+  final DateTime? endedAt;
+  final CallEndReason? endReason;
+
+  /// SIP status code when the call ended from a SIP failure (for example 486, 500).
+  final int? sipStatusCode;
+
+  /// SIP reason phrase accompanying [sipStatusCode], when present.
+  final String? sipReasonPhrase;
+
+  final bool localHold;
+  final bool remoteHold;
+  final bool transferring;
+
+  /// True after two calls were merged into a three-way conference on this call.
+  final bool merged;
+
+  final CallStatistics? statistics;
+
+  bool get isEnded => state == CallState.ended;
+
+  bool get isLive => state != CallState.ended;
+
+  bool get isRinging =>
+      state == CallState.ringingIn ||
+      state == CallState.ringingOut ||
+      state == CallState.earlyMedia;
+
+  bool get isEstablished =>
+      state == CallState.answered ||
+      state == CallState.heldByMe ||
+      state == CallState.heldByRemote ||
+      state == CallState.reconnecting;
+
+  CallSnapshot copyWith({
+    String? id,
+    CallDirection? direction,
+    CallState? state,
+    CallParty? remote,
+    DateTime? createdAt,
+    DateTime? answeredAt,
+    DateTime? endedAt,
+    CallEndReason? endReason,
+    int? sipStatusCode,
+    String? sipReasonPhrase,
+    bool? localHold,
+    bool? remoteHold,
+    bool? transferring,
+    bool? merged,
+    CallStatistics? statistics,
+    bool clearStatistics = false,
+  }) {
+    return CallSnapshot(
+      id: id ?? this.id,
+      direction: direction ?? this.direction,
+      state: state ?? this.state,
+      remote: remote ?? this.remote,
+      createdAt: createdAt ?? this.createdAt,
+      answeredAt: answeredAt ?? this.answeredAt,
+      endedAt: endedAt ?? this.endedAt,
+      endReason: endReason ?? this.endReason,
+      sipStatusCode: sipStatusCode ?? this.sipStatusCode,
+      sipReasonPhrase: sipReasonPhrase ?? this.sipReasonPhrase,
+      localHold: localHold ?? this.localHold,
+      remoteHold: remoteHold ?? this.remoteHold,
+      transferring: transferring ?? this.transferring,
+      merged: merged ?? this.merged,
+      statistics: clearStatistics ? null : (statistics ?? this.statistics),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    return other is CallSnapshot &&
+        other.id == id &&
+        other.direction == direction &&
+        other.state == state &&
+        other.remote == remote &&
+        other.createdAt == createdAt &&
+        other.answeredAt == answeredAt &&
+        other.endedAt == endedAt &&
+        other.endReason == endReason &&
+        other.sipStatusCode == sipStatusCode &&
+        other.sipReasonPhrase == sipReasonPhrase &&
+        other.localHold == localHold &&
+        other.remoteHold == remoteHold &&
+        other.transferring == transferring &&
+        other.merged == merged &&
+        other.statistics == statistics;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        direction,
+        state,
+        remote,
+        createdAt,
+        answeredAt,
+        endedAt,
+        endReason,
+        sipStatusCode,
+        sipReasonPhrase,
+        localHold,
+        remoteHold,
+        transferring,
+        merged,
+        statistics,
+      );
+
+  @override
+  String toString() =>
+      'CallSnapshot(id: $id, direction: $direction, state: $state, '
+      'remote: ${remote.number}, endReason: $endReason, '
+      'sipStatusCode: $sipStatusCode)';
+}

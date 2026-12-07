@@ -132,6 +132,65 @@ func TestWebCallersGetTURNCredentialsOfTheirOwn(t *testing.T) {
 	})
 }
 
+func TestTURNOverTCPAndTLSForWebCallersAndApps(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		// Without TURN the answer has no expiry
+		if got := owner.do("GET", "/api/media/ice-servers", nil).want(t, 200, "no turn").data(); got["expires_at"] != nil {
+			t.Fatalf("expiry without TURN %v", got)
+		}
+		for _, bad := range []any{[]string{"udp", "sctp"}, []string{"tls", "tls"}, []string{}} {
+			if r := owner.do("PATCH", "/api/media/settings", map[string]any{"turn_server": "turn.example.net", "turn_transports": bad}); r.status != 400 ||
+				r.code() != "media_turn_transport_invalid" {
+				t.Fatalf("transports %v: %d %s", bad, r.status, r.raw)
+			}
+		}
+		if r := owner.do("PATCH", "/api/media/settings", map[string]any{"turn_tls_server": "turns.example.net:443"}); r.status != 400 || r.code() != "media_turn_incomplete" {
+			t.Fatalf("a TLS address without a TURN server: %d %s", r.status, r.raw)
+		}
+		// Asterisk's own TURN account without a shared secret: web callers
+		// and apps get no relay, since there are no credentials to give
+		owner.do("PATCH", "/api/media/settings", map[string]any{"turn_server": "turn.example.net:3478", "turn_username": "asterisk",
+			"turn_password": "test-only-turn-password"}).want(t, 200, "turn without secret")
+		if got := owner.do("GET", "/api/media/ice-servers", nil).want(t, 200, "turn without secret").data(); len(got["ice_servers"].([]any)) != 0 || got["expires_at"] != nil {
+			t.Fatalf("a relay without a shared secret: %v", got)
+		}
+		saved := owner.do("PATCH", "/api/media/settings", map[string]any{"turn_server": "turn.example.net:3478", "turn_secret": "test-only-turn-secret",
+			"turn_transports": []string{"tcp", "tls"}}).want(t, 200, "save").data()
+		if got := saved["turn_transports"].([]any); len(got) != 2 || got[0] != "tcp" || got[1] != "tls" || saved["turn_tls_server"] != "" {
+			t.Fatalf("saved %v", saved)
+		}
+		// A phone app signs in with a token: it gets the same relay
+		tok := owner.do("POST", "/api/tokens", map[string]any{"name": "phone app", "full": true}).want(t, 201, "token").data()["token"].(string)
+		app := s.client("198.51.100.30")
+		app.bearer = tok
+		got := app.do("GET", "/api/media/ice-servers", nil).want(t, 200, "app").data()
+		turn := got["ice_servers"].([]any)[0].(map[string]any)
+		urls := turn["urls"].([]any)
+		if len(urls) != 2 || urls[0] != "turn:turn.example.net:3478?transport=tcp" || urls[1] != "turns:turn.example.net:5349?transport=tcp" {
+			t.Fatalf("urls %v", urls)
+		}
+		expiry, _, _ := strings.Cut(turn["username"].(string), ":")
+		n, _ := strconv.ParseInt(expiry, 10, 64)
+		at, err := time.Parse(time.RFC3339, got["expires_at"].(string))
+		if err != nil || at.Unix() != n || !strings.HasSuffix(got["expires_at"].(string), ".000Z") {
+			t.Fatalf("expires_at %v, user %v", got["expires_at"], turn["username"])
+		}
+		// The TLS listener can have an address of its own
+		owner.do("PATCH", "/api/media/settings", map[string]any{"turn_tls_server": "turns.example.net:443"}).want(t, 200, "tls address")
+		urls = app.do("GET", "/api/media/ice-servers", nil).want(t, 200, "app").data()["ice_servers"].([]any)[0].(map[string]any)["urls"].([]any)
+		if urls[1] != "turns:turns.example.net:443?transport=tcp" {
+			t.Fatalf("urls %v", urls)
+		}
+		log := string(owner.do("GET", "/api/audit-log?limit=50", nil).want(t, 200, "audit").raw)
+		if !strings.Contains(log, `"turn_transports"`) || !strings.Contains(log, `"turn_tls_server"`) {
+			t.Errorf("audit entries do not name the TURN changes: %s", log)
+		}
+	})
+}
+
 func musicWAV(hz float64) []byte {
 	const rate = 16000
 	s := make([]float64, 2*rate)

@@ -423,6 +423,14 @@ func renderDevices(cfg Config) *confWriter {
 			// host name that starts with a digit, as a container's does, is
 			// no valid SIP host, and JsSIP drops the request unanswered.
 			w.set("from_domain", WebRTCFromDomain)
+			// A call whose browser went away for good ends after this long
+			// without audio; a network change is over well before.
+			w.setInt("rtp_timeout", WebRTCRTPTimeoutSeconds)
+			w.setInt("rtp_timeout_hold", WebRTCRTPTimeoutHoldSeconds)
+			// The web caller never asks for session timers. Without them
+			// Asterisk sends no refresh re-INVITE on its own, which would end
+			// the call when it met a socket that is reconnecting.
+			w.set("timers", "no")
 		} else {
 			w.setBool("rtp_symmetric", !d.NATOff)
 			w.setBool("force_rport", !d.NATOff)

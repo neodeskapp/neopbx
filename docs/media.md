@@ -86,14 +86,68 @@ For web and app callers on another network:
 - **TURN server** with **TURN user** and **TURN password**: Asterisk's own TURN login
   (`turnaddr`, `turnusername`, `turnpassword`), needed only when Asterisk itself sits behind a strict
   router. The password is sealed with core calling's key.
-- **TURN shared secret**: with it, `GET /api/media/ice-servers` gives each signed-in account TURN
-  credentials of its own that end after 24 hours, in the TURN REST form coturn follows (the user
-  is `<end as Unix time>:<account>`, the password the base64 of its HMAC-SHA1 under the secret). The
-  web caller asks for them each time it gets its SIP credentials; without them calls go on without
-  a relay. The secret is sealed too and never answered.
+- **TURN shared secret**: with it, `GET /api/media/ice-servers` gives each signed-in person (a
+  browser session or an API token, so the phone apps too) TURN credentials of their own that end
+  after 24 hours, in the TURN REST form of coturn's `use-auth-secret` (the user is
+  `<end as Unix time>:<account>`, the password the base64 of its HMAC-SHA1 under the secret), with
+  `expires_at`. The web caller asks for them each time it gets its SIP credentials; without them
+  calls go on without a relay. The secret is sealed with core calling's key, is write-only and is
+  never answered (`has_turn_secret` says whether there is one).
+- **Ways to reach the TURN server** (`turn_transports`): `udp`, `tcp` and `tls`, by default UDP
+  and TCP. Each becomes an address: `turn:host:port?transport=udp`, `…?transport=tcp`, and for TLS
+  `turns:host:5349?transport=tcp`. TCP and TLS get through networks that block UDP; TLS on port
+  443 also through networks that let only HTTPS out. **TLS address of the TURN server**
+  (`turn_tls_server`) names the TLS listener when it is not the TURN server's host on 5349.
 - **Public address for local addresses**: pairs of a local and a public IPv4 address, written as
   `[ice_host_candidates]` in `rtp.conf`, for a server behind a router with a fixed public address.
   **Offer the local addresses too** keeps the local candidates for callers in the office.
+
+### Running coturn next to NeoPBX
+
+NeoPBX does not ship a TURN server. coturn is the usual one; run it next to the server, on a host
+with a public address, and give NeoPBX its address and shared secret. A compose file for it:
+
+```yaml
+services:
+  coturn:
+    image: coturn/coturn:4.7.0
+    network_mode: host                 # the relay ports must be reachable as they are
+    restart: unless-stopped
+    volumes:
+      - /etc/letsencrypt/live/turn.example.net:/certs:ro   # for TLS; leave out for UDP and TCP only
+    command:
+      - -n
+      - --log-file=stdout
+      - --no-cli
+      - --fingerprint
+      - --realm=turn.example.net
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET}  # the same value as NeoPBX's TURN shared secret
+      - --listening-port=3478
+      - --tls-listening-port=5349
+      - --cert=/certs/fullchain.pem
+      - --pkey=/certs/privkey.pem
+      - --min-port=49160
+      - --max-port=49999
+      - --external-ip=203.0.113.20     # the host's public address, when it is behind NAT
+      - --no-multicast-peers
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --allowed-peer-ip=203.0.113.10 # NeoPBX's address: the relay may reach it and nothing else in private ranges
+```
+
+Open 3478 (UDP and TCP), 5349 (TCP) and the relay range (UDP) in the firewall. Then, in the
+console under Settings, Media, or with the command line:
+
+```sh
+neopbx media set --turn-server turn.example.net:3478 --turn-secret "$TURN_SECRET" --turn-transports udp,tcp,tls
+neopbx media ice-servers      # what a web caller gets now
+```
+
+The denied ranges keep the relay from being used to reach other machines in private networks; the
+allowed address must be the one Asterisk's ICE candidates name. When NeoPBX runs in the same
+private network as coturn, allow that address instead.
 
 ## Tone zones
 
@@ -137,7 +191,7 @@ department's class needs it in that department.
 | `PATCH /api/media/settings` | `server.config`, step-up for sessions | Changes them; a kind's profile is replaced as a whole |
 | `GET /api/media/overrides` | `server.config` | The devices and trunks with settings of their own |
 | `PUT`, `DELETE /api/media/devices/{id}`, `/api/media/trunks/{id}` | `server.config`, step-up for sessions | Sets or removes one device's or trunk's own settings; empty fields take the next level |
-| `GET /api/media/ice-servers` | signed in | The STUN and TURN servers of the web caller |
+| `GET /api/media/ice-servers` | signed in | The STUN and TURN servers of the web caller and the apps, TURN credentials of the person's own and when they end |
 | `GET`, `POST /api/music/classes` | `prompt.view`, `prompt.edit` | The classes; adds one |
 | `GET`, `PATCH`, `DELETE /api/music/classes/{name}` | `prompt.view`, `prompt.edit` | One class with its files; its order of play; deletes it |
 | `POST /api/music/classes/{name}/files` | `prompt.edit` | Uploads a file (multipart: `file`, optional `title`) |
@@ -190,7 +244,6 @@ server `stun.example.net:3478` and the first desk phone DTMF over SIP INFO; it m
 ## What is not there yet
 
 - The queue sheet takes the music class as text; a picker of the classes is not there yet (#447).
-- The TURN shared secret is used for web callers only; apps get the STUN server (#449).
 - TLS `required` on a trunk holds it to emergency calls but cannot check the provider's
   certificate beyond what Asterisk does.
 - Provisioning keeps its own SRTP mode, which can differ from the device's (#448).
