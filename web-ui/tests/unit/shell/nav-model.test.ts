@@ -118,10 +118,24 @@ describe('activeAreaFor, findEntry, entryTitle, phoneMoreEntries, navHasHref', (
 		expect(findEntry(owner, 'admin', 'incoming-calls')?.tabs.length).toBeGreaterThan(1);
 	});
 
-	test('phoneMoreEntries lists every personal page beyond the Quiet web caller', () => {
+	test('phoneMoreEntries lists every personal page beyond the Quiet web caller, including server phone-caller id', () => {
 		expect(phoneMoreEntries(user).map((e) => e.id)).toEqual(['meetings', 'status', 'calls']);
 		expect(phoneMoreEntries(owner).some((e) => e.id === 'phone')).toBe(false);
 		expect(phoneMoreEntries(owner).some((e) => e.id === 'click-to-call')).toBe(true);
+		const serverPhoneNav: NavArea[] = [
+			{
+				id: 'phone',
+				icon: 'phone',
+				text: 'Phone',
+				href: '/phone',
+				entries: [
+					{ id: 'phone-caller', href: '/phone', text: 'Phone', keywords: '', tabs: [] },
+					{ id: 'phone-chat', href: '/phone/chat/manage', text: 'Chat', keywords: '', tabs: [] },
+					{ id: 'phone-meetings', href: '/phone/meetings', text: 'Meetings', keywords: '', tabs: [] }
+				]
+			}
+		];
+		expect(phoneMoreEntries(serverPhoneNav).map((e) => e.id)).toEqual(['phone-chat', 'phone-meetings']);
 	});
 
 	test('navHasHref checks both entries and tabs', () => {

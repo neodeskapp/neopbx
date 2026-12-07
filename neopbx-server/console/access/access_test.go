@@ -535,3 +535,265 @@ func TestNavShowsWhatTheAccountMaySee(t *testing.T) {
 		}
 	})
 }
+
+func TestNavRoleAndPanelSectionParity(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		w := newWorld(t, db)
+		t1 := func(k string) string { return k }
+
+		areaIDs := func(g *Grants) []string {
+			var out []string
+			for _, a := range Nav(g, t1) {
+				out = append(out, a.ID)
+			}
+			return out
+		}
+		entryIDs := func(g *Grants, area string) []string {
+			var out []string
+			for _, a := range Nav(g, t1) {
+				if a.ID != area {
+					continue
+				}
+				for _, e := range a.Entries {
+					out = append(out, e.ID)
+				}
+			}
+			return out
+		}
+		tabIDs := func(g *Grants, area, entry string) []string {
+			var out []string
+			for _, a := range Nav(g, t1) {
+				if a.ID != area {
+					continue
+				}
+				for _, e := range a.Entries {
+					if e.ID != entry {
+						continue
+					}
+					for _, tab := range e.Tabs {
+						out = append(out, tab.ID)
+					}
+				}
+			}
+			return out
+		}
+
+		// Compare every built-in role the seed has against its exact feature set.
+		userID := w.account("seed_user", "", map[int64]string{w.d1: auth.RoleUser})
+		recID := w.account("seed_receptionist", "", map[int64]string{w.d1: auth.RoleReceptionist})
+		grpID := w.account("seed_group_admin", "", map[int64]string{w.d1: auth.RoleGroupAdmin})
+		mgrID := w.account("seed_manager", "", map[int64]string{w.d1: auth.RoleManager})
+		sysID := w.account("seed_system_admin", auth.RoleSystemAdmin, nil)
+		ownID := w.account("seed_owner", auth.RoleOwner, nil)
+
+		// 1. Plain user: only Phone area.
+		ug := w.grants(userID)
+		if got := areaIDs(ug); !slices.Equal(got, []string{"phone"}) {
+			t.Fatalf("user areas: %v, want [phone]", got)
+		}
+
+		// 2. Receptionist: Phone, Supervisor (Live, Wallboard, Calls without Recordings/Transcripts, no Reports),
+		// and Admin (People: Users/Departments/Phonebook; Incoming calls: Office hours; Devices: Conference rooms).
+		rg := w.grants(recID)
+		if got := areaIDs(rg); !slices.Equal(got, []string{"phone", "supervisor", "admin"}) {
+			t.Fatalf("receptionist areas: %v", got)
+		}
+		if got := entryIDs(rg, "supervisor"); !slices.Equal(got, []string{"live", "wallboard", "calls"}) {
+			t.Errorf("receptionist supervisor entries: %v", got)
+		}
+		if got := tabIDs(rg, "supervisor", "live"); !slices.Equal(got, []string{"live-calls", "queue-monitor", "statuses", "switchboard", "parking"}) {
+			t.Errorf("receptionist live tabs: %v", got)
+		}
+		if got := tabIDs(rg, "supervisor", "calls"); !slices.Equal(got, []string{"call-log", "faxes"}) {
+			t.Errorf("receptionist calls tabs: %v", got)
+		}
+		if got := entryIDs(rg, "admin"); !slices.Equal(got, []string{"admin-home", "people", "incoming-calls", "devices"}) {
+			t.Errorf("receptionist admin entries: %v", got)
+		}
+		if got := tabIDs(rg, "admin", "people"); !slices.Equal(got, []string{"users", "departments", "phonebook"}) {
+			t.Errorf("receptionist people tabs: %v", got)
+		}
+		if got := tabIDs(rg, "admin", "incoming-calls"); !slices.Equal(got, []string{"office-hours"}) {
+			t.Errorf("receptionist incoming-calls tabs: %v", got)
+		}
+		if got := tabIDs(rg, "admin", "devices"); !slices.Equal(got, []string{"conference-rooms"}) {
+			t.Errorf("receptionist devices tabs: %v", got)
+		}
+
+		// 3. Group admin: Phone, Supervisor (no Reports, no Recordings/Transcripts), Admin (no Shared voicemail, no Meetings admin, Settings has Integrations+Logs).
+		gg := w.grants(grpID)
+		if got := entryIDs(gg, "supervisor"); !slices.Equal(got, []string{"live", "wallboard", "calls"}) {
+			t.Errorf("group_admin supervisor entries: %v", got)
+		}
+		if got := tabIDs(gg, "supervisor", "calls"); !slices.Equal(got, []string{"call-log", "faxes"}) {
+			t.Errorf("group_admin calls tabs: %v", got)
+		}
+		if got := tabIDs(gg, "admin", "incoming-calls"); slices.Contains(got, "shared-voicemail") || len(got) != 8 {
+			t.Errorf("group_admin incoming-calls tabs: %v", got)
+		}
+		if got := tabIDs(gg, "admin", "messaging"); !slices.Equal(got, []string{"team-chat", "live-chat", "sms"}) {
+			t.Errorf("group_admin messaging tabs: %v", got)
+		}
+		if got := tabIDs(gg, "admin", "settings"); !slices.Equal(got, []string{"settings-integrations", "settings-logs"}) {
+			t.Errorf("group_admin settings tabs: %v", got)
+		}
+
+		// 4. Manager: full department supervision + admin, Settings has Recording (rules), Integrations (tokens/api), Logs (audit).
+		mg := w.grants(mgrID)
+		if got := entryIDs(mg, "supervisor"); !slices.Equal(got, []string{"live", "wallboard", "calls", "reports"}) {
+			t.Errorf("manager supervisor entries: %v", got)
+		}
+		if got := tabIDs(mg, "supervisor", "calls"); !slices.Equal(got, []string{"call-log", "recordings", "transcripts", "faxes"}) {
+			t.Errorf("manager calls tabs: %v", got)
+		}
+		if got := tabIDs(mg, "admin", "incoming-calls"); len(got) != 9 {
+			t.Errorf("manager incoming-calls tabs: %v", got)
+		}
+		if got := tabIDs(mg, "admin", "messaging"); !slices.Equal(got, []string{"team-chat", "live-chat", "sms", "meetings-admin"}) {
+			t.Errorf("manager messaging tabs: %v", got)
+		}
+		if got := tabIDs(mg, "admin", "settings"); !slices.Equal(got, []string{"settings-recording", "settings-integrations", "settings-logs"}) {
+			t.Errorf("manager settings tabs: %v", got)
+		}
+
+		// 5. System admin: all 8 Settings sections and all Admin tabs, Supervisor without Recordings or Reports (Transcripts stays via voicemail.view).
+		sg := w.grants(sysID)
+		if got := entryIDs(sg, "supervisor"); !slices.Equal(got, []string{"live", "wallboard", "calls"}) {
+			t.Errorf("system_admin supervisor entries: %v", got)
+		}
+		if got := tabIDs(sg, "supervisor", "calls"); !slices.Equal(got, []string{"call-log", "transcripts", "faxes"}) {
+			t.Errorf("system_admin calls tabs: %v, want [call-log transcripts faxes]", got)
+		}
+		if got := tabIDs(sg, "admin", "settings"); len(got) != 8 {
+			t.Errorf("system_admin settings tabs: %v", got)
+		}
+
+		// 6. Owner: every area, entry, and tab.
+		og := w.grants(ownID)
+		if got := entryIDs(og, "supervisor"); !slices.Equal(got, []string{"live", "wallboard", "calls", "reports"}) {
+			t.Errorf("owner supervisor entries: %v", got)
+		}
+		if got := tabIDs(og, "admin", "settings"); len(got) != 8 {
+			t.Errorf("owner settings tabs: %v", got)
+		}
+
+		// 7. Restricted session (no permissions granted) and impersonating (read-only) session.
+		restricted := w.grants(ownID)
+		restricted.Restrict([]string{}, true)
+		if len(restricted.Permissions()) != 0 {
+			t.Errorf("restricted session kept permissions: %v", restricted.Permissions())
+		}
+		if got := areaIDs(restricted); !slices.Equal(got, []string{"phone"}) {
+			t.Errorf("restricted session areas: %v, want [phone]", got)
+		}
+
+		impersonated := w.grants(mgrID)
+		impersonated.Restrict(nil, true)
+		if !impersonated.ReadOnly {
+			t.Error("impersonated session is not marked ReadOnly")
+		}
+		wantMgrNav := Nav(mg, t1)
+		gotImpNav := Nav(impersonated, t1)
+		if len(gotImpNav) != len(wantMgrNav) {
+			t.Fatalf("impersonated nav areas: %d, want %d", len(gotImpNav), len(wantMgrNav))
+		}
+		for i := range wantMgrNav {
+			if !slices.Equal(entryIDs(impersonated, wantMgrNav[i].ID), entryIDs(mg, wantMgrNav[i].ID)) {
+				t.Errorf("impersonated entries in %s differ from viewed manager", wantMgrNav[i].ID)
+			}
+		}
+
+		// 8. Stored panel section keys preserve their exact catalog meaning, and single-section
+		// custom roles show Supervisor and/or Admin if and only if at least one page in that area is allowed.
+		wantSections := []section{
+			{"users", "account.view", "account.edit"},
+			{"departments", "department.view", "department.edit"},
+			{"roles", "role.view", "role.edit"},
+			{"extensions", "extension.view", "extension.edit"},
+			{"phones", "device.view", "device.edit"},
+			{"office_hours", "officehours.view", "officehours.edit"},
+			{"ring_groups", "ringgroup.view", "ringgroup.edit"},
+			{"queues", "queue.view", "queue.edit"},
+			{"receptionists", "ivr.view", "ivr.edit"},
+			{"call_flows", "callflow.view", "callflow.edit"},
+			{"prompts", "prompt.view", "prompt.edit"},
+			{"phonebook", "phonebook.view", "phonebook.edit"},
+			{"trunks", "trunk.view", "trunk.edit"},
+			{"numbers", "number.view", "number.edit"},
+			{"call_rules", "route.view", "route.edit"},
+			{"parking", "parking.view", "parking.edit"},
+			{"conferences", "conference.view", "conference.edit"},
+			{"live_calls", "call.view", "call.control"},
+			{"recordings", "recording.view", "recording.delete"},
+			{"voicemail", "voicemail.view", "voicemail.edit"},
+			{"fax", "fax.view", "fax.send"},
+			{"reports", "report.view", "report.schedule"},
+			{"chat", "chat.view", "chat.edit"},
+			{"meetings", "meeting.view", "meeting.edit"},
+			{"integrations", "integration.view", "integration.edit"},
+			{"tokens", "token.create", "token.create"},
+			{"audit", "audit.view", ""},
+			{"logs", "log.view", ""},
+			{"backup", "backup.view", "backup.run"},
+			{"settings", "server.config", "server.config"},
+		}
+		if !slices.Equal(sections, wantSections) {
+			t.Fatalf("panel sections catalog changed: got %v, want %v", sections, wantSections)
+		}
+
+		// Test custom roles with single panel sections across all 30 sections at both read and write levels.
+		var allWithoutStatusEdit []string
+		for _, p := range auth.Permissions {
+			if p.Name != "status.edit" {
+				allWithoutStatusEdit = append(allWithoutStatusEdit, p.Name)
+			}
+		}
+		if err := w.tx(func(tx *store.Tx) error {
+			return CreateCustomRole(w.ctx, tx, "panel_matrix_base", "Panel matrix", "", auth.RoleSystemAdmin, allWithoutStatusEdit)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		singleAcc := w.account("single_panel", "panel_matrix_base", nil)
+		for _, sec := range wantSections {
+			for _, lvl := range []string{"read", "write"} {
+				rows := make(map[string]string, len(wantSections))
+				for _, other := range wantSections {
+					rows[other.Key] = "none"
+				}
+				rows[sec.Key] = lvl
+				if err := w.tx(func(tx *store.Tx) error {
+					return SetPanelRows(w.ctx, tx, RoleSubject("panel_matrix_base"), rows)
+				}); err != nil {
+					t.Fatal(err)
+				}
+				g := w.grants(singleAcc)
+				nav := Nav(g, t1)
+				areas := areaIDs(g)
+				if len(areas) == 0 || areas[0] != "phone" {
+					t.Fatalf("section %s (%s): missing phone area in %v", sec.Key, lvl, areas)
+				}
+				for _, a := range nav {
+					if len(a.Entries) == 0 {
+						t.Errorf("section %s (%s): empty area %s", sec.Key, lvl, a.ID)
+					}
+					for _, e := range a.Entries {
+						if e.Href == "" {
+							t.Errorf("section %s (%s): empty href on entry %s", sec.Key, lvl, e.ID)
+						}
+					}
+				}
+				// At write level, every one of the 30 panel sections unlocks at least Supervisor or Admin.
+				// At read level, chat/meetings/phonebook grant personal/caller read permissions (in Phone),
+				// while all other 27 sections unlock at least Supervisor or Admin.
+				personalReadOnly := lvl == "read" && (sec.Key == "chat" || sec.Key == "meetings" || sec.Key == "phonebook")
+				if personalReadOnly {
+					if !slices.Equal(areas, []string{"phone"}) {
+						t.Errorf("section %s (read): areas = %v, want [phone]", sec.Key, areas)
+					}
+				} else if !slices.Contains(areas, "supervisor") && !slices.Contains(areas, "admin") {
+					t.Errorf("section %s (%s): no Supervisor or Admin area appeared (%v)", sec.Key, lvl, areas)
+				}
+			}
+		}
+	})
+}

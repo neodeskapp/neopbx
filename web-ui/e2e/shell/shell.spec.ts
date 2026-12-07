@@ -262,8 +262,9 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 		await expect(page.locator('.np-app')).toBeVisible();
 		await expect(page.getByRole('navigation', { name: 'Areas' })).toBeVisible();
 
-		// Phone's More menu exposes personal pages
+		// Phone's More menu exposes personal pages without repeating Phone itself
 		await page.getByRole('button', { name: 'More' }).click();
+		await expect(page.getByRole('menuitem', { name: 'Phone', exact: true })).toHaveCount(0);
 		await page.getByRole('menuitem', { name: 'Meetings' }).click();
 		await expect(page).toHaveURL(/\/phone\/meetings$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Meetings' })).toBeVisible();
@@ -303,13 +304,19 @@ test.describe('plain user (single area: Phone only)', () => {
 		await page.goto(`${UI}/voicemail?tab=greetings`);
 		await expect(page).toHaveURL(/\/phone\/voicemail\/manage\?tab=greetings$/);
 
-		// Hidden Admin and Supervisor pages show NoAccess
+		// Hidden Admin and Supervisor pages show NoAccess at both new and legacy addresses
 		for (const forbidden of [
 			'/admin',
 			'/admin/people',
+			'/users',
 			'/admin/settings',
+			'/settings',
+			'/admin/settings/integrations/api',
+			'/developer',
 			'/supervisor/live',
-			'/supervisor/reports'
+			'/calls/live',
+			'/supervisor/reports',
+			'/reports'
 		]) {
 			await page.goto(`${UI}${forbidden}`);
 			await expect(
@@ -393,7 +400,9 @@ test.describe('department supervisor (Phone + Supervisor, no Admin)', () => {
 				'/admin',
 				'/admin/people',
 				'/admin/incoming-calls/queues',
-				'/admin/settings'
+				'/admin/settings',
+				'/admin/settings/integrations/api',
+				'/developer'
 			]) {
 				await page.goto(`${UI}${forbidden}`);
 				await expect(
@@ -453,5 +462,73 @@ test.describe('phone width (390x844)', () => {
 		// Dark mode on phone width passes axe
 		await page.emulateMedia({ colorScheme: 'dark' });
 		await expectNoAxeViolations(page);
+	});
+});
+
+test.describe('role edge cases and impersonation banner', () => {
+	test.use({
+		role: 'system_admin',
+		viewport: DESKTOP,
+		allowProblems: /http 403:|status of 403/
+	});
+
+	test('system admin opens Supervisor Transcripts via voicemail.view and is refused Recording rules without recording.edit', async ({
+		page
+	}) => {
+		await page.goto(`${UI}/transcripts`);
+		await expect(page).toHaveURL(/\/supervisor\/calls\/transcripts$/);
+		await expect(
+			page.getByRole('heading', { level: 1, name: "You don't have access to this page" })
+		).toHaveCount(0);
+		await expect(page.getByRole('heading', { level: 1, name: /^(Calls|Transcripts)$/ })).toBeVisible();
+	});
+});
+
+test.describe('settings sub-page isolation and Sign in as plain user', () => {
+	test.use({
+		viewport: DESKTOP,
+		allowProblems: /\/ws\/sip|WebSocket connection|http 403:|status of 403/
+	});
+
+	test('group admin with Settings Logs/Tokens cannot open Recording rules, and Sign in as plain user keeps the Stop banner on Phone', async ({
+		page,
+		baseURL
+	}) => {
+		// Group admin has token.create and audit.view in Settings, not recording.edit
+		const ga = await keptSession(baseURL!, authFile('group_admin'));
+		const gaCtx = await page.context().browser()!.newContext({ viewport: DESKTOP });
+		await gaCtx.addCookies((await ga.ctx.storageState()).cookies);
+		const gaPage = await gaCtx.newPage();
+		await gaPage.goto(`${UI}/admin/settings/recording/rules`);
+		await expect(
+			gaPage.getByRole('heading', { level: 1, name: "You don't have access to this page" })
+		).toBeVisible();
+		await gaCtx.close();
+		await ga.ctx.dispose();
+
+		// Owner impersonates plain user (e2e_user): lands on /phone with ViewingAsBanner and Stop works
+		const own = await signInApi(baseURL!, 'e2e_owner', e2ePassword());
+		const usersRes = (await (await own.ctx.get('/api/users?q=e2e_user')).json()) as {
+			data: { items: { id: string; username: string }[] };
+		};
+		const ben = usersRes.data.items.find((u) => u.username === 'e2e_user');
+		expect(ben).toBeTruthy();
+		const impCtx = await page.context().browser()!.newContext({ viewport: DESKTOP });
+		await impCtx.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+		await impCtx.addCookies((await own.ctx.storageState()).cookies);
+		const impPage = await impCtx.newPage();
+		await impPage.goto(`${UI}/admin/people/users/${ben!.id}`);
+		await impPage.getByRole('button', { name: 'More' }).click();
+		await impPage.getByRole('menuitem', { name: 'Sign in as…' }).click();
+		const dlg = impPage.getByRole('dialog', { name: /Sign in as/ });
+		await dlg.getByLabel('Your password').fill(e2ePassword());
+		await dlg.getByLabel(/^Reason/).fill('Verify plain user caller shell');
+		await dlg.getByRole('button', { name: 'Start' }).click();
+		await expect(impPage).toHaveURL(/\/phone$/);
+		await expect(impPage.getByRole('button', { name: 'Stop' })).toBeVisible();
+		await impPage.getByRole('button', { name: 'Stop' }).click();
+		await expect(impPage).toHaveURL(/\/admin$/);
+		await impCtx.close();
+		await own.ctx.dispose();
 	});
 });

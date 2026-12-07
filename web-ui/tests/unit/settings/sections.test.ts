@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
 	SETTINGS_SECTIONS,
+	isSettingsPathAllowed,
 	matchSettingsPath,
 	visibleSettingsSections
 } from '../../../src/lib/settings/sections.ts';
@@ -66,8 +67,35 @@ describe('visibleSettingsSections', () => {
 		expect(vis.map((s) => s.id)).not.toContain('backup');
 	});
 
+	test('Recording rules requires recording.edit rather than read-only recording.view', () => {
+		const viewOnly = visibleSettingsSections((p) => p === 'server.config' || p === 'recording.view');
+		expect(viewOnly.find((s) => s.id === 'recording')?.items.map((i) => i.id)).toEqual([
+			'recordings',
+			'speech'
+		]);
+		const canEdit = visibleSettingsSections((p) => p === 'recording.edit');
+		expect(canEdit.find((s) => s.id === 'recording')?.items.map((i) => i.id)).toEqual(['rules']);
+	});
+
 	test('an account with no settings permissions sees nothing', () => {
 		expect(visibleSettingsSections(() => false)).toEqual([]);
+	});
+});
+
+describe('isSettingsPathAllowed', () => {
+	test('allows /admin/settings and visible sub-pages, and refuses hidden sub-pages even when other Settings sections are allowed', () => {
+		const logsOnly = visibleSettingsSections((p) => p === 'audit.view');
+		expect(isSettingsPathAllowed(logsOnly, '/admin/settings')).toBe(true);
+		expect(isSettingsPathAllowed(logsOnly, '/admin/settings/logs')).toBe(true);
+		expect(isSettingsPathAllowed(logsOnly, '/admin/settings/logs/events')).toBe(false);
+		expect(isSettingsPathAllowed(logsOnly, '/admin/settings/integrations/api')).toBe(false);
+
+		const serverWithoutRuleEdit = visibleSettingsSections((p) => p === 'server.config');
+		expect(isSettingsPathAllowed(serverWithoutRuleEdit, '/admin/settings/recording')).toBe(true);
+		expect(isSettingsPathAllowed(serverWithoutRuleEdit, '/admin/settings/recording/speech')).toBe(true);
+		expect(isSettingsPathAllowed(serverWithoutRuleEdit, '/admin/settings/recording/rules')).toBe(false);
+
+		expect(isSettingsPathAllowed([], '/admin/settings')).toBe(false);
 	});
 });
 

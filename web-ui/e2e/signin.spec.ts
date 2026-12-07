@@ -26,9 +26,12 @@ async function signInAs(page: Page, username: string, password = e2ePassword()) 
 	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
-/** The console's start page has drawn (the shell or web caller is there) */
+/** The console's start page has drawn and finished redirecting past "/" */
 async function expectConsole(page: Page) {
 	await expect(page.locator('aside.area-nav, .np-app').first()).toBeVisible({ timeout: 15_000 });
+	await expect
+		.poll(() => new URL(page.url()).pathname, { timeout: 15_000 })
+		.not.toMatch(new RegExp(`^(${UI})?/$`));
 }
 
 test.describe('the page', () => {
@@ -116,7 +119,7 @@ test.describe('a recovery code', () => {
 	// The fresh test user has no extension, so landing on /phone gets 409/403 from the caller endpoints
 	test.use({
 		allowProblems:
-			/http 401: (POST .*\/api\/auth\/login\/second-factor|GET .*\/api\/console\/bootstrap)$|status of 401|http 409: GET .*\/api\/me\/calls|status of 409|http 403: POST .*\/api\/webcaller\/credentials|status of 403|\/ws\/sip|WebSocket connection/
+			/http 401: (POST .*\/api\/auth\/login\/second-factor|GET .*\/api\/console\/bootstrap)$|status of 401|http 409: GET .*\/api\/me\/calls|status of 409|http 40[39]: POST .*\/api\/webcaller\/credentials|status of 403|\/ws\/sip|WebSocket connection/
 	});
 
 	test('signs in, and works once', async ({ page, baseURL }) => {
@@ -171,7 +174,9 @@ test.describe('the way back', () => {
 		await page.goto(`${UI}/login?return=${encodeURIComponent('//evil.example/x')}`);
 		await signInAs(page, ROLES.receptionist);
 		await expectConsole(page);
-		expect(new URL(page.url()).pathname).toMatch(new RegExp(`^${UI}/(admin|supervisor/live|phone)$`));
+		await expect
+			.poll(() => new URL(page.url()).pathname)
+			.toMatch(new RegExp(`^${UI}/(admin|supervisor/live|phone)$`));
 	});
 
 	test('the reason a session ended is said once and leaves the address', async ({ page }) => {

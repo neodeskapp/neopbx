@@ -3,11 +3,7 @@ import ownerNav from '../../fixtures/nav-owner.json';
 import supervisorNav from '../../fixtures/nav-supervisor.json';
 import userNav from '../../fixtures/nav-user.json';
 import type { NavArea } from '../../../src/lib/api/console.ts';
-import {
-	LEGACY_EXACT_MAP,
-	SETTINGS_TAB_MAP,
-	resolveLegacyRedirect
-} from '../../../src/lib/shell/redirects.ts';
+import { resolveLegacyRedirect } from '../../../src/lib/shell/redirects.ts';
 
 const owner = ownerNav as NavArea[];
 const supervisor = supervisorNav as NavArea[];
@@ -20,18 +16,82 @@ describe('resolveLegacyRedirect', () => {
 		expect(resolveLegacyRedirect('/', '', '', user)).toBe('/phone');
 	});
 
-	test('every exact legacy path redirects to its new Rail address', () => {
-		for (const [oldPath, expected] of Object.entries(LEGACY_EXACT_MAP)) {
-			expect(resolveLegacyRedirect(oldPath, '', '', owner), oldPath).toBe(expected);
-		}
+	test.each([
+		['/users', '/admin/people'],
+		['/extensions', '/admin/people/extensions'],
+		['/extensions/plan', '/admin/people/extensions/plan'],
+		['/departments', '/admin/people/departments'],
+		['/roles', '/admin/people/roles'],
+		['/numbers', '/admin/incoming-calls'],
+		['/office-hours', '/admin/incoming-calls/office-hours'],
+		['/receptionists', '/admin/incoming-calls/menus'],
+		['/ring-groups', '/admin/incoming-calls/ring-groups'],
+		['/queues', '/admin/incoming-calls/queues'],
+		['/call-flows', '/admin/incoming-calls/call-flows'],
+		['/music-on-hold', '/admin/incoming-calls/announcements'],
+		['/prompts', '/admin/incoming-calls/announcements'],
+		['/voicemail/boxes', '/admin/incoming-calls/voicemail'],
+		['/voicemail/settings', '/admin/incoming-calls/voicemail?tab=settings'],
+		['/trunks', '/admin/lines'],
+		['/call-rules', '/admin/lines/outgoing-rules'],
+		['/sites', '/admin/lines/sites'],
+		['/bridges', '/admin/lines/links'],
+		['/phones', '/admin/devices'],
+		['/hot-desking', '/admin/devices/hot-desking'],
+		['/paging-groups', '/admin/devices/paging'],
+		['/conference-rooms', '/admin/devices/conferences'],
+		['/chat', '/phone/chat/manage'],
+		['/chat/settings', '/admin/messaging'],
+		['/live-chat', '/admin/messaging/live-chat'],
+		['/meetings', '/phone/meetings'],
+		['/my-queues', '/phone/queues'],
+		['/status', '/phone/status'],
+		['/calls/live', '/supervisor/live'],
+		['/queue-monitor', '/supervisor/live/queues'],
+		['/statuses', '/supervisor/live/statuses'],
+		['/switchboard', '/supervisor/live/switchboard'],
+		['/parking', '/supervisor/live/parking'],
+		['/wallboard', '/supervisor/wallboard'],
+		['/reports', '/supervisor/reports'],
+		['/phone-system', '/admin/settings/network/phone-engine'],
+		['/security', '/admin/settings/security/protection'],
+		['/recording-rules', '/admin/settings/recording/rules'],
+		['/system', '/admin/settings/backup/system'],
+		['/backups', '/admin/settings/backup'],
+		['/integrations', '/admin/settings/integrations'],
+		['/lookup-providers', '/admin/settings/integrations/lookup'],
+		['/tokens', '/admin/settings/integrations/tokens'],
+		['/developer', '/admin/settings/integrations/api'],
+		['/audit', '/admin/settings/logs'],
+		['/logs', '/admin/settings/logs/events']
+	])('exact legacy path %s redirects to %s', (oldPath, expected) => {
+		expect(resolveLegacyRedirect(oldPath, '', '', owner)).toBe(expected);
 	});
 
-	test('every /settings?tab=<x> redirects to its new eight-section Settings path and keeps hash and extra params', () => {
-		for (const [tab, expected] of Object.entries(SETTINGS_TAB_MAP)) {
-			expect(resolveLegacyRedirect('/settings', `?tab=${tab}&foo=1`, '#field-id', owner), tab).toBe(
-				`${expected}?foo=1#field-id`
-			);
-		}
+	test.each([
+		['general', '/admin/settings/server'],
+		['appearance', '/admin/settings/server/appearance'],
+		['calling', '/admin/settings/server/calling'],
+		['network', '/admin/settings/network'],
+		['media', '/admin/settings/network/media'],
+		['certificates', '/admin/settings/network/certificates'],
+		['sign-in', '/admin/settings/security'],
+		['signin', '/admin/settings/security'],
+		['sso', '/admin/settings/security/sso'],
+		['directory', '/admin/settings/security/directory'],
+		['mail', '/admin/settings/mail'],
+		['fax', '/admin/settings/mail/fax'],
+		['recordings', '/admin/settings/recording'],
+		['speech', '/admin/settings/recording/speech'],
+		['backups', '/admin/settings/backup'],
+		['backup', '/admin/settings/backup']
+	])('/settings?tab=%s redirects to %s and preserves hash and extra params', (tab, expected) => {
+		expect(resolveLegacyRedirect('/settings', `?tab=${tab}&foo=1`, '#field-id', owner)).toBe(
+			`${expected}?foo=1#field-id`
+		);
+	});
+
+	test('/settings without a known tab redirects to /admin/settings', () => {
 		expect(resolveLegacyRedirect('/settings', '', '', owner)).toBe('/admin/settings');
 		expect(resolveLegacyRedirect('/settings', '?tab=unknown', '#top', owner)).toBe(
 			'/admin/settings?tab=unknown#top'
@@ -42,8 +102,29 @@ describe('resolveLegacyRedirect', () => {
 		expect(resolveLegacyRedirect('/call-rules', '?tab=emergency&dept=2', '#e911', owner)).toBe(
 			'/admin/lines/emergency?dept=2#e911'
 		);
+		expect(resolveLegacyRedirect('/call-rules', '?tab=inbound', '', owner)).toBe(
+			'/admin/lines/outgoing-rules?tab=inbound'
+		);
+		expect(resolveLegacyRedirect('/call-rules', '?tab=blocked', '', owner)).toBe(
+			'/admin/lines/outgoing-rules?tab=blocked'
+		);
 		expect(resolveLegacyRedirect('/chat/settings', '?tab=sms', '#provider', owner)).toBe(
 			'/admin/messaging/sms#provider'
+		);
+		expect(resolveLegacyRedirect('/chat/settings', '?tab=quick-replies', '', owner)).toBe(
+			'/admin/messaging?tab=quick-replies'
+		);
+		expect(resolveLegacyRedirect('/logs', '?tab=retention', '#days', owner)).toBe(
+			'/admin/settings/logs/events?tab=retention#days'
+		);
+		expect(resolveLegacyRedirect('/voicemail/boxes', '?tab=settings', '', owner)).toBe(
+			'/admin/incoming-calls/voicemail?tab=settings'
+		);
+		expect(resolveLegacyRedirect('/phones', '?tab=supported', '', owner)).toBe(
+			'/admin/devices?tab=supported'
+		);
+		expect(resolveLegacyRedirect('/extensions/plan', '?department=2', '', owner)).toBe(
+			'/admin/people/extensions/plan?department=2'
 		);
 	});
 
