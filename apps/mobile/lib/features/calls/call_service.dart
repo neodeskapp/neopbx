@@ -1263,8 +1263,18 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   }
 
   Future<void> _sendIncomingToVoicemail(_LiveCallRef incoming) async {
-    // Try server-side divert if available; otherwise SIP 603 Decline hands the
-    // call to the person's busy/voicemail rule across all devices.
+    // Prefer the person's own-call voicemail route (POST /api/me/calls/{id}/voicemail),
+    // which needs no supervision permission and refuses shared ring-group/queue calls
+    // without taking them away from other ringing agents.
+    try {
+      final ownId = await _resolveRingingOwnCallId(incoming.slot, incoming.snapshot);
+      if (ownId != null) {
+        await incoming.slot.connection.api.sendMyCallToVoicemail(id: ownId);
+        return;
+      }
+    } on Object {
+      // Fall through to legacy divert / SIP 603 Decline fallback.
+    }
     try {
       final live = await incoming.slot.connection.api.liveCalls();
       final matched = _matchLiveCallId(live.items, incoming.snapshot, incoming.slot.deviceId ?? '');
@@ -1294,6 +1304,18 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   }
 
   Future<void> _replyAndDecline(_LiveCallRef incoming, CallParty party, String text) async {
+    try {
+      final ownId = await _resolveRingingOwnCallId(incoming.slot, incoming.snapshot);
+      if (ownId != null) {
+        await incoming.slot.connection.api.replyMyCall(
+          id: ownId,
+          body: api.ReplyMyCallBody(body: text),
+        );
+        return;
+      }
+    } on Object {
+      // Fall back to local reply callback and SIP decline when server reply is unavailable.
+    }
     try {
       await onReplyMessage?.call(incoming.slot.system.id, party, text);
     } on Object {
@@ -1739,6 +1761,23 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     );
   }
 
+  Future<String?> _resolveRingingOwnCallId(_SystemSlot slot, ce.CallSnapshot snap) async {
+    await _refreshSlotOwnState(slot.system.id);
+    final myDeviceId = slot.deviceId;
+    final ringing = slot.ownCalls.where((c) {
+      if (c.deviceId.isNotEmpty || c.emergency) return false;
+      return c.state == 'ringing' || (c.state == 'routing' && c.ringingDeviceIds.isNotEmpty);
+    }).toList();
+    if (ringing.isEmpty) return null;
+    if (myDeviceId != null && myDeviceId.isNotEmpty) {
+      final onMyDevice = ringing.where((c) => c.ringingDeviceIds.contains(myDeviceId)).toList();
+      if (onMyDevice.length == 1) return onMyDevice.first.id;
+    }
+    if (ringing.length == 1) return ringing.first.id;
+    final norm = EmergencyNumbers.normalize(snap.remote.number);
+    return ringing.where((c) => EmergencyNumbers.normalize(c.remote.number) == norm).firstOrNull?.id;
+  }
+
   Future<String?> _resolveServerCallId(_SystemSlot slot, ce.CallSnapshot snap) async {
     await _refreshSlotOwnState(slot.system.id);
     final myDeviceId = slot.deviceId;
@@ -2138,7 +2177,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   void _emitRegistrationError(ce.CallEngineErrorCode? code) {
     final kind = switch (code) {
       ce.CallEngineErrorCode.noExtension => CallNoticeKind.noExtension,
-      ce.CallEngineErrorCode.deviceDisabled => CallNoticeKind.deviceDisabled,
+      ce.CallEngineErrorCode.deviceDisabled || ce.CallEngineErrorCode.deviceRemoved => CallNoticeKind.deviceDisabled,
       ce.CallEngineErrorCode.deviceLimit => CallNoticeKind.deviceLimit,
       ce.CallEngineErrorCode.signedOut => CallNoticeKind.signedOut,
       ce.CallEngineErrorCode.registrationRefused => CallNoticeKind.registrationRefused,

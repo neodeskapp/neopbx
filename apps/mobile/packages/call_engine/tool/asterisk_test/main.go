@@ -624,7 +624,7 @@ func (a *adminClient) configureEmulatorICECandidates() error {
 		candidates = append(candidates, map[string]any{
 			"local":      local,
 			"public":     "10.0.2.2",
-			"keep_local": true,
+			"keep_local": false,
 		})
 	}
 	for _, addr := range addrs {

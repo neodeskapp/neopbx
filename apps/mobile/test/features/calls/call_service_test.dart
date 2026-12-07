@@ -399,6 +399,8 @@ class _FakeApiCaller implements ApiCaller {
           'merge': featureMerge,
           'transfer': featureTransfer,
           'move': featureMove,
+          'voicemail': true,
+          'reply': true,
           'pickup_code': '*20*',
         },
         'push': <String, Object?>{'enabled': false, 'public_key': '', 'show_caller': true},
@@ -452,6 +454,12 @@ class _FakeApiCaller implements ApiCaller {
         'state': 'ringing',
         'started_at': DateTime.now().toUtc().toIso8601String(),
       };
+    }
+    if (method == 'POST' && path.endsWith('/voicemail') && path.startsWith('/api/me/calls/')) {
+      return null;
+    }
+    if (method == 'POST' && path.endsWith('/reply') && path.startsWith('/api/me/calls/')) {
+      return <String, Object?>{'channel': 'chat', 'conversation_id': 'conv-1'};
     }
     if (method == 'POST' && (path.endsWith('/move') || path.endsWith('/take')) && path.startsWith('/api/me/calls/')) {
       final id = path.split('/')[4];
@@ -1773,6 +1781,79 @@ void main() {
       await otherLease.release();
       expect(conn.liveEvents().state.status, LiveStatus.stopped);
       expect(liveSocketsOpened, 1);
+    });
+
+    test('sendToVoicemail and reply use POST /api/me/calls/{id}/voicemail and /reply', () async {
+      final sys = _system('fernhill');
+      final api = _FakeApiCaller()..deviceId = 'dev-app-1';
+      callers['fernhill'] = api;
+
+      await sync([sys], activeId: 'fernhill');
+      await _pumpMicrotasks();
+
+      api.ownCalls = [
+        <String, Object?>{
+          'id': 'ring-42',
+          'state': 'ringing',
+          'direction': 'internal',
+          'device_id': '',
+          'device_name': '',
+          'ringing_device_ids': <Object?>['dev-app-1'],
+          'remote': <String, Object?>{
+            'extension_id': 'ext-201',
+            'extension': '201',
+            'name': 'Jonas',
+            'device_id': 'dev-201',
+            'number': '201',
+            'trunk_id': '',
+          },
+          'on_hold': false,
+          'emergency': false,
+          'movable': false,
+          'started_at': now.toIso8601String(),
+        },
+      ];
+      final inc1 = uas['fernhill']!.simulateIncoming(number: '201', displayName: 'Jonas');
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.incoming);
+
+      service.sendToVoicemail();
+      await _pumpMicrotasks();
+      expect(api.requests.any((r) => r.method == 'POST' && r.path == '/api/me/calls/ring-42/voicemail'), isTrue);
+      expect(inc1.hungUp, isFalse);
+      inc1.simulateRemoteEnd();
+      await _pumpMicrotasks();
+
+      api.ownCalls = [
+        <String, Object?>{
+          'id': 'ring-43',
+          'state': 'ringing',
+          'direction': 'internal',
+          'device_id': '',
+          'device_name': '',
+          'ringing_device_ids': <Object?>['dev-app-1'],
+          'remote': <String, Object?>{
+            'extension_id': 'ext-201',
+            'extension': '201',
+            'name': 'Jonas',
+            'device_id': 'dev-201',
+            'number': '201',
+            'trunk_id': '',
+          },
+          'on_hold': false,
+          'emergency': false,
+          'movable': false,
+          'started_at': now.toIso8601String(),
+        },
+      ];
+      final inc2 = uas['fernhill']!.simulateIncoming(number: '201', displayName: 'Jonas');
+      await _pumpMicrotasks();
+      service.reply('In a meeting, back at 3.');
+      await _pumpMicrotasks();
+      expect(api.requests.any((r) => r.method == 'POST' && r.path == '/api/me/calls/ring-43/reply'), isTrue);
+      expect(inc2.hungUp, isFalse);
+      inc2.simulateRemoteEnd();
+      await _pumpMicrotasks();
     });
   });
 }

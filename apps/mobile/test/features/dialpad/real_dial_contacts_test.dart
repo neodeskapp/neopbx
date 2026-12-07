@@ -66,6 +66,8 @@ class _FakeDialServer {
             'merge': true,
             'transfer': true,
             'move': true,
+            'voicemail': true,
+            'reply': true,
             'pickup_code': '*8',
           },
           'push': {'enabled': false, 'public_key': '', 'show_caller': false},

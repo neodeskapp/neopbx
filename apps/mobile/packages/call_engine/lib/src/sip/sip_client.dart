@@ -10,7 +10,7 @@ import 'sip_ua.dart';
 import 'sip_uri.dart';
 
 /// Fatal WebSocket close codes from NeoPBX `/ws/sip` that must not reconnect.
-const Set<int> _fatalCloseCodes = <int>{4000, 4401, 4403, 1008, 1009};
+const Set<int> _fatalCloseCodes = <int>{4000, 4401, 4403, 4404, 1008, 1009};
 
 const String _allowMethods =
     'INVITE, ACK, CANCEL, BYE, UPDATE, REFER, NOTIFY, INFO, OPTIONS';

@@ -116,6 +116,7 @@ const Map<int, CallEngineErrorCode> _fatalCloseErrors =
   4000: CallEngineErrorCode.replaced,
   4401: CallEngineErrorCode.signedOut,
   4403: CallEngineErrorCode.deviceDisabled,
+  4404: CallEngineErrorCode.deviceRemoved,
   1008: CallEngineErrorCode.server,
   1009: CallEngineErrorCode.server,
 };
@@ -974,6 +975,9 @@ class CallEngine {
   void _handleSocketLost(int closeCode, [String reason = '']) {
     final fatal = _fatalCloseErrors[closeCode];
     if (fatal != null) {
+      if (fatal == CallEngineErrorCode.deviceRemoved) {
+        _credentials = null;
+      }
       unawaited(_teardown(endLiveCalls: true));
       _enterFailedRegistration(fatal);
       return;

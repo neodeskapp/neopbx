@@ -6,6 +6,9 @@ enum CallEngineErrorCode {
   /// Device or extension is disabled (HTTP 409 or socket close 4403).
   deviceDisabled,
 
+  /// Device was removed under Your devices or by an admin (socket close 4404).
+  deviceRemoved,
+
   /// Person already reached the maximum number of client devices (`device_limit`).
   deviceLimit,
 
