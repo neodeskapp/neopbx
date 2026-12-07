@@ -135,7 +135,11 @@ class CallForegroundService : Service() {
         private var activeNotificationId: Int = DEFAULT_NOTIFICATION_ID
         private var activeNotification: Notification? = null
 
-        fun startOrUpdate(context: Context, notificationId: Int, notification: Notification) {
+        fun startOrUpdate(
+            context: Context,
+            notificationId: Int,
+            notification: Notification,
+        ): Boolean {
             val existing: CallForegroundService?
             val needStart: Boolean
             synchronized(stateLock) {
@@ -153,9 +157,12 @@ class CallForegroundService : Service() {
 
             if (existing != null) {
                 existing.updateNotification(notificationId, notification)
-            } else if (needStart) {
-                requestForegroundStart(context.applicationContext)
+                return true
             }
+            if (needStart) {
+                return requestForegroundStart(context.applicationContext)
+            }
+            return true
         }
 
         fun stop(context: Context) {
@@ -170,17 +177,19 @@ class CallForegroundService : Service() {
             existing?.stopFromCaller()
         }
 
-        private fun requestForegroundStart(appContext: Context) {
+        private fun requestForegroundStart(appContext: Context): Boolean {
             val intent = Intent(appContext, CallForegroundService::class.java).apply {
                 action = ACTION_START_OR_UPDATE
             }
-            try {
+            return try {
                 ContextCompat.startForegroundService(appContext, intent)
+                true
             } catch (error: RuntimeException) {
                 synchronized(stateLock) {
                     startInFlight = false
                 }
                 Log.w(TAG, "Unable to start CallForegroundService from current app state", error)
+                false
             }
         }
     }

@@ -10,7 +10,6 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
-import androidx.core.content.ContextCompat
 
 /**
  * Manages notification channels, full-screen incoming CallStyle notifications,
@@ -62,7 +61,11 @@ class CallNotificationManager(context: Context) : NotificationPort {
     ) {
         val notification = buildIncomingCallNotification(callId, callerName, handle, hasVideo)
         val notificationId = notificationIdFor(callId)
-        startForegroundWithNotification(notificationId, notification)
+        startForegroundWithNotification(
+            notificationId = notificationId,
+            notification = notification,
+            allowDirectFallback = true,
+        )
     }
 
     override fun showOngoingCallNotification(
@@ -74,7 +77,13 @@ class CallNotificationManager(context: Context) : NotificationPort {
     ) {
         val notification = buildOngoingCallNotification(callId, callerName, handle, isHeld, isMuted)
         val notificationId = notificationIdFor(callId)
-        startForegroundWithNotification(notificationId, notification)
+        // Android 14 requires CallStyle.forOngoingCall notifications (which have no
+        // fullScreenIntent) to be posted only through Service.startForeground().
+        startForegroundWithNotification(
+            notificationId = notificationId,
+            notification = notification,
+            allowDirectFallback = false,
+        )
     }
 
     override fun cancelCallNotification(callId: String) {
@@ -215,18 +224,18 @@ class CallNotificationManager(context: Context) : NotificationPort {
         return builder.build()
     }
 
-    private fun startForegroundWithNotification(notificationId: Int, notification: Notification) {
-        // Post directly as well so callers and tests immediately see the active notification
-        // while the foreground service promotes and holds the process alive.
-        try {
-            notificationManager.notify(notificationId, notification)
-        } catch (_: SecurityException) {
-            // POST_NOTIFICATIONS not granted yet on Android 13+.
-        }
-        try {
-            CallForegroundService.startOrUpdate(appContext, notificationId, notification)
-        } catch (_: RuntimeException) {
-            // Foreground service start may be blocked if background start restrictions apply.
+    private fun startForegroundWithNotification(
+        notificationId: Int,
+        notification: Notification,
+        allowDirectFallback: Boolean,
+    ) {
+        val started = CallForegroundService.startOrUpdate(appContext, notificationId, notification)
+        if (!started && allowDirectFallback) {
+            try {
+                notificationManager.notify(notificationId, notification)
+            } catch (_: SecurityException) {
+                // POST_NOTIFICATIONS not granted yet on Android 13+.
+            }
         }
     }
 
