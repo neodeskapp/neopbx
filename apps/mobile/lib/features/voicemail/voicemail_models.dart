@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/api/generated/neopbx_api.g.dart' as api;
+import '../../core/display_time.dart';
 import '../dialpad/number_format.dart';
 
 /// Filter for the voicemail message list.
@@ -515,8 +516,8 @@ String formatVoicemailWhen(
   required String yesterdayLabel,
   required String locale,
 }) {
-  final local = receivedAt.toLocal();
-  final localNow = now.toLocal();
+  final local = toDisplayTime(receivedAt);
+  final localNow = toDisplayTime(now);
   final timeText = '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
   final today = DateTime(localNow.year, localNow.month, localNow.day);
   final day = DateTime(local.year, local.month, local.day);

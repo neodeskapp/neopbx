@@ -2,7 +2,6 @@ package org.neopbx.app
 
 import android.Manifest
 import android.app.Activity
-import android.content.ContentProviderOperation
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.ContactsContract
@@ -11,13 +10,14 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
 
 /**
- * The channel org.neopbx.app/contacts: checks and asks for contacts
- * permission, reads contacts on the device (never uploading them) and saves
- * a new contact when the person asks.
+ * The channel org.neopbx.app/contacts: checks and asks for contacts read
+ * permission, reads contacts on the device (never uploading them) and opens
+ * the phone's own add-contact sheet pre-filled with name and number.
  */
 class DeviceContacts(private val activity: Activity) {
     private val executor = Executors.newSingleThreadExecutor()
     private var pendingPermission: MethodChannel.Result? = null
+    private var pendingAdd: MethodChannel.Result? = null
     private var askedBefore = false
 
     fun attach(messenger: BinaryMessenger) {
@@ -43,9 +43,6 @@ class DeviceContacts(private val activity: Activity) {
     private fun hasReadPermission(): Boolean =
         activity.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
 
-    private fun hasWritePermission(): Boolean =
-        activity.checkSelfPermission(Manifest.permission.WRITE_CONTACTS) == PackageManager.PERMISSION_GRANTED
-
     private fun currentStatus(): String {
         if (hasReadPermission()) return "granted"
         if (askedBefore && !activity.shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS)) {
@@ -63,7 +60,7 @@ class DeviceContacts(private val activity: Activity) {
         pendingPermission = result
         askedBefore = true
         activity.requestPermissions(
-            arrayOf(Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS),
+            arrayOf(Manifest.permission.READ_CONTACTS),
             REQUEST_CODE,
         )
     }
@@ -139,65 +136,29 @@ class DeviceContacts(private val activity: Activity) {
     }
 
     private fun addContact(name: String, number: String, result: MethodChannel.Result) {
-        if (hasWritePermission()) {
-            executor.execute {
-                try {
-                    val ops = ArrayList<ContentProviderOperation>()
-                    ops.add(
-                        ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
-                            .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
-                            .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null)
-                            .build(),
-                    )
-                    if (name.isNotEmpty()) {
-                        ops.add(
-                            ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
-                                .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
-                                .withValue(
-                                    ContactsContract.Data.MIMETYPE,
-                                    ContactsContract.CommonDataKinds.StructuredName.CONTENT_ITEM_TYPE,
-                                )
-                                .withValue(ContactsContract.CommonDataKinds.StructuredName.DISPLAY_NAME, name)
-                                .build(),
-                        )
-                    }
-                    ops.add(
-                        ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI)
-                            .withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, 0)
-                            .withValue(
-                                ContactsContract.Data.MIMETYPE,
-                                ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE,
-                            )
-                            .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, number)
-                            .withValue(
-                                ContactsContract.CommonDataKinds.Phone.TYPE,
-                                ContactsContract.CommonDataKinds.Phone.TYPE_WORK,
-                            )
-                            .build(),
-                    )
-                    activity.contentResolver.applyBatch(ContactsContract.AUTHORITY, ops)
-                    activity.runOnUiThread { result.success(true) }
-                } catch (e: Exception) {
-                    activity.runOnUiThread { openInsertIntent(name, number, result) }
-                }
-            }
-            return
-        }
-        openInsertIntent(name, number, result)
-    }
-
-    private fun openInsertIntent(name: String, number: String, result: MethodChannel.Result) {
         val intent = Intent(ContactsContract.Intents.Insert.ACTION).apply {
             type = ContactsContract.RawContacts.CONTENT_TYPE
             if (name.isNotEmpty()) putExtra(ContactsContract.Intents.Insert.NAME, name)
             putExtra(ContactsContract.Intents.Insert.PHONE, number)
+            putExtra("finishActivityOnSaveCompleted", true)
         }
+        pendingAdd?.success("cancelled")
+        pendingAdd = result
         try {
-            activity.startActivity(intent)
-            result.success(true)
-        } catch (e: Exception) {
-            result.error("add_failed", e.message, null)
+            @Suppress("DEPRECATION")
+            activity.startActivityForResult(intent, REQUEST_ADD_CONTACT)
+        } catch (_: Exception) {
+            pendingAdd = null
+            result.success("unavailable")
         }
+    }
+
+    fun handleActivityResult(requestCode: Int, resultCode: Int): Boolean {
+        if (requestCode != REQUEST_ADD_CONTACT) return false
+        val pending = pendingAdd ?: return true
+        pendingAdd = null
+        pending.success(if (resultCode == Activity.RESULT_OK) "saved" else "cancelled")
+        return true
     }
 
     fun dispose() {
@@ -212,5 +173,6 @@ class DeviceContacts(private val activity: Activity) {
     companion object {
         const val CHANNEL = "org.neopbx.app/contacts"
         private const val REQUEST_CODE = 4210
+        private const val REQUEST_ADD_CONTACT = 4211
     }
 }

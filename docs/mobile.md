@@ -184,12 +184,16 @@ phone system. `connectionProvider(id)` makes it for a signed-in phone system and
   certificate. Plain `http` works only in a debug build made with
   `--dart-define=NEOPBX_ALLOW_HTTP=true`, for the test stack on an emulator
   (`http://10.0.2.2:<port>`); the debug manifest allows cleartext to 10.0.2.2 and localhost only.
-- **Live events**: `connection.liveEvents()` is a `LiveEventSocket` on `/ws/console-events`
-  (docs/live-events.md). It splits batches, passes `resync` on as a message of that type, and
-  reconnects after 1, 2, 4, 8, 16, then 30 seconds, each 20 % shorter or longer at random. A
-  close with 1008 or a 401 at the handshake means the session ended, a 403 that the server
-  refuses for good; then it stops. `openServerSocket` makes the handshake by hand so a refusal
-  tells its status; the SIP socket (`/ws/sip`, protocol `sip`) opens the same way.
+- **Live events**: `connection.liveEvents()` returns one shared `LiveEventSocket` on
+  `/ws/console-events` (docs/live-events.md) per `ServerConnection`, started on demand through
+  `connection.acquireLiveEvents()` and disposed in `ServerConnection.close()`. It splits batches,
+  passes `resync` on and emits a synthetic `resync` frame after every reconnect, and reconnects
+  after 1, 2, 4, 8, 16, then 30 seconds (or 30, 60, 120, 240, then 300 seconds when the server
+  closes the socket with code 4000 as replaced), each 20 % shorter or longer at random. A close
+  with 1008 or a 401 at the handshake means the session ended and marks the phone system signed
+  out, a 403 that the server refuses for good; then it stops. `openServerSocket` makes the
+  handshake by hand so a refusal tells its status; the SIP socket (`/ws/sip`, protocol `sip`)
+  opens the same way.
 
 ## Sign-in and phone systems
 
@@ -260,7 +264,9 @@ place.
   `org.neopbx.app/diagnostics`.
 - **Platform channels** added by settings: `org.neopbx.app/permissions` (`Permissions.kt`,
   `AppPermissionsPlugin` in `AppDelegate.swift`), `org.neopbx.app/app_security` (`AppSecurity.kt`
-  for `FLAG_SECURE`, `AppSecurityPlugin` + privacy cover in `SceneDelegate.swift`) and
+  for `setRecentsScreenshotEnabled` on Android 13+ and `FLAG_SECURE` on Android 9-12 or when app
+  lock is on, `AppSecurityPlugin` + privacy cover in `SceneDelegate.swift`, active whenever a phone
+  system is signed in, a sign-in step is open, or app lock is on) and
   `org.neopbx.app/diagnostics` (`Diagnostics.kt` with `FileProvider`, `DiagnosticsPlugin` in
   `AppDelegate.swift`).
 
@@ -282,25 +288,41 @@ SMS where the server and permissions allow it).
   enter a per-system ordered outbox (`OutboxMessage`) with visible state, Cancel and Retry, and
   flush in order when the live socket reconnects, checking recent messages and incoming live events
   by `client_id` so interrupted sends do not post twice.
-- **Local cache.** `FileChatCacheStore` writes atomic JSON files (temp file plus rename) and
-  downloaded attachments inside one directory per phone system under the app's cache folder
-  (`<cache>/neopbx_chat/<encodedSystemId>/`). Files were chosen over an embedded database so chat
-  adds no native dependency or licence notice, and signing out or removing a phone system removes
-  all of its cached conversations, last 100 messages per thread, drafts, outbox items and
-  downloaded files in one recursive delete without leftover database pages. Two phone systems
-  never share a folder.
+- **Local cache.** `FileChatCacheStore` writes atomic JSON files (temp file plus rename) inside
+  one directory per phone system. Re-downloadable conversation snapshots, the last 100 messages
+  per thread and downloaded attachments live under the OS cache folder
+  (`<cache>/neopbx_chat/<encodedSystemId>/`). Unsent drafts (`drafts.json`) and offline outbox
+  items (`outbox.json`) live in non-evictable private storage excluded from device backups
+  (`noBackupFilesDir/neopbx_chat/` on Android, `Application Support/neopbx_chat/` with
+  `isExcludedFromBackup = true` on iOS) so OS cache purging cannot drop unsent text. Signing out
+  or removing a phone system deletes both directories recursively with no leftover database pages.
+  Two phone systems never share a folder.
 - **Notifications and push handoff.** The push workstream calls `ChatNotificationHandler`
   (`chatNotificationHandlerProvider`): `handleIncomingWake(systemId:, conversationId:, messageId:)`
   fetches the conversation and newest messages from that phone system, updates its cache and shows
   a local notification with inline reply unless the person is already looking at that conversation
   in the foreground. When the app is backgrounded while still connected to `/ws/console-events`,
   incoming `chat.message` events call `handleBackgroundLiveMessage`. Inline replies send directly
-  when online or enter that phone system's outbox when offline.
+  when online or enter that phone system's outbox when offline. When "Hide sender and message text"
+  is turned on under Settings (`NotificationSettings.hideMessagePreview`), chat notifications show
+  only `NeoPBX` and the localized "New message" text and omit the inline reply action even when OS
+  lock-screen previews stay enabled for other apps.
+- **Photo metadata removal.** Every photo chosen through "Choose a photo" or captured with
+  "Take a photo" has location and other non-display metadata removed before upload on both Android
+  (`PhotoMetadataStripper.kt` via `ImageDecoder` and `Bitmap.compress`) and iOS
+  (`PhotoMetadataStripper` in `AppDelegate.swift` via `ImageIO`), with `stripPhotoMetadata` in
+  `lib/features/chat/photo_metadata.dart` as a second pass before the multipart upload. Removed
+  metadata includes GPS coordinates, EXIF camera, device, lens, serial number and timestamp tags,
+  MakerNotes, TIFF tags, XMP, IPTC/Photoshop blocks, text comments (`COM`, `tEXt`, `zTXt`, `iTXt`,
+  `tIME`) and embedded thumbnails; display orientation, image pixels and colour profiles are
+  preserved. Formats or damaged images whose metadata cannot be removed are refused rather than
+  sent unstripped, with a notice telling the person to save as JPEG or PNG or use "Choose a file".
+  Files sent through "Choose a file" are left untouched.
 - **Platform channels.** `org.neopbx.app/chat_platform` handles system browser links, file and
   photo pickers, camera capture, opening or saving received files, and the cache folder.
   `org.neopbx.app/chat_notifications` shows and cancels local notifications and returns tap and
   inline-reply actions. Both live in `ios/Runner/AppDelegate.swift` and
-  `android/app/src/main/kotlin/org/neopbx/app/{ChatPlatform,ChatNotifications}.kt`.
+  `android/app/src/main/kotlin/org/neopbx/app/{ChatPlatform,PhotoMetadataStripper,ChatNotifications}.kt`.
 
 ## Voicemail
 
@@ -377,10 +399,12 @@ the voicemail tab branch in `router.dart`.
   `PATCH /api/me/queues/{id}`, `GET`/`PATCH /api/me/agent`) shows waiting counts, per-queue login,
   log in/out of all and taking or ending a break.
 - **Native channels**: `org.neopbx.app/contacts` (`lib/core/platform/device_contacts.dart`,
-  `DeviceContacts.kt`, `AppDelegate.swift`) checks permission, reads on-device contacts and saves a
-  new contact locally. `org.neopbx.app/recording_audio` (`lib/core/platform/recording_audio.dart`,
-  `RecordingAudio.kt`, `AppDelegate.swift`) plays recording WAV bytes with seeking and earpiece or
-  speaker routing.
+  `DeviceContacts.kt`, `AppDelegate.swift`) checks permission, reads on-device contacts (only
+  `READ_CONTACTS` on Android) and opens the phone's own add-contact sheet pre-filled with name and
+  number (`ContactsContract.Intents.Insert.ACTION` on Android without `WRITE_CONTACTS`,
+  `CNContactViewController(forNewContact:)` on iOS) instead of writing contacts silently.
+  `org.neopbx.app/recording_audio` (`lib/core/platform/recording_audio.dart`, `RecordingAudio.kt`,
+  `AppDelegate.swift`) plays recording WAV bytes with seeking and earpiece or speaker routing.
 
 ## The fake server
 

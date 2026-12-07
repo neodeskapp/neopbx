@@ -10,6 +10,15 @@ import 'matching.dart';
 import 'number_format.dart';
 import 'real_dial_contacts.dart';
 
+class _DialContactsRevision extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
+final _dialContactsRevisionProvider = NotifierProvider<_DialContactsRevision, int>(_DialContactsRevision.new);
+
 class _ContactsLifecycleObserver with WidgetsBindingObserver {
   _ContactsLifecycleObserver(this._onResume);
 
@@ -37,10 +46,8 @@ final Provider<DialContactsRepository> dialContactsProvider = Provider<DialConta
     final observer = _ContactsLifecycleObserver(() {
       unawaited(
         repo.refreshOnPermissionChange().then((changed) {
-          if (changed) {
-            ref
-              ..invalidate(dialMatchesProvider)
-              ..invalidate(lastDialledProvider);
+          if (changed && ref.mounted) {
+            ref.read(_dialContactsRevisionProvider.notifier).bump();
           }
         }),
       );
@@ -59,15 +66,13 @@ final Provider<DialContactsRepository> dialContactsProvider = Provider<DialConta
       final state = ext?['state'];
       if (id is String && state is String) {
         repo.applyPresenceUpdate(extensionId: id, line: state, ringing: state == 'ringing');
-        ref.invalidate(dialMatchesProvider);
+        ref.read(_dialContactsRevisionProvider.notifier).bump();
       }
       return;
     }
     if (msg.type == 'call.ended' || msg.type == LiveMessage.resync) {
       repo.invalidate();
-      ref
-        ..invalidate(dialMatchesProvider)
-        ..invalidate(lastDialledProvider);
+      ref.read(_dialContactsRevisionProvider.notifier).bump();
     }
   });
   return repo;
@@ -139,6 +144,7 @@ class DialController extends Notifier<DialState> {
 
 /// Up to three matches for what is typed.
 final FutureProvider<List<DialContact>> dialMatchesProvider = FutureProvider<List<DialContact>>((ref) async {
+  ref.watch(_dialContactsRevisionProvider);
   final typed = ref.watch(dialProvider.select((s) => s.typed));
   if (typed.isEmpty) return const [];
   final repo = ref.watch(dialContactsProvider);
@@ -146,6 +152,7 @@ final FutureProvider<List<DialContact>> dialMatchesProvider = FutureProvider<Lis
 });
 
 /// The last number dialled, for the redial row.
-final FutureProvider<DialContact?> lastDialledProvider = FutureProvider<DialContact?>(
-  (ref) => ref.watch(dialContactsProvider).lastDialled(),
-);
+final FutureProvider<DialContact?> lastDialledProvider = FutureProvider<DialContact?>((ref) {
+  ref.watch(_dialContactsRevisionProvider);
+  return ref.watch(dialContactsProvider).lastDialled();
+});

@@ -17,6 +17,8 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Fail closed for app-switcher snapshots before Flutter renders frame 1.
+        appSecurity.applyProtection(enabled = true, blockScreenshots = false)
         chatNotifications.handleIntent(intent)
     }
 
@@ -51,9 +53,10 @@ class MainActivity : FlutterFragmentActivity() {
         browserSignIn.onActivityResumed()
     }
 
-    @Deprecated("Overrides FlutterFragmentActivity.onActivityResult for document/camera pickers.")
+    @Deprecated("Overrides FlutterFragmentActivity.onActivityResult for document/camera pickers and contacts.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (chatPlatform.handleActivityResult(requestCode, resultCode, data)) return
+        if (deviceContacts.handleActivityResult(requestCode, resultCode)) return
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
     }

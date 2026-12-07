@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/generated/neopbx_api.g.dart';
+import '../../core/display_time.dart';
 import '../../design/widgets/avatar.dart';
 import '../../l10n/l10n.dart';
 import '../dialpad/number_format.dart';
@@ -159,8 +160,9 @@ bool mentionsMe(ChatMessage message, String me) => me.isNotEmpty && message.ment
 
 /// Local calendar day key (`YYYY-MM-DD`) of an RFC 3339 timestamp.
 String localDayKey(String iso) {
-  final dt = DateTime.tryParse(iso)?.toLocal();
-  if (dt == null) return '';
+  final parsed = DateTime.tryParse(iso);
+  if (parsed == null) return '';
+  final dt = toDisplayTime(parsed);
   final y = dt.year.toString().padLeft(4, '0');
   final m = dt.month.toString().padLeft(2, '0');
   final d = dt.day.toString().padLeft(2, '0');
@@ -461,16 +463,19 @@ String formatFileSize(int bytes) {
 
 /// Time of day as "09:42" (24-hour, tabular figures).
 String formatTimeOfDay(String iso) {
-  final dt = DateTime.tryParse(iso)?.toLocal();
-  if (dt == null) return '';
+  final parsed = DateTime.tryParse(iso);
+  if (parsed == null) return '';
+  final dt = toDisplayTime(parsed);
   return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
 }
 
 /// Day separator label: "Today", "Yesterday" or a localized date.
 String formatDayLabel(String iso, DateTime now, AppLocalizations l10n, String localeName) {
-  final dt = DateTime.tryParse(iso)?.toLocal();
-  if (dt == null) return '';
-  final today = DateTime(now.year, now.month, now.day);
+  final parsed = DateTime.tryParse(iso);
+  if (parsed == null) return '';
+  final dt = toDisplayTime(parsed);
+  final localNow = toDisplayTime(now);
+  final today = DateTime(localNow.year, localNow.month, localNow.day);
   final day = DateTime(dt.year, dt.month, dt.day);
   final diff = today.difference(day).inDays;
   if (diff == 0) return l10n.chatDayToday;
@@ -481,14 +486,16 @@ String formatDayLabel(String iso, DateTime now, AppLocalizations l10n, String lo
 /// Compact timestamp for a conversation list row.
 String formatConversationTime(String? iso, DateTime now, AppLocalizations l10n, String localeName) {
   if (iso == null || iso.isEmpty) return '';
-  final dt = DateTime.tryParse(iso)?.toLocal();
-  if (dt == null) return '';
-  final today = DateTime(now.year, now.month, now.day);
+  final parsed = DateTime.tryParse(iso);
+  if (parsed == null) return '';
+  final dt = toDisplayTime(parsed);
+  final localNow = toDisplayTime(now);
+  final today = DateTime(localNow.year, localNow.month, localNow.day);
   final day = DateTime(dt.year, dt.month, dt.day);
   final diff = today.difference(day).inDays;
   if (diff == 0) return formatTimeOfDay(iso);
   if (diff == 1) return l10n.chatDayYesterday;
-  if (dt.year == now.year) return DateFormat.MMMd(localeName).format(dt);
+  if (dt.year == localNow.year) return DateFormat.MMMd(localeName).format(dt);
   return DateFormat.yMMMd(localeName).format(dt);
 }
 

@@ -567,6 +567,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return '无法从此照片中移除位置数据。请将其另存为 JPEG 或 PNG，或使用“$chooseFile”。';
+  }
+
+  @override
   String get chatPick => '请从列表中选择一个会话。';
 
   @override
@@ -1726,6 +1731,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsNotifyCallsHint => '始终开启，避免漏接来电。';
+
+  @override
+  String get settingsNotifyHidePreview => '隐藏发送者和消息正文';
+
+  @override
+  String get settingsNotifyHidePreviewHint => '仅显示 NeoPBX 和新消息，不提供快捷回复。';
 
   @override
   String get settingsNotifyMessages => '消息';
@@ -3141,6 +3152,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return '無法從此照片移除位置資料。請另存為 JPEG 或 PNG，或使用「$chooseFile」。';
+  }
+
+  @override
   String get chatPick => '請從清單中選擇一個對話。';
 
   @override
@@ -4300,6 +4316,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsNotifyCallsHint => '一律開啟，避免漏接來電。';
+
+  @override
+  String get settingsNotifyHidePreview => '隱藏寄件者與訊息內容';
+
+  @override
+  String get settingsNotifyHidePreviewHint => '只顯示 NeoPBX 與新訊息，不提供快速回覆。';
 
   @override
   String get settingsNotifyMessages => '訊息';

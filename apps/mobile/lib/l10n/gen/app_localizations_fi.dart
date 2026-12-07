@@ -569,6 +569,11 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'Sijaintitietoja ei voitu poistaa tästä kuvasta. Tallenna se JPEG- tai PNG-muodossa tai käytä vaihtoehtoa $chooseFile.';
+  }
+
+  @override
   String get chatPick => 'Valitse keskustelu luettelosta.';
 
   @override
@@ -1742,6 +1747,12 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get settingsNotifyCallsHint => 'Aina päällä, jotta et menetä puheluita.';
+
+  @override
+  String get settingsNotifyHidePreview => 'Piilota lähettäjä ja viestin teksti';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Näyttää vain NeoPBX ja Uusi viesti, ilman pikavastausta.';
 
   @override
   String get settingsNotifyMessages => 'Viestit';

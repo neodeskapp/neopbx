@@ -56,6 +56,12 @@ class ChatPlatform(private val activity: Activity) {
                     result.success(dir.absolutePath)
                 }
 
+                "persistentDir" -> {
+                    val dir = File(activity.noBackupFilesDir, "neopbx_chat")
+                    dir.mkdirs()
+                    result.success(dir.absolutePath)
+                }
+
                 "pickFiles" -> {
                     startPending(REQ_PICK_FILES, result)
                     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -196,11 +202,25 @@ class ChatPlatform(private val activity: Activity) {
             }
 
             REQ_PICK_PHOTO -> {
-                if (resultCode != Activity.RESULT_OK || data?.data == null) {
+                val uri = data?.data
+                if (resultCode != Activity.RESULT_OK || uri == null) {
                     callback?.success(null)
                     return true
                 }
-                callback?.success(copyUriToCache(data.data!!))
+                Thread {
+                    val stripped = try {
+                        PhotoMetadataStripper.stripUriToCache(activity, uri)
+                    } catch (_: Throwable) {
+                        null
+                    }
+                    activity.runOnUiThread {
+                        if (stripped != null) {
+                            callback?.success(stripped)
+                        } else {
+                            callback?.error("photo_unsupported", "Photo metadata could not be removed", null)
+                        }
+                    }
+                }.start()
                 return true
             }
 
@@ -210,14 +230,22 @@ class ChatPlatform(private val activity: Activity) {
                     callback?.success(null)
                     return true
                 }
-                callback?.success(
-                    mapOf(
-                        "path" to cameraFile.absolutePath,
-                        "name" to cameraFile.name,
-                        "mimeType" to "image/jpeg",
-                        "sizeBytes" to cameraFile.length(),
-                    )
-                )
+                Thread {
+                    val stripped = try {
+                        PhotoMetadataStripper.stripFileToCache(activity, cameraFile, cameraFile.name, "image/jpeg")
+                    } catch (_: Throwable) {
+                        null
+                    } finally {
+                        cameraFile.delete()
+                    }
+                    activity.runOnUiThread {
+                        if (stripped != null) {
+                            callback?.success(stripped)
+                        } else {
+                            callback?.error("photo_unsupported", "Photo metadata could not be removed", null)
+                        }
+                    }
+                }.start()
                 return true
             }
 
