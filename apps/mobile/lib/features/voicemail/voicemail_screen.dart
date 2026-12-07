@@ -22,41 +22,37 @@ import 'voicemail_tab_badge.dart';
 class VoicemailScreen extends ConsumerWidget {
   const VoicemailScreen({super.key});
 
-  Future<void> _showMailboxSheet(
-    BuildContext context,
-    WidgetRef ref,
-    VoicemailState data, {
-    BuildContext? anchor,
-  }) => showNeoSheet<void>(
-    context: context,
-    anchor: anchor,
-    builder: (sheetContext, bottom) {
-      final l10n = sheetContext.l10n;
-      final selectedId = data.selectedBox?.id;
-      return NeoSheet(
-        title: l10n.voicemailBoxPicker,
-        bottom: bottom,
-        body: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final box in data.boxes)
-              OptionRow(
-                key: Key('voicemail_box_option_${box.id}'),
-                title: box.name.trim().isNotEmpty ? box.name.trim() : box.number,
-                subtitle: box.name.trim().isNotEmpty && box.number.trim().isNotEmpty ? box.number : null,
-                end: box.newMessages > 0 ? l10n.voicemailNewCount('${box.newMessages}') : null,
-                leading: const Icon(NeoIcons.voicemail),
-                selected: box.id == selectedId,
-                onPressed: () {
-                  Navigator.of(sheetContext).pop();
-                  unawaited(ref.read(voicemailControllerProvider.notifier).selectBox(box.id));
-                },
-              ),
-          ],
-        ),
+  Future<void> _showMailboxSheet(BuildContext context, WidgetRef ref, VoicemailState data, {BuildContext? anchor}) =>
+      showNeoSheet<void>(
+        context: context,
+        anchor: anchor,
+        builder: (sheetContext, bottom) {
+          final l10n = sheetContext.l10n;
+          final selectedId = data.selectedBox?.id;
+          return NeoSheet(
+            title: l10n.voicemailBoxPicker,
+            bottom: bottom,
+            body: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final box in data.boxes)
+                  OptionRow(
+                    key: Key('voicemail_box_option_${box.id}'),
+                    title: box.name.trim().isNotEmpty ? box.name.trim() : box.number,
+                    subtitle: box.name.trim().isNotEmpty && box.number.trim().isNotEmpty ? box.number : null,
+                    end: box.newMessages > 0 ? l10n.voicemailNewCount('${box.newMessages}') : null,
+                    leading: const Icon(NeoIcons.voicemail),
+                    selected: box.id == selectedId,
+                    onPressed: () {
+                      Navigator.of(sheetContext).pop();
+                      unawaited(ref.read(voicemailControllerProvider.notifier).selectBox(box.id));
+                    },
+                  ),
+              ],
+            ),
+          );
+        },
       );
-    },
-  );
 
   Future<void> _showForwardSheet(
     BuildContext context,
@@ -95,11 +91,7 @@ class VoicemailScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _openColleagueChat(
-    BuildContext context,
-    WidgetRef ref,
-    VoicemailEntry message,
-  ) async {
+  Future<void> _openColleagueChat(BuildContext context, WidgetRef ref, VoicemailEntry message) async {
     final controller = ref.read(voicemailControllerProvider.notifier);
     try {
       final convId = await controller.openColleagueChat(message);
@@ -131,11 +123,7 @@ class VoicemailScreen extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: NeoSpace.s7),
           child: Semantics(
             label: l10n.tabsVoicemail,
-            child: SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2, color: c.ink2),
-            ),
+            child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: c.ink2)),
           ),
         ),
       );
@@ -149,10 +137,7 @@ class VoicemailScreen extends ConsumerWidget {
           icon: forbidden ? NeoIcons.lock : NeoIcons.problem,
           title: l10n.tabsVoicemail,
           text: forbidden ? l10n.voicemailAccessDenied : l10n.voicemailLoadFailed,
-          action: NeoButton(
-            label: l10n.retry,
-            onPressed: () => ref.invalidate(voicemailControllerProvider),
-          ),
+          action: NeoButton(label: l10n.retry, onPressed: () => ref.invalidate(voicemailControllerProvider)),
         ),
       );
     }
@@ -167,11 +152,7 @@ class VoicemailScreen extends ConsumerWidget {
         backgroundColor: c.raised,
         onRefresh: () => ref.read(voicemailControllerProvider.notifier).refresh(),
         child: TabPage(
-          child: EmptyState(
-            icon: NeoIcons.voicemail,
-            title: l10n.voicemailEmptyTitle,
-            text: l10n.voicemailEmptyText,
-          ),
+          child: EmptyState(icon: NeoIcons.voicemail, title: l10n.voicemailEmptyTitle, text: l10n.voicemailEmptyText),
         ),
       );
     }
@@ -452,11 +433,7 @@ class _MessageListArea extends StatelessWidget {
 
     if (data.loadingMessages && data.messages.isEmpty) {
       return Center(
-        child: SizedBox(
-          width: 24,
-          height: 24,
-          child: CircularProgressIndicator(strokeWidth: 2, color: c.ink2),
-        ),
+        child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: c.ink2)),
       );
     }
 
@@ -725,10 +702,7 @@ class _ForwardSheetState extends State<_ForwardSheet> {
         children: [
           Text(l10n.voicemailForwardHint, style: NeoText.body.copyWith(color: c.ink2)),
           const SizedBox(height: NeoSpace.s3),
-          if (_error != null) ...[
-            NoticeBox(text: _error!),
-            const SizedBox(height: NeoSpace.s3),
-          ],
+          if (_error != null) ...[NoticeBox(text: _error!), const SizedBox(height: NeoSpace.s3)],
           if (widget.targets.isEmpty)
             Text(l10n.voicemailNoForwardTargets, style: NeoText.body.copyWith(color: c.ink))
           else

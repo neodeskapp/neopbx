@@ -53,11 +53,7 @@ class _VoicemailPlayerBarState extends ConsumerState<VoicemailPlayerBar> {
     VoicemailAudioRouteKind.wired => NeoIcons.audio,
   };
 
-  Future<void> _onRoutePressed(
-    BuildContext context,
-    VoicemailPlaybackState playback,
-    BuildContext anchor,
-  ) async {
+  Future<void> _onRoutePressed(BuildContext context, VoicemailPlaybackState playback, BuildContext anchor) async {
     final player = ref.read(voicemailPlayerProvider);
     final routes = playback.routes;
     if (routes.length <= 2) {
@@ -143,11 +139,7 @@ class _VoicemailPlayerBarState extends ConsumerState<VoicemailPlayerBar> {
                       )
                     : null,
                 child: isLoading
-                    ? SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: c.ink),
-                      )
+                    ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: c.ink))
                     : Icon(isPlaying ? NeoIcons.hold : NeoIcons.resume, size: 24, color: isPlaying ? c.inverse : c.ink),
               ),
             ),
@@ -171,9 +163,7 @@ class _VoicemailPlayerBarState extends ConsumerState<VoicemailPlayerBar> {
                     key: Key('voicemail_scrub_${widget.sourceKey}'),
                     value: currentMs,
                     max: maxMs,
-                    onChanged: isActive
-                        ? (v) => setState(() => _scrubMs = v)
-                        : null,
+                    onChanged: isActive ? (v) => setState(() => _scrubMs = v) : null,
                     onChangeEnd: isActive
                         ? (v) {
                             setState(() => _scrubMs = null);
@@ -275,10 +265,7 @@ class _PlayerChipButton extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: NeoText.caption.copyWith(
-                    color: active ? c.inverse : c.ink,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: NeoText.caption.copyWith(color: active ? c.inverse : c.ink, fontWeight: FontWeight.w500),
                 ),
               ),
             ],

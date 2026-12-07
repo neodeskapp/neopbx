@@ -517,14 +517,18 @@ String formatVoicemailWhen(
 }) {
   final local = receivedAt.toLocal();
   final localNow = now.toLocal();
-  final timeText =
-      '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+  final timeText = '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
   final today = DateTime(localNow.year, localNow.month, localNow.day);
   final day = DateTime(local.year, local.month, local.day);
   final diffDays = today.difference(day).inDays;
   if (diffDays == 0) return '$todayLabel, $timeText';
   if (diffDays == 1) return '$yesterdayLabel, $timeText';
-  final dateFormatter = local.year == localNow.year ? DateFormat.MMMd(locale) : DateFormat.yMMMd(locale);
+  DateFormat dateFormatter;
+  try {
+    dateFormatter = local.year == localNow.year ? DateFormat.MMMd(locale) : DateFormat.yMMMd(locale);
+  } on Object {
+    dateFormatter = local.year == localNow.year ? DateFormat.MMMd() : DateFormat.yMMMd();
+  }
   return '${dateFormatter.format(local)}, $timeText';
 }
 

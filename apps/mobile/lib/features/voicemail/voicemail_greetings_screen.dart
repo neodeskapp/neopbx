@@ -161,132 +161,137 @@ class _VoicemailGreetingsScreenState extends ConsumerState<VoicemailGreetingsScr
             padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s5),
             child: PageBar(backLabel: l10n.commonBack),
           ),
+          if (_notice != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, 0, NeoSpace.s5, NeoSpace.s2),
+              child: NoticeBox(text: _notice!),
+            ),
           Expanded(
-              child: box == null
-                  ? Center(
-                      child: EmptyState(
-                        icon: NeoIcons.voicemail,
-                        title: l10n.voicemailTabGreetings,
-                        text: l10n.voicemailNoBox,
-                      ),
-                    )
-                  : RefreshIndicator(
-                      color: c.ink,
-                      backgroundColor: c.raised,
-                      onRefresh: () => ref.read(voicemailGreetingsProvider(widget.boxId).notifier).refresh(),
-                      child: ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, NeoSpace.s2, NeoSpace.s5, NeoSpace.s6),
-                        children: [
-                          PageTitle(l10n.voicemailTabGreetings, subtitle: Text(box.displayLabel)),
-                          const SizedBox(height: NeoSpace.s4),
-                          if (!canEdit) ...[
-                            NoticeBox(icon: NeoIcons.lock, text: l10n.readOnlyPage),
-                            const SizedBox(height: NeoSpace.s3),
-                          ],
-                          if (_notice != null) ...[
-                            NoticeBox(text: _notice!),
-                            const SizedBox(height: NeoSpace.s3),
-                          ],
-                          GroupLabel(l10n.voicemailActiveGreeting),
-                          Container(
-                            key: const Key('voicemail_active_greeting_summary'),
-                            padding: const EdgeInsets.all(NeoSpace.s3),
-                            decoration: BoxDecoration(
-                              color: c.fill,
-                              borderRadius: BorderRadius.circular(NeoRadius.m),
-                              border: Border.all(color: c.line),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _activeSummary(l10n, box, now),
-                                  style: NeoText.rowTitle.copyWith(color: c.ink, fontWeight: FontWeight.w600),
-                                ),
-                                const SizedBox(height: NeoSpace.s1),
-                                Text(l10n.voicemailGreetingsIntro, style: NeoText.body.copyWith(color: c.ink2)),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: NeoSpace.s3),
-                          LineRow(
-                            key: const Key('voicemail_temporary_toggle'),
-                            icon: NeoIcons.voicemail,
-                            label: l10n.voicemailSetTemporary,
-                            switchValue: box.temporaryGreeting,
-                            onPressed: canEdit && !_savingTemp && box.hasGreeting(VoicemailGreetingKind.temporary)
-                                ? () => unawaited(_toggleTemporary(box))
-                                : null,
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s3),
-                            child: Text(
-                              box.hasGreeting(VoicemailGreetingKind.temporary)
-                                  ? l10n.voicemailSetTemporaryHelp
-                                  : l10n.voicemailSetTemporaryMissing,
-                              style: NeoText.caption.copyWith(color: c.ink2),
-                            ),
-                          ),
-                          if (greetingsAsync.isLoading && !greetingsAsync.hasValue)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: NeoSpace.s6),
-                              child: Center(
-                                child: SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: c.ink2),
-                                ),
-                              ),
-                            )
-                          else if (greetingsAsync.hasError && !greetingsAsync.hasValue)
-                            EmptyState(
-                              icon: greetingsAsync.error is ApiException &&
-                                      (greetingsAsync.error! as ApiException).status == 403
-                                  ? NeoIcons.lock
-                                  : NeoIcons.problem,
-                              title: l10n.voicemailTabGreetings,
-                              text: greetingsAsync.error is ApiException &&
-                                      (greetingsAsync.error! as ApiException).status == 403
-                                  ? l10n.voicemailAccessDenied
-                                  : l10n.voicemailGreetingsFailed,
-                              action: NeoButton(
-                                label: l10n.retry,
-                                onPressed: () =>
-                                    unawaited(ref.read(voicemailGreetingsProvider(widget.boxId).notifier).refresh()),
-                              ),
-                            )
-                          else ...[
-                            for (final kind in VoicemailGreetingKind.values)
-                              _GreetingSlotCard(
-                                kind: kind,
-                                title: _greetingTitle(l10n, kind),
-                                hint: _greetingHint(l10n, kind),
-                                item: (greetingsAsync.value ?? const []).where((g) => g.kind == kind).firstOrNull,
-                                active: _isKindActive(box, kind, now),
-                                canEdit: canEdit,
-                                sourceKey: greetingSourceKey(widget.boxId, kind),
-                                isSelectedInPlayer: playback.sourceKey == greetingSourceKey(widget.boxId, kind),
-                                onTogglePlay: (duration) async {
-                                  try {
-                                    await ref
-                                        .read(voicemailGreetingsProvider(widget.boxId).notifier)
-                                        .togglePlay(kind, fallbackDuration: duration);
-                                  } on ApiException catch (e) {
-                                    if (mounted) {
-                                      setState(() => _notice = e.message.isNotEmpty ? e.message : l10n.voicemailAudioFailed);
-                                    }
-                                  } on Object {
-                                    if (mounted) setState(() => _notice = l10n.voicemailAudioFailed);
-                                  }
-                                },
-                                onRecord: () => unawaited(_openRecorder(kind)),
-                                onDelete: () => unawaited(_confirmDelete(kind)),
-                              ),
-                          ],
-                        ],
-                      ),
+            child: box == null
+                ? Center(
+                    child: EmptyState(
+                      icon: NeoIcons.voicemail,
+                      title: l10n.voicemailTabGreetings,
+                      text: l10n.voicemailNoBox,
                     ),
+                  )
+                : RefreshIndicator(
+                    color: c.ink,
+                    backgroundColor: c.raised,
+                    onRefresh: () => ref.read(voicemailGreetingsProvider(widget.boxId).notifier).refresh(),
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, NeoSpace.s2, NeoSpace.s5, NeoSpace.s6),
+                      children: [
+                        PageTitle(l10n.voicemailTabGreetings, subtitle: Text(box.displayLabel)),
+                        const SizedBox(height: NeoSpace.s4),
+                        if (!canEdit) ...[
+                          NoticeBox(icon: NeoIcons.lock, text: l10n.readOnlyPage),
+                          const SizedBox(height: NeoSpace.s3),
+                        ],
+                        GroupLabel(l10n.voicemailActiveGreeting),
+                        Container(
+                          key: const Key('voicemail_active_greeting_summary'),
+                          padding: const EdgeInsets.all(NeoSpace.s3),
+                          decoration: BoxDecoration(
+                            color: c.fill,
+                            borderRadius: BorderRadius.circular(NeoRadius.m),
+                            border: Border.all(color: c.line),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _activeSummary(l10n, box, now),
+                                style: NeoText.rowTitle.copyWith(color: c.ink, fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: NeoSpace.s1),
+                              Text(l10n.voicemailGreetingsIntro, style: NeoText.body.copyWith(color: c.ink2)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: NeoSpace.s3),
+                        LineRow(
+                          key: const Key('voicemail_temporary_toggle'),
+                          icon: NeoIcons.voicemail,
+                          label: l10n.voicemailSetTemporary,
+                          switchValue: box.temporaryGreeting,
+                          onPressed: canEdit && !_savingTemp && box.hasGreeting(VoicemailGreetingKind.temporary)
+                              ? () => unawaited(_toggleTemporary(box))
+                              : null,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s3),
+                          child: Text(
+                            box.hasGreeting(VoicemailGreetingKind.temporary)
+                                ? l10n.voicemailSetTemporaryHelp
+                                : l10n.voicemailSetTemporaryMissing,
+                            style: NeoText.caption.copyWith(color: c.ink2),
+                          ),
+                        ),
+                        if (greetingsAsync.isLoading && !greetingsAsync.hasValue)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: NeoSpace.s6),
+                            child: Center(
+                              child: SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: c.ink2),
+                              ),
+                            ),
+                          )
+                        else if (greetingsAsync.hasError && !greetingsAsync.hasValue)
+                          EmptyState(
+                            icon:
+                                greetingsAsync.error is ApiException &&
+                                    (greetingsAsync.error! as ApiException).status == 403
+                                ? NeoIcons.lock
+                                : NeoIcons.problem,
+                            title: l10n.voicemailTabGreetings,
+                            text:
+                                greetingsAsync.error is ApiException &&
+                                    (greetingsAsync.error! as ApiException).status == 403
+                                ? l10n.voicemailAccessDenied
+                                : l10n.voicemailGreetingsFailed,
+                            action: NeoButton(
+                              label: l10n.retry,
+                              onPressed: () =>
+                                  unawaited(ref.read(voicemailGreetingsProvider(widget.boxId).notifier).refresh()),
+                            ),
+                          )
+                        else ...[
+                          for (final kind in VoicemailGreetingKind.values)
+                            _GreetingSlotCard(
+                              kind: kind,
+                              title: _greetingTitle(l10n, kind),
+                              hint: _greetingHint(l10n, kind),
+                              item: (greetingsAsync.value ?? const []).where((g) => g.kind == kind).firstOrNull,
+                              active: _isKindActive(box, kind, now),
+                              canEdit: canEdit,
+                              sourceKey: greetingSourceKey(widget.boxId, kind),
+                              isSelectedInPlayer: playback.sourceKey == greetingSourceKey(widget.boxId, kind),
+                              onTogglePlay: (duration) async {
+                                try {
+                                  await ref
+                                      .read(voicemailGreetingsProvider(widget.boxId).notifier)
+                                      .togglePlay(kind, fallbackDuration: duration);
+                                } on ApiException catch (e) {
+                                  if (mounted) {
+                                    setState(
+                                      () => _notice = e.message.isNotEmpty ? e.message : l10n.voicemailAudioFailed,
+                                    );
+                                  }
+                                } on Object {
+                                  if (mounted) setState(() => _notice = l10n.voicemailAudioFailed);
+                                }
+                              },
+                              onRecord: () => unawaited(_openRecorder(kind)),
+                              onDelete: () => unawaited(_confirmDelete(kind)),
+                            ),
+                        ],
+                      ],
+                    ),
+                  ),
           ),
         ],
       ),
@@ -351,10 +356,7 @@ class _GreetingSlotCard extends StatelessWidget {
                 Container(
                   key: Key('voicemail_greeting_active_${kind.wire}'),
                   padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s2, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: c.ink,
-                    borderRadius: BorderRadius.circular(NeoRadius.round),
-                  ),
+                  decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(NeoRadius.round)),
                   child: Text(
                     l10n.statusActive,
                     style: NeoText.caption.copyWith(color: c.inverse, fontWeight: FontWeight.w500),
@@ -506,7 +508,7 @@ class _GreetingRecorderSheetState extends ConsumerState<_GreetingRecorderSheet> 
   Future<void> _stopRecording() async {
     _elapsedTimer?.cancel();
     _elapsedTimer = null;
-    await _levelSub?.cancel();
+    unawaited(_levelSub?.cancel());
     _levelSub = null;
     final wav = await _recorder.stop();
     if (!mounted) {
@@ -602,9 +604,7 @@ class _GreetingRecorderSheetState extends ConsumerState<_GreetingRecorderSheet> 
     final reduceMotion = context.reduceMotion;
 
     final List<Widget> actions = switch (_phase) {
-      _RecorderPhase.checking => [
-        NeoButton(label: l10n.cancel, onPressed: () => Navigator.of(context).pop(false)),
-      ],
+      _RecorderPhase.checking => [NeoButton(label: l10n.cancel, onPressed: () => Navigator.of(context).pop(false))],
       _RecorderPhase.denied => [
         NeoButton(label: l10n.close, onPressed: () => Navigator.of(context).pop(false)),
         NeoButton(
@@ -646,9 +646,7 @@ class _GreetingRecorderSheetState extends ConsumerState<_GreetingRecorderSheet> 
           onPressed: () => unawaited(_upload()),
         ),
       ],
-      _RecorderPhase.uploading => [
-        NeoButton(label: l10n.save, kind: NeoButtonKind.primary),
-      ],
+      _RecorderPhase.uploading => [NeoButton(label: l10n.save, kind: NeoButtonKind.primary)],
     };
 
     final Widget body = switch (_phase) {
@@ -665,9 +663,17 @@ class _GreetingRecorderSheetState extends ConsumerState<_GreetingRecorderSheet> 
           const SizedBox(height: NeoSpace.s2),
           const StateMark(icon: NeoIcons.micOff),
           const SizedBox(height: NeoSpace.s4),
-          Text(l10n.callMicTitle, textAlign: TextAlign.center, style: NeoText.rowTitle.copyWith(color: c.ink)),
+          Text(
+            l10n.callMicTitle,
+            textAlign: TextAlign.center,
+            style: NeoText.rowTitle.copyWith(color: c.ink),
+          ),
           const SizedBox(height: NeoSpace.s2),
-          Text(l10n.voicemailMicDeniedText, textAlign: TextAlign.center, style: NeoText.body.copyWith(color: c.ink2)),
+          Text(
+            l10n.voicemailMicDeniedText,
+            textAlign: TextAlign.center,
+            style: NeoText.body.copyWith(color: c.ink2),
+          ),
         ],
       ),
       _RecorderPhase.ready => Column(
@@ -675,10 +681,7 @@ class _GreetingRecorderSheetState extends ConsumerState<_GreetingRecorderSheet> 
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(widget.greetingHint, style: NeoText.body.copyWith(color: c.ink2)),
-          if (_error != null) ...[
-            const SizedBox(height: NeoSpace.s3),
-            NoticeBox(text: _error!),
-          ],
+          if (_error != null) ...[const SizedBox(height: NeoSpace.s3), NoticeBox(text: _error!)],
         ],
       ),
       _RecorderPhase.recording => Column(
@@ -734,10 +737,7 @@ class _GreetingRecorderSheetState extends ConsumerState<_GreetingRecorderSheet> 
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (_error != null) ...[
-            NoticeBox(text: _error!),
-            const SizedBox(height: NeoSpace.s3),
-          ],
+          if (_error != null) ...[NoticeBox(text: _error!), const SizedBox(height: NeoSpace.s3)],
           VoicemailPlayerBar(
             sourceKey: _previewKey,
             fallbackDuration: _recordedWav == null ? _elapsed : wavDuration(_recordedWav!),

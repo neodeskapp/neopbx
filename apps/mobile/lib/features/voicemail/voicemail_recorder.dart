@@ -78,11 +78,7 @@ class RecordVoicemailGreetingRecorder implements VoicemailGreetingRecorder {
   Future<void> start() async {
     if (_recording) return;
     _pcmChunks.clear();
-    const config = RecordConfig(
-      encoder: AudioEncoder.pcm16bits,
-      sampleRate: greetingSampleRate,
-      numChannels: 1,
-    );
+    const config = RecordConfig(encoder: AudioEncoder.pcm16bits, sampleRate: greetingSampleRate, numChannels: 1);
     final stream = await _recorder.startStream(config);
     _recording = true;
     const maxPcmBytes = greetingSampleRate * 2 * 600; // 10 minutes

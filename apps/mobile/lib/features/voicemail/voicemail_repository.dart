@@ -458,8 +458,7 @@ class FakeVoicemailRepository implements VoicemailRepository {
         duration: const Duration(seconds: 24),
         sizeBytes: 384044,
         heard: false,
-        transcript:
-            'Hello Clara, this is Praxis Dr. Albrecht. Could you call us back about the phone at reception? We will be here until four. Thank you.',
+        transcript: 'Hello Clara, this is Praxis Dr. Albrecht. Could you call us back about the phone at reception? We will be here until four. Thank you.',
         transcriptStatus: 'done',
       ),
       VoicemailEntry(
@@ -473,8 +472,7 @@ class FakeVoicemailRepository implements VoicemailRepository {
         duration: const Duration(seconds: 18),
         sizeBytes: 288044,
         heard: false,
-        transcript:
-            'Hi Clara, Jonas here. Can we go over the forwarding rules for the Support line before nine?',
+        transcript: 'Hi Clara, Jonas here. Can we go over the forwarding rules for the Support line before nine?',
         transcriptStatus: 'done',
       ),
       VoicemailEntry(
@@ -535,14 +533,8 @@ class FakeVoicemailRepository implements VoicemailRepository {
     ];
     return FakeVoicemailRepository(
       boxes: singleBox ? [ownBox] : [ownBox, supportBox],
-      messagesByBox: {
-        'box-200': ownMessages,
-        if (!singleBox) 'box-700': supportMessages,
-      },
-      greetingsByBox: {
-        'box-200': ownGreetings,
-        if (!singleBox) 'box-700': supportGreetings,
-      },
+      messagesByBox: {'box-200': ownMessages, if (!singleBox) 'box-700': supportMessages},
+      greetingsByBox: {'box-200': ownGreetings, if (!singleBox) 'box-700': supportGreetings},
       extraForwardTargets: const [
         VoicemailForwardTarget(id: 'box-201', number: '201', name: 'Jonas Weber', kind: 'extension'),
         VoicemailForwardTarget(id: 'box-202', number: '202', name: 'Lea Brandt', kind: 'extension'),

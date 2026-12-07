@@ -89,8 +89,18 @@ class AudioSessionVoicemailPlatform implements VoicemailAudioPlatform {
   bool _keepAlive = false;
   bool _initialized = false;
   List<VoicemailAudioRoute> _routes = const [
-    VoicemailAudioRoute(id: VoicemailAudioRoute.earpieceId, name: '', kind: VoicemailAudioRouteKind.earpiece, active: true),
-    VoicemailAudioRoute(id: VoicemailAudioRoute.speakerId, name: '', kind: VoicemailAudioRouteKind.speaker, active: false),
+    VoicemailAudioRoute(
+      id: VoicemailAudioRoute.earpieceId,
+      name: '',
+      kind: VoicemailAudioRouteKind.earpiece,
+      active: true,
+    ),
+    VoicemailAudioRoute(
+      id: VoicemailAudioRoute.speakerId,
+      name: '',
+      kind: VoicemailAudioRouteKind.speaker,
+      active: false,
+    ),
   ];
 
   bool get proximityEnabled => _proximityEnabled;

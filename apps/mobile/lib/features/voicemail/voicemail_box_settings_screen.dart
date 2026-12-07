@@ -225,176 +225,177 @@ class _VoicemailBoxSettingsScreenState extends ConsumerState<VoicemailBoxSetting
             padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s5),
             child: PageBar(backLabel: l10n.commonBack),
           ),
+          if (_notice != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, 0, NeoSpace.s5, NeoSpace.s2),
+              child: NoticeBox(text: _notice!),
+            ),
           Expanded(
-              child: box == null
-                  ? Center(
-                      child: EmptyState(
+            child: box == null
+                ? Center(
+                    child: EmptyState(
+                      icon: NeoIcons.voicemail,
+                      title: l10n.voicemailTabSettings,
+                      text: l10n.voicemailNoBox,
+                    ),
+                  )
+                : ListView(
+                    padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, NeoSpace.s2, NeoSpace.s5, NeoSpace.s6),
+                    children: [
+                      PageTitle(l10n.voicemailTabSettings, subtitle: Text(box.displayLabel)),
+                      const SizedBox(height: NeoSpace.s4),
+                      if (!canEdit) ...[
+                        NoticeBox(icon: NeoIcons.lock, text: l10n.readOnlyPage),
+                        const SizedBox(height: NeoSpace.s3),
+                      ],
+                      GroupLabel(l10n.voicemailGroupAdmin),
+                      LineRow(
+                        key: const Key('voicemail_setting_enabled'),
                         icon: NeoIcons.voicemail,
-                        title: l10n.voicemailTabSettings,
-                        text: l10n.voicemailNoBox,
+                        label: l10n.voicemailSetEnabled,
+                        switchValue: _enabled,
+                        onPressed: canEdit ? () => setState(() => _enabled = !_enabled) : null,
                       ),
-                    )
-                  : ListView(
-                      padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, NeoSpace.s2, NeoSpace.s5, NeoSpace.s6),
-                      children: [
-                        PageTitle(l10n.voicemailTabSettings, subtitle: Text(box.displayLabel)),
-                        const SizedBox(height: NeoSpace.s4),
-                        if (!canEdit) ...[
-                          NoticeBox(icon: NeoIcons.lock, text: l10n.readOnlyPage),
-                          const SizedBox(height: NeoSpace.s3),
-                        ],
-                        if (_notice != null) ...[
-                          NoticeBox(text: _notice!),
-                          const SizedBox(height: NeoSpace.s3),
-                        ],
-                        GroupLabel(l10n.voicemailGroupAdmin),
+                      Padding(
+                        padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s2),
+                        child: Text(l10n.voicemailSetEnabledHelp, style: NeoText.caption.copyWith(color: c.ink2)),
+                      ),
+                      if (!box.isShared) ...[
                         LineRow(
-                          key: const Key('voicemail_setting_enabled'),
-                          icon: NeoIcons.voicemail,
-                          label: l10n.voicemailSetEnabled,
-                          switchValue: _enabled,
-                          onPressed: canEdit ? () => setState(() => _enabled = !_enabled) : null,
+                          key: const Key('voicemail_setting_unanswered'),
+                          icon: NeoIcons.call,
+                          label: l10n.voicemailSetTakeUnanswered,
+                          switchValue: _takeUnanswered,
+                          onPressed: canEdit ? () => setState(() => _takeUnanswered = !_takeUnanswered) : null,
                         ),
                         Padding(
                           padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s2),
-                          child: Text(l10n.voicemailSetEnabledHelp, style: NeoText.caption.copyWith(color: c.ink2)),
-                        ),
-                        if (!box.isShared) ...[
-                          LineRow(
-                            key: const Key('voicemail_setting_unanswered'),
-                            icon: NeoIcons.call,
-                            label: l10n.voicemailSetTakeUnanswered,
-                            switchValue: _takeUnanswered,
-                            onPressed: canEdit ? () => setState(() => _takeUnanswered = !_takeUnanswered) : null,
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s2),
-                            child: Text(
-                              l10n.voicemailSetTakeUnansweredHelp,
-                              style: NeoText.caption.copyWith(color: c.ink2),
-                            ),
-                          ),
-                        ],
-                        Builder(
-                          builder: (anchor) => NeoRow(
-                            key: const Key('voicemail_setting_delivery'),
-                            leading: const Icon(NeoIcons.notifications),
-                            title: l10n.voicemailSetDelivery,
-                            subtitle: _deliveryLabel(l10n, _delivery),
-                            trailing: Icon(
-                              Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : NeoIcons.next,
-                              color: c.ink2,
-                            ),
-                            onPressed: canEdit ? () => unawaited(_pickDelivery(anchor)) : null,
+                          child: Text(
+                            l10n.voicemailSetTakeUnansweredHelp,
+                            style: NeoText.caption.copyWith(color: c.ink2),
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s3),
-                          child: Text(l10n.voicemailSetDeliveryHelp, style: NeoText.caption.copyWith(color: c.ink2)),
-                        ),
-                        NeoTextField(
-                          fieldKey: const Key('voicemail_setting_mail'),
-                          label: l10n.voicemailSetMailAddress,
-                          hint: l10n.voicemailSetMailAddressHelp,
-                          controller: _mailController,
-                          keyboardType: TextInputType.emailAddress,
-                          textDirection: TextDirection.ltr,
-                          enabled: canEdit,
-                          errorText: _mailError,
-                          onChanged: (_) {
-                            if (_mailError != null) setState(() => _mailError = null);
-                          },
-                        ),
-                        const SizedBox(height: NeoSpace.s4),
-                        GroupLabel(l10n.voicemailSetPin),
-                        if (box.isLocked(now)) ...[
-                          NoticeBox(
-                            icon: NeoIcons.lock,
-                            text:
-                                '${l10n.voicemailLockedUntil} ${formatVoicemailWhen(box.lockedUntil!, now: now, todayLabel: l10n.today, yesterdayLabel: l10n.yesterday, locale: locale)}',
-                          ),
-                          const SizedBox(height: NeoSpace.s2),
-                          Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: NeoButton(
-                              key: const Key('voicemail_unlock_button'),
-                              label: l10n.voicemailUnlock,
-                              onPressed: canEdit && !_unlocking ? () => unawaited(_unlock(box)) : null,
-                            ),
-                          ),
-                          const SizedBox(height: NeoSpace.s3),
-                        ],
-                        NeoRow(
-                          key: const Key('voicemail_setting_pin'),
-                          leading: const Icon(NeoIcons.lock),
-                          title: l10n.voicemailSetPin,
-                          subtitle: box.pinSet ? l10n.voicemailPinSetHelp : l10n.voicemailPinUnsetHelp,
-                          trailing: Text(
-                            box.pinSet ? l10n.voicemailPinChange : l10n.voicemailPinChoose,
-                            style: NeoText.bodyStrong.copyWith(color: c.ink2),
-                          ),
-                          onPressed: canEdit ? () => unawaited(_openPinSheet(box)) : null,
-                        ),
-                        const SizedBox(height: NeoSpace.s4),
-                        GroupLabel(l10n.voicemailGroupMenu),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: NeoSpace.s2),
-                          child: Text(l10n.voicemailGroupMenuDesc, style: NeoText.body.copyWith(color: c.ink2)),
-                        ),
-                        if (!box.isShared) ...[
-                          LineRow(
-                            key: const Key('voicemail_setting_skip_pin'),
-                            icon: NeoIcons.deskPhone,
-                            label: l10n.voicemailSetSkipPin,
-                            switchValue: _skipPinOwnDevice,
-                            onPressed: canEdit ? () => setState(() => _skipPinOwnDevice = !_skipPinOwnDevice) : null,
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s2),
-                            child: Text(l10n.voicemailSetSkipPinHelp, style: NeoText.caption.copyWith(color: c.ink2)),
-                          ),
-                        ],
-                        LineRow(
-                          key: const Key('voicemail_setting_play_caller'),
-                          icon: NeoIcons.person,
-                          label: l10n.voicemailSetPlayCallerId,
-                          switchValue: _playCallerId,
-                          onPressed: canEdit ? () => setState(() => _playCallerId = !_playCallerId) : null,
-                        ),
-                        LineRow(
-                          key: const Key('voicemail_setting_play_time'),
-                          icon: NeoIcons.recent,
-                          label: l10n.voicemailSetPlayReceivedAt,
-                          switchValue: _playReceivedAt,
-                          onPressed: canEdit ? () => setState(() => _playReceivedAt = !_playReceivedAt) : null,
-                        ),
-                        Builder(
-                          builder: (anchor) => NeoRow(
-                            key: const Key('voicemail_setting_language'),
-                            leading: const Icon(NeoIcons.language),
-                            title: l10n.voicemailSetLanguage,
-                            subtitle: _languageLabel(l10n, _language),
-                            trailing: Icon(
-                              Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : NeoIcons.next,
-                              color: c.ink2,
-                            ),
-                            onPressed: canEdit ? () => unawaited(_pickLanguage(anchor)) : null,
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s5),
-                          child: Text(l10n.voicemailSetLanguageHelp, style: NeoText.caption.copyWith(color: c.ink2)),
-                        ),
-                        if (canEdit)
-                          NeoButton(
-                            key: const Key('voicemail_settings_save'),
-                            label: l10n.save,
-                            kind: NeoButtonKind.primary,
-                            expand: true,
-                            onPressed: _saving ? null : () => unawaited(_save(box)),
-                          ),
                       ],
-                    ),
+                      Builder(
+                        builder: (anchor) => NeoRow(
+                          key: const Key('voicemail_setting_delivery'),
+                          leading: const Icon(NeoIcons.notifications),
+                          title: l10n.voicemailSetDelivery,
+                          subtitle: _deliveryLabel(l10n, _delivery),
+                          trailing: Icon(
+                            Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : NeoIcons.next,
+                            color: c.ink2,
+                          ),
+                          onPressed: canEdit ? () => unawaited(_pickDelivery(anchor)) : null,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s3),
+                        child: Text(l10n.voicemailSetDeliveryHelp, style: NeoText.caption.copyWith(color: c.ink2)),
+                      ),
+                      NeoTextField(
+                        fieldKey: const Key('voicemail_setting_mail'),
+                        label: l10n.voicemailSetMailAddress,
+                        hint: l10n.voicemailSetMailAddressHelp,
+                        controller: _mailController,
+                        keyboardType: TextInputType.emailAddress,
+                        textDirection: TextDirection.ltr,
+                        enabled: canEdit,
+                        errorText: _mailError,
+                        onChanged: (_) {
+                          if (_mailError != null) setState(() => _mailError = null);
+                        },
+                      ),
+                      const SizedBox(height: NeoSpace.s4),
+                      GroupLabel(l10n.voicemailSetPin),
+                      if (box.isLocked(now)) ...[
+                        NoticeBox(
+                          icon: NeoIcons.lock,
+                          text:
+                              '${l10n.voicemailLockedUntil} ${formatVoicemailWhen(box.lockedUntil!, now: now, todayLabel: l10n.today, yesterdayLabel: l10n.yesterday, locale: locale)}',
+                        ),
+                        const SizedBox(height: NeoSpace.s2),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: NeoButton(
+                            key: const Key('voicemail_unlock_button'),
+                            label: l10n.voicemailUnlock,
+                            onPressed: canEdit && !_unlocking ? () => unawaited(_unlock(box)) : null,
+                          ),
+                        ),
+                        const SizedBox(height: NeoSpace.s3),
+                      ],
+                      NeoRow(
+                        key: const Key('voicemail_setting_pin'),
+                        leading: const Icon(NeoIcons.lock),
+                        title: l10n.voicemailSetPin,
+                        subtitle: box.pinSet ? l10n.voicemailPinSetHelp : l10n.voicemailPinUnsetHelp,
+                        trailing: Text(
+                          box.pinSet ? l10n.voicemailPinChange : l10n.voicemailPinChoose,
+                          style: NeoText.bodyStrong.copyWith(color: c.ink2),
+                        ),
+                        onPressed: canEdit ? () => unawaited(_openPinSheet(box)) : null,
+                      ),
+                      const SizedBox(height: NeoSpace.s4),
+                      GroupLabel(l10n.voicemailGroupMenu),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: NeoSpace.s2),
+                        child: Text(l10n.voicemailGroupMenuDesc, style: NeoText.body.copyWith(color: c.ink2)),
+                      ),
+                      if (!box.isShared) ...[
+                        LineRow(
+                          key: const Key('voicemail_setting_skip_pin'),
+                          icon: NeoIcons.deskPhone,
+                          label: l10n.voicemailSetSkipPin,
+                          switchValue: _skipPinOwnDevice,
+                          onPressed: canEdit ? () => setState(() => _skipPinOwnDevice = !_skipPinOwnDevice) : null,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s2),
+                          child: Text(l10n.voicemailSetSkipPinHelp, style: NeoText.caption.copyWith(color: c.ink2)),
+                        ),
+                      ],
+                      LineRow(
+                        key: const Key('voicemail_setting_play_caller'),
+                        icon: NeoIcons.person,
+                        label: l10n.voicemailSetPlayCallerId,
+                        switchValue: _playCallerId,
+                        onPressed: canEdit ? () => setState(() => _playCallerId = !_playCallerId) : null,
+                      ),
+                      LineRow(
+                        key: const Key('voicemail_setting_play_time'),
+                        icon: NeoIcons.recent,
+                        label: l10n.voicemailSetPlayReceivedAt,
+                        switchValue: _playReceivedAt,
+                        onPressed: canEdit ? () => setState(() => _playReceivedAt = !_playReceivedAt) : null,
+                      ),
+                      Builder(
+                        builder: (anchor) => NeoRow(
+                          key: const Key('voicemail_setting_language'),
+                          leading: const Icon(NeoIcons.language),
+                          title: l10n.voicemailSetLanguage,
+                          subtitle: _languageLabel(l10n, _language),
+                          trailing: Icon(
+                            Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : NeoIcons.next,
+                            color: c.ink2,
+                          ),
+                          onPressed: canEdit ? () => unawaited(_pickLanguage(anchor)) : null,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s5),
+                        child: Text(l10n.voicemailSetLanguageHelp, style: NeoText.caption.copyWith(color: c.ink2)),
+                      ),
+                      if (canEdit)
+                        NeoButton(
+                          key: const Key('voicemail_settings_save'),
+                          label: l10n.save,
+                          kind: NeoButtonKind.primary,
+                          expand: true,
+                          onPressed: _saving ? null : () => unawaited(_save(box)),
+                        ),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -493,10 +494,7 @@ class _PinSheetState extends ConsumerState<_PinSheet> {
         children: [
           Text(l10n.voicemailPinRules, style: NeoText.body.copyWith(color: c.ink2)),
           const SizedBox(height: NeoSpace.s3),
-          if (_serverError != null) ...[
-            NoticeBox(text: _serverError!),
-            const SizedBox(height: NeoSpace.s3),
-          ],
+          if (_serverError != null) ...[NoticeBox(text: _serverError!), const SizedBox(height: NeoSpace.s3)],
           NeoTextField(
             fieldKey: const Key('voicemail_pin_new_field'),
             label: l10n.voicemailPinNew,

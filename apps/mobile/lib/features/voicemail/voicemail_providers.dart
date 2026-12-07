@@ -237,7 +237,13 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
           boxes.firstOrNull;
       if (selected == null) {
         state = AsyncData(
-          current.copyWith(boxes: boxes, messages: const [], totalMessages: 0, clearExpanded: true, clearMessagesError: true),
+          current.copyWith(
+            boxes: boxes,
+            messages: const [],
+            totalMessages: 0,
+            clearExpanded: true,
+            clearMessagesError: true,
+          ),
         );
         return;
       }
@@ -245,8 +251,7 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
       if (gen != _loadGeneration) return;
       final pendingId = current.pendingDelete?.message.id;
       final visible = pendingId == null ? page.items : page.items.where((m) => m.id != pendingId).toList();
-      final keepExpanded =
-          current.expandedMessageId != null && visible.any((m) => m.id == current.expandedMessageId);
+      final keepExpanded = current.expandedMessageId != null && visible.any((m) => m.id == current.expandedMessageId);
       state = AsyncData(
         current.copyWith(
           boxes: boxes,
@@ -522,12 +527,7 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
     }
 
     final remaining = [...current.messages]..removeAt(index);
-    final boxes = _adjustBoxCount(
-      current.boxes,
-      message.boxId,
-      newDelta: message.heard ? 0 : -1,
-      totalDelta: -1,
-    );
+    final boxes = _adjustBoxCount(current.boxes, message.boxId, newDelta: message.heard ? 0 : -1, totalDelta: -1);
     state = AsyncData(
       current.copyWith(
         boxes: boxes,
@@ -598,12 +598,7 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
       );
       final msg = e is ApiException && e.message.isNotEmpty ? e.message : null;
       state = AsyncData(
-        latest.copyWith(
-          boxes: boxes,
-          messages: restored,
-          totalMessages: latest.totalMessages + 1,
-          notice: msg,
-        ),
+        latest.copyWith(boxes: boxes, messages: restored, totalMessages: latest.totalMessages + 1, notice: msg),
       );
     }
   }
@@ -702,21 +697,17 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
     state = AsyncData(message == null ? current.copyWith(clearNotice: true) : current.copyWith(notice: message));
   }
 
-  List<VoicemailBox> _adjustBoxCount(
-    List<VoicemailBox> boxes,
-    String boxId, {
-    int newDelta = 0,
-    int totalDelta = 0,
-  }) => [
-    for (final b in boxes)
-      if (b.id == boxId)
-        b.copyWith(
-          newMessages: (b.newMessages + newDelta).clamp(0, 1 << 30),
-          totalMessages: (b.totalMessages + totalDelta).clamp(0, 1 << 30),
-        )
-      else
-        b,
-  ];
+  List<VoicemailBox> _adjustBoxCount(List<VoicemailBox> boxes, String boxId, {int newDelta = 0, int totalDelta = 0}) =>
+      [
+        for (final b in boxes)
+          if (b.id == boxId)
+            b.copyWith(
+              newMessages: (b.newMessages + newDelta).clamp(0, 1 << 30),
+              totalMessages: (b.totalMessages + totalDelta).clamp(0, 1 << 30),
+            )
+          else
+            b,
+      ];
 }
 
 /// Manages the greetings of one mailbox.

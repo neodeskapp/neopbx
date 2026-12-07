@@ -53,14 +53,12 @@ class VoicemailMessageDetail extends StatelessWidget {
     final locale = Localizations.localeOf(context).toLanguageTag();
 
     final remoteTranscript = transcriptState?.value;
-    final transcriptText =
-        (remoteTranscript != null && remoteTranscript.text.trim().isNotEmpty)
-            ? remoteTranscript.text.trim()
-            : message.transcript.trim();
-    final transcriptStatus =
-        (remoteTranscript != null && remoteTranscript.state.isNotEmpty)
-            ? remoteTranscript.state
-            : message.transcriptStatus;
+    final transcriptText = (remoteTranscript != null && remoteTranscript.text.trim().isNotEmpty)
+        ? remoteTranscript.text.trim()
+        : message.transcript.trim();
+    final transcriptStatus = (remoteTranscript != null && remoteTranscript.state.isNotEmpty)
+        ? remoteTranscript.state
+        : message.transcriptStatus;
     final summaryText = remoteTranscript?.summary.trim() ?? '';
     final summaryPending = remoteTranscript?.summaryState == 'pending';
     final transcriptError = remoteTranscript?.error.trim() ?? '';
@@ -87,10 +85,7 @@ class VoicemailMessageDetail extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (isTabletDetail) ...[
-          PageTitle(
-            message.displayCaller(l10n.voicemailUnknownCaller),
-            subtitle: Text(headerFacts),
-          ),
+          PageTitle(message.displayCaller(l10n.voicemailUnknownCaller), subtitle: Text(headerFacts)),
           const SizedBox(height: NeoSpace.s4),
         ],
         VoicemailPlayerBar(
@@ -142,10 +137,7 @@ class VoicemailMessageDetail extends StatelessWidget {
           ),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: NeoTextButton(
-              label: l10n.speechMakeTranscriptAgain,
-              onPressed: onRequestTranscript,
-            ),
+            child: NeoTextButton(label: l10n.speechMakeTranscriptAgain, onPressed: onRequestTranscript),
           ),
         ] else if (transcriptStatus == 'done') ...[
           const SizedBox(height: NeoSpace.s3),

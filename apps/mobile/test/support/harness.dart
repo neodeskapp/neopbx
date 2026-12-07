@@ -51,6 +51,7 @@ Future<ProviderContainer> pumpApp(
   List<PhoneSystem>? systems,
   Size size = const Size(390, 844),
   List<Override> overrides = const [],
+  bool includeVoicemailDefaults = true,
   double textScale = 1,
   Locale? locale,
   double pixelRatio = 3,
@@ -71,26 +72,28 @@ Future<ProviderContainer> pumpApp(
     overrides: [
       preferencesProvider.overrideWithValue(prefs),
       secretStoreProvider.overrideWithValue(secrets),
-      voicemailRepositoryProvider.overrideWith((ref) {
-        final repo = FakeVoicemailRepository.empty();
-        ref.onDispose(() => unawaited(repo.dispose()));
-        return repo;
-      }),
-      voicemailAudioPlatformProvider.overrideWith((ref) {
-        final platform = FakeVoicemailAudioPlatform();
-        ref.onDispose(() => unawaited(platform.dispose()));
-        return platform;
-      }),
-      voicemailPlayerProvider.overrideWith((ref) {
-        final player = FakeVoicemailAudioPlayer(ref.watch(voicemailAudioPlatformProvider));
-        ref.onDispose(() => unawaited(player.dispose()));
-        return player;
-      }),
-      voicemailRecorderProvider.overrideWith((ref) {
-        final recorder = FakeVoicemailGreetingRecorder();
-        ref.onDispose(() => unawaited(recorder.dispose()));
-        return recorder;
-      }),
+      if (includeVoicemailDefaults) ...[
+        voicemailRepositoryProvider.overrideWith((ref) {
+          final repo = FakeVoicemailRepository.empty();
+          ref.onDispose(() => unawaited(repo.dispose()));
+          return repo;
+        }),
+        voicemailAudioPlatformProvider.overrideWith((ref) {
+          final platform = FakeVoicemailAudioPlatform();
+          ref.onDispose(() => unawaited(platform.dispose()));
+          return platform;
+        }),
+        voicemailPlayerProvider.overrideWith((ref) {
+          final player = FakeVoicemailAudioPlayer(ref.watch(voicemailAudioPlatformProvider));
+          ref.onDispose(() => unawaited(player.dispose()));
+          return player;
+        }),
+        voicemailRecorderProvider.overrideWith((ref) {
+          final recorder = FakeVoicemailGreetingRecorder();
+          ref.onDispose(() => unawaited(recorder.dispose()));
+          return recorder;
+        }),
+      ],
       ...overrides,
     ],
   );

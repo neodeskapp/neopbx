@@ -23,10 +23,7 @@ class VoicemailCountPill extends StatelessWidget {
         constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: c.ink,
-          borderRadius: BorderRadius.circular(NeoRadius.round),
-        ),
+        decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(NeoRadius.round)),
         child: Text(
           text,
           maxLines: 1,
