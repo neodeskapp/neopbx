@@ -244,7 +244,7 @@ the number of digits, never the digits), and the actions of calls.md and transfe
 
 ## The console
 
-The **API** page (`/developer`) links the OpenAPI description, names the API's address, the events
+The **API** page (`/admin/settings/integrations/api`) links the OpenAPI description, names the API's address, the events
 socket and the MCP endpoint, lists the event catalogue with an example of each event and, with
 `route.view`, the route points; `route.edit` adds, changes and deletes them there.
 

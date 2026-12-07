@@ -12,7 +12,7 @@ The code:
 | `neopbx-server/ringgroups` | The tables, the engine's applications (`ring_group`, `page`, `intercom`), the auto-answer data, the intercom code in the directory |
 | `neopbx-server/console/routes/ringgroups` | The API |
 | `neopbx-server/engine/groups.go` | The engine's helpers the applications use (below) |
-| `web-ui/src/lib/ringgroups`, `web-ui/src/routes/(console)/ring-groups`, `.../paging-groups` | The console pages, the member list and the destination picker |
+| `web-ui/src/lib/ringgroups`, `web-ui/src/routes/(console)/admin/incoming-calls/ring-groups`, `.../admin/devices/paging` | The console pages, the member list and the destination picker |
 
 ## Ring groups
 
@@ -152,12 +152,12 @@ neopbx intercom set --code '*9' --scope department
 
 ## The console
 
-- **Ring groups** (`/ring-groups`): the list with number, name, strategy, members and where
+- **Ring groups** (`/admin/incoming-calls/ring-groups`, under **Admin › Incoming calls**): the list with number, name, strategy, members and where
   unanswered calls go; a sheet to add or change one with the strategy, the ring time, the
   members and the destination picker. Members are ordered by dragging a row by its handle, by Alt
   and an arrow key, by picking a row up with Space and moving it with the arrows, or through the
   row menu; each move is announced.
-- **Paging groups** (`/paging-groups`): the list with members and who may page; a sheet with the
+- **Paging** (`/admin/devices/paging`, under **Admin › Devices**): the list with members and who may page; a sheet with the
   members, who may page (with the list of senders), whether phones in a call are paged and the
   longest page; the intercom code and scope below the list, changed in a dialog.
 

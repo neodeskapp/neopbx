@@ -5,8 +5,9 @@ The web console's frontend: Svelte 5 (runes), SvelteKit 3 as a single-page app (
 its binary and serves it with the JSON API. It is a copy of NeoDesk's console kit (see
 [UPSTREAM.md](UPSTREAM.md)), so NeoPBX looks and works like NeoDesk.
 
-The app lives at the root: its pages have the console's addresses (`/extensions`,
-`/settings?tab=mail`). The build writes `routes.json` next to `index.html`
+The app lives at the root: its pages have per-area console addresses (`/admin/people`,
+`/admin/settings/mail`, `/supervisor/live`, `/phone`), while legacy addresses redirect cleanly.
+The build writes `routes.json` next to `index.html`
 (`vite-plugins/routes.ts`), and the server answers an address no page has with 404.
 `NEOPBX_UI_BASE=/path` builds it for another base. [API-NEEDS.md](API-NEEDS.md) lists every address
 the console calls and the shape of each answer.

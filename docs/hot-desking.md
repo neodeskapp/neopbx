@@ -11,7 +11,7 @@ The code:
 | `neopbx-server/hotdesk` | The shared phones and the people who may log in, the engine's directory, the dial code's application, the `pbx.Part`, the automatic logout |
 | `neopbx-server/pinhash` | The stored form of the PIN |
 | `neopbx-server/console/routes/callfeatures` (`hotdesk.go`) | The API |
-| `web-ui/src/routes/(console)/hot-desking` | The console page |
+| `web-ui/src/routes/(console)/admin/devices/hot-desking` | The console page |
 
 ## Shared phones
 
@@ -92,9 +92,9 @@ Every change writes an audit entry: `hotdesk.device_added`, `hotdesk.device_upda
 
 ## The console
 
-The page Hot desking (`/hot-desking`) lists the shared phones with who is logged in since when and
+The page Hot desking (`/admin/devices/hot-desking`, under **Admin › Devices**) lists the shared phones with who is logged in since when and
 their logout time, live. Admins share a phone, change its logout time, log someone in or out, and
-change the dial code there. On My status (`/status`) every person whose extension may log in at shared
+change the dial code there. On Status and forwarding (`/phone/status`) every person whose extension may log in at shared
 phones sets their own PIN; the page says when wrong PINs locked the extension out.
 
 ## What is not there yet

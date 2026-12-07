@@ -10,7 +10,7 @@ The code:
 |---|---|
 | `neopbx-server/ivr` | The model, the store, the recordings of greetings, the speaker and the engine application |
 | `neopbx-server/console/routes/ivrmenus` | The API |
-| `web-ui/src/routes/(console)/receptionists` | The console page |
+| `web-ui/src/routes/(console)/admin/incoming-calls/menus` | The console page |
 
 ## A menu
 
@@ -95,7 +95,7 @@ out (`calling.RegisterDestinationRelease`).
 
 ## The console
 
-Digital receptionists (`/receptionists`) lists the menus. A menu's page has the key table (key,
+Menus (`/admin/incoming-calls/menus`, under **Admin › Incoming calls**) lists the menus. A menu's page has the key table (key,
 action, destination or language, what the menu says), the greetings per language with upload,
 listen and remove, the behaviour, the languages by the caller's number and the office hours, saved
 together.
