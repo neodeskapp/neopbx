@@ -122,7 +122,9 @@ class DeviceContactsPlugin: NSObject, FlutterPlugin {
     case .denied, .restricted:
       return "permanently_denied"
     @unknown default:
-      return "granted"
+      // CNAuthorizationStatus.limited (rawValue 4 on iOS 18+) grants read
+      // access to the contacts the person selected; anything else fails closed.
+      return status.rawValue == 4 ? "granted" : "denied"
     }
   }
 

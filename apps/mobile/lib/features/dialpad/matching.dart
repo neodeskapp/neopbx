@@ -77,8 +77,23 @@ class ContactSearchIndex {
     : _entries = [for (final c in contacts) _IndexedContact.from(c)],
       length = contacts.length;
 
+  ContactSearchIndex._(this._entries) : length = _entries.length;
+
   final List<_IndexedContact> _entries;
   final int length;
+
+  /// Returns a copy where the entry with [id] is replaced by [contact] without
+  /// re-indexing the remaining entries.
+  ContactSearchIndex replaceContact(String id, DialContact contact) => ContactSearchIndex._([
+    for (final entry in _entries)
+      if (entry.contact.id == id) _IndexedContact.from(contact) else entry,
+  ]);
+
+  /// Returns a copy without on-device contacts.
+  ContactSearchIndex withoutDeviceContacts() => ContactSearchIndex._([
+    for (final entry in _entries)
+      if (entry.contact.source != DialSource.device) entry,
+  ]);
 
   /// Up to [limit] contacts that match [query], the best first.
   List<DialContact> search(String query, {int limit = 3}) {

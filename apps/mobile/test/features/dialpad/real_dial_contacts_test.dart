@@ -16,6 +16,8 @@ class _FakeDialServer {
   late HttpServer _server;
   final recordedRequests = <({String method, String uri, String body})>[];
   bool companyPhonebookForbidden = false;
+  bool noExtension = false;
+  String leaStatus = 'available';
 
   Future<ServerConnection> start() async {
     _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -43,13 +45,15 @@ class _FakeDialServer {
       return _json(r, 200, {
         'success': true,
         'data': {
-          'extension': {
-            'id': 'ext-200',
-            'number': '200',
-            'name': 'Clara Fernhill',
-            'department_id': 'dept-1',
-            'enabled': true,
-          },
+          'extension': noExtension
+              ? null
+              : {
+                  'id': 'ext-200',
+                  'number': '200',
+                  'name': 'Clara Fernhill',
+                  'department_id': 'dept-1',
+                  'enabled': true,
+                },
           'web_device_id': 'dev-web-1',
           'features': {'status': true, 'record': true, 'merge': true, 'pickup_code': '*8'},
           'push': {'enabled': false, 'public_key': '', 'show_caller': false},
@@ -79,7 +83,7 @@ class _FakeDialServer {
               'number': '202',
               'name': 'Lea Brandt',
               'department_id': 'dept-1',
-              'status': 'available',
+              'status': leaStatus,
               'status_message': '',
               'line': 'in_call',
               'ringing': false,
@@ -113,6 +117,7 @@ class _FakeDialServer {
                 'email': '',
                 'numbers': [
                   {'kind': 'work', 'number': '+49 (0)30 23125-417'},
+                  {'kind': 'fax', 'number': '+49 30 23125 418'},
                 ],
                 'display_name': 'Nordlicht Bäckerei',
                 'can_edit': true,
@@ -361,11 +366,97 @@ void main() {
 
     final repo = RealDialContactsRepository(connection: connection, deviceContacts: deviceContacts);
     expect(await repo.candidates('Hidden Local'), isEmpty);
+    expect(deviceContacts.readCalls, 0);
     expect(await repo.candidates('Nordlicht'), isNotEmpty);
     expect(await repo.candidates('Jonas'), isNotEmpty);
+    // Fax numbers from phonebooks never appear in dial matches.
+    expect(await repo.candidates('23125418'), isEmpty);
+    // Empty query returns merged contacts so Transfer and Add-a-person sheets list colleagues.
+    final all = await repo.candidates('');
+    expect(
+      all.where((c) => c.source == DialSource.colleague).map((c) => c.name),
+      containsAll(['Jonas Weber', 'Lea Brandt']),
+    );
   });
 
-  test('matches 5,000 contacts fast enough for every key press', () {
+  test(
+    'never reads device contacts while signed out and purges cached device contacts on permission withdrawal',
+    () async {
+      final deviceContacts = FakeDeviceContacts(
+        permission: ContactsPermission.granted,
+        contacts: const [
+          DeviceContact(
+            id: 'd1',
+            name: 'Local AddressBook Entry',
+            numbers: [DeviceContactNumber(number: '+49 30 23125 909')],
+          ),
+        ],
+      );
+
+      // While signed out (connection == null), device contacts are never read.
+      final signedOutRepo = RealDialContactsRepository(connection: null, deviceContacts: deviceContacts);
+      expect(await signedOutRepo.candidates('Local'), isEmpty);
+      expect(await signedOutRepo.lastDialled(), isNull);
+      expect(deviceContacts.readCalls, 0);
+
+      // Once signed in with permission granted, device contacts match locally.
+      final server = _FakeDialServer()..leaStatus = 'dnd';
+      final connection = await server.start();
+      addTearDown(server.close);
+      final repo = RealDialContactsRepository(connection: connection, deviceContacts: deviceContacts);
+      expect((await repo.candidates('Local')).first.name, 'Local AddressBook Entry');
+      expect(deviceContacts.readCalls, 1);
+
+      // Colleague on DND who finishes a call returns to doNotDisturb, not available.
+      expect((await repo.candidates('202')).first.presence, PresenceKind.onCall);
+      repo.applyPresenceUpdate(extensionId: 'ext-202', line: 'idle', ringing: false);
+      expect((await repo.candidates('202')).first.presence, PresenceKind.doNotDisturb);
+
+      // Withdrawing contacts permission immediately purges cached device contacts.
+      deviceContacts.permission = ContactsPermission.denied;
+      expect(await repo.candidates('Local'), isEmpty);
+      expect((await repo.candidates('')).where((c) => c.source == DialSource.device), isEmpty);
+    },
+  );
+
+  test('does not fetch other people calls when the signed-in account has no extension', () async {
+    final server = _FakeDialServer()..noExtension = true;
+    final connection = await server.start();
+    addTearDown(server.close);
+
+    final repo = RealDialContactsRepository(
+      connection: connection,
+      deviceContacts: FakeDeviceContacts(permission: ContactsPermission.denied),
+    );
+    await repo.candidates('Jonas');
+    expect(await repo.lastDialled(), isNull);
+    expect(server.recordedRequests.where((r) => r.uri.startsWith('/api/calls')), isEmpty);
+  });
+
+  test('matches 5,000 distinct contacts end-to-end fast enough for every key press', () async {
+    final server = _FakeDialServer();
+    final connection = await server.start();
+    addTearDown(server.close);
+
+    final deviceContacts = FakeDeviceContacts(
+      permission: ContactsPermission.granted,
+      contacts: [
+        for (var i = 0; i < 4000; i++)
+          DeviceContact(
+            id: 'dev-$i',
+            name: 'Contact ${String.fromCharCode(65 + (i % 26))}${i.toString().padLeft(4, '0')} Local',
+            numbers: [
+              DeviceContactNumber(
+                number: i < 3000 ? '${1000 + i}' : '+493023125${(i - 3000).toString().padLeft(3, '0')}',
+              ),
+            ],
+          ),
+      ],
+    );
+    final repo = RealDialContactsRepository(connection: connection, deviceContacts: deviceContacts, maxPerSource: 5000);
+    // Warm up load and index once, then measure per-keypress candidate + rank lookup.
+    await repo.candidates('2');
+
     final contacts = <DialContact>[
       for (var i = 0; i < 5000; i++)
         DialContact(
@@ -375,9 +466,9 @@ void main() {
               : 'Person ${String.fromCharCode(65 + (i % 26))}${i.toString().padLeft(4, '0')} Example',
           number: i == 4321
               ? '+493023125417'
-              : i < 1000
+              : i < 4000
               ? '${1000 + i}'
-              : '+493023125${(i % 1000).toString().padLeft(3, '0')}',
+              : '+493023125${(i - 4000).toString().padLeft(3, '0')}',
           extension: i < 1000 ? '${1000 + i}' : null,
           source: i < 1000
               ? DialSource.colleague
@@ -389,7 +480,7 @@ void main() {
     ];
 
     final index = ContactSearchIndex(contacts);
-    // Warm up JIT once before measuring keypress queries.
+    expect(index.length, 5000);
     index.search('2');
 
     final queries = ['0', '03', '030', '03023125417', '532', '14', '1420', 'l', 'le', 'lea', 'brandt'];
@@ -397,6 +488,8 @@ void main() {
     for (final q in queries) {
       final hits = index.search(q);
       expect(hits, isNotEmpty, reason: 'query "$q" should match');
+      final repoHits = rankMatches(q, await repo.candidates(q));
+      expect(repoHits, isNotEmpty, reason: 'repository query "$q" should match');
     }
     sw.stop();
 

@@ -34,11 +34,30 @@ class _MergedEntry {
 }
 
 class _Snapshot {
-  const _Snapshot({required this.contacts, required this.index, required this.lastDialled});
+  const _Snapshot({
+    required this.contacts,
+    required this.index,
+    required this.lastDialled,
+    required this.rawLastDialled,
+    required this.statusByExtensionId,
+    required this.hasDeviceContacts,
+  });
+
+  static final empty = _Snapshot(
+    contacts: const [],
+    index: ContactSearchIndex(const []),
+    lastDialled: null,
+    rawLastDialled: null,
+    statusByExtensionId: const {},
+    hasDeviceContacts: false,
+  );
 
   final List<DialContact> contacts;
   final ContactSearchIndex index;
   final DialContact? lastDialled;
+  final DialContact? rawLastDialled;
+  final Map<String, String> statusByExtensionId;
+  final bool hasDeviceContacts;
 }
 
 /// Real [DialContactsRepository] merging colleagues, personal and company
@@ -61,6 +80,7 @@ class RealDialContactsRepository implements DialContactsRepository {
 
   _Snapshot? _snapshot;
   Future<_Snapshot>? _loading;
+  ContactsPermission? _lastPermission;
   int _generation = 0;
 
   /// Drops the cached index so the next search or redial lookup reloads.
@@ -70,21 +90,50 @@ class RealDialContactsRepository implements DialContactsRepository {
     _loading = null;
   }
 
+  /// Rechecks device contacts permission (for example when returning from OS
+  /// settings). Evicts cached on-device contacts immediately if permission was
+  /// withdrawn, or invalidates the cache if permission was newly granted.
+  Future<bool> refreshOnPermissionChange() async {
+    if (connection?.api == null) {
+      final had = _snapshot != null;
+      invalidate();
+      return had;
+    }
+    ContactsPermission current;
+    try {
+      current = await deviceContacts.permissionStatus();
+    } on Object {
+      current = ContactsPermission.denied;
+    }
+    final previous = _lastPermission;
+    _lastPermission = current;
+    final snap = _snapshot;
+    if (current != ContactsPermission.granted && (snap?.hasDeviceContacts ?? false)) {
+      _snapshot = _stripDeviceContacts(snap!);
+      return true;
+    }
+    if (current == ContactsPermission.granted && previous != null && previous != ContactsPermission.granted) {
+      invalidate();
+      return true;
+    }
+    return false;
+  }
+
   /// Updates one colleague's live line presence in memory without refetching
   /// phonebooks or device contacts.
   void applyPresenceUpdate({required String extensionId, required String line, required bool ringing}) {
     final current = _snapshot;
     if (current == null) return;
     final targetId = 'ext:$extensionId';
-    var changed = false;
+    final status = current.statusByExtensionId[extensionId] ?? 'available';
+    DialContact? replacement;
     final updated = [
       for (final c in current.contacts)
         if (c.id == targetId)
           () {
-            final next = presenceKindFor(line: line, status: _statusFromPresence(c.presence), ringing: ringing);
+            final next = presenceKindFor(line: line, status: status, ringing: ringing);
             if (next != c.presence) {
-              changed = true;
-              return DialContact(
+              final nextContact = DialContact(
                 id: c.id,
                 name: c.name,
                 number: c.number,
@@ -94,33 +143,70 @@ class RealDialContactsRepository implements DialContactsRepository {
                 presenceLabel: c.presenceLabel,
                 recentRank: c.recentRank,
               );
+              replacement = nextContact;
+              return nextContact;
             }
             return c;
           }()
         else
           c,
     ];
-    if (!changed) return;
+    if (replacement == null) return;
     final redial = current.lastDialled;
-    final nextRedial = redial == null ? null : updated.where((c) => c.id == redial.id).firstOrNull ?? redial;
-    _snapshot = _Snapshot(contacts: updated, index: ContactSearchIndex(updated), lastDialled: nextRedial);
+    final nextRedial = redial != null && redial.id == targetId ? replacement : redial;
+    _snapshot = _Snapshot(
+      contacts: updated,
+      index: current.index.replaceContact(targetId, replacement!),
+      lastDialled: nextRedial,
+      rawLastDialled: current.rawLastDialled,
+      statusByExtensionId: current.statusByExtensionId,
+      hasDeviceContacts: current.hasDeviceContacts,
+    );
   }
-
-  static String _statusFromPresence(PresenceKind? kind) => switch (kind) {
-    PresenceKind.doNotDisturb => 'dnd',
-    PresenceKind.away => 'away',
-    _ => 'available',
-  };
 
   @override
   Future<List<DialContact>> candidates(String query) async {
-    if (query.trim().isEmpty) return const [];
-    final snapshot = await _ensureLoaded();
+    final snapshot = await _ensureFreshSnapshot();
+    if (query.trim().isEmpty) return snapshot.contacts;
     return snapshot.index.search(query, limit: 12);
   }
 
   @override
-  Future<DialContact?> lastDialled() async => (await _ensureLoaded()).lastDialled;
+  Future<DialContact?> lastDialled() async => (await _ensureFreshSnapshot()).lastDialled;
+
+  Future<_Snapshot> _ensureFreshSnapshot() async {
+    final snap = await _ensureLoaded();
+    if (!snap.hasDeviceContacts) return snap;
+    ContactsPermission perm;
+    try {
+      perm = await deviceContacts.permissionStatus();
+    } on Object {
+      perm = ContactsPermission.denied;
+    }
+    _lastPermission = perm;
+    if (perm == ContactsPermission.granted) return snap;
+    final stripped = _stripDeviceContacts(snap);
+    if (identical(_snapshot, snap)) {
+      _snapshot = stripped;
+    }
+    return stripped;
+  }
+
+  static _Snapshot _stripDeviceContacts(_Snapshot snap) {
+    final kept = [
+      for (final c in snap.contacts)
+        if (c.source != DialSource.device) c,
+    ];
+    final redial = snap.lastDialled?.source == DialSource.device ? snap.rawLastDialled : snap.lastDialled;
+    return _Snapshot(
+      contacts: kept,
+      index: snap.index.withoutDeviceContacts(),
+      lastDialled: redial,
+      rawLastDialled: snap.rawLastDialled,
+      statusByExtensionId: snap.statusByExtensionId,
+      hasDeviceContacts: false,
+    );
+  }
 
   Future<_Snapshot> _ensureLoaded() {
     final cached = _snapshot;
@@ -141,13 +227,16 @@ class RealDialContactsRepository implements DialContactsRepository {
 
   Future<_Snapshot> _load() async {
     final api = connection?.api;
+    if (api == null) {
+      return _Snapshot.empty;
+    }
 
     // Load every source independently so a 403 or temporary failure on one
     // source never hides the others. Device contacts stay strictly in memory.
-    final colleaguesFuture = api == null ? Future.value(const <PresenceEntry>[]) : _loadColleagues(api);
-    final personalFuture = api == null ? Future.value(const <PhonebookEntry>[]) : _loadPhonebook(api, 'personal');
-    final companyFuture = api == null ? Future.value(const <PhonebookEntry>[]) : _loadPhonebook(api, 'company');
-    final recentFuture = api == null ? Future.value((ownExtId: '', calls: const <Call>[])) : _loadRecent(api);
+    final colleaguesFuture = _loadColleagues(api);
+    final personalFuture = _loadPhonebook(api, 'personal');
+    final companyFuture = _loadPhonebook(api, 'company');
+    final recentFuture = _loadRecent(api);
     final deviceFuture = _loadDeviceContacts();
 
     final colleagues = await colleaguesFuture;
@@ -159,10 +248,13 @@ class RealDialContactsRepository implements DialContactsRepository {
     final byKey = <String, _MergedEntry>{};
     final ordered = <_MergedEntry>[];
     final extNumberById = <String, String>{};
+    final statusByExtensionId = <String, String>{};
+    var hasDeviceContacts = false;
 
     void addIfAbsent(DialContact contact) {
       final key = canonicalNumber(contact.number);
       if (key.isEmpty || byKey.containsKey(key)) return;
+      if (contact.source == DialSource.device) hasDeviceContacts = true;
       final entry = _MergedEntry(contact: contact, canonicalKey: key);
       byKey[key] = entry;
       ordered.add(entry);
@@ -170,6 +262,7 @@ class RealDialContactsRepository implements DialContactsRepository {
 
     // 1. Colleagues (highest priority: carry extension and live presence).
     for (final p in colleagues) {
+      statusByExtensionId[p.extensionId] = p.status;
       if (p.number.isEmpty) continue;
       extNumberById[p.extensionId] = p.number;
       addIfAbsent(
@@ -184,11 +277,12 @@ class RealDialContactsRepository implements DialContactsRepository {
       );
     }
 
-    // 2. Personal and company phonebooks.
+    // 2. Personal and company phonebooks (excluding fax numbers).
     void addPhonebookEntries(List<PhonebookEntry> entries) {
       for (final entry in entries) {
         final name = _phonebookDisplayName(entry);
         for (var i = 0; i < entry.numbers.length; i++) {
+          if (entry.numbers[i].kind == 'fax') continue;
           final raw = entry.numbers[i].number.trim();
           final dialable = normalizePastedNumber(raw);
           if (dialable.isEmpty) continue;
@@ -225,6 +319,7 @@ class RealDialContactsRepository implements DialContactsRepository {
 
     // 4. Recent calls: boost existing contacts and add unknown recent numbers.
     DialContact? lastDialled;
+    DialContact? rawLastDialled;
     String? lastDialledKey;
     final seenRecentKeys = <String>{};
     var nextRank = 0;
@@ -246,13 +341,14 @@ class RealDialContactsRepository implements DialContactsRepository {
 
       if (outgoing && lastDialled == null) {
         lastDialledKey = key;
-        lastDialled = DialContact(
+        rawLastDialled = DialContact(
           id: 'recent:${call.id}',
           name: fallbackName,
           number: dialable,
           source: DialSource.recent,
           recentRank: 0,
         );
+        lastDialled = rawLastDialled;
       }
 
       if (seenRecentKeys.add(key) && nextRank < 20) {
@@ -292,7 +388,14 @@ class RealDialContactsRepository implements DialContactsRepository {
     }
 
     final contacts = [for (final e in ordered) e.contact];
-    return _Snapshot(contacts: contacts, index: ContactSearchIndex(contacts), lastDialled: lastDialled);
+    return _Snapshot(
+      contacts: contacts,
+      index: ContactSearchIndex(contacts),
+      lastDialled: lastDialled,
+      rawLastDialled: rawLastDialled,
+      statusByExtensionId: statusByExtensionId,
+      hasDeviceContacts: hasDeviceContacts,
+    );
   }
 
   bool _isOutgoing(Call call, String ownExtId) {
@@ -343,15 +446,18 @@ class RealDialContactsRepository implements DialContactsRepository {
   }
 
   Future<({String ownExtId, List<Call> calls})> _loadRecent(NeoPbxApi api) async {
-    var ownExtId = '';
+    String ownExtId;
     try {
       final profile = await api.getWebCallerProfile();
       ownExtId = profile.extension?.id ?? '';
     } on Object {
-      ownExtId = '';
+      return (ownExtId: '', calls: const <Call>[]);
+    }
+    if (ownExtId.isEmpty) {
+      return (ownExtId: '', calls: const <Call>[]);
     }
     try {
-      final page = await api.listCalls(extensionId: ownExtId.isEmpty ? null : ownExtId, limit: 100);
+      final page = await api.listCalls(extensionId: ownExtId, limit: 100);
       return (ownExtId: ownExtId, calls: page.items);
     } on Object {
       return (ownExtId: ownExtId, calls: const <Call>[]);
@@ -360,7 +466,9 @@ class RealDialContactsRepository implements DialContactsRepository {
 
   Future<List<DeviceContact>> _loadDeviceContacts() async {
     try {
-      if (await deviceContacts.permissionStatus() != ContactsPermission.granted) {
+      final perm = await deviceContacts.permissionStatus();
+      _lastPermission = perm;
+      if (perm != ContactsPermission.granted) {
         return const [];
       }
       return await deviceContacts.readAll();

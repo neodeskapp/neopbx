@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,17 +10,46 @@ import 'matching.dart';
 import 'number_format.dart';
 import 'real_dial_contacts.dart';
 
+class _ContactsLifecycleObserver with WidgetsBindingObserver {
+  _ContactsLifecycleObserver(this._onResume);
+
+  final VoidCallback _onResume;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _onResume();
+  }
+}
+
 /// The people the dial pad matches against: colleagues, server phonebooks,
 /// recent calls and on-device contacts (when granted).
 final Provider<DialContactsRepository> dialContactsProvider = Provider<DialContactsRepository>((ref) {
-  final connection = ref.watch(activeConnectionProvider).value;
-  final ownExtension = ref.watch(activeSystemProvider.select((s) => s?.extension));
+  final system = ref.watch(activeSystemProvider);
+  final connection = (system == null || !system.signedIn) ? null : ref.watch(connectionProvider(system.id)).value;
   final deviceContacts = ref.watch(deviceContactsProvider);
   final repo = RealDialContactsRepository(
     connection: connection,
     deviceContacts: deviceContacts,
-    ownExtensionNumber: ownExtension,
+    ownExtensionNumber: system?.extension,
   );
+  try {
+    final binding = WidgetsBinding.instance;
+    final observer = _ContactsLifecycleObserver(() {
+      unawaited(
+        repo.refreshOnPermissionChange().then((changed) {
+          if (changed) {
+            ref
+              ..invalidate(dialMatchesProvider)
+              ..invalidate(lastDialledProvider);
+          }
+        }),
+      );
+    });
+    binding.addObserver(observer);
+    ref.onDispose(() => binding.removeObserver(observer));
+  } on FlutterError {
+    // Pure Dart unit tests run without a WidgetsBinding.
+  }
   ref.listen(liveEventMessagesProvider, (prev, next) {
     final msg = next.value;
     if (msg == null) return;
