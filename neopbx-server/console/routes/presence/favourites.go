@@ -1,0 +1,151 @@
+package presence
+
+import (
+	"net/http"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+)
+
+// Account-level favourites belong to the signed-in account and work
+// without a web device, while staying in step with the person's web
+// device BLF keys when a web device exists:
+//
+//   - GET /api/me/favourites: any signed-in account, no extra permission.
+//     Returns only favourites whose target extension the signed-in account
+//     may currently see in presence (world.SeenBy(grants)).
+//   - PUT /api/me/favourites: any signed-in account, no extra permission.
+//     Every target extension must be visible to the signed-in account in
+//     presence; hidden extensions answer 400 key_target_hidden. Syncs the
+//     person's web device BLF keys when a web device exists.
+
+type favouritesView struct {
+	Max   int                  `json:"max"`
+	Items []presence.Favourite `json:"items"`
+}
+
+type favouriteInput struct {
+	ExtensionID string `json:"extension_id"`
+	Label       string `json:"label"`
+}
+
+func (h *handlers) favourites(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	if p == nil {
+		routeutil.Fail(w, r, http.StatusUnauthorized, "api_errors.unauthorized", "unauthorized")
+		return
+	}
+	h.answerFavourites(w, r, p.Account.ID)
+}
+
+func (h *handlers) answerFavourites(w http.ResponseWriter, r *http.Request, accountID int64) {
+	ctx := r.Context()
+	world, err := h.s.FreshWorld(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	items, err := presence.Favourites(ctx, h.d.Store, accountID)
+	if err != nil {
+		routeutil.Internal(w, r, "list favourites", err)
+		return
+	}
+	if len(items) == 0 {
+		if x, found, err := calling.ExtensionOfAccount(ctx, h.d.Store, accountID); err == nil && found {
+			webItems, err := presence.FavouritesFromWebDevice(ctx, h.d.Store, x.ID)
+			if err != nil {
+				routeutil.Internal(w, r, "list web favourites", err)
+				return
+			}
+			items = webItems
+		}
+	}
+	seen := world.SeenBy(authn.Grants(r))
+	visible := make([]presence.Favourite, 0, len(items))
+	for _, f := range items {
+		x, ok := world.Extensions[f.ExtensionID]
+		if !ok || !seen.Contains(x.DepartmentID) {
+			continue
+		}
+		f.Position = len(visible) + 1
+		visible = append(visible, f)
+	}
+	kit.OK(w, r, favouritesView{Max: presence.MaxKeys, Items: visible})
+}
+
+func (h *handlers) setFavourites(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	if p == nil {
+		routeutil.Fail(w, r, http.StatusUnauthorized, "api_errors.unauthorized", "unauthorized")
+		return
+	}
+	var in struct {
+		Items []favouriteInput `json:"items"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	if in.Items == nil {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.invalid_body", "invalid_body")
+		return
+	}
+	ctx := r.Context()
+	world, err := h.s.FreshWorld(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	seen := world.SeenBy(authn.Grants(r))
+	raw := make([]presence.Favourite, len(in.Items))
+	for i, it := range in.Items {
+		id, ok := routeutil.ParseID(it.ExtensionID)
+		if !ok {
+			fail(w, r, "", presence.ErrKeyTargetHidden)
+			return
+		}
+		raw[i] = presence.Favourite{ExtensionID: id, Label: it.Label}
+	}
+	checked, err := presence.CheckFavourites(raw, func(id int64) bool {
+		x, ok := world.Extensions[id]
+		return ok && seen.Contains(x.DepartmentID)
+	})
+	if err != nil {
+		fail(w, r, "", err)
+		return
+	}
+	ext, hasExt, err := calling.ExtensionOfAccount(ctx, h.d.Store, p.Account.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "extension", err)
+		return
+	}
+	var webChanged bool
+	if err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if err := presence.SetFavourites(ctx, tx, p.Account.ID, checked); err != nil {
+			return err
+		}
+		if hasExt {
+			var err error
+			if webChanged, err = presence.SyncFavouritesToWebDevices(ctx, tx, ext.ID, checked); err != nil {
+				return err
+			}
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{
+			Action:   "account.favourites_updated",
+			TargetType: "account",
+			TargetID: routeutil.IDText(p.Account.ID),
+			Details:  map[string]any{"entries": len(checked)},
+		})
+	}); err != nil {
+		fail(w, r, "save favourites", err)
+		return
+	}
+	if webChanged {
+		h.d.Calling.Changed()
+	}
+	h.answerFavourites(w, r, p.Account.ID)
+}

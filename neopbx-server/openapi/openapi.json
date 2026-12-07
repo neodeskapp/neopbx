@@ -5197,6 +5197,145 @@
         }
       }
     },
+    "/api/me/favourites": {
+      "get": {
+        "operationId": "getMyFavourites",
+        "tags": [
+          "presence"
+        ],
+        "summary": "List your favourites",
+        "description": "Returns the signed-in account's favourite colleague extensions (works without a web device and stays in sync with the web device's BLF keys when one exists). Filters to extensions the account may see in presence. Needs no permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Favourites"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setMyFavourites",
+        "tags": [
+          "presence"
+        ],
+        "summary": "Save your favourites",
+        "description": "Replaces the signed-in account's favourite colleague extensions in order, keeping any web device's BLF keys in sync while preserving non-BLF keys. Every target extension must be visible to the account in presence. Needs no permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "extension_id"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "extension_id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Favourites"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/me/missed-calls": {
       "get": {
         "operationId": "getMyMissedCalls",
@@ -78840,6 +78979,55 @@
           }
         },
         "description": "Unseen missed calls count and seen watermark for the signed-in person's extension."
+      },
+      "Favourite": {
+        "type": "object",
+        "required": [
+          "position",
+          "extension_id",
+          "number",
+          "name",
+          "label"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "position": {
+            "type": "integer"
+          },
+          "extension_id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "description": "One favourite colleague extension saved on an account."
+      },
+      "Favourites": {
+        "type": "object",
+        "required": [
+          "max",
+          "items"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "max": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Favourite"
+            }
+          }
+        },
+        "description": "An account's favourite colleague extensions in order."
       }
     }
   }

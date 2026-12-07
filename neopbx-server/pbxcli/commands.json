@@ -20684,6 +20684,14 @@
     {
       "route": "POST /api/me/missed-calls/seen",
       "reason": "Clears the unseen missed-call badge across a person's caller devices; only the caller apps track read state."
+    },
+    {
+      "route": "GET /api/me/favourites",
+      "reason": "The personal favourites list of the caller apps; admins edit a device's keys with neopbx devices keys."
+    },
+    {
+      "route": "PUT /api/me/favourites",
+      "reason": "Saves the signed-in person's favourites from the caller apps; admins edit a device's keys with neopbx devices set-keys."
     }
   ]
 }

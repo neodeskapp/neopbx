@@ -67,6 +67,10 @@ Only a signed-in phone with its SIP credential can remove a push registration.
 
 - `DELETE /api/me/devices/{id}/push`
 
+Saves the signed-in person's favourites from the caller apps; admins edit a device's keys with neopbx devices set-keys.
+
+- `PUT /api/me/favourites`
+
 Second-factor enrolment shows a QR code for an authenticator app and needs a browser session; API tokens cannot use it.
 
 - `POST /api/me/second-factor/totp`
@@ -190,6 +194,10 @@ The meeting page in the browser calls it with the participant's key from its own
 - `POST /api/meet/{link}/messages`
 - `POST /api/meet/{link}/participants/{pid}/actions`
 - `POST /api/meet/{link}/token`
+
+The personal favourites list of the caller apps; admins edit a device's keys with neopbx devices keys.
+
+- `GET /api/me/favourites`
 
 The phone authenticates with its own device credential.
 

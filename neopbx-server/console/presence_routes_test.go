@@ -1,12 +1,14 @@
 package console
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 )
@@ -167,4 +169,100 @@ func TestEveryPresenceRefusalHasAText(t *testing.T) {
 	if len(presence.Refusals) < 10 {
 		t.Fatalf("only %d refusals listed", len(presence.Refusals))
 	}
+}
+
+// Account-level favourites work without a web device, respect department
+// visibility, seed a newly created web device, and stay in sync in both
+// directions with the web device's BLF keys while keeping non-BLF keys.
+func TestMeFavouritesWithoutWebDeviceAndSyncedWithWebKeys(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		support := s.department(owner, "Support")
+		sales := s.department(owner, "Sales")
+
+		// Unpublish Sales so a plain Support user cannot see Sales extensions.
+		owner.do("PATCH", "/api/departments/"+sales, map[string]any{"published": false}).want(t, 200, "unpublish sales")
+
+		miraID := s.addUser(owner, "mira", support, "user")
+		leaID := s.addUser(owner, "lea", support, "user")
+		noahID := s.addUser(owner, "noah", sales, "user")
+
+		miraExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Mira", "department_id": support, "account_id": miraID}).want(t, 201, "mira ext").data()["id"].(string)
+		leaExt := owner.do("POST", "/api/extensions", map[string]any{"number": "202", "name": "Lea", "department_id": support, "account_id": leaID}).want(t, 201, "lea ext").data()["id"].(string)
+		noahExt := owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Noah", "department_id": sales, "account_id": noahID}).want(t, 201, "noah ext").data()["id"].(string)
+
+		mira := s.login("mira", "mira-password", "192.0.2.51")
+
+		// 1. Mira has no web device yet and starts with empty favourites.
+		if prof := mira.do("GET", "/api/webcaller/me", nil).want(t, 200, "profile").data(); prof["web_device_id"] != nil {
+			t.Fatalf("expected no web device yet, got %v", prof["web_device_id"])
+		}
+		if favs := mira.do("GET", "/api/me/favourites", nil).want(t, 200, "initial favs").data(); len(favs["items"].([]any)) != 0 {
+			t.Fatalf("expected empty favourites, got %v", favs)
+		}
+
+		// 2. Mira cannot favourite Noah in unpublished Sales.
+		if a := mira.do("PUT", "/api/me/favourites", map[string]any{
+			"items": []any{map[string]any{"extension_id": noahExt, "label": "Noah"}},
+		}); a.status != 400 || a.code() != "key_target_hidden" {
+			t.Fatalf("favouriting hidden extension: %d %s", a.status, a.raw)
+		}
+
+		// 3. Mira saves Lea without a web device.
+		saved := mira.do("PUT", "/api/me/favourites", map[string]any{
+			"items": []any{map[string]any{"extension_id": leaExt, "label": "Lea"}},
+		}).want(t, 200, "save fav").data()
+		items := saved["items"].([]any)
+		if len(items) != 1 || items[0].(map[string]any)["extension_id"] != leaExt || items[0].(map[string]any)["number"] != "202" {
+			t.Fatalf("unexpected saved favourites: %v", saved)
+		}
+
+		// 4. Mira later opens the web caller (IssueWebCredential creates her web device):
+		//    the new web device starts with her saved favourite as a BLF key.
+		var miraAcctID int64
+		_ = json.Unmarshal([]byte(miraID), &miraAcctID)
+		cred, err := s.srv.Deps().Calling.IssueWebCredential(context.Background(), miraAcctID, calling.Client{}, 0, nil)
+		if err != nil || !cred.Created {
+			t.Fatalf("IssueWebCredential: cred=%+v err=%v", cred, err)
+		}
+		webDevID := cred.DeviceID
+		keys := mira.do("GET", "/api/devices/"+webDevID+"/keys", nil).want(t, 200, "web keys").data()["keys"].([]any)
+		if len(keys) != 1 || keys[0].(map[string]any)["kind"] != "blf" || keys[0].(map[string]any)["extension_id"] != leaExt {
+			t.Fatalf("new web device did not inherit favourites: %v", keys)
+		}
+
+		// 5. Web caller updates its keys (adds a speed_dial and swaps BLF to Mira's own ext):
+		//    GET /api/me/favourites stays in sync with the BLF keys.
+		mira.do("PUT", "/api/devices/"+webDevID+"/keys", map[string]any{
+			"keys": []any{
+				map[string]any{"kind": "speed_dial", "value": "+493023125000", "label": "Main"},
+				map[string]any{"kind": "blf", "extension_id": miraExt, "label": "Me"},
+			},
+		}).want(t, 200, "web keys update")
+		favs := mira.do("GET", "/api/me/favourites", nil).want(t, 200, "synced favs").data()["items"].([]any)
+		if len(favs) != 1 || favs[0].(map[string]any)["extension_id"] != miraExt {
+			t.Fatalf("favourites did not follow web keys: %v", favs)
+		}
+
+		// 6. PUT /api/me/favourites updates the web device's BLF keys while keeping speed_dial.
+		mira.do("PUT", "/api/me/favourites", map[string]any{
+			"items": []any{map[string]any{"extension_id": leaExt, "label": "Lea"}},
+		}).want(t, 200, "update favs")
+		keys = mira.do("GET", "/api/devices/"+webDevID+"/keys", nil).want(t, 200, "keys after fav update").data()["keys"].([]any)
+		if len(keys) != 2 || keys[0].(map[string]any)["kind"] != "speed_dial" ||
+			keys[1].(map[string]any)["kind"] != "blf" || keys[1].(map[string]any)["extension_id"] != leaExt {
+			t.Fatalf("web keys did not keep speed_dial + sync BLF: %v", keys)
+		}
+
+		// 7. Clearing favourites clears both account_favourites and web device BLF keys.
+		mira.do("PUT", "/api/me/favourites", map[string]any{"items": []any{}}).want(t, 200, "clear favs")
+		if got := mira.do("GET", "/api/me/favourites", nil).want(t, 200, "empty after clear").data()["items"].([]any); len(got) != 0 {
+			t.Fatalf("expected empty after clear, got %v", got)
+		}
+		keys = mira.do("GET", "/api/devices/"+webDevID+"/keys", nil).want(t, 200, "keys after clear").data()["keys"].([]any)
+		if len(keys) != 1 || keys[0].(map[string]any)["kind"] != "speed_dial" {
+			t.Fatalf("expected only speed_dial after clearing favourites, got %v", keys)
+		}
+	})
 }
