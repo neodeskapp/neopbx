@@ -40,6 +40,33 @@ export class FakeStream {
 	}
 }
 
+/** A peer connection whose statistics the test sets. */
+export class FakePC {
+	iceConnectionState = 'connected';
+	connectionState = 'connected';
+	signalingState = 'stable';
+	/** The inbound audio counters the next getStats() reports. */
+	inbound: Record<string, unknown> = { packetsReceived: 0, packetsLost: 0 };
+	pair: Record<string, unknown> = { currentRoundTripTime: 0.02 };
+	async getStats() {
+		return new Map<string, Record<string, unknown>>([
+			['in', { id: 'in', type: 'inbound-rtp', kind: 'audio', codecId: 'c', ...this.inbound }],
+			['c', { id: 'c', type: 'codec', mimeType: 'audio/opus' }],
+			['p', { id: 'p', type: 'candidate-pair', nominated: true, state: 'succeeded', ...this.pair }]
+		]);
+	}
+	/** Audio arrives: n more packets (and their bytes and samples). */
+	receive(n: number, lost = 0, concealedSamples = 0) {
+		const add = (k: string, v: number) =>
+			(this.inbound[k] = ((this.inbound[k] as number | undefined) ?? 0) + v);
+		add('packetsReceived', n);
+		add('packetsLost', lost);
+		add('bytesReceived', n * 80);
+		add('totalSamplesReceived', (n + lost) * 960);
+		add('concealedSamples', concealedSamples);
+	}
+}
+
 export class FakeSession implements SipSession {
 	readonly id: string;
 	readonly direction: 'incoming' | 'outgoing';
@@ -49,7 +76,10 @@ export class FakeSession implements SipSession {
 	referred: { target: string; replaces?: SipSession } | null = null;
 	dtmf: string[] = [];
 	tracks: unknown[] = [];
-	pc: { getStats(): Promise<Map<string, Record<string, unknown>>> } | null = null;
+	pc: FakePC | null = null;
+	/** What the next renegotiate() answers: false while another re-INVITE is under way. */
+	canRenegotiate = true;
+	relayOnly = false;
 	private on_: Listeners<SessionEvents> = {};
 
 	constructor(direction: 'incoming' | 'outgoing', remote: Party) {
@@ -78,7 +108,12 @@ export class FakeSession implements SipSession {
 		this.referred = { target, replaces };
 	}
 	renegotiate() {
+		if (!this.canRenegotiate) return false;
 		this.did.push('renegotiate');
+		return true;
+	}
+	setRelayOnly() {
+		this.relayOnly = true;
 	}
 	async replaceTrack(track: MediaStreamTrack) {
 		this.tracks.push(track);
@@ -101,6 +136,7 @@ export class FakeUA implements SipUA {
 	stopped = false;
 	registers = 0;
 	reconnects = 0;
+	connectNows = 0;
 	passwords: string[] = [];
 	sessions: FakeSession[] = [];
 	private on_: Listeners<UAEvents> = {};
@@ -122,6 +158,9 @@ export class FakeUA implements SipUA {
 	}
 	reconnect() {
 		this.reconnects++;
+	}
+	connectNow() {
+		this.connectNows++;
 	}
 	call(target: string, _stream: MediaStream): SipSession {
 		const s = new FakeSession('outgoing', { number: target, name: '' });

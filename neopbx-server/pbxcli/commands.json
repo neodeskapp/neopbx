@@ -15429,9 +15429,23 @@
           "name": "turn-secret",
           "in": "body",
           "type": "string",
-          "help": "the TURN server's shared secret for web callers; empty removes it",
+          "help": "the TURN server's shared secret for web callers and apps; empty removes it",
           "field": "turn_secret",
           "secret": true
+        },
+        {
+          "name": "turn-transports",
+          "in": "body",
+          "type": "list",
+          "help": "how web callers and apps reach the TURN server: udp, tcp, tls (comma-separated)",
+          "field": "turn_transports"
+        },
+        {
+          "name": "turn-tls-server",
+          "in": "body",
+          "type": "string",
+          "help": "host:port of the TURN server's TLS listener; empty for its host on port 5349",
+          "field": "turn_tls_server"
         },
         {
           "name": "ice-host-candidates",
@@ -15450,6 +15464,7 @@
       ],
       "examples": [
         "neopbx media set --tone-zone at",
+        "neopbx media set --turn-server turn.example.net:3478 --turn-secret \"$TURN_SECRET\" --turn-transports udp,tcp,tls",
         "neopbx media set --kinds '{\"desk_phone\":{\"codecs\":[\"g722\",\"alaw\",\"ulaw\"],\"srtp\":\"optional\",\"tls\":\"optional\",\"dtmf\":\"rfc4733\",\"nat\":\"auto\"}}'"
       ]
     },
@@ -15635,7 +15650,7 @@
     },
     {
       "name": "media ice-servers",
-      "summary": "Show the STUN and TURN servers a web caller of your account gets.",
+      "summary": "Show the STUN and TURN servers, with TURN credentials of your account and when they end, as a web caller or an app gets them.",
       "route": "GET /api/media/ice-servers",
       "permission": "",
       "secrets": true,
@@ -18781,6 +18796,10 @@
     {
       "route": "GET /api/i18n/strings/{code}",
       "reason": "The console's texts in one language, which the web app loads for itself. Translators work in the language files; neopbx api GET /api/i18n/strings/<code> still reads them."
+    },
+    {
+      "route": "POST /api/webcaller/quality",
+      "reason": "Sent by a web caller or phone app when one of its calls ends, with numbers only the device measures; the call log shows them (neopbx calls show)."
     },
     {
       "route": "POST /api/webcaller/credentials",

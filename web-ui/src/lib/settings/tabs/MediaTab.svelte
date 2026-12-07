@@ -32,6 +32,8 @@
 		MODE_KEY,
 		NAT_KEY,
 		TARGET_KEY,
+		TURN_TRANSPORTS,
+		TURN_TRANSPORT_KEY,
 		field,
 		mediaChange,
 		mediaValues,
@@ -43,6 +45,7 @@
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import ChoiceList from '#lib/ui/ChoiceList.svelte';
 	import Input from '#lib/ui/Input.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
@@ -82,6 +85,8 @@
 		out.turn_username = { label: t('media.turn_user') };
 		out.turn_password = { label: t('media.turn_password') };
 		out.turn_secret = { label: t('media.turn_secret') };
+		out.turn_transports = { label: t('media.turn_transports') };
+		out.turn_tls_server = { label: t('media.turn_tls_server') };
 		out.ice_hosts = { label: t('media.ice_hosts') };
 		out.ice_keep_local = { label: t('media.ice_keep_local') };
 		out.tone_zone = { label: t('media.tone_zone') };
@@ -360,6 +365,50 @@
 						oninput={(e) => draft.set('turn_secret', e.currentTarget.value)}
 					/>{/snippet}
 			</SettingRow>
+			<SettingRow
+				id="media-turn-transports"
+				label={t('media.turn_transports')}
+				help={t('media.turn_transports_help')}
+				group
+				changed={draft.isChanged('turn_transports')}
+				error={(draft.values.turn_transports as string[]).length ? '' : t('media.turn_transports_needed')}
+			>
+				{#snippet control(c)}
+					<ChoiceList
+						type="checkbox"
+						labelledby={c.labelledby}
+						describedby={c.describedby}
+						name="media-turn-transports"
+						selected={draft.values.turn_transports as string[]}
+						choices={TURN_TRANSPORTS.map((x, i) => ({
+							value: x,
+							id: i === 0 ? c.id : undefined,
+							title: t(TURN_TRANSPORT_KEY[x])
+						}))}
+						onchange={(v, on) => {
+							const list = (draft.values.turn_transports as string[]).filter((x) => x !== v);
+							draft.set('turn_transports', on ? [...list, v] : list);
+						}}
+					/>
+				{/snippet}
+			</SettingRow>
+			{#if (draft.values.turn_transports as string[]).includes('tls')}
+				<SettingRow
+					id="media-turn-tls"
+					label={t('media.turn_tls_server')}
+					help={t('media.turn_tls_server_help')}
+					changed={draft.isChanged('turn_tls_server')}
+					error={serverOk(String(draft.values.turn_tls_server)) ? '' : t('media.server_invalid')}
+				>
+					{#snippet control(c)}<Input
+							id={c.id}
+							describedby={c.describedby}
+							width="host"
+							value={String(draft.values.turn_tls_server)}
+							oninput={(e) => draft.set('turn_tls_server', e.currentTarget.value)}
+						/>{/snippet}
+				</SettingRow>
+			{/if}
 			<SettingRow
 				id="media-turn-user"
 				label={t('media.turn_user')}

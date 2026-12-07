@@ -1,0 +1,140 @@
+package console
+
+import (
+	"context"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+// qualityReport is a summary as the web caller sends it, of a call that
+// lasted durationMS.
+func qualityReport(device string, durationMS int64, level string) map[string]any {
+	reason := any(nil)
+	if level != "good" {
+		reason = "packet_loss"
+	}
+	return map[string]any{
+		"device_id": device, "direction": "outgoing", "duration_ms": durationMS, "samples": durationMS / 2000,
+		"codec": "opus", "mos": map[string]float64{"good": 4.38, "fair": 3.8, "poor": 2.1}[level], "level": level, "reason": reason,
+		"average":        map[string]any{"packets_lost_percent": 12.5, "jitter_ms": 8, "rtt_ms": 42, "bitrate_kbps": 31.2, "concealed_percent": 12},
+		"worst":          map[string]any{"offset_ms": 4000, "duration_ms": 10000, "mos": 1.6, "reason": reason, "packets_lost_percent": 25, "jitter_ms": 9, "rtt_ms": 44},
+		"levels_percent": map[string]any{"good": 20, "fair": 10, "poor": 70},
+		"recoveries":     1, "relayed": true,
+	}
+}
+
+// writeLeg puts a call of the device into the journal: answered `talk`
+// before `end`, with the device's leg on channel "ch-<id>".
+func writeLeg(t *testing.T, db *store.DB, dept, id, device string, end time.Time, talk time.Duration, open bool) {
+	t.Helper()
+	answered := end.Add(-talk)
+	leg := engine.LegRecord{Channel: asterisk.ChannelID("ch-" + id), Role: engine.RoleCaller, DeviceID: device, Number: "201",
+		StartedAt: answered.Add(-3 * time.Second), AnsweredAt: answered, EndedAt: end}
+	rec := engine.CallRecord{ID: id, DepartmentID: dept, Direction: engine.DirectionInternal, StartedAt: leg.StartedAt, AnsweredAt: answered, EndedAt: end,
+		From: engine.Party{Number: "201", DeviceID: device}, To: engine.Party{Number: "202"}, Outcome: engine.OutcomeAnswered,
+		Legs: []engine.LegRecord{leg, {Channel: asterisk.ChannelID("ch-far-" + id), Role: engine.RoleCallee, Number: "202", StartedAt: leg.StartedAt, AnsweredAt: answered, EndedAt: end}}}
+	if open {
+		rec.EndedAt, rec.Legs[0].EndedAt, rec.Legs[1].EndedAt, rec.Outcome = time.Time{}, time.Time{}, time.Time{}, ""
+	}
+	if err := db.InTx(context.Background(), func(tx *store.Tx) error {
+		return calling.WriteCalls(context.Background(), tx, []engine.CallRecord{rec})
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestACallsQualityIsStoredOnTheDevicesLeg(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, devices, _ := webCallerServer(t, db)
+		owner := s.setup()
+		devices.Add(accountID(t, owner), "web1", "201", "Olivia", "pw-web1")
+		dept := defaultDepartment(t, owner)
+		now := time.Now()
+		// Two calls of the device: 60 seconds ended now, 20 seconds ended
+		// a minute ago; and one of another device.
+		writeLeg(t, db, dept, "q1", "web1", now, 60*time.Second, false)
+		writeLeg(t, db, dept, "q2", "web1", now.Add(-time.Minute), 20*time.Second, false)
+		writeLeg(t, db, dept, "q3", "web2", now, 60*time.Second, false)
+
+		// A report the device's clock cannot spoil: only its length counts
+		got := owner.do("POST", "/api/webcaller/quality", qualityReport("web1", 20_500, "poor")).want(t, 201, "report").data()
+		if got["device_id"] != "web1" || got["level"] != "poor" || got["mos"] != 2.1 || !strings.HasSuffix(got["reported_at"].(string), "Z") {
+			t.Fatalf("stored %v", got)
+		}
+		leg := owner.do("GET", "/api/calls/q2", nil).want(t, 200, "call").data()["legs"].([]any)
+		q, _ := leg[0].(map[string]any)["quality"].(map[string]any)
+		if q == nil || q["level"] != "poor" || q["worst"].(map[string]any)["reason"] != "packet_loss" || q["relayed"] != true {
+			t.Fatalf("the leg of q2: %v", leg[0])
+		}
+		if leg[1].(map[string]any)["quality"] != nil {
+			t.Errorf("the far end's leg got a summary: %v", leg[1])
+		}
+		if q := owner.do("GET", "/api/calls/q1", nil).want(t, 200, "call").data()["legs"].([]any)[0].(map[string]any)["quality"]; q != nil {
+			t.Errorf("q1 got the summary of q2: %v", q)
+		}
+		// The second report of 60 seconds goes to q1; a third finds no leg left
+		owner.do("POST", "/api/webcaller/quality", qualityReport("web1", 59_000, "good")).want(t, 201, "second")
+		if r := owner.do("POST", "/api/webcaller/quality", qualityReport("web1", 59_000, "good")); r.status != 404 || r.code() != "call_quality_no_call" {
+			t.Fatalf("a third report: %d %s", r.status, r.raw)
+		}
+		// A length no call of the device had
+		writeLeg(t, db, dept, "q4", "web1", now, 5*time.Minute, false)
+		if r := owner.do("POST", "/api/webcaller/quality", qualityReport("web1", 30_000, "good")); r.status != 404 {
+			t.Fatalf("a length that fits no call: %d %s", r.status, r.raw)
+		}
+		// A call the journal still has open counts until now
+		writeLeg(t, db, dept, "q5", "web1", now, 10*time.Second, true)
+		owner.do("POST", "/api/webcaller/quality", qualityReport("web1", 10_000, "fair")).want(t, 201, "open call")
+
+		// Another person's device: the same answer as no call
+		if r := owner.do("POST", "/api/webcaller/quality", qualityReport("web2", 60_000, "good")); r.status != 404 || r.code() != "call_quality_no_call" {
+			t.Fatalf("someone else's device: %d %s", r.status, r.raw)
+		}
+		// Numbers out of range and unknown words are refused
+		for name, change := range map[string]func(m map[string]any){
+			"mos":       func(m map[string]any) { m["mos"] = 7 },
+			"level":     func(m map[string]any) { m["level"] = "great" },
+			"reason":    func(m map[string]any) { m["reason"] = "the moon" },
+			"loss":      func(m map[string]any) { m["average"].(map[string]any)["packets_lost_percent"] = 140 },
+			"codec":     func(m map[string]any) { m["codec"] = "<script>" },
+			"direction": func(m map[string]any) { m["direction"] = "sideways" },
+			"samples":   func(m map[string]any) { m["samples"] = 0 },
+			"shares":    func(m map[string]any) { m["levels_percent"] = map[string]any{"good": 90, "fair": 90, "poor": 0} },
+		} {
+			m := qualityReport("web1", 10_000, "fair")
+			change(m)
+			if r := owner.do("POST", "/api/webcaller/quality", m); r.status != 400 {
+				t.Errorf("%s: %d %s", name, r.status, r.raw)
+			}
+		}
+		if r := s.client("192.0.2.81").do("POST", "/api/webcaller/quality", qualityReport("web1", 10_000, "fair")); r.status != 401 {
+			t.Errorf("signed out: %d", r.status)
+		}
+
+		// A phone app of the person's own extension reports with a token;
+		// a desk phone of it does not
+		owner.stepUp(ownerPassword)
+		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "210", "name": "Olivia", "account_id": strconvID(accountID(t, owner))}).
+			want(t, 201, "extension").data()["id"]
+		app := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext, "name": "Phone", "kind": "app"}).want(t, 201, "app").data()["id"].(string)
+		desk := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext, "name": "Desk", "kind": "desk_phone"}).want(t, 201, "desk").data()["id"].(string)
+		writeLeg(t, db, dept, "q6", app, now, 40*time.Second, false)
+		writeLeg(t, db, dept, "q7", desk, now, 40*time.Second, false)
+		tok := owner.do("POST", "/api/tokens", map[string]any{"name": "phone app", "full": true}).want(t, 201, "token").data()["token"].(string)
+		phone := s.client("198.51.100.31")
+		phone.bearer = tok
+		phone.do("POST", "/api/webcaller/quality", qualityReport(app, 40_000, "good")).want(t, 201, "app report")
+		if r := phone.do("POST", "/api/webcaller/quality", qualityReport(desk, 40_000, "good")); r.status != 404 {
+			t.Errorf("a desk phone's report: %d %s", r.status, r.raw)
+		}
+	})
+}
+
+func strconvID(id int64) string { return strconv.FormatInt(id, 10) }

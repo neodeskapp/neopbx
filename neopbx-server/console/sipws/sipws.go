@@ -8,7 +8,8 @@
 //
 // The route POST /api/webcaller/credentials hands a signed-in person the
 // SIP user and password of their own web device, which expire
-// (CredentialTTL). Devices is where they come from; core calling's store
+// (CredentialTTL); POST /api/webcaller/quality takes the quality summary
+// of a call from the person's own web or app device (quality.go). Devices is where they come from; core calling's store
 // provides it, MemoryDevices stands in for tests.
 //
 // What the socket enforces:
@@ -172,6 +173,10 @@ func Register(d *kit.Deps, a *authn.Service, o Options) *Proxy {
 	}
 	if a != nil {
 		d.Router.Post("/api/webcaller/credentials", p.credentials, d.RequireAuth, a.SessionOnly)
+		// Sessions and API tokens: the phone apps send theirs too.
+		if d.Store != nil {
+			d.Router.Post(QualityPath, p.quality, d.RequireAuth)
+		}
 	}
 	if d.Sockets != nil {
 		d.Sockets.Handle(Path, p.socket)

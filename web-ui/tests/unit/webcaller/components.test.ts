@@ -14,6 +14,8 @@ import CallScreen from '../../../src/lib/webcaller/CallScreen.svelte';
 import DialPad from '../../../src/lib/webcaller/DialPad.svelte';
 import Favourites from '../../../src/lib/webcaller/Favourites.svelte';
 import IncomingCall from '../../../src/lib/webcaller/IncomingCall.svelte';
+import QualityBars from '../../../src/lib/webcaller/QualityBars.svelte';
+import type { Quality } from '../../../src/lib/softphone/types.ts';
 import { rig, type FakeSession, type Rig } from '../softphone/fakes.ts';
 
 type Strings = Parameters<typeof setStrings>[2];
@@ -39,8 +41,10 @@ function answered(s: FakeSession) {
 	s.emit('confirmed');
 }
 
-async function phoneInCall(): Promise<{ r: Rig; phone: SoftphoneState }> {
+async function phoneInCall(realClock = false): Promise<{ r: Rig; phone: SoftphoneState }> {
 	const r = rig();
+	// The screen counts with the browser's clock, as the softphone does in a browser
+	if (realClock) r.deps.now = () => Date.now();
 	const phone = new SoftphoneState(r.deps);
 	phone.start();
 	await waitFor(() => expect(r.uas.length).toBe(1));
@@ -79,7 +83,8 @@ describe('IncomingCall', () => {
 		end: null,
 		remote_hold: false,
 		transferring: false,
-		quality: null
+		quality: null,
+		recovering_since: null
 	};
 
 	test('shows the looked-up name, takes the focus and answers or declines', async () => {
@@ -97,7 +102,64 @@ describe('IncomingCall', () => {
 	});
 });
 
+describe('QualityBars', () => {
+	const q = (level: Quality['level'], reason: Quality['reason']): Quality => ({
+		rtt_ms: 40,
+		jitter_ms: 5,
+		packets_lost_percent: 0,
+		concealed_percent: 0,
+		bitrate_kbps: 32,
+		codec: 'opus',
+		relayed: false,
+		mos: 4.3,
+		level,
+		reason
+	});
+
+	test.each([
+		['good', null, 3, 'Good connection'],
+		['fair', 'latency', 2, 'Fair connection: long delay'],
+		['poor', 'packet_loss', 1, 'Poor connection: high packet loss']
+	] as const)('%s lights %i bars and says "%s"', (level, reason, bars, text) => {
+		const { container } = render(QualityBars, { quality: q(level, reason) });
+		const p = screen.getByTestId('call-quality');
+		expect(p).toHaveAttribute('data-level', level);
+		expect(p).toHaveTextContent(text);
+		expect(container.querySelectorAll('.bar.on')).toHaveLength(bars);
+		// The bars are decoration; the words carry the meaning
+		expect(container.querySelector('.bars')).toHaveAttribute('aria-hidden', 'true');
+	});
+
+	test('nothing before the first stretch was measured', () => {
+		render(QualityBars, { quality: null });
+		expect(screen.queryByTestId('call-quality')).toBeNull();
+	});
+});
+
 describe('CallScreen', () => {
+	test('a call that recovers says for how long it tries', async () => {
+		const { r, phone } = await phoneInCall(true);
+		render(CallScreen, {
+			phone,
+			nameOf: () => 'Ben Kohl',
+			canMerge: false,
+			consult: null,
+			onadd: () => {},
+			ontransfer: () => {},
+			onmerge: () => {},
+			oncompletetransfer: () => {}
+		});
+		expect(screen.queryByTestId('call-recovering')).toBeNull();
+		r.ua().emit('disconnected', 1006);
+		await waitFor(() =>
+			expect(screen.getByTestId('call-recovering')).toHaveTextContent(/^Trying again for 0:0\d$/)
+		);
+		expect(screen.getByText('Reconnecting')).toBeInTheDocument();
+		r.ua().up();
+		last(r).emit('renegotiated', true);
+		await waitFor(() => expect(screen.queryByTestId('call-recovering')).toBeNull());
+	});
+
 	test('mute, hold and keys act on the softphone and say their state', async () => {
 		const { r, phone } = await phoneInCall();
 		render(CallScreen, {
