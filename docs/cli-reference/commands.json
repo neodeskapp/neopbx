@@ -23256,6 +23256,222 @@
           ]
         },
         {
+          "name": "fax mail",
+          "action": "mail",
+          "summary": "Show the settings of mail to fax and the last reading of the mailbox.",
+          "usage": "neopbx fax mail [flags]",
+          "method": "GET",
+          "path": "/api/fax/mail-to-fax",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax mail"
+          ]
+        },
+        {
+          "name": "fax mail-address",
+          "action": "mail-address",
+          "summary": "Show the address you send faxes by mail to, with your secret.",
+          "usage": "neopbx fax mail-address [flags]",
+          "method": "GET",
+          "path": "/api/fax/mail-to-fax/me",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax mail-address"
+          ]
+        },
+        {
+          "name": "fax mail-check",
+          "action": "mail-check",
+          "summary": "Sign in to the fax mailbox with the stored settings and open its folder.",
+          "usage": "neopbx fax mail-check [flags]",
+          "method": "POST",
+          "path": "/api/fax/mail-to-fax/check",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax mail-check"
+          ]
+        },
+        {
+          "name": "fax mail-new-secret",
+          "action": "mail-new-secret",
+          "summary": "Make a new secret for your faxes by mail; the old one stops working.",
+          "usage": "neopbx fax mail-new-secret [flags]",
+          "method": "POST",
+          "path": "/api/fax/mail-to-fax/me/secret",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax mail-new-secret"
+          ]
+        },
+        {
+          "name": "fax mail-set",
+          "action": "mail-set",
+          "summary": "Change the settings of mail to fax. Give only what changes.",
+          "description": "A mail becomes a fax only when it comes from the address of an account that reads a fax box and has an extension, and when the receiving mail server's checks (--authserv-id) or the person's secret prove the address. A new host, port, security or user name needs the password again.",
+          "usage": "neopbx fax mail-set [flags]",
+          "method": "PATCH",
+          "path": "/api/fax/mail-to-fax",
+          "args": [],
+          "flags": [
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "read the mailbox and send its mails as faxes"
+            },
+            {
+              "name": "host",
+              "in": "body",
+              "type": "string",
+              "help": "the IMAP server"
+            },
+            {
+              "name": "port",
+              "in": "body",
+              "type": "int",
+              "help": "the IMAP port: 993 for TLS, 143 for STARTTLS"
+            },
+            {
+              "name": "security",
+              "in": "body",
+              "type": "string",
+              "help": "how the connection is encrypted",
+              "enum": [
+                "tls",
+                "starttls"
+              ]
+            },
+            {
+              "name": "username",
+              "in": "body",
+              "type": "string",
+              "help": "the mailbox's user name"
+            },
+            {
+              "name": "password",
+              "in": "body",
+              "type": "string",
+              "help": "the mailbox's password; prefer --password-stdin",
+              "secret": true
+            },
+            {
+              "name": "folder",
+              "in": "body",
+              "type": "string",
+              "help": "the folder to read, INBOX by default"
+            },
+            {
+              "name": "address",
+              "in": "body",
+              "type": "string",
+              "help": "the mailbox's address, such as fax@example.com"
+            },
+            {
+              "name": "number-in",
+              "in": "body",
+              "type": "string",
+              "help": "where the fax number is",
+              "enum": [
+                "address",
+                "subject"
+              ],
+              "field": "number_in"
+            },
+            {
+              "name": "authserv-id",
+              "in": "body",
+              "type": "string",
+              "help": "the receiving server's name in its Authentication-Results header; empty trusts none",
+              "field": "authserv_id"
+            },
+            {
+              "name": "secrets",
+              "in": "body",
+              "type": "bool",
+              "help": "a person's secret in the address proves their mails"
+            },
+            {
+              "name": "cover",
+              "in": "body",
+              "type": "bool",
+              "help": "the mail's text becomes the cover page"
+            },
+            {
+              "name": "max-per-hour",
+              "in": "body",
+              "type": "int",
+              "help": "the most faxes a person sends by mail in an hour",
+              "field": "max_per_hour"
+            },
+            {
+              "name": "poll-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how often the mailbox is read",
+              "field": "poll_seconds"
+            },
+            {
+              "name": "delete",
+              "in": "body",
+              "type": "bool",
+              "help": "delete handled mails; false only marks them read"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx fax mail-set --host imap.example.com --username fax@example.com --password-stdin --address fax@example.com --authserv-id mx.example.com --enabled",
+            "neopbx fax mail-set --enabled=false"
+          ]
+        },
+        {
           "name": "fax mark-read",
           "action": "mark-read",
           "summary": "Mark a received fax read.",
@@ -28332,7 +28548,7 @@
     }
   ],
   "counts": {
-    "commands": 661,
+    "commands": 666,
     "excluded": 120,
     "groups": 74
   }

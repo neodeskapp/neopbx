@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/schedules/{id}/holidays",
+ "id": "HEAD /api/ivr-menus/{id}/greetings/{language}/recording",
  "request": {
   "method": "HEAD",
-  "path": "/api/schedules/999999999/holidays"
+  "path": "/api/ivr-menus/999999999/greetings/999999999/recording"
  },
  "answers": [
   {
@@ -32,7 +32,8 @@
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -57,7 +58,6 @@
   },
   {
    "roles": [
-    "receptionist",
     "group_admin",
     "manager",
     "system_admin",

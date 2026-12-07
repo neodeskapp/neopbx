@@ -155,4 +155,12 @@ var (
 	ErrNoDocument        = problem(http.StatusNotFound, "fax_no_document")
 	ErrBoxInUse          = problem(http.StatusConflict, "fax_box_in_use")
 	ErrDIDNotFound       = problem(http.StatusNotFound, "did_not_found")
+
+	ErrMailSettingsInvalid  = problem(http.StatusUnprocessableEntity, "fax_mail_settings_invalid")
+	ErrMailProofRequired    = problem(http.StatusUnprocessableEntity, "fax_mail_proof_required")
+	ErrMailPasswordRequired = problem(http.StatusUnprocessableEntity, "fax_mail_password_required")
+	ErrMailOff              = problem(http.StatusConflict, "fax_mail_off")
+	ErrMailConnect          = problem(http.StatusBadGateway, "fax_mail_connect_failed")
+	ErrMailLogin            = problem(http.StatusBadGateway, "fax_mail_login_failed")
+	ErrMailFolder           = problem(http.StatusBadGateway, "fax_mail_folder_missing")
 )

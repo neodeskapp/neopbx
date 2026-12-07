@@ -5,14 +5,31 @@
   time and how long faxes are kept (GET and PATCH /api/fax/settings). A
   browser session proves the password again before a save (decision P26).
   Every change applies to the next fax.
+
+  Mail to fax (GET and PATCH /api/fax/mail-to-fax) is a group of its own
+  on the same page: the mailbox the server reads, how a sender is proven,
+  the limits, and a check that signs in to the mailbox. Its password never
+  comes back: the field stays empty and says whether one is stored. One
+  save sends each PATCH for the fields that changed.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { getFaxSettings, getLimits, saveFaxSettings, type FaxSettings } from '#lib/api/fax.ts';
+	import {
+		checkFaxMailbox,
+		getFaxMail,
+		getFaxSettings,
+		getLimits,
+		saveFaxMail,
+		saveFaxSettings,
+		type FaxMailSettings,
+		type FaxSettings
+	} from '#lib/api/fax.ts';
 	import { formatModemRate, formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
-	import { withStepUp } from '#lib/people/step-up.svelte.ts';
+	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import Input from '#lib/ui/Input.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import States from '#lib/ui/States.svelte';
@@ -22,7 +39,17 @@
 	import SettingsBody from '#lib/ui/settings/SettingsBody.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
 	import { SettingsDraft, saveAndConfirm } from '#lib/ui/settings/draft.svelte.ts';
-	import { FAX_RATES, faxChange, faxValues, type FaxValues } from './fax-values.ts';
+	import Time from '#lib/ui/Time.svelte';
+	import {
+		FAX_RATES,
+		MAIL_PORT,
+		faxChange,
+		faxValues,
+		isMailField,
+		mailChange,
+		mailNeedsPassword,
+		type FaxValues
+	} from './fax-values.ts';
 
 	const draft = new SettingsDraft<FaxValues>(faxValues(null), {
 		ecm: { label: t('settings.fax.ecm') },
@@ -37,17 +64,49 @@
 		max_pages: { label: t('settings.fax.max_pages') },
 		cover_template: { label: t('settings.fax.cover_template') },
 		detect_seconds: { label: t('settings.fax.detect_seconds') },
-		retention_days: { label: t('settings.fax.retention_days') }
+		retention_days: { label: t('settings.fax.retention_days') },
+		mail_enabled: { label: t('settings.fax.mail_enabled') },
+		mail_address: { label: t('settings.fax.mail_address') },
+		mail_number_in: {
+			label: t('settings.fax.mail_number_in'),
+			format: (v) =>
+				t(v === 'subject' ? 'settings.fax.mail_number_in_subject' : 'settings.fax.mail_number_in_address')
+		},
+		mail_host: { label: t('settings.fax.mail_host') },
+		mail_security: {
+			label: t('settings.fax.mail_security'),
+			format: (v) =>
+				t(v === 'starttls' ? 'settings.fax.mail_security_starttls' : 'settings.fax.mail_security_tls')
+		},
+		mail_port: { label: t('settings.fax.mail_port') },
+		mail_username: { label: t('settings.fax.mail_username') },
+		mail_password: {
+			label: t('settings.fax.mail_password'),
+			format: () => t('settings.fax.mail_password_new')
+		},
+		mail_folder: { label: t('settings.fax.mail_folder') },
+		mail_authserv_id: { label: t('settings.fax.mail_authserv_id') },
+		mail_secrets: { label: t('settings.fax.mail_secrets') },
+		mail_cover: { label: t('settings.fax.mail_cover') },
+		mail_max_per_hour: { label: t('settings.fax.mail_max_per_hour') },
+		mail_poll_seconds: { label: t('settings.fax.mail_poll_seconds') },
+		mail_delete: { label: t('settings.fax.mail_delete') }
 	});
 	$effect(() => draft.track());
 
 	let loaded = $state(false);
 	let error = $state<string | null>(null);
 	let placeholders = $state.raw<string[]>([]);
+	let faxSaved = $state.raw<FaxSettings | null>(null);
+	/** The stored mail to fax settings; null on a server that has none */
+	let mailSaved = $state.raw<FaxMailSettings | null>(null);
 
 	async function load() {
 		try {
-			draft.load(faxValues(await getFaxSettings()));
+			const [fax, mail] = await Promise.all([getFaxSettings(), getFaxMail().catch(() => null)]);
+			faxSaved = fax;
+			mailSaved = mail;
+			draft.load(faxValues(fax, mail));
 			loaded = true;
 			error = null;
 		} catch (err) {
@@ -62,19 +121,67 @@
 		untrack(() => void load());
 	});
 
+	const passwordNeeded = $derived(mailNeedsPassword(draft.values, mailSaved));
+
 	async function save() {
+		if (passwordNeeded) return;
 		await saveAndConfirm(draft, async (changes) => {
-			const saved: FaxSettings = await withStepUp(() =>
-				saveFaxSettings(
-					faxChange(
-						draft.values,
-						changes.map((c) => c.field as keyof FaxValues)
-					)
-				)
-			);
-			draft.load(faxValues(saved));
+			const fields = changes.map((c) => c.field as keyof FaxValues);
+			if (fields.some((f) => !isMailField(String(f)))) {
+				faxSaved = await withStepUp(() => saveFaxSettings(faxChange(draft.values, fields)));
+			}
+			if (fields.some((f) => isMailField(String(f)))) {
+				mailSaved = await withStepUp(() => saveFaxMail(mailChange(draft.values, fields)));
+			}
+			draft.load(faxValues(faxSaved, mailSaved));
 		});
 	}
+
+	// The check of the mailbox
+	let checkBusy = $state(false);
+	let checkLine = $state<{ message: string; tone: 'ok' | 'error' | 'neutral' }>({
+		message: '',
+		tone: 'neutral'
+	});
+
+	async function checkMailbox() {
+		if (checkBusy) return;
+		checkBusy = true;
+		checkLine = { message: '', tone: 'neutral' };
+		try {
+			await checkFaxMailbox();
+			checkLine = { message: t('settings.fax.mail_check_ok'), tone: 'ok' };
+		} catch (err) {
+			checkLine = { message: failureText(err, t('settings.fax.mail_check_failed')) ?? '', tone: 'error' };
+		} finally {
+			checkBusy = false;
+		}
+		try {
+			mailSaved = await getFaxMail();
+		} catch {
+			// The line above already says how the check went.
+		}
+	}
+
+	const securityOptions = $derived([
+		{ value: 'tls' as const, label: t('settings.fax.mail_security_tls') },
+		{ value: 'starttls' as const, label: t('settings.fax.mail_security_starttls') }
+	]);
+	const numberInOptions = $derived([
+		{ value: 'address' as const, label: t('settings.fax.mail_number_in_address') },
+		{ value: 'subject' as const, label: t('settings.fax.mail_number_in_subject') }
+	]);
+
+	type NumberField =
+		| 'attempts'
+		| 'retry_minutes'
+		| 'max_upload_mb'
+		| 'max_pages'
+		| 'detect_seconds'
+		| 'retention_days'
+		| 'mail_port'
+		| 'mail_max_per_hour'
+		| 'mail_poll_seconds';
 
 	const rateOptions = $derived(FAX_RATES.map((r) => ({ value: r, label: formatModemRate(r) })));
 	const resolutionOptions = $derived([
@@ -84,11 +191,7 @@
 	const rateError = $derived(
 		draft.values.min_rate_bps <= draft.values.max_rate_bps ? '' : t('settings.fax.rate_invalid')
 	);
-	const range = (
-		field: 'attempts' | 'retry_minutes' | 'max_upload_mb' | 'max_pages' | 'detect_seconds' | 'retention_days',
-		min: number,
-		max: number
-	) => {
+	const range = (field: NumberField, min: number, max: number) => {
 		const v = Number(draft.values[field]);
 		return Number.isInteger(v) && v >= min && v <= max
 			? ''
@@ -97,7 +200,7 @@
 </script>
 
 {#snippet number(
-	field: 'attempts' | 'retry_minutes' | 'max_upload_mb' | 'max_pages' | 'detect_seconds' | 'retention_days',
+	field: NumberField,
 	min: number,
 	max: number,
 	f: { id: string; describedby: string | undefined; invalid: boolean }
@@ -113,6 +216,26 @@
 		value={draft.values[field]}
 		oninput={(e) => draft.set(field, Number(e.currentTarget.value))}
 	/>
+{/snippet}
+
+{#snippet text(
+	field: 'mail_address' | 'mail_host' | 'mail_username' | 'mail_folder' | 'mail_authserv_id',
+	id: string,
+	label: string,
+	help: string,
+	type: 'text' | 'email'
+)}
+	<SettingRow {id} label={t(label)} help={help ? t(help) : ''} changed={draft.isChanged(field)}>
+		{#snippet control(f)}<Input
+				id={f.id}
+				describedby={f.describedby}
+				{type}
+				autocomplete="off"
+				spellcheck={false}
+				value={draft.values[field]}
+				oninput={(e) => draft.set(field, e.currentTarget.value)}
+			/>{/snippet}
+	</SettingRow>
 {/snippet}
 
 {#if error}
@@ -257,6 +380,167 @@
 			</SettingRow>
 		</SettingsGroup>
 
+		{#if mailSaved}
+			<SettingsGroup
+				id="fax-mail-group"
+				title={t('settings.fax.mail_title')}
+				description={t('settings.fax.mail_desc')}
+				consequence={t('settings.applies_now')}
+			>
+				<SettingRow
+					id="fax-mail-enabled"
+					label={t('settings.fax.mail_enabled')}
+					help={t('settings.fax.mail_enabled_help')}
+					checked={draft.values.mail_enabled}
+					onchange={(on) => draft.set('mail_enabled', on)}
+					changed={draft.isChanged('mail_enabled')}
+				/>
+				{@render text(
+					'mail_address',
+					'fax-mail-address',
+					'settings.fax.mail_address',
+					'settings.fax.mail_address_help',
+					'email'
+				)}
+				<SettingRow
+					id="fax-mail-number-in"
+					label={t('settings.fax.mail_number_in')}
+					changed={draft.isChanged('mail_number_in')}
+				>
+					{#snippet control(f)}<Select
+							id={f.id}
+							describedby={f.describedby}
+							width="host"
+							options={numberInOptions}
+							value={draft.values.mail_number_in}
+							onchange={(e) =>
+								draft.set('mail_number_in', e.currentTarget.value === 'subject' ? 'subject' : 'address')}
+						/>{/snippet}
+				</SettingRow>
+				{@render text(
+					'mail_host',
+					'fax-mail-host',
+					'settings.fax.mail_host',
+					'settings.fax.mail_host_help',
+					'text'
+				)}
+				<SettingRow
+					id="fax-mail-security"
+					label={t('settings.fax.mail_security')}
+					changed={draft.isChanged('mail_security')}
+				>
+					{#snippet control(f)}<Select
+							id={f.id}
+							describedby={f.describedby}
+							width="medium"
+							options={securityOptions}
+							value={draft.values.mail_security}
+							onchange={(e) => {
+								const next = e.currentTarget.value === 'starttls' ? 'starttls' : 'tls';
+								if (Number(draft.values.mail_port) === MAIL_PORT[draft.values.mail_security])
+									draft.set('mail_port', MAIL_PORT[next]);
+								draft.set('mail_security', next);
+							}}
+						/>{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="fax-mail-port"
+					label={t('settings.fax.mail_port')}
+					changed={draft.isChanged('mail_port')}
+					error={range('mail_port', 1, 65535)}
+				>
+					{#snippet control(f)}{@render number('mail_port', 1, 65535, f)}{/snippet}
+				</SettingRow>
+				{@render text('mail_username', 'fax-mail-username', 'settings.fax.mail_username', '', 'text')}
+				<SettingRow
+					id="fax-mail-password"
+					label={t('settings.fax.mail_password')}
+					help={mailSaved.password_set ? t('settings.fax.mail_password_stored') : ''}
+					changed={draft.isChanged('mail_password')}
+					error={passwordNeeded ? t('settings.fax.mail_password_needed') : ''}
+				>
+					{#snippet control(f)}<Input
+							id={f.id}
+							describedby={f.describedby}
+							invalid={f.invalid}
+							type="password"
+							autocomplete="new-password"
+							value={draft.values.mail_password}
+							oninput={(e) => draft.set('mail_password', e.currentTarget.value)}
+						/>{/snippet}
+				</SettingRow>
+				{@render text('mail_folder', 'fax-mail-folder', 'settings.fax.mail_folder', '', 'text')}
+				{@render text(
+					'mail_authserv_id',
+					'fax-mail-authserv-id',
+					'settings.fax.mail_authserv_id',
+					'settings.fax.mail_authserv_id_help',
+					'text'
+				)}
+				<SettingRow
+					id="fax-mail-secrets"
+					label={t('settings.fax.mail_secrets')}
+					help={t('settings.fax.mail_secrets_help')}
+					checked={draft.values.mail_secrets}
+					onchange={(on) => draft.set('mail_secrets', on)}
+					changed={draft.isChanged('mail_secrets')}
+				/>
+				<SettingRow
+					id="fax-mail-cover"
+					label={t('settings.fax.mail_cover')}
+					help={t('settings.fax.mail_cover_help')}
+					checked={draft.values.mail_cover}
+					onchange={(on) => draft.set('mail_cover', on)}
+					changed={draft.isChanged('mail_cover')}
+				/>
+				<SettingRow
+					id="fax-mail-max-per-hour"
+					label={t('settings.fax.mail_max_per_hour')}
+					help={t('settings.fax.mail_max_per_hour_help')}
+					changed={draft.isChanged('mail_max_per_hour')}
+					error={range('mail_max_per_hour', 1, 500)}
+				>
+					{#snippet control(f)}{@render number('mail_max_per_hour', 1, 500, f)}{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="fax-mail-poll-seconds"
+					label={t('settings.fax.mail_poll_seconds')}
+					changed={draft.isChanged('mail_poll_seconds')}
+					error={range('mail_poll_seconds', 15, 3600)}
+				>
+					{#snippet control(f)}{@render number('mail_poll_seconds', 15, 3600, f)}{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="fax-mail-delete"
+					label={t('settings.fax.mail_delete')}
+					help={t('settings.fax.mail_delete_help')}
+					checked={draft.values.mail_delete}
+					onchange={(on) => draft.set('mail_delete', on)}
+					changed={draft.isChanged('mail_delete')}
+				/>
+			</SettingsGroup>
+
+			<section class="section fax-mail-check" id="fax-mail-check" aria-labelledby="fax-mail-check-title">
+				<h2 id="fax-mail-check-title">{t('settings.fax.mail_check_title')}</h2>
+				<p class="note">
+					{#if mailSaved.last_poll_at}
+						{t('settings.fax.mail_last_poll')} <Time value={mailSaved.last_poll_at} />
+					{:else}
+						{t('settings.fax.mail_never_polled')}
+					{/if}
+				</p>
+				{#if mailSaved.last_error}
+					<p class="note last-error">{t(`api_errors.${mailSaved.last_error}`)}</p>
+				{/if}
+				<div class="controls">
+					<Button busy={checkBusy} disabled={!mailSaved.password_set} onclick={() => void checkMailbox()}
+						>{t('settings.fax.mail_check')}</Button
+					>
+				</div>
+				<FormStatus message={checkLine.message} tone={checkLine.tone} />
+			</section>
+		{/if}
+
 		<SettingsGroup
 			id="fax-keeping-group"
 			title={t('settings.fax.keeping_title')}
@@ -285,3 +569,23 @@
 	</SettingsBody>
 	<StepUpHost />
 {/if}
+
+<style>
+	.note {
+		margin: 0;
+		color: var(--text-muted);
+		max-width: var(--measure);
+	}
+	.last-error {
+		color: var(--danger);
+	}
+	.fax-mail-check {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+	}
+	.controls {
+		display: flex;
+		gap: var(--space-2);
+	}
+</style>

@@ -1,8 +1,9 @@
 {
- "id": "HEAD /api/hotdesk/devices",
+ "id": "POST /api/fax/mail-to-fax/check",
  "request": {
-  "method": "HEAD",
-  "path": "/api/hotdesk/devices"
+  "method": "POST",
+  "path": "/api/fax/mail-to-fax/check",
+  "body": {}
  },
  "answers": [
   {
@@ -27,13 +28,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -53,17 +61,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 409,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -72,8 +83,8 @@
     "cross-origin-resource-policy": "same-origin",
     "etag": "<present>",
     "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
-    "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-limit": "3",
+    "ratelimit-policy": "3;w=300",
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
@@ -81,7 +92,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "fax_mail_off",
+     "error": "Mail to fax is off.",
+     "success": false
+    }
    }
   }
  ]
