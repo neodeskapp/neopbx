@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/api_caller.dart';
+import 'package:neopbx/core/api/cookie_jar.dart';
 import 'package:neopbx/core/api/generated/neopbx_api.g.dart' hide Provider;
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/events/live_events.dart';
@@ -202,7 +203,7 @@ void main() {
       await base.dispose();
       addTearDown(repo.dispose);
 
-      await pumpApp(
+      final container = await pumpApp(
         tester,
         chatRepositoryFor: (_) => repo,
         chatPlatform: platform,
@@ -246,7 +247,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(platform.openedUrls, [Uri.parse('https://example.org/shift-plan')]);
 
-      // Load older page upwards.
+      // Load older page upwards without shifting the anchored newest message on screen.
+      final anchorBefore = tester.getTopLeft(find.text('Great, I uploaded the handover sheet.')).dy;
+      await container.read(chatThreadProvider('1').notifier).loadOlder();
+      await tester.pumpAndSettle();
+      final anchorAfter = tester.getTopLeft(find.text('Great, I uploaded the handover sheet.')).dy;
+      expect(anchorAfter, closeTo(anchorBefore, 0.01));
+
       await tester.drag(find.byType(ListView), const Offset(0, 6000));
       await tester.pumpAndSettle();
       await tester.drag(find.byType(ListView), const Offset(0, 6000));
@@ -355,12 +362,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(platform.savedFiles.single.$3, 'handover.pdf');
 
-    // Pick an oversized file -> refused with size limit notice.
+    // Pick an oversized file -> refused with size limit notice and temporary copy removed.
     await tester.tap(find.bySemanticsLabel('Attach files'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Choose a file'));
     await tester.pumpAndSettle();
     expect(find.textContaining('25.0 MB'), findsOneWidget);
+    expect(platform.deletedTempPaths, contains('/tmp/huge.pdf'));
 
     // Take photo when camera unavailable -> clear notice.
     await tester.tap(find.bySemanticsLabel('Attach files'));
@@ -385,6 +393,7 @@ void main() {
     repo.failUpload = null;
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
+    expect(platform.deletedTempPaths, contains('/tmp/notes.pdf'));
     await tester.tap(find.bySemanticsLabel('Send'));
     await tester.pumpAndSettle();
 
@@ -582,10 +591,13 @@ void main() {
     expect(find.text('Hannah Vogt'), findsNothing);
     expect(await cache.readSnapshot('fernhill'), isNotNull);
 
-    // Switch to North branch -> shows only Hannah Vogt, never mixes Fernhill IT.
+    // Switch to North branch -> shows only Hannah Vogt, stops Fernhill live socket and never mixes Fernhill IT.
+    expect(repoA.liveRunning, isTrue);
     await container.read(phoneSystemsProvider.notifier).setActive('north');
     await tester.pump();
     await tester.pumpAndSettle();
+    expect(repoA.liveRunning, isFalse);
+    expect(repoB.liveRunning, isTrue);
     final afterSwitch = container.read(chatControllerProvider);
     expect(
       (afterSwitch.systemId, afterSwitch.loading, afterSwitch.signedOut, afterSwitch.error),
@@ -700,7 +712,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Jonas Weber'), findsOneWidget);
 
-    // 403 forbidden shows clear access message.
+    // 403 forbidden shows clear access message, never the SMS take prompt.
     final forbiddenRepo = FakeChatRepository.fernhill(referenceNow: fixedNow)
       ..failList = const ApiException(ApiFailure.refused, status: 403, message: 'Forbidden');
     addTearDown(forbiddenRepo.dispose);
@@ -709,6 +721,8 @@ void main() {
     await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     expect(find.text('You do not have permission for this.'), findsOneWidget);
+    expect(find.text("You don't have permission to do this. Ask an administrator."), findsOneWidget);
+    expect(find.text('Take the conversation to answer.'), findsNothing);
 
     // Signed-out phone system shows signed-out notice and Sign in button.
     await pumpApp(tester, systems: [fernhill(signedIn: false)]);
@@ -751,5 +765,196 @@ void main() {
     );
     expect(Directionality.of(tester.element(find.byType(Scaffold).first)), TextDirection.rtl);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('resyncs across waiting -> connecting -> open reconnect and deduplicates outbox by clientId', (
+    tester,
+  ) async {
+    final repo = FakeChatRepository.fernhill(referenceNow: fixedNow);
+    addTearDown(repo.dispose);
+
+    final container = await pumpApp(
+      tester,
+      chatRepositoryFor: (_) => repo,
+      overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
+    );
+
+    await tester.tap(find.text('Chat (4)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jonas Weber'));
+    await tester.pumpAndSettle();
+
+    // Queue a message while offline.
+    repo.failSend = const ApiException(ApiFailure.network, message: 'Socket lost');
+    await tester.enterText(find.byType(TextField).last, 'Already delivered before drop');
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Send'));
+    await tester.pumpAndSettle();
+
+    final queuedClientId = container.read(chatControllerProvider).outbox.single.clientId;
+
+    // Simulate the server having actually committed that POST plus a peer message while the socket was down.
+    repo.failSend = null;
+    await repo.sendMessage('1', body: 'Already delivered before drop', clientId: queuedClientId);
+    repo.sentBodies.clear();
+    await repo.sendMessage('1', body: 'Message during disconnect');
+    repo.sentBodies.clear();
+
+    // Real LiveEventSocket transitions waiting -> connecting -> open.
+    repo.emitConnection(const LiveConnection(LiveStatus.waiting));
+    await tester.pump();
+    repo.emitConnection(const LiveConnection(LiveStatus.connecting));
+    await tester.pump();
+    repo.emitConnection(const LiveConnection(LiveStatus.open));
+    await tester.pumpAndSettle();
+
+    // Outbox item was deduplicated without re-posting, and missed message was caught up.
+    expect(repo.sentBodies, isEmpty);
+    expect(container.read(chatControllerProvider).outbox, isEmpty);
+    expect(find.text('Already delivered before drop'), findsOneWidget);
+    expect(find.text('Message during disconnect'), findsOneWidget);
+  });
+
+  testWidgets('handles permanent outbox failure, Person sheet delete confirmation and SMS attach hiding', (
+    tester,
+  ) async {
+    final repo = FakeChatRepository.fernhill(referenceNow: fixedNow);
+    addTearDown(repo.dispose);
+
+    await pumpApp(
+      tester,
+      chatRepositoryFor: (_) => repo,
+      overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
+    );
+
+    await tester.tap(find.text('Chat (4)'));
+    await tester.pumpAndSettle();
+
+    // Take external SMS thread -> composer shows quick replies and hides Attach files.
+    await tester.tap(find.text('Nordlicht Bäckerei'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Take'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Attach files'), findsNothing);
+    expect(find.bySemanticsLabel('Quick replies'), findsOneWidget);
+
+    // Permanent 400 send failure transitions outbox item to failed with Retry and Cancel.
+    repo.failSend = const ApiException(ApiFailure.refused, status: 400, message: 'SMS gateway rejected number.');
+    await tester.enterText(find.byType(TextField).last, 'Bad outbound SMS');
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Send'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('SMS gateway rejected number.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bad outbound SMS'), findsNothing);
+
+    // Deleting a conversation from Person sheet succeeds after confirmation dialog pops the sheet.
+    await tester.tap(find.bySemanticsLabel('Details for Nordlicht Bäckerei'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete').last);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Nordlicht Bäckerei'), findsNothing);
+  });
+
+  testWidgets('wipes cache, drafts and outbox when a second account signs in on the same phone system id', (
+    tester,
+  ) async {
+    final cache = MemoryChatCacheStore();
+    final repoAlice = FakeChatRepository.fernhill(referenceNow: fixedNow);
+    final repoBob = FakeChatRepository(
+      viewer: const ChatViewer(accountId: '99', username: 'bob', displayName: 'Bob Keller'),
+      conversations: [
+        ChatConversation(
+          id: '77',
+          kind: 'direct',
+          title: 'Mira Novak',
+          state: 'open',
+          channel: '',
+          channelAddress: '',
+          peer: const ChatPerson(id: '3', username: 'mira', name: 'Mira Novak'),
+          destinationName: '',
+          memberCount: 2,
+          role: '',
+          muted: false,
+          unreadCount: 0,
+          lastReadId: '0',
+          can: const ChatAbilities(
+            write: true,
+            manage: false,
+            take: false,
+            transfer: false,
+            close: false,
+            reopen: false,
+            delete: false,
+            leave: false,
+          ),
+          createdAt: fixedNow.toIso8601String(),
+          updatedAt: fixedNow.toIso8601String(),
+        ),
+      ],
+    );
+    addTearDown(repoAlice.dispose);
+    addTearDown(repoBob.dispose);
+
+    var currentUsername = 'e2e_owner';
+    final container = await pumpApp(
+      tester,
+      systems: [fernhill()],
+      chatCache: cache,
+      chatRepositoryFor: (_) => currentUsername == 'e2e_owner' ? repoAlice : repoBob,
+      overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
+    );
+
+    await tester.tap(find.text('Chat (4)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jonas Weber'));
+    await tester.pumpAndSettle();
+
+    // Alice saves a draft and queues an offline message.
+    repoAlice.failSend = const ApiException(ApiFailure.network, message: 'Offline');
+    await tester.enterText(find.byType(TextField).last, 'Alice private message');
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Send'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Alice secret draft');
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    expect(container.read(chatControllerProvider).outbox, hasLength(1));
+    expect(container.read(chatControllerProvider).drafts, isNotEmpty);
+
+    // Bob signs in to the exact same phone system address (reusing id 'fernhill' without Alice signing out first).
+    currentUsername = 'bob';
+    await container
+        .read(phoneSystemsProvider.notifier)
+        .add(
+          PhoneSystem(
+            id: 'fernhill',
+            address: ServerAddress.parse('pbx.fernhill.example').$1!,
+            name: 'Fernhill IT',
+            version: '0.0.92',
+            username: 'bob',
+            displayName: 'Bob Keller',
+            extension: '205',
+            signedIn: true,
+          ),
+          CookieJar(),
+        );
+    await tester.pumpAndSettle();
+
+    // Alice's conversations, drafts and offline outbox were wiped and never sent as Bob.
+    expect(repoBob.sentBodies, isEmpty);
+    expect(container.read(chatControllerProvider).outbox, isEmpty);
+    expect(container.read(chatControllerProvider).drafts, isEmpty);
+    expect(await cache.readOutbox('fernhill'), isEmpty);
+    expect(await cache.readDrafts('fernhill'), isEmpty);
+    expect(find.text('Mira Novak'), findsOneWidget);
+    expect(find.text('Jonas Weber'), findsNothing);
   });
 }

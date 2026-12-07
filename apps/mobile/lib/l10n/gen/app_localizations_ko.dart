@@ -222,66 +222,66 @@ class AppLocalizationsKo extends AppLocalizations {
   String get cancel => '취소';
 
   @override
-  String get chatActionFailed => 'That did not work. Try again.';
+  String get chatActionFailed => '작업을 완료하지 못했습니다. 다시 시도하세요.';
 
   @override
-  String get chatAddMember => 'Add';
+  String get chatAddMember => '추가';
 
   @override
-  String get chatAddPeople => 'Add people';
+  String get chatAddPeople => '사람 추가';
 
   @override
   String get chatAttach => '파일 첨부';
 
   @override
-  String get chatAttachedFiles => 'Attached files';
+  String get chatAttachedFiles => '첨부 파일';
 
   @override
-  String get chatBackToList => 'Back to the conversations';
+  String get chatBackToList => '대화 목록으로 돌아가기';
 
   @override
   String get chatCameraUnavailable => '이 기기에서 카메라를 사용할 수 없습니다.';
 
   @override
-  String get chatCancelEdit => 'Stop editing';
+  String get chatCancelEdit => '편집 취소';
 
   @override
-  String get chatCancelReply => 'Stop replying';
+  String get chatCancelReply => '답장 취소';
 
   @override
   String get chatChooseFile => '파일 선택';
 
   @override
-  String get chatChooseMembers => 'Choose the members';
+  String get chatChooseMembers => '멤버 선택';
 
   @override
-  String get chatChoosePerson => 'Choose a person';
+  String get chatChoosePerson => '상대 선택';
 
   @override
   String get chatChoosePhoto => '사진 선택';
 
   @override
-  String get chatClose => 'Mark dealt with';
+  String get chatClose => '처리 완료로 표시';
 
   @override
-  String get chatCloseText => 'It leaves the open lists. A new message of the person starts a new conversation.';
+  String get chatCloseText => '진행 중인 목록에서 제외됩니다. 상대가 새 메시지를 보내면 새 대화가 시작됩니다.';
 
   @override
   String chatCloseTitle(String title) {
-    return 'Mark $title dealt with?';
+    return '$title을 처리 완료로 표시할까요?';
   }
 
   @override
-  String get chatClosedDone => 'The conversation was marked dealt with.';
+  String get chatClosedDone => '대화를 처리 완료로 표시했습니다.';
 
   @override
-  String get chatClosedNotice => 'This conversation was dealt with. Open it again to answer.';
+  String get chatClosedNotice => '이 대화는 처리 완료되었습니다. 답장하려면 다시 여세요.';
 
   @override
-  String get chatContactOptedOut => 'Does not want messages (STOP)';
+  String get chatContactOptedOut => '수신 거부함(STOP)';
 
   @override
-  String get chatConversationActions => 'Conversation actions';
+  String get chatConversationActions => '대화 작업';
 
   @override
   String get chatConversations => '대화';
@@ -302,21 +302,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatDelete => '삭제';
 
   @override
-  String get chatDeleteMessage => 'Delete message';
+  String get chatDeleteMessage => '메시지 삭제';
 
   @override
-  String get chatDeleteMessageText =>
-      'Everyone in the conversation sees that a message was deleted. Its text and files are gone.';
+  String get chatDeleteMessageText => '대화의 모든 참여자에게 메시지가 삭제되었음이 표시됩니다. 내용과 파일은 사라집니다.';
 
   @override
-  String get chatDeleteMessageTitle => 'Delete this message?';
+  String get chatDeleteMessageTitle => '이 메시지를 삭제할까요?';
 
   @override
-  String get chatDeleteText => 'Every message and file of the conversation is deleted for everyone.';
+  String get chatDeleteText => '이 대화의 모든 메시지와 파일이 모든 참여자에게서 삭제됩니다.';
 
   @override
   String chatDeleteTitle(String title) {
-    return 'Delete $title?';
+    return '$title을 삭제할까요?';
   }
 
   @override
@@ -326,7 +325,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatDeliveryFailed => '전달 안 됨';
 
   @override
-  String get chatDeliveryQueued => 'Waiting to go out';
+  String get chatDeliveryQueued => '전송 대기 중';
 
   @override
   String get chatDeliverySent => '보냄';
@@ -335,7 +334,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatDepartment => '부서';
 
   @override
-  String get chatDepartmentConversation => 'Everyone in the department';
+  String get chatDepartmentConversation => '부서 전체';
 
   @override
   String chatDraftPrefix(String text) {
@@ -349,7 +348,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatEdited => '수정됨';
 
   @override
-  String get chatEditing => 'Editing your message';
+  String get chatEditing => '메시지 편집 중';
 
   @override
   String get chatEmptyText => '동료와의 채팅과 외부 메시지가 여기에 표시됩니다.';
@@ -373,7 +372,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String chatFilesCount(String count) {
-    return 'Files: $count';
+    return '파일: $count개';
   }
 
   @override
@@ -385,57 +384,57 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatForbidden => '이 작업에 대한 권한이 없습니다.';
 
   @override
-  String get chatGroupTitle => 'Name of the group';
+  String get chatGroupTitle => '그룹 이름';
 
   @override
-  String get chatLeave => 'Leave';
+  String get chatLeave => '나가기';
 
   @override
-  String get chatLeaveText => 'You no longer see the group and its messages.';
+  String get chatLeaveText => '더 이상 이 그룹과 메시지를 볼 수 없습니다.';
 
   @override
   String chatLeaveTitle(String title) {
-    return 'Leave $title?';
+    return '$title에서 나갈까요?';
   }
 
   @override
   String get chatLinkOpenFailed => '링크를 열 수 없습니다.';
 
   @override
-  String get chatLoadFailed => 'The chat could not be loaded.';
+  String get chatLoadFailed => '채팅을 불러오지 못했습니다.';
 
   @override
   String get chatLoadOlder => '이전 메시지 불러오기';
 
   @override
-  String get chatLoadingConversations => 'Loading conversations.';
+  String get chatLoadingConversations => '대화 불러오는 중.';
 
   @override
-  String get chatLoadingMembers => 'Loading members.';
+  String get chatLoadingMembers => '멤버 불러오는 중.';
 
   @override
-  String get chatLoadingMessages => 'Loading messages.';
+  String get chatLoadingMessages => '메시지 불러오는 중.';
 
   @override
-  String get chatLoadingPeople => 'Loading people.';
+  String get chatLoadingPeople => '사람 불러오는 중.';
 
   @override
   String chatLost(String title) {
-    return 'You no longer see the conversation $title.';
+    return '대화 $title을 더 이상 볼 수 없습니다.';
   }
 
   @override
-  String get chatMakeAdmin => 'Make admin';
+  String get chatMakeAdmin => '관리자로 지정';
 
   @override
-  String get chatMakeMember => 'Make member';
+  String get chatMakeMember => '멤버로 변경';
 
   @override
-  String get chatMakeOwner => 'Hand the group on';
+  String get chatMakeOwner => '그룹 넘기기';
 
   @override
   String chatMemberActions(String name) {
-    return 'Actions for $name';
+    return '$name 작업';
   }
 
   @override
@@ -443,31 +442,31 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String chatMembersCount(String count) {
-    return 'Members: $count';
+    return '멤버: $count명';
   }
 
   @override
-  String get chatMembersFailed => 'The members could not be loaded.';
+  String get chatMembersFailed => '멤버를 불러오지 못했습니다.';
 
   @override
   String chatMembersTitle(String title) {
-    return 'Members of $title';
+    return '$title 멤버';
   }
 
   @override
-  String get chatMessageActions => 'Message actions';
+  String get chatMessageActions => '메시지 작업';
 
   @override
   String get chatMessageDeleted => '이 메시지는 삭제되었습니다.';
 
   @override
   String chatMessageTo(String title) {
-    return 'Message to $title';
+    return '$title에게 메시지 보내기';
   }
 
   @override
   String chatMessagesLabel(String title) {
-    return 'Messages with $title';
+    return '$title와의 메시지';
   }
 
   @override
@@ -477,26 +476,26 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatMute => '알림 끄기';
 
   @override
-  String get chatMuted => 'Muted. You hear of it only when a message names you.';
+  String get chatMuted => '알림이 꺼져 있습니다. 메시지에서 언급될 때만 알림을 받습니다.';
 
   @override
   String get chatNew => '새 대화';
 
   @override
-  String get chatNewDirect => 'One person';
+  String get chatNewDirect => '한 사람';
 
   @override
-  String get chatNewGroup => 'A group';
+  String get chatNewGroup => '그룹';
 
   @override
-  String get chatNewKind => 'Conversation with';
+  String get chatNewKind => '대화 대상';
 
   @override
   String get chatNewMessage => '새 메시지';
 
   @override
   String chatNewMessageFrom(String name) {
-    return 'New message from $name';
+    return '$name님의 새 메시지';
   }
 
   @override
@@ -506,25 +505,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatNewTitle => '새 대화';
 
   @override
-  String get chatNoConversation => 'No conversation open';
+  String get chatNoConversation => '열린 대화가 없습니다';
 
   @override
-  String get chatNoConversationsFiltered => 'No conversation matches.';
+  String get chatNoConversationsFiltered => '일치하는 대화가 없습니다.';
 
   @override
-  String get chatNoMembers => 'No members.';
+  String get chatNoMembers => '멤버가 없습니다.';
 
   @override
-  String get chatNoMessages => 'No messages yet. Write the first one.';
+  String get chatNoMessages => '아직 메시지가 없습니다. 첫 메시지를 작성하세요.';
 
   @override
-  String get chatNoPeople => 'There is nobody you can chat with yet.';
+  String get chatNoPeople => '아직 채팅할 수 있는 사람이 없습니다.';
 
   @override
-  String get chatNoPeopleFound => 'Nobody matches.';
+  String get chatNoPeopleFound => '일치하는 사람이 없습니다.';
 
   @override
-  String get chatNoSmsNumbers => 'No number of yours takes SMS yet.';
+  String get chatNoPermission => '이 작업을 할 권한이 없습니다. 관리자에게 문의하세요.';
+
+  @override
+  String get chatNoSmsNumbers => '아직 SMS를 받는 번호가 없습니다.';
 
   @override
   String get chatNotificationChannel => '채팅 메시지';
@@ -536,7 +538,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatNotificationReplyHint => '답장 입력';
 
   @override
-  String get chatNumbersFailed => 'The SMS numbers could not be loaded.';
+  String get chatNumbersFailed => 'SMS 번호를 불러오지 못했습니다.';
 
   @override
   String get chatOffline => '오프라인';
@@ -554,7 +556,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatOpenFile => '파일 열기';
 
   @override
-  String get chatPeopleFailed => 'The people could not be loaded.';
+  String get chatPeopleFailed => '사람 목록을 불러오지 못했습니다.';
 
   @override
   String chatPersonInfo(String name) {
@@ -573,29 +575,29 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatQuickReplies => '빠른 답장';
 
   @override
-  String get chatReadOnlyNotice => 'Take the conversation to answer.';
+  String get chatReadOnlyNotice => '답장하려면 이 대화를 맡으세요.';
 
   @override
   String chatRemoveFile(String name) {
-    return 'Remove $name';
+    return '$name 제거';
   }
 
   @override
-  String get chatRemoveMember => 'Remove';
+  String get chatRemoveMember => '제거';
 
   @override
-  String get chatRemoveMemberText => 'They no longer see the group and its messages.';
+  String get chatRemoveMemberText => '더 이상 이 그룹과 메시지를 볼 수 없게 됩니다.';
 
   @override
   String chatRemoveMemberTitle(String name) {
-    return 'Remove $name?';
+    return '$name님을 제거할까요?';
   }
 
   @override
-  String get chatRename => 'Rename';
+  String get chatRename => '이름 변경';
 
   @override
-  String get chatRenameTitle => 'Rename the group';
+  String get chatRenameTitle => '그룹 이름 변경';
 
   @override
   String get chatReopen => '다시 열기';
@@ -605,23 +607,23 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String chatReplyingTo(String name) {
-    return 'Replying to $name';
+    return '$name님에게 답장 중';
   }
 
   @override
   String get chatRetry => '다시 시도';
 
   @override
-  String get chatRoleAdmin => 'Admin';
+  String get chatRoleAdmin => '관리자';
 
   @override
-  String get chatRoleMember => 'Member';
+  String get chatRoleMember => '멤버';
 
   @override
-  String get chatRoleOwner => 'Owner';
+  String get chatRoleOwner => '소유자';
 
   @override
-  String get chatSaveEdit => 'Save';
+  String get chatSaveEdit => '저장';
 
   @override
   String get chatSaveFile => '파일 저장';
@@ -630,7 +632,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatSearchConversations => '대화 검색';
 
   @override
-  String get chatSearchPeople => 'Search people';
+  String get chatSearchPeople => '사람 검색';
 
   @override
   String get chatSeen => '읽음';
@@ -639,10 +641,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatSend => '보내기';
 
   @override
-  String get chatSendFailed => 'The message could not be sent.';
+  String get chatSendFailed => '메시지를 보내지 못했습니다.';
 
   @override
-  String get chatSending => 'Sending';
+  String get chatSending => '보내는 중';
 
   @override
   String get chatShowAll => '전체';
@@ -669,30 +671,30 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatSignedOut => '메시지를 읽고 보내려면 다시 로그인하세요.';
 
   @override
-  String get chatSmsFirstMessage => 'First message';
+  String get chatSmsFirstMessage => '첫 메시지';
 
   @override
-  String get chatSmsFrom => 'Send from';
+  String get chatSmsFrom => '발신 번호';
 
   @override
-  String get chatSmsTo => 'To number';
+  String get chatSmsTo => '수신 번호';
 
   @override
-  String get chatSmsToHint => 'As you dial it, such as 030 23125821.';
+  String get chatSmsToHint => '전화 걸 때와 같이 입력, 예: 030 23125821.';
 
   @override
   String chatSmsVia(String number) {
-    return 'SMS to $number';
+    return '$number로 SMS';
   }
 
   @override
-  String get chatSomeone => 'Someone';
+  String get chatSomeone => '알 수 없는 사용자';
 
   @override
   String get chatStart => '시작';
 
   @override
-  String get chatStartFailed => 'The conversation could not be started.';
+  String get chatStartFailed => '대화를 시작하지 못했습니다.';
 
   @override
   String get chatStateActive => '처리 중';
@@ -705,82 +707,82 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String chatSystemClosed(String name) {
-    return '$name marked the conversation dealt with.';
+    return '$name님이 대화를 처리 완료로 표시했습니다.';
   }
 
   @override
   String chatSystemClosedIdle(String days) {
-    return 'Closed after $days days without a message.';
+    return '메시지 없이 $days일이 지나 종료되었습니다.';
   }
 
   @override
   String chatSystemContactOptedIn(String name) {
-    return '$name wants messages again.';
+    return '$name님이 다시 메시지를 받길 원합니다.';
   }
 
   @override
   String chatSystemContactOptedOut(String name) {
-    return '$name asked for no more messages.';
+    return '$name님이 메시지 수신 거부를 요청했습니다.';
   }
 
   @override
   String chatSystemGroupCreated(String name, String title) {
-    return '$name started the group $title.';
+    return '$name님이 그룹 $title을 시작했습니다.';
   }
 
   @override
   String chatSystemGroupRenamed(String name, String title) {
-    return '$name renamed the group to $title.';
+    return '$name님이 그룹 이름을 $title로 변경했습니다.';
   }
 
   @override
   String chatSystemMemberAdded(String member, String name) {
-    return '$name added $member.';
+    return '$name님이 $member님을 추가했습니다.';
   }
 
   @override
   String chatSystemMemberLeft(String name) {
-    return '$name left the group.';
+    return '$name님이 그룹을 나갔습니다.';
   }
 
   @override
   String chatSystemMemberRemoved(String member, String name) {
-    return '$name removed $member.';
+    return '$name님이 $member님을 제거했습니다.';
   }
 
   @override
   String chatSystemMemberRoleAdmin(String member, String name) {
-    return '$name made $member an admin.';
+    return '$name님이 $member님을 관리자로 지정했습니다.';
   }
 
   @override
   String chatSystemMemberRoleMember(String member, String name) {
-    return '$name made $member a member.';
+    return '$name님이 $member님을 멤버로 변경했습니다.';
   }
 
   @override
   String chatSystemMemberRoleOwner(String member, String name) {
-    return '$name handed the group to $member.';
+    return '$name님이 그룹을 $member님에게 넘겼습니다.';
   }
 
   @override
   String chatSystemReopened(String name) {
-    return '$name opened the conversation again.';
+    return '$name님이 대화를 다시 열었습니다.';
   }
 
   @override
   String chatSystemTaken(String name) {
-    return '$name took the conversation.';
+    return '$name님이 대화를 맡았습니다.';
   }
 
   @override
   String chatSystemTransferredToDestination(String name, String to) {
-    return '$name sent the conversation back to $to.';
+    return '$name님이 대화를 $to로 되돌렸습니다.';
   }
 
   @override
   String chatSystemTransferredToPerson(String name, String to) {
-    return '$name handed the conversation to $to.';
+    return '$name님이 대화를 $to님에게 넘겼습니다.';
   }
 
   @override
@@ -796,51 +798,51 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String chatTakenBy(String name) {
-    return 'with $name';
+    return '담당: $name';
   }
 
   @override
   String chatTooLong(String max) {
-    return 'The message is longer than $max characters.';
+    return '메시지가 $max자보다 깁니다.';
   }
 
   @override
-  String get chatTranscriptHint => 'Leave it empty to send no mail.';
+  String get chatTranscriptHint => '메일을 보내지 않으려면 비워 두세요.';
 
   @override
-  String get chatTranscriptTo => 'Mail the transcript to';
+  String get chatTranscriptTo => '대화 기록을 보낼 메일 주소';
 
   @override
-  String get chatTransfer => 'Hand on';
+  String get chatTransfer => '넘기기';
 
   @override
   String chatTransferBack(String name) {
-    return 'Back to $name, where the first who answers takes it';
+    return '$name로 되돌리기(먼저 응답한 사람이 맡음)';
   }
 
   @override
-  String get chatTransferFailed => 'The conversation could not be handed on.';
+  String get chatTransferFailed => '대화를 넘기지 못했습니다.';
 
   @override
   String chatTransferTitle(String title) {
-    return 'Hand on $title';
+    return '$title 넘기기';
   }
 
   @override
   String chatTypingMany(String count) {
-    return 'People typing: $count';
+    return '입력 중인 사람: $count명';
   }
 
   @override
   String chatTypingOne(String name) {
-    return '$name is typing.';
+    return '$name님이 입력 중입니다.';
   }
 
   @override
   String get chatUnmute => '알림 켜기';
 
   @override
-  String get chatUploadFailed => 'The file could not be uploaded.';
+  String get chatUploadFailed => '파일을 업로드하지 못했습니다.';
 
   @override
   String chatUploading(String percent) {
@@ -855,7 +857,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String chatYouNamed(String name) {
-    return '$name (you)';
+    return '$name (나)';
   }
 
   @override

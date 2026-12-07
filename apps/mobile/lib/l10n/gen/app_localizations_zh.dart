@@ -222,66 +222,66 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cancel => '取消';
 
   @override
-  String get chatActionFailed => 'That did not work. Try again.';
+  String get chatActionFailed => '操作失败，请重试。';
 
   @override
-  String get chatAddMember => 'Add';
+  String get chatAddMember => '添加';
 
   @override
-  String get chatAddPeople => 'Add people';
+  String get chatAddPeople => '添加人员';
 
   @override
   String get chatAttach => '添加附件';
 
   @override
-  String get chatAttachedFiles => 'Attached files';
+  String get chatAttachedFiles => '附件';
 
   @override
-  String get chatBackToList => 'Back to the conversations';
+  String get chatBackToList => '返回会话列表';
 
   @override
   String get chatCameraUnavailable => '此设备没有可用的摄像头。';
 
   @override
-  String get chatCancelEdit => 'Stop editing';
+  String get chatCancelEdit => '取消编辑';
 
   @override
-  String get chatCancelReply => 'Stop replying';
+  String get chatCancelReply => '取消回复';
 
   @override
   String get chatChooseFile => '选择文件';
 
   @override
-  String get chatChooseMembers => 'Choose the members';
+  String get chatChooseMembers => '选择成员';
 
   @override
-  String get chatChoosePerson => 'Choose a person';
+  String get chatChoosePerson => '选择人员';
 
   @override
   String get chatChoosePhoto => '选择照片';
 
   @override
-  String get chatClose => 'Mark dealt with';
+  String get chatClose => '标记为已处理';
 
   @override
-  String get chatCloseText => 'It leaves the open lists. A new message of the person starts a new conversation.';
+  String get chatCloseText => '该会话会从进行中列表移出。对方发来新消息时会开始新会话。';
 
   @override
   String chatCloseTitle(String title) {
-    return 'Mark $title dealt with?';
+    return '要将 $title 标记为已处理吗？';
   }
 
   @override
-  String get chatClosedDone => 'The conversation was marked dealt with.';
+  String get chatClosedDone => '已将会话标记为已处理。';
 
   @override
-  String get chatClosedNotice => 'This conversation was dealt with. Open it again to answer.';
+  String get chatClosedNotice => '此会话已处理完毕，请重新打开后再回复。';
 
   @override
-  String get chatContactOptedOut => 'Does not want messages (STOP)';
+  String get chatContactOptedOut => '拒收消息（STOP）';
 
   @override
-  String get chatConversationActions => 'Conversation actions';
+  String get chatConversationActions => '会话操作';
 
   @override
   String get chatConversations => '会话';
@@ -302,21 +302,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatDelete => '删除';
 
   @override
-  String get chatDeleteMessage => 'Delete message';
+  String get chatDeleteMessage => '删除消息';
 
   @override
-  String get chatDeleteMessageText =>
-      'Everyone in the conversation sees that a message was deleted. Its text and files are gone.';
+  String get chatDeleteMessageText => '会话中的所有人都会看到有一条消息被删除，其正文和文件将被移除。';
 
   @override
-  String get chatDeleteMessageTitle => 'Delete this message?';
+  String get chatDeleteMessageTitle => '删除此消息？';
 
   @override
-  String get chatDeleteText => 'Every message and file of the conversation is deleted for everyone.';
+  String get chatDeleteText => '此会话的所有消息和文件都将对所有人删除。';
 
   @override
   String chatDeleteTitle(String title) {
-    return 'Delete $title?';
+    return '删除 $title？';
   }
 
   @override
@@ -326,7 +325,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatDeliveryFailed => '未送达';
 
   @override
-  String get chatDeliveryQueued => 'Waiting to go out';
+  String get chatDeliveryQueued => '等待发送';
 
   @override
   String get chatDeliverySent => '已发送';
@@ -335,7 +334,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatDepartment => '部门';
 
   @override
-  String get chatDepartmentConversation => 'Everyone in the department';
+  String get chatDepartmentConversation => '部门全体成员';
 
   @override
   String chatDraftPrefix(String text) {
@@ -349,7 +348,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatEdited => '已修改';
 
   @override
-  String get chatEditing => 'Editing your message';
+  String get chatEditing => '正在编辑你的消息';
 
   @override
   String get chatEmptyText => '与同事的聊天和来自外部的消息会显示在这里。';
@@ -373,7 +372,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String chatFilesCount(String count) {
-    return 'Files: $count';
+    return '文件：$count';
   }
 
   @override
@@ -385,57 +384,57 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatForbidden => '你没有此操作的权限。';
 
   @override
-  String get chatGroupTitle => 'Name of the group';
+  String get chatGroupTitle => '群组名称';
 
   @override
-  String get chatLeave => 'Leave';
+  String get chatLeave => '退出';
 
   @override
-  String get chatLeaveText => 'You no longer see the group and its messages.';
+  String get chatLeaveText => '你将无法再看到此群组及其消息。';
 
   @override
   String chatLeaveTitle(String title) {
-    return 'Leave $title?';
+    return '退出 $title？';
   }
 
   @override
   String get chatLinkOpenFailed => '无法打开链接。';
 
   @override
-  String get chatLoadFailed => 'The chat could not be loaded.';
+  String get chatLoadFailed => '无法加载聊天。';
 
   @override
   String get chatLoadOlder => '加载更早的消息';
 
   @override
-  String get chatLoadingConversations => 'Loading conversations.';
+  String get chatLoadingConversations => '正在加载会话。';
 
   @override
-  String get chatLoadingMembers => 'Loading members.';
+  String get chatLoadingMembers => '正在加载成员。';
 
   @override
-  String get chatLoadingMessages => 'Loading messages.';
+  String get chatLoadingMessages => '正在加载消息。';
 
   @override
-  String get chatLoadingPeople => 'Loading people.';
+  String get chatLoadingPeople => '正在加载人员。';
 
   @override
   String chatLost(String title) {
-    return 'You no longer see the conversation $title.';
+    return '你已无法查看会话 $title。';
   }
 
   @override
-  String get chatMakeAdmin => 'Make admin';
+  String get chatMakeAdmin => '设为管理员';
 
   @override
-  String get chatMakeMember => 'Make member';
+  String get chatMakeMember => '设为成员';
 
   @override
-  String get chatMakeOwner => 'Hand the group on';
+  String get chatMakeOwner => '转让群组';
 
   @override
   String chatMemberActions(String name) {
-    return 'Actions for $name';
+    return '$name 的操作';
   }
 
   @override
@@ -443,31 +442,31 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String chatMembersCount(String count) {
-    return 'Members: $count';
+    return '成员：$count';
   }
 
   @override
-  String get chatMembersFailed => 'The members could not be loaded.';
+  String get chatMembersFailed => '无法加载成员列表。';
 
   @override
   String chatMembersTitle(String title) {
-    return 'Members of $title';
+    return '$title 的成员';
   }
 
   @override
-  String get chatMessageActions => 'Message actions';
+  String get chatMessageActions => '消息操作';
 
   @override
   String get chatMessageDeleted => '此消息已被删除。';
 
   @override
   String chatMessageTo(String title) {
-    return 'Message to $title';
+    return '发送给 $title 的消息';
   }
 
   @override
   String chatMessagesLabel(String title) {
-    return 'Messages with $title';
+    return '与 $title 的消息';
   }
 
   @override
@@ -477,26 +476,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatMute => '免打扰';
 
   @override
-  String get chatMuted => 'Muted. You hear of it only when a message names you.';
+  String get chatMuted => '已免打扰，仅当消息提及你时才会提醒。';
 
   @override
   String get chatNew => '新会话';
 
   @override
-  String get chatNewDirect => 'One person';
+  String get chatNewDirect => '单人';
 
   @override
-  String get chatNewGroup => 'A group';
+  String get chatNewGroup => '群组';
 
   @override
-  String get chatNewKind => 'Conversation with';
+  String get chatNewKind => '会话对象';
 
   @override
   String get chatNewMessage => '新消息';
 
   @override
   String chatNewMessageFrom(String name) {
-    return 'New message from $name';
+    return '来自 $name 的新消息';
   }
 
   @override
@@ -506,25 +505,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatNewTitle => '新会话';
 
   @override
-  String get chatNoConversation => 'No conversation open';
+  String get chatNoConversation => '未打开会话';
 
   @override
-  String get chatNoConversationsFiltered => 'No conversation matches.';
+  String get chatNoConversationsFiltered => '没有匹配的会话。';
 
   @override
-  String get chatNoMembers => 'No members.';
+  String get chatNoMembers => '暂无成员。';
 
   @override
-  String get chatNoMessages => 'No messages yet. Write the first one.';
+  String get chatNoMessages => '尚无消息，发第一条吧。';
 
   @override
-  String get chatNoPeople => 'There is nobody you can chat with yet.';
+  String get chatNoPeople => '目前还没有可以聊天的人员。';
 
   @override
-  String get chatNoPeopleFound => 'Nobody matches.';
+  String get chatNoPeopleFound => '没有匹配的人员。';
 
   @override
-  String get chatNoSmsNumbers => 'No number of yours takes SMS yet.';
+  String get chatNoPermission => '您没有执行此操作的权限。请联系管理员。';
+
+  @override
+  String get chatNoSmsNumbers => '你的号码尚未开通短信功能。';
 
   @override
   String get chatNotificationChannel => '聊天消息';
@@ -536,7 +538,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatNotificationReplyHint => '输入回复';
 
   @override
-  String get chatNumbersFailed => 'The SMS numbers could not be loaded.';
+  String get chatNumbersFailed => '无法加载短信号码。';
 
   @override
   String get chatOffline => '离线';
@@ -554,7 +556,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatOpenFile => '打开文件';
 
   @override
-  String get chatPeopleFailed => 'The people could not be loaded.';
+  String get chatPeopleFailed => '无法加载人员列表。';
 
   @override
   String chatPersonInfo(String name) {
@@ -573,29 +575,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatQuickReplies => '快速回复';
 
   @override
-  String get chatReadOnlyNotice => 'Take the conversation to answer.';
+  String get chatReadOnlyNotice => '请先接手此会话再回复。';
 
   @override
   String chatRemoveFile(String name) {
-    return 'Remove $name';
+    return '移除 $name';
   }
 
   @override
-  String get chatRemoveMember => 'Remove';
+  String get chatRemoveMember => '移除';
 
   @override
-  String get chatRemoveMemberText => 'They no longer see the group and its messages.';
+  String get chatRemoveMemberText => '对方将无法再看到此群组及其消息。';
 
   @override
   String chatRemoveMemberTitle(String name) {
-    return 'Remove $name?';
+    return '移除 $name？';
   }
 
   @override
-  String get chatRename => 'Rename';
+  String get chatRename => '重命名';
 
   @override
-  String get chatRenameTitle => 'Rename the group';
+  String get chatRenameTitle => '重命名群组';
 
   @override
   String get chatReopen => '重新打开';
@@ -605,23 +607,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String chatReplyingTo(String name) {
-    return 'Replying to $name';
+    return '正在回复 $name';
   }
 
   @override
   String get chatRetry => '重试';
 
   @override
-  String get chatRoleAdmin => 'Admin';
+  String get chatRoleAdmin => '管理员';
 
   @override
-  String get chatRoleMember => 'Member';
+  String get chatRoleMember => '成员';
 
   @override
-  String get chatRoleOwner => 'Owner';
+  String get chatRoleOwner => '群主';
 
   @override
-  String get chatSaveEdit => 'Save';
+  String get chatSaveEdit => '保存';
 
   @override
   String get chatSaveFile => '保存文件';
@@ -630,7 +632,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatSearchConversations => '搜索会话';
 
   @override
-  String get chatSearchPeople => 'Search people';
+  String get chatSearchPeople => '搜索人员';
 
   @override
   String get chatSeen => '已读';
@@ -639,10 +641,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatSend => '发送';
 
   @override
-  String get chatSendFailed => 'The message could not be sent.';
+  String get chatSendFailed => '消息发送失败。';
 
   @override
-  String get chatSending => 'Sending';
+  String get chatSending => '正在发送';
 
   @override
   String get chatShowAll => '全部';
@@ -669,30 +671,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatSignedOut => '请重新登录以阅读和发送消息。';
 
   @override
-  String get chatSmsFirstMessage => 'First message';
+  String get chatSmsFirstMessage => '首条消息';
 
   @override
-  String get chatSmsFrom => 'Send from';
+  String get chatSmsFrom => '发送号码';
 
   @override
-  String get chatSmsTo => 'To number';
+  String get chatSmsTo => '收件号码';
 
   @override
-  String get chatSmsToHint => 'As you dial it, such as 030 23125821.';
+  String get chatSmsToHint => '按拨号方式填写，例如 030 23125821。';
 
   @override
   String chatSmsVia(String number) {
-    return 'SMS to $number';
+    return '发往 $number 的短信';
   }
 
   @override
-  String get chatSomeone => 'Someone';
+  String get chatSomeone => '某人';
 
   @override
   String get chatStart => '开始';
 
   @override
-  String get chatStartFailed => 'The conversation could not be started.';
+  String get chatStartFailed => '无法开始会话。';
 
   @override
   String get chatStateActive => '已接手';
@@ -705,82 +707,82 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String chatSystemClosed(String name) {
-    return '$name marked the conversation dealt with.';
+    return '$name 将会话标记为已处理。';
   }
 
   @override
   String chatSystemClosedIdle(String days) {
-    return 'Closed after $days days without a message.';
+    return '因 $days 天无消息而自动关闭。';
   }
 
   @override
   String chatSystemContactOptedIn(String name) {
-    return '$name wants messages again.';
+    return '$name 希望重新接收消息。';
   }
 
   @override
   String chatSystemContactOptedOut(String name) {
-    return '$name asked for no more messages.';
+    return '$name 要求不再接收消息。';
   }
 
   @override
   String chatSystemGroupCreated(String name, String title) {
-    return '$name started the group $title.';
+    return '$name 创建了群组 $title。';
   }
 
   @override
   String chatSystemGroupRenamed(String name, String title) {
-    return '$name renamed the group to $title.';
+    return '$name 将群组重命名为 $title。';
   }
 
   @override
   String chatSystemMemberAdded(String member, String name) {
-    return '$name added $member.';
+    return '$name 添加了 $member。';
   }
 
   @override
   String chatSystemMemberLeft(String name) {
-    return '$name left the group.';
+    return '$name 退出了群组。';
   }
 
   @override
   String chatSystemMemberRemoved(String member, String name) {
-    return '$name removed $member.';
+    return '$name 移除了 $member。';
   }
 
   @override
   String chatSystemMemberRoleAdmin(String member, String name) {
-    return '$name made $member an admin.';
+    return '$name 将 $member 设为管理员。';
   }
 
   @override
   String chatSystemMemberRoleMember(String member, String name) {
-    return '$name made $member a member.';
+    return '$name 将 $member 设为成员。';
   }
 
   @override
   String chatSystemMemberRoleOwner(String member, String name) {
-    return '$name handed the group to $member.';
+    return '$name 将群组转让给了 $member。';
   }
 
   @override
   String chatSystemReopened(String name) {
-    return '$name opened the conversation again.';
+    return '$name 重新打开了会话。';
   }
 
   @override
   String chatSystemTaken(String name) {
-    return '$name took the conversation.';
+    return '$name 接手了会话。';
   }
 
   @override
   String chatSystemTransferredToDestination(String name, String to) {
-    return '$name sent the conversation back to $to.';
+    return '$name 将会话退回至 $to。';
   }
 
   @override
   String chatSystemTransferredToPerson(String name, String to) {
-    return '$name handed the conversation to $to.';
+    return '$name 将会话转交给了 $to。';
   }
 
   @override
@@ -796,51 +798,51 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String chatTakenBy(String name) {
-    return 'with $name';
+    return '由 $name 负责';
   }
 
   @override
   String chatTooLong(String max) {
-    return 'The message is longer than $max characters.';
+    return '消息超过 $max 个字符。';
   }
 
   @override
-  String get chatTranscriptHint => 'Leave it empty to send no mail.';
+  String get chatTranscriptHint => '留空则不发送邮件。';
 
   @override
-  String get chatTranscriptTo => 'Mail the transcript to';
+  String get chatTranscriptTo => '将聊天记录发送至邮箱';
 
   @override
-  String get chatTransfer => 'Hand on';
+  String get chatTransfer => '转交';
 
   @override
   String chatTransferBack(String name) {
-    return 'Back to $name, where the first who answers takes it';
+    return '退回至 $name，由首位回复的人接手';
   }
 
   @override
-  String get chatTransferFailed => 'The conversation could not be handed on.';
+  String get chatTransferFailed => '无法转交会话。';
 
   @override
   String chatTransferTitle(String title) {
-    return 'Hand on $title';
+    return '转交 $title';
   }
 
   @override
   String chatTypingMany(String count) {
-    return 'People typing: $count';
+    return '正在输入的人数：$count';
   }
 
   @override
   String chatTypingOne(String name) {
-    return '$name is typing.';
+    return '$name 正在输入。';
   }
 
   @override
   String get chatUnmute => '取消免打扰';
 
   @override
-  String get chatUploadFailed => 'The file could not be uploaded.';
+  String get chatUploadFailed => '文件上传失败。';
 
   @override
   String chatUploading(String percent) {
@@ -855,7 +857,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String chatYouNamed(String name) {
-    return '$name (you)';
+    return '$name（你）';
   }
 
   @override
@@ -1342,66 +1344,66 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get cancel => '取消';
 
   @override
-  String get chatActionFailed => 'That did not work. Try again.';
+  String get chatActionFailed => '操作失敗，請再試一次。';
 
   @override
-  String get chatAddMember => 'Add';
+  String get chatAddMember => '新增';
 
   @override
-  String get chatAddPeople => 'Add people';
+  String get chatAddPeople => '新增人員';
 
   @override
   String get chatAttach => '附加檔案';
 
   @override
-  String get chatAttachedFiles => 'Attached files';
+  String get chatAttachedFiles => '附加檔案';
 
   @override
-  String get chatBackToList => 'Back to the conversations';
+  String get chatBackToList => '返回對話清單';
 
   @override
   String get chatCameraUnavailable => '此裝置沒有可用的相機。';
 
   @override
-  String get chatCancelEdit => 'Stop editing';
+  String get chatCancelEdit => '取消編輯';
 
   @override
-  String get chatCancelReply => 'Stop replying';
+  String get chatCancelReply => '取消回覆';
 
   @override
   String get chatChooseFile => '選擇檔案';
 
   @override
-  String get chatChooseMembers => 'Choose the members';
+  String get chatChooseMembers => '選擇成員';
 
   @override
-  String get chatChoosePerson => 'Choose a person';
+  String get chatChoosePerson => '選擇人員';
 
   @override
   String get chatChoosePhoto => '選擇相片';
 
   @override
-  String get chatClose => 'Mark dealt with';
+  String get chatClose => '標記為已處理';
 
   @override
-  String get chatCloseText => 'It leaves the open lists. A new message of the person starts a new conversation.';
+  String get chatCloseText => '對話會移出開啟中清單。對方傳來新訊息時會建立新對話。';
 
   @override
   String chatCloseTitle(String title) {
-    return 'Mark $title dealt with?';
+    return '要將 $title 標記為已處理嗎？';
   }
 
   @override
-  String get chatClosedDone => 'The conversation was marked dealt with.';
+  String get chatClosedDone => '已將對話標記為已處理。';
 
   @override
-  String get chatClosedNotice => 'This conversation was dealt with. Open it again to answer.';
+  String get chatClosedNotice => '此對話已處理完畢，請重新開啟後再回覆。';
 
   @override
-  String get chatContactOptedOut => 'Does not want messages (STOP)';
+  String get chatContactOptedOut => '拒收訊息（STOP）';
 
   @override
-  String get chatConversationActions => 'Conversation actions';
+  String get chatConversationActions => '對話操作';
 
   @override
   String get chatConversations => '對話';
@@ -1422,21 +1424,20 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get chatDelete => '刪除';
 
   @override
-  String get chatDeleteMessage => 'Delete message';
+  String get chatDeleteMessage => '刪除訊息';
 
   @override
-  String get chatDeleteMessageText =>
-      'Everyone in the conversation sees that a message was deleted. Its text and files are gone.';
+  String get chatDeleteMessageText => '對話中的所有人都會看到有一則訊息被刪除，其內容與檔案將會移除。';
 
   @override
-  String get chatDeleteMessageTitle => 'Delete this message?';
+  String get chatDeleteMessageTitle => '刪除此訊息？';
 
   @override
-  String get chatDeleteText => 'Every message and file of the conversation is deleted for everyone.';
+  String get chatDeleteText => '此對話的所有訊息與檔案都會對所有人刪除。';
 
   @override
   String chatDeleteTitle(String title) {
-    return 'Delete $title?';
+    return '刪除 $title？';
   }
 
   @override
@@ -1446,7 +1447,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get chatDeliveryFailed => '未送達';
 
   @override
-  String get chatDeliveryQueued => 'Waiting to go out';
+  String get chatDeliveryQueued => '等待傳送';
 
   @override
   String get chatDeliverySent => '已傳送';
@@ -1455,7 +1456,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get chatDepartment => '部門';
 
   @override
-  String get chatDepartmentConversation => 'Everyone in the department';
+  String get chatDepartmentConversation => '部門全體成員';
 
   @override
   String chatDraftPrefix(String text) {
@@ -1469,7 +1470,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get chatEdited => '已修改';
 
   @override
-  String get chatEditing => 'Editing your message';
+  String get chatEditing => '正在編輯你的訊息';
 
   @override
   String get chatEmptyText => '與同事的聊天和來自外部的訊息會顯示在這裡。';
@@ -1493,7 +1494,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String chatFilesCount(String count) {
-    return 'Files: $count';
+    return '檔案：$count';
   }
 
   @override
@@ -1505,57 +1506,57 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get chatForbidden => '你沒有此操作的權限。';
 
   @override
-  String get chatGroupTitle => 'Name of the group';
+  String get chatGroupTitle => '群組名稱';
 
   @override
-  String get chatLeave => 'Leave';
+  String get chatLeave => '離開';
 
   @override
-  String get chatLeaveText => 'You no longer see the group and its messages.';
+  String get chatLeaveText => '你將無法再看到此群組與其訊息。';
 
   @override
   String chatLeaveTitle(String title) {
-    return 'Leave $title?';
+    return '離開 $title？';
   }
 
   @override
   String get chatLinkOpenFailed => '無法開啟連結。';
 
   @override
-  String get chatLoadFailed => 'The chat could not be loaded.';
+  String get chatLoadFailed => '無法載入聊天。';
 
   @override
   String get chatLoadOlder => '載入較早的訊息';
 
   @override
-  String get chatLoadingConversations => 'Loading conversations.';
+  String get chatLoadingConversations => '正在載入對話。';
 
   @override
-  String get chatLoadingMembers => 'Loading members.';
+  String get chatLoadingMembers => '正在載入成員。';
 
   @override
-  String get chatLoadingMessages => 'Loading messages.';
+  String get chatLoadingMessages => '正在載入訊息。';
 
   @override
-  String get chatLoadingPeople => 'Loading people.';
+  String get chatLoadingPeople => '正在載入人員。';
 
   @override
   String chatLost(String title) {
-    return 'You no longer see the conversation $title.';
+    return '你已無法檢視對話 $title。';
   }
 
   @override
-  String get chatMakeAdmin => 'Make admin';
+  String get chatMakeAdmin => '設為管理員';
 
   @override
-  String get chatMakeMember => 'Make member';
+  String get chatMakeMember => '設為成員';
 
   @override
-  String get chatMakeOwner => 'Hand the group on';
+  String get chatMakeOwner => '移交群組';
 
   @override
   String chatMemberActions(String name) {
-    return 'Actions for $name';
+    return '$name 的操作';
   }
 
   @override
@@ -1563,31 +1564,31 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String chatMembersCount(String count) {
-    return 'Members: $count';
+    return '成員：$count';
   }
 
   @override
-  String get chatMembersFailed => 'The members could not be loaded.';
+  String get chatMembersFailed => '無法載入成員清單。';
 
   @override
   String chatMembersTitle(String title) {
-    return 'Members of $title';
+    return '$title 的成員';
   }
 
   @override
-  String get chatMessageActions => 'Message actions';
+  String get chatMessageActions => '訊息操作';
 
   @override
   String get chatMessageDeleted => '此訊息已被刪除。';
 
   @override
   String chatMessageTo(String title) {
-    return 'Message to $title';
+    return '傳給 $title 的訊息';
   }
 
   @override
   String chatMessagesLabel(String title) {
-    return 'Messages with $title';
+    return '與 $title 的訊息';
   }
 
   @override
@@ -1597,26 +1598,26 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get chatMute => '靜音';
 
   @override
-  String get chatMuted => 'Muted. You hear of it only when a message names you.';
+  String get chatMuted => '已靜音，僅當訊息提及你時才會通知。';
 
   @override
   String get chatNew => '新對話';
 
   @override
-  String get chatNewDirect => 'One person';
+  String get chatNewDirect => '單人';
 
   @override
-  String get chatNewGroup => 'A group';
+  String get chatNewGroup => '群組';
 
   @override
-  String get chatNewKind => 'Conversation with';
+  String get chatNewKind => '對話對象';
 
   @override
   String get chatNewMessage => '新訊息';
 
   @override
   String chatNewMessageFrom(String name) {
-    return 'New message from $name';
+    return '來自 $name 的新訊息';
   }
 
   @override
@@ -1626,25 +1627,28 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get chatNewTitle => '新對話';
 
   @override
-  String get chatNoConversation => 'No conversation open';
+  String get chatNoConversation => '未開啟對話';
 
   @override
-  String get chatNoConversationsFiltered => 'No conversation matches.';
+  String get chatNoConversationsFiltered => '沒有符合的對話。';
 
   @override
-  String get chatNoMembers => 'No members.';
+  String get chatNoMembers => '尚無成員。';
 
   @override
-  String get chatNoMessages => 'No messages yet. Write the first one.';
+  String get chatNoMessages => '尚無訊息，輸入第一則訊息吧。';
 
   @override
-  String get chatNoPeople => 'There is nobody you can chat with yet.';
+  String get chatNoPeople => '目前沒有可聊天的人員。';
 
   @override
-  String get chatNoPeopleFound => 'Nobody matches.';
+  String get chatNoPeopleFound => '沒有符合的人員。';
 
   @override
-  String get chatNoSmsNumbers => 'No number of yours takes SMS yet.';
+  String get chatNoPermission => '您沒有執行此操作的權限。請聯絡管理員。';
+
+  @override
+  String get chatNoSmsNumbers => '你的號碼尚未啟用簡訊功能。';
 
   @override
   String get chatNotificationChannel => '聊天訊息';
@@ -1656,7 +1660,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get chatNotificationReplyHint => '輸入回覆';
 
   @override
-  String get chatNumbersFailed => 'The SMS numbers could not be loaded.';
+  String get chatNumbersFailed => '無法載入簡訊號碼。';
 
   @override
   String get chatOffline => '離線';
@@ -1674,7 +1678,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get chatOpenFile => '開啟檔案';
 
   @override
-  String get chatPeopleFailed => 'The people could not be loaded.';
+  String get chatPeopleFailed => '無法載入人員清單。';
 
   @override
   String chatPersonInfo(String name) {
@@ -1693,29 +1697,29 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get chatQuickReplies => '快速回覆';
 
   @override
-  String get chatReadOnlyNotice => 'Take the conversation to answer.';
+  String get chatReadOnlyNotice => '請先接手此對話再回覆。';
 
   @override
   String chatRemoveFile(String name) {
-    return 'Remove $name';
+    return '移除 $name';
   }
 
   @override
-  String get chatRemoveMember => 'Remove';
+  String get chatRemoveMember => '移除';
 
   @override
-  String get chatRemoveMemberText => 'They no longer see the group and its messages.';
+  String get chatRemoveMemberText => '對方將無法再看到此群組與其訊息。';
 
   @override
   String chatRemoveMemberTitle(String name) {
-    return 'Remove $name?';
+    return '移除 $name？';
   }
 
   @override
-  String get chatRename => 'Rename';
+  String get chatRename => '重新命名';
 
   @override
-  String get chatRenameTitle => 'Rename the group';
+  String get chatRenameTitle => '重新命名群組';
 
   @override
   String get chatReopen => '重新開啟';
@@ -1725,23 +1729,23 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String chatReplyingTo(String name) {
-    return 'Replying to $name';
+    return '正在回覆 $name';
   }
 
   @override
   String get chatRetry => '重試';
 
   @override
-  String get chatRoleAdmin => 'Admin';
+  String get chatRoleAdmin => '管理員';
 
   @override
-  String get chatRoleMember => 'Member';
+  String get chatRoleMember => '成員';
 
   @override
-  String get chatRoleOwner => 'Owner';
+  String get chatRoleOwner => '擁有者';
 
   @override
-  String get chatSaveEdit => 'Save';
+  String get chatSaveEdit => '儲存';
 
   @override
   String get chatSaveFile => '儲存檔案';
@@ -1750,7 +1754,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get chatSearchConversations => '搜尋對話';
 
   @override
-  String get chatSearchPeople => 'Search people';
+  String get chatSearchPeople => '搜尋人員';
 
   @override
   String get chatSeen => '已讀';
@@ -1759,10 +1763,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get chatSend => '傳送';
 
   @override
-  String get chatSendFailed => 'The message could not be sent.';
+  String get chatSendFailed => '訊息傳送失敗。';
 
   @override
-  String get chatSending => 'Sending';
+  String get chatSending => '傳送中';
 
   @override
   String get chatShowAll => '全部';
@@ -1789,30 +1793,30 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get chatSignedOut => '請重新登入以閱讀和傳送訊息。';
 
   @override
-  String get chatSmsFirstMessage => 'First message';
+  String get chatSmsFirstMessage => '第一則訊息';
 
   @override
-  String get chatSmsFrom => 'Send from';
+  String get chatSmsFrom => '發訊號碼';
 
   @override
-  String get chatSmsTo => 'To number';
+  String get chatSmsTo => '收訊號碼';
 
   @override
-  String get chatSmsToHint => 'As you dial it, such as 030 23125821.';
+  String get chatSmsToHint => '依撥號方式輸入，例如 030 23125821。';
 
   @override
   String chatSmsVia(String number) {
-    return 'SMS to $number';
+    return '傳至 $number 的簡訊';
   }
 
   @override
-  String get chatSomeone => 'Someone';
+  String get chatSomeone => '某人';
 
   @override
   String get chatStart => '開始';
 
   @override
-  String get chatStartFailed => 'The conversation could not be started.';
+  String get chatStartFailed => '無法開始對話。';
 
   @override
   String get chatStateActive => '已接手';
@@ -1825,82 +1829,82 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String chatSystemClosed(String name) {
-    return '$name marked the conversation dealt with.';
+    return '$name 將對話標記為已處理。';
   }
 
   @override
   String chatSystemClosedIdle(String days) {
-    return 'Closed after $days days without a message.';
+    return '因連續 $days 天無訊息而自動關閉。';
   }
 
   @override
   String chatSystemContactOptedIn(String name) {
-    return '$name wants messages again.';
+    return '$name 希望重新接收訊息。';
   }
 
   @override
   String chatSystemContactOptedOut(String name) {
-    return '$name asked for no more messages.';
+    return '$name 要求不再接收訊息。';
   }
 
   @override
   String chatSystemGroupCreated(String name, String title) {
-    return '$name started the group $title.';
+    return '$name 建立了群組 $title。';
   }
 
   @override
   String chatSystemGroupRenamed(String name, String title) {
-    return '$name renamed the group to $title.';
+    return '$name 將群組重新命名為 $title。';
   }
 
   @override
   String chatSystemMemberAdded(String member, String name) {
-    return '$name added $member.';
+    return '$name 新增了 $member。';
   }
 
   @override
   String chatSystemMemberLeft(String name) {
-    return '$name left the group.';
+    return '$name 離開了群組。';
   }
 
   @override
   String chatSystemMemberRemoved(String member, String name) {
-    return '$name removed $member.';
+    return '$name 移除了 $member。';
   }
 
   @override
   String chatSystemMemberRoleAdmin(String member, String name) {
-    return '$name made $member an admin.';
+    return '$name 將 $member 設為管理員。';
   }
 
   @override
   String chatSystemMemberRoleMember(String member, String name) {
-    return '$name made $member a member.';
+    return '$name 將 $member 設為成員。';
   }
 
   @override
   String chatSystemMemberRoleOwner(String member, String name) {
-    return '$name handed the group to $member.';
+    return '$name 將群組移交給 $member。';
   }
 
   @override
   String chatSystemReopened(String name) {
-    return '$name opened the conversation again.';
+    return '$name 重新開啟了對話。';
   }
 
   @override
   String chatSystemTaken(String name) {
-    return '$name took the conversation.';
+    return '$name 接手了對話。';
   }
 
   @override
   String chatSystemTransferredToDestination(String name, String to) {
-    return '$name sent the conversation back to $to.';
+    return '$name 將對話退回至 $to。';
   }
 
   @override
   String chatSystemTransferredToPerson(String name, String to) {
-    return '$name handed the conversation to $to.';
+    return '$name 將對話轉交給 $to。';
   }
 
   @override
@@ -1916,51 +1920,51 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String chatTakenBy(String name) {
-    return 'with $name';
+    return '由 $name 負責';
   }
 
   @override
   String chatTooLong(String max) {
-    return 'The message is longer than $max characters.';
+    return '訊息超過 $max 個字元。';
   }
 
   @override
-  String get chatTranscriptHint => 'Leave it empty to send no mail.';
+  String get chatTranscriptHint => '留空則不寄送郵件。';
 
   @override
-  String get chatTranscriptTo => 'Mail the transcript to';
+  String get chatTranscriptTo => '將對話紀錄寄送至信箱';
 
   @override
-  String get chatTransfer => 'Hand on';
+  String get chatTransfer => '轉交';
 
   @override
   String chatTransferBack(String name) {
-    return 'Back to $name, where the first who answers takes it';
+    return '退回至 $name，由首位回覆的人接手';
   }
 
   @override
-  String get chatTransferFailed => 'The conversation could not be handed on.';
+  String get chatTransferFailed => '無法轉交對話。';
 
   @override
   String chatTransferTitle(String title) {
-    return 'Hand on $title';
+    return '轉交 $title';
   }
 
   @override
   String chatTypingMany(String count) {
-    return 'People typing: $count';
+    return '正在輸入的人數：$count';
   }
 
   @override
   String chatTypingOne(String name) {
-    return '$name is typing.';
+    return '$name 正在輸入。';
   }
 
   @override
   String get chatUnmute => '取消靜音';
 
   @override
-  String get chatUploadFailed => 'The file could not be uploaded.';
+  String get chatUploadFailed => '檔案上傳失敗。';
 
   @override
   String chatUploading(String percent) {
@@ -1975,7 +1979,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String chatYouNamed(String name) {
-    return '$name (you)';
+    return '$name（你）';
   }
 
   @override

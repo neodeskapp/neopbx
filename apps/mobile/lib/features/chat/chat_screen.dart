@@ -155,8 +155,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
 
     if (state.forbidden) {
+      final detail = (state.error != null && state.error!.isNotEmpty && state.error != 'Forbidden')
+          ? state.error!
+          : l10n.chatNoPermission;
       return TabPage(
-        child: EmptyState(icon: NeoIcons.lock, title: l10n.chatForbidden, text: l10n.chatReadOnlyNotice),
+        child: EmptyState(icon: NeoIcons.lock, title: l10n.chatForbidden, text: detail),
       );
     }
 
@@ -227,7 +230,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               child: selectedId != null
                   ? ChatConversationView(key: ValueKey('${state.systemId}:$selectedId'), conversationId: selectedId)
                   : Center(
-                      child: EmptyState(icon: NeoIcons.chat, title: l10n.chatPick, text: l10n.chatNoConversation),
+                      child: EmptyState(icon: NeoIcons.chat, title: l10n.chatNoConversation, text: l10n.chatPick),
                     ),
             ),
           ],
@@ -417,8 +420,8 @@ class _ConversationListPane extends ConsumerWidget {
                             GroupLabel(l10n.chatMessagesMatching),
                             for (final hit in state.searchResults)
                               NeoRow(
-                                title: hit.conversationTitle,
-                                subtitle: hit.message.body,
+                                title: sanitizeChatSingleLine(hit.conversationTitle),
+                                subtitle: sanitizeChatSingleLine(hit.message.body),
                                 trailing: Text(
                                   formatConversationTime(hit.message.createdAt, now, l10n, localeName),
                                   style: NeoText.caption.copyWith(color: c.ink2),
@@ -466,6 +469,7 @@ class _ConversationListRow extends StatelessWidget {
     final time = formatConversationTime(conversation.lastMessageAt ?? conversation.updatedAt, now, l10n, localeName);
     final unread = conversation.unreadCount;
     final externalTag = conversation.kind == 'external' ? conversationStateLabel(conversation.state, l10n) : '';
+    final cleanTitle = sanitizeChatSingleLine(conversation.title);
 
     final leading = switch (conversation.kind) {
       'external' => Container(
@@ -486,11 +490,11 @@ class _ConversationListRow extends StatelessWidget {
         ),
         child: Icon(NeoIcons.team, size: 18, color: c.ink2),
       ),
-      _ => Avatar(name: conversation.title),
+      _ => Avatar(name: cleanTitle),
     };
 
     return NeoRow(
-      title: conversation.title,
+      title: cleanTitle,
       leading: leading,
       selected: selected,
       emphasized: unread > 0,

@@ -185,11 +185,16 @@ class _ThreadResyncEvent extends _ThreadEvent {
 }
 
 /// Container-scoped coordinator that fans out thread events and wipes cached
-/// data whenever any phone system signs out or is removed.
+/// data whenever any phone system signs out, switches accounts or is removed.
 final _chatCoordinatorProvider = Provider<_ChatCoordinator>((ref) {
   final coordinator = _ChatCoordinator(
     cache: ref.watch(chatCacheStoreProvider),
     notifier: ref.watch(chatLocalNotifierProvider),
+    platform: ref.watch(chatPlatformProvider),
+    onAccountChanged: (systemId) {
+      ref.invalidate(connectionProvider(systemId));
+      ref.invalidate(chatSystemRepositoryProvider(systemId));
+    },
   );
   ref.listen<AsyncValue<PhoneSystems>>(phoneSystemsProvider, (_, next) {
     final systems = next.value;
@@ -202,22 +207,36 @@ final _chatCoordinatorProvider = Provider<_ChatCoordinator>((ref) {
 });
 
 class _ChatCoordinator {
-  _ChatCoordinator({required this.cache, required this.notifier});
+  _ChatCoordinator({
+    required this.cache,
+    required this.notifier,
+    required this.platform,
+    required this.onAccountChanged,
+  });
 
   final ChatCacheStore cache;
   final ChatLocalNotifier notifier;
+  final ChatPlatform platform;
+  final void Function(String systemId) onAccountChanged;
   final events = StreamController<_ThreadEvent>.broadcast();
 
   bool _reconciled = false;
-  Map<String, bool> _knownSystems = const {};
+  Map<String, (bool, String)> _knownSystems = const {};
 
   Future<void> reconcile(PhoneSystems systems) async {
-    final current = {for (final s in systems.systems) s.id: s.signedIn};
+    final current = {for (final s in systems.systems) s.id: (s.signedIn, s.username)};
     for (final entry in _knownSystems.entries) {
-      final nowSignedIn = current[entry.key];
-      if (nowSignedIn == null || (entry.value && !nowSignedIn)) {
+      final prev = entry.value;
+      final now = current[entry.key];
+      final signedOutOrRemoved = now == null || (prev.$1 && !now.$1);
+      final switchedAccount = now != null && prev.$2.isNotEmpty && now.$2.isNotEmpty && prev.$2 != now.$2;
+      if (signedOutOrRemoved || switchedAccount) {
         await cache.clearSystem(entry.key);
         await notifier.cancelSystem(entry.key);
+        await platform.clearTemporaryFiles();
+        if (switchedAccount) {
+          onAccountChanged(entry.key);
+        }
       }
     }
     _knownSystems = current;
@@ -226,7 +245,8 @@ class _ChatCoordinator {
       _reconciled = true;
       final cachedIds = await cache.cachedSystemIds();
       for (final id in cachedIds) {
-        if (current[id] != true) {
+        final now = current[id];
+        if (now == null || !now.$1) {
           await cache.clearSystem(id);
           await notifier.cancelSystem(id);
         }
@@ -262,6 +282,8 @@ class ChatController extends Notifier<ChatListState> {
   int _epoch = 0;
   int _clientSeq = 0;
   bool _flushingOutbox = false;
+  bool _pendingServerDedupe = false;
+  bool _needsResyncOnOpen = false;
   ChatRepository? _activeRepo;
   LiveStatus _liveStatus = LiveStatus.stopped;
 
@@ -290,31 +312,35 @@ class ChatController extends Notifier<ChatListState> {
       unawaited(_handleNotificationAction(action));
     });
 
-    // Rebuild cleanly whenever the active phone system or its signed-in state changes.
-    final active = ref.watch(activeSystemProvider.select((s) => s == null ? null : (s.id, s.signedIn)));
+    // Rebuild cleanly whenever the active phone system, its signed-in state or its account changes.
+    final active = ref.watch(activeSystemProvider.select((s) => s == null ? null : (s.id, s.signedIn, s.username)));
     if (active == null) {
       return const ChatListState(signedOut: true);
     }
     if (!active.$2) {
-      unawaited(_activate(active.$1, signedIn: false));
+      unawaited(_activate(active.$1, signedIn: false, username: active.$3));
       return ChatListState(systemId: active.$1, signedOut: true);
     }
-    unawaited(_activate(active.$1, signedIn: true));
+    unawaited(_activate(active.$1, signedIn: true, username: active.$3));
     return ChatListState(systemId: active.$1, loading: true);
   }
 
   Future<void> _cancelLive() async {
+    final repo = _activeRepo;
+    _activeRepo = null;
+    _liveStatus = LiveStatus.stopped;
+    _needsResyncOnOpen = false;
     final msgCancel = _liveMessagesSub?.cancel();
     _liveMessagesSub = null;
     final stateCancel = _liveStatesSub?.cancel();
     _liveStatesSub = null;
-    _activeRepo = null;
-    _liveStatus = LiveStatus.stopped;
+    final stopFuture = repo?.stopLive();
     await msgCancel;
     await stateCancel;
+    await stopFuture;
   }
 
-  Future<void> _activate(String? systemId, {required bool signedIn}) async {
+  Future<void> _activate(String? systemId, {required bool signedIn, String username = ''}) async {
     final epoch = ++_epoch;
     _searchTimer?.cancel();
     await _cancelLive();
@@ -324,6 +350,7 @@ class ChatController extends Notifier<ChatListState> {
       if (systemId != null) {
         await _cache.clearSystem(systemId);
         await ref.read(chatLocalNotifierProvider).cancelSystem(systemId);
+        await ref.read(chatPlatformProvider).clearTemporaryFiles();
       }
       if (epoch != _epoch || !ref.mounted) return;
       state = ChatListState(systemId: systemId, signedOut: true);
@@ -337,9 +364,22 @@ class ChatController extends Notifier<ChatListState> {
       _cache.readOutbox(systemId),
     ]);
     if (epoch != _epoch || !ref.mounted) return;
-    final snapshot = cached[0] as ChatSystemSnapshot?;
-    final drafts = cached[1]! as Map<String, String>;
-    final outbox = cached[2]! as List<OutboxMessage>;
+    var snapshot = cached[0] as ChatSystemSnapshot?;
+    var drafts = cached[1]! as Map<String, String>;
+    var outbox = cached[2]! as List<OutboxMessage>;
+
+    if (snapshot != null &&
+        username.isNotEmpty &&
+        snapshot.viewer.username.isNotEmpty &&
+        snapshot.viewer.username != username) {
+      await _cache.clearSystem(systemId);
+      await ref.read(chatLocalNotifierProvider).cancelSystem(systemId);
+      if (epoch != _epoch || !ref.mounted) return;
+      snapshot = null;
+      drafts = const {};
+      outbox = const [];
+    }
+    _pendingServerDedupe = outbox.isNotEmpty;
 
     if (snapshot != null) {
       state = ChatListState(
@@ -386,6 +426,12 @@ class ChatController extends Notifier<ChatListState> {
     try {
       final viewer = await repo.viewer();
       if (epoch != _epoch || !ref.mounted) return;
+      if (state.viewer.accountId.isNotEmpty && state.viewer.accountId != viewer.accountId) {
+        await _cache.clearSystem(systemId);
+        await ref.read(chatLocalNotifierProvider).cancelSystem(systemId);
+        if (epoch != _epoch || !ref.mounted) return;
+        state = state.copyWith(drafts: const {}, outbox: const []);
+      }
 
       final show = state.show;
       final search = state.search.trim();
@@ -435,8 +481,17 @@ class ChatController extends Notifier<ChatListState> {
         return;
       }
       if (e.status == 403) {
-        state = state.copyWith(loading: false, forbidden: true, clearError: true, conversations: const []);
+        state = state.copyWith(
+          loading: false,
+          forbidden: true,
+          error: e.message.isNotEmpty ? e.message : null,
+          clearError: e.message.isEmpty,
+          conversations: const [],
+        );
         return;
+      }
+      if (e.failure == ApiFailure.network) {
+        _needsResyncOnOpen = true;
       }
       state = state.copyWith(
         loading: false,
@@ -445,6 +500,7 @@ class ChatController extends Notifier<ChatListState> {
       );
     } on Object catch (e) {
       if (epoch != _epoch) return;
+      _needsResyncOnOpen = true;
       state = state.copyWith(loading: false, offline: true, error: e.toString());
     }
   }
@@ -489,7 +545,7 @@ class ChatController extends Notifier<ChatListState> {
     if (repo == null) {
       final active = ref.read(activeSystemProvider);
       if (active != null && active.signedIn) {
-        await _activate(active.id, signedIn: true);
+        await _activate(active.id, signedIn: true, username: active.username);
       }
       return;
     }
@@ -650,12 +706,34 @@ class ChatController extends Notifier<ChatListState> {
     if (systemId == null || repo == null || state.signedOut) return;
     _flushingOutbox = true;
     try {
+      final checkedConvs = <String, List<ChatMessage>>{};
       while (epoch == _epoch && state.systemId == systemId) {
         final nextItem = state.outbox.where((m) => m.status == OutboxStatus.queued).firstOrNull;
-        if (nextItem == null) break;
+        if (nextItem == null) {
+          _pendingServerDedupe = false;
+          break;
+        }
 
         _updateOutboxItem(nextItem.clientId, (m) => m.copyWith(status: OutboxStatus.sending, clearError: true));
         try {
+          if (_pendingServerDedupe && nextItem.clientId.isNotEmpty) {
+            final existing = await _findExistingByClientId(
+              systemId: systemId,
+              repo: repo,
+              conversationId: nextItem.conversationId,
+              clientId: nextItem.clientId,
+              cacheByConv: checkedConvs,
+            );
+            if (epoch != _epoch) return;
+            if (existing != null) {
+              final remaining = state.outbox.where((m) => m.clientId != nextItem.clientId).toList();
+              state = state.copyWith(outbox: List.unmodifiable(remaining), offline: false);
+              await _cache.writeOutbox(systemId, remaining);
+              await _recordIncomingMessage(systemId, existing, fromSelfSend: true);
+              continue;
+            }
+          }
+
           final sent = await repo.sendMessage(
             nextItem.conversationId,
             body: nextItem.body,
@@ -674,6 +752,8 @@ class ChatController extends Notifier<ChatListState> {
           if (epoch != _epoch) return;
           if (e.failure == ApiFailure.network) {
             // Leave queued in exact FIFO order until the connection returns.
+            _pendingServerDedupe = true;
+            _needsResyncOnOpen = true;
             _updateOutboxItem(nextItem.clientId, (m) => m.copyWith(status: OutboxStatus.queued));
             state = state.copyWith(offline: true);
             await _cache.writeOutbox(systemId, state.outbox);
@@ -686,6 +766,8 @@ class ChatController extends Notifier<ChatListState> {
           await _cache.writeOutbox(systemId, state.outbox);
         } on Object {
           if (epoch != _epoch) return;
+          _pendingServerDedupe = true;
+          _needsResyncOnOpen = true;
           _updateOutboxItem(nextItem.clientId, (m) => m.copyWith(status: OutboxStatus.queued));
           state = state.copyWith(offline: true);
           await _cache.writeOutbox(systemId, state.outbox);
@@ -695,6 +777,29 @@ class ChatController extends Notifier<ChatListState> {
     } finally {
       _flushingOutbox = false;
     }
+  }
+
+  Future<ChatMessage?> _findExistingByClientId({
+    required String systemId,
+    required ChatRepository repo,
+    required String conversationId,
+    required String clientId,
+    required Map<String, List<ChatMessage>> cacheByConv,
+  }) async {
+    final local = await _cache.readMessages(systemId, conversationId);
+    for (final m in local) {
+      if (m.clientId == clientId) return m;
+    }
+    var serverRecent = cacheByConv[conversationId];
+    if (serverRecent == null) {
+      final page = await repo.listMessages(conversationId, limit: chatMessagePageSize);
+      serverRecent = page.items;
+      cacheByConv[conversationId] = serverRecent;
+    }
+    for (final m in serverRecent) {
+      if (m.clientId == clientId) return m;
+    }
+    return null;
   }
 
   void _updateOutboxItem(String clientId, OutboxMessage Function(OutboxMessage) update) {
@@ -707,9 +812,11 @@ class ChatController extends Notifier<ChatListState> {
     final previous = _liveStatus;
     _liveStatus = conn.status;
     if (conn.status == LiveStatus.open) {
+      final shouldResync = _needsResyncOnOpen || previous == LiveStatus.waiting;
+      _needsResyncOnOpen = false;
       state = state.copyWith(offline: false);
       unawaited(_flushOutbox());
-      if (previous == LiveStatus.waiting || previous == LiveStatus.stopped) {
+      if (shouldResync) {
         final repo = _activeRepo;
         if (repo != null) {
           unawaited(_loadFromServer(epoch, systemId, repo));
@@ -717,6 +824,7 @@ class ChatController extends Notifier<ChatListState> {
         _threadEvents.add(_ThreadResyncEvent(systemId));
       }
     } else if (conn.status == LiveStatus.waiting) {
+      _needsResyncOnOpen = true;
       state = state.copyWith(offline: true);
     } else if (conn.status == LiveStatus.signedOut) {
       state = state.copyWith(signedOut: true);
@@ -804,6 +912,12 @@ class ChatController extends Notifier<ChatListState> {
     final updatedMessages = upsertChatMessage(cached, message);
     await _cache.writeMessages(systemId, message.conversationId, updatedMessages);
     if (state.systemId != systemId) return;
+
+    if (!fromSelfSend && message.clientId.isNotEmpty && state.outbox.any((m) => m.clientId == message.clientId)) {
+      final remaining = state.outbox.where((m) => m.clientId != message.clientId).toList();
+      state = state.copyWith(outbox: List.unmodifiable(remaining));
+      await _cache.writeOutbox(systemId, remaining);
+    }
 
     // 2. Notify open thread controller.
     _threadEvents.add(_ThreadMessageEvent(systemId, message));
@@ -961,8 +1075,16 @@ class ChatController extends Notifier<ChatListState> {
           replyText: action.replyText,
         );
         if (action.systemId == state.systemId) {
-          final outbox = await _cache.readOutbox(action.systemId);
-          state = state.copyWith(outbox: outbox);
+          final diskOutbox = await _cache.readOutbox(action.systemId);
+          final knownIds = {for (final m in state.outbox) m.clientId};
+          final mergedOutbox = [
+            ...state.outbox,
+            for (final m in diskOutbox)
+              if (!knownIds.contains(m.clientId)) m,
+          ];
+          if (mergedOutbox.length != state.outbox.length) {
+            state = state.copyWith(outbox: List.unmodifiable(mergedOutbox));
+          }
           await _reloadOneConversation(_epoch, action.systemId, action.conversationId);
         }
     }
@@ -1048,12 +1170,14 @@ class ChatThreadController extends Notifier<ChatThreadState> {
 
   StreamSubscription<_ThreadEvent>? _eventSub;
   final Map<String, Timer> _typingTimers = {};
+  final Set<String> _failedTempUploadPaths = {};
   DateTime? _lastTypingSent;
   int _uploadSeq = 0;
   int _epoch = 0;
 
   @override
   ChatThreadState build() {
+    final platform = ref.read(chatPlatformProvider);
     ref.onDispose(() {
       _epoch++;
       unawaited(_eventSub?.cancel());
@@ -1061,9 +1185,13 @@ class ChatThreadController extends Notifier<ChatThreadState> {
         timer.cancel();
       }
       _typingTimers.clear();
+      for (final path in _failedTempUploadPaths) {
+        unawaited(platform.deleteTemporaryFile(path));
+      }
+      _failedTempUploadPaths.clear();
     });
 
-    final active = ref.watch(activeSystemProvider.select((s) => s == null ? null : (s.id, s.signedIn)));
+    final active = ref.watch(activeSystemProvider.select((s) => s == null ? null : (s.id, s.signedIn, s.username)));
     final listCtrl = ref.read(chatControllerProvider.notifier);
     final initialConv = ref.read(chatControllerProvider).conversations.where((c) => c.id == conversationId).firstOrNull;
 
@@ -1155,7 +1283,12 @@ class ChatThreadController extends Notifier<ChatThreadState> {
     } on ApiException catch (e) {
       if (epoch != _epoch) return;
       if (e.status == 403) {
-        state = state.copyWith(loading: false, forbidden: true, clearError: true);
+        state = state.copyWith(
+          loading: false,
+          forbidden: true,
+          error: e.message.isNotEmpty ? e.message : null,
+          clearError: e.message.isEmpty,
+        );
         return;
       }
       if (e.status == 404) {
@@ -1344,6 +1477,7 @@ class ChatThreadController extends Notifier<ChatThreadState> {
   /// Returns a validation problem if one of the files cannot be attached, or null if accepted.
   AttachmentProblem? stageFiles(List<ChatPickedFile> files) {
     final prefs = ref.read(chatControllerProvider).preferences;
+    final platform = ref.read(chatPlatformProvider);
     var count = state.pendingUploads.length;
     final accepted = <PendingUpload>[];
 
@@ -1355,7 +1489,12 @@ class ChatThreadController extends Notifier<ChatThreadState> {
         allowedExtensions: prefs?.fileTypes ?? const [],
         currentCount: count,
       );
-      if (problem != null) return problem;
+      if (problem != null) {
+        for (final f in files) {
+          unawaited(platform.deleteTemporaryFile(f.path));
+        }
+        return problem;
+      }
       count++;
       accepted.add(PendingUpload(localId: 'u-${DateTime.now().millisecondsSinceEpoch}-${++_uploadSeq}', file: file));
     }
@@ -1370,8 +1509,14 @@ class ChatThreadController extends Notifier<ChatThreadState> {
 
   Future<void> _uploadOne(String localId, ChatPickedFile file) async {
     final epoch = _epoch;
+    final platform = ref.read(chatPlatformProvider);
     final repo = await _repo();
     if (repo == null) {
+      if (epoch != _epoch) {
+        unawaited(platform.deleteTemporaryFile(file.path));
+        return;
+      }
+      _failedTempUploadPaths.add(file.path);
       _patchUpload(localId, (u) => u.copyWith(status: AttachmentUploadStatus.failed, error: 'Offline'));
       return;
     }
@@ -1383,20 +1528,30 @@ class ChatThreadController extends Notifier<ChatThreadState> {
           _patchUpload(localId, (u) => u.copyWith(progress: p));
         },
       );
+      _failedTempUploadPaths.remove(file.path);
+      unawaited(platform.deleteTemporaryFile(file.path));
       if (epoch != _epoch) return;
       _patchUpload(
         localId,
         (u) => u.copyWith(status: AttachmentUploadStatus.uploaded, progress: 1, uploaded: uploaded, clearError: true),
       );
     } on ApiException catch (e) {
-      if (epoch != _epoch) return;
+      if (epoch != _epoch) {
+        unawaited(platform.deleteTemporaryFile(file.path));
+        return;
+      }
+      _failedTempUploadPaths.add(file.path);
       _patchUpload(
         localId,
         (u) =>
             u.copyWith(status: AttachmentUploadStatus.failed, error: e.message.isNotEmpty ? e.message : e.failure.name),
       );
     } on Object catch (e) {
-      if (epoch != _epoch) return;
+      if (epoch != _epoch) {
+        unawaited(platform.deleteTemporaryFile(file.path));
+        return;
+      }
+      _failedTempUploadPaths.add(file.path);
       _patchUpload(localId, (u) => u.copyWith(status: AttachmentUploadStatus.failed, error: e.toString()));
     }
   }
@@ -1405,12 +1560,18 @@ class ChatThreadController extends Notifier<ChatThreadState> {
   void retryUpload(String localId) {
     final item = state.pendingUploads.where((u) => u.localId == localId).firstOrNull;
     if (item == null) return;
+    _failedTempUploadPaths.remove(item.file.path);
     _patchUpload(localId, (u) => u.copyWith(status: AttachmentUploadStatus.uploading, progress: 0, clearError: true));
     unawaited(_uploadOne(localId, item.file));
   }
 
   /// Removes a staged or failed upload from the composer.
   void removeUpload(String localId) {
+    final removed = state.pendingUploads.where((u) => u.localId == localId).firstOrNull;
+    if (removed != null) {
+      _failedTempUploadPaths.remove(removed.file.path);
+      unawaited(ref.read(chatPlatformProvider).deleteTemporaryFile(removed.file.path));
+    }
     state = state.copyWith(pendingUploads: state.pendingUploads.where((u) => u.localId != localId).toList());
   }
 

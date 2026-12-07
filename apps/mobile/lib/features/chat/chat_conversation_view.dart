@@ -154,6 +154,10 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
   }
 
   Future<void> _openFile(ChatFile file) async {
+    if (!isSafeToOpenAttachment(fileName: file.name, mimeType: file.mediaType)) {
+      if (mounted) _showNotice(context.l10n.chatFileOpenFailed, isError: true);
+      return;
+    }
     try {
       final (path, _) = await ref.read(chatThreadProvider(widget.conversationId).notifier).loadAttachment(file);
       final ok = await ref.read(chatPlatformProvider).openFile(path, mimeType: file.mediaType, fileName: file.name);
@@ -181,10 +185,12 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
     try {
       final (path, bytes) = await ref.read(chatThreadProvider(widget.conversationId).notifier).loadAttachment(file);
       if (!mounted) return;
+      final canOpen = isSafeToOpenAttachment(fileName: file.name, mimeType: file.mediaType);
       await showImageViewer(
         context: context,
-        title: file.name,
+        title: sanitizeChatSingleLine(file.name),
         bytes: bytes,
+        canOpen: canOpen,
         onOpen: () =>
             unawaited(ref.read(chatPlatformProvider).openFile(path, mimeType: file.mediaType, fileName: file.name)),
         onSave: () =>
@@ -227,7 +233,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
               child: EmptyState(
                 icon: NeoIcons.chat,
                 title: l10n.chatNoConversation,
-                text: conv != null ? l10n.chatLost(conv.title) : l10n.chatNoConversation,
+                text: conv != null ? l10n.chatLost(sanitizeChatSingleLine(conv.title)) : l10n.chatPick,
                 action: widget.showBack ? NeoButton(label: l10n.chatBackToList, onPressed: widget.onBack) : null,
               ),
             ),
@@ -237,12 +243,15 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
     }
 
     if (thread.forbidden) {
+      final detail = (thread.error != null && thread.error!.isNotEmpty && thread.error != 'Forbidden')
+          ? thread.error!
+          : l10n.chatNoPermission;
       return Column(
         children: [
           if (widget.showBack) _SimpleBackBar(onBack: widget.onBack),
           Expanded(
             child: Center(
-              child: EmptyState(icon: NeoIcons.lock, title: l10n.chatForbidden, text: l10n.chatReadOnlyNotice),
+              child: EmptyState(icon: NeoIcons.lock, title: l10n.chatForbidden, text: detail),
             ),
           ),
         ],
@@ -379,6 +388,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
                           final outboxIdx = outboxForConv.length - 1 - visualIndex;
                           final item = outboxForConv[outboxIdx];
                           return _OutboxMessageTile(
+                            key: ValueKey('outbox:${item.clientId}'),
                             message: item,
                             onCancel: () => ref.read(chatControllerProvider.notifier).cancelOutbox(item.clientId),
                             onRetry: () => ref.read(chatControllerProvider.notifier).retryOutbox(item.clientId),
@@ -411,6 +421,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
                         final isMine = message.author.kind == 'account' && myId.isNotEmpty && message.author.id == myId;
 
                         return Column(
+                          key: ValueKey('msg:${message.id}'),
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -593,7 +604,8 @@ class _ConversationHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = context.neo;
-    final subtitle = conversationHeaderSubtitle(conversation, peerInfo, l10n);
+    final subtitle = sanitizeChatSingleLine(conversationHeaderSubtitle(conversation, peerInfo, l10n));
+    final cleanTitle = sanitizeChatSingleLine(conversation.title);
 
     return Container(
       constraints: const BoxConstraints(minHeight: NeoSize.row),
@@ -609,7 +621,7 @@ class _ConversationHeader extends StatelessWidget {
             child: Builder(
               builder: (anchor) => NeoPressable(
                 onPressed: () => onTapTitle(anchor),
-                semanticLabel: l10n.chatPersonInfo(conversation.title),
+                semanticLabel: l10n.chatPersonInfo(cleanTitle),
                 builder: (context, state) => Container(
                   padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s2, vertical: NeoSpace.s1),
                   decoration: BoxDecoration(
@@ -619,7 +631,7 @@ class _ConversationHeader extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Avatar(name: conversation.title, size: AvatarSize.small),
+                      Avatar(name: cleanTitle, size: AvatarSize.small),
                       const SizedBox(width: NeoSpace.s2),
                       Expanded(
                         child: Column(
@@ -627,7 +639,7 @@ class _ConversationHeader extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              conversation.title,
+                              cleanTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: NeoText.rowTitle.copyWith(color: c.ink, fontWeight: FontWeight.w600),
@@ -660,7 +672,7 @@ class _ConversationHeader extends StatelessWidget {
             NeoIconButton(
               icon: NeoIcons.call,
               outline: true,
-              label: l10n.dialCallTarget(conversation.title),
+              label: l10n.dialCallTarget(cleanTitle),
               onPressed: callDisabled ? null : onCall,
             ),
           ],
@@ -805,7 +817,7 @@ class _MessageTile extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsets.only(bottom: NeoSpace.s1),
                             child: Text(
-                              message.author.name,
+                              sanitizeChatSingleLine(message.author.name),
                               style: NeoText.caption.copyWith(color: c.ink2, fontWeight: FontWeight.w500),
                             ),
                           ),
@@ -888,13 +900,13 @@ class _ReplyQuote extends StatelessWidget {
         children: [
           if (replyTo.authorName.isNotEmpty)
             Text(
-              replyTo.authorName,
+              sanitizeChatSingleLine(replyTo.authorName),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: NeoText.caption.copyWith(color: c.ink2, fontWeight: FontWeight.w500),
             ),
           Text(
-            replyTo.deleted ? l10n.chatMessageDeleted : replyTo.preview,
+            replyTo.deleted ? l10n.chatMessageDeleted : sanitizeChatSingleLine(replyTo.preview),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: NeoText.caption.copyWith(color: c.ink2),
@@ -986,15 +998,30 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.file.sizeBytes <= defaultMaxFileBytes) {
+      _load();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _ImageAttachment oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.file.id != oldWidget.file.id) {
+      _bytes = null;
+      _failed = false;
+      if (widget.file.sizeBytes <= defaultMaxFileBytes) {
+        _load();
+      }
+    }
   }
 
   Future<void> _load() async {
+    final targetId = widget.file.id;
     try {
       final (_, bytes) = await widget.loadAttachment(widget.file);
-      if (mounted) setState(() => _bytes = bytes);
+      if (mounted && widget.file.id == targetId) setState(() => _bytes = bytes);
     } on Object {
-      if (mounted) setState(() => _failed = true);
+      if (mounted && widget.file.id == targetId) setState(() => _failed = true);
     }
   }
 
@@ -1002,9 +1029,10 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
   Widget build(BuildContext context) {
     final c = context.neo;
     final bytes = _bytes;
+    final cleanName = sanitizeChatSingleLine(widget.file.name);
     return NeoPressable(
       onPressed: widget.onTap,
-      semanticLabel: widget.file.name,
+      semanticLabel: cleanName,
       builder: (context, state) => Container(
         constraints: const BoxConstraints(maxWidth: 220, maxHeight: 180, minWidth: 120, minHeight: 80),
         decoration: BoxDecoration(
@@ -1014,13 +1042,18 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
         ),
         clipBehavior: Clip.antiAlias,
         child: bytes != null
-            ? Image.memory(bytes, fit: BoxFit.cover, errorBuilder: (_, _, _) => _imageFallback(c))
-            : _imageFallback(c),
+            ? Image.memory(
+                bytes,
+                fit: BoxFit.cover,
+                cacheWidth: 660,
+                errorBuilder: (_, _, _) => _imageFallback(c, cleanName),
+              )
+            : _imageFallback(c, cleanName),
       ),
     );
   }
 
-  Widget _imageFallback(NeoColors c) => Padding(
+  Widget _imageFallback(NeoColors c, String cleanName) => Padding(
     padding: const EdgeInsets.all(NeoSpace.s3),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -1029,7 +1062,7 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
         const SizedBox(width: NeoSpace.s2),
         Flexible(
           child: Text(
-            widget.file.name,
+            cleanName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: NeoText.caption.copyWith(color: c.ink2),
@@ -1051,6 +1084,8 @@ class _FileAttachment extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = context.neo;
+    final cleanName = sanitizeChatSingleLine(file.name);
+    final canOpen = isSafeToOpenAttachment(fileName: file.name, mimeType: file.mediaType);
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s2, NeoSpace.s1, NeoSpace.s1, NeoSpace.s1),
       decoration: BoxDecoration(
@@ -1069,7 +1104,7 @@ class _FileAttachment extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  file.name,
+                  cleanName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: NeoText.bodyStrong.copyWith(color: c.ink),
@@ -1078,7 +1113,7 @@ class _FileAttachment extends StatelessWidget {
               ],
             ),
           ),
-          NeoIconButton(icon: NeoIcons.openOutside, label: l10n.chatOpenFile, onPressed: onOpen),
+          if (canOpen) NeoIconButton(icon: NeoIcons.openOutside, label: l10n.chatOpenFile, onPressed: onOpen),
           NeoIconButton(icon: ChatIcons.download, label: l10n.chatSaveFile, onPressed: onSave),
         ],
       ),
@@ -1088,7 +1123,7 @@ class _FileAttachment extends StatelessWidget {
 
 /// Queued / sending / failed local outbox message with visible state, Cancel and Retry.
 class _OutboxMessageTile extends StatelessWidget {
-  const _OutboxMessageTile({required this.message, required this.onCancel, required this.onRetry});
+  const _OutboxMessageTile({required this.message, required this.onCancel, required this.onRetry, super.key});
 
   final OutboxMessage message;
   final VoidCallback onCancel;
@@ -1127,7 +1162,8 @@ class _OutboxMessageTile extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (message.replyTo != null) _ReplyQuote(replyTo: message.replyTo!),
-                    if (message.body.isNotEmpty) Text(message.body, style: NeoText.body.copyWith(color: c.ink)),
+                    if (message.body.isNotEmpty)
+                      Text(sanitizeChatText(message.body), style: NeoText.body.copyWith(color: c.ink)),
                     if (message.attachments.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: NeoSpace.s1),
@@ -1267,7 +1303,7 @@ class _Composer extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              if (editing == null)
+              if (editing == null && conversation.kind != 'external')
                 Builder(
                   builder: (anchor) =>
                       NeoIconButton(icon: ChatIcons.attach, label: l10n.chatAttach, onPressed: () => onAttach(anchor)),

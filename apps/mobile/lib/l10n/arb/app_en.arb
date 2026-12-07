@@ -750,6 +750,10 @@
   "@chatNoPeopleFound": {
     "description": "Product key chat.no_people_found"
   },
+  "chatNoPermission": "You don't have permission to do this. Ask an administrator.",
+  "@chatNoPermission": {
+    "description": "Product key errors.no_permission"
+  },
   "chatNoSmsNumbers": "No number of yours takes SMS yet.",
   "@chatNoSmsNumbers": {
     "description": "Product key chat.no_sms_numbers"

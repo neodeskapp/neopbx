@@ -223,7 +223,8 @@ SMS where the server and permissions allow it).
   header opens the person sheet (or members sheet for a group or department).
 - **Offline queue and drafts.** Unsent text is kept per conversation. Messages written offline
   enter a per-system ordered outbox (`OutboxMessage`) with visible state, Cancel and Retry, and
-  flush in order when the live socket reconnects, with `client_id` deduplication on the server.
+  flush in order when the live socket reconnects, checking recent messages and incoming live events
+  by `client_id` so interrupted sends do not post twice.
 - **Local cache.** `FileChatCacheStore` writes atomic JSON files (temp file plus rename) and
   downloaded attachments inside one directory per phone system under the app's cache folder
   (`<cache>/neopbx_chat/<encodedSystemId>/`). Files were chosen over an embedded database so chat

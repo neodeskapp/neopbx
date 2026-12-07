@@ -222,66 +222,66 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cancel => 'キャンセル';
 
   @override
-  String get chatActionFailed => 'That did not work. Try again.';
+  String get chatActionFailed => '操作に失敗しました。再試行してください。';
 
   @override
-  String get chatAddMember => 'Add';
+  String get chatAddMember => '追加';
 
   @override
-  String get chatAddPeople => 'Add people';
+  String get chatAddPeople => 'メンバーを追加';
 
   @override
   String get chatAttach => 'ファイルを添付';
 
   @override
-  String get chatAttachedFiles => 'Attached files';
+  String get chatAttachedFiles => '添付ファイル';
 
   @override
-  String get chatBackToList => 'Back to the conversations';
+  String get chatBackToList => '会話一覧に戻る';
 
   @override
   String get chatCameraUnavailable => 'この端末ではカメラを利用できません。';
 
   @override
-  String get chatCancelEdit => 'Stop editing';
+  String get chatCancelEdit => '編集を中止';
 
   @override
-  String get chatCancelReply => 'Stop replying';
+  String get chatCancelReply => '返信を中止';
 
   @override
   String get chatChooseFile => 'ファイルを選択';
 
   @override
-  String get chatChooseMembers => 'Choose the members';
+  String get chatChooseMembers => 'メンバーを選択';
 
   @override
-  String get chatChoosePerson => 'Choose a person';
+  String get chatChoosePerson => '相手を選択';
 
   @override
   String get chatChoosePhoto => '写真を選択';
 
   @override
-  String get chatClose => 'Mark dealt with';
+  String get chatClose => '対応済みにする';
 
   @override
-  String get chatCloseText => 'It leaves the open lists. A new message of the person starts a new conversation.';
+  String get chatCloseText => '対応中の一覧から外れます。相手から新しいメッセージが届くと新しい会話が始まります。';
 
   @override
   String chatCloseTitle(String title) {
-    return 'Mark $title dealt with?';
+    return '$title を対応済みにしますか？';
   }
 
   @override
-  String get chatClosedDone => 'The conversation was marked dealt with.';
+  String get chatClosedDone => '会話を対応済みにしました。';
 
   @override
-  String get chatClosedNotice => 'This conversation was dealt with. Open it again to answer.';
+  String get chatClosedNotice => 'この会話は対応済みです。返信するには再開してください。';
 
   @override
-  String get chatContactOptedOut => 'Does not want messages (STOP)';
+  String get chatContactOptedOut => '受信停止中（STOP）';
 
   @override
-  String get chatConversationActions => 'Conversation actions';
+  String get chatConversationActions => '会話の操作';
 
   @override
   String get chatConversations => '会話';
@@ -302,21 +302,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatDelete => '削除';
 
   @override
-  String get chatDeleteMessage => 'Delete message';
+  String get chatDeleteMessage => 'メッセージを削除';
 
   @override
-  String get chatDeleteMessageText =>
-      'Everyone in the conversation sees that a message was deleted. Its text and files are gone.';
+  String get chatDeleteMessageText => 'メッセージが削除されたことは会話の全員に表示されます。本文とファイルは消去されます。';
 
   @override
-  String get chatDeleteMessageTitle => 'Delete this message?';
+  String get chatDeleteMessageTitle => 'このメッセージを削除しますか？';
 
   @override
-  String get chatDeleteText => 'Every message and file of the conversation is deleted for everyone.';
+  String get chatDeleteText => 'この会話のすべてのメッセージとファイルが全員から削除されます。';
 
   @override
   String chatDeleteTitle(String title) {
-    return 'Delete $title?';
+    return '$title を削除しますか？';
   }
 
   @override
@@ -326,7 +325,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatDeliveryFailed => '未配信';
 
   @override
-  String get chatDeliveryQueued => 'Waiting to go out';
+  String get chatDeliveryQueued => '送信待ち';
 
   @override
   String get chatDeliverySent => '送信済み';
@@ -335,7 +334,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatDepartment => '部署';
 
   @override
-  String get chatDepartmentConversation => 'Everyone in the department';
+  String get chatDepartmentConversation => '部署の全員';
 
   @override
   String chatDraftPrefix(String text) {
@@ -349,7 +348,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatEdited => '編集済み';
 
   @override
-  String get chatEditing => 'Editing your message';
+  String get chatEditing => 'メッセージを編集中';
 
   @override
   String get chatEmptyText => '同僚とのチャットや外部からのメッセージがここに表示されます。';
@@ -373,7 +372,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String chatFilesCount(String count) {
-    return 'Files: $count';
+    return 'ファイル: $count 件';
   }
 
   @override
@@ -385,57 +384,57 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatForbidden => 'この操作の権限がありません。';
 
   @override
-  String get chatGroupTitle => 'Name of the group';
+  String get chatGroupTitle => 'グループ名';
 
   @override
-  String get chatLeave => 'Leave';
+  String get chatLeave => '退出';
 
   @override
-  String get chatLeaveText => 'You no longer see the group and its messages.';
+  String get chatLeaveText => 'このグループとメッセージは表示されなくなります。';
 
   @override
   String chatLeaveTitle(String title) {
-    return 'Leave $title?';
+    return '$title を退出しますか？';
   }
 
   @override
   String get chatLinkOpenFailed => 'リンクを開けませんでした。';
 
   @override
-  String get chatLoadFailed => 'The chat could not be loaded.';
+  String get chatLoadFailed => 'チャットを読み込めませんでした。';
 
   @override
   String get chatLoadOlder => '以前のメッセージを読み込む';
 
   @override
-  String get chatLoadingConversations => 'Loading conversations.';
+  String get chatLoadingConversations => '会話を読み込み中。';
 
   @override
-  String get chatLoadingMembers => 'Loading members.';
+  String get chatLoadingMembers => 'メンバーを読み込み中。';
 
   @override
-  String get chatLoadingMessages => 'Loading messages.';
+  String get chatLoadingMessages => 'メッセージを読み込み中。';
 
   @override
-  String get chatLoadingPeople => 'Loading people.';
+  String get chatLoadingPeople => 'ユーザーを読み込み中。';
 
   @override
   String chatLost(String title) {
-    return 'You no longer see the conversation $title.';
+    return '会話 $title を表示できなくなりました。';
   }
 
   @override
-  String get chatMakeAdmin => 'Make admin';
+  String get chatMakeAdmin => '管理者にする';
 
   @override
-  String get chatMakeMember => 'Make member';
+  String get chatMakeMember => 'メンバーにする';
 
   @override
-  String get chatMakeOwner => 'Hand the group on';
+  String get chatMakeOwner => 'グループを引き継ぐ';
 
   @override
   String chatMemberActions(String name) {
-    return 'Actions for $name';
+    return '$name の操作';
   }
 
   @override
@@ -443,31 +442,31 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String chatMembersCount(String count) {
-    return 'Members: $count';
+    return 'メンバー: $count 人';
   }
 
   @override
-  String get chatMembersFailed => 'The members could not be loaded.';
+  String get chatMembersFailed => 'メンバーを読み込めませんでした。';
 
   @override
   String chatMembersTitle(String title) {
-    return 'Members of $title';
+    return '$title のメンバー';
   }
 
   @override
-  String get chatMessageActions => 'Message actions';
+  String get chatMessageActions => 'メッセージの操作';
 
   @override
   String get chatMessageDeleted => 'このメッセージは削除されました。';
 
   @override
   String chatMessageTo(String title) {
-    return 'Message to $title';
+    return '$title へのメッセージ';
   }
 
   @override
   String chatMessagesLabel(String title) {
-    return 'Messages with $title';
+    return '$title とのメッセージ';
   }
 
   @override
@@ -477,26 +476,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatMute => 'ミュート';
 
   @override
-  String get chatMuted => 'Muted. You hear of it only when a message names you.';
+  String get chatMuted => 'ミュート中です。メンションされたときのみ通知されます。';
 
   @override
   String get chatNew => '新しい会話';
 
   @override
-  String get chatNewDirect => 'One person';
+  String get chatNewDirect => '1 対 1';
 
   @override
-  String get chatNewGroup => 'A group';
+  String get chatNewGroup => 'グループ';
 
   @override
-  String get chatNewKind => 'Conversation with';
+  String get chatNewKind => '会話の種類';
 
   @override
   String get chatNewMessage => '新しいメッセージ';
 
   @override
   String chatNewMessageFrom(String name) {
-    return 'New message from $name';
+    return '$name からの新着メッセージ';
   }
 
   @override
@@ -506,25 +505,28 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatNewTitle => '新しい会話';
 
   @override
-  String get chatNoConversation => 'No conversation open';
+  String get chatNoConversation => '会話が開かれていません';
 
   @override
-  String get chatNoConversationsFiltered => 'No conversation matches.';
+  String get chatNoConversationsFiltered => '一致する会話がありません。';
 
   @override
-  String get chatNoMembers => 'No members.';
+  String get chatNoMembers => 'メンバーがいません。';
 
   @override
-  String get chatNoMessages => 'No messages yet. Write the first one.';
+  String get chatNoMessages => 'メッセージはまだありません。最初のメッセージを書きましょう。';
 
   @override
-  String get chatNoPeople => 'There is nobody you can chat with yet.';
+  String get chatNoPeople => 'チャットできる相手がまだいません。';
 
   @override
-  String get chatNoPeopleFound => 'Nobody matches.';
+  String get chatNoPeopleFound => '一致する相手がいません。';
 
   @override
-  String get chatNoSmsNumbers => 'No number of yours takes SMS yet.';
+  String get chatNoPermission => 'この操作を行う権限がありません。管理者に依頼してください。';
+
+  @override
+  String get chatNoSmsNumbers => 'SMS を受信できる番号がまだありません。';
 
   @override
   String get chatNotificationChannel => 'チャットメッセージ';
@@ -536,7 +538,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatNotificationReplyHint => '返信を入力';
 
   @override
-  String get chatNumbersFailed => 'The SMS numbers could not be loaded.';
+  String get chatNumbersFailed => 'SMS 番号を読み込めませんでした。';
 
   @override
   String get chatOffline => 'オフライン';
@@ -554,7 +556,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatOpenFile => 'ファイルを開く';
 
   @override
-  String get chatPeopleFailed => 'The people could not be loaded.';
+  String get chatPeopleFailed => 'ユーザーを読み込めませんでした。';
 
   @override
   String chatPersonInfo(String name) {
@@ -573,29 +575,29 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatQuickReplies => 'クイック返信';
 
   @override
-  String get chatReadOnlyNotice => 'Take the conversation to answer.';
+  String get chatReadOnlyNotice => '返信するにはこの会話を引き受けてください。';
 
   @override
   String chatRemoveFile(String name) {
-    return 'Remove $name';
+    return '$name を削除';
   }
 
   @override
-  String get chatRemoveMember => 'Remove';
+  String get chatRemoveMember => '削除';
 
   @override
-  String get chatRemoveMemberText => 'They no longer see the group and its messages.';
+  String get chatRemoveMemberText => 'このユーザーはグループとメッセージを見られなくなります。';
 
   @override
   String chatRemoveMemberTitle(String name) {
-    return 'Remove $name?';
+    return '$name を削除しますか？';
   }
 
   @override
-  String get chatRename => 'Rename';
+  String get chatRename => '名前を変更';
 
   @override
-  String get chatRenameTitle => 'Rename the group';
+  String get chatRenameTitle => 'グループ名を変更';
 
   @override
   String get chatReopen => '再開';
@@ -605,23 +607,23 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String chatReplyingTo(String name) {
-    return 'Replying to $name';
+    return '$name への返信';
   }
 
   @override
   String get chatRetry => '再試行';
 
   @override
-  String get chatRoleAdmin => 'Admin';
+  String get chatRoleAdmin => '管理者';
 
   @override
-  String get chatRoleMember => 'Member';
+  String get chatRoleMember => 'メンバー';
 
   @override
-  String get chatRoleOwner => 'Owner';
+  String get chatRoleOwner => 'オーナー';
 
   @override
-  String get chatSaveEdit => 'Save';
+  String get chatSaveEdit => '保存';
 
   @override
   String get chatSaveFile => 'ファイルを保存';
@@ -630,7 +632,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatSearchConversations => '会話を検索';
 
   @override
-  String get chatSearchPeople => 'Search people';
+  String get chatSearchPeople => 'ユーザーを検索';
 
   @override
   String get chatSeen => '既読';
@@ -639,10 +641,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatSend => '送信';
 
   @override
-  String get chatSendFailed => 'The message could not be sent.';
+  String get chatSendFailed => 'メッセージを送信できませんでした。';
 
   @override
-  String get chatSending => 'Sending';
+  String get chatSending => '送信中';
 
   @override
   String get chatShowAll => 'すべて';
@@ -669,30 +671,30 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatSignedOut => 'メッセージの閲覧と送信には再度サインインしてください。';
 
   @override
-  String get chatSmsFirstMessage => 'First message';
+  String get chatSmsFirstMessage => '最初のメッセージ';
 
   @override
-  String get chatSmsFrom => 'Send from';
+  String get chatSmsFrom => '送信元番号';
 
   @override
-  String get chatSmsTo => 'To number';
+  String get chatSmsTo => '宛先番号';
 
   @override
-  String get chatSmsToHint => 'As you dial it, such as 030 23125821.';
+  String get chatSmsToHint => 'ダイヤルする形式で入力（例: 030 23125821）。';
 
   @override
   String chatSmsVia(String number) {
-    return 'SMS to $number';
+    return '$number への SMS';
   }
 
   @override
-  String get chatSomeone => 'Someone';
+  String get chatSomeone => '不明なユーザー';
 
   @override
   String get chatStart => '開始';
 
   @override
-  String get chatStartFailed => 'The conversation could not be started.';
+  String get chatStartFailed => '会話を開始できませんでした。';
 
   @override
   String get chatStateActive => '対応中';
@@ -705,82 +707,82 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String chatSystemClosed(String name) {
-    return '$name marked the conversation dealt with.';
+    return '$name が会話を対応済みにしました。';
   }
 
   @override
   String chatSystemClosedIdle(String days) {
-    return 'Closed after $days days without a message.';
+    return '$days 日間メッセージがなかったため閉じられました。';
   }
 
   @override
   String chatSystemContactOptedIn(String name) {
-    return '$name wants messages again.';
+    return '$name がメッセージ受信を再開しました。';
   }
 
   @override
   String chatSystemContactOptedOut(String name) {
-    return '$name asked for no more messages.';
+    return '$name がメッセージ受信の停止を希望しました。';
   }
 
   @override
   String chatSystemGroupCreated(String name, String title) {
-    return '$name started the group $title.';
+    return '$name がグループ $title を作成しました。';
   }
 
   @override
   String chatSystemGroupRenamed(String name, String title) {
-    return '$name renamed the group to $title.';
+    return '$name がグループ名を $title に変更しました。';
   }
 
   @override
   String chatSystemMemberAdded(String member, String name) {
-    return '$name added $member.';
+    return '$name が $member を追加しました。';
   }
 
   @override
   String chatSystemMemberLeft(String name) {
-    return '$name left the group.';
+    return '$name がグループを退出しました。';
   }
 
   @override
   String chatSystemMemberRemoved(String member, String name) {
-    return '$name removed $member.';
+    return '$name が $member を削除しました。';
   }
 
   @override
   String chatSystemMemberRoleAdmin(String member, String name) {
-    return '$name made $member an admin.';
+    return '$name が $member を管理者にしました。';
   }
 
   @override
   String chatSystemMemberRoleMember(String member, String name) {
-    return '$name made $member a member.';
+    return '$name が $member をメンバーにしました。';
   }
 
   @override
   String chatSystemMemberRoleOwner(String member, String name) {
-    return '$name handed the group to $member.';
+    return '$name がグループを $member に引き継ぎました。';
   }
 
   @override
   String chatSystemReopened(String name) {
-    return '$name opened the conversation again.';
+    return '$name が会話を再開しました。';
   }
 
   @override
   String chatSystemTaken(String name) {
-    return '$name took the conversation.';
+    return '$name が会話を引き受けました。';
   }
 
   @override
   String chatSystemTransferredToDestination(String name, String to) {
-    return '$name sent the conversation back to $to.';
+    return '$name が会話を $to へ戻しました。';
   }
 
   @override
   String chatSystemTransferredToPerson(String name, String to) {
-    return '$name handed the conversation to $to.';
+    return '$name が会話を $to へ引き継ぎました。';
   }
 
   @override
@@ -796,51 +798,51 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String chatTakenBy(String name) {
-    return 'with $name';
+    return '担当: $name';
   }
 
   @override
   String chatTooLong(String max) {
-    return 'The message is longer than $max characters.';
+    return 'メッセージが $max 文字を超えています。';
   }
 
   @override
-  String get chatTranscriptHint => 'Leave it empty to send no mail.';
+  String get chatTranscriptHint => 'メールを送らない場合は空のままにしてください。';
 
   @override
-  String get chatTranscriptTo => 'Mail the transcript to';
+  String get chatTranscriptTo => '会話の記録をメール送信する宛先';
 
   @override
-  String get chatTransfer => 'Hand on';
+  String get chatTransfer => '引き継ぐ';
 
   @override
   String chatTransferBack(String name) {
-    return 'Back to $name, where the first who answers takes it';
+    return '$name に戻す（最初に応答した担当者が引き受けます）';
   }
 
   @override
-  String get chatTransferFailed => 'The conversation could not be handed on.';
+  String get chatTransferFailed => '会話を引き継げませんでした。';
 
   @override
   String chatTransferTitle(String title) {
-    return 'Hand on $title';
+    return '$title を引き継ぐ';
   }
 
   @override
   String chatTypingMany(String count) {
-    return 'People typing: $count';
+    return '入力中: $count 人';
   }
 
   @override
   String chatTypingOne(String name) {
-    return '$name is typing.';
+    return '$name が入力中です。';
   }
 
   @override
   String get chatUnmute => 'ミュート解除';
 
   @override
-  String get chatUploadFailed => 'The file could not be uploaded.';
+  String get chatUploadFailed => 'ファイルをアップロードできませんでした。';
 
   @override
   String chatUploading(String percent) {
@@ -855,7 +857,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String chatYouNamed(String name) {
-    return '$name (you)';
+    return '$name（自分）';
   }
 
   @override

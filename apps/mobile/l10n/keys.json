@@ -152,6 +152,7 @@
   "chatNoMessages": "chat.no_messages",
   "chatNoPeople": "chat.no_people",
   "chatNoPeopleFound": "chat.no_people_found",
+  "chatNoPermission": "errors.no_permission",
   "chatNoSmsNumbers": "chat.no_sms_numbers",
   "chatNotificationChannel": "mobile.chat.notification_channel",
   "chatNotificationReply": "mobile.chat.notification_reply",

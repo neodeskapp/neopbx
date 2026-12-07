@@ -525,6 +525,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatNoPeopleFound => 'Nobody matches.';
 
   @override
+  String get chatNoPermission => 'You don\'t have permission to do this. Ask an administrator.';
+
+  @override
   String get chatNoSmsNumbers => 'No number of yours takes SMS yet.';
 
   @override

@@ -223,66 +223,66 @@ class AppLocalizationsPt extends AppLocalizations {
   String get cancel => 'Cancelar';
 
   @override
-  String get chatActionFailed => 'That did not work. Try again.';
+  String get chatActionFailed => 'Não funcionou. Tente novamente.';
 
   @override
-  String get chatAddMember => 'Add';
+  String get chatAddMember => 'Adicionar';
 
   @override
-  String get chatAddPeople => 'Add people';
+  String get chatAddPeople => 'Adicionar pessoas';
 
   @override
   String get chatAttach => 'Anexar arquivos';
 
   @override
-  String get chatAttachedFiles => 'Attached files';
+  String get chatAttachedFiles => 'Ficheiros anexados';
 
   @override
-  String get chatBackToList => 'Back to the conversations';
+  String get chatBackToList => 'Voltar às conversas';
 
   @override
   String get chatCameraUnavailable => 'Não há câmera disponível neste dispositivo.';
 
   @override
-  String get chatCancelEdit => 'Stop editing';
+  String get chatCancelEdit => 'Parar de editar';
 
   @override
-  String get chatCancelReply => 'Stop replying';
+  String get chatCancelReply => 'Parar de responder';
 
   @override
   String get chatChooseFile => 'Escolher um arquivo';
 
   @override
-  String get chatChooseMembers => 'Choose the members';
+  String get chatChooseMembers => 'Escolher os membros';
 
   @override
-  String get chatChoosePerson => 'Choose a person';
+  String get chatChoosePerson => 'Escolher uma pessoa';
 
   @override
   String get chatChoosePhoto => 'Escolher uma foto';
 
   @override
-  String get chatClose => 'Mark dealt with';
+  String get chatClose => 'Marcar como tratada';
 
   @override
-  String get chatCloseText => 'It leaves the open lists. A new message of the person starts a new conversation.';
+  String get chatCloseText => 'Sai das listas abertas. Uma nova mensagem da pessoa inicia uma nova conversa.';
 
   @override
   String chatCloseTitle(String title) {
-    return 'Mark $title dealt with?';
+    return 'Marcar $title como tratada?';
   }
 
   @override
-  String get chatClosedDone => 'The conversation was marked dealt with.';
+  String get chatClosedDone => 'A conversa foi marcada como tratada.';
 
   @override
-  String get chatClosedNotice => 'This conversation was dealt with. Open it again to answer.';
+  String get chatClosedNotice => 'Esta conversa foi tratada. Volte a abri-la para responder.';
 
   @override
-  String get chatContactOptedOut => 'Does not want messages (STOP)';
+  String get chatContactOptedOut => 'Não quer mensagens (STOP)';
 
   @override
-  String get chatConversationActions => 'Conversation actions';
+  String get chatConversationActions => 'Ações da conversa';
 
   @override
   String get chatConversations => 'Conversas';
@@ -303,21 +303,21 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatDelete => 'Excluir';
 
   @override
-  String get chatDeleteMessage => 'Delete message';
+  String get chatDeleteMessage => 'Eliminar mensagem';
 
   @override
   String get chatDeleteMessageText =>
-      'Everyone in the conversation sees that a message was deleted. Its text and files are gone.';
+      'Todos na conversa veem que uma mensagem foi eliminada. O texto e os ficheiros desaparecem.';
 
   @override
-  String get chatDeleteMessageTitle => 'Delete this message?';
+  String get chatDeleteMessageTitle => 'Eliminar esta mensagem?';
 
   @override
-  String get chatDeleteText => 'Every message and file of the conversation is deleted for everyone.';
+  String get chatDeleteText => 'Todas as mensagens e ficheiros da conversa são eliminados para todos.';
 
   @override
   String chatDeleteTitle(String title) {
-    return 'Delete $title?';
+    return 'Eliminar $title?';
   }
 
   @override
@@ -327,7 +327,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatDeliveryFailed => 'Não entregue';
 
   @override
-  String get chatDeliveryQueued => 'Waiting to go out';
+  String get chatDeliveryQueued => 'A aguardar envio';
 
   @override
   String get chatDeliverySent => 'Enviada';
@@ -336,7 +336,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatDepartment => 'Departamento';
 
   @override
-  String get chatDepartmentConversation => 'Everyone in the department';
+  String get chatDepartmentConversation => 'Todos no departamento';
 
   @override
   String chatDraftPrefix(String text) {
@@ -350,7 +350,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatEdited => 'editada';
 
   @override
-  String get chatEditing => 'Editing your message';
+  String get chatEditing => 'A editar a sua mensagem';
 
   @override
   String get chatEmptyText => 'Os chats com os teus colegas e as mensagens de fora aparecem aqui.';
@@ -374,7 +374,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String chatFilesCount(String count) {
-    return 'Files: $count';
+    return 'Ficheiros: $count';
   }
 
   @override
@@ -386,57 +386,57 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatForbidden => 'Você não tem permissão para isso.';
 
   @override
-  String get chatGroupTitle => 'Name of the group';
+  String get chatGroupTitle => 'Nome do grupo';
 
   @override
-  String get chatLeave => 'Leave';
+  String get chatLeave => 'Sair';
 
   @override
-  String get chatLeaveText => 'You no longer see the group and its messages.';
+  String get chatLeaveText => 'Deixa de ver o grupo e as suas mensagens.';
 
   @override
   String chatLeaveTitle(String title) {
-    return 'Leave $title?';
+    return 'Sair de $title?';
   }
 
   @override
   String get chatLinkOpenFailed => 'Não foi possível abrir o link.';
 
   @override
-  String get chatLoadFailed => 'The chat could not be loaded.';
+  String get chatLoadFailed => 'Não foi possível carregar o chat.';
 
   @override
   String get chatLoadOlder => 'Carregar mensagens anteriores';
 
   @override
-  String get chatLoadingConversations => 'Loading conversations.';
+  String get chatLoadingConversations => 'A carregar conversas.';
 
   @override
-  String get chatLoadingMembers => 'Loading members.';
+  String get chatLoadingMembers => 'A carregar membros.';
 
   @override
-  String get chatLoadingMessages => 'Loading messages.';
+  String get chatLoadingMessages => 'A carregar mensagens.';
 
   @override
-  String get chatLoadingPeople => 'Loading people.';
+  String get chatLoadingPeople => 'A carregar pessoas.';
 
   @override
   String chatLost(String title) {
-    return 'You no longer see the conversation $title.';
+    return 'Deixou de ver a conversa $title.';
   }
 
   @override
-  String get chatMakeAdmin => 'Make admin';
+  String get chatMakeAdmin => 'Tornar administrador';
 
   @override
-  String get chatMakeMember => 'Make member';
+  String get chatMakeMember => 'Tornar membro';
 
   @override
-  String get chatMakeOwner => 'Hand the group on';
+  String get chatMakeOwner => 'Transferir o grupo';
 
   @override
   String chatMemberActions(String name) {
-    return 'Actions for $name';
+    return 'Ações para $name';
   }
 
   @override
@@ -444,31 +444,31 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String chatMembersCount(String count) {
-    return 'Members: $count';
+    return 'Membros: $count';
   }
 
   @override
-  String get chatMembersFailed => 'The members could not be loaded.';
+  String get chatMembersFailed => 'Não foi possível carregar os membros.';
 
   @override
   String chatMembersTitle(String title) {
-    return 'Members of $title';
+    return 'Membros de $title';
   }
 
   @override
-  String get chatMessageActions => 'Message actions';
+  String get chatMessageActions => 'Ações da mensagem';
 
   @override
   String get chatMessageDeleted => 'Esta mensagem foi excluída.';
 
   @override
   String chatMessageTo(String title) {
-    return 'Message to $title';
+    return 'Mensagem para $title';
   }
 
   @override
   String chatMessagesLabel(String title) {
-    return 'Messages with $title';
+    return 'Mensagens com $title';
   }
 
   @override
@@ -478,26 +478,26 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatMute => 'Silenciar';
 
   @override
-  String get chatMuted => 'Muted. You hear of it only when a message names you.';
+  String get chatMuted => 'Silenciada. Só é avisado quando uma mensagem o menciona.';
 
   @override
   String get chatNew => 'Nova conversa';
 
   @override
-  String get chatNewDirect => 'One person';
+  String get chatNewDirect => 'Uma pessoa';
 
   @override
-  String get chatNewGroup => 'A group';
+  String get chatNewGroup => 'Um grupo';
 
   @override
-  String get chatNewKind => 'Conversation with';
+  String get chatNewKind => 'Conversa com';
 
   @override
   String get chatNewMessage => 'Nova mensagem';
 
   @override
   String chatNewMessageFrom(String name) {
-    return 'New message from $name';
+    return 'Nova mensagem de $name';
   }
 
   @override
@@ -507,25 +507,28 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatNewTitle => 'Nova conversa';
 
   @override
-  String get chatNoConversation => 'No conversation open';
+  String get chatNoConversation => 'Nenhuma conversa aberta';
 
   @override
-  String get chatNoConversationsFiltered => 'No conversation matches.';
+  String get chatNoConversationsFiltered => 'Nenhuma conversa corresponde.';
 
   @override
-  String get chatNoMembers => 'No members.';
+  String get chatNoMembers => 'Sem membros.';
 
   @override
-  String get chatNoMessages => 'No messages yet. Write the first one.';
+  String get chatNoMessages => 'Ainda não há mensagens. Escreva a primeira.';
 
   @override
-  String get chatNoPeople => 'There is nobody you can chat with yet.';
+  String get chatNoPeople => 'Ainda não há ninguém com quem possa conversar.';
 
   @override
-  String get chatNoPeopleFound => 'Nobody matches.';
+  String get chatNoPeopleFound => 'Ninguém corresponde.';
 
   @override
-  String get chatNoSmsNumbers => 'No number of yours takes SMS yet.';
+  String get chatNoPermission => 'Não tem permissão para fazer isto. Peça a um administrador.';
+
+  @override
+  String get chatNoSmsNumbers => 'Nenhum dos seus números recebe SMS ainda.';
 
   @override
   String get chatNotificationChannel => 'Mensagens do chat';
@@ -537,7 +540,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatNotificationReplyHint => 'Escrever uma resposta';
 
   @override
-  String get chatNumbersFailed => 'The SMS numbers could not be loaded.';
+  String get chatNumbersFailed => 'Não foi possível carregar os números de SMS.';
 
   @override
   String get chatOffline => 'Offline';
@@ -555,7 +558,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatOpenFile => 'Abrir arquivo';
 
   @override
-  String get chatPeopleFailed => 'The people could not be loaded.';
+  String get chatPeopleFailed => 'Não foi possível carregar as pessoas.';
 
   @override
   String chatPersonInfo(String name) {
@@ -574,29 +577,29 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatQuickReplies => 'Respostas rápidas';
 
   @override
-  String get chatReadOnlyNotice => 'Take the conversation to answer.';
+  String get chatReadOnlyNotice => 'Assuma a conversa para responder.';
 
   @override
   String chatRemoveFile(String name) {
-    return 'Remove $name';
+    return 'Remover $name';
   }
 
   @override
-  String get chatRemoveMember => 'Remove';
+  String get chatRemoveMember => 'Remover';
 
   @override
-  String get chatRemoveMemberText => 'They no longer see the group and its messages.';
+  String get chatRemoveMemberText => 'Deixa de ver o grupo e as suas mensagens.';
 
   @override
   String chatRemoveMemberTitle(String name) {
-    return 'Remove $name?';
+    return 'Remover $name?';
   }
 
   @override
-  String get chatRename => 'Rename';
+  String get chatRename => 'Mudar nome';
 
   @override
-  String get chatRenameTitle => 'Rename the group';
+  String get chatRenameTitle => 'Mudar nome do grupo';
 
   @override
   String get chatReopen => 'Reabrir';
@@ -606,23 +609,23 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String chatReplyingTo(String name) {
-    return 'Replying to $name';
+    return 'A responder a $name';
   }
 
   @override
   String get chatRetry => 'Tentar novamente';
 
   @override
-  String get chatRoleAdmin => 'Admin';
+  String get chatRoleAdmin => 'Administrador';
 
   @override
-  String get chatRoleMember => 'Member';
+  String get chatRoleMember => 'Membro';
 
   @override
-  String get chatRoleOwner => 'Owner';
+  String get chatRoleOwner => 'Proprietário';
 
   @override
-  String get chatSaveEdit => 'Save';
+  String get chatSaveEdit => 'Guardar';
 
   @override
   String get chatSaveFile => 'Salvar arquivo';
@@ -631,7 +634,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatSearchConversations => 'Pesquisar conversas';
 
   @override
-  String get chatSearchPeople => 'Search people';
+  String get chatSearchPeople => 'Pesquisar pessoas';
 
   @override
   String get chatSeen => 'Visto';
@@ -640,10 +643,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatSend => 'Enviar';
 
   @override
-  String get chatSendFailed => 'The message could not be sent.';
+  String get chatSendFailed => 'Não foi possível enviar a mensagem.';
 
   @override
-  String get chatSending => 'Sending';
+  String get chatSending => 'A enviar';
 
   @override
   String get chatShowAll => 'Todas';
@@ -670,30 +673,30 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatSignedOut => 'Entre novamente para ler e enviar mensagens.';
 
   @override
-  String get chatSmsFirstMessage => 'First message';
+  String get chatSmsFirstMessage => 'Primeira mensagem';
 
   @override
-  String get chatSmsFrom => 'Send from';
+  String get chatSmsFrom => 'Enviar de';
 
   @override
-  String get chatSmsTo => 'To number';
+  String get chatSmsTo => 'Para o número';
 
   @override
-  String get chatSmsToHint => 'As you dial it, such as 030 23125821.';
+  String get chatSmsToHint => 'Como marca no telefone, por exemplo 030 23125821.';
 
   @override
   String chatSmsVia(String number) {
-    return 'SMS to $number';
+    return 'SMS para $number';
   }
 
   @override
-  String get chatSomeone => 'Someone';
+  String get chatSomeone => 'Alguém';
 
   @override
   String get chatStart => 'Iniciar';
 
   @override
-  String get chatStartFailed => 'The conversation could not be started.';
+  String get chatStartFailed => 'Não foi possível iniciar a conversa.';
 
   @override
   String get chatStateActive => 'Assumida';
@@ -706,82 +709,82 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String chatSystemClosed(String name) {
-    return '$name marked the conversation dealt with.';
+    return '$name marcou a conversa como tratada.';
   }
 
   @override
   String chatSystemClosedIdle(String days) {
-    return 'Closed after $days days without a message.';
+    return 'Fechada após $days dias sem mensagens.';
   }
 
   @override
   String chatSystemContactOptedIn(String name) {
-    return '$name wants messages again.';
+    return '$name quer voltar a receber mensagens.';
   }
 
   @override
   String chatSystemContactOptedOut(String name) {
-    return '$name asked for no more messages.';
+    return '$name pediu para não receber mais mensagens.';
   }
 
   @override
   String chatSystemGroupCreated(String name, String title) {
-    return '$name started the group $title.';
+    return '$name criou o grupo $title.';
   }
 
   @override
   String chatSystemGroupRenamed(String name, String title) {
-    return '$name renamed the group to $title.';
+    return '$name mudou o nome do grupo para $title.';
   }
 
   @override
   String chatSystemMemberAdded(String member, String name) {
-    return '$name added $member.';
+    return '$name adicionou $member.';
   }
 
   @override
   String chatSystemMemberLeft(String name) {
-    return '$name left the group.';
+    return '$name saiu do grupo.';
   }
 
   @override
   String chatSystemMemberRemoved(String member, String name) {
-    return '$name removed $member.';
+    return '$name removeu $member.';
   }
 
   @override
   String chatSystemMemberRoleAdmin(String member, String name) {
-    return '$name made $member an admin.';
+    return '$name tornou $member administrador.';
   }
 
   @override
   String chatSystemMemberRoleMember(String member, String name) {
-    return '$name made $member a member.';
+    return '$name tornou $member membro.';
   }
 
   @override
   String chatSystemMemberRoleOwner(String member, String name) {
-    return '$name handed the group to $member.';
+    return '$name transferiu o grupo para $member.';
   }
 
   @override
   String chatSystemReopened(String name) {
-    return '$name opened the conversation again.';
+    return '$name voltou a abrir a conversa.';
   }
 
   @override
   String chatSystemTaken(String name) {
-    return '$name took the conversation.';
+    return '$name assumiu a conversa.';
   }
 
   @override
   String chatSystemTransferredToDestination(String name, String to) {
-    return '$name sent the conversation back to $to.';
+    return '$name devolveu a conversa a $to.';
   }
 
   @override
   String chatSystemTransferredToPerson(String name, String to) {
-    return '$name handed the conversation to $to.';
+    return '$name passou a conversa para $to.';
   }
 
   @override
@@ -797,51 +800,51 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String chatTakenBy(String name) {
-    return 'with $name';
+    return 'com $name';
   }
 
   @override
   String chatTooLong(String max) {
-    return 'The message is longer than $max characters.';
+    return 'A mensagem tem mais de $max caracteres.';
   }
 
   @override
-  String get chatTranscriptHint => 'Leave it empty to send no mail.';
+  String get chatTranscriptHint => 'Deixe vazio para não enviar email.';
 
   @override
-  String get chatTranscriptTo => 'Mail the transcript to';
+  String get chatTranscriptTo => 'Enviar a transcrição por email para';
 
   @override
-  String get chatTransfer => 'Hand on';
+  String get chatTransfer => 'Passar';
 
   @override
   String chatTransferBack(String name) {
-    return 'Back to $name, where the first who answers takes it';
+    return 'De volta para $name, onde o primeiro a responder a assume';
   }
 
   @override
-  String get chatTransferFailed => 'The conversation could not be handed on.';
+  String get chatTransferFailed => 'Não foi possível passar a conversa.';
 
   @override
   String chatTransferTitle(String title) {
-    return 'Hand on $title';
+    return 'Passar $title';
   }
 
   @override
   String chatTypingMany(String count) {
-    return 'People typing: $count';
+    return 'Pessoas a escrever: $count';
   }
 
   @override
   String chatTypingOne(String name) {
-    return '$name is typing.';
+    return '$name está a escrever.';
   }
 
   @override
   String get chatUnmute => 'Reativar som';
 
   @override
-  String get chatUploadFailed => 'The file could not be uploaded.';
+  String get chatUploadFailed => 'Não foi possível carregar o ficheiro.';
 
   @override
   String chatUploading(String percent) {
@@ -856,7 +859,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String chatYouNamed(String name) {
-    return '$name (you)';
+    return '$name (você)';
   }
 
   @override

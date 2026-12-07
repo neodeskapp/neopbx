@@ -223,66 +223,66 @@ class AppLocalizationsCs extends AppLocalizations {
   String get cancel => 'Zrušit';
 
   @override
-  String get chatActionFailed => 'That did not work. Try again.';
+  String get chatActionFailed => 'To se nezdařilo. Zkuste to znovu.';
 
   @override
-  String get chatAddMember => 'Add';
+  String get chatAddMember => 'Přidat';
 
   @override
-  String get chatAddPeople => 'Add people';
+  String get chatAddPeople => 'Přidat lidi';
 
   @override
   String get chatAttach => 'Přiložit soubory';
 
   @override
-  String get chatAttachedFiles => 'Attached files';
+  String get chatAttachedFiles => 'Přiložené soubory';
 
   @override
-  String get chatBackToList => 'Back to the conversations';
+  String get chatBackToList => 'Zpět na konverzace';
 
   @override
   String get chatCameraUnavailable => 'Na tomto zařízení není dostupný fotoaparát.';
 
   @override
-  String get chatCancelEdit => 'Stop editing';
+  String get chatCancelEdit => 'Zrušit úpravu';
 
   @override
-  String get chatCancelReply => 'Stop replying';
+  String get chatCancelReply => 'Zrušit odpověď';
 
   @override
   String get chatChooseFile => 'Vybrat soubor';
 
   @override
-  String get chatChooseMembers => 'Choose the members';
+  String get chatChooseMembers => 'Vyberte členy';
 
   @override
-  String get chatChoosePerson => 'Choose a person';
+  String get chatChoosePerson => 'Vyberte osobu';
 
   @override
   String get chatChoosePhoto => 'Vybrat fotku';
 
   @override
-  String get chatClose => 'Mark dealt with';
+  String get chatClose => 'Označit jako vyřízené';
 
   @override
-  String get chatCloseText => 'It leaves the open lists. A new message of the person starts a new conversation.';
+  String get chatCloseText => 'Zmizí z otevřených seznamů. Nová zpráva od této osoby založí novou konverzaci.';
 
   @override
   String chatCloseTitle(String title) {
-    return 'Mark $title dealt with?';
+    return 'Označit $title jako vyřízené?';
   }
 
   @override
-  String get chatClosedDone => 'The conversation was marked dealt with.';
+  String get chatClosedDone => 'Konverzace byla označena jako vyřízená.';
 
   @override
-  String get chatClosedNotice => 'This conversation was dealt with. Open it again to answer.';
+  String get chatClosedNotice => 'Tato konverzace byla vyřízena. Pro odpověď ji znovu otevřete.';
 
   @override
-  String get chatContactOptedOut => 'Does not want messages (STOP)';
+  String get chatContactOptedOut => 'Nechce zprávy (STOP)';
 
   @override
-  String get chatConversationActions => 'Conversation actions';
+  String get chatConversationActions => 'Akce konverzace';
 
   @override
   String get chatConversations => 'Konverzace';
@@ -303,21 +303,21 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatDelete => 'Smazat';
 
   @override
-  String get chatDeleteMessage => 'Delete message';
+  String get chatDeleteMessage => 'Smazat zprávu';
 
   @override
   String get chatDeleteMessageText =>
-      'Everyone in the conversation sees that a message was deleted. Its text and files are gone.';
+      'Všichni v konverzaci uvidí, že zpráva byla smazána. Její text a soubory jsou pryč.';
 
   @override
-  String get chatDeleteMessageTitle => 'Delete this message?';
+  String get chatDeleteMessageTitle => 'Smazat tuto zprávu?';
 
   @override
-  String get chatDeleteText => 'Every message and file of the conversation is deleted for everyone.';
+  String get chatDeleteText => 'Všechny zprávy a soubory konverzace se smažou u všech.';
 
   @override
   String chatDeleteTitle(String title) {
-    return 'Delete $title?';
+    return 'Smazat $title?';
   }
 
   @override
@@ -327,7 +327,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatDeliveryFailed => 'Nedoručeno';
 
   @override
-  String get chatDeliveryQueued => 'Waiting to go out';
+  String get chatDeliveryQueued => 'Čeká na odeslání';
 
   @override
   String get chatDeliverySent => 'Odesláno';
@@ -336,7 +336,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatDepartment => 'Oddělení';
 
   @override
-  String get chatDepartmentConversation => 'Everyone in the department';
+  String get chatDepartmentConversation => 'Všichni v oddělení';
 
   @override
   String chatDraftPrefix(String text) {
@@ -350,7 +350,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatEdited => 'upraveno';
 
   @override
-  String get chatEditing => 'Editing your message';
+  String get chatEditing => 'Úprava vaší zprávy';
 
   @override
   String get chatEmptyText => 'Chaty s kolegy a zprávy zvenčí se zobrazí tady.';
@@ -374,7 +374,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String chatFilesCount(String count) {
-    return 'Files: $count';
+    return 'Soubory: $count';
   }
 
   @override
@@ -386,57 +386,57 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatForbidden => 'K tomu nemáš oprávnění.';
 
   @override
-  String get chatGroupTitle => 'Name of the group';
+  String get chatGroupTitle => 'Název skupiny';
 
   @override
-  String get chatLeave => 'Leave';
+  String get chatLeave => 'Opustit';
 
   @override
-  String get chatLeaveText => 'You no longer see the group and its messages.';
+  String get chatLeaveText => 'Skupinu ani její zprávy už neuvidíte.';
 
   @override
   String chatLeaveTitle(String title) {
-    return 'Leave $title?';
+    return 'Opustit $title?';
   }
 
   @override
   String get chatLinkOpenFailed => 'Odkaz se nepodařilo otevřít.';
 
   @override
-  String get chatLoadFailed => 'The chat could not be loaded.';
+  String get chatLoadFailed => 'Chat se nepodařilo načíst.';
 
   @override
   String get chatLoadOlder => 'Načíst starší zprávy';
 
   @override
-  String get chatLoadingConversations => 'Loading conversations.';
+  String get chatLoadingConversations => 'Načítání konverzací.';
 
   @override
-  String get chatLoadingMembers => 'Loading members.';
+  String get chatLoadingMembers => 'Načítání členů.';
 
   @override
-  String get chatLoadingMessages => 'Loading messages.';
+  String get chatLoadingMessages => 'Načítání zpráv.';
 
   @override
-  String get chatLoadingPeople => 'Loading people.';
+  String get chatLoadingPeople => 'Načítání lidí.';
 
   @override
   String chatLost(String title) {
-    return 'You no longer see the conversation $title.';
+    return 'Konverzaci $title už nevidíte.';
   }
 
   @override
-  String get chatMakeAdmin => 'Make admin';
+  String get chatMakeAdmin => 'Nastavit jako správce';
 
   @override
-  String get chatMakeMember => 'Make member';
+  String get chatMakeMember => 'Nastavit jako člena';
 
   @override
-  String get chatMakeOwner => 'Hand the group on';
+  String get chatMakeOwner => 'Předat skupinu';
 
   @override
   String chatMemberActions(String name) {
-    return 'Actions for $name';
+    return 'Akce pro $name';
   }
 
   @override
@@ -444,31 +444,31 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String chatMembersCount(String count) {
-    return 'Members: $count';
+    return 'Členové: $count';
   }
 
   @override
-  String get chatMembersFailed => 'The members could not be loaded.';
+  String get chatMembersFailed => 'Členy se nepodařilo načíst.';
 
   @override
   String chatMembersTitle(String title) {
-    return 'Members of $title';
+    return 'Členové skupiny $title';
   }
 
   @override
-  String get chatMessageActions => 'Message actions';
+  String get chatMessageActions => 'Akce zprávy';
 
   @override
   String get chatMessageDeleted => 'Tato zpráva byla smazána.';
 
   @override
   String chatMessageTo(String title) {
-    return 'Message to $title';
+    return 'Zpráva pro $title';
   }
 
   @override
   String chatMessagesLabel(String title) {
-    return 'Messages with $title';
+    return 'Zprávy s $title';
   }
 
   @override
@@ -478,26 +478,26 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatMute => 'Ztlumit';
 
   @override
-  String get chatMuted => 'Muted. You hear of it only when a message names you.';
+  String get chatMuted => 'Ztlumeno. Upozornění dostanete jen při zmínce ve zprávě.';
 
   @override
   String get chatNew => 'Nová konverzace';
 
   @override
-  String get chatNewDirect => 'One person';
+  String get chatNewDirect => 'Jedna osoba';
 
   @override
-  String get chatNewGroup => 'A group';
+  String get chatNewGroup => 'Skupina';
 
   @override
-  String get chatNewKind => 'Conversation with';
+  String get chatNewKind => 'Konverzace s';
 
   @override
   String get chatNewMessage => 'Nová zpráva';
 
   @override
   String chatNewMessageFrom(String name) {
-    return 'New message from $name';
+    return 'Nová zpráva od $name';
   }
 
   @override
@@ -507,25 +507,28 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatNewTitle => 'Nová konverzace';
 
   @override
-  String get chatNoConversation => 'No conversation open';
+  String get chatNoConversation => 'Žádná otevřená konverzace';
 
   @override
-  String get chatNoConversationsFiltered => 'No conversation matches.';
+  String get chatNoConversationsFiltered => 'Žádná konverzace neodpovídá.';
 
   @override
-  String get chatNoMembers => 'No members.';
+  String get chatNoMembers => 'Žádní členové.';
 
   @override
-  String get chatNoMessages => 'No messages yet. Write the first one.';
+  String get chatNoMessages => 'Zatím žádné zprávy. Napište první.';
 
   @override
-  String get chatNoPeople => 'There is nobody you can chat with yet.';
+  String get chatNoPeople => 'Zatím není nikdo, s kým byste mohli chatovat.';
 
   @override
-  String get chatNoPeopleFound => 'Nobody matches.';
+  String get chatNoPeopleFound => 'Nikdo neodpovídá.';
 
   @override
-  String get chatNoSmsNumbers => 'No number of yours takes SMS yet.';
+  String get chatNoPermission => 'K této akci nemáte oprávnění. Obraťte se na správce.';
+
+  @override
+  String get chatNoSmsNumbers => 'Žádné z vašich čísel zatím nepřijímá SMS.';
 
   @override
   String get chatNotificationChannel => 'Zprávy chatu';
@@ -537,7 +540,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatNotificationReplyHint => 'Napsat odpověď';
 
   @override
-  String get chatNumbersFailed => 'The SMS numbers could not be loaded.';
+  String get chatNumbersFailed => 'Čísla SMS se nepodařilo načíst.';
 
   @override
   String get chatOffline => 'Offline';
@@ -555,7 +558,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatOpenFile => 'Otevřít soubor';
 
   @override
-  String get chatPeopleFailed => 'The people could not be loaded.';
+  String get chatPeopleFailed => 'Lidi se nepodařilo načíst.';
 
   @override
   String chatPersonInfo(String name) {
@@ -574,29 +577,29 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatQuickReplies => 'Rychlé odpovědi';
 
   @override
-  String get chatReadOnlyNotice => 'Take the conversation to answer.';
+  String get chatReadOnlyNotice => 'Chcete-li odpovědět, převezměte konverzaci.';
 
   @override
   String chatRemoveFile(String name) {
-    return 'Remove $name';
+    return 'Odebrat $name';
   }
 
   @override
-  String get chatRemoveMember => 'Remove';
+  String get chatRemoveMember => 'Odebrat';
 
   @override
-  String get chatRemoveMemberText => 'They no longer see the group and its messages.';
+  String get chatRemoveMemberText => 'Skupinu ani její zprávy už neuvidí.';
 
   @override
   String chatRemoveMemberTitle(String name) {
-    return 'Remove $name?';
+    return 'Odebrat $name?';
   }
 
   @override
-  String get chatRename => 'Rename';
+  String get chatRename => 'Přejmenovat';
 
   @override
-  String get chatRenameTitle => 'Rename the group';
+  String get chatRenameTitle => 'Přejmenovat skupinu';
 
   @override
   String get chatReopen => 'Znovu otevřít';
@@ -606,23 +609,23 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String chatReplyingTo(String name) {
-    return 'Replying to $name';
+    return 'Odpověď pro $name';
   }
 
   @override
   String get chatRetry => 'Zkusit znovu';
 
   @override
-  String get chatRoleAdmin => 'Admin';
+  String get chatRoleAdmin => 'Správce';
 
   @override
-  String get chatRoleMember => 'Member';
+  String get chatRoleMember => 'Člen';
 
   @override
-  String get chatRoleOwner => 'Owner';
+  String get chatRoleOwner => 'Vlastník';
 
   @override
-  String get chatSaveEdit => 'Save';
+  String get chatSaveEdit => 'Uložit';
 
   @override
   String get chatSaveFile => 'Uložit soubor';
@@ -631,7 +634,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatSearchConversations => 'Hledat konverzace';
 
   @override
-  String get chatSearchPeople => 'Search people';
+  String get chatSearchPeople => 'Hledat lidi';
 
   @override
   String get chatSeen => 'Zobrazeno';
@@ -640,10 +643,10 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatSend => 'Odeslat';
 
   @override
-  String get chatSendFailed => 'The message could not be sent.';
+  String get chatSendFailed => 'Zprávu se nepodařilo odeslat.';
 
   @override
-  String get chatSending => 'Sending';
+  String get chatSending => 'Odesílání';
 
   @override
   String get chatShowAll => 'Vše';
@@ -670,30 +673,30 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatSignedOut => 'Pro čtení a posílání zpráv se znovu přihlas.';
 
   @override
-  String get chatSmsFirstMessage => 'First message';
+  String get chatSmsFirstMessage => 'První zpráva';
 
   @override
-  String get chatSmsFrom => 'Send from';
+  String get chatSmsFrom => 'Odeslat z';
 
   @override
-  String get chatSmsTo => 'To number';
+  String get chatSmsTo => 'Na číslo';
 
   @override
-  String get chatSmsToHint => 'As you dial it, such as 030 23125821.';
+  String get chatSmsToHint => 'Tak, jak ho vytáčíte, například 030 23125821.';
 
   @override
   String chatSmsVia(String number) {
-    return 'SMS to $number';
+    return 'SMS na $number';
   }
 
   @override
-  String get chatSomeone => 'Someone';
+  String get chatSomeone => 'Někdo';
 
   @override
   String get chatStart => 'Zahájit';
 
   @override
-  String get chatStartFailed => 'The conversation could not be started.';
+  String get chatStartFailed => 'Konverzaci se nepodařilo založit.';
 
   @override
   String get chatStateActive => 'Převzato';
@@ -706,82 +709,82 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String chatSystemClosed(String name) {
-    return '$name marked the conversation dealt with.';
+    return '$name označil konverzaci jako vyřízenou.';
   }
 
   @override
   String chatSystemClosedIdle(String days) {
-    return 'Closed after $days days without a message.';
+    return 'Uzavřeno po $days dnech bez zprávy.';
   }
 
   @override
   String chatSystemContactOptedIn(String name) {
-    return '$name wants messages again.';
+    return '$name chce znovu dostávat zprávy.';
   }
 
   @override
   String chatSystemContactOptedOut(String name) {
-    return '$name asked for no more messages.';
+    return '$name požádal o zastavení zpráv.';
   }
 
   @override
   String chatSystemGroupCreated(String name, String title) {
-    return '$name started the group $title.';
+    return '$name založil skupinu $title.';
   }
 
   @override
   String chatSystemGroupRenamed(String name, String title) {
-    return '$name renamed the group to $title.';
+    return '$name přejmenoval skupinu na $title.';
   }
 
   @override
   String chatSystemMemberAdded(String member, String name) {
-    return '$name added $member.';
+    return '$name přidal uživatele $member.';
   }
 
   @override
   String chatSystemMemberLeft(String name) {
-    return '$name left the group.';
+    return '$name opustil skupinu.';
   }
 
   @override
   String chatSystemMemberRemoved(String member, String name) {
-    return '$name removed $member.';
+    return '$name odebral uživatele $member.';
   }
 
   @override
   String chatSystemMemberRoleAdmin(String member, String name) {
-    return '$name made $member an admin.';
+    return '$name nastavil uživatele $member jako správce.';
   }
 
   @override
   String chatSystemMemberRoleMember(String member, String name) {
-    return '$name made $member a member.';
+    return '$name nastavil uživatele $member jako člena.';
   }
 
   @override
   String chatSystemMemberRoleOwner(String member, String name) {
-    return '$name handed the group to $member.';
+    return '$name předal skupinu uživateli $member.';
   }
 
   @override
   String chatSystemReopened(String name) {
-    return '$name opened the conversation again.';
+    return '$name znovu otevřel konverzaci.';
   }
 
   @override
   String chatSystemTaken(String name) {
-    return '$name took the conversation.';
+    return '$name převzal konverzaci.';
   }
 
   @override
   String chatSystemTransferredToDestination(String name, String to) {
-    return '$name sent the conversation back to $to.';
+    return '$name vrátil konverzaci do $to.';
   }
 
   @override
   String chatSystemTransferredToPerson(String name, String to) {
-    return '$name handed the conversation to $to.';
+    return '$name předal konverzaci uživateli $to.';
   }
 
   @override
@@ -797,51 +800,51 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String chatTakenBy(String name) {
-    return 'with $name';
+    return 'vyřizuje $name';
   }
 
   @override
   String chatTooLong(String max) {
-    return 'The message is longer than $max characters.';
+    return 'Zpráva je delší než $max znaků.';
   }
 
   @override
-  String get chatTranscriptHint => 'Leave it empty to send no mail.';
+  String get chatTranscriptHint => 'Nechte prázdné, pokud nechcete e-mail posílat.';
 
   @override
-  String get chatTranscriptTo => 'Mail the transcript to';
+  String get chatTranscriptTo => 'Poslat přepis e-mailem na';
 
   @override
-  String get chatTransfer => 'Hand on';
+  String get chatTransfer => 'Předat';
 
   @override
   String chatTransferBack(String name) {
-    return 'Back to $name, where the first who answers takes it';
+    return 'Zpět na $name, kde ji převezme první, kdo odpoví';
   }
 
   @override
-  String get chatTransferFailed => 'The conversation could not be handed on.';
+  String get chatTransferFailed => 'Konverzaci se nepodařilo předat.';
 
   @override
   String chatTransferTitle(String title) {
-    return 'Hand on $title';
+    return 'Předat $title';
   }
 
   @override
   String chatTypingMany(String count) {
-    return 'People typing: $count';
+    return 'Píše více lidí: $count';
   }
 
   @override
   String chatTypingOne(String name) {
-    return '$name is typing.';
+    return '$name píše.';
   }
 
   @override
   String get chatUnmute => 'Zrušit ztlumení';
 
   @override
-  String get chatUploadFailed => 'The file could not be uploaded.';
+  String get chatUploadFailed => 'Soubor se nepodařilo nahrát.';
 
   @override
   String chatUploading(String percent) {
@@ -856,7 +859,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String chatYouNamed(String name) {
-    return '$name (you)';
+    return '$name (vy)';
   }
 
   @override

@@ -153,6 +153,7 @@
   "chatNoMessages": "Noch keine Nachrichten. Schreib die erste.",
   "chatNoPeople": "Es gibt noch niemanden, mit dem du chatten kannst.",
   "chatNoPeopleFound": "Niemand passt.",
+  "chatNoPermission": "Du hast keine Berechtigung dafür. Wende dich an einen Administrator.",
   "chatNoSmsNumbers": "Noch keine deiner Nummern nimmt SMS an.",
   "chatNotificationChannel": "Chat-Nachrichten",
   "chatNotificationReply": "Antworten",

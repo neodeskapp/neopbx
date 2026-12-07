@@ -223,66 +223,66 @@ class AppLocalizationsHi extends AppLocalizations {
   String get cancel => 'रद्द करना';
 
   @override
-  String get chatActionFailed => 'That did not work. Try again.';
+  String get chatActionFailed => 'यह काम नहीं कर सका। फिर प्रयास करें।';
 
   @override
-  String get chatAddMember => 'Add';
+  String get chatAddMember => 'जोड़ें';
 
   @override
-  String get chatAddPeople => 'Add people';
+  String get chatAddPeople => 'लोग जोड़ें';
 
   @override
   String get chatAttach => 'फ़ाइलें जोड़ें';
 
   @override
-  String get chatAttachedFiles => 'Attached files';
+  String get chatAttachedFiles => 'जुड़ी हुई फ़ाइलें';
 
   @override
-  String get chatBackToList => 'Back to the conversations';
+  String get chatBackToList => 'बातचीत सूची पर लौटें';
 
   @override
   String get chatCameraUnavailable => 'इस डिवाइस पर कैमरा उपलब्ध नहीं है।';
 
   @override
-  String get chatCancelEdit => 'Stop editing';
+  String get chatCancelEdit => 'बदलाव रोकें';
 
   @override
-  String get chatCancelReply => 'Stop replying';
+  String get chatCancelReply => 'उत्तर देना रोकें';
 
   @override
   String get chatChooseFile => 'फ़ाइल चुनें';
 
   @override
-  String get chatChooseMembers => 'Choose the members';
+  String get chatChooseMembers => 'सदस्य चुनें';
 
   @override
-  String get chatChoosePerson => 'Choose a person';
+  String get chatChoosePerson => 'कोई व्यक्ति चुनें';
 
   @override
   String get chatChoosePhoto => 'फ़ोटो चुनें';
 
   @override
-  String get chatClose => 'Mark dealt with';
+  String get chatClose => 'निपटाया चिह्नित करें';
 
   @override
-  String get chatCloseText => 'It leaves the open lists. A new message of the person starts a new conversation.';
+  String get chatCloseText => 'यह खुली सूचियों से हट जाती है। इस व्यक्ति का नया संदेश नई बातचीत शुरू करता है।';
 
   @override
   String chatCloseTitle(String title) {
-    return 'Mark $title dealt with?';
+    return '$title को निपटाया चिह्नित करें?';
   }
 
   @override
-  String get chatClosedDone => 'The conversation was marked dealt with.';
+  String get chatClosedDone => 'बातचीत निपटाई गई चिह्नित की गई।';
 
   @override
-  String get chatClosedNotice => 'This conversation was dealt with. Open it again to answer.';
+  String get chatClosedNotice => 'यह बातचीत निपटाई जा चुकी है। उत्तर देने के लिए इसे फिर खोलें।';
 
   @override
-  String get chatContactOptedOut => 'Does not want messages (STOP)';
+  String get chatContactOptedOut => 'संदेश नहीं चाहता (STOP)';
 
   @override
-  String get chatConversationActions => 'Conversation actions';
+  String get chatConversationActions => 'बातचीत की क्रियाएँ';
 
   @override
   String get chatConversations => 'बातचीत';
@@ -303,21 +303,21 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatDelete => 'हटाएँ';
 
   @override
-  String get chatDeleteMessage => 'Delete message';
+  String get chatDeleteMessage => 'संदेश हटाएँ';
 
   @override
   String get chatDeleteMessageText =>
-      'Everyone in the conversation sees that a message was deleted. Its text and files are gone.';
+      'बातचीत में सभी को दिखेगा कि एक संदेश हटाया गया। इसका टेक्स्ट और फ़ाइलें हट जाएँगी।';
 
   @override
-  String get chatDeleteMessageTitle => 'Delete this message?';
+  String get chatDeleteMessageTitle => 'यह संदेश हटाएँ?';
 
   @override
-  String get chatDeleteText => 'Every message and file of the conversation is deleted for everyone.';
+  String get chatDeleteText => 'बातचीत के सभी संदेश और फ़ाइलें सबके लिए हटा दी जाएँगी।';
 
   @override
   String chatDeleteTitle(String title) {
-    return 'Delete $title?';
+    return '$title हटाएँ?';
   }
 
   @override
@@ -327,7 +327,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatDeliveryFailed => 'नहीं पहुँचा';
 
   @override
-  String get chatDeliveryQueued => 'Waiting to go out';
+  String get chatDeliveryQueued => 'भेजने की प्रतीक्षा में';
 
   @override
   String get chatDeliverySent => 'भेजा गया';
@@ -336,7 +336,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatDepartment => 'विभाग';
 
   @override
-  String get chatDepartmentConversation => 'Everyone in the department';
+  String get chatDepartmentConversation => 'विभाग में सभी';
 
   @override
   String chatDraftPrefix(String text) {
@@ -350,7 +350,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatEdited => 'बदला गया';
 
   @override
-  String get chatEditing => 'Editing your message';
+  String get chatEditing => 'आपका संदेश बदला जा रहा है';
 
   @override
   String get chatEmptyText => 'सहकर्मियों के साथ चैट और बाहर से आए संदेश यहाँ दिखते हैं.';
@@ -374,7 +374,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String chatFilesCount(String count) {
-    return 'Files: $count';
+    return 'फ़ाइलें: $count';
   }
 
   @override
@@ -386,57 +386,57 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatForbidden => 'आपके पास इसके लिए अनुमति नहीं है।';
 
   @override
-  String get chatGroupTitle => 'Name of the group';
+  String get chatGroupTitle => 'समूह का नाम';
 
   @override
-  String get chatLeave => 'Leave';
+  String get chatLeave => 'छोड़ें';
 
   @override
-  String get chatLeaveText => 'You no longer see the group and its messages.';
+  String get chatLeaveText => 'अब आपको यह समूह और इसके संदेश नहीं दिखेंगे।';
 
   @override
   String chatLeaveTitle(String title) {
-    return 'Leave $title?';
+    return '$title छोड़ें?';
   }
 
   @override
   String get chatLinkOpenFailed => 'लिंक खोला नहीं जा सका।';
 
   @override
-  String get chatLoadFailed => 'The chat could not be loaded.';
+  String get chatLoadFailed => 'चैट लोड नहीं हो सका।';
 
   @override
   String get chatLoadOlder => 'पुराने संदेश लोड करें';
 
   @override
-  String get chatLoadingConversations => 'Loading conversations.';
+  String get chatLoadingConversations => 'बातचीत लोड हो रही हैं।';
 
   @override
-  String get chatLoadingMembers => 'Loading members.';
+  String get chatLoadingMembers => 'सदस्य लोड हो रहे हैं।';
 
   @override
-  String get chatLoadingMessages => 'Loading messages.';
+  String get chatLoadingMessages => 'संदेश लोड हो रहे हैं।';
 
   @override
-  String get chatLoadingPeople => 'Loading people.';
+  String get chatLoadingPeople => 'लोग लोड हो रहे हैं।';
 
   @override
   String chatLost(String title) {
-    return 'You no longer see the conversation $title.';
+    return 'अब आपको बातचीत $title नहीं दिखती।';
   }
 
   @override
-  String get chatMakeAdmin => 'Make admin';
+  String get chatMakeAdmin => 'व्यवस्थापक बनाएँ';
 
   @override
-  String get chatMakeMember => 'Make member';
+  String get chatMakeMember => 'सदस्य बनाएँ';
 
   @override
-  String get chatMakeOwner => 'Hand the group on';
+  String get chatMakeOwner => 'समूह सौंपें';
 
   @override
   String chatMemberActions(String name) {
-    return 'Actions for $name';
+    return '$name के लिए क्रियाएँ';
   }
 
   @override
@@ -444,31 +444,31 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String chatMembersCount(String count) {
-    return 'Members: $count';
+    return 'सदस्य: $count';
   }
 
   @override
-  String get chatMembersFailed => 'The members could not be loaded.';
+  String get chatMembersFailed => 'सदस्य लोड नहीं हो सके।';
 
   @override
   String chatMembersTitle(String title) {
-    return 'Members of $title';
+    return '$title के सदस्य';
   }
 
   @override
-  String get chatMessageActions => 'Message actions';
+  String get chatMessageActions => 'संदेश की क्रियाएँ';
 
   @override
   String get chatMessageDeleted => 'यह संदेश हटा दिया गया।';
 
   @override
   String chatMessageTo(String title) {
-    return 'Message to $title';
+    return '$title को संदेश';
   }
 
   @override
   String chatMessagesLabel(String title) {
-    return 'Messages with $title';
+    return '$title के साथ संदेश';
   }
 
   @override
@@ -478,26 +478,26 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatMute => 'म्यूट करें';
 
   @override
-  String get chatMuted => 'Muted. You hear of it only when a message names you.';
+  String get chatMuted => 'म्यूट किया गया। किसी संदेश में आपका नाम आने पर ही सूचना मिलेगी।';
 
   @override
   String get chatNew => 'नई बातचीत';
 
   @override
-  String get chatNewDirect => 'One person';
+  String get chatNewDirect => 'एक व्यक्ति';
 
   @override
-  String get chatNewGroup => 'A group';
+  String get chatNewGroup => 'एक समूह';
 
   @override
-  String get chatNewKind => 'Conversation with';
+  String get chatNewKind => 'बातचीत का प्रकार';
 
   @override
   String get chatNewMessage => 'नया संदेश';
 
   @override
   String chatNewMessageFrom(String name) {
-    return 'New message from $name';
+    return '$name से नया संदेश';
   }
 
   @override
@@ -507,25 +507,28 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatNewTitle => 'नई बातचीत';
 
   @override
-  String get chatNoConversation => 'No conversation open';
+  String get chatNoConversation => 'कोई बातचीत खुली नहीं है';
 
   @override
-  String get chatNoConversationsFiltered => 'No conversation matches.';
+  String get chatNoConversationsFiltered => 'कोई बातचीत मेल नहीं खाई।';
 
   @override
-  String get chatNoMembers => 'No members.';
+  String get chatNoMembers => 'कोई सदस्य नहीं।';
 
   @override
-  String get chatNoMessages => 'No messages yet. Write the first one.';
+  String get chatNoMessages => 'अभी कोई संदेश नहीं है। पहला संदेश लिखें।';
 
   @override
-  String get chatNoPeople => 'There is nobody you can chat with yet.';
+  String get chatNoPeople => 'अभी ऐसा कोई नहीं है जिससे आप चैट कर सकें।';
 
   @override
-  String get chatNoPeopleFound => 'Nobody matches.';
+  String get chatNoPeopleFound => 'कोई मेल नहीं खाया।';
 
   @override
-  String get chatNoSmsNumbers => 'No number of yours takes SMS yet.';
+  String get chatNoPermission => 'आपको यह करने की अनुमति नहीं है। किसी व्यवस्थापक से पूछें।';
+
+  @override
+  String get chatNoSmsNumbers => 'आपका कोई भी नंबर अभी SMS प्राप्त नहीं करता।';
 
   @override
   String get chatNotificationChannel => 'चैट संदेश';
@@ -537,7 +540,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatNotificationReplyHint => 'जवाब लिखें';
 
   @override
-  String get chatNumbersFailed => 'The SMS numbers could not be loaded.';
+  String get chatNumbersFailed => 'SMS नंबर लोड नहीं हो सके।';
 
   @override
   String get chatOffline => 'ऑफ़लाइन';
@@ -555,7 +558,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatOpenFile => 'फ़ाइल खोलें';
 
   @override
-  String get chatPeopleFailed => 'The people could not be loaded.';
+  String get chatPeopleFailed => 'लोग लोड नहीं हो सके।';
 
   @override
   String chatPersonInfo(String name) {
@@ -574,29 +577,29 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatQuickReplies => 'त्वरित जवाब';
 
   @override
-  String get chatReadOnlyNotice => 'Take the conversation to answer.';
+  String get chatReadOnlyNotice => 'उत्तर देने के लिए बातचीत अपने हाथ में लें।';
 
   @override
   String chatRemoveFile(String name) {
-    return 'Remove $name';
+    return '$name हटाएँ';
   }
 
   @override
-  String get chatRemoveMember => 'Remove';
+  String get chatRemoveMember => 'हटाएँ';
 
   @override
-  String get chatRemoveMemberText => 'They no longer see the group and its messages.';
+  String get chatRemoveMemberText => 'उन्हें अब यह समूह और इसके संदेश नहीं दिखेंगे।';
 
   @override
   String chatRemoveMemberTitle(String name) {
-    return 'Remove $name?';
+    return '$name को हटाएँ?';
   }
 
   @override
-  String get chatRename => 'Rename';
+  String get chatRename => 'नाम बदलें';
 
   @override
-  String get chatRenameTitle => 'Rename the group';
+  String get chatRenameTitle => 'समूह का नाम बदलें';
 
   @override
   String get chatReopen => 'फिर खोलें';
@@ -606,23 +609,23 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String chatReplyingTo(String name) {
-    return 'Replying to $name';
+    return '$name को उत्तर';
   }
 
   @override
   String get chatRetry => 'फिर से प्रयास करें';
 
   @override
-  String get chatRoleAdmin => 'Admin';
+  String get chatRoleAdmin => 'व्यवस्थापक';
 
   @override
-  String get chatRoleMember => 'Member';
+  String get chatRoleMember => 'सदस्य';
 
   @override
-  String get chatRoleOwner => 'Owner';
+  String get chatRoleOwner => 'स्वामी';
 
   @override
-  String get chatSaveEdit => 'Save';
+  String get chatSaveEdit => 'सहेजें';
 
   @override
   String get chatSaveFile => 'फ़ाइल सहेजें';
@@ -631,7 +634,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatSearchConversations => 'बातचीत खोजें';
 
   @override
-  String get chatSearchPeople => 'Search people';
+  String get chatSearchPeople => 'लोग खोजें';
 
   @override
   String get chatSeen => 'देखा गया';
@@ -640,10 +643,10 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatSend => 'भेजें';
 
   @override
-  String get chatSendFailed => 'The message could not be sent.';
+  String get chatSendFailed => 'संदेश भेजा नहीं जा सका।';
 
   @override
-  String get chatSending => 'Sending';
+  String get chatSending => 'भेजा जा रहा है';
 
   @override
   String get chatShowAll => 'सभी';
@@ -670,30 +673,30 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatSignedOut => 'संदेश पढ़ने और भेजने के लिए फिर से साइन इन करें।';
 
   @override
-  String get chatSmsFirstMessage => 'First message';
+  String get chatSmsFirstMessage => 'पहला संदेश';
 
   @override
-  String get chatSmsFrom => 'Send from';
+  String get chatSmsFrom => 'इस नंबर से भेजें';
 
   @override
-  String get chatSmsTo => 'To number';
+  String get chatSmsTo => 'इस नंबर पर';
 
   @override
-  String get chatSmsToHint => 'As you dial it, such as 030 23125821.';
+  String get chatSmsToHint => 'जैसे आप डायल करते हैं, जैसे 030 23125821।';
 
   @override
   String chatSmsVia(String number) {
-    return 'SMS to $number';
+    return '$number को SMS';
   }
 
   @override
-  String get chatSomeone => 'Someone';
+  String get chatSomeone => 'कोई व्यक्ति';
 
   @override
   String get chatStart => 'शुरू करें';
 
   @override
-  String get chatStartFailed => 'The conversation could not be started.';
+  String get chatStartFailed => 'बातचीत शुरू नहीं हो सकी।';
 
   @override
   String get chatStateActive => 'ली गई';
@@ -706,82 +709,82 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String chatSystemClosed(String name) {
-    return '$name marked the conversation dealt with.';
+    return '$name ने बातचीत को निपटाया चिह्नित किया।';
   }
 
   @override
   String chatSystemClosedIdle(String days) {
-    return 'Closed after $days days without a message.';
+    return '$days दिनों तक कोई संदेश न आने पर बंद किया गया।';
   }
 
   @override
   String chatSystemContactOptedIn(String name) {
-    return '$name wants messages again.';
+    return '$name फिर से संदेश चाहते हैं।';
   }
 
   @override
   String chatSystemContactOptedOut(String name) {
-    return '$name asked for no more messages.';
+    return '$name ने आगे संदेश न भेजने का अनुरोध किया।';
   }
 
   @override
   String chatSystemGroupCreated(String name, String title) {
-    return '$name started the group $title.';
+    return '$name ने समूह $title शुरू किया।';
   }
 
   @override
   String chatSystemGroupRenamed(String name, String title) {
-    return '$name renamed the group to $title.';
+    return '$name ने समूह का नाम बदलकर $title किया।';
   }
 
   @override
   String chatSystemMemberAdded(String member, String name) {
-    return '$name added $member.';
+    return '$name ने $member को जोड़ा।';
   }
 
   @override
   String chatSystemMemberLeft(String name) {
-    return '$name left the group.';
+    return '$name ने समूह छोड़ दिया।';
   }
 
   @override
   String chatSystemMemberRemoved(String member, String name) {
-    return '$name removed $member.';
+    return '$name ने $member को हटाया।';
   }
 
   @override
   String chatSystemMemberRoleAdmin(String member, String name) {
-    return '$name made $member an admin.';
+    return '$name ने $member को व्यवस्थापक बनाया।';
   }
 
   @override
   String chatSystemMemberRoleMember(String member, String name) {
-    return '$name made $member a member.';
+    return '$name ने $member को सदस्य बनाया।';
   }
 
   @override
   String chatSystemMemberRoleOwner(String member, String name) {
-    return '$name handed the group to $member.';
+    return '$name ने समूह $member को सौंपा।';
   }
 
   @override
   String chatSystemReopened(String name) {
-    return '$name opened the conversation again.';
+    return '$name ने बातचीत फिर से खोली।';
   }
 
   @override
   String chatSystemTaken(String name) {
-    return '$name took the conversation.';
+    return '$name ने बातचीत ले ली।';
   }
 
   @override
   String chatSystemTransferredToDestination(String name, String to) {
-    return '$name sent the conversation back to $to.';
+    return '$name ने बातचीत को वापस $to भेजा।';
   }
 
   @override
   String chatSystemTransferredToPerson(String name, String to) {
-    return '$name handed the conversation to $to.';
+    return '$name ने बातचीत $to को सौंपी।';
   }
 
   @override
@@ -797,51 +800,51 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String chatTakenBy(String name) {
-    return 'with $name';
+    return '$name के साथ';
   }
 
   @override
   String chatTooLong(String max) {
-    return 'The message is longer than $max characters.';
+    return 'संदेश $max अक्षरों से लंबा है।';
   }
 
   @override
-  String get chatTranscriptHint => 'Leave it empty to send no mail.';
+  String get chatTranscriptHint => 'मेल न भेजने के लिए खाली छोड़ें।';
 
   @override
-  String get chatTranscriptTo => 'Mail the transcript to';
+  String get chatTranscriptTo => 'प्रतिलेख इस मेल पर भेजें';
 
   @override
-  String get chatTransfer => 'Hand on';
+  String get chatTransfer => 'सौंपें';
 
   @override
   String chatTransferBack(String name) {
-    return 'Back to $name, where the first who answers takes it';
+    return 'वापस $name पर, जहाँ पहला उत्तर देने वाला इसे ले लेता है';
   }
 
   @override
-  String get chatTransferFailed => 'The conversation could not be handed on.';
+  String get chatTransferFailed => 'बातचीत सौंपी नहीं जा सकी।';
 
   @override
   String chatTransferTitle(String title) {
-    return 'Hand on $title';
+    return '$title सौंपें';
   }
 
   @override
   String chatTypingMany(String count) {
-    return 'People typing: $count';
+    return 'टाइप करने वाले लोग: $count';
   }
 
   @override
   String chatTypingOne(String name) {
-    return '$name is typing.';
+    return '$name टाइप कर रहे हैं।';
   }
 
   @override
   String get chatUnmute => 'म्यूट हटाएँ';
 
   @override
-  String get chatUploadFailed => 'The file could not be uploaded.';
+  String get chatUploadFailed => 'फ़ाइल अपलोड नहीं हो सकी।';
 
   @override
   String chatUploading(String percent) {
@@ -856,7 +859,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String chatYouNamed(String name) {
-    return '$name (you)';
+    return '$name (आप)';
   }
 
   @override

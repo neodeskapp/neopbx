@@ -1057,6 +1057,12 @@ abstract class AppLocalizations {
   /// **'Nobody matches.'**
   String get chatNoPeopleFound;
 
+  /// Product key errors.no_permission
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have permission to do this. Ask an administrator.'**
+  String get chatNoPermission;
+
   /// Product key chat.no_sms_numbers
   ///
   /// In en, this message translates to:

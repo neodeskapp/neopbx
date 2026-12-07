@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -336,16 +338,19 @@ Future<void> showPersonSheet({
   context: context,
   anchor: anchor,
   builder: (sheetContext, bottom) => Consumer(
-    builder: (sheetContext, ref, _) {
+    builder: (sheetContext, sheetRef, _) {
       final l10n = sheetContext.l10n;
       final c = sheetContext.neo;
-      final thread = ref.watch(chatThreadProvider(conversation.id));
+      final thread = sheetRef.watch(chatThreadProvider(conversation.id));
       final conv = thread.conversation ?? conversation;
+      final cleanTitle = sanitizeChatSingleLine(conv.title);
       final target = callableTargetOf(conv, peerInfo);
-      final callActive = ref.watch(currentCallProvider).value != null;
+      final callActive = sheetRef.watch(currentCallProvider).value != null;
+      final threadCtrl = sheetRef.read(chatThreadProvider(conv.id).notifier);
+      final callStarter = sheetRef.read(callStarterProvider);
 
       return NeoSheet(
-        title: conv.title,
+        title: cleanTitle,
         bottom: bottom,
         actions: [
           if (target != null)
@@ -358,7 +363,7 @@ Future<void> showPersonSheet({
                   ? null
                   : () {
                       Navigator.of(sheetContext).pop();
-                      ref.read(callStarterProvider).call(target);
+                      callStarter.call(target);
                     },
             ),
         ],
@@ -370,7 +375,7 @@ Future<void> showPersonSheet({
               padding: const EdgeInsets.only(bottom: NeoSpace.s3),
               child: Row(
                 children: [
-                  Avatar(name: conv.title, size: AvatarSize.medium),
+                  Avatar(name: cleanTitle, size: AvatarSize.medium),
                   const SizedBox(width: NeoSpace.s3),
                   Expanded(
                     child: Column(
@@ -406,7 +411,7 @@ Future<void> showPersonSheet({
               icon: conv.muted ? ChatIcons.muted : NeoIcons.notifications,
               label: conv.muted ? l10n.chatUnmute : l10n.chatMute,
               switchValue: conv.muted,
-              onPressed: () => ref.read(chatThreadProvider(conv.id).notifier).toggleMute(),
+              onPressed: () => unawaited(threadCtrl.toggleMute()),
             ),
             if (conv.can.take)
               LineRow(
@@ -414,7 +419,7 @@ Future<void> showPersonSheet({
                 label: l10n.chatTake,
                 onPressed: () async {
                   Navigator.of(sheetContext).pop();
-                  await ref.read(chatThreadProvider(conv.id).notifier).take();
+                  await threadCtrl.take();
                 },
               ),
             if (conv.can.transfer)
@@ -441,7 +446,7 @@ Future<void> showPersonSheet({
                 label: l10n.chatReopen,
                 onPressed: () async {
                   Navigator.of(sheetContext).pop();
-                  await ref.read(chatThreadProvider(conv.id).notifier).reopen();
+                  await threadCtrl.reopen();
                 },
               ),
             if (conv.can.delete)
@@ -452,11 +457,11 @@ Future<void> showPersonSheet({
                   Navigator.of(sheetContext).pop();
                   final ok = await _confirmAction(
                     context,
-                    title: l10n.chatDeleteTitle(conv.title),
+                    title: l10n.chatDeleteTitle(cleanTitle),
                     text: l10n.chatDeleteText,
                     confirmLabel: l10n.chatDelete,
                   );
-                  if (ok && await ref.read(chatThreadProvider(conv.id).notifier).deleteConversation()) {
+                  if (ok && await threadCtrl.deleteConversation()) {
                     onDeletedOrLeft?.call();
                   }
                 },
@@ -479,9 +484,11 @@ Future<void> showConversationActionsSheet({
   context: context,
   anchor: anchor,
   builder: (sheetContext, bottom) => Consumer(
-    builder: (sheetContext, ref, _) {
+    builder: (sheetContext, sheetRef, _) {
       final l10n = sheetContext.l10n;
-      final conv = ref.watch(chatThreadProvider(conversation.id)).conversation ?? conversation;
+      final conv = sheetRef.watch(chatThreadProvider(conversation.id)).conversation ?? conversation;
+      final cleanTitle = sanitizeChatSingleLine(conv.title);
+      final threadCtrl = sheetRef.read(chatThreadProvider(conv.id).notifier);
       return NeoSheet(
         title: l10n.chatConversationActions,
         bottom: bottom,
@@ -510,7 +517,7 @@ Future<void> showConversationActionsSheet({
               icon: conv.muted ? ChatIcons.muted : NeoIcons.notifications,
               label: conv.muted ? l10n.chatUnmute : l10n.chatMute,
               switchValue: conv.muted,
-              onPressed: () => ref.read(chatThreadProvider(conv.id).notifier).toggleMute(),
+              onPressed: () => unawaited(threadCtrl.toggleMute()),
             ),
             if (conv.can.take)
               LineRow(
@@ -518,7 +525,7 @@ Future<void> showConversationActionsSheet({
                 label: l10n.chatTake,
                 onPressed: () async {
                   Navigator.of(sheetContext).pop();
-                  await ref.read(chatThreadProvider(conv.id).notifier).take();
+                  await threadCtrl.take();
                 },
               ),
             if (conv.can.transfer)
@@ -545,7 +552,7 @@ Future<void> showConversationActionsSheet({
                 label: l10n.chatReopen,
                 onPressed: () async {
                   Navigator.of(sheetContext).pop();
-                  await ref.read(chatThreadProvider(conv.id).notifier).reopen();
+                  await threadCtrl.reopen();
                 },
               ),
             if (conv.can.leave)
@@ -556,11 +563,11 @@ Future<void> showConversationActionsSheet({
                   Navigator.of(sheetContext).pop();
                   final ok = await _confirmAction(
                     context,
-                    title: l10n.chatLeaveTitle(conv.title),
+                    title: l10n.chatLeaveTitle(cleanTitle),
                     text: l10n.chatLeaveText,
                     confirmLabel: l10n.chatLeave,
                   );
-                  if (ok && await ref.read(chatThreadProvider(conv.id).notifier).leave()) {
+                  if (ok && await threadCtrl.leave()) {
                     onDeletedOrLeft?.call();
                   }
                 },
@@ -573,11 +580,11 @@ Future<void> showConversationActionsSheet({
                   Navigator.of(sheetContext).pop();
                   final ok = await _confirmAction(
                     context,
-                    title: l10n.chatDeleteTitle(conv.title),
+                    title: l10n.chatDeleteTitle(cleanTitle),
                     text: l10n.chatDeleteText,
                     confirmLabel: l10n.chatDelete,
                   );
-                  if (ok && await ref.read(chatThreadProvider(conv.id).notifier).deleteConversation()) {
+                  if (ok && await threadCtrl.deleteConversation()) {
                     onDeletedOrLeft?.call();
                   }
                 },
@@ -924,7 +931,7 @@ Future<void> showMessageActionsSheet({
   final clockNow = now ?? DateTime.now();
   final allowCopy = !message.deleted && message.body.trim().isNotEmpty;
   final allowReply = conversation.can.write && !message.deleted;
-  final allowEdit = canEditMessage(message, myAccountId, clockNow);
+  final allowEdit = conversation.can.write && canEditMessage(message, myAccountId, clockNow);
   final allowDelete = canDeleteMessage(message, myAccountId, moderator: isConversationModerator(conversation));
   if (!allowCopy && !allowReply && !allowEdit && !allowDelete) return Future<void>.value();
 
@@ -1064,6 +1071,7 @@ Future<void> showImageViewer({
   required Uint8List bytes,
   required VoidCallback onOpen,
   required VoidCallback onSave,
+  bool canOpen = true,
 }) => showGeneralDialog<void>(
   context: context,
   barrierDismissible: true,
@@ -1072,6 +1080,7 @@ Future<void> showImageViewer({
   pageBuilder: (dialogContext, _, _) {
     final l10n = dialogContext.l10n;
     final c = dialogContext.neo;
+    final cleanTitle = sanitizeChatSingleLine(title);
     return Scaffold(
       backgroundColor: c.bg,
       body: SafeArea(
@@ -1093,13 +1102,13 @@ Future<void> showImageViewer({
                   const SizedBox(width: NeoSpace.s2),
                   Expanded(
                     child: Text(
-                      title,
+                      cleanTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: NeoText.rowTitle.copyWith(color: c.ink),
                     ),
                   ),
-                  NeoIconButton(icon: NeoIcons.openOutside, label: l10n.chatOpenFile, onPressed: onOpen),
+                  if (canOpen) NeoIconButton(icon: NeoIcons.openOutside, label: l10n.chatOpenFile, onPressed: onOpen),
                   NeoIconButton(icon: ChatIcons.download, label: l10n.chatSaveFile, onPressed: onSave),
                 ],
               ),
@@ -1108,7 +1117,7 @@ Future<void> showImageViewer({
               child: InteractiveViewer(
                 minScale: 0.5,
                 maxScale: 4,
-                child: Center(child: Image.memory(bytes, fit: BoxFit.contain)),
+                child: Center(child: Image.memory(bytes, fit: BoxFit.contain, cacheWidth: 2048)),
               ),
             ),
           ],
