@@ -22,7 +22,7 @@ const ERROR_KEY: Record<Exclude<CheckResult, { ok: true }>['error'], string> = {
 };
 
 async function main(): Promise<void> {
-	const t = await setUpTexts();
+	const tr = await setUpTexts();
 	const mode = params.get('mode') ?? 'first';
 	let returnToSettings = false;
 
@@ -30,14 +30,14 @@ async function main(): Promise<void> {
 		returnToSettings = adding;
 		$('first').hidden = false;
 		$('settings').hidden = true;
-		$('connect-heading').textContent = t(adding ? 'desktop.settings_add_title' : 'desktop.setup_title');
-		$('connect-intro').textContent = t(adding ? 'desktop.settings_add_intro' : 'desktop.setup_intro');
-		$('connect').textContent = t(adding ? 'desktop.settings_add_button' : 'desktop.setup_connect');
+		$('connect-heading').textContent = tr(adding ? 'desktop.settings_add_title' : 'desktop.setup_title');
+		$('connect-intro').textContent = tr(adding ? 'desktop.settings_add_intro' : 'desktop.setup_intro');
+		$('connect').textContent = tr(adding ? 'desktop.settings_add_button' : 'desktop.setup_connect');
 		$('cancel-add').hidden = !adding;
 		$<HTMLInputElement>('address').value = '';
 		$<HTMLInputElement>('system-name').value = '';
 		say('address-status', '');
-		document.title = t(adding ? 'desktop.settings_add_title' : 'desktop.setup_title');
+		document.title = tr(adding ? 'desktop.settings_add_title' : 'desktop.setup_title');
 		$('address').focus();
 	};
 
@@ -50,18 +50,18 @@ async function main(): Promise<void> {
 			return;
 		}
 		const actionLabel: Record<HotkeyAction, string> = {
-			dial: t('desktop.settings_hotkey_label'),
-			answer: t('desktop.settings_hotkey_answer_label'),
-			hangup: t('desktop.settings_hotkey_hangup_label')
+			dial: tr('desktop.settings_hotkey_label'),
+			answer: tr('desktop.settings_hotkey_answer_label'),
+			hangup: tr('desktop.settings_hotkey_hangup_label')
 		};
 		const reasonLabel: Record<HotkeyError, string> = {
-			invalid: t('desktop.settings_hotkey_invalid'),
-			duplicate: t('desktop.settings_hotkey_duplicate'),
-			taken: t('desktop.settings_hotkey_taken')
+			invalid: tr('desktop.settings_hotkey_invalid'),
+			duplicate: tr('desktop.settings_hotkey_duplicate'),
+			taken: tr('desktop.settings_hotkey_taken')
 		};
 		el.textContent = entries
 			.map(([action, reason]) =>
-				t('desktop.settings_hotkey_conflict', { action: actionLabel[action], reason: reasonLabel[reason] })
+				tr('desktop.settings_hotkey_conflict', { action: actionLabel[action], reason: reasonLabel[reason] })
 			)
 			.join(' ');
 		el.hidden = false;
@@ -73,7 +73,7 @@ async function main(): Promise<void> {
 		if (!s.systems.length) {
 			const empty = document.createElement('p');
 			empty.className = 'facts';
-			empty.textContent = t('desktop.settings_systems_empty');
+			empty.textContent = tr('desktop.settings_systems_empty');
 			list.append(empty);
 		}
 		s.systems.forEach((sys, index) => {
@@ -87,7 +87,7 @@ async function main(): Promise<void> {
 			strong.textContent = sys.name;
 			const detail = document.createElement('span');
 			detail.textContent = sys.active
-				? `${sys.origin}, ${t('desktop.settings_systems_active')}`
+				? `${sys.origin}, ${tr('desktop.settings_systems_active')}`
 				: sys.origin;
 			copy.append(strong, detail);
 
@@ -98,7 +98,7 @@ async function main(): Promise<void> {
 				const sw = document.createElement('button');
 				sw.type = 'button';
 				sw.className = 'small';
-				sw.textContent = t('desktop.settings_systems_switch');
+				sw.textContent = tr('desktop.settings_systems_switch');
 				sw.onclick = async () => {
 					await appApi.switchSystem(sys.id);
 					await loadSettings();
@@ -109,7 +109,7 @@ async function main(): Promise<void> {
 			const rename = document.createElement('button');
 			rename.type = 'button';
 			rename.className = 'small';
-			rename.textContent = t('desktop.settings_systems_rename');
+			rename.textContent = tr('desktop.settings_systems_rename');
 			rename.onclick = () => {
 				if (copy.querySelector('.rename-inline')) return;
 				const form = document.createElement('form');
@@ -118,19 +118,19 @@ async function main(): Promise<void> {
 				input.type = 'text';
 				input.maxLength = 60;
 				input.value = sys.name;
-				input.setAttribute('aria-label', t('desktop.settings_system_name_label'));
+				input.setAttribute('aria-label', tr('desktop.settings_system_name_label'));
 				const saveBtn = document.createElement('button');
 				saveBtn.type = 'submit';
 				saveBtn.className = 'small primary';
-				saveBtn.textContent = t('desktop.settings_save');
+				saveBtn.textContent = tr('desktop.settings_save');
 				form.onsubmit = async (ev) => {
 					ev.preventDefault();
 					const res = await appApi.renameSystem(sys.id, input.value);
 					if (!res.ok) {
-						say('settings-status', t('desktop.settings_system_name_invalid'), 'error');
+						say('settings-status', tr('desktop.settings_system_name_invalid'), 'error');
 						return;
 					}
-					say('settings-status', t('desktop.settings_saved'), 'ok');
+					say('settings-status', tr('desktop.settings_saved'), 'ok');
 					await loadSettings();
 				};
 				form.append(input, saveBtn);
@@ -144,7 +144,7 @@ async function main(): Promise<void> {
 				const up = document.createElement('button');
 				up.type = 'button';
 				up.className = 'small';
-				up.textContent = t('desktop.settings_systems_move_up');
+				up.textContent = tr('desktop.settings_systems_move_up');
 				up.onclick = async () => {
 					await appApi.moveSystem(sys.id, -1);
 					await loadSettings();
@@ -156,7 +156,7 @@ async function main(): Promise<void> {
 				const down = document.createElement('button');
 				down.type = 'button';
 				down.className = 'small';
-				down.textContent = t('desktop.settings_systems_move_down');
+				down.textContent = tr('desktop.settings_systems_move_down');
 				down.onclick = async () => {
 					await appApi.moveSystem(sys.id, 1);
 					await loadSettings();
@@ -167,7 +167,7 @@ async function main(): Promise<void> {
 			const remove = document.createElement('button');
 			remove.type = 'button';
 			remove.className = 'small';
-			remove.textContent = t('desktop.settings_systems_remove');
+			remove.textContent = tr('desktop.settings_systems_remove');
 			remove.onclick = async () => {
 				await appApi.removeSystem(sys.id);
 				await loadSettings();
@@ -184,7 +184,7 @@ async function main(): Promise<void> {
 		select.textContent = '';
 		const askOpt = document.createElement('option');
 		askOpt.value = '';
-		askOpt.textContent = t('desktop.settings_default_link_ask');
+		askOpt.textContent = tr('desktop.settings_default_link_ask');
 		select.append(askOpt);
 		for (const sys of s.systems) {
 			const opt = document.createElement('option');
@@ -199,10 +199,11 @@ async function main(): Promise<void> {
 		const s = await appApi.settings();
 		$('first').hidden = true;
 		$('settings').hidden = false;
-		document.title = t('desktop.settings_title');
+		document.title = tr('desktop.settings_title');
 		renderSystems(s);
-		$('version').textContent = t('desktop.settings_version', { version: s.version });
-		$('hotkey-hint').textContent = t(
+		$('version').textContent = tr('desktop.settings_version', { version: s.version });
+		$('hotkey-form').setAttribute('aria-label', tr('desktop.settings_hotkey'));
+		$('hotkey-hint').textContent = tr(
 			s.selection ? 'desktop.settings_hotkey_hint_select' : 'desktop.settings_hotkey_hint_copy'
 		);
 		$<HTMLInputElement>('launch').checked = s.launchAtLogin;
@@ -220,17 +221,17 @@ async function main(): Promise<void> {
 		const input = $<HTMLInputElement>('address');
 		const button = $<HTMLButtonElement>('connect');
 		input.removeAttribute('aria-invalid');
-		say('address-status', t('desktop.setup_checking'));
+		say('address-status', tr('desktop.setup_checking'));
 		button.disabled = true;
 		try {
 			const r = await appApi.check(address);
 			if (!r.ok) {
 				input.setAttribute('aria-invalid', 'true');
-				say('address-status', t(ERROR_KEY[r.error]), 'error');
+				say('address-status', tr(ERROR_KEY[r.error]), 'error');
 				input.focus();
 				return;
 			}
-			say('address-status', t('desktop.setup_connecting', { server: new URL(r.origin).host }), 'ok');
+			say('address-status', tr('desktop.setup_connecting', { server: new URL(r.origin).host }), 'ok');
 			const joined = await appApi.connect(r.origin, name);
 			if (!joined.ok) {
 				const errKey =
@@ -239,7 +240,7 @@ async function main(): Promise<void> {
 						: joined.error === 'invalid_name'
 							? 'desktop.settings_system_name_invalid'
 							: 'apps.err_address';
-				say('address-status', t(errKey), 'error');
+				say('address-status', tr(errKey), 'error');
 				return;
 			}
 			if (returnToSettings) await loadSettings();
@@ -256,31 +257,31 @@ async function main(): Promise<void> {
 	$('cancel-add').onclick = () => void loadSettings();
 	$('add-system').onclick = () => showConnectForm(true);
 
-	const saved = async (v: Parameters<typeof appApi.saveSettings>[0]) => {
+	const saved = async (v: Parameters<typeof appApi.saveSettings>[0], immediate = false) => {
 		const r = await appApi.saveSettings(v);
 		if (r.hotkeyConflicts) renderConflicts(r.hotkeyConflicts);
 		if (r.ok) {
-			say('settings-status', t('desktop.settings_saved'), 'ok');
+			say('settings-status', tr(immediate ? 'desktop.settings_applies' : 'desktop.settings_saved'), 'ok');
 		} else if (r.error === 'call_page_invalid') {
-			say('settings-status', t('desktop.settings_call_page_invalid'), 'error');
+			say('settings-status', tr('desktop.settings_call_page_invalid'), 'error');
 		} else if (r.error === 'hotkey_duplicate') {
-			say('settings-status', t('desktop.settings_hotkey_duplicate'), 'error');
+			say('settings-status', tr('desktop.settings_hotkey_duplicate'), 'error');
 		} else if (r.error === 'hotkey_taken') {
-			say('settings-status', t('desktop.settings_hotkey_taken'), 'error');
+			say('settings-status', tr('desktop.settings_hotkey_taken'), 'error');
 		} else {
-			say('settings-status', t('desktop.settings_hotkey_invalid'), 'error');
+			say('settings-status', tr('desktop.settings_hotkey_invalid'), 'error');
 		}
 		return r;
 	};
 
 	$<HTMLInputElement>('launch').onchange = (e) =>
-		void saved({ launchAtLogin: (e.target as HTMLInputElement).checked });
+		void saved({ launchAtLogin: (e.target as HTMLInputElement).checked }, true);
 	$<HTMLInputElement>('protocols').onchange = (e) =>
-		void saved({ protocols: (e.target as HTMLInputElement).checked });
+		void saved({ protocols: (e.target as HTMLInputElement).checked }, true);
 	$<HTMLInputElement>('confirm-links').onchange = (e) =>
-		void saved({ confirmLinks: (e.target as HTMLInputElement).checked });
+		void saved({ confirmLinks: (e.target as HTMLInputElement).checked }, true);
 	$<HTMLSelectElement>('default-link-system').onchange = (e) =>
-		void saved({ defaultLinkSystemId: (e.target as HTMLSelectElement).value });
+		void saved({ defaultLinkSystemId: (e.target as HTMLSelectElement).value }, true);
 
 	$<HTMLFormElement>('hotkey-form').onsubmit = async (e) => {
 		e.preventDefault();
@@ -310,7 +311,7 @@ async function main(): Promise<void> {
 
 	$('save-diagnostics').onclick = async () => {
 		const res = await appApi.saveDiagnostics();
-		if (res.ok) say('settings-status', t('desktop.settings_diagnostics_saved'), 'ok');
+		if (res.ok) say('settings-status', tr('desktop.settings_diagnostics_saved'), 'ok');
 	};
 
 	if (mode === 'settings') {

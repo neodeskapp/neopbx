@@ -22,11 +22,11 @@ async function main(): Promise<void> {
 		if (render) render(payload);
 	});
 
-	const t = await setUpTexts();
+	const tr = await setUpTexts();
 
 	render = (payload: HidPickerPayload) => {
-		document.title = t('desktop.hid_title');
-		$('hid-intro').textContent = t('desktop.hid_intro', { system: payload.systemName });
+		document.title = tr('desktop.hid_title');
+		$('hid-intro').textContent = tr('desktop.hid_intro', { system: payload.systemName });
 		const list = $('hid-list');
 		list.textContent = '';
 		const empty = $('hid-empty');

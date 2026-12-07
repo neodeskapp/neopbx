@@ -22,7 +22,7 @@ async function main(): Promise<void> {
 		if (renderPayload) renderPayload(payload);
 	});
 
-	const t = await setUpTexts();
+	const tr = await setUpTexts();
 
 	const renderGrid = () => {
 		const grid = $('screen-grid');
@@ -90,8 +90,8 @@ async function main(): Promise<void> {
 	$('filter-windows').onclick = () => setFilter('window');
 
 	renderPayload = (payload: ScreenPickerPayload) => {
-		document.title = t('desktop.screen_title');
-		$('screen-intro').textContent = t('desktop.screen_intro', { system: payload.systemName });
+		document.title = tr('desktop.screen_title');
+		$('screen-intro').textContent = tr('desktop.screen_intro', { system: payload.systemName });
 		allSources = payload.sources;
 		$('audio-row').hidden = !payload.audioSupported;
 		$<HTMLInputElement>('share-audio').checked = false;

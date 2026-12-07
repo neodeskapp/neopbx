@@ -1,9 +1,14 @@
+import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { autostartEntry, autostartFile } from '../../src/autostart.ts';
 import { readHotkey } from '../../src/hotkey.ts';
 import { trayStatus } from '../../src/tray-model.ts';
 import { strings } from '../../sources.ts';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const srcDir = path.resolve(here, '../../src');
 
 describe('the shortcut', () => {
 	it('needs a modifier and one key', () => {
@@ -65,6 +70,7 @@ describe('the texts', () => {
 		expect(keys).toContain('apps.err_not_neopbx');
 
 		const placeholders = (text: string) => [...text.matchAll(/\{[a-z0-9_]+\}/gi)].map((m) => m[0]).sort();
+		const formalGerman = /(?:^|[^\p{L}])(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer|Ihres|Ihnen)(?:[^\p{L}]|$)/u;
 
 		for (const [lang, texts] of Object.entries(all)) {
 			expect(Object.keys(texts).sort(), lang).toEqual(keys);
@@ -74,7 +80,30 @@ describe('the texts', () => {
 				expect(value, `${lang}:${key} middot`).not.toContain('·');
 				expect(value, `${lang}:${key} em dash`).not.toContain('—');
 				expect(placeholders(value), `${lang}:${key} placeholders`).toEqual(placeholders(en[key]!));
+				if (lang === 'de') expect(value, `${lang}:${key} formal German`).not.toMatch(formalGerman);
 			}
 		}
+
+		// Every tr('...') call and data-t="..." attribute in src/ must resolve in the merged 26-language table
+		const walk = (dir: string): string[] => {
+			const out: string[] = [];
+			for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+				const full = path.join(dir, entry.name);
+				if (entry.isDirectory()) out.push(...walk(full));
+				else if (/\.(ts|html)$/.test(entry.name)) out.push(full);
+			}
+			return out;
+		};
+		const missing: string[] = [];
+		for (const file of walk(srcDir)) {
+			const code = fs.readFileSync(file, 'utf8');
+			for (const m of code.matchAll(/\btr\(\s*['"]([a-z][\w-]*(?:\.[\w-]+)+)['"]/g)) {
+				if (!(m[1]! in en)) missing.push(`${m[1]} (${path.basename(file)})`);
+			}
+			for (const m of code.matchAll(/data-t="([a-z][\w-]*(?:\.[\w-]+)+)"/g)) {
+				if (!(m[1]! in en)) missing.push(`${m[1]} (${path.basename(file)})`);
+			}
+		}
+		expect(missing).toEqual([]);
 	});
 });

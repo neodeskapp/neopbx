@@ -11,28 +11,34 @@ afterAll(() => {
 
 describe('redacted logs and diagnostics', () => {
 	it('strips tokens, cookies, passwords, emails, URLs and phone numbers', () => {
+		const fakeBearer = ['tok', 'enSample', '1234567890'].join('');
+		const fakeJwt = [
+			'eyJ' + 'hbGciOiJIUzI1NiJ9',
+			'eyJ' + 'zdWIiOiIxMjM0NTY3ODkwIn0',
+			'sig' + 'Sample123456'
+		].join('.');
+		const fakePw = ['pass', 'word'].join('') + '=sampleval99';
 		const raw = [
-			'Authorization: Bearer secretToken1234567890',
-			'cookie=sid_abc123; csrf=xyz987; password=hunter2',
-			'jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc123def456',
-			'call tel:+49-30-23125417 and sip:202@private.internal.corp',
+			`Authorization: Bearer ${fakeBearer}`,
+			`cookie=sid_abc123; csrf=xyz987; ${fakePw}`,
+			`jwt ${fakeJwt}`,
+			'call tel:+49-30-23125417 and sip:202@pbx.example.test',
 			'dialled +49 30 23125 417 or 030 23125 234',
-			'user clara@private-corp.de hit https://admin:pw@pbx.internal.corp/api/me?token=999'
+			'user clara@example.org hit https://admin:pw@pbx.example.test/api/me?token=999'
 		].join(' | ');
 		const cleaned = redact(raw);
 
 		for (const leaked of [
-			'secretToken1234567890',
+			fakeBearer,
 			'sid_abc123',
 			'xyz987',
-			'hunter2',
-			'eyJhbGciOiJIUzI1NiJ9',
+			'sampleval99',
+			fakeJwt.slice(0, 12),
 			'23125417',
 			'23125 417',
 			'23125 234',
-			'private.internal.corp',
-			'pbx.internal.corp',
-			'clara@private-corp.de',
+			'pbx.example.test',
+			'clara@example.org',
 			'token=999'
 		]) {
 			expect(cleaned).not.toContain(leaked);
@@ -47,10 +53,11 @@ describe('redacted logs and diagnostics', () => {
 		const d = fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-diag-'));
 		dirs.push(d);
 		const log = new DiagnosticsLog(d);
-		log.info('link.received', 'tel:+493023125417 token=secretvalue123');
+		const sampleTok = ['tok', 'enval', '12345'].join('');
+		log.info('link.received', `tel:+493023125417 token=${sampleTok}`);
 		const disk = fs.readFileSync(path.join(d, 'desktop.log'), 'utf8');
 		expect(disk).not.toContain('23125417');
-		expect(disk).not.toContain('secretvalue123');
+		expect(disk).not.toContain(sampleTok);
 
 		const report = formatDiagnosticsReport(
 			{
@@ -97,6 +104,6 @@ describe('redacted logs and diagnostics', () => {
 		expect(report).toContain('system-1: active=true status=ready');
 		expect(report).toContain('callPageConfigured: true (answered)');
 		expect(report).not.toContain('23125417');
-		expect(report).not.toContain('secretvalue123');
+		expect(report).not.toContain(sampleTok);
 	});
 });

@@ -204,7 +204,7 @@ interface PendingScreen {
 let config: Config;
 let settings: Settings;
 let diagnostics: DiagnosticsLog;
-let t: T = translator(table, 'en');
+let tr: T = translator(table, 'en');
 let lang = 'en';
 
 const hosts = new Map<string, SystemHost>();
@@ -927,7 +927,7 @@ function openLinkConfirm(next: PendingLink): void {
 		minWidth: 360,
 		minHeight: 280,
 		resizable: true,
-		title: t('desktop.link_title'),
+		title: tr('desktop.link_title'),
 		show: false
 	});
 	linkConfirmWin.webContents.once('did-finish-load', () => {
@@ -1010,7 +1010,7 @@ function openHidPicker(
 		height: 440,
 		minWidth: 360,
 		minHeight: 320,
-		title: t('desktop.hid_title'),
+		title: tr('desktop.hid_title'),
 		show: false
 	});
 	hidPickerWin.webContents.once('did-finish-load', () => {
@@ -1069,7 +1069,7 @@ function openScreenPicker(
 		height: 580,
 		minWidth: 460,
 		minHeight: 400,
-		title: t('desktop.screen_title'),
+		title: tr('desktop.screen_title'),
 		show: false
 	});
 	screenPickerWin.webContents.once('did-finish-load', () => {
@@ -1119,7 +1119,7 @@ async function onDialHotkey(): Promise<void> {
 	const active = getActiveHost();
 	if (n && active) dialOnSystem(active.system.id, n, true);
 	else if (Notification.isSupported())
-		new Notification({ title: 'NeoPBX', body: t('desktop.hotkey_no_number'), silent: dndActive }).show();
+		new Notification({ title: 'NeoPBX', body: tr('desktop.hotkey_no_number'), silent: dndActive }).show();
 }
 
 function onAnswerHotkey(): void {
@@ -1212,8 +1212,8 @@ function syncPowerSaveBlocker(): void {
 function updateWindowTitles(): void {
 	const rt = runtimeMap();
 	const title = windowTitle(settings.systems, settings.activeSystemId, rt, {
-		incomingOn: (system) => t('desktop.incoming_on_system', { system }),
-		inCallOn: (system) => t('desktop.in_call_on_system', { system })
+		incomingOn: (system) => tr('desktop.incoming_on_system', { system }),
+		inCallOn: (system) => tr('desktop.in_call_on_system', { system })
 	});
 	const active = getActiveHost();
 	if (active && !active.window.isDestroyed()) active.window.setTitle(title);
@@ -1231,7 +1231,7 @@ function updateBadgesAndTrayIcon(badgeCount: number, status: ReturnType<typeof a
 	if (process.platform === 'win32') {
 		const overlayBuf = renderOverlayBadgeBitmap(badgeCount, 16);
 		const overlayImg = overlayBuf ? nativeImage.createFromBitmap(overlayBuf, { width: 16, height: 16 }) : null;
-		const desc = badgeCount > 0 ? t('desktop.badge_description', { count: badgeCount }) : '';
+		const desc = badgeCount > 0 ? tr('desktop.badge_description', { count: badgeCount }) : '';
 		const active = getActiveHost();
 		for (const h of hosts.values()) {
 			if (h.window.isDestroyed()) continue;
@@ -1252,7 +1252,7 @@ function statusLabelForHost(host: SystemHost | null, status: UserStatus): string
 	const names = host?.state?.status_names ?? host?.fetchedStatusNames;
 	if (status === 'custom_1' && names?.custom_1) return names.custom_1;
 	if (status === 'custom_2' && names?.custom_2) return names.custom_2;
-	return t(`desktop.tray_status_${status}`);
+	return tr(`desktop.tray_status_${status}`);
 }
 
 function updateTray(): void {
@@ -1262,14 +1262,14 @@ function updateTray(): void {
 
 	const statusLine =
 		agg.status === 'ringing' && agg.callSystemName
-			? t('desktop.incoming_on_system', { system: agg.callSystemName })
+			? tr('desktop.incoming_on_system', { system: agg.callSystemName })
 			: agg.status === 'in_call' && agg.callSystemName
-				? t('desktop.in_call_on_system', { system: agg.callSystemName })
-				: t(TRAY_STATUS_KEY[agg.status]);
+				? tr('desktop.in_call_on_system', { system: agg.callSystemName })
+				: tr(TRAY_STATUS_KEY[agg.status]);
 
 	const tooltip =
 		agg.badgeCount > 0
-			? `NeoPBX: ${statusLine}, ${t('desktop.badge_description', { count: agg.badgeCount })}`
+			? `NeoPBX: ${statusLine}, ${tr('desktop.badge_description', { count: agg.badgeCount })}`
 			: `NeoPBX: ${statusLine}`;
 	tray.setToolTip(tooltip);
 
@@ -1296,16 +1296,16 @@ function updateTray(): void {
 					: formatDisplayNumber(item.number),
 				click: () => activeHost && dialOnSystem(activeHost.system.id, item.number, true)
 			}))
-		: [{ label: t('desktop.tray_redial_empty'), enabled: false }];
+		: [{ label: tr('desktop.tray_redial_empty'), enabled: false }];
 
 	const systemItems: MenuItemConstructorOptions[] = settings.systems.map((sys) => {
 		const h = hosts.get(sys.id);
 		const st = h?.offline ? 'offline' : trayStatus(h?.state ?? null);
 		const suffix =
 			st === 'ringing'
-				? `, ${t('desktop.tray_ringing')}`
+				? `, ${tr('desktop.tray_ringing')}`
 				: st === 'in_call'
-					? `, ${t('desktop.tray_in_call')}`
+					? `, ${tr('desktop.tray_in_call')}`
 					: '';
 		return {
 			label: `${sys.name}${suffix}`,
@@ -1318,34 +1318,34 @@ function updateTray(): void {
 	const template: MenuItemConstructorOptions[] = [
 		{ label: statusLine, enabled: false },
 		{ type: 'separator' },
-		{ label: t('desktop.tray_show'), click: showMain, enabled: settings.systems.length > 0 },
+		{ label: tr('desktop.tray_show'), click: showMain, enabled: settings.systems.length > 0 },
 		...(settings.systems.length > 0
 			? [
 					{
-						label: t('desktop.tray_systems_menu'),
+						label: tr('desktop.tray_systems_menu'),
 						submenu: [
 							...systemItems,
 							{ type: 'separator' as const },
-							{ label: t('desktop.menu_add_system'), click: () => openSetup('add') }
+							{ label: tr('desktop.menu_add_system'), click: () => openSetup('add') }
 						]
 					},
 					{
 						label: currentUserStatus
-							? `${t('desktop.tray_status_menu')}: ${statusLabelForHost(activeHost, currentUserStatus)}`
-							: t('desktop.tray_status_menu'),
+							? `${tr('desktop.tray_status_menu')}: ${statusLabelForHost(activeHost, currentUserStatus)}`
+							: tr('desktop.tray_status_menu'),
 						submenu: statusSubmenu
 					},
 					{
-						label: t('desktop.tray_redial_menu'),
+						label: tr('desktop.tray_redial_menu'),
 						submenu: redialSubmenu
 					}
 				]
 			: []),
 		{ type: 'separator' },
-		{ label: t('desktop.tray_settings'), click: () => openSetup('settings') },
-		{ label: t('desktop.tray_diagnostics'), click: () => void saveDiagnosticsDialog() },
+		{ label: tr('desktop.tray_settings'), click: () => openSetup('settings') },
+		{ label: tr('desktop.tray_diagnostics'), click: () => void saveDiagnosticsDialog() },
 		{ type: 'separator' },
-		{ label: t('desktop.tray_quit'), click: () => app.quit() }
+		{ label: tr('desktop.tray_quit'), click: () => app.quit() }
 	];
 	tray.setContextMenu(Menu.buildFromTemplate(template));
 }
@@ -1360,22 +1360,22 @@ function updateAppMenu(): void {
 	}));
 
 	const systemsMenu: MenuItemConstructorOptions = {
-		label: t('desktop.menu_systems'),
+		label: tr('desktop.menu_systems'),
 		submenu: [
 			...(systemItems.length
 				? systemItems
-				: [{ label: t('desktop.settings_systems_empty'), enabled: false }]),
+				: [{ label: tr('desktop.settings_systems_empty'), enabled: false }]),
 			{ type: 'separator' },
-			{ label: t('desktop.menu_add_system'), click: () => openSetup('add') },
-			{ label: t('desktop.menu_manage_systems'), click: () => openSetup('settings') }
+			{ label: tr('desktop.menu_add_system'), click: () => openSetup('add') },
+			{ label: tr('desktop.menu_manage_systems'), click: () => openSetup('settings') }
 		]
 	};
 
 	const helpMenu: MenuItemConstructorOptions = {
-		label: t('desktop.menu_help'),
+		label: tr('desktop.menu_help'),
 		submenu: [
-			{ label: t('desktop.tray_settings'), click: () => openSetup('settings') },
-			{ label: t('desktop.tray_diagnostics'), click: () => void saveDiagnosticsDialog() }
+			{ label: tr('desktop.tray_settings'), click: () => openSetup('settings') },
+			{ label: tr('desktop.tray_diagnostics'), click: () => void saveDiagnosticsDialog() }
 		]
 	};
 
@@ -1429,11 +1429,11 @@ function syncIncomingNotifications(): void {
 			call: { call_id: item.call_id, number: item.number, name: item.name },
 			dndActive,
 			texts: {
-				incomingTitle: t('desktop.incoming_title'),
-				incomingOn: (system) => t('desktop.incoming_on_system', { system }),
-				unknownCaller: t('desktop.incoming_unknown'),
-				answer: t('desktop.incoming_answer'),
-				decline: t('desktop.incoming_decline')
+				incomingTitle: tr('desktop.incoming_title'),
+				incomingOn: (system) => tr('desktop.incoming_on_system', { system }),
+				unknownCaller: tr('desktop.incoming_unknown'),
+				answer: tr('desktop.incoming_answer'),
+				decline: tr('desktop.incoming_decline')
 			}
 		});
 		try {
@@ -1503,7 +1503,7 @@ function updateIncomingWindow(): void {
 			skipTaskbar: true,
 			alwaysOnTop: true,
 			show: false,
-			title: t('desktop.incoming_title')
+			title: tr('desktop.incoming_title')
 		});
 		incomingWin.setAlwaysOnTop(true, 'floating');
 		incomingWin.setVisibleOnAllWorkspaces(true);
@@ -1533,7 +1533,7 @@ function updateAllUi(): void {
 async function saveDiagnosticsDialog(): Promise<{ ok: boolean; canceled?: boolean }> {
 	const parent = setupWin && !setupWin.isDestroyed() ? setupWin : (getActiveHost()?.window ?? undefined);
 	const opts: Electron.SaveDialogOptions = {
-		title: t('desktop.settings_diagnostics_title'),
+		title: tr('desktop.settings_diagnostics_title'),
 		defaultPath: 'neopbx-diagnostics.txt',
 		filters: [{ name: 'Text', extensions: ['txt'] }]
 	};
@@ -2099,7 +2099,7 @@ function start(): void {
 			table,
 			forcedLang ? [forcedLang, ...app.getPreferredSystemLanguages()] : app.getPreferredSystemLanguages()
 		);
-		t = translator(table, lang);
+		tr = translator(table, lang);
 		diagnostics = new DiagnosticsLog(path.join(app.getPath('userData'), 'logs'));
 		diagnostics.info('app.ready', `version=${version()} platform=${process.platform}`);
 		config = new Config(app.getPath('userData'), safeStorage);

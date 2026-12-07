@@ -18,15 +18,15 @@ async function main(): Promise<void> {
 		if (renderCalls) renderCalls(calls);
 	});
 
-	const t = await setUpTexts();
+	const tr = await setUpTexts();
 	renderCalls = (calls) => {
 		current = calls[calls.length - 1] ?? null;
 		if (!current) return;
 		const title = current.multi_system
-			? t('desktop.incoming_on_system', { system: current.system_name })
-			: t('desktop.incoming_title');
+			? tr('desktop.incoming_on_system', { system: current.system_name })
+			: tr('desktop.incoming_title');
 		$('what').textContent = title;
-		$('who').textContent = current.name || current.number || t('desktop.incoming_unknown');
+		$('who').textContent = current.name || current.number || tr('desktop.incoming_unknown');
 		$('number').textContent = current.name ? current.number : '';
 		$('second-note').hidden = !current.other_call_active;
 		document.title = title;

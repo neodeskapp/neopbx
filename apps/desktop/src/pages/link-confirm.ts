@@ -20,7 +20,7 @@ async function main(): Promise<void> {
 		if (renderPrompt) renderPrompt(payload);
 	});
 
-	const t = await setUpTexts();
+	const tr = await setUpTexts();
 
 	const renderSystems = (payload: LinkPromptPayload) => {
 		const container = $('system-picker');
@@ -60,8 +60,8 @@ async function main(): Promise<void> {
 	};
 
 	renderPrompt = (payload) => {
-		document.title = t('desktop.link_title');
-		$('link-from').textContent = t('desktop.link_from', { scheme: `${payload.scheme}:` });
+		document.title = tr('desktop.link_title');
+		$('link-from').textContent = tr('desktop.link_from', { scheme: `${payload.scheme}:` });
 		$('link-number').textContent = payload.formatted || payload.number;
 		$('emergency-warning').hidden = !payload.emergency;
 		$<HTMLInputElement>('remember-default').checked = false;
