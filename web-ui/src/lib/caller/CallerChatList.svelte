@@ -5,11 +5,13 @@
 -->
 <script lang="ts">
 	import type { ChatConversation, Show } from '#lib/api/chat.ts';
-	import { previewText, SHOW_KEY } from '#lib/chat/logic.ts';
+	import { SHOW_KEY } from '#lib/chat/logic.ts';
 	import { dayKey, formatDate, formatNumber, formatTime } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { can } from '#lib/state/session.svelte.ts';
+	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import Avatar from './Avatar.svelte';
+	import { callerChatPreview, callerChatTitle } from './chat-peer.ts';
 	import Chips from './Chips.svelte';
 	import Glyph from './Glyph.svelte';
 	import ListState from './ListState.svelte';
@@ -97,17 +99,18 @@
 	{:else}
 		<ul class="np-chat-list" aria-label={t('chat.conversations')}>
 			{#each chat.conversations as c (c.id)}
+				{@const title = callerChatTitle(c, (n) => caller.nameOf(n))}
 				<li>
 					<Row
-						title={c.title}
-						detail={previewText(c, t)}
+						{title}
+						detail={callerChatPreview(c, t)}
 						strong={c.unread_count > 0}
 						selected={viewport.layout === 'wide' && chat.selectedId === c.id}
 						onclick={() => callerChat.open(c.id)}
 					>
 						{#snippet start()}
-							{#if initials(c.title)}
-								<Avatar name={c.title} />
+							{#if initials(title)}
+								<Avatar name={title} />
 							{:else}
 								<span class="avatar-glyph" aria-hidden="true"><Glyph name="chat" size={18} /></span>
 							{/if}
@@ -116,7 +119,10 @@
 							<span class="meta-end">
 								<span class="time">{timeLabel(c.last_message_at ?? c.created_at)}</span>
 								{#if c.unread_count > 0}
-									<span class="unread">{formatNumber(c.unread_count)}</span>
+									<span class="unread" aria-hidden="true">{formatNumber(c.unread_count)}</span>
+									<span class="sr-only"
+										>, {t('caller.system.unread', { count: formatNumber(c.unread_count) })}</span
+									>
 								{/if}
 							</span>
 						{/snippet}
@@ -199,8 +205,9 @@
 		border-radius: var(--np-radius-round);
 		background: var(--np-ink);
 		color: var(--np-inverse);
-		font-size: 11px;
+		font-size: var(--np-size-1);
 		font-weight: 600;
+		line-height: var(--np-line-1);
 		font-variant-numeric: var(--np-numbers);
 	}
 	.quiet {

@@ -316,7 +316,7 @@ test.describe('on a desktop', () => {
 
 	test('the phonebook: add a contact, find it, delete it', async ({ page }) => {
 		const tail = String(900 + Math.floor(Math.random() * 100));
-		const row = () => page.getByRole('listitem').filter({ hasText: '+493023125' + tail });
+		const row = () => page.getByRole('listitem').filter({ hasText: '+49 30 23125 ' + tail });
 		await openCaller(page, '/phone/contacts?tab=personal');
 		await expect(page.getByText('Paula Fernhill')).toBeVisible();
 		await page.getByRole('button', { name: 'Add contact' }).click();
@@ -517,7 +517,8 @@ test.describe('on a desktop', () => {
 		await addBtn.click();
 		const sheet = dialog(page, 'Add contact');
 		const workInput = sheet.getByRole('textbox', { name: 'Work' });
-		await expect(workInput).toHaveValue(extNumber.replace(/\s+/g, ''));
+		await expect(workInput).toHaveValue(extNumber);
+		await expect(sheet.getByText(/Write numbers as you dial them/)).toHaveCount(0);
 		await sheet.getByRole('textbox', { name: 'Company' }).fill('Nordlicht Backhaus');
 		const created = page.waitForResponse(
 			(r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/phonebook'
@@ -569,6 +570,10 @@ test.describe('on a desktop', () => {
 		await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
 		const list = page.getByRole('list', { name: 'Conversations' });
 		await expect(list).toBeVisible();
+		// External customer numbers are formatted and never repeated at the start of the preview line
+		const customerRow = list.locator('.np-row', { hasText: '+49 30 23125 821' });
+		await expect(customerRow).toBeVisible();
+		await expect(customerRow.locator('.copy span')).not.toContainText('23125');
 		await list
 			.getByRole('button', { name: /^(\d+ )?Ben Schulz\b/ })
 			.first()
@@ -591,9 +596,11 @@ test.describe('on a desktop', () => {
 		await side.getByRole('button', { name: 'Back to the conversations' }).click();
 		await expect(side.getByRole('heading', { level: 2, name: 'Favourites' })).toBeVisible();
 
-		// Quiet phonebook passes axe in light and dark
+		// Quiet phonebook formats numbers and passes axe in light and dark
 		await openCaller(page, '/phone/contacts?tab=personal');
 		await expect(page.getByText('Paula Fernhill')).toBeVisible();
+		await expect(page.getByText(/\+49 30 23125 \d{3}/).first()).toBeVisible();
+		await expect(page.getByText(/\+493023125/)).toHaveCount(0);
 		await expectNoAxeViolations(page);
 	});
 

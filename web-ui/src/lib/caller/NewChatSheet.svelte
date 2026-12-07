@@ -12,6 +12,7 @@
 		type ChatPersonResult,
 		type ChatSMSNumber
 	} from '#lib/api/chat.ts';
+	import { formatPhone } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { can } from '#lib/state/session.svelte.ts';
 	import Avatar from './Avatar.svelte';
@@ -187,7 +188,7 @@
 				<span>{t('chat.sms_from')}</span>
 				<select bind:value={smsNumberId}>
 					{#each smsNumbers as n (n.id)}
-						<option value={n.id}>{n.number}</option>
+						<option value={n.id}>{formatPhone(n.number)}</option>
 					{/each}
 				</select>
 			</label>

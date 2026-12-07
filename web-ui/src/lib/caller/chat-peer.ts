@@ -4,8 +4,15 @@
  * already in a phonebook, and prefilling the contact sheet from a call.
  */
 
-import { listPeople, startConversation, type ChatPersonResult } from '#lib/api/chat.ts';
+import {
+	listPeople,
+	startConversation,
+	type ChatConversation,
+	type ChatPersonResult
+} from '#lib/api/chat.ts';
 import { listPhonebook, type NumberKind } from '#lib/api/phonebook.ts';
+import { systemText } from '#lib/chat/logic.ts';
+import { formatNumber, formatPhone } from '#lib/i18n/format.ts';
 
 export interface ContactPrefill {
 	first_name: string;
@@ -45,11 +52,61 @@ export async function openDirectChat(accountId: string): Promise<string> {
 	return conv.id;
 }
 
+const PHONE_TEXT = /^(?:\+|00|0\d)[\d\s()./-]{5,}$/;
+
+/** Formats a string as a Quiet phone number when it looks like one, keeping names as-is. */
+export function formatIfPhone(value: string): string {
+	const s = value.trim();
+	return PHONE_TEXT.test(s) ? formatPhone(s) : value;
+}
+
+/** Title of a chat conversation in the caller: resolves known phonebook names and formats numbers. */
+export function callerChatTitle(
+	c: Pick<ChatConversation, 'kind' | 'title' | 'contact'>,
+	nameOf?: (number: string) => string
+): string {
+	if (c.kind === 'external') {
+		const addr = c.contact?.address ?? '';
+		const known = c.contact?.name || (addr && nameOf ? nameOf(addr) : '');
+		if (known) return known;
+		return formatPhone(addr || c.title);
+	}
+	return formatIfPhone(c.title);
+}
+
+/**
+ * One-line preview for a conversation in the caller's chat list: never repeats
+ * an external customer's own number or name on the second line, and formats
+ * phone-number author names when shown.
+ */
+export function callerChatPreview(
+	c: ChatConversation,
+	t: (key: string, params?: Record<string, string | number>) => string
+): string {
+	const m = c.last_message;
+	if (!m) return '';
+	if (m.deleted) return t('chat.message_deleted');
+	if (m.system) return systemText(m.system, t);
+	const text = m.text || (m.files ? t('chat.files_count', { count: formatNumber(m.files) }) : '');
+	if (c.kind === 'direct' || !m.author_name) return text;
+	if (c.kind === 'external') {
+		const addr = c.contact?.address ?? '';
+		const byCustomer =
+			m.author_name === c.title ||
+			m.author_name === c.contact?.name ||
+			(addr !== '' && (m.author_name === addr || samePhoneNumber(m.author_name, addr)));
+		if (byCustomer) return text;
+	}
+	return t('chat.preview_by', { name: formatIfPhone(m.author_name), text });
+}
+
 /** Reports whether the number is already stored in the personal or company phonebook. */
 export async function isNumberInPhonebook(number: string, signal?: AbortSignal): Promise<boolean> {
 	const q = number.trim();
 	if (!q) return false;
-	const page = await listPhonebook({ search: q, limit: 20 }, signal);
+	const digits = phoneDigits(q);
+	const search = digits.length >= 6 ? digits : q;
+	const page = await listPhonebook({ search, limit: 20 }, signal);
 	return page.items.some((e) => e.numbers.some((n) => samePhoneNumber(n.number, q)));
 }
 

@@ -806,6 +806,8 @@
 		padding: 0 var(--np-space-3);
 		border-bottom: 1px solid var(--np-line);
 		overflow-x: auto;
+		overflow-y: hidden;
+		scrollbar-width: none;
 	}
 	.list-tab {
 		position: relative;
@@ -823,7 +825,7 @@
 	.list-tab[aria-current='page']::after {
 		position: absolute;
 		inset-inline: var(--np-space-3);
-		bottom: -1px;
+		bottom: 0;
 		height: 2px;
 		background: var(--np-ink);
 		content: '';

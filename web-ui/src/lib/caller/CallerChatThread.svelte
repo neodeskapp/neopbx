@@ -20,11 +20,12 @@
 		type ChatMessage
 	} from '#lib/api/chat.ts';
 	import { dayBreaks, DELIVERY_KEY, startsGroup, STATE_KEY, systemText } from '#lib/chat/logic.ts';
-	import { dayKey, formatBytes, formatNumber, formatTime } from '#lib/i18n/format.ts';
+	import { dayKey, formatBytes, formatNumber, formatPhone, formatTime } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import Btn from './Btn.svelte';
+	import { callerChatTitle, formatIfPhone } from './chat-peer.ts';
 	import Glyph from './Glyph.svelte';
 	import LineRow from './LineRow.svelte';
 	import ListState from './ListState.svelte';
@@ -45,6 +46,21 @@
 
 	const chat = callerChat.state;
 	const c = $derived(chat.current);
+	const title = $derived(c ? callerChatTitle(c, (n) => caller.nameOf(n)) : '');
+	const externalNumber = $derived(
+		c?.kind === 'external' && c.contact?.address ? formatPhone(c.contact.address) : ''
+	);
+	const externalSubtitle = $derived(
+		c?.kind === 'external'
+			? [
+					externalNumber && externalNumber !== title ? externalNumber : '',
+					t(STATE_KEY[c.state] ?? 'chat.state.active'),
+					c.assignee ? t('chat.taken_by', { name: c.assignee.name }) : ''
+				]
+					.filter(Boolean)
+					.join(', ')
+			: ''
+	);
 	const me = $derived(session.raw?.user.id ?? '');
 	const callBusy = $derived(
 		upCalls(caller.phone?.snapshot ?? null).length > 0 || caller.phone?.snapshot.registration !== 'registered'
@@ -239,7 +255,7 @@
 	}
 </script>
 
-<section class={['np-chat-thread', side && 'side']} aria-label={c ? c.title : t('chat.no_conversation')}>
+<section class={['np-chat-thread', side && 'side']} aria-label={c ? title : t('chat.no_conversation')}>
 	{#if c}
 		<header class="head">
 			{#if !side}
@@ -253,7 +269,7 @@
 				</button>
 			{/if}
 			<div class="title-col">
-				<h2>{c.title}</h2>
+				<h2>{title}</h2>
 				{#if peerPresence}
 					<p class="sub">
 						<PresenceMark mark={peerPresence.mark} />
@@ -262,11 +278,7 @@
 				{:else if c.kind === 'group' || c.kind === 'department'}
 					<p class="sub">{t('chat.members_count', { count: formatNumber(c.member_count) })}</p>
 				{:else if c.kind === 'external'}
-					<p class="sub">
-						{t(STATE_KEY[c.state] ?? 'chat.state.active')}{#if c.assignee}, {t('chat.taken_by', {
-								name: c.assignee.name
-							})}{/if}
-					</p>
+					<p class="sub">{externalSubtitle}</p>
 				{/if}
 			</div>
 			<div class="head-actions">
@@ -275,7 +287,7 @@
 						type="button"
 						class="call-btn"
 						disabled={callBusy}
-						aria-label={t('webcaller.favourites.call_name', { name: c.title })}
+						aria-label={t('webcaller.favourites.call_name', { name: title })}
 						onclick={() => void ui.dial(callNumber)}
 					>
 						<Glyph name="call" size={20} />
@@ -324,11 +336,15 @@
 				{#if chat.messages.length === 0}
 					<p class="empty">{t('chat.no_messages')}</p>
 				{:else}
-					<ol class="messages" aria-label={t('chat.messages_label', { title: c.title })}>
+					<ol class="messages" aria-label={t('chat.messages_label', { title })}>
 						{#each chat.messages as m, i (m.id)}
 							{@const prev = chat.messages[i - 1]}
 							{@const mine = isMine(m)}
-							{@const showAuthor = !mine && c.kind !== 'direct' && startsGroup(prev, m)}
+							{@const showAuthor =
+								!mine &&
+								c.kind !== 'direct' &&
+								!(c.kind === 'external' && m.author.kind === 'contact') &&
+								startsGroup(prev, m)}
 							{@const deliveryKey = m.delivery ? DELIVERY_KEY[m.delivery] : undefined}
 							{#if breaks.has(m.id)}
 								<li class="day" aria-hidden="true">{dayWord(m.created_at)}</li>
@@ -338,7 +354,7 @@
 							{:else}
 								<li class={['msg', mine ? 'mine' : 'theirs', m.id.startsWith('pending-') && 'pending']}>
 									{#if showAuthor && m.author.name}
-										<span class="author">{m.author.name}</span>
+										<span class="author">{formatIfPhone(m.author.name)}</span>
 									{/if}
 									<div class="bubble">
 										{#if m.deleted}
@@ -456,7 +472,7 @@
 						bind:value={draft}
 						rows="1"
 						placeholder={t('caller.chat.write')}
-						aria-label={t('chat.message_to', { title: c.title })}
+						aria-label={t('chat.message_to', { title })}
 						oninput={() => chat.typed()}
 						onkeydown={(e) => {
 							if (e.key === 'Enter' && !e.shiftKey) {
@@ -549,10 +565,10 @@
 	open={confirmKind !== null && c !== null}
 	title={c
 		? confirmKind === 'close'
-			? t('chat.close_title', { title: c.title })
+			? t('chat.close_title', { title })
 			: confirmKind === 'leave'
-				? t('chat.leave_title', { title: c.title })
-				: t('chat.delete_title', { title: c.title })
+				? t('chat.leave_title', { title })
+				: t('chat.delete_title', { title })
 		: ''}
 	kind="chat-confirm"
 	mode={viewport.sheetMode}
@@ -582,8 +598,16 @@
 		flex: none;
 		align-items: center;
 		gap: var(--np-space-2);
-		padding: var(--np-space-4) var(--np-space-4) var(--np-space-3);
+		min-height: 72px;
+		padding: var(--np-space-3) var(--np-space-4);
 		border-bottom: 1px solid var(--np-line);
+	}
+	.side .head,
+	.side .scroll,
+	.side .typing,
+	.side .banner,
+	.side .composer {
+		padding-inline: var(--np-space-5);
 	}
 	.title-col {
 		flex: 1;
@@ -640,8 +664,8 @@
 		display: inline-grid;
 		flex: none;
 		place-items: center;
-		width: 40px;
-		height: 40px;
+		width: var(--np-touch);
+		height: var(--np-touch);
 		padding: 0;
 		border: 0;
 		border-radius: var(--np-radius-round);
@@ -846,13 +870,26 @@
 		white-space: nowrap;
 	}
 	.rm {
+		position: relative;
 		display: inline-grid;
 		place-items: center;
+		width: 24px;
+		height: 24px;
 		padding: 0;
 		border: 0;
+		border-radius: var(--np-radius-round);
 		background: none;
 		color: var(--np-ink-2);
 		cursor: pointer;
+	}
+	.rm::after {
+		position: absolute;
+		inset: -10px;
+		content: '';
+	}
+	.rm:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: 2px;
 	}
 	.empty {
 		margin: var(--np-space-6) var(--np-space-4);

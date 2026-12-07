@@ -14,6 +14,7 @@
 		type PhonebookEntry,
 		type PhonebookScope
 	} from '#lib/api/phonebook.ts';
+	import { formatPhone } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { KIND_KEY } from '#lib/webcaller/contacts.ts';
 	import Btn from './Btn.svelte';
@@ -63,9 +64,9 @@
 		email = entry?.email ?? initial?.email ?? '';
 		const n: Record<NumberKind, string> = { work: '', mobile: '', home: '', fax: '', other: '' };
 		if (entry) {
-			for (const x of entry.numbers) n[x.kind] = x.number;
+			for (const x of entry.numbers) n[x.kind] = formatPhone(x.number);
 		} else if (initial?.numbers) {
-			for (const k of NUMBER_KINDS) n[k] = initial.numbers[k] ?? '';
+			for (const k of NUMBER_KINDS) n[k] = initial.numbers[k] ? formatPhone(initial.numbers[k]) : '';
 		}
 		numbers = n;
 		error = '';
@@ -152,15 +153,7 @@
 		{#each NUMBER_KINDS as k (k)}
 			<div class="field">
 				<label for="{uid}-{k}">{t(KIND_KEY[k])}</label>
-				<input
-					id="{uid}-{k}"
-					type="tel"
-					inputmode="tel"
-					bind:value={numbers[k]}
-					autocomplete="off"
-					aria-describedby={k === 'work' ? `${uid}-hint` : undefined}
-				/>
-				{#if k === 'work'}<p id="{uid}-hint" class="hint">{t('webcaller.contacts.number_hint')}</p>{/if}
+				<input id="{uid}-{k}" type="tel" inputmode="tel" bind:value={numbers[k]} autocomplete="off" />
 			</div>
 		{/each}
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -198,12 +191,6 @@
 	input:focus-visible {
 		outline: 2px solid var(--np-focus);
 		outline-offset: 2px;
-	}
-	.hint {
-		margin: 0;
-		color: var(--np-ink-2);
-		font-size: var(--np-size-1);
-		line-height: var(--np-line-1);
 	}
 	.error {
 		margin: 0;

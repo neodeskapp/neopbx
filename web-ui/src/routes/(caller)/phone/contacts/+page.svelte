@@ -29,7 +29,7 @@
 	import Sheet from '#lib/caller/Sheet.svelte';
 	import { ui } from '#lib/caller/ui.svelte.ts';
 	import { viewport } from '#lib/caller/viewport.svelte.ts';
-	import { formatNumber } from '#lib/i18n/format.ts';
+	import { formatNumber, formatPhone } from '#lib/i18n/format.ts';
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import { ERROR_KEY } from '#lib/softphone/labels.ts';
@@ -220,11 +220,36 @@
 			importing = false;
 		}
 	}
+	function onMenuKeydown(e: KeyboardEvent) {
+		if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+		const root = e.currentTarget;
+		if (!(root instanceof HTMLElement)) return;
+		const items = [...root.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')];
+		if (items.length === 0) return;
+		e.preventDefault();
+		const cur = items.indexOf(document.activeElement as HTMLElement);
+		const next =
+			e.key === 'Home'
+				? 0
+				: e.key === 'End'
+					? items.length - 1
+					: e.key === 'ArrowDown'
+						? (cur + 1) % items.length
+						: (cur - 1 + items.length) % items.length;
+		items[next]?.focus();
+	}
+
+	function contactLine(e: PhonebookEntry): string {
+		const parts: string[] = [];
+		if (e.company && e.company !== e.display_name) parts.push(e.company);
+		for (const x of e.numbers) parts.push(`${t(KIND_KEY[x.kind])} ${formatPhone(x.number)}`);
+		return parts.join(', ');
+	}
 </script>
 
 <section class="np-book" aria-label={t('webcaller.nav.contacts')}>
 	<header class="head">
-		<a class="back" href={link('/phone/team')}>
+		<a class="back" href={link('/phone/team')} aria-label={t('caller.team.back')}>
 			<Glyph name="back" size={18} />
 			<span>{t('caller.tabs.team')}</span>
 		</a>
@@ -350,12 +375,7 @@
 					<Avatar name={e.display_name} />
 					<div class="copy">
 						<strong>{e.display_name}</strong>
-						<span class="sub">
-							{#if e.company && e.company !== e.display_name}<span>{e.company}</span>{/if}
-							{#each e.numbers as x (x.kind)}
-								<span>{t(KIND_KEY[x.kind])} <span class="num">{x.number}</span></span>
-							{/each}
-						</span>
+						<span class="sub num">{contactLine(e)}</span>
 					</div>
 					<div class="row-actions">
 						{#if n}
@@ -409,7 +429,9 @@
 		<div
 			class="menu-list"
 			role="menu"
+			tabindex="-1"
 			aria-label={t('webcaller.contacts.actions_for', { name: entry.display_name })}
+			onkeydown={onMenuKeydown}
 		>
 			{#each entry.numbers.filter((x) => x.kind !== 'fax' && x.number !== first) as x (x.kind)}
 				<button
@@ -485,7 +507,13 @@
 	anchor={moreAnchor}
 	onclose={() => (moreOpen = false)}
 >
-	<div class="menu-list" role="menu" aria-label={t('webcaller.contacts.more')}>
+	<div
+		class="menu-list"
+		role="menu"
+		tabindex="-1"
+		aria-label={t('webcaller.contacts.more')}
+		onkeydown={onMenuKeydown}
+	>
 		<button
 			type="button"
 			class="menu-item"
@@ -569,7 +597,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: var(--np-space-1);
-		min-height: 36px;
+		min-height: var(--np-touch);
 		color: var(--np-ink-2);
 		font-size: var(--np-size-2);
 		text-decoration: none;
