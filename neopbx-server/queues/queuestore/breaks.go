@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
@@ -41,18 +42,24 @@ var (
 	errBreakReasonNotFound = problem(http.StatusNotFound, "not_found")
 )
 
+func isDisallowedBreakRune(r rune) bool {
+	return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' || r == '\ufeff'
+}
+
 func checkBreakReasonName(name string) error {
-	if name != strings.TrimSpace(name) || name == "" || utf8.RuneCountInString(name) > 80 ||
-		strings.ContainsFunc(name, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+	if !utf8.ValidString(name) || name != strings.TrimSpace(name) || name == "" || utf8.RuneCountInString(name) > 80 ||
+		strings.ContainsFunc(name, isDisallowedBreakRune) {
 		return calling.ErrNameInvalid
 	}
 	return nil
 }
 
 func checkBreakReasonText(reason string) (string, error) {
+	if !utf8.ValidString(reason) {
+		return "", errBreakReasonInvalid
+	}
 	reason = strings.TrimSpace(reason)
-	if utf8.RuneCountInString(reason) > 120 ||
-		strings.ContainsFunc(reason, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+	if utf8.RuneCountInString(reason) > 120 || strings.ContainsFunc(reason, isDisallowedBreakRune) {
 		return "", errBreakReasonInvalid
 	}
 	return reason, nil

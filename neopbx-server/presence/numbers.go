@@ -25,15 +25,15 @@ type Number struct {
 //   - the extension's forwarding mobile_number only for the caller's own
 //     extension or when g holds status.edit, extension.view or
 //     extension.edit in the extension's department;
-//   - phonebook numbers matching the extension's name or linked account
-//     name/email from the caller's personal phonebook and the company
-//     phonebooks g reaches via phonebook.view (and published departments
-//     outside multi-company mode).
+//   - phonebook numbers matching the extension's name (or its linked
+//     account's name/email when g may read that account) from the caller's
+//     personal phonebook and the company phonebooks g reaches via
+//     phonebook.view (and published departments outside multi-company mode).
 func (s *Service) fillNumbers(ctx context.Context, g *access.Grants, w *World, seen Seen, page []Entry) error {
 	for i := range page {
 		page[i].Numbers = []Number{}
 	}
-	if len(page) == 0 {
+	if len(page) == 0 || (g != nil && g.Restricted) {
 		return nil
 	}
 
@@ -60,7 +60,7 @@ func (s *Service) fillNumbers(ctx context.Context, g *access.Grants, w *World, s
 		seenNumbers[i] = map[string]bool{}
 		extTextArgs = append(extTextArgs, strconv.FormatInt(e.ExtensionID, 10))
 		x := w.Extensions[e.ExtensionID]
-		if x.AccountID != nil {
+		if x.AccountID != nil && mayReadAccountDetails(g, x) {
 			accountArgs = append(accountArgs, *x.AccountID)
 			extByAccount[*x.AccountID] = i
 		}
@@ -123,7 +123,7 @@ func (s *Service) fillNumbers(ctx context.Context, g *access.Grants, w *World, s
 	}
 
 	// 3. Phonebook numbers the caller may already see via GET /api/phonebook.
-	if g == nil || g.AccountID == 0 {
+	if g == nil || g.Restricted || g.AccountID == 0 {
 		return nil
 	}
 	byName := map[string][]int{}
@@ -207,7 +207,7 @@ func (s *Service) fillNumbers(ctx context.Context, g *access.Grants, w *World, s
 }
 
 func mayReadForwarding(g *access.Grants, x Ext) bool {
-	if g == nil {
+	if g == nil || g.Restricted {
 		return false
 	}
 	if x.AccountID != nil && *x.AccountID == g.AccountID {
@@ -216,6 +216,16 @@ func mayReadForwarding(g *access.Grants, x Ext) bool {
 	return g.HasIn("status.edit", x.DepartmentID) ||
 		g.HasIn("extension.view", x.DepartmentID) ||
 		g.HasIn("extension.edit", x.DepartmentID)
+}
+
+func mayReadAccountDetails(g *access.Grants, x Ext) bool {
+	if g == nil || g.Restricted || x.AccountID == nil {
+		return false
+	}
+	if *x.AccountID == g.AccountID {
+		return true
+	}
+	return g.HasIn("account.view", x.DepartmentID) || g.HasIn("account.edit", x.DepartmentID)
 }
 
 func phonebookCompanyScope(g *access.Grants, w *World) access.Scope {

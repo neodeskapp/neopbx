@@ -28981,7 +28981,7 @@
           "voicemail"
         ],
         "summary": "List voicemail boxes a message may be forwarded to",
-        "description": "Enabled mailboxes (id, number, name, kind) in the caller's visible directory (own departments, presence.view, voicemail.view or voicemail.edit departments, own or shared box departments, and published departments outside multi-company mode). Requires voicemail access (an extension or voicemail.view/edit); accounts without it receive an empty list.",
+        "description": "Enabled mailboxes (id, number, name, kind) in the caller's visible directory (own departments, presence.view, voicemail.view or voicemail.edit departments, and published departments outside multi-company mode) plus the caller's own mailbox and, outside multi-company mode, the specific shared mailboxes the caller's extension is a member of. Requires voicemail access (an extension or voicemail.view/edit); accounts without it receive an empty list.",
         "security": [
           {
             "session": []
@@ -64453,7 +64453,7 @@
           "trunk_id": { "type": "string" },
           "trunk_name": {
             "type": "string",
-            "description": "Display name of the trunk when the leg used one; omitted otherwise."
+            "description": "Display name of the trunk when the leg used one and the trunk is visible to the caller's trunk.view or call.view departments; omitted otherwise."
           },
           "number": { "type": "string" },
           "started_at": {
@@ -64985,7 +64985,7 @@
           },
           "trunk_name": {
             "type": "string",
-            "description": "Display name of the trunk when the segment used one; omitted otherwise."
+            "description": "Display name of the trunk when the segment used one and the trunk is visible to the caller's trunk.view or call.view departments; omitted otherwise."
           },
           "target_kind": {
             "type": "string",
@@ -64997,7 +64997,7 @@
           },
           "queue_name": {
             "type": "string",
-            "description": "Display name of the queue when target_kind is queue; omitted otherwise."
+            "description": "Display name of the queue when target_kind is queue and the caller holds queue.view/edit in its department or is an agent or supervisor of it; omitted otherwise."
           },
           "started_at": {
             "type": "string",
@@ -65084,7 +65084,7 @@
           "trunk_id": { "type": "string" },
           "trunk_name": {
             "type": "string",
-            "description": "Display name of the call's trunk on GET /api/calls/{id}; omitted when absent."
+            "description": "Display name of the call's trunk on GET /api/calls/{id} when visible to the caller's trunk.view or call.view departments; omitted otherwise."
           },
           "did": { "type": "string" },
           "outbound_rule_id": { "type": "string" },

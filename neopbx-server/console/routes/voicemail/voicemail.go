@@ -281,13 +281,15 @@ func (h *handlers) myBoxes(w http.ResponseWriter, r *http.Request) {
 }
 
 // forwardTargets serves GET /api/voicemail/forward-targets. Any signed-in
-// account with voicemail access (an extension with a mailbox or shared-box
-// membership, or voicemail.view / voicemail.edit) receives the enabled
-// mailboxes in its visible directory (own departments, presence.view,
-// voicemail.view/edit departments, own/shared box departments, and outside
-// multi-company mode published departments). Accounts with no voicemail
-// access receive an empty list, and in multi-company mode mailboxes of
-// other companies are never returned.
+// account with voicemail access (an extension, or voicemail.view /
+// voicemail.edit) receives the enabled mailboxes in its visible directory
+// (own departments, presence.view, voicemail.view/edit departments, and
+// outside multi-company mode published departments) plus its own mailbox
+// and, outside multi-company mode, the specific shared mailboxes its
+// extension is a member of. Shared-box membership in an unpublished
+// department never exposes the rest of that department. Accounts with no
+// voicemail access receive an empty list, and in multi-company mode
+// mailboxes of other companies are never returned.
 func (h *handlers) forwardTargets(w http.ResponseWriter, r *http.Request) {
 	limit, offset, ok := kit.PageParams(w, r, 50, 500)
 	if !ok {
@@ -295,7 +297,12 @@ func (h *handlers) forwardTargets(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	g := authn.Grants(r)
-	ext := h.ownExtension(r)
+	var ext int64
+	if p := authn.From(r); p != nil {
+		if x, found, err := calling.ExtensionOfAccount(ctx, h.d.Store, p.Account.ID); err == nil && found {
+			ext = x.ID
+		}
+	}
 	viewScope := g.Scope(PermView)
 	editScope := g.Scope(PermEdit)
 	if ext == 0 && viewScope.None() && editScope.None() {
@@ -331,16 +338,6 @@ func (h *handlers) forwardTargets(w http.ResponseWriter, r *http.Request) {
 		for _, id := range editScope.IDs {
 			seen[id] = true
 		}
-		if ext != 0 {
-			boxDepts, err := vm.MemberBoxDepartments(ctx, h.d.Store, ext)
-			if err != nil {
-				routeutil.Internal(w, r, "read the boxes", err)
-				return
-			}
-			for _, id := range boxDepts {
-				seen[id] = true
-			}
-		}
 		ids := make([]int64, 0, len(seen))
 		for id := range seen {
 			ids = append(ids, id)
@@ -348,7 +345,7 @@ func (h *handlers) forwardTargets(w http.ResponseWriter, r *http.Request) {
 		slices.Sort(ids)
 		scope = access.Scope{IDs: ids}
 	}
-	list, total, err := vm.ListForwardTargets(ctx, h.d.Store, scope, r.URL.Query().Get("search"), limit, offset)
+	list, total, err := vm.ListForwardTargets(ctx, h.d.Store, scope, ext, multi, r.URL.Query().Get("search"), limit, offset)
 	if err != nil {
 		routeutil.Internal(w, r, "list forward targets", err)
 		return

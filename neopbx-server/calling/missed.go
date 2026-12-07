@@ -35,6 +35,10 @@ func readMissedSeen(ctx context.Context, q store.Querier, accountID int64) (*htt
 	return &seen, nil
 }
 
+// missedCallOutcomesWhere excludes non-call journal rows (feature codes and
+// directed pickup attempts that never rang the target extension).
+const missedCallOutcomesWhere = `outcome NOT IN ('', 'feature', 'nothing_to_pick_up', 'pickup_refused', 'self_call')`
+
 // CountUnseenMissedCalls counts ended unanswered calls directed to extID
 // (not originated by extID) after the account's missed_calls_seen watermark.
 // When extID is empty, Unseen is 0.
@@ -52,13 +56,15 @@ func CountUnseenMissedCalls(ctx context.Context, q store.Querier, accountID int6
 		err = q.QueryRow(ctx, `
 			SELECT COUNT(*) FROM calls
 			WHERE to_extension_id = ? AND from_extension_id <> ?
-			  AND answered_at IS NULL AND ended_at IS NOT NULL`,
+			  AND answered_at IS NULL AND ended_at IS NOT NULL
+			  AND `+missedCallOutcomesWhere,
 			extID, extID).Scan(&n)
 	} else {
 		err = q.QueryRow(ctx, `
 			SELECT COUNT(*) FROM calls
 			WHERE to_extension_id = ? AND from_extension_id <> ?
 			  AND answered_at IS NULL AND ended_at IS NOT NULL
+			  AND `+missedCallOutcomesWhere+`
 			  AND ended_at > ?`,
 			extID, extID, store.TimeValue(seen.Time)).Scan(&n)
 	}
@@ -79,7 +85,8 @@ func LatestMissedCallTime(ctx context.Context, q store.Querier, extID string) (t
 	err := q.QueryRow(ctx, `
 		SELECT MAX(ended_at) FROM calls
 		WHERE to_extension_id = ? AND from_extension_id <> ?
-		  AND answered_at IS NULL AND ended_at IS NOT NULL`,
+		  AND answered_at IS NULL AND ended_at IS NOT NULL
+		  AND `+missedCallOutcomesWhere,
 		extID, extID).Scan(&latest)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("latest missed call: %w", err)

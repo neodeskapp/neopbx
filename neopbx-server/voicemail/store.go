@@ -262,32 +262,21 @@ type ForwardTarget struct {
 	Kind   string `json:"kind"`
 }
 
-// MemberBoxDepartments returns the distinct department ids of mailboxes
-// owned by extensionID or where extensionID is a shared-box member.
-func MemberBoxDepartments(ctx context.Context, q store.Querier, extensionID int64) ([]int64, error) {
-	rows, err := q.Query(ctx,
-		`SELECT DISTINCT b.department_id FROM voicemail_boxes b
-		WHERE b.extension_id = ?
-		   OR EXISTS (SELECT 1 FROM voicemail_box_members m WHERE m.box_id = b.id AND m.extension_id = ?)`,
-		extensionID, extensionID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []int64
-	for rows.Next() {
-		var d int64
-		if err := rows.Scan(&d); err != nil {
-			return nil, err
-		}
-		out = append(out, d)
-	}
-	return out, rows.Err()
-}
-
-// ListForwardTargets lists enabled mailboxes within scope, ordered by number.
-func ListForwardTargets(ctx context.Context, q store.Querier, scope access.Scope, search string, limit, offset int) ([]ForwardTarget, int, error) {
+// ListForwardTargets lists enabled mailboxes within scope (plus, when
+// ownExtensionID > 0, that extension's own mailbox and, outside
+// multi-company mode, the specific shared mailboxes it is a member of),
+// ordered by number.
+func ListForwardTargets(ctx context.Context, q store.Querier, scope access.Scope, ownExtensionID int64, multiCompany bool, search string, limit, offset int) ([]ForwardTarget, int, error) {
 	scoped, args := scope.SQL("b.department_id")
+	if !scope.All && ownExtensionID > 0 {
+		if multiCompany {
+			scoped = "(" + scoped + " OR b.extension_id = ?)"
+			args = append(args, ownExtensionID)
+		} else {
+			scoped = "(" + scoped + " OR b.extension_id = ? OR EXISTS (SELECT 1 FROM voicemail_box_members m WHERE m.box_id = b.id AND m.extension_id = ?))"
+			args = append(args, ownExtensionID, ownExtensionID)
+		}
+	}
 	cond := "b.enabled = 1 AND (b.extension_id IS NOT NULL OR b.kind = 'shared') AND " + scoped
 	if search != "" {
 		like := "%" + store.EscapeLike(strings.ToLower(search)) + "%"

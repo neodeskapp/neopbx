@@ -424,18 +424,55 @@ func TestCallDetailResolvesNamesWithPermissionBoundaries(t *testing.T) {
 		bob := s.login("bob", "bob-password", "192.0.2.32")
 		supMgr := s.login("supmgr", "supmgr-password", "192.0.2.33")
 
-		// Plain user Alice gets trunk, queue, and her own device names on her inbound call.
+		// Plain user Alice gets her own device name on her inbound call, never
+		// trunk_name (plain users lack trunk.view and call.view) and never
+		// queue_name for a queue she is not an agent or supervisor of.
 		supCall := alice.do("GET", "/api/calls/call-support-q", nil).want(t, 200, "alice own inbound").data()
-		if supCall["trunk_name"] != "Carrier North" || supCall["answered_device_name"] != "Alice Desk" {
-			t.Fatalf("alice inbound names: trunk=%v answered_dev=%v", supCall["trunk_name"], supCall["answered_device_name"])
+		if _, leaked := supCall["trunk_name"]; leaked {
+			t.Fatalf("plain user alice learned trunk_name: %v", supCall["trunk_name"])
+		}
+		if supCall["answered_device_name"] != "Alice Desk" {
+			t.Fatalf("alice inbound answered_device_name: %v", supCall["answered_device_name"])
 		}
 		legs := supCall["legs"].([]any)
-		if legs[0].(map[string]any)["trunk_name"] != "Carrier North" || legs[1].(map[string]any)["device_name"] != "Alice Desk" {
-			t.Fatalf("alice inbound leg names: %v", legs)
+		if _, leaked := legs[0].(map[string]any)["trunk_name"]; leaked {
+			t.Fatalf("plain user alice learned leg trunk_name: %v", legs[0])
+		}
+		if legs[1].(map[string]any)["device_name"] != "Alice Desk" {
+			t.Fatalf("alice inbound leg device_name: %v", legs[1])
 		}
 		segs := supCall["segments"].([]any)
-		if segs[0].(map[string]any)["queue_name"] != "Support Queue" || segs[1].(map[string]any)["device_name"] != "Alice Desk" || segs[1].(map[string]any)["trunk_name"] != "Carrier North" {
-			t.Fatalf("alice inbound segment names: %v", segs)
+		if _, leaked := segs[0].(map[string]any)["queue_name"]; leaked {
+			t.Fatalf("non-agent plain user alice learned queue_name: %v", segs[0])
+		}
+		if _, leaked := segs[1].(map[string]any)["trunk_name"]; leaked {
+			t.Fatalf("plain user alice learned segment trunk_name: %v", segs[1])
+		}
+		if segs[1].(map[string]any)["device_name"] != "Alice Desk" {
+			t.Fatalf("alice inbound segment device_name: %v", segs[1])
+		}
+
+		// Once Alice is an agent of Support Queue (so she sees it on GET /api/me/queues),
+		// she sees queue_name on that segment while trunk_name remains hidden.
+		owner.do("PATCH", "/api/queues/"+queueID, map[string]any{
+			"agents": []map[string]any{{"extension_id": aliceExt, "skill": 1}},
+		}).want(t, 200, "make alice agent")
+		supCallAgent := alice.do("GET", "/api/calls/call-support-q", nil).want(t, 200, "alice own inbound as agent").data()
+		if _, leaked := supCallAgent["trunk_name"]; leaked {
+			t.Fatalf("agent alice learned trunk_name: %v", supCallAgent["trunk_name"])
+		}
+		if gotQ := supCallAgent["segments"].([]any)[0].(map[string]any)["queue_name"]; gotQ != "Support Queue" {
+			t.Fatalf("agent alice missing own queue_name: %v", gotQ)
+		}
+
+		// Support manager (holds call.view, queue.view, device.view in Support) sees
+		// trunk_name (unassigned trunk in single-company mode), queue_name, and Alice's device name.
+		mgrInbound := supMgr.do("GET", "/api/calls/call-support-q", nil).want(t, 200, "supmgr support call").data()
+		if mgrInbound["trunk_name"] != "Carrier North" || mgrInbound["answered_device_name"] != "Alice Desk" {
+			t.Fatalf("supmgr inbound names: trunk=%v dev=%v", mgrInbound["trunk_name"], mgrInbound["answered_device_name"])
+		}
+		if gotQ := mgrInbound["segments"].([]any)[0].(map[string]any)["queue_name"]; gotQ != "Support Queue" {
+			t.Fatalf("supmgr inbound queue_name: %v", gotQ)
 		}
 
 		// On a cross-department internal call, Alice sees only her own device name, never Bob's.

@@ -587,11 +587,19 @@ func GetCall(ctx context.Context, q store.Querier, id string) (Call, bool, error
 	return c, true, rows.Err()
 }
 
-// ResolveCallNames fills display names on a single call detail for trunks,
-// queue segments and permitted devices. maySeeDevice decides whether a
-// device's name may be shown to the caller given the device's extension
-// and department ids.
-func ResolveCallNames(ctx context.Context, q store.Querier, c *Call, maySeeDevice func(extID, deptID int64) bool) error {
+// CallNameAccess controls which display names ResolveCallNames fills on a
+// call detail so callers never learn trunk, queue or device names that the
+// console would not show them.
+type CallNameAccess struct {
+	TrunkScope     access.Scope
+	OwnExtensionID int64
+	MaySeeQueue    func(queueID, deptID int64, isMember bool) bool
+	MaySeeDevice   func(extID, deptID int64) bool
+}
+
+// ResolveCallNames fills display names on a single call detail for permitted
+// trunks, queue segments and devices according to acc.
+func ResolveCallNames(ctx context.Context, q store.Querier, c *Call, acc CallNameAccess) error {
 	addID := func(seen map[int64]bool, raw string) {
 		if id, ok := parseID(raw); ok {
 			seen[id] = true
@@ -624,42 +632,70 @@ func ResolveCallNames(ctx context.Context, q store.Querier, c *Call, maySeeDevic
 	}
 
 	trunkNames := map[string]string{}
-	if len(trunkIDs) > 0 {
+	if len(trunkIDs) > 0 && !acc.TrunkScope.None() {
 		ph, args := inArgs(trunkIDs)
 		rows, err := q.Query(ctx, `SELECT id, name FROM trunks WHERE id IN (`+ph+`)`, args...)
 		if err != nil {
 			return err
 		}
+		var trunks []Trunk
 		for rows.Next() {
-			var id int64
-			var name string
-			if err := rows.Scan(&id, &name); err != nil {
+			var t Trunk
+			if err := rows.Scan(&t.ID, &t.Name); err != nil {
 				rows.Close()
 				return err
 			}
-			trunkNames[idText(id)] = name
+			trunks = append(trunks, t)
 		}
 		rows.Close()
 		if err := rows.Err(); err != nil {
 			return err
 		}
+		if acc.TrunkScope.All {
+			for _, t := range trunks {
+				trunkNames[idText(t.ID)] = t.Name
+			}
+		} else if len(trunks) > 0 {
+			if err := loadTrunkDepartments(ctx, q, trunks); err != nil {
+				return err
+			}
+			multi, err := access.MultiCompany(ctx, q)
+			if err != nil {
+				return err
+			}
+			for _, t := range trunks {
+				if TrunkVisible(t, acc.TrunkScope, multi) {
+					trunkNames[idText(t.ID)] = t.Name
+				}
+			}
+		}
 	}
 
 	queueNames := map[string]string{}
-	if len(queueIDs) > 0 {
+	if len(queueIDs) > 0 && acc.MaySeeQueue != nil {
 		ph, args := inArgs(queueIDs)
-		rows, err := q.Query(ctx, `SELECT id, name FROM queues WHERE id IN (`+ph+`)`, args...)
+		qArgs := append([]any{acc.OwnExtensionID, acc.OwnExtensionID}, args...)
+		rows, err := q.Query(ctx,
+			`SELECT q.id, q.name, q.department_id,
+				CASE WHEN EXISTS (SELECT 1 FROM queue_agents qa WHERE qa.queue_id = q.id AND qa.extension_id = ?)
+				       OR EXISTS (SELECT 1 FROM queue_supervisors qs WHERE qs.queue_id = q.id AND qs.extension_id = ?)
+				THEN 1 ELSE 0 END
+			FROM queues q
+			WHERE q.id IN (`+ph+`)`, qArgs...)
 		if err != nil {
 			return err
 		}
 		for rows.Next() {
-			var id int64
+			var id, deptID int64
 			var name string
-			if err := rows.Scan(&id, &name); err != nil {
+			var member int
+			if err := rows.Scan(&id, &name, &deptID, &member); err != nil {
 				rows.Close()
 				return err
 			}
-			queueNames[idText(id)] = name
+			if acc.MaySeeQueue(id, deptID, member == 1) {
+				queueNames[idText(id)] = name
+			}
 		}
 		rows.Close()
 		if err := rows.Err(); err != nil {
@@ -668,7 +704,7 @@ func ResolveCallNames(ctx context.Context, q store.Querier, c *Call, maySeeDevic
 	}
 
 	deviceNames := map[string]string{}
-	if len(deviceIDs) > 0 && maySeeDevice != nil {
+	if len(deviceIDs) > 0 && acc.MaySeeDevice != nil {
 		ph, args := inArgs(deviceIDs)
 		rows, err := q.Query(ctx,
 			`SELECT d.id, d.name, d.extension_id, x.department_id
@@ -685,7 +721,7 @@ func ResolveCallNames(ctx context.Context, q store.Querier, c *Call, maySeeDevic
 				rows.Close()
 				return err
 			}
-			if maySeeDevice(extID, deptID) {
+			if acc.MaySeeDevice(extID, deptID) {
 				deviceNames[idText(id)] = name
 			}
 		}

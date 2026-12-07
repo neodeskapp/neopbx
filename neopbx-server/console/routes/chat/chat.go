@@ -411,7 +411,7 @@ func (h *handlers) messages(w http.ResponseWriter, r *http.Request) {
 	var before, after int64
 	if s := r.URL.Query().Get("before_id"); s != "" {
 		n, err := strconv.ParseInt(s, 10, 64)
-		if err != nil || n < 0 {
+		if err != nil || n <= 0 {
 			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.chat_message_not_found", "chat_message_not_found")
 			return
 		}
