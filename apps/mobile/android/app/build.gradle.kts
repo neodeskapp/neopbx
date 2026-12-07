@@ -62,6 +62,18 @@ flutter {
     source = "../.."
 }
 
+// Compile the Google Play Services Credential Manager adapter (needed only for
+// passkeys on Android 9 to 13; Android 14 and later use the platform framework
+// through androidx.credentials:credentials alone) only when google-services.json
+// is supplied or -PneopbxEnablePlayServices=true is set, keeping default builds
+// free of proprietary Play Services libraries.
+val enablePlayServices: Boolean = run {
+    val explicit = (project.findProperty("neopbxEnablePlayServices") as? String)?.toBoolean() ?: false
+    val appFile = project.file("google-services.json").exists()
+    val rootFile = rootProject.file("google-services.json").exists()
+    explicit || appFile || rootFile
+}
+
 dependencies {
     implementation("androidx.browser:browser:1.9.0")
     implementation("androidx.camera:camera-camera2:1.4.2")
@@ -69,6 +81,8 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.4.2")
     implementation("androidx.camera:camera-view:1.4.2")
     implementation("androidx.credentials:credentials:1.5.0")
-    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    if (enablePlayServices) {
+        implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    }
     implementation("com.google.zxing:core:3.5.3")
 }

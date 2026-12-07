@@ -392,18 +392,98 @@ void main() {
     expect(secrets.values, isEmpty);
   });
 
-  test('extractPublicKeyRequestOptions unwraps publicKey and rejects missing fields', () {
+  test('extractPublicKeyRequestOptions binds rpId to expectedHost, rejects non-DNS hosts and strips extra keys', () {
     final unwrapped = extractPublicKeyRequestOptions({
-      'publicKey': {'rpId': 'pbx.example', 'challenge': 'abc123'},
+      'publicKey': {
+        'rpId': 'PBX.EXAMPLE',
+        'challenge': 'abc123',
+        'timeout': 300000,
+        'userVerification': 'required',
+        'extensions': {'prf': true},
+        'untrustedExtra': 'ignored',
+      },
+    }, expectedHost: 'pbx.example');
+    expect(unwrapped, {
+      'rpId': 'pbx.example',
+      'challenge': 'abc123',
+      'timeout': 300000,
+      'userVerification': 'required',
     });
-    expect(unwrapped, {'rpId': 'pbx.example', 'challenge': 'abc123'});
+
+    // Cross-origin relay / subdomain / parent-domain rpId mismatches are refused.
+    expect(
+      extractPublicKeyRequestOptions({
+        'publicKey': {'rpId': 'pbx.victim.example', 'challenge': 'abc123'},
+      }, expectedHost: 'evil.example'),
+      isNull,
+    );
+    expect(
+      extractPublicKeyRequestOptions({
+        'publicKey': {'rpId': 'example.com', 'challenge': 'abc123'},
+      }, expectedHost: 'evil.example.com'),
+      isNull,
+    );
+    expect(
+      extractPublicKeyRequestOptions({
+        'publicKey': {'rpId': 'sub.pbx.example', 'challenge': 'abc123'},
+      }, expectedHost: 'pbx.example'),
+      isNull,
+    );
+
+    // IP literals and localhost are refused unless allowPlainHttp is true.
+    expect(
+      extractPublicKeyRequestOptions({
+        'publicKey': {'rpId': '127.0.0.1', 'challenge': 'abc123'},
+      }, expectedHost: '127.0.0.1'),
+      isNull,
+    );
+    expect(
+      extractPublicKeyRequestOptions({
+        'publicKey': {'rpId': 'localhost', 'challenge': 'abc123'},
+      }, expectedHost: 'localhost'),
+      isNull,
+    );
+    expect(
+      extractPublicKeyRequestOptions(
+        {
+          'publicKey': {'rpId': '127.0.0.1', 'challenge': 'abc123'},
+        },
+        expectedHost: '127.0.0.1',
+        allowPlainHttp: true,
+      ),
+      {'rpId': '127.0.0.1', 'challenge': 'abc123'},
+    );
+
+    // Missing or malformed challenge / rpId.
     expect(
       extractPublicKeyRequestOptions({
         'publicKey': {'rpId': 'pbx.example'},
-      }),
+      }, expectedHost: 'pbx.example'),
       isNull,
     );
-    expect(extractPublicKeyRequestOptions({'rpId': '', 'challenge': 'abc'}), isNull);
+    expect(extractPublicKeyRequestOptions({'rpId': '', 'challenge': 'abc123'}, expectedHost: 'pbx.example'), isNull);
+    expect(
+      extractPublicKeyRequestOptions({
+        'rpId': 'pbx.example',
+        'challenge': 'not base64url!',
+      }, expectedHost: 'pbx.example'),
+      isNull,
+    );
+  });
+
+  test('hostile server returning another relying party rpId is refused before calling platform passkey API', () async {
+    server.passkeySignIn = true;
+    server.passkeyPlatforms = const ['desktop', 'ios', 'android'];
+    server.passkeyRpIdOverride = 'pbx.victim.example';
+    await flow().checkAddress(url);
+    expect(state().passkeyEnabled, isTrue);
+
+    await flow().passkey();
+    expect(state().step, SignInStep.password);
+    expect(state().problem, SignInProblem.passkeyFailed);
+    expect(passkey.lastRequest, isNull, reason: 'platform passkey sheet must never open for a mismatched rpId');
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/passkey')));
+    expect(secrets.values, isEmpty);
   });
 
   test('QR code enrolment confirms server before any network request or key creation, then redeems via DPoP', () async {

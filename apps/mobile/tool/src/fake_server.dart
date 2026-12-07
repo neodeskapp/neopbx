@@ -185,6 +185,10 @@ class FakeNeoPbx {
   /// When true, `/api/app/sign-in/passkey` rejects the assertion with 401.
   bool rejectPasskeyAssertion = false;
 
+  /// Optional override for `rpId` in `/api/app/sign-in/passkey/options` (to
+  /// simulate a hostile server attempting cross-origin passkey relay).
+  String? passkeyRpIdOverride;
+
   /// Records whether any `/api/app/*` or DPoP request ever carried a Cookie header.
   bool sawCookieOnAppRequest = false;
 
@@ -666,7 +670,7 @@ class FakeNeoPbx {
             'options': {
               'publicKey': {
                 'challenge': challenge,
-                'rpId': address.host,
+                'rpId': passkeyRpIdOverride ?? address.host,
                 'timeout': 300000,
                 'userVerification': 'required',
               },

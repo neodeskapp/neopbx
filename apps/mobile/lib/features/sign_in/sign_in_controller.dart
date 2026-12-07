@@ -503,10 +503,19 @@ class SignInFlow extends Notifier<SignInState> {
     if (connection == null || !state.passkeyEnabled) return;
     state = state.copyWith(busy: true, clearProblem: true);
     try {
+      final allowHttp = ref.read(appConfigProvider).allowPlainHttp;
+      if (!allowHttp && !connection.address.secure) {
+        state = state.copyWith(busy: false, problem: SignInProblem.plainHttp);
+        return;
+      }
       final (_, install) = await _ensureSigningReady(connection);
       final options = await connection.api.getAppPasskeyOptions(body: GetAppPasskeyOptionsBody(install: install));
       if (!ref.mounted) return;
-      final requestOptions = extractPublicKeyRequestOptions(options.options);
+      final requestOptions = extractPublicKeyRequestOptions(
+        options.options,
+        expectedHost: connection.address.uri.host,
+        allowPlainHttp: allowHttp,
+      );
       if (requestOptions == null) {
         state = state.copyWith(busy: false, problem: SignInProblem.passkeyFailed);
         return;

@@ -105,7 +105,7 @@ const appThirdPartyNotices = <ThirdPartyNotice>[
   ThirdPartyNotice(name: 'uuid, yaml', licence: 'MIT', detail: 'Parts of the SDK\'s tools that come with the packages above'),
   ThirdPartyNotice(name: 'collection, characters, meta, path, path_provider, plugin_platform_interface, platform, async, vector_math, web, win32, ffi, jni, objective_c, xdg_directories and the other parts of the packages above', licence: 'BSD-3-Clause', detail: 'Parts of the packages above'),
   ThirdPartyNotice(name: 'androidx.browser:browser 1.9.0', licence: 'Apache-2.0', detail: 'Android Auth Tab and Custom Tabs for identity provider sign-in'),
-  ThirdPartyNotice(name: 'androidx.credentials:credentials, androidx.credentials:credentials-play-services-auth 1.5.0', licence: 'Apache-2.0', detail: 'Android Credential Manager for passkey sign-in'),
+  ThirdPartyNotice(name: 'androidx.credentials:credentials 1.5.0', licence: 'Apache-2.0', detail: 'Android Credential Manager for passkey sign-in (optional androidx.credentials:credentials-play-services-auth 1.5.0 for Android 9 to 13 compiled in only with -PneopbxEnablePlayServices=true or google-services.json)'),
   ThirdPartyNotice(name: 'androidx.camera:camera-core, camera-camera2, camera-lifecycle, camera-view 1.4.2', licence: 'Apache-2.0', detail: 'Android camera preview and analysis for QR code setup scanning'),
   ThirdPartyNotice(name: 'com.google.zxing:core 3.5.3', licence: 'Apache-2.0', detail: 'Android QR code decoding for one-time phone setup'),
   ThirdPartyNotice(name: 'Funnel Display (variable)', licence: 'SIL Open Font License 1.1', detail: '`apps/mobile/assets/fonts/FunnelDisplay.ttf`, notice `OFL-FunnelDisplay.txt`; from neodeskapp/branding'),

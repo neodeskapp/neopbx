@@ -171,9 +171,13 @@ licence page lists every package's licence text, which Flutter collects at build
 | uuid, yaml | MIT | Parts of the SDK's tools that come with the packages above |
 | collection, characters, meta, path, path_provider, plugin_platform_interface, platform, async, vector_math, web, win32, ffi, jni, objective_c, xdg_directories and the other parts of the packages above | BSD-3-Clause | Parts of the packages above |
 | androidx.browser:browser 1.9.0 | Apache-2.0 | Android Auth Tab and Custom Tabs for identity provider sign-in |
-| androidx.credentials:credentials, androidx.credentials:credentials-play-services-auth 1.5.0 | Apache-2.0 | Android Credential Manager for passkey sign-in |
+| androidx.credentials:credentials 1.5.0 | Apache-2.0 | Android Credential Manager for passkey sign-in (optional androidx.credentials:credentials-play-services-auth 1.5.0 for Android 9 to 13 compiled in only with -PneopbxEnablePlayServices=true or google-services.json) |
 | androidx.camera:camera-core, camera-camera2, camera-lifecycle, camera-view 1.4.2 | Apache-2.0 | Android camera preview and analysis for QR code setup scanning |
 | com.google.zxing:core 3.5.3 | Apache-2.0 | Android QR code decoding for one-time phone setup |
+
+Tested with `flutter_test`, `integration_test` and `flutter_driver` from the Flutter SDK
+(BSD-3-Clause), `flutter_lints` (BSD-3-Clause) and `pointycastle` 4.0.0 (MIT, used only by test
+fakes and vector checks); none of them ships in the app.
 
 ### Phone app fonts and images
 
