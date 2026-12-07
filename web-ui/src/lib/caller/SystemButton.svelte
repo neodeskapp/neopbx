@@ -1,22 +1,29 @@
 <!--
   The phone system the caller is on, by its name, as a quiet button that
-  opens the phone system sheet.
+  opens the phone system sheet. In the desktop app with several configured
+  systems, it shows the active system's name and a subtle dot when another
+  system has a ringing call, live call or unread items.
 -->
 <script lang="ts">
+	import { desktopSystems } from '#lib/desktop/systems.svelte.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
 	import Glyph from './Glyph.svelte';
 	import { ui } from './ui.svelte.ts';
+
+	const label = $derived(desktopSystems.active?.name || session.appName);
+	const dot = $derived(desktopSystems.hasOtherActivity);
 </script>
 
 <button
 	type="button"
 	class="np-system-button"
 	aria-haspopup="dialog"
-	aria-label={t('caller.system.button', { name: session.appName })}
+	aria-label={t('caller.system.button', { name: label })}
 	onclick={(e) => ui.openSheet('system', e.currentTarget)}
 >
-	<span class="name">{session.appName}</span><Glyph name="down" size={18} />
+	{#if dot}<span class="dot" aria-hidden="true"></span>{/if}
+	<span class="name">{label}</span><Glyph name="down" size={18} />
 </button>
 
 <style>
@@ -35,6 +42,13 @@
 		font-weight: 500;
 		white-space: nowrap;
 		cursor: pointer;
+	}
+	.dot {
+		flex: none;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--np-ink);
 	}
 	.name {
 		overflow: hidden;

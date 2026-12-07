@@ -789,6 +789,8 @@
     "redirect_not_set_up": "此重定向服务的账户尚未设置。请在配置设置中填写。",
     "refused_range_not_found": "该号段不存在。",
     "refused_range_taken": "该号段已被拒绝。",
+    "reply_body_invalid": "请输入 1 到 500 个字符的回复。",
+    "reply_unavailable": "无法向此来电者发送消息。",
     "report_filter_invalid": "报表的某个筛选条件无效：{param}。",
     "report_not_found": "此报表不存在，或你无权运行。",
     "report_schedule_invalid": "请检查报表的发送频率、时间和格式。",
@@ -968,6 +970,7 @@
     "voicemail_no_box": "此分机还没有信箱。",
     "voicemail_no_extension": "你的账户没有能响铃的分机。",
     "voicemail_no_phone": "电话系统目前无法发起呼叫。",
+    "voicemail_off": "您的语音信箱已关闭。",
     "voicemail_pin_digits_invalid": "PIN 只能包含数字。",
     "voicemail_pin_length_invalid": "PIN 太短或太长。",
     "voicemail_pin_rules_invalid": "PIN 规则超出范围：4 到 12 位，1 到 20 次尝试，锁定 60 秒到一天。",
@@ -1643,6 +1646,9 @@
       "weak_loss": "连接较弱：你的网络正在丢失音频",
       "you_called": "你拨打了 {number}"
     },
+    "chat": {
+      "write": "输入消息"
+    },
     "close": "关闭",
     "close_settings": "关闭设置",
     "day": {
@@ -1666,7 +1672,19 @@
     },
     "done": "完成",
     "incoming": {
-      "declined": "已拒接"
+      "declined": "已拒接",
+      "replied": "已发送回复。",
+      "reply": "发消息回复",
+      "reply_custom_label": "自定义回复",
+      "reply_group": "回复",
+      "reply_placeholder": "或输入自定义内容",
+      "reply_preset_1": "我过几分钟给您回电。",
+      "reply_preset_2": "我正在接听另一通电话，请留言。",
+      "reply_preset_3": "可以给我发一条聊天消息吗？",
+      "reply_send": "发送并拒接",
+      "reply_title": "回复 {name}",
+      "send_voicemail": "转至语音信箱",
+      "sent_voicemail": "已转至语音信箱。"
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1710,7 +1728,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "添加到联系人",
       "back": "返回最近通话",
+      "chat_failed": "无法打开聊天。",
       "empty_text": "你在任何设备上拨打和接听的电话都会显示在这里。",
       "empty_title": "还没有通话",
       "fact_call": "通话",
@@ -1718,7 +1738,9 @@
       "fact_when": "时间",
       "filter": "显示通话",
       "line_incoming": "来电，{number}",
+      "line_incoming_on": "来自{line}的来电",
       "line_missed": "未接，{number}",
+      "line_missed_on": "来自{line}的未接来电",
       "line_outgoing": "去电，{number}",
       "no_extension_title": "还没有分机",
       "none_incoming": "没有来电。",
@@ -1762,7 +1784,9 @@
     "system": {
       "button": "电话系统：{name}",
       "detail": "{name}，分机 {number}",
-      "title": "电话系统"
+      "manage": "管理电话系统",
+      "title": "电话系统",
+      "unread": "{count} 条未读"
     },
     "tabs": {
       "chat": "聊天",
@@ -5315,6 +5339,7 @@
       "offline_queued": "等待连接",
       "open_file": "打开文件",
       "person_info": "{name} 的详情",
+      "photo_unsupported": "无法从此照片中移除位置数据。请将其另存为 JPEG 或 PNG，或使用“{chooseFile}”。",
       "retry": "重试",
       "save_file": "保存文件",
       "signed_out": "请重新登录以阅读和发送消息。",
@@ -5409,6 +5434,8 @@
       "noise_default": "默认开启降噪",
       "notify_calls": "来电",
       "notify_calls_hint": "始终开启，避免漏接来电。",
+      "notify_hide_preview": "隐藏发送者和消息正文",
+      "notify_hide_preview_hint": "仅显示 NeoPBX 和新消息，不提供快捷回复。",
       "notify_messages": "消息",
       "notify_missed": "未接来电",
       "notify_permission_off": "手机设置中的通知已关闭。",
@@ -5877,7 +5904,8 @@
   },
   "own_devices": {
     "actions_for": "{name} 的操作",
-    "connected": "已连接",
+    "detail_connected": "{kind}，已连接",
+    "detail_not_connected": "{kind}，未连接",
     "empty": "还没有为你设置任何设备。",
     "failed": "无法加载你的设备。",
     "kind_app": "手机应用",
@@ -5889,11 +5917,11 @@
     "loading": "正在加载你的设备…",
     "managed": "由管理员设置",
     "name": "名称",
-    "not_connected": "未连接",
     "remove": "移除…",
     "remove_confirm": "移除",
     "remove_failed": "无法移除设备。",
     "remove_message": "它会立即停止响铃并从你的分机注销。如果你再次在那里使用电话，它会作为新设备回来。",
+    "remove_this_message": "在重新连接或刷新页面之前，此浏览器将不再响铃。",
     "remove_title": "移除 {name}？",
     "removed": "已移除 {name}。",
     "rename": "重命名…",
@@ -8752,6 +8780,7 @@
     "error": {
       "device_disabled": "你的网页电话已关闭。请让管理员将其开启。",
       "device_limit": "你使用的设备已达上限。请在设置的“你的设备”中移除一台。",
+      "device_removed": "此设备已被移除。重新连接后即可在此拨打和接听电话。",
       "microphone_denied": "浏览器阻止了麦克风。请在网站设置中允许它。",
       "microphone_unavailable": "未找到麦克风，或其他程序正在使用它。",
       "network": "无法连接到服务器。",
@@ -10082,7 +10111,6 @@
       "colleagues": "同事",
       "colleagues_failed": "无法加载同事。",
       "company": "公司",
-      "company_book": "公司电话簿",
       "delete": "删除",
       "delete_ask": "删除…",
       "delete_failed": "无法删除联系人。",
@@ -10118,9 +10146,7 @@
       "more_than_shown": "显示前 {count} 个。搜索以找到其他联系人。",
       "no_colleagues": "还没有你能看到的同事。",
       "no_match": "没有与搜索匹配的结果。",
-      "number_hint": "按拨号时的样子输入号码；保存时会带上国家代码。",
       "personal": "个人",
-      "personal_book": "你的电话簿",
       "save": "保存",
       "save_failed": "无法保存联系人。",
       "saved": "已保存 {name}。",

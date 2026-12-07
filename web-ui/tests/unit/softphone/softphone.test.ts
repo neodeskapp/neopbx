@@ -80,6 +80,7 @@ describe('registration', () => {
 	test.each([
 		[4401, 'signed_out'],
 		[4403, 'device_disabled'],
+		[4404, 'device_removed'],
 		[4000, 'replaced'],
 		[1008, 'server'],
 		[1009, 'server']
@@ -88,6 +89,25 @@ describe('registration', () => {
 		r.ua().emit('disconnected', code);
 		expect(phone.snapshot()).toMatchObject({ registration: 'failed', error });
 		expect(r.ua().stopped).toBe(true);
+	});
+
+	test('removing this device clears its device id and start() reconnects with fresh credentials', async () => {
+		await registered();
+		r.ua().emit('disconnected', 4404);
+		expect(phone.snapshot()).toMatchObject({
+			registration: 'failed',
+			error: 'device_removed',
+			device_id: null
+		});
+		r.credentials = [{ ...CREDS, device_id: 'dev-new' }];
+		phone.start();
+		await settle();
+		r.ua().up();
+		expect(phone.snapshot()).toMatchObject({
+			registration: 'registered',
+			error: null,
+			device_id: 'dev-new'
+		});
 	});
 
 	test('a broken socket reconnects, and asks for credentials again when it keeps failing', async () => {
@@ -578,5 +598,28 @@ describe('own devices', () => {
 		phone.markMoving(s.id, false);
 		s.emit('ended', { by: 'remote', status: 0, cause: 'bye' });
 		expect(phone.snapshot().calls[0]).toMatchObject({ end: 'remote' });
+	});
+
+	test('setRingMuted silences ringtones while keeping incoming calls visible, and recoverConnection reconnects when idle', async () => {
+		await registered();
+		phone.setRingMuted(true);
+		const s = r.ua().ring();
+		await settle();
+		expect(phone.snapshot().calls[0]).toMatchObject({ id: s.id, state: 'ringing_in' });
+		expect(r.media.tones.filter((t) => t.kind === 'ring')).toHaveLength(0);
+
+		// Turning quiet mode off while still ringing starts the ringtone; turning back on stops it
+		phone.setRingMuted(false);
+		expect(r.media.tones.filter((t) => t.kind === 'ring')).toHaveLength(1);
+		expect(r.media.tones[0]?.stopped).toBe(false);
+		phone.setRingMuted(true);
+		expect(r.media.tones[0]?.stopped).toBe(true);
+		phone.hangup(s.id);
+
+		// Idle wake-from-sleep forces socket recovery even with no live calls
+		const before = r.ua().reconnects;
+		phone.recoverConnection();
+		expect(r.ua().reconnects).toBe(before + 1);
+		expect(phone.snapshot().registration).toBe('reconnecting');
 	});
 });

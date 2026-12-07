@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,8 @@ import '../../core/api/generated/neopbx_api.g.dart' hide Provider;
 import '../../core/events/live_events.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/phone_systems/phone_system.dart';
+import '../../l10n/l10n.dart';
+import '../settings/settings_providers.dart' show localeProvider, notificationSettingsProvider;
 import 'chat_cache.dart';
 import 'chat_logic.dart';
 import 'chat_models.dart';
@@ -33,7 +36,10 @@ final chatLocalNotifierProvider = Provider<ChatLocalNotifier>((ref) {
 
 /// Per-phone-system local cache for conversations, last messages, drafts, outbox and files.
 final chatCacheStoreProvider = Provider<ChatCacheStore>(
-  (ref) => FileChatCacheStore(() => ref.read(chatPlatformProvider).cacheRoot()),
+  (ref) => FileChatCacheStore(
+    () => ref.read(chatPlatformProvider).cacheRoot(),
+    persistentRootProvider: () => ref.read(chatPlatformProvider).persistentRoot(),
+  ),
 );
 
 /// Builds a [ChatRepository] for one signed-in [ServerConnection].
@@ -102,9 +108,37 @@ final chatNotificationStringsProvider = NotifierProvider<ChatNotificationStrings
   ChatNotificationStringsNotifier.new,
 );
 
+ChatNotificationStrings _resolveNotificationStringsForLocale(Locale? chosen) {
+  Locale candidate = chosen ?? const Locale('en');
+  if (chosen == null) {
+    try {
+      candidate = WidgetsBinding.instance.platformDispatcher.locale;
+    } on Object {
+      candidate = PlatformDispatcher.instance.locale;
+    }
+  }
+  final matched =
+      AppLocalizations.supportedLocales.where((l) {
+        return l.languageCode == candidate.languageCode &&
+            (candidate.countryCode == null || l.countryCode == candidate.countryCode);
+      }).firstOrNull ??
+      AppLocalizations.supportedLocales.where((l) => l.languageCode == candidate.languageCode).firstOrNull ??
+      const Locale('en');
+  final l10n = lookupAppLocalizations(matched);
+  return ChatNotificationStrings(
+    replyLabel: l10n.chatNotificationReply,
+    replyHint: l10n.chatNotificationReplyHint,
+    channelName: l10n.chatNotificationChannel,
+    newMessageFallback: l10n.chatNewMessage,
+  );
+}
+
 class ChatNotificationStringsNotifier extends Notifier<ChatNotificationStrings> {
   @override
-  ChatNotificationStrings build() => const ChatNotificationStrings();
+  ChatNotificationStrings build() {
+    final chosen = ref.watch(localeProvider).value;
+    return _resolveNotificationStringsForLocale(chosen);
+  }
 
   void update(ChatNotificationStrings next) {
     if (state.replyLabel == next.replyLabel &&
@@ -130,13 +164,27 @@ final chatNotificationHandlerProvider = Provider<ChatNotificationHandler>((ref) 
     channelName: strings.channelName,
     newMessageFallback: strings.newMessageFallback,
     resolveRepository: (systemId) async {
-      final systems = ref.read(phoneSystemsProvider).value;
+      var systems = ref.read(phoneSystemsProvider).value;
+      if (systems == null) {
+        try {
+          systems = await ref.read(phoneSystemsProvider.future);
+        } on Object {
+          return null;
+        }
+      }
       final system = systems?.byId(systemId);
       if (system == null || !system.signedIn) return null;
       return ref.read(chatSystemRepositoryProvider(systemId).future);
     },
     openConversation: (systemId, conversationId) async {
-      final systems = ref.read(phoneSystemsProvider).value;
+      PhoneSystems? systems = ref.read(phoneSystemsProvider).value;
+      if (systems == null) {
+        try {
+          systems = await ref.read(phoneSystemsProvider.future);
+        } on Object {
+          systems = null;
+        }
+      }
       if (systems != null && systems.activeId != systemId && systems.byId(systemId) != null) {
         await ref.read(phoneSystemsProvider.notifier).setActive(systemId);
       }
@@ -145,6 +193,35 @@ final chatNotificationHandlerProvider = Provider<ChatNotificationHandler>((ref) 
     },
     isVisibleInForeground: (systemId, conversationId) =>
         ref.read(chatForegroundProvider) && ref.read(chatOpenConversationProvider) == (systemId, conversationId),
+    shouldHidePreview: () async {
+      try {
+        final current = ref.read(notificationSettingsProvider).value;
+        if (current != null) return current.hideMessagePreview;
+        return (await ref.read(notificationSettingsProvider.future)).hideMessagePreview;
+      } on Object {
+        // Fail closed so a storage error on cold start never leaks message text.
+        return true;
+      }
+    },
+    resolveStrings: () async {
+      var chosen = ref.read(localeProvider).value;
+      if (chosen == null && ref.read(localeProvider).isLoading) {
+        try {
+          chosen = await ref.read(localeProvider.future);
+        } on Object {
+          chosen = null;
+        }
+      }
+      final resolved = chosen != null
+          ? _resolveNotificationStringsForLocale(chosen)
+          : ref.read(chatNotificationStringsProvider);
+      return (
+        replyLabel: resolved.replyLabel,
+        replyHint: resolved.replyHint,
+        channelName: resolved.channelName,
+        newMessageFallback: resolved.newMessageFallback,
+      );
+    },
   );
 });
 
@@ -257,6 +334,10 @@ class _ChatCoordinator {
   Future<void> dispose() => events.close();
 }
 
+/// Sentinel stored in [PendingUpload.error] when photo metadata removal refuses
+/// an unsupported or corrupt image container before upload.
+const photoUnsupportedUploadError = 'photo_unsupported';
+
 /// Active phone system's conversation list, unread counts, search, drafts, outbox and live events.
 final chatControllerProvider = NotifierProvider<ChatController, ChatListState>(ChatController.new);
 
@@ -284,6 +365,7 @@ class ChatController extends Notifier<ChatListState> {
   bool _flushingOutbox = false;
   bool _pendingServerDedupe = false;
   bool _needsResyncOnOpen = false;
+  bool _resyncScheduled = false;
   ChatRepository? _activeRepo;
   LiveStatus _liveStatus = LiveStatus.stopped;
 
@@ -330,6 +412,7 @@ class ChatController extends Notifier<ChatListState> {
     _activeRepo = null;
     _liveStatus = LiveStatus.stopped;
     _needsResyncOnOpen = false;
+    _resyncScheduled = false;
     final msgCancel = _liveMessagesSub?.cancel();
     _liveMessagesSub = null;
     final stateCancel = _liveStatesSub?.cancel();
@@ -807,6 +890,20 @@ class ChatController extends Notifier<ChatListState> {
     state = state.copyWith(outbox: List.unmodifiable(next));
   }
 
+  void _scheduleResync(int epoch, String systemId) {
+    if (_resyncScheduled) return;
+    _resyncScheduled = true;
+    scheduleMicrotask(() {
+      _resyncScheduled = false;
+      if (epoch != _epoch || !ref.mounted || state.systemId != systemId) return;
+      final repo = _activeRepo;
+      if (repo != null) {
+        unawaited(_loadFromServer(epoch, systemId, repo));
+      }
+      _threadEvents.add(_ThreadResyncEvent(systemId));
+    });
+  }
+
   void _onLiveState(int epoch, String systemId, LiveConnection conn) {
     if (epoch != _epoch || state.systemId != systemId) return;
     final previous = _liveStatus;
@@ -817,17 +914,14 @@ class ChatController extends Notifier<ChatListState> {
       state = state.copyWith(offline: false);
       unawaited(_flushOutbox());
       if (shouldResync) {
-        final repo = _activeRepo;
-        if (repo != null) {
-          unawaited(_loadFromServer(epoch, systemId, repo));
-        }
-        _threadEvents.add(_ThreadResyncEvent(systemId));
+        _scheduleResync(epoch, systemId);
       }
     } else if (conn.status == LiveStatus.waiting) {
       _needsResyncOnOpen = true;
       state = state.copyWith(offline: true);
     } else if (conn.status == LiveStatus.signedOut) {
       state = state.copyWith(signedOut: true);
+      unawaited(ref.read(phoneSystemsProvider.notifier).markSignedOut(systemId));
     }
   }
 
@@ -898,11 +992,8 @@ class ChatController extends Notifier<ChatListState> {
         final next = Map<String, PresenceEntry>.of(state.presenceByExtension)..[number] = entry;
         state = state.copyWith(presenceByExtension: Map.unmodifiable(next));
       case LiveMessage.resync:
-        final repo = _activeRepo;
-        if (repo != null) {
-          unawaited(_loadFromServer(epoch, systemId, repo));
-        }
-        _threadEvents.add(_ThreadResyncEvent(systemId));
+        _needsResyncOnOpen = false;
+        _scheduleResync(epoch, systemId);
     }
   }
 
@@ -1535,6 +1626,22 @@ class ChatThreadController extends Notifier<ChatThreadState> {
         localId,
         (u) => u.copyWith(status: AttachmentUploadStatus.uploaded, progress: 1, uploaded: uploaded, clearError: true),
       );
+    } on FormatException catch (e) {
+      if (file.stripMetadata) {
+        unawaited(platform.deleteTemporaryFile(file.path));
+        if (epoch != _epoch) return;
+        _patchUpload(
+          localId,
+          (u) => u.copyWith(status: AttachmentUploadStatus.failed, error: photoUnsupportedUploadError),
+        );
+        return;
+      }
+      if (epoch != _epoch) {
+        unawaited(platform.deleteTemporaryFile(file.path));
+        return;
+      }
+      _failedTempUploadPaths.add(file.path);
+      _patchUpload(localId, (u) => u.copyWith(status: AttachmentUploadStatus.failed, error: e.toString()));
     } on ApiException catch (e) {
       if (epoch != _epoch) {
         unawaited(platform.deleteTemporaryFile(file.path));

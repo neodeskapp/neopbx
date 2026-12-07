@@ -97,6 +97,8 @@ export const ERROR_CODES = [
 	'no_extension',
 	/** The web device is switched off (409 device_disabled or socket 4403). */
 	'device_disabled',
+	/** The device was removed (socket 4404 or removed from Your devices). */
+	'device_removed',
 	/** The session ended (401, socket 4401). */
 	'signed_out',
 	/** Another socket of the same device took over (socket 4000). */

@@ -504,6 +504,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ),
       ),
       LineRow(
+        icon: NeoIcons.lock,
+        label: l10n.settingsNotifyHidePreview,
+        switchValue: notifySettings.hideMessagePreview,
+        onPressed: () => unawaited(
+          ref
+              .read(notificationSettingsProvider.notifier)
+              .updateSettings((s) => s.copyWith(hideMessagePreview: !s.hideMessagePreview)),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s1),
+        child: Text(l10n.settingsNotifyHidePreviewHint, style: NeoText.caption.copyWith(color: c.ink2)),
+      ),
+      LineRow(
         icon: NeoIcons.voicemail,
         label: l10n.settingsNotifyVoicemail,
         switchValue: notifySettings.voicemail,

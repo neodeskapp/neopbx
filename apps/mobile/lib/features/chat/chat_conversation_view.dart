@@ -118,9 +118,17 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
 
   Future<void> _handlePickPhoto() async {
     final l10n = context.l10n;
-    final file = await ref.read(chatPlatformProvider).pickPhoto();
-    if (!mounted || file == null) return;
-    _stageFiles([file], l10n);
+    try {
+      final file = await ref.read(chatPlatformProvider).pickPhoto();
+      if (!mounted || file == null) return;
+      _stageFiles([file.copyWith(stripMetadata: true)], l10n);
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final text = e.code == 'photo_unsupported'
+          ? l10n.chatPhotoUnsupported(l10n.chatChooseFile)
+          : l10n.chatUploadFailed;
+      _showNotice(text, isError: true);
+    }
   }
 
   Future<void> _handleTakePhoto() async {
@@ -128,9 +136,13 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
     try {
       final file = await ref.read(chatPlatformProvider).takePhoto();
       if (!mounted || file == null) return;
-      _stageFiles([file], l10n);
-    } on PlatformException {
-      if (mounted) _showNotice(l10n.chatCameraUnavailable, isError: true);
+      _stageFiles([file.copyWith(stripMetadata: true)], l10n);
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      final text = e.code == 'photo_unsupported'
+          ? l10n.chatPhotoUnsupported(l10n.chatChooseFile)
+          : l10n.chatCameraUnavailable;
+      _showNotice(text, isError: true);
     }
   }
 
@@ -300,6 +312,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
 
     // Reversed visual order: index 0 is the newest item at the bottom.
     final totalEntries = outboxForConv.length + thread.messages.length + (thread.hasMore ? 1 : 0);
+    final showTakeBanner = conv != null && conv.kind == 'external' && conv.state == 'waiting' && conv.can.take;
 
     return ColoredBox(
       color: c.bg,
@@ -336,9 +349,9 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
                 onDeletedOrLeft: widget.onBack,
               ),
             ),
-          if (conv != null && conv.kind == 'external' && conv.state == 'waiting' && conv.can.take)
+          if (showTakeBanner)
             _StatusActionBanner(
-              text: conversationHeaderSubtitle(conv, peerInfo, l10n),
+              text: l10n.chatReadOnlyNotice,
               actionLabel: l10n.chatTake,
               onAction: () => ref.read(chatThreadProvider(widget.conversationId).notifier).take(),
             ),
@@ -540,7 +553,7 @@ class _ChatConversationViewState extends ConsumerState<ChatConversationView> {
               },
               onSubmit: _submit,
             )
-          else if (conv != null && conv.state != 'closed')
+          else if (conv != null && conv.state != 'closed' && !showTakeBanner)
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(NeoSpace.s3),
@@ -1459,7 +1472,9 @@ class _UploadProgressChip extends StatelessWidget {
                     ),
                     Text(
                       failed
-                          ? (upload.error?.isNotEmpty == true ? upload.error! : l10n.chatUploadFailed)
+                          ? (upload.error == photoUnsupportedUploadError
+                                ? l10n.chatPhotoUnsupported(l10n.chatChooseFile)
+                                : (upload.error?.isNotEmpty == true ? upload.error! : l10n.chatUploadFailed))
                           : uploading
                           ? l10n.chatUploading(percent.toString())
                           : formatFileSize(upload.file.sizeBytes),
@@ -1468,7 +1483,8 @@ class _UploadProgressChip extends StatelessWidget {
                   ],
                 ),
               ),
-              if (failed) NeoTextButton(label: l10n.chatRetry, onPressed: onRetry),
+              if (failed && upload.error != photoUnsupportedUploadError)
+                NeoTextButton(label: l10n.chatRetry, onPressed: onRetry),
               NeoIconButton(icon: NeoIcons.close, label: l10n.chatRemoveFile(upload.file.name), onPressed: onRemove),
             ],
           ),

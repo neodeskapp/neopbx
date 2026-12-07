@@ -10,6 +10,7 @@ import '../../core/api/http_api_caller.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/platform/app_permissions.dart';
 import '../../core/platform/app_security.dart';
+import '../sign_in/sign_in_controller.dart' show signInActiveCountProvider;
 import 'call_audio_service.dart';
 
 /// Injectable wall clock for diagnostics timestamps and tests.
@@ -183,26 +184,40 @@ class CallSettingsController extends AsyncNotifier<CallSettings> {
 /// Which events notify on this phone. Incoming calls always notify.
 @immutable
 class NotificationSettings {
-  const NotificationSettings({this.messages = true, this.voicemail = true, this.missedCalls = true});
+  const NotificationSettings({
+    this.messages = true,
+    this.voicemail = true,
+    this.missedCalls = true,
+    this.hideMessagePreview = false,
+  });
 
   factory NotificationSettings.fromJson(Map<String, Object?> json) => NotificationSettings(
     messages: json['messages'] is bool ? json['messages']! as bool : true,
     voicemail: json['voicemail'] is bool ? json['voicemail']! as bool : true,
     missedCalls: json['missed_calls'] is bool ? json['missed_calls']! as bool : true,
+    hideMessagePreview: json['hide_message_preview'] is bool ? json['hide_message_preview']! as bool : false,
   );
 
   bool get incomingCalls => true;
   final bool messages;
   final bool voicemail;
   final bool missedCalls;
+  final bool hideMessagePreview;
 
-  NotificationSettings copyWith({bool? messages, bool? voicemail, bool? missedCalls}) => NotificationSettings(
-    messages: messages ?? this.messages,
-    voicemail: voicemail ?? this.voicemail,
-    missedCalls: missedCalls ?? this.missedCalls,
-  );
+  NotificationSettings copyWith({bool? messages, bool? voicemail, bool? missedCalls, bool? hideMessagePreview}) =>
+      NotificationSettings(
+        messages: messages ?? this.messages,
+        voicemail: voicemail ?? this.voicemail,
+        missedCalls: missedCalls ?? this.missedCalls,
+        hideMessagePreview: hideMessagePreview ?? this.hideMessagePreview,
+      );
 
-  Map<String, Object?> toJson() => {'messages': messages, 'voicemail': voicemail, 'missed_calls': missedCalls};
+  Map<String, Object?> toJson() => {
+    'messages': messages,
+    'voicemail': voicemail,
+    'missed_calls': missedCalls,
+    'hide_message_preview': hideMessagePreview,
+  };
 }
 
 final notificationSettingsProvider = AsyncNotifierProvider<NotificationSettingsController, NotificationSettings>(
@@ -263,6 +278,17 @@ final appLockSettingsProvider = AsyncNotifierProvider<AppLockSettingsController,
   AppLockSettingsController.new,
 );
 
+/// True whenever the OS app switcher must hide screen contents: while security
+/// or phone-system state is still loading on cold start, when biometric app
+/// lock is on, when any phone system is signed in, or while a sign-in screen is open.
+final appSwitcherProtectedProvider = Provider<bool>((ref) {
+  final lock = ref.watch(appLockSettingsProvider);
+  if (lock.isLoading || lock.hasError || (lock.value?.enabled ?? false)) return true;
+  final systems = ref.watch(phoneSystemsProvider);
+  if (systems.isLoading || systems.hasError || (systems.value?.systems.any((s) => s.signedIn) ?? false)) return true;
+  return ref.watch(signInActiveCountProvider) > 0;
+});
+
 class AppLockSettingsController extends AsyncNotifier<AppLockSettings> {
   static const key = 'app_lock_settings';
 
@@ -285,7 +311,6 @@ class AppLockSettingsController extends AsyncNotifier<AppLockSettings> {
         // Fall back to defaults.
       }
     }
-    unawaited(ref.read(appSwitcherShieldProvider).setProtected(parsed.enabled));
     return parsed;
   }
 
@@ -303,7 +328,6 @@ class AppLockSettingsController extends AsyncNotifier<AppLockSettings> {
     final next = current.copyWith(enabled: enabled);
     state = AsyncData(next);
     await ref.read(preferencesProvider).setString(key, jsonEncode(next.toJson()));
-    await ref.read(appSwitcherShieldProvider).setProtected(enabled);
   }
 
   Future<void> setTimeoutSeconds(int seconds) async {

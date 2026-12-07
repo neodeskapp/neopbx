@@ -789,6 +789,8 @@
     "redirect_not_set_up": "Kontoen for denne omdirigeringstjenesten er ikke satt opp. Angi den i klargjøringsinnstillingene.",
     "refused_range_not_found": "Dette området finnes ikke.",
     "refused_range_taken": "Dette området avvises allerede.",
+    "reply_body_invalid": "Skriv et svar på 1 til 500 tegn.",
+    "reply_unavailable": "Det kan ikke sendes melding til denne innringeren.",
     "report_filter_invalid": "Et filter i rapporten er ugyldig: {param}.",
     "report_not_found": "Denne rapporten finnes ikke, eller du får ikke kjøre den.",
     "report_schedule_invalid": "Sjekk hvor ofte, hvilken time og i hvilket format rapporten sendes.",
@@ -968,6 +970,7 @@
     "voicemail_no_box": "Dette internnummeret har ingen talepostkasse ennå.",
     "voicemail_no_extension": "Kontoen din har ikke noe internnummer der telefonen kan ringe.",
     "voicemail_no_phone": "Telefonsystemet kan ikke ringe ut akkurat nå.",
+    "voicemail_off": "Telefonsvareren din er slått av.",
     "voicemail_pin_digits_invalid": "PIN-koden kan bare inneholde sifre.",
     "voicemail_pin_length_invalid": "PIN-koden er for kort eller for lang.",
     "voicemail_pin_rules_invalid": "PIN-reglene er utenfor området: 4 til 12 sifre, 1 til 20 forsøk, en sperre på 60 sekunder til ett døgn.",
@@ -1643,6 +1646,9 @@
       "weak_loss": "Svak tilkobling: nettverket ditt mister lyd",
       "you_called": "Du ringte {number}"
     },
+    "chat": {
+      "write": "Skriv en melding"
+    },
     "close": "Lukk",
     "close_settings": "Lukk innstillinger",
     "day": {
@@ -1666,7 +1672,19 @@
     },
     "done": "Ferdig",
     "incoming": {
-      "declined": "Avvist"
+      "declined": "Avvist",
+      "replied": "Svar sendt.",
+      "reply": "Svar med en melding",
+      "reply_custom_label": "Ditt eget svar",
+      "reply_group": "Svar",
+      "reply_placeholder": "Eller skriv ditt eget",
+      "reply_preset_1": "Jeg ringer deg tilbake om noen minutter.",
+      "reply_preset_2": "Jeg er i en annen samtale. Legg gjerne igjen en beskjed.",
+      "reply_preset_3": "Kan du sende meg en chatmelding?",
+      "reply_send": "Send og avvis",
+      "reply_title": "Svar til {name}",
+      "send_voicemail": "Send til telefonsvarer",
+      "sent_voicemail": "Sendt til telefonsvarer."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1710,7 +1728,9 @@
       "position_of": "{position} av {length}"
     },
     "recent": {
+      "add_contact": "Legg til i kontakter",
       "back": "Tilbake til siste samtaler",
+      "chat_failed": "Chatten kunne ikke åpnes.",
       "empty_text": "Samtaler du ringer og tar imot på enhetene dine, vises her.",
       "empty_title": "Ingen samtaler ennå",
       "fact_call": "Samtale",
@@ -1718,7 +1738,9 @@
       "fact_when": "Når",
       "filter": "Vis samtaler",
       "line_incoming": "Innkommende, {number}",
+      "line_incoming_on": "Innkommende på {line}",
       "line_missed": "Tapt, {number}",
+      "line_missed_on": "Tapt på {line}",
       "line_outgoing": "Utgående, {number}",
       "no_extension_title": "Ikke noe internnummer ennå",
       "none_incoming": "Ingen innkommende samtaler.",
@@ -1762,7 +1784,9 @@
     "system": {
       "button": "Telefonsystem: {name}",
       "detail": "{name}, internnummer {number}",
-      "title": "Telefonsystem"
+      "manage": "Administrer telefonsystemer",
+      "title": "Telefonsystem",
+      "unread": "{count} uleste"
     },
     "tabs": {
       "chat": "Chat",
@@ -5315,6 +5339,7 @@
       "offline_queued": "Venter på tilkobling",
       "open_file": "Åpne fil",
       "person_info": "Detaljer for {name}",
+      "photo_unsupported": "Posisjonsdata kunne ikke fjernes fra dette bildet. Lagre det som JPEG eller PNG, eller bruk {chooseFile}.",
       "retry": "Prøv igjen",
       "save_file": "Lagre fil",
       "signed_out": "Logg inn igjen for å lese og sende meldinger.",
@@ -5409,6 +5434,8 @@
       "noise_default": "Støyreduksjon som standard",
       "notify_calls": "Innkommende anrop",
       "notify_calls_hint": "Alltid på så du ikke går glip av et anrop.",
+      "notify_hide_preview": "Skjul avsender og meldingstekst",
+      "notify_hide_preview_hint": "Viser bare NeoPBX og Ny melding, uten hurtigsvar.",
       "notify_messages": "Meldinger",
       "notify_missed": "Tapte anrop",
       "notify_permission_off": "Varsler er slått av i telefonens innstillinger.",
@@ -5877,7 +5904,8 @@
   },
   "own_devices": {
     "actions_for": "Handlinger for {name}",
-    "connected": "Tilkoblet",
+    "detail_connected": "{kind}, tilkoblet",
+    "detail_not_connected": "{kind}, ikke tilkoblet",
     "empty": "Ingen enhet er satt opp for deg ennå.",
     "failed": "Enhetene dine kunne ikke lastes inn.",
     "kind_app": "Mobilapp",
@@ -5889,11 +5917,11 @@
     "loading": "Laster inn enhetene dine…",
     "managed": "Satt opp av en administrator",
     "name": "Navn",
-    "not_connected": "Ikke tilkoblet",
     "remove": "Fjern…",
     "remove_confirm": "Fjern",
     "remove_failed": "Enheten kunne ikke fjernes.",
     "remove_message": "Den slutter straks å ringe og logges av internnummeret ditt. Hvis du ringer derfra igjen, kommer den tilbake som en ny enhet.",
+    "remove_this_message": "Denne nettleseren slutter å ringe ved samtaler til du kobler den til på nytt eller laster siden på nytt.",
     "remove_title": "Fjerne {name}?",
     "removed": "{name} ble fjernet.",
     "rename": "Gi nytt navn…",
@@ -8752,6 +8780,7 @@
     "error": {
       "device_disabled": "Nettelefonen din er slått av. Be en administrator om å slå den på.",
       "device_limit": "Du bruker allerede så mange enheter som du har lov til. Fjern én under Dine enheter i innstillingene.",
+      "device_removed": "Denne enheten ble fjernet. Koble til på nytt for å ringe og motta samtaler her.",
       "microphone_denied": "Nettleseren blokkerer mikrofonen. Tillat den i nettstedsinnstillingene.",
       "microphone_unavailable": "Fant ingen mikrofon, eller et annet program bruker den.",
       "network": "Serveren kan ikke nås.",
@@ -10082,7 +10111,6 @@
       "colleagues": "Kolleger",
       "colleagues_failed": "Kollegene kunne ikke lastes inn.",
       "company": "Firma",
-      "company_book": "Firmaets telefonbok",
       "delete": "Slett",
       "delete_ask": "Slett…",
       "delete_failed": "Kontakten kunne ikke slettes.",
@@ -10118,9 +10146,7 @@
       "more_than_shown": "De første {count} vises. Søk for å finne de andre.",
       "no_colleagues": "Det finnes ennå ingen kolleger du kan se.",
       "no_match": "Ingenting passer til søket.",
-      "number_hint": "Skriv numre slik du slår dem; de lagres med landskode.",
       "personal": "Personlig",
-      "personal_book": "Telefonboken din",
       "save": "Lagre",
       "save_failed": "Kontakten kunne ikke lagres.",
       "saved": "{name} ble lagret.",

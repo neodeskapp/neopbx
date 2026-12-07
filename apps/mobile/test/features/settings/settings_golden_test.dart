@@ -7,12 +7,16 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/core/display_time.dart';
 import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/app_security.dart';
 
 import '../../support/harness.dart';
 
 void main() {
+  setUp(() => setDisplayTimeConverter(toUtcDisplayTime));
+  tearDown(() => setDisplayTimeConverter(toLocalDisplayTime));
+
   for (final dark in [false, true]) {
     final suffix = dark ? 'dark' : 'light';
 

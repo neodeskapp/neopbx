@@ -570,6 +570,11 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'Không thể xóa dữ liệu vị trí khỏi ảnh này. Hãy lưu dưới dạng JPEG hoặc PNG, hoặc dùng $chooseFile.';
+  }
+
+  @override
   String get chatPick => 'Chọn một cuộc trò chuyện trong danh sách.';
 
   @override
@@ -1744,6 +1749,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get settingsNotifyCallsHint => 'Luôn bật để bạn không bỏ lỡ cuộc gọi nào.';
+
+  @override
+  String get settingsNotifyHidePreview => 'Ẩn người gửi và nội dung tin nhắn';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Chỉ hiển thị NeoPBX và Tin nhắn mới, không có trả lời nhanh.';
 
   @override
   String get settingsNotifyMessages => 'Tin nhắn';

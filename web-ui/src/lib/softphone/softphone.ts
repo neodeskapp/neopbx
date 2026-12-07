@@ -149,6 +149,7 @@ const ERROR_OF_CLOSE: Record<number, ErrorCode> = {
 	4000: 'replaced',
 	4401: 'signed_out',
 	4403: 'device_disabled',
+	4404: 'device_removed',
 	1008: 'server',
 	// A message over the socket's size limit: the next try would send it again (#272)
 	1009: 'server'
@@ -189,6 +190,7 @@ export class Softphone {
 	private micId = '';
 	private speakerId = '';
 	private ringerId = '';
+	private ringMuted = false;
 	private microphones: AudioDevice[] = [];
 	private speakers: AudioDevice[] = [];
 	private listeners = new Set<(s: Snapshot) => void>();
@@ -290,7 +292,15 @@ export class Softphone {
 
 	/** Starts the softphone: waits for this tab to own it, then registers. */
 	start(): void {
-		if (this.wanted) return;
+		if (this.wanted) {
+			if (this.registration === 'failed') {
+				this.error = null;
+				this.creds = null;
+				if (this.deps.owner.state === 'owner') void this.connect();
+				else this.deps.owner.claim().catch(() => this.setRegistration('failed', 'unsupported_browser'));
+			}
+			return;
+		}
 		this.wanted = true;
 		this.error = null;
 		if (this.deps.supported && !this.deps.supported()) {
@@ -322,6 +332,13 @@ export class Softphone {
 		this.teardown();
 		this.deps.owner.release();
 		this.setRegistration('off', null);
+	}
+
+	/** Stops calling after the person removed this browser's own device under Your devices. */
+	markDeviceRemoved(): void {
+		this.teardown();
+		this.creds = null;
+		this.setRegistration('failed', 'device_removed');
 	}
 
 	/** Asks the tab that owns the web caller to let this one have it. */
@@ -452,6 +469,7 @@ export class Softphone {
 		const fatal = ERROR_OF_CLOSE[code];
 		if (fatal) {
 			this.teardown();
+			if (fatal === 'device_removed') this.creds = null;
 			if (fatal === 'replaced') {
 				// Another socket of this device took over: another tab or browser.
 				this.setRegistration('failed', 'replaced');
@@ -510,6 +528,36 @@ export class Softphone {
 			}
 		} finally {
 			this.refetching = false;
+		}
+	}
+
+	/**
+	 * Drops and re-establishes signalling after OS sleep/wake or a network
+	 * change reported by the desktop app, even when idle so a dead half-open
+	 * socket recovers at once.
+	 */
+	recoverConnection(): void {
+		if (!this.wanted) return;
+		if (this.ua && this.everConnected) {
+			this.log('network_changed');
+			this.forceReconnect();
+		} else if (!this.ua && this.registration === 'reconnecting') {
+			if (this.refreshTimer) clearTimeout(this.refreshTimer);
+			this.refreshTimer = null;
+			void this.connect();
+		}
+	}
+
+	/**
+	 * Silences the local ringtone while OS Do Not Disturb / Focus is active;
+	 * incoming calls still appear and can be answered.
+	 */
+	setRingMuted(muted: boolean): void {
+		this.ringMuted = muted;
+		for (const c of this.calls.values()) {
+			if (c.state !== 'ringing_in') continue;
+			if (muted) this.stopTone(c);
+			else if (!c.tone) c.tone = this.deps.media.tone('ring', this.ringerId);
 		}
 	}
 
@@ -811,7 +859,7 @@ export class Softphone {
 				return;
 			}
 		}
-		c.tone = this.deps.media.tone('ring', this.ringerId);
+		if (!this.ringMuted) c.tone = this.deps.media.tone('ring', this.ringerId);
 		this.emit();
 	}
 

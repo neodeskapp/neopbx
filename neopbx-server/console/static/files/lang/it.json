@@ -789,6 +789,8 @@
     "redirect_not_set_up": "L'account di questo servizio di reindirizzamento non è configurato. Inseriscilo nelle impostazioni di provisioning.",
     "refused_range_not_found": "Questo intervallo non esiste.",
     "refused_range_taken": "Questo intervallo è già rifiutato.",
+    "reply_body_invalid": "Scrivi una risposta da 1 a 500 caratteri.",
+    "reply_unavailable": "Impossibile inviare un messaggio a questo chiamante.",
     "report_filter_invalid": "Un filtro del report non è valido: {param}.",
     "report_not_found": "Questo report non esiste o non puoi eseguirlo.",
     "report_schedule_invalid": "Controlla quanto spesso, a che ora e in che formato viene inviato il report.",
@@ -968,6 +970,7 @@
     "voicemail_no_box": "Questo interno non ha ancora una casella vocale.",
     "voicemail_no_extension": "Il tuo account non ha un interno il cui telefono possa squillare.",
     "voicemail_no_phone": "Il centralino non può fare chiamate in questo momento.",
+    "voicemail_off": "La tua segreteria è disattivata.",
     "voicemail_pin_digits_invalid": "Il PIN può contenere solo cifre.",
     "voicemail_pin_length_invalid": "Il PIN è troppo corto o troppo lungo.",
     "voicemail_pin_rules_invalid": "Le regole del PIN sono fuori intervallo: da 4 a 12 cifre, da 1 a 20 tentativi, un blocco da 60 secondi a un giorno.",
@@ -1643,6 +1646,9 @@
       "weak_loss": "Connessione debole: la tua rete perde audio",
       "you_called": "Hai chiamato {number}"
     },
+    "chat": {
+      "write": "Scrivi un messaggio"
+    },
     "close": "Chiudi",
     "close_settings": "Chiudi le impostazioni",
     "day": {
@@ -1666,7 +1672,19 @@
     },
     "done": "Fatto",
     "incoming": {
-      "declined": "Rifiutata"
+      "declined": "Rifiutata",
+      "replied": "Risposta inviata.",
+      "reply": "Rispondi con un messaggio",
+      "reply_custom_label": "La tua risposta",
+      "reply_group": "Risposta",
+      "reply_placeholder": "Oppure scrivi la tua",
+      "reply_preset_1": "Ti richiamo tra qualche minuto.",
+      "reply_preset_2": "Sono in un’altra chiamata. Lascia pure un messaggio.",
+      "reply_preset_3": "Puoi inviarmi un messaggio in chat?",
+      "reply_send": "Invia e rifiuta",
+      "reply_title": "Rispondi a {name}",
+      "send_voicemail": "Invia in segreteria",
+      "sent_voicemail": "Inviato in segreteria."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1710,7 +1728,9 @@
       "position_of": "{position} di {length}"
     },
     "recent": {
+      "add_contact": "Aggiungi ai contatti",
       "back": "Torna alle chiamate recenti",
+      "chat_failed": "Impossibile aprire la chat.",
       "empty_text": "Le chiamate che fai e ricevi su uno qualsiasi dei tuoi dispositivi compaiono qui.",
       "empty_title": "Ancora nessuna chiamata",
       "fact_call": "Chiamata",
@@ -1718,7 +1738,9 @@
       "fact_when": "Quando",
       "filter": "Mostra chiamate",
       "line_incoming": "In arrivo, {number}",
+      "line_incoming_on": "In arrivo su {line}",
       "line_missed": "Persa, {number}",
+      "line_missed_on": "Persa su {line}",
       "line_outgoing": "In uscita, {number}",
       "no_extension_title": "Ancora nessun interno",
       "none_incoming": "Nessuna chiamata in arrivo.",
@@ -1762,7 +1784,9 @@
     "system": {
       "button": "Centralino: {name}",
       "detail": "{name}, interno {number}",
-      "title": "Centralino"
+      "manage": "Gestisci i sistemi telefonici",
+      "title": "Centralino",
+      "unread": "{count} non letti"
     },
     "tabs": {
       "chat": "Chat",
@@ -5315,6 +5339,7 @@
       "offline_queued": "In attesa di connessione",
       "open_file": "Apri file",
       "person_info": "Dettagli di {name}",
+      "photo_unsupported": "Non è stato possibile rimuovere i dati sulla posizione da questa foto. Salvala come JPEG o PNG oppure usa {chooseFile}.",
       "retry": "Riprova",
       "save_file": "Salva file",
       "signed_out": "Accedi di nuovo per leggere e inviare messaggi.",
@@ -5409,6 +5434,8 @@
       "noise_default": "Riduzione del rumore predefinita",
       "notify_calls": "Chiamate in arrivo",
       "notify_calls_hint": "Sempre attivo per non perdere nessuna chiamata.",
+      "notify_hide_preview": "Nascondi mittente e testo del messaggio",
+      "notify_hide_preview_hint": "Mostra solo NeoPBX e Nuovo messaggio, senza risposta rapida.",
       "notify_messages": "Messaggi",
       "notify_missed": "Chiamate perse",
       "notify_permission_off": "Le notifiche sono disattivate nelle impostazioni del telefono.",
@@ -5877,7 +5904,8 @@
   },
   "own_devices": {
     "actions_for": "Azioni per {name}",
-    "connected": "Connesso",
+    "detail_connected": "{kind}, connesso",
+    "detail_not_connected": "{kind}, non connesso",
     "empty": "Per te non è ancora configurato nessun dispositivo.",
     "failed": "Non è stato possibile caricare i tuoi dispositivi.",
     "kind_app": "App per telefono",
@@ -5889,11 +5917,11 @@
     "loading": "Caricamento dei tuoi dispositivi…",
     "managed": "Configurato da un amministratore",
     "name": "Nome",
-    "not_connected": "Non connesso",
     "remove": "Rimuovi…",
     "remove_confirm": "Rimuovi",
     "remove_failed": "Non è stato possibile rimuovere il dispositivo.",
     "remove_message": "Smette subito di squillare e viene disconnesso dal tuo interno. Se telefoni di nuovo da lì, torna come nuovo dispositivo.",
+    "remove_this_message": "Questo browser smetterà di squillare per le chiamate finché non lo riconnetti o ricarichi la pagina.",
     "remove_title": "Rimuovere {name}?",
     "removed": "{name} è stato rimosso.",
     "rename": "Rinomina…",
@@ -8752,6 +8780,7 @@
     "error": {
       "device_disabled": "Il tuo telefono web è disattivato. Chiedi a un amministratore di attivarlo.",
       "device_limit": "Usi già tutti i dispositivi consentiti. Rimuovine uno in I tuoi dispositivi nelle impostazioni.",
+      "device_removed": "Questo dispositivo è stato rimosso. Riconnettiti per effettuare e ricevere chiamate qui.",
       "microphone_denied": "Il browser blocca il microfono. Consentilo nelle impostazioni del sito.",
       "microphone_unavailable": "Nessun microfono trovato, oppure un altro programma lo sta usando.",
       "network": "Il server non è raggiungibile.",
@@ -10082,7 +10111,6 @@
       "colleagues": "Colleghi",
       "colleagues_failed": "Non è stato possibile caricare i colleghi.",
       "company": "Azienda",
-      "company_book": "Rubrica aziendale",
       "delete": "Elimina",
       "delete_ask": "Elimina…",
       "delete_failed": "Non è stato possibile eliminare il contatto.",
@@ -10118,9 +10146,7 @@
       "more_than_shown": "Sono mostrati i primi {count}. Cerca per trovare gli altri.",
       "no_colleagues": "Non ci sono ancora colleghi che puoi vedere.",
       "no_match": "Nessun risultato per la ricerca.",
-      "number_hint": "Scrivi i numeri come li componi; vengono salvati con il prefisso del paese.",
       "personal": "Personale",
-      "personal_book": "La tua rubrica",
       "save": "Salva",
       "save_failed": "Non è stato possibile salvare il contatto.",
       "saved": "{name} è stato salvato.",
