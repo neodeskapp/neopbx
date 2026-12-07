@@ -4,9 +4,9 @@
 // Verifies:
 //   - Sign-in and SIP registration as a mobile app device (#666)
 //   - Outgoing call to farm phone B (201): ring-back heard while B rings, then
-//     two-way audio checked by frequency on the earpiece
-//   - Earpiece and speaker from the app: the device Android routes the call
-//     to (dumpsys audio) and the route the app shows agree
+//     two-way audio checked by frequency
+//   - Each route Telecom offers, chosen in the app: the device Android routes
+//     the call to (dumpsys audio) and the route the app shows agree
 //   - Hold (music on hold to B, silence at app speaker) and resume
 //   - In-call keypad DTMF tones (159#) received by phone B
 //   - The call keeps two-way audio after the home button, with another app in
@@ -200,16 +200,29 @@ void main() {
     await waitForFinder(tester, find.byType(ActiveCallScreen));
 
     // 4. Real two-way audio by frequency (2700 Hz mic -> B, 1550 Hz B ->
-    // speaker) on the earpiece, where a call starts; Android and the app
-    // agree on the route.
-    await pumpWhileWaiting(tester, control.post('/step/verify-route', const <String, Object?>{'want': 'earpiece'}));
-    expect(shownRoute(callService.current), CallAudioRouteKind.earpiece);
+    // speaker). The route the app shows is the device Android routes the call
+    // to (dumpsys audio), at the start and after each switch from the app to a
+    // route Telecom offers. The emulator offers only its speaker; a phone also
+    // has the earpiece and headsets (docs/mobile.md, "Testing calls on a phone").
+    await waitUntil(
+      tester,
+      () => shownRoute(callService.current) != null,
+      label: 'the app shows a route',
+      timeout: const Duration(seconds: 10),
+    );
+    final startRoute = shownRoute(callService.current)!;
+    await pumpWhileWaiting(tester, control.post('/step/verify-route', <String, Object?>{'want': startRoute.name}));
     await pumpWhileWaiting(tester, control.post('/step/verify-two-way'));
     await shot(tester, 'calling-active-android');
 
-    // Speaker and back, from the app: Android routes the call there and the
-    // app shows what Android uses.
-    for (final want in const [CallAudioRouteKind.speaker, CallAudioRouteKind.earpiece, CallAudioRouteKind.speaker]) {
+    final offered = {
+      for (final r in callService.current!.audioRouteItems)
+        if (r.kind == CallAudioRouteKind.speaker ||
+            r.kind == CallAudioRouteKind.earpiece ||
+            r.kind == CallAudioRouteKind.wired)
+          r.kind,
+    };
+    for (final want in [...offered, startRoute]) {
       callService.setAudioRoute(want.name);
       await pumpWhileWaiting(tester, control.post('/step/verify-route', <String, Object?>{'want': want.name}));
       await waitUntil(
@@ -218,6 +231,13 @@ void main() {
         label: 'the app shows ${want.name}',
         timeout: const Duration(seconds: 10),
       );
+    }
+    // A route Telecom does not offer: Android keeps the route and so does the app.
+    if (!offered.contains(CallAudioRouteKind.earpiece)) {
+      callService.setAudioRoute(CallAudioRouteKind.earpiece.name);
+      await tester.pump(const Duration(seconds: 1));
+      expect(shownRoute(callService.current), startRoute);
+      await pumpWhileWaiting(tester, control.post('/step/verify-route', <String, Object?>{'want': startRoute.name}));
     }
     await pumpWhileWaiting(tester, control.post('/step/verify-two-way'));
 

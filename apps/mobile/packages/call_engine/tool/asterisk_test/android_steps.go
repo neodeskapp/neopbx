@@ -266,6 +266,20 @@ func (c *controlServer) incomingInBackground(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	adbLog("the incoming call rings (%s)", in.Where)
+	// It keeps ringing: a ring tone played once as a notification sound stops
+	// after a few seconds while the call still rings.
+	later := since.Add(9 * time.Second)
+	if err := sleepCtx(ctx, time.Until(later)); err != nil {
+		fail(w, "incoming-in-background", err)
+		return
+	}
+	loopCtx, loopCancel := context.WithTimeout(ctx, 6*time.Second)
+	err = c.speaker.HearsAudio(loopCtx, later, ringBlocks)
+	loopCancel()
+	if err != nil {
+		fail(w, "incoming-in-background", fmt.Errorf("the ring stopped while the call still rings (%s): %w", in.Where, err))
+		return
+	}
 
 	if in.Where == "locked" {
 		awake := false
