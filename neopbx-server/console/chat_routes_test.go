@@ -2,6 +2,7 @@ package console
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"mime/multipart"
@@ -380,6 +381,77 @@ func TestChatMessagesBeforeIDCursorPagination(t *testing.T) {
 		// Bob in another department (non-member) receives 404 even with before_id.
 		if a := bob.do("GET", "/api/chat/conversations/"+conv+"/messages?before_id="+ids[3], nil); a.status != 404 || a.code() != "chat_conversation_not_found" {
 			t.Errorf("bob reading alice/carol chat: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+// #724: POST /api/chat/conversations/{id}/messages deduplicates non-empty
+// client_id per (conversation, author) and refuses non-members with 404.
+func TestChatSendDeduplicatesByClientID(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		support := s.department(owner, "Support")
+		sales := s.department(owner, "Sales")
+		owner.do("PATCH", "/api/departments/"+support, map[string]any{"published": false}).want(t, 200, "unpublish support")
+		owner.do("PATCH", "/api/departments/"+sales, map[string]any{"published": false}).want(t, 200, "unpublish sales")
+
+		s.addUser(owner, "alice", support, "user")
+		carolID := s.addUser(owner, "carol", support, "user")
+		s.addUser(owner, "bob", sales, "user")
+
+		alice := s.login("alice", "alice-password", "192.0.2.61")
+		carol := s.login("carol", "carol-password", "192.0.2.62")
+		bob := s.login("bob", "bob-password", "192.0.2.63")
+
+		conv := alice.do("POST", "/api/chat/conversations", map[string]any{"kind": "direct", "account_id": carolID}).want(t, 201, "direct").data()["id"].(string)
+
+		// First send creates the message.
+		first := alice.do("POST", "/api/chat/conversations/"+conv+"/messages", map[string]any{
+			"body": "Order 4711", "client_id": "retry-key-1",
+		}).want(t, 201, "first").data()
+		// Retry with same client_id returns the exact existing message without inserting a second row.
+		retry := alice.do("POST", "/api/chat/conversations/"+conv+"/messages", map[string]any{
+			"body": "Order 4711", "client_id": "retry-key-1",
+		}).want(t, 201, "retry").data()
+		if retry["id"] != first["id"] || retry["body"] != "Order 4711" {
+			t.Fatalf("retry returned %v, want same id as %v", retry, first)
+		}
+		var rows int
+		if err := db.QueryRow(context.Background(), `SELECT COUNT(*) FROM chat_messages WHERE conversation_id = ? AND client_id = 'retry-key-1'`, conv).Scan(&rows); err != nil {
+			t.Fatal(err)
+		}
+		if rows != 1 {
+			t.Fatalf("rows with client_id retry-key-1 = %d, want 1", rows)
+		}
+		var audits int
+		if err := db.QueryRow(context.Background(), `SELECT COUNT(*) FROM audit_log WHERE action = 'chat.message_sent' AND target_id = ?`, first["id"]).Scan(&audits); err != nil {
+			t.Fatal(err)
+		}
+		if audits != 1 {
+			t.Errorf("audit rows = %d, want 1", audits)
+		}
+
+		// Carol (different author, same conversation) using the same client_id makes her own message.
+		carolMsg := carol.do("POST", "/api/chat/conversations/"+conv+"/messages", map[string]any{
+			"body": "Got it", "client_id": "retry-key-1",
+		}).want(t, 201, "carol same client_id").data()
+		if carolMsg["id"] == first["id"] {
+			t.Fatalf("carol collided with alice's message: %v", carolMsg)
+		}
+
+		// Empty client_id is not deduplicated.
+		e1 := alice.do("POST", "/api/chat/conversations/"+conv+"/messages", map[string]any{"body": "empty-1"}).want(t, 201, "empty 1").data()
+		e2 := alice.do("POST", "/api/chat/conversations/"+conv+"/messages", map[string]any{"body": "empty-2"}).want(t, 201, "empty 2").data()
+		if e1["id"] == e2["id"] {
+			t.Fatalf("empty client_id deduplicated: %v vs %v", e1, e2)
+		}
+
+		// Bob in another department (non-member) receives 404 even when supplying Alice's client_id.
+		if a := bob.do("POST", "/api/chat/conversations/"+conv+"/messages", map[string]any{
+			"body": "Order 4711", "client_id": "retry-key-1",
+		}); a.status != 404 || a.code() != "chat_conversation_not_found" {
+			t.Errorf("bob sending to alice/carol chat: %d %s", a.status, a.raw)
 		}
 	})
 }

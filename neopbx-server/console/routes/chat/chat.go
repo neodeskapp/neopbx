@@ -441,6 +441,10 @@ func (h *handlers) messages(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, messagePage{Items: p.Items, Total: p.Total, Limit: limit, Offset: offset, HasMore: p.HasMore})
 }
 
+// send serves POST /api/chat/conversations/{id}/messages. Any signed-in
+// account with write access to the conversation may call it; non-readers
+// receive 404. A non-empty client_id is deduplicated per conversation and
+// author so retries return the existing message.
 func (h *handlers) send(w http.ResponseWriter, r *http.Request) {
 	id, ok := h.id(w, r)
 	if !ok {

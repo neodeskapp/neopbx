@@ -222,9 +222,11 @@ func checkBody(body string, max int) (string, error) {
 	return body, nil
 }
 
-// Send writes a message into a conversation. On an external conversation
-// an agent's first message takes it, and the message goes out through
-// the conversation's channel.
+// Send writes a message into a conversation. A non-empty client_id is
+// deduplicated per (conversation, author): a retry returns the existing
+// message without inserting a second row or emitting duplicate events. On
+// an external conversation an agent's first message takes it, and the
+// message goes out through the conversation's channel.
 func (s *Service) Send(ctx context.Context, v Viewer, act auditlog.Actor, id int64, in SendInput) (Message, error) {
 	var out Message
 	var evs []event
@@ -232,6 +234,7 @@ func (s *Service) Send(ctx context.Context, v Viewer, act auditlog.Actor, id int
 	var mentioned []int64
 	var conv conversationRow
 	outbound := false
+	clientID := cut(strings.TrimSpace(in.ClientID), 64)
 	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
 		c, a, err := readable(ctx, tx, v, id)
 		if err != nil {
@@ -243,6 +246,18 @@ func (s *Service) Send(ctx context.Context, v Viewer, act auditlog.Actor, id int
 				return ErrClosed
 			}
 			return ErrForbidden
+		}
+		if clientID != "" {
+			var existingID int64
+			err := tx.QueryRow(ctx, `SELECT id FROM chat_messages WHERE conversation_id = ? AND author_kind = 'account' AND author_id = ? AND client_id = ?`,
+				c.ID, v.AccountID, clientID).Scan(&existingID)
+			if err == nil {
+				out, err = s.loadMessage(ctx, tx, existingID)
+				return err
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
 		}
 		max := MaxBodyRunes
 		if c.Channel == "sms" {
@@ -300,7 +315,7 @@ func (s *Service) Send(ctx context.Context, v Viewer, act auditlog.Actor, id int
 		}
 		mid, err := tx.Insert(ctx, `INSERT INTO chat_messages (conversation_id, author_kind, author_id, author_name, body, reply_to_id,
 			client_id, direction, delivery, created_at) VALUES (?, 'account', ?, ?, ?, ?, ?, ?, ?, ?)`,
-			c.ID, v.AccountID, v.Name, body, reply, cut(in.ClientID, 64), direction, delivery, store.TimeValue(now))
+			c.ID, v.AccountID, v.Name, body, reply, clientID, direction, delivery, store.TimeValue(now))
 		if err != nil {
 			return err
 		}
@@ -344,6 +359,15 @@ func (s *Service) Send(ctx context.Context, v Viewer, act auditlog.Actor, id int
 			DepartmentID: dept, Details: map[string]any{"conversation_id": idText(c.ID), "kind": c.Kind, "files": len(files)}})
 	})
 	if err != nil {
+		if clientID != "" {
+			if _, isProb := AsProblem(err); !isProb {
+				var existingID int64
+				if qerr := s.o.DB.QueryRow(ctx, `SELECT id FROM chat_messages WHERE conversation_id = ? AND author_kind = 'account' AND author_id = ? AND client_id = ?`,
+					id, v.AccountID, clientID).Scan(&existingID); qerr == nil {
+					return s.loadMessage(ctx, s.o.DB, existingID)
+				}
+			}
+		}
 		return Message{}, err
 	}
 	s.publish(ctx, evs)

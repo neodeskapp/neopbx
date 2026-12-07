@@ -47544,7 +47544,7 @@
           "chat"
         ],
         "summary": "Send a message",
-        "description": "body (at most 4000 characters, 1530 on SMS), reply_to_id (a message of the same conversation), file_ids (up to ten own uploads that no message took; team chat only) and client_id. @username names a reader, who gets a notification even when the conversation is muted. On an external conversation the first agent who answers takes it, and the message goes out through its channel (delivery queued, then sent, delivered or failed). Writes `chat.message_sent`. 400 `chat_body_empty`, `chat_body_too_long`, `chat_reply_invalid`, `chat_attachment_invalid`, `chat_too_many_attachments`; 409 `chat_conversation_closed`, `chat_channel_off`, `chat_contact_opted_out`, `chat_contact_not_reachable`.",
+        "description": "body (at most 4000 characters, 1530 on SMS), reply_to_id (a message of the same conversation), file_ids (up to ten own uploads that no message took; team chat only) and client_id. A non-empty client_id is deduplicated per conversation and author: a retry returns the existing message without creating a duplicate. @username names a reader, who gets a notification even when the conversation is muted. On an external conversation the first agent who answers takes it, and the message goes out through its channel (delivery queued, then sent, delivered or failed). Writes `chat.message_sent`. 400 `chat_body_empty`, `chat_body_too_long`, `chat_reply_invalid`, `chat_attachment_invalid`, `chat_too_many_attachments`; 409 `chat_conversation_closed`, `chat_channel_off`, `chat_contact_opted_out`, `chat_contact_not_reachable`.",
         "security": [
           {
             "session": []
