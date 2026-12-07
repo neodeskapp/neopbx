@@ -41,7 +41,10 @@ Every change writes an audit entry: `phonebook.entry_created`, `phonebook.entry_
    extension's department in directories (`Grants.Directory`).
 2. Any other number is read as people dial it and turned into E.164; then the account's own book is
    searched, then the company book. The oldest matching entry wins.
-3. Nothing found answers `source: ""` with the number in E.164.
+3. When no book has it, the lookup providers of the account's departments are asked, for at most 4
+   seconds; a provider that knows it answers `source: provider` with its `contact`
+   ([lookup.md](lookup.md)). `providers=off` skips them.
+4. Nothing found answers `source: ""` with the number in E.164.
 
 The match is exact on E.164. A match on the last digits of a number (3CX's "match length") is not
 built yet.

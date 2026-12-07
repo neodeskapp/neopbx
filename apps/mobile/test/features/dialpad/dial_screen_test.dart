@@ -100,13 +100,14 @@ void main() {
     expect(button.onPressed, isNull);
   });
 
-  testWidgets('the dial pad meets the tap target, label and contrast guidelines', (tester) async {
+  testWidgets('the dial pad meets the tap target and label guidelines', (tester) async {
     final handle = tester.ensureSemantics();
     await pumpApp(tester);
     // The design's smallest target is 44 px (NeoSize.touch), as Apple asks.
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    // Contrast is checked on the colour pairs (test/design/contrast_test.dart):
+    // the guideline samples anti-aliased pixels and misreads 12 px text.
     handle.dispose();
   });
 

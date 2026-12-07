@@ -1,0 +1,158 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "1",
+				"name": "NeoDesk",
+				"template": "neodesk",
+				"enabled": true,
+				"position": 0,
+				"base_url": "http://127.0.0.1:40825",
+				"auth_kind": "bearer",
+				"auth_header": "",
+				"auth_query": "",
+				"auth_username": "",
+				"secret_set": true,
+				"allowed_networks": ["127.0.0.1"],
+				"department_ids": [],
+				"timeout_ms": 2000,
+				"cache_seconds": 300,
+				"log_calls": false,
+				"mapping": {
+					"number_formats": ["e164"],
+					"lookup": {
+						"method": "GET",
+						"path": "/api/integrations/neopbx/contacts?number={number}",
+						"headers": [],
+						"content_type": "",
+						"body": "",
+						"answer": "json",
+						"items": "data.items"
+					},
+					"contact": {
+						"id": "id",
+						"name": "name",
+						"first_name": "",
+						"last_name": "",
+						"company": "company",
+						"email": "email",
+						"open_url": "open_url",
+						"open_url_template": "",
+						"fields": [],
+						"devices": {
+							"items": "devices",
+							"id": "id",
+							"name": "name",
+							"online": "online",
+							"open_url": "connect_url"
+						}
+					},
+					"search": {
+						"method": "GET",
+						"path": "/api/integrations/neopbx/contacts?q={query}",
+						"headers": [],
+						"content_type": "",
+						"body": "",
+						"answer": "json",
+						"items": "data.items"
+					},
+					"create": null,
+					"journal": null
+				},
+				"status": {
+					"last_lookup_at": "2026-12-06T14:42:46.894Z",
+					"last_error": "",
+					"last_error_at": null,
+					"last_journal_at": null,
+					"last_journal_error": "",
+					"last_journal_error_at": null
+				},
+				"created_at": "2026-12-06T14:42:20.240Z",
+				"updated_at": "2026-12-06T14:42:20.240Z"
+			},
+			{
+				"id": "2",
+				"name": "Fernhill CRM",
+				"template": "rest_json",
+				"enabled": false,
+				"position": 1,
+				"base_url": "https://crm.fernhill.example/api",
+				"auth_kind": "api_key",
+				"auth_header": "X-API-Key",
+				"auth_query": "",
+				"auth_username": "",
+				"secret_set": true,
+				"allowed_networks": [],
+				"department_ids": ["3"],
+				"timeout_ms": 1500,
+				"cache_seconds": 120,
+				"log_calls": true,
+				"mapping": {
+					"number_formats": ["e164", "national"],
+					"lookup": {
+						"method": "GET",
+						"path": "/contacts?phone={number}",
+						"headers": [],
+						"content_type": "",
+						"body": "",
+						"answer": "json",
+						"items": "contacts"
+					},
+					"contact": {
+						"id": "id",
+						"name": "",
+						"first_name": "first_name",
+						"last_name": "last_name",
+						"company": "company",
+						"email": "email",
+						"open_url": "",
+						"open_url_template": "{base_url}/contacts/{contact.id}",
+						"fields": [{ "label": "Customer number", "path": "customer_number" }],
+						"devices": null
+					},
+					"search": {
+						"method": "GET",
+						"path": "/contacts?search={query}",
+						"headers": [],
+						"content_type": "",
+						"body": "",
+						"answer": "json",
+						"items": "contacts"
+					},
+					"create": {
+						"method": "POST",
+						"path": "/contacts",
+						"headers": [],
+						"content_type": "application/json",
+						"body": "{\"first_name\":\"{first_name}\",\"last_name\":\"{last_name}\",\"company\":\"{company}\",\"email\":\"{email}\",\"phone\":\"{number_e164}\"}",
+						"answer": "json",
+						"items": ""
+					},
+					"journal": {
+						"method": "POST",
+						"path": "/calls",
+						"headers": [],
+						"content_type": "application/json",
+						"body": "{\"contact_id\":\"{contact.id}\",\"phone\":\"{number_e164}\",\"direction\":\"{call.direction}\",\"outcome\":\"{call.outcome}\",\"started_at\":\"{call.started_at}\",\"duration_seconds\":{call.duration_seconds},\"talk_seconds\":{call.talk_seconds},\"agent\":\"{call.agent}\",\"extension\":\"{call.extension}\"}",
+						"answer": "json",
+						"items": ""
+					}
+				},
+				"status": {
+					"last_lookup_at": null,
+					"last_error": "",
+					"last_error_at": null,
+					"last_journal_at": null,
+					"last_journal_error": "",
+					"last_journal_error_at": null
+				},
+				"created_at": "2026-12-06T14:43:20.240Z",
+				"updated_at": "2026-12-06T14:43:20.240Z"
+			}
+		],
+		"total": 2,
+		"limit": 200,
+		"offset": 0
+	}
+}

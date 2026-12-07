@@ -1,0 +1,42 @@
+{
+	"success": true,
+	"data": {
+		"contact": {
+			"provider_id": "1",
+			"provider_name": "NeoDesk",
+			"id": "u12",
+			"name": "Nora Vogel",
+			"company": "Vogel Bau GmbH",
+			"email": "nora.vogel@vogel-bau.example",
+			"open_url": "http://127.0.0.1:40825/users/u12",
+			"fields": [],
+			"devices": [
+				{
+					"id": "481516234",
+					"name": "VOGEL-LAPTOP",
+					"online": true,
+					"open_url": "http://127.0.0.1:40825/remote/481516234"
+				},
+				{
+					"id": "481516235",
+					"name": "VOGEL-EMPFANG",
+					"online": false,
+					"open_url": "http://127.0.0.1:40825/remote/481516235"
+				}
+			]
+		},
+		"duration_ms": 8,
+		"error": "",
+		"found": true,
+		"number": "+493023125700",
+		"requests": [
+			{
+				"method": "GET",
+				"url": "http://127.0.0.1:40825/api/integrations/neopbx/contacts?number=%2B493023125700",
+				"status": 200,
+				"duration_ms": 8,
+				"error": ""
+			}
+		]
+	}
+}
