@@ -750,6 +750,113 @@ func TestLiveChatBlocksMultiCompanyIsolation(t *testing.T) {
 	})
 }
 
+func TestLiveChatBlocksBehindTrustedProxyAndCrossDepartmentDelete(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		now := time.Now().UTC()
+		lc := &liveChat{inbox: &widget.MemoryInbox{}, ready: true}
+		lc.server = newServerWith(t, db, map[string]string{
+			"NEOPBX_ASTERISK":    "off",
+			"NEOPBX_TRUST_PROXY": "127.0.0.1",
+		}, func(o *Options) {
+			lc.svc = widget.NewService(widget.Options{
+				DB: db, Inbox: lc.inbox, Challenge: widget.NewProofOfWork(6),
+				PollWait: 300 * time.Millisecond, CallsReady: func() bool { return lc.ready },
+				Now: func() time.Time { return now },
+			})
+			o.Widgets = lc.svc
+		})
+		lc.owner = lc.setup()
+
+		deptA := lc.department(lc.owner, "Sales")
+		deptB := lc.department(lc.owner, "Support")
+		aliceID := lc.addUser(lc.owner, "alice", deptA, "group_admin")
+		// Alice also holds plain user (chat.view only, no chat.edit) in deptB.
+		lc.owner.do("PUT", "/api/departments/"+deptB+"/members/"+aliceID, map[string]any{"role": "user"}).want(t, 200, "alice in deptB")
+		lc.addUser(lc.owner, "bob", deptB, "group_admin")
+		alice := lc.login("alice", "alice-password", "192.0.2.181")
+		bob := lc.login("bob", "bob-password", "192.0.2.182")
+		alice.stepUp("alice-password")
+		bob.stepUp("bob-password")
+
+		extA := lc.owner.do("POST", "/api/extensions", map[string]any{"number": "231", "name": "Sales Desk", "department_id": deptA}).want(t, 201, "ext A").data()["id"].(string)
+		extB := lc.owner.do("POST", "/api/extensions", map[string]any{"number": "232", "name": "Support Desk", "department_id": deptB}).want(t, 201, "ext B").data()["id"].(string)
+		_, keyA := lc.widget(t, map[string]any{
+			"name": "Sales Site", "department_id": deptA,
+			"destination":      map[string]any{"kind": "extension", "id": extA},
+			"call_enabled":     true,
+			"call_destination": map[string]any{"kind": "extension", "id": extA},
+		})
+		_, keyB := lc.widget(t, map[string]any{
+			"name": "Support Site", "department_id": deptB,
+			"destination": map[string]any{"kind": "extension", "id": extB},
+		})
+
+		// 1. Visitor comes through trusted proxy 127.0.0.1 while spoofing a leftmost X-Forwarded-For hop.
+		proxied := lc.visitor("127.0.0.1")
+		proxied.headers["X-Forwarded-For"] = "203.0.113.9, 198.51.100.88"
+		lc.session(t, proxied, keyA, map[string]any{"text": "hi behind proxy"})
+		visA := alice.do("GET", "/api/live-chat/visitors", nil).want(t, 200, "visA").items()
+		if got := visA[0].(map[string]any)["address"]; got != "198.51.100.88" {
+			t.Fatalf("proxied visitor address = %v, want 198.51.100.88", got)
+		}
+		vidA := visA[0].(map[string]any)["id"].(string)
+		bA := alice.do("POST", "/api/live-chat/visitors/"+vidA+"/block", map[string]any{"hours": 1, "reason": "proxy test"}).want(t, 200, "block A").data()
+
+		// A direct (untrusted) client cannot spoof X-Forwarded-For to slip past the block.
+		direct := lc.visitor("198.51.100.88")
+		direct.headers["X-Forwarded-For"] = "203.0.113.55"
+		if a := direct.do("GET", "/widget/v1/w/"+keyA+"/config", nil); a.status != 403 || a.code() != "address_blocked" {
+			t.Errorf("untrusted X-Forwarded-For bypassed block: %d %s", a.status, a.raw)
+		}
+
+		// Another unblocked visitor behind the same trusted proxy gets a valid call grant on A,
+		// and if the blocked visitor 198.51.100.88 tries to open /ws/widget-sip with that grant
+		// behind the trusted proxy, the upgrade is refused with 403 without consuming the grant.
+		otherProxied := lc.visitor("127.0.0.1")
+		otherProxied.headers["X-Forwarded-For"] = "198.51.100.89"
+		tokOther := lc.session(t, otherProxied, keyA, nil)
+		grantOther := otherProxied.plain("POST", "/widget/v1/w/"+keyA+"/call", map[string]any{"token": tokOther}).want(t, 201, "grant other").data()
+		wsUpgrade := func(xff string) int {
+			req := httptest.NewRequest("GET", "/ws/widget-sip?grant="+grantOther["token"].(string), nil)
+			req.RemoteAddr = "127.0.0.1:40000"
+			req.Header.Set("Upgrade", "websocket")
+			req.Header.Set("Connection", "upgrade")
+			req.Header.Set("Origin", sitePage)
+			req.Header.Set("Sec-WebSocket-Version", "13")
+			req.Header.Set("Sec-WebSocket-Key", "dGhlIHNhbXBsZSBub25jZQ==")
+			req.Header.Set("Sec-WebSocket-Protocol", "sip")
+			req.Header.Set("X-Forwarded-For", xff)
+			rec := httptest.NewRecorder()
+			lc.srv.ServeHTTP(rec, req)
+			return rec.Code
+		}
+		if code := wsUpgrade("203.0.113.9, 198.51.100.88"); code != http.StatusForbidden {
+			t.Errorf("/ws/widget-sip for blocked visitor behind trusted proxy = %d, want 403", code)
+		}
+		// Unblocked visitor's grant was not consumed and passes the origin/block check (reaching 503 because test server has no Asterisk WS upstream).
+		if code := wsUpgrade("198.51.100.89"); code != http.StatusServiceUnavailable {
+			t.Errorf("/ws/widget-sip for unblocked visitor behind trusted proxy = %d, want 503", code)
+		}
+
+		// 2. Cross-department block ID probing when Alice holds chat.view (but not chat.edit) in deptB:
+		// answer for deptB's block must equal 404 widget_block_not_found, not 403.
+		vB := lc.visitor("198.51.100.92")
+		lc.session(t, vB, keyB, map[string]any{"text": "hi on B"})
+		visB := bob.do("GET", "/api/live-chat/visitors", nil).want(t, 200, "visB").items()
+		vidB := visB[0].(map[string]any)["id"].(string)
+		bB := bob.do("POST", "/api/live-chat/visitors/"+vidB+"/block", map[string]any{"hours": 1}).want(t, 200, "block B").data()
+		if a := alice.do("DELETE", "/api/live-chat/blocks/"+bB["id"].(string), nil); a.status != 404 || a.code() != "widget_block_not_found" {
+			t.Errorf("probing deptB block where caller only has chat.view = %d %s, want 404 widget_block_not_found", a.status, a.raw)
+		}
+
+		// 3. Deleting an already-expired block before housekeeping runs answers 404 widget_block_not_found.
+		now = now.Add(2 * time.Hour)
+		if a := alice.do("DELETE", "/api/live-chat/blocks/"+bA["id"].(string), nil); a.status != 404 || a.code() != "widget_block_not_found" {
+			t.Errorf("deleting expired block before housekeeping = %d %s, want 404 widget_block_not_found", a.status, a.raw)
+		}
+	})
+}
+
 func TestLiveChatCallGrantsReachOnlyTheDestination(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		lc := newLiveChat(t, db)

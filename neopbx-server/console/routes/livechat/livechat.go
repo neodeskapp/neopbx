@@ -695,12 +695,16 @@ func (h *handlers) deleteBlock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b, err := widget.GetBlock(r.Context(), h.d.Store, id)
+	if err == nil && b.ExpiresAt != nil && !b.ExpiresAt.Time.After(h.s.Now()) {
+		err = widget.ErrBlockNotFound
+	}
 	if err != nil {
 		fail(w, r, "read block", err)
 		return
 	}
 	dept, _ := widget.ParseID(b.DepartmentID)
-	if !reach(w, r, "chat.edit", dept, widget.ErrBlockNotFound) {
+	if !authn.Grants(r).HasIn("chat.edit", dept) {
+		fail(w, r, "", widget.ErrBlockNotFound)
 		return
 	}
 	err = h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
