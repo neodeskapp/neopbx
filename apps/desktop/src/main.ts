@@ -40,6 +40,7 @@ import { autostartEntry, autostartFile } from './autostart.ts';
 import { CHANNEL, readCallAction, readState, type DesktopState, type DialRequest } from './bridge.ts';
 import { callPageUrl, Config, readCallPage, type Settings } from './config.ts';
 import { readHotkey } from './hotkey.ts';
+import { isMiniRequest, MINI_FRAME, miniBounds } from './mini.ts';
 import { linkInArgs, numberInText, numberOfLink } from './numbers.ts';
 import {
 	allowPermission,
@@ -133,7 +134,38 @@ function serveAppPages(): void {
 /** The windows' rules: no webviews, no new windows, navigation held to the server (policy.ts). */
 function hardenContents(contents: WebContents): void {
 	contents.on('will-attach-webview', (e) => e.preventDefault());
-	contents.setWindowOpenHandler(({ url }) => {
+	contents.setWindowOpenHandler(({ url, frameName }) => {
+		// The web caller's mini window: a blank window of the page's own origin it draws the call into
+		if (isMiniRequest(url, frameName, contents === main?.webContents)) {
+			const b = miniBounds(
+				settings.mini,
+				screen.getAllDisplays().map((d) => d.workArea),
+				screen.getPrimaryDisplay().workArea,
+				RTL.has(lang)
+			);
+			return {
+				action: 'allow',
+				overrideBrowserWindowOptions: {
+					...b,
+					title: 'NeoPBX',
+					icon: icon(64),
+					alwaysOnTop: true,
+					resizable: false,
+					minimizable: false,
+					maximizable: false,
+					fullscreenable: false,
+					skipTaskbar: true,
+					autoHideMenuBar: true,
+					webPreferences: {
+						sandbox: true,
+						contextIsolation: true,
+						nodeIntegration: false,
+						webSecurity: true,
+						backgroundThrottling: false
+					}
+				}
+			};
+		}
 		if (externalUrl(url)) void shell.openExternal(url);
 		return { action: 'deny' };
 	});
@@ -262,6 +294,24 @@ function openMain(show: boolean): void {
 			e.preventDefault();
 			main?.hide();
 		}
+	});
+	main.webContents.on('did-create-window', (win, details) => {
+		if (details.frameName !== MINI_FRAME) return;
+		hardenContents(win.webContents);
+		win.setAlwaysOnTop(true, 'floating');
+		win.setVisibleOnAllWorkspaces(true);
+		// Remember where the person moved it, once the move is over
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		win.on('move', () => {
+			clearTimeout(timer);
+			timer = setTimeout(() => {
+				if (win.isDestroyed()) return;
+				const [x, y] = win.getPosition();
+				if (x === undefined || y === undefined) return;
+				settings = { ...settings, mini: { x, y } };
+				config.save(settings);
+			}, 300);
+		});
 	});
 	main.on('focus', updateIncoming);
 	main.on('blur', updateIncoming);

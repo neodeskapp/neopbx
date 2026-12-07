@@ -1,7 +1,9 @@
 /**
  * The desktop app in Electron against a seeded server (docs/test-stack.md):
  * the first start checks the address, the web caller opens and signs Ben
- * Schulz in, a tel: link reaches the dial field through the bridge, the
+ * Schulz in, a tel: link reaches the dial pad through the bridge, the
+ * mini window stays on top at the screen's corner and opens where it was
+ * moved to, the
  * incoming call window answers through the bridge, other sites open in
  * the browser, the microphone is granted while the camera is not, and a
  * ringing call opens the page set for incoming calls.
@@ -102,7 +104,10 @@ test('the first start checks the address and opens the server’s web caller', a
 	await phone.getByLabel('Password', { exact: false }).first().fill(password());
 	await phone.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await phone.waitForURL(/\/phone/);
-	await expect(phone.getByRole('heading', { level: 1, name: 'Phone' })).toBeVisible();
+	// The first run in this profile offers the audio test
+	await expect(phone.getByRole('heading', { level: 1, name: 'Test your audio' })).toBeVisible();
+	await phone.getByRole('button', { name: 'Skip' }).click();
+	await expect(phone.getByRole('heading', { level: 1, name: 'Dial pad' })).toBeAttached();
 	expect(
 		await phone.evaluate(
 			() => (window as unknown as { neopbxDesktop?: { version: number } }).neopbxDesktop?.version
@@ -110,11 +115,51 @@ test('the first start checks the address and opens the server’s web caller', a
 	).toBe(1);
 });
 
-test('a tel: link puts its number into the dial field', async () => {
+test('a tel: link puts its number on the dial pad', async () => {
 	await app.evaluate(({ app: a }) => {
 		a.emit('open-url', { preventDefault() {} }, 'tel:+49-30-23125000');
 	});
-	await expect(phone.locator('#dial-number')).toHaveValue('+493023125000');
+	await expect(phone.getByRole('status', { name: '+49 30 23125 000' })).toBeVisible();
+});
+
+test('the mini window stays on top at the corner of the screen and opens where it was moved to', async () => {
+	const mini = async () => {
+		const shown = app.waitForEvent('window');
+		const opened = await phone.evaluate(() => !!window.open('', 'neopbx-mini', 'popup,width=320,height=120'));
+		expect(opened).toBe(true);
+		return shown;
+	};
+	const info = () =>
+		app.evaluate(({ BrowserWindow, screen }) => {
+			const w = BrowserWindow.getAllWindows().find(
+				(x) => !x.isDestroyed() && x.webContents.getURL() === 'about:blank'
+			);
+			const area = screen.getPrimaryDisplay().workArea;
+			return w ? { onTop: w.isAlwaysOnTop(), bounds: w.getBounds(), area } : null;
+		});
+	const first = await mini();
+	const a = await info();
+	expect(a?.onTop).toBe(true);
+	expect(a?.bounds).toMatchObject({ width: 320, height: 120 });
+	expect(a!.bounds.x + a!.bounds.width).toBe(a!.area.x + a!.area.width - 16);
+	expect(a!.bounds.y + a!.bounds.height).toBe(a!.area.y + a!.area.height - 16);
+	// Moved, closed and opened again: where it was moved to
+	await app.evaluate(({ BrowserWindow }) => {
+		BrowserWindow.getAllWindows()
+			.find((x) => x.webContents.getURL() === 'about:blank')
+			?.setPosition(100, 120);
+	});
+	await expect.poll(() => fs.readFileSync(path.join(profile, 'settings.json'), 'utf8')).toContain('"x": 100');
+	await first.close();
+	await mini();
+	expect((await info())?.bounds).toMatchObject({ x: 100, y: 120 });
+	// Any other window the page asks for is refused
+	expect(await phone.evaluate(() => window.open('', 'another-window'))).toBeNull();
+	await app.evaluate(({ BrowserWindow }) => {
+		BrowserWindow.getAllWindows()
+			.find((x) => x.webContents.getURL() === 'about:blank')
+			?.close();
+	});
 });
 
 test('other sites open in the browser, never in the app', async () => {

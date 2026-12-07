@@ -9,6 +9,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { readPoint, type Point } from './mini.ts';
 
 export interface Settings {
 	/** The server's origin, "" before the first start */
@@ -20,6 +21,8 @@ export interface Settings {
 	hotkey: string;
 	/** A web address with {number} the app opens when a call rings; "" for none */
 	callPage: string;
+	/** Where the mini window was last moved to, null for the screen's corner */
+	mini: Point | null;
 }
 
 export const DEFAULTS: Settings = {
@@ -27,7 +30,8 @@ export const DEFAULTS: Settings = {
 	launchAtLogin: false,
 	protocols: true,
 	hotkey: 'CommandOrControl+Shift+D',
-	callPage: ''
+	callPage: '',
+	mini: null
 };
 
 /** The part of safeStorage the settings use. */
@@ -46,6 +50,7 @@ interface FileShape {
 	protocols: boolean;
 	hotkey: string;
 	callPage?: string;
+	mini?: Point | null;
 }
 
 /**
@@ -96,6 +101,7 @@ export class Config {
 		if (typeof raw.protocols === 'boolean') out.protocols = raw.protocols;
 		if (typeof raw.hotkey === 'string') out.hotkey = raw.hotkey;
 		if (typeof raw.callPage === 'string' && readCallPage(raw.callPage) !== null) out.callPage = raw.callPage;
+		out.mini = readPoint(raw.mini);
 		if (typeof raw.server === 'string' && raw.server) {
 			try {
 				out.server = raw.sealed ? this.sealer.decryptString(Buffer.from(raw.server, 'base64')) : raw.server;
@@ -116,7 +122,8 @@ export class Config {
 			launchAtLogin: s.launchAtLogin,
 			protocols: s.protocols,
 			hotkey: s.hotkey,
-			callPage: s.callPage
+			callPage: s.callPage,
+			mini: s.mini
 		};
 		fs.mkdirSync(path.dirname(this.file), { recursive: true, mode: 0o700 });
 		const tmp = `${this.file}.tmp`;

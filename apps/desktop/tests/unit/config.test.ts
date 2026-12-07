@@ -80,3 +80,16 @@ describe('the page for incoming calls', () => {
 		);
 	});
 });
+
+describe('the mini window’s place', () => {
+	it('is kept across starts, and a broken one is forgotten', () => {
+		const d = dir();
+		const c = new Config(d, sealer());
+		c.save({ ...DEFAULTS, mini: { x: 1200, y: 640 } });
+		expect(c.load().mini).toEqual({ x: 1200, y: 640 });
+		const file = path.join(d, 'settings.json');
+		const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+		fs.writeFileSync(file, JSON.stringify({ ...raw, mini: { x: 'left', y: 3 } }));
+		expect(c.load().mini).toBeNull();
+	});
+});
