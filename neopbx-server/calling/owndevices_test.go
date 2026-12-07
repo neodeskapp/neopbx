@@ -66,14 +66,47 @@ func TestEachClientIsADeviceOfItsOwn(t *testing.T) {
 		if d, _ := GetDevice(f.ctx, db, id4); d.Kind != DeviceApp || d.Transport != "ws" {
 			t.Fatalf("a phone app is an app device on ws: %+v", d)
 		}
+		// An admin-made app device without a client id is not accepted on /ws/sip.
+		var adminApp int64
+		f.tx(func(tx *store.Tx) error {
+			var err error
+			adminApp, _, err = f.s.CreateDevice(f.ctx, tx, Device{ExtensionID: ext, Name: "Admin app", Kind: DeviceApp, Transport: "ws", Enabled: true})
+			return err
+		})
+		if _, err := f.s.WebDevice(f.ctx, clara, idText(adminApp)); !errors.Is(err, ErrNotYourWebDevice) {
+			t.Fatalf("admin-made app device: %v", err)
+		}
+		// Switching a phone app device off WebSocket refuses /ws/sip and credential issue.
+		f.tx(func(tx *store.Tx) error {
+			d, err := GetDevice(f.ctx, tx, id4)
+			if err != nil {
+				return err
+			}
+			d.Transport = "udp"
+			return f.s.UpdateDevice(f.ctx, tx, d)
+		})
+		if _, err := f.s.WebDevice(f.ctx, clara, c4.DeviceID); !errors.Is(err, ErrNotYourWebDevice) {
+			t.Fatalf("app device on udp: %v", err)
+		}
+		if _, err := f.s.IssueWebCredential(f.ctx, clara, phone, 10, nil); !errors.Is(err, ErrWebDeviceDisabled) {
+			t.Fatalf("issuing credentials for app device on udp: %v", err)
+		}
+		f.tx(func(tx *store.Tx) error {
+			d, err := GetDevice(f.ctx, tx, id4)
+			if err != nil {
+				return err
+			}
+			d.Transport = "ws"
+			return f.s.UpdateDevice(f.ctx, tx, d)
+		})
 		// The office browser again: its own device and password.
 		now = now.Add(time.Hour)
 		again, err := f.s.IssueWebCredential(f.ctx, clara, office, 10, nil)
 		if err != nil || again.DeviceID != c1.DeviceID || again.Created || again.Issued || again.Password != c1.Password {
 			t.Fatalf("office again %+v %v", again, err)
 		}
-		if n := countDevices(f, ext); n != 4 {
-			t.Fatalf("%d devices, want 4", n)
+		if n := countDevices(f, ext); n != 5 {
+			t.Fatalf("%d devices, want 5", n)
 		}
 		// Both browsers pass the socket's check, the phone app too.
 		for _, id := range []string{c1.DeviceID, c2.DeviceID, c4.DeviceID} {
@@ -81,9 +114,17 @@ func TestEachClientIsADeviceOfItsOwn(t *testing.T) {
 				t.Fatalf("device %s: %v", id, err)
 			}
 		}
+		// ExpireCredentials expires app devices alongside web devices.
+		now = c4.ExpiresAt
+		if expired, err := f.s.ExpireCredentials(f.ctx); err != nil || expired != 4 {
+			t.Fatalf("expired %d, want 4: %v", expired, err)
+		}
+		if _, err := f.s.WebDevice(f.ctx, clara, c4.DeviceID); !errors.Is(err, ErrCredentialExpired) {
+			t.Fatalf("expired app device: %v", err)
+		}
 		id1, _ := parseID(c1.DeviceID)
 		d1, _ := GetDevice(f.ctx, db, id1)
-		if d1.LastSeenAt == nil || !d1.LastSeenAt.Equal(now) || d1.ClientKind != ClientWeb || !d1.IsOwn() {
+		if d1.LastSeenAt == nil || !d1.LastSeenAt.Equal(time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)) || d1.ClientKind != ClientWeb || !d1.IsOwn() {
 			t.Fatalf("office device %+v", d1)
 		}
 	})

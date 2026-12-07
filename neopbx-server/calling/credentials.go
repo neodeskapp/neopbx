@@ -125,7 +125,7 @@ func (s *Store) IssueWebCredential(ctx context.Context, accountID int64, client 
 		if err != nil {
 			return err
 		}
-		if !d.Enabled {
+		if !d.Enabled || d.Transport != string(astconf.TransportWS) {
 			return ErrWebDeviceDisabled
 		}
 		now := s.now()
@@ -256,17 +256,18 @@ func (s *Store) freeName(ctx context.Context, tx *store.Tx, extensionID int64, n
 	return out, nil
 }
 
-// WebDevice checks a web device for the web caller's socket: it must be a
-// web device of the account's own extension (ErrNotYourWebDevice), on
-// with its extension (ErrWebDeviceDisabled), with credentials that have
-// not run out (ErrCredentialExpired).
+// WebDevice checks a web or client-owned app device for the SIP WebSocket:
+// it must be a WebSocket web device or client-owned app device of the
+// account's own extension (ErrNotYourWebDevice), on with its extension
+// (ErrWebDeviceDisabled), with credentials that have not run out
+// (ErrCredentialExpired).
 func (s *Store) WebDevice(ctx context.Context, accountID int64, deviceID string) (WebDevice, error) {
 	id, ok := parseID(deviceID)
 	if !ok {
 		return WebDevice{}, ErrNotYourWebDevice
 	}
 	d, err := GetDevice(ctx, s.db, id)
-	if errors.Is(err, ErrDeviceNotFound) || err == nil && d.Kind != DeviceWeb && (d.Kind != DeviceApp || d.clientID == "") {
+	if errors.Is(err, ErrDeviceNotFound) || err == nil && (d.Transport != string(astconf.TransportWS) || d.Kind != DeviceWeb && (d.Kind != DeviceApp || d.clientID == "")) {
 		return WebDevice{}, ErrNotYourWebDevice
 	}
 	if err != nil {

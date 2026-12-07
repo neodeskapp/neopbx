@@ -533,6 +533,9 @@ func New(o Options) (*Server, error) {
 	}
 	if auth != nil || o.WebCaller.Sessions != nil {
 		s.webCaller = sipws.Register(d, auth, o.WebCaller)
+		if o.Calling != nil {
+			o.Calling.OnChange(s.webCaller.CheckNow)
+		}
 		if auth != nil {
 			owndevices.Register(d, s.webCaller)
 		}
