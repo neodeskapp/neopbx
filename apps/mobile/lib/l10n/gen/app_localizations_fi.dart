@@ -226,10 +226,644 @@ class AppLocalizationsFi extends AppLocalizations {
   String get cancel => 'Peruuta';
 
   @override
+  String get chatActionFailed => 'Toiminto ei onnistunut. Yritä uudelleen.';
+
+  @override
+  String get chatAddMember => 'Lisää';
+
+  @override
+  String get chatAddPeople => 'Lisää henkilöitä';
+
+  @override
+  String get chatAttach => 'Liitä tiedostoja';
+
+  @override
+  String get chatAttachedFiles => 'Liitetiedostot';
+
+  @override
+  String get chatBackToList => 'Takaisin keskusteluihin';
+
+  @override
+  String get chatCameraUnavailable => 'Tässä laitteessa ei ole kameraa.';
+
+  @override
+  String get chatCancelEdit => 'Lopeta muokkaus';
+
+  @override
+  String get chatCancelReply => 'Lopeta vastaaminen';
+
+  @override
+  String get chatChooseFile => 'Valitse tiedosto';
+
+  @override
+  String get chatChooseMembers => 'Valitse jäsenet';
+
+  @override
+  String get chatChoosePerson => 'Valitse henkilö';
+
+  @override
+  String get chatChoosePhoto => 'Valitse kuva';
+
+  @override
+  String get chatClose => 'Merkitse hoidetuksi';
+
+  @override
+  String get chatCloseText => 'Se poistuu avoimista luetteloista. Uusi viesti henkilöltä aloittaa uuden keskustelun.';
+
+  @override
+  String chatCloseTitle(String title) {
+    return 'Merkitäänkö $title hoidetuksi?';
+  }
+
+  @override
+  String get chatClosedDone => 'Keskustelu merkittiin hoidetuksi.';
+
+  @override
+  String get chatClosedNotice => 'Tämä keskustelu on merkitty hoidetuksi. Avaa se uudelleen vastataksesi.';
+
+  @override
+  String get chatContactOptedOut => 'Ei halua viestejä (STOP)';
+
+  @override
+  String get chatConversationActions => 'Keskustelun toiminnot';
+
+  @override
+  String get chatConversations => 'Keskustelut';
+
+  @override
+  String get chatCopied => 'Kopioitu leikepöydälle';
+
+  @override
+  String get chatCopy => 'Kopioi';
+
+  @override
+  String get chatDayToday => 'Tänään';
+
+  @override
+  String get chatDayYesterday => 'Eilen';
+
+  @override
+  String get chatDelete => 'Poista';
+
+  @override
+  String get chatDeleteMessage => 'Poista viesti';
+
+  @override
+  String get chatDeleteMessageText =>
+      'Kaikki keskustelussa näkevät, että viesti poistettiin. Sen teksti ja tiedostot katoavat.';
+
+  @override
+  String get chatDeleteMessageTitle => 'Poistetaanko tämä viesti?';
+
+  @override
+  String get chatDeleteText => 'Kaikki keskustelun viestit ja tiedostot poistetaan kaikilta.';
+
+  @override
+  String chatDeleteTitle(String title) {
+    return 'Poistetaanko $title?';
+  }
+
+  @override
+  String get chatDeliveryDelivered => 'Toimitettu';
+
+  @override
+  String get chatDeliveryFailed => 'Ei toimitettu';
+
+  @override
+  String get chatDeliveryQueued => 'Odottaa lähetystä';
+
+  @override
+  String get chatDeliverySent => 'Lähetetty';
+
+  @override
+  String get chatDepartment => 'Osasto';
+
+  @override
+  String get chatDepartmentConversation => 'Kaikki osastolla';
+
+  @override
+  String chatDraftPrefix(String text) {
+    return 'Luonnos: $text';
+  }
+
+  @override
+  String get chatEdit => 'Muokkaa';
+
+  @override
+  String get chatEdited => 'muokattu';
+
+  @override
+  String get chatEditing => 'Muokataan viestiäsi';
+
+  @override
   String get chatEmptyText => 'Chatit kollegoiden kanssa ja viestit ulkopuolelta näkyvät tässä.';
 
   @override
   String get chatEmptyTitle => 'Ei vielä keskusteluja';
+
+  @override
+  String get chatExtension => 'Alanumero';
+
+  @override
+  String get chatFileOpenFailed => 'Tiedostoa ei voitu avata.';
+
+  @override
+  String chatFileTooLarge(String max) {
+    return 'Tiedosto on suurempi kuin $max.';
+  }
+
+  @override
+  String get chatFileTypeNotAllowed => 'Tämä tiedostotyyppi ei ole sallittu.';
+
+  @override
+  String chatFilesCount(String count) {
+    return 'Tiedostot: $count';
+  }
+
+  @override
+  String chatFilesLimit(String max) {
+    return 'Enintään $max tiedostoa viestiä kohden.';
+  }
+
+  @override
+  String get chatForbidden => 'Sinulla ei ole lupaa tähän.';
+
+  @override
+  String get chatGroupTitle => 'Ryhmän nimi';
+
+  @override
+  String get chatLeave => 'Poistu';
+
+  @override
+  String get chatLeaveText => 'Et enää näe ryhmää etkä sen viestejä.';
+
+  @override
+  String chatLeaveTitle(String title) {
+    return 'Poistutaanko ryhmästä $title?';
+  }
+
+  @override
+  String get chatLinkOpenFailed => 'Linkkiä ei voitu avata.';
+
+  @override
+  String get chatLoadFailed => 'Chatia ei voitu ladata.';
+
+  @override
+  String get chatLoadOlder => 'Lataa vanhemmat viestit';
+
+  @override
+  String get chatLoadingConversations => 'Ladataan keskusteluja.';
+
+  @override
+  String get chatLoadingMembers => 'Ladataan jäseniä.';
+
+  @override
+  String get chatLoadingMessages => 'Ladataan viestejä.';
+
+  @override
+  String get chatLoadingPeople => 'Ladataan henkilöitä.';
+
+  @override
+  String chatLost(String title) {
+    return 'Et enää näe keskustelua $title.';
+  }
+
+  @override
+  String get chatMakeAdmin => 'Tee ylläpitäjäksi';
+
+  @override
+  String get chatMakeMember => 'Tee jäseneksi';
+
+  @override
+  String get chatMakeOwner => 'Luovuta ryhmä';
+
+  @override
+  String chatMemberActions(String name) {
+    return 'Toiminnot kohteelle $name';
+  }
+
+  @override
+  String get chatMembers => 'Jäsenet';
+
+  @override
+  String chatMembersCount(String count) {
+    return 'Jäsenet: $count';
+  }
+
+  @override
+  String get chatMembersFailed => 'Jäseniä ei voitu ladata.';
+
+  @override
+  String chatMembersTitle(String title) {
+    return 'Ryhmän $title jäsenet';
+  }
+
+  @override
+  String get chatMessageActions => 'Viestin toiminnot';
+
+  @override
+  String get chatMessageDeleted => 'Tämä viesti poistettiin.';
+
+  @override
+  String chatMessageTo(String title) {
+    return 'Viesti kohteelle $title';
+  }
+
+  @override
+  String chatMessagesLabel(String title) {
+    return 'Viestit kohteessa $title';
+  }
+
+  @override
+  String get chatMessagesMatching => 'Viestit';
+
+  @override
+  String get chatMute => 'Mykistä';
+
+  @override
+  String get chatMuted => 'Mykistetty. Saat ilmoituksen vain, kun viesti mainitsee sinut.';
+
+  @override
+  String get chatNew => 'Uusi keskustelu';
+
+  @override
+  String get chatNewDirect => 'Yksi henkilö';
+
+  @override
+  String get chatNewGroup => 'Ryhmä';
+
+  @override
+  String get chatNewKind => 'Keskustelu';
+
+  @override
+  String get chatNewMessage => 'Uusi viesti';
+
+  @override
+  String chatNewMessageFrom(String name) {
+    return 'Uusi viesti henkilöltä $name';
+  }
+
+  @override
+  String get chatNewSms => 'SMS';
+
+  @override
+  String get chatNewTitle => 'Uusi keskustelu';
+
+  @override
+  String get chatNoConversation => 'Ei avointa keskustelua';
+
+  @override
+  String get chatNoConversationsFiltered => 'Yhtään keskustelua ei löytynyt.';
+
+  @override
+  String get chatNoMembers => 'Ei jäseniä.';
+
+  @override
+  String get chatNoMessages => 'Ei viestejä vielä. Kirjoita ensimmäinen.';
+
+  @override
+  String get chatNoPeople => 'Ei ole vielä ketään, jonka kanssa keskustella.';
+
+  @override
+  String get chatNoPeopleFound => 'Ketään ei löytynyt.';
+
+  @override
+  String get chatNoPermission => 'Sinulla ei ole oikeutta tähän. Pyydä ylläpitäjää.';
+
+  @override
+  String get chatNoSmsNumbers => 'Mikään numeroistasi ei vielä vastaanota tekstiviestejä.';
+
+  @override
+  String get chatNotificationChannel => 'Chat-viestit';
+
+  @override
+  String get chatNotificationReply => 'Vastaa';
+
+  @override
+  String get chatNotificationReplyHint => 'Kirjoita vastaus';
+
+  @override
+  String get chatNumbersFailed => 'SMS-numeroita ei voitu ladata.';
+
+  @override
+  String get chatOffline => 'Ei verkossa';
+
+  @override
+  String get chatOfflineQueued => 'Odottaa yhteyttä';
+
+  @override
+  String get chatOnline => 'Paikalla';
+
+  @override
+  String get chatOpen => 'Avaa';
+
+  @override
+  String get chatOpenFile => 'Avaa tiedosto';
+
+  @override
+  String get chatPeopleFailed => 'Henkilöitä ei voitu ladata.';
+
+  @override
+  String chatPersonInfo(String name) {
+    return 'Henkilön $name tiedot';
+  }
+
+  @override
+  String get chatPick => 'Valitse keskustelu luettelosta.';
+
+  @override
+  String chatPreviewBy(String name, String text) {
+    return '$name: $text';
+  }
+
+  @override
+  String get chatQuickReplies => 'Pikavastaukset';
+
+  @override
+  String get chatReadOnlyNotice => 'Ota keskustelu hoitaaksesi vastataksesi.';
+
+  @override
+  String chatRemoveFile(String name) {
+    return 'Poista $name';
+  }
+
+  @override
+  String get chatRemoveMember => 'Poista';
+
+  @override
+  String get chatRemoveMemberText => 'Hän ei enää näe ryhmää eikä sen viestejä.';
+
+  @override
+  String chatRemoveMemberTitle(String name) {
+    return 'Poistetaanko $name?';
+  }
+
+  @override
+  String get chatRename => 'Nimeä uudelleen';
+
+  @override
+  String get chatRenameTitle => 'Nimeä ryhmä uudelleen';
+
+  @override
+  String get chatReopen => 'Avaa uudelleen';
+
+  @override
+  String get chatReply => 'Vastaa';
+
+  @override
+  String chatReplyingTo(String name) {
+    return 'Vastataan henkilölle $name';
+  }
+
+  @override
+  String get chatRetry => 'Yritä uudelleen';
+
+  @override
+  String get chatRoleAdmin => 'Ylläpitäjä';
+
+  @override
+  String get chatRoleMember => 'Jäsen';
+
+  @override
+  String get chatRoleOwner => 'Omistaja';
+
+  @override
+  String get chatSaveEdit => 'Tallenna';
+
+  @override
+  String get chatSaveFile => 'Tallenna tiedosto';
+
+  @override
+  String get chatSearchConversations => 'Hae keskusteluja';
+
+  @override
+  String get chatSearchPeople => 'Hae henkilöitä';
+
+  @override
+  String get chatSeen => 'Nähty';
+
+  @override
+  String get chatSend => 'Lähetä';
+
+  @override
+  String get chatSendFailed => 'Viestiä ei voitu lähettää.';
+
+  @override
+  String get chatSending => 'Lähetetään';
+
+  @override
+  String get chatShowAll => 'Kaikki';
+
+  @override
+  String get chatShowClosed => 'Hoidetut';
+
+  @override
+  String get chatShowExternal => 'Asiakkaat';
+
+  @override
+  String get chatShowLabel => 'Näytä';
+
+  @override
+  String get chatShowMine => 'Omat';
+
+  @override
+  String get chatShowTeam => 'Tiimi';
+
+  @override
+  String get chatShowWaiting => 'Odottavat';
+
+  @override
+  String get chatSignedOut => 'Kirjaudu sisään uudelleen lukeaksesi ja lähettääksesi viestejä.';
+
+  @override
+  String get chatSmsFirstMessage => 'Ensimmäinen viesti';
+
+  @override
+  String get chatSmsFrom => 'Lähetä numerosta';
+
+  @override
+  String get chatSmsTo => 'Numeroon';
+
+  @override
+  String get chatSmsToHint => 'Kuten soitat siihen, esimerkiksi 030 23125821.';
+
+  @override
+  String chatSmsVia(String number) {
+    return 'SMS numeroon $number';
+  }
+
+  @override
+  String get chatSomeone => 'Joku';
+
+  @override
+  String get chatStart => 'Aloita';
+
+  @override
+  String get chatStartFailed => 'Keskustelua ei voitu aloittaa.';
+
+  @override
+  String get chatStateActive => 'Hoidossa';
+
+  @override
+  String get chatStateClosed => 'Hoidettu';
+
+  @override
+  String get chatStateWaiting => 'Odottaa';
+
+  @override
+  String chatSystemClosed(String name) {
+    return '$name merkitsi keskustelun hoidetuksi.';
+  }
+
+  @override
+  String chatSystemClosedIdle(String days) {
+    return 'Suljettu $days päivän hiljaisuuden jälkeen.';
+  }
+
+  @override
+  String chatSystemContactOptedIn(String name) {
+    return '$name haluaa taas viestejä.';
+  }
+
+  @override
+  String chatSystemContactOptedOut(String name) {
+    return '$name pyysi, ettei viestejä enää lähetetä.';
+  }
+
+  @override
+  String chatSystemGroupCreated(String name, String title) {
+    return '$name perusti ryhmän $title.';
+  }
+
+  @override
+  String chatSystemGroupRenamed(String name, String title) {
+    return '$name nimesi ryhmän uudelleen: $title.';
+  }
+
+  @override
+  String chatSystemMemberAdded(String member, String name) {
+    return '$name lisäsi henkilön $member.';
+  }
+
+  @override
+  String chatSystemMemberLeft(String name) {
+    return '$name poistui ryhmästä.';
+  }
+
+  @override
+  String chatSystemMemberRemoved(String member, String name) {
+    return '$name poisti henkilön $member.';
+  }
+
+  @override
+  String chatSystemMemberRoleAdmin(String member, String name) {
+    return '$name teki henkilöstä $member ylläpitäjän.';
+  }
+
+  @override
+  String chatSystemMemberRoleMember(String member, String name) {
+    return '$name teki henkilöstä $member jäsenen.';
+  }
+
+  @override
+  String chatSystemMemberRoleOwner(String member, String name) {
+    return '$name luovutti ryhmän henkilölle $member.';
+  }
+
+  @override
+  String chatSystemReopened(String name) {
+    return '$name avasi keskustelun uudelleen.';
+  }
+
+  @override
+  String chatSystemTaken(String name) {
+    return '$name otti keskustelun hoitaakseen.';
+  }
+
+  @override
+  String chatSystemTransferredToDestination(String name, String to) {
+    return '$name palautti keskustelun kohteeseen $to.';
+  }
+
+  @override
+  String chatSystemTransferredToPerson(String name, String to) {
+    return '$name siirsi keskustelun henkilölle $to.';
+  }
+
+  @override
+  String chatTabUnread(String count, String label) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get chatTake => 'Ota hoitoon';
+
+  @override
+  String get chatTakePhoto => 'Ota kuva';
+
+  @override
+  String chatTakenBy(String name) {
+    return 'hoitaa $name';
+  }
+
+  @override
+  String chatTooLong(String max) {
+    return 'Viesti on pidempi kuin $max merkkiä.';
+  }
+
+  @override
+  String get chatTranscriptHint => 'Jätä tyhjäksi, jos et halua lähettää sähköpostia.';
+
+  @override
+  String get chatTranscriptTo => 'Lähetä loki sähköpostilla osoitteeseen';
+
+  @override
+  String get chatTransfer => 'Siirrä';
+
+  @override
+  String chatTransferBack(String name) {
+    return 'Takaisin kohteeseen $name, jossa ensimmäinen vastaaja ottaa sen';
+  }
+
+  @override
+  String get chatTransferFailed => 'Keskustelua ei voitu siirtää.';
+
+  @override
+  String chatTransferTitle(String title) {
+    return 'Siirrä $title';
+  }
+
+  @override
+  String chatTypingMany(String count) {
+    return 'Kirjoittamassa: $count';
+  }
+
+  @override
+  String chatTypingOne(String name) {
+    return '$name kirjoittaa.';
+  }
+
+  @override
+  String get chatUnmute => 'Poista mykistys';
+
+  @override
+  String get chatUploadFailed => 'Tiedostoa ei voitu lähettää.';
+
+  @override
+  String chatUploading(String percent) {
+    return 'Ladataan, $percent %';
+  }
+
+  @override
+  String get chatWriteMessage => 'Kirjoita viesti';
+
+  @override
+  String get chatYou => 'Sinä';
+
+  @override
+  String chatYouNamed(String name) {
+    return '$name (sinä)';
+  }
 
   @override
   String get close => 'Sulje';

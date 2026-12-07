@@ -226,10 +226,643 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cancel => 'يلغي';
 
   @override
+  String get chatActionFailed => 'تعذّر تنفيذ الإجراء. حاول مرة أخرى.';
+
+  @override
+  String get chatAddMember => 'إضافة';
+
+  @override
+  String get chatAddPeople => 'إضافة أشخاص';
+
+  @override
+  String get chatAttach => 'إرفاق ملفات';
+
+  @override
+  String get chatAttachedFiles => 'الملفات المرفقة';
+
+  @override
+  String get chatBackToList => 'العودة إلى المحادثات';
+
+  @override
+  String get chatCameraUnavailable => 'لا تتوفر كاميرا على هذا الجهاز.';
+
+  @override
+  String get chatCancelEdit => 'إلغاء التعديل';
+
+  @override
+  String get chatCancelReply => 'إلغاء الرد';
+
+  @override
+  String get chatChooseFile => 'اختر ملفًا';
+
+  @override
+  String get chatChooseMembers => 'اختر الأعضاء';
+
+  @override
+  String get chatChoosePerson => 'اختر شخصًا';
+
+  @override
+  String get chatChoosePhoto => 'اختر صورة';
+
+  @override
+  String get chatClose => 'تحديد كمنجزة';
+
+  @override
+  String get chatCloseText => 'تُزال من القوائم المفتوحة. تبدأ أي رسالة جديدة من الشخص محادثة جديدة.';
+
+  @override
+  String chatCloseTitle(String title) {
+    return 'تحديد $title كمنجزة؟';
+  }
+
+  @override
+  String get chatClosedDone => 'تم تحديد المحادثة كمنجزة.';
+
+  @override
+  String get chatClosedNotice => 'تم إنجاز هذه المحادثة. أعد فتحها للرد.';
+
+  @override
+  String get chatContactOptedOut => 'لا يرغب في الرسائل (STOP)';
+
+  @override
+  String get chatConversationActions => 'إجراءات المحادثة';
+
+  @override
+  String get chatConversations => 'المحادثات';
+
+  @override
+  String get chatCopied => 'تم النسخ إلى الحافظة';
+
+  @override
+  String get chatCopy => 'نسخ';
+
+  @override
+  String get chatDayToday => 'اليوم';
+
+  @override
+  String get chatDayYesterday => 'أمس';
+
+  @override
+  String get chatDelete => 'حذف';
+
+  @override
+  String get chatDeleteMessage => 'حذف الرسالة';
+
+  @override
+  String get chatDeleteMessageText => 'يرى الجميع في المحادثة أن رسالة حُذفت. يُحذف نصها وملفاتها.';
+
+  @override
+  String get chatDeleteMessageTitle => 'حذف هذه الرسالة؟';
+
+  @override
+  String get chatDeleteText => 'تُحذف جميع رسائل وملفات المحادثة لدى الجميع.';
+
+  @override
+  String chatDeleteTitle(String title) {
+    return 'حذف $title؟';
+  }
+
+  @override
+  String get chatDeliveryDelivered => 'تم التسليم';
+
+  @override
+  String get chatDeliveryFailed => 'لم تُسلَّم';
+
+  @override
+  String get chatDeliveryQueued => 'بانتظار الإرسال';
+
+  @override
+  String get chatDeliverySent => 'أُرسلت';
+
+  @override
+  String get chatDepartment => 'القسم';
+
+  @override
+  String get chatDepartmentConversation => 'الجميع في القسم';
+
+  @override
+  String chatDraftPrefix(String text) {
+    return 'مسودة: $text';
+  }
+
+  @override
+  String get chatEdit => 'تعديل';
+
+  @override
+  String get chatEdited => 'معدلة';
+
+  @override
+  String get chatEditing => 'جارٍ تعديل رسالتك';
+
+  @override
   String get chatEmptyText => 'تظهر هنا الدردشات مع زملائك والرسائل من الخارج.';
 
   @override
   String get chatEmptyTitle => 'لا محادثات بعد';
+
+  @override
+  String get chatExtension => 'التحويلة';
+
+  @override
+  String get chatFileOpenFailed => 'تعذر فتح الملف.';
+
+  @override
+  String chatFileTooLarge(String max) {
+    return 'الملف أكبر من $max.';
+  }
+
+  @override
+  String get chatFileTypeNotAllowed => 'نوع الملف هذا غير مسموح به.';
+
+  @override
+  String chatFilesCount(String count) {
+    return 'الملفات: $count';
+  }
+
+  @override
+  String chatFilesLimit(String max) {
+    return 'بحد أقصى $max ملفات لكل رسالة.';
+  }
+
+  @override
+  String get chatForbidden => 'ليس لديك صلاحية لهذا الإجراء.';
+
+  @override
+  String get chatGroupTitle => 'اسم المجموعة';
+
+  @override
+  String get chatLeave => 'مغادرة';
+
+  @override
+  String get chatLeaveText => 'لن ترى المجموعة ورسائلها بعد الآن.';
+
+  @override
+  String chatLeaveTitle(String title) {
+    return 'مغادرة $title؟';
+  }
+
+  @override
+  String get chatLinkOpenFailed => 'تعذر فتح الرابط.';
+
+  @override
+  String get chatLoadFailed => 'تعذّر تحميل الدردشة.';
+
+  @override
+  String get chatLoadOlder => 'تحميل الرسائل الأقدم';
+
+  @override
+  String get chatLoadingConversations => 'جارٍ تحميل المحادثات.';
+
+  @override
+  String get chatLoadingMembers => 'جارٍ تحميل الأعضاء.';
+
+  @override
+  String get chatLoadingMessages => 'جارٍ تحميل الرسائل.';
+
+  @override
+  String get chatLoadingPeople => 'جارٍ تحميل الأشخاص.';
+
+  @override
+  String chatLost(String title) {
+    return 'لم تعد ترى المحادثة $title.';
+  }
+
+  @override
+  String get chatMakeAdmin => 'جعله مشرفًا';
+
+  @override
+  String get chatMakeMember => 'جعله عضوًا';
+
+  @override
+  String get chatMakeOwner => 'تسليم المجموعة';
+
+  @override
+  String chatMemberActions(String name) {
+    return 'إجراءات $name';
+  }
+
+  @override
+  String get chatMembers => 'الأعضاء';
+
+  @override
+  String chatMembersCount(String count) {
+    return 'الأعضاء: $count';
+  }
+
+  @override
+  String get chatMembersFailed => 'تعذّر تحميل الأعضاء.';
+
+  @override
+  String chatMembersTitle(String title) {
+    return 'أعضاء $title';
+  }
+
+  @override
+  String get chatMessageActions => 'إجراءات الرسالة';
+
+  @override
+  String get chatMessageDeleted => 'تم حذف هذه الرسالة.';
+
+  @override
+  String chatMessageTo(String title) {
+    return 'رسالة إلى $title';
+  }
+
+  @override
+  String chatMessagesLabel(String title) {
+    return 'الرسائل مع $title';
+  }
+
+  @override
+  String get chatMessagesMatching => 'الرسائل';
+
+  @override
+  String get chatMute => 'كتم';
+
+  @override
+  String get chatMuted => 'مكتومة. ستتلقى إشعارًا فقط عند ذكرك في رسالة.';
+
+  @override
+  String get chatNew => 'محادثة جديدة';
+
+  @override
+  String get chatNewDirect => 'شخص واحد';
+
+  @override
+  String get chatNewGroup => 'مجموعة';
+
+  @override
+  String get chatNewKind => 'محادثة مع';
+
+  @override
+  String get chatNewMessage => 'رسالة جديدة';
+
+  @override
+  String chatNewMessageFrom(String name) {
+    return 'رسالة جديدة من $name';
+  }
+
+  @override
+  String get chatNewSms => 'SMS';
+
+  @override
+  String get chatNewTitle => 'محادثة جديدة';
+
+  @override
+  String get chatNoConversation => 'لا توجد محادثة مفتوحة';
+
+  @override
+  String get chatNoConversationsFiltered => 'لا توجد محادثة مطابقة.';
+
+  @override
+  String get chatNoMembers => 'لا يوجد أعضاء.';
+
+  @override
+  String get chatNoMessages => 'لا توجد رسائل بعد. اكتب أول رسالة.';
+
+  @override
+  String get chatNoPeople => 'لا يوجد أحد يمكنك الدردشة معه بعد.';
+
+  @override
+  String get chatNoPeopleFound => 'لا يوجد شخص مطابق.';
+
+  @override
+  String get chatNoPermission => 'ليست لديك صلاحية للقيام بذلك. اطلب ذلك من مسؤول.';
+
+  @override
+  String get chatNoSmsNumbers => 'لا يستقبل أي رقم من أرقامك رسائل SMS بعد.';
+
+  @override
+  String get chatNotificationChannel => 'رسائل الدردشة';
+
+  @override
+  String get chatNotificationReply => 'رد';
+
+  @override
+  String get chatNotificationReplyHint => 'اكتب ردًا';
+
+  @override
+  String get chatNumbersFailed => 'تعذّر تحميل أرقام SMS.';
+
+  @override
+  String get chatOffline => 'غير متصل';
+
+  @override
+  String get chatOfflineQueued => 'في انتظار الاتصال';
+
+  @override
+  String get chatOnline => 'متصل';
+
+  @override
+  String get chatOpen => 'فتح';
+
+  @override
+  String get chatOpenFile => 'فتح الملف';
+
+  @override
+  String get chatPeopleFailed => 'تعذّر تحميل الأشخاص.';
+
+  @override
+  String chatPersonInfo(String name) {
+    return 'تفاصيل $name';
+  }
+
+  @override
+  String get chatPick => 'اختر محادثة من القائمة.';
+
+  @override
+  String chatPreviewBy(String name, String text) {
+    return '$name: $text';
+  }
+
+  @override
+  String get chatQuickReplies => 'ردود سريعة';
+
+  @override
+  String get chatReadOnlyNotice => 'تولَّ المحادثة للرد.';
+
+  @override
+  String chatRemoveFile(String name) {
+    return 'إزالة $name';
+  }
+
+  @override
+  String get chatRemoveMember => 'إزالة';
+
+  @override
+  String get chatRemoveMemberText => 'لن يرى المجموعة ورسائلها بعد الآن.';
+
+  @override
+  String chatRemoveMemberTitle(String name) {
+    return 'إزالة $name؟';
+  }
+
+  @override
+  String get chatRename => 'إعادة التسمية';
+
+  @override
+  String get chatRenameTitle => 'إعادة تسمية المجموعة';
+
+  @override
+  String get chatReopen => 'إعادة الفتح';
+
+  @override
+  String get chatReply => 'رد';
+
+  @override
+  String chatReplyingTo(String name) {
+    return 'الرد على $name';
+  }
+
+  @override
+  String get chatRetry => 'حاول مجددًا';
+
+  @override
+  String get chatRoleAdmin => 'مشرف';
+
+  @override
+  String get chatRoleMember => 'عضو';
+
+  @override
+  String get chatRoleOwner => 'مالك';
+
+  @override
+  String get chatSaveEdit => 'حفظ';
+
+  @override
+  String get chatSaveFile => 'حفظ الملف';
+
+  @override
+  String get chatSearchConversations => 'البحث في المحادثات';
+
+  @override
+  String get chatSearchPeople => 'بحث عن أشخاص';
+
+  @override
+  String get chatSeen => 'تمت المشاهدة';
+
+  @override
+  String get chatSend => 'إرسال';
+
+  @override
+  String get chatSendFailed => 'تعذّر إرسال الرسالة.';
+
+  @override
+  String get chatSending => 'جارٍ الإرسال';
+
+  @override
+  String get chatShowAll => 'الكل';
+
+  @override
+  String get chatShowClosed => 'المغلقة';
+
+  @override
+  String get chatShowExternal => 'العملاء';
+
+  @override
+  String get chatShowLabel => 'عرض';
+
+  @override
+  String get chatShowMine => 'محادثاتي';
+
+  @override
+  String get chatShowTeam => 'الفريق';
+
+  @override
+  String get chatShowWaiting => 'في الانتظار';
+
+  @override
+  String get chatSignedOut => 'سجّل الدخول مجددًا لقراءة الرسائل وإرسالها.';
+
+  @override
+  String get chatSmsFirstMessage => 'الرسالة الأولى';
+
+  @override
+  String get chatSmsFrom => 'الإرسال من';
+
+  @override
+  String get chatSmsTo => 'إلى الرقم';
+
+  @override
+  String get chatSmsToHint => 'كما تطلب الرقم، مثل 030 23125821.';
+
+  @override
+  String chatSmsVia(String number) {
+    return 'SMS إلى $number';
+  }
+
+  @override
+  String get chatSomeone => 'شخص ما';
+
+  @override
+  String get chatStart => 'بدء';
+
+  @override
+  String get chatStartFailed => 'تعذّر بدء المحادثة.';
+
+  @override
+  String get chatStateActive => 'تم التولي';
+
+  @override
+  String get chatStateClosed => 'مغلقة';
+
+  @override
+  String get chatStateWaiting => 'في الانتظار';
+
+  @override
+  String chatSystemClosed(String name) {
+    return 'حدّد $name المحادثة كمنجزة.';
+  }
+
+  @override
+  String chatSystemClosedIdle(String days) {
+    return 'أُغلقت بعد $days يومًا دون رسائل.';
+  }
+
+  @override
+  String chatSystemContactOptedIn(String name) {
+    return 'يرغب $name في الرسائل مجددًا.';
+  }
+
+  @override
+  String chatSystemContactOptedOut(String name) {
+    return 'طلب $name عدم إرسال مزيد من الرسائل.';
+  }
+
+  @override
+  String chatSystemGroupCreated(String name, String title) {
+    return 'أنشأ $name المجموعة $title.';
+  }
+
+  @override
+  String chatSystemGroupRenamed(String name, String title) {
+    return 'أعاد $name تسمية المجموعة إلى $title.';
+  }
+
+  @override
+  String chatSystemMemberAdded(String member, String name) {
+    return 'أضاف $name العضو $member.';
+  }
+
+  @override
+  String chatSystemMemberLeft(String name) {
+    return 'غادر $name المجموعة.';
+  }
+
+  @override
+  String chatSystemMemberRemoved(String member, String name) {
+    return 'أزال $name العضو $member.';
+  }
+
+  @override
+  String chatSystemMemberRoleAdmin(String member, String name) {
+    return 'جعل $name العضو $member مشرفًا.';
+  }
+
+  @override
+  String chatSystemMemberRoleMember(String member, String name) {
+    return 'جعل $name العضو $member عضوًا.';
+  }
+
+  @override
+  String chatSystemMemberRoleOwner(String member, String name) {
+    return 'سلّم $name المجموعة إلى $member.';
+  }
+
+  @override
+  String chatSystemReopened(String name) {
+    return 'أعاد $name فتح المحادثة.';
+  }
+
+  @override
+  String chatSystemTaken(String name) {
+    return 'تولّى $name المحادثة.';
+  }
+
+  @override
+  String chatSystemTransferredToDestination(String name, String to) {
+    return 'أعاد $name المحادثة إلى $to.';
+  }
+
+  @override
+  String chatSystemTransferredToPerson(String name, String to) {
+    return 'سلّم $name المحادثة إلى $to.';
+  }
+
+  @override
+  String chatTabUnread(String count, String label) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get chatTake => 'تولي';
+
+  @override
+  String get chatTakePhoto => 'التقاط صورة';
+
+  @override
+  String chatTakenBy(String name) {
+    return 'مع $name';
+  }
+
+  @override
+  String chatTooLong(String max) {
+    return 'الرسالة أطول من $max حرف.';
+  }
+
+  @override
+  String get chatTranscriptHint => 'اتركه فارغًا لعدم إرسال بريد.';
+
+  @override
+  String get chatTranscriptTo => 'إرسال نسخة المحادثة بالبريد إلى';
+
+  @override
+  String get chatTransfer => 'تسليم';
+
+  @override
+  String chatTransferBack(String name) {
+    return 'العودة إلى $name، حيث يتولاها أول من يرد';
+  }
+
+  @override
+  String get chatTransferFailed => 'تعذّر تسليم المحادثة.';
+
+  @override
+  String chatTransferTitle(String title) {
+    return 'تسليم $title';
+  }
+
+  @override
+  String chatTypingMany(String count) {
+    return 'يكتب الآن: $count';
+  }
+
+  @override
+  String chatTypingOne(String name) {
+    return '$name يكتب.';
+  }
+
+  @override
+  String get chatUnmute => 'إلغاء الكتم';
+
+  @override
+  String get chatUploadFailed => 'تعذّر رفع الملف.';
+
+  @override
+  String chatUploading(String percent) {
+    return 'جارٍ الرفع، $percent%';
+  }
+
+  @override
+  String get chatWriteMessage => 'اكتب رسالة';
+
+  @override
+  String get chatYou => 'أنت';
+
+  @override
+  String chatYouNamed(String name) {
+    return '$name (أنت)';
+  }
 
   @override
   String get close => 'يغلق';

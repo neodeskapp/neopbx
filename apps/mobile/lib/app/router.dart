@@ -91,6 +91,13 @@ List<RouteBase> _tabSubRoutes(HomeTab tab) => switch (tab) {
       builder: (context, state) => PersonDetailScreen(extensionId: Uri.decodeComponent(state.pathParameters['id']!)),
     ),
   ],
+  HomeTab.chat => [
+    GoRoute(
+      path: ':id',
+      builder: (context, state) =>
+          ChatConversationScreen(conversationId: Uri.decodeComponent(state.pathParameters['id']!)),
+    ),
+  ],
   HomeTab.voicemail => [
     GoRoute(
       path: 'greetings',

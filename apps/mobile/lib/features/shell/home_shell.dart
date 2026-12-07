@@ -10,6 +10,8 @@ import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../calls/call_providers.dart';
 import '../calls/call_screens.dart';
+import '../chat/chat_providers.dart';
+import '../chat/chat_screen.dart';
 import '../dialpad/dial_screen.dart';
 import '../recent/recent_providers.dart';
 import '../voicemail/voicemail_providers.dart';
@@ -61,6 +63,8 @@ class HomeShell extends ConsumerWidget {
     final browsing = ref.watch(callBrowsingProvider);
     final source = ref.watch(callStateSourceProvider);
     final showCall = call != null && !browsing;
+    final chatUnread = ref.watch(chatUnreadCountProvider);
+    final chatLabel = chatUnread > 0 ? l10n.chatTabUnread(chatUnread.toString(), l10n.tabsChat) : l10n.tabsChat;
     final missedCount = ref.watch(missedCallsCountProvider);
     final recentLabel = missedCount > 0 ? l10n.tabsRecentCount('$missedCount') : l10n.tabsRecent;
     final voicemailUnread = ref.watch(voicemailUnreadCountProvider);
@@ -105,7 +109,7 @@ class HomeShell extends ConsumerWidget {
                     children: [
                       ?strip,
                       NeoListTabs(
-                        tabs: [recentLabel, l10n.tabsTeam, l10n.tabsChat, tabletVoicemailTab],
+                        tabs: [recentLabel, l10n.tabsTeam, chatLabel, tabletVoicemailTab],
                         current: current,
                         onSelected: (i) => goTab(i + 1),
                       ),
@@ -126,33 +130,35 @@ class HomeShell extends ConsumerWidget {
             );
     }
 
-    return Scaffold(
-      backgroundColor: context.neo.bg,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            const AppTopBar(),
-            Expanded(child: body),
-            if (!layout.isTablet)
-              VoicemailTabBarBadge(
-                tabCount: HomeTab.values.length,
-                tabIndex: HomeTab.voicemail.index,
-                unreadCount: voicemailUnread,
-                semanticLabel: l10n.voicemailTabNewLabel('$voicemailUnread'),
-                child: NeoTabBar(
-                  current: showCall ? null : shell.currentIndex,
-                  onSelected: goTab,
-                  tabs: [
-                    NeoTab(icon: NeoIcons.dialPad, label: l10n.dialPad),
-                    NeoTab(icon: NeoIcons.recent, label: recentLabel),
-                    NeoTab(icon: NeoIcons.team, label: l10n.tabsTeam),
-                    NeoTab(icon: NeoIcons.chat, label: l10n.tabsChat),
-                    NeoTab(icon: NeoIcons.voicemail, label: l10n.tabsVoicemail),
-                  ],
+    return ChatLifecycleObserver(
+      child: Scaffold(
+        backgroundColor: context.neo.bg,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              const AppTopBar(),
+              Expanded(child: body),
+              if (!layout.isTablet)
+                VoicemailTabBarBadge(
+                  tabCount: HomeTab.values.length,
+                  tabIndex: HomeTab.voicemail.index,
+                  unreadCount: voicemailUnread,
+                  semanticLabel: l10n.voicemailTabNewLabel('$voicemailUnread'),
+                  child: NeoTabBar(
+                    current: showCall ? null : shell.currentIndex,
+                    onSelected: goTab,
+                    tabs: [
+                      NeoTab(icon: NeoIcons.dialPad, label: l10n.dialPad),
+                      NeoTab(icon: NeoIcons.recent, label: recentLabel),
+                      NeoTab(icon: NeoIcons.team, label: l10n.tabsTeam),
+                      NeoTab(icon: NeoIcons.chat, label: chatLabel),
+                      NeoTab(icon: NeoIcons.voicemail, label: l10n.tabsVoicemail),
+                    ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

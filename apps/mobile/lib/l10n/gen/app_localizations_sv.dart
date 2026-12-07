@@ -226,10 +226,645 @@ class AppLocalizationsSv extends AppLocalizations {
   String get cancel => 'Avbryt';
 
   @override
+  String get chatActionFailed => 'Det gick inte. Försök igen.';
+
+  @override
+  String get chatAddMember => 'Lägg till';
+
+  @override
+  String get chatAddPeople => 'Lägg till personer';
+
+  @override
+  String get chatAttach => 'Bifoga filer';
+
+  @override
+  String get chatAttachedFiles => 'Bifogade filer';
+
+  @override
+  String get chatBackToList => 'Tillbaka till konversationerna';
+
+  @override
+  String get chatCameraUnavailable => 'Ingen kamera finns tillgänglig på den här enheten.';
+
+  @override
+  String get chatCancelEdit => 'Avbryt redigering';
+
+  @override
+  String get chatCancelReply => 'Avbryt svar';
+
+  @override
+  String get chatChooseFile => 'Välj en fil';
+
+  @override
+  String get chatChooseMembers => 'Välj medlemmarna';
+
+  @override
+  String get chatChoosePerson => 'Välj en person';
+
+  @override
+  String get chatChoosePhoto => 'Välj ett foto';
+
+  @override
+  String get chatClose => 'Markera som klar';
+
+  @override
+  String get chatCloseText =>
+      'Den försvinner från de öppna listorna. Ett nytt meddelande från personen startar en ny konversation.';
+
+  @override
+  String chatCloseTitle(String title) {
+    return 'Markera $title som klar?';
+  }
+
+  @override
+  String get chatClosedDone => 'Konversationen markerades som klar.';
+
+  @override
+  String get chatClosedNotice => 'Den här konversationen är klar. Öppna den igen för att svara.';
+
+  @override
+  String get chatContactOptedOut => 'Vill inte ha meddelanden (STOP)';
+
+  @override
+  String get chatConversationActions => 'Konversationsåtgärder';
+
+  @override
+  String get chatConversations => 'Konversationer';
+
+  @override
+  String get chatCopied => 'Kopierade till urklipp';
+
+  @override
+  String get chatCopy => 'Kopiera';
+
+  @override
+  String get chatDayToday => 'Idag';
+
+  @override
+  String get chatDayYesterday => 'Igår';
+
+  @override
+  String get chatDelete => 'Ta bort';
+
+  @override
+  String get chatDeleteMessage => 'Ta bort meddelande';
+
+  @override
+  String get chatDeleteMessageText =>
+      'Alla i konversationen ser att ett meddelande togs bort. Texten och filerna är borta.';
+
+  @override
+  String get chatDeleteMessageTitle => 'Ta bort det här meddelandet?';
+
+  @override
+  String get chatDeleteText => 'Alla meddelanden och filer i konversationen tas bort för alla.';
+
+  @override
+  String chatDeleteTitle(String title) {
+    return 'Ta bort $title?';
+  }
+
+  @override
+  String get chatDeliveryDelivered => 'Levererat';
+
+  @override
+  String get chatDeliveryFailed => 'Inte levererat';
+
+  @override
+  String get chatDeliveryQueued => 'Väntar på att skickas';
+
+  @override
+  String get chatDeliverySent => 'Skickat';
+
+  @override
+  String get chatDepartment => 'Avdelning';
+
+  @override
+  String get chatDepartmentConversation => 'Alla på avdelningen';
+
+  @override
+  String chatDraftPrefix(String text) {
+    return 'Utkast: $text';
+  }
+
+  @override
+  String get chatEdit => 'Redigera';
+
+  @override
+  String get chatEdited => 'ändrat';
+
+  @override
+  String get chatEditing => 'Redigerar ditt meddelande';
+
+  @override
   String get chatEmptyText => 'Chattar med dina kollegor och meddelanden utifrån visas här.';
 
   @override
   String get chatEmptyTitle => 'Inga konversationer än';
+
+  @override
+  String get chatExtension => 'Anknytning';
+
+  @override
+  String get chatFileOpenFailed => 'Filen kunde inte öppnas.';
+
+  @override
+  String chatFileTooLarge(String max) {
+    return 'Filen är större än $max.';
+  }
+
+  @override
+  String get chatFileTypeNotAllowed => 'Den här filtypen är inte tillåten.';
+
+  @override
+  String chatFilesCount(String count) {
+    return 'Filer: $count';
+  }
+
+  @override
+  String chatFilesLimit(String max) {
+    return 'Högst $max filer per meddelande.';
+  }
+
+  @override
+  String get chatForbidden => 'Du har inte behörighet till detta.';
+
+  @override
+  String get chatGroupTitle => 'Gruppens namn';
+
+  @override
+  String get chatLeave => 'Lämna';
+
+  @override
+  String get chatLeaveText => 'Du ser inte längre gruppen och dess meddelanden.';
+
+  @override
+  String chatLeaveTitle(String title) {
+    return 'Lämna $title?';
+  }
+
+  @override
+  String get chatLinkOpenFailed => 'Länken kunde inte öppnas.';
+
+  @override
+  String get chatLoadFailed => 'Chatten kunde inte läsas in.';
+
+  @override
+  String get chatLoadOlder => 'Läs in äldre meddelanden';
+
+  @override
+  String get chatLoadingConversations => 'Läser in konversationer.';
+
+  @override
+  String get chatLoadingMembers => 'Läser in medlemmar.';
+
+  @override
+  String get chatLoadingMessages => 'Läser in meddelanden.';
+
+  @override
+  String get chatLoadingPeople => 'Läser in personer.';
+
+  @override
+  String chatLost(String title) {
+    return 'Du ser inte längre konversationen $title.';
+  }
+
+  @override
+  String get chatMakeAdmin => 'Gör till administratör';
+
+  @override
+  String get chatMakeMember => 'Gör till medlem';
+
+  @override
+  String get chatMakeOwner => 'Överlåt gruppen';
+
+  @override
+  String chatMemberActions(String name) {
+    return 'Åtgärder för $name';
+  }
+
+  @override
+  String get chatMembers => 'Medlemmar';
+
+  @override
+  String chatMembersCount(String count) {
+    return 'Medlemmar: $count';
+  }
+
+  @override
+  String get chatMembersFailed => 'Medlemmarna kunde inte läsas in.';
+
+  @override
+  String chatMembersTitle(String title) {
+    return 'Medlemmar i $title';
+  }
+
+  @override
+  String get chatMessageActions => 'Meddelandeåtgärder';
+
+  @override
+  String get chatMessageDeleted => 'Det här meddelandet togs bort.';
+
+  @override
+  String chatMessageTo(String title) {
+    return 'Meddelande till $title';
+  }
+
+  @override
+  String chatMessagesLabel(String title) {
+    return 'Meddelanden med $title';
+  }
+
+  @override
+  String get chatMessagesMatching => 'Meddelanden';
+
+  @override
+  String get chatMute => 'Stäng av ljud';
+
+  @override
+  String get chatMuted => 'Ljud av. Du hör bara av den när ett meddelande nämner dig.';
+
+  @override
+  String get chatNew => 'Ny konversation';
+
+  @override
+  String get chatNewDirect => 'En person';
+
+  @override
+  String get chatNewGroup => 'En grupp';
+
+  @override
+  String get chatNewKind => 'Konversation med';
+
+  @override
+  String get chatNewMessage => 'Nytt meddelande';
+
+  @override
+  String chatNewMessageFrom(String name) {
+    return 'Nytt meddelande från $name';
+  }
+
+  @override
+  String get chatNewSms => 'SMS';
+
+  @override
+  String get chatNewTitle => 'Ny konversation';
+
+  @override
+  String get chatNoConversation => 'Ingen konversation öppen';
+
+  @override
+  String get chatNoConversationsFiltered => 'Ingen konversation matchar.';
+
+  @override
+  String get chatNoMembers => 'Inga medlemmar.';
+
+  @override
+  String get chatNoMessages => 'Inga meddelanden ännu. Skriv det första.';
+
+  @override
+  String get chatNoPeople => 'Det finns ingen du kan chatta med ännu.';
+
+  @override
+  String get chatNoPeopleFound => 'Ingen matchar.';
+
+  @override
+  String get chatNoPermission => 'Du har inte behörighet att göra detta. Fråga en administratör.';
+
+  @override
+  String get chatNoSmsNumbers => 'Inget av dina nummer tar emot SMS ännu.';
+
+  @override
+  String get chatNotificationChannel => 'Chattmeddelanden';
+
+  @override
+  String get chatNotificationReply => 'Svara';
+
+  @override
+  String get chatNotificationReplyHint => 'Skriv ett svar';
+
+  @override
+  String get chatNumbersFailed => 'SMS-numren kunde inte läsas in.';
+
+  @override
+  String get chatOffline => 'Offline';
+
+  @override
+  String get chatOfflineQueued => 'Väntar på anslutning';
+
+  @override
+  String get chatOnline => 'Online';
+
+  @override
+  String get chatOpen => 'Öppna';
+
+  @override
+  String get chatOpenFile => 'Öppna fil';
+
+  @override
+  String get chatPeopleFailed => 'Personerna kunde inte läsas in.';
+
+  @override
+  String chatPersonInfo(String name) {
+    return 'Uppgifter för $name';
+  }
+
+  @override
+  String get chatPick => 'Välj en konversation i listan.';
+
+  @override
+  String chatPreviewBy(String name, String text) {
+    return '$name: $text';
+  }
+
+  @override
+  String get chatQuickReplies => 'Snabbsvar';
+
+  @override
+  String get chatReadOnlyNotice => 'Ta konversationen för att svara.';
+
+  @override
+  String chatRemoveFile(String name) {
+    return 'Ta bort $name';
+  }
+
+  @override
+  String get chatRemoveMember => 'Ta bort';
+
+  @override
+  String get chatRemoveMemberText => 'De ser inte längre gruppen och dess meddelanden.';
+
+  @override
+  String chatRemoveMemberTitle(String name) {
+    return 'Ta bort $name?';
+  }
+
+  @override
+  String get chatRename => 'Byt namn';
+
+  @override
+  String get chatRenameTitle => 'Byt namn på gruppen';
+
+  @override
+  String get chatReopen => 'Öppna igen';
+
+  @override
+  String get chatReply => 'Svara';
+
+  @override
+  String chatReplyingTo(String name) {
+    return 'Svarar $name';
+  }
+
+  @override
+  String get chatRetry => 'Försök igen';
+
+  @override
+  String get chatRoleAdmin => 'Administratör';
+
+  @override
+  String get chatRoleMember => 'Medlem';
+
+  @override
+  String get chatRoleOwner => 'Ägare';
+
+  @override
+  String get chatSaveEdit => 'Spara';
+
+  @override
+  String get chatSaveFile => 'Spara fil';
+
+  @override
+  String get chatSearchConversations => 'Sök konversationer';
+
+  @override
+  String get chatSearchPeople => 'Sök personer';
+
+  @override
+  String get chatSeen => 'Sett';
+
+  @override
+  String get chatSend => 'Skicka';
+
+  @override
+  String get chatSendFailed => 'Meddelandet kunde inte skickas.';
+
+  @override
+  String get chatSending => 'Skickar';
+
+  @override
+  String get chatShowAll => 'Alla';
+
+  @override
+  String get chatShowClosed => 'Avslutade';
+
+  @override
+  String get chatShowExternal => 'Kunder';
+
+  @override
+  String get chatShowLabel => 'Visa';
+
+  @override
+  String get chatShowMine => 'Mina';
+
+  @override
+  String get chatShowTeam => 'Team';
+
+  @override
+  String get chatShowWaiting => 'Väntar';
+
+  @override
+  String get chatSignedOut => 'Logga in igen för att läsa och skicka meddelanden.';
+
+  @override
+  String get chatSmsFirstMessage => 'Första meddelandet';
+
+  @override
+  String get chatSmsFrom => 'Skicka från';
+
+  @override
+  String get chatSmsTo => 'Till nummer';
+
+  @override
+  String get chatSmsToHint => 'Som du slår det, till exempel 030 23125821.';
+
+  @override
+  String chatSmsVia(String number) {
+    return 'SMS till $number';
+  }
+
+  @override
+  String get chatSomeone => 'Någon';
+
+  @override
+  String get chatStart => 'Starta';
+
+  @override
+  String get chatStartFailed => 'Konversationen kunde inte startas.';
+
+  @override
+  String get chatStateActive => 'Övertagen';
+
+  @override
+  String get chatStateClosed => 'Avslutad';
+
+  @override
+  String get chatStateWaiting => 'Väntar';
+
+  @override
+  String chatSystemClosed(String name) {
+    return '$name markerade konversationen som klar.';
+  }
+
+  @override
+  String chatSystemClosedIdle(String days) {
+    return 'Stängd efter $days dagar utan meddelande.';
+  }
+
+  @override
+  String chatSystemContactOptedIn(String name) {
+    return '$name vill ha meddelanden igen.';
+  }
+
+  @override
+  String chatSystemContactOptedOut(String name) {
+    return '$name bad om att inte få fler meddelanden.';
+  }
+
+  @override
+  String chatSystemGroupCreated(String name, String title) {
+    return '$name startade gruppen $title.';
+  }
+
+  @override
+  String chatSystemGroupRenamed(String name, String title) {
+    return '$name bytte namn på gruppen till $title.';
+  }
+
+  @override
+  String chatSystemMemberAdded(String member, String name) {
+    return '$name lade till $member.';
+  }
+
+  @override
+  String chatSystemMemberLeft(String name) {
+    return '$name lämnade gruppen.';
+  }
+
+  @override
+  String chatSystemMemberRemoved(String member, String name) {
+    return '$name tog bort $member.';
+  }
+
+  @override
+  String chatSystemMemberRoleAdmin(String member, String name) {
+    return '$name gjorde $member till administratör.';
+  }
+
+  @override
+  String chatSystemMemberRoleMember(String member, String name) {
+    return '$name gjorde $member till medlem.';
+  }
+
+  @override
+  String chatSystemMemberRoleOwner(String member, String name) {
+    return '$name överlät gruppen till $member.';
+  }
+
+  @override
+  String chatSystemReopened(String name) {
+    return '$name öppnade konversationen igen.';
+  }
+
+  @override
+  String chatSystemTaken(String name) {
+    return '$name tog konversationen.';
+  }
+
+  @override
+  String chatSystemTransferredToDestination(String name, String to) {
+    return '$name skickade tillbaka konversationen till $to.';
+  }
+
+  @override
+  String chatSystemTransferredToPerson(String name, String to) {
+    return '$name lämnade över konversationen till $to.';
+  }
+
+  @override
+  String chatTabUnread(String count, String label) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get chatTake => 'Ta över';
+
+  @override
+  String get chatTakePhoto => 'Ta ett foto';
+
+  @override
+  String chatTakenBy(String name) {
+    return 'hos $name';
+  }
+
+  @override
+  String chatTooLong(String max) {
+    return 'Meddelandet är längre än $max tecken.';
+  }
+
+  @override
+  String get chatTranscriptHint => 'Lämna tomt för att inte skicka något mejl.';
+
+  @override
+  String get chatTranscriptTo => 'Mejla konversationsloggen till';
+
+  @override
+  String get chatTransfer => 'Lämna över';
+
+  @override
+  String chatTransferBack(String name) {
+    return 'Tillbaka till $name, där den första som svarar tar den';
+  }
+
+  @override
+  String get chatTransferFailed => 'Konversationen kunde inte lämnas över.';
+
+  @override
+  String chatTransferTitle(String title) {
+    return 'Lämna över $title';
+  }
+
+  @override
+  String chatTypingMany(String count) {
+    return 'Personer som skriver: $count';
+  }
+
+  @override
+  String chatTypingOne(String name) {
+    return '$name skriver.';
+  }
+
+  @override
+  String get chatUnmute => 'Slå på ljud';
+
+  @override
+  String get chatUploadFailed => 'Filen kunde inte laddas upp.';
+
+  @override
+  String chatUploading(String percent) {
+    return 'Laddar upp, $percent %';
+  }
+
+  @override
+  String get chatWriteMessage => 'Skriv ett meddelande';
+
+  @override
+  String get chatYou => 'Du';
+
+  @override
+  String chatYouNamed(String name) {
+    return '$name (du)';
+  }
 
   @override
   String get close => 'Stäng';

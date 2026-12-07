@@ -226,10 +226,644 @@ class AppLocalizationsCs extends AppLocalizations {
   String get cancel => 'Zrušit';
 
   @override
+  String get chatActionFailed => 'To se nezdařilo. Zkuste to znovu.';
+
+  @override
+  String get chatAddMember => 'Přidat';
+
+  @override
+  String get chatAddPeople => 'Přidat lidi';
+
+  @override
+  String get chatAttach => 'Přiložit soubory';
+
+  @override
+  String get chatAttachedFiles => 'Přiložené soubory';
+
+  @override
+  String get chatBackToList => 'Zpět na konverzace';
+
+  @override
+  String get chatCameraUnavailable => 'Na tomto zařízení není dostupný fotoaparát.';
+
+  @override
+  String get chatCancelEdit => 'Zrušit úpravu';
+
+  @override
+  String get chatCancelReply => 'Zrušit odpověď';
+
+  @override
+  String get chatChooseFile => 'Vybrat soubor';
+
+  @override
+  String get chatChooseMembers => 'Vyberte členy';
+
+  @override
+  String get chatChoosePerson => 'Vyberte osobu';
+
+  @override
+  String get chatChoosePhoto => 'Vybrat fotku';
+
+  @override
+  String get chatClose => 'Označit jako vyřízené';
+
+  @override
+  String get chatCloseText => 'Zmizí z otevřených seznamů. Nová zpráva od této osoby založí novou konverzaci.';
+
+  @override
+  String chatCloseTitle(String title) {
+    return 'Označit $title jako vyřízené?';
+  }
+
+  @override
+  String get chatClosedDone => 'Konverzace byla označena jako vyřízená.';
+
+  @override
+  String get chatClosedNotice => 'Tato konverzace byla vyřízena. Pro odpověď ji znovu otevřete.';
+
+  @override
+  String get chatContactOptedOut => 'Nechce zprávy (STOP)';
+
+  @override
+  String get chatConversationActions => 'Akce konverzace';
+
+  @override
+  String get chatConversations => 'Konverzace';
+
+  @override
+  String get chatCopied => 'Zkopírováno do schránky';
+
+  @override
+  String get chatCopy => 'Kopírovat';
+
+  @override
+  String get chatDayToday => 'Dnes';
+
+  @override
+  String get chatDayYesterday => 'Včera';
+
+  @override
+  String get chatDelete => 'Smazat';
+
+  @override
+  String get chatDeleteMessage => 'Smazat zprávu';
+
+  @override
+  String get chatDeleteMessageText =>
+      'Všichni v konverzaci uvidí, že zpráva byla smazána. Její text a soubory jsou pryč.';
+
+  @override
+  String get chatDeleteMessageTitle => 'Smazat tuto zprávu?';
+
+  @override
+  String get chatDeleteText => 'Všechny zprávy a soubory konverzace se smažou u všech.';
+
+  @override
+  String chatDeleteTitle(String title) {
+    return 'Smazat $title?';
+  }
+
+  @override
+  String get chatDeliveryDelivered => 'Doručeno';
+
+  @override
+  String get chatDeliveryFailed => 'Nedoručeno';
+
+  @override
+  String get chatDeliveryQueued => 'Čeká na odeslání';
+
+  @override
+  String get chatDeliverySent => 'Odesláno';
+
+  @override
+  String get chatDepartment => 'Oddělení';
+
+  @override
+  String get chatDepartmentConversation => 'Všichni v oddělení';
+
+  @override
+  String chatDraftPrefix(String text) {
+    return 'Koncept: $text';
+  }
+
+  @override
+  String get chatEdit => 'Upravit';
+
+  @override
+  String get chatEdited => 'upraveno';
+
+  @override
+  String get chatEditing => 'Úprava vaší zprávy';
+
+  @override
   String get chatEmptyText => 'Chaty s kolegy a zprávy zvenčí se zobrazí tady.';
 
   @override
   String get chatEmptyTitle => 'Zatím žádné konverzace';
+
+  @override
+  String get chatExtension => 'Linka';
+
+  @override
+  String get chatFileOpenFailed => 'Soubor se nepodařilo otevřít.';
+
+  @override
+  String chatFileTooLarge(String max) {
+    return 'Soubor je větší než $max.';
+  }
+
+  @override
+  String get chatFileTypeNotAllowed => 'Tento typ souboru není povolen.';
+
+  @override
+  String chatFilesCount(String count) {
+    return 'Soubory: $count';
+  }
+
+  @override
+  String chatFilesLimit(String max) {
+    return 'Nejvýše $max souborů na zprávu.';
+  }
+
+  @override
+  String get chatForbidden => 'K tomu nemáš oprávnění.';
+
+  @override
+  String get chatGroupTitle => 'Název skupiny';
+
+  @override
+  String get chatLeave => 'Opustit';
+
+  @override
+  String get chatLeaveText => 'Skupinu ani její zprávy už neuvidíte.';
+
+  @override
+  String chatLeaveTitle(String title) {
+    return 'Opustit $title?';
+  }
+
+  @override
+  String get chatLinkOpenFailed => 'Odkaz se nepodařilo otevřít.';
+
+  @override
+  String get chatLoadFailed => 'Chat se nepodařilo načíst.';
+
+  @override
+  String get chatLoadOlder => 'Načíst starší zprávy';
+
+  @override
+  String get chatLoadingConversations => 'Načítání konverzací.';
+
+  @override
+  String get chatLoadingMembers => 'Načítání členů.';
+
+  @override
+  String get chatLoadingMessages => 'Načítání zpráv.';
+
+  @override
+  String get chatLoadingPeople => 'Načítání lidí.';
+
+  @override
+  String chatLost(String title) {
+    return 'Konverzaci $title už nevidíte.';
+  }
+
+  @override
+  String get chatMakeAdmin => 'Nastavit jako správce';
+
+  @override
+  String get chatMakeMember => 'Nastavit jako člena';
+
+  @override
+  String get chatMakeOwner => 'Předat skupinu';
+
+  @override
+  String chatMemberActions(String name) {
+    return 'Akce pro $name';
+  }
+
+  @override
+  String get chatMembers => 'Členové';
+
+  @override
+  String chatMembersCount(String count) {
+    return 'Členové: $count';
+  }
+
+  @override
+  String get chatMembersFailed => 'Členy se nepodařilo načíst.';
+
+  @override
+  String chatMembersTitle(String title) {
+    return 'Členové skupiny $title';
+  }
+
+  @override
+  String get chatMessageActions => 'Akce zprávy';
+
+  @override
+  String get chatMessageDeleted => 'Tato zpráva byla smazána.';
+
+  @override
+  String chatMessageTo(String title) {
+    return 'Zpráva pro $title';
+  }
+
+  @override
+  String chatMessagesLabel(String title) {
+    return 'Zprávy s $title';
+  }
+
+  @override
+  String get chatMessagesMatching => 'Zprávy';
+
+  @override
+  String get chatMute => 'Ztlumit';
+
+  @override
+  String get chatMuted => 'Ztlumeno. Upozornění dostanete jen při zmínce ve zprávě.';
+
+  @override
+  String get chatNew => 'Nová konverzace';
+
+  @override
+  String get chatNewDirect => 'Jedna osoba';
+
+  @override
+  String get chatNewGroup => 'Skupina';
+
+  @override
+  String get chatNewKind => 'Konverzace s';
+
+  @override
+  String get chatNewMessage => 'Nová zpráva';
+
+  @override
+  String chatNewMessageFrom(String name) {
+    return 'Nová zpráva od $name';
+  }
+
+  @override
+  String get chatNewSms => 'SMS';
+
+  @override
+  String get chatNewTitle => 'Nová konverzace';
+
+  @override
+  String get chatNoConversation => 'Žádná otevřená konverzace';
+
+  @override
+  String get chatNoConversationsFiltered => 'Žádná konverzace neodpovídá.';
+
+  @override
+  String get chatNoMembers => 'Žádní členové.';
+
+  @override
+  String get chatNoMessages => 'Zatím žádné zprávy. Napište první.';
+
+  @override
+  String get chatNoPeople => 'Zatím není nikdo, s kým byste mohli chatovat.';
+
+  @override
+  String get chatNoPeopleFound => 'Nikdo neodpovídá.';
+
+  @override
+  String get chatNoPermission => 'K této akci nemáte oprávnění. Obraťte se na správce.';
+
+  @override
+  String get chatNoSmsNumbers => 'Žádné z vašich čísel zatím nepřijímá SMS.';
+
+  @override
+  String get chatNotificationChannel => 'Zprávy chatu';
+
+  @override
+  String get chatNotificationReply => 'Odpovědět';
+
+  @override
+  String get chatNotificationReplyHint => 'Napsat odpověď';
+
+  @override
+  String get chatNumbersFailed => 'Čísla SMS se nepodařilo načíst.';
+
+  @override
+  String get chatOffline => 'Offline';
+
+  @override
+  String get chatOfflineQueued => 'Čeká na připojení';
+
+  @override
+  String get chatOnline => 'Online';
+
+  @override
+  String get chatOpen => 'Otevřít';
+
+  @override
+  String get chatOpenFile => 'Otevřít soubor';
+
+  @override
+  String get chatPeopleFailed => 'Lidi se nepodařilo načíst.';
+
+  @override
+  String chatPersonInfo(String name) {
+    return 'Podrobnosti o $name';
+  }
+
+  @override
+  String get chatPick => 'Vyberte konverzaci ze seznamu.';
+
+  @override
+  String chatPreviewBy(String name, String text) {
+    return '$name: $text';
+  }
+
+  @override
+  String get chatQuickReplies => 'Rychlé odpovědi';
+
+  @override
+  String get chatReadOnlyNotice => 'Chcete-li odpovědět, převezměte konverzaci.';
+
+  @override
+  String chatRemoveFile(String name) {
+    return 'Odebrat $name';
+  }
+
+  @override
+  String get chatRemoveMember => 'Odebrat';
+
+  @override
+  String get chatRemoveMemberText => 'Skupinu ani její zprávy už neuvidí.';
+
+  @override
+  String chatRemoveMemberTitle(String name) {
+    return 'Odebrat $name?';
+  }
+
+  @override
+  String get chatRename => 'Přejmenovat';
+
+  @override
+  String get chatRenameTitle => 'Přejmenovat skupinu';
+
+  @override
+  String get chatReopen => 'Znovu otevřít';
+
+  @override
+  String get chatReply => 'Odpovědět';
+
+  @override
+  String chatReplyingTo(String name) {
+    return 'Odpověď pro $name';
+  }
+
+  @override
+  String get chatRetry => 'Zkusit znovu';
+
+  @override
+  String get chatRoleAdmin => 'Správce';
+
+  @override
+  String get chatRoleMember => 'Člen';
+
+  @override
+  String get chatRoleOwner => 'Vlastník';
+
+  @override
+  String get chatSaveEdit => 'Uložit';
+
+  @override
+  String get chatSaveFile => 'Uložit soubor';
+
+  @override
+  String get chatSearchConversations => 'Hledat konverzace';
+
+  @override
+  String get chatSearchPeople => 'Hledat lidi';
+
+  @override
+  String get chatSeen => 'Zobrazeno';
+
+  @override
+  String get chatSend => 'Odeslat';
+
+  @override
+  String get chatSendFailed => 'Zprávu se nepodařilo odeslat.';
+
+  @override
+  String get chatSending => 'Odesílání';
+
+  @override
+  String get chatShowAll => 'Vše';
+
+  @override
+  String get chatShowClosed => 'Vyřízené';
+
+  @override
+  String get chatShowExternal => 'Zákazníci';
+
+  @override
+  String get chatShowLabel => 'Zobrazit';
+
+  @override
+  String get chatShowMine => 'Moje';
+
+  @override
+  String get chatShowTeam => 'Tým';
+
+  @override
+  String get chatShowWaiting => 'Čekající';
+
+  @override
+  String get chatSignedOut => 'Pro čtení a posílání zpráv se znovu přihlas.';
+
+  @override
+  String get chatSmsFirstMessage => 'První zpráva';
+
+  @override
+  String get chatSmsFrom => 'Odeslat z';
+
+  @override
+  String get chatSmsTo => 'Na číslo';
+
+  @override
+  String get chatSmsToHint => 'Tak, jak ho vytáčíte, například 030 23125821.';
+
+  @override
+  String chatSmsVia(String number) {
+    return 'SMS na $number';
+  }
+
+  @override
+  String get chatSomeone => 'Někdo';
+
+  @override
+  String get chatStart => 'Zahájit';
+
+  @override
+  String get chatStartFailed => 'Konverzaci se nepodařilo založit.';
+
+  @override
+  String get chatStateActive => 'Převzato';
+
+  @override
+  String get chatStateClosed => 'Vyřízeno';
+
+  @override
+  String get chatStateWaiting => 'Čeká';
+
+  @override
+  String chatSystemClosed(String name) {
+    return '$name označil konverzaci jako vyřízenou.';
+  }
+
+  @override
+  String chatSystemClosedIdle(String days) {
+    return 'Uzavřeno po $days dnech bez zprávy.';
+  }
+
+  @override
+  String chatSystemContactOptedIn(String name) {
+    return '$name chce znovu dostávat zprávy.';
+  }
+
+  @override
+  String chatSystemContactOptedOut(String name) {
+    return '$name požádal o zastavení zpráv.';
+  }
+
+  @override
+  String chatSystemGroupCreated(String name, String title) {
+    return '$name založil skupinu $title.';
+  }
+
+  @override
+  String chatSystemGroupRenamed(String name, String title) {
+    return '$name přejmenoval skupinu na $title.';
+  }
+
+  @override
+  String chatSystemMemberAdded(String member, String name) {
+    return '$name přidal uživatele $member.';
+  }
+
+  @override
+  String chatSystemMemberLeft(String name) {
+    return '$name opustil skupinu.';
+  }
+
+  @override
+  String chatSystemMemberRemoved(String member, String name) {
+    return '$name odebral uživatele $member.';
+  }
+
+  @override
+  String chatSystemMemberRoleAdmin(String member, String name) {
+    return '$name nastavil uživatele $member jako správce.';
+  }
+
+  @override
+  String chatSystemMemberRoleMember(String member, String name) {
+    return '$name nastavil uživatele $member jako člena.';
+  }
+
+  @override
+  String chatSystemMemberRoleOwner(String member, String name) {
+    return '$name předal skupinu uživateli $member.';
+  }
+
+  @override
+  String chatSystemReopened(String name) {
+    return '$name znovu otevřel konverzaci.';
+  }
+
+  @override
+  String chatSystemTaken(String name) {
+    return '$name převzal konverzaci.';
+  }
+
+  @override
+  String chatSystemTransferredToDestination(String name, String to) {
+    return '$name vrátil konverzaci do $to.';
+  }
+
+  @override
+  String chatSystemTransferredToPerson(String name, String to) {
+    return '$name předal konverzaci uživateli $to.';
+  }
+
+  @override
+  String chatTabUnread(String count, String label) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get chatTake => 'Převzít';
+
+  @override
+  String get chatTakePhoto => 'Vyfotit';
+
+  @override
+  String chatTakenBy(String name) {
+    return 'vyřizuje $name';
+  }
+
+  @override
+  String chatTooLong(String max) {
+    return 'Zpráva je delší než $max znaků.';
+  }
+
+  @override
+  String get chatTranscriptHint => 'Nechte prázdné, pokud nechcete e-mail posílat.';
+
+  @override
+  String get chatTranscriptTo => 'Poslat přepis e-mailem na';
+
+  @override
+  String get chatTransfer => 'Předat';
+
+  @override
+  String chatTransferBack(String name) {
+    return 'Zpět na $name, kde ji převezme první, kdo odpoví';
+  }
+
+  @override
+  String get chatTransferFailed => 'Konverzaci se nepodařilo předat.';
+
+  @override
+  String chatTransferTitle(String title) {
+    return 'Předat $title';
+  }
+
+  @override
+  String chatTypingMany(String count) {
+    return 'Píše více lidí: $count';
+  }
+
+  @override
+  String chatTypingOne(String name) {
+    return '$name píše.';
+  }
+
+  @override
+  String get chatUnmute => 'Zrušit ztlumení';
+
+  @override
+  String get chatUploadFailed => 'Soubor se nepodařilo nahrát.';
+
+  @override
+  String chatUploading(String percent) {
+    return 'Nahrávání, $percent %';
+  }
+
+  @override
+  String get chatWriteMessage => 'Napsat zprávu';
+
+  @override
+  String get chatYou => 'Vy';
+
+  @override
+  String chatYouNamed(String name) {
+    return '$name (vy)';
+  }
 
   @override
   String get close => 'Zavřít';

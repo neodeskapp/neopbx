@@ -225,10 +225,643 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cancel => '取消';
 
   @override
+  String get chatActionFailed => '操作失败，请重试。';
+
+  @override
+  String get chatAddMember => '添加';
+
+  @override
+  String get chatAddPeople => '添加人员';
+
+  @override
+  String get chatAttach => '添加附件';
+
+  @override
+  String get chatAttachedFiles => '附件';
+
+  @override
+  String get chatBackToList => '返回会话列表';
+
+  @override
+  String get chatCameraUnavailable => '此设备没有可用的摄像头。';
+
+  @override
+  String get chatCancelEdit => '取消编辑';
+
+  @override
+  String get chatCancelReply => '取消回复';
+
+  @override
+  String get chatChooseFile => '选择文件';
+
+  @override
+  String get chatChooseMembers => '选择成员';
+
+  @override
+  String get chatChoosePerson => '选择人员';
+
+  @override
+  String get chatChoosePhoto => '选择照片';
+
+  @override
+  String get chatClose => '标记为已处理';
+
+  @override
+  String get chatCloseText => '该会话会从进行中列表移出。对方发来新消息时会开始新会话。';
+
+  @override
+  String chatCloseTitle(String title) {
+    return '要将 $title 标记为已处理吗？';
+  }
+
+  @override
+  String get chatClosedDone => '已将会话标记为已处理。';
+
+  @override
+  String get chatClosedNotice => '此会话已处理完毕，请重新打开后再回复。';
+
+  @override
+  String get chatContactOptedOut => '拒收消息（STOP）';
+
+  @override
+  String get chatConversationActions => '会话操作';
+
+  @override
+  String get chatConversations => '会话';
+
+  @override
+  String get chatCopied => '已复制到剪贴板';
+
+  @override
+  String get chatCopy => '复制';
+
+  @override
+  String get chatDayToday => '今天';
+
+  @override
+  String get chatDayYesterday => '昨天';
+
+  @override
+  String get chatDelete => '删除';
+
+  @override
+  String get chatDeleteMessage => '删除消息';
+
+  @override
+  String get chatDeleteMessageText => '会话中的所有人都会看到有一条消息被删除，其正文和文件将被移除。';
+
+  @override
+  String get chatDeleteMessageTitle => '删除此消息？';
+
+  @override
+  String get chatDeleteText => '此会话的所有消息和文件都将对所有人删除。';
+
+  @override
+  String chatDeleteTitle(String title) {
+    return '删除 $title？';
+  }
+
+  @override
+  String get chatDeliveryDelivered => '已送达';
+
+  @override
+  String get chatDeliveryFailed => '未送达';
+
+  @override
+  String get chatDeliveryQueued => '等待发送';
+
+  @override
+  String get chatDeliverySent => '已发送';
+
+  @override
+  String get chatDepartment => '部门';
+
+  @override
+  String get chatDepartmentConversation => '部门全体成员';
+
+  @override
+  String chatDraftPrefix(String text) {
+    return '草稿：$text';
+  }
+
+  @override
+  String get chatEdit => '编辑';
+
+  @override
+  String get chatEdited => '已修改';
+
+  @override
+  String get chatEditing => '正在编辑你的消息';
+
+  @override
   String get chatEmptyText => '与同事的聊天和来自外部的消息会显示在这里。';
 
   @override
   String get chatEmptyTitle => '还没有会话';
+
+  @override
+  String get chatExtension => '分机';
+
+  @override
+  String get chatFileOpenFailed => '无法打开文件。';
+
+  @override
+  String chatFileTooLarge(String max) {
+    return '文件大于 $max。';
+  }
+
+  @override
+  String get chatFileTypeNotAllowed => '不允许此文件类型。';
+
+  @override
+  String chatFilesCount(String count) {
+    return '文件：$count';
+  }
+
+  @override
+  String chatFilesLimit(String max) {
+    return '每条消息最多 $max 个文件。';
+  }
+
+  @override
+  String get chatForbidden => '你没有此操作的权限。';
+
+  @override
+  String get chatGroupTitle => '群组名称';
+
+  @override
+  String get chatLeave => '退出';
+
+  @override
+  String get chatLeaveText => '你将无法再看到此群组及其消息。';
+
+  @override
+  String chatLeaveTitle(String title) {
+    return '退出 $title？';
+  }
+
+  @override
+  String get chatLinkOpenFailed => '无法打开链接。';
+
+  @override
+  String get chatLoadFailed => '无法加载聊天。';
+
+  @override
+  String get chatLoadOlder => '加载更早的消息';
+
+  @override
+  String get chatLoadingConversations => '正在加载会话。';
+
+  @override
+  String get chatLoadingMembers => '正在加载成员。';
+
+  @override
+  String get chatLoadingMessages => '正在加载消息。';
+
+  @override
+  String get chatLoadingPeople => '正在加载人员。';
+
+  @override
+  String chatLost(String title) {
+    return '你已无法查看会话 $title。';
+  }
+
+  @override
+  String get chatMakeAdmin => '设为管理员';
+
+  @override
+  String get chatMakeMember => '设为成员';
+
+  @override
+  String get chatMakeOwner => '转让群组';
+
+  @override
+  String chatMemberActions(String name) {
+    return '$name 的操作';
+  }
+
+  @override
+  String get chatMembers => '成员';
+
+  @override
+  String chatMembersCount(String count) {
+    return '成员：$count';
+  }
+
+  @override
+  String get chatMembersFailed => '无法加载成员列表。';
+
+  @override
+  String chatMembersTitle(String title) {
+    return '$title 的成员';
+  }
+
+  @override
+  String get chatMessageActions => '消息操作';
+
+  @override
+  String get chatMessageDeleted => '此消息已被删除。';
+
+  @override
+  String chatMessageTo(String title) {
+    return '发送给 $title 的消息';
+  }
+
+  @override
+  String chatMessagesLabel(String title) {
+    return '与 $title 的消息';
+  }
+
+  @override
+  String get chatMessagesMatching => '消息';
+
+  @override
+  String get chatMute => '免打扰';
+
+  @override
+  String get chatMuted => '已免打扰，仅当消息提及你时才会提醒。';
+
+  @override
+  String get chatNew => '新会话';
+
+  @override
+  String get chatNewDirect => '单人';
+
+  @override
+  String get chatNewGroup => '群组';
+
+  @override
+  String get chatNewKind => '会话对象';
+
+  @override
+  String get chatNewMessage => '新消息';
+
+  @override
+  String chatNewMessageFrom(String name) {
+    return '来自 $name 的新消息';
+  }
+
+  @override
+  String get chatNewSms => 'SMS';
+
+  @override
+  String get chatNewTitle => '新会话';
+
+  @override
+  String get chatNoConversation => '未打开会话';
+
+  @override
+  String get chatNoConversationsFiltered => '没有匹配的会话。';
+
+  @override
+  String get chatNoMembers => '暂无成员。';
+
+  @override
+  String get chatNoMessages => '尚无消息，发第一条吧。';
+
+  @override
+  String get chatNoPeople => '目前还没有可以聊天的人员。';
+
+  @override
+  String get chatNoPeopleFound => '没有匹配的人员。';
+
+  @override
+  String get chatNoPermission => '您没有执行此操作的权限。请联系管理员。';
+
+  @override
+  String get chatNoSmsNumbers => '你的号码尚未开通短信功能。';
+
+  @override
+  String get chatNotificationChannel => '聊天消息';
+
+  @override
+  String get chatNotificationReply => '回复';
+
+  @override
+  String get chatNotificationReplyHint => '输入回复';
+
+  @override
+  String get chatNumbersFailed => '无法加载短信号码。';
+
+  @override
+  String get chatOffline => '离线';
+
+  @override
+  String get chatOfflineQueued => '等待连接';
+
+  @override
+  String get chatOnline => '在线';
+
+  @override
+  String get chatOpen => '打开';
+
+  @override
+  String get chatOpenFile => '打开文件';
+
+  @override
+  String get chatPeopleFailed => '无法加载人员列表。';
+
+  @override
+  String chatPersonInfo(String name) {
+    return '$name 的详情';
+  }
+
+  @override
+  String get chatPick => '请从列表中选择一个会话。';
+
+  @override
+  String chatPreviewBy(String name, String text) {
+    return '$name: $text';
+  }
+
+  @override
+  String get chatQuickReplies => '快速回复';
+
+  @override
+  String get chatReadOnlyNotice => '请先接手此会话再回复。';
+
+  @override
+  String chatRemoveFile(String name) {
+    return '移除 $name';
+  }
+
+  @override
+  String get chatRemoveMember => '移除';
+
+  @override
+  String get chatRemoveMemberText => '对方将无法再看到此群组及其消息。';
+
+  @override
+  String chatRemoveMemberTitle(String name) {
+    return '移除 $name？';
+  }
+
+  @override
+  String get chatRename => '重命名';
+
+  @override
+  String get chatRenameTitle => '重命名群组';
+
+  @override
+  String get chatReopen => '重新打开';
+
+  @override
+  String get chatReply => '回复';
+
+  @override
+  String chatReplyingTo(String name) {
+    return '正在回复 $name';
+  }
+
+  @override
+  String get chatRetry => '重试';
+
+  @override
+  String get chatRoleAdmin => '管理员';
+
+  @override
+  String get chatRoleMember => '成员';
+
+  @override
+  String get chatRoleOwner => '群主';
+
+  @override
+  String get chatSaveEdit => '保存';
+
+  @override
+  String get chatSaveFile => '保存文件';
+
+  @override
+  String get chatSearchConversations => '搜索会话';
+
+  @override
+  String get chatSearchPeople => '搜索人员';
+
+  @override
+  String get chatSeen => '已读';
+
+  @override
+  String get chatSend => '发送';
+
+  @override
+  String get chatSendFailed => '消息发送失败。';
+
+  @override
+  String get chatSending => '正在发送';
+
+  @override
+  String get chatShowAll => '全部';
+
+  @override
+  String get chatShowClosed => '已处理';
+
+  @override
+  String get chatShowExternal => '客户';
+
+  @override
+  String get chatShowLabel => '显示';
+
+  @override
+  String get chatShowMine => '我的';
+
+  @override
+  String get chatShowTeam => '团队';
+
+  @override
+  String get chatShowWaiting => '等待中';
+
+  @override
+  String get chatSignedOut => '请重新登录以阅读和发送消息。';
+
+  @override
+  String get chatSmsFirstMessage => '首条消息';
+
+  @override
+  String get chatSmsFrom => '发送号码';
+
+  @override
+  String get chatSmsTo => '收件号码';
+
+  @override
+  String get chatSmsToHint => '按拨号方式填写，例如 030 23125821。';
+
+  @override
+  String chatSmsVia(String number) {
+    return '发往 $number 的短信';
+  }
+
+  @override
+  String get chatSomeone => '某人';
+
+  @override
+  String get chatStart => '开始';
+
+  @override
+  String get chatStartFailed => '无法开始会话。';
+
+  @override
+  String get chatStateActive => '已接手';
+
+  @override
+  String get chatStateClosed => '已处理';
+
+  @override
+  String get chatStateWaiting => '等待中';
+
+  @override
+  String chatSystemClosed(String name) {
+    return '$name 将会话标记为已处理。';
+  }
+
+  @override
+  String chatSystemClosedIdle(String days) {
+    return '因 $days 天无消息而自动关闭。';
+  }
+
+  @override
+  String chatSystemContactOptedIn(String name) {
+    return '$name 希望重新接收消息。';
+  }
+
+  @override
+  String chatSystemContactOptedOut(String name) {
+    return '$name 要求不再接收消息。';
+  }
+
+  @override
+  String chatSystemGroupCreated(String name, String title) {
+    return '$name 创建了群组 $title。';
+  }
+
+  @override
+  String chatSystemGroupRenamed(String name, String title) {
+    return '$name 将群组重命名为 $title。';
+  }
+
+  @override
+  String chatSystemMemberAdded(String member, String name) {
+    return '$name 添加了 $member。';
+  }
+
+  @override
+  String chatSystemMemberLeft(String name) {
+    return '$name 退出了群组。';
+  }
+
+  @override
+  String chatSystemMemberRemoved(String member, String name) {
+    return '$name 移除了 $member。';
+  }
+
+  @override
+  String chatSystemMemberRoleAdmin(String member, String name) {
+    return '$name 将 $member 设为管理员。';
+  }
+
+  @override
+  String chatSystemMemberRoleMember(String member, String name) {
+    return '$name 将 $member 设为成员。';
+  }
+
+  @override
+  String chatSystemMemberRoleOwner(String member, String name) {
+    return '$name 将群组转让给了 $member。';
+  }
+
+  @override
+  String chatSystemReopened(String name) {
+    return '$name 重新打开了会话。';
+  }
+
+  @override
+  String chatSystemTaken(String name) {
+    return '$name 接手了会话。';
+  }
+
+  @override
+  String chatSystemTransferredToDestination(String name, String to) {
+    return '$name 将会话退回至 $to。';
+  }
+
+  @override
+  String chatSystemTransferredToPerson(String name, String to) {
+    return '$name 将会话转交给了 $to。';
+  }
+
+  @override
+  String chatTabUnread(String count, String label) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get chatTake => '接手';
+
+  @override
+  String get chatTakePhoto => '拍照';
+
+  @override
+  String chatTakenBy(String name) {
+    return '由 $name 负责';
+  }
+
+  @override
+  String chatTooLong(String max) {
+    return '消息超过 $max 个字符。';
+  }
+
+  @override
+  String get chatTranscriptHint => '留空则不发送邮件。';
+
+  @override
+  String get chatTranscriptTo => '将聊天记录发送至邮箱';
+
+  @override
+  String get chatTransfer => '转交';
+
+  @override
+  String chatTransferBack(String name) {
+    return '退回至 $name，由首位回复的人接手';
+  }
+
+  @override
+  String get chatTransferFailed => '无法转交会话。';
+
+  @override
+  String chatTransferTitle(String title) {
+    return '转交 $title';
+  }
+
+  @override
+  String chatTypingMany(String count) {
+    return '正在输入的人数：$count';
+  }
+
+  @override
+  String chatTypingOne(String name) {
+    return '$name 正在输入。';
+  }
+
+  @override
+  String get chatUnmute => '取消免打扰';
+
+  @override
+  String get chatUploadFailed => '文件上传失败。';
+
+  @override
+  String chatUploading(String percent) {
+    return '正在上传，$percent%';
+  }
+
+  @override
+  String get chatWriteMessage => '输入消息';
+
+  @override
+  String get chatYou => '你';
+
+  @override
+  String chatYouNamed(String name) {
+    return '$name（你）';
+  }
 
   @override
   String get close => '关闭';
@@ -1456,10 +2089,643 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get cancel => '取消';
 
   @override
+  String get chatActionFailed => '操作失敗，請再試一次。';
+
+  @override
+  String get chatAddMember => '新增';
+
+  @override
+  String get chatAddPeople => '新增人員';
+
+  @override
+  String get chatAttach => '附加檔案';
+
+  @override
+  String get chatAttachedFiles => '附加檔案';
+
+  @override
+  String get chatBackToList => '返回對話清單';
+
+  @override
+  String get chatCameraUnavailable => '此裝置沒有可用的相機。';
+
+  @override
+  String get chatCancelEdit => '取消編輯';
+
+  @override
+  String get chatCancelReply => '取消回覆';
+
+  @override
+  String get chatChooseFile => '選擇檔案';
+
+  @override
+  String get chatChooseMembers => '選擇成員';
+
+  @override
+  String get chatChoosePerson => '選擇人員';
+
+  @override
+  String get chatChoosePhoto => '選擇相片';
+
+  @override
+  String get chatClose => '標記為已處理';
+
+  @override
+  String get chatCloseText => '對話會移出開啟中清單。對方傳來新訊息時會建立新對話。';
+
+  @override
+  String chatCloseTitle(String title) {
+    return '要將 $title 標記為已處理嗎？';
+  }
+
+  @override
+  String get chatClosedDone => '已將對話標記為已處理。';
+
+  @override
+  String get chatClosedNotice => '此對話已處理完畢，請重新開啟後再回覆。';
+
+  @override
+  String get chatContactOptedOut => '拒收訊息（STOP）';
+
+  @override
+  String get chatConversationActions => '對話操作';
+
+  @override
+  String get chatConversations => '對話';
+
+  @override
+  String get chatCopied => '已複製到剪貼板';
+
+  @override
+  String get chatCopy => '複製';
+
+  @override
+  String get chatDayToday => '今天';
+
+  @override
+  String get chatDayYesterday => '昨天';
+
+  @override
+  String get chatDelete => '刪除';
+
+  @override
+  String get chatDeleteMessage => '刪除訊息';
+
+  @override
+  String get chatDeleteMessageText => '對話中的所有人都會看到有一則訊息被刪除，其內容與檔案將會移除。';
+
+  @override
+  String get chatDeleteMessageTitle => '刪除此訊息？';
+
+  @override
+  String get chatDeleteText => '此對話的所有訊息與檔案都會對所有人刪除。';
+
+  @override
+  String chatDeleteTitle(String title) {
+    return '刪除 $title？';
+  }
+
+  @override
+  String get chatDeliveryDelivered => '已送達';
+
+  @override
+  String get chatDeliveryFailed => '未送達';
+
+  @override
+  String get chatDeliveryQueued => '等待傳送';
+
+  @override
+  String get chatDeliverySent => '已傳送';
+
+  @override
+  String get chatDepartment => '部門';
+
+  @override
+  String get chatDepartmentConversation => '部門全體成員';
+
+  @override
+  String chatDraftPrefix(String text) {
+    return '草稿：$text';
+  }
+
+  @override
+  String get chatEdit => '編輯';
+
+  @override
+  String get chatEdited => '已修改';
+
+  @override
+  String get chatEditing => '正在編輯你的訊息';
+
+  @override
   String get chatEmptyText => '與同事的聊天和來自外部的訊息會顯示在這裡。';
 
   @override
   String get chatEmptyTitle => '還沒有對話';
+
+  @override
+  String get chatExtension => '分機';
+
+  @override
+  String get chatFileOpenFailed => '無法開啟檔案。';
+
+  @override
+  String chatFileTooLarge(String max) {
+    return '檔案大於 $max。';
+  }
+
+  @override
+  String get chatFileTypeNotAllowed => '不允許此檔案類型。';
+
+  @override
+  String chatFilesCount(String count) {
+    return '檔案：$count';
+  }
+
+  @override
+  String chatFilesLimit(String max) {
+    return '每則訊息最多 $max 個檔案。';
+  }
+
+  @override
+  String get chatForbidden => '你沒有此操作的權限。';
+
+  @override
+  String get chatGroupTitle => '群組名稱';
+
+  @override
+  String get chatLeave => '離開';
+
+  @override
+  String get chatLeaveText => '你將無法再看到此群組與其訊息。';
+
+  @override
+  String chatLeaveTitle(String title) {
+    return '離開 $title？';
+  }
+
+  @override
+  String get chatLinkOpenFailed => '無法開啟連結。';
+
+  @override
+  String get chatLoadFailed => '無法載入聊天。';
+
+  @override
+  String get chatLoadOlder => '載入較早的訊息';
+
+  @override
+  String get chatLoadingConversations => '正在載入對話。';
+
+  @override
+  String get chatLoadingMembers => '正在載入成員。';
+
+  @override
+  String get chatLoadingMessages => '正在載入訊息。';
+
+  @override
+  String get chatLoadingPeople => '正在載入人員。';
+
+  @override
+  String chatLost(String title) {
+    return '你已無法檢視對話 $title。';
+  }
+
+  @override
+  String get chatMakeAdmin => '設為管理員';
+
+  @override
+  String get chatMakeMember => '設為成員';
+
+  @override
+  String get chatMakeOwner => '移交群組';
+
+  @override
+  String chatMemberActions(String name) {
+    return '$name 的操作';
+  }
+
+  @override
+  String get chatMembers => '成員';
+
+  @override
+  String chatMembersCount(String count) {
+    return '成員：$count';
+  }
+
+  @override
+  String get chatMembersFailed => '無法載入成員清單。';
+
+  @override
+  String chatMembersTitle(String title) {
+    return '$title 的成員';
+  }
+
+  @override
+  String get chatMessageActions => '訊息操作';
+
+  @override
+  String get chatMessageDeleted => '此訊息已被刪除。';
+
+  @override
+  String chatMessageTo(String title) {
+    return '傳給 $title 的訊息';
+  }
+
+  @override
+  String chatMessagesLabel(String title) {
+    return '與 $title 的訊息';
+  }
+
+  @override
+  String get chatMessagesMatching => '訊息';
+
+  @override
+  String get chatMute => '靜音';
+
+  @override
+  String get chatMuted => '已靜音，僅當訊息提及你時才會通知。';
+
+  @override
+  String get chatNew => '新對話';
+
+  @override
+  String get chatNewDirect => '單人';
+
+  @override
+  String get chatNewGroup => '群組';
+
+  @override
+  String get chatNewKind => '對話對象';
+
+  @override
+  String get chatNewMessage => '新訊息';
+
+  @override
+  String chatNewMessageFrom(String name) {
+    return '來自 $name 的新訊息';
+  }
+
+  @override
+  String get chatNewSms => 'SMS';
+
+  @override
+  String get chatNewTitle => '新對話';
+
+  @override
+  String get chatNoConversation => '未開啟對話';
+
+  @override
+  String get chatNoConversationsFiltered => '沒有符合的對話。';
+
+  @override
+  String get chatNoMembers => '尚無成員。';
+
+  @override
+  String get chatNoMessages => '尚無訊息，輸入第一則訊息吧。';
+
+  @override
+  String get chatNoPeople => '目前沒有可聊天的人員。';
+
+  @override
+  String get chatNoPeopleFound => '沒有符合的人員。';
+
+  @override
+  String get chatNoPermission => '您沒有執行此操作的權限。請聯絡管理員。';
+
+  @override
+  String get chatNoSmsNumbers => '你的號碼尚未啟用簡訊功能。';
+
+  @override
+  String get chatNotificationChannel => '聊天訊息';
+
+  @override
+  String get chatNotificationReply => '回覆';
+
+  @override
+  String get chatNotificationReplyHint => '輸入回覆';
+
+  @override
+  String get chatNumbersFailed => '無法載入簡訊號碼。';
+
+  @override
+  String get chatOffline => '離線';
+
+  @override
+  String get chatOfflineQueued => '等待連線';
+
+  @override
+  String get chatOnline => '在線';
+
+  @override
+  String get chatOpen => '開啟';
+
+  @override
+  String get chatOpenFile => '開啟檔案';
+
+  @override
+  String get chatPeopleFailed => '無法載入人員清單。';
+
+  @override
+  String chatPersonInfo(String name) {
+    return '$name 的詳細資訊';
+  }
+
+  @override
+  String get chatPick => '請從清單中選擇一個對話。';
+
+  @override
+  String chatPreviewBy(String name, String text) {
+    return '$name: $text';
+  }
+
+  @override
+  String get chatQuickReplies => '快速回覆';
+
+  @override
+  String get chatReadOnlyNotice => '請先接手此對話再回覆。';
+
+  @override
+  String chatRemoveFile(String name) {
+    return '移除 $name';
+  }
+
+  @override
+  String get chatRemoveMember => '移除';
+
+  @override
+  String get chatRemoveMemberText => '對方將無法再看到此群組與其訊息。';
+
+  @override
+  String chatRemoveMemberTitle(String name) {
+    return '移除 $name？';
+  }
+
+  @override
+  String get chatRename => '重新命名';
+
+  @override
+  String get chatRenameTitle => '重新命名群組';
+
+  @override
+  String get chatReopen => '重新開啟';
+
+  @override
+  String get chatReply => '回覆';
+
+  @override
+  String chatReplyingTo(String name) {
+    return '正在回覆 $name';
+  }
+
+  @override
+  String get chatRetry => '重試';
+
+  @override
+  String get chatRoleAdmin => '管理員';
+
+  @override
+  String get chatRoleMember => '成員';
+
+  @override
+  String get chatRoleOwner => '擁有者';
+
+  @override
+  String get chatSaveEdit => '儲存';
+
+  @override
+  String get chatSaveFile => '儲存檔案';
+
+  @override
+  String get chatSearchConversations => '搜尋對話';
+
+  @override
+  String get chatSearchPeople => '搜尋人員';
+
+  @override
+  String get chatSeen => '已讀';
+
+  @override
+  String get chatSend => '傳送';
+
+  @override
+  String get chatSendFailed => '訊息傳送失敗。';
+
+  @override
+  String get chatSending => '傳送中';
+
+  @override
+  String get chatShowAll => '全部';
+
+  @override
+  String get chatShowClosed => '已處理';
+
+  @override
+  String get chatShowExternal => '客戶';
+
+  @override
+  String get chatShowLabel => '顯示';
+
+  @override
+  String get chatShowMine => '我的';
+
+  @override
+  String get chatShowTeam => '團隊';
+
+  @override
+  String get chatShowWaiting => '等待中';
+
+  @override
+  String get chatSignedOut => '請重新登入以閱讀和傳送訊息。';
+
+  @override
+  String get chatSmsFirstMessage => '第一則訊息';
+
+  @override
+  String get chatSmsFrom => '發訊號碼';
+
+  @override
+  String get chatSmsTo => '收訊號碼';
+
+  @override
+  String get chatSmsToHint => '依撥號方式輸入，例如 030 23125821。';
+
+  @override
+  String chatSmsVia(String number) {
+    return '傳至 $number 的簡訊';
+  }
+
+  @override
+  String get chatSomeone => '某人';
+
+  @override
+  String get chatStart => '開始';
+
+  @override
+  String get chatStartFailed => '無法開始對話。';
+
+  @override
+  String get chatStateActive => '已接手';
+
+  @override
+  String get chatStateClosed => '已處理';
+
+  @override
+  String get chatStateWaiting => '等待中';
+
+  @override
+  String chatSystemClosed(String name) {
+    return '$name 將對話標記為已處理。';
+  }
+
+  @override
+  String chatSystemClosedIdle(String days) {
+    return '因連續 $days 天無訊息而自動關閉。';
+  }
+
+  @override
+  String chatSystemContactOptedIn(String name) {
+    return '$name 希望重新接收訊息。';
+  }
+
+  @override
+  String chatSystemContactOptedOut(String name) {
+    return '$name 要求不再接收訊息。';
+  }
+
+  @override
+  String chatSystemGroupCreated(String name, String title) {
+    return '$name 建立了群組 $title。';
+  }
+
+  @override
+  String chatSystemGroupRenamed(String name, String title) {
+    return '$name 將群組重新命名為 $title。';
+  }
+
+  @override
+  String chatSystemMemberAdded(String member, String name) {
+    return '$name 新增了 $member。';
+  }
+
+  @override
+  String chatSystemMemberLeft(String name) {
+    return '$name 離開了群組。';
+  }
+
+  @override
+  String chatSystemMemberRemoved(String member, String name) {
+    return '$name 移除了 $member。';
+  }
+
+  @override
+  String chatSystemMemberRoleAdmin(String member, String name) {
+    return '$name 將 $member 設為管理員。';
+  }
+
+  @override
+  String chatSystemMemberRoleMember(String member, String name) {
+    return '$name 將 $member 設為成員。';
+  }
+
+  @override
+  String chatSystemMemberRoleOwner(String member, String name) {
+    return '$name 將群組移交給 $member。';
+  }
+
+  @override
+  String chatSystemReopened(String name) {
+    return '$name 重新開啟了對話。';
+  }
+
+  @override
+  String chatSystemTaken(String name) {
+    return '$name 接手了對話。';
+  }
+
+  @override
+  String chatSystemTransferredToDestination(String name, String to) {
+    return '$name 將對話退回至 $to。';
+  }
+
+  @override
+  String chatSystemTransferredToPerson(String name, String to) {
+    return '$name 將對話轉交給 $to。';
+  }
+
+  @override
+  String chatTabUnread(String count, String label) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get chatTake => '接手';
+
+  @override
+  String get chatTakePhoto => '拍照';
+
+  @override
+  String chatTakenBy(String name) {
+    return '由 $name 負責';
+  }
+
+  @override
+  String chatTooLong(String max) {
+    return '訊息超過 $max 個字元。';
+  }
+
+  @override
+  String get chatTranscriptHint => '留空則不寄送郵件。';
+
+  @override
+  String get chatTranscriptTo => '將對話紀錄寄送至信箱';
+
+  @override
+  String get chatTransfer => '轉交';
+
+  @override
+  String chatTransferBack(String name) {
+    return '退回至 $name，由首位回覆的人接手';
+  }
+
+  @override
+  String get chatTransferFailed => '無法轉交對話。';
+
+  @override
+  String chatTransferTitle(String title) {
+    return '轉交 $title';
+  }
+
+  @override
+  String chatTypingMany(String count) {
+    return '正在輸入的人數：$count';
+  }
+
+  @override
+  String chatTypingOne(String name) {
+    return '$name 正在輸入。';
+  }
+
+  @override
+  String get chatUnmute => '取消靜音';
+
+  @override
+  String get chatUploadFailed => '檔案上傳失敗。';
+
+  @override
+  String chatUploading(String percent) {
+    return '正在上傳，$percent%';
+  }
+
+  @override
+  String get chatWriteMessage => '輸入訊息';
+
+  @override
+  String get chatYou => '你';
+
+  @override
+  String chatYouNamed(String name) {
+    return '$name（你）';
+  }
 
   @override
   String get close => '關閉';

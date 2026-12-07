@@ -69,6 +69,11 @@ fake until the real one exists:
 | `CallStarter` | `callStarterProvider` | `NoCallStarter` | Places a call from the dial pad and rows |
 | `ConnectionFactory` | `connectionFactoryProvider` | the fake server in tests | `ServerConnection`: the API and the live event socket of one phone system |
 | `BrowserSignIn` | `browserSignInProvider` | test fakes | The system browser for an identity provider |
+| `ChatRepository` | `chatSystemRepositoryProvider` | `FakeChatRepository` | Conversations, messages, files, search and live chat events for one phone system |
+| `ChatCacheStore` | `chatCacheStoreProvider` | `MemoryChatCacheStore` | Per-phone-system local cache for conversations, last messages, drafts, outbox and files |
+| `ChatPlatform` | `chatPlatformProvider` | `FakeChatPlatform` | System browser links, file and photo pickers, camera, open/save and cache folder |
+| `ChatLocalNotifier` | `chatLocalNotifierProvider` | `FakeChatLocalNotifier` | Local OS notifications with inline reply and tap-to-open |
+| `ChatNotificationHandler` | `chatNotificationHandlerProvider` | `DefaultChatNotificationHandler` | Entry point for push wakes and background live chat notifications |
 | `SecretStore`, `PreferencesStore` | `secretStoreProvider`, `preferencesProvider` | `MemorySecretStore`, `MemoryPreferencesStore` | Storage |
 | `VoicemailRepository` | `voicemailRepositoryProvider` | `FakeVoicemailRepository` | Mailboxes, messages, transcripts, greetings, settings and live refreshes |
 | `VoicemailAudioPlatform` | `voicemailAudioPlatformProvider` | `FakeVoicemailAudioPlatform` | Output route switching, proximity sensor monitoring and screen-off keep-alive |
@@ -205,6 +210,44 @@ session cannot be read on another phone.
 The mobile-sign-in workstream adds passkeys, the QR code and the link from the web caller, and
 the app lock: a step in `SignInFlow` and buttons on the password step, where a comment marks the
 place.
+
+## Chat
+
+`lib/features/chat/` holds team chat and external SMS conversations (direct, group, department and
+SMS where the server and permissions allow it).
+
+- **Screens and layout.** `ChatScreen` shows the conversation list, search across conversations
+  and messages, filters when external SMS conversations exist, and a new-conversation sheet. When
+  the tab is at least 600 px wide (tablet landscape), the list and the open `ChatConversationView`
+  sit side by side. On narrower screens tapping a row pushes `/chat/:id`. Messages use alignment
+  and monochrome surfaces (`fill` for own messages, `bg` with a hairline border for others), never
+  coloured bubbles.
+- **Calls and person sheet.** The conversation header dials a colleague's extension or an external
+  SMS phone number through `callStarterProvider`, disabled while another call is up. Tapping the
+  header opens the person sheet (or members sheet for a group or department).
+- **Offline queue and drafts.** Unsent text is kept per conversation. Messages written offline
+  enter a per-system ordered outbox (`OutboxMessage`) with visible state, Cancel and Retry, and
+  flush in order when the live socket reconnects, checking recent messages and incoming live events
+  by `client_id` so interrupted sends do not post twice.
+- **Local cache.** `FileChatCacheStore` writes atomic JSON files (temp file plus rename) and
+  downloaded attachments inside one directory per phone system under the app's cache folder
+  (`<cache>/neopbx_chat/<encodedSystemId>/`). Files were chosen over an embedded database so chat
+  adds no native dependency or licence notice, and signing out or removing a phone system removes
+  all of its cached conversations, last 100 messages per thread, drafts, outbox items and
+  downloaded files in one recursive delete without leftover database pages. Two phone systems
+  never share a folder.
+- **Notifications and push handoff.** The push workstream calls `ChatNotificationHandler`
+  (`chatNotificationHandlerProvider`): `handleIncomingWake(systemId:, conversationId:, messageId:)`
+  fetches the conversation and newest messages from that phone system, updates its cache and shows
+  a local notification with inline reply unless the person is already looking at that conversation
+  in the foreground. When the app is backgrounded while still connected to `/ws/console-events`,
+  incoming `chat.message` events call `handleBackgroundLiveMessage`. Inline replies send directly
+  when online or enter that phone system's outbox when offline.
+- **Platform channels.** `org.neopbx.app/chat_platform` handles system browser links, file and
+  photo pickers, camera capture, opening or saving received files, and the cache folder.
+  `org.neopbx.app/chat_notifications` shows and cancels local notifications and returns tap and
+  inline-reply actions. Both live in `ios/Runner/AppDelegate.swift` and
+  `android/app/src/main/kotlin/org/neopbx/app/{ChatPlatform,ChatNotifications}.kt`.
 
 ## Voicemail
 

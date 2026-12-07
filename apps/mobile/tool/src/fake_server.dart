@@ -14,6 +14,8 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
+import 'fake_chat.dart';
+
 /// An account of the sample company Fernhill IT, as the test stack seeds it.
 class FakeAccount {
   const FakeAccount(this.username, this.displayName, this.role, {this.secondFactor = false});
@@ -69,6 +71,7 @@ class FakeNeoPbx {
   final _appCodes = <String, String>{};
   final _sockets = <WebSocket>[];
   final _cases = <String, Map<String, Object?>>{};
+  late final chat = FakeChatHandler(push: push);
 
   /// "METHOD /path" of every request, in order.
   final requests = <String>[];
@@ -83,9 +86,10 @@ class FakeNeoPbx {
   }
 
   Future<void> close() async {
-    for (final s in _sockets) {
+    for (final s in List.of(_sockets)) {
       await s.close();
     }
+    _sockets.clear();
     await _server.close(force: true);
   }
 
@@ -287,6 +291,17 @@ class FakeNeoPbx {
           Uri.parse(redirect).replace(queryParameters: {'app_state': q['app_state'] ?? '', 'code': code}).toString(),
         );
       return r.response.close();
+    }
+    if (await chat.handle(
+      r,
+      signedIn: who != null,
+      username: who?.username ?? '',
+      displayName: who?.displayName ?? '',
+      send: _send,
+      fail: _fail,
+      jsonBody: _jsonBody,
+    )) {
+      return;
     }
     await r.drain<void>();
     _fail(r, 404, 'not_found', 'Not found.');
