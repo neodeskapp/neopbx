@@ -169,6 +169,9 @@ export const PERMISSION_KEY: Readonly<Record<string, string>> = {
 /** The areas of the audit log: the part of an action before its dot */
 export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	account: 'audit.area_account',
+	app_enrolment: 'audit.area_app_enrolment',
+	app_session: 'audit.area_app_session',
+	app_settings: 'audit.area_app_settings',
 	auth: 'audit.area_auth',
 	blocked_number: 'audit.area_blocked_number',
 	bridge: 'audit.area_bridge',
@@ -341,6 +344,7 @@ export const PERMISSION_SECTION: Readonly<Record<string, string>> = {
 export const TARGET_KEY: Readonly<Record<string, string>> = {
 	account: 'audit.target_account',
 	address: 'audit.target_address',
+	app_session: 'audit.target_app_session',
 	asterisk: 'audit.target_asterisk',
 	chat_widget: 'audit.target_chat_widget',
 	chat_widget_session: 'audit.target_chat_widget_session',

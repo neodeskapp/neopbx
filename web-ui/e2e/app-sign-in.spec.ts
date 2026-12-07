@@ -64,7 +64,7 @@ test('sets up the phone app by QR code and offers the same link as a file', asyn
 		if (screenshots && browserName === 'chromium') {
 			for (const colorScheme of ['light', 'dark'] as const) {
 				await page.emulateMedia({ colorScheme });
-				await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+				await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
 				await section.screenshot({ path: join(screenshots, 'phone-app-' + colorScheme + '.png') });
 			}
 		}

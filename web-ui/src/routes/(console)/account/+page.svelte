@@ -59,8 +59,8 @@
 		{ id: 'password', label: t('account.password') },
 		{ id: 'second-factor', label: t('account.factor') },
 		{ id: 'passkeys', label: t('account.passkeys') },
-		{ id: 'sessions', label: t('sessions.title') },
-		{ id: 'phone-app', label: t('app_sign_in.setup') }
+		{ id: 'phone-app', label: t('app_sign_in.setup') },
+		{ id: 'sessions', label: t('sessions.title') }
 	]);
 </script>
 
