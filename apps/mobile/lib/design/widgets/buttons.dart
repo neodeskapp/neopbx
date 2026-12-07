@@ -232,6 +232,7 @@ class CallButton extends StatelessWidget {
           duration: context.reduceMotion ? Duration.zero : NeoMotion.press,
           width: width ?? NeoSize.key * 3 + 64,
           height: height,
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
           decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(NeoRadius.round)),
           foregroundDecoration: state.focused
               ? BoxDecoration(
@@ -247,6 +248,7 @@ class CallButton extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
+                  maxLines: 1,
                   style: NeoText.primaryButton.copyWith(color: fg),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -278,6 +280,7 @@ class HangUpButton extends StatelessWidget {
         duration: context.reduceMotion ? Duration.zero : NeoMotion.press,
         width: double.infinity,
         height: height,
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
         decoration: BoxDecoration(
           color: state.pressed ? c.redPressed : c.red,
           borderRadius: BorderRadius.circular(NeoRadius.round),
@@ -296,6 +299,7 @@ class HangUpButton extends StatelessWidget {
             Flexible(
               child: Text(
                 label,
+                maxLines: 1,
                 style: NeoText.primaryButton.copyWith(color: c.onRed),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -362,7 +366,13 @@ class RoundCallAction extends StatelessWidget {
             ),
           ),
           const SizedBox(height: NeoSpace.s2),
-          Text(label, style: NeoText.bodyStrong.copyWith(color: c.ink)),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: NeoText.bodyStrong.copyWith(color: c.ink),
+          ),
         ],
       ),
     );

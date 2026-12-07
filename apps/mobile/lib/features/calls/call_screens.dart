@@ -48,6 +48,8 @@ class CallLayoutMetrics {
       final maxCtrlByWidth = math.max(44.0, (colWidth - 24.0) / 4);
       final maxCtrlByHeight = math.max(44.0, (safeH - 160.0) / 2.6);
       final controlSize = math.min(64.0, math.min(maxCtrlByWidth, maxCtrlByHeight)).clamp(44.0, 64.0).toDouble();
+      final shortScale = maxHeight.isFinite ? ((maxHeight - 200.0) / 80.0).clamp(0.0, 1.0) : 1.0;
+      final landscapeAnswerSize = maxHeight.isFinite && maxHeight < 280 ? _lerp(48, 60, shortScale) : _lerp(60, 74, sh);
       return CallLayoutMetrics(
         landscape: true,
         maxContentWidth: contentWidth,
@@ -60,7 +62,7 @@ class CallLayoutMetrics {
         showActiveAvatar: false,
         controlSize: controlSize,
         controlRowGap: _lerp(8, 14, sh),
-        answerActionSize: _lerp(60, 74, sh),
+        answerActionSize: landscapeAnswerSize,
         hangUpHeight: _lerp(46, 54, sh),
         nameFontSize: _lerp(20, 26, sh),
         metaFontSize: _lerp(12, 14, sh),
@@ -146,9 +148,11 @@ class CallView extends StatelessWidget {
   final CallActions actions;
 
   @override
-  Widget build(BuildContext context) => state.phase == CallPhase.incoming
-      ? IncomingCallScreen(state: state, actions: actions)
-      : ActiveCallScreen(state: state, actions: actions);
+  Widget build(BuildContext context) => SafeArea(
+    child: state.phase == CallPhase.incoming
+        ? IncomingCallScreen(state: state, actions: actions)
+        : ActiveCallScreen(state: state, actions: actions),
+  );
 }
 
 /// A column that fills the screen and scrolls when the text is large, with
@@ -273,47 +277,49 @@ class IncomingCallScreen extends StatelessWidget {
           textAlign: TextAlign.center,
           style: NeoText.rowTitle.copyWith(color: c.ink),
         );
+        final quickActions = Wrap(
+          alignment: WrapAlignment.center,
+          spacing: NeoSpace.s2,
+          children: [
+            NeoTextButton(label: l10n.callSendVoicemail, onPressed: actions.sendToVoicemail),
+            Builder(
+              builder: (anchor) => NeoTextButton(
+                label: l10n.callReply,
+                onPressed: () => showReplySheet(context, name: party.name, actions: actions, anchor: anchor),
+              ),
+            ),
+          ],
+        );
+        final primaryDecisionRow = Row(
+          children: [
+            Expanded(
+              child: Center(
+                child: RoundCallAction(
+                  label: l10n.decline,
+                  tone: CallTone.red,
+                  size: metrics.answerActionSize,
+                  onPressed: actions.decline,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: RoundCallAction(
+                  label: l10n.answer,
+                  tone: CallTone.lime,
+                  size: metrics.answerActionSize,
+                  onPressed: actions.answer,
+                ),
+              ),
+            ),
+          ],
+        );
         final actionsBlock = Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: NeoSpace.s2,
-              children: [
-                NeoTextButton(label: l10n.callSendVoicemail, onPressed: actions.sendToVoicemail),
-                Builder(
-                  builder: (anchor) => NeoTextButton(
-                    label: l10n.callReply,
-                    onPressed: () => showReplySheet(context, name: party.name, actions: actions, anchor: anchor),
-                  ),
-                ),
-              ],
-            ),
+            quickActions,
             SizedBox(height: metrics.sectionGap),
-            Row(
-              children: [
-                Expanded(
-                  child: Center(
-                    child: RoundCallAction(
-                      label: l10n.decline,
-                      tone: CallTone.red,
-                      size: metrics.answerActionSize,
-                      onPressed: actions.decline,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Center(
-                    child: RoundCallAction(
-                      label: l10n.answer,
-                      tone: CallTone.lime,
-                      size: metrics.answerActionSize,
-                      onPressed: actions.answer,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+            primaryDecisionRow,
           ],
         );
 
@@ -322,24 +328,24 @@ class IncomingCallScreen extends StatelessWidget {
             container: true,
             label: l10n.callIncomingFrom(party.name),
             explicitChildNodes: true,
-            child: SingleChildScrollView(
+            child: Center(
               child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight.isFinite ? constraints.maxHeight : 0),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: metrics.maxContentWidth),
-                    child: Padding(
-                      padding: EdgeInsetsDirectional.fromSTEB(
-                        metrics.sidePadding,
-                        metrics.topPadding,
-                        metrics.sidePadding,
-                        metrics.bottomPadding,
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
+                constraints: BoxConstraints(maxWidth: metrics.maxContentWidth),
+                child: Padding(
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    metrics.sidePadding,
+                    metrics.topPadding,
+                    metrics.sidePadding,
+                    metrics.bottomPadding,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: SingleChildScrollView(
                             child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (state.line != null) ...[lineWidget, SizedBox(height: metrics.sectionGap)],
                                 Avatar(
@@ -360,11 +366,20 @@ class IncomingCallScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const SizedBox(width: NeoSpace.s5),
-                          Expanded(child: Center(child: actionsBlock)),
-                        ],
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: NeoSpace.s5),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(child: SingleChildScrollView(child: quickActions)),
+                            SizedBox(height: metrics.sectionGap),
+                            primaryDecisionRow,
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -376,6 +391,7 @@ class IncomingCallScreen extends StatelessWidget {
           metrics: metrics,
           label: l10n.callIncomingFrom(party.name),
           bottomFlex: 1,
+          pinBottom: true,
           bottom: actionsBlock,
           children: [
             Padding(
@@ -552,6 +568,11 @@ class ActiveCallScreen extends StatelessWidget {
           ),
         ];
 
+        final textScale = MediaQuery.textScalerOf(context).scale(1);
+        final waitingContainerWidth = metrics.landscape
+            ? (metrics.maxContentWidth - metrics.sidePadding * 2 - NeoSpace.s5) / 2
+            : metrics.maxContentWidth - metrics.sidePadding * 2;
+        final stackWaitingButtons = textScale >= 1.35 || waitingContainerWidth < 296;
         final hangUp = HangUpButton(label: l10n.callHangUp, height: metrics.hangUpHeight, onPressed: actions.hangUp);
 
         if (metrics.landscape) {
@@ -581,7 +602,8 @@ class ActiveCallScreen extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
-                                    if (state.waiting != null) _Waiting(state: state, actions: actions),
+                                    if (state.waiting != null)
+                                      _Waiting(state: state, actions: actions, stackButtons: stackWaitingButtons),
                                     if (state.onHoldCall != null) ...[
                                       _HeldRow(state: state, actions: actions),
                                       _PairBar(state: state, actions: actions),
@@ -637,7 +659,7 @@ class ActiveCallScreen extends StatelessWidget {
           // Hang up stays where it is, also while the call reconnects.
           bottom: hangUp,
           children: [
-            if (state.waiting != null) _Waiting(state: state, actions: actions),
+            if (state.waiting != null) _Waiting(state: state, actions: actions, stackButtons: stackWaitingButtons),
             if (state.onHoldCall != null) ...[
               _HeldRow(state: state, actions: actions),
               _PairBar(state: state, actions: actions),
@@ -779,10 +801,11 @@ class _Controls extends StatelessWidget {
 
 /// A second call ringing during this one: Decline and Hold and answer.
 class _Waiting extends StatelessWidget {
-  const _Waiting({required this.state, required this.actions});
+  const _Waiting({required this.state, required this.actions, this.stackButtons = false});
 
   final CallViewState state;
   final CallActions actions;
+  final bool stackButtons;
 
   @override
   Widget build(BuildContext context) {
@@ -793,6 +816,18 @@ class _Waiting extends StatelessWidget {
       if (state.waitingLine != null) l10n.callIncomingOn(state.waitingLine!),
       if (waiting.number.isNotEmpty) waiting.number,
     ].join(', ');
+    final declineButton = CallPillButton(
+      label: l10n.decline,
+      icon: NeoIcons.end,
+      tone: CallTone.red,
+      onPressed: actions.decline,
+    );
+    final answerButton = CallPillButton(
+      label: l10n.callHoldAnswer,
+      icon: NeoIcons.call,
+      tone: CallTone.lime,
+      onPressed: actions.holdAndAnswer,
+    );
     return Semantics(
       container: true,
       label: l10n.callSecondCall,
@@ -810,29 +845,23 @@ class _Waiting extends StatelessWidget {
             Text(waiting.name, style: NeoText.rowTitle.copyWith(color: c.ink)),
             if (line.isNotEmpty) Text(line, style: NeoText.body.copyWith(color: c.ink2)),
             const SizedBox(height: NeoSpace.s3),
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: CallPillButton(
-                    label: l10n.decline,
-                    icon: NeoIcons.end,
-                    tone: CallTone.red,
-                    onPressed: actions.decline,
-                  ),
-                ),
-                const SizedBox(width: NeoSpace.s2),
-                Expanded(
-                  flex: 5,
-                  child: CallPillButton(
-                    label: l10n.callHoldAnswer,
-                    icon: NeoIcons.call,
-                    tone: CallTone.lime,
-                    onPressed: actions.holdAndAnswer,
-                  ),
-                ),
-              ],
-            ),
+            if (stackButtons)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  declineButton,
+                  const SizedBox(height: NeoSpace.s2),
+                  answerButton,
+                ],
+              )
+            else
+              Row(
+                children: [
+                  Expanded(flex: 3, child: declineButton),
+                  const SizedBox(width: NeoSpace.s2),
+                  Expanded(flex: 5, child: answerButton),
+                ],
+              ),
           ],
         ),
       ),

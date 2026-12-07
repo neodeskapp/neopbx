@@ -128,7 +128,10 @@ class _DialScreenState extends ConsumerState<DialScreen> with WidgetsBindingObse
                             ),
                             SizedBox(height: metrics.callGap),
                             if (metrics.inlineSmallKeys)
-                              _InlineCallRow(width: metrics.gridWidth, callHeight: metrics.callButtonHeight)
+                              _InlineCallRow(
+                                width: math.max(metrics.gridWidth, math.min(padBox.maxWidth, 256.0)),
+                                callHeight: metrics.callButtonHeight,
+                              )
                             else
                               _Call(width: metrics.gridWidth, height: metrics.callButtonHeight),
                           ],

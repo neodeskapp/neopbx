@@ -1,12 +1,30 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/design/design.dart';
+import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/calls/call_samples.dart';
 import 'package:neopbx/features/calls/call_screens.dart';
 import 'package:neopbx/features/calls/call_sheets.dart';
 import 'package:neopbx/features/calls/call_state.dart';
 
 import '../support/golden_frame.dart';
+import '../support/harness.dart';
+
+class _FixedCallSource implements CallStateSource {
+  const _FixedCallSource(this.current);
+
+  @override
+  final CallViewState current;
+
+  @override
+  Stream<CallViewState?> get changes => const Stream.empty();
+
+  @override
+  CallActions get actions => CallActions.none;
+
+  @override
+  bool get microphoneAllowed => true;
+}
 
 const _outgoingCall = CallViewState(
   party: CallParty(name: 'Nordlicht Bäckerei', number: '+49 30 23125 417'),
@@ -33,12 +51,14 @@ void main() {
     };
     const cases = <(String, double, double, Look, Locale)>[
       ('320x452 shell', 320, 452, Look.light, Locale('en')),
+      ('320x452 shell-large', 320, 452, Look.large, Locale('en')),
       ('320x568 small', 320, 568, Look.light, Locale('en')),
       ('320x568 large-text', 320, 568, Look.large, Locale('en')),
       ('320x568 rtl', 320, 568, Look.light, Locale('ar')),
       ('390x844 standard', 390, 844, Look.dark, Locale('en')),
       ('430x932 large', 430, 932, Look.light, Locale('en')),
       ('430x932 rtl', 430, 932, Look.light, Locale('ar')),
+      ('568x208 shell-landscape-large', 568, 208, Look.large, Locale('en')),
       ('568x320 small-landscape', 568, 320, Look.light, Locale('en')),
       ('667x375 landscape', 667, 375, Look.dark, Locale('en')),
       ('640x712 tablet-column', 640, 712, Look.light, Locale('en')),
@@ -57,19 +77,19 @@ void main() {
         );
         expect(tester.takeException(), isNull, reason: '${entry.key} overflowed on $label');
 
-        // On normal text scale, Hang up (or Answer/Decline) stays inside the viewport without scrolling.
-        if (look != Look.large) {
-          if (entry.value.phase == CallPhase.incoming) {
-            final answerRect = tester.getRect(find.byType(RoundCallAction).last);
-            expect(answerRect.bottom, lessThanOrEqualTo(h + 0.5), reason: 'Answer pushed off-screen on $label');
-          } else {
-            final hangRect = tester.getRect(find.byType(HangUpButton));
-            expect(
-              hangRect.bottom,
-              lessThanOrEqualTo(h + 0.5),
-              reason: 'Hang up pushed off-screen on $label (${entry.key})',
-            );
-          }
+        // Hang up, Answer and Decline stay inside the viewport without scrolling at every size and text scale.
+        if (entry.value.phase == CallPhase.incoming) {
+          final declineRect = tester.getRect(find.byType(RoundCallAction).first);
+          final answerRect = tester.getRect(find.byType(RoundCallAction).last);
+          expect(declineRect.bottom, lessThanOrEqualTo(h + 0.5), reason: 'Decline pushed off-screen on $label');
+          expect(answerRect.bottom, lessThanOrEqualTo(h + 0.5), reason: 'Answer pushed off-screen on $label');
+        } else {
+          final hangRect = tester.getRect(find.byType(HangUpButton));
+          expect(
+            hangRect.bottom,
+            lessThanOrEqualTo(h + 0.5),
+            reason: 'Hang up pushed off-screen on $label (${entry.key})',
+          );
         }
       }
     }
@@ -203,5 +223,41 @@ void main() {
     expect(smallKey, greaterThanOrEqualTo(44));
     expect(largeKey, greaterThan(smallKey + 10));
     expect(largeKey, lessThanOrEqualTo(DialPadLayout.maxKey));
+  });
+
+  testWidgets('Hang up, Answer and Decline never sit under system bars on phone or tablet', (tester) async {
+    const topInset = 24.0;
+    const bottomInset = 34.0;
+    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+
+    for (final size in const [Size(320, 568), Size(1024, 768)]) {
+      for (final sample in [CallSamples.active, CallSamples.incoming]) {
+        tester.view
+          ..padding = const FakeViewPadding(top: topInset, bottom: bottomInset)
+          ..viewPadding = const FakeViewPadding(top: topInset, bottom: bottomInset);
+        await pumpApp(
+          tester,
+          size: size,
+          pixelRatio: 1,
+          overrides: [callStateSourceProvider.overrideWithValue(_FixedCallSource(sample))],
+        );
+        expect(tester.takeException(), isNull);
+        final safeBottom = size.height - bottomInset + 0.5;
+        if (sample.phase == CallPhase.incoming) {
+          final decline = tester.getRect(find.byType(RoundCallAction).first);
+          final answer = tester.getRect(find.byType(RoundCallAction).last);
+          expect(decline.top, greaterThanOrEqualTo(topInset));
+          expect(decline.bottom, lessThanOrEqualTo(safeBottom), reason: 'Decline under system bar at $size');
+          expect(answer.bottom, lessThanOrEqualTo(safeBottom), reason: 'Answer under system bar at $size');
+        } else {
+          final hang = tester.getRect(find.byType(HangUpButton));
+          expect(hang.top, greaterThanOrEqualTo(topInset));
+          expect(hang.bottom, lessThanOrEqualTo(safeBottom), reason: 'Hang up under system bar at $size');
+        }
+      }
+    }
   });
 }

@@ -171,7 +171,7 @@ class HomeShell extends ConsumerWidget {
         child: Scaffold(
           backgroundColor: context.neo.bg,
           body: SafeArea(
-            bottom: false,
+            bottom: layout.isTablet,
             child: Column(
               children: [
                 const AppTopBar(),
@@ -198,7 +198,9 @@ class HomeShell extends ConsumerWidget {
                       ],
                     ),
                   ),
-                Expanded(child: body),
+                Expanded(
+                  child: MediaQuery.removePadding(context: context, removeBottom: !layout.isTablet, child: body),
+                ),
                 if (!layout.isTablet)
                   NeoTabBar(
                     current: showCall ? null : shell.currentIndex,
