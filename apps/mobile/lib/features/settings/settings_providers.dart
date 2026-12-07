@@ -10,6 +10,7 @@ import '../../core/api/http_api_caller.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/platform/app_permissions.dart';
 import '../../core/platform/app_security.dart';
+import '../sign_in/sign_in_controller.dart' show signInActiveCountProvider;
 import 'call_audio_service.dart';
 
 /// Injectable wall clock for diagnostics timestamps and tests.
@@ -263,6 +264,16 @@ final appLockSettingsProvider = AsyncNotifierProvider<AppLockSettingsController,
   AppLockSettingsController.new,
 );
 
+/// True whenever the OS app switcher must hide screen contents: when biometric
+/// app lock is on, any phone system is signed in, or a sign-in screen is open.
+final appSwitcherProtectedProvider = Provider<bool>((ref) {
+  final lock = ref.watch(appLockSettingsProvider);
+  if (lock.hasError || (lock.value?.enabled ?? false)) return true;
+  final systems = ref.watch(phoneSystemsProvider);
+  if (systems.hasError || (systems.value?.systems.any((s) => s.signedIn) ?? false)) return true;
+  return ref.watch(signInActiveCountProvider) > 0;
+});
+
 class AppLockSettingsController extends AsyncNotifier<AppLockSettings> {
   static const key = 'app_lock_settings';
 
@@ -285,7 +296,6 @@ class AppLockSettingsController extends AsyncNotifier<AppLockSettings> {
         // Fall back to defaults.
       }
     }
-    unawaited(ref.read(appSwitcherShieldProvider).setProtected(parsed.enabled));
     return parsed;
   }
 
@@ -303,7 +313,6 @@ class AppLockSettingsController extends AsyncNotifier<AppLockSettings> {
     final next = current.copyWith(enabled: enabled);
     state = AsyncData(next);
     await ref.read(preferencesProvider).setString(key, jsonEncode(next.toJson()));
-    await ref.read(appSwitcherShieldProvider).setProtected(enabled);
   }
 
   Future<void> setTimeoutSeconds(int seconds) async {

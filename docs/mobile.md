@@ -264,7 +264,9 @@ place.
   `org.neopbx.app/diagnostics`.
 - **Platform channels** added by settings: `org.neopbx.app/permissions` (`Permissions.kt`,
   `AppPermissionsPlugin` in `AppDelegate.swift`), `org.neopbx.app/app_security` (`AppSecurity.kt`
-  for `FLAG_SECURE`, `AppSecurityPlugin` + privacy cover in `SceneDelegate.swift`) and
+  for `setRecentsScreenshotEnabled` on Android 13+ and `FLAG_SECURE` on Android 9-12 or when app
+  lock is on, `AppSecurityPlugin` + privacy cover in `SceneDelegate.swift`, active whenever a phone
+  system is signed in, a sign-in step is open, or app lock is on) and
   `org.neopbx.app/diagnostics` (`Diagnostics.kt` with `FileProvider`, `DiagnosticsPlugin` in
   `AppDelegate.swift`).
 

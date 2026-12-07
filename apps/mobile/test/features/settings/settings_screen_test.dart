@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/providers.dart';
@@ -145,6 +146,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(appLockSettingsProvider).value!.enabled, isTrue);
     expect(shield.protected, isTrue);
+    expect(shield.blockingScreenshots, isTrue);
 
     // Entering inactive immediately covers app content for the app switcher.
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -219,7 +221,94 @@ void main() {
     await tester.tap(find.text('App lock'));
     await tester.pumpAndSettle();
     expect(container.read(appLockSettingsProvider).value!.enabled, isFalse);
+    // Phone system is still signed in: app switcher stays protected, while
+    // screenshot blocking relaxes now that biometric app lock is off.
+    expect(shield.protected, isTrue);
+    expect(shield.blockingScreenshots, isFalse);
+  });
+
+  testWidgets('hides screen in app switcher whenever signed in or sign-in is open, even with app lock off', (
+    tester,
+  ) async {
+    final bio = FakeBiometricAuthenticator();
+    final shield = FakeAppSwitcherShield();
+    final container = await pumpApp(tester, biometricAuthenticator: bio, appSwitcherShield: shield);
+
+    // Signed in with biometric App Lock off: native switcher shield is active.
+    expect(container.read(appLockSettingsProvider).value!.enabled, isFalse);
+    expect(shield.protected, isTrue);
+    expect(shield.blockingScreenshots, isFalse);
+
+    // Leaving foreground covers screen content with the plain brand cover.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsOneWidget);
+
+    // Returning uncovers immediately without a biometric prompt.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-switcher-cover')), findsNothing);
+    expect(find.byKey(const Key('app-lock-screen')), findsNothing);
+    expect(bio.reasons, isEmpty);
+
+    // Signing out of the only phone system clears switcher protection when not on sign-in.
+    await container.read(phoneSystemsProvider.notifier).markSignedOut('fernhill');
+    await tester.pumpAndSettle();
     expect(shield.protected, isFalse);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsNothing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    // Opening the sign-in flow while signed out enables switcher protection again.
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in again'));
+    await tester.pumpAndSettle();
+    expect(shield.protected, isTrue);
+    expect(shield.blockingScreenshots, isFalse);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-switcher-cover')), findsNothing);
+    expect(bio.reasons, isEmpty);
+
+    // Backing out of sign-in while still signed out drops switcher protection again.
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    expect(shield.protected, isFalse);
+  });
+
+  test('PlatformAppSwitcherShield forwards enabled and blockScreenshots to native channel', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      PlatformAppSwitcherShield.defaultChannel,
+      (call) async {
+        calls.add(call);
+        return null;
+      },
+    );
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        PlatformAppSwitcherShield.defaultChannel,
+        null,
+      ),
+    );
+    const shield = PlatformAppSwitcherShield();
+    await shield.setProtected(true);
+    await shield.setProtected(true, blockScreenshots: true);
+    await shield.setProtected(false);
+    expect(calls.map((c) => c.method).toList(), ['setScreenProtection', 'setScreenProtection', 'setScreenProtection']);
+    expect(calls.map((c) => c.arguments).toList(), [
+      {'enabled': true, 'blockScreenshots': false},
+      {'enabled': true, 'blockScreenshots': true},
+      {'enabled': false, 'blockScreenshots': false},
+    ]);
   });
 
   testWidgets('cold launch locks immediately when app lock is enabled in preferences', (tester) async {

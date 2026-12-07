@@ -8,7 +8,8 @@ import UniformTypeIdentifiers
 import UserNotifications
 
 /// Shared flag read by SceneDelegate to cover app content in the app switcher
-/// while app lock is enabled.
+/// whenever a phone system is signed in, a sign-in step is open, or app lock is
+/// enabled.
 final class AppSecurityState {
   static let shared = AppSecurityState()
   var enabled = false
