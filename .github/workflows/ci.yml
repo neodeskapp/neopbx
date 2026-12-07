@@ -2164,11 +2164,16 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      - name: Install PulseAudio tools
+      - name: Install PulseAudio and Xvfb tools
         if: steps.changed.outputs.run == 'true'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils libpulse0
+          sudo apt-get install -y --no-install-recommends \
+            pulseaudio pulseaudio-utils libpulse0 \
+            xvfb libxcb-cursor0 libxkbcommon-x11-0 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+            libxcb-xinerama0 libxcb-xkb1
 
       - if: steps.changed.outputs.run == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
@@ -2222,7 +2227,7 @@ jobs:
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" .
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
 
-      - name: Start isolated PulseAudio for the emulator
+      - name: Start isolated PulseAudio and Xvfb for the emulator
         if: steps.changed.outputs.run == 'true'
         run: |
           pulse_dir="$RUNNER_TEMP/pulse-mobile-calling"
@@ -2243,13 +2248,24 @@ jobs:
           done
           pactl set-default-source virt_mic
           pactl set-default-sink spk_sink
+          Xvfb :99 -screen 0 1280x1024x24 -ac -nolisten tcp >/dev/null 2>&1 &
+          for _ in $(seq 1 30); do
+            if [ -S /tmp/.X11-unix/X99 ]; then
+              break
+            fi
+            sleep 0.1
+          done
           {
+            echo "DISPLAY=:99"
             echo "XDG_RUNTIME_DIR=$pulse_dir"
             echo "PULSE_RUNTIME_PATH=$pulse_dir/pulse"
             echo "PULSE_SERVER=unix:$pulse_dir/pulse/native"
             echo "PULSE_SOURCE=virt_mic"
             echo "PULSE_SINK=spk_sink"
             echo "QEMU_AUDIO_DRV=pa"
+            echo "QEMU_PA_SERVER=unix:$pulse_dir/pulse/native"
+            echo "QEMU_PA_SOURCE=virt_mic"
+            echo "QEMU_PA_SINK=spk_sink"
           } >> "$GITHUB_ENV"
 
       - name: Start seeded NeoPBX server and Asterisk 24
@@ -2333,7 +2349,7 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim -no-snapshot -qemu -allow-host-audio
+          emulator-options: -gpu swiftshader_indirect -no-boot-anim -no-snapshot -no-metrics -qemu -allow-host-audio
           script: bash apps/mobile/tool/ci_android_calling.sh
 
       - name: Keep calling screenshots
@@ -2357,6 +2373,7 @@ jobs:
           docker rm -f neopbx-mobile-calling-asterisk >/dev/null 2>&1 || true
           .github/test-stack/up.sh stop mobile-calling >/dev/null 2>&1 || true
           pulseaudio --kill >/dev/null 2>&1 || true
+          pkill -f "Xvfb :99" >/dev/null 2>&1 || true
 
   passed:
     needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android]

@@ -119,6 +119,21 @@ func run() error {
 	}
 	fmt.Printf("asterisk_test: phone B (201/%s) and phone C (203/%s) online\n", devB.Username, devC.Username)
 
+	// Keep desk phone SIP registrations alive across long emulator runs.
+	go func() {
+		ticker := time.NewTicker(90 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				_ = phoneB.Register(ctx)
+				_ = phoneC.Register(ctx)
+			}
+		}
+	}()
+
 	// Start PulseAudio 2700 Hz virtual mic stream and speaker analyser.
 	audioCtx, stopAudio := context.WithCancel(ctx)
 	defer stopAudio()
@@ -623,7 +638,9 @@ func (a *adminClient) configureEmulatorICECandidates() error {
 		}
 		addCandidate(ip4.String())
 	}
-	addCandidate("127.0.0.1")
+	if len(candidates) == 0 {
+		addCandidate("127.0.0.1")
+	}
 	if err := a.doJSON(http.MethodPatch, "/api/media/settings", map[string]any{
 		"ice_host_candidates": candidates,
 	}, nil); err != nil {

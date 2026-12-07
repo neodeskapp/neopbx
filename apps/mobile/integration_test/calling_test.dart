@@ -8,6 +8,7 @@
 //   - In-call keypad DTMF tones (159#) received by phone B
 //   - Hang up
 //   - Incoming call from farm phone B (201 -> 200), answer, two-way audio, hang up
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -93,6 +94,15 @@ void main() {
     }
   }
 
+  Future<T> pumpWhileWaiting<T>(WidgetTester tester, Future<T> future) async {
+    var done = false;
+    unawaited(future.whenComplete(() => done = true));
+    while (!done) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    return future;
+  }
+
   testWidgets('outgoing and incoming calls with two-way audio, hold, resume, DTMF and hangup', (tester) async {
     expect(_serverUrl, isNotEmpty, reason: 'NEOPBX_TEST_URL is required');
     expect(_password, isNotEmpty, reason: 'NEOPBX_TEST_PASSWORD is required');
@@ -153,8 +163,7 @@ void main() {
     }
     final answerFuture = control.post('/step/answer-b');
     await tester.tap(find.text('Call'));
-    await tester.pump(const Duration(milliseconds: 300));
-    await answerFuture;
+    await pumpWhileWaiting(tester, answerFuture);
 
     await waitUntil(
       tester,
@@ -193,13 +202,14 @@ void main() {
     // 6. Send DTMF 159# through the in-call keypad and confirm phone B receives it.
     await tester.tap(find.text('Keypad'));
     await waitForFinder(tester, find.byType(KeypadSheet));
+    await tester.pump(const Duration(milliseconds: 400));
     final dtmfWait = control.post('/step/verify-dtmf', const <String, Object?>{'keys': '159#'});
     final sheet = find.byType(KeypadSheet);
     for (final label in const ['1', '5', '9', 'Hash']) {
       await tester.tap(find.descendant(of: sheet, matching: find.bySemanticsLabel(label)));
       await tester.pump(const Duration(milliseconds: 250));
     }
-    await dtmfWait;
+    await pumpWhileWaiting(tester, dtmfWait);
     await tester.tap(find.descendant(of: sheet, matching: find.text('Done')));
     await tester.pump(const Duration(milliseconds: 300));
 

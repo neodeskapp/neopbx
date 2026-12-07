@@ -47,11 +47,9 @@ cleanup() {
 }
 trap cleanup EXIT
 
-cat >"$driver_script" <<'DRIVER'
-#!/usr/bin/env bash
-set -euo pipefail
-cd "$MOBILE_DIR"
+control_port="${CALL_ENGINE_CONTROL_PORT:-18954}"
 
+cd "$mobile_dir"
 echo "=== Building debug integration test APK ==="
 flutter build apk --debug \
   -t integration_test/calling_test.dart \
@@ -59,13 +57,18 @@ flutter build apk --debug \
   --dart-define=NEOPBX_TEST_PURE_TONES=true \
   --dart-define="NEOPBX_TEST_URL=http://10.0.2.2:${NEOPBX_PORT}" \
   --dart-define="NEOPBX_TEST_PASSWORD=${NEOPBX_PASSWORD}" \
-  --dart-define="NEOPBX_CONTROL_URL=${NEOPBX_CONTROL_URL}"
+  --dart-define="NEOPBX_CONTROL_URL=http://10.0.2.2:${control_port}"
 
 echo "=== Installing APK with runtime permissions granted ==="
 adb install -r -g build/app/outputs/flutter-apk/app-debug.apk
 adb shell pm grant org.neopbx.app android.permission.RECORD_AUDIO || true
 adb shell pm grant org.neopbx.app android.permission.POST_NOTIFICATIONS || true
 adb shell pm grant org.neopbx.app android.permission.BLUETOOTH_CONNECT || true
+
+cat >"$driver_script" <<'DRIVER'
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$MOBILE_DIR"
 
 echo "=== Running calling_test.dart on Android emulator ==="
 flutter drive \
@@ -77,7 +80,7 @@ chmod +x "$driver_script"
 
 export MOBILE_DIR="$mobile_dir"
 export NEOPBX_SIP_ADDR="${NEOPBX_SIP_ADDR:-127.0.0.1:5060}"
-export CALL_ENGINE_CONTROL_LISTEN="0.0.0.0:0"
+export CALL_ENGINE_CONTROL_LISTEN="0.0.0.0:${control_port}"
 export CALL_ENGINE_DRIVER_CMD="bash '$driver_script'"
 
 cd "$repo_root/apps/mobile/packages/call_engine/tool/asterisk_test"
