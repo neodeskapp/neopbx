@@ -1,14 +1,21 @@
+final _nonDialChars = RegExp(r'[^\d+*#]');
+final _hasDigit = RegExp(r'\d');
+final _trunkPrefix = RegExp(r'^(\+\d{1,3})\s*\(0\)');
+final _nonPhoneDisplayChars = RegExp(r'[^\d\s+()\-/.]');
+final _nonNumberChars = RegExp(r'[^\d+]');
+final _plainNumber = RegExp(r'^\+?\d+$');
+
 /// The characters a dial string keeps: digits, plus, star and hash.
-String dialDigits(String value) => value.replaceAll(RegExp(r'[^\d+*#]'), '');
+String dialDigits(String value) => value.replaceAll(_nonDialChars, '');
 
 /// A pasted or shared number as the dial pad takes it: "+49 (0)30 231 25-000"
 /// becomes "+493023125000". Letters stay when there are no digits, so a
 /// pasted name still searches.
 String normalizePastedNumber(String value) {
   final text = value.trim();
-  if (!RegExp(r'\d').hasMatch(text)) return text;
+  if (!_hasDigit.hasMatch(text)) return text;
   // The national trunk prefix in brackets after a country code is not dialled.
-  final withoutTrunk = text.replaceFirstMapped(RegExp(r'^(\+\d{1,3})\s*\(0\)'), (m) => m[1]!);
+  final withoutTrunk = text.replaceFirstMapped(_trunkPrefix, (m) => m[1]!);
   return dialDigits(withoutTrunk.startsWith('00') ? '+${withoutTrunk.substring(2)}' : withoutTrunk);
 }
 
@@ -17,11 +24,16 @@ String normalizePastedNumber(String value) {
 const _shortAreaCodes = {'30', '40', '69', '89'};
 
 /// A number written for people: "+49 30 23125 417", "030 23125 417", an
-/// extension plain ("202"). Groups follow the design's rule: one space
-/// between groups. Anything else in groups of three.
+/// extension plain ("202"). Decorated phone numbers ("+49 (0)30 23125-417")
+/// are normalized into the same format. Groups follow the design's rule: one
+/// space between groups. Anything else in groups of three.
 String formatNumber(String raw) {
-  final digits = raw;
-  if (!RegExp(r'^\+?\d+$').hasMatch(digits)) return raw;
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return raw;
+  if (_nonPhoneDisplayChars.hasMatch(trimmed) || !_hasDigit.hasMatch(trimmed)) return raw;
+  final withoutTrunk = trimmed.replaceFirstMapped(_trunkPrefix, (m) => m[1]!);
+  final digits = withoutTrunk.replaceAll(_nonNumberChars, '');
+  if (!_plainNumber.hasMatch(digits)) return raw;
   if (!digits.startsWith('+') && digits.length <= 4) return digits;
   if (digits.startsWith('+49') && digits.length > 3) {
     final rest = digits.substring(3);
@@ -52,7 +64,19 @@ List<String> _national(String rest) {
 
 List<String> _threes(String s) => [for (var i = 0; i < s.length; i += 3) s.substring(i, (i + 3).clamp(0, s.length))];
 
-/// The same number written two ways: "+49 30 23125 417" and "030 23125 417".
-bool sameNumber(String a, String b) => _local(a) == _local(b);
+/// A comparable form of a number: "+49 (0)30 23125-417", "0049 30 23125 417"
+/// and "030 23125 417" all become "03023125417".
+String canonicalNumber(String value) {
+  final withoutTrunk = value.trim().replaceFirstMapped(_trunkPrefix, (m) => m[1]!);
+  var digits = dialDigits(withoutTrunk);
+  if (digits.startsWith('00') && digits.length > 2) {
+    digits = '+${digits.substring(2)}';
+  }
+  if (digits.startsWith('+49') && digits.length > 3) {
+    return '0${digits.substring(3)}';
+  }
+  return digits;
+}
 
-String _local(String value) => dialDigits(value).replaceFirst(RegExp(r'^\+49'), '0');
+/// The same number written two ways: "+49 30 23125 417" and "030 23125 417".
+bool sameNumber(String a, String b) => canonicalNumber(a) == canonicalNumber(b);

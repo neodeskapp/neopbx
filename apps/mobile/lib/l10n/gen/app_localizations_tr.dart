@@ -207,6 +207,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callWeak => 'Zayıf bağlantı';
 
   @override
+  String get callWeakDelay => 'Zayıf bağlantı: sesin geç ulaşıyor';
+
+  @override
   String get callWeakNote => 'Zayıf bağlantı: ağın ses kaybediyor';
 
   @override
@@ -238,10 +241,40 @@ class AppLocalizationsTr extends AppLocalizations {
   String get commonContinue => 'Devam';
 
   @override
+  String get commonCopied => 'Panoya kopyalandı';
+
+  @override
   String get commonDone => 'Bitti';
 
   @override
   String get commonNobodyMatches => 'Eşleşen kimse yok.';
+
+  @override
+  String get commonRefresh => 'Yenile';
+
+  @override
+  String get commonRetry => 'Tekrar dene';
+
+  @override
+  String get commonToday => 'Bugün';
+
+  @override
+  String get commonYesterday => 'Dün';
+
+  @override
+  String get contactKindFax => 'Faks';
+
+  @override
+  String get contactKindHome => 'Ev';
+
+  @override
+  String get contactKindMobile => 'Cep';
+
+  @override
+  String get contactKindOther => 'Diğer';
+
+  @override
+  String get contactKindWork => 'İş';
 
   @override
   String get decline => 'Reddet';
@@ -306,7 +339,90 @@ class AppLocalizationsTr extends AppLocalizations {
   String get password => 'Parola';
 
   @override
+  String get queuesActionFailed => 'Bu olmadı. Yeniden deneyin.';
+
+  @override
+  String get queuesEndBreak => 'Molayı bitir';
+
+  @override
+  String get queuesLogInAll => 'Hepsinde oturum aç';
+
+  @override
+  String get queuesLogOutAll => 'Hepsinden çık';
+
+  @override
+  String get queuesLoggedIn => 'Oturum açık';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return '$name oturumu açık';
+  }
+
+  @override
+  String get queuesMineFailed => 'Kuyruklarınız yüklenemedi.';
+
+  @override
+  String get queuesOnBreakSince => 'Mola başlangıcı';
+
+  @override
+  String get queuesStateAvailable => 'Boş';
+
+  @override
+  String get queuesStateBusy => 'Görüşmede';
+
+  @override
+  String get queuesStateLoggedOut => 'Oturum kapalı';
+
+  @override
+  String get queuesStateOnBreak => 'Molada';
+
+  @override
+  String get queuesStateRinging => 'Çalıyor';
+
+  @override
+  String get queuesStateWrapUp => 'Son işlem';
+
+  @override
+  String get queuesTakeBreak => 'Mola ver';
+
+  @override
+  String get queuesTitle => 'Kuyruklarım';
+
+  @override
   String get readOnlyPage => 'Bu sayfayı görüntüleyebilirsiniz ama değiştiremezsiniz.';
+
+  @override
+  String get recentAddContact => 'Kişilere ekle';
+
+  @override
+  String get recentAll => 'Tümü';
+
+  @override
+  String get recentCallBack => 'Geri ara';
+
+  @override
+  String get recentContactsDenied => 'Bu numarayı kaydetmek için telefon ayarlarından kişilere izin verin.';
+
+  @override
+  String get recentCopyNumber => 'Numarayı kopyala';
+
+  @override
+  String get recentDetailFailed => 'Aramanın ayrıntıları yüklenemedi.';
+
+  @override
+  String get recentEarpiece => 'Ahize';
+
+  @override
+  String get recentElsewhere => 'Başka biri yanıtladı';
+
+  @override
+  String get recentEmptyIncoming => 'Gelen arama yok.';
+
+  @override
+  String get recentEmptyMissed => 'Cevapsız arama yok.';
+
+  @override
+  String get recentEmptyOutgoing => 'Giden arama yok.';
 
   @override
   String get recentEmptyText => 'Cihazlarından yaptığın ve aldığın aramalar burada görünür.';
@@ -315,7 +431,119 @@ class AppLocalizationsTr extends AppLocalizations {
   String get recentEmptyTitle => 'Henüz arama yok';
 
   @override
+  String get recentFactCall => 'Arama';
+
+  @override
+  String get recentFactDevice => 'Cihaz';
+
+  @override
+  String get recentFactLength => 'Süre';
+
+  @override
+  String get recentFactLine => 'Hat';
+
+  @override
+  String get recentFactQuality => 'Kalite';
+
+  @override
+  String get recentFactQueue => 'Kuyruk';
+
+  @override
+  String get recentFactWhen => 'Ne zaman';
+
+  @override
+  String get recentHiddenNumber => 'Gizli numara';
+
+  @override
+  String get recentIncoming => 'Gelen';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Gelen, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return '$line üzerinden gelen';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Cevapsız, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Giden, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Aramalar yüklenemedi.';
+
+  @override
+  String get recentLoadMore => 'Daha fazla yükle';
+
+  @override
+  String get recentMissed => 'Cevapsız';
+
+  @override
+  String get recentNoExtension => 'Hesabınızın henüz bir dahili numarası yok.';
+
+  @override
   String get recentOpenDialPad => 'Tuş takımını aç';
+
+  @override
+  String get recentOutgoing => 'Giden';
+
+  @override
+  String get recentPause => 'Duraklat';
+
+  @override
+  String get recentPlay => 'Oynat';
+
+  @override
+  String get recentPlayerFailed => 'Ses çalınamadı.';
+
+  @override
+  String get recentPosition => 'Konum';
+
+  @override
+  String get recentRecordingForbidden => 'Bu sunucuda kayıtları dinleyemezsiniz.';
+
+  @override
+  String get recentRecordingProcessing => 'Kayıt hazırlanıyor.';
+
+  @override
+  String get recentRecordingTitle => 'Kayıt';
+
+  @override
+  String get recentSavedContact => 'Kişilere kaydedildi';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Konuşmacı $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Özet';
+
+  @override
+  String get recentTranscribe => 'Dök';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Döküm yüklenemedi.';
+
+  @override
+  String get recentTranscriptNone => 'Döküm yok.';
+
+  @override
+  String get recentTranscriptPending => 'Döküm hazırlanıyor.';
+
+  @override
+  String get recentTranscriptSilent => 'Kimse konuşmadı.';
+
+  @override
+  String get recentTranscriptTitle => 'Döküm';
 
   @override
   String get record => 'Kaydet';
@@ -517,16 +745,111 @@ class AppLocalizationsTr extends AppLocalizations {
   String get tabsRecent => 'Son aramalar';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Son ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Son, $count cevapsız';
+  }
+
+  @override
   String get tabsTeam => 'Ekip';
 
   @override
   String get tabsVoicemail => 'Sesli mesaj';
 
   @override
+  String get teamAllDepartments => 'Tüm departmanlar';
+
+  @override
+  String get teamChatAction => 'Sohbet';
+
+  @override
+  String get teamDepartment => 'Departman';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, dahili $number';
+  }
+
+  @override
   String get teamEmptyText => 'İş arkadaşların ve durumları burada görünür.';
 
   @override
   String get teamEmptyTitle => 'Gösterilecek iş arkadaşı yok';
+
+  @override
+  String get teamEveryone => 'Herkes';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Dahili $number';
+  }
+
+  @override
+  String get teamFavourite => 'Favori';
+
+  @override
+  String get teamFavouriteFailed => 'Favori kaydedilemedi. Tekrar deneyin.';
+
+  @override
+  String get teamFavourites => 'Sık kullanılanlar';
+
+  @override
+  String get teamFavouritesOnly => 'Yalnızca favorileri göster';
+
+  @override
+  String get teamLoadFailed => 'İş arkadaşları yüklenemedi.';
+
+  @override
+  String get teamNobodyMatches => 'Ekipte eşleşen kimse yok.';
+
+  @override
+  String get teamNumbers => 'Numaralar';
+
+  @override
+  String get teamPresenceOffline => 'Çevrimdışı';
+
+  @override
+  String get teamPresenceOnCall => 'Görüşmede';
+
+  @override
+  String get teamPresenceOnHold => 'Beklemede';
+
+  @override
+  String get teamPresenceRinging => 'Çalıyor';
+
+  @override
+  String get teamQueueBreak => 'Molada';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, bekleyen yok';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count bekliyor';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$total kuyruktan $active tanesi etkin';
+  }
+
+  @override
+  String get teamSearch => 'Ekipte ara';
+
+  @override
+  String get teamStatusCustom1 => 'Öğle yemeği';
+
+  @override
+  String get teamStatusCustom2 => 'İş seyahati';
+
+  @override
+  String get teamStatusNote => 'Durum';
 
   @override
   String get themeDark => 'Koyu';

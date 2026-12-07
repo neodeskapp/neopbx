@@ -3,14 +3,21 @@
  * openapi.json (WebCallerCredentials).
  *
  *   POST /api/webcaller/credentials   the SIP login of your own web device
+ *   POST /api/webcaller/quality       a call's quality summary from your device (CallQualityReport)
  */
 
 import * as v from 'valibot';
 import { api, Ok, wrapped } from './client.ts';
 import { pageOf } from './users.ts';
+import { CallQuality } from './calls.ts';
+import type { QualitySummary } from '#lib/softphone/types.ts';
 
 export const WebCallerCredentials = v.object({
 	device_id: v.string(),
+	/** The device's name, which the person may change under Your devices */
+	device_name: v.string(),
+	/** web, desktop or mobile; '' for a client without an id */
+	client_kind: v.picklist(['', 'web', 'desktop', 'mobile']),
 	/** dev-<device_id>: the SIP user, also in From */
 	username: v.string(),
 	password: v.string(),
@@ -24,8 +31,26 @@ export const WebCallerCredentials = v.object({
 });
 export type WebCallerCredentials = v.InferOutput<typeof WebCallerCredentials>;
 
-export function issueWebCallerCredentials(): Promise<WebCallerCredentials> {
-	return api(wrapped(WebCallerCredentials), '/api/webcaller/credentials', { method: 'POST' });
+/** Who asks: the client's kept id, its kind and a name hint (docs/own-devices.md). */
+export interface CredentialsClient {
+	client_id: string;
+	client_kind: 'web' | 'desktop' | 'mobile';
+	client_name?: string;
+}
+
+export function issueWebCallerCredentials(client?: CredentialsClient): Promise<WebCallerCredentials> {
+	return api(wrapped(WebCallerCredentials), '/api/webcaller/credentials', { method: 'POST', body: client });
+}
+
+/** The body of POST /api/webcaller/quality. */
+export type CallQualityReport = QualitySummary & {
+	device_id: string;
+	direction: 'incoming' | 'outgoing';
+};
+
+/** Stores a call's quality summary on the device's leg; 404 while the server has no answered call of the device that fits. */
+export function reportCallQuality(report: CallQualityReport): Promise<CallQuality> {
+	return api(wrapped(CallQuality), '/api/webcaller/quality', { method: 'POST', body: report });
 }
 
 /*
@@ -65,6 +90,9 @@ export const WebCallerProfile = v.object({
 		status: v.boolean(),
 		record: v.boolean(),
 		merge: v.boolean(),
+		transfer: v.boolean(),
+		/** A call can move to another device of the person, or be taken from one */
+		move: v.boolean(),
 		pickup_code: v.string()
 	}),
 	push: WebCallerPush

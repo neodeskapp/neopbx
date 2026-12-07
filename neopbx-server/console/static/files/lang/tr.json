@@ -259,6 +259,8 @@
     "call_not_found": "Bu arama yok.",
     "call_not_waiting": "Bu arama yanıtlanmayı beklemiyor. Bunun yerine aktarın.",
     "call_party_not_found": "Bu dahili hat görüşmeye katılmıyor.",
+    "call_quality_invalid": "Kalite özetinde aralık dışında bir sayı ya da sunucunun bilmediği bir sözcük var.",
+    "call_quality_no_call": "Bu cihazın yanıtlanmış hiçbir çağrısı özete uymuyor.",
     "call_recording_not_found": "Bu kayıt yok.",
     "calls_not_joinable": "Bu iki arama birleştirilemez.",
     "cannot_manage_account": "Bu hesabı değiştiremezsin.",
@@ -332,6 +334,7 @@
     "chat_webhook_unknown": "Bu webhook adresi bilinmiyor.",
     "claim_invalid": "Claim adı 1 ile 100 arasında harf, rakam, nokta, iki nokta, eğik çizgi, tire veya alt çizgiden oluşur.",
     "client_id_required": "Sağlayıcının verdiği istemci kimliğini gir.",
+    "client_invalid": "İstemci kimliği veya türü geçerli değil.",
     "clock_invalid": "Saat 12 saat, 24 saat ya da otomatiktir.",
     "code_invalid": "Kod yanlış ya da zaten kullanılmış.",
     "color_invalid": "Renkleri #1b62cf gibi #rrggbb biçiminde yaz.",
@@ -363,7 +366,9 @@
     "destination_loop": "Bu hedef aramaları bu çalma grubuna geri gönderir.",
     "device_fixed": "Bir cihaz dahili hattını ve türünü korur. Bunun yerine yeni bir cihaz ekle.",
     "device_kind_invalid": "Cihaz türü desk_phone, web, app, adapter veya sip olmalı.",
+    "device_limit": "İzin verilen sayıda cihazı zaten kullanıyorsun. Önce Cihazların bölümünden birini kaldır.",
     "device_not_found": "Bu cihaz yok.",
+    "device_not_own": "Bu cihazı bir yönetici yönetiyor. Değiştirmesini veya kaldırmasını ondan iste.",
     "dial_code_invalid": "Bir kod * veya # ile başlar ve en fazla yedi rakam, * veya # daha içerir; hiçbir kod başka bir kodu başlatamaz.",
     "dial_number_invalid": "Bu, aranabilecek bir numara değil.",
     "did_not_found": "Bu numara yok.",
@@ -514,6 +519,7 @@
     "media_target_invalid": "Bu bir cihaz türü değil, hatlar da değil.",
     "media_tone_zone_invalid": "Listeden bir ton bölgesi seç.",
     "media_turn_incomplete": "Bir TURN kullanıcısının parolası olmalı; kullanıcı, parola ya da paylaşılan sır da TURN sunucusu ister.",
+    "media_turn_transport_invalid": "TURN sunucusu için UDP, TCP ve TLS'den en az birini, her birini bir kez seçin.",
     "media_web_fixed": "Web telefonları her zaman HTTPS, DTLS şifreleme, DTMF için RFC 4733 ve ICE kullanır. Yalnızca codec'leri değişebilir.",
     "meeting_action_invalid": "Bu işlem burada mümkün değil.",
     "meeting_chat_off": "Bu toplantıda katılımcılar için sohbet kapalı.",
@@ -560,6 +566,11 @@
     "members_invalid": "Bir üye görebildiğiniz bir dahili değil, iki kez listelenmiş ya da başka bir şirkete ait.",
     "membership_not_found": "Bu hesap departmanın üyesi değil.",
     "method_not_allowed": "Bu adres belirtilen yöntemi desteklemiyor.",
+    "mobile_push_credential_invalid": "Cihaz kimlik bilgisi geçersiz veya süresi dolmuş.",
+    "mobile_push_device_not_found": "Bu cihaz yok.",
+    "mobile_push_input_invalid": "Bildirim kaydını veya uyandırma kimliğini kontrol et.",
+    "mobile_push_register_failed": "Bu sunucu aktarıcıya kaydedilemedi.",
+    "mobile_push_settings_invalid": "Modu ve aktarıcının HTTPS adresini kontrol et.",
     "model_not_found": "Bu telefon modeli yok.",
     "monitor_emergency": "Acil durum aramaları asla dinlenemez.",
     "monitor_mode_invalid": "Mod listen, whisper veya barge olmalıdır.",
@@ -567,6 +578,16 @@
     "monitor_no_extension": "Hesabınızın dinlemek için bir dahilisi yok.",
     "monitor_not_allowed": "Bu görüşmeyi dinleme izniniz yok.",
     "monitor_not_own": "Bu dinlemeyi yalnızca başlatan süpervizör değiştirebilir veya sonlandırabilir.",
+    "move_device_offline": "Bu cihaz bağlı değil, bu yüzden çağrı oraya geçemez.",
+    "move_in_progress": "Bu çağrı zaten taşınıyor. Diğer cihaz cevap verene veya çalmayı bırakana kadar bekle.",
+    "move_no_mobile": "Yönlendirme ayarlarında cep telefonu numarası yok.",
+    "move_not_answered": "Çağrı henüz cevaplanmadı. Yalnızca konuştuğun bir çağrı taşınabilir.",
+    "move_not_movable": "Bu çağrı başka bir cihaza geçemez.",
+    "move_not_on_device": "Bu çağrı şu anda cihazlarının hiçbirinde değil. Park edilmiş veya bekliyor.",
+    "move_number_refused": "Cep telefonu numaran buradan aranamaz.",
+    "move_on_hold": "Bu çağrıyı beklemeye aldın. Önce beklemeden çıkar.",
+    "move_same_device": "Çağrı zaten bu cihazda.",
+    "move_target_missing": "Çağrının geçeceği cihazı veya cep telefonunu seç.",
     "music_class_full": "Bir sınıfta en fazla 50 dosya olur.",
     "music_class_in_use": "Bu sınıfı hâlâ bir şey çalıyor: varsayılan, bir departman ya da bir kuyruk. Önce orada başka bir sınıf seç.",
     "music_class_invalid": "Bekleme müziği sınıfı 1 ile 40 arasında küçük harf, rakam, tire veya alt çizgiden oluşur.",
@@ -1554,6 +1575,208 @@
     "transport_hint": "UDP neredeyse her yerde çalışır; TLS sinyalleşmeyi şifreler.",
     "use": "Kullanım"
   },
+  "caller": {
+    "add": {
+      "add": "Aramaya ekle",
+      "title": "Aramaya bir kişi ekle"
+    },
+    "call": {
+      "add": "Kişi ekle",
+      "audio": "Ses",
+      "called_you": "{number} numarasından seni aradı",
+      "controls": "Arama denetimleri",
+      "duration": "Arama süresi",
+      "ended_after": "Arama {time} sonra bitti",
+      "escape_again": "Kapatmak için Escape tuşuna yeniden bas",
+      "good_connection": "İyi bağlantı",
+      "hangup": "Kapat",
+      "hold": "Beklet",
+      "hold_and_answer": "Beklet ve cevapla",
+      "incoming_call": "Gelen arama",
+      "join": "Birleştir",
+      "joined": "{name} aramaya katıldı",
+      "keypad": "Tuş takımı",
+      "label": "{name} ile arama",
+      "mute": "Sessiz",
+      "noise": "Gürültü azaltma",
+      "on_hold": "Beklemede {time}",
+      "outgoing_call": "Giden arama",
+      "reconnecting": "Yeniden bağlanıyor, {seconds} sn",
+      "record": "Kaydet",
+      "resume": "Sürdür",
+      "second_call": "İkinci arama",
+      "swap": "Değiştir",
+      "transfer": "Aktar",
+      "weak_connection": "Zayıf bağlantı",
+      "weak_delay": "Zayıf bağlantı: sesin geç ulaşıyor",
+      "weak_loss": "Zayıf bağlantı: ağın ses kaybediyor",
+      "you_called": "{number} numarasını aradın"
+    },
+    "close": "Kapat",
+    "close_settings": "Ayarları kapat",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "Bugün",
+      "yesterday": "Dün"
+    },
+    "dial": {
+      "call": "Ara",
+      "call_name": "{name} kişisini ara",
+      "empty": "Bir ad veya numara yaz",
+      "erase": "Son karakteri sil",
+      "extension": "Dahili {number}",
+      "fill_redial": "Ara, {name} doldurulur",
+      "keys": "Tuşlar",
+      "nothing_typed": "Bir şey yazılmadı",
+      "plus": "Artı işareti ekle",
+      "title": "Tuş takımı",
+      "tones_sent": "Gönderilen tonlar",
+      "tones_to": "Tuşlar {name} kişisine ton gönderir"
+    },
+    "done": "Tamam",
+    "incoming": {
+      "declined": "Reddedildi"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "Kare",
+      "star": "Yıldız"
+    },
+    "loading": "Yükleniyor",
+    "mic": {
+      "allowed": "Mikrofona izin verildi",
+      "ask_again": "Yeniden sor",
+      "missing_text": "Bir mikrofon bağla veya onu kullanan programı kapat, sonra yeniden dene.",
+      "missing_title": "Mikrofon bulunamadı",
+      "text": "NeoPBX, arama yapmak ve almak için mikrofona ihtiyaç duyar. Tarayıcı sorduğunda İzin ver'i seç veya adresin yanındaki simgeden izin ver.",
+      "title": "Mikrofona izin ver"
+    },
+    "mini": {
+      "empty": "Arama sırasında görünür",
+      "open": "Mini pencere",
+      "with_parked": "{state}, {name} beklemede"
+    },
+    "move": {
+      "back_computer": "Bu bilgisayara geri taşı",
+      "back_phone": "Bu telefona geri taşı",
+      "devices": "Cihazlar",
+      "here_now": "Bu arama şimdi burada",
+      "now_on": "Şimdi {device} üzerinde",
+      "on_device": "{device} üzerinde aramada",
+      "take_here": "Burada devral",
+      "title": "Bu aramayı taşı"
+    },
+    "pick": {
+      "colleagues": "İş arkadaşları",
+      "find": "Bir iş arkadaşı bul veya numara yaz",
+      "nobody": "Eşleşen kimse yok."
+    },
+    "player": {
+      "pause": "Duraklat",
+      "play": "Oynat",
+      "position": "Konum",
+      "position_of": "{position} / {length}"
+    },
+    "recent": {
+      "back": "Son aramalara dön",
+      "empty_text": "Cihazlarında yaptığın ve aldığın aramalar burada görünür.",
+      "empty_title": "Henüz arama yok",
+      "fact_call": "Arama",
+      "fact_length": "Süre",
+      "fact_when": "Ne zaman",
+      "filter": "Aramaları göster",
+      "line_incoming": "Gelen, {number}",
+      "line_missed": "Cevapsız, {number}",
+      "line_outgoing": "Giden, {number}",
+      "no_extension_title": "Henüz dahili yok",
+      "none_incoming": "Gelen arama yok.",
+      "none_missed": "Cevapsız arama yok.",
+      "none_outgoing": "Giden arama yok.",
+      "open_dial_pad": "Tuş takımını aç",
+      "recording": "Kayıt"
+    },
+    "search": {
+      "call_number": "{number} numarasını ara",
+      "label": "Kişi, numara ve arama ara",
+      "nothing": "Eşleşen bir şey yok.",
+      "numbers": "Numaralar",
+      "open": "Aç",
+      "people": "Kişiler",
+      "recent": "Son aramalar",
+      "results": "Arama sonuçları"
+    },
+    "sections": "Bölümler",
+    "settings": {
+      "console": "Konsolu aç",
+      "input_level": "Giriş seviyesi",
+      "last_sent": "Son bildirim {when}",
+      "sound": "Ses",
+      "status_forwarding": "Durum ve yönlendirme",
+      "systems": "Telefon sistemleri",
+      "title": "Ayarlar"
+    },
+    "setup": {
+      "skip": "Atla",
+      "start": "Başla",
+      "step": "Adım {n} / {total}",
+      "test_sound": "Test sesi çal",
+      "text": "Bir şey söyle. Mikrofon seni duyduğunda çubuk hareket eder.",
+      "title": "Sesini test et"
+    },
+    "status": {
+      "button": "Durumun: {status}. Durumu değiştir",
+      "title": "Durumun"
+    },
+    "system": {
+      "button": "Telefon sistemi: {name}",
+      "detail": "{name}, dahili {number}",
+      "title": "Telefon sistemi"
+    },
+    "tabs": {
+      "chat": "Sohbet",
+      "dial": "Tuş takımı",
+      "recent": "Son",
+      "team": "Ekip",
+      "voicemail": "Sesli mesaj"
+    },
+    "team": {
+      "back": "Ekibe dön",
+      "choose_favourites": "Onları Ekip bölümünden seç",
+      "everyone": "Herkes",
+      "extension": "Dahili",
+      "favourite": "Favori",
+      "favourites_only": "Yalnızca favorileri göster",
+      "nobody": "Ekipte eşleşen kimse yok.",
+      "phonebook": "Telefon rehberi",
+      "search": "Ekipte ara"
+    },
+    "transfer": {
+      "done": "{name} şimdi {target} ile görüşüyor",
+      "send_now": "Şimdi aktar",
+      "sent": "{name}, {target} kişisine aktarılıyor"
+    },
+    "voicemail": {
+      "back": "Sesli mesaja dön",
+      "delete": "Sil",
+      "delete_ask": "Sil…",
+      "delete_message": "Mesaj sesli mesaj kutundan kaldırılır.",
+      "delete_title": "{name} kişisinden gelen mesaj silinsin mi?",
+      "deleted": "Mesaj silindi.",
+      "filter": "Mesajları göster",
+      "heard": "Dinlenen",
+      "load_failed": "Mesajlar yüklenemedi.",
+      "new": "Yeni",
+      "no_box_text": "Bir yöneticiden sesli mesaj kutusu iste.",
+      "no_box_title": "Sesli mesaj kutusu yok",
+      "none": "Mesaj yok.",
+      "none_heard": "Dinlenmiş mesaj yok.",
+      "none_new": "Yeni mesaj yok.",
+      "transcript": "Metin dökümü",
+      "transcript_pending": "Metin dökümü yazılıyor.",
+      "when_from": "{when}, {number}"
+    }
+  },
   "callflows": {
     "action_failed": "Bu işe yaramadı. Tekrar dene.",
     "actions": "İşlemler",
@@ -2261,12 +2484,32 @@
     "outcome_unknown_number": "Bilinmeyen numara",
     "outcome_voicemail": "Sesli mesaj",
     "pages": "Arama kaydının sayfaları",
+    "quality_bitrate": "Bit hızı",
+    "quality_codec": "Kodek",
+    "quality_concealed": "Doldurulan ses",
+    "quality_jitter": "Jitter",
+    "quality_loss": "Kaybolan paketler",
+    "quality_mos": "Puan (MOS, 1 ile 4,5 arası)",
+    "quality_of": "Ölçen: {who}",
+    "quality_recoveries": "Sesin geri getirildiği sayı",
+    "quality_relayed": "TURN aktarıcısı üzerinden",
+    "quality_relayed_no": "Hayır",
+    "quality_relayed_yes": "Evet",
+    "quality_rtt": "Gidiş dönüş süresi",
+    "quality_shares": "Her düzeydeki süre",
+    "quality_shares_value": "İyi {good}, orta {fair}, zayıf {poor}",
+    "quality_title": "Çağrı kalitesi",
+    "quality_worst": "En kötü 10 saniye",
+    "quality_worst_plain": "{start} itibarıyla: puan {score}",
+    "quality_worst_value": "{start} itibarıyla: puan {score}, {reason}",
     "result_answered": "cevaplandı",
     "result_answered_elsewhere": "başka yerde cevaplandı",
     "result_busy": "meşgul",
     "result_cancelled": "iptal edildi",
+    "result_declined_elsewhere": "Başka bir cihazda reddedildi",
     "result_failed": "başarısız",
     "result_hung_up": "kapattı",
+    "result_moved": "Başka bir cihaza taşındı",
     "result_no_answer": "cevaplanmadı",
     "result_rejected": "reddedildi",
     "result_transfer_unsupported": "aktarıldı, bu henüz desteklenmiyor",
@@ -2279,9 +2522,11 @@
     "ring_time": "Çalma süresi",
     "role_callee": "Aranan",
     "role_caller": "Arayan",
+    "role_move": "Çağrıyı devraldı",
     "role_transfer": "Aktarma",
     "search_number": "Numaraya göre ara",
     "segment_dial": "Dışarı arıyor",
+    "segment_move": "Taşındı",
     "segment_ring": "Çalıyor",
     "segment_talk": "Konuşma",
     "segment_voicemail": "Sesli mesaj",
@@ -3019,7 +3264,6 @@
     "settings_call_page_invalid": "https:// ile başlayan ve {number} ifadesini bir kez içeren bir web adresi yaz.",
     "settings_call_page_label": "Bir arama çaldığında bu sayfayı aç",
     "settings_call_page_title": "Gelen aramalar için sayfa",
-    "settings_change_server": "Sunucuyu değiştir…",
     "settings_hotkey": "Kısayol",
     "settings_hotkey_hint_copy": "Herhangi bir programda bir numarayı kopyala ve kısayola bas. Kısayol istemiyorsan alanı boş bırak.",
     "settings_hotkey_hint_select": "Herhangi bir programda bir numarayı seç ve kısayola bas. Kısayol istemiyorsan alanı boş bırak.",
@@ -4698,6 +4942,14 @@
     "turn_password": "TURN parolası",
     "turn_secret": "Paylaşılan TURN sırrı",
     "turn_secret_help": "Bununla her web telefonu bir günde süresi dolan kendi TURN bilgilerini alır.",
+    "turn_tcp": "TCP",
+    "turn_tls": "TLS (turns:)",
+    "turn_tls_server": "TURN sunucusunun TLS adresi",
+    "turn_tls_server_help": "TLS dinleyicisinin host:port adresi, örneğin turn.example.net:443. Boş bırakılırsa TURN sunucusunun ana makinesi 5349 numaralı bağlantı noktasıyla kullanılır.",
+    "turn_transports": "TURN sunucusuna ulaşma yolları",
+    "turn_transports_help": "Web arayıcılar ve uygulamalar her yol için bir adres alır. TCP ve TLS, UDP'yi engelleyen ağlardan geçer; TLS yalnızca HTTPS'e izin veren ağlardan da geçer.",
+    "turn_transports_needed": "En az bir yol seçin.",
+    "turn_udp": "UDP",
     "turn_user": "Sunucunun TURN kullanıcısı",
     "turn_user_help": "Asterisk'in kendi TURN oturumu; yalnızca Asterisk'in kendisi katı bir yönlendiricinin arkasındaysa gerekir.",
     "web_fixed": "Web telefonları her zaman HTTPS, DTLS şifreleme, tuşlar için RFC 4733 ve ICE kullanır. Yalnızca codec'leri değişebilir."
@@ -5013,9 +5265,30 @@
       "star": "Yıldız"
     },
     "recent": {
+      "add_contact": "Kişilere ekle",
+      "contacts_denied": "Bu numarayı kaydetmek için telefon ayarlarından kişilere izin verin.",
+      "copy_number": "Numarayı kopyala",
+      "earpiece": "Ahize",
+      "empty_incoming": "Gelen arama yok.",
+      "empty_missed": "Cevapsız arama yok.",
+      "empty_outgoing": "Giden arama yok.",
       "empty_text": "Cihazlarından yaptığın ve aldığın aramalar burada görünür.",
       "empty_title": "Henüz arama yok",
-      "open_dial_pad": "Tuş takımını aç"
+      "fact_call": "Arama",
+      "fact_quality": "Kalite",
+      "fact_queue": "Kuyruk",
+      "kind_incoming": "Gelen, {number}",
+      "kind_incoming_line": "{line} üzerinden gelen",
+      "kind_missed": "Cevapsız, {number}",
+      "kind_outgoing": "Giden, {number}",
+      "load_more": "Daha fazla yükle",
+      "no_extension": "Hesabınızın henüz bir dahili numarası yok.",
+      "open_dial_pad": "Tuş takımını aç",
+      "pause": "Duraklat",
+      "position": "Konum",
+      "recording_forbidden": "Bu sunucuda kayıtları dinleyemezsiniz.",
+      "recording_processing": "Kayıt hazırlanıyor.",
+      "saved_contact": "Kişilere kaydedildi"
     },
     "settings": {
       "about": "Hakkında",
@@ -5064,12 +5337,27 @@
     "tabs": {
       "chat": "Sohbet",
       "recent": "Son aramalar",
+      "recent_count": "Son ({count})",
+      "recent_missed_label": "Son, {count} cevapsız",
       "team": "Ekip",
       "voicemail": "Sesli mesaj"
     },
     "team": {
+      "department_extension": "{department}, dahili {number}",
       "empty_text": "İş arkadaşların ve durumları burada görünür.",
-      "empty_title": "Gösterilecek iş arkadaşı yok"
+      "empty_title": "Gösterilecek iş arkadaşı yok",
+      "extension_line": "Dahili {number}",
+      "favourite": "Favori",
+      "favourite_failed": "Favori kaydedilemedi. Tekrar deneyin.",
+      "favourites_only": "Yalnızca favorileri göster",
+      "nobody_matches": "Ekipte eşleşen kimse yok.",
+      "numbers": "Numaralar",
+      "queue_break": "Molada",
+      "queue_none_waiting": "{state}, bekleyen yok",
+      "queue_waiting": "{state}, {count} bekliyor",
+      "queues_summary": "{total} kuyruktan {active} tanesi etkin",
+      "search": "Ekipte ara",
+      "status_note": "Durum"
     },
     "voicemail": {
       "access_denied": "Bu sesli mesaj kutusunu görüntüleme veya değiştirme iznin yok.",
@@ -5103,6 +5391,23 @@
   "mobile_nav": {
     "label": "Ana gezinme",
     "more": "Daha fazla"
+  },
+  "mobile_push": {
+    "default": "NeoPBX aktarıcısı",
+    "description": "Aramalar, mesajlar ve sesli mesajlar için telefon uygulamasını uyandırır.",
+    "failed": "Başarısız veya atlanan uyandırma istekleri",
+    "key": "Kayıt anahtarı (isteğe bağlı)",
+    "last_failure": "Son teslimat hatası",
+    "own": "Kendi aktarıcın",
+    "register": "Bu sunucuyu kaydet",
+    "registered": "Kayıtlı",
+    "relay": "Bildirim aktarıcısı",
+    "save": "Mobil bildirimleri kaydet",
+    "saved": "Mobil bildirim ayarları kaydedildi.",
+    "sent": "Gönderilen uyandırma istekleri",
+    "title": "Mobil bildirimler",
+    "unregistered": "Kayıt bekleniyor",
+    "url": "Aktarıcı adresi"
   },
   "music": {
     "action_failed": "Bu olmadı. Yeniden dene.",
@@ -5407,6 +5712,35 @@
     "yes": "Evet",
     "zone_default": "Departmanın saat dilimi"
   },
+  "own_devices": {
+    "actions_for": "{name} için işlemler",
+    "connected": "Bağlı",
+    "empty": "Senin için henüz bir cihaz kurulmadı.",
+    "failed": "Cihazların yüklenemedi.",
+    "kind_app": "Telefon uygulaması",
+    "kind_desk_phone": "Masa telefonu",
+    "kind_desktop": "Masaüstü uygulaması",
+    "kind_other": "SIP cihazı",
+    "kind_web": "Tarayıcı",
+    "last_seen": "Son kullanım {time}",
+    "loading": "Cihazların yükleniyor…",
+    "managed": "Bir yönetici kurdu",
+    "name": "Ad",
+    "not_connected": "Bağlı değil",
+    "remove": "Kaldır…",
+    "remove_confirm": "Kaldır",
+    "remove_failed": "Cihaz kaldırılamadı.",
+    "remove_message": "Hemen çalmayı bırakır ve dahili numaranın oturumu kapatılır. Oradan yeniden ararsan yeni bir cihaz olarak geri gelir.",
+    "remove_title": "{name} kaldırılsın mı?",
+    "removed": "{name} kaldırıldı.",
+    "rename": "Yeniden adlandır…",
+    "rename_failed": "Cihaz yeniden adlandırılamadı.",
+    "rename_title": "Cihazı yeniden adlandır",
+    "renamed": "Cihazın adı artık {name}.",
+    "save": "Kaydet",
+    "this_device": "Bu cihaz",
+    "title": "Cihazların"
+  },
   "pagination": {
     "label": "Sayfalar",
     "next": "Sonraki sayfa",
@@ -5653,6 +5987,7 @@
     "ivr_edit": "Dijital resepsiyonları değiştirmek",
     "ivr_view": "Dijital resepsiyonları görmek",
     "log_view": "Olay günlüklerini okumak",
+    "lookup_search": "Sorgu sağlayıcılarında arama ve kişi ekleme",
     "meeting_edit": "Toplantı ayarlarını değiştirmek",
     "meeting_view": "Toplantıları görmek",
     "metrics_view": "Sunucu ölçümlerini okumak",
@@ -7053,6 +7388,14 @@
         "subject": "{title} ile konuşma"
       }
     },
+    "device_name": {
+      "browser": "{os} üzerinde {browser}",
+      "desktop": "{host} üzerinde masaüstü uygulaması",
+      "desktop_plain": "Masaüstü uygulaması",
+      "mobile": "{model} üzerinde telefon uygulaması",
+      "mobile_plain": "Telefon uygulaması",
+      "web_plain": "Web tarayıcısı"
+    },
     "eventlog": {
       "asterisk_connected": "Asterisk bağlantısı açık.",
       "asterisk_lost": "Asterisk bağlantısı koptu. Süren aramalar devam eder, yeni aramalar yalnızca acil durum modunu alır.",
@@ -8235,6 +8578,7 @@
       "failed": "Arama başarısız oldu.",
       "local": "Aramayı siz sonlandırdınız.",
       "microphone": "Arama için mikrofon gerekiyor.",
+      "moved": "Başka bir cihaza taşındı",
       "network": "Bağlantı koptu.",
       "no_answer": "Kimse yanıt vermedi.",
       "not_found": "Bu numara mevcut değil.",
@@ -8244,6 +8588,7 @@
     },
     "error": {
       "device_disabled": "Web telefonunuz kapalı. Bir yöneticiden açmasını isteyin.",
+      "device_limit": "İzin verilen sayıda cihazı zaten kullanıyorsun. Ayarlardaki Cihazların bölümünden birini kaldır.",
       "microphone_denied": "Tarayıcı mikrofonu engelliyor. Site ayarlarından izin verin.",
       "microphone_unavailable": "Mikrofon bulunamadı veya başka bir program kullanıyor.",
       "network": "Sunucuya ulaşılamıyor.",
@@ -8260,6 +8605,18 @@
       "granted": "İzin verildi",
       "unavailable": "Kullanılamıyor",
       "unknown": "Henüz sorulmadı"
+    },
+    "quality": {
+      "fair": "Bağlantı orta",
+      "good": "Bağlantı iyi",
+      "line": "{level}: {reason}",
+      "poor": "Bağlantı zayıf"
+    },
+    "quality_reason": {
+      "jitter": "dengesiz gecikme (jitter)",
+      "latency": "uzun gecikme",
+      "no_audio": "ses gelmiyor",
+      "packet_loss": "yüksek paket kaybı"
     },
     "registration": {
       "connecting": "Bağlanıyor",
@@ -9537,22 +9894,7 @@
   "webcaller": {
     "back_to_call": "Aramaya dön",
     "call": {
-      "add": "Arama ekle",
-      "controls": "Arama denetimleri",
-      "duration": "Arama süresi",
-      "end": "Kapat",
-      "hold": "Beklet",
-      "keypad": "Tuş takımı",
-      "merge": "Aramaları birleştir",
-      "mute": "Sessiz",
-      "other_calls": "Diğer aramalar",
-      "record": "Kaydet",
-      "record_not_found": "Santral bu aramayı henüz tanımıyor. Biraz sonra yeniden dene.",
-      "recording_off": "Kayıt durduruldu.",
-      "recording_on": "Arama kaydediliyor.",
-      "switch": "Geç",
-      "title": "Arama",
-      "transfer_ask": "Aktar…"
+      "record_not_found": "Santral bu aramayı henüz tanımıyor. Biraz sonra yeniden dene."
     },
     "call_button": "Ara",
     "call_failed": "Arama başlatılamadı.",
@@ -9623,13 +9965,14 @@
       "skipped_one": "{count} atlandı, satır {line}: {reason}",
       "skipped_other": "Atlanan: {count}. İlki, satır {line}: {reason}"
     },
-    "delete_digit": "Son rakamı sil",
-    "dial_pad": "Tuş takımı",
+    "elsewhere": {
+      "take_failed": "Çağrı devralınamadı. {device} üzerinde kalıyor.",
+      "taking": "Çağrı devralınıyor…"
+    },
     "favourites": {
       "add": "Sık kullanılanlara ekle",
       "added": "{name} artık sık kullanılanlarda.",
       "call_name": "{name} kişisini ara",
-      "choose": "Onları Kişiler bölümünde seç",
       "empty": "Henüz sık kullanılan yok.",
       "failed": "Sık kullanılanlar kaydedilemedi.",
       "pickup": "Devral",
@@ -9641,11 +9984,7 @@
     "history": {
       "all": "Tümü",
       "call_back": "Geri ara",
-      "call_back_name": "{name} kişisini geri ara",
       "elsewhere": "Başka biri yanıtladı",
-      "empty": "Henüz arama yok.",
-      "empty_missed": "Bu sayfada cevapsız arama yok.",
-      "filter": "Göster",
       "hidden_number": "Gizli numara",
       "incoming": "Gelen",
       "load_failed": "Aramalar yüklenemedi.",
@@ -9659,7 +9998,6 @@
       "holds_current": "Yanıtlamak mevcut aramanı bekletir.",
       "title": "Gelen arama"
     },
-    "key_zero": "0, artı için basılı tut",
     "lamp": {
       "away": "Uzakta",
       "busy": "Görüşmede",
@@ -9670,17 +10008,22 @@
       "ringing": "Çalıyor"
     },
     "merge_not_found": "Santral iki aramayı da henüz tanımıyor. Biraz sonra yeniden dene.",
-    "merged": "Aramalar birleştirildi. Artık üç kişi konuşabilirsiniz.",
-    "nav": {
-      "chat": "Sohbet",
-      "contacts": "Kişiler",
-      "history": "Geçmiş",
-      "phone": "Telefon",
-      "settings": "Ayarlar"
+    "move": {
+      "done": "Çağrı {device} cihazına geçti.",
+      "failed": "Çağrı taşınamadı. Burada kalıyor.",
+      "failed_busy": "{device} meşgul. Çağrı burada kalıyor.",
+      "failed_declined": "{device} reddetti. Çağrı burada kalıyor.",
+      "failed_no_answer": "{device} cevap vermedi. Çağrı burada kalıyor.",
+      "failed_not_confirmed": "{device} üzerinde kimse 1'e basmadı. Çağrı burada kalıyor.",
+      "failed_unavailable": "{device} cihazına ulaşılamıyor. Çağrı burada kalıyor.",
+      "mobile": "Cep telefonum",
+      "none": "Diğer cihazlarının hiçbiri bağlı değil.",
+      "ringing": "{device} üzerinde çalıyor…"
     },
-    "number_label": "Numara veya ad",
+    "nav": {
+      "contacts": "Kişiler"
+    },
     "number_needed": "Bir numara yaz ya da listeden bir kişi seç.",
-    "open_console": "Konsol",
     "other_tab": "Telefon bu tarayıcının başka bir sekmesinde açık. Aramalar orada çalar.",
     "push": {
       "browsers": "Aramalarını alan tarayıcılar",
@@ -9693,7 +10036,6 @@
       "explain": "Telefonun hiçbir sekmesi açık değilken gelen aramalar için bildirim al. Bir tıklama telefonu açar ve arama hâlâ çalıyorsa yanıtlar.",
       "failed": "Anlık bildirim değiştirilemedi. Yeniden dene.",
       "install_first": "iPhone ve iPad'de önce telefonu ana ekrana ekle (Paylaş, sonra Ana Ekrana Ekle) ve oradan aç.",
-      "last_sent": "Son bildirim",
       "missed": "Cevapsız arama",
       "off": "Bu tarayıcı artık aramalarını anlık bildirimle almıyor.",
       "on": "Bu tarayıcı artık aramalarını anlık bildirimle alıyor.",
@@ -9710,21 +10052,14 @@
       "test_sent": "Testi alan tarayıcılar: {count}.",
       "test_title": "Bildirimler çalışıyor",
       "this_browser": "Hiçbir sekme açık değilken bu tarayıcıda arama al",
-      "title": "Sekme açık değilken aramalar",
       "unsupported": "Bu tarayıcı anlık bildirim alamaz."
     },
     "push_call": {
       "ended": "Açtığın arama sona erdi.",
       "taken": "Aramayı başka biri yanıtladı."
     },
-    "search": {
-      "colleague": "İş arkadaşı",
-      "results": "Eşleşmeler"
-    },
     "settings": {
-      "allow_mic": "Mikrofona izin ver",
       "allow_notifications": "Bildirimlere izin ver",
-      "applies_now": "Hemen geçerli",
       "audio": "Ses",
       "default_device": "Sistemin varsayılanı",
       "install": "Uygulamayı yükle",
@@ -9733,21 +10068,15 @@
       "install_manual": "Telefonu yüklemek veya ana ekrana eklemek için tarayıcının menüsünü kullan.",
       "installed": "Telefon yüklü bir uygulama olarak çalışıyor.",
       "microphone": "Mikrofon",
-      "microphone_access": "Mikrofon erişimi",
       "microphone_n": "Mikrofon {n}",
       "no_speaker_choice": "Bu tarayıcı aramaları sistemin hoparlöründen çalar. Başkasını sistemin ses ayarlarından seç.",
       "notifications": "Bildirimler",
       "notifications_unsupported": "Bu tarayıcı bildirim gösteremez.",
       "notify_hidden_tab": "Bu sekme arka plandayken gelen aramalar için bildirim göster",
-      "permission": "Bu tarayıcıda bildirimler",
-      "permission_default": "Henüz sorulmadı",
-      "permission_denied": "Engellendi",
       "permission_denied_hint": "Tarayıcının site ayarlarında bu site için bildirimlere izin ver.",
-      "permission_granted": "İzin verildi",
       "play_tone": "Zil sesini çal",
       "ring_tone": "Zil sesi",
       "ringer": "Zil cihazı",
-      "ringer_hint": "Gelen aramaların çaldığı yer; örneğin kulaklık görüşmeyi çalarken hoparlörler.",
       "save_failed": "Ayar kaydedilemedi.",
       "saved": "Kaydedildi.",
       "server": "Bu sunucuda anlık bildirim",
@@ -9770,20 +10099,12 @@
       "changed": "Durumun artık {status}.",
       "custom_1": "Öğle yemeği",
       "custom_2": "İş seyahati",
-      "forwarding": "Yönlendirme kuralları",
-      "label": "Durum: {status}"
+      "forwarding": "Yönlendirme kuralları"
     },
     "take_over": "Telefonu burada kullan",
     "title": "Telefon",
     "transfer": {
       "ask_first": "Önce sor",
-      "asking": "{number} aranıyor. Diğer araman beklemede.",
-      "complete": "Aktarmayı tamamla",
-      "completing": "Arama devrediliyor.",
-      "hint": "Şimdi aktar aramayı hemen devreder. Önce sor, arayan beklerken hedefi arar.",
-      "now": "Şimdi aktar",
-      "number_needed": "Aktarılacak numarayı yaz.",
-      "sent": "Arama {number} numarasına aktarılıyor.",
       "title": "{name} kişisini aktar"
     }
   },

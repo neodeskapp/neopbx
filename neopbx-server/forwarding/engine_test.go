@@ -527,3 +527,78 @@ func TestABlindTransferRingsForTheTransfersTime(t *testing.T) {
 	h.settle()
 	h.assertClean()
 }
+
+// Declining on one device declines the call on all of them, the mobile
+// too, and the busy rule takes it; the others stop as answered
+// elsewhere, so they show no missed call (docs/own-devices.md).
+func TestDecliningOnOneDeviceDeclinesOnAll(t *testing.T) {
+	h := newHarness(t)
+	a2 := h.device(h.alice, "a2", fake.Behaviour{})
+	h.state("alice", func(st *forwarding.State) {
+		st.MobileNumber = mobileAlice
+		profile(st, forwarding.Available, func(p *forwarding.Profile) {
+			p.RingMobile = true
+			p.Forward.Busy.Internal = to("extension", "dave")
+		})
+	})
+	h.carrier.SetNumber(mobileAlice, fake.Behaviour{})
+	h.c1.Dial("201")
+	h.advance(time.Second)
+	if !h.a1.Ringing() || !a2.Ringing() || len(h.carrier.Dials()) != 1 {
+		t.Fatal("not everything rings")
+	}
+	a2.HangUp()
+	h.settle()
+	if h.a1.Ringing() || h.carrier.Calls() != 0 {
+		t.Fatal("a1 or the mobile still rings after the decline")
+	}
+	if !h.d1.Ringing() {
+		t.Fatal("the busy rule did not take the declined call")
+	}
+	rec := h.call("c1")
+	for _, l := range rec.Legs {
+		if l.DeviceID == "a1" || l.TrunkID == "1" {
+			if l.Result != engine.LegDeclinedElsewhere || l.Cause != asterisk.CauseAnsweredElsewhere {
+				t.Errorf("leg %+v", l)
+			}
+		}
+	}
+	h.c1.HangUp()
+	h.assertClean()
+}
+
+func TestDecliningOnOneDeviceClearsWakeAndAppliesBusyRule(t *testing.T) {
+	h := newHarness(t)
+	aSleep := h.device(h.alice, "a-sleep", fake.Behaviour{})
+	aSleep.SetOnline(false)
+	h.wakeable["a-sleep"] = true
+	h.wakeable["d-sleep"] = true
+	dSleep := h.device(h.dave, "d-sleep", fake.Behaviour{})
+	dSleep.SetOnline(false)
+	h.state("alice", func(st *forwarding.State) {
+		profile(st, forwarding.Available, func(p *forwarding.Profile) {
+			p.Push = true
+			p.Forward.Busy.Internal = to("extension", "dave")
+		})
+	})
+
+	h.c1.Dial("201")
+	h.settle()
+	live, err := h.eng.Calls(context.Background())
+	if err != nil || len(live) != 1 || len(live[0].WakeDevices) != 1 || live[0].WakeDevices[0] != "a-sleep" {
+		t.Fatalf("alice sleeping device was not woken: %+v (%v)", live, err)
+	}
+	// Alice declines on her online device a1: her wake clears at once and the busy rule rings Dave.
+	h.a1.HangUp()
+	h.settle()
+	if !h.d1.Ringing() {
+		t.Fatal("busy rule did not forward immediately while a sleeping device was wakeable")
+	}
+	live, err = h.eng.Calls(context.Background())
+	if err != nil || len(live) != 1 || len(live[0].WakeDevices) != 1 || live[0].WakeDevices[0] != "d-sleep" ||
+		len(live[0].DeclinedWake) != 1 || live[0].DeclinedWake[0] != "a-sleep" {
+		t.Fatalf("unexpected wake snapshot after decline and busy forward: %+v (%v)", live, err)
+	}
+	h.c1.HangUp()
+	h.assertClean()
+}

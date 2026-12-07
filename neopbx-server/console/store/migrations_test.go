@@ -286,3 +286,49 @@ func TestConfigValues(t *testing.T) {
 		}
 	})
 }
+
+func TestLookupSearchMigrationGrantsBuiltInRolesWithoutTouchingCustomRoles(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		all, err := store.Migrations(db.Dialect())
+		if err != nil {
+			t.Fatal(err)
+		}
+		idx := -1
+		for i, m := range all {
+			if m.Name == "lookup_search" {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			t.Fatal("lookup_search migration not found")
+		}
+		if _, err := db.MigrateWith(ctx, all[:idx]); err != nil {
+			t.Fatalf("migrate before lookup_search: %v", err)
+		}
+		// Existing custom role based on receptionist, and a revoked built-in override.
+		if _, err := db.Exec(ctx, `INSERT INTO custom_roles (key, name, description, base_role, created_at, updated_at)
+			VALUES ('front_desk', 'Front desk', '', 'receptionist', '2026-12-05T00:00:00.000Z', '2026-12-05T00:00:00.000Z')`); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(ctx, `INSERT INTO role_permissions (role, permission, granted) VALUES ('front_desk', 'phonebook.view', 1)`); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.MigrateWith(ctx, all[:idx+1]); err != nil {
+			t.Fatalf("migrate lookup_search: %v", err)
+		}
+		for _, role := range []string{"system_admin", "manager", "group_admin", "receptionist"} {
+			var granted int
+			if err := db.QueryRow(ctx, `SELECT granted FROM role_permissions WHERE role = ? AND permission = 'lookup.search'`, role).Scan(&granted); err != nil || granted != 1 {
+				t.Errorf("built-in role %s: granted=%d err=%v", role, granted, err)
+			}
+		}
+		for _, role := range []string{"user", "front_desk"} {
+			var count int
+			if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM role_permissions WHERE role = ? AND permission = 'lookup.search'`, role).Scan(&count); err != nil || count != 0 {
+				t.Errorf("role %s should not receive lookup.search: count=%d err=%v", role, count, err)
+			}
+		}
+	})
+}

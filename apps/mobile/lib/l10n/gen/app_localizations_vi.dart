@@ -207,6 +207,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callWeak => 'Kết nối yếu';
 
   @override
+  String get callWeakDelay => 'Kết nối yếu: giọng bạn đến chậm';
+
+  @override
   String get callWeakNote => 'Kết nối yếu: mạng của bạn đang mất âm thanh';
 
   @override
@@ -238,10 +241,40 @@ class AppLocalizationsVi extends AppLocalizations {
   String get commonContinue => 'Tiếp tục';
 
   @override
+  String get commonCopied => 'Đã sao chép vào bảng nhớ tạm';
+
+  @override
   String get commonDone => 'Xong';
 
   @override
   String get commonNobodyMatches => 'Không có ai khớp.';
+
+  @override
+  String get commonRefresh => 'Làm mới';
+
+  @override
+  String get commonRetry => 'Thử lại';
+
+  @override
+  String get commonToday => 'Hôm nay';
+
+  @override
+  String get commonYesterday => 'Hôm qua';
+
+  @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Nhà';
+
+  @override
+  String get contactKindMobile => 'Di động';
+
+  @override
+  String get contactKindOther => 'Khác';
+
+  @override
+  String get contactKindWork => 'Cơ quan';
 
   @override
   String get decline => 'Từ chối';
@@ -306,7 +339,90 @@ class AppLocalizationsVi extends AppLocalizations {
   String get password => 'Mật khẩu';
 
   @override
+  String get queuesActionFailed => 'Không thành công. Hãy thử lại.';
+
+  @override
+  String get queuesEndBreak => 'Kết thúc nghỉ';
+
+  @override
+  String get queuesLogInAll => 'Đăng nhập tất cả';
+
+  @override
+  String get queuesLogOutAll => 'Đăng xuất tất cả';
+
+  @override
+  String get queuesLoggedIn => 'Đã đăng nhập';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Đã đăng nhập vào $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Không tải được hàng đợi của bạn.';
+
+  @override
+  String get queuesOnBreakSince => 'Nghỉ từ';
+
+  @override
+  String get queuesStateAvailable => 'Rảnh';
+
+  @override
+  String get queuesStateBusy => 'Đang gọi';
+
+  @override
+  String get queuesStateLoggedOut => 'Đã đăng xuất';
+
+  @override
+  String get queuesStateOnBreak => 'Đang nghỉ';
+
+  @override
+  String get queuesStateRinging => 'Đang đổ chuông';
+
+  @override
+  String get queuesStateWrapUp => 'Xử lý sau cuộc gọi';
+
+  @override
+  String get queuesTakeBreak => 'Nghỉ một lát';
+
+  @override
+  String get queuesTitle => 'Hàng đợi của tôi';
+
+  @override
   String get readOnlyPage => 'Bạn có thể xem trang này nhưng không thể thay đổi.';
+
+  @override
+  String get recentAddContact => 'Thêm vào danh bạ';
+
+  @override
+  String get recentAll => 'Tất cả';
+
+  @override
+  String get recentCallBack => 'Gọi lại';
+
+  @override
+  String get recentContactsDenied => 'Hãy cấp quyền danh bạ trong cài đặt điện thoại để lưu số này.';
+
+  @override
+  String get recentCopyNumber => 'Sao chép số';
+
+  @override
+  String get recentDetailFailed => 'Không tải được chi tiết cuộc gọi.';
+
+  @override
+  String get recentEarpiece => 'Loa trong';
+
+  @override
+  String get recentElsewhere => 'Người khác đã nghe máy';
+
+  @override
+  String get recentEmptyIncoming => 'Không có cuộc gọi đến.';
+
+  @override
+  String get recentEmptyMissed => 'Không có cuộc gọi nhỡ.';
+
+  @override
+  String get recentEmptyOutgoing => 'Không có cuộc gọi đi.';
 
   @override
   String get recentEmptyText => 'Các cuộc gọi bạn thực hiện và nhận trên bất kỳ thiết bị nào sẽ hiện ở đây.';
@@ -315,7 +431,119 @@ class AppLocalizationsVi extends AppLocalizations {
   String get recentEmptyTitle => 'Chưa có cuộc gọi';
 
   @override
+  String get recentFactCall => 'Cuộc gọi';
+
+  @override
+  String get recentFactDevice => 'Thiết bị';
+
+  @override
+  String get recentFactLength => 'Thời lượng';
+
+  @override
+  String get recentFactLine => 'Đường dây';
+
+  @override
+  String get recentFactQuality => 'Chất lượng';
+
+  @override
+  String get recentFactQueue => 'Hàng đợi';
+
+  @override
+  String get recentFactWhen => 'Khi nào';
+
+  @override
+  String get recentHiddenNumber => 'Số ẩn';
+
+  @override
+  String get recentIncoming => 'Gọi đến';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Gọi đến, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Gọi đến qua $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Gọi nhỡ, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Gọi đi, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Không thể tải cuộc gọi.';
+
+  @override
+  String get recentLoadMore => 'Tải thêm';
+
+  @override
+  String get recentMissed => 'Gọi nhỡ';
+
+  @override
+  String get recentNoExtension => 'Tài khoản của bạn chưa có số máy lẻ.';
+
+  @override
   String get recentOpenDialPad => 'Mở bàn phím số';
+
+  @override
+  String get recentOutgoing => 'Gọi đi';
+
+  @override
+  String get recentPause => 'Tạm dừng';
+
+  @override
+  String get recentPlay => 'Phát';
+
+  @override
+  String get recentPlayerFailed => 'Không phát được âm thanh.';
+
+  @override
+  String get recentPosition => 'Vị trí';
+
+  @override
+  String get recentRecordingForbidden => 'Bạn không thể nghe bản ghi trên máy chủ này.';
+
+  @override
+  String get recentRecordingProcessing => 'Đang chuẩn bị bản ghi.';
+
+  @override
+  String get recentRecordingTitle => 'Bản ghi âm';
+
+  @override
+  String get recentSavedContact => 'Đã lưu vào danh bạ';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Người nói $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Tóm tắt';
+
+  @override
+  String get recentTranscribe => 'Chép lời';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Không tải được bản chép lời.';
+
+  @override
+  String get recentTranscriptNone => 'Chưa có bản chép lời.';
+
+  @override
+  String get recentTranscriptPending => 'Đang làm bản chép lời.';
+
+  @override
+  String get recentTranscriptSilent => 'Không ai nói gì.';
+
+  @override
+  String get recentTranscriptTitle => 'Bản chép lời';
 
   @override
   String get record => 'Ghi âm';
@@ -516,16 +744,111 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tabsRecent => 'Gần đây';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Gần đây ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Gần đây, $count cuộc gọi nhỡ';
+  }
+
+  @override
   String get tabsTeam => 'Nhóm';
 
   @override
   String get tabsVoicemail => 'Hộp thư thoại';
 
   @override
+  String get teamAllDepartments => 'Tất cả phòng ban';
+
+  @override
+  String get teamChatAction => 'Trò chuyện';
+
+  @override
+  String get teamDepartment => 'Phòng ban';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, máy lẻ $number';
+  }
+
+  @override
   String get teamEmptyText => 'Đồng nghiệp và trạng thái của họ sẽ hiện ở đây.';
 
   @override
   String get teamEmptyTitle => 'Không có đồng nghiệp để hiển thị';
+
+  @override
+  String get teamEveryone => 'Mọi người';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Máy lẻ $number';
+  }
+
+  @override
+  String get teamFavourite => 'Yêu thích';
+
+  @override
+  String get teamFavouriteFailed => 'Không thể lưu mục yêu thích. Hãy thử lại.';
+
+  @override
+  String get teamFavourites => 'Yêu thích';
+
+  @override
+  String get teamFavouritesOnly => 'Chỉ hiện mục yêu thích';
+
+  @override
+  String get teamLoadFailed => 'Không thể tải danh sách đồng nghiệp.';
+
+  @override
+  String get teamNobodyMatches => 'Không có ai trong nhóm khớp.';
+
+  @override
+  String get teamNumbers => 'Số điện thoại';
+
+  @override
+  String get teamPresenceOffline => 'Ngoại tuyến';
+
+  @override
+  String get teamPresenceOnCall => 'Đang gọi';
+
+  @override
+  String get teamPresenceOnHold => 'Đang giữ máy';
+
+  @override
+  String get teamPresenceRinging => 'Đang đổ chuông';
+
+  @override
+  String get teamQueueBreak => 'Đang nghỉ';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, không có ai đang chờ';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count đang chờ';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active / $total đang hoạt động';
+  }
+
+  @override
+  String get teamSearch => 'Tìm trong nhóm';
+
+  @override
+  String get teamStatusCustom1 => 'Ăn trưa';
+
+  @override
+  String get teamStatusCustom2 => 'Đi công tác';
+
+  @override
+  String get teamStatusNote => 'Trạng thái';
 
   @override
   String get themeDark => 'Tối';

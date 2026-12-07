@@ -207,6 +207,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callWeak => 'Slabé připojení';
 
   @override
+  String get callWeakDelay => 'Slabé spojení: váš hlas přichází pozdě';
+
+  @override
   String get callWeakNote => 'Slabé připojení: tvoje síť ztrácí zvuk';
 
   @override
@@ -238,10 +241,40 @@ class AppLocalizationsCs extends AppLocalizations {
   String get commonContinue => 'Pokračovat';
 
   @override
+  String get commonCopied => 'Zkopírováno do schránky';
+
+  @override
   String get commonDone => 'Hotovo';
 
   @override
   String get commonNobodyMatches => 'Nikdo neodpovídá.';
+
+  @override
+  String get commonRefresh => 'Obnovit';
+
+  @override
+  String get commonRetry => 'Zkusit znovu';
+
+  @override
+  String get commonToday => 'Dnes';
+
+  @override
+  String get commonYesterday => 'Včera';
+
+  @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Domů';
+
+  @override
+  String get contactKindMobile => 'Mobil';
+
+  @override
+  String get contactKindOther => 'Jiné';
+
+  @override
+  String get contactKindWork => 'Práce';
 
   @override
   String get decline => 'Odmítnout';
@@ -306,7 +339,90 @@ class AppLocalizationsCs extends AppLocalizations {
   String get password => 'Heslo';
 
   @override
+  String get queuesActionFailed => 'To se nepovedlo. Zkuste to znovu.';
+
+  @override
+  String get queuesEndBreak => 'Ukončit přestávku';
+
+  @override
+  String get queuesLogInAll => 'Přihlásit všude';
+
+  @override
+  String get queuesLogOutAll => 'Odhlásit všude';
+
+  @override
+  String get queuesLoggedIn => 'Přihlášen';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Přihlášen do $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Vaše fronty se nepodařilo načíst.';
+
+  @override
+  String get queuesOnBreakSince => 'Přestávka od';
+
+  @override
+  String get queuesStateAvailable => 'Volný';
+
+  @override
+  String get queuesStateBusy => 'V hovoru';
+
+  @override
+  String get queuesStateLoggedOut => 'Odhlášen';
+
+  @override
+  String get queuesStateOnBreak => 'Přestávka';
+
+  @override
+  String get queuesStateRinging => 'Vyzvání';
+
+  @override
+  String get queuesStateWrapUp => 'Dokončování';
+
+  @override
+  String get queuesTakeBreak => 'Dát si přestávku';
+
+  @override
+  String get queuesTitle => 'Moje fronty';
+
+  @override
   String get readOnlyPage => 'Tuto stránku můžete zobrazit, ale ne měnit.';
+
+  @override
+  String get recentAddContact => 'Přidat do kontaktů';
+
+  @override
+  String get recentAll => 'Vše';
+
+  @override
+  String get recentCallBack => 'Zavolat zpět';
+
+  @override
+  String get recentContactsDenied => 'Povolte přístup ke kontaktům v nastavení telefonu pro uložení tohoto čísla.';
+
+  @override
+  String get recentCopyNumber => 'Kopírovat číslo';
+
+  @override
+  String get recentDetailFailed => 'Podrobnosti hovoru se nepodařilo načíst.';
+
+  @override
+  String get recentEarpiece => 'Sluchátko';
+
+  @override
+  String get recentElsewhere => 'Přijal někdo jiný';
+
+  @override
+  String get recentEmptyIncoming => 'Žádné příchozí hovory.';
+
+  @override
+  String get recentEmptyMissed => 'Žádné zmeškané hovory.';
+
+  @override
+  String get recentEmptyOutgoing => 'Žádné odchozí hovory.';
 
   @override
   String get recentEmptyText => 'Hovory, které vedeš a přijímáš na svých zařízeních, se zobrazí tady.';
@@ -315,7 +431,119 @@ class AppLocalizationsCs extends AppLocalizations {
   String get recentEmptyTitle => 'Zatím žádné hovory';
 
   @override
+  String get recentFactCall => 'Hovor';
+
+  @override
+  String get recentFactDevice => 'Zařízení';
+
+  @override
+  String get recentFactLength => 'Délka';
+
+  @override
+  String get recentFactLine => 'Linka';
+
+  @override
+  String get recentFactQuality => 'Kvalita';
+
+  @override
+  String get recentFactQueue => 'Fronta';
+
+  @override
+  String get recentFactWhen => 'Kdy';
+
+  @override
+  String get recentHiddenNumber => 'Skryté číslo';
+
+  @override
+  String get recentIncoming => 'Příchozí';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Příchozí, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Příchozí na $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Zmeškaný, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Odchozí, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Hovory se nepodařilo načíst.';
+
+  @override
+  String get recentLoadMore => 'Načíst další';
+
+  @override
+  String get recentMissed => 'Zmeškaný';
+
+  @override
+  String get recentNoExtension => 'Váš účet zatím nemá klapku.';
+
+  @override
   String get recentOpenDialPad => 'Otevřít klávesnici';
+
+  @override
+  String get recentOutgoing => 'Odchozí';
+
+  @override
+  String get recentPause => 'Pozastavit';
+
+  @override
+  String get recentPlay => 'Přehrát';
+
+  @override
+  String get recentPlayerFailed => 'Zvuk nešlo přehrát.';
+
+  @override
+  String get recentPosition => 'Pozice';
+
+  @override
+  String get recentRecordingForbidden => 'Na tomto serveru nemůžete poslouchat nahrávky.';
+
+  @override
+  String get recentRecordingProcessing => 'Nahrávka se připravuje.';
+
+  @override
+  String get recentRecordingTitle => 'Nahrávka';
+
+  @override
+  String get recentSavedContact => 'Uloženo do kontaktů';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Mluvčí $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Shrnutí';
+
+  @override
+  String get recentTranscribe => 'Přepsat';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Přepis se nepodařilo načíst.';
+
+  @override
+  String get recentTranscriptNone => 'Žádný přepis není.';
+
+  @override
+  String get recentTranscriptPending => 'Přepis se vytváří.';
+
+  @override
+  String get recentTranscriptSilent => 'Nikdo v ní nemluvil.';
+
+  @override
+  String get recentTranscriptTitle => 'Přepis';
 
   @override
   String get record => 'Nahrávat';
@@ -516,16 +744,111 @@ class AppLocalizationsCs extends AppLocalizations {
   String get tabsRecent => 'Nedávné';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Poslední ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Poslední, $count zmeškaných';
+  }
+
+  @override
   String get tabsTeam => 'Tým';
 
   @override
   String get tabsVoicemail => 'Hlasová schránka';
 
   @override
+  String get teamAllDepartments => 'Všechna oddělení';
+
+  @override
+  String get teamChatAction => 'Chat';
+
+  @override
+  String get teamDepartment => 'Oddělení';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, klapka $number';
+  }
+
+  @override
   String get teamEmptyText => 'Tví kolegové a jejich stav se zobrazí tady.';
 
   @override
   String get teamEmptyTitle => 'Žádní kolegové k zobrazení';
+
+  @override
+  String get teamEveryone => 'Všichni';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Klapka $number';
+  }
+
+  @override
+  String get teamFavourite => 'Oblíbený';
+
+  @override
+  String get teamFavouriteFailed => 'Oblíbeného se nepodařilo uložit. Zkuste to znovu.';
+
+  @override
+  String get teamFavourites => 'Oblíbené';
+
+  @override
+  String get teamFavouritesOnly => 'Zobrazit jen oblíbené';
+
+  @override
+  String get teamLoadFailed => 'Kolegy se nepodařilo načíst.';
+
+  @override
+  String get teamNobodyMatches => 'Nikdo z týmu neodpovídá.';
+
+  @override
+  String get teamNumbers => 'Čísla';
+
+  @override
+  String get teamPresenceOffline => 'Offline';
+
+  @override
+  String get teamPresenceOnCall => 'Telefonuje';
+
+  @override
+  String get teamPresenceOnHold => 'Podržen';
+
+  @override
+  String get teamPresenceRinging => 'Zvoní';
+
+  @override
+  String get teamQueueBreak => 'Na přestávce';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, nikdo nečeká';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count čeká';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active z $total aktivních';
+  }
+
+  @override
+  String get teamSearch => 'Hledat v týmu';
+
+  @override
+  String get teamStatusCustom1 => 'Oběd';
+
+  @override
+  String get teamStatusCustom2 => 'Služební cesta';
+
+  @override
+  String get teamStatusNote => 'Stav';
 
   @override
   String get themeDark => 'Tmavý';

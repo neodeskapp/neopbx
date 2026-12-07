@@ -1,0 +1,51 @@
+/**
+ * The recent calls of one's own extension from the call journal
+ * (GET /api/calls?extension_id=), newest first: the Recent tab, the dial
+ * pad's redial row and its matches, and the search read them. Loaded when
+ * the caller starts and again after each call.
+ */
+
+import { ApiError } from '#lib/api/client.ts';
+import { listCalls, type Call } from '#lib/api/calls.ts';
+import { t } from '#lib/i18n/i18n.svelte.ts';
+import { historyRow, type HistoryRow } from '#lib/webcaller/history.ts';
+
+export const RECENT_PAGE = 50;
+
+class Recent {
+	calls = $state.raw<Call[]>([]);
+	total = $state(0);
+	state = $state<'loading' | 'ready' | 'error'>('loading');
+	error = $state('');
+	private extension = '';
+	private gen = 0;
+
+	/** Loads the first page for an extension */
+	async load(extensionId: string): Promise<void> {
+		this.extension = extensionId;
+		const my = ++this.gen;
+		if (!this.calls.length) this.state = 'loading';
+		try {
+			const page = await listCalls({ extension_id: extensionId, limit: RECENT_PAGE, offset: 0 });
+			if (my !== this.gen) return;
+			this.calls = page.items;
+			this.total = page.total;
+			this.state = 'ready';
+		} catch (err) {
+			if (my !== this.gen) return;
+			this.error = err instanceof ApiError && err.message ? err.message : t('webcaller.history.load_failed');
+			this.state = 'error';
+		}
+	}
+
+	reload(): Promise<void> {
+		return this.extension ? this.load(this.extension) : Promise.resolve();
+	}
+
+	/** The rows as seen from the extension; numbers of colleagues the journal names by id come from `extNumber` */
+	rows(extNumber: (id: string) => string = () => ''): HistoryRow[] {
+		return this.calls.map((c) => historyRow(c, this.extension, extNumber));
+	}
+}
+
+export const recent = new Recent();

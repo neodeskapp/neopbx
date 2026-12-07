@@ -206,6 +206,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callWeak => '连接较弱';
 
   @override
+  String get callWeakDelay => '连接较弱：你的声音延迟到达';
+
+  @override
   String get callWeakNote => '连接较弱：你的网络正在丢失音频';
 
   @override
@@ -237,10 +240,40 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonContinue => '继续';
 
   @override
+  String get commonCopied => '已复制到剪贴板';
+
+  @override
   String get commonDone => '完成';
 
   @override
   String get commonNobodyMatches => '没有匹配的人。';
+
+  @override
+  String get commonRefresh => '刷新';
+
+  @override
+  String get commonRetry => '重试';
+
+  @override
+  String get commonToday => '今天';
+
+  @override
+  String get commonYesterday => '昨天';
+
+  @override
+  String get contactKindFax => '传真';
+
+  @override
+  String get contactKindHome => '住宅';
+
+  @override
+  String get contactKindMobile => '手机';
+
+  @override
+  String get contactKindOther => '其他';
+
+  @override
+  String get contactKindWork => '工作';
 
   @override
   String get decline => '拒接';
@@ -305,7 +338,90 @@ class AppLocalizationsZh extends AppLocalizations {
   String get password => '密码';
 
   @override
+  String get queuesActionFailed => '操作未成功，请重试。';
+
+  @override
+  String get queuesEndBreak => '结束休息';
+
+  @override
+  String get queuesLogInAll => '全部登录';
+
+  @override
+  String get queuesLogOutAll => '全部登出';
+
+  @override
+  String get queuesLoggedIn => '已登录';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return '已登录 $name';
+  }
+
+  @override
+  String get queuesMineFailed => '无法加载你的队列。';
+
+  @override
+  String get queuesOnBreakSince => '休息开始于';
+
+  @override
+  String get queuesStateAvailable => '空闲';
+
+  @override
+  String get queuesStateBusy => '通话中';
+
+  @override
+  String get queuesStateLoggedOut => '已登出';
+
+  @override
+  String get queuesStateOnBreak => '休息中';
+
+  @override
+  String get queuesStateRinging => '振铃中';
+
+  @override
+  String get queuesStateWrapUp => '话后处理';
+
+  @override
+  String get queuesTakeBreak => '休息一下';
+
+  @override
+  String get queuesTitle => '我的队列';
+
+  @override
   String get readOnlyPage => '您可以查看此页面，但无法更改。';
+
+  @override
+  String get recentAddContact => '添加到联系人';
+
+  @override
+  String get recentAll => '全部';
+
+  @override
+  String get recentCallBack => '回拨';
+
+  @override
+  String get recentContactsDenied => '请在手机设置中允许访问联系人以保存此号码。';
+
+  @override
+  String get recentCopyNumber => '复制号码';
+
+  @override
+  String get recentDetailFailed => '无法加载通话详情。';
+
+  @override
+  String get recentEarpiece => '听筒';
+
+  @override
+  String get recentElsewhere => '由他人接听';
+
+  @override
+  String get recentEmptyIncoming => '没有来电。';
+
+  @override
+  String get recentEmptyMissed => '没有未接来电。';
+
+  @override
+  String get recentEmptyOutgoing => '没有去电。';
 
   @override
   String get recentEmptyText => '你在任何设备上拨打和接听的电话都会显示在这里。';
@@ -314,7 +430,119 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recentEmptyTitle => '还没有通话';
 
   @override
+  String get recentFactCall => '通话';
+
+  @override
+  String get recentFactDevice => '设备';
+
+  @override
+  String get recentFactLength => '时长';
+
+  @override
+  String get recentFactLine => '线路';
+
+  @override
+  String get recentFactQuality => '质量';
+
+  @override
+  String get recentFactQueue => '队列';
+
+  @override
+  String get recentFactWhen => '时间';
+
+  @override
+  String get recentHiddenNumber => '隐藏号码';
+
+  @override
+  String get recentIncoming => '来电';
+
+  @override
+  String recentKindIncoming(String number) {
+    return '来电，$number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return '经由 $line 来电';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return '未接，$number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return '去电，$number';
+  }
+
+  @override
+  String get recentLoadFailed => '无法加载通话。';
+
+  @override
+  String get recentLoadMore => '加载更多';
+
+  @override
+  String get recentMissed => '未接';
+
+  @override
+  String get recentNoExtension => '你的账号还没有分机号。';
+
+  @override
   String get recentOpenDialPad => '打开拨号盘';
+
+  @override
+  String get recentOutgoing => '去电';
+
+  @override
+  String get recentPause => '暂停';
+
+  @override
+  String get recentPlay => '播放';
+
+  @override
+  String get recentPlayerFailed => '无法播放音频。';
+
+  @override
+  String get recentPosition => '位置';
+
+  @override
+  String get recentRecordingForbidden => '你无法在此服务器上收听录音。';
+
+  @override
+  String get recentRecordingProcessing => '正在准备录音。';
+
+  @override
+  String get recentRecordingTitle => '录音';
+
+  @override
+  String get recentSavedContact => '已保存到联系人';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return '说话人 $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => '摘要';
+
+  @override
+  String get recentTranscribe => '转写';
+
+  @override
+  String get recentTranscriptLoadFailed => '无法加载转写。';
+
+  @override
+  String get recentTranscriptNone => '没有转写。';
+
+  @override
+  String get recentTranscriptPending => '正在生成转写。';
+
+  @override
+  String get recentTranscriptSilent => '没有人说话。';
+
+  @override
+  String get recentTranscriptTitle => '转写';
 
   @override
   String get record => '录音';
@@ -514,16 +742,111 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tabsRecent => '最近';
 
   @override
+  String tabsRecentCount(String count) {
+    return '最近 ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return '最近，$count 个未接来电';
+  }
+
+  @override
   String get tabsTeam => '团队';
 
   @override
   String get tabsVoicemail => '语音信箱';
 
   @override
+  String get teamAllDepartments => '所有部门';
+
+  @override
+  String get teamChatAction => '聊天';
+
+  @override
+  String get teamDepartment => '部门';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department，分机 $number';
+  }
+
+  @override
   String get teamEmptyText => '你的同事及其状态会显示在这里。';
 
   @override
   String get teamEmptyTitle => '没有可显示的同事';
+
+  @override
+  String get teamEveryone => '所有人';
+
+  @override
+  String teamExtensionLine(String number) {
+    return '分机 $number';
+  }
+
+  @override
+  String get teamFavourite => '收藏';
+
+  @override
+  String get teamFavouriteFailed => '无法保存收藏。请重试。';
+
+  @override
+  String get teamFavourites => '收藏';
+
+  @override
+  String get teamFavouritesOnly => '仅显示收藏';
+
+  @override
+  String get teamLoadFailed => '无法加载同事。';
+
+  @override
+  String get teamNobodyMatches => '团队中没有匹配项。';
+
+  @override
+  String get teamNumbers => '号码';
+
+  @override
+  String get teamPresenceOffline => '离线';
+
+  @override
+  String get teamPresenceOnCall => '通话中';
+
+  @override
+  String get teamPresenceOnHold => '保持中';
+
+  @override
+  String get teamPresenceRinging => '响铃中';
+
+  @override
+  String get teamQueueBreak => '休息中';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state，无人等待';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state，$count 人等待';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active/$total 已激活';
+  }
+
+  @override
+  String get teamSearch => '搜索团队';
+
+  @override
+  String get teamStatusCustom1 => '午餐';
+
+  @override
+  String get teamStatusCustom2 => '出差';
+
+  @override
+  String get teamStatusNote => '状态';
 
   @override
   String get themeDark => '深色';
@@ -1114,6 +1437,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get callWeak => '連線較弱';
 
   @override
+  String get callWeakDelay => '連線較弱：你的聲音延遲抵達';
+
+  @override
   String get callWeakNote => '連線較弱：你的網路正在遺失聲音';
 
   @override
@@ -1145,10 +1471,40 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get commonContinue => '繼續';
 
   @override
+  String get commonCopied => '已複製到剪貼板';
+
+  @override
   String get commonDone => '完成';
 
   @override
   String get commonNobodyMatches => '沒有符合的人。';
+
+  @override
+  String get commonRefresh => '重新整理';
+
+  @override
+  String get commonRetry => '重試';
+
+  @override
+  String get commonToday => '今天';
+
+  @override
+  String get commonYesterday => '昨天';
+
+  @override
+  String get contactKindFax => '傳真';
+
+  @override
+  String get contactKindHome => '住家';
+
+  @override
+  String get contactKindMobile => '手機';
+
+  @override
+  String get contactKindOther => '其他';
+
+  @override
+  String get contactKindWork => '公司';
 
   @override
   String get decline => '拒接';
@@ -1186,7 +1542,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get dialNothingTyped => '尚未輸入';
 
   @override
-  String get dialPad => '撥號盤';
+  String get dialPad => '撥號鍵盤';
 
   @override
   String get dialPlaceholder => '輸入姓名或號碼';
@@ -1213,7 +1569,90 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get password => '密碼';
 
   @override
+  String get queuesActionFailed => '操作未成功，請再試一次。';
+
+  @override
+  String get queuesEndBreak => '結束休息';
+
+  @override
+  String get queuesLogInAll => '全部登入';
+
+  @override
+  String get queuesLogOutAll => '全部登出';
+
+  @override
+  String get queuesLoggedIn => '已登入';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return '已登入 $name';
+  }
+
+  @override
+  String get queuesMineFailed => '無法載入你的佇列。';
+
+  @override
+  String get queuesOnBreakSince => '休息開始於';
+
+  @override
+  String get queuesStateAvailable => '空閒';
+
+  @override
+  String get queuesStateBusy => '通話中';
+
+  @override
+  String get queuesStateLoggedOut => '已登出';
+
+  @override
+  String get queuesStateOnBreak => '休息中';
+
+  @override
+  String get queuesStateRinging => '響鈴中';
+
+  @override
+  String get queuesStateWrapUp => '話後處理';
+
+  @override
+  String get queuesTakeBreak => '休息一下';
+
+  @override
+  String get queuesTitle => '我的佇列';
+
+  @override
   String get readOnlyPage => '您可以檢視此頁面，但無法變更。';
+
+  @override
+  String get recentAddContact => '加入聯絡人';
+
+  @override
+  String get recentAll => '全部';
+
+  @override
+  String get recentCallBack => '回撥';
+
+  @override
+  String get recentContactsDenied => '請在手機設定中允許存取聯絡人以儲存此號碼。';
+
+  @override
+  String get recentCopyNumber => '複製號碼';
+
+  @override
+  String get recentDetailFailed => '無法載入通話詳細資料。';
+
+  @override
+  String get recentEarpiece => '聽筒';
+
+  @override
+  String get recentElsewhere => '由他人接聽';
+
+  @override
+  String get recentEmptyIncoming => '沒有來電。';
+
+  @override
+  String get recentEmptyMissed => '沒有未接來電。';
+
+  @override
+  String get recentEmptyOutgoing => '沒有去電。';
 
   @override
   String get recentEmptyText => '你在任何裝置上撥打和接聽的電話都會顯示在這裡。';
@@ -1222,7 +1661,119 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get recentEmptyTitle => '還沒有通話';
 
   @override
+  String get recentFactCall => '通話';
+
+  @override
+  String get recentFactDevice => '裝置';
+
+  @override
+  String get recentFactLength => '長度';
+
+  @override
+  String get recentFactLine => '線路';
+
+  @override
+  String get recentFactQuality => '品質';
+
+  @override
+  String get recentFactQueue => '佇列';
+
+  @override
+  String get recentFactWhen => '時間';
+
+  @override
+  String get recentHiddenNumber => '隱藏號碼';
+
+  @override
+  String get recentIncoming => '來電';
+
+  @override
+  String recentKindIncoming(String number) {
+    return '來電，$number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return '經由 $line 來電';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return '未接，$number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return '去電，$number';
+  }
+
+  @override
+  String get recentLoadFailed => '無法載入通話。';
+
+  @override
+  String get recentLoadMore => '載入更多';
+
+  @override
+  String get recentMissed => '未接';
+
+  @override
+  String get recentNoExtension => '你的帳號還沒有分機號碼。';
+
+  @override
   String get recentOpenDialPad => '開啟撥號鍵盤';
+
+  @override
+  String get recentOutgoing => '撥出';
+
+  @override
+  String get recentPause => '暫停';
+
+  @override
+  String get recentPlay => '播放';
+
+  @override
+  String get recentPlayerFailed => '無法播放音訊。';
+
+  @override
+  String get recentPosition => '位置';
+
+  @override
+  String get recentRecordingForbidden => '你無法在此伺服器上收聽錄音。';
+
+  @override
+  String get recentRecordingProcessing => '正在準備錄音。';
+
+  @override
+  String get recentRecordingTitle => '錄音';
+
+  @override
+  String get recentSavedContact => '已儲存到聯絡人';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return '說話者 $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => '摘要';
+
+  @override
+  String get recentTranscribe => '轉寫';
+
+  @override
+  String get recentTranscriptLoadFailed => '無法載入逐字稿。';
+
+  @override
+  String get recentTranscriptNone => '沒有逐字稿。';
+
+  @override
+  String get recentTranscriptPending => '正在製作逐字稿。';
+
+  @override
+  String get recentTranscriptSilent => '沒有人說話。';
+
+  @override
+  String get recentTranscriptTitle => '逐字稿';
 
   @override
   String get record => '錄音';
@@ -1422,16 +1973,111 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get tabsRecent => '最近';
 
   @override
+  String tabsRecentCount(String count) {
+    return '最近 ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return '最近，$count 通未接來電';
+  }
+
+  @override
   String get tabsTeam => '團隊';
 
   @override
   String get tabsVoicemail => '語音信箱';
 
   @override
+  String get teamAllDepartments => '所有部門';
+
+  @override
+  String get teamChatAction => '聊天';
+
+  @override
+  String get teamDepartment => '部門';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department，分機 $number';
+  }
+
+  @override
   String get teamEmptyText => '你的同事及其狀態會顯示在這裡。';
 
   @override
   String get teamEmptyTitle => '沒有可顯示的同事';
+
+  @override
+  String get teamEveryone => '所有人';
+
+  @override
+  String teamExtensionLine(String number) {
+    return '分機 $number';
+  }
+
+  @override
+  String get teamFavourite => '最愛';
+
+  @override
+  String get teamFavouriteFailed => '無法儲存最愛。請重試。';
+
+  @override
+  String get teamFavourites => '最愛';
+
+  @override
+  String get teamFavouritesOnly => '僅顯示最愛';
+
+  @override
+  String get teamLoadFailed => '無法載入同事。';
+
+  @override
+  String get teamNobodyMatches => '團隊中沒有符合的項目。';
+
+  @override
+  String get teamNumbers => '號碼';
+
+  @override
+  String get teamPresenceOffline => '離線';
+
+  @override
+  String get teamPresenceOnCall => '通話中';
+
+  @override
+  String get teamPresenceOnHold => '保留中';
+
+  @override
+  String get teamPresenceRinging => '響鈴中';
+
+  @override
+  String get teamQueueBreak => '休息中';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state，無人等待';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state，$count 人等待';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active/$total 已啟用';
+  }
+
+  @override
+  String get teamSearch => '搜尋團隊';
+
+  @override
+  String get teamStatusCustom1 => '午餐';
+
+  @override
+  String get teamStatusCustom2 => '出差';
+
+  @override
+  String get teamStatusNote => '狀態';
 
   @override
   String get themeDark => '深色';

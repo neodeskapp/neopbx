@@ -1,38 +1,83 @@
 /**
- * The bridge of the app's own pages (the first start, the settings and
- * the incoming call window), which come from the app itself through its
- * scheme. The main process answers only these pages.
+ * The bridge of the app's own windows (setup, settings, incoming call, link
+ * confirmation, HID chooser and screen picker), served from neopbx-app://pages/.
+ * The main process answers these channels only from tracked app-page windows.
  */
 
 import { contextBridge, ipcRenderer } from 'electron';
-import { CHANNEL, readCallAction, readState } from './bridge.ts';
+import { CHANNEL, readIncomingAction, readSystemId } from './bridge.ts';
 
-if (location.protocol === 'neopbx-app:') {
+if (window === window.top && location.protocol === 'neopbx-app:' && location.host === 'pages') {
 	contextBridge.exposeInMainWorld('neopbxApp', {
-		/** The texts of the system's language, its code and direction */
 		texts: (): Promise<unknown> => ipcRenderer.invoke('neopbx:texts'),
-		/** Checks an address: { ok, origin, version } or { ok: false, error } */
 		check: (address: unknown): Promise<unknown> =>
 			ipcRenderer.invoke('neopbx:check', String(address).slice(0, 2048)),
-		/** Uses the checked server and opens it */
-		connect: (origin: unknown): Promise<unknown> =>
-			ipcRenderer.invoke('neopbx:connect', String(origin).slice(0, 2048)),
-		/** The settings and what the app is */
+		connect: (origin: unknown, name?: unknown): Promise<unknown> =>
+			ipcRenderer.invoke(
+				'neopbx:connect',
+				String(origin).slice(0, 2048),
+				typeof name === 'string' ? name.slice(0, 120) : ''
+			),
 		settings: (): Promise<unknown> => ipcRenderer.invoke('neopbx:settings'),
-		/** Saves some settings; answers { ok } or { ok: false, error } */
 		saveSettings: (v: unknown): Promise<unknown> => ipcRenderer.invoke('neopbx:save-settings', v),
-		/** The incoming call window: the calls that ring */
+		switchSystem: (id: unknown): Promise<unknown> => {
+			const sid = readSystemId(id);
+			return sid ? ipcRenderer.invoke('neopbx:system-switch', sid) : Promise.resolve({ ok: false });
+		},
+		renameSystem: (id: unknown, name: unknown): Promise<unknown> => {
+			const sid = readSystemId(id);
+			return sid
+				? ipcRenderer.invoke('neopbx:system-rename', sid, String(name ?? '').slice(0, 120))
+				: Promise.resolve({ ok: false, error: 'not_found' });
+		},
+		moveSystem: (id: unknown, delta: unknown): Promise<unknown> => {
+			const sid = readSystemId(id);
+			return sid && (delta === -1 || delta === 1)
+				? ipcRenderer.invoke('neopbx:system-move', sid, delta)
+				: Promise.resolve({ ok: false });
+		},
+		removeSystem: (id: unknown): Promise<unknown> => {
+			const sid = readSystemId(id);
+			return sid ? ipcRenderer.invoke('neopbx:system-remove', sid) : Promise.resolve({ ok: false });
+		},
+		saveDiagnostics: (): Promise<unknown> => ipcRenderer.invoke('neopbx:save-diagnostics'),
 		onRinging(listener: unknown): void {
 			if (typeof listener !== 'function') return;
 			ipcRenderer.on(CHANNEL.incomingShow, (_e, v: unknown) => {
-				const s = readState({ registration: 'registered', in_call: false, ringing: v });
-				if (s) (listener as (r: unknown) => void)(s.ringing);
+				if (Array.isArray(v)) (listener as (r: unknown) => void)(v);
 			});
 		},
-		/** Answer or Decline in the incoming call window */
 		callAction(v: unknown): void {
-			const a = readCallAction(v);
+			const a = readIncomingAction(v);
 			if (a) ipcRenderer.send(CHANNEL.incomingAction, a);
+		},
+		onLinkPrompt(listener: unknown): void {
+			if (typeof listener !== 'function') return;
+			ipcRenderer.on(CHANNEL.linkShow, (_e, v: unknown) => {
+				if (v && typeof v === 'object') (listener as (p: unknown) => void)(v);
+			});
+		},
+		linkDecision(d: unknown): void {
+			if (!d || typeof d !== 'object') return;
+			ipcRenderer.send(CHANNEL.linkAction, d);
+		},
+		onHidDevices(listener: unknown): void {
+			if (typeof listener !== 'function') return;
+			ipcRenderer.on(CHANNEL.hidDevices, (_e, v: unknown) => {
+				if (v && typeof v === 'object') (listener as (p: unknown) => void)(v);
+			});
+		},
+		pickHidDevice(deviceId: unknown): void {
+			ipcRenderer.send(CHANNEL.hidPick, typeof deviceId === 'string' ? deviceId.slice(0, 256) : null);
+		},
+		onScreenSources(listener: unknown): void {
+			if (typeof listener !== 'function') return;
+			ipcRenderer.on(CHANNEL.screenSources, (_e, v: unknown) => {
+				if (v && typeof v === 'object') (listener as (p: unknown) => void)(v);
+			});
+		},
+		pickScreenSource(choice: unknown): void {
+			ipcRenderer.send(CHANNEL.screenPick, choice && typeof choice === 'object' ? choice : null);
 		}
 	});
 }

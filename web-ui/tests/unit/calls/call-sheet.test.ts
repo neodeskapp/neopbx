@@ -60,3 +60,27 @@ test('a call that is still up shows a dash for its end, and its answer time', as
 	expect(fact('Ended').querySelector('time')).toBeNull();
 	expect(fact('Ended').textContent?.trim()).not.toBe('');
 });
+
+test('a leg that sent its quality shows the level, the reason and the worst ten seconds', async () => {
+	const en = JSON.parse(
+		fs.readFileSync(
+			path.resolve(__dirname, '../../../../neopbx-server/console/static/files/lang/en.json'),
+			'utf8'
+		)
+	);
+	setStrings('en', 'ltr', en);
+	await show(answered);
+	const level = await screen.findByTestId('leg-quality');
+	expect(level).toHaveAttribute('data-level', 'fair');
+	expect(level).toHaveTextContent('Fair connection: high packet loss');
+	expect(fact('Worst 10 seconds')).toHaveTextContent('From 1:36: score 2.41, high packet loss');
+	expect(fact('Time at each level')).toHaveTextContent('Good 62%, fair 24%, poor 14%');
+	// Only the leg with a summary gets a section
+	expect(screen.getAllByTestId('leg-quality')).toHaveLength(1);
+});
+
+test('a call without a summary has no quality section', async () => {
+	await show(fixture);
+	await screen.findByText('Not answered');
+	expect(screen.queryByTestId('leg-quality')).toBeNull();
+});

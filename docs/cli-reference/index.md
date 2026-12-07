@@ -28,7 +28,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [roles](roles.md) | Built-in and custom roles with their permissions. | 7 |
 | [server](server.md) | The server itself: whether it runs, its version, its API description, its languages and its metrics. | 5 |
 | [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 3 |
-| [settings](settings.md) | Server settings: general, network for calls, appearance, sign-in. | 15 |
+| [settings](settings.md) | Server settings: general, network for calls, appearance, sign-in. | 17 |
 | [users](users.md) | Accounts: create, change, disable, delete, and their system role. | 11 |
 | [backups](backups.md) | Backups of the whole server: make, download, restore and delete them, their schedule and the targets they are copied to. | 15 |
 | [phones](phones.md) | Desk phones: provisioning, keys, resync and reboot, the fetch log, models and vendors. | 22 |
@@ -58,6 +58,8 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [hot-desking](hot-desking.md) | Shared desk phones people log in at with a dial code and their PIN. | 10 |
 | [phonebook](phonebook.md) | The personal and the company phonebooks: people and companies outside the phone system. | 8 |
 | [webcaller](webcaller.md) | The web caller: what it offers you, the browsers that get your calls by push, and the push settings. | 7 |
+| [my-devices](my-devices.md) | Your own devices: the browsers, desktop apps and phone apps you call from, and the desk phones of your extension. | 3 |
+| [my-calls](my-calls.md) | Your live calls on all your devices, and moving one to another device of yours. | 3 |
 | [recordings](recordings.md) | Call recordings: list, play, download and delete them, and the recording settings. | 7 |
 | [recording-rules](recording-rules.md) | Recording rules: which calls are recorded, with announcement, control and retention. | 5 |
 | [speech](speech.md) | Transcripts, summaries and the speech engines: the local engine and an OpenAI-compatible service. | 15 |

@@ -74,7 +74,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get callControls => 'Gespreksbediening';
+  String get callControls => 'Gespreksknoppen';
 
   @override
   String get callFindColleague => 'Collega zoeken';
@@ -207,6 +207,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callWeak => 'Zwakke verbinding';
 
   @override
+  String get callWeakDelay => 'Zwakke verbinding: je stem komt te laat aan';
+
+  @override
   String get callWeakNote => 'Zwakke verbinding: je netwerk verliest geluid';
 
   @override
@@ -238,10 +241,40 @@ class AppLocalizationsNl extends AppLocalizations {
   String get commonContinue => 'Doorgaan';
 
   @override
+  String get commonCopied => 'Gekopieerd naar klembord';
+
+  @override
   String get commonDone => 'Klaar';
 
   @override
   String get commonNobodyMatches => 'Niemand komt overeen.';
+
+  @override
+  String get commonRefresh => 'Vernieuwen';
+
+  @override
+  String get commonRetry => 'Opnieuw proberen';
+
+  @override
+  String get commonToday => 'Vandaag';
+
+  @override
+  String get commonYesterday => 'Gisteren';
+
+  @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Thuis';
+
+  @override
+  String get contactKindMobile => 'Mobiel';
+
+  @override
+  String get contactKindOther => 'Overig';
+
+  @override
+  String get contactKindWork => 'Werk';
 
   @override
   String get decline => 'Weigeren';
@@ -279,7 +312,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dialNothingTyped => 'Niets getypt';
 
   @override
-  String get dialPad => 'Kiestoetsen';
+  String get dialPad => 'Kiesblok';
 
   @override
   String get dialPlaceholder => 'Typ een naam of nummer';
@@ -291,7 +324,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dialStar => 'Ster';
 
   @override
-  String get hold => 'Wachtstand';
+  String get hold => 'In de wacht';
 
   @override
   String get keypad => 'Toetsenblok';
@@ -306,7 +339,90 @@ class AppLocalizationsNl extends AppLocalizations {
   String get password => 'Wachtwoord';
 
   @override
+  String get queuesActionFailed => 'Dat lukte niet. Probeer het opnieuw.';
+
+  @override
+  String get queuesEndBreak => 'Pauze beëindigen';
+
+  @override
+  String get queuesLogInAll => 'Overal aanmelden';
+
+  @override
+  String get queuesLogOutAll => 'Overal afmelden';
+
+  @override
+  String get queuesLoggedIn => 'Aangemeld';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Aangemeld bij $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Je wachtrijen konden niet worden geladen.';
+
+  @override
+  String get queuesOnBreakSince => 'Pauze sinds';
+
+  @override
+  String get queuesStateAvailable => 'Vrij';
+
+  @override
+  String get queuesStateBusy => 'In gesprek';
+
+  @override
+  String get queuesStateLoggedOut => 'Afgemeld';
+
+  @override
+  String get queuesStateOnBreak => 'Pauze';
+
+  @override
+  String get queuesStateRinging => 'Gaat over';
+
+  @override
+  String get queuesStateWrapUp => 'Nawerk';
+
+  @override
+  String get queuesTakeBreak => 'Pauze nemen';
+
+  @override
+  String get queuesTitle => 'Mijn wachtrijen';
+
+  @override
   String get readOnlyPage => 'U kunt deze pagina bekijken, maar niet wijzigen.';
+
+  @override
+  String get recentAddContact => 'Toevoegen aan contacten';
+
+  @override
+  String get recentAll => 'Alle';
+
+  @override
+  String get recentCallBack => 'Terugbellen';
+
+  @override
+  String get recentContactsDenied => 'Geef toegang tot contacten in de telefooninstellingen om dit nummer op te slaan.';
+
+  @override
+  String get recentCopyNumber => 'Nummer kopiëren';
+
+  @override
+  String get recentDetailFailed => 'De details van het gesprek konden niet worden geladen.';
+
+  @override
+  String get recentEarpiece => 'Oorstuk';
+
+  @override
+  String get recentElsewhere => 'Door iemand anders aangenomen';
+
+  @override
+  String get recentEmptyIncoming => 'Geen inkomende gesprekken.';
+
+  @override
+  String get recentEmptyMissed => 'Geen gemiste gesprekken.';
+
+  @override
+  String get recentEmptyOutgoing => 'Geen uitgaande gesprekken.';
 
   @override
   String get recentEmptyText => 'Gesprekken die je op een van je apparaten voert en aanneemt, verschijnen hier.';
@@ -315,7 +431,119 @@ class AppLocalizationsNl extends AppLocalizations {
   String get recentEmptyTitle => 'Nog geen gesprekken';
 
   @override
+  String get recentFactCall => 'Gesprek';
+
+  @override
+  String get recentFactDevice => 'Apparaat';
+
+  @override
+  String get recentFactLength => 'Duur';
+
+  @override
+  String get recentFactLine => 'Lijn';
+
+  @override
+  String get recentFactQuality => 'Kwaliteit';
+
+  @override
+  String get recentFactQueue => 'Wachtrij';
+
+  @override
+  String get recentFactWhen => 'Wanneer';
+
+  @override
+  String get recentHiddenNumber => 'Verborgen nummer';
+
+  @override
+  String get recentIncoming => 'Inkomend';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Inkomend, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Inkomend op $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Gemist, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Uitgaand, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'De gesprekken konden niet worden geladen.';
+
+  @override
+  String get recentLoadMore => 'Meer laden';
+
+  @override
+  String get recentMissed => 'Gemist';
+
+  @override
+  String get recentNoExtension => 'Je account heeft nog geen toestelnummer.';
+
+  @override
   String get recentOpenDialPad => 'Toetsenblok openen';
+
+  @override
+  String get recentOutgoing => 'Uitgaand';
+
+  @override
+  String get recentPause => 'Pauzeren';
+
+  @override
+  String get recentPlay => 'Afspelen';
+
+  @override
+  String get recentPlayerFailed => 'Het geluid kon niet worden afgespeeld.';
+
+  @override
+  String get recentPosition => 'Positie';
+
+  @override
+  String get recentRecordingForbidden => 'Je kunt op deze server geen opnamen beluisteren.';
+
+  @override
+  String get recentRecordingProcessing => 'De opname wordt voorbereid.';
+
+  @override
+  String get recentRecordingTitle => 'Opname';
+
+  @override
+  String get recentSavedContact => 'Opgeslagen in contacten';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Spreker $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Samenvatting';
+
+  @override
+  String get recentTranscribe => 'Transcriberen';
+
+  @override
+  String get recentTranscriptLoadFailed => 'De transcriptie kon niet worden geladen.';
+
+  @override
+  String get recentTranscriptNone => 'Er is geen transcriptie.';
+
+  @override
+  String get recentTranscriptPending => 'De transcriptie wordt gemaakt.';
+
+  @override
+  String get recentTranscriptSilent => 'Er werd niets in gezegd.';
+
+  @override
+  String get recentTranscriptTitle => 'Transcriptie';
 
   @override
   String get record => 'Opnemen';
@@ -518,16 +746,111 @@ class AppLocalizationsNl extends AppLocalizations {
   String get tabsRecent => 'Recent';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Recent ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Recent, $count gemist';
+  }
+
+  @override
   String get tabsTeam => 'Team';
 
   @override
   String get tabsVoicemail => 'Voicemail';
 
   @override
+  String get teamAllDepartments => 'Alle afdelingen';
+
+  @override
+  String get teamChatAction => 'Chat';
+
+  @override
+  String get teamDepartment => 'Afdeling';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, toestel $number';
+  }
+
+  @override
   String get teamEmptyText => 'Je collega’s en hun status verschijnen hier.';
 
   @override
   String get teamEmptyTitle => 'Geen collega’s om te tonen';
+
+  @override
+  String get teamEveryone => 'Iedereen';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Toestel $number';
+  }
+
+  @override
+  String get teamFavourite => 'Favoriet';
+
+  @override
+  String get teamFavouriteFailed => 'De favoriet kon niet worden opgeslagen. Probeer het opnieuw.';
+
+  @override
+  String get teamFavourites => 'Favorieten';
+
+  @override
+  String get teamFavouritesOnly => 'Alleen favorieten tonen';
+
+  @override
+  String get teamLoadFailed => 'De collega\'s konden niet worden geladen.';
+
+  @override
+  String get teamNobodyMatches => 'Niemand in het team komt overeen.';
+
+  @override
+  String get teamNumbers => 'Nummers';
+
+  @override
+  String get teamPresenceOffline => 'Offline';
+
+  @override
+  String get teamPresenceOnCall => 'In gesprek';
+
+  @override
+  String get teamPresenceOnHold => 'In de wacht';
+
+  @override
+  String get teamPresenceRinging => 'Gaat over';
+
+  @override
+  String get teamQueueBreak => 'Op pauze';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, niemand in de wacht';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count in de wacht';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active van $total actief';
+  }
+
+  @override
+  String get teamSearch => 'Team doorzoeken';
+
+  @override
+  String get teamStatusCustom1 => 'Lunch';
+
+  @override
+  String get teamStatusCustom2 => 'Zakenreis';
+
+  @override
+  String get teamStatusNote => 'Status';
 
   @override
   String get themeDark => 'Donker';

@@ -10,6 +10,7 @@
 import * as v from 'valibot';
 import { describe, expect, test } from 'vitest';
 import { AccountSettings } from '../../src/lib/api/accountSettings.ts';
+import { CallMove, OwnCall, OwnCallPage, OwnDevice, OwnDevicePage } from '../../src/lib/api/owndevices.ts';
 import { AuditEntry, AuditPage } from '../../src/lib/api/audit.ts';
 import {
 	Call,
@@ -675,6 +676,11 @@ const PAIRS: [string, unknown, string][] = [
 	['CallingSettings', CallingSettings, 'CallingSettings'],
 	['CountryPlan', CountryPlan, 'CountryPlan'],
 	['WebCallerCredentials', WebCallerCredentials, 'WebCallerCredentials'],
+	['OwnDevice', OwnDevice, 'OwnDevice'],
+	['OwnDevicePage', OwnDevicePage, 'OwnDevicePage'],
+	['OwnCall', OwnCall, 'OwnCall'],
+	['OwnCallPage', OwnCallPage, 'OwnCallPage'],
+	['CallMove', CallMove, 'CallMove'],
 	['MonitorParty', MonitorParty, 'MonitorParty'],
 	['MonitorSession', MonitorSession, 'MonitorSession'],
 	['MonitorSessionPage', MonitorSessionPage, 'MonitorSessionPage'],

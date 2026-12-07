@@ -72,9 +72,29 @@
         "kind": "desk_phone",
         "name": "Desk phone",
         "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "301",
+        "extension_id": "<id>",
+        "extension_name": "Ben Schulz",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Firefox on Linux",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "301",
+        "extension_id": "<id>",
+        "extension_name": "Ben Schulz",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Desktop app on fernhill-ben",
+        "registered": false
        }
       ],
-      "devices_on": 1,
+      "devices_on": 3,
       "devices_registered": 0,
       "trunks": null
      },
@@ -302,9 +322,29 @@
         "kind": "sip",
         "name": "Headset softphone",
         "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "301",
+        "extension_id": "<id>",
+        "extension_name": "Ben Schulz",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Firefox on Linux",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "301",
+        "extension_id": "<id>",
+        "extension_name": "Ben Schulz",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Desktop app on fernhill-ben",
+        "registered": false
        }
       ],
-      "devices_on": 6,
+      "devices_on": 8,
       "devices_registered": 0,
       "trunks": [
        {
@@ -559,9 +599,29 @@
         "kind": "desk_phone",
         "name": "Desk by the door",
         "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "301",
+        "extension_id": "<id>",
+        "extension_name": "Ben Schulz",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Firefox on Linux",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "301",
+        "extension_id": "<id>",
+        "extension_name": "Ben Schulz",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Desktop app on fernhill-ben",
+        "registered": false
        }
       ],
-      "devices_on": 20,
+      "devices_on": 22,
       "devices_registered": 0,
       "trunks": [
        {

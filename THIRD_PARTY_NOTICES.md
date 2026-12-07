@@ -120,6 +120,10 @@ The console self-hosts these fonts in `web-ui/static/fonts/`:
   at commit 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7 (font version 2.978), instanced at optical size
   20 by `web-ui/scripts/build-material-symbols.py`; see
   `web-ui/static/fonts/MATERIAL_SYMBOLS_VERSION.txt`.
+- Funnel Display (variable weight), SIL Open Font License 1.1, copyright 2024 The Funnel Project
+  Authors (https://github.com/Dicotype/Funnel), taken unchanged from neodeskapp/branding
+  (`fonts/FunnelDisplay.ttf`). Only the web caller loads it. License text:
+  `web-ui/static/fonts/FunnelDisplay-OFL.txt`.
 
 Language flags in `web-ui/static/img/flags/` are from Twemoji (https://github.com/jdecked/twemoji),
 taken from the `@twemoji/svg` 15.0.0 package. Graphics licensed under CC-BY 4.0
@@ -131,6 +135,7 @@ files are renamed to the language code they stand for; the drawings are unchange
 | Component | Licence | Used for |
 |---|---|---|
 | Electron 45.4.1 | MIT | The app's runtime. It includes Chromium (BSD-3-Clause and the licences listed in `LICENSES.chromium.html`, which ships next to the app's binary) and Node.js (MIT) |
+| IBM Plex Sans (subsetted WOFF2 files copied from `web-ui/static/fonts/`), copyright IBM Corp. | SIL Open Font License 1.1 (`web-ui/static/fonts/IBMPlex-OFL.txt`) | Typography on the app's own setup, settings, alert and picker windows |
 
 Built with these tools, which do not ship in the installers: electron-builder (MIT), esbuild (MIT),
 TypeScript (Apache-2.0), Vitest (MIT), jsdom (MIT) and Playwright (Apache-2.0). The app's icons
@@ -173,3 +178,30 @@ licence page lists every package's licence text, which Flutter collects at build
 | IBM Plex Sans Regular, Medium and SemiBold | SIL Open Font License 1.1 | `apps/mobile/assets/fonts/IBMPlexSans-*.ttf`, notice `OFL-IBMPlexSans.txt`; from IBM/plex |
 | Material icons | Apache-2.0 | The icon font of the Flutter SDK |
 | The NeoPBX logo and app icon | See [TRADEMARKS.md](TRADEMARKS.md) | `apps/mobile/assets/logo/`, the app icons; unchanged files from neodeskapp/branding |
+
+## Mobile call engine (apps/mobile/packages/call_engine)
+
+| Package | Licence | Used for |
+|---|---|---|
+| flutter_webrtc 1.7.0 (with dart_webrtc and webrtc_interface) | MIT | WebRTC peer connections, ICE, DTLS-SRTP and audio capture; links Google's libwebrtc (BSD-3-Clause) |
+| crypto 3.0.8 | BSD-3-Clause | MD5 and SHA-256 digests for SIP Digest authentication |
+| meta 1.19.0 | BSD-3-Clause | Immutability annotations on state models |
+
+Transitive runtime packages pulled by `flutter_webrtc` (including `path_provider`, `synchronized`,
+`logger`, `logging`, `jni`, `objective_c` and `ffi`) are under MIT or BSD-3-Clause. Checked and
+tested with `flutter_lints` (BSD-3-Clause) and `fake_async` (Apache-2.0), which do not ship in the
+package.
+
+## Mobile telecom plugin (apps/mobile/packages/telecom)
+
+| Component | Licence | Used for |
+|---|---|---|
+| meta 1.19.0 | BSD-3-Clause | Dart annotations used by Pigeon generated channel code |
+| androidx.core:core-ktx 1.15.0 | Apache-2.0 | Android CallStyle notifications, foreground service helpers and permission checks |
+| org.jetbrains.kotlinx:kotlinx-coroutines-android 1.10.2 | Apache-2.0 | Kotlin coroutine support for Pigeon async platform channels |
+| com.google.firebase:firebase-messaging 24.1.2 (optional) | Apache-2.0 | Android push wake receiver; compiled in only when the host app supplies `google-services.json` |
+
+Built and tested with tools that do not ship in the plugin: pigeon 29.2.0 (BSD-3-Clause),
+flutter_lints 6.0.0 (BSD-3-Clause), material_ui 1.12.0 (BSD-3-Clause, example app only),
+kotlin-test (Apache-2.0), kotlinx-coroutines-test 1.10.2 (Apache-2.0), JUnit Jupiter 5.12.2
+(EPL-2.0) and AndroidX Test 1.2.1 / 1.6.1 / 1.6.2 (Apache-2.0).

@@ -74,7 +74,7 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
-  String get callControls => 'ปุ่มควบคุมสาย';
+  String get callControls => 'ปุ่มควบคุมการโทร';
 
   @override
   String get callFindColleague => 'ค้นหาเพื่อนร่วมงาน';
@@ -207,6 +207,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callWeak => 'การเชื่อมต่ออ่อน';
 
   @override
+  String get callWeakDelay => 'การเชื่อมต่ออ่อน: เสียงของคุณไปถึงช้า';
+
+  @override
   String get callWeakNote => 'การเชื่อมต่ออ่อน: เครือข่ายของคุณทำเสียงหาย';
 
   @override
@@ -238,10 +241,40 @@ class AppLocalizationsTh extends AppLocalizations {
   String get commonContinue => 'ดำเนินการต่อ';
 
   @override
+  String get commonCopied => 'คัดลอกไปยังคลิปบอร์ดแล้ว';
+
+  @override
   String get commonDone => 'เสร็จ';
 
   @override
   String get commonNobodyMatches => 'ไม่มีใครตรงกัน';
+
+  @override
+  String get commonRefresh => 'รีเฟรช';
+
+  @override
+  String get commonRetry => 'ลองอีกครั้ง';
+
+  @override
+  String get commonToday => 'วันนี้';
+
+  @override
+  String get commonYesterday => 'เมื่อวาน';
+
+  @override
+  String get contactKindFax => 'แฟกซ์';
+
+  @override
+  String get contactKindHome => 'บ้าน';
+
+  @override
+  String get contactKindMobile => 'มือถือ';
+
+  @override
+  String get contactKindOther => 'อื่นๆ';
+
+  @override
+  String get contactKindWork => 'ที่ทำงาน';
 
   @override
   String get decline => 'ปฏิเสธ';
@@ -279,7 +312,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get dialNothingTyped => 'ยังไม่ได้พิมพ์';
 
   @override
-  String get dialPad => 'แป้นโทร';
+  String get dialPad => 'แป้นหมุนหมายเลข';
 
   @override
   String get dialPlaceholder => 'พิมพ์ชื่อหรือหมายเลข';
@@ -294,7 +327,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get hold => 'พักสาย';
 
   @override
-  String get keypad => 'แป้นกด';
+  String get keypad => 'แป้นตัวเลข';
 
   @override
   String get microphone => 'ไมโครโฟน';
@@ -306,7 +339,90 @@ class AppLocalizationsTh extends AppLocalizations {
   String get password => 'รหัสผ่าน';
 
   @override
+  String get queuesActionFailed => 'ไม่สำเร็จ ลองอีกครั้ง';
+
+  @override
+  String get queuesEndBreak => 'สิ้นสุดการพัก';
+
+  @override
+  String get queuesLogInAll => 'ลงชื่อเข้าทั้งหมด';
+
+  @override
+  String get queuesLogOutAll => 'ลงชื่อออกทั้งหมด';
+
+  @override
+  String get queuesLoggedIn => 'ลงชื่อเข้าแล้ว';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'ลงชื่อเข้า $name แล้ว';
+  }
+
+  @override
+  String get queuesMineFailed => 'โหลดคิวของคุณไม่ได้';
+
+  @override
+  String get queuesOnBreakSince => 'พักตั้งแต่';
+
+  @override
+  String get queuesStateAvailable => 'ว่าง';
+
+  @override
+  String get queuesStateBusy => 'อยู่ในสาย';
+
+  @override
+  String get queuesStateLoggedOut => 'ลงชื่อออกแล้ว';
+
+  @override
+  String get queuesStateOnBreak => 'พักอยู่';
+
+  @override
+  String get queuesStateRinging => 'กำลังดัง';
+
+  @override
+  String get queuesStateWrapUp => 'สรุปงานหลังวางสาย';
+
+  @override
+  String get queuesTakeBreak => 'พัก';
+
+  @override
+  String get queuesTitle => 'คิวของฉัน';
+
+  @override
   String get readOnlyPage => 'คุณดูหน้านี้ได้ แต่เปลี่ยนแปลงไม่ได้';
+
+  @override
+  String get recentAddContact => 'เพิ่มในรายชื่อ';
+
+  @override
+  String get recentAll => 'ทั้งหมด';
+
+  @override
+  String get recentCallBack => 'โทรกลับ';
+
+  @override
+  String get recentContactsDenied => 'อนุญาตการเข้าถึงรายชื่อในการตั้งค่าโทรศัพท์เพื่อบันทึกหมายเลขนี้';
+
+  @override
+  String get recentCopyNumber => 'คัดลอกหมายเลข';
+
+  @override
+  String get recentDetailFailed => 'โหลดรายละเอียดการโทรไม่ได้';
+
+  @override
+  String get recentEarpiece => 'ลำโพงแนบหู';
+
+  @override
+  String get recentElsewhere => 'มีคนอื่นรับสาย';
+
+  @override
+  String get recentEmptyIncoming => 'ไม่มีสายเรียกเข้า';
+
+  @override
+  String get recentEmptyMissed => 'ไม่มีสายที่ไม่ได้รับ';
+
+  @override
+  String get recentEmptyOutgoing => 'ไม่มีสายโทรออก';
 
   @override
   String get recentEmptyText => 'การโทรที่คุณโทรออกและรับสายในอุปกรณ์ใดก็ตามจะแสดงที่นี่';
@@ -315,10 +431,122 @@ class AppLocalizationsTh extends AppLocalizations {
   String get recentEmptyTitle => 'ยังไม่มีการโทร';
 
   @override
+  String get recentFactCall => 'สาย';
+
+  @override
+  String get recentFactDevice => 'อุปกรณ์';
+
+  @override
+  String get recentFactLength => 'ความยาว';
+
+  @override
+  String get recentFactLine => 'สาย';
+
+  @override
+  String get recentFactQuality => 'คุณภาพ';
+
+  @override
+  String get recentFactQueue => 'คิว';
+
+  @override
+  String get recentFactWhen => 'เมื่อไร';
+
+  @override
+  String get recentHiddenNumber => 'หมายเลขที่ซ่อน';
+
+  @override
+  String get recentIncoming => 'สายเข้า';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'สายเข้า, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'สายเข้าทาง $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'ไม่ได้รับสาย, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'โทรออก, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'ไม่สามารถโหลดรายการโทรได้';
+
+  @override
+  String get recentLoadMore => 'โหลดเพิ่มเติม';
+
+  @override
+  String get recentMissed => 'ไม่ได้รับ';
+
+  @override
+  String get recentNoExtension => 'บัญชีของคุณยังไม่มีหมายเลขภายใน';
+
+  @override
   String get recentOpenDialPad => 'เปิดแป้นกด';
 
   @override
-  String get record => 'บันทึก';
+  String get recentOutgoing => 'สายออก';
+
+  @override
+  String get recentPause => 'หยุดชั่วคราว';
+
+  @override
+  String get recentPlay => 'เล่น';
+
+  @override
+  String get recentPlayerFailed => 'เล่นเสียงไม่ได้';
+
+  @override
+  String get recentPosition => 'ตำแหน่ง';
+
+  @override
+  String get recentRecordingForbidden => 'คุณไม่สามารถฟังการบันทึกเสียงบนเซิร์ฟเวอร์นี้ได้';
+
+  @override
+  String get recentRecordingProcessing => 'กำลังเตรียมการบันทึกเสียง';
+
+  @override
+  String get recentRecordingTitle => 'การบันทึก';
+
+  @override
+  String get recentSavedContact => 'บันทึกในรายชื่อแล้ว';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'ผู้พูด $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'สรุป';
+
+  @override
+  String get recentTranscribe => 'ถอดความ';
+
+  @override
+  String get recentTranscriptLoadFailed => 'โหลดข้อความถอดความไม่ได้';
+
+  @override
+  String get recentTranscriptNone => 'ไม่มีข้อความถอดความ';
+
+  @override
+  String get recentTranscriptPending => 'กำลังสร้างข้อความถอดความ';
+
+  @override
+  String get recentTranscriptSilent => 'ไม่มีใครพูด';
+
+  @override
+  String get recentTranscriptTitle => 'ข้อความถอดความ';
+
+  @override
+  String get record => 'บันทึกเสียง';
 
   @override
   String get recoveryCode => 'รหัสกู้คืน';
@@ -515,16 +743,111 @@ class AppLocalizationsTh extends AppLocalizations {
   String get tabsRecent => 'ล่าสุด';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'ล่าสุด ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'ล่าสุด, ไม่ได้รับสาย $count';
+  }
+
+  @override
   String get tabsTeam => 'ทีม';
 
   @override
   String get tabsVoicemail => 'ข้อความเสียง';
 
   @override
+  String get teamAllDepartments => 'ทุกแผนก';
+
+  @override
+  String get teamChatAction => 'แชท';
+
+  @override
+  String get teamDepartment => 'แผนก';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, ภายใน $number';
+  }
+
+  @override
   String get teamEmptyText => 'เพื่อนร่วมงานและสถานะของพวกเขาจะแสดงที่นี่';
 
   @override
   String get teamEmptyTitle => 'ไม่มีเพื่อนร่วมงานที่จะแสดง';
+
+  @override
+  String get teamEveryone => 'ทุกคน';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'ภายใน $number';
+  }
+
+  @override
+  String get teamFavourite => 'รายการโปรด';
+
+  @override
+  String get teamFavouriteFailed => 'ไม่สามารถบันทึกรายการโปรดได้ ลองอีกครั้ง';
+
+  @override
+  String get teamFavourites => 'รายการโปรด';
+
+  @override
+  String get teamFavouritesOnly => 'แสดงเฉพาะรายการโปรด';
+
+  @override
+  String get teamLoadFailed => 'ไม่สามารถโหลดเพื่อนร่วมงานได้';
+
+  @override
+  String get teamNobodyMatches => 'ไม่มีใครในทีมที่ตรงกัน';
+
+  @override
+  String get teamNumbers => 'หมายเลข';
+
+  @override
+  String get teamPresenceOffline => 'ออฟไลน์';
+
+  @override
+  String get teamPresenceOnCall => 'กำลังคุยสาย';
+
+  @override
+  String get teamPresenceOnHold => 'พักสาย';
+
+  @override
+  String get teamPresenceRinging => 'กำลังดัง';
+
+  @override
+  String get teamQueueBreak => 'กำลังพัก';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, ไม่มีผู้รอสาย';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, รอสาย $count ราย';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return 'เปิดใช้งาน $active จาก $total';
+  }
+
+  @override
+  String get teamSearch => 'ค้นหาในทีม';
+
+  @override
+  String get teamStatusCustom1 => 'พักกลางวัน';
+
+  @override
+  String get teamStatusCustom2 => 'เดินทางไปทำงาน';
+
+  @override
+  String get teamStatusNote => 'สถานะ';
 
   @override
   String get themeDark => 'มืด';

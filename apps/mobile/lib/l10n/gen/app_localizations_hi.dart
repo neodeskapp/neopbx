@@ -207,6 +207,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callWeak => 'कमज़ोर कनेक्शन';
 
   @override
+  String get callWeakDelay => 'कमज़ोर कनेक्शन: आपकी आवाज़ देर से पहुँच रही है';
+
+  @override
   String get callWeakNote => 'कमज़ोर कनेक्शन: आपका नेटवर्क आवाज़ खो रहा है';
 
   @override
@@ -238,10 +241,40 @@ class AppLocalizationsHi extends AppLocalizations {
   String get commonContinue => 'जारी रखें';
 
   @override
+  String get commonCopied => 'क्लिपबोर्ड पर कॉपी किया गया';
+
+  @override
   String get commonDone => 'हो गया';
 
   @override
   String get commonNobodyMatches => 'कोई मेल नहीं खाता.';
+
+  @override
+  String get commonRefresh => 'रीफ़्रेश करें';
+
+  @override
+  String get commonRetry => 'फिर से कोशिश करें';
+
+  @override
+  String get commonToday => 'आज';
+
+  @override
+  String get commonYesterday => 'कल';
+
+  @override
+  String get contactKindFax => 'फ़ैक्स';
+
+  @override
+  String get contactKindHome => 'घर';
+
+  @override
+  String get contactKindMobile => 'मोबाइल';
+
+  @override
+  String get contactKindOther => 'अन्य';
+
+  @override
+  String get contactKindWork => 'काम';
 
   @override
   String get decline => 'अस्वीकार करें';
@@ -306,7 +339,90 @@ class AppLocalizationsHi extends AppLocalizations {
   String get password => 'पासवर्ड';
 
   @override
+  String get queuesActionFailed => 'यह काम नहीं हुआ। फिर से कोशिश करें।';
+
+  @override
+  String get queuesEndBreak => 'ब्रेक खत्म करें';
+
+  @override
+  String get queuesLogInAll => 'सब में लॉग इन';
+
+  @override
+  String get queuesLogOutAll => 'सब से लॉग आउट';
+
+  @override
+  String get queuesLoggedIn => 'लॉग इन';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return '$name में लॉग इन';
+  }
+
+  @override
+  String get queuesMineFailed => 'आपकी कतारें लोड नहीं हो सकीं।';
+
+  @override
+  String get queuesOnBreakSince => 'ब्रेक पर, कब से';
+
+  @override
+  String get queuesStateAvailable => 'खाली';
+
+  @override
+  String get queuesStateBusy => 'कॉल पर';
+
+  @override
+  String get queuesStateLoggedOut => 'लॉग आउट';
+
+  @override
+  String get queuesStateOnBreak => 'ब्रेक पर';
+
+  @override
+  String get queuesStateRinging => 'बज रहा है';
+
+  @override
+  String get queuesStateWrapUp => 'कॉल के बाद का काम';
+
+  @override
+  String get queuesTakeBreak => 'ब्रेक लें';
+
+  @override
+  String get queuesTitle => 'मेरी कतारें';
+
+  @override
   String get readOnlyPage => 'आप यह पेज देख सकते हैं, पर इसे बदल नहीं सकते।';
+
+  @override
+  String get recentAddContact => 'संपर्कों में जोड़ें';
+
+  @override
+  String get recentAll => 'सभी';
+
+  @override
+  String get recentCallBack => 'वापस कॉल करें';
+
+  @override
+  String get recentContactsDenied => 'इस नंबर को सहेजने के लिए फ़ोन की सेटिंग में संपर्कों की अनुमति दें।';
+
+  @override
+  String get recentCopyNumber => 'नंबर कॉपी करें';
+
+  @override
+  String get recentDetailFailed => 'कॉल का ब्योरा लोड नहीं हो सका।';
+
+  @override
+  String get recentEarpiece => 'ईयरपीस';
+
+  @override
+  String get recentElsewhere => 'किसी और ने उठाई';
+
+  @override
+  String get recentEmptyIncoming => 'कोई इनकमिंग कॉल नहीं।';
+
+  @override
+  String get recentEmptyMissed => 'कोई मिस्ड कॉल नहीं।';
+
+  @override
+  String get recentEmptyOutgoing => 'कोई आउटगोइंग कॉल नहीं।';
 
   @override
   String get recentEmptyText => 'आपके किसी भी डिवाइस पर की गई और ली गई कॉल यहाँ दिखती हैं.';
@@ -315,10 +431,122 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recentEmptyTitle => 'अभी कोई कॉल नहीं';
 
   @override
+  String get recentFactCall => 'कॉल';
+
+  @override
+  String get recentFactDevice => 'डिवाइस';
+
+  @override
+  String get recentFactLength => 'अवधि';
+
+  @override
+  String get recentFactLine => 'लाइन';
+
+  @override
+  String get recentFactQuality => 'गुणवत्ता';
+
+  @override
+  String get recentFactQueue => 'कतार';
+
+  @override
+  String get recentFactWhen => 'कब';
+
+  @override
+  String get recentHiddenNumber => 'छिपा नंबर';
+
+  @override
+  String get recentIncoming => 'आने वाली';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'इनकमिंग, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return '$line पर इनकमिंग';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'मिस्ड, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'आउटगोइंग, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'कॉल लोड नहीं हो सकीं।';
+
+  @override
+  String get recentLoadMore => 'और लोड करें';
+
+  @override
+  String get recentMissed => 'छूटी';
+
+  @override
+  String get recentNoExtension => 'आपके खाते में अभी कोई एक्सटेंशन नहीं है।';
+
+  @override
   String get recentOpenDialPad => 'डायल पैड खोलें';
 
   @override
-  String get record => 'रिकॉर्ड';
+  String get recentOutgoing => 'जाने वाली';
+
+  @override
+  String get recentPause => 'रोकें';
+
+  @override
+  String get recentPlay => 'चलाओ';
+
+  @override
+  String get recentPlayerFailed => 'आवाज़ नहीं चल सकी।';
+
+  @override
+  String get recentPosition => 'स्थिति';
+
+  @override
+  String get recentRecordingForbidden => 'आप इस सर्वर पर रिकॉर्डिंग नहीं सुन सकते।';
+
+  @override
+  String get recentRecordingProcessing => 'रिकॉर्डिंग तैयार हो रही है।';
+
+  @override
+  String get recentRecordingTitle => 'रिकॉर्डिंग';
+
+  @override
+  String get recentSavedContact => 'संपर्कों में सहेजा गया';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'वक्ता $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'सारांश';
+
+  @override
+  String get recentTranscribe => 'ट्रांसक्राइब करें';
+
+  @override
+  String get recentTranscriptLoadFailed => 'ट्रांसक्रिप्ट लोड नहीं हो सका।';
+
+  @override
+  String get recentTranscriptNone => 'कोई ट्रांसक्रिप्ट नहीं है।';
+
+  @override
+  String get recentTranscriptPending => 'ट्रांसक्रिप्ट बन रहा है।';
+
+  @override
+  String get recentTranscriptSilent => 'इसमें किसी ने कुछ नहीं कहा।';
+
+  @override
+  String get recentTranscriptTitle => 'ट्रांसक्रिप्ट';
+
+  @override
+  String get record => 'रिकॉर्ड करें';
 
   @override
   String get recoveryCode => 'रिकवरी कोड';
@@ -516,16 +744,111 @@ class AppLocalizationsHi extends AppLocalizations {
   String get tabsRecent => 'हाल के';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'हालिया ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'हालिया, $count मिस्ड';
+  }
+
+  @override
   String get tabsTeam => 'टीम';
 
   @override
   String get tabsVoicemail => 'वॉइसमेल';
 
   @override
+  String get teamAllDepartments => 'सभी विभाग';
+
+  @override
+  String get teamChatAction => 'चैट';
+
+  @override
+  String get teamDepartment => 'विभाग';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, एक्सटेंशन $number';
+  }
+
+  @override
   String get teamEmptyText => 'आपके सहकर्मी और उनकी स्थिति यहाँ दिखती है.';
 
   @override
   String get teamEmptyTitle => 'दिखाने के लिए कोई सहकर्मी नहीं';
+
+  @override
+  String get teamEveryone => 'सभी';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'एक्सटेंशन $number';
+  }
+
+  @override
+  String get teamFavourite => 'पसंदीदा';
+
+  @override
+  String get teamFavouriteFailed => 'पसंदीदा सहेजा नहीं जा सका। फिर से कोशिश करें।';
+
+  @override
+  String get teamFavourites => 'पसंदीदा';
+
+  @override
+  String get teamFavouritesOnly => 'केवल पसंदीदा दिखाएं';
+
+  @override
+  String get teamLoadFailed => 'सहकर्मी लोड नहीं हो सके।';
+
+  @override
+  String get teamNobodyMatches => 'टीम में कोई मेल नहीं खाता।';
+
+  @override
+  String get teamNumbers => 'नंबर';
+
+  @override
+  String get teamPresenceOffline => 'ऑफ़लाइन';
+
+  @override
+  String get teamPresenceOnCall => 'कॉल पर';
+
+  @override
+  String get teamPresenceOnHold => 'होल्ड पर';
+
+  @override
+  String get teamPresenceRinging => 'बज रहा है';
+
+  @override
+  String get teamQueueBreak => 'ब्रेक पर';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, कोई प्रतीक्षा में नहीं';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count प्रतीक्षा में';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$total में से $active सक्रिय';
+  }
+
+  @override
+  String get teamSearch => 'टीम में खोजें';
+
+  @override
+  String get teamStatusCustom1 => 'लंच';
+
+  @override
+  String get teamStatusCustom2 => 'व्यावसायिक यात्रा';
+
+  @override
+  String get teamStatusNote => 'स्थिति';
 
   @override
   String get themeDark => 'गहरा';

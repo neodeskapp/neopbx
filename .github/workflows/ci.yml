@@ -485,6 +485,10 @@ jobs:
       - name: Pull the Playwright image of the pinned version
         run: docker pull --quiet "mcr.microsoft.com/playwright:v$(node -p "require('./web-ui/node_modules/@playwright/test/package.json').version")-noble"
 
+      # The TURN relay of the relay run (coturnImage in calls/browsercalls/relay_test.go)
+      - name: Pull the TURN relay's image
+        run: docker pull --quiet coturn/coturn:4.7.0
+
       - name: go vet with the browsercalls tag
         working-directory: neopbx-server
         run: go vet -tags browsercalls ./calls/...
@@ -1064,6 +1068,10 @@ jobs:
         run: for n in main live; do .github/test-stack/up.sh stop "$n" || true; done
 
       # Unsigned: signing and notarising need the owner's keys (docs/apps.md)
+      - name: Install rpmbuild for the Linux rpm target
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm
+
       - name: Build the app's installers
         working-directory: apps/desktop
         run: |
@@ -1077,6 +1085,7 @@ jobs:
           path: |
             apps/desktop/release/*.AppImage
             apps/desktop/release/*.deb
+            apps/desktop/release/*.rpm
             apps/desktop/release/*.exe
             apps/desktop/release/*.dmg
           if-no-files-found: error
@@ -1137,6 +1146,494 @@ jobs:
           for system in $SYSTEMS; do
             install/sbc/test.sh "$system" dist
           done
+
+  push-relay:
+    name: mobile push relay
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: relay/go.mod
+          cache-dependency-path: relay/go.mod
+      - name: Build, vet and test the relay
+        working-directory: relay
+        run: |
+          go build ./cmd/neopbx-relay
+          go vet ./...
+          go test -race ./...
+      - name: Build the relay image
+        run: docker build -t neopbx-relay:ci relay
+
+  # Mobile call engine (apps/mobile/packages/call_engine): strict Dart/Flutter
+  # analysis, offline unit tests and a real-Asterisk integration test using the
+  # seeded test stack and phonefarm. Runs on pull requests only when the package
+  # or the server/stack parts it reads change.
+  mobile-call-engine:
+    name: mobile call engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: Did the mobile call engine or what it reads change?
+        id: changed
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- \
+              apps/mobile/packages/call_engine \
+              .github/workflows/ci.yml \
+              .github/test-stack \
+              docker/asterisk \
+              neopbx-server/console/sipws \
+              neopbx-server/calling \
+              neopbx-server/asterisk/astconf \
+              neopbx-server/phonefarm; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "The mobile call engine and the parts it reads are unchanged; skipping."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.50.2'
+          channel: 'stable'
+          cache: true
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Analyze and run offline unit tests
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          cd apps/mobile/packages/call_engine
+          flutter pub get
+          flutter analyze --fatal-infos --fatal-warnings
+          flutter test
+          cd example
+          flutter pub get
+          flutter analyze --fatal-infos --fatal-warnings
+
+      - name: Vet and test the integration harness
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/call_engine/tool/asterisk_test
+        run: |
+          go vet ./...
+          go test -v ./...
+
+      - name: ShellCheck integration script
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
+            koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+            -x apps/mobile/packages/call_engine/tool/asterisk_test/run.sh
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull the Asterisk image
+        if: steps.changed.outputs.run == 'true'
+        id: pull
+        run: |
+          . docker/asterisk/versions.env
+          image=$(docker/asterisk/ref.sh --image)
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "ref=$(docker/asterisk/ref.sh)" >> "$GITHUB_OUTPUT"
+          echo "version=$ASTERISK_VERSION" >> "$GITHUB_OUTPUT"
+          if docker pull --quiet "$image"; then
+            echo "pulled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pulled=false" >> "$GITHUB_OUTPUT"
+            echo "The registry has no $image yet; building it."
+          fi
+
+      - if: steps.changed.outputs.run == 'true' && steps.pull.outputs.pulled != 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build the Asterisk image
+        if: steps.changed.outputs.run == 'true' && steps.pull.outputs.pulled != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: image
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.pull.outputs.image }}
+          build-args: |
+            RECIPE_REF=${{ steps.pull.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.pull.outputs.version }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
+
+      - name: Tag the Asterisk image
+        if: steps.changed.outputs.run == 'true'
+        run: docker/asterisk/get.sh
+
+      - name: Build neopbx-server and devseed
+        if: steps.changed.outputs.run == 'true'
+        working-directory: neopbx-server
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" .
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
+
+      - name: Install Linux desktop and PulseAudio tools
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config \
+            libgtk-3-dev libpulse-dev libblkid-dev liblzma-dev \
+            pulseaudio pulseaudio-utils xvfb
+
+      - name: Build the example app for Linux
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/call_engine/example
+        run: |
+          flutter config --enable-linux-desktop
+          flutter build linux --release
+
+      - name: Run real-Asterisk integration test
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          NEOPBX_BIN_DIR="$RUNNER_TEMP/bin" \
+            apps/mobile/packages/call_engine/tool/asterisk_test/run.sh
+
+  # Real two-way call inside two Electron desktop app instances through a real
+  # Asterisk and seeded NeoPBX server (issue #527, docs/test-stack.md)
+  desktop-calls:
+    name: desktop calls through Asterisk
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: |
+            apps/desktop/package-lock.json
+            web-ui/package-lock.json
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull the Asterisk image
+        id: pull
+        run: |
+          . docker/asterisk/versions.env
+          image=$(docker/asterisk/ref.sh --image)
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "ref=$(docker/asterisk/ref.sh)" >> "$GITHUB_OUTPUT"
+          echo "version=$ASTERISK_VERSION" >> "$GITHUB_OUTPUT"
+          if docker pull --quiet "$image"; then
+            echo "pulled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pulled=false" >> "$GITHUB_OUTPUT"
+            echo "The registry has no $image yet; building it."
+          fi
+
+      - if: steps.pull.outputs.pulled != 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build the Asterisk image
+        if: steps.pull.outputs.pulled != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: image
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.pull.outputs.image }}
+          build-args: |
+            RECIPE_REF=${{ steps.pull.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.pull.outputs.version }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
+
+      - name: Tag the image for the tests
+        run: docker/asterisk/get.sh
+
+      - name: Build the web app with test hooks, the server and devseed
+        run: |
+          (cd web-ui && npx -y npm@11.6.2 ci --no-audit --no-fund && NEOPBX_KIT=1 npm run build)
+          (cd neopbx-server && go run ./cmd/embed-webui \
+            && CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" . \
+            && CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed)
+
+      - name: Install the desktop app's packages and system libraries
+        working-directory: apps/desktop
+        run: |
+          npx -y npm@11.6.2 ci --no-audit --no-fund
+          npx playwright install-deps chromium
+          node build.ts
+
+      - name: Start the seeded server with a real Asterisk
+        run: |
+          a=/tmp/neopbx-asterisk-desktop
+          sudo rm -rf "$a"
+          sudo groupadd --system --gid 5060 neopbx-asterisk || true
+          sudo usermod -aG neopbx-asterisk "$USER"
+          mkdir -p "$a"
+          sudo install -d -m 2750 -o "$USER" -g 5060 "$a/etc"
+          sudo install -d -m 0750 -o 5060 -g 5060 "$a/spool" "$a/spool/recording" "$a/lib" "$a/run"
+          sudo install -d -m 2770 -o 5060 -g 5060 "$a/spool/fax"
+          sg neopbx-asterisk -c "STACK_SESSION_LIMIT=off .github/test-stack/up.sh start desktop-calls \"$RUNNER_TEMP/bin\" \
+            NEOPBX_ASTERISK=on \
+            NEOPBX_ASTERISK_CONFIG_DIR=$a/etc \
+            NEOPBX_ASTERISK_SPOOL_DIR=$a/spool \
+            NEOPBX_ASTERISK_CONTROL=$a/run/asterisk.ctl \
+            NEOPBX_EXTERNAL_ADDRESS=192.0.2.10 \
+            NEOPBX_LOCAL_NETWORKS=127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+          for _ in $(seq 1 60); do [ -f "$a/etc/pjsip_transports.conf" ] && break; sleep 0.5; done
+          docker run -d --name neopbx-desktop-asterisk --network host --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -v "$a/etc:/etc/asterisk:ro" -v "$a/etc:$a/etc:ro" -v "$a/spool:$a/spool" \
+            -v "$a/run:$a/run" -v "$a/lib:/var/lib/asterisk" "$(docker/asterisk/get.sh)"
+          url="$(.github/test-stack/up.sh url desktop-calls)"
+          connected=0
+          for _ in $(seq 1 60); do
+            if curl -sf "$url/api/health" | grep -q '"asterisk":"connected"'; then
+              connected=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$connected" != "1" ]; then
+            echo "Asterisk did not connect to NeoPBX" >&2
+            curl -s "$url/api/health" >&2 || true
+            exit 1
+          fi
+          {
+            echo "DESKTOP_CALL_URL=$url"
+            echo "DESKTOP_CALL_SECRETS_DIR=$(.github/test-stack/up.sh secrets desktop-calls)"
+          } >> "$GITHUB_ENV"
+
+      - name: Real call through Asterisk in Electron
+        working-directory: apps/desktop
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run -a npx playwright test e2e/asterisk-call.spec.ts
+
+      - name: Server and Asterisk logs
+        if: failure()
+        run: |
+          .github/test-stack/up.sh logs desktop-calls || true
+          docker logs neopbx-desktop-asterisk 2>&1 | tail -n 200 || true
+
+      - name: Keep the failed run's screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-calls-report
+          path: |
+            apps/desktop/test-results
+            !apps/desktop/test-results/**/trace.zip
+          retention-days: 7
+
+      - name: Stop
+        if: always()
+        run: |
+          docker rm -f neopbx-desktop-asterisk || true
+          .github/test-stack/up.sh stop desktop-calls || true
+          sudo rm -rf /tmp/neopbx-asterisk-desktop || true
+
+  # Mobile telecom plugin (apps/mobile/packages/telecom, docs/mobile-telecom.md):
+  # Dart analyze and tests, Kotlin unit tests, unsigned Android debug APK and
+  # instrumented tests on an Android emulator. Runs on pull requests only when
+  # the package changed, and on nightly/manual runs.
+  mobile-telecom-android:
+    name: mobile telecom on Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: Did apps/mobile/packages/telecom change?
+        id: changed
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/telecom; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "apps/mobile/packages/telecom is unchanged; skipping."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            apps/mobile/packages/telecom/android/build.gradle.kts
+            apps/mobile/packages/telecom/example/android/**/*.gradle.kts
+            apps/mobile/packages/telecom/example/android/gradle/wrapper/gradle-wrapper.properties
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+
+      - name: Dart analyze and unit tests
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/telecom
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      - name: Example app analyze, widget tests and unsigned Android debug build
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/telecom/example
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter build apk --debug
+
+      - name: Kotlin unit tests and optional FCM source set check
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/telecom/example/android
+        run: |
+          ./gradlew :telecom:testDebugUnitTest --no-daemon
+          ./gradlew :telecom:compileDebugKotlin -PneopbxEnableFcm=true --no-daemon
+
+      - name: Enable KVM group perms for the Android emulator
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Cache Android AVD snapshot
+        if: steps.changed.outputs.run == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: mobile-telecom-avd-api34-default-x86_64-v1
+
+      - name: Android instrumented tests on an emulator
+        if: steps.changed.outputs.run == 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: cd apps/mobile/packages/telecom/example/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon
+
+  # Mobile telecom plugin on iOS (docs/mobile-telecom.md): unsigned simulator
+  # build of the example app and Swift unit tests on the iOS simulator.
+  mobile-telecom-ios:
+    name: mobile telecom on iOS
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: Did apps/mobile/packages/telecom change?
+        id: changed
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/telecom; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "apps/mobile/packages/telecom is unchanged; skipping."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+
+      - name: Cache CocoaPods and SwiftPM packages
+        if: steps.changed.outputs.run == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/CocoaPods
+            ~/.cocoapods/repos
+            apps/mobile/packages/telecom/example/ios/Pods
+          key: mobile-telecom-ios-pods-${{ hashFiles('apps/mobile/packages/telecom/ios/telecom.podspec', 'apps/mobile/packages/telecom/ios/telecom/Package.swift', 'apps/mobile/packages/telecom/pubspec.yaml') }}
+          restore-keys: |
+            mobile-telecom-ios-pods-
+
+      - name: Build the example app for the iOS simulator without signing
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/telecom/example
+        run: |
+          flutter pub get
+          flutter build ios --simulator --no-codesign
+
+      - name: Swift unit tests on the iOS simulator
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/telecom/example/ios
+        run: |
+          sim_id=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)
+          for runtime, devices in sorted(data.get('devices', {}).items(), reverse=True):
+              if 'SimRuntime.iOS' not in runtime:
+                  continue
+              for d in devices:
+                  if d.get('isAvailable') and 'iPhone' in d.get('name', ''):
+                      print(d['udid'])
+                      sys.exit(0)
+          sys.exit(1)
+          ")
+          echo "Using iOS simulator $sim_id"
+          xcodebuild test \
+            -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -destination "platform=iOS Simulator,id=$sim_id" \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO
 
   # The phone app (apps/mobile, docs/mobile.md). A pull request runs it only
   # when the app or a file it reads changed; the nightly run and a run by
@@ -1336,7 +1833,7 @@ jobs:
         run: flutter build ios --simulator --debug --no-codesign
 
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, mobile]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

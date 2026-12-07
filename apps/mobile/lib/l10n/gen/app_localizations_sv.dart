@@ -207,6 +207,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get callWeak => 'Svag anslutning';
 
   @override
+  String get callWeakDelay => 'Svag anslutning: din röst kommer fram sent';
+
+  @override
   String get callWeakNote => 'Svag anslutning: ditt nätverk tappar ljud';
 
   @override
@@ -238,10 +241,40 @@ class AppLocalizationsSv extends AppLocalizations {
   String get commonContinue => 'Fortsätt';
 
   @override
+  String get commonCopied => 'Kopierade till urklipp';
+
+  @override
   String get commonDone => 'Klar';
 
   @override
   String get commonNobodyMatches => 'Ingen matchar.';
+
+  @override
+  String get commonRefresh => 'Uppdatera';
+
+  @override
+  String get commonRetry => 'Försök igen';
+
+  @override
+  String get commonToday => 'I dag';
+
+  @override
+  String get commonYesterday => 'I går';
+
+  @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Hem';
+
+  @override
+  String get contactKindMobile => 'Mobil';
+
+  @override
+  String get contactKindOther => 'Annat';
+
+  @override
+  String get contactKindWork => 'Arbete';
 
   @override
   String get decline => 'Avvisa';
@@ -279,7 +312,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get dialNothingTyped => 'Inget skrivet';
 
   @override
-  String get dialPad => 'Knappsats för uppringning';
+  String get dialPad => 'Knappsats';
 
   @override
   String get dialPlaceholder => 'Skriv ett namn eller nummer';
@@ -300,13 +333,96 @@ class AppLocalizationsSv extends AppLocalizations {
   String get microphone => 'Mikrofon';
 
   @override
-  String get mute => 'Ljud av';
+  String get mute => 'Tyst';
 
   @override
   String get password => 'Lösenord';
 
   @override
+  String get queuesActionFailed => 'Det fungerade inte. Försök igen.';
+
+  @override
+  String get queuesEndBreak => 'Avsluta paus';
+
+  @override
+  String get queuesLogInAll => 'Logga in i alla';
+
+  @override
+  String get queuesLogOutAll => 'Logga ut från alla';
+
+  @override
+  String get queuesLoggedIn => 'Inloggad';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Inloggad i $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Dina köer kunde inte läsas in.';
+
+  @override
+  String get queuesOnBreakSince => 'Paus sedan';
+
+  @override
+  String get queuesStateAvailable => 'Ledig';
+
+  @override
+  String get queuesStateBusy => 'I samtal';
+
+  @override
+  String get queuesStateLoggedOut => 'Utloggad';
+
+  @override
+  String get queuesStateOnBreak => 'Paus';
+
+  @override
+  String get queuesStateRinging => 'Ringer';
+
+  @override
+  String get queuesStateWrapUp => 'Efterarbete';
+
+  @override
+  String get queuesTakeBreak => 'Ta paus';
+
+  @override
+  String get queuesTitle => 'Mina köer';
+
+  @override
   String get readOnlyPage => 'Du kan visa den här sidan men inte ändra den.';
+
+  @override
+  String get recentAddContact => 'Lägg till i kontakter';
+
+  @override
+  String get recentAll => 'Alla';
+
+  @override
+  String get recentCallBack => 'Ring tillbaka';
+
+  @override
+  String get recentContactsDenied => 'Tillåt kontakter i telefonens inställningar för att spara numret.';
+
+  @override
+  String get recentCopyNumber => 'Kopiera nummer';
+
+  @override
+  String get recentDetailFailed => 'Samtalets detaljer kunde inte läsas in.';
+
+  @override
+  String get recentEarpiece => 'Hörlur';
+
+  @override
+  String get recentElsewhere => 'Besvarat av någon annan';
+
+  @override
+  String get recentEmptyIncoming => 'Inga inkommande samtal.';
+
+  @override
+  String get recentEmptyMissed => 'Inga missade samtal.';
+
+  @override
+  String get recentEmptyOutgoing => 'Inga utgående samtal.';
 
   @override
   String get recentEmptyText => 'Samtal du ringer och tar emot på någon av dina enheter visas här.';
@@ -315,7 +431,119 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recentEmptyTitle => 'Inga samtal än';
 
   @override
+  String get recentFactCall => 'Samtal';
+
+  @override
+  String get recentFactDevice => 'Enhet';
+
+  @override
+  String get recentFactLength => 'Längd';
+
+  @override
+  String get recentFactLine => 'Linje';
+
+  @override
+  String get recentFactQuality => 'Kvalitet';
+
+  @override
+  String get recentFactQueue => 'Kö';
+
+  @override
+  String get recentFactWhen => 'När';
+
+  @override
+  String get recentHiddenNumber => 'Dolt nummer';
+
+  @override
+  String get recentIncoming => 'Inkommande';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Inkommande, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Inkommande på $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Missat, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Utgående, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Samtalen kunde inte läsas in.';
+
+  @override
+  String get recentLoadMore => 'Ladda fler';
+
+  @override
+  String get recentMissed => 'Missat';
+
+  @override
+  String get recentNoExtension => 'Ditt konto har ingen anknytning ännu.';
+
+  @override
   String get recentOpenDialPad => 'Öppna knappsatsen';
+
+  @override
+  String get recentOutgoing => 'Utgående';
+
+  @override
+  String get recentPause => 'Pausa';
+
+  @override
+  String get recentPlay => 'Spela upp';
+
+  @override
+  String get recentPlayerFailed => 'Ljudet gick inte att spela.';
+
+  @override
+  String get recentPosition => 'Position';
+
+  @override
+  String get recentRecordingForbidden => 'Du kan inte lyssna på inspelningar på den här servern.';
+
+  @override
+  String get recentRecordingProcessing => 'Inspelningen förbereds.';
+
+  @override
+  String get recentRecordingTitle => 'Inspelning';
+
+  @override
+  String get recentSavedContact => 'Sparad i kontakter';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Talare $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Sammanfattning';
+
+  @override
+  String get recentTranscribe => 'Transkribera';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Transkriptionen kunde inte läsas in.';
+
+  @override
+  String get recentTranscriptNone => 'Det finns ingen transkription.';
+
+  @override
+  String get recentTranscriptPending => 'Transkriptionen görs.';
+
+  @override
+  String get recentTranscriptSilent => 'Ingen talade i den.';
+
+  @override
+  String get recentTranscriptTitle => 'Transkription';
 
   @override
   String get record => 'Spela in';
@@ -518,16 +746,111 @@ class AppLocalizationsSv extends AppLocalizations {
   String get tabsRecent => 'Senaste';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Senaste ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Senaste, $count missade';
+  }
+
+  @override
   String get tabsTeam => 'Team';
 
   @override
   String get tabsVoicemail => 'Röstbrevlåda';
 
   @override
+  String get teamAllDepartments => 'Alla avdelningar';
+
+  @override
+  String get teamChatAction => 'Chatt';
+
+  @override
+  String get teamDepartment => 'Avdelning';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, anknytning $number';
+  }
+
+  @override
   String get teamEmptyText => 'Dina kollegor och deras status visas här.';
 
   @override
   String get teamEmptyTitle => 'Inga kollegor att visa';
+
+  @override
+  String get teamEveryone => 'Alla';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Anknytning $number';
+  }
+
+  @override
+  String get teamFavourite => 'Favorit';
+
+  @override
+  String get teamFavouriteFailed => 'Det gick inte att spara favoriten. Försök igen.';
+
+  @override
+  String get teamFavourites => 'Favoriter';
+
+  @override
+  String get teamFavouritesOnly => 'Visa bara favoriter';
+
+  @override
+  String get teamLoadFailed => 'Kollegorna kunde inte läsas in.';
+
+  @override
+  String get teamNobodyMatches => 'Ingen i teamet matchar.';
+
+  @override
+  String get teamNumbers => 'Nummer';
+
+  @override
+  String get teamPresenceOffline => 'Offline';
+
+  @override
+  String get teamPresenceOnCall => 'I samtal';
+
+  @override
+  String get teamPresenceOnHold => 'Parkerat';
+
+  @override
+  String get teamPresenceRinging => 'Ringer';
+
+  @override
+  String get teamQueueBreak => 'På rast';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, ingen väntar';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count väntar';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active av $total aktiva';
+  }
+
+  @override
+  String get teamSearch => 'Sök i teamet';
+
+  @override
+  String get teamStatusCustom1 => 'Lunch';
+
+  @override
+  String get teamStatusCustom2 => 'Tjänsteresa';
+
+  @override
+  String get teamStatusNote => 'Status';
 
   @override
   String get themeDark => 'Mörkt';

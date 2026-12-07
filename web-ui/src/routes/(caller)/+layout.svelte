@@ -1,12 +1,21 @@
 <!--
-  The web caller app (/phone and below): a layout made for calling, phone
-  screens first. It starts the session like the console does, then the
-  softphone (lib/webcaller/caller.svelte.ts), and draws the bar with the
-  connection's state, the app's five places (Phone, History, Contacts,
-  Chat, Settings: tabs at the bottom on a phone, a column on the side from
-  900 px) and a calls that rings, above every page. An incoming call is
-  announced to screen readers and, while the tab is hidden, shown as a
-  notification when the person allowed them.
+  The web caller (/phone and below), in the caller's own design "Quiet"
+  (docs/caller-design.md). It starts the session like the console does,
+  then the softphone (lib/webcaller/caller.svelte.ts), and draws one of
+  three layouts by the window's width (lib/caller/viewport.svelte.ts):
+
+    phone  the top bar, one screen, the tab bar (dial pad, recent, team,
+           chat, voicemail); a live call covers the screen, and while the
+           person looks at a tab the "Back to the call" strip leads back
+    split  the dial pad beside that screen, the tabs on top
+    wide   the dial pad, the lists with their tabs, and a third column
+           with the call, the chosen item or the favourites; the search
+           (Ctrl+K) in the top bar
+
+  The keyboard map (lib/caller/keyboard.ts) and the sheets (SheetHost)
+  live here, so the dial pad and the call act on one state wherever they
+  are drawn. An incoming call is announced to screen readers and, while
+  the tab is hidden, shown as a notification when the person allowed them.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -14,35 +23,53 @@
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { ApiError } from '#lib/api/client.ts';
+	import CallArea from '#lib/caller/CallArea.svelte';
+	import DeskCallStrip from '#lib/caller/DeskCallStrip.svelte';
+	import DialPad from '#lib/caller/DialPad.svelte';
+	import FirstRun from '#lib/caller/FirstRun.svelte';
+	import Glyph from '#lib/caller/Glyph.svelte';
+	import { keyAction } from '#lib/caller/keyboard.ts';
+	import { mini } from '#lib/caller/mini.svelte.ts';
+	import NoMicrophone from '#lib/caller/NoMicrophone.svelte';
+	import { recent } from '#lib/caller/recent.svelte.ts';
+	import ReturnStrip from '#lib/caller/ReturnStrip.svelte';
+	import SearchBox from '#lib/caller/SearchBox.svelte';
+	import SheetHost from '#lib/caller/SheetHost.svelte';
+	import SideDetail from '#lib/caller/SideDetail.svelte';
+	import StatusButton from '#lib/caller/StatusButton.svelte';
+	import { myStatus } from '#lib/caller/status.svelte.ts';
+	import SystemButton from '#lib/caller/SystemButton.svelte';
+	import { CALLER_TABS, tabOf } from '#lib/caller/tabs.ts';
+	import '#lib/caller/tokens.css';
+	import { ringingCalls, ui, upCalls } from '#lib/caller/ui.svelte.ts';
+	import { viewport } from '#lib/caller/viewport.svelte.ts';
+	import { connectDesktop, desktopBridge } from '#lib/desktop/bridge.ts';
+	import { formatClock } from '#lib/i18n/format.ts';
 	import { t, tf } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import BrandLogo from '#lib/shell/BrandLogo.svelte';
 	import IdleWarning from '#lib/shell/IdleWarning.svelte';
 	import { goLogin, startGuard, stopGuard } from '#lib/shell/session-guard.svelte.ts';
-	import { ERROR_KEY, REGISTRATION_LABEL } from '#lib/softphone/labels.ts';
+	import { ERROR_KEY } from '#lib/softphone/labels.ts';
 	import type { CallSnapshot } from '#lib/softphone/types.ts';
 	import { session, startSession } from '#lib/state/session.svelte.ts';
 	import { initTheme } from '#lib/state/theme.svelte.ts';
 	import { announce } from '#lib/ui/announce.svelte.ts';
-	import Button from '#lib/ui/Button.svelte';
 	import DialogHost from '#lib/ui/DialogHost.svelte';
-	import Icon from '#lib/ui/Icon.svelte';
-	import Notice from '#lib/ui/Notice.svelte';
+	import { openLayers } from '#lib/ui/layers.ts';
 	import SkipLink from '#lib/ui/SkipLink.svelte';
-	import Status from '#lib/ui/Status.svelte';
 	import ToastHost from '#lib/ui/ToastHost.svelte';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
-	import IncomingCall from '#lib/webcaller/IncomingCall.svelte';
-	import { closeIncoming, notifyIncoming } from '#lib/webcaller/notify.ts';
-	import { cleanNumber } from '#lib/webcaller/dial.ts';
-	import { connectDesktop, desktopBridge } from '#lib/desktop/bridge.ts';
+	import { cleanNumber, isNumberLike } from '#lib/webcaller/dial.ts';
 	import { onAnswerRequest, sendTexts, startInstall } from '#lib/webcaller/install.svelte.ts';
-	import StatusMenu from '#lib/webcaller/StatusMenu.svelte';
+	import { closeIncoming, notifyIncoming } from '#lib/webcaller/notify.ts';
+	import { secondNow } from '#lib/caller/tick.svelte.ts';
 
 	let { children }: { children: Snippet } = $props();
 
 	let starting = $state(false);
 	let main = $state<HTMLElement | null>(null);
+	let search = $state<HTMLInputElement | null>(null);
 
 	async function start() {
 		starting = true;
@@ -75,7 +102,10 @@
 		if (!bridge || !phone) return () => undefined;
 		return connectDesktop(bridge, {
 			subscribe: (l) => phone.phone.subscribe(l),
-			answer: (id) => answer(id),
+			answer: (id) => {
+				const c = phone.snapshot.calls.find((x) => x.id === id);
+				return c ? ui.answer(c) : Promise.resolve();
+			},
 			decline: (id) => phone.phone.hangup(id),
 			dial: (n) => caller.dial(n),
 			prefill: (n) => {
@@ -84,21 +114,36 @@
 				void goto(link('/phone'));
 			},
 			nameOf: (n, f) => caller.nameOf(n, f),
-			failed: () => (answerError = t('webcaller.call_failed'))
+			failed: () => ui.say(t('webcaller.call_failed'))
 		});
 	}
 
 	onMount(() => {
 		let offDesktop: () => void = () => undefined;
-		void start().then(() => {
+		let offFollow: () => void = () => undefined;
+		const offViewport = viewport.watch();
+		void start().then(async () => {
 			if (!session.ready) return;
 			startGuard(session.raw?.session_policy);
 			// A push notification opens /phone?answer=<call id>; a link may
 			// bring a number to dial with /phone?dial=<number>
 			caller.answerCall = page.url.searchParams.get('answer');
 			caller.prefill = cleanNumber(page.url.searchParams.get('dial') ?? '');
-			caller.start(undefined, { onIncoming });
+			// Builds with the component kit play a stand-in far end with ?demo=<scenario> (lib/caller/demo.ts)
+			const demoName = __NEOPBX_KIT__ ? page.url.searchParams.get('demo') : null;
+			if (demoName !== null) {
+				const { demoLine } = await import('#lib/caller/demo.ts');
+				const demo = demoLine('', session.raw?.user.display_name ?? '');
+				caller.start(demo.deps, { onIncoming, skipLookup: true });
+				(window as unknown as { neopbxDemo?: unknown }).neopbxDemo = demo;
+				if (caller.phone) void demo.play(demoName, caller.phone.phone);
+			} else {
+				caller.start(undefined, { onIncoming });
+				ui.startFirstRun();
+			}
+			if (caller.phone) offFollow = caller.phone.phone.subscribe((s) => ui.follow(s));
 			offDesktop = startDesktop();
+			mini.detect();
 			// The browser call tests (e2e/calls) read the softphone of the app as
 			// they read the test page's; only builds with the component kit have it
 			if (__NEOPBX_KIT__) (window as unknown as { neopbxWebCaller?: unknown }).neopbxWebCaller = caller.phone;
@@ -120,11 +165,22 @@
 			void goto(link('/phone'));
 		});
 		return () => {
+			offViewport();
+			offFollow();
 			offDesktop();
 			offAnswer();
 			stopGuard();
+			mini.hide();
 			caller.stop();
 		};
+	});
+
+	// The profile names the extension: its status and its recent calls
+	$effect(() => {
+		const ext = caller.profile?.extension;
+		if (!ext) return;
+		void recent.load(ext.id);
+		if (caller.profile?.features.status) void myStatus.load();
 	});
 
 	afterNavigate(({ from, to, type }) => {
@@ -132,22 +188,26 @@
 		main?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
 	});
 
-	const PLACES = [
-		{ href: '/phone', key: 'webcaller.nav.phone', icon: 'dialpad' },
-		{ href: '/phone/history', key: 'webcaller.nav.history', icon: 'history' },
-		{ href: '/phone/contacts', key: 'webcaller.nav.contacts', icon: 'contacts' },
-		{ href: '/phone/chat', key: 'webcaller.nav.chat', icon: 'chat' },
-		{ href: '/phone/settings', key: 'webcaller.nav.settings', icon: 'settings' }
-	] as const;
-
 	const phone = $derived(caller.phone);
 	const snap = $derived(phone?.snapshot ?? null);
-	const reg = $derived(snap ? REGISTRATION_LABEL[snap.registration] : null);
-	const ringing = $derived(snap?.calls.filter((c) => c.state === 'ringing_in') ?? []);
-	const othersUp = $derived(
-		snap?.calls.some((c) => c.state !== 'ringing_in' && c.state !== 'ended') ?? false
-	);
+	const up = $derived(upCalls(snap));
+	const ringing = $derived(ringingCalls(snap));
+	const live = $derived(up.length > 0 || ringing.length > 0);
+	const current = $derived(phone?.currentCall ?? up[0] ?? null);
 	const here = $derived(page.url.pathname.replace(/\/$/, ''));
+	const tab = $derived(tabOf(here, viewport.layout));
+	const settingsOpen = $derived(tab === 'settings');
+	/** Pages that take the list and the side column together on the desktop */
+	const wideRoute = $derived(tab === 'settings' || tab === 'chat' || tab === 'contacts');
+	const reg = $derived(snap?.registration ?? 'off');
+
+	// A call that ended loads the recent calls again
+	let lastUp = 0;
+	$effect(() => {
+		const n = up.length;
+		if (n < lastUp) setTimeout(() => void recent.reload(), 1500);
+		lastUp = n;
+	});
 
 	// The notification of a call that stopped ringing goes away
 	let shownRinging: string[] = [];
@@ -157,193 +217,574 @@
 		shownRinging = now;
 	});
 
-	let answerError = $state('');
-	async function answer(id: string) {
-		answerError = '';
-		try {
-			await caller.phone?.phone.answer(id);
-		} catch {
-			answerError = t(ERROR_KEY.microphone_unavailable);
+	// A number a link or the desktop app brought: into the dial pad, ready to call
+	$effect(() => {
+		const n = caller.prefill;
+		if (!n) return;
+		caller.prefill = null;
+		ui.number = n;
+		ui.browsing = up.length > 0;
+	});
+
+	// A call a push notification asked to take: picked up if it still rings at one's extension
+	$effect(() => {
+		const id = caller.answerCall;
+		const ext = caller.profile?.extension;
+		if (!id || reg !== 'registered' || !ext) return;
+		caller.answerCall = null;
+		import('#lib/api/calls.ts')
+			.then(({ liveCalls }) => liveCalls())
+			.then(({ items: live }) => {
+				const c = live.find((x) => x.id === id);
+				if (!c || c.state === 'ended') return ui.say(t('webcaller.push_call.ended'));
+				if (c.state !== 'ringing' && c.state !== 'routing') return ui.say(t('webcaller.push_call.taken'));
+				return caller.pickup(ext.number).then(() => undefined);
+			})
+			.catch((err) => ui.say(ui.errorText(err)));
+	});
+
+	// The second Escape counts only during the same call
+	$effect(() => {
+		if (!live) ui.escapeAt = 0;
+	});
+
+	function onkeydown(e: KeyboardEvent) {
+		const target = e.target as HTMLElement | null;
+		const typing = !!target?.closest('input, textarea, select, [contenteditable="true"]');
+		const onButton = !!target?.closest('button, a, [role="option"]') && !target?.closest('.np-key');
+		const dialing =
+			!ui.firstRun &&
+			(viewport.layout === 'phone'
+				? tab === 'dial' && !ui.micPrompt
+				: !settingsOpen || viewport.layout === 'wide');
+		const a = keyAction(
+			{ key: e.key, ctrl: e.ctrlKey, meta: e.metaKey, alt: e.altKey },
+			{
+				desktop: viewport.layout !== 'phone',
+				layer: openLayers() > 0,
+				typing,
+				onButton,
+				ringing: ringing.length > 0,
+				inCall: !!current && !(viewport.layout === 'phone' && ui.browsing),
+				dialing,
+				hasNumber: ui.number.length > 0,
+				escapeAt: ui.escapeAt,
+				now: Date.now()
+			}
+		);
+		if (a.do === 'none') return;
+		e.preventDefault();
+		switch (a.do) {
+			case 'search':
+				if (viewport.layout === 'wide') search?.focus();
+				break;
+			case 'digit':
+				ui.type(a.key);
+				break;
+			case 'letter':
+				ui.typeLetter(a.key);
+				break;
+			case 'tone':
+				ui.tone(a.key);
+				break;
+			case 'erase':
+				ui.erase();
+				break;
+			case 'call':
+				document.querySelector<HTMLButtonElement>('.np-call-button')?.click();
+				break;
+			case 'answer':
+				if (ringing[0]) void ui.answer(ringing[0]);
+				break;
+			case 'decline':
+				if (ringing[0]) ui.decline(ringing[0]);
+				break;
+			case 'mute':
+				ui.toggleMute();
+				break;
+			case 'hold':
+				if (current) ui.toggleHold(current);
+				break;
+			case 'arm_hangup':
+				ui.escapeAt = Date.now();
+				ui.say(t('caller.call.escape_again'));
+				break;
+			case 'hangup':
+				ui.escapeAt = 0;
+				if (current) ui.hangup(current);
+				break;
 		}
 	}
+
+	function onpaste(e: ClipboardEvent) {
+		const target = e.target as HTMLElement | null;
+		if (target?.closest('input, textarea, [contenteditable="true"]') || up.length) return;
+		const text = e.clipboardData?.getData('text') ?? '';
+		if (!isNumberLike(text)) return;
+		e.preventDefault();
+		ui.paste(text);
+	}
+
+	function openTab(href: string) {
+		ui.selected = null;
+		if (current && viewport.layout !== 'wide') ui.browsing = true;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(link(href));
+	}
+
+	const returnTime = $derived(
+		current?.answered_at
+			? formatClock(Math.max(0, Math.floor((secondNow() - current.answered_at) / 1000)), { pad: true })
+			: ''
+	);
+	/** The call covers the screen on the phone and in the split layout's main column */
+	const callCovers = $derived(viewport.layout !== 'wide' && live && !(ui.browsing && up.length > 0));
 </script>
 
 <svelte:head>
 	<title>{t('webcaller.title')} - {session.appName}</title>
 	<link rel="manifest" href={link('/manifest.webmanifest')} />
 	<link rel="apple-touch-icon" href={link('/img/brand/app-icon-180.png')} />
-	<meta name="theme-color" content="#141616" />
+	<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+	<meta name="theme-color" content="#141616" media="(prefers-color-scheme: dark)" />
 </svelte:head>
+
+<svelte:window {onkeydown} {onpaste} />
 
 {#if session.ready}
 	<SkipLink />
-	<div class="caller">
-		<header class="bar">
-			<a class="brand" href={link('/phone')}
-				><BrandLogo name={session.appName} mark /><span>{t('webcaller.title')}</span></a
-			>
-			{#if reg}<span class="reg"><Status tone={reg.tone} label={t(reg.key)} /></span>{/if}
-			<div class="bar-end">
-				{#if caller.profile?.features.status && caller.profile.extension}<StatusMenu
-						extensionId={caller.profile.extension.id}
-					/>{/if}
-				<Button variant="ghost" size="sm" icon="dns" href={link('/')}>{t('webcaller.open_console')}</Button>
-			</div>
-		</header>
-		<nav class="places" aria-label={t('webcaller.title')}>
-			{#each PLACES as p (p.href)}
-				<a href={link(p.href)} class="place" aria-current={here === p.href ? 'page' : undefined}>
-					<Icon name={p.icon} />
-					<span>{t(p.key)}</span>
-				</a>
-			{/each}
-		</nav>
-		<main bind:this={main} id="main-content" class="content" tabindex="-1">
-			{#if snap?.registration === 'other_tab'}
-				<Notice tone="info" message={t('webcaller.other_tab')}>
-					<Button size="sm" onclick={() => phone?.phone.takeOver()}>{t('webcaller.take_over')}</Button>
-				</Notice>
-			{:else if snap?.registration === 'failed' && snap.error}
-				<Notice tone="danger" message={t(ERROR_KEY[snap.error])}>
-					{#if snap.error !== 'no_extension' && snap.error !== 'unsupported_browser'}
-						<Button size="sm" onclick={() => phone?.start()}>{t('errors.try_again')}</Button>
-					{/if}
-				</Notice>
-			{/if}
-			{#each ringing as call (call.id)}
-				<IncomingCall
-					{call}
-					name={caller.nameOf(call.remote.number, call.remote.name)}
-					{othersUp}
-					onanswer={() => void answer(call.id)}
-					ondecline={() => phone?.phone.hangup(call.id)}
+	<div class={['np-app', `layout-${viewport.layout}`, ui.firstRun && 'first-run']}>
+		<header class="np-bar">
+			<a class="logo" href={link('/phone')}><BrandLogo name="NeoPBX" /></a>
+			{#if viewport.layout === 'wide' && !ui.firstRun}
+				<SearchBox
+					bind:element={search}
+					oncall={(n) => void ui.dial(n)}
+					onrecent={(id) => {
+						const row = recent.rows().find((r) => r.id === id);
+						if (row)
+							ui.selected = { kind: 'recent', row, call: recent.calls.find((c) => c.id === id) ?? null };
+						// eslint-disable-next-line svelte/no-navigation-without-resolve
+						void goto(link('/phone/recent'));
+					}}
 				/>
-			{/each}
-			{#if answerError}<Notice tone="danger" message={answerError} />{/if}
-			{@render children()}
-		</main>
+			{/if}
+			<span class="fill"></span>
+			{#if !ui.firstRun}
+				{#if viewport.layout !== 'phone'}<StatusButton />{/if}
+				<SystemButton />
+				<a
+					class="icon-link"
+					href={link(settingsOpen ? '/phone' : '/phone/settings')}
+					aria-label={settingsOpen ? t('caller.close_settings') : t('caller.settings.title')}
+					aria-current={settingsOpen ? 'page' : undefined}><Glyph name="settings" /></a
+				>
+			{/if}
+		</header>
+
+		{#if reg === 'other_tab' || (reg === 'failed' && snap?.error) || (!ui.firstRun && caller.profile?.features.move && caller.own.elsewhere.length > 0)}
+			<div class="np-strips">
+				{#if reg === 'other_tab' || (reg === 'failed' && snap?.error)}
+					<div class="np-strip" role="status">
+						{#if reg === 'other_tab'}
+							<span>{t('webcaller.other_tab')}</span>
+							<button type="button" onclick={() => phone?.phone.takeOver()}>{t('webcaller.take_over')}</button
+							>
+						{:else if snap?.error}
+							<span>{t(ERROR_KEY[snap.error])}</span>
+							{#if snap.error !== 'no_extension' && snap.error !== 'unsupported_browser'}
+								<button type="button" onclick={() => phone?.start()}>{t('errors.try_again')}</button>
+							{/if}
+						{/if}
+					</div>
+				{/if}
+				{#if !ui.firstRun && caller.profile?.features.move}
+					{#each caller.own.elsewhere as oc (oc.id)}
+						{@const device = oc.device_name || oc.device_id}
+						{@const name =
+							caller.nameOf(oc.remote.extension || oc.remote.number, oc.remote.name) ||
+							oc.remote.extension ||
+							oc.remote.number}
+						{@const mv = caller.own.moves[oc.id] ?? null}
+						{@const taking = mv?.take === true && mv.state === 'ringing'}
+						{@const failed = mv?.take === true && mv.state === 'failed'}
+						{@const err = ui.takeErrors[oc.id] ?? ''}
+						<DeskCallStrip
+							{device}
+							{name}
+							busy={taking || !!ui.taking[oc.id]}
+							disabled={snap?.registration !== 'registered'}
+							status={err ||
+								(taking
+									? t('webcaller.elsewhere.taking')
+									: failed
+										? t('webcaller.elsewhere.take_failed', { device })
+										: '')}
+							error={!!err || failed}
+							ontake={() => void ui.takeHere(oc.id, device)}
+						/>
+					{/each}
+				{/if}
+			</div>
+		{/if}
+
+		{#if ui.firstRun}
+			<main bind:this={main} id="main-content" class="np-main setup" tabindex="-1">
+				<FirstRun />
+			</main>
+		{:else}
+			<main bind:this={main} id="main-content" class="np-main" tabindex="-1">
+				{#if viewport.layout !== 'phone'}
+					<div class="col np-dial-col"><DialPad column /></div>
+				{/if}
+				{#if viewport.layout === 'wide'}
+					{#if wideRoute && !live}
+						<div class="col col-wide">{@render children()}</div>
+					{:else}
+						<div class="col col-list">
+							{#if !wideRoute}<nav class="list-tabs" aria-label={t('caller.sections')}>
+									{#each CALLER_TABS.slice(1) as tb (tb.id)}
+										<a href={link(tb.href)} class="list-tab" aria-current={tab === tb.id ? 'page' : undefined}
+											>{t(tb.key)}</a
+										>
+									{/each}
+								</nav>{/if}
+							<div class="col-scroll">{@render children()}</div>
+						</div>
+						<div class={['col', 'np-live-col', live && 'live']}>
+							<div class="col-scroll">
+								{#if ui.micPrompt}<NoMicrophone />{:else}
+									<CallArea column><SideDetail /></CallArea>
+								{/if}
+							</div>
+						</div>
+					{/if}
+				{:else}
+					<div class="col col-screen">
+						{#if viewport.layout === 'split' && !callCovers}
+							<nav class="list-tabs" aria-label={t('caller.sections')}>
+								{#each CALLER_TABS.slice(1) as tb (tb.id)}
+									<a
+										href={link(tb.href)}
+										class="list-tab"
+										aria-current={tab === tb.id ? 'page' : undefined}
+										onclick={(e) => {
+											e.preventDefault();
+											openTab(tb.href);
+										}}>{t(tb.key)}</a
+									>
+								{/each}
+							</nav>
+						{/if}
+						<div
+							class={[
+								'screen',
+								callCovers && 'np-live-col',
+								callCovers && viewport.layout === 'split' && 'live'
+							]}
+						>
+							{#if callCovers}
+								<CallArea />
+							{:else}
+								{#if current && ui.browsing}
+									<ReturnStrip
+										name={caller.nameOf(current.remote.number, current.remote.name) || current.remote.number}
+										time={returnTime}
+										onclick={() => (ui.browsing = false)}
+									/>
+								{/if}
+								{#if ui.micPrompt}<NoMicrophone />{:else}{@render children()}{/if}
+							{/if}
+						</div>
+					</div>
+				{/if}
+			</main>
+			{#if viewport.layout === 'phone'}
+				<nav class="np-tabbar" aria-label={t('caller.sections')}>
+					{#each CALLER_TABS as tb (tb.id)}
+						<a
+							href={link(tb.href)}
+							class="tab"
+							aria-current={tab === tb.id && !callCovers ? 'page' : undefined}
+							onclick={(e) => {
+								e.preventDefault();
+								openTab(tb.href);
+							}}><Glyph name={tb.glyph} /><span>{t(tb.key)}</span></a
+						>
+					{/each}
+				</nav>
+			{/if}
+		{/if}
 	</div>
+	{#if ui.notice}<div class="np-notice" role="status">{ui.notice}</div>{/if}
+	<SheetHost />
 	<IdleWarning />
 	<DialogHost />
 	<ToastHost />
 {:else if session.error}
 	<div class="start-error" role="alert">
 		<p>{session.error}</p>
-		<Button onclick={() => void start()} busy={starting}>{tf('errors.try_again', 'Try again')}</Button>
+		<button type="button" onclick={() => void start()} disabled={starting}
+			>{tf('errors.try_again', 'Try again')}</button
+		>
 	</div>
 {:else}
 	<div class="start-frame" aria-busy="true"></div>
 {/if}
 
 <style>
-	.caller {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: auto 1fr auto;
-		grid-template-areas: 'bar' 'content' 'places';
-		min-height: 100vh;
-		min-height: 100dvh;
-		background: var(--bg);
-		color: var(--text);
+	:global(html:has(.np-app)),
+	:global(body:has(.np-app)) {
+		background: var(--np-bg);
 	}
-	.bar {
+	.np-app {
+		display: grid;
+		grid-template-rows: 56px auto minmax(0, 1fr) auto;
+		grid-template-areas: 'bar' 'strip' 'main' 'tabs';
+		height: 100vh;
+		height: 100dvh;
+		overflow: hidden;
+	}
+	.np-bar {
 		grid-area: bar;
-		position: sticky;
-		top: 0;
-		z-index: var(--layer-topbar);
+		display: flex;
+		align-items: center;
+		gap: var(--np-space-2);
+		min-width: 0;
+		padding: 0 var(--np-space-3) 0 var(--np-space-5);
+		border-bottom: 1px solid var(--np-line);
+	}
+	.layout-wide .np-bar,
+	.layout-split .np-bar {
+		gap: var(--np-space-1);
+	}
+	.logo {
+		display: block;
+		flex: none;
+		width: 96px;
+	}
+	.fill {
+		flex: 1;
+	}
+	.icon-link {
+		display: inline-grid;
+		flex: none;
+		place-items: center;
+		width: var(--np-touch);
+		height: var(--np-touch);
+		border-radius: var(--np-radius-m);
+		color: var(--np-ink);
+	}
+	.icon-link[aria-current='page'] {
+		background: var(--np-fill);
+	}
+	.icon-link:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: 2px;
+	}
+	.np-strips {
+		grid-area: strip;
+		display: flex;
+		flex-direction: column;
+	}
+	.np-strip {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-2) var(--space-4);
-		min-height: var(--topbar-h);
-		padding: var(--space-2) var(--page-pad);
-		border-bottom: 1px solid var(--rule);
-		background: var(--bg);
+		gap: var(--np-space-2) var(--np-space-4);
+		padding: var(--np-space-2) var(--np-space-5);
+		border-bottom: 1px solid var(--np-line);
+		color: var(--np-ink-2);
 	}
-	.brand {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		color: var(--text);
-		font-weight: 600;
-		text-decoration: none;
+	.np-strip button,
+	.start-error button {
+		min-height: var(--np-touch);
+		padding: 0 var(--np-space-4);
+		border: 1px solid var(--np-line-strong);
+		border-radius: var(--np-radius-m);
+		background: none;
+		color: var(--np-ink);
+		font: inherit;
+		font-weight: 500;
+		cursor: pointer;
 	}
-	.brand :global(.brand-logo-mark) {
-		height: 24px;
-	}
-	.bar-end {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		margin-inline-start: auto;
-	}
-	.content {
-		grid-area: content;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-5);
-		width: 100%;
-		max-width: 720px;
-		margin-inline: auto;
-		padding: var(--space-5) var(--page-pad) var(--space-7);
+	.np-main {
+		grid-area: main;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		min-height: 0;
 		outline: none;
 	}
-	.places {
-		grid-area: places;
-		position: sticky;
-		bottom: 0;
-		z-index: var(--layer-sticky);
-		display: grid;
-		grid-template-columns: repeat(5, 1fr);
-		border-top: 1px solid var(--rule);
-		background: var(--bg);
-		padding-bottom: env(safe-area-inset-bottom);
+	.layout-split .np-main {
+		grid-template-columns: 312px minmax(0, 1fr);
 	}
-	.place {
+	.layout-wide .np-main {
+		grid-template-columns: 312px minmax(0, 1fr) 364px;
+	}
+	.np-main.setup {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		place-items: start center;
+		overflow: auto;
+	}
+	.col {
+		position: relative;
+		min-width: 0;
+		min-height: 0;
+		overflow: hidden;
+	}
+	.col + .col {
+		border-inline-start: 1px solid var(--np-line);
+	}
+	.col-wide {
+		grid-column: 2 / 4;
+		overflow: auto;
+	}
+	.col-list,
+	.col-screen {
+		display: grid;
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+	.col-scroll,
+	.screen {
+		height: 100%;
+		overflow: auto;
+		scrollbar-width: thin;
+	}
+	.screen {
+		display: flex;
+		flex-direction: column;
+	}
+	.screen > :global(*:not(.np-return)) {
+		flex: 1 0 auto;
+	}
+	.col-screen > .screen:only-child {
+		grid-row: 1 / 3;
+	}
+	.np-dial-col {
+		overflow: auto;
+	}
+	.np-live-col.live,
+	.screen.live {
+		background: var(--np-tint);
+		box-shadow: inset 0 2px 0 var(--np-lime);
+	}
+	.list-tabs {
+		display: flex;
+		gap: var(--np-space-1);
+		min-height: 48px;
+		padding: 0 var(--np-space-3);
+		border-bottom: 1px solid var(--np-line);
+		overflow-x: auto;
+	}
+	.list-tab {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		padding: 0 var(--np-space-3);
+		color: var(--np-ink-2);
+		font-weight: 500;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.list-tab[aria-current='page'] {
+		color: var(--np-ink);
+	}
+	.list-tab[aria-current='page']::after {
+		position: absolute;
+		inset-inline: var(--np-space-3);
+		bottom: -1px;
+		height: 2px;
+		background: var(--np-ink);
+		content: '';
+	}
+	.list-tab:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: -2px;
+	}
+	.np-tabbar {
+		grid-area: tabs;
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		padding: 0 var(--np-space-2) calc(var(--np-space-1) + env(safe-area-inset-bottom));
+		border-top: 1px solid var(--np-line);
+	}
+	.tab {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
 		gap: 2px;
-		min-height: 56px;
-		color: var(--text-muted);
-		font-size: var(--text-xs);
+		min-height: 60px;
+		color: var(--np-ink-2);
+		font-size: var(--np-size-1);
+		line-height: var(--np-line-1);
 		text-decoration: none;
+		white-space: nowrap;
 	}
-	.place[aria-current='page'] {
-		color: var(--accent);
+	.tab[aria-current='page'] {
+		color: var(--np-ink);
 		font-weight: 600;
 	}
-	.place:hover {
-		background: var(--hover);
+	.tab[aria-current='page']::before {
+		position: absolute;
+		top: -1px;
+		width: 24px;
+		height: 2px;
+		border-radius: 1px;
+		background: var(--np-ink);
+		content: '';
 	}
-	@media (min-width: 900px) {
-		.caller {
-			grid-template-columns: 200px minmax(0, 1fr);
-			grid-template-rows: auto 1fr;
-			grid-template-areas: 'bar bar' 'places content';
+	.tab:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: -2px;
+	}
+	.np-notice {
+		position: fixed;
+		inset-inline-start: 50%;
+		bottom: 88px;
+		z-index: var(--layer-toast, 70);
+		width: max-content;
+		max-width: calc(100% - 48px);
+		padding: var(--np-space-2) var(--np-space-4);
+		border-radius: var(--np-radius-m);
+		background: var(--np-ink);
+		box-shadow: var(--np-shadow);
+		color: var(--np-inverse);
+		font-family: var(--np-font-text);
+		font-size: var(--np-size-2);
+		pointer-events: none;
+		transform: translateX(-50%);
+		animation: pop-in var(--np-motion-sheet) var(--np-ease-out);
+	}
+	:global([dir='rtl']) .np-notice {
+		transform: translateX(50%);
+	}
+	@media (min-width: 720px) {
+		.np-notice {
+			bottom: var(--np-space-5);
 		}
-		.places {
-			position: sticky;
-			top: var(--topbar-h);
-			align-self: start;
-			display: flex;
-			flex-direction: column;
-			border-top: 0;
-			border-inline-end: 1px solid var(--rule);
-			min-height: calc(100dvh - var(--topbar-h));
-			padding: var(--space-3) 0;
+	}
+	@keyframes pop-in {
+		from {
+			opacity: 0;
 		}
-		.place {
-			flex-direction: row;
-			justify-content: flex-start;
-			gap: var(--space-3);
-			min-height: 44px;
-			padding-inline: var(--space-4);
-			font-size: var(--text-base);
+	}
+	@media (hover: hover) {
+		.icon-link:hover,
+		.list-tab:hover,
+		.tab:hover,
+		.np-strip button:hover {
+			background: var(--np-hover);
 		}
-		.place[aria-current='page'] {
-			background: var(--accent-tint);
+	}
+	@media (max-width: 359px) {
+		.np-bar {
+			padding-inline-start: var(--np-space-3);
+		}
+		.logo {
+			width: 80px;
 		}
 	}
 	.start-frame {
@@ -353,11 +794,8 @@
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: var(--space-3);
+		gap: var(--np-space-3);
 		max-width: var(--measure);
-		padding: var(--space-7) var(--page-pad);
-	}
-	.start-error p {
-		color: var(--danger);
+		padding: var(--np-space-7) var(--np-space-5);
 	}
 </style>

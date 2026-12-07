@@ -59,6 +59,7 @@ through Docker's port mapping.
 | 7881 | TCP | LiveKit | all addresses | `NEOPBX_MEETINGS_RTC_TCP_PORT` | Video meetings' media over TCP for networks that block UDP |
 | 7880 | TCP | LiveKit | 127.0.0.1 only | `NEOPBX_MEETINGS_SFU_URL` | The SFU's API and signalling; browsers reach it through the server's `/sfu` socket |
 | 3378 | TCP | server | 127.0.0.1 only | `NEOPBX_MEETINGS_EVENTS_PORT` | The SFU's events (webhooks) |
+| 3379 | TCP | optional mobile push relay | 127.0.0.1 by default | `NEOPBX_RELAY_LISTEN` | Mobile push relay behind HTTPS ([push-relay.md](push-relay.md)) |
 | 5070 | UDP | LiveKit SIP | 127.0.0.1 only | `NEOPBX_MEETINGS_SIP_PORT` | Phone callers in meetings, bridged by Asterisk (with `NEOPBX_MEETINGS_DIAL_IN`); its RTP on the 200 UDP ports after the media range, on 127.0.0.1 |
 | 6390 | TCP | Valkey | 127.0.0.1 only | `NEOPBX_MEETINGS_BUS_ADDRESS` | The bus of LiveKit SIP and Egress |
 
@@ -244,6 +245,13 @@ Restart Asterisk after changing the NAT settings.
 
 The Docker install shares the host's network with Asterisk. If you run both on a Docker bridge,
 they need to share a network namespace for the server to see the addresses Asterisk uses.
+
+## Mobile push
+
+Choose the mobile push relay in Settings → General. The default is `https://push.neopbx.org`.
+Run your own relay with your own app builds and Apple or Google credentials, or turn mobile push
+off. The relay runs separately from Asterisk and the server. [Mobile push relay](push-relay.md)
+has the image, systemd and Compose setup, ports and key rotation.
 
 ## Folders and owners
 

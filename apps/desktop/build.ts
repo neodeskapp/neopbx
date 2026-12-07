@@ -1,9 +1,8 @@
 /**
- * Builds the app's code into dist/: the main process, the two preloads
- * and the app's own pages, with the texts of every language (keys
- * desktop.* and apps.* of the server's language files) built in. The
- * version is the repository's VERSION; electron-builder then packages
- * dist/ (electron-builder.yml).
+ * Builds the app's code into dist/: the main process, the two preloads,
+ * the app's own pages and their Quiet-design fonts, with the texts of all
+ * 26 languages built in. The version is the repository's VERSION;
+ * electron-builder then packages dist/ (electron-builder.yml).
  *
  *   node build.ts
  */
@@ -16,6 +15,7 @@ import { strings } from './sources.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, 'dist');
+const fontsSrc = path.resolve(here, '../../web-ui/static/fonts');
 
 const virtual: Plugin = {
 	name: 'neopbx-strings',
@@ -28,8 +28,10 @@ const virtual: Plugin = {
 	}
 };
 
+const PAGE_SCRIPTS = ['setup', 'incoming', 'offline', 'link-confirm', 'hid-picker', 'screen-picker'];
+
 fs.rmSync(dist, { recursive: true, force: true });
-fs.mkdirSync(path.join(dist, 'pages'), { recursive: true });
+fs.mkdirSync(path.join(dist, 'pages', 'fonts'), { recursive: true });
 const common = {
 	bundle: true,
 	legalComments: 'none' as const,
@@ -49,7 +51,7 @@ await Promise.all([
 	}),
 	build({
 		...common,
-		entryPoints: ['setup', 'incoming'].map((n) => path.join(here, 'src/pages', `${n}.ts`)),
+		entryPoints: PAGE_SCRIPTS.map((n) => path.join(here, 'src/pages', `${n}.ts`)),
 		outdir: path.join(dist, 'pages'),
 		platform: 'browser',
 		format: 'iife',
@@ -58,6 +60,10 @@ await Promise.all([
 ]);
 for (const f of fs.readdirSync(path.join(here, 'src/pages')).filter((x) => /\.(html|css|png)$/.test(x)))
 	fs.copyFileSync(path.join(here, 'src/pages', f), path.join(dist, 'pages', f));
+if (fs.existsSync(fontsSrc)) {
+	for (const f of fs.readdirSync(fontsSrc).filter((x) => /^IBMPlexSans-.*\.woff2$/.test(x)))
+		fs.copyFileSync(path.join(fontsSrc, f), path.join(dist, 'pages', 'fonts', f));
+}
 // electron-builder reads the version from package.json: write the repository's
 const version = fs.readFileSync(path.join(here, '../../VERSION'), 'utf8').trim();
 fs.writeFileSync(path.join(dist, 'version.json'), JSON.stringify({ version }) + '\n');

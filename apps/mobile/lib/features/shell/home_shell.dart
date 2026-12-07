@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../calls/call_providers.dart';
 import '../calls/call_screens.dart';
 import '../dialpad/dial_screen.dart';
+import '../recent/recent_providers.dart';
 import '../voicemail/voicemail_providers.dart';
 import '../voicemail/voicemail_tab_badge.dart';
 
@@ -58,6 +61,8 @@ class HomeShell extends ConsumerWidget {
     final browsing = ref.watch(callBrowsingProvider);
     final source = ref.watch(callStateSourceProvider);
     final showCall = call != null && !browsing;
+    final missedCount = ref.watch(missedCallsCountProvider);
+    final recentLabel = missedCount > 0 ? l10n.tabsRecentCount('$missedCount') : l10n.tabsRecent;
     final voicemailUnread = ref.watch(voicemailUnreadCountProvider);
     final tabletVoicemailTab = voicemailUnread > 0
         ? '${l10n.tabsVoicemail} (${VoicemailCountPill.formatCount(voicemailUnread)})'
@@ -65,6 +70,9 @@ class HomeShell extends ConsumerWidget {
 
     void goTab(int index) {
       if (call != null) ref.read(callBrowsingProvider.notifier).set(true);
+      if (index == HomeTab.recent.index) {
+        unawaited(ref.read(missedCallsSeenProvider.notifier).markSeen());
+      }
       shell.goBranch(index, initialLocation: index == shell.currentIndex);
     }
 
@@ -97,7 +105,7 @@ class HomeShell extends ConsumerWidget {
                     children: [
                       ?strip,
                       NeoListTabs(
-                        tabs: [l10n.tabsRecent, l10n.tabsTeam, l10n.tabsChat, tabletVoicemailTab],
+                        tabs: [recentLabel, l10n.tabsTeam, l10n.tabsChat, tabletVoicemailTab],
                         current: current,
                         onSelected: (i) => goTab(i + 1),
                       ),
@@ -137,7 +145,7 @@ class HomeShell extends ConsumerWidget {
                   onSelected: goTab,
                   tabs: [
                     NeoTab(icon: NeoIcons.dialPad, label: l10n.dialPad),
-                    NeoTab(icon: NeoIcons.recent, label: l10n.tabsRecent),
+                    NeoTab(icon: NeoIcons.recent, label: recentLabel),
                     NeoTab(icon: NeoIcons.team, label: l10n.tabsTeam),
                     NeoTab(icon: NeoIcons.chat, label: l10n.tabsChat),
                     NeoTab(icon: NeoIcons.voicemail, label: l10n.tabsVoicemail),

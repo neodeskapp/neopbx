@@ -259,6 +259,8 @@
     "call_not_found": "Ez a hívás nem létezik.",
     "call_not_waiting": "Ez a hívás nem vár fogadásra. Inkább kapcsold át.",
     "call_party_not_found": "Ez a mellék nem vesz részt a hívásban.",
+    "call_quality_invalid": "A minőségi összesítőben tartományon kívüli szám vagy a szerver számára ismeretlen szó van.",
+    "call_quality_no_call": "Az eszköz egyetlen fogadott hívása sem illik az összesítőhöz.",
     "call_recording_not_found": "Ez a felvétel nem létezik.",
     "calls_not_joinable": "Ez a két hívás nem kapcsolható össze.",
     "cannot_manage_account": "Nem módosíthatod ezt a fiókot.",
@@ -332,6 +334,7 @@
     "chat_webhook_unknown": "Ez a webhook-cím ismeretlen.",
     "claim_invalid": "A claim neve 1–100 betű, számjegy, pont, kettőspont, perjel, kötőjel vagy aláhúzás.",
     "client_id_required": "Add meg a szolgáltatótól kapott kliensazonosítót.",
+    "client_invalid": "A kliens azonosítója vagy típusa érvénytelen.",
     "clock_invalid": "Az óra 12 órás, 24 órás vagy automatikus.",
     "code_invalid": "A kód hibás, vagy már felhasználták.",
     "color_invalid": "A színeket #rrggbb alakban írd, például #1b62cf.",
@@ -363,7 +366,9 @@
     "destination_loop": "Ez a cél visszaküldené a hívásokat ebbe a csengetési csoportba.",
     "device_fixed": "Egy eszköz megtartja a mellékét és a fajtáját. Inkább adj hozzá új eszközt.",
     "device_kind_invalid": "Az eszköz fajtája desk_phone, web, app, adapter vagy sip.",
+    "device_limit": "Már annyi eszközt használsz, amennyit szabad. Előbb távolíts el egyet a Saját eszközök részben.",
     "device_not_found": "Ez az eszköz nem létezik.",
+    "device_not_own": "Ezt az eszközt egy rendszergazda kezeli. Kérd meg, hogy módosítsa vagy távolítsa el.",
     "dial_code_invalid": "A kód * vagy # jellel kezdődik, legfeljebb hét további számjegy, * vagy # követi, és egyik kód sem kezdhet egy másikat.",
     "dial_number_invalid": "Ez nem tárcsázható szám.",
     "did_not_found": "Ez a szám nem létezik.",
@@ -514,6 +519,7 @@
     "media_target_invalid": "Ez nem eszköztípus, és nem is trunk.",
     "media_tone_zone_invalid": "Válassz hangzónát a listából.",
     "media_turn_incomplete": "A TURN-felhasználóhoz kell a jelszava, a felhasználóhoz, jelszóhoz vagy közös titokhoz pedig a TURN-szerver.",
+    "media_turn_transport_invalid": "Válassz legalább egyet az UDP, TCP és TLS közül a TURN-szerverhez, mindegyiket csak egyszer.",
     "media_web_fixed": "A webes telefonok mindig HTTPS-t, DTLS titkosítást, DTMF-hez RFC 4733-at és ICE-t használnak. Csak a kodekjeik változtathatók.",
     "meeting_action_invalid": "Ez a művelet itt nem lehetséges.",
     "meeting_chat_off": "A csevegés ki van kapcsolva a résztvevők számára ezen a megbeszélésen.",
@@ -560,6 +566,11 @@
     "members_invalid": "Egy tag nem olyan mellék, amelyet látsz, kétszer szerepel, vagy másik céghez tartozik.",
     "membership_not_found": "Ez a fiók nem tagja a részlegnek.",
     "method_not_allowed": "Ez a cím nem támogatja a megadott metódust.",
+    "mobile_push_credential_invalid": "Az eszköz hitelesítő adata érvénytelen vagy lejárt.",
+    "mobile_push_device_not_found": "Ez az eszköz nem létezik.",
+    "mobile_push_input_invalid": "Ellenőrizze az értesítési regisztrációt vagy az ébresztés azonosítóját.",
+    "mobile_push_register_failed": "Nem sikerült regisztrálni a kiszolgálót az átjátszónál.",
+    "mobile_push_settings_invalid": "Ellenőrizze a módot és az átjátszó HTTPS-címét.",
     "model_not_found": "Ez a telefonmodell nem létezik.",
     "monitor_emergency": "Segélyhívásokba soha nem lehet belehallgatni.",
     "monitor_mode_invalid": "A mód csak listen, whisper vagy barge lehet.",
@@ -567,6 +578,16 @@
     "monitor_no_extension": "A fiókodhoz nem tartozik mellék, amellyel belehallgathatnál.",
     "monitor_not_allowed": "Ezt a hívást nem hallgathatod bele.",
     "monitor_not_own": "Ezt a belehallgatást csak az a felügyelő válthatja át vagy fejezheti be, aki elindította.",
+    "move_device_offline": "Ez az eszköz nincs csatlakozva, ezért a hívás nem kerülhet át rá.",
+    "move_in_progress": "Ez a hívás már átkerülőben van. Várd meg, amíg a másik eszköz felveszi vagy abbahagyja a csengést.",
+    "move_no_mobile": "Az átirányítási beállításaidban nincs mobilszám.",
+    "move_not_answered": "A hívást még nem vették fel. Csak olyan hívás kerülhet át, amelyben beszélsz.",
+    "move_not_movable": "Ez a hívás nem kerülhet át másik eszközre.",
+    "move_not_on_device": "Ez a hívás most egyik eszközödön sincs. Parkolva van vagy várakozik.",
+    "move_number_refused": "A mobilszámod innen nem hívható.",
+    "move_on_hold": "Tartásba tetted ezt a hívást. Előbb vedd le a tartásról.",
+    "move_same_device": "A hívás már ezen az eszközön van.",
+    "move_target_missing": "Válaszd ki, melyik eszközre kerüljön a hívás, vagy a mobilodat.",
     "music_class_full": "Egy osztályban legfeljebb 50 fájl lehet.",
     "music_class_in_use": "Ezt az osztályt még használja valami: az alapértelmezés, egy osztály vagy egy várólista. Előbb válassz ott másik osztályt.",
     "music_class_invalid": "A várakozási zene osztálya 1–40 kisbetűből, számjegyből, kötőjelből vagy aláhúzásból áll.",
@@ -1554,6 +1575,208 @@
     "transport_hint": "Az UDP szinte mindenhol működik; a TLS titkosítja a jelzést.",
     "use": "Használat"
   },
+  "caller": {
+    "add": {
+      "add": "Hozzáadás a híváshoz",
+      "title": "Személy hozzáadása a híváshoz"
+    },
+    "call": {
+      "add": "Személy hozzáadása",
+      "audio": "Hang",
+      "called_you": "Hívott a következő számról: {number}",
+      "controls": "Hívásvezérlők",
+      "duration": "Hívás hossza",
+      "ended_after": "A hívás véget ért, időtartam: {time}",
+      "escape_again": "Nyomd meg újra az Escape-et a bontáshoz",
+      "good_connection": "Jó kapcsolat",
+      "hangup": "Bontás",
+      "hold": "Tartás",
+      "hold_and_answer": "Tartás és fogadás",
+      "incoming_call": "Bejövő hívás",
+      "join": "Összekapcsolás",
+      "joined": "{name} csatlakozott a híváshoz",
+      "keypad": "Billentyűzet",
+      "label": "Hívás: {name}",
+      "mute": "Némítás",
+      "noise": "Zajszűrés",
+      "on_hold": "Tartásban {time}",
+      "outgoing_call": "Kimenő hívás",
+      "reconnecting": "Újracsatlakozás, {seconds} mp",
+      "record": "Felvétel",
+      "resume": "Folytatás",
+      "second_call": "Második hívás",
+      "swap": "Váltás",
+      "transfer": "Átkapcsolás",
+      "weak_connection": "Gyenge kapcsolat",
+      "weak_delay": "Gyenge kapcsolat: a hangod késve érkezik",
+      "weak_loss": "Gyenge kapcsolat: a hálózatod hangot veszít",
+      "you_called": "Felhívtad: {number}"
+    },
+    "close": "Bezárás",
+    "close_settings": "Beállítások bezárása",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "Ma",
+      "yesterday": "Tegnap"
+    },
+    "dial": {
+      "call": "Hívás",
+      "call_name": "{name} hívása",
+      "empty": "Írj be egy nevet vagy számot",
+      "erase": "Utolsó karakter törlése",
+      "extension": "Mellék {number}",
+      "fill_redial": "Hívás, beírja: {name}",
+      "keys": "Billentyűk",
+      "nothing_typed": "Nincs beírva semmi",
+      "plus": "Pluszjel hozzáadása",
+      "title": "Tárcsázó",
+      "tones_sent": "Elküldött hangok",
+      "tones_to": "A billentyűk hangot küldenek neki: {name}"
+    },
+    "done": "Kész",
+    "incoming": {
+      "declined": "Elutasítva"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "Kettőskereszt",
+      "star": "Csillag"
+    },
+    "loading": "Betöltés",
+    "mic": {
+      "allowed": "Mikrofon engedélyezve",
+      "ask_again": "Kérdezd újra",
+      "missing_text": "Csatlakoztass egy mikrofont, vagy zárd be az azt használó programot, majd próbáld újra.",
+      "missing_title": "Nem található mikrofon",
+      "text": "A NeoPBX-nek mikrofon kell a hívásokhoz. Válaszd az Engedélyezés lehetőséget, amikor a böngésző kérdezi, vagy engedélyezd a cím melletti ikonnal.",
+      "title": "Mikrofon engedélyezése"
+    },
+    "mini": {
+      "empty": "Hívás közben jelenik meg",
+      "open": "Miniablak",
+      "with_parked": "{state}, {name} tartásban"
+    },
+    "move": {
+      "back_computer": "Vissza erre a számítógépre",
+      "back_phone": "Vissza erre a telefonra",
+      "devices": "Eszközök",
+      "here_now": "Ez a hívás most itt van",
+      "now_on": "Most itt: {device}",
+      "on_device": "Hívásban ezen: {device}",
+      "take_here": "Átvétel ide",
+      "title": "Hívás áthelyezése"
+    },
+    "pick": {
+      "colleagues": "Kollégák",
+      "find": "Keress kollégát, vagy írj be egy számot",
+      "nobody": "Senki sem egyezik."
+    },
+    "player": {
+      "pause": "Szünet",
+      "play": "Lejátszás",
+      "position": "Pozíció",
+      "position_of": "{position} / {length}"
+    },
+    "recent": {
+      "back": "Vissza a legutóbbi hívásokhoz",
+      "empty_text": "Az eszközeiden indított és fogadott hívások itt jelennek meg.",
+      "empty_title": "Még nincsenek hívások",
+      "fact_call": "Hívás",
+      "fact_length": "Hossz",
+      "fact_when": "Mikor",
+      "filter": "Hívások megjelenítése",
+      "line_incoming": "Bejövő, {number}",
+      "line_missed": "Nem fogadott, {number}",
+      "line_outgoing": "Kimenő, {number}",
+      "no_extension_title": "Még nincs mellék",
+      "none_incoming": "Nincsenek bejövő hívások.",
+      "none_missed": "Nincsenek nem fogadott hívások.",
+      "none_outgoing": "Nincsenek kimenő hívások.",
+      "open_dial_pad": "Tárcsázó megnyitása",
+      "recording": "Felvétel"
+    },
+    "search": {
+      "call_number": "{number} hívása",
+      "label": "Emberek, számok és hívások keresése",
+      "nothing": "Semmi sem egyezik.",
+      "numbers": "Számok",
+      "open": "Megnyitás",
+      "people": "Emberek",
+      "recent": "Legutóbbi hívások",
+      "results": "Keresési találatok"
+    },
+    "sections": "Részek",
+    "settings": {
+      "console": "Konzol megnyitása",
+      "input_level": "Bemeneti szint",
+      "last_sent": "Utolsó értesítés {when}",
+      "sound": "Hang",
+      "status_forwarding": "Állapot és átirányítás",
+      "systems": "Telefonrendszerek",
+      "title": "Beállítások"
+    },
+    "setup": {
+      "skip": "Kihagyás",
+      "start": "Kezdés",
+      "step": "{n}. lépés / {total}",
+      "test_sound": "Teszthang lejátszása",
+      "text": "Mondj valamit. A sáv megmozdul, ha a mikrofon hall téged.",
+      "title": "Hang tesztelése"
+    },
+    "status": {
+      "button": "Állapotod: {status}. Állapot módosítása",
+      "title": "Állapotod"
+    },
+    "system": {
+      "button": "Telefonrendszer: {name}",
+      "detail": "{name}, mellék {number}",
+      "title": "Telefonrendszer"
+    },
+    "tabs": {
+      "chat": "Csevegés",
+      "dial": "Tárcsázó",
+      "recent": "Legutóbbiak",
+      "team": "Csapat",
+      "voicemail": "Hangposta"
+    },
+    "team": {
+      "back": "Vissza a csapathoz",
+      "choose_favourites": "Válaszd ki őket a Csapat lapon",
+      "everyone": "Mindenki",
+      "extension": "Mellék",
+      "favourite": "Kedvenc",
+      "favourites_only": "Csak a kedvencek",
+      "nobody": "A csapatban senki sem egyezik.",
+      "phonebook": "Telefonkönyv",
+      "search": "Keresés a csapatban"
+    },
+    "transfer": {
+      "done": "{name} most ővele beszél: {target}",
+      "send_now": "Átkapcsolás most",
+      "sent": "{name} átkapcsolása ide: {target}"
+    },
+    "voicemail": {
+      "back": "Vissza a hangpostához",
+      "delete": "Törlés",
+      "delete_ask": "Törlés…",
+      "delete_message": "Az üzenet törlődik a hangpostádból.",
+      "delete_title": "Törlöd {name} üzenetét?",
+      "deleted": "Az üzenet törölve.",
+      "filter": "Üzenetek megjelenítése",
+      "heard": "Meghallgatott",
+      "load_failed": "Az üzeneteket nem sikerült betölteni.",
+      "new": "Új",
+      "no_box_text": "Kérj hangpostafiókot egy rendszergazdától.",
+      "no_box_title": "Nincs hangpostafiók",
+      "none": "Nincsenek üzenetek.",
+      "none_heard": "Nincsenek meghallgatott üzenetek.",
+      "none_new": "Nincsenek új üzenetek.",
+      "transcript": "Átirat",
+      "transcript_pending": "Az átirat készül.",
+      "when_from": "{when}, {number}"
+    }
+  },
   "callflows": {
     "action_failed": "Ez nem sikerült. Próbáld újra.",
     "actions": "Műveletek",
@@ -2261,12 +2484,32 @@
     "outcome_unknown_number": "Ismeretlen szám",
     "outcome_voicemail": "Hangposta",
     "pages": "A hívásnapló oldalai",
+    "quality_bitrate": "Bitráta",
+    "quality_codec": "Kodek",
+    "quality_concealed": "Pótolt hang",
+    "quality_jitter": "Jitter",
+    "quality_loss": "Elveszett csomagok",
+    "quality_mos": "Pontszám (MOS, 1–4,5)",
+    "quality_of": "Mérte: {who}",
+    "quality_recoveries": "Ennyiszer állt helyre a hang",
+    "quality_relayed": "TURN-közvetítőn át",
+    "quality_relayed_no": "Nem",
+    "quality_relayed_yes": "Igen",
+    "quality_rtt": "Körülfordulási idő",
+    "quality_shares": "Idő szintenként",
+    "quality_shares_value": "Jó {good}, közepes {fair}, gyenge {poor}",
+    "quality_title": "Hívásminőség",
+    "quality_worst": "A legrosszabb 10 másodperc",
+    "quality_worst_plain": "{start} ponttól: pontszám {score}",
+    "quality_worst_value": "{start} ponttól: pontszám {score}, {reason}",
     "result_answered": "fogadva",
     "result_answered_elsewhere": "máshol fogadva",
     "result_busy": "foglalt",
     "result_cancelled": "megszakítva",
+    "result_declined_elsewhere": "Másik eszközön elutasítva",
     "result_failed": "sikertelen",
     "result_hung_up": "letették",
+    "result_moved": "Másik eszközre áthelyezve",
     "result_no_answer": "nem fogadták",
     "result_rejected": "elutasítva",
     "result_transfer_unsupported": "átirányítva, ami még nem támogatott",
@@ -2279,9 +2522,11 @@
     "ring_time": "Csengetési idő",
     "role_callee": "Hívott",
     "role_caller": "Hívó",
+    "role_move": "Átvette a hívást",
     "role_transfer": "Átirányítás",
     "search_number": "Keresés szám szerint",
     "segment_dial": "Kifelé hív",
+    "segment_move": "Áthelyezve",
     "segment_ring": "Cseng",
     "segment_talk": "Beszélgetés",
     "segment_voicemail": "Hangposta",
@@ -3019,7 +3264,6 @@
     "settings_call_page_invalid": "Írj be egy https://-sel kezdődő webcímet, amely pontosan egyszer tartalmazza ezt: {number}.",
     "settings_call_page_label": "Ennek az oldalnak a megnyitása, amikor hívás csörög",
     "settings_call_page_title": "Oldal a bejövő hívásokhoz",
-    "settings_change_server": "Szerver módosítása…",
     "settings_hotkey": "Billentyűparancs",
     "settings_hotkey_hint_copy": "Másolj ki egy számot bármelyik programban, és nyomd meg a billentyűparancsot. Hagyd üresen, ha nem kell billentyűparancs.",
     "settings_hotkey_hint_select": "Jelölj ki egy számot bármelyik programban, és nyomd meg a billentyűparancsot. Hagyd üresen, ha nem kell billentyűparancs.",
@@ -4698,6 +4942,14 @@
     "turn_password": "TURN-jelszó",
     "turn_secret": "Közös TURN-titok",
     "turn_secret_help": "Vele minden webes telefon saját, egy nap után lejáró TURN-adatokat kap.",
+    "turn_tcp": "TCP",
+    "turn_tls": "TLS (turns:)",
+    "turn_tls_server": "A TURN-szerver TLS-címe",
+    "turn_tls_server_help": "A TLS-figyelő host:port címe, például turn.example.net:443. Üresen a TURN-szerver gépét használja az 5349-es porton.",
+    "turn_transports": "A TURN-szerver elérési módjai",
+    "turn_transports_help": "A webes hívók és az appok mindegyikhez kapnak egy címet. A TCP és a TLS átjut az UDP-t tiltó hálózatokon, a TLS azokon is, amelyek csak HTTPS-t engednek ki.",
+    "turn_transports_needed": "Válassz legalább egy módot.",
+    "turn_udp": "UDP",
     "turn_user": "A szerver TURN-felhasználója",
     "turn_user_help": "Az Asterisk saját TURN-belépése; csak akkor kell, ha maga az Asterisk áll szigorú router mögött.",
     "web_fixed": "A webes telefonok mindig HTTPS-t, DTLS titkosítást, a gombokhoz RFC 4733-at és ICE-t használnak. Csak a kodekjeik változtathatók."
@@ -5013,9 +5265,30 @@
       "star": "Csillag"
     },
     "recent": {
+      "add_contact": "Hozzáadás a névjegyekhez",
+      "contacts_denied": "Engedélyezd a névjegyeket a telefon beállításaiban a szám mentéséhez.",
+      "copy_number": "Szám másolása",
+      "earpiece": "Hallgató",
+      "empty_incoming": "Nincs bejövő hívás.",
+      "empty_missed": "Nincs nem fogadott hívás.",
+      "empty_outgoing": "Nincs kimenő hívás.",
       "empty_text": "Az eszközeiden indított és fogadott hívások itt jelennek meg.",
       "empty_title": "Még nincsenek hívások",
-      "open_dial_pad": "Billentyűzet megnyitása"
+      "fact_call": "Hívás",
+      "fact_quality": "Minőség",
+      "fact_queue": "Sor",
+      "kind_incoming": "Bejövő, {number}",
+      "kind_incoming_line": "Bejövő itt: {line}",
+      "kind_missed": "Nem fogadott, {number}",
+      "kind_outgoing": "Kimenő, {number}",
+      "load_more": "Továbbiak betöltése",
+      "no_extension": "A fiókodhoz még nincs mellék rendelve.",
+      "open_dial_pad": "Billentyűzet megnyitása",
+      "pause": "Szünet",
+      "position": "Pozíció",
+      "recording_forbidden": "Ezen a szerveren nem hallgathatsz meg felvételeket.",
+      "recording_processing": "A felvétel előkészítés alatt áll.",
+      "saved_contact": "Mentve a névjegyekhez"
     },
     "settings": {
       "about": "Névjegy",
@@ -5064,12 +5337,27 @@
     "tabs": {
       "chat": "Csevegés",
       "recent": "Legutóbbi",
+      "recent_count": "Legutóbbi ({count})",
+      "recent_missed_label": "Legutóbbi, {count} nem fogadott",
       "team": "Csapat",
       "voicemail": "Hangposta"
     },
     "team": {
+      "department_extension": "{department}, {number} mellék",
       "empty_text": "A kollégáid és az állapotuk itt jelennek meg.",
-      "empty_title": "Nincs megjeleníthető kolléga"
+      "empty_title": "Nincs megjeleníthető kolléga",
+      "extension_line": "{number} mellék",
+      "favourite": "Kedvenc",
+      "favourite_failed": "A kedvenc mentése nem sikerült. Próbáld újra.",
+      "favourites_only": "Csak a kedvencek megjelenítése",
+      "nobody_matches": "Senki sem felel meg a csapatból.",
+      "numbers": "Számok",
+      "queue_break": "Szüneten",
+      "queue_none_waiting": "{state}, senki sem várakozik",
+      "queue_waiting": "{state}, {count} várakozik",
+      "queues_summary": "{active} / {total} aktív",
+      "search": "Keresés a csapatban",
+      "status_note": "Állapot"
     },
     "voicemail": {
       "access_denied": "Nincs jogosultságod ennek a hangpostafióknak a megtekintéséhez vagy módosításához.",
@@ -5103,6 +5391,23 @@
   "mobile_nav": {
     "label": "Fő navigáció",
     "more": "Több"
+  },
+  "mobile_push": {
+    "default": "NeoPBX-átjátszó",
+    "description": "A telefonos alkalmazás felébresztése hívás, üzenet vagy hangposta érkezésekor.",
+    "failed": "Sikertelen vagy eldobott ébresztések",
+    "key": "Regisztrációs kulcs (nem kötelező)",
+    "last_failure": "Utolsó kézbesítési hiba",
+    "own": "Saját átjátszó",
+    "register": "A kiszolgáló regisztrálása",
+    "registered": "Regisztrálva",
+    "relay": "Értesítési átjátszó",
+    "save": "Mobilértesítések mentése",
+    "saved": "A mobilértesítések beállításai mentve.",
+    "sent": "Elküldött ébresztések",
+    "title": "Mobilértesítések",
+    "unregistered": "Regisztrációra vár",
+    "url": "Az átjátszó címe"
   },
   "music": {
     "action_failed": "Ez nem sikerült. Próbáld újra.",
@@ -5407,6 +5712,35 @@
     "yes": "Igen",
     "zone_default": "A részleg időzónája"
   },
+  "own_devices": {
+    "actions_for": "Műveletek: {name}",
+    "connected": "Csatlakozva",
+    "empty": "Még nincs számodra beállított eszköz.",
+    "failed": "Az eszközeidet nem sikerült betölteni.",
+    "kind_app": "Telefonos alkalmazás",
+    "kind_desk_phone": "Asztali telefon",
+    "kind_desktop": "Asztali alkalmazás",
+    "kind_other": "SIP-eszköz",
+    "kind_web": "Böngésző",
+    "last_seen": "Utoljára használva: {time}",
+    "loading": "Eszközök betöltése…",
+    "managed": "Rendszergazda állította be",
+    "name": "Név",
+    "not_connected": "Nincs csatlakozva",
+    "remove": "Eltávolítás…",
+    "remove_confirm": "Eltávolítás",
+    "remove_failed": "Az eszközt nem sikerült eltávolítani.",
+    "remove_message": "Azonnal abbahagyja a csengést, és kijelentkezik a mellékedről. Ha onnan újra telefonálsz, új eszközként jelenik meg.",
+    "remove_title": "Eltávolítod: {name}?",
+    "removed": "{name} eltávolítva.",
+    "rename": "Átnevezés…",
+    "rename_failed": "Az eszközt nem sikerült átnevezni.",
+    "rename_title": "Eszköz átnevezése",
+    "renamed": "Az eszköz neve most {name}.",
+    "save": "Mentés",
+    "this_device": "Ez az eszköz",
+    "title": "Saját eszközök"
+  },
   "pagination": {
     "label": "Oldalak",
     "next": "Következő oldal",
@@ -5653,6 +5987,7 @@
     "ivr_edit": "Digitális recepciósok módosítása",
     "ivr_view": "Digitális recepciósok megtekintése",
     "log_view": "Eseménynaplók olvasása",
+    "lookup_search": "Keresés a lekérdezési szolgáltatóknál és névjegyek hozzáadása",
     "meeting_edit": "Értekezletbeállítások módosítása",
     "meeting_view": "Értekezletek megtekintése",
     "metrics_view": "A szerver mérőszámainak olvasása",
@@ -7053,6 +7388,14 @@
         "subject": "Beszélgetés: {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} – {os}",
+      "desktop": "Asztali alkalmazás – {host}",
+      "desktop_plain": "Asztali alkalmazás",
+      "mobile": "Telefonos alkalmazás – {model}",
+      "mobile_plain": "Telefonos alkalmazás",
+      "web_plain": "Webböngésző"
+    },
     "eventlog": {
       "asterisk_connected": "Az Asterisk-kapcsolat él.",
       "asterisk_lost": "Az Asterisk-kapcsolat megszakadt. A folyamatban lévő hívások folytatódnak, az új hívások csak a vészüzemet kapják.",
@@ -8235,6 +8578,7 @@
       "failed": "A hívás sikertelen.",
       "local": "Befejezted a hívást.",
       "microphone": "A híváshoz mikrofon kell.",
+      "moved": "Másik eszközre áthelyezve",
       "network": "A kapcsolat megszakadt.",
       "no_answer": "Senki sem vette fel.",
       "not_found": "Ez a szám nem létezik.",
@@ -8244,6 +8588,7 @@
     },
     "error": {
       "device_disabled": "A webes telefonod ki van kapcsolva. Kérd meg egy rendszergazdát, hogy kapcsolja be.",
+      "device_limit": "Már annyi eszközt használsz, amennyit szabad. Távolíts el egyet a beállítások Saját eszközök részében.",
       "microphone_denied": "A böngésző letiltja a mikrofont. Engedélyezd a webhely beállításaiban.",
       "microphone_unavailable": "Nem található mikrofon, vagy egy másik program használja.",
       "network": "A szerver nem érhető el.",
@@ -8260,6 +8605,18 @@
       "granted": "Engedélyezve",
       "unavailable": "Nem elérhető",
       "unknown": "Még nem kérdezte"
+    },
+    "quality": {
+      "fair": "Közepes kapcsolat",
+      "good": "Jó kapcsolat",
+      "line": "{level}: {reason}",
+      "poor": "Gyenge kapcsolat"
+    },
+    "quality_reason": {
+      "jitter": "ingadozó késleltetés (jitter)",
+      "latency": "nagy késleltetés",
+      "no_audio": "nem érkezik hang",
+      "packet_loss": "nagy csomagvesztés"
     },
     "registration": {
       "connecting": "Kapcsolódás",
@@ -9537,22 +9894,7 @@
   "webcaller": {
     "back_to_call": "Vissza a híváshoz",
     "call": {
-      "add": "Hívás hozzáadása",
-      "controls": "Hívásvezérlés",
-      "duration": "Hívás időtartama",
-      "end": "Hívás bontása",
-      "hold": "Tartás",
-      "keypad": "Billentyűzet",
-      "merge": "Hívások egyesítése",
-      "mute": "Némítás",
-      "other_calls": "Egyéb hívások",
-      "record": "Rögzítés",
-      "record_not_found": "A telefonrendszer még nem ismeri ezt a hívást. Próbáld újra egy pillanat múlva.",
-      "recording_off": "A rögzítés leállt.",
-      "recording_on": "A hívás rögzítése folyamatban.",
-      "switch": "Váltás",
-      "title": "Hívás",
-      "transfer_ask": "Átadás…"
+      "record_not_found": "A telefonrendszer még nem ismeri ezt a hívást. Próbáld újra egy pillanat múlva."
     },
     "call_button": "Hívás",
     "call_failed": "A hívást nem sikerült elindítani.",
@@ -9623,13 +9965,14 @@
       "skipped_one": "{count} kimaradt, {line}. sor: {reason}",
       "skipped_other": "Kimaradt: {count}. Az első, {line}. sor: {reason}"
     },
-    "delete_digit": "Utolsó számjegy törlése",
-    "dial_pad": "Tárcsázó",
+    "elsewhere": {
+      "take_failed": "A hívást nem sikerült átvenni. Marad itt: {device}.",
+      "taking": "Hívás átvétele…"
+    },
     "favourites": {
       "add": "Hozzáadás a kedvencekhez",
       "added": "{name} mostantól kedvenc.",
       "call_name": "Hívás: {name}",
-      "choose": "Válaszd ki őket a Névjegyekben",
       "empty": "Még nincsenek kedvencek.",
       "failed": "A kedvenceket nem sikerült menteni.",
       "pickup": "Átvétel",
@@ -9641,11 +9984,7 @@
     "history": {
       "all": "Mind",
       "call_back": "Visszahívás",
-      "call_back_name": "{name} visszahívása",
       "elsewhere": "Valaki más vette fel",
-      "empty": "Még nincsenek hívások.",
-      "empty_missed": "Ezen az oldalon nincs nem fogadott hívás.",
-      "filter": "Megjelenítés",
       "hidden_number": "Rejtett szám",
       "incoming": "Bejövő",
       "load_failed": "A hívásokat nem sikerült betölteni.",
@@ -9659,7 +9998,6 @@
       "holds_current": "A felvétel tartásba teszi a folyamatban lévő hívást.",
       "title": "Bejövő hívás"
     },
-    "key_zero": "0, nyomva tartva plusz",
     "lamp": {
       "away": "Távol",
       "busy": "Hívásban",
@@ -9670,17 +10008,22 @@
       "ringing": "Csörög"
     },
     "merge_not_found": "A telefonrendszer még nem ismeri mindkét hívást. Próbáld újra egy pillanat múlva.",
-    "merged": "A hívások egyesítve. Most hárman beszélhettek.",
-    "nav": {
-      "chat": "Csevegés",
-      "contacts": "Névjegyek",
-      "history": "Előzmények",
-      "phone": "Telefon",
-      "settings": "Beállítások"
+    "move": {
+      "done": "A hívás átkerült ide: {device}.",
+      "failed": "A hívást nem sikerült áthelyezni. Itt marad.",
+      "failed_busy": "{device} foglalt. A hívás itt marad.",
+      "failed_declined": "{device} elutasította. A hívás itt marad.",
+      "failed_no_answer": "{device} nem vette fel. A hívás itt marad.",
+      "failed_not_confirmed": "Senki nem nyomta meg az 1-et ezen: {device}. A hívás itt marad.",
+      "failed_unavailable": "{device} nem érhető el. A hívás itt marad.",
+      "mobile": "Saját mobil",
+      "none": "Egyik másik eszközöd sincs csatlakozva.",
+      "ringing": "Csörög ezen: {device}…"
     },
-    "number_label": "Szám vagy név",
+    "nav": {
+      "contacts": "Névjegyek"
+    },
     "number_needed": "Írj be egy számot, vagy válassz névjegyet a listából.",
-    "open_console": "Konzol",
     "other_tab": "A telefon nyitva van a böngésző egy másik lapján. A hívások ott csörögnek.",
     "push": {
       "browsers": "Böngészők, amelyek megkapják a hívásaidat",
@@ -9693,7 +10036,6 @@
       "explain": "Kapj értesítést a bejövő hívásokról, ha a telefon egyik lapja sincs nyitva. Egy kattintás megnyitja a telefont, és felveszi a hívást, ha még csörög.",
       "failed": "A push-t nem sikerült átállítani. Próbáld újra.",
       "install_first": "iPhone-on és iPaden előbb add hozzá a telefont a főképernyőhöz (Megosztás, majd Főképernyőhöz adás), és onnan nyisd meg.",
-      "last_sent": "Utolsó értesítés",
       "missed": "Nem fogadott hívás",
       "off": "Ez a böngésző már nem kapja push-értesítésként a hívásaidat.",
       "on": "Ez a böngésző mostantól push-értesítésként kapja a hívásaidat.",
@@ -9710,21 +10052,14 @@
       "test_sent": "A tesztet megkapó böngészők: {count}.",
       "test_title": "Az értesítések működnek",
       "this_browser": "Hívások fogadása ebben a böngészőben, ha nincs nyitott lap",
-      "title": "Hívások nyitott lap nélkül",
       "unsupported": "Ez a böngésző nem tud push-értesítést fogadni."
     },
     "push_call": {
       "ended": "A megnyitott hívás már véget ért.",
       "taken": "Valaki más vette fel a hívást."
     },
-    "search": {
-      "colleague": "Kolléga",
-      "results": "Találatok"
-    },
     "settings": {
-      "allow_mic": "Mikrofon engedélyezése",
       "allow_notifications": "Értesítések engedélyezése",
-      "applies_now": "Azonnal érvényes",
       "audio": "Hang",
       "default_device": "A rendszer alapértelmezése",
       "install": "Az alkalmazás telepítése",
@@ -9733,21 +10068,15 @@
       "install_manual": "A böngésző menüjével telepítsd a telefont, vagy add hozzá a főképernyőhöz.",
       "installed": "A telefon telepített alkalmazásként fut.",
       "microphone": "Mikrofon",
-      "microphone_access": "Hozzáférés a mikrofonhoz",
       "microphone_n": "Mikrofon {n}",
       "no_speaker_choice": "Ez a böngésző a rendszer hangszóróján játssza le a hívásokat. Másikat a rendszer hangbeállításaiban választhatsz.",
       "notifications": "Értesítések",
       "notifications_unsupported": "Ez a böngésző nem tud értesítéseket megjeleníteni.",
       "notify_hidden_tab": "Értesítés megjelenítése bejövő hívásról, amíg ez a lap a háttérben van",
-      "permission": "Értesítések ebben a böngészőben",
-      "permission_default": "Még nem kérdezte",
-      "permission_denied": "Letiltva",
       "permission_denied_hint": "Engedélyezd az értesítéseket ennél a webhelynél a böngésző webhelybeállításaiban.",
-      "permission_granted": "Engedélyezve",
       "play_tone": "Csengőhang lejátszása",
       "ring_tone": "Csengőhang",
       "ringer": "Csengő eszköz",
-      "ringer_hint": "Ahol a bejövő hívások csörögnek, például a hangszórókon, miközben a fejhallgató a hívást játssza.",
       "save_failed": "A beállítást nem sikerült menteni.",
       "saved": "Mentve.",
       "server": "Push ezen a szerveren",
@@ -9770,20 +10099,12 @@
       "changed": "Az állapotod mostantól: {status}.",
       "custom_1": "Ebéd",
       "custom_2": "Üzleti út",
-      "forwarding": "Átirányítási szabályok",
-      "label": "Állapot: {status}"
+      "forwarding": "Átirányítási szabályok"
     },
     "take_over": "A telefon használata itt",
     "title": "Telefon",
     "transfer": {
       "ask_first": "Előbb kérdezz",
-      "asking": "{number} hívása. A másik hívásod tartásban vár.",
-      "complete": "Átadás befejezése",
-      "completing": "A hívás átadása folyamatban.",
-      "hint": "Az Átadás most azonnal továbbadja a hívást. Az Előbb kérdezz felhívja a célt, amíg a hívó tartásban vár.",
-      "now": "Átadás most",
-      "number_needed": "Írd be a számot, ahová átadod.",
-      "sent": "A hívás átadása ide: {number}.",
       "title": "{name} átadása"
     }
   },

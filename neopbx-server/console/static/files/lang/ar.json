@@ -259,6 +259,8 @@
     "call_not_found": "هذه المكالمة غير موجودة.",
     "call_not_waiting": "هذه المكالمة لا تنتظر الرد. حوّلها بدلًا من ذلك.",
     "call_party_not_found": "هذه التحويلة ليست طرفًا في المكالمة.",
+    "call_quality_invalid": "يحتوي ملخص جودة المكالمة على رقم خارج النطاق أو كلمة لا يعرفها الخادم.",
+    "call_quality_no_call": "لا توجد مكالمة مُجابة لهذا الجهاز تطابق الملخص.",
     "call_recording_not_found": "هذا التسجيل غير موجود.",
     "calls_not_joinable": "لا يمكن ربط هاتين المكالمتين.",
     "cannot_manage_account": "لا يمكنك تعديل هذا الحساب.",
@@ -332,6 +334,7 @@
     "chat_webhook_unknown": "عنوان خطاف الويب هذا غير معروف.",
     "claim_invalid": "اسم الـ claim من 1 إلى 100 حرف أو رقم أو نقطة أو نقطتين أو شرطة مائلة أو شرطة أو شرطة سفلية.",
     "client_id_required": "أدخل معرّف العميل الذي أعطاك إياه المزوّد.",
+    "client_invalid": "معرّف البرنامج أو نوعه غير صالح.",
     "clock_invalid": "الساعة إما 12 ساعة أو 24 ساعة أو تلقائية.",
     "code_invalid": "الرمز غير صحيح أو استُخدم من قبل.",
     "color_invalid": "اكتب الألوان بالشكل #rrggbb، مثل #1b62cf.",
@@ -363,7 +366,9 @@
     "destination_loop": "هذه الوجهة ستعيد المكالمات إلى مجموعة الرنين هذه.",
     "device_fixed": "يحتفظ الجهاز بتحويلته ونوعه. أضف جهازًا جديدًا بدلًا من ذلك.",
     "device_kind_invalid": "نوع الجهاز هو desk_phone أو web أو app أو adapter أو sip.",
+    "device_limit": "أنت تستخدم بالفعل أقصى عدد مسموح من الأجهزة. أزِل جهازًا من «أجهزتك» أولًا.",
     "device_not_found": "هذا الجهاز غير موجود.",
+    "device_not_own": "يدير هذا الجهاز مسؤول. اطلب منه تغييره أو إزالته.",
     "dial_code_invalid": "يبدأ الرمز بـ * أو # ويتبعه حتى سبعة أرقام أو * أو #، ولا يجوز أن يبدأ رمز برمز آخر.",
     "dial_number_invalid": "هذا ليس رقمًا يمكن الاتصال به.",
     "did_not_found": "هذا الرقم غير موجود.",
@@ -514,6 +519,7 @@
     "media_target_invalid": "هذا ليس نوع جهاز ولا خطوطًا.",
     "media_tone_zone_invalid": "اختر منطقة نغمات من القائمة.",
     "media_turn_incomplete": "مستخدم TURN يحتاج إلى كلمة مروره، والمستخدم أو كلمة المرور أو السر المشترك يحتاج إلى خادم TURN.",
+    "media_turn_transport_invalid": "اختر واحدًا على الأقل من UDP وTCP وTLS لخادم TURN، كل منها مرة واحدة.",
     "media_web_fixed": "متصلو الويب يستخدمون دائمًا HTTPS وتشفير DTLS وRFC 4733 لـ DTMF وICE. يمكن تغيير الترميزات فقط.",
     "meeting_action_invalid": "هذا الإجراء غير ممكن هنا.",
     "meeting_chat_off": "الدردشة متوقفة للمشاركين في هذا الاجتماع.",
@@ -560,6 +566,11 @@
     "members_invalid": "أحد الأعضاء ليس تحويلة يمكنك رؤيتها، أو مذكور مرتين، أو يتبع شركة أخرى.",
     "membership_not_found": "هذا الحساب ليس عضوًا في القسم.",
     "method_not_allowed": "هذا العنوان لا يدعم طريقة الطلب المحددة.",
+    "mobile_push_credential_invalid": "بيانات اعتماد الجهاز غير صالحة أو منتهية.",
+    "mobile_push_device_not_found": "هذا الجهاز غير موجود.",
+    "mobile_push_input_invalid": "تحقق من تسجيل الإشعارات أو معرّف الإيقاظ.",
+    "mobile_push_register_failed": "تعذّر تسجيل هذا الخادم لدى الوسيط.",
+    "mobile_push_settings_invalid": "تحقق من الوضع وعنوان HTTPS للوسيط.",
     "model_not_found": "طراز الهاتف هذا غير موجود.",
     "monitor_emergency": "لا يمكن الاستماع إلى مكالمات الطوارئ أبدًا.",
     "monitor_mode_invalid": "الوضع يجب أن يكون listen أو whisper أو barge.",
@@ -567,6 +578,16 @@
     "monitor_no_extension": "حسابك ليس له تحويلة، لذا لا يمكنك الاستماع.",
     "monitor_not_allowed": "لا يُسمح لك بالاستماع إلى هذه المكالمة.",
     "monitor_not_own": "لا يمكن تغيير هذا الاستماع أو إنهاؤه إلا للمشرف الذي بدأه.",
+    "move_device_offline": "هذا الجهاز غير متصل، لذلك لا يمكن نقل المكالمة إليه.",
+    "move_in_progress": "هذه المكالمة قيد النقل بالفعل. انتظر حتى يرد الجهاز الآخر أو يتوقف عن الرنين.",
+    "move_no_mobile": "لا يوجد رقم جوال في إعدادات التحويل لديك.",
+    "move_not_answered": "لم يُرد على المكالمة بعد. لا يمكن نقل إلا مكالمة تتحدث فيها.",
+    "move_not_movable": "لا يمكن نقل هذه المكالمة إلى جهاز آخر.",
+    "move_not_on_device": "هذه المكالمة ليست على أي من أجهزتك الآن. إنها موقوفة أو في الانتظار.",
+    "move_number_refused": "لا يمكن الاتصال برقم جوالك من هنا.",
+    "move_on_hold": "وضعت هذه المكالمة قيد الانتظار. استأنفها أولًا.",
+    "move_same_device": "المكالمة على هذا الجهاز بالفعل.",
+    "move_target_missing": "اختر الجهاز الذي تنتقل إليه المكالمة، أو جوالك.",
     "music_class_full": "تتسع الفئة لـ 50 ملفًا على الأكثر.",
     "music_class_in_use": "ما زال شيء يشغّل هذه الفئة: الافتراضية أو قسم أو طابور. اختر فئة أخرى هناك أولًا.",
     "music_class_invalid": "اسم فئة موسيقى الانتظار من 1 إلى 40 حرفًا صغيرًا أو رقمًا أو شرطة أو شرطة سفلية.",
@@ -1554,6 +1575,208 @@
     "transport_hint": "UDP يعمل تقريبًا في كل مكان؛ TLS يشفّر الإشارات.",
     "use": "الاستخدام"
   },
+  "caller": {
+    "add": {
+      "add": "إضافة إلى المكالمة",
+      "title": "إضافة شخص إلى المكالمة"
+    },
+    "call": {
+      "add": "إضافة شخص",
+      "audio": "الصوت",
+      "called_you": "اتصل بك من {number}",
+      "controls": "عناصر التحكم في المكالمة",
+      "duration": "مدة المكالمة",
+      "ended_after": "انتهت المكالمة بعد {time}",
+      "escape_again": "اضغط Escape مرة أخرى لإنهاء المكالمة",
+      "good_connection": "اتصال جيد",
+      "hangup": "إنهاء المكالمة",
+      "hold": "تعليق",
+      "hold_and_answer": "تعليق والرد",
+      "incoming_call": "مكالمة واردة",
+      "join": "دمج",
+      "joined": "انضم {name} إلى المكالمة",
+      "keypad": "لوحة المفاتيح",
+      "label": "مكالمة مع {name}",
+      "mute": "كتم الصوت",
+      "noise": "إلغاء الضوضاء",
+      "on_hold": "معلقة {time}",
+      "outgoing_call": "مكالمة صادرة",
+      "reconnecting": "جارٍ إعادة الاتصال، {seconds} ث",
+      "record": "تسجيل",
+      "resume": "استئناف",
+      "second_call": "مكالمة ثانية",
+      "swap": "تبديل",
+      "transfer": "تحويل",
+      "weak_connection": "اتصال ضعيف",
+      "weak_delay": "اتصال ضعيف: يصل صوتك متأخرًا",
+      "weak_loss": "اتصال ضعيف: شبكتك تفقد الصوت",
+      "you_called": "اتصلت بـ {number}"
+    },
+    "close": "إغلاق",
+    "close_settings": "إغلاق الإعدادات",
+    "day": {
+      "at": "{day}، {time}",
+      "today": "اليوم",
+      "yesterday": "أمس"
+    },
+    "dial": {
+      "call": "اتصال",
+      "call_name": "الاتصال بـ {name}",
+      "empty": "اكتب اسمًا أو رقمًا",
+      "erase": "حذف آخر حرف",
+      "extension": "التحويلة {number}",
+      "fill_redial": "اتصال، يملأ {name}",
+      "keys": "المفاتيح",
+      "nothing_typed": "لم تتم كتابة شيء",
+      "plus": "إضافة علامة زائد",
+      "title": "لوحة الاتصال",
+      "tones_sent": "النغمات المرسلة",
+      "tones_to": "المفاتيح ترسل نغمات إلى {name}"
+    },
+    "done": "تم",
+    "incoming": {
+      "declined": "مرفوضة"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "المربع",
+      "star": "النجمة"
+    },
+    "loading": "جارٍ التحميل",
+    "mic": {
+      "allowed": "تم السماح بالميكروفون",
+      "ask_again": "اسأل مرة أخرى",
+      "missing_text": "صِل ميكروفونًا أو أغلق البرنامج الذي يستخدمه، ثم حاول مرة أخرى.",
+      "missing_title": "لم يتم العثور على ميكروفون",
+      "text": "يحتاج NeoPBX إلى الميكروفون لإجراء المكالمات وتلقيها. اختر السماح عندما يسأل المتصفح، أو اسمح به من الرمز بجانب العنوان.",
+      "title": "السماح بالميكروفون"
+    },
+    "mini": {
+      "empty": "تظهر أثناء المكالمة",
+      "open": "نافذة مصغرة",
+      "with_parked": "{state}، {name} معلقة"
+    },
+    "move": {
+      "back_computer": "النقل مرة أخرى إلى هذا الكمبيوتر",
+      "back_phone": "النقل مرة أخرى إلى هذا الهاتف",
+      "devices": "الأجهزة",
+      "here_now": "هذه المكالمة هنا الآن",
+      "now_on": "الآن على {device}",
+      "on_device": "في مكالمة على {device}",
+      "take_here": "استلامها هنا",
+      "title": "نقل هذه المكالمة"
+    },
+    "pick": {
+      "colleagues": "الزملاء",
+      "find": "ابحث عن زميل أو اكتب رقمًا",
+      "nobody": "لا يوجد تطابق."
+    },
+    "player": {
+      "pause": "إيقاف مؤقت",
+      "play": "تشغيل",
+      "position": "الموضع",
+      "position_of": "{position} من {length}"
+    },
+    "recent": {
+      "back": "العودة إلى المكالمات الأخيرة",
+      "empty_text": "تظهر هنا المكالمات التي تجريها وتتلقاها على أي من أجهزتك.",
+      "empty_title": "لا توجد مكالمات بعد",
+      "fact_call": "المكالمة",
+      "fact_length": "المدة",
+      "fact_when": "متى",
+      "filter": "عرض المكالمات",
+      "line_incoming": "واردة، {number}",
+      "line_missed": "فائتة، {number}",
+      "line_outgoing": "صادرة، {number}",
+      "no_extension_title": "لا توجد تحويلة بعد",
+      "none_incoming": "لا توجد مكالمات واردة.",
+      "none_missed": "لا توجد مكالمات فائتة.",
+      "none_outgoing": "لا توجد مكالمات صادرة.",
+      "open_dial_pad": "فتح لوحة الاتصال",
+      "recording": "التسجيل"
+    },
+    "search": {
+      "call_number": "الاتصال بـ {number}",
+      "label": "البحث عن أشخاص وأرقام ومكالمات",
+      "nothing": "لا يوجد تطابق.",
+      "numbers": "الأرقام",
+      "open": "فتح",
+      "people": "الأشخاص",
+      "recent": "المكالمات الأخيرة",
+      "results": "نتائج البحث"
+    },
+    "sections": "الأقسام",
+    "settings": {
+      "console": "فتح وحدة التحكم",
+      "input_level": "مستوى الإدخال",
+      "last_sent": "آخر إشعار {when}",
+      "sound": "الصوت",
+      "status_forwarding": "الحالة والتحويل",
+      "systems": "أنظمة الهاتف",
+      "title": "الإعدادات"
+    },
+    "setup": {
+      "skip": "تخطٍّ",
+      "start": "ابدأ",
+      "step": "الخطوة {n} من {total}",
+      "test_sound": "تشغيل صوت اختبار",
+      "text": "قل شيئًا. يتحرك الشريط عندما يسمعك الميكروفون.",
+      "title": "اختبر الصوت"
+    },
+    "status": {
+      "button": "حالتك: {status}. تغيير الحالة",
+      "title": "حالتك"
+    },
+    "system": {
+      "button": "نظام الهاتف: {name}",
+      "detail": "{name}، التحويلة {number}",
+      "title": "نظام الهاتف"
+    },
+    "tabs": {
+      "chat": "الدردشة",
+      "dial": "لوحة الاتصال",
+      "recent": "الأخيرة",
+      "team": "الفريق",
+      "voicemail": "البريد الصوتي"
+    },
+    "team": {
+      "back": "العودة إلى الفريق",
+      "choose_favourites": "اخترهم في الفريق",
+      "everyone": "الجميع",
+      "extension": "التحويلة",
+      "favourite": "مفضّل",
+      "favourites_only": "عرض المفضلة فقط",
+      "nobody": "لا يوجد أحد في الفريق مطابق.",
+      "phonebook": "دليل الهاتف",
+      "search": "البحث في الفريق"
+    },
+    "transfer": {
+      "done": "{name} مع {target} الآن",
+      "send_now": "التحويل الآن",
+      "sent": "جارٍ تحويل {name} إلى {target}"
+    },
+    "voicemail": {
+      "back": "العودة إلى البريد الصوتي",
+      "delete": "حذف",
+      "delete_ask": "حذف…",
+      "delete_message": "تتم إزالة الرسالة من بريدك الصوتي.",
+      "delete_title": "حذف الرسالة من {name}؟",
+      "deleted": "تم حذف الرسالة.",
+      "filter": "عرض الرسائل",
+      "heard": "المسموعة",
+      "load_failed": "تعذر تحميل الرسائل.",
+      "new": "جديدة",
+      "no_box_text": "اطلب صندوق بريد صوتي من المسؤول.",
+      "no_box_title": "لا يوجد صندوق بريد صوتي",
+      "none": "لا توجد رسائل.",
+      "none_heard": "لا توجد رسائل مسموعة.",
+      "none_new": "لا توجد رسائل جديدة.",
+      "transcript": "النص المكتوب",
+      "transcript_pending": "تتم كتابة النص.",
+      "when_from": "{when}، {number}"
+    }
+  },
   "callflows": {
     "action_failed": "لم ينجح ذلك. حاول مرة أخرى.",
     "actions": "إجراءات",
@@ -2261,12 +2484,32 @@
     "outcome_unknown_number": "رقم غير معروف",
     "outcome_voicemail": "البريد الصوتي",
     "pages": "صفحات سجل المكالمات",
+    "quality_bitrate": "معدل البت",
+    "quality_codec": "الترميز",
+    "quality_concealed": "الصوت المُكمَّل",
+    "quality_jitter": "التذبذب",
+    "quality_loss": "الحزم المفقودة",
+    "quality_mos": "الدرجة (MOS، من 1 إلى 4.5)",
+    "quality_of": "قاسها {who}",
+    "quality_recoveries": "عدد مرات استعادة الصوت",
+    "quality_relayed": "عبر مرحّل TURN",
+    "quality_relayed_no": "لا",
+    "quality_relayed_yes": "نعم",
+    "quality_rtt": "زمن الذهاب والإياب",
+    "quality_shares": "الوقت في كل مستوى",
+    "quality_shares_value": "جيد {good}، مقبول {fair}، ضعيف {poor}",
+    "quality_title": "جودة المكالمة",
+    "quality_worst": "أسوأ 10 ثوانٍ",
+    "quality_worst_plain": "من {start}: الدرجة {score}",
+    "quality_worst_value": "من {start}: الدرجة {score}، {reason}",
     "result_answered": "تم الرد",
     "result_answered_elsewhere": "تم الرد في مكان آخر",
     "result_busy": "مشغول",
     "result_cancelled": "أُلغي",
+    "result_declined_elsewhere": "رُفضت على جهاز آخر",
     "result_failed": "فشل",
     "result_hung_up": "أُغلق الخط",
+    "result_moved": "نُقلت إلى جهاز آخر",
     "result_no_answer": "لم يتم الرد",
     "result_rejected": "رُفض",
     "result_transfer_unsupported": "حُوّل، وهذا غير مدعوم بعد",
@@ -2279,9 +2522,11 @@
     "ring_time": "مدة الرنين",
     "role_callee": "المطلوب",
     "role_caller": "المتصل",
+    "role_move": "تولّى المكالمة",
     "role_transfer": "تحويل",
     "search_number": "البحث برقم",
     "segment_dial": "اتصال خارجي",
+    "segment_move": "نُقلت",
     "segment_ring": "يرن",
     "segment_talk": "محادثة",
     "segment_voicemail": "البريد الصوتي",
@@ -3019,7 +3264,6 @@
     "settings_call_page_invalid": "اكتب عنوان ويب يبدأ بـ https:// ويحتوي على {number} مرة واحدة.",
     "settings_call_page_label": "افتح هذه الصفحة عندما يرن اتصال",
     "settings_call_page_title": "صفحة للمكالمات الواردة",
-    "settings_change_server": "تغيير الخادم…",
     "settings_hotkey": "اختصار",
     "settings_hotkey_hint_copy": "انسخ رقمًا في أي برنامج واضغط الاختصار. اترك الحقل فارغًا إذا لم ترد اختصارًا.",
     "settings_hotkey_hint_select": "حدد رقمًا في أي برنامج واضغط الاختصار. اترك الحقل فارغًا إذا لم ترد اختصارًا.",
@@ -4698,6 +4942,14 @@
     "turn_password": "كلمة مرور TURN",
     "turn_secret": "سر TURN المشترك",
     "turn_secret_help": "به يحصل كل هاتف ويب على بيانات TURN خاصة تنتهي بعد يوم.",
+    "turn_tcp": "TCP",
+    "turn_tls": "TLS (turns:)",
+    "turn_tls_server": "عنوان TLS لخادم TURN",
+    "turn_tls_server_help": "host:port لمنفذ TLS الخاص به، مثل turn.example.net:443. إذا تُرك فارغًا يُستخدم مضيف خادم TURN مع المنفذ 5349.",
+    "turn_transports": "طرق الوصول إلى خادم TURN",
+    "turn_transports_help": "تحصل متصلات الويب والتطبيقات على عنوان لكل طريقة. يعبر TCP وTLS الشبكات التي تحظر UDP، ويعبر TLS أيضًا الشبكات التي لا تسمح إلا بـ HTTPS.",
+    "turn_transports_needed": "اختر طريقة واحدة على الأقل.",
+    "turn_udp": "UDP",
     "turn_user": "مستخدم TURN للخادم",
     "turn_user_help": "دخول TURN الخاص بـ Asterisk؛ يلزم فقط إذا كان Asterisk نفسه خلف موجّه صارم.",
     "web_fixed": "تستخدم هواتف الويب دائمًا HTTPS وتشفير DTLS وRFC 4733 للمفاتيح وICE. يمكن تغيير ترميزاتها فقط."
@@ -5013,9 +5265,30 @@
       "star": "نجمة"
     },
     "recent": {
+      "add_contact": "إضافة إلى جهات الاتصال",
+      "contacts_denied": "اسمح بالوصول إلى جهات الاتصال في إعدادات الهاتف لحفظ هذا الرقم.",
+      "copy_number": "نسخ الرقم",
+      "earpiece": "سماعة الأذن",
+      "empty_incoming": "لا مكالمات واردة.",
+      "empty_missed": "لا مكالمات فائتة.",
+      "empty_outgoing": "لا مكالمات صادرة.",
       "empty_text": "تظهر هنا المكالمات التي تجريها وتتلقاها على أي من أجهزتك.",
       "empty_title": "لا مكالمات بعد",
-      "open_dial_pad": "فتح لوحة الاتصال"
+      "fact_call": "المكالمة",
+      "fact_quality": "الجودة",
+      "fact_queue": "قائمة الانتظار",
+      "kind_incoming": "واردة، {number}",
+      "kind_incoming_line": "واردة على {line}",
+      "kind_missed": "فائتة، {number}",
+      "kind_outgoing": "صادرة، {number}",
+      "load_more": "تحميل المزيد",
+      "no_extension": "لا يحتوي حسابك على تحويلة بعد.",
+      "open_dial_pad": "فتح لوحة الاتصال",
+      "pause": "إيقاف مؤقت",
+      "position": "الموضع",
+      "recording_forbidden": "لا يمكنك الاستماع إلى التسجيلات على هذا الخادم.",
+      "recording_processing": "جار تجهيز التسجيل.",
+      "saved_contact": "تم الحفظ في جهات الاتصال"
     },
     "settings": {
       "about": "حول",
@@ -5064,12 +5337,27 @@
     "tabs": {
       "chat": "الدردشة",
       "recent": "الأخيرة",
+      "recent_count": "الأخيرة ({count})",
+      "recent_missed_label": "الأخيرة، {count} فائتة",
       "team": "الفريق",
       "voicemail": "البريد الصوتي"
     },
     "team": {
+      "department_extension": "{department}، تحويلة {number}",
       "empty_text": "يظهر هنا زملاؤك وحالاتهم.",
-      "empty_title": "لا زملاء لعرضهم"
+      "empty_title": "لا زملاء لعرضهم",
+      "extension_line": "تحويلة {number}",
+      "favourite": "مفضل",
+      "favourite_failed": "تعذر حفظ المفضلة. حاول مرة أخرى.",
+      "favourites_only": "إظهار المفضلة فقط",
+      "nobody_matches": "لا يوجد أحد في الفريق يطابق البحث.",
+      "numbers": "الأرقام",
+      "queue_break": "في استراحة",
+      "queue_none_waiting": "{state}، لا أحد ينتظر",
+      "queue_waiting": "{state}، {count} في الانتظار",
+      "queues_summary": "{active} من {total} نشطة",
+      "search": "البحث في الفريق",
+      "status_note": "الحالة"
     },
     "voicemail": {
       "access_denied": "ليس لديك إذن لعرض صندوق البريد الصوتي هذا أو تغييره.",
@@ -5103,6 +5391,23 @@
   "mobile_nav": {
     "label": "التنقل الرئيسي",
     "more": "المزيد"
+  },
+  "mobile_push": {
+    "default": "وسيط NeoPBX",
+    "description": "إيقاظ تطبيق الهاتف عند ورود مكالمات أو رسائل أو بريد صوتي.",
+    "failed": "طلبات الإيقاظ الفاشلة أو المتروكة",
+    "key": "مفتاح التسجيل (اختياري)",
+    "last_failure": "آخر إخفاق في الإرسال",
+    "own": "وسيط خاص",
+    "register": "تسجيل هذا الخادم",
+    "registered": "مسجّل",
+    "relay": "وسيط الإشعارات",
+    "save": "حفظ إعدادات الإشعارات",
+    "saved": "حُفظت إعدادات الإشعارات للهاتف.",
+    "sent": "طلبات الإيقاظ المرسلة",
+    "title": "الإشعارات للهاتف",
+    "unregistered": "بانتظار التسجيل",
+    "url": "عنوان الوسيط"
   },
   "music": {
     "action_failed": "لم ينجح ذلك. حاول مرة أخرى.",
@@ -5407,6 +5712,35 @@
     "yes": "نعم",
     "zone_default": "المنطقة الزمنية للقسم"
   },
+  "own_devices": {
+    "actions_for": "إجراءات {name}",
+    "connected": "متصل",
+    "empty": "لا يوجد جهاز معدّ لك بعد.",
+    "failed": "تعذّر تحميل أجهزتك.",
+    "kind_app": "تطبيق الهاتف",
+    "kind_desk_phone": "هاتف مكتبي",
+    "kind_desktop": "تطبيق سطح المكتب",
+    "kind_other": "جهاز SIP",
+    "kind_web": "متصفح",
+    "last_seen": "آخر استخدام {time}",
+    "loading": "جارٍ تحميل أجهزتك…",
+    "managed": "أعدّه مسؤول",
+    "name": "الاسم",
+    "not_connected": "غير متصل",
+    "remove": "إزالة…",
+    "remove_confirm": "إزالة",
+    "remove_failed": "تعذّرت إزالة الجهاز.",
+    "remove_message": "يتوقف عن الرنين فورًا ويُسجَّل خروجه من رقمك الداخلي. إذا اتصلت منه مرة أخرى، يعود جهازًا جديدًا.",
+    "remove_title": "هل تريد إزالة {name}؟",
+    "removed": "تمت إزالة {name}.",
+    "rename": "إعادة التسمية…",
+    "rename_failed": "تعذّرت إعادة تسمية الجهاز.",
+    "rename_title": "إعادة تسمية الجهاز",
+    "renamed": "اسم الجهاز الآن {name}.",
+    "save": "حفظ",
+    "this_device": "هذا الجهاز",
+    "title": "أجهزتك"
+  },
   "pagination": {
     "label": "الصفحات",
     "next": "الصفحة التالية",
@@ -5653,6 +5987,7 @@
     "ivr_edit": "تغيير موظفي الاستقبال الرقميين",
     "ivr_view": "رؤية موظفي الاستقبال الرقميين",
     "log_view": "قراءة سجلات الأحداث",
+    "lookup_search": "ابحث في موفري البحث وأضف جهات اتصال",
     "meeting_edit": "تغيير إعدادات الاجتماعات",
     "meeting_view": "رؤية الاجتماعات",
     "metrics_view": "قراءة مقاييس الخادم",
@@ -7056,6 +7391,14 @@
         "subject": "محادثة مع {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} على {os}",
+      "desktop": "تطبيق سطح المكتب على {host}",
+      "desktop_plain": "تطبيق سطح المكتب",
+      "mobile": "تطبيق الهاتف على {model}",
+      "mobile_plain": "تطبيق الهاتف",
+      "web_plain": "متصفح الويب"
+    },
     "eventlog": {
       "asterisk_connected": "الاتصال بـ Asterisk يعمل.",
       "asterisk_lost": "انقطع الاتصال بـ Asterisk. تستمر المكالمات الجارية، ولا تحصل المكالمات الجديدة إلا على وضع الطوارئ.",
@@ -8241,6 +8584,7 @@
       "failed": "فشلت المكالمة.",
       "local": "أنهيت المكالمة.",
       "microphone": "تحتاج المكالمة إلى ميكروفون.",
+      "moved": "نُقلت إلى جهاز آخر",
       "network": "انقطع الاتصال.",
       "no_answer": "لم يرد أحد.",
       "not_found": "هذا الرقم غير موجود.",
@@ -8250,6 +8594,7 @@
     },
     "error": {
       "device_disabled": "هاتف الويب الخاص بك متوقف. اطلب من المسؤول تشغيله.",
+      "device_limit": "أنت تستخدم بالفعل أقصى عدد مسموح من الأجهزة. أزِل جهازًا من «أجهزتك» في الإعدادات.",
       "microphone_denied": "يحظر المتصفح الميكروفون. اسمح به في إعدادات الموقع.",
       "microphone_unavailable": "لم يُعثر على ميكروفون، أو يستخدمه برنامج آخر.",
       "network": "لا يمكن الوصول إلى الخادم.",
@@ -8266,6 +8611,18 @@
       "granted": "مسموح",
       "unavailable": "غير متاح",
       "unknown": "لم يُطلب بعد"
+    },
+    "quality": {
+      "fair": "اتصال مقبول",
+      "good": "اتصال جيد",
+      "line": "{level}: {reason}",
+      "poor": "اتصال ضعيف"
+    },
+    "quality_reason": {
+      "jitter": "تأخير غير منتظم (تذبذب)",
+      "latency": "تأخير طويل",
+      "no_audio": "لا يصل أي صوت",
+      "packet_loss": "فقدان كبير في الحزم"
     },
     "registration": {
       "connecting": "جارٍ الاتصال",
@@ -9546,22 +9903,7 @@
   "webcaller": {
     "back_to_call": "العودة إلى المكالمة",
     "call": {
-      "add": "إضافة مكالمة",
-      "controls": "أزرار المكالمة",
-      "duration": "مدة المكالمة",
-      "end": "إنهاء المكالمة",
-      "hold": "تعليق",
-      "keypad": "لوحة المفاتيح",
-      "merge": "دمج المكالمات",
-      "mute": "كتم",
-      "other_calls": "مكالمات أخرى",
-      "record": "تسجيل",
-      "record_not_found": "لا يعرف نظام الهاتف هذه المكالمة بعد. حاول مرة أخرى بعد لحظة.",
-      "recording_off": "توقف تسجيل المكالمة.",
-      "recording_on": "يجري تسجيل المكالمة.",
-      "switch": "تبديل",
-      "title": "مكالمة",
-      "transfer_ask": "تحويل…"
+      "record_not_found": "لا يعرف نظام الهاتف هذه المكالمة بعد. حاول مرة أخرى بعد لحظة."
     },
     "call_button": "اتصال",
     "call_failed": "تعذر بدء المكالمة.",
@@ -9632,13 +9974,14 @@
       "skipped_one": "تم تخطي {count}، السطر {line}: {reason}",
       "skipped_other": "المتخطاة: {count}. الأولى، السطر {line}: {reason}"
     },
-    "delete_digit": "حذف آخر رقم",
-    "dial_pad": "لوحة الاتصال",
+    "elsewhere": {
+      "take_failed": "تعذّر تولّي المكالمة. تبقى على {device}.",
+      "taking": "جارٍ تولّي المكالمة…"
+    },
     "favourites": {
       "add": "إضافة إلى المفضلة",
       "added": "أصبح {name} في المفضلة.",
       "call_name": "الاتصال بـ {name}",
-      "choose": "اخترهم من جهات الاتصال",
       "empty": "لا توجد مفضلة بعد.",
       "failed": "تعذر حفظ المفضلة.",
       "pickup": "التقاط",
@@ -9650,11 +9993,7 @@
     "history": {
       "all": "الكل",
       "call_back": "معاودة الاتصال",
-      "call_back_name": "معاودة الاتصال بـ {name}",
       "elsewhere": "ردّ عليها شخص آخر",
-      "empty": "لا توجد مكالمات بعد.",
-      "empty_missed": "لا توجد مكالمات فائتة في هذه الصفحة.",
-      "filter": "عرض",
       "hidden_number": "رقم مخفي",
       "incoming": "واردة",
       "load_failed": "تعذر تحميل المكالمات.",
@@ -9668,7 +10007,6 @@
       "holds_current": "الرد يضع مكالمتك الحالية قيد الانتظار.",
       "title": "مكالمة واردة"
     },
-    "key_zero": "0، اضغط مطولًا لعلامة الجمع",
     "lamp": {
       "away": "بعيد",
       "busy": "في مكالمة",
@@ -9679,17 +10017,22 @@
       "ringing": "يرن"
     },
     "merge_not_found": "لا يعرف نظام الهاتف المكالمتين بعد. حاول مرة أخرى بعد لحظة.",
-    "merged": "تم دمج المكالمات. يمكنكم الآن التحدث ثلاثتكم معًا.",
-    "nav": {
-      "chat": "الدردشة",
-      "contacts": "جهات الاتصال",
-      "history": "السجل",
-      "phone": "الهاتف",
-      "settings": "الإعدادات"
+    "move": {
+      "done": "انتقلت المكالمة إلى {device}.",
+      "failed": "تعذّر نقل المكالمة. تبقى هنا.",
+      "failed_busy": "{device} مشغول. تبقى المكالمة هنا.",
+      "failed_declined": "رفض {device}. تبقى المكالمة هنا.",
+      "failed_no_answer": "لم يرد {device}. تبقى المكالمة هنا.",
+      "failed_not_confirmed": "لم يضغط أحد 1 على {device}. تبقى المكالمة هنا.",
+      "failed_unavailable": "لا يمكن الوصول إلى {device}. تبقى المكالمة هنا.",
+      "mobile": "جوالي",
+      "none": "لا يوجد أي من أجهزتك الأخرى متصلًا.",
+      "ringing": "يرن على {device}…"
     },
-    "number_label": "رقم أو اسم",
+    "nav": {
+      "contacts": "جهات الاتصال"
+    },
     "number_needed": "اكتب رقمًا أو اختر جهة اتصال من القائمة.",
-    "open_console": "وحدة التحكم",
     "other_tab": "الهاتف مفتوح في علامة تبويب أخرى في هذا المتصفح. المكالمات ترن هناك.",
     "push": {
       "browsers": "المتصفحات التي تتلقى مكالماتك",
@@ -9702,7 +10045,6 @@
       "explain": "احصل على إشعار بالمكالمات الواردة عندما لا تكون أي علامة تبويب للهاتف مفتوحة. نقرة تفتح الهاتف وترد على المكالمة إن كانت لا تزال ترن.",
       "failed": "تعذر تبديل الإشعارات الفورية. حاول مرة أخرى.",
       "install_first": "على iPhone وiPad، أضف الهاتف أولًا إلى الشاشة الرئيسية (مشاركة، ثم إضافة إلى الشاشة الرئيسية)، ثم افتحه من هناك.",
-      "last_sent": "آخر إشعار",
       "missed": "مكالمة فائتة",
       "off": "لم يعد هذا المتصفح يتلقى مكالماتك عبر الإشعارات الفورية.",
       "on": "يتلقى هذا المتصفح الآن مكالماتك عبر الإشعارات الفورية.",
@@ -9719,21 +10061,14 @@
       "test_sent": "المتصفحات التي تلقت التجربة: {count}.",
       "test_title": "الإشعارات تعمل",
       "this_browser": "تلقي المكالمات في هذا المتصفح عندما لا تكون أي علامة تبويب مفتوحة",
-      "title": "المكالمات دون علامة تبويب مفتوحة",
       "unsupported": "لا يستطيع هذا المتصفح تلقي الإشعارات الفورية."
     },
     "push_call": {
       "ended": "المكالمة التي فتحتها انتهت.",
       "taken": "ردّ شخص آخر على المكالمة."
     },
-    "search": {
-      "colleague": "زميل",
-      "results": "النتائج"
-    },
     "settings": {
-      "allow_mic": "السماح بالميكروفون",
       "allow_notifications": "السماح بالإشعارات",
-      "applies_now": "يسري فورًا",
       "audio": "الصوت",
       "default_device": "الافتراضي في النظام",
       "install": "تثبيت التطبيق",
@@ -9742,21 +10077,15 @@
       "install_manual": "استخدم قائمة المتصفح لتثبيت الهاتف أو إضافته إلى الشاشة الرئيسية.",
       "installed": "يعمل الهاتف كتطبيق مثبت.",
       "microphone": "الميكروفون",
-      "microphone_access": "الوصول إلى الميكروفون",
       "microphone_n": "الميكروفون {n}",
       "no_speaker_choice": "يشغّل هذا المتصفح المكالمات عبر سماعة النظام. اختر سماعة أخرى في إعدادات الصوت في النظام.",
       "notifications": "الإشعارات",
       "notifications_unsupported": "لا يستطيع هذا المتصفح عرض الإشعارات.",
       "notify_hidden_tab": "عرض إشعار بالمكالمات الواردة عندما تكون علامة التبويب هذه في الخلفية",
-      "permission": "الإشعارات في هذا المتصفح",
-      "permission_default": "لم يُطلب بعد",
-      "permission_denied": "محظورة",
       "permission_denied_hint": "اسمح بالإشعارات لهذا الموقع في إعدادات الموقع في المتصفح.",
-      "permission_granted": "مسموح بها",
       "play_tone": "تشغيل نغمة الرنين",
       "ring_tone": "نغمة الرنين",
       "ringer": "جهاز الرنين",
-      "ringer_hint": "مكان رنين المكالمات الواردة، مثل مكبرات الصوت بينما تشغّل سماعة الرأس المكالمة.",
       "save_failed": "تعذر حفظ الإعداد.",
       "saved": "تم الحفظ.",
       "server": "الإشعارات الفورية على هذا الخادم",
@@ -9779,20 +10108,12 @@
       "changed": "حالتك الآن {status}.",
       "custom_1": "الغداء",
       "custom_2": "رحلة عمل",
-      "forwarding": "قواعد التحويل",
-      "label": "الحالة: {status}"
+      "forwarding": "قواعد التحويل"
     },
     "take_over": "استخدام الهاتف هنا",
     "title": "الهاتف",
     "transfer": {
       "ask_first": "اسأل أولًا",
-      "asking": "جارٍ الاتصال بـ {number}. مكالمتك الأخرى قيد الانتظار.",
-      "complete": "إتمام التحويل",
-      "completing": "يجري تسليم المكالمة.",
-      "hint": "التحويل الآن يسلّم المكالمة فورًا. اسأل أولًا يتصل بالوجهة بينما ينتظر المتصل.",
-      "now": "التحويل الآن",
-      "number_needed": "اكتب الرقم الذي تريد التحويل إليه.",
-      "sent": "يجري تحويل المكالمة إلى {number}.",
       "title": "تحويل {name}"
     }
   },

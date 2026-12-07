@@ -20,6 +20,17 @@ import {
 } from '#lib/api/presence.ts';
 import { getWebCallerProfile, type WebCallerProfile } from '#lib/api/webcaller.ts';
 import { liveCalls, mergeCalls } from '#lib/api/calls.ts';
+import { getForwarding } from '#lib/api/forwarding.ts';
+import {
+	listMyCalls,
+	listMyDevices,
+	moveMyCall,
+	takeMyCall,
+	type CallMove,
+	type MoveTarget,
+	type OwnDevice
+} from '#lib/api/owndevices.ts';
+import { OwnCalls, type OwnCallsSnapshot } from '#lib/softphone/owncalls.ts';
 import { controlCallRecording } from '#lib/api/recordings.ts';
 import { onConsoleEvents, startLiveEvents } from '#lib/shell/live-events.svelte.ts';
 import { poll } from '#lib/state/live.ts';
@@ -40,6 +51,8 @@ export const CALLER_PREF = {
 export interface IncomingHooks {
 	/** A call started ringing here: announce it, notify when hidden */
 	onIncoming?(call: CallSnapshot): void;
+	/** Stand-in calls (?demo=) do not exist on the server, so skip /api/phonebook/lookup */
+	skipLookup?: boolean;
 }
 
 class Caller {
@@ -56,11 +69,21 @@ class Caller {
 	answerCall = $state<string | null>(null);
 	/** A number to put into the dial field: /phone?dial= or the desktop app's phone link */
 	prefill = $state<string | null>(null);
+	/** The person's live calls on all their devices (docs/own-devices.md) */
+	own = $state.raw<OwnCallsSnapshot>({ calls: [], elsewhere: [], moves: {}, failed: false });
+	/** The person's devices, for "Move this call" */
+	myDevices = $state.raw<OwnDevice[]>([]);
+	/** The person has a mobile number a call can move to */
+	hasMobile = $state(false);
+
+	private ownCalls: OwnCalls | null = null;
+	private ownTimer: ReturnType<typeof setTimeout> | null = null;
 
 	private stops: (() => void)[] = [];
 	private seenRinging = new Set<string>();
 	private hooks: IncomingHooks = {};
 	private pending = new Map<string, Promise<void>>();
+	private lastRegistered: string | null = null;
 
 	/** Starts the softphone, the profile and the colleagues. */
 	start(deps?: SoftphoneDeps, hooks: IncomingHooks = {}): void {
@@ -69,18 +92,37 @@ class Caller {
 		setRingTone(readPref(CALLER_PREF.ringTone) ?? 'chord');
 		const phone = new SoftphoneState(deps ?? browserSoftphoneDeps());
 		this.phone = phone;
+		const own = new OwnCalls(
+			{
+				list: async () => (await listMyCalls()).items,
+				move: moveMyCall,
+				take: takeMyCall
+			},
+			phone.phone
+		);
+		this.ownCalls = own;
+		this.stops.push(own.subscribe((s) => (this.own = s)));
 		this.stops.push(phone.phone.subscribe((s) => this.follow(s)));
 		phone.start();
+		void this.ownCalls.refresh();
 		void this.loadProfile();
 		startLiveEvents();
 		this.stops.push(poll(() => this.loadColleagues(), { every: 15_000 }));
+		this.stops.push(poll(() => this.ownCalls?.refresh() ?? Promise.resolve(), { every: 30_000 }));
 		this.stops.push(
 			onConsoleEvents((ev) => {
 				if (ev.type === 'extension.presence' || ev.type === 'presence_changed' || ev.type === 'resync') {
 					void this.loadColleagues();
 				}
+				if (ev.type === 'call.move') this.ownCalls?.event(ev);
+				if (ev.type.startsWith('call.') || ev.type === 'resync' || ev.type === 'pbx.link')
+					this.refreshOwnSoon();
+				if (ev.type === 'device.registration' || ev.type === 'resync') void this.loadMyDevices();
 			})
 		);
+		this.stops.push(() => {
+			if (this.ownTimer) clearTimeout(this.ownTimer);
+		});
 	}
 
 	stop(): void {
@@ -95,9 +137,67 @@ class Caller {
 			this.profile = await getWebCallerProfile();
 			this.profileFailed = false;
 			if (this.profile.web_device_id) await this.loadFavourites();
+			if (this.profile.extension) {
+				void this.loadMyDevices();
+				void this.loadMobile(this.profile.extension.id);
+			}
 		} catch {
 			this.profileFailed = true;
 		}
+	}
+
+	/** The person's devices; kept as they were when the list cannot be read. */
+	async loadMyDevices(): Promise<void> {
+		try {
+			this.myDevices = (await listMyDevices()).items;
+		} catch {
+			/* the menu keeps the devices it had */
+		}
+	}
+
+	private async loadMobile(extensionId: string): Promise<void> {
+		try {
+			this.hasMobile = (await getForwarding(extensionId)).mobile_number !== '';
+		} catch {
+			this.hasMobile = false;
+		}
+	}
+
+	/** Reads the live calls of every device again, once for a burst of events. */
+	private refreshOwnSoon(): void {
+		if (this.ownTimer) return;
+		this.ownTimer = setTimeout(() => {
+			this.ownTimer = null;
+			void this.ownCalls?.refresh();
+		}, 250);
+	}
+
+	/** The other devices of the person a call of this device can move to: connected ones. */
+	get moveTargets(): OwnDevice[] {
+		const mine = this.phone?.snapshot.device_id ?? null;
+		return this.myDevices.filter((d) => d.id !== mine && d.enabled && d.registered !== false);
+	}
+
+	/** Takes a call of another device here; this device rings and answers by itself. */
+	takeHere(callId: string): Promise<CallMove> {
+		if (!this.ownCalls) throw new Error('webcaller: not started');
+		return this.ownCalls.take(callId);
+	}
+
+	/** Moves a call of this device to another device of the person, or the mobile. */
+	moveCall(call: CallSnapshot, target: MoveTarget): Promise<CallMove> {
+		if (!this.ownCalls) throw new Error('webcaller: not started');
+		return this.ownCalls.move(call, target);
+	}
+
+	/** The newest move of a call of this device. */
+	moveOf(call: CallSnapshot): CallMove | null {
+		return this.ownCalls?.moveOf(call) ?? null;
+	}
+
+	/** A device's name by its id, '' when it is not known. */
+	deviceName(id: string): string {
+		return this.myDevices.find((d) => d.id === id)?.name ?? '';
 	}
 
 	/** The colleagues the person may see, with their presence. */
@@ -140,6 +240,12 @@ class Caller {
 			.filter((c): c is PresenceEntry => !!c);
 	}
 
+	/** The colleagues without one's own extension */
+	get others(): PresenceEntry[] {
+		const own = this.profile?.extension?.id;
+		return own ? this.colleagues.filter((c) => c.extension_id !== own) : this.colleagues;
+	}
+
 	isFavourite(extensionId: string): boolean {
 		return favouriteIds(this.favKeys).includes(extensionId);
 	}
@@ -156,10 +262,16 @@ class Caller {
 
 	/** Looks a number up once; the answer lands in names. */
 	lookup(number: string): Promise<void> {
-		if (!number || this.names[number]) return Promise.resolve();
+		if (!number || this.names[number] || this.hooks.skipLookup) return Promise.resolve();
 		const known = this.pending.get(number);
 		if (known) return known;
 		const p = lookupNumber(number)
+			.catch(async (error: unknown) => {
+				// The browser can see a call before the engine exposes it.
+				if (!(error instanceof ApiError) || error.code !== 'call_not_found') throw error;
+				await new Promise<void>((resolve) => setTimeout(resolve, 750));
+				return lookupNumber(number);
+			})
 			.then((l) => {
 				this.names = { ...this.names, [number]: l };
 			})
@@ -169,10 +281,12 @@ class Caller {
 		return p;
 	}
 
-	/** The name to show for a number: the lookup's, else the call's own. */
+	/** The name to show for a number: the lookup's, a colleague's, else the call's own. */
 	nameOf(number: string, fallback = ''): string {
 		const l = this.names[number];
-		return l?.name || fallback;
+		if (l?.name) return l.name;
+		const c = number ? this.colleagues.find((x) => x.number === number) : undefined;
+		return c?.name || fallback;
 	}
 
 	/** Places a call; the softphone's errors come through. */
@@ -227,6 +341,12 @@ class Caller {
 		// learn its id
 		if (s.registration === 'registered' && this.profile && !this.profile.web_device_id)
 			void this.loadProfile();
+		if (s.registration === 'registered' && s.device_id && this.lastRegistered !== s.device_id) {
+			// A new device appears in the list once it registered.
+			this.lastRegistered = s.device_id;
+			void this.loadMyDevices();
+			void this.ownCalls?.refresh();
+		}
 		const ringing = s.calls.filter((c) => c.state === 'ringing_in');
 		for (const c of ringing) {
 			if (this.seenRinging.has(c.id)) continue;

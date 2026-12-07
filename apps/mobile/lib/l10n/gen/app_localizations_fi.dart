@@ -207,6 +207,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callWeak => 'Heikko yhteys';
 
   @override
+  String get callWeakDelay => 'Heikko yhteys: äänesi tulee perille myöhässä';
+
+  @override
   String get callWeakNote => 'Heikko yhteys: verkkosi menettää ääntä';
 
   @override
@@ -238,10 +241,40 @@ class AppLocalizationsFi extends AppLocalizations {
   String get commonContinue => 'Jatka';
 
   @override
+  String get commonCopied => 'Kopioitu leikepöydälle';
+
+  @override
   String get commonDone => 'Valmis';
 
   @override
   String get commonNobodyMatches => 'Kukaan ei vastaa hakua.';
+
+  @override
+  String get commonRefresh => 'Päivitä';
+
+  @override
+  String get commonRetry => 'Yritä uudelleen';
+
+  @override
+  String get commonToday => 'Tänään';
+
+  @override
+  String get commonYesterday => 'Eilen';
+
+  @override
+  String get contactKindFax => 'Faksi';
+
+  @override
+  String get contactKindHome => 'Koti';
+
+  @override
+  String get contactKindMobile => 'Matkapuhelin';
+
+  @override
+  String get contactKindOther => 'Muu';
+
+  @override
+  String get contactKindWork => 'Työ';
 
   @override
   String get decline => 'Hylkää';
@@ -279,7 +312,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get dialNothingTyped => 'Ei mitään kirjoitettu';
 
   @override
-  String get dialPad => 'Valintanäppäimistö';
+  String get dialPad => 'Numeronäppäimistö';
 
   @override
   String get dialPlaceholder => 'Kirjoita nimi tai numero';
@@ -306,7 +339,90 @@ class AppLocalizationsFi extends AppLocalizations {
   String get password => 'Salasana';
 
   @override
+  String get queuesActionFailed => 'Se ei onnistunut. Yritä uudelleen.';
+
+  @override
+  String get queuesEndBreak => 'Lopeta tauko';
+
+  @override
+  String get queuesLogInAll => 'Kirjaa kaikkiin';
+
+  @override
+  String get queuesLogOutAll => 'Kirjaa ulos kaikista';
+
+  @override
+  String get queuesLoggedIn => 'Kirjautunut';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Kirjautunut jonoon $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Jonojasi ei voitu ladata.';
+
+  @override
+  String get queuesOnBreakSince => 'Tauolla alkaen';
+
+  @override
+  String get queuesStateAvailable => 'Vapaa';
+
+  @override
+  String get queuesStateBusy => 'Puhelussa';
+
+  @override
+  String get queuesStateLoggedOut => 'Kirjautunut ulos';
+
+  @override
+  String get queuesStateOnBreak => 'Tauolla';
+
+  @override
+  String get queuesStateRinging => 'Soi';
+
+  @override
+  String get queuesStateWrapUp => 'Jälkikäsittely';
+
+  @override
+  String get queuesTakeBreak => 'Pidä tauko';
+
+  @override
+  String get queuesTitle => 'Omat jononi';
+
+  @override
   String get readOnlyPage => 'Voit katsoa tätä sivua, mutta et muuttaa sitä.';
+
+  @override
+  String get recentAddContact => 'Lisää yhteystietoihin';
+
+  @override
+  String get recentAll => 'Kaikki';
+
+  @override
+  String get recentCallBack => 'Soita takaisin';
+
+  @override
+  String get recentContactsDenied => 'Salli yhteystiedot puhelimen asetuksissa tallentaaksesi tämän numeron.';
+
+  @override
+  String get recentCopyNumber => 'Kopioi numero';
+
+  @override
+  String get recentDetailFailed => 'Puhelun tietoja ei voitu ladata.';
+
+  @override
+  String get recentEarpiece => 'Kuuloke';
+
+  @override
+  String get recentElsewhere => 'Joku muu vastasi';
+
+  @override
+  String get recentEmptyIncoming => 'Ei saapuneita puheluita.';
+
+  @override
+  String get recentEmptyMissed => 'Ei vastaamattomia puheluita.';
+
+  @override
+  String get recentEmptyOutgoing => 'Ei soitettuja puheluita.';
 
   @override
   String get recentEmptyText => 'Puhelut, jotka soitat ja vastaanotat millä tahansa laitteellasi, näkyvät tässä.';
@@ -315,10 +431,122 @@ class AppLocalizationsFi extends AppLocalizations {
   String get recentEmptyTitle => 'Ei vielä puheluita';
 
   @override
+  String get recentFactCall => 'Puhelu';
+
+  @override
+  String get recentFactDevice => 'Laite';
+
+  @override
+  String get recentFactLength => 'Kesto';
+
+  @override
+  String get recentFactLine => 'Linja';
+
+  @override
+  String get recentFactQuality => 'Laatu';
+
+  @override
+  String get recentFactQueue => 'Jono';
+
+  @override
+  String get recentFactWhen => 'Milloin';
+
+  @override
+  String get recentHiddenNumber => 'Salainen numero';
+
+  @override
+  String get recentIncoming => 'Saapuva';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Saapunut, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Saapunut linjalla $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Vastaamaton, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Soitettu, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Puheluita ei voitu ladata.';
+
+  @override
+  String get recentLoadMore => 'Lataa lisää';
+
+  @override
+  String get recentMissed => 'Vastaamaton';
+
+  @override
+  String get recentNoExtension => 'Tililläsi ei ole vielä alanumeroa.';
+
+  @override
   String get recentOpenDialPad => 'Avaa näppäimistö';
 
   @override
-  String get record => 'Tallenna';
+  String get recentOutgoing => 'Lähtevä';
+
+  @override
+  String get recentPause => 'Keskeytä';
+
+  @override
+  String get recentPlay => 'Toista';
+
+  @override
+  String get recentPlayerFailed => 'Ääntä ei voitu toistaa.';
+
+  @override
+  String get recentPosition => 'Kohta';
+
+  @override
+  String get recentRecordingForbidden => 'Et voi kuunnella tallenteita tällä palvelimella.';
+
+  @override
+  String get recentRecordingProcessing => 'Tallennetta valmistellaan.';
+
+  @override
+  String get recentRecordingTitle => 'Tallenne';
+
+  @override
+  String get recentSavedContact => 'Tallennettu yhteystietoihin';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Puhuja $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Tiivistelmä';
+
+  @override
+  String get recentTranscribe => 'Litteroi';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Litterointia ei voitu ladata.';
+
+  @override
+  String get recentTranscriptNone => 'Litterointia ei ole.';
+
+  @override
+  String get recentTranscriptPending => 'Litterointia tehdään.';
+
+  @override
+  String get recentTranscriptSilent => 'Siinä ei puhunut kukaan.';
+
+  @override
+  String get recentTranscriptTitle => 'Litterointi';
+
+  @override
+  String get record => 'Nauhoita';
 
   @override
   String get recoveryCode => 'Palautuskoodi';
@@ -518,16 +746,111 @@ class AppLocalizationsFi extends AppLocalizations {
   String get tabsRecent => 'Viimeisimmät';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Viimeisimmät ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Viimeisimmät, $count vastaamatonta';
+  }
+
+  @override
   String get tabsTeam => 'Tiimi';
 
   @override
   String get tabsVoicemail => 'Vastaaja';
 
   @override
+  String get teamAllDepartments => 'Kaikki osastot';
+
+  @override
+  String get teamChatAction => 'Chat';
+
+  @override
+  String get teamDepartment => 'Osasto';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, alanumero $number';
+  }
+
+  @override
   String get teamEmptyText => 'Kollegasi ja heidän tilansa näkyvät tässä.';
 
   @override
   String get teamEmptyTitle => 'Ei näytettäviä kollegoita';
+
+  @override
+  String get teamEveryone => 'Kaikki';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Alanumero $number';
+  }
+
+  @override
+  String get teamFavourite => 'Suosikki';
+
+  @override
+  String get teamFavouriteFailed => 'Suosikkia ei voitu tallentaa. Yritä uudelleen.';
+
+  @override
+  String get teamFavourites => 'Suosikit';
+
+  @override
+  String get teamFavouritesOnly => 'Näytä vain suosikit';
+
+  @override
+  String get teamLoadFailed => 'Kollegoita ei voitu ladata.';
+
+  @override
+  String get teamNobodyMatches => 'Kukaan tiimissä ei vastaa hakua.';
+
+  @override
+  String get teamNumbers => 'Numerot';
+
+  @override
+  String get teamPresenceOffline => 'Offline';
+
+  @override
+  String get teamPresenceOnCall => 'Puhelussa';
+
+  @override
+  String get teamPresenceOnHold => 'Pidossa';
+
+  @override
+  String get teamPresenceRinging => 'Soi';
+
+  @override
+  String get teamQueueBreak => 'Tauolla';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, kukaan ei jonota';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count jonossa';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active / $total aktiivisena';
+  }
+
+  @override
+  String get teamSearch => 'Hae tiimistä';
+
+  @override
+  String get teamStatusCustom1 => 'Lounas';
+
+  @override
+  String get teamStatusCustom2 => 'Työmatka';
+
+  @override
+  String get teamStatusNote => 'Tila';
 
   @override
   String get themeDark => 'Tumma';
