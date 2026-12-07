@@ -14,6 +14,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val chatNotifications = ChatNotifications(this)
     private val deviceContacts = DeviceContacts(this)
     private val recordingAudio by lazy { RecordingAudio(applicationContext) }
+    private val installKey by lazy { InstallKey(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,6 +33,7 @@ class MainActivity : FlutterFragmentActivity() {
         chatNotifications.attach(messenger)
         deviceContacts.attach(messenger)
         recordingAudio.attach(messenger)
+        installKey.attach(messenger)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -73,6 +75,7 @@ class MainActivity : FlutterFragmentActivity() {
         chatNotifications.detach()
         recordingAudio.releasePlayer()
         deviceContacts.dispose()
+        installKey.dispose()
         super.onDestroy()
     }
 }

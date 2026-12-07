@@ -29,6 +29,7 @@ class NoticeRow {
 /// and do not ship in the iOS or Android app.
 const _unbundledPackages = {
   'boolean_selector',
+  'convert',
   'fake_async',
   'ffi_leak_tracker',
   'file',
@@ -43,6 +44,7 @@ const _unbundledPackages = {
   'sync_http',
   'term_glyph',
   'test_api',
+  'typed_data',
   'vm_service',
   'web',
   'webdriver',

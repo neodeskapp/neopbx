@@ -3,6 +3,7 @@ import AuthenticationServices
 import Contacts
 import Flutter
 import PhotosUI
+import Security
 import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
@@ -49,6 +50,9 @@ final class AppSecurityState {
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ChatNotifications") {
       ChatNotificationsPlugin.register(with: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "InstallKey") {
+      InstallKeyPlugin.register(with: registrar)
     }
   }
 }
@@ -938,5 +942,222 @@ class DiagnosticsPlugin: NSObject, FlutterPlugin {
     } catch {
       result(FlutterError(code: "export_failed", message: error.localizedDescription, details: nil))
     }
+  }
+}
+
+/// The channel org.neopbx.app/install_key: generates and uses non-exportable
+/// P-256 signing keys in the Secure Enclave when available (otherwise the
+/// device-only Keychain), never included in backups, one per phone system.
+class InstallKeyPlugin: NSObject, FlutterPlugin {
+  private let queue = DispatchQueue(label: "org.neopbx.app.install_key")
+  private static let keyIdPattern = try! NSRegularExpression(pattern: "^[A-Za-z0-9._-]{1,128}$")
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "org.neopbx.app/install_key", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(InstallKeyPlugin(), channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "ensureKey":
+      guard let args = call.arguments as? [String: Any],
+            let keyId = args["keyId"] as? String,
+            isValidKeyId(keyId)
+      else {
+        result(FlutterError(code: "bad_arguments", message: "invalid keyId", details: nil))
+        return
+      }
+      queue.async {
+        let reply = self.ensureKey(keyId: keyId)
+        DispatchQueue.main.async { result(reply) }
+      }
+    case "sign":
+      guard let args = call.arguments as? [String: Any],
+            let keyId = args["keyId"] as? String,
+            isValidKeyId(keyId),
+            let message = args["message"] as? FlutterStandardTypedData
+      else {
+        result(FlutterError(code: "bad_arguments", message: "invalid keyId or message", details: nil))
+        return
+      }
+      queue.async {
+        let reply = self.sign(keyId: keyId, message: message.data)
+        DispatchQueue.main.async { result(reply) }
+      }
+    case "deleteKey":
+      guard let args = call.arguments as? [String: Any],
+            let keyId = args["keyId"] as? String,
+            isValidKeyId(keyId)
+      else {
+        result(FlutterError(code: "bad_arguments", message: "invalid keyId", details: nil))
+        return
+      }
+      queue.async {
+        self.deleteKey(keyId: keyId)
+        DispatchQueue.main.async { result(nil) }
+      }
+    case "hasKey":
+      guard let args = call.arguments as? [String: Any],
+            let keyId = args["keyId"] as? String,
+            isValidKeyId(keyId)
+      else {
+        result(FlutterError(code: "bad_arguments", message: "invalid keyId", details: nil))
+        return
+      }
+      queue.async {
+        let exists = self.findKey(keyId: keyId) != nil
+        DispatchQueue.main.async { result(exists) }
+      }
+    case "installName":
+      let model = UIDevice.current.model.trimmingCharacters(in: .whitespacesAndNewlines)
+      result(model.isEmpty ? "NeoPBX" : "NeoPBX on \(model)")
+    case "lockDirectory":
+      let dir = FileManager.default.temporaryDirectory.appendingPathComponent("neopbx_locks", isDirectory: true)
+      do {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        result(dir.path)
+      } catch {
+        result(FlutterError(code: "lock_dir_failed", message: error.localizedDescription, details: nil))
+      }
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func isValidKeyId(_ keyId: String) -> Bool {
+    let range = NSRange(keyId.startIndex..<keyId.endIndex, in: keyId)
+    return Self.keyIdPattern.firstMatch(in: keyId, range: range) != nil
+  }
+
+  private func tagData(for keyId: String) -> Data {
+    Data("org.neopbx.app.install.\(keyId)".utf8)
+  }
+
+  private func findKey(keyId: String) -> (SecKey, Bool)? {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassKey,
+      kSecAttrApplicationTag as String: tagData(for: keyId),
+      kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+      kSecAttrKeyClass as String: kSecAttrKeyClassPrivate,
+      kSecAttrSynchronizable as String: false,
+      kSecReturnRef as String: true,
+      kSecReturnAttributes as String: true,
+    ]
+    var item: CFTypeRef?
+    let status = SecItemCopyMatching(query as CFDictionary, &item)
+    guard status == errSecSuccess,
+          let dict = item as? [String: Any],
+          let ref = dict[kSecValueRef as String]
+    else {
+      return nil
+    }
+    let key = ref as! SecKey
+    let tokenId = dict[kSecAttrTokenID as String] as? String
+    return (key, tokenId == (kSecAttrTokenIDSecureEnclave as String))
+  }
+
+  private func createKey(keyId: String) -> (SecKey?, Bool, String?) {
+    let tag = tagData(for: keyId)
+    #if !targetEnvironment(simulator)
+    var acError: Unmanaged<CFError>?
+    if let access = SecAccessControlCreateWithFlags(
+      kCFAllocatorDefault,
+      kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+      .privateKeyUsage,
+      &acError
+    ) {
+      let enclaveAttrs: [String: Any] = [
+        kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+        kSecAttrKeySizeInBits as String: 256,
+        kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave,
+        kSecPrivateKeyAttrs as String: [
+          kSecAttrIsPermanent as String: true,
+          kSecAttrApplicationTag as String: tag,
+          kSecAttrAccessControl as String: access,
+        ],
+      ]
+      var enclaveErr: Unmanaged<CFError>?
+      if let key = SecKeyCreateRandomKey(enclaveAttrs as CFDictionary, &enclaveErr) {
+        return (key, true, nil)
+      }
+    }
+    #endif
+    let keychainAttrs: [String: Any] = [
+      kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+      kSecAttrKeySizeInBits as String: 256,
+      kSecAttrSynchronizable as String: false,
+      kSecPrivateKeyAttrs as String: [
+        kSecAttrIsPermanent as String: true,
+        kSecAttrApplicationTag as String: tag,
+        kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+      ],
+    ]
+    var err: Unmanaged<CFError>?
+    if let key = SecKeyCreateRandomKey(keychainAttrs as CFDictionary, &err) {
+      return (key, false, nil)
+    }
+    let message = err?.takeRetainedValue().localizedDescription ?? "could not create install key"
+    return (nil, false, message)
+  }
+
+  private func ensureKey(keyId: String) -> Any {
+    let privateKey: SecKey
+    let hardwareBacked: Bool
+    if let existing = findKey(keyId: keyId) {
+      privateKey = existing.0
+      hardwareBacked = existing.1
+    } else {
+      let created = createKey(keyId: keyId)
+      guard let key = created.0 else {
+        return FlutterError(code: "keystore_error", message: created.2 ?? "key creation failed", details: nil)
+      }
+      privateKey = key
+      hardwareBacked = created.1
+    }
+    guard let publicKey = SecKeyCopyPublicKey(privateKey) else {
+      return FlutterError(code: "keystore_error", message: "could not read public key", details: nil)
+    }
+    var err: Unmanaged<CFError>?
+    guard let raw = SecKeyCopyExternalRepresentation(publicKey, &err) as Data? else {
+      return FlutterError(code: "keystore_error", message: err?.takeRetainedValue().localizedDescription, details: nil)
+    }
+    guard raw.count == 65, raw[0] == 0x04 else {
+      return FlutterError(code: "keystore_error", message: "unexpected P-256 public key format", details: nil)
+    }
+    let x = raw.subdata(in: 1..<33)
+    let y = raw.subdata(in: 33..<65)
+    return [
+      "keyId": keyId,
+      "x": FlutterStandardTypedData(bytes: x),
+      "y": FlutterStandardTypedData(bytes: y),
+      "hardwareBacked": hardwareBacked,
+    ]
+  }
+
+  private func sign(keyId: String, message: Data) -> Any {
+    guard let (privateKey, _) = findKey(keyId: keyId) else {
+      return FlutterError(code: "key_not_found", message: "install key missing", details: nil)
+    }
+    var err: Unmanaged<CFError>?
+    guard let sig = SecKeyCreateSignature(
+      privateKey,
+      .ecdsaSignatureMessageX962SHA256,
+      message as CFData,
+      &err
+    ) as Data? else {
+      return FlutterError(code: "sign_failed", message: err?.takeRetainedValue().localizedDescription, details: nil)
+    }
+    return FlutterStandardTypedData(bytes: sig)
+  }
+
+  private func deleteKey(keyId: String) {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassKey,
+      kSecAttrApplicationTag as String: tagData(for: keyId),
+      kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+      kSecAttrKeyClass as String: kSecAttrKeyClassPrivate,
+      kSecAttrSynchronizable as String: false,
+    ]
+    SecItemDelete(query as CFDictionary)
   }
 }
