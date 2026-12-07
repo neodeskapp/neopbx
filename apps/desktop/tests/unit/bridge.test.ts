@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	deviceNameHint,
 	readCallAction,
 	readDial,
 	readIncomingAction,
@@ -165,5 +166,15 @@ describe('the bridge’s checks', () => {
 				]
 			})
 		).toBeNull();
+	});
+});
+
+describe('the device name hint', () => {
+	it('takes the first label of the computer name and drops what a name may not hold', () => {
+		expect(deviceNameHint('clara-laptop.fernhill.example')).toBe('clara-laptop');
+		expect(deviceNameHint('CLARA_PC')).toBe('CLARA_PC');
+		expect(deviceNameHint('a<b>"c";d e')).toBe('abcde');
+		expect(deviceNameHint('x'.repeat(60))).toHaveLength(40);
+		expect(deviceNameHint('')).toBe('');
 	});
 });

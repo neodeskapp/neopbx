@@ -85,6 +85,8 @@ describe('CredentialsDialog', () => {
 		emergency_caller_id: '',
 		enabled: true,
 		credential_expires_at: null,
+		client_kind: '',
+		last_seen_at: null,
 		created_at: '2026-12-05T09:00:00.000Z',
 		updated_at: '2026-12-05T09:00:00.000Z',
 		sip_password: 'made-up-for-the-test',

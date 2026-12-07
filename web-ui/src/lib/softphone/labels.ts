@@ -57,6 +57,7 @@ export const ERROR_KEY: Record<ErrorCode, string> = {
 	microphone_denied: 'softphone.error.microphone_denied',
 	microphone_unavailable: 'softphone.error.microphone_unavailable',
 	network: 'softphone.error.network',
+	device_limit: 'softphone.error.device_limit',
 	server: 'softphone.error.server'
 };
 
@@ -70,6 +71,7 @@ export const END_KEY: Record<EndReason, string> = {
 	no_answer: 'softphone.end.no_answer',
 	answered_elsewhere: 'softphone.end.answered_elsewhere',
 	transferred: 'softphone.end.transferred',
+	moved: 'softphone.end.moved',
 	network: 'softphone.end.network',
 	microphone: 'softphone.end.microphone',
 	failed: 'softphone.end.failed'

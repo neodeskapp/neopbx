@@ -34,7 +34,20 @@ var (
 	// ErrExpired: the device's credentials ran out; the web caller asks
 	// for new ones.
 	ErrExpired = errors.New("sipws: the web device's credentials have expired")
+	// ErrLimit: the person has as many devices as they may; they remove
+	// one under Your devices first.
+	ErrLimit = errors.New("sipws: the person has reached the limit of devices")
 )
+
+// Client is the program that asks for credentials (docs/own-devices.md):
+// its own random id, which it keeps, its kind (web, desktop, mobile) and
+// the name its device gets when it is made. A client without an id gets
+// the person's one web device without one, as before clients had ids.
+type Client struct {
+	ID   string
+	Kind string
+	Name string
+}
 
 // Credential is what the web caller registers with: its device, the SIP
 // user and password, and when the password stops working.
@@ -45,10 +58,14 @@ type Credential struct {
 	Extension   string
 	DisplayName string
 	ExpiresAt   time.Time
+	// DeviceName is the device's name, ClientKind its client's kind.
+	DeviceName string
+	ClientKind string
 	// Issued is true when this call made a new password (a change of
 	// state: the route writes an audit entry), false when it handed out
-	// the current one again.
-	Issued bool
+	// the current one again. Created is true when it made the device.
+	Issued  bool
+	Created bool
 }
 
 // Device is an account's web device as the socket checks it.
@@ -68,8 +85,9 @@ type Device struct {
 //
 // What an implementation must do:
 //
-//   - Issue finds the account's extension and its web device, and makes
-//     the device ("Web caller", transport ws) when there is none. When the
+//   - Issue finds the device of the client on the account's extension, and
+//     makes it (named as the client asks, transport ws) when there is none,
+//     unless the person has as many as they may (ErrLimit). When the
 //     current password has more than ReuseAbove left it returns it with
 //     Issued false. Otherwise it stores a new random password (sealed)
 //     with credential_expires_at = now + CredentialTTL, in one
@@ -84,9 +102,11 @@ type Device struct {
 //   - Expired credentials stop working in Asterisk: a job gives each web
 //     device whose credential_expires_at has passed a new random password
 //     nobody receives, and applies the configuration.
+//   - Seen notes that a device's socket opened (its last seen time).
 type Devices interface {
-	Issue(ctx context.Context, accountID int64) (Credential, error)
+	Issue(ctx context.Context, accountID int64, client Client) (Credential, error)
 	Device(ctx context.Context, accountID int64, deviceID string) (Device, error)
+	Seen(ctx context.Context, deviceID string)
 }
 
 // MemoryDevices is Devices in memory, for the browser call tests and a
@@ -96,6 +116,9 @@ type MemoryDevices struct {
 	mu       sync.Mutex
 	now      func() time.Time
 	accounts map[int64]*memoryDevice
+	// clients are the devices of clients with an id, by account and id
+	// (AddClient).
+	clients map[int64]map[string]*memoryDevice
 }
 
 type memoryDevice struct {
@@ -110,7 +133,43 @@ func NewMemoryDevices(now func() time.Time) *MemoryDevices {
 	if now == nil {
 		now = time.Now
 	}
-	return &MemoryDevices{now: now, accounts: map[int64]*memoryDevice{}}
+	return &MemoryDevices{now: now, accounts: map[int64]*memoryDevice{}, clients: map[int64]map[string]*memoryDevice{}}
+}
+
+// AddClient gives an account a device for one client id with a fixed
+// password, for a person with several web callers at once.
+func (m *MemoryDevices) AddClient(accountID int64, clientID, deviceID, extension, displayName, password string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.clients[accountID] == nil {
+		m.clients[accountID] = map[string]*memoryDevice{}
+	}
+	m.clients[accountID][clientID] = &memoryDevice{cred: Credential{
+		DeviceID: deviceID, Username: astconf.DeviceEndpoint(deviceID), Password: password,
+		Extension: extension, DisplayName: displayName, DeviceName: clientID, ClientKind: "web",
+	}}
+}
+
+// find returns the account's device for a client: the client's own, else
+// the account's one device. Callers hold m.mu.
+func (m *MemoryDevices) find(accountID int64, clientID string) *memoryDevice {
+	if d := m.clients[accountID][clientID]; d != nil && clientID != "" {
+		return d
+	}
+	return m.accounts[accountID]
+}
+
+// byID returns the account's device with this id. Callers hold m.mu.
+func (m *MemoryDevices) byID(accountID int64, deviceID string) *memoryDevice {
+	if d := m.accounts[accountID]; d != nil && d.cred.DeviceID == deviceID {
+		return d
+	}
+	for _, d := range m.clients[accountID] {
+		if d.cred.DeviceID == deviceID {
+			return d
+		}
+	}
+	return nil
 }
 
 // Add gives an account a web device with a fixed password. An empty
@@ -149,10 +208,10 @@ func (m *MemoryDevices) Expire(accountID int64) {
 
 // Issue implements Devices. The password stays the one Add set; the
 // expiry starts again when less than ReuseAbove is left.
-func (m *MemoryDevices) Issue(_ context.Context, accountID int64) (Credential, error) {
+func (m *MemoryDevices) Issue(_ context.Context, accountID int64, client Client) (Credential, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	d := m.accounts[accountID]
+	d := m.find(accountID, client.ID)
 	if d == nil {
 		return Credential{}, ErrNoExtension
 	}
@@ -176,8 +235,8 @@ func (m *MemoryDevices) Issue(_ context.Context, accountID int64) (Credential, e
 func (m *MemoryDevices) Device(_ context.Context, accountID int64, deviceID string) (Device, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	d := m.accounts[accountID]
-	if d == nil || d.cred.DeviceID != deviceID || deviceID == "" {
+	d := m.byID(accountID, deviceID)
+	if d == nil || deviceID == "" {
 		return Device{}, ErrNotYours
 	}
 	if d.disabled {
@@ -188,3 +247,6 @@ func (m *MemoryDevices) Device(_ context.Context, accountID int64, deviceID stri
 	}
 	return Device{ID: deviceID, AccountID: accountID, Username: d.cred.Username, ExpiresAt: d.cred.ExpiresAt}, nil
 }
+
+// Seen implements Devices; the memory has no last seen time.
+func (m *MemoryDevices) Seen(context.Context, string) {}

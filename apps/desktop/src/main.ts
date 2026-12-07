@@ -52,6 +52,7 @@ import { retryDelayMs } from './backoff.ts';
 import { renderOverlayBadgeBitmap, renderTrayIconBitmap } from './badge.ts';
 import {
 	CHANNEL,
+	deviceNameHint,
 	readCallAction,
 	readIncomingAction,
 	readState,
@@ -633,7 +634,13 @@ function createSystemHost(system: PhoneSystem, show: boolean): SystemHost {
 		webPreferences: {
 			partition: system.partition,
 			preload: path.join(__dirname, 'preload.cjs'),
-			additionalArguments: [`--neopbx-server=${system.origin}`, `--neopbx-system-id=${system.id}`],
+			// The computer's name names the app's device on each server
+			// ("Desktop app on clara-laptop", docs/own-devices.md).
+			additionalArguments: [
+				`--neopbx-server=${system.origin}`,
+				`--neopbx-system-id=${system.id}`,
+				`--neopbx-device-name=${deviceNameHint(os.hostname())}`
+			],
 			contextIsolation: true,
 			sandbox: true,
 			nodeIntegration: false,

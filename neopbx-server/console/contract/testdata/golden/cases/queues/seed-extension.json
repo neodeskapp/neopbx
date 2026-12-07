@@ -45,7 +45,7 @@
         "account_name": "Ben Schulz",
         "created_at": "<time>",
         "department_id": "<id>",
-        "devices": 1,
+        "devices": 3,
         "emergency_caller_id": "",
         "enabled": true,
         "id": "{ext301}",

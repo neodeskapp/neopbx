@@ -80,16 +80,24 @@ function answeredElsewhere(message: Message | undefined): boolean {
 	return /cause=200\b/i.test(reason);
 }
 
+/** The engine's call id in the take mark of an INVITE, or null. */
+export function takeIdOf(request: Message | undefined): string | null {
+	const v = request?.getHeader?.('X-NeoPBX-Take') ?? '';
+	return /^[a-z0-9-]{1,64}$/.test(v) ? v : null;
+}
+
 class JsSIPSession implements SipSession {
 	readonly id: string;
 	readonly direction: 'incoming' | 'outgoing';
 	readonly remote: Party;
+	readonly takeId: string | null;
 	readonly rtc: RTCSession;
 	private on_ = new Listeners<SessionEvents>();
 	private trackSeen = false;
 
-	constructor(rtc: RTCSession) {
+	constructor(rtc: RTCSession, request?: Message) {
 		this.rtc = rtc;
+		this.takeId = takeIdOf(request);
 		this.id = rtc.id;
 		this.direction = rtc.direction === 'incoming' ? 'incoming' : 'outgoing';
 		const r = rtc.remote_identity;
@@ -139,6 +147,10 @@ class JsSIPSession implements SipSession {
 
 	hangup() {
 		if (!this.rtc.isEnded()) this.rtc.terminate();
+	}
+
+	decline() {
+		if (!this.rtc.isEnded()) this.rtc.terminate({ status_code: 603, reason_phrase: 'Decline' });
 	}
 
 	hold() {
@@ -239,8 +251,8 @@ class JsSIPUA implements SipUA {
 		this.ua.on('registrationFailed', (e: { response?: Message }) =>
 			this.on_.get('registrationFailed')?.(e.response?.status_code ?? 0)
 		);
-		this.ua.on('newRTCSession', (e: { originator: string; session: RTCSession }) => {
-			if (e.originator === 'remote') this.on_.get('incoming')?.(new JsSIPSession(e.session));
+		this.ua.on('newRTCSession', (e: { originator: string; session: RTCSession; request?: Message }) => {
+			if (e.originator === 'remote') this.on_.get('incoming')?.(new JsSIPSession(e.session, e.request));
 		});
 	}
 
