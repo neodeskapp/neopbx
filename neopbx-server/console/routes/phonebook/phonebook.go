@@ -9,6 +9,7 @@
 package phonebook
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -20,9 +21,11 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	lookuproutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/lookup"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/exportfile"
+	"github.com/neodeskapp/neopbx/neopbx-server/lookup"
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 	"github.com/neodeskapp/neopbx/neopbx-server/phonebook"
 )
@@ -304,15 +307,21 @@ func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
 type lookupAnswer struct {
 	// Number is the number in E.164, or the internal number as given.
 	Number string `json:"number"`
-	// Source is extension, personal, company, or empty when nothing has
-	// the number.
+	// Source is extension, personal, company, provider, or empty when
+	// nothing has the number.
 	Source      string  `json:"source"`
 	Name        string  `json:"name"`
 	Company     string  `json:"company"`
 	Kind        string  `json:"kind"`
 	EntryID     *string `json:"entry_id"`
 	ExtensionID *string `json:"extension_id"`
+	// Contact is what a lookup provider knows, when one found the
+	// number (source provider).
+	Contact *lookuproutes.ContactView `json:"contact"`
 }
+
+// lookupWait is how long the lookup waits for the providers.
+const lookupWait = 4 * time.Second
 
 func (h *handlers) lookup(w http.ResponseWriter, r *http.Request) {
 	raw := strings.TrimSpace(r.URL.Query().Get("number"))
@@ -353,14 +362,32 @@ func (h *handlers) lookup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ans := lookupAnswer{Number: e164}
-	m, found, err := phonebook.Lookup(ctx, h.d.Store, v, e164)
+	// The phonebooks first, then the lookup providers of the person's
+	// departments (docs/lookup.md), in the one place every lookup goes
+	// through. A provider that is slow counts as not knowing the number.
+	book := func(ctx context.Context, n string) (lookup.BookMatch, bool, error) {
+		m, found, err := phonebook.Lookup(ctx, h.d.Store, v, n)
+		if err != nil || !found {
+			return lookup.BookMatch{}, false, err
+		}
+		return lookup.BookMatch{Source: m.Entry.Scope, EntryID: m.Entry.ID, Name: m.Entry.DisplayName, Company: m.Entry.Company, Kind: m.Kind}, true, nil
+	}
+	q := lookup.Query{E164: e164, Departments: lookuproutes.Departments(r), Book: book,
+		NoProviders: r.URL.Query().Get("providers") == "off"}
+	lctx, cancel := context.WithTimeout(ctx, lookupWait)
+	defer cancel()
+	res, err := h.d.Lookup.Resolve(lctx, q)
 	if err != nil {
 		routeutil.Internal(w, r, "lookup", err)
 		return
 	}
-	if found {
-		id := routeutil.IDText(m.Entry.ID)
-		ans.Source, ans.Name, ans.Company, ans.Kind, ans.EntryID = m.Entry.Scope, m.Entry.DisplayName, m.Entry.Company, m.Kind, &id
+	switch {
+	case res.Book != nil:
+		id := routeutil.IDText(res.Book.EntryID)
+		ans.Source, ans.Name, ans.Company, ans.Kind, ans.EntryID = res.Book.Source, res.Book.Name, res.Book.Company, res.Book.Kind, &id
+	case res.Contact != nil:
+		ans.Source, ans.Name, ans.Company = "provider", res.Contact.Display(), res.Contact.Company
+		ans.Contact = lookuproutes.ContactOf(res.Contact)
 	}
 	kit.OK(w, r, ans)
 }

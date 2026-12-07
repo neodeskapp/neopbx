@@ -42,13 +42,36 @@ const (
 	EventStorageFixed events.Type = "recording.storage_ok"
 )
 
-// Transcriber turns a finished recording into text. The speech part sets
-// one with SetTranscriber; until then recordings keep the transcript
-// state "none".
+// Transcriber makes the transcripts of finished recordings. The speech
+// part (package transcripts) sets one with SetTranscriber; until then
+// recordings keep the transcript state "none".
 type Transcriber interface {
-	// Transcribe reads the recording's audio (a WAV file, one channel per
-	// party in stereo) and returns its text.
-	Transcribe(ctx context.Context, rec Row, audio io.ReadSeeker) (string, error)
+	// Queue is told about a recording that is ready. The speech part
+	// decides whether it gets a transcript, reads its audio with Open and
+	// stores the result with SaveTranscript.
+	Queue(rec Row)
+}
+
+// The states of a recording's transcript.
+const (
+	TranscriptNone    = "none"
+	TranscriptPending = "pending"
+	TranscriptDone    = "done"
+	TranscriptFailed  = "failed"
+)
+
+// SaveTranscript stores the state and the text of a recording's
+// transcript.
+func SaveTranscript(ctx context.Context, q store.Querier, id, state, text string) error {
+	_, err := q.Exec(ctx, `UPDATE recordings SET transcript_state = ?, transcript = ? WHERE id = ?`, state, text, id)
+	return err
+}
+
+// Transcript reads a recording's transcript text.
+func Transcript(ctx context.Context, q store.Querier, id string) (string, error) {
+	var text string
+	err := q.QueryRow(ctx, `SELECT transcript FROM recordings WHERE id = ?`, id).Scan(&text)
+	return text, err
 }
 
 // Options are what a Service is made of. Store and MediaDir are required.
@@ -976,32 +999,18 @@ func (s *Service) Remove(ctx context.Context, row Row) error {
 	return nil
 }
 
-// transcribe hands a ready recording to the transcriber, when there is
-// one, in the background.
+// transcribe tells the transcriber about a ready recording, when there
+// is one.
 func (s *Service) transcribe(id string) {
 	b := s.transcriber.Load()
 	if b == nil {
 		return
 	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
-		defer cancel()
-		row, err := Get(ctx, s.o.Store, id)
-		if err != nil {
-			return
-		}
-		_, _ = s.o.Store.Exec(ctx, `UPDATE recordings SET transcript_state = 'pending' WHERE id = ?`, id)
-		audio, _, err := s.Open(ctx, row)
-		if err != nil {
-			_, _ = s.o.Store.Exec(ctx, `UPDATE recordings SET transcript_state = 'failed' WHERE id = ?`, id)
-			return
-		}
-		defer audio.Close()
-		text, err := b.t.Transcribe(ctx, row, audio)
-		state := "done"
-		if err != nil {
-			state, text = "failed", ""
-		}
-		_, _ = s.o.Store.Exec(ctx, `UPDATE recordings SET transcript_state = ?, transcript = ? WHERE id = ?`, state, text, id)
-	}()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	row, err := Get(ctx, s.o.Store, id)
+	if err != nil {
+		return
+	}
+	b.t.Queue(row)
 }

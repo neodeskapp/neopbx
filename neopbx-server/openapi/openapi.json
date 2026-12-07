@@ -20,6 +20,7 @@
     }
   ],
   "tags": [
+    {"name": "lookup", "x-displayName": "Lookup providers", "description": "Other systems the server asks who a number belongs to, NeoDesk first: contacts, their devices, search, new contacts and the call journal."},
     {"name": "parking", "x-displayName": "Call parking", "description": "Shared parking slots: park calls by transfer, by code or through the API, retrieve them by dialling the slot, and the calls that wait on each slot."},
     {"name": "conferences", "x-displayName": "Conference rooms", "description": "Audio conference rooms with PINs, moderators, live participants and the moderator's actions."},
     {"name": "hotdesk", "x-displayName": "Hot desking", "description": "Shared desk phones people log in at with a dial code and their PIN, and who may."},
@@ -142,6 +143,7 @@
     {"name": "phonebook", "x-displayName": "Phonebook", "description": "The personal and the company phonebooks: people and companies outside the phone system, their import and export, and the name of a caller's number."},
     {"name": "recordings", "x-displayName": "Recordings", "description": "Call recording: the rules that say which calls are recorded, the recordings with their audio, and the recording settings with storage, retention, archive and encryption."},
     {"name": "voicemail", "x-displayName": "Voicemail", "description": "Voicemail boxes, messages, greetings and the settings."},
+    {"name": "speech", "x-displayName": "Speech", "description": "Transcripts and summaries of voicemail and recordings, the search over them, and the speech engines: the local whisper.cpp engine and an OpenAI-compatible service."},
     {"name": "meetings", "x-displayName": "Video meetings", "description": "Video meetings through the SFU next to the server: personal rooms, scheduled and ad hoc meetings, the lobby, roles, chat, recordings, dial-in and dial-out by phone. The meeting page uses /api/meet/{link} with the participant's key and connects to the SFU through the socket /sfu/rtc on the console's origin. docs/meetings.md describes them."},
     {
       "name": "webhooks",
@@ -184,9 +186,930 @@
       "name": "live_chat",
       "x-displayName": "Live chat",
       "description": "The live chat widget on a company's website: widgets with their look, texts, office hours, destinations and allowed sites, the embed code, what agents see of a visitor, blocking a visitor's address, and the public routes the widget's script calls."
-    }
+    },
+    {"name": "system", "x-displayName": "System", "description": "The server's own administration: updates, storage and retention, system notifications, the texts of the mails, the advanced settings and the standby server."}
   ],
   "paths": {
+    "/api/lookup/templates": {
+      "get": {
+        "operationId": "listLookupTemplates",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "List the shipped lookup templates",
+        "description": "NeoDesk and a generic REST example, with their mapping, to start a provider from.",
+        "x-permission": "integration.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupTemplatePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/lookup/providers": {
+      "get": {
+        "operationId": "listLookupProviders",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "List the lookup providers in their order",
+        "x-permission": "integration.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupProviderPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createLookupProvider",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Add a lookup provider",
+        "description": "A browser session needs a step-up; an API token with the permission does not. A provider from a template takes its mapping and authentication unless the body names them. It goes to the end of the order. The mapping's checks answer 400 with `lookup_*` codes.",
+        "x-permission": "integration.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "base_url"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "What people see next to a contact the provider found, 1 to 80 characters."
+                  },
+                  "template": {
+                    "type": "string",
+                    "description": "The shipped template to start from (neodesk, rest_json) or custom. Only on create; a change keeps it."
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "base_url": {
+                    "type": "string",
+                    "description": "The provider's address. https, or http when allowed_networks names a network. Every request goes to its host."
+                  },
+                  "auth_kind": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "api_key",
+                      "bearer",
+                      "basic"
+                    ]
+                  },
+                  "auth_header": {
+                    "type": "string",
+                    "description": "The header that carries the API key."
+                  },
+                  "auth_query": {
+                    "type": "string",
+                    "description": "The query parameter that carries the API key, instead of a header."
+                  },
+                  "auth_username": {
+                    "type": "string",
+                    "description": "The user name of basic authentication."
+                  },
+                  "secret": {
+                    "type": "string",
+                    "description": "The API key, token or password. Write-only: left out keeps it, \"\" removes it. It is sealed bound to the host of base_url; a new host needs it again (400 `lookup_secret_host`)."
+                  },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Private addresses and networks the provider may be in. Empty: public addresses only."
+                  },
+                  "department_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The departments whose calls use the provider. Empty: every department, and none in multi-company mode."
+                  },
+                  "timeout_ms": {
+                    "type": "integer",
+                    "minimum": 200,
+                    "maximum": 10000,
+                    "description": "How long one request may take."
+                  },
+                  "cache_seconds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3600,
+                    "description": "How long an answer is kept. A number nobody knows is kept a minute at most."
+                  },
+                  "log_calls": {
+                    "type": "boolean",
+                    "description": "Send the mapping's journal request when a call with a contact of the provider ends."
+                  },
+                  "mapping": {
+                    "$ref": "#/components/schemas/LookupMapping"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupProvider"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/lookup/providers/order": {
+      "put": {
+        "operationId": "orderLookupProviders",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Put the lookup providers in an order",
+        "description": "A browser session needs a step-up; an API token with the permission does not. The first provider in the order that knows a number names it. ids must name every provider once (400 `lookup_order_invalid`). Answers the first page of the list.",
+        "x-permission": "integration.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ids"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupProviderPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/lookup/providers/{id}": {
+      "get": {
+        "operationId": "getLookupProvider",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Show a lookup provider",
+        "x-permission": "integration.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The provider's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupProvider"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateLookupProvider",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Change a lookup provider",
+        "description": "A browser session needs a step-up; an API token with the permission does not. Give only what changes.",
+        "x-permission": "integration.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The provider's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "What people see next to a contact the provider found, 1 to 80 characters."
+                  },
+                  "template": {
+                    "type": "string",
+                    "description": "The shipped template to start from (neodesk, rest_json) or custom. Only on create; a change keeps it."
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "base_url": {
+                    "type": "string",
+                    "description": "The provider's address. https, or http when allowed_networks names a network. Every request goes to its host."
+                  },
+                  "auth_kind": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "api_key",
+                      "bearer",
+                      "basic"
+                    ]
+                  },
+                  "auth_header": {
+                    "type": "string",
+                    "description": "The header that carries the API key."
+                  },
+                  "auth_query": {
+                    "type": "string",
+                    "description": "The query parameter that carries the API key, instead of a header."
+                  },
+                  "auth_username": {
+                    "type": "string",
+                    "description": "The user name of basic authentication."
+                  },
+                  "secret": {
+                    "type": "string",
+                    "description": "The API key, token or password. Write-only: left out keeps it, \"\" removes it. It is sealed bound to the host of base_url; a new host needs it again (400 `lookup_secret_host`)."
+                  },
+                  "allowed_networks": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Private addresses and networks the provider may be in. Empty: public addresses only."
+                  },
+                  "department_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The departments whose calls use the provider. Empty: every department, and none in multi-company mode."
+                  },
+                  "timeout_ms": {
+                    "type": "integer",
+                    "minimum": 200,
+                    "maximum": 10000,
+                    "description": "How long one request may take."
+                  },
+                  "cache_seconds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3600,
+                    "description": "How long an answer is kept. A number nobody knows is kept a minute at most."
+                  },
+                  "log_calls": {
+                    "type": "boolean",
+                    "description": "Send the mapping's journal request when a call with a contact of the provider ends."
+                  },
+                  "mapping": {
+                    "$ref": "#/components/schemas/LookupMapping"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupProvider"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteLookupProvider",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Remove a lookup provider",
+        "description": "A browser session needs a step-up; an API token with the permission does not.",
+        "x-permission": "integration.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The provider's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "deleted"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "deleted": {
+                          "const": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/lookup/providers/{id}/test": {
+      "post": {
+        "operationId": "testLookupProvider",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Ask a lookup provider about a number",
+        "description": "Asks without the cache, also when the provider is off, and answers every request it took (without the secret) and what it found. 400 `lookup_number_invalid`.",
+        "x-permission": "integration.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The provider's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "description": "As people dial it: E.164 or a national number."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupTest"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/lookup/search": {
+      "get": {
+        "operationId": "searchLookupContacts",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Search the lookup providers for contacts",
+        "description": "Asks the providers of the person's departments that can search. Every signed-in person may. 400 `lookup_query_invalid` for fewer than two characters.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Two to 100 characters."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25,
+              "default": 10
+            },
+            "description": "How many contacts each provider may answer."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupContactPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/lookup/providers/{id}/contacts": {
+      "post": {
+        "operationId": "createLookupContact",
+        "tags": [
+          "lookup"
+        ],
+        "summary": "Make a contact at a lookup provider",
+        "description": "For a caller nobody knows. The provider must serve one of the person's departments (else 404) and its mapping must have a create request (409 `lookup_no_create`). A first name, last name or company is required (400 `lookup_contact_name_required`). A provider that fails answers 502 `lookup_provider_failed`.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The provider's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "number"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "string"
+                  },
+                  "first_name": {
+                    "type": "string"
+                  },
+                  "last_name": {
+                    "type": "string"
+                  },
+                  "company": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LookupContact"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/park-slots": {
       "get": {
         "operationId": "listParkSlots",
@@ -27351,6 +28274,1230 @@
         }
       }
     },
+    "/api/speech/settings": {
+      "get": {
+        "operationId": "getSpeechSettings",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Read the speech settings",
+        "description": "The engines of the three roles, what gets transcripts and summaries, the local engine's limits and the service. The key is never answered.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "saveSpeechSettings",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Change the speech settings",
+        "description": "Members left out keep their value, the members of local and service too; the key only when it changes. A browser session needs a step-up; an API token with the permission does not. Writes speech.settings_updated, and speech.service_enabled or speech.service_disabled for each role that starts or stops sending audio or text to the service. 400 speech_setting_invalid names the setting; 400 speech_key_required when the service's address changes and the key does not come with it.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "transcription": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "local",
+                      "openai"
+                    ],
+                    "description": "The engine of speech to text."
+                  },
+                  "transcribe_voicemail": {
+                    "type": "boolean"
+                  },
+                  "transcribe_recordings": {
+                    "type": "boolean"
+                  },
+                  "language": {
+                    "type": "string",
+                    "description": "Empty takes the box's or the server's language, auto lets the engine detect it, or a language code."
+                  },
+                  "text_generation": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "openai"
+                    ],
+                    "description": "The engine of summaries."
+                  },
+                  "summarize_voicemail": {
+                    "type": "boolean"
+                  },
+                  "summarize_recordings": {
+                    "type": "boolean"
+                  },
+                  "summary_department_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The departments that get summaries; none by default."
+                  },
+                  "summary_prompt": {
+                    "type": "string",
+                    "maxLength": 8000,
+                    "description": "Instructions for a summary; empty takes the built-in ones."
+                  },
+                  "text_to_speech": {
+                    "type": "string",
+                    "enum": [
+                      "off",
+                      "openai"
+                    ],
+                    "description": "The engine that speaks texts at run time."
+                  },
+                  "local": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "Members left out keep their value.",
+                    "properties": {
+                      "model": {
+                        "type": "string",
+                        "description": "The model to use: tiny, base, small, medium-q5_0 or large-v3-turbo-q5_0."
+                      },
+                      "threads": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 64,
+                        "description": "CPU threads of one job; 0 takes half the server's cores, at most eight."
+                      },
+                      "nice": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 19,
+                        "description": "The helper's nice level; higher leaves more CPU to calls."
+                      },
+                      "max_jobs": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 4,
+                        "description": "Jobs that run at once."
+                      },
+                      "time_budget_seconds": {
+                        "type": "integer",
+                        "minimum": 30,
+                        "maximum": 21600,
+                        "description": "The longest a job may run; it is stopped after it."
+                      },
+                      "max_audio_seconds": {
+                        "type": "integer",
+                        "minimum": 10,
+                        "maximum": 14400,
+                        "description": "Longer audio gets no transcript."
+                      }
+                    }
+                  },
+                  "service": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "Members left out keep their value.",
+                    "properties": {
+                      "base_url": {
+                        "type": "string",
+                        "description": "The API's address with its version, such as https://api.openai.com/v1. http only with allow_private."
+                      },
+                      "speech_to_text_model": {
+                        "type": "string"
+                      },
+                      "text_model": {
+                        "type": "string"
+                      },
+                      "text_to_speech_model": {
+                        "type": "string"
+                      },
+                      "voice": {
+                        "type": "string",
+                        "description": "The service's voice for text to speech."
+                      },
+                      "allow_private": {
+                        "type": "boolean",
+                        "description": "Lets the server reach an address of a private network or this host, for a model server of the admin's own."
+                      },
+                      "timeout_seconds": {
+                        "type": "integer",
+                        "minimum": 5,
+                        "maximum": 1800
+                      },
+                      "max_upload_bytes": {
+                        "type": "integer",
+                        "minimum": 1048576,
+                        "maximum": 1073741824,
+                        "description": "The largest audio sent in one request."
+                      },
+                      "retries": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 5,
+                        "description": "How often a request that failed with a timeout, 429 or a 5xx is sent again."
+                      }
+                    }
+                  },
+                  "api_key": {
+                    "type": "string",
+                    "description": "The service's key: left out keeps the stored one, empty removes it."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/status": {
+      "get": {
+        "operationId": "getSpeechStatus",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Read the state of the speech engines",
+        "description": "Whether each role can run, what the local engine has installed, the last install, the CPU time the local engine took on this server, the queue and the last jobs.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/models": {
+      "get": {
+        "operationId": "listSpeechModels",
+        "tags": [
+          "speech"
+        ],
+        "summary": "List the models of the local engine",
+        "description": "Every model an admin can install, with its size, checksum, memory, speed class, licence and whether it is installed.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SpeechModel"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/models/{name}/install": {
+      "post": {
+        "operationId": "installSpeechModel",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Install the local engine and a model",
+        "description": "Fetches the local engine when it is not installed, then the model, in the background, each checked against its pinned SHA-256. The status shows the progress. A browser session needs a step-up. Writes speech.model_installed when it ends. 404 speech_model_not_found, 409 speech_install_running or speech_cpu_unsupported.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The model's name, such as base."
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechInstall"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/models/{name}": {
+      "delete": {
+        "operationId": "removeSpeechModel",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Remove a model of the local engine",
+        "description": "A browser session needs a step-up. Writes speech.model_removed. 404 speech_model_not_found, 409 speech_install_running.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The model's name, such as base."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechLocalStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/check": {
+      "post": {
+        "operationId": "checkSpeechService",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Check the connection to the service",
+        "description": "Asks the configured service for its model list, to see that the address and the key work. Nothing else is sent. 409 speech_service_not_set, 502 speech_service_failed with the service's status.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "models": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "models"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/speech/speak": {
+      "post": {
+        "operationId": "speakSpeechText",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Speak a text with the text-to-speech engine",
+        "description": "Answers the text spoken as a mono 16 kHz WAV file, to try the engine. 400 speech_text_invalid (1 to 1000 characters), 409 speech_engine_not_ready, 502 speech_service_failed.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "language": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The audio.",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/speech/search": {
+      "get": {
+        "operationId": "searchTranscripts",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Search the transcripts",
+        "description": "Messages and recordings whose transcript or summary holds the text, newest first. Only what the account may listen to: its own box and the shared boxes it is a member of, its own extension's recordings, and the departments voicemail.view, voicemail.edit and recording.view reach. 400 speech_query_invalid (2 to 200 characters), 400 filter_invalid.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The text, 2 to 200 characters, any case."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "voicemail",
+                "recording"
+              ]
+            },
+            "description": "Only one kind."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechHitPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/voicemail/{id}": {
+      "get": {
+        "operationId": "getVoicemailTranscript",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Read the transcript of a message",
+        "description": "Whoever may listen to the message reads it; a message the account does not reach answers 404 voicemail_message_not_found. Reading a transcript with text writes speech.transcript_read, as playing does.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The message's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/voicemail/{id}/transcribe": {
+      "post": {
+        "operationId": "transcribeVoicemail",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Make the transcript of a message again",
+        "description": "Queues a new transcript; answers the current state. Writes speech.transcript_requested. 409 speech_engine_not_ready, 503 speech_queue_full.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The message's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/speech/voicemail/{id}/summarize": {
+      "post": {
+        "operationId": "summarizeVoicemail",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Summarise a message",
+        "description": "Queues a summary through text generation, for a message with a transcript in a department that gets summaries. Writes speech.summary_requested. 409 speech_engine_not_ready, speech_summaries_off or speech_no_transcript, 503 speech_queue_full.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The message's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/speech/recordings/{id}": {
+      "get": {
+        "operationId": "getRecordingTranscript",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Read the transcript of a recording",
+        "description": "Whoever may play the recording reads it; a recording the account does not reach answers 404 recording_not_found. Reading a transcript with text writes speech.transcript_read, as playing does.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The recording's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/speech/recordings/{id}/transcribe": {
+      "post": {
+        "operationId": "transcribeRecording",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Make the transcript of a recording again",
+        "description": "Queues a new transcript; answers the current state. Writes speech.transcript_requested. 409 speech_engine_not_ready, speech_not_playable, 503 speech_queue_full.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The recording's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/speech/recordings/{id}/summarize": {
+      "post": {
+        "operationId": "summarizeRecording",
+        "tags": [
+          "speech"
+        ],
+        "summary": "Summarise a recording",
+        "description": "Queues a summary through text generation, for a recording with a transcript in a department that gets summaries. Writes speech.summary_requested. 409 speech_engine_not_ready, speech_summaries_off or speech_no_transcript, 503 speech_queue_full.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The recording's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SpeechResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/security/status": {
       "get": {
         "operationId": "getSecurityStatus",
@@ -29245,7 +31392,7 @@
           "phonebook"
         ],
         "summary": "Look up who a number belongs to",
-        "description": "What the web caller shows for an incoming call. An internal number names its extension when the account sees the extension's department in directories. Any other number is read as people dial it, turned into E.164 and looked up in the account's own book first, then in the company book. Nothing found answers with an empty source. 400 `phonebook_number_invalid`.",
+        "description": "What the web caller shows for an incoming call. An internal number names its extension when the account sees the extension's department in directories. Any other number is read as people dial it, turned into E.164 and looked up in the account's own book first, then in the company book, then at the lookup providers of the account's departments (they have four seconds; `providers=off` skips them). Nothing found answers with an empty source. 400 `phonebook_number_invalid`.",
         "security": [
           {
             "session": []
@@ -29263,6 +31410,13 @@
               "type": "string"
             },
             "description": "The number as the call shows it: an internal number, E.164 or a national number."
+          },
+          {
+            "name": "providers",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["off"] },
+            "description": "off asks the phonebooks only, without the lookup providers."
           }
         ],
         "responses": {
@@ -49973,6 +52127,1707 @@
           }
         }
       }
+    },
+    "/api/system/updates": {
+      "get": {
+        "operationId": "getUpdates",
+        "tags": [
+          "system"
+        ],
+        "summary": "Read the update status",
+        "description": "The running version, the install kind, the last check and what it found, and the outcome of the last install. It does not ask the release source.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/system/updates/check": {
+      "post": {
+        "operationId": "checkUpdates",
+        "tags": [
+          "system"
+        ],
+        "summary": "Look for a release",
+        "description": "Asks the release source for the newest release of the channel and checks its signature. A release whose signature does not check is reported in `check_error` and never offered.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/system/updates/install": {
+      "post": {
+        "operationId": "installUpdate",
+        "tags": [
+          "system"
+        ],
+        "summary": "Install the newest release",
+        "description": "On a binary install the server downloads the release, checks its signature, size, SHA-256 and version, keeps the running binary as `.prev`, puts the new one in place and restarts (exit status 3); it puts the old binary back when the new one does not start three times. On a native install it asks the root unit to do the same. A Docker install is updated by its manager. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The install started or was requested.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Nothing to install or not here: `update_none`, `update_by_manager`, `update_no_key`, `update_busy`, `update_not_writable`, `update_requested`, `update_no_platform`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "description": "The release could not be fetched or did not check: `update_source_failed`, `update_bad_signature`, `update_bad_release`, `update_failed`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system/updates/request": {
+      "delete": {
+        "operationId": "cancelUpdateRequest",
+        "tags": [
+          "system"
+        ],
+        "summary": "Take back a requested install",
+        "description": "Removes the request of a native install that the root unit has not taken yet. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No install is requested (`update_no_request`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/settings/updates": {
+      "get": {
+        "operationId": "getUpdateSettings",
+        "tags": [
+          "system"
+        ],
+        "summary": "Read the update settings",
+        "description": "The channel and whether the server looks for a release once a day.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveUpdateSettings",
+        "tags": [
+          "system"
+        ],
+        "summary": "Change the update settings",
+        "description": "Members left out keep their value. Applies right away. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "channel": {
+                    "enum": [
+                      "stable",
+                      "prerelease"
+                    ]
+                  },
+                  "check_enabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/system/storage": {
+      "get": {
+        "operationId": "getStorage",
+        "tags": [
+          "system"
+        ],
+        "summary": "Read the storage",
+        "description": "The disks with their free space and state, and each kind of data with its size, rows and retention.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StorageReport"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/system/storage/measure": {
+      "post": {
+        "operationId": "measureStorage",
+        "tags": [
+          "system"
+        ],
+        "summary": "Measure the storage now",
+        "description": "Measures every kind of data again instead of waiting for the next measurement.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StorageReport"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/settings/storage": {
+      "get": {
+        "operationId": "getStorageSettings",
+        "tags": [
+          "system"
+        ],
+        "summary": "Read the disk thresholds",
+        "description": "When a disk counts as low and as full.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StorageThresholds"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveStorageSettings",
+        "tags": [
+          "system"
+        ],
+        "summary": "Change the disk thresholds",
+        "description": "Members left out keep their value. The event log and the system notifications follow the new thresholds within a minute. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "low_free_percent": {
+                    "type": "integer"
+                  },
+                  "full_free_percent": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/StorageThresholds"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/settings/alerts": {
+      "get": {
+        "operationId": "getAlertSettings",
+        "tags": [
+          "system"
+        ],
+        "summary": "Read the system notifications",
+        "description": "Which events are mailed, to whom and how often at most.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlertSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveAlertSettings",
+        "tags": [
+          "system"
+        ],
+        "summary": "Change the system notifications",
+        "description": "Members left out keep their value; `topics` changes the topics it names. Applies right away. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "topics": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "boolean"
+                    }
+                  },
+                  "to_admins": {
+                    "type": "boolean"
+                  },
+                  "addresses": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "interval_minutes": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AlertSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/settings/alerts/test": {
+      "post": {
+        "operationId": "testAlerts",
+        "tags": [
+          "system"
+        ],
+        "summary": "Send a test notification",
+        "description": "Queues a test notification to every recipient of the saved settings.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "sent"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "sent": {
+                          "type": "integer",
+                          "description": "How many mails were queued."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "The server has no mail settings (`mail_not_configured`), or nobody would get the mail (`alerts_no_recipients`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/mail-templates": {
+      "get": {
+        "operationId": "listMailTemplates",
+        "tags": [
+          "system"
+        ],
+        "summary": "List the mails",
+        "description": "Every mail the server sends, `common` first for the texts all mails share, with how many texts are changed in the language.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The language, the server's default language when left out."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MailTemplateItemPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/mail-templates/{name}": {
+      "get": {
+        "operationId": "getMailTemplate",
+        "tags": [
+          "system"
+        ],
+        "summary": "Read a mail's texts",
+        "description": "Each text with the language file's default, the changed text and the variables it may use.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The mail: welcome, voicemail, common and the others the list names."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The language, the server's default language when left out."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MailTemplate"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No such mail (`mail_template_not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveMailTemplate",
+        "tags": [
+          "system"
+        ],
+        "summary": "Change a mail's texts",
+        "description": "Changes the texts named in `texts` in one language; an empty text goes back to the default. A text may use only the variables of its default. Mails sent from now on use it. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The mail: welcome, voicemail, common and the others the list names."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "texts"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "lang": {
+                    "type": "string"
+                  },
+                  "texts": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MailTemplate"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No such mail (`mail_template_not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "resetMailTemplate",
+        "tags": [
+          "system"
+        ],
+        "summary": "Take back a mail's changed texts",
+        "description": "Every text of the mail in the language goes back to the default. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The mail: welcome, voicemail, common and the others the list names."
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The language, the server's default language when left out."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MailTemplate"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No such mail (`mail_template_not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/mail-templates/{name}/preview": {
+      "post": {
+        "operationId": "previewMailTemplate",
+        "tags": [
+          "system"
+        ],
+        "summary": "Preview a mail",
+        "description": "Lays the mail out with the texts given over the saved ones and sample values for the variables. Nothing is saved or sent.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The mail: welcome, voicemail, common and the others the list names."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "texts"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "lang": {
+                    "type": "string"
+                  },
+                  "texts": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MailPreview"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "No such mail (`mail_template_not_found`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/system/parameters": {
+      "get": {
+        "operationId": "listParameters",
+        "tags": [
+          "system"
+        ],
+        "summary": "List the advanced settings",
+        "description": "Every documented setting with its value, where the value comes from and whether a change needs a restart. Secrets show only whether they are set.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Part of the name, the saved key or the text."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "saved",
+                "environment",
+                "default"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ParameterPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/system/standby": {
+      "get": {
+        "operationId": "getStandby",
+        "tags": [
+          "system"
+        ],
+        "summary": "Read the standby server",
+        "description": "The role, the settings and what the standby knows: its newest checked backup and the active server's state.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Standby"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "put": {
+        "operationId": "saveStandby",
+        "tags": [
+          "system"
+        ],
+        "summary": "Change the standby server",
+        "description": "Members left out keep their value. A new role applies to Asterisk at the next start. Needs `backup.restore`, because the standby holds the passphrase of backups with keys. A browser session needs a step-up first; an API token with `backup.restore` does not.",
+        "x-permission": "backup.restore",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "role": {
+                    "enum": [
+                      "active",
+                      "standby"
+                    ]
+                  },
+                  "active_url": {
+                    "type": "string"
+                  },
+                  "target_id": {
+                    "type": "string"
+                  },
+                  "sync_minutes": {
+                    "type": "integer"
+                  },
+                  "probe_seconds": {
+                    "type": "integer"
+                  },
+                  "failures_to_take_over": {
+                    "type": "integer"
+                  },
+                  "auto_take_over": {
+                    "type": "boolean"
+                  },
+                  "hook": {
+                    "type": "string"
+                  },
+                  "passphrase": {
+                    "type": "string",
+                    "description": "The passphrase of the active server's backups; empty removes it."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Standby"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/system/standby/sync": {
+      "post": {
+        "operationId": "syncStandby",
+        "tags": [
+          "system"
+        ],
+        "summary": "Take the newest backup now",
+        "description": "Looks at the target now and takes and checks a newer backup of the active server.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Standby"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Not a standby (`standby_not_standby`), no checked backup (`standby_no_backup`, `standby_none_found`), or busy (`standby_busy`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "description": "The target or the backup failed (`standby_failed`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/system/standby/take-over": {
+      "post": {
+        "operationId": "takeOver",
+        "tags": [
+          "system"
+        ],
+        "summary": "Take over from the active server",
+        "description": "Runs the hook, restores the newest checked backup and restarts as the active server. Every call on this server ends. A browser session needs a step-up first; an API token with `backup.restore` does not.",
+        "x-permission": "backup.restore",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The restore is prepared; the server restarts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Standby"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Not a standby (`standby_not_standby`), no checked backup (`standby_no_backup`, `standby_none_found`), or busy (`standby_busy`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "description": "The target or the backup failed (`standby_failed`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -50089,6 +53944,615 @@
       }
     },
     "schemas": {
+      "LookupRequest": {
+        "description": "One request to the provider.",
+        "type": "object",
+        "required": [
+          "method",
+          "path",
+          "headers",
+          "content_type",
+          "body",
+          "answer",
+          "items"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "Follows the provider's address; starts with / and may hold a query. Placeholders such as {number} are filled in, escaped for where they stand."
+          },
+          "headers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "value"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "description": "Sent with POST, PUT and PATCH; a template like path."
+          },
+          "answer": {
+            "type": "string",
+            "enum": [
+              "json",
+              "xml"
+            ]
+          },
+          "items": {
+            "type": "string",
+            "description": "The path of the list of contacts in the answer; empty when the answer is one contact."
+          }
+        }
+      },
+      "LookupMapping": {
+        "description": "How a provider is asked and how its answers read (docs/lookup.md).",
+        "type": "object",
+        "required": [
+          "number_formats",
+          "lookup",
+          "contact",
+          "search",
+          "create",
+          "journal"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "number_formats": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "e164",
+                "e164_no_plus",
+                "national",
+                "international_00"
+              ]
+            },
+            "description": "The forms of the number a lookup tries in turn."
+          },
+          "lookup": {
+            "$ref": "#/components/schemas/LookupRequest"
+          },
+          "contact": {
+            "description": "Paths of a contact's values in an element of the answer's items.",
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "first_name",
+              "last_name",
+              "company",
+              "email",
+              "open_url",
+              "open_url_template",
+              "fields",
+              "devices"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "first_name": {
+                "type": "string"
+              },
+              "last_name": {
+                "type": "string"
+              },
+              "company": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "open_url": {
+                "type": "string",
+                "description": "The path of a link that opens the contact."
+              },
+              "open_url_template": {
+                "type": "string",
+                "description": "A link made from {base_url} and {contact.id} instead."
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "label",
+                    "path"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "devices": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "items",
+                      "id",
+                      "name",
+                      "online",
+                      "open_url"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "online": {
+                        "type": "string"
+                      },
+                      "open_url": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "search": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LookupRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "create": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LookupRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "journal": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LookupRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "LookupTemplate": {
+        "type": "object",
+        "required": [
+          "id",
+          "auth_kind",
+          "auth_header",
+          "mapping"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "auth_kind": {
+            "type": "string"
+          },
+          "auth_header": {
+            "type": "string"
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/LookupMapping"
+          }
+        }
+      },
+      "LookupTemplatePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LookupTemplate"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "LookupProvider": {
+        "description": "A lookup provider.",
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "template",
+          "enabled",
+          "position",
+          "base_url",
+          "auth_kind",
+          "auth_header",
+          "auth_query",
+          "auth_username",
+          "secret_set",
+          "allowed_networks",
+          "department_ids",
+          "timeout_ms",
+          "cache_seconds",
+          "log_calls",
+          "mapping",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "template": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "position": {
+            "type": "integer"
+          },
+          "base_url": {
+            "type": "string"
+          },
+          "auth_kind": {
+            "type": "string",
+            "enum": [
+              "none",
+              "api_key",
+              "bearer",
+              "basic"
+            ]
+          },
+          "auth_header": {
+            "type": "string"
+          },
+          "auth_query": {
+            "type": "string"
+          },
+          "auth_username": {
+            "type": "string"
+          },
+          "secret_set": {
+            "type": "boolean",
+            "description": "Whether a secret is stored; the secret itself is never answered."
+          },
+          "allowed_networks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "department_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "timeout_ms": {
+            "type": "integer"
+          },
+          "cache_seconds": {
+            "type": "integer"
+          },
+          "log_calls": {
+            "type": "boolean"
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/LookupMapping"
+          },
+          "status": {
+            "description": "What the provider did since the server started. Errors are codes: timeout, address_refused, unreachable, bad_status, answer_invalid, answer_too_large, secret_host, redirect_refused.",
+            "type": "object",
+            "required": [
+              "last_lookup_at",
+              "last_error",
+              "last_error_at",
+              "last_journal_at",
+              "last_journal_error",
+              "last_journal_error_at"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "last_lookup_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "last_error": {
+                "type": "string"
+              },
+              "last_error_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "last_journal_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "last_journal_error": {
+                "type": "string"
+              },
+              "last_journal_error_at": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LookupProviderPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LookupProvider"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "LookupContact": {
+        "description": "What a lookup provider knows about a number.",
+        "type": "object",
+        "required": [
+          "provider_id",
+          "provider_name",
+          "id",
+          "name",
+          "company",
+          "email",
+          "open_url",
+          "fields",
+          "devices"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "provider_id": {
+            "type": "string"
+          },
+          "provider_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "company": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "open_url": {
+            "type": "string",
+            "description": "An http or https link that opens the contact at the provider, or empty."
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "value"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "online",
+                "open_url"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "online": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "open_url": {
+                  "type": "string",
+                  "description": "An http or https link that opens the device, such as a NeoDesk remote session, or empty."
+                }
+              }
+            }
+          }
+        }
+      },
+      "LookupContactPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LookupContact"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "LookupTest": {
+        "type": "object",
+        "required": [
+          "number",
+          "found",
+          "contact",
+          "requests",
+          "duration_ms",
+          "error"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "The number in E.164."
+          },
+          "found": {
+            "type": "boolean"
+          },
+          "contact": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LookupContact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "method",
+                "url",
+                "status",
+                "duration_ms",
+                "error"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "method": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "Without a secret in the query."
+                },
+                "status": {
+                  "type": "integer",
+                  "description": "0 when no answer came."
+                },
+                "duration_ms": {
+                  "type": "integer"
+                },
+                "error": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "duration_ms": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string",
+            "description": "A failure code, empty when the provider answered."
+          }
+        }
+      },
       "ParkedParty": {
         "type": "object",
         "required": [
@@ -60151,7 +64615,8 @@
           "company",
           "kind",
           "entry_id",
-          "extension_id"
+          "extension_id",
+          "contact"
         ],
         "additionalProperties": false,
         "properties": {
@@ -60165,9 +64630,17 @@
               "",
               "extension",
               "personal",
-              "company"
+              "company",
+              "provider"
             ],
-            "description": "Where the name comes from; empty when nothing has the number."
+            "description": "Where the name comes from: the phonebooks first, then the lookup providers of the account's departments; empty when nothing has the number."
+          },
+          "contact": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/LookupContact" },
+              { "type": "null" }
+            ],
+            "description": "What the lookup provider knows, with the contact's devices; null unless source is provider."
           },
           "name": {
             "type": "string"
@@ -72392,6 +76865,1551 @@
             "description": "RFC 3339 in UTC with milliseconds."
           }
         }
+      },
+      "SpeechLocalSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The local engine (whisper.cpp) and its limits.",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "The model to use: tiny, base, small, medium-q5_0 or large-v3-turbo-q5_0."
+          },
+          "threads": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 64,
+            "description": "CPU threads of one job; 0 takes half the server's cores, at most eight."
+          },
+          "nice": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 19,
+            "description": "The helper's nice level; higher leaves more CPU to calls."
+          },
+          "max_jobs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "description": "Jobs that run at once."
+          },
+          "time_budget_seconds": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 21600,
+            "description": "The longest a job may run; it is stopped after it."
+          },
+          "max_audio_seconds": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 14400,
+            "description": "Longer audio gets no transcript."
+          }
+        },
+        "required": [
+          "model",
+          "threads",
+          "nice",
+          "max_jobs",
+          "time_budget_seconds",
+          "max_audio_seconds"
+        ]
+      },
+      "SpeechServiceSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A service that speaks the OpenAI API: OpenAI, another provider, or a model server in the admin's own network. The key is never answered.",
+        "properties": {
+          "base_url": {
+            "type": "string",
+            "description": "The API's address with its version, such as https://api.openai.com/v1. http only with allow_private."
+          },
+          "speech_to_text_model": {
+            "type": "string"
+          },
+          "text_model": {
+            "type": "string"
+          },
+          "text_to_speech_model": {
+            "type": "string"
+          },
+          "voice": {
+            "type": "string",
+            "description": "The service's voice for text to speech."
+          },
+          "allow_private": {
+            "type": "boolean",
+            "description": "Lets the server reach an address of a private network or this host, for a model server of the admin's own."
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 1800
+          },
+          "max_upload_bytes": {
+            "type": "integer",
+            "minimum": 1048576,
+            "maximum": 1073741824,
+            "description": "The largest audio sent in one request."
+          },
+          "retries": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5,
+            "description": "How often a request that failed with a timeout, 429 or a 5xx is sent again."
+          }
+        },
+        "required": [
+          "base_url",
+          "speech_to_text_model",
+          "text_model",
+          "text_to_speech_model",
+          "voice",
+          "allow_private",
+          "timeout_seconds",
+          "max_upload_bytes",
+          "retries"
+        ]
+      },
+      "SpeechSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The speech settings.",
+        "properties": {
+          "transcription": {
+            "type": "string",
+            "enum": [
+              "off",
+              "local",
+              "openai"
+            ],
+            "description": "The engine of speech to text."
+          },
+          "transcribe_voicemail": {
+            "type": "boolean"
+          },
+          "transcribe_recordings": {
+            "type": "boolean"
+          },
+          "language": {
+            "type": "string",
+            "description": "Empty takes the box's or the server's language, auto lets the engine detect it, or a language code."
+          },
+          "text_generation": {
+            "type": "string",
+            "enum": [
+              "off",
+              "openai"
+            ],
+            "description": "The engine of summaries."
+          },
+          "summarize_voicemail": {
+            "type": "boolean"
+          },
+          "summarize_recordings": {
+            "type": "boolean"
+          },
+          "summary_department_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The departments that get summaries; none by default."
+          },
+          "summary_prompt": {
+            "type": "string",
+            "maxLength": 8000,
+            "description": "Instructions for a summary; empty takes the built-in ones."
+          },
+          "text_to_speech": {
+            "type": "string",
+            "enum": [
+              "off",
+              "openai"
+            ],
+            "description": "The engine that speaks texts at run time."
+          },
+          "local": {
+            "$ref": "#/components/schemas/SpeechLocalSettings"
+          },
+          "service": {
+            "$ref": "#/components/schemas/SpeechServiceSettings"
+          },
+          "api_key_set": {
+            "type": "boolean",
+            "description": "Whether a key for the service is stored."
+          },
+          "leaving": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "speech_to_text",
+                "text_generation",
+                "text_to_speech"
+              ]
+            },
+            "description": "The roles whose audio or text goes to the service."
+          }
+        },
+        "required": [
+          "transcription",
+          "transcribe_voicemail",
+          "transcribe_recordings",
+          "language",
+          "text_generation",
+          "summarize_voicemail",
+          "summarize_recordings",
+          "summary_department_ids",
+          "summary_prompt",
+          "text_to_speech",
+          "local",
+          "service",
+          "api_key_set",
+          "leaving"
+        ]
+      },
+      "SpeechModel": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A model of the local engine.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "memory_bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "About what a job takes in memory."
+          },
+          "speed": {
+            "type": "string",
+            "enum": [
+              "fast",
+              "medium",
+              "slow",
+              "slowest"
+            ]
+          },
+          "installed": {
+            "type": "boolean"
+          },
+          "licence": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "description": "The pinned address the model is fetched from."
+          }
+        },
+        "required": [
+          "name",
+          "file",
+          "size_bytes",
+          "sha256",
+          "memory_bytes",
+          "speed",
+          "installed",
+          "licence",
+          "source"
+        ]
+      },
+      "SpeechLocalStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "What the local engine has installed.",
+        "properties": {
+          "engine_installed": {
+            "type": "boolean"
+          },
+          "engine_version": {
+            "type": "string"
+          },
+          "arch": {
+            "type": "string"
+          },
+          "cpu_supported": {
+            "type": "boolean"
+          },
+          "build_published": {
+            "type": "boolean",
+            "description": "Whether a build of the engine for this architecture can be fetched."
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "engine_installed",
+          "engine_version",
+          "arch",
+          "cpu_supported",
+          "build_published",
+          "models"
+        ]
+      },
+      "SpeechInstall": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The last install of the local engine.",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "running",
+              "done",
+              "failed"
+            ]
+          },
+          "model": {
+            "type": "string"
+          },
+          "step": {
+            "type": "string",
+            "description": "engine or model, while it runs."
+          },
+          "done_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "error": {
+            "type": "string",
+            "description": "no_build, checksum, archive, timeout or download."
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "finished_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "state",
+          "model",
+          "step",
+          "done_bytes",
+          "total_bytes",
+          "error",
+          "started_at",
+          "finished_at"
+        ]
+      },
+      "SpeechQueueItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "transcript",
+              "summary"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "voicemail",
+              "recording"
+            ]
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "running": {
+            "type": "boolean"
+          },
+          "queued_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "started_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kind",
+          "source",
+          "source_id",
+          "running",
+          "queued_at",
+          "started_at"
+        ]
+      },
+      "SpeechJobDone": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "transcript",
+              "summary"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "voicemail",
+              "recording"
+            ]
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "engine": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "required": [
+          "kind",
+          "source",
+          "source_id",
+          "engine",
+          "ok",
+          "error",
+          "duration_ms",
+          "finished_at"
+        ]
+      },
+      "SpeechStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The state of the engines and the queue.",
+        "properties": {
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "speech_to_text",
+                    "text_generation",
+                    "text_to_speech"
+                  ]
+                },
+                "engine": {
+                  "type": "string"
+                },
+                "ready": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "off or not_ready when it cannot run."
+                },
+                "model": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "role",
+                "engine",
+                "ready",
+                "reason",
+                "model"
+              ]
+            }
+          },
+          "local": {
+            "$ref": "#/components/schemas/SpeechLocalStatus"
+          },
+          "install": {
+            "$ref": "#/components/schemas/SpeechInstall"
+          },
+          "speed_percent": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "CPU time the local engine took on this server per audio length over its last jobs; 0 before the first."
+          },
+          "speed_jobs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "queue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpeechQueueItem"
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpeechJobDone"
+            }
+          },
+          "default_threads": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "roles",
+          "local",
+          "install",
+          "speed_percent",
+          "speed_jobs",
+          "queue",
+          "recent",
+          "default_threads"
+        ]
+      },
+      "SpeechSegment": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A stretch of speech with its time.",
+        "properties": {
+          "channel": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "1 or 2 for a party of a stereo recording, 0 for mixed audio."
+          },
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "text": {
+            "type": "string"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "start_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "end_ms": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "text",
+                "start_ms",
+                "end_ms"
+              ]
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "start_ms",
+          "end_ms",
+          "text",
+          "words"
+        ]
+      },
+      "SpeechResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "The transcript and summary of a message or a recording.",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "voicemail",
+              "recording"
+            ]
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "transcript_state": {
+            "type": "string",
+            "description": "The message's or the recording's own state: empty or none, pending, done, failed."
+          },
+          "text": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpeechSegment"
+            }
+          },
+          "speakers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "channel": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "number": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "channel",
+                "name",
+                "number"
+              ]
+            },
+            "description": "The parties of a stereo recording by channel."
+          },
+          "engine": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the last transcript failed: time_budget, too_long, too_large, audio, engine_not_ready, service_refused, timeout or engine_failed."
+          },
+          "transcribed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "processing_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "audio_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "summary": {
+            "type": "string"
+          },
+          "summary_state": {
+            "type": "string",
+            "enum": [
+              "none",
+              "pending",
+              "done",
+              "failed"
+            ]
+          },
+          "summary_engine": {
+            "type": "string"
+          },
+          "summary_model": {
+            "type": "string"
+          },
+          "summary_error": {
+            "type": "string"
+          },
+          "summarized_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "summary_available": {
+            "type": "boolean",
+            "description": "Whether a summary can be asked for: text generation is on and the department gets summaries."
+          }
+        },
+        "required": [
+          "source",
+          "source_id",
+          "transcript_state",
+          "text",
+          "language",
+          "segments",
+          "speakers",
+          "engine",
+          "model",
+          "error",
+          "transcribed_at",
+          "processing_ms",
+          "audio_ms",
+          "summary",
+          "summary_state",
+          "summary_engine",
+          "summary_model",
+          "summary_error",
+          "summarized_at",
+          "department_id",
+          "summary_available"
+        ]
+      },
+      "SpeechHit": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A message or recording whose transcript or summary holds the text.",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "voicemail",
+              "recording"
+            ]
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "from_number": {
+            "type": "string"
+          },
+          "from_name": {
+            "type": "string"
+          },
+          "to_number": {
+            "type": "string",
+            "description": "The called party of a recording, the box's number of a message."
+          },
+          "to_name": {
+            "type": "string"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "snippet": {
+            "type": "string",
+            "description": "The text around the first match."
+          },
+          "box_id": {
+            "type": "string",
+            "description": "The box of a message; empty for a recording."
+          }
+        },
+        "required": [
+          "source",
+          "source_id",
+          "at",
+          "from_number",
+          "from_name",
+          "to_number",
+          "to_name",
+          "duration_ms",
+          "snippet",
+          "box_id"
+        ]
+      },
+      "SpeechHitPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SpeechHit"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "UpdateStatus": {
+        "type": "object",
+        "required": [
+          "version",
+          "install_kind",
+          "channel",
+          "check_enabled",
+          "key_configured",
+          "state",
+          "checked_at",
+          "available",
+          "check_error",
+          "can_install",
+          "command",
+          "requested_version",
+          "last_result"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "The running version."
+          },
+          "install_kind": {
+            "enum": [
+              "binary",
+              "native",
+              "docker"
+            ],
+            "description": "How this server is updated."
+          },
+          "channel": {
+            "enum": [
+              "stable",
+              "prerelease"
+            ]
+          },
+          "check_enabled": {
+            "type": "boolean",
+            "description": "Whether the server looks for a release once a day."
+          },
+          "key_configured": {
+            "type": "boolean",
+            "description": "Whether this build has the release key; without it nothing is installed."
+          },
+          "state": {
+            "enum": [
+              "idle",
+              "downloading",
+              "restarting",
+              "requested"
+            ]
+          },
+          "checked_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "available": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AvailableRelease"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "check_error": {
+            "type": "string",
+            "description": "The code of the last check's failure, empty for none: update_bad_signature, update_bad_release, update_source_failed and others."
+          },
+          "can_install": {
+            "type": "boolean"
+          },
+          "command": {
+            "type": "string",
+            "description": "The command to run on the machine instead of installing from here, empty when the console installs."
+          },
+          "requested_version": {
+            "type": "string",
+            "description": "The version a native install was asked for and has not installed yet, empty for none."
+          },
+          "last_result": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UpdateResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "The running version, what is available and how it gets installed."
+      },
+      "AvailableRelease": {
+        "type": "object",
+        "required": [
+          "version",
+          "created_at",
+          "prerelease",
+          "page_url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "prerelease": {
+            "type": "boolean"
+          },
+          "page_url": {
+            "type": "string",
+            "description": "The release's page with its notes."
+          }
+        },
+        "description": "A newer release whose signature checked."
+      },
+      "UpdateResult": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "outcome",
+          "at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "installed",
+              "rolled_back",
+              "failed"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "The outcome of the last install."
+      },
+      "UpdateSettings": {
+        "type": "object",
+        "required": [
+          "channel",
+          "check_enabled"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "channel": {
+            "enum": [
+              "stable",
+              "prerelease"
+            ]
+          },
+          "check_enabled": {
+            "type": "boolean"
+          }
+        },
+        "description": "Which releases are offered and whether the server looks for them daily."
+      },
+      "StorageDisk": {
+        "type": "object",
+        "required": [
+          "path",
+          "total_bytes",
+          "free_bytes",
+          "free_percent",
+          "state"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "A folder on the disk: the data folder, the media folder or the backup folder."
+          },
+          "total_bytes": {
+            "type": "integer"
+          },
+          "free_bytes": {
+            "type": "integer"
+          },
+          "free_percent": {
+            "type": "integer",
+            "description": "The free share, rounded down."
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "low",
+              "full"
+            ]
+          }
+        },
+        "description": "A disk the server writes to. Each disk is listed once."
+      },
+      "StorageArea": {
+        "type": "object",
+        "required": [
+          "key",
+          "size_bytes",
+          "rows",
+          "retention_days",
+          "retention_count",
+          "settings_path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "enum": [
+              "database",
+              "recordings",
+              "voicemail",
+              "fax",
+              "backups",
+              "prompts",
+              "call_journal",
+              "event_log"
+            ]
+          },
+          "size_bytes": {
+            "type": "integer",
+            "description": "What its folder or the database takes; -1 when it has no folder of its own."
+          },
+          "rows": {
+            "type": "integer",
+            "description": "The rows of its table; -1 for an area without one."
+          },
+          "retention_days": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "description": "Days its data is kept; 0 keeps everything."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "retention_count": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "description": "For backups: how many scheduled backups are kept; 0 for any number."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "settings_path": {
+            "type": "string",
+            "description": "The console page that sets the retention, empty for none."
+          }
+        },
+        "description": "One kind of data the server keeps, with its retention."
+      },
+      "StorageThresholds": {
+        "type": "object",
+        "required": [
+          "low_free_percent",
+          "full_free_percent"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "low_free_percent": {
+            "type": "integer",
+            "description": "Below this free share a disk counts as low (at most 50)."
+          },
+          "full_free_percent": {
+            "type": "integer",
+            "description": "Below this free share a disk counts as full (1 to 49, below the low one)."
+          }
+        },
+        "description": "When a disk counts as low and as full."
+      },
+      "StorageReport": {
+        "type": "object",
+        "required": [
+          "measured_at",
+          "disks",
+          "areas",
+          "thresholds"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "measured_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageDisk"
+            }
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorageArea"
+            }
+          },
+          "thresholds": {
+            "$ref": "#/components/schemas/StorageThresholds"
+          }
+        },
+        "description": "How full the disks are and what each kind of data takes. The disks are current, the areas from the last measurement (every 30 minutes)."
+      },
+      "AlertTopic": {
+        "type": "object",
+        "required": [
+          "key",
+          "on",
+          "codes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "enum": [
+              "trunk_down",
+              "asterisk",
+              "disk",
+              "certificate",
+              "backup_failed",
+              "attack",
+              "updates",
+              "failover"
+            ]
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The event codes of the event log it mails."
+          }
+        },
+        "description": "A kind of system notification."
+      },
+      "AlertSettings": {
+        "type": "object",
+        "required": [
+          "topics",
+          "to_admins",
+          "addresses",
+          "interval_minutes",
+          "mail_ready",
+          "admin_recipients"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AlertTopic"
+            }
+          },
+          "to_admins": {
+            "type": "boolean",
+            "description": "Mail the active owners and system admins that have a mail address."
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "More recipients, at most 10."
+          },
+          "interval_minutes": {
+            "type": "integer",
+            "description": "The least time between two mails about the same event code, 5 to 1440."
+          },
+          "mail_ready": {
+            "type": "boolean",
+            "description": "Whether the server can send mail."
+          },
+          "admin_recipients": {
+            "type": "integer",
+            "description": "How many owners and system admins have a mail address."
+          }
+        },
+        "description": "Which events of the event log are mailed, and to whom."
+      },
+      "MailTemplateItem": {
+        "type": "object",
+        "required": [
+          "name",
+          "subject",
+          "keys",
+          "changed"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string",
+            "description": "The mail's subject in the language, with its variables; empty for `common`."
+          },
+          "keys": {
+            "type": "integer",
+            "description": "Its texts."
+          },
+          "changed": {
+            "type": "integer",
+            "description": "Its texts changed in the language."
+          }
+        },
+        "description": "A mail the server sends."
+      },
+      "MailTemplateItemPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MailTemplateItem"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "MailTemplateText": {
+        "type": "object",
+        "required": [
+          "key",
+          "default",
+          "text",
+          "variables"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "default": {
+            "type": "string",
+            "description": "The language file's text."
+          },
+          "text": {
+            "type": "string",
+            "description": "The changed text, empty when the default applies."
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The {variables} the text may use."
+          }
+        },
+        "description": "One text of a mail."
+      },
+      "MailTemplate": {
+        "type": "object",
+        "required": [
+          "name",
+          "lang",
+          "texts"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "lang": {
+            "type": "string"
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MailTemplateText"
+            }
+          }
+        },
+        "description": "A mail's texts in one language."
+      },
+      "MailPreview": {
+        "type": "object",
+        "required": [
+          "subject",
+          "text",
+          "html"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "html": {
+            "type": "string"
+          }
+        },
+        "description": "A mail laid out with sample values."
+      },
+      "Parameter": {
+        "type": "object",
+        "required": [
+          "name",
+          "default",
+          "value",
+          "source",
+          "saved_key",
+          "secret",
+          "set",
+          "restart",
+          "about"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The environment variable."
+          },
+          "default": {
+            "type": "string",
+            "description": "The default, empty for a secret."
+          },
+          "value": {
+            "type": "string",
+            "description": "What the server reads now, empty for a secret."
+          },
+          "source": {
+            "enum": [
+              "saved",
+              "environment",
+              "default"
+            ]
+          },
+          "saved_key": {
+            "type": "string",
+            "description": "The key a console page saves it under, empty for a setting only the environment sets."
+          },
+          "secret": {
+            "type": "boolean"
+          },
+          "set": {
+            "type": "boolean",
+            "description": "Whether it has a value."
+          },
+          "restart": {
+            "type": "boolean",
+            "description": "A change takes a restart of the server."
+          },
+          "about": {
+            "type": "string",
+            "description": "What it does, in English."
+          }
+        },
+        "description": "A documented setting of the server."
+      },
+      "ParameterPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Parameter"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "StandbyState": {
+        "type": "object",
+        "required": [
+          "backup_id",
+          "backup_created_at",
+          "backup_version",
+          "synced_at",
+          "sync_error",
+          "active",
+          "failures",
+          "probed_at",
+          "took_over_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "backup_id": {
+            "type": "string",
+            "description": "The newest checked backup of the active server, empty before the first."
+          },
+          "backup_created_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "backup_version": {
+            "type": "string"
+          },
+          "synced_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sync_error": {
+            "type": "string",
+            "description": "Why the last sync failed, empty when it worked."
+          },
+          "active": {
+            "enum": [
+              "unknown",
+              "up",
+              "down"
+            ]
+          },
+          "failures": {
+            "type": "integer",
+            "description": "Failed checks of the active server in a row."
+          },
+          "probed_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "took_over_at": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "What the standby server knows now."
+      },
+      "Standby": {
+        "type": "object",
+        "required": [
+          "role",
+          "active_url",
+          "target_id",
+          "sync_minutes",
+          "probe_seconds",
+          "failures_to_take_over",
+          "auto_take_over",
+          "hook",
+          "passphrase_set",
+          "running",
+          "state"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "enum": [
+              "active",
+              "standby"
+            ]
+          },
+          "active_url": {
+            "type": "string"
+          },
+          "target_id": {
+            "type": "string",
+            "description": "The backup target the active server copies its backups to, empty for none."
+          },
+          "sync_minutes": {
+            "type": "integer"
+          },
+          "probe_seconds": {
+            "type": "integer"
+          },
+          "failures_to_take_over": {
+            "type": "integer"
+          },
+          "auto_take_over": {
+            "type": "boolean"
+          },
+          "hook": {
+            "type": "string",
+            "description": "A script run before a takeover, empty for none."
+          },
+          "passphrase_set": {
+            "type": "boolean"
+          },
+          "running": {
+            "type": "boolean",
+            "description": "Whether this start runs as a standby server, without Asterisk."
+          },
+          "state": {
+            "$ref": "#/components/schemas/StandbyState"
+          }
+        },
+        "description": "The standby server's settings and state."
       }
     }
   }

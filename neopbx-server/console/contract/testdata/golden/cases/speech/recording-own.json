@@ -1,0 +1,139 @@
+{
+ "id": "speech/recording-own",
+ "request": {
+  "method": "GET",
+  "path": "/api/speech/recordings/5eed000000000003"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "manager",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "audio_ms": 16800,
+      "department_id": "<id>",
+      "engine": "local",
+      "error": "",
+      "language": "en",
+      "model": "small",
+      "processing_ms": 5880,
+      "segments": [
+       {
+        "channel": 0,
+        "end_ms": 8000,
+        "start_ms": 300,
+        "text": "Mira, can you take the call from Spreeblick this afternoon? I am at a customer until four.",
+        "words": []
+       },
+       {
+        "channel": 0,
+        "end_ms": 16800,
+        "start_ms": 8500,
+        "text": "Yes, I will take it. Send me the ticket number and I will call them back.",
+        "words": []
+       }
+      ],
+      "source": "recording",
+      "source_id": "<id>",
+      "speakers": [],
+      "summarized_at": null,
+      "summary": "",
+      "summary_available": false,
+      "summary_engine": "",
+      "summary_error": "",
+      "summary_model": "",
+      "summary_state": "none",
+      "text": "Mira, can you take the call from Spreeblick this afternoon? I am at a customer until four. Yes, I will take it. Send me the ticket number and I will call them back.",
+      "transcribed_at": "<time>",
+      "transcript_state": "done"
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist",
+    "group_admin",
+    "system_admin"
+   ],
+   "status": 404,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "recording_not_found",
+     "error": "This greeting has no recording.",
+     "success": false
+    }
+   }
+  }
+ ]
+}

@@ -13,6 +13,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"net/http"
+	"path/filepath"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/certs"
@@ -38,6 +39,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/lookup"
 	"github.com/neodeskapp/neopbx/neopbx-server/meetings"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
@@ -53,6 +55,7 @@ import (
 	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/sites"
+	"github.com/neodeskapp/neopbx/neopbx-server/transcripts"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webhooks"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
@@ -127,6 +130,14 @@ type Options struct {
 	// Widgets runs the live chat widgets (package widget); nil with a
 	// store makes one without calls.
 	Widgets *widget.Service
+
+	// Speech makes transcripts and summaries; nil with a store makes one
+	// with its folder in the data folder (docs/speech.md).
+	Speech *transcripts.Service
+
+	// Lookup is the lookup providers (package lookup); nil with a store
+	// makes one.
+	Lookup *lookup.Service
 
 	// MailTransport sends the mails; nil is SMTP, or the sink when
 	// NEOPBX_MAIL_SINK_DIR is set. Tests set their own.
@@ -372,6 +383,22 @@ func New(o Options) (*Server, error) {
 		}
 		o.Jobs.Add("recording", rec.Run)
 	}
+	speechService := o.Speech
+	if speechService == nil && o.Store != nil {
+		if speechService, err = transcripts.New(transcripts.Options{Store: o.Store, Secret: o.Secret, Dir: filepath.Join(cfg.DataDir, "speech"),
+			Voicemail: o.Voicemail, Recording: rec, DefaultLanguage: func() string { return cfg.DefaultLanguage }}); err != nil {
+			return nil, err
+		}
+		speechService.CleanTemp()
+		o.Jobs.Add("speech", speechService.Run)
+	}
+	lookups := o.Lookup
+	if lookups == nil && o.Store != nil {
+		if lookups, err = lookup.New(lookup.Options{DB: o.Store, Secret: o.Secret}); err != nil {
+			return nil, err
+		}
+		o.Jobs.Add("lookup journal", lookups.Run)
+	}
 	d := &kit.Deps{
 		Router:       kit.NewRouter(),
 		Config:       cfg,
@@ -401,6 +428,8 @@ func New(o Options) (*Server, error) {
 		Recording:    rec,
 		Sites:        o.Sites,
 		Widgets:      o.Widgets,
+		Speech:       speechService,
+		Lookup:       lookups,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,

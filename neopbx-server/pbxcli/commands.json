@@ -193,6 +193,10 @@
       "summary": "Recording rules: which calls are recorded, with announcement, control and retention."
     },
     {
+      "name": "speech",
+      "summary": "Transcripts, summaries and the speech engines: the local engine and an OpenAI-compatible service."
+    },
+    {
       "name": "voicemail",
       "summary": "Voicemail: boxes, messages, greetings and the settings."
     },
@@ -265,8 +269,32 @@
       "summary": "Team chat, conversations with people outside the company, SMS numbers, quick replies and the chat settings."
     },
     {
+      "name": "lookup",
+      "summary": "Lookup providers: the systems the server asks who a number belongs to, NeoDesk first."
+    },
+    {
       "name": "live-chat",
       "summary": "The live chat widget on websites: widgets, their embed code and the visitors."
+    },
+    {
+      "name": "updates",
+      "summary": "Updates of the server: what is available, installing a signed release, the channel."
+    },
+    {
+      "name": "storage",
+      "summary": "What the server keeps on disk, how long, and how full the disks are."
+    },
+    {
+      "name": "alerts",
+      "summary": "System notifications: which events of the event log are mailed to the admins."
+    },
+    {
+      "name": "mail-templates",
+      "summary": "The texts of the mails the server sends, per mail and language."
+    },
+    {
+      "name": "standby",
+      "summary": "The standby server: the role, the settings, a sync and a takeover."
     }
   ],
   "commands": [
@@ -13206,6 +13234,349 @@
       "permission": "server.config"
     },
     {
+      "name": "speech settings",
+      "summary": "Show the speech settings.",
+      "route": "GET /api/speech/settings",
+      "permission": "server.config",
+      "examples": [
+        "neopbx speech settings"
+      ]
+    },
+    {
+      "name": "speech set",
+      "summary": "Change the speech settings; settings you leave out stay as they are.",
+      "description": "local and service take JSON objects whose members you leave out stay as they are. Setting a role to openai sends audio or text to that service.",
+      "route": "PATCH /api/speech/settings",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "transcription",
+          "in": "body",
+          "type": "string",
+          "help": "the engine of transcripts",
+          "enum": [
+            "off",
+            "local",
+            "openai"
+          ]
+        },
+        {
+          "name": "transcribe-voicemail",
+          "in": "body",
+          "type": "bool",
+          "help": "transcripts of voicemail messages",
+          "field": "transcribe_voicemail"
+        },
+        {
+          "name": "transcribe-recordings",
+          "in": "body",
+          "type": "bool",
+          "help": "transcripts of call recordings",
+          "field": "transcribe_recordings"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "empty for the box's or the server's language, auto to detect, or a code such as de"
+        },
+        {
+          "name": "text-generation",
+          "in": "body",
+          "type": "string",
+          "help": "the engine of summaries",
+          "field": "text_generation",
+          "enum": [
+            "off",
+            "openai"
+          ]
+        },
+        {
+          "name": "summarize-voicemail",
+          "in": "body",
+          "type": "bool",
+          "help": "summaries of voicemail messages",
+          "field": "summarize_voicemail"
+        },
+        {
+          "name": "summarize-recordings",
+          "in": "body",
+          "type": "bool",
+          "help": "summaries of recordings",
+          "field": "summarize_recordings"
+        },
+        {
+          "name": "summary-departments",
+          "in": "body",
+          "type": "list",
+          "help": "department ids that get summaries",
+          "field": "summary_department_ids"
+        },
+        {
+          "name": "summary-prompt",
+          "in": "body",
+          "type": "string",
+          "help": "instructions for a summary; empty for the built-in ones",
+          "field": "summary_prompt"
+        },
+        {
+          "name": "text-to-speech",
+          "in": "body",
+          "type": "string",
+          "help": "the engine that speaks texts",
+          "field": "text_to_speech",
+          "enum": [
+            "off",
+            "openai"
+          ]
+        },
+        {
+          "name": "local",
+          "in": "body",
+          "type": "json",
+          "help": "the local engine: model, threads, nice, max_jobs, time_budget_seconds, max_audio_seconds"
+        },
+        {
+          "name": "service",
+          "in": "body",
+          "type": "json",
+          "help": "the service: base_url, speech_to_text_model, text_model, text_to_speech_model, voice, allow_private, timeout_seconds, max_upload_bytes, retries"
+        },
+        {
+          "name": "api-key",
+          "in": "body",
+          "type": "string",
+          "help": "the service's key; empty removes it",
+          "field": "api_key",
+          "secret": true
+        }
+      ],
+      "examples": [
+        "neopbx speech set --transcribe-recordings true --local '{\"model\":\"small\"}'",
+        "neopbx speech set --service '{\"base_url\":\"https://api.openai.com/v1\",\"speech_to_text_model\":\"whisper-1\"}' --api-key-stdin --transcription openai"
+      ]
+    },
+    {
+      "name": "speech status",
+      "summary": "Show whether each engine can run, what is installed and the queue.",
+      "route": "GET /api/speech/status",
+      "permission": "server.config",
+      "examples": [
+        "neopbx speech status"
+      ]
+    },
+    {
+      "name": "speech models",
+      "summary": "List the models of the local engine.",
+      "route": "GET /api/speech/models",
+      "permission": "server.config",
+      "rows": "data",
+      "columns": [
+        "name",
+        "size_bytes",
+        "memory_bytes",
+        "speed",
+        "installed"
+      ],
+      "examples": [
+        "neopbx speech models"
+      ]
+    },
+    {
+      "name": "speech install",
+      "summary": "Install the local engine and a model in the background.",
+      "description": "Fetches the engine when it is missing, then the model, each checked against its pinned checksum. neopbx speech status shows the progress.",
+      "route": "POST /api/speech/models/{name}/install",
+      "permission": "server.config",
+      "exec": true,
+      "args": [
+        {
+          "name": "name",
+          "help": "the model, from neopbx speech models"
+        }
+      ],
+      "examples": [
+        "neopbx speech install base"
+      ]
+    },
+    {
+      "name": "speech remove-model",
+      "summary": "Delete a model of the local engine.",
+      "route": "DELETE /api/speech/models/{name}",
+      "permission": "server.config",
+      "destructive": true,
+      "args": [
+        {
+          "name": "name",
+          "help": "the model, from neopbx speech models"
+        }
+      ],
+      "examples": [
+        "neopbx speech remove-model small --yes"
+      ]
+    },
+    {
+      "name": "speech check",
+      "summary": "Check that the service's address and key work.",
+      "description": "Asks the service for its model list and sends nothing else.",
+      "route": "POST /api/speech/check",
+      "permission": "server.config",
+      "exec": true,
+      "examples": [
+        "neopbx speech check"
+      ]
+    },
+    {
+      "name": "speech speak",
+      "summary": "Speak a text with the text-to-speech engine and save it as a WAV file.",
+      "description": "Write it to a file with -o.",
+      "route": "POST /api/speech/speak",
+      "permission": "server.config",
+      "exec": true,
+      "flags": [
+        {
+          "name": "text",
+          "in": "body",
+          "type": "string",
+          "help": "1 to 1000 characters"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "a language code such as de"
+        }
+      ],
+      "examples": [
+        "neopbx speech speak --text \"Guten Tag\" --language de -o hello.wav"
+      ]
+    },
+    {
+      "name": "speech search",
+      "summary": "Search the transcripts and summaries you may read.",
+      "route": "GET /api/speech/search",
+      "list": true,
+      "columns": [
+        "source",
+        "source_id",
+        "at",
+        "from_number",
+        "to_name",
+        "snippet"
+      ],
+      "flags": [
+        {
+          "name": "q",
+          "in": "query",
+          "type": "string",
+          "required": true,
+          "help": "the text, 2 to 200 characters"
+        },
+        {
+          "name": "source",
+          "in": "query",
+          "type": "string",
+          "enum": [
+            "voicemail",
+            "recording"
+          ],
+          "help": "only one kind"
+        }
+      ],
+      "examples": [
+        "neopbx speech search --q invoice",
+        "neopbx speech search --q Rückruf --source voicemail"
+      ]
+    },
+    {
+      "name": "speech voicemail",
+      "summary": "Show the transcript and summary of a voicemail message.",
+      "route": "GET /api/speech/voicemail/{id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the message's id, from neopbx voicemail messages"
+        }
+      ],
+      "examples": [
+        "neopbx speech voicemail 41"
+      ]
+    },
+    {
+      "name": "speech transcribe-voicemail",
+      "summary": "Make the transcript of a voicemail message again.",
+      "route": "POST /api/speech/voicemail/{id}/transcribe",
+      "exec": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the message's id, from neopbx voicemail messages"
+        }
+      ],
+      "examples": [
+        "neopbx speech transcribe-voicemail 41"
+      ]
+    },
+    {
+      "name": "speech summarize-voicemail",
+      "summary": "Summarise a voicemail message that has a transcript.",
+      "route": "POST /api/speech/voicemail/{id}/summarize",
+      "exec": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the message's id, from neopbx voicemail messages"
+        }
+      ],
+      "examples": [
+        "neopbx speech summarize-voicemail 41"
+      ]
+    },
+    {
+      "name": "speech recording",
+      "summary": "Show the transcript and summary of a recording.",
+      "route": "GET /api/speech/recordings/{id}",
+      "args": [
+        {
+          "name": "id",
+          "help": "the recording's id, from neopbx recordings list"
+        }
+      ],
+      "examples": [
+        "neopbx speech recording 3f2a9c1e0b7d4a55"
+      ]
+    },
+    {
+      "name": "speech transcribe-recording",
+      "summary": "Make the transcript of a recording.",
+      "route": "POST /api/speech/recordings/{id}/transcribe",
+      "exec": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the recording's id, from neopbx recordings list"
+        }
+      ],
+      "examples": [
+        "neopbx speech transcribe-recording 3f2a9c1e0b7d4a55"
+      ]
+    },
+    {
+      "name": "speech summarize-recording",
+      "summary": "Summarise a recording that has a transcript.",
+      "route": "POST /api/speech/recordings/{id}/summarize",
+      "exec": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the recording's id, from neopbx recordings list"
+        }
+      ],
+      "examples": [
+        "neopbx speech summarize-recording 3f2a9c1e0b7d4a55"
+      ]
+    },
+    {
       "name": "meetings list",
       "summary": "List your meetings.",
       "description": "--everyone adds the meetings of the departments meeting.view reaches.",
@@ -18450,6 +18821,426 @@
       "destructive": true
     },
     {
+      "name": "lookup templates",
+      "summary": "List the shipped lookup templates with their mapping.",
+      "route": "GET /api/lookup/templates",
+      "permission": "integration.view",
+      "examples": [
+        "neopbx lookup templates",
+        "neopbx lookup templates --value mapping"
+      ]
+    },
+    {
+      "name": "lookup list",
+      "summary": "List the lookup providers in their order.",
+      "description": "Secrets are never shown, only whether one is set.",
+      "route": "GET /api/lookup/providers",
+      "permission": "integration.view",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "template",
+        "enabled",
+        "base_url",
+        "department_ids"
+      ],
+      "examples": [
+        "neopbx lookup list"
+      ]
+    },
+    {
+      "name": "lookup get",
+      "summary": "Show one lookup provider with its mapping and what it did lately.",
+      "route": "GET /api/lookup/providers/{id}",
+      "permission": "integration.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the provider's id, from neopbx lookup list"
+        }
+      ],
+      "examples": [
+        "neopbx lookup get 1",
+        "neopbx lookup get 1 --value status"
+      ]
+    },
+    {
+      "name": "lookup add",
+      "summary": "Add a lookup provider.",
+      "description": "A provider from a template takes its mapping and sign-in unless flags name them. The secret is bound to the address's host.",
+      "route": "POST /api/lookup/providers",
+      "permission": "integration.edit",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "what people see next to a contact the provider found",
+          "required": true
+        },
+        {
+          "name": "template",
+          "in": "body",
+          "type": "string",
+          "help": "the template to start from: neodesk, rest_json or custom"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "whether calls are looked up there"
+        },
+        {
+          "name": "base-url",
+          "in": "body",
+          "type": "string",
+          "help": "the provider's address; https, or http when private networks are allowed",
+          "field": "base_url",
+          "required": true
+        },
+        {
+          "name": "auth-kind",
+          "in": "body",
+          "type": "string",
+          "help": "how the server signs in",
+          "field": "auth_kind",
+          "enum": [
+            "none",
+            "api_key",
+            "bearer",
+            "basic"
+          ]
+        },
+        {
+          "name": "auth-header",
+          "in": "body",
+          "type": "string",
+          "help": "the header that carries an API key",
+          "field": "auth_header"
+        },
+        {
+          "name": "auth-query",
+          "in": "body",
+          "type": "string",
+          "help": "the query parameter that carries an API key, instead of a header",
+          "field": "auth_query"
+        },
+        {
+          "name": "auth-username",
+          "in": "body",
+          "type": "string",
+          "help": "the user name of basic authentication",
+          "field": "auth_username"
+        },
+        {
+          "name": "secret",
+          "in": "body",
+          "type": "string",
+          "help": "the API key, token or password; \"\" removes it",
+          "secret": true
+        },
+        {
+          "name": "allowed-networks",
+          "in": "body",
+          "type": "list",
+          "help": "private addresses and networks the provider may be in",
+          "field": "allowed_networks"
+        },
+        {
+          "name": "departments",
+          "in": "body",
+          "type": "list",
+          "help": "department ids whose calls use the provider; none for all",
+          "field": "department_ids"
+        },
+        {
+          "name": "timeout-ms",
+          "in": "body",
+          "type": "int",
+          "help": "how long one request may take, 200 to 10000",
+          "field": "timeout_ms"
+        },
+        {
+          "name": "cache-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long an answer is kept, 0 to 3600",
+          "field": "cache_seconds"
+        },
+        {
+          "name": "log-calls",
+          "in": "body",
+          "type": "bool",
+          "help": "send the journal request when a call ends",
+          "field": "log_calls"
+        },
+        {
+          "name": "mapping",
+          "in": "body",
+          "type": "json",
+          "help": "the requests and paths as JSON (docs/lookup.md)"
+        }
+      ],
+      "examples": [
+        "printf '%s' \"$NEODESK_TOKEN\" | neopbx lookup add --name NeoDesk --template neodesk --base-url https://desk.example.com --secret-stdin"
+      ]
+    },
+    {
+      "name": "lookup change",
+      "summary": "Change a lookup provider; only the flags given change.",
+      "description": "A new address needs the secret again.",
+      "route": "PATCH /api/lookup/providers/{id}",
+      "permission": "integration.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the provider's id, from neopbx lookup list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "what people see next to a contact the provider found"
+        },
+        {
+          "name": "enabled",
+          "in": "body",
+          "type": "bool",
+          "help": "whether calls are looked up there"
+        },
+        {
+          "name": "base-url",
+          "in": "body",
+          "type": "string",
+          "help": "the provider's address; https, or http when private networks are allowed",
+          "field": "base_url"
+        },
+        {
+          "name": "auth-kind",
+          "in": "body",
+          "type": "string",
+          "help": "how the server signs in",
+          "field": "auth_kind",
+          "enum": [
+            "none",
+            "api_key",
+            "bearer",
+            "basic"
+          ]
+        },
+        {
+          "name": "auth-header",
+          "in": "body",
+          "type": "string",
+          "help": "the header that carries an API key",
+          "field": "auth_header"
+        },
+        {
+          "name": "auth-query",
+          "in": "body",
+          "type": "string",
+          "help": "the query parameter that carries an API key, instead of a header",
+          "field": "auth_query"
+        },
+        {
+          "name": "auth-username",
+          "in": "body",
+          "type": "string",
+          "help": "the user name of basic authentication",
+          "field": "auth_username"
+        },
+        {
+          "name": "secret",
+          "in": "body",
+          "type": "string",
+          "help": "the API key, token or password; \"\" removes it",
+          "secret": true
+        },
+        {
+          "name": "allowed-networks",
+          "in": "body",
+          "type": "list",
+          "help": "private addresses and networks the provider may be in",
+          "field": "allowed_networks"
+        },
+        {
+          "name": "departments",
+          "in": "body",
+          "type": "list",
+          "help": "department ids whose calls use the provider; none for all",
+          "field": "department_ids"
+        },
+        {
+          "name": "timeout-ms",
+          "in": "body",
+          "type": "int",
+          "help": "how long one request may take, 200 to 10000",
+          "field": "timeout_ms"
+        },
+        {
+          "name": "cache-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how long an answer is kept, 0 to 3600",
+          "field": "cache_seconds"
+        },
+        {
+          "name": "log-calls",
+          "in": "body",
+          "type": "bool",
+          "help": "send the journal request when a call ends",
+          "field": "log_calls"
+        },
+        {
+          "name": "mapping",
+          "in": "body",
+          "type": "json",
+          "help": "the requests and paths as JSON (docs/lookup.md)"
+        }
+      ],
+      "examples": [
+        "neopbx lookup change 1 --enabled false",
+        "neopbx lookup change 2 --log-calls true --departments 1,3"
+      ]
+    },
+    {
+      "name": "lookup remove",
+      "summary": "Remove a lookup provider.",
+      "route": "DELETE /api/lookup/providers/{id}",
+      "permission": "integration.edit",
+      "destructive": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the provider's id, from neopbx lookup list"
+        }
+      ],
+      "examples": [
+        "neopbx lookup remove 2 --yes"
+      ]
+    },
+    {
+      "name": "lookup order",
+      "summary": "Put the lookup providers in an order; the first that knows a number names it.",
+      "route": "PUT /api/lookup/providers/order",
+      "permission": "integration.edit",
+      "flags": [
+        {
+          "name": "ids",
+          "in": "body",
+          "type": "list",
+          "help": "every provider's id, in the new order",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx lookup order --ids 2,1"
+      ]
+    },
+    {
+      "name": "lookup test",
+      "summary": "Ask a lookup provider about a number, with every request it took.",
+      "description": "Skips the cache and works on a provider that is off.",
+      "route": "POST /api/lookup/providers/{id}/test",
+      "permission": "integration.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the provider's id, from neopbx lookup list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the number as people dial it",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx lookup test 1 --number '+49 30 23125700'",
+        "neopbx lookup test 1 --number 03023125700 --value requests"
+      ]
+    },
+    {
+      "name": "lookup search",
+      "summary": "Search the lookup providers of your departments for contacts.",
+      "route": "GET /api/lookup/search",
+      "flags": [
+        {
+          "name": "q",
+          "in": "query",
+          "type": "string",
+          "help": "two to 100 characters of a name or company",
+          "required": true
+        },
+        {
+          "name": "per-provider",
+          "in": "query",
+          "type": "int",
+          "help": "how many contacts each provider may answer, up to 25",
+          "field": "limit"
+        }
+      ],
+      "examples": [
+        "neopbx lookup search --q vogel",
+        "neopbx lookup search --q vogel --per-provider 5"
+      ]
+    },
+    {
+      "name": "lookup create-contact",
+      "summary": "Make a contact at a lookup provider for a number nobody knows.",
+      "route": "POST /api/lookup/providers/{id}/contacts",
+      "args": [
+        {
+          "name": "id",
+          "help": "the provider's id, from neopbx lookup list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the contact's number as people dial it",
+          "required": true
+        },
+        {
+          "name": "first-name",
+          "in": "body",
+          "type": "string",
+          "help": "the first name",
+          "field": "first_name"
+        },
+        {
+          "name": "last-name",
+          "in": "body",
+          "type": "string",
+          "help": "the last name",
+          "field": "last_name"
+        },
+        {
+          "name": "company",
+          "in": "body",
+          "type": "string",
+          "help": "the company"
+        },
+        {
+          "name": "email",
+          "in": "body",
+          "type": "string",
+          "help": "the e-mail address"
+        }
+      ],
+      "examples": [
+        "neopbx lookup create-contact 2 --number 03023125799 --first-name Pia --last-name Krause --company 'Krause Bau'"
+      ]
+    },
+    {
       "name": "live-chat list",
       "summary": "List the live chat widgets.",
       "route": "GET /api/live-chat/widgets",
@@ -18923,6 +19714,472 @@
       ],
       "examples": [
         "neopbx live-chat block 12 --hours 48 --reason spam --yes"
+      ]
+    },
+    {
+      "name": "updates status",
+      "summary": "Show the running version, the last check, what is available and how it is installed.",
+      "route": "GET /api/system/updates",
+      "permission": "server.config",
+      "examples": [
+        "neopbx updates status"
+      ]
+    },
+    {
+      "name": "updates check",
+      "summary": "Look for a newer signed release now.",
+      "route": "POST /api/system/updates/check",
+      "permission": "server.config",
+      "examples": [
+        "neopbx updates check"
+      ]
+    },
+    {
+      "name": "updates install",
+      "summary": "Install the newest release: the server checks its signature, swaps its binary and restarts.",
+      "description": "On a native install the root unit installs it; a Docker install is updated by its manager and answers update_by_manager. The old binary comes back when the new one does not start.",
+      "route": "POST /api/system/updates/install",
+      "permission": "server.config",
+      "exec": true,
+      "examples": [
+        "neopbx updates install"
+      ]
+    },
+    {
+      "name": "updates cancel",
+      "summary": "Take back an install a native server has not started yet.",
+      "route": "DELETE /api/system/updates/request",
+      "permission": "server.config",
+      "destructive": true,
+      "examples": [
+        "neopbx updates cancel --yes"
+      ]
+    },
+    {
+      "name": "updates settings",
+      "summary": "Show the channel and whether the server looks for releases daily.",
+      "route": "GET /api/settings/updates",
+      "permission": "server.config",
+      "examples": [
+        "neopbx updates settings"
+      ]
+    },
+    {
+      "name": "updates set-settings",
+      "summary": "Change the channel or the daily check. Give only what changes.",
+      "route": "PUT /api/settings/updates",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "channel",
+          "in": "body",
+          "type": "string",
+          "help": "stable, or prerelease for release candidates too",
+          "enum": [
+            "stable",
+            "prerelease"
+          ],
+          "field": "channel"
+        },
+        {
+          "name": "check",
+          "in": "body",
+          "type": "bool",
+          "help": "look for a release once a day",
+          "field": "check_enabled"
+        }
+      ],
+      "examples": [
+        "neopbx updates set-settings --channel prerelease"
+      ]
+    },
+    {
+      "name": "storage show",
+      "summary": "Show the disks and what each kind of data takes, with its retention.",
+      "route": "GET /api/system/storage",
+      "permission": "server.config",
+      "examples": [
+        "neopbx storage show",
+        "neopbx storage show --json"
+      ]
+    },
+    {
+      "name": "storage measure",
+      "summary": "Measure every kind of data now.",
+      "route": "POST /api/system/storage/measure",
+      "permission": "server.config",
+      "examples": [
+        "neopbx storage measure"
+      ]
+    },
+    {
+      "name": "storage thresholds",
+      "summary": "Show when a disk counts as low and as full.",
+      "route": "GET /api/settings/storage",
+      "permission": "server.config",
+      "examples": [
+        "neopbx storage thresholds"
+      ]
+    },
+    {
+      "name": "storage set-thresholds",
+      "summary": "Change when a disk counts as low and as full. Give only what changes.",
+      "route": "PUT /api/settings/storage",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "low",
+          "in": "body",
+          "type": "int",
+          "help": "free percent below which a disk is low, at most 50",
+          "field": "low_free_percent"
+        },
+        {
+          "name": "full",
+          "in": "body",
+          "type": "int",
+          "help": "free percent below which a disk is full, below --low",
+          "field": "full_free_percent"
+        }
+      ],
+      "examples": [
+        "neopbx storage set-thresholds --low 20 --full 5"
+      ]
+    },
+    {
+      "name": "alerts show",
+      "summary": "Show which events are mailed, to whom and how often at most.",
+      "route": "GET /api/settings/alerts",
+      "permission": "server.config",
+      "examples": [
+        "neopbx alerts show"
+      ]
+    },
+    {
+      "name": "alerts update",
+      "summary": "Change the system notifications. Give only what changes.",
+      "route": "PUT /api/settings/alerts",
+      "permission": "server.config",
+      "flags": [
+        {
+          "name": "to-admins",
+          "in": "body",
+          "type": "bool",
+          "help": "mail the owners and system admins with an address",
+          "field": "to_admins"
+        },
+        {
+          "name": "addresses",
+          "in": "body",
+          "type": "list",
+          "help": "the extra recipients, comma separated, at most 10; replaces the list",
+          "field": "addresses"
+        },
+        {
+          "name": "topics",
+          "in": "body",
+          "type": "json",
+          "help": "topics to switch, as JSON: {\"disk\": true, \"attack\": false}",
+          "field": "topics"
+        },
+        {
+          "name": "interval",
+          "in": "body",
+          "type": "int",
+          "help": "least minutes between two mails about the same event, 5 to 1440",
+          "field": "interval_minutes"
+        }
+      ],
+      "examples": [
+        "neopbx alerts update --addresses oncall@example.com --interval 30"
+      ]
+    },
+    {
+      "name": "alerts test",
+      "summary": "Send a test notification to every recipient.",
+      "route": "POST /api/settings/alerts/test",
+      "permission": "server.config",
+      "examples": [
+        "neopbx alerts test"
+      ]
+    },
+    {
+      "name": "mail-templates list",
+      "summary": "List the mails the server sends, with how many texts are changed.",
+      "route": "GET /api/mail-templates",
+      "permission": "server.config",
+      "list": true,
+      "columns": [
+        "name",
+        "keys",
+        "changed"
+      ],
+      "flags": [
+        {
+          "name": "lang",
+          "in": "query",
+          "type": "string",
+          "help": "the language, the server's default when left out"
+        }
+      ],
+      "examples": [
+        "neopbx mail-templates list --lang de"
+      ]
+    },
+    {
+      "name": "mail-templates show",
+      "summary": "Show a mail's texts with their defaults and variables.",
+      "route": "GET /api/mail-templates/{name}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "name",
+          "help": "the mail, from neopbx mail-templates list"
+        }
+      ],
+      "flags": [
+        {
+          "name": "lang",
+          "in": "query",
+          "type": "string",
+          "help": "the language"
+        }
+      ],
+      "examples": [
+        "neopbx mail-templates show welcome --lang de"
+      ]
+    },
+    {
+      "name": "mail-templates update",
+      "summary": "Change a mail's texts in one language; an empty text goes back to the default.",
+      "route": "PUT /api/mail-templates/{name}",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "name",
+          "help": "the mail"
+        }
+      ],
+      "flags": [
+        {
+          "name": "lang",
+          "in": "body",
+          "type": "string",
+          "help": "the language",
+          "field": "lang"
+        },
+        {
+          "name": "texts",
+          "in": "body",
+          "type": "json",
+          "help": "the texts by key, as JSON",
+          "field": "texts",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx mail-templates update welcome --lang de --texts '{\"server.mail.welcome.subject\": \"Willkommen bei Fernhill\"}'"
+      ]
+    },
+    {
+      "name": "mail-templates reset",
+      "summary": "Take back every changed text of a mail in one language.",
+      "route": "DELETE /api/mail-templates/{name}",
+      "permission": "server.config",
+      "destructive": true,
+      "args": [
+        {
+          "name": "name",
+          "help": "the mail"
+        }
+      ],
+      "flags": [
+        {
+          "name": "lang",
+          "in": "query",
+          "type": "string",
+          "help": "the language"
+        }
+      ],
+      "examples": [
+        "neopbx mail-templates reset welcome --lang de --yes"
+      ]
+    },
+    {
+      "name": "mail-templates preview",
+      "summary": "Lay a mail out with sample values, with texts that are not saved yet.",
+      "route": "POST /api/mail-templates/{name}/preview",
+      "permission": "server.config",
+      "args": [
+        {
+          "name": "name",
+          "help": "the mail"
+        }
+      ],
+      "flags": [
+        {
+          "name": "lang",
+          "in": "body",
+          "type": "string",
+          "help": "the language",
+          "field": "lang"
+        },
+        {
+          "name": "texts",
+          "in": "body",
+          "type": "json",
+          "help": "texts to try, as JSON; {} for the saved ones",
+          "field": "texts",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx mail-templates preview welcome --lang de --texts '{}' --value subject"
+      ]
+    },
+    {
+      "name": "server parameters",
+      "summary": "List the documented settings with their values, sources and whether a change needs a restart.",
+      "route": "GET /api/system/parameters",
+      "permission": "server.config",
+      "list": true,
+      "columns": [
+        "name",
+        "value",
+        "source",
+        "restart"
+      ],
+      "flags": [
+        {
+          "name": "q",
+          "in": "query",
+          "type": "string",
+          "help": "part of the name, the saved key or the text"
+        },
+        {
+          "name": "source",
+          "in": "query",
+          "type": "string",
+          "help": "only values from here",
+          "enum": [
+            "saved",
+            "environment",
+            "default"
+          ]
+        }
+      ],
+      "examples": [
+        "neopbx server parameters --q sip",
+        "neopbx server parameters --source environment"
+      ]
+    },
+    {
+      "name": "standby show",
+      "summary": "Show the role, the standby's settings and what it knows.",
+      "route": "GET /api/system/standby",
+      "permission": "server.config",
+      "examples": [
+        "neopbx standby show"
+      ]
+    },
+    {
+      "name": "standby update",
+      "summary": "Change the role and the standby's settings. Give only what changes.",
+      "route": "PUT /api/system/standby",
+      "permission": "backup.restore",
+      "flags": [
+        {
+          "name": "role",
+          "in": "body",
+          "type": "string",
+          "help": "active or standby",
+          "enum": [
+            "active",
+            "standby"
+          ],
+          "field": "role"
+        },
+        {
+          "name": "active-url",
+          "in": "body",
+          "type": "string",
+          "help": "the active server's console address",
+          "field": "active_url"
+        },
+        {
+          "name": "target",
+          "in": "body",
+          "type": "string",
+          "help": "the backup target the active server copies to, from neopbx backups targets",
+          "field": "target_id"
+        },
+        {
+          "name": "sync-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "how often to look for a backup, 5 to 1440",
+          "field": "sync_minutes"
+        },
+        {
+          "name": "probe-seconds",
+          "in": "body",
+          "type": "int",
+          "help": "how often to ask the active server, 10 to 600",
+          "field": "probe_seconds"
+        },
+        {
+          "name": "failures",
+          "in": "body",
+          "type": "int",
+          "help": "failed checks in a row that count as down, 2 to 100",
+          "field": "failures_to_take_over"
+        },
+        {
+          "name": "auto",
+          "in": "body",
+          "type": "bool",
+          "help": "take over by itself once the active server is down",
+          "field": "auto_take_over"
+        },
+        {
+          "name": "hook",
+          "in": "body",
+          "type": "string",
+          "help": "absolute path of a script run before a takeover",
+          "field": "hook"
+        },
+        {
+          "name": "passphrase",
+          "in": "body",
+          "type": "string",
+          "help": "the passphrase of the active server's backups; prefer --passphrase-stdin",
+          "field": "passphrase",
+          "secret": true
+        }
+      ],
+      "changes_access": true,
+      "examples": [
+        "neopbx standby update --role standby --active-url https://pbx.example.com --target 2 --passphrase-stdin < pass.txt"
+      ]
+    },
+    {
+      "name": "standby sync",
+      "summary": "Take and check the newest backup of the active server now.",
+      "route": "POST /api/system/standby/sync",
+      "permission": "server.config",
+      "examples": [
+        "neopbx standby sync"
+      ]
+    },
+    {
+      "name": "standby take-over",
+      "summary": "Take over from the active server: restore its newest backup and restart.",
+      "route": "POST /api/system/standby/take-over",
+      "permission": "backup.restore",
+      "destructive": true,
+      "exec": true,
+      "examples": [
+        "neopbx standby take-over --yes"
       ]
     }
   ],

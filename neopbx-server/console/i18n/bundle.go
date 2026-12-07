@@ -117,6 +117,40 @@ type Bundle struct {
 	langs map[string]*language
 	// def is the language of a request that names none (SetDefault)
 	def string
+	// overrides are texts an admin changed, by language and key (package
+	// mailtemplates); they win over the file of their language.
+	overrides map[string]map[string]string
+}
+
+// SetOverrides replaces the changed texts of one language. A key without
+// a changed text keeps the file's.
+func (b *Bundle) SetOverrides(code string, texts map[string]string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.overrides == nil {
+		b.overrides = map[string]map[string]string{}
+	}
+	if len(texts) == 0 {
+		delete(b.overrides, code)
+		return
+	}
+	copied := make(map[string]string, len(texts))
+	for k, v := range texts {
+		copied[k] = v
+	}
+	b.overrides[code] = copied
+}
+
+// FileText is a key's text in a language file, without the changes of
+// SetOverrides; ok is false when that file lacks it.
+func (b *Bundle) FileText(code, key string) (string, bool) {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	if lang := b.langs[code]; lang != nil {
+		text, ok := lang.texts[key]
+		return text, ok
+	}
+	return "", false
 }
 
 // SetDefault sets the language of a request that names none: the server's
@@ -339,6 +373,9 @@ func (b *Bundle) Plural(lang, key string, count int64, vars Vars) string {
 func (b *Bundle) text(code, key string) (string, bool) {
 	b.mu.RLock()
 	defer b.mu.RUnlock()
+	if text, ok := b.overrides[code][key]; ok {
+		return text, true
+	}
 	if lang := b.langs[code]; lang != nil {
 		text, ok := lang.texts[key]
 		return text, ok

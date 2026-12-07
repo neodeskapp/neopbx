@@ -72,6 +72,12 @@ var matrixVolatile = map[string][]string{
 	// the test stack, on ports that change from run to run
 	"GET /api/settings/oidc/providers": {"data.items[*].issuer_url"},
 	"GET /api/settings/ldap":           {"data.port"},
+	// The seeded lookup provider NeoDesk asks the test stack's fake
+	// NeoDesk, on a port that changes from run to run
+	"GET /api/lookup/providers": {"data.items[*].base_url"},
+	// The speech status names the server's CPU: whether it can run the
+	// local engine and how many threads a job takes
+	"GET /api/speech/status": {"data.default_threads", "data.local.cpu_supported", "data.local.arch"},
 	// Each server makes its own self-signed certificate at the first start
 	"GET /api/certificates": certificateVolatile,
 	// Meeting links and numbers are random, new for each meeting
@@ -95,6 +101,12 @@ var matrixVolatile = map[string][]string{
 	"GET /api/recordings/settings":   {"data.storage.free_bytes"},
 	"PATCH /api/recordings/settings": {"data.storage.free_bytes"},
 	"GET /api/recordings":            {"data.items[*].sha256"},
+	// The disks of the machine and what the instance's data takes
+	"GET /api/system/storage":          {"data.measured_at", "data.disks", "data.areas"},
+	"POST /api/system/storage/measure": {"data.measured_at", "data.disks", "data.areas"},
+	// The instance's port and folders, and the database's address on
+	// PostgreSQL
+	"GET /api/system/parameters": {"data.items[*].value", "data.items[*].set", "data.items[*].source"},
 }
 
 // certificateVolatile are the parts of a certificate status that differ

@@ -1,0 +1,543 @@
+// Package lookup asks other systems who a phone number belongs to: lookup
+// providers, REST APIs described by a template (template.go), with
+// NeoDesk as the first shipped one. It merges their answers with the
+// phonebooks in one place (Service.Resolve), which the call engine, the
+// web caller, the call log and the phones' caller name use, caches them
+// for a short time, and sends each provider that wants it a record of
+// every call when it ends (journal.go). docs/lookup.md describes it.
+package lookup
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+)
+
+// SealPurpose is the purpose of the key provider secrets are sealed with.
+const SealPurpose = "lookup provider secret"
+
+// Options make a Service.
+type Options struct {
+	DB *store.DB
+	// Secret is the server's secret; the provider secrets are sealed with
+	// a key made from it.
+	Secret string
+	// Now is the clock; nil is time.Now.
+	Now func() time.Time
+	// Client makes a provider's HTTP client; nil uses the address guard
+	// (guardedClient). Tests set their own.
+	Client func(Provider) *http.Client
+	Log    *slog.Logger
+}
+
+// Service is the lookup providers of one server.
+type Service struct {
+	db     *store.DB
+	sealer *auth.Sealer
+	now    func() time.Time
+	client func(Provider) *http.Client
+	log    *slog.Logger
+
+	mu        sync.Mutex
+	providers []Provider
+	loaded    bool
+	loadedAt  time.Time
+	multi     bool
+	gen       uint64
+	cache     map[cacheKey]cacheEntry
+	inflight  map[cacheKey]*flight
+	status    map[int64]*Status
+
+	journal chan journalJob
+	logged  map[string]bool
+	order   []string
+}
+
+type cacheKey struct {
+	provider int64
+	number   string
+}
+
+type cacheEntry struct {
+	contact *Contact
+	until   time.Time
+}
+
+type flight struct {
+	done    chan struct{}
+	contact *Contact
+	err     error
+}
+
+// MaxCacheEntries bounds the cache; the oldest half goes when it is full.
+const MaxCacheEntries = 20000
+
+// Status is what a provider did lately, kept in memory.
+type Status struct {
+	LastLookupAt      httpx.Time
+	LastError         string
+	LastErrorAt       httpx.Time
+	LastJournalAt     httpx.Time
+	LastJournalError  string
+	LastJournalFailAt httpx.Time
+}
+
+// New makes the service.
+func New(o Options) (*Service, error) {
+	sealer, err := auth.NewSealerFor(o.Secret, SealPurpose)
+	if err != nil {
+		return nil, err
+	}
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	if o.Client == nil {
+		o.Client = guardedClient
+	}
+	if o.Log == nil {
+		o.Log = slog.Default()
+	}
+	return &Service{
+		db: o.DB, sealer: sealer, now: o.Now, client: o.Client, log: o.Log,
+		cache: map[cacheKey]cacheEntry{}, inflight: map[cacheKey]*flight{}, status: map[int64]*Status{},
+		journal: make(chan journalJob, 1000), logged: map[string]bool{},
+	}, nil
+}
+
+// SealSecret seals a provider's secret bound to the host of baseURL.
+func (s *Service) SealSecret(secret, baseURL string) (string, error) {
+	return s.sealer.Seal(bindSecret(Host(baseURL), secret))
+}
+
+// SecretHost returns the host a sealed secret is bound to, "" when it
+// does not open.
+func (s *Service) SecretHost(sealed string) string {
+	plain, err := s.sealer.Open(sealed)
+	if err != nil {
+		return ""
+	}
+	h, _, _ := strings.Cut(plain, "\n")
+	return h
+}
+
+// Invalidate forgets the providers and every cached answer, after a
+// provider changed.
+func (s *Service) Invalidate() {
+	s.mu.Lock()
+	s.loaded = false
+	s.gen++
+	clear(s.cache)
+	s.mu.Unlock()
+}
+
+// all returns the providers and whether multi-company mode is on, read
+// once after each change.
+func (s *Service) all(ctx context.Context) ([]Provider, bool, error) {
+	s.mu.Lock()
+	// A change through the routes invalidates at once; multi-company
+	// mode is read again at least once a minute.
+	if s.loaded && s.now().Sub(s.loadedAt) < time.Minute {
+		list, multi := s.providers, s.multi
+		s.mu.Unlock()
+		return list, multi, nil
+	}
+	gen := s.gen
+	s.mu.Unlock()
+	list, err := All(ctx, s.db)
+	if err != nil {
+		return nil, false, err
+	}
+	multi, err := access.MultiCompany(ctx, s.db)
+	if err != nil {
+		return nil, false, err
+	}
+	s.mu.Lock()
+	if s.gen == gen {
+		s.providers, s.multi, s.loaded, s.loadedAt = list, multi, true, s.now()
+	}
+	s.mu.Unlock()
+	return list, multi, nil
+}
+
+// AppliesTo reports whether a provider serves a department: one it lists,
+// or any outside multi-company mode when it lists none.
+func AppliesTo(p Provider, department int64, multiCompany bool) bool {
+	if len(p.Departments) == 0 {
+		return !multiCompany
+	}
+	return slices.Contains(p.Departments, department)
+}
+
+// For lists the providers that are on and serve one of the departments,
+// in their order.
+func (s *Service) For(ctx context.Context, departments []int64) ([]Provider, error) {
+	list, multi, err := s.all(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []Provider
+	for _, p := range list {
+		if !p.Enabled {
+			continue
+		}
+		for _, d := range departments {
+			if AppliesTo(p, d, multi) {
+				out = append(out, p)
+				break
+			}
+		}
+	}
+	return out, nil
+}
+
+// StatusOf returns what a provider did lately.
+func (s *Service) StatusOf(id int64) Status {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if st := s.status[id]; st != nil {
+		return *st
+	}
+	return Status{}
+}
+
+func (s *Service) note(id int64, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	st := s.status[id]
+	if st == nil {
+		st = &Status{}
+		s.status[id] = st
+	}
+	now := httpx.TimeOf(s.now())
+	st.LastLookupAt = now
+	if err != nil {
+		st.LastError, st.LastErrorAt = FailureCode(err), now
+	} else {
+		st.LastError = ""
+	}
+}
+
+func (s *Service) conn(p Provider) (*conn, error) {
+	return connect(p, s.sealer.Open, s.client)
+}
+
+// plan is the server's number plan, for the number formats.
+func (s *Service) plan(ctx context.Context) *numbering.Plan {
+	p, err := calling.Plan(ctx, s.db)
+	if err != nil {
+		return nil
+	}
+	return p
+}
+
+// lookupOne asks one provider, from the cache when it answered lately.
+// Lookups of the same number at the same time share one request.
+func (s *Service) lookupOne(ctx context.Context, p Provider, plan *numbering.Plan, e164 string) (*Contact, error) {
+	key := cacheKey{p.ID, e164}
+	s.mu.Lock()
+	if e, ok := s.cache[key]; ok && s.now().Before(e.until) {
+		s.mu.Unlock()
+		return e.contact, nil
+	}
+	if f, ok := s.inflight[key]; ok {
+		s.mu.Unlock()
+		select {
+		case <-f.done:
+			return f.contact, f.err
+		case <-ctx.Done():
+			return nil, &Failure{Code: FailTimeout, Err: ctx.Err()}
+		}
+	}
+	f := &flight{done: make(chan struct{})}
+	s.inflight[key] = f
+	gen := s.gen
+	s.mu.Unlock()
+
+	c, err := s.conn(p)
+	var contact *Contact
+	if err == nil {
+		contact, err = c.lookup(ctx, plan, e164)
+	}
+	if !errors.Is(ctx.Err(), context.Canceled) {
+		// A lookup another provider made unnecessary is no failure.
+		s.note(p.ID, err)
+	}
+	s.mu.Lock()
+	delete(s.inflight, key)
+	if err == nil && gen == s.gen && p.CacheSeconds > 0 {
+		ttl := time.Duration(p.CacheSeconds) * time.Second
+		if contact == nil {
+			ttl = min(ttl, missSeconds*time.Second)
+		}
+		if len(s.cache) >= MaxCacheEntries {
+			s.trimCache()
+		}
+		s.cache[key] = cacheEntry{contact: contact, until: s.now().Add(ttl)}
+	}
+	s.mu.Unlock()
+	f.contact, f.err = contact, err
+	close(f.done)
+	return contact, err
+}
+
+// trimCache drops what ran out, and when that is not enough the entries
+// that run out first, down to half the limit. Callers hold mu.
+func (s *Service) trimCache() {
+	now := s.now()
+	for k, e := range s.cache {
+		if !now.Before(e.until) {
+			delete(s.cache, k)
+		}
+	}
+	if len(s.cache) < MaxCacheEntries/2 {
+		return
+	}
+	type kv struct {
+		k cacheKey
+		t time.Time
+	}
+	all := make([]kv, 0, len(s.cache))
+	for k, e := range s.cache {
+		all = append(all, kv{k, e.until})
+	}
+	slices.SortFunc(all, func(a, b kv) int { return a.t.Compare(b.t) })
+	for _, x := range all[:len(all)-MaxCacheEntries/2] {
+		delete(s.cache, x.k)
+	}
+}
+
+// Providers asks the providers of the departments who has a number
+// (E.164), all at once, and returns the contact of the first in their
+// order that knows it. A provider that fails or is slow counts as not
+// knowing it; ctx bounds the wait.
+func (s *Service) Providers(ctx context.Context, departments []int64, e164 string) (*Contact, error) {
+	list, err := s.For(ctx, departments)
+	if err != nil || len(list) == 0 || !strings.HasPrefix(e164, "+") {
+		return nil, err
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	plan := s.plan(ctx)
+	type answer struct {
+		contact *Contact
+		done    chan struct{}
+	}
+	answers := make([]answer, len(list))
+	for i, p := range list {
+		answers[i].done = make(chan struct{})
+		go func() {
+			defer close(answers[i].done)
+			answers[i].contact, _ = s.lookupOne(ctx, p, plan, e164)
+		}()
+	}
+	for i := range answers {
+		select {
+		case <-answers[i].done:
+		case <-ctx.Done():
+			// Wait for the lookups to see the end, so none outlives the
+			// call.
+			cancel()
+			for j := i; j < len(answers); j++ {
+				<-answers[j].done
+			}
+			return nil, nil
+		}
+		if c := answers[i].contact; c != nil {
+			cancel()
+			for j := i + 1; j < len(answers); j++ {
+				<-answers[j].done
+			}
+			return c, nil
+		}
+	}
+	return nil, nil
+}
+
+// BookMatch is a phonebook entry that has the number.
+type BookMatch struct {
+	// Source is personal or company.
+	Source  string
+	EntryID int64
+	Name    string
+	Company string
+	// Kind is the number's kind in the entry: work, mobile, ...
+	Kind string
+}
+
+// Query asks who has a number.
+type Query struct {
+	// E164 is the number.
+	E164 string
+	// Departments are whose providers apply.
+	Departments []int64
+	// Book finds the number in the phonebooks the asker sees; nil skips
+	// them.
+	Book func(ctx context.Context, e164 string) (BookMatch, bool, error)
+	// NoProviders asks the phonebooks only.
+	NoProviders bool
+}
+
+// Result is who has a number: a phonebook entry, a provider's contact, or
+// nobody (Source "").
+type Result struct {
+	// Source is personal, company, provider or "".
+	Source  string
+	Book    *BookMatch
+	Contact *Contact
+}
+
+// Name is the name to show: the entry's or contact's name, else its
+// company.
+func (r Result) Name() string {
+	switch {
+	case r.Book != nil:
+		if r.Book.Name != "" {
+			return r.Book.Name
+		}
+		return r.Book.Company
+	case r.Contact != nil:
+		return r.Contact.Display()
+	}
+	return ""
+}
+
+// Resolve is the one place a number gets its name: the phonebooks first,
+// then the providers in their order. The call engine, the web caller's
+// lookup and so the call log and the phones' display all go through it.
+func (s *Service) Resolve(ctx context.Context, q Query) (Result, error) {
+	if q.Book != nil {
+		m, found, err := q.Book(ctx, q.E164)
+		if err != nil {
+			return Result{}, err
+		}
+		if found {
+			return Result{Source: m.Source, Book: &m}, nil
+		}
+	}
+	if q.NoProviders || s == nil {
+		return Result{}, nil
+	}
+	c, err := s.Providers(ctx, q.Departments, q.E164)
+	if err != nil || c == nil {
+		return Result{}, err
+	}
+	return Result{Source: "provider", Contact: c}, nil
+}
+
+// TestResult is the answer of the test function: what the provider said
+// about a number, and every request it took.
+type TestResult struct {
+	Contact    *Contact
+	Requests   []Trace
+	DurationMS int64
+	Error      string
+}
+
+// Test asks a provider about a number without the cache, and keeps every
+// request for the answer. It works on a provider that is off too.
+func (s *Service) Test(ctx context.Context, p Provider, e164 string) TestResult {
+	start := s.now()
+	var out TestResult
+	out.Requests = []Trace{}
+	c, err := s.conn(p)
+	if err == nil {
+		c.traces = &out.Requests
+		out.Contact, err = c.lookup(ctx, s.plan(ctx), e164)
+	}
+	s.note(p.ID, err)
+	out.DurationMS = s.now().Sub(start).Milliseconds()
+	out.Error = FailureCode(err)
+	return out
+}
+
+// Search finds contacts by a text at the providers of the departments
+// that can search, at most limit from each.
+func (s *Service) Search(ctx context.Context, departments []int64, query string, limit int) ([]Contact, error) {
+	list, err := s.For(ctx, departments)
+	if err != nil {
+		return nil, err
+	}
+	results := make([][]Contact, len(list))
+	var wg sync.WaitGroup
+	for i, p := range list {
+		if p.Mapping.Search == nil {
+			continue
+		}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			c, err := s.conn(p)
+			if err == nil {
+				results[i], err = c.search(ctx, query, limit)
+			}
+			if err != nil {
+				s.note(p.ID, err)
+			}
+		}()
+	}
+	wg.Wait()
+	var out []Contact
+	for _, r := range results {
+		out = append(out, r...)
+	}
+	return out, nil
+}
+
+// NewContact is what a person gives for a contact made at a provider.
+type NewContact struct {
+	E164      string
+	FirstName string
+	LastName  string
+	Company   string
+	Email     string
+}
+
+// ErrNoCreate is a provider whose template cannot make contacts.
+var ErrNoCreate = errors.New("lookup: the provider cannot make contacts")
+
+// Create makes a contact at a provider and forgets what the cache knew
+// about its number.
+func (s *Service) Create(ctx context.Context, p Provider, in NewContact) (*Contact, error) {
+	r := p.Mapping.Create
+	if r == nil {
+		return nil, ErrNoCreate
+	}
+	c, err := s.conn(p)
+	if err != nil {
+		return nil, err
+	}
+	plan := s.plan(ctx)
+	format := string(numbering.FormatE164)
+	if len(p.Mapping.NumberFormats) > 0 {
+		format = p.Mapping.NumberFormats[0]
+	}
+	vars := numberVars(plan, in.E164, format)
+	vars["first_name"], vars["last_name"], vars["company"], vars["email"] = in.FirstName, in.LastName, in.Company, in.Email
+	v, err := c.do(ctx, *r, vars)
+	s.mu.Lock()
+	delete(s.cache, cacheKey{p.ID, in.E164})
+	s.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	for _, it := range list(v, r.Items) {
+		if ct, ok := c.read(it); ok {
+			return &ct, nil
+		}
+	}
+	// The provider made it and answered nothing to read: show what was
+	// sent.
+	return &Contact{ProviderID: p.ID, ProviderName: p.Name, Name: strings.TrimSpace(in.FirstName + " " + in.LastName), Company: in.Company, Email: in.Email}, nil
+}

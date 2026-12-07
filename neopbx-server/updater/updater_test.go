@@ -1,0 +1,416 @@
+package updater_test
+
+import (
+	"context"
+	"crypto/ed25519"
+	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/updater"
+	"github.com/neodeskapp/neopbx/neopbx-server/updater/updatertest"
+)
+
+func skipWithoutShell(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("the test binaries are shell scripts")
+	}
+}
+
+// installBinary writes a running "binary" (a script) into a folder of
+// its own and answers its path.
+func installBinary(t *testing.T, version string) string {
+	t.Helper()
+	dir := t.TempDir()
+	path := filepath.Join(dir, "neopbx-server")
+	if err := os.WriteFile(path, updatertest.Script(version, "", 0), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestTheEmbeddedKeyFileReads(t *testing.T) {
+	data, err := os.ReadFile("release-key.pub")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := updater.ParseKeys(data); err != nil {
+		t.Fatalf("release-key.pub: %v", err)
+	}
+	_ = updater.ReleaseKeys()
+}
+
+func TestKeysRoundTripThroughPEM(t *testing.T) {
+	key := updatertest.TestKey()
+	pub, err := updater.PublicKeyPEM(key.Public().(ed25519.PublicKey))
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys, err := updater.ParseKeys(append([]byte("# a comment\n"), pub...))
+	if err != nil || len(keys) != 1 || !keys[0].Equal(key.Public()) {
+		t.Fatalf("ParseKeys = %v, %v", keys, err)
+	}
+	priv, err := updater.PrivateKeyPEM(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	back, err := updater.ParsePrivateKey(priv)
+	if err != nil || !back.Equal(key) {
+		t.Fatalf("ParsePrivateKey: %v", err)
+	}
+}
+
+func TestAManifestNeedsAValidSignatureFromAKnownKey(t *testing.T) {
+	src := updatertest.New(t)
+	data := src.Add("1.2.0", "", false, updatertest.Script("1.2.0", "", 0))
+	key := updatertest.TestKey()
+	sig := ed25519.Sign(key, data)
+	keys := []ed25519.PublicKey{key.Public().(ed25519.PublicKey)}
+	if m, err := updater.Verify(data, sig, keys); err != nil || m.Version != "1.2.0" {
+		t.Fatalf("Verify = %v, %v", m, err)
+	}
+	if _, err := updater.Verify(data, sig, nil); !errors.Is(err, updater.ErrNoKey) {
+		t.Errorf("without a key: %v, want ErrNoKey", err)
+	}
+	changed := []byte(strings.Replace(string(data), "1.2.0", "1.2.1", 1))
+	if _, err := updater.Verify(changed, sig, keys); !errors.Is(err, updater.ErrBadSignature) {
+		t.Errorf("changed manifest: %v, want ErrBadSignature", err)
+	}
+	_, other, _ := ed25519.GenerateKey(nil)
+	if _, err := updater.Verify(data, ed25519.Sign(other, data), keys); !errors.Is(err, updater.ErrBadSignature) {
+		t.Errorf("another key's signature: %v, want ErrBadSignature", err)
+	}
+}
+
+func TestManifestsThatDoNotCheckAreRefused(t *testing.T) {
+	for name, text := range map[string]string{
+		"unknown field": `{"schema_version":1,"product":"neopbx-server","version":"1.0.0","files":[],"extra":1}`,
+		"other product": `{"schema_version":1,"product":"neodesk-server","version":"1.0.0","files":[{"name":"neopbx-server-linux-amd64","os":"linux","arch":"amd64","size_bytes":1,"sha256":"` + strings.Repeat("a", 64) + `"}]}`,
+		"no files":      `{"schema_version":1,"product":"neopbx-server","version":"1.0.0","files":[]}`,
+		"path in name":  `{"schema_version":1,"product":"neopbx-server","version":"1.0.0","files":[{"name":"../neopbx-server-linux-amd64","os":"linux","arch":"amd64","size_bytes":1,"sha256":"` + strings.Repeat("a", 64) + `"}]}`,
+		"bad version":   `{"schema_version":1,"product":"neopbx-server","version":"1.0","files":[{"name":"neopbx-server-linux-amd64","os":"linux","arch":"amd64","size_bytes":1,"sha256":"` + strings.Repeat("a", 64) + `"}]}`,
+	} {
+		if _, err := updater.ParseManifest([]byte(text)); !errors.Is(err, updater.ErrBadManifest) {
+			t.Errorf("%s: %v, want ErrBadManifest", name, err)
+		}
+	}
+}
+
+func TestCompareOrdersVersionsAndPrereleases(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want int
+	}{
+		{"1.0.0", "1.0.1", -1}, {"1.10.0", "1.9.9", 1}, {"2.0.0", "2.0.0", 0},
+		{"2.0.0-rc.1", "2.0.0", -1}, {"2.0.0-rc.2", "2.0.0-rc.1", 1},
+	} {
+		if got, ok := updater.Compare(c.a, c.b); !ok || got != c.want {
+			t.Errorf("Compare(%s, %s) = %d, %v; want %d", c.a, c.b, got, ok, c.want)
+		}
+	}
+	if _, ok := updater.Compare("dev", "1.0.0"); ok {
+		t.Error("dev compared")
+	}
+}
+
+func TestNewestPicksTheChannelsNewestSignedRelease(t *testing.T) {
+	src := updatertest.New(t)
+	src.Add("1.1.0", "", false, updatertest.Script("1.1.0", "", 0))
+	src.Add("1.3.0-rc.1", "", true, updatertest.Script("1.3.0-rc.1", "", 0))
+	src.Add("1.2.0", "", false, updatertest.Script("1.2.0", "", 0))
+	ctx := context.Background()
+	rel, err := src.Source().Newest(ctx, updater.ChannelStable, "1.0.0")
+	if err != nil || rel == nil || rel.Version != "1.2.0" {
+		t.Fatalf("stable: %+v, %v", rel, err)
+	}
+	rel, err = src.Source().Newest(ctx, updater.ChannelPrerelease, "1.0.0")
+	if err != nil || rel == nil || rel.Version != "1.3.0-rc.1" {
+		t.Fatalf("prerelease: %+v, %v", rel, err)
+	}
+	if rel, err := src.Source().Newest(ctx, updater.ChannelStable, "1.2.0"); err != nil || rel != nil {
+		t.Fatalf("up to date: %+v, %v", rel, err)
+	}
+	// A replaced manifest is an error, never "no update"
+	src.Replace("1.2.0", updater.ManifestName, []byte(`{"schema_version":1}`))
+	if _, err := src.Source().Newest(ctx, updater.ChannelStable, "1.0.0"); !errors.Is(err, updater.ErrBadSignature) {
+		t.Fatalf("replaced manifest: %v, want ErrBadSignature", err)
+	}
+}
+
+func TestDownloadChecksSizeSumAndVersion(t *testing.T) {
+	skipWithoutShell(t)
+	src := updatertest.New(t)
+	src.Add("1.2.0", "abcdef0123", false, updatertest.Script("1.2.0", "abcdef0", 0))
+	ctx := context.Background()
+	rel, err := src.Source().Exact(ctx, "1.2.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := t.TempDir()
+	path, err := src.Source().Download(ctx, rel, data, runtime.GOOS, runtime.GOARCH)
+	if err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+	if path != filepath.Join(data, "neopbx-server") {
+		t.Errorf("path %s", path)
+	}
+	// Another binary in the release's place
+	src.Replace("1.2.0", updatertest.BinaryName(), updatertest.Script("6.6.6", "", 0))
+	if _, err := src.Source().Download(ctx, rel, t.TempDir(), runtime.GOOS, runtime.GOARCH); !errors.Is(err, updater.ErrBadBinary) {
+		t.Errorf("replaced binary: %v, want ErrBadBinary", err)
+	}
+	// Bytes of the same size that answer the same version but are not the
+	// signed ones: only the SHA-256 tells them apart
+	good := updatertest.Script("1.2.0", "abcdef0", 0)
+	if !strings.HasSuffix(string(good), "exit 0\n") {
+		t.Fatalf("the script changed: %q", good)
+	}
+	src.Replace("1.2.0", updatertest.BinaryName(), append(good[:len(good)-2:len(good)-2], "1\n"...))
+	if _, err := src.Source().Download(ctx, rel, t.TempDir(), runtime.GOOS, runtime.GOARCH); !errors.Is(err, updater.ErrBadBinary) {
+		t.Errorf("same size and version, other bytes: %v, want ErrBadBinary", err)
+	}
+	// The right bytes that name another version
+	src2 := updatertest.New(t)
+	src2.Add("1.2.0", "", false, updatertest.Script("1.1.9", "", 0))
+	rel2, err := src2.Source().Exact(ctx, "1.2.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := src2.Source().Download(ctx, rel2, t.TempDir(), runtime.GOOS, runtime.GOARCH); !errors.Is(err, updater.ErrBadBinary) {
+		t.Errorf("wrong version inside: %v, want ErrBadBinary", err)
+	}
+}
+
+func TestInstallSwapsKeepsThePreviousBinaryAndAsksForARestart(t *testing.T) {
+	skipWithoutShell(t)
+	src := updatertest.New(t)
+	src.Add("1.2.0", "", false, updatertest.Script("1.2.0", "", 0))
+	exe := installBinary(t, "1.0.0")
+	data := t.TempDir()
+	restarted := 0
+	s := updater.New(updater.Options{Source: src.Source(), Kind: updater.KindBinary, DataDir: data, Version: "1.0.0",
+		Exe: func() (string, error) { return exe, nil }, Restart: func() { restarted++ }})
+	rel, err := s.Install(context.Background(), "ada")
+	if err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	if rel.Version != "1.2.0" || restarted != 1 {
+		t.Fatalf("release %s, restarts %d", rel.Version, restarted)
+	}
+	now, _ := os.ReadFile(exe)
+	prev, _ := os.ReadFile(exe + ".prev")
+	if !strings.Contains(string(now), "1.2.0") || !strings.Contains(string(prev), "1.0.0") {
+		t.Fatalf("binary %q, prev %q", now, prev)
+	}
+	p, _ := updater.PathsOf(exe)
+	m, err := updater.ReadMarker(p)
+	if err != nil || m.To != "1.2.0" || m.From != "1.0.0" {
+		t.Fatalf("marker %+v, %v", m, err)
+	}
+	if st := s.Status(); st.State != updater.StateRestarting {
+		t.Errorf("state %s", st.State)
+	}
+}
+
+func TestInstallRefusesWithoutAKeyAndOnDocker(t *testing.T) {
+	src := updatertest.New(t)
+	src.Add("1.2.0", "", false, updatertest.Script("1.2.0", "", 0))
+	noKey := src.Source()
+	noKey.Keys = nil
+	s := updater.New(updater.Options{Source: noKey, Kind: updater.KindBinary, DataDir: t.TempDir(), Version: "1.0.0"})
+	if _, err := s.Install(context.Background(), "ada"); !errors.Is(err, updater.ErrNoKey) {
+		t.Errorf("no key: %v", err)
+	}
+	d := updater.New(updater.Options{Source: src.Source(), Kind: updater.KindDocker, DataDir: t.TempDir(), Version: "1.0.0"})
+	if _, err := d.Install(context.Background(), "ada"); !errors.Is(err, updater.ErrByManager) {
+		t.Errorf("docker: %v", err)
+	}
+}
+
+func TestANativeInstallWritesARequestOnce(t *testing.T) {
+	src := updatertest.New(t)
+	src.Add("1.2.0", "", false, updatertest.Script("1.2.0", "", 0))
+	data := t.TempDir()
+	s := updater.New(updater.Options{Source: src.Source(), Kind: updater.KindNative, DataDir: data, Version: "1.0.0"})
+	if _, err := s.Install(context.Background(), "ada"); err != nil {
+		t.Fatal(err)
+	}
+	r, err := updater.ReadRequest(data)
+	if err != nil || r.Version != "1.2.0" || r.By != "ada" {
+		t.Fatalf("request %+v, %v", r, err)
+	}
+	if st := s.Status(); st.State != updater.StateRequested || st.Requested != "1.2.0" {
+		t.Errorf("status %+v", st)
+	}
+	if _, err := s.Install(context.Background(), "ada"); !errors.Is(err, updater.ErrRequestExists) {
+		t.Errorf("second install: %v", err)
+	}
+}
+
+func TestStartupRollsBackAfterThreeFailedStarts(t *testing.T) {
+	skipWithoutShell(t)
+	src := updatertest.New(t)
+	src.Add("1.2.0", "", false, updatertest.Script("1.2.0", "", 0))
+	exe := installBinary(t, "1.0.0")
+	data := t.TempDir()
+	s := updater.New(updater.Options{Source: src.Source(), Kind: updater.KindBinary, DataDir: data, Version: "1.0.0",
+		Exe: func() (string, error) { return exe, nil }})
+	if _, err := s.Install(context.Background(), "ada"); err != nil {
+		t.Fatal(err)
+	}
+	logf := func(string, ...any) {}
+	now := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
+	for i := 1; i <= updater.MaxStarts; i++ {
+		st := updater.StartupCheck(exe, logf, now)
+		if st.RolledBack || st.Pending == nil || st.Pending.Starts != i {
+			t.Fatalf("start %d: %+v", i, st)
+		}
+	}
+	st := updater.StartupCheck(exe, logf, now)
+	if !st.RolledBack {
+		t.Fatal("the fourth start did not roll back")
+	}
+	back, _ := os.ReadFile(exe)
+	if !strings.Contains(string(back), "1.0.0") {
+		t.Fatalf("binary after the rollback: %q", back)
+	}
+	if r := updater.LastResult(data); r == nil || r.Outcome != updater.OutcomeRolledBack || r.To != "1.2.0" {
+		t.Fatalf("result %+v", r)
+	}
+	if st := updater.StartupCheck(exe, logf, now); st.Pending != nil || st.RolledBack {
+		t.Fatalf("the marker stayed: %+v", st)
+	}
+}
+
+func TestReadyEndsThePendingUpdate(t *testing.T) {
+	skipWithoutShell(t)
+	src := updatertest.New(t)
+	src.Add("1.2.0", "", false, updatertest.Script("1.2.0", "", 0))
+	exe := installBinary(t, "1.0.0")
+	data := t.TempDir()
+	s := updater.New(updater.Options{Source: src.Source(), Kind: updater.KindBinary, DataDir: data, Version: "1.0.0",
+		Exe: func() (string, error) { return exe, nil }})
+	if _, err := s.Install(context.Background(), "ada"); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
+	st := updater.StartupCheck(exe, func(string, ...any) {}, now)
+	if m := st.Ready(now); m == nil || m.To != "1.2.0" {
+		t.Fatalf("Ready = %+v", m)
+	}
+	if r := updater.LastResult(data); r == nil || r.Outcome != updater.OutcomeInstalled {
+		t.Fatalf("result %+v", r)
+	}
+	if st := updater.StartupCheck(exe, func(string, ...any) {}, now); st.Pending != nil {
+		t.Fatal("the marker stayed after Ready")
+	}
+}
+
+func TestApplyPutsTheOldBinaryBackWhenTheNewOneDoesNotAnswer(t *testing.T) {
+	skipWithoutShell(t)
+	src := updatertest.New(t)
+	src.Add("1.2.0", "", false, updatertest.Script("1.2.0", "", 0))
+	ctx := context.Background()
+	for _, answers := range []bool{true, false} {
+		exe := installBinary(t, "1.0.0")
+		data := t.TempDir()
+		restarts := 0
+		clock := time.Date(2026, 12, 6, 10, 0, 0, 0, time.UTC)
+		a := updater.Apply{Source: src.Source(), DataDir: data, Binary: exe, Version: "1.0.0",
+			Restart: func(context.Context) error { restarts++; return nil },
+			Running: func(context.Context) string {
+				if answers {
+					return "1.2.0"
+				}
+				return ""
+			},
+			Wait: 3 * time.Second,
+			Now:  func() time.Time { clock = clock.Add(2 * time.Second); return clock },
+			GOOS: runtime.GOOS, GOARCH: runtime.GOARCH}
+		res, err := a.Run(ctx, updater.ChannelStable, "")
+		body, _ := os.ReadFile(exe)
+		if answers {
+			if err != nil || res.Outcome != updater.OutcomeInstalled || !strings.Contains(string(body), "1.2.0") || restarts != 1 {
+				t.Fatalf("answering: %+v, %v, restarts %d", res, err, restarts)
+			}
+			continue
+		}
+		if err == nil || res.Outcome != updater.OutcomeRolledBack || !strings.Contains(string(body), "1.0.0") || restarts != 2 {
+			t.Fatalf("silent: %+v, %v, binary %q, restarts %d", res, err, body, restarts)
+		}
+	}
+}
+
+// The update service of a native install runs as root, and the data
+// folder belongs to the server's account: the download must not pass
+// through it, and a link the server's account put there is never followed.
+func TestApplyKeepsItsFilesOutOfReachOfTheServersAccount(t *testing.T) {
+	skipWithoutShell(t)
+	src := updatertest.New(t)
+	src.Add("1.2.0", "", false, updatertest.Script("1.2.0", "", 0))
+	exe := installBinary(t, "1.0.0")
+	data := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(data, "updates"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	victim := filepath.Join(t.TempDir(), "victim")
+	if err := os.WriteFile(victim, []byte("untouched"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(victim, filepath.Join(data, "updates", "result.json.tmp")); err != nil {
+		t.Fatal(err)
+	}
+	a := updater.Apply{Source: src.Source(), DataDir: data, Binary: exe, Version: "1.0.0",
+		Restart: func(context.Context) error { return nil },
+		Running: func(context.Context) string { return "1.2.0" },
+		GOOS:    runtime.GOOS, GOARCH: runtime.GOARCH}
+	if _, err := a.Run(context.Background(), updater.ChannelStable, ""); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if body, _ := os.ReadFile(victim); string(body) != "untouched" {
+		t.Errorf("the link in the data folder was followed: %q", body)
+	}
+	if r := updater.LastResult(data); r == nil || r.Outcome != updater.OutcomeInstalled {
+		t.Errorf("result %+v", r)
+	}
+	entries, _ := os.ReadDir(filepath.Join(data, "updates"))
+	for _, e := range entries {
+		if e.Name() != "result.json" {
+			t.Errorf("the data folder holds %s", e.Name())
+		}
+	}
+	beside, _ := os.ReadDir(filepath.Dir(exe))
+	for _, e := range beside {
+		if e.Name() != "neopbx-server" && e.Name() != "neopbx-server.prev" {
+			t.Errorf("left beside the binary: %s", e.Name())
+		}
+	}
+}
+
+func TestApplyRefusesAnOlderRelease(t *testing.T) {
+	src := updatertest.New(t)
+	src.Add("1.2.0", "", false, updatertest.Script("1.2.0", "", 0))
+	a := updater.Apply{Source: src.Source(), DataDir: t.TempDir(), Binary: installBinary(t, "1.3.0"), Version: "1.3.0"}
+	if _, err := a.Run(context.Background(), updater.ChannelStable, "1.2.0"); !errors.Is(err, updater.ErrNotNewer) {
+		t.Fatalf("older: %v", err)
+	}
+}
+
+func TestSumsRoundTrip(t *testing.T) {
+	text := updater.Sums(map[string]string{"b": strings.Repeat("b", 64), "a": strings.Repeat("a", 64)})
+	if !strings.HasPrefix(string(text), strings.Repeat("a", 64)+"  a\n") {
+		t.Fatalf("order: %q", text)
+	}
+	m, err := updater.ParseSums(text)
+	if err != nil || len(m) != 2 || m["b"] != strings.Repeat("b", 64) {
+		t.Fatalf("ParseSums = %v, %v", m, err)
+	}
+	if _, err := updater.ParseSums([]byte("xyz  ../a\n")); err == nil {
+		t.Fatal("a bad line read")
+	}
+}

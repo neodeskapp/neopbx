@@ -2,6 +2,7 @@ package console
 
 import (
 	"context"
+	speechroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/speech"
 	"io/fs"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
@@ -23,6 +24,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ivrmenus"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/logs"
+	lookuproutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/lookup"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mailsettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mediasettings"
@@ -44,6 +46,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
 	siteroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/supervision"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/sysadmin"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/system"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/tokens"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/users"
@@ -96,14 +99,17 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	tokens.Register(d, a)
 	me.Register(d, a)
 	identity.Register(d, a)
+	lookuproutes.Register(d, a)
 	mailsettings.Register(d, a)
 	backups.Register(d, a)
 	prompts.Register(d, d.Media)
 	recordings.Register(d, a)
 	provroutes.Register(d, a, phones)
 	voicemail.Register(d, a)
+	speechroutes.Register(d, a)
 	reportroutes.Register(d, a)
 	logs.Register(d, a)
+	sysadmin.Register(d, a)
 	return chatroutes.Register(d, a, push)
 }
 

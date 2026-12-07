@@ -69,3 +69,26 @@ Needs no token; only reads. Calls `GET /api/openapi.json`.
 neopbx server openapi --output openapi.json
 neopbx server openapi --value info.version
 ```
+
+### neopbx server parameters
+
+List the documented settings with their values, sources and whether a change needs a restart.
+
+```sh
+neopbx server parameters [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--q Q` | part of the name, the saved key or the text |
+| `--source saved\|environment\|default` | only values from here |
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs the permission server.config; only reads. Calls `GET /api/system/parameters`.
+
+```sh
+neopbx server parameters --q sip
+neopbx server parameters --source environment
+```

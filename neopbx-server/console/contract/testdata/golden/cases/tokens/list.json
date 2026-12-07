@@ -285,6 +285,23 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
+        "name": "System script",
+        "permissions": [
+         "server.config"
+        ],
+        "purpose": "",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
         "name": "Site script",
         "permissions": [
          "trunk.edit"
@@ -451,7 +468,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 10
+      "total": 11
      },
      "success": true
     }
@@ -492,6 +509,23 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
+        "name": "Speech script",
+        "permissions": [
+         "server.config"
+        ],
+        "purpose": "",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
         "name": "Recording script",
         "permissions": [
          "server.config"
@@ -512,6 +546,24 @@
         "name": "Call features script",
         "permissions": [
          "server.config"
+        ],
+        "purpose": "",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_owner"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
+        "name": "Lookup script",
+        "permissions": [
+         "integration.edit",
+         "integration.view"
         ],
         "purpose": "",
         "read_only": false,
@@ -734,7 +786,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 14
+      "total": 16
      },
      "success": true
     }

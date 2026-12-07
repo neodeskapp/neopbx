@@ -61,6 +61,7 @@
 	import BackupsTab from '#lib/settings/tabs/BackupsTab.svelte';
 	import FaxTab from '#lib/settings/tabs/FaxTab.svelte';
 	import RecordingsTab from '#lib/settings/tabs/RecordingsTab.svelte';
+	import SpeechTab from '#lib/settings/tabs/SpeechTab.svelte';
 
 	const PARTS: Record<TabId, Component> = {
 		general: GeneralTab,
@@ -75,7 +76,8 @@
 		mail: MailTab,
 		fax: FaxTab,
 		backups: BackupsTab,
-		recordings: RecordingsTab
+		recordings: RecordingsTab,
+		speech: SpeechTab
 	};
 
 	const tab = $derived(allowedTab(parseTab(page.url.searchParams.get('tab')), can));

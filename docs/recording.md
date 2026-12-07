@@ -149,10 +149,11 @@ writes an audit entry: `recording.played`, `recording.downloaded`, `recording.de
 
 ## The transcript seam
 
-`recording.Service.SetTranscriber` takes the speech part's `Transcriber`. Once a recording is
-ready, the service hands it the audio (stereo when the call was) and stores the text and the state
-(`transcript_state`: `none`, `pending`, `done`, `failed`). Until a transcriber is set every
-recording stays `none`.
+`recording.Service.SetTranscriber` takes the speech part's `Transcriber` ([speech.md](speech.md)).
+Once a recording is ready, the service tells it; the speech part reads the audio (each party on its
+own channel when the call was recorded in stereo) and stores the text and the state
+(`transcript_state`: `none`, `pending`, `done`, `failed`). The recording's sheet shows the
+transcript with the speakers and the summary, and offers to transcribe on demand.
 
 ## The API and the command line
 
@@ -206,7 +207,7 @@ cd ../web-ui && npx vitest run tests/unit/recordings && npx playwright test e2e/
 
 - Asking callers of a queue to opt in (3CX's "ask to opt in"); the objection key is the opt-out.
 - The mail with a link to a new recording and its transcript (3CX's per-user right).
-- Bulk actions on recordings, and transcribing on demand.
+- Bulk actions on recordings.
 - A record button in the web caller and the apps (they use `POST /api/calls/{id}/recording`).
 - The notice is played into the bridge once both parties are in it, not to each party before it
   joins; the recording still starts only after it.

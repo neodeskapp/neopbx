@@ -1,0 +1,195 @@
+# Builds the local speech engine (docs/speech.md): whisper-cli of
+# whisper.cpp from the source docker/whisper/source.env pins, as one
+# static binary per architecture, and checks it against speech made by
+# the sound packs' voices in English and German.
+#
+# - A pull request that touches the engine, its build or this workflow
+#   builds both architectures, installs each build the way the server
+#   does, downloads the tiny model from its pinned source and runs the
+#   real tests of package speech/whisper (word error rate, language, word
+#   times, the channels of a stereo recording). The archives are kept as
+#   workflow artifacts.
+# - On main, a build whose tag is not in the registry yet is pushed as an
+#   OCI artifact into the server's package,
+#   ghcr.io/neodeskapp/neopbx:speech-whisper-<tag>-<arch>; a tag that is
+#   there is never pushed again. Then neopbx-server/speech/whisper/engines.json
+#   gets the new builds' digests, committed to main, so the next server
+#   build offers the install.
+#
+# By hand, on any branch: gh workflow run speech-engine.yml --ref <branch>
+# Only main writes to the registry and to main: the build jobs run the
+# branch's own code with a token that can only read; the job that
+# publishes and pins runs on main only, from the build jobs' artifacts.
+name: Speech engine
+
+on:
+  pull_request:
+    paths:
+      - 'docker/whisper/**'
+      - 'neopbx-server/speech/**'
+      - '.github/workflows/speech-engine.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docker/whisper/**'
+      - '.github/workflows/speech-engine.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speech-engine-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  IMAGE: ghcr.io/neodeskapp/neopbx
+
+jobs:
+  build:
+    name: build and test the speech engine (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: ShellCheck the build script
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
+            koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+            docker/whisper/build.sh
+
+      - name: Build
+        run: docker/whisper/build.sh "$RUNNER_TEMP/engine" "${{ matrix.arch }}"
+
+      - name: Fetch the sound packs
+        run: docker/fetch-sounds.sh neopbx-server/prompts/packs.json "$RUNNER_TEMP/packs"
+
+      # The test installs the archive like the server, downloads the model
+      # from its pinned source and checks its checksum, then transcribes
+      # the packs' prompts
+      - name: Transcribe English and German
+        working-directory: neopbx-server
+        env:
+          NEOPBX_TEST_SOUND_PACKS: ${{ runner.temp }}/packs
+          NEOPBX_TEST_SPEECH_MODEL: tiny
+        run: |
+          archive=$(ls "$RUNNER_TEMP"/engine/speech-whisper-*-${{ matrix.arch }}.tar.gz)
+          NEOPBX_TEST_SPEECH_ARCHIVE="$archive" go test -count=1 -v -run 'TestLocalEngine' ./speech/whisper/ \
+            | tee "$RUNNER_TEMP/test.log"
+          grep -q -- '--- PASS: TestLocalEngineTranscribesEnglishAndGerman' "$RUNNER_TEMP/test.log"
+          grep -q -- '--- PASS: TestLocalEngineKeepsTheChannelsOfAStereoRecording' "$RUNNER_TEMP/test.log"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: speech-engine-${{ matrix.arch }}
+          path: ${{ runner.temp }}/engine/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  publish:
+    name: publish and pin the speech engine
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      packages: write
+    env:
+      ORAS_VERSION: 1.3.6
+      ORAS_SHA256: 66fb0ad7206f3f6fa77ed5b552049d364ccf4b50b1684554f731f76302b52ca0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - name: Install oras
+        run: |
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/oras.tar.gz" \
+            "https://github.com/oras-project/oras/releases/download/v$ORAS_VERSION/oras_${ORAS_VERSION}_linux_amd64.tar.gz"
+          echo "$ORAS_SHA256  $RUNNER_TEMP/oras.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/oras.tar.gz" -C "$RUNNER_TEMP/bin" oras
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: speech-engine-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/engine
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # oras stores each archive as one blob, so the registry's digest of it
+      # is the file's SHA-256, which engines.json pins. A tag that is there
+      # keeps its bytes: its digest is pinned, not the new build's.
+      - name: Publish the new builds and pin them
+        run: |
+          . docker/whisper/source.env
+          lock=neopbx-server/speech/whisper/engines.json
+          for f in "$RUNNER_TEMP"/engine/*.tar.gz; do
+            base=$(basename "$f" .tar.gz)
+            arch=${base##*-}
+            if ! oras manifest fetch "$IMAGE:$base" > /dev/null 2>&1; then
+              (cd "$(dirname "$f")" && oras push "$IMAGE:$base" \
+                --artifact-type application/vnd.neopbx.speechengine.v1 \
+                --annotation "org.opencontainers.image.source=https://github.com/neodeskapp/neopbx" \
+                --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
+                --annotation "org.opencontainers.image.description=NeoPBX local speech engine $base" \
+                "$(basename "$f"):application/gzip")
+              echo "Published $IMAGE:$base" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            manifest=$(oras manifest fetch "$IMAGE:$base")
+            digest=$(echo "$manifest" | jq -r '.layers[0].digest')
+            size=$(echo "$manifest" | jq -r '.layers[0].size')
+            jq --arg arch "$arch" --arg version "$WHISPER_TAG" --arg tag "$base" --arg digest "$digest" --argjson size "$size" \
+              '.builds = ([.builds[] | select(.arch != $arch or .version != $version)]
+                + [{arch: $arch, version: $version, tag: $tag, digest: $digest, size_bytes: $size}] | sort_by(.version, .arch))' \
+              "$lock" > "$lock.new"
+            mv "$lock.new" "$lock"
+          done
+          if git diff --quiet -- "$lock"; then
+            echo "engines.json names these builds already"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$lock"
+          git commit -m "chore: pin the speech engine of $(git rev-parse --short HEAD)"
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:refs/heads/main; then
+              exit 0
+            fi
+            echo "Push failed (attempt $attempt of 5), rebasing and trying again"
+            if ! git pull --rebase origin refs/heads/main; then
+              git rebase --abort || true
+              echo "The pin does not rebase onto main without conflicts"
+              exit 1
+            fi
+          done
+          echo "The pin could not be pushed"
+          exit 1

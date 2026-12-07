@@ -355,7 +355,15 @@
          "section": "settings"
         },
         {
+         "prefix": "/system",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/lookup-providers",
          "section": "integrations"
         },
         {
@@ -779,6 +787,17 @@
           "keywords": "",
           "page": "recordings",
           "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/transcripts",
+          "icon": "summarize",
+          "keywords": "",
+          "page": "transcripts",
+          "text": "Transcripts"
          },
          {
           "bottom": false,
@@ -1236,7 +1255,15 @@
          "section": "settings"
         },
         {
+         "prefix": "/system",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/lookup-providers",
          "section": "integrations"
         },
         {
@@ -1715,6 +1742,17 @@
           "keywords": "",
           "page": "recordings",
           "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/transcripts",
+          "icon": "summarize",
+          "keywords": "",
+          "page": "transcripts",
+          "text": "Transcripts"
          },
          {
           "bottom": false,
@@ -2237,7 +2275,15 @@
          "section": "settings"
         },
         {
+         "prefix": "/system",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/lookup-providers",
          "section": "integrations"
         },
         {
@@ -2905,6 +2951,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/transcripts",
+          "icon": "summarize",
+          "keywords": "",
+          "page": "transcripts",
+          "text": "Transcripts"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -3485,7 +3542,15 @@
          "section": "settings"
         },
         {
+         "prefix": "/system",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/lookup-providers",
          "section": "integrations"
         },
         {
@@ -4175,6 +4240,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/transcripts",
+          "icon": "summarize",
+          "keywords": "",
+          "page": "transcripts",
+          "text": "Transcripts"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -4776,7 +4852,15 @@
          "section": "settings"
         },
         {
+         "prefix": "/system",
+         "section": "settings"
+        },
+        {
          "prefix": "/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/lookup-providers",
          "section": "integrations"
         },
         {
@@ -5455,6 +5539,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/transcripts",
+          "icon": "summarize",
+          "keywords": "",
+          "page": "transcripts",
+          "text": "Transcripts"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -5576,6 +5671,17 @@
          },
          {
           "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/system",
+          "icon": "system_update",
+          "keywords": "",
+          "page": "system",
+          "text": "System"
+         },
+         {
+          "bottom": false,
           "core": false,
           "external": false,
           "group": "",
@@ -5584,6 +5690,17 @@
           "keywords": "",
           "page": "integrations",
           "text": "Integrations"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/lookup-providers",
+          "icon": "contact_phone",
+          "keywords": "",
+          "page": "lookup-providers",
+          "text": "Lookup providers"
          },
          {
           "bottom": false,
@@ -6473,6 +6590,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/transcripts",
+          "icon": "summarize",
+          "keywords": "",
+          "page": "transcripts",
+          "text": "Transcripts"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -6605,6 +6733,17 @@
          },
          {
           "bottom": false,
+          "core": true,
+          "external": false,
+          "group": "",
+          "href": "/system",
+          "icon": "system_update",
+          "keywords": "",
+          "page": "system",
+          "text": "System"
+         },
+         {
+          "bottom": false,
           "core": false,
           "external": false,
           "group": "",
@@ -6613,6 +6752,17 @@
           "keywords": "",
           "page": "integrations",
           "text": "Integrations"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/lookup-providers",
+          "icon": "contact_phone",
+          "keywords": "",
+          "page": "lookup-providers",
+          "text": "Lookup providers"
          },
          {
           "bottom": false,
