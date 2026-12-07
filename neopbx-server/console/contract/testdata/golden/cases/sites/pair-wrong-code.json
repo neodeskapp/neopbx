@@ -1,0 +1,48 @@
+{
+ "id": "sites/pair-wrong-code",
+ "request": {
+  "method": "POST",
+  "path": "/api/sites/pair",
+  "body": {
+   "arch": "arm64",
+   "code": "AAAA-BBBB-CCCC-DDDD-EEEE",
+   "host": "branch-pi",
+   "version": "0.0.70"
+  },
+  "notes": [
+   "sent as signed-out in every role's turn"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=900",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "site_code_invalid",
+     "error": "This pairing code does not work. It was used, has expired or is mistyped. Make a new one in the console.",
+     "success": false
+    }
+   }
+  }
+ ]
+}

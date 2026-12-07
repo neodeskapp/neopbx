@@ -267,6 +267,7 @@ func TestSeedFillsFernhillIT(t *testing.T) {
 			t.Errorf("%d presence shares, want 1 (%v)", shares, err)
 		}
 
+		checkSeededSites(t, db)
 		// The SMS contacts' numbers come from the Berlin range reserved for
 		// made-up numbers (+49 30 23125 000 to 999), never from a mobile
 		// range that could be someone's phone (#553).

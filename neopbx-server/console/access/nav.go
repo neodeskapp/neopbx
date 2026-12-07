@@ -110,6 +110,7 @@ var navigation = []navSection{
 	{"lines", "router", []navPage{
 		{page: "trunks", href: "/trunks", icon: "router", core: true, permission: "trunk.view", panel: "trunks"},
 		{page: "bridges", href: "/bridges", icon: "swap_horiz", permission: "trunk.view", panel: "trunks"},
+		{page: "sites", href: "/sites", icon: "business", permission: "trunk.view", panel: "trunks"},
 		{page: "numbers", href: "/numbers", icon: "pin", core: true, permission: "number.view", panel: "numbers"},
 		{page: "call-rules", href: "/call-rules", icon: "alt_route", core: true, permission: "route.view", panel: "call_rules"},
 	}},
@@ -122,12 +123,15 @@ var navigation = []navSection{
 		{page: "parking", href: "/parking", icon: "local_parking", permission: "parking.view", panel: "parking"},
 		{page: "conference-rooms", href: "/conference-rooms", icon: "groups", permission: "conference.view", panel: "conferences"},
 		{page: "chat", href: "/chat", icon: "chat", core: true},
+		{page: "live-chat", href: "/live-chat", icon: "forum", permission: "chat.edit", panel: "chat"},
 		{page: "chat-settings", href: "/chat/settings", icon: "forum", group: "records", permission: "chat.edit", panel: "chat"},
 		{page: "meetings", href: "/meetings", icon: "videocam"},
 		// Everyone has the page: the recordings of their own calls need no
 		// permission; recording.view adds the departments it reaches.
 		{page: "recordings", href: "/recordings", icon: "mic", group: "records"},
 		{page: "recording-rules", href: "/recording-rules", icon: "fact_check", group: "records", permission: "recording.edit", panel: "recordings"},
+		// Everyone has the page: it searches what the person may listen to.
+		{page: "transcripts", href: "/transcripts", icon: "summarize", group: "records"},
 		{page: "fax", href: "/fax", icon: "fax", group: "records"},
 		{page: "reports", href: "/reports", icon: "bar_chart", group: "records", permission: "report.view", panel: "reports"},
 		{page: "wallboard", href: "/wallboard", icon: "monitoring", group: "records", permission: "queue.view", panel: "queues"},
@@ -143,6 +147,7 @@ var navigation = []navSection{
 		{page: "settings", href: "/settings", icon: "settings", core: true, permission: "server.config", panel: "settings"},
 		{page: "phone-system", href: "/phone-system", icon: "dns", core: true, permission: "server.config", panel: "settings"},
 		{page: "security", href: "/security", icon: "shield", core: true, permission: "server.config", panel: "settings"},
+		{page: "system", href: "/system", icon: "system_update", core: true, permission: "server.config", panel: "settings"},
 		{page: "integrations", href: "/integrations", icon: "hub", permission: "integration.view", panel: "integrations"},
 		{page: "lookup-providers", href: "/lookup-providers", icon: "contact_phone", permission: "integration.view", panel: "integrations"},
 		{page: "tokens", href: "/tokens", icon: "key", permission: "token.create", panel: "tokens"},

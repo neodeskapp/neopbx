@@ -1,0 +1,52 @@
+{
+	"success": true,
+	"data": {
+		"topics": [
+			{
+				"key": "trunk_down",
+				"on": false,
+				"codes": ["trunk.down"]
+			},
+			{
+				"key": "asterisk",
+				"on": false,
+				"codes": ["asterisk.lost"]
+			},
+			{
+				"key": "disk",
+				"on": false,
+				"codes": ["storage.low", "storage.full"]
+			},
+			{
+				"key": "certificate",
+				"on": false,
+				"codes": ["certificate.order_failed", "certificate.warning"]
+			},
+			{
+				"key": "backup_failed",
+				"on": false,
+				"codes": ["backup.failed"]
+			},
+			{
+				"key": "attack",
+				"on": false,
+				"codes": ["security.address_blocked"]
+			},
+			{
+				"key": "updates",
+				"on": false,
+				"codes": ["update.available", "update.rolled_back", "update.failed"]
+			},
+			{
+				"key": "failover",
+				"on": false,
+				"codes": ["failover.sync_failed", "failover.active_down", "failover.took_over"]
+			}
+		],
+		"to_admins": true,
+		"addresses": ["it-alerts@fernhill.example"],
+		"interval_minutes": 60,
+		"mail_ready": true,
+		"admin_recipients": 2
+	}
+}

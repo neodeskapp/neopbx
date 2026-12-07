@@ -1,0 +1,18 @@
+{
+	"success": true,
+	"data": {
+		"version": "0.0.80",
+		"install_kind": "native",
+		"channel": "stable",
+		"check_enabled": false,
+		"key_configured": false,
+		"state": "idle",
+		"checked_at": null,
+		"available": null,
+		"check_error": "",
+		"can_install": false,
+		"command": "",
+		"requested_version": "",
+		"last_result": null
+	}
+}

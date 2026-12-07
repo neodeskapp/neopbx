@@ -1,0 +1,44 @@
+{
+ "id": "live-chat/call-script",
+ "request": {
+  "method": "GET",
+  "path": "/widget/v1/call.js",
+  "notes": [
+   "no CSRF token",
+   "no session cookie",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "access-control-allow-origin": "*",
+    "cache-control": "public, max-age=300",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "text/javascript; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "cross-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "240",
+    "ratelimit-policy": "240;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "bytes",
+    "type": "text/javascript",
+    "length": 7961,
+    "sha256": "08ee027d4086c53145cd13e61b930e972b6cdbe47d7a8d64788d69c499bc6555",
+    "head": "/*! NeoPBX live chat widget, the call. AGPL-3.0. docs/live-chat.md */\n(function () {\n\t'use strict';\n\n\t// One audio call from the browser to the widget's destination, over the\n\t// guest socket with a one-time grant. A small SIP client: it sends one\n\t// INVITE to \"call\", answers what Asterisk asks ins"
+   }
+  }
+ ]
+}

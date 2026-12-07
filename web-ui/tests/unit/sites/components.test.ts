@@ -1,0 +1,224 @@
+/**
+ * The site sheet, the devices sheet and the pairing code dialog, rendered
+ * with the real English strings against mocked API calls.
+ */
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import en from '../../../../neopbx-server/console/static/files/lang/en.json';
+import type { Site, SiteCode } from '../../../src/lib/api/sites.ts';
+import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { session } from '../../../src/lib/state/session.svelte.ts';
+import SiteSheet from '../../../src/routes/(console)/sites/SiteSheet.svelte';
+import CodeDialog from '../../../src/routes/(console)/sites/[id]/CodeDialog.svelte';
+import DevicesSheet from '../../../src/routes/(console)/sites/[id]/DevicesSheet.svelte';
+
+const api = vi.hoisted(() => ({
+	createSite: vi.fn(),
+	updateSite: vi.fn(),
+	setSiteDevices: vi.fn(),
+	allDevices: vi.fn(),
+	allExtensions: vi.fn(),
+	allDepartments: vi.fn()
+}));
+vi.mock('../../../src/lib/api/sites.ts', async (orig) => ({
+	...(await orig<typeof import('../../../src/lib/api/sites.ts')>()),
+	createSite: api.createSite,
+	updateSite: api.updateSite,
+	setSiteDevices: api.setSiteDevices,
+	allDevices: api.allDevices
+}));
+vi.mock('../../../src/lib/api/extensions.ts', async (orig) => ({
+	...(await orig<typeof import('../../../src/lib/api/extensions.ts')>()),
+	allExtensions: api.allExtensions
+}));
+vi.mock('../../../src/lib/api/departments.ts', async (orig) => ({
+	...(await orig<typeof import('../../../src/lib/api/departments.ts')>()),
+	allDepartments: api.allDepartments
+}));
+
+type Strings = Parameters<typeof setStrings>[2];
+const stamp = '2026-12-06T10:00:00.000Z';
+
+const site: Site = {
+	id: '3',
+	name: 'Potsdam',
+	department_id: null,
+	enabled: true,
+	settings: {
+		sip_port: 5060,
+		media_ports: '20000-20999',
+		provisioning_port: 3377,
+		provisioning_http_port: 0,
+		pnp: false,
+		log_level: 'info'
+	},
+	paired: false,
+	gateway_host: '',
+	gateway_version: '',
+	gateway_arch: '',
+	paired_at: null,
+	last_seen_at: null,
+	last_address: '',
+	code_expires_at: null,
+	device_count: 0,
+	phone_count: 0,
+	state: 'not_paired',
+	transport: '',
+	connected_since: null,
+	created_at: stamp,
+	updated_at: stamp
+};
+
+beforeEach(() => {
+	setStrings('en', 'ltr', en as unknown as Strings);
+	api.allDepartments.mockResolvedValue([]);
+});
+
+afterEach(() => {
+	vi.clearAllMocks();
+	session.isOwner = false;
+	session.permissions = [];
+});
+
+describe('SiteSheet', () => {
+	test('adds a site with the default gateway settings', async () => {
+		api.createSite.mockResolvedValue(site);
+		const onsaved = vi.fn();
+		render(SiteSheet, { site: null, onclose: () => {}, onsaved });
+		await fireEvent.input(screen.getByRole('textbox', { name: /^Name/ }), {
+			target: { value: '  Potsdam ' }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: en.sites.add }));
+		await waitFor(() => expect(onsaved).toHaveBeenCalledWith(site));
+		expect(api.createSite).toHaveBeenCalledWith({
+			name: 'Potsdam',
+			department_id: '',
+			enabled: true,
+			settings: {
+				sip_port: 5060,
+				media_ports: '20000-20999',
+				provisioning_port: 3377,
+				provisioning_http_port: 0,
+				pnp: false,
+				log_level: 'info'
+			}
+		});
+	});
+
+	test('says what is wrong and sends nothing', async () => {
+		render(SiteSheet, { site, onclose: () => {}, onsaved: () => {} });
+		await fireEvent.input(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: ' ' } });
+		await fireEvent.input(screen.getByRole('textbox', { name: /^Provisioning port/ }), {
+			target: { value: '5060' }
+		});
+		await fireEvent.input(screen.getByRole('textbox', { name: /^Audio ports/ }), {
+			target: { value: '20000' }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: en.sites.save }));
+		expect(await screen.findByText(en.sites.name_required)).toBeInTheDocument();
+		expect(screen.getByText(en.sites.range_invalid)).toBeInTheDocument();
+		await fireEvent.input(screen.getByRole('textbox', { name: /^Audio ports/ }), {
+			target: { value: '20000-20999' }
+		});
+		await fireEvent.click(screen.getByRole('button', { name: en.sites.save }));
+		expect(await screen.findByText(en.sites.ports_clash)).toBeInTheDocument();
+		expect(api.updateSite).not.toHaveBeenCalled();
+	});
+
+	test('an edit sends the changed settings to the site', async () => {
+		api.updateSite.mockResolvedValue(site);
+		render(SiteSheet, { site, onclose: () => {}, onsaved: () => {} });
+		await fireEvent.input(screen.getByRole('textbox', { name: /^SIP port/ }), { target: { value: '5062' } });
+		await fireEvent.click(screen.getByRole('button', { name: en.sites.save }));
+		await waitFor(() => expect(api.updateSite).toHaveBeenCalled());
+		const [id, fields] = api.updateSite.mock.calls[0]!;
+		expect(id).toBe('3');
+		expect(fields.settings.sip_port).toBe(5062);
+	});
+});
+
+describe('DevicesSheet', () => {
+	const device = (id: string, kind: string, department: string, ext: string) => ({
+		id,
+		extension_id: ext,
+		department_id: department,
+		name: kind === 'web' ? 'Web caller' : 'Desk phone',
+		kind,
+		transport: 'udp',
+		sip_username: `dev-${id}`,
+		emergency_caller_id: '',
+		enabled: true,
+		credential_expires_at: null,
+		created_at: stamp,
+		updated_at: stamp
+	});
+
+	test('offers only devices the site may take and saves the ticked ones', async () => {
+		api.allDevices.mockResolvedValue([
+			device('40', 'desk_phone', '1', '7'),
+			device('41', 'web', '1', '7'),
+			device('42', 'desk_phone', '1', '8')
+		]);
+		api.allExtensions.mockResolvedValue([
+			{ id: '7', number: '203', name: 'Lena Meyer' },
+			{ id: '8', number: '204', name: 'Jonas Kraft' }
+		]);
+		api.setSiteDevices.mockResolvedValue([]);
+		const onsaved = vi.fn();
+		render(DevicesSheet, {
+			site,
+			current: [
+				{
+					device_id: '40',
+					name: 'Desk phone',
+					kind: 'desk_phone',
+					extension_id: '7',
+					extension_number: '203',
+					extension_name: 'Lena Meyer',
+					department_id: '1',
+					enabled: true
+				}
+			],
+			onclose: () => {},
+			onsaved
+		});
+		const lena = await screen.findByRole('checkbox', { name: /203 Lena Meyer/ });
+		expect(lena).toBeChecked();
+		expect(screen.queryByRole('checkbox', { name: /Web caller/ })).toBeNull();
+		await fireEvent.click(screen.getByRole('checkbox', { name: /204 Jonas Kraft/ }));
+		await fireEvent.click(screen.getByRole('button', { name: en.sites.choose_save }));
+		await waitFor(() => expect(onsaved).toHaveBeenCalled());
+		expect(api.setSiteDevices).toHaveBeenCalledWith('3', ['40', '42']);
+	});
+
+	test('says why the save failed and keeps the sheet', async () => {
+		api.allDevices.mockResolvedValue([device('40', 'desk_phone', '1', '7')]);
+		api.allExtensions.mockResolvedValue([{ id: '7', number: '203', name: 'Lena Meyer' }]);
+		api.setSiteDevices.mockRejectedValue(new Error('This device belongs to another site.'));
+		const onsaved = vi.fn();
+		render(DevicesSheet, { site, current: [], onclose: () => {}, onsaved });
+		await fireEvent.click(await screen.findByRole('checkbox', { name: /203 Lena Meyer/ }));
+		await fireEvent.click(screen.getByRole('button', { name: en.sites.choose_save }));
+		expect(await screen.findByText('This device belongs to another site.')).toBeInTheDocument();
+		expect(onsaved).not.toHaveBeenCalled();
+	});
+});
+
+test('the code dialog shows the code and both command lines', () => {
+	const code: SiteCode = {
+		site_id: '3',
+		code: 'KQ7M-2XJD-8RTW-4PLN-6HCV',
+		expires_at: '2026-12-07T10:00:00.000Z',
+		server: 'https://pbx.fernhill.example',
+		pin: 'sha256:00',
+		pair_command: 'neopbx-sbc pair --server https://pbx.fernhill.example --code KQ7M-2XJD-8RTW-4PLN-6HCV',
+		install_command:
+			'curl -fsSL https://pbx.fernhill.example/sbc/install.sh | sudo sh -s -- --code KQ7M-2XJD-8RTW-4PLN-6HCV'
+	};
+	render(CodeDialog, { code, name: 'Potsdam', onclose: () => {} });
+	expect(screen.getByText('Pair the gateway of Potsdam')).toBeInTheDocument();
+	expect(screen.getByText(code.code)).toBeInTheDocument();
+	expect(screen.getByText(code.install_command)).toBeInTheDocument();
+	expect(screen.getByText(code.pair_command)).toBeInTheDocument();
+	expect(screen.getByText(en.sites.code_secret)).toBeInTheDocument();
+});

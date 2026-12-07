@@ -1,0 +1,298 @@
+package updater
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"runtime"
+	"sync"
+	"time"
+)
+
+// The kinds of install.
+const (
+	KindBinary = "binary"
+	KindNative = "native"
+	KindDocker = "docker"
+)
+
+// ResolveKind turns the setting (auto, binary, native, docker) into a
+// kind: auto is docker inside a container, else binary.
+func ResolveKind(setting string, inContainer func() bool) string {
+	switch setting {
+	case KindBinary, KindNative, KindDocker:
+		return setting
+	}
+	if inContainer != nil && inContainer() {
+		return KindDocker
+	}
+	return KindBinary
+}
+
+// InContainer reports whether the process runs in a Docker container.
+func InContainer() bool {
+	_, err := os.Stat("/.dockerenv")
+	return err == nil
+}
+
+// The states of the service.
+const (
+	StateIdle        = "idle"
+	StateDownloading = "downloading"
+	StateRestarting  = "restarting"
+	StateRequested   = "requested"
+)
+
+// Errors of an install the routes answer with their own codes.
+var (
+	ErrNothingNewer  = errors.New("there is no newer release")
+	ErrByManager     = errors.New("this install is updated by its manager")
+	ErrBusy          = errors.New("an update is already running")
+	ErrNotWritable   = errors.New("the binary's folder cannot be written")
+	ErrNotNewer      = errors.New("the release is not newer than the running version")
+	ErrRequestExists = errors.New("an update is already requested")
+)
+
+// Options configure a Service.
+type Options struct {
+	Source  Source
+	Channel string
+	Kind    string
+	DataDir string
+	// Version is the running version.
+	Version string
+	// Exe finds the running binary; nil is os.Executable.
+	Exe func() (string, error)
+	// Restart asks the process to restart (exit status 3).
+	Restart func()
+	Now     func() time.Time
+	// GOOS and GOARCH name the platform; empty is the running one.
+	GOOS, GOARCH string
+}
+
+// Service is the updater of a running server.
+type Service struct {
+	o Options
+
+	mu        sync.Mutex
+	state     string
+	checkedAt time.Time
+	available *Release
+	checkErr  error
+}
+
+// New makes a service.
+func New(o Options) *Service {
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	if o.Exe == nil {
+		o.Exe = os.Executable
+	}
+	if o.GOOS == "" {
+		o.GOOS, o.GOARCH = runtime.GOOS, runtime.GOARCH
+	}
+	if o.Channel == "" {
+		o.Channel = ChannelStable
+	}
+	return &Service{o: o, state: StateIdle}
+}
+
+// Status is what the Updates page shows.
+type Status struct {
+	Version       string
+	Kind          string
+	Channel       string
+	KeyConfigured bool
+	State         string
+	CheckedAt     time.Time
+	Available     *Release
+	CheckErr      error
+	// Writable says whether the binary's folder takes a swap (kind binary).
+	Writable bool
+	Last     *Result
+	// Requested is the version a native install was asked for and has not
+	// installed yet, "" for none.
+	Requested string
+}
+
+// Status answers the state without asking the source.
+func (s *Service) Status() Status {
+	s.mu.Lock()
+	st := Status{Version: s.o.Version, Kind: s.o.Kind, Channel: s.o.Channel, KeyConfigured: len(s.o.Source.Keys) > 0,
+		State: s.state, CheckedAt: s.checkedAt, Available: s.available, CheckErr: s.checkErr}
+	s.mu.Unlock()
+	if st.Kind == KindBinary {
+		if exe, err := s.o.Exe(); err == nil {
+			if p, err := PathsOf(exe); err == nil {
+				st.Writable = p.Writable()
+			}
+		}
+	}
+	st.Last = LastResult(s.o.DataDir)
+	if r, err := ReadRequest(s.o.DataDir); err == nil {
+		st.Requested = r.Version
+		if st.State == StateIdle {
+			st.State = StateRequested
+		}
+	}
+	return st
+}
+
+// Check asks the source for the newest release of the channel.
+func (s *Service) Check(ctx context.Context) Status {
+	rel, err := s.o.Source.Newest(ctx, s.o.Channel, s.o.Version)
+	s.mu.Lock()
+	s.checkedAt, s.available, s.checkErr = s.o.Now().UTC(), rel, err
+	s.mu.Unlock()
+	return s.Status()
+}
+
+// Install installs the newest release: on a binary install it downloads,
+// checks, swaps and asks for a restart; on a native install it writes the
+// request the root unit carries out. It answers the release it installs.
+func (s *Service) Install(ctx context.Context, by string) (*Release, error) {
+	if s.o.Kind == KindDocker {
+		return nil, ErrByManager
+	}
+	if len(s.o.Source.Keys) == 0 {
+		return nil, ErrNoKey
+	}
+	s.mu.Lock()
+	if s.state != StateIdle {
+		s.mu.Unlock()
+		return nil, ErrBusy
+	}
+	s.state = StateDownloading
+	s.mu.Unlock()
+	rel, err := s.install(ctx, by)
+	s.mu.Lock()
+	switch {
+	case err != nil:
+		s.state = StateIdle
+	case s.o.Kind == KindNative:
+		s.state = StateIdle
+	default:
+		s.state = StateRestarting
+	}
+	if rel != nil {
+		s.available = rel
+	}
+	s.mu.Unlock()
+	if err == nil && s.o.Kind == KindBinary && s.o.Restart != nil {
+		s.o.Restart()
+	}
+	return rel, err
+}
+
+func (s *Service) install(ctx context.Context, by string) (*Release, error) {
+	if _, err := ReadRequest(s.o.DataDir); err == nil {
+		return nil, ErrRequestExists
+	}
+	rel, err := s.o.Source.Newest(ctx, s.o.Channel, s.o.Version)
+	if err != nil {
+		return nil, err
+	}
+	if rel == nil {
+		return nil, ErrNothingNewer
+	}
+	if _, err := rel.Manifest.For(s.o.GOOS, s.o.GOARCH); err != nil {
+		return rel, err
+	}
+	if s.o.Kind == KindNative {
+		return rel, WriteRequest(s.o.DataDir, Request{Version: rel.Version, By: by, At: s.o.Now().UTC()})
+	}
+	exe, err := s.o.Exe()
+	if err != nil {
+		return rel, err
+	}
+	p, err := PathsOf(exe)
+	if err != nil {
+		return rel, err
+	}
+	if !p.Writable() {
+		return rel, ErrNotWritable
+	}
+	staged, err := s.o.Source.Download(ctx, rel, filepath.Join(UpdatesDir(s.o.DataDir), rel.Manifest.Version), s.o.GOOS, s.o.GOARCH)
+	if err != nil {
+		return rel, err
+	}
+	prev, err := Swap(p, staged)
+	if err != nil {
+		_ = WriteResult(s.o.DataDir, Result{From: s.o.Version, To: rel.Version, Outcome: OutcomeFailed, At: s.o.Now().UTC(), Error: err.Error()})
+		return rel, err
+	}
+	if err := WriteMarker(p, Marker{From: s.o.Version, To: rel.Version, PrevSHA256: prev, DataDir: s.o.DataDir, At: s.o.Now().UTC()}); err != nil {
+		// Without the marker there is no rollback: put the old binary back.
+		_ = RollBack(p, prev)
+		return rel, fmt.Errorf("write the pending marker: %w", err)
+	}
+	return rel, nil
+}
+
+// Request is DATA_DIR/updates/request.json: the version a native install
+// was asked to install by the console.
+type Request struct {
+	Version string    `json:"version"`
+	By      string    `json:"by"`
+	At      time.Time `json:"at"`
+}
+
+// RequestPath is where the request is written.
+func RequestPath(dataDir string) string { return filepath.Join(UpdatesDir(dataDir), "request.json") }
+
+// WriteRequest writes a request; there may be one at a time.
+func WriteRequest(dataDir string, r Request) error {
+	if err := makeFolder(UpdatesDir(dataDir)); err != nil {
+		return err
+	}
+	data, err := json.Marshal(r)
+	if err != nil {
+		return err
+	}
+	f, err := os.OpenFile(RequestPath(dataDir), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o640)
+	if errors.Is(err, fs.ErrExist) {
+		return ErrRequestExists
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		_ = os.Remove(RequestPath(dataDir))
+		return err
+	}
+	return f.Close()
+}
+
+// ReadRequest reads the request; fs.ErrNotExist when there is none.
+func ReadRequest(dataDir string) (Request, error) {
+	var r Request
+	err := readJSON(RequestPath(dataDir), &r)
+	if err == nil && !versionPattern.MatchString(r.Version) {
+		return r, fmt.Errorf("%w: version %q", ErrBadManifest, r.Version)
+	}
+	return r, err
+}
+
+// CancelRequest removes a request that the root unit has not taken yet.
+func CancelRequest(dataDir string) error {
+	err := os.Remove(RequestPath(dataDir))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
+// SetChannel changes the channel the next check and install use.
+func (s *Service) SetChannel(channel string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.o.Channel != channel {
+		s.o.Channel, s.available, s.checkedAt, s.checkErr = channel, nil, time.Time{}, nil
+	}
+}

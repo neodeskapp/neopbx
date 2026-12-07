@@ -77,6 +77,18 @@ import {
 	FaxPage,
 	FaxSettings
 } from '../../src/lib/api/fax.ts';
+import {
+	Block,
+	Embed,
+	Limits,
+	Look,
+	Prechat,
+	Texts,
+	Visitor,
+	VisitorPage,
+	Widget,
+	WidgetPage
+} from '../../src/lib/api/livechat.ts';
 import { HotDeskDevice, HotDeskDevicePage, HotDeskSettings, HotDeskUser } from '../../src/lib/api/hotdesk.ts';
 import { ImpersonationStatus } from '../../src/lib/api/impersonation.ts';
 import {
@@ -122,6 +134,21 @@ import {
 	RecordingStorage
 } from '../../src/lib/api/recordings.ts';
 import { CatalogSection, PermissionCatalog, Role, RolePage } from '../../src/lib/api/roles.ts';
+import {
+	SpeechHit,
+	SpeechHitPage,
+	SpeechInstall,
+	SpeechJobDone,
+	SpeechLocalSettings,
+	SpeechLocalStatus,
+	SpeechModel,
+	SpeechQueueItem,
+	SpeechResult,
+	SpeechSegment,
+	SpeechServiceSettings,
+	SpeechSettings,
+	SpeechStatus
+} from '../../src/lib/api/speech.ts';
 import {
 	Box as VoicemailBox,
 	BoxPage as VoicemailBoxPage,
@@ -190,6 +217,27 @@ import {
 	ScheduleState,
 	ScheduleUse
 } from '../../src/lib/api/schedules.ts';
+import {
+	AlertSettings,
+	AlertTopic,
+	AvailableRelease,
+	MailPreview,
+	MailTemplate,
+	MailTemplateItem,
+	MailTemplateItemPage,
+	MailTemplateText,
+	Parameter,
+	ParameterPage,
+	Standby,
+	StandbyState,
+	StorageArea,
+	StorageDisk,
+	StorageReport,
+	StorageThresholds,
+	UpdateResult,
+	UpdateSettings,
+	UpdateStatus
+} from '../../src/lib/api/system.ts';
 import {
 	MyAgent,
 	MyQueue,
@@ -277,6 +325,20 @@ import {
 	TrunkDepartment,
 	TrunkStatus
 } from '../../src/lib/api/trunks.ts';
+import {
+	Site,
+	SiteCode,
+	SiteDevice,
+	SiteDevicePage,
+	SiteDiscovered,
+	SiteDiscoveredPage,
+	SitePage,
+	SitePhone,
+	SitePhonePage,
+	SiteRefusal,
+	SiteSettings,
+	SiteStatus
+} from '../../src/lib/api/sites.ts';
 import {
 	KioskLink,
 	MonitorAgent,
@@ -463,6 +525,18 @@ const PAIRS: [string, unknown, string][] = [
 	['IVROption', IVROption, 'IVROption'],
 	['IVRGreeting', IVRGreeting, 'IVRGreeting'],
 	['IVRLanguageRule', IVRLanguageRule, 'IVRLanguageRule'],
+	['Site', Site, 'Site'],
+	['SitePage', SitePage, 'SitePage'],
+	['SiteSettings', SiteSettings, 'SiteSettings'],
+	['SiteCode', SiteCode, 'SiteCode'],
+	['SiteStatus', SiteStatus, 'SiteStatus'],
+	['SiteRefusal', SiteRefusal, 'SiteRefusal'],
+	['SiteDevice', SiteDevice, 'SiteDevice'],
+	['SiteDevicePage', SiteDevicePage, 'SiteDevicePage'],
+	['SitePhone', SitePhone, 'SitePhone'],
+	['SitePhonePage', SitePhonePage, 'SitePhonePage'],
+	['SiteDiscovered', SiteDiscovered, 'SiteDiscovered'],
+	['SiteDiscoveredPage', SiteDiscoveredPage, 'SiteDiscoveredPage'],
 	['AccountSettings', AccountSettings, 'AccountSettings'],
 	['AuditEntry', AuditEntry, 'AuditEntry'],
 	['AuditPage', AuditPage, 'AuditPage'],
@@ -489,6 +563,19 @@ const PAIRS: [string, unknown, string][] = [
 	['RecordingRulePage', RecordingRulePage, 'RecordingRulePage'],
 	['RecordingSettings', RecordingSettings, 'RecordingSettings'],
 	['RecordingStorage', RecordingStorage, 'RecordingStorage'],
+	['SpeechHit', SpeechHit, 'SpeechHit'],
+	['SpeechHitPage', SpeechHitPage, 'SpeechHitPage'],
+	['SpeechInstall', SpeechInstall, 'SpeechInstall'],
+	['SpeechJobDone', SpeechJobDone, 'SpeechJobDone'],
+	['SpeechLocalSettings', SpeechLocalSettings, 'SpeechLocalSettings'],
+	['SpeechLocalStatus', SpeechLocalStatus, 'SpeechLocalStatus'],
+	['SpeechModel', SpeechModel, 'SpeechModel'],
+	['SpeechQueueItem', SpeechQueueItem, 'SpeechQueueItem'],
+	['SpeechResult', SpeechResult, 'SpeechResult'],
+	['SpeechSegment', SpeechSegment, 'SpeechSegment'],
+	['SpeechServiceSettings', SpeechServiceSettings, 'SpeechServiceSettings'],
+	['SpeechSettings', SpeechSettings, 'SpeechSettings'],
+	['SpeechStatus', SpeechStatus, 'SpeechStatus'],
 	['CallRecordingState', CallRecordingState, 'CallRecordingState'],
 	['CatalogSection', CatalogSection, 'CatalogEntry'],
 	['PermissionCatalog', PermissionCatalog, 'PermissionCatalog'],
@@ -662,7 +749,36 @@ const PAIRS: [string, unknown, string][] = [
 	['FaxLimits', FaxLimits, 'FaxLimits'],
 	['FaxDetection', FaxDetection, 'FaxDetection'],
 	['FaxDetectionPage', FaxDetectionPage, 'FaxDetectionPage'],
-	['FaxSettings', FaxSettings, 'FaxSettings']
+	['FaxSettings', FaxSettings, 'FaxSettings'],
+	['AlertSettings', AlertSettings, 'AlertSettings'],
+	['AlertTopic', AlertTopic, 'AlertTopic'],
+	['AvailableRelease', AvailableRelease, 'AvailableRelease'],
+	['MailPreview', MailPreview, 'MailPreview'],
+	['MailTemplate', MailTemplate, 'MailTemplate'],
+	['MailTemplateItem', MailTemplateItem, 'MailTemplateItem'],
+	['MailTemplateItemPage', MailTemplateItemPage, 'MailTemplateItemPage'],
+	['MailTemplateText', MailTemplateText, 'MailTemplateText'],
+	['Parameter', Parameter, 'Parameter'],
+	['ParameterPage', ParameterPage, 'ParameterPage'],
+	['Standby', Standby, 'Standby'],
+	['StandbyState', StandbyState, 'StandbyState'],
+	['StorageArea', StorageArea, 'StorageArea'],
+	['StorageDisk', StorageDisk, 'StorageDisk'],
+	['StorageReport', StorageReport, 'StorageReport'],
+	['StorageThresholds', StorageThresholds, 'StorageThresholds'],
+	['UpdateResult', UpdateResult, 'UpdateResult'],
+	['UpdateSettings', UpdateSettings, 'UpdateSettings'],
+	['UpdateStatus', UpdateStatus, 'UpdateStatus'],
+	['LiveChatLook', Look, 'LiveChatLook'],
+	['LiveChatTexts', Texts, 'LiveChatTexts'],
+	['LiveChatPrechat', Prechat, 'LiveChatPrechat'],
+	['LiveChatLimits', Limits, 'LiveChatLimits'],
+	['LiveChatWidget', Widget, 'LiveChatWidget'],
+	['LiveChatWidgetPage', WidgetPage, 'LiveChatWidgetPage'],
+	['LiveChatEmbed', Embed, 'LiveChatEmbed'],
+	['LiveChatVisitor', Visitor, 'LiveChatVisitor'],
+	['LiveChatVisitorPage', VisitorPage, 'LiveChatVisitorPage'],
+	['LiveChatBlock', Block, 'LiveChatBlock']
 ];
 
 describe('the console schemas against openapi.json', () => {

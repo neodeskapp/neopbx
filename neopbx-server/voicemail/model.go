@@ -162,6 +162,9 @@ type Message struct {
 
 	// file is the recording's path in the media folder, relative.
 	file string
+	// mailWaits is set on a new message whose mail waits for its
+	// transcript.
+	mailWaits bool
 }
 
 // Greeting is a recorded greeting of a box.

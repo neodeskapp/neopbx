@@ -821,6 +821,24 @@
         "via": "system"
        },
        {
+        "action": "devseed.live_chat_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "visitors": 3,
+         "widgets": 2
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "chat_widget",
+        "via": "local"
+       },
+       {
         "action": "devseed.click_to_call_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -839,24 +857,39 @@
         "via": "local"
        },
        {
-        "action": "devseed.lookup_seeded",
+        "action": "devseed.system_seeded",
         "actor_id": null,
         "actor_name": "devseed",
         "at": "<time>",
         "department_id": null,
         "details": {
-         "fake_neodesk": true,
-         "ids": [
-          "1",
-          "2"
-         ]
+         "alert_addresses": 1,
+         "events": 2,
+         "mail_texts_de": 1
         },
         "id": "<id>",
         "impersonator_id": null,
         "impersonator_name": "",
         "ip": "",
         "target_id": "",
-        "target_type": "lookup_provider",
+        "target_type": "server_config",
+        "via": "local"
+       },
+       {
+        "action": "devseed.speech_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "transcripts": 5
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "settings",
         "via": "local"
        },
        {
@@ -906,6 +939,21 @@
         "ip": "",
         "target_id": "",
         "target_type": "settings",
+        "via": "local"
+       },
+       {
+        "action": "devseed.sites_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "site",
         "via": "local"
        },
        {
@@ -1013,64 +1061,11 @@
         "target_id": "<id>",
         "target_type": "security_address",
         "via": "local"
-       },
-       {
-        "action": "devseed.backups_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "kind": "folder",
-         "name": "Fernhill NAS"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "backup_target",
-        "via": "local"
-       },
-       {
-        "action": "devseed.fax_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "boxes": 3,
-         "faxes": 8
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "fax_box",
-        "via": "local"
-       },
-       {
-        "action": "devseed.meetings_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": "<id>",
-        "details": {
-         "meetings": 5
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "meeting",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 81
+      "total": 84
      },
      "success": true
     }
@@ -1155,6 +1150,23 @@
         "impersonator_name": "",
         "ip": "<client-ip>",
         "target_id": "<id>",
+        "target_type": "settings",
+        "via": "session"
+       },
+       {
+        "action": "settings.alerts_tested",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "sent": 3
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
         "target_type": "settings",
         "via": "session"
        },
@@ -1309,8 +1321,8 @@
         "department_id": null,
         "details": {
          "level": "",
-         "matching": 11,
-         "rows": 11,
+         "matching": 13,
+         "rows": 13,
          "source": ""
         },
         "id": "<id>",
@@ -1974,32 +1986,11 @@
         "target_id": "",
         "target_type": "oidc_provider",
         "via": "session"
-       },
-       {
-        "action": "certificate.self_signed_made",
-        "actor_id": null,
-        "actor_name": "",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "names": [
-          "localhost",
-          "<client-ip>"
-         ],
-         "not_after": "<time>"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "certificate",
-        "via": "system"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 95
+      "total": 99
      },
      "success": true
     }

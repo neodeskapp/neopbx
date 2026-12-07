@@ -493,8 +493,8 @@ check "--from without --native is refused" yes \
 check "--native with --dir is refused" yes \
 	"$(grep -q 'the native install has fixed folders' <<<"$(inst --native --download --dir /srv)" && echo yes || echo no)"
 out=$(inst --native)
-check "--native without a source refuses a release and names --download" yes \
-	"$(grep -q 'NeoPBX has no release yet' <<<"$out" && grep -q -- '--native --download' <<<"$out" && echo yes || echo no)"
+check "--native without a source refuses a release without a release key and names --download" yes \
+	"$(grep -q 'has no release key yet' <<<"$out" && grep -q -- '--native --download' <<<"$out" && echo yes || echo no)"
 
 if [ "$failures" -gt 0 ]; then
 	printf '\n%d failed\n' "$failures"

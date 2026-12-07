@@ -41,9 +41,11 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/routepoints"
 	"github.com/neodeskapp/neopbx/neopbx-server/schedules"
 	"github.com/neodeskapp/neopbx/neopbx-server/security"
+	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
+	"github.com/neodeskapp/neopbx/neopbx-server/widget"
 )
 
 // startPBX starts the link to Asterisk (package pbx) in the background:
@@ -55,7 +57,7 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, sec *security.Service, registry *jobs.Registry,
 	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *webpush.Notifier, rec *recording.Service,
 	feats *callFeatures, folder *media.Service, faxes *fax.Service, sup *supervisor.Service, points *routepoints.Runtime,
-	flows *callflows.Runtime, mt *meetings.Service, lookups *lookup.Service) (*pbx.Service, error) {
+	flows *callflows.Runtime, mt *meetings.Service, widgets *widget.Service, lookups *lookup.Service) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -112,6 +114,9 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	source.Add(calls.MusicPart())
 	// Fax writes its dialplan helpers and T.38 on analogue adapters.
 	source.Add(faxes.Part())
+	// The devices of remote sites reach Asterisk through the gateways'
+	// relay: UDP, NAT helpers on, plain RTP (docs/sbc.md).
+	source.Add(sites.Part{DB: db})
 	// Parking slots get their BLF hints, shared phones follow who is
 	// logged in at them.
 	feats.addParts(source)
@@ -119,6 +124,10 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// whose addresses it always permits; the manager interface reports
 	// failed SIP requests (docs/security.md).
 	source.Add(securityPart(cfg, sec, password, registry))
+	// The guest slots of the live chat widgets' calls.
+	if widgets != nil {
+		source.Add(widget.Part{S: widgets})
+	}
 	journal := calling.NewJournal(db)
 	registry.Add("call journal", journal.Run)
 	// The directory reads the store again after each change in the
@@ -222,10 +231,14 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Companions: rec.Companions,
 		// The recording's dial codes during a call need the digits.
 		BridgeDTMF: true,
-		// Parking, conference rooms and hot desking; the names of outside
-		// callers from the phonebooks and the lookup providers.
+		// Parking, conference rooms and hot desking, the guests of the
+		// live chat widgets, and the names of outside callers from the
+		// phonebooks and the lookup providers.
 		Tune: func(c *engine.Config) {
 			feats.tune(c)
+			if widgets != nil {
+				widgets.Tune(c)
+			}
 			c.CallerNames = lookups.EngineNames()
 		},
 	})
@@ -242,6 +255,10 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		rec.SetPort(r)
 	}
 	pres.Attach(svc)
+	if widgets != nil {
+		widgets.SetChanged(svc.Changed)
+		widgets.SetCallsReady(svc.Connected)
+	}
 	faxes.Attach(svc)
 	faxes.OnChange(calls.Changed)
 	// Voicemail reads its recordings over ARI and lights the lamps

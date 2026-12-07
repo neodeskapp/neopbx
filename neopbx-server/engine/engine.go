@@ -136,6 +136,9 @@ type Config struct {
 	// CallerNameTimeout is how long a name may take. The default is
 	// DefaultCallerNameTimeout.
 	CallerNameTimeout time.Duration
+	// Guests admits the calls of website visitors (guest.go); nil
+	// refuses them.
+	Guests GuestSource
 }
 
 // Engine is the call engine. Make one with New and start it with Run.

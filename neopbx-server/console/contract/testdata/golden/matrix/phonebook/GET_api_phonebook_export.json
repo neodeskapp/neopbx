@@ -26,6 +26,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatileHeaders": [
+    "Content-Disposition"
+   ],
    "body": {
     "kind": "json",
     "json": {
@@ -56,6 +59,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatileHeaders": [
+    "Content-Disposition"
+   ],
    "body": {
     "kind": "bytes",
     "type": "text/csv",
@@ -88,6 +94,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatileHeaders": [
+    "Content-Disposition"
+   ],
    "body": {
     "kind": "bytes",
     "type": "text/csv",
@@ -117,6 +126,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatileHeaders": [
+    "Content-Disposition"
+   ],
    "body": {
     "kind": "bytes",
     "type": "text/csv",

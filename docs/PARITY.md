@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 413 |
-| done | 67 |
+| planned | 400 |
+| done | 80 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -27,14 +27,14 @@ it names exist and pass.
 | 4 | Voicemail, recording, fax | 31 | 0 |
 | 5 | Desk phones | 34 | 1 |
 | 6 | Reports and logs | 29 | 20 |
-| 7 | Security and system | 40 | 0 |
+| 7 | Security and system | 40 | 5 |
 | 8 | Chat and messaging | 26 | 0 |
 | 9 | Call flows and API | 31 | 0 |
-| 10 | Speech and AI | 28 | 0 |
+| 10 | Speech and AI | 28 | 5 |
 | 11 | Video meetings | 26 | 5 |
 | 12 | Apps | 19 | 0 |
 | 13 | Integration and switching | 8 | 1 |
-| 14 | Remote sites and operations | 14 | 0 |
+| 14 | Remote sites and operations | 14 | 3 |
 | 15 | Release readiness | 1 | 0 |
 | none | deferred or not applicable | 38 | |
 
@@ -69,7 +69,7 @@ it names exist and pass.
 | EXT-25 | Per-user recording mode | planned | 4 | `go:TestDecideFollowsTheRules`<br>`go:TestAlwaysRuleRecordsTheCallInStereo`<br>`go:TestNeverAndNoRuleRecordNothing`<br>`go:TestRecordingRulesKeepDepartmentsApart`<br>`e2e:adds a rule for an extension, turns it off and deletes it` | Recording rules per extension, queue, trunk, department and server (always, on demand, never; all, external, inbound, outbound, internal, emergency) are built in docs/recording.md; waits for the website docs page. |
 | EXT-26 | Recording rights per user | planned | 4 | `go:TestRecordingsAreSeenByTheirPartiesAndTheirDepartment`<br>`e2e:sees only the recordings of calls of their own extension, and cannot delete` | Own recordings without a permission, recording.view and recording.delete per department are built; the mail with a link to a new recording is missing. |
 | EXT-27 | Recording protection | planned | 4 | `go:TestProtectedExtensionIsNotRecordedByOthers`<br>`go:TestDecideFollowsTheRules` | An extension rule with protect keeps others from recording the extension; waits for the website docs page. |
-| EXT-28 | Per-user transcription | planned | 10 |  | recording.Service.SetTranscriber is the seam; no transcription provider and no per-user switch yet. |
+| EXT-28 | Per-user transcription | planned | 10 |  | Recording transcripts are a server setting (speech.md); the per-extension switch is #602. |
 | EXT-29 | View rights per user | planned | 3 | `go:TestAnExtensionSeesItsDepartmentThePublishedAndTheSharedOnes` | Presence visibility follows presence.view, published departments and per-department shares. |
 | EXT-30 | Hide in phonebook | planned | 2 |  |  |
 | EXT-31 | Enable/disable extension | planned | 1 |  |  |
@@ -265,7 +265,7 @@ it names exist and pass.
 | QUE-26 | Chat assignment | planned | 8 |  |  |
 | QUE-27 | Shared voicemail box | planned | 4 |  |  |
 | QUE-28 | Web call link for queues and ring groups | planned | 11 |  |  |
-| QUE-29 | Per-queue transcription | planned | 10 |  |  |
+| QUE-29 | Per-queue transcription | planned | 10 |  | Recording transcripts are a server setting (speech.md); the per-queue switch is #602. |
 | QUE-30 | Abandoned calls follow-up | planned | 3 |  |  |
 | QUE-31 | Queue panel | planned | 3 |  | The queue monitor (callers, agent states, listen-in sessions) is built (docs/supervisor.md); the panel of the web caller is open. |
 | QUE-32 | Wallboard | done | 3 | `go:TestWallboardsAndTheirKioskLink`<br>`go:TestQueueSupervisorRoutesKeepDepartmentsApart`<br>`web:says who waits, the longest wait, the service level and the day in sentences`<br>`e2e:lists the seeded wallboards and opens one full size`<br>`e2e:a wallboard is made, its kiosk link shows only the board, and it is deleted`<br>`e2e:the wallboard follows the queue live` | Wallboards of one or more queues with a read-only kiosk link (docs/supervisor.md). |
@@ -300,12 +300,12 @@ it names exist and pass.
 | IVR-18 | Call flow phone system components | planned | 9 | `go:TestOfficeHoursTakeThePortOfTheirState`<br>`go:TestMakeCallPlacesACallNowOrAfterTheCaller`<br>`go:TestExtensionStatusGoesIntoAVariable` | Office hours, make a call and extension status; queue status and agent login components are open. |
 | IVR-19 | Call flow tool components | planned | 9 | `go:TestAnHTTPRequestFillsVariablesAndKeepsItsSecretOutOfTheTrace`<br>`go:TestRequestsGoThroughTheGuard`<br>`go:TestALookupFindsTheCallerInThePhonebook`<br>`go:TestAMailGoesThroughTheMailerWithinItsLimit` | HTTP requests through the SSRF guard with sealed secrets, phonebook lookup, mail through the mail queue and log; mail attachments and database queries are open. |
 | IVR-20 | Call flow logic and variables | planned | 9 | `go:TestConditionsTakeTheFirstTrueBranch`<br>`go:TestSetAndLoopCountRounds`<br>`go:TestEvaluation`<br>`go:TestCanonicalFormParsesToTheSameTree` | Typed variables and a safe expression language with its own parser, fuzzed; conditions, date and time, set and loop components. |
-| IVR-21 | Call flow online speech | planned | 10 | `go:TestSpeechGoesThroughTheSpeechSeam`<br>`go:TestSpeechInputWithoutAnEngineTakesTheErrorPort` | The interpreter has a speech seam for text to speech and recognition; no engine is wired, so text is not spoken and speech input fails over. |
+| IVR-21 | Call flow online speech | planned | 10 | `go:TestSpeechGoesThroughTheSpeechSeam`<br>`go:TestSpeechInputWithoutAnEngineTakesTheErrorPort`<br>`go:TestCallFlowsSpeakAndListenThroughTheSpeechSettings`<br>`go:TestSpeechInputThatCannotListenTakesTheErrorPortAtOnce` | Text items and speech input use the engines of Settings › Speech (speech.md): the online service for text to speech, local or online for recognition; a local text-to-speech engine is #603. |
 | IVR-22 | Call flow dialers | planned | 9 |  | Not built: make a call places one call now or after the caller; power and predictive dialers are open. |
 | IVR-23 | Call flow debugging | planned | 9 | `go:TestATestRunFollowsTheScriptedCaller`<br>`go:TestATestRunUsesTheScriptedHoursAndTime`<br>`e2e:a test run follows the scripted caller and draws its path` | Test runs against a simulated phone system with scripted keys, answers, hours and time; trace, path on the canvas, variables and mails it would send. |
 | IVR-24 | Call processing scripts | planned | 9 |  | Not built: call flows run as a destination with a number; scripts that run on every call of a trunk or extension are open. |
 | IVR-25 | Library of ready-made scripts | planned | 9 | `go:TestReadyMadeFlowsCheckCleanButForTheirSecret`<br>`e2e:a new flow from the ready-made menu opens in the designer and is deleted` | Ready-made flows: short welcome, menu, order status and messages after hours. |
-| IVR-26 | AI call scripts | planned | 10 |  |  |
+| IVR-26 | AI call scripts | planned | 10 |  | Needs a realtime voice agent on a media worker (#600). |
 | IVR-27 | Route points | planned | 9 |  | Not built: a call flow has a number in the number space, but route points that hold calls for an outside application are open. |
 | IVR-28 | Prompt sets | planned | 7 | `go:TestPromptsFromInstalledPacks`<br>`go:TestMediaResolvesInOneLanguageWithCustomRecordingsFirst`<br>`go:TestPromptReachesThePhone` | Sound packs per language (English, German) and prompt sets with recordings are in the API and command line (docs/prompts.md); console page and per-department choice open. |
 | IVR-29 | Custom prompts library | planned | 3 | `go:TestPromptSetsAndRecordings` | Each prompt set keeps its uploaded recordings with the originals (docs/prompts.md); a library of free prompts outside the catalogue is open. |
@@ -327,7 +327,7 @@ it names exist and pass.
 | VM-10 | Quota and cleanup | planned | 4 | `go:TestHousekeepingDeletesOldMessagesAndBoxesOfDeletedExtensions`<br>`go:TestAFullBoxSaysSoAndRecordsNothing` | Quota with a warning mail, retention, box limits built (#387); purge all is not built |
 | VM-11 | Remote storage | planned | 4 |  | Not built: voicemail goes into backups, but not into the archive targets of recordings |
 | VM-12 | MWI | planned | 4 | `go:TestACallerLeavesAToneAndTheOwnerHearsItInTheMenu`<br>`go:TestASharedBoxTakesMessagesOnItsNumberAndLightsItsMembers` | Lamps through res_mwi_external (#387) |
-| VM-13 | Voicemail transcription | planned | 10 |  | Seam only: voicemail.Transcriber and the transcript column (#387); the speech part fills it |
+| VM-13 | Voicemail transcription | done | 10 | `go:TestAVoicemailTranscriptIsMadeAndMailed`<br>`go:TestTheMailWaitsForTheTranscript`<br>`go:TestVoicemailTranscriptsFollowTheirBox`<br>`web:a failed transcript says why, and asking again says it is being made`<br>`e2e:finds a voicemail by what the caller said and shows its transcript and summary; axe finds nothing` | Local whisper.cpp by default or the admin's service; in the console, the API, the command line and the mail (speech.md). The web caller has no voicemail view yet (#604). |
 | VM-14 | Shared voicemail | planned | 4 | `go:TestASharedBoxTakesMessagesOnItsNumberAndLightsItsMembers`<br>`go:TestASharedVoicemailBoxHasANumberAndMembers` | Shared boxes with a number and members built (#387) |
 | VM-15 | Self-identification name | planned | 4 |  | The name greeting is recorded and played (#387); call by name does not use it yet |
 
@@ -398,13 +398,13 @@ it names exist and pass.
 | CHAT-07 | Quick reply templates | planned | 8 | `go:TestQuickRepliesFollowChatEditInTheirDepartment` | By category and language, per department or for all; picked in the composer. |
 | CHAT-08 | Unknown contact handling | planned | 8 |  | Contacts are named through the API and opt-outs lifted under Chat settings; adding to the phonebook from the chat is open. |
 | CHAT-09 | Files and images | planned | 8 | `go:TestTypeOfTakesOnlyFilesWhoseContentMatchesTheirName`<br>`go:TestUploadsAreCheckedKeptAndOnlyTheirReadersOpenThem`<br>`go:TestClamdSpeaksINSTREAM` | PDF, Office, OpenDocument, text, CSV and pictures checked by content, with an optional clamd. |
-| CHAT-10 | Block and end session | planned | 8 |  |  |
-| CHAT-11 | Website chat widget | planned | 8 |  |  |
-| CHAT-12 | Widget styling | planned | 8 |  |  |
-| CHAT-13 | Widget texts | planned | 8 |  |  |
-| CHAT-14 | Widget agent display | planned | 8 |  |  |
+| CHAT-10 | Block and end session | planned | 8 |  | Web chat: agents end a visitor's chat and block the address through the attack protection's list (docs/live-chat.md); the chat page's buttons wait for the web channel. |
+| CHAT-11 | Website chat widget | planned | 8 |  | Widget, public routes, offline form, pre-chat fields and the browser call to one destination are built (docs/live-chat.md); chats reach agents once the web channel joins the chat. |
+| CHAT-12 | Widget styling | planned | 8 |  | Colour, side, bubble or bar, theme and phones on or off per widget; no custom icon, font or animation. |
+| CHAT-13 | Widget texts | planned | 8 |  | Own texts per language, the visitor's browser language, greetings, privacy notice and the offline form; widget texts in all 26 languages. |
+| CHAT-14 | Widget agent display | planned | 8 |  | The agent's own name or one name per widget; no avatar. |
 | CHAT-15 | Call queue when no chat agent | planned | 8 |  |  |
-| CHAT-16 | WordPress plugin and embed code | planned | 8 |  |  |
+| CHAT-16 | WordPress plugin and embed code | planned | 8 |  | The embed tag with copy in the console; the WordPress plugin is described in docs/live-chat.md and not built. |
 | CHAT-17 | WhatsApp messaging | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 | CHAT-18 | Facebook Messenger | deferred by owner | none |  | The message channel interface is built so this becomes an adapter later. |
 | CHAT-19 | SMS/MMS | planned | 8 | `go:TestSevenSendsTheFormAndReadsTheMessageID`<br>`go:TestSevenWebhooksAreSignedFreshAndOnce`<br>`go:TestStopEndsTheMessagesToAContactUntilStart`<br>`go:TestChatRoutesThroughThePipeline` | Two-way SMS through seven.io (untested with an account) or the test provider; STOP and START; MMS is open. |
@@ -510,30 +510,30 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| AI-01 | AI providers | planned | 10 |  | Any OpenAI-compatible endpoint with the admin's key, or the local engines. |
-| AI-02 | AI Receptionist | planned | 10 |  |  |
-| AI-03 | AI Personal Assistant | planned | 10 |  |  |
-| AI-04 | AI Customer Service Agent | planned | 10 |  |  |
-| AI-05 | Knowledge sources | planned | 10 |  |  |
-| AI-06 | Agent settings | planned | 10 |  |  |
-| AI-07 | Spam filter | planned | 10 |  |  |
-| AI-08 | Difficult callers | planned | 10 |  |  |
-| AI-09 | AI fallback | planned | 10 |  |  |
-| AI-10 | Busy check before transfer | planned | 10 |  |  |
-| AI-11 | Custom AI prompt | planned | 10 |  |  |
-| AI-12 | AI tools | planned | 10 |  |  |
-| AI-13 | Department-aware routing | planned | 10 |  |  |
-| AI-14 | CSV import of agents | planned | 10 |  |  |
-| AI-15 | Call screening display | planned | 10 |  |  |
-| AI-16 | Recording transcription | planned | 10 |  | recording.Service.SetTranscriber stores text and state per recording; no speech provider yet. |
-| AI-17 | Call summaries | planned | 10 |  |  |
-| AI-18 | Sentiment | planned | 10 |  |  |
-| AI-19 | Diarization | planned | 10 |  |  |
-| AI-20 | Separate AI server | planned | 10 |  | Local speech engines as an optional download. |
+| AI-01 | AI providers | planned | 10 |  | Any OpenAI-compatible endpoint with the admin's sealed key for transcripts, summaries and speech, or the local whisper.cpp engine (speech.md); realtime agents are #600. |
+| AI-02 | AI Receptionist | planned | 10 |  | Realtime voice agent: needs a media worker on ARI External Media (#600). |
+| AI-03 | AI Personal Assistant | planned | 10 |  | Realtime voice agent: needs a media worker on ARI External Media (#600). |
+| AI-04 | AI Customer Service Agent | planned | 10 |  | Realtime voice agent: needs a media worker on ARI External Media (#600). |
+| AI-05 | Knowledge sources | planned | 10 |  | Belongs to the realtime voice agents (#600). |
+| AI-06 | Agent settings | planned | 10 |  | Belongs to the realtime voice agents (#600). |
+| AI-07 | Spam filter | planned | 10 |  | Belongs to the realtime voice agents (#600). |
+| AI-08 | Difficult callers | planned | 10 |  | Belongs to the realtime voice agents (#600). |
+| AI-09 | AI fallback | planned | 10 |  | Belongs to the realtime voice agents (#600). |
+| AI-10 | Busy check before transfer | planned | 10 |  | Belongs to the realtime voice agents (#600). |
+| AI-11 | Custom AI prompt | planned | 10 |  | Belongs to the realtime voice agents (#600); summaries already take a custom prompt (AI-17). |
+| AI-12 | AI tools | planned | 10 |  | Belongs to the realtime voice agents (#600). |
+| AI-13 | Department-aware routing | planned | 10 |  | Belongs to the realtime voice agents (#600). |
+| AI-14 | CSV import of agents | planned | 10 |  | Belongs to the realtime voice agents (#600). |
+| AI-15 | Call screening display | planned | 10 |  | Belongs to the realtime voice agents (#600). |
+| AI-16 | Recording transcription | done | 10 | `go:TestAStereoRecordingKeepsWhoSaidWhat`<br>`go:TestTranscriptsFollowTheRightsOfTheirRecording`<br>`go:TestLocalEngineTranscribesEnglishAndGerman`<br>`web:shows who said what on each channel, how it was made, and the summary`<br>`e2e:the recording's sheet shows its transcript under the player` | Local whisper.cpp or any OpenAI-compatible service, language from the box or detected, stereo per channel, retries (speech.md). |
+| AI-17 | Call summaries | done | 10 | `go:TestSummariesFollowTheDepartments`<br>`web:refuses numbers out of their range and an instruction over 8000 characters`<br>`e2e:keeps to recordings when asked, and names the speaker of each channel` | Summaries through text generation, off by default, per department, with an own prompt of up to 8000 characters and a reset (speech.md). |
+| AI-18 | Sentiment | planned | 10 |  | Not built; text generation could score a call next to its summary (#601). |
+| AI-19 | Diarization | done | 10 | `go:TestLocalEngineKeepsTheChannelsOfAStereoRecording`<br>`go:TestSplitChannelsKeepsEachPartyApart`<br>`web:joins the segments of one speaker in a row and names each channel of a stereo recording`<br>`e2e:keeps to recordings when asked, and names the speaker of each channel` | Each channel of a stereo recording is transcribed on its own and named after its party (speech.md). |
+| AI-20 | Separate AI server | planned | 10 |  | The local speech engine is whisper.cpp as a helper process on the server itself, an optional download per architecture (speech.md); no separate AI server is needed. |
 | AI-21 | MCP server | planned | 9 | `go:TestMCPOverHTTP` | The MCP server runs on stdio (neopbx mcp) and over HTTP (POST /api/mcp). |
-| AI-22 | AI call scripts | planned | 10 |  |  |
-| AI-23 | Programmable extensions | planned | 10 |  |  |
-| AI-24 | Voicemail transcription in every installation | planned | 10 |  | No edition gates. |
+| AI-22 | AI call scripts | planned | 10 |  | Realtime voice agent as a script: needs a media worker (#600). |
+| AI-23 | Programmable extensions | planned | 10 |  | External audio for an app acting as an extension: #600. |
+| AI-24 | Voicemail transcription in every installation | done | 10 | `go:TestAVoicemailTranscriptIsMadeAndMailed`<br>`go:TestNothingLeavesTheServerWithTheServiceOff`<br>`e2e:finds a voicemail by what the caller said and shows its transcript and summary; axe finds nothing` | No edition gates: local transcription in every installation (speech.md). |
 
 ## Security (SEC)
 
@@ -550,12 +550,12 @@ it names exist and pass.
 | SEC-09 | Certificates | planned | 1 |  |  |
 | SEC-10 | Secure SIP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestDeviceHeldToEmergencyCallsStillReachesTheEmergencySink`<br>`go:TestTheTLSTransportTakesOnlyAEADSuites` | TLS for trunks and phones exists in core calling; TLS off, optional or required per device kind and trunk is built (docs/media.md), and a device that cannot meet it keeps emergency calls only. |
 | SEC-11 | SRTP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestProfilesThatNoDeviceCouldFollowAreRefused` | SDES SRTP off, optional or required per device kind, trunk and device is built (docs/media.md); the three 3CX modes are open (#436). |
-| SEC-12 | Encrypted tunnel | planned | 14 |  |  |
+| SEC-12 | Encrypted tunnel | done | 14 | `go:TestLinkOverQUICWithAPinnedCertificate`<br>`go:TestPairingCodesWorkOnceAndANewPairingCutsTheOldGatewayOff`<br>`go:TestTheStateFileIsPrivate`<br>`go:TestPairingNeedsHTTPSAndSaysWhatTheServerRefused` | The site tunnel is TLS 1.3 to a certificate pinned at pairing; the gateway's secret comes from a one-time code and is kept 0600 (docs/sbc.md). |
 | SEC-13 | Session tokens | planned | 0 |  |  |
 | SEC-14 | OAuth clients | planned | 9 |  |  |
 | SEC-15 | Firewall checker | planned | 7 |  |  |
 | SEC-16 | Backup encryption | planned | 7 | `go:TestRestoreRefusesAWrongPassphraseADamagedFileAndANewerVersion` | A passphrase encrypts the whole backup with age (#237). |
-| SEC-17 | Automatic security hotfixes | planned | 7 |  |  |
+| SEC-17 | Automatic security hotfixes | planned | 7 |  | The server looks for signed releases daily and mails new ones (docs/updates.md); installing them stays a person's choice, no automatic install. |
 | SEC-18 | Remote support access | planned | 7 |  |  |
 
 ## System administration (SYS)
@@ -571,19 +571,19 @@ it names exist and pass.
 | SYS-07 | Backup targets | planned | 7 | `go:TestFolderTarget`<br>`go:TestSFTPTarget`<br>`go:TestS3Target` | Folder, SFTP and S3-compatible targets (#237); FTP and SMB are #253. |
 | SYS-08 | Restore | planned | 7 | `go:TestARestoreBringsBackTheDatabaseKeysAndFiles`<br>`go:TestAnInterruptedRestoreLeavesTheInstallAsItWas` | Restore with a safety backup and a staged swap, across machines (#237); from a target is #251. |
 | SYS-09 | Backup by command line | planned | 7 | `go:TestTheLocalCommandsBackUpAndRestore` | neopbx-server backup and restore, neopbx-docker.sh backup and restore (#237). |
-| SYS-10 | Active-passive failover | planned | 7 |  |  |
+| SYS-10 | Active-passive failover | done | 7 | `go:TestAStandbyTakesOverWhenTheActiveServerStops`<br>`go:TestAStandbyWithoutTheAutomaticRuleOnlyReports`<br>`go:TestTheSettingsOfAStandbyCheck`<br>`go:TestTheStandbySettingsNeedTheRestoreRight`<br>`web:says the server is active, and a system admin without backup.restore gets no save`<br>`e2e:the standby tab says this server is active and checks the standby settings` | A passive standby that keeps itself current from the active server's scheduled backups, probes its health and takes over by command or an optional rule, with a hook for the address (docs/failover.md); no quorum. |
 | SYS-11 | Remote storage and archive | planned | 7 | `go:TestArchiveMovesOldRecordingsToTheTargetAndPlaysThemFromThere` | Recordings are copied or moved after N days to a backup target (folder, SFTP, S3) and played back from there; waits for the website docs page. |
 | SYS-12 | Recording storage | planned | 4 | `go:TestRetentionDeletesExpiredRecordings`<br>`go:TestEncryptedFilesAnswerRanges`<br>`go:TestEncryptedRecordingOpensWithTheKey` | Files in media/recordings, retention per rule or setting, encryption at rest with the server secret and the optional backup group are built; waits for the website docs page. |
 | SYS-13 | Disk protect mode | planned | 4 | `go:TestStorageFullSkipsTheRecordingAndNotTheCall` | A quota or too little free disk stops new recordings with a mail to the admins and never blocks a call; waits for the website docs page. |
-| SYS-14 | Maintenance purge | planned | 7 |  |  |
-| SYS-15 | Updates | planned | 7 |  |  |
-| SYS-16 | Alerts | planned | 7 | `go:TestNoticesGoOutAtMostOncePerInterval` | A mail to the admins when the attack protection blocks addresses, rate-limited (docs/security.md); the other alerts are open. |
+| SYS-14 | Maintenance purge | planned | 7 | `go:TestMeasureCountsFoldersRowsAndReadsEachRetention`<br>`web:lists each kind of data with its retention and where it is set`<br>`e2e:the storage tab lists the disks and each kind of data with its retention` | Each kind of data keeps its own retention, purged by the part that owns it, and System › Storage shows them in one place (docs/system.md); no one-off purge of all old data. |
+| SYS-15 | Updates | done | 7 | `go:TestNewestPicksTheChannelsNewestSignedRelease`<br>`go:TestAManifestNeedsAValidSignatureFromAKnownKey`<br>`go:TestInstallSwapsKeepsThePreviousBinaryAndAsksForARestart`<br>`go:TestStartupRollsBackAfterThreeFailedStarts`<br>`go:TestApplyPutsTheOldBinaryBackWhenTheNewOneDoesNotAnswer`<br>`go:TestTheUpdatesPageFindsARequestsAndCancelsAnInstall`<br>`go:TestADockerInstallNamesTheCommandAndNeverInstalls`<br>`go:TestSignWritesAManifestAndSumsTheServerAndInstallersAccept`<br>`web:offers the install of a newer release when the server can install it`<br>`e2e:the updates tab shows the running version and that this build cannot install releases` | Signed releases (ed25519 manifest, SHA-256), install with rollback, native update service, Docker shows the command (docs/updates.md); installs wait for the owner's release key. |
+| SYS-16 | Alerts | done | 7 | `go:TestSystemNotificationsMailEachTopicOncePerInterval`<br>`go:TestAlertSettingsRefuseWhatDoesNotCheckAndSendATest`<br>`go:TestTheWatcherWritesEachChangeOfTheDiskOnce`<br>`web:saves the topics and the extra addresses, one per line, each once`<br>`e2e:a test notification goes to the seeded extra address`<br>`e2e:a topic switched on is saved and shows after a reload` | Mails for trunk down, Asterisk lost, disk, certificate, backup failed, attack, updates and the standby server, rate-limited per event, on System › Notifications (docs/system.md). |
 | SYS-17 | Email server | planned | 7 | `e2e:shows the seeded mail server and outbox, and a test mail arrives`<br>`go:TestMailQueueRetriesAndSurvivesARestart`<br>`go:TestMailSettingsKeepThePasswordAndSendATestMail` | SMTP settings, a queue with retries, the test mail and the security notices are built; the docs page is open. |
-| SYS-18 | Email templates | planned | 7 |  |  |
+| SYS-18 | Email templates | done | 7 | `go:TestATextMayUseOnlyTheVariablesOfItsDefault`<br>`go:TestAnOverrideWinsOnlyInItsLanguage`<br>`go:TestAChangedMailTextGoesOutInItsLanguageOnly`<br>`web:a variable the default does not have blocks the save; a good change sends only that text`<br>`e2e:a changed mail text shows in the preview, is saved and taken back` | Every mail's texts per language with their variables and a preview, on one layout (System › Mail texts, docs/system.md). |
 | SYS-19 | Language and time zone | planned | 0 |  |  |
 | SYS-20 | Prompt sets | planned | 7 | `go:TestPromptsFromInstalledPacks` | Installed packs and prompt sets are in the API and command line (docs/prompts.md); switching the set per department and the console page are open. |
 | SYS-21 | Music on hold settings | planned | 1 | `go:TestUploadedClassPlaysItsFilesInOrder`<br>`go:TestMusicOnHoldThroughTheAPI`<br>`go:TestHoldPlaysTheUploadedClassOfTheHoldingPhone`<br>`e2e:a class made with its order of play takes an uploaded file` | Classes from packs and uploads, shuffled or in order, the default class and a class per department are built (docs/media.md). |
-| SYS-22 | Parameters | planned | 7 |  |  |
+| SYS-22 | Parameters | done | 7 | `go:TestParametersNameTheSourceAndHideSecrets`<br>`go:TestTheAdvancedSettingsSearchAndNameTheSource`<br>`web:lists the settings with their source and sends the search to the server`<br>`e2e:the advanced settings find a setting and say where its value comes from` | Read-only list of every documented setting with its value, source and whether it needs a restart (System › Advanced); environment settings change in the env file. |
 | SYS-23 | Network settings | planned | 1 |  | STUN, TURN and the ICE host candidates for web and app callers are on Settings › Media (docs/media.md); the server's NAT settings are on Settings › Network. |
 | SYS-24 | Codecs | planned | 1 | `go:TestMediaSettingsThroughTheAPI`<br>`e2e:a codec order and a STUN server save and stay after a reload` | Codec order per device kind, trunks and per device or trunk, with G.722 and Opus, is built (docs/media.md). |
 | SYS-25 | Dial code settings | planned | 3 | `go:TestFeatureCodesAreDataAndStayUnique` | Codes are changed and switched off through the API and CLI (PATCH /api/feature-codes); a console page is to come. |
@@ -594,7 +594,7 @@ it names exist and pass.
 | SYS-30 | Scheduler | planned | 7 |  |  |
 | SYS-31 | General options | planned | 7 |  | Limit call pickup: the pickup rule per department (presence.md). |
 | SYS-32 | Templates admin | planned | 7 |  |  |
-| SYS-33 | Licence page | planned | 7 |  | An about page with version and licence; there is no licence key. |
+| SYS-33 | Licence page | planned | 7 |  | The running version is on System › Updates; there is no licence key (NA-01). |
 | SYS-34 | Configuration at install | planned | 7 |  |  |
 | SYS-35 | Operating system updates | planned | 14 |  |  |
 | SYS-36 | Directory browser | planned | 7 |  |  |
@@ -624,16 +624,16 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| HOST-01 | Install on Debian | planned | 0 |  | Docker Compose (install.sh) or two systemd units (install.sh --native), docs/install.md; installing a signed release waits for #121. |
+| HOST-01 | Install on Debian | planned | 0 |  | Docker Compose (install.sh) or two systemd units (install.sh --native), docs/install.md; install.sh --release checks SHA256SUMS against the release key, which the owner has not made yet. |
 | HOST-02 | Install on Windows | deferred by owner | none |  | Linux only; Docker Desktop on Windows is for trying it out. |
 | HOST-03 | Virtualisation | planned | 14 |  |  |
 | HOST-04 | Proxmox auto-deployment | planned | 14 |  |  |
 | HOST-05 | Cloud marketplaces | planned | 14 |  |  |
 | HOST-06 | Hardware sizing | planned | 15 |  |  |
-| HOST-07 | Session border controller for remote sites | planned | 14 |  |  |
+| HOST-07 | Session border controller for remote sites | planned | 14 | `go:TestAPhoneBehindTheGatewayRegistersCallsAndFetchesItsFiles`<br>`go:TestCallsThroughTheGatewayCarryAudioBothWays`<br>`go:TestTheRelayPassesOnlyItsSitesDevicesToAsterisk`<br>`go:TestSitePairsAGatewayThroughTheAPI`<br>`web:adds a site with the default gateway settings`<br>`e2e:lists the seeded sites with their gateway and devices; axe finds nothing`<br>`e2e:a site shows its gateway, devices, the phones seen and those found by plug and play` | Remote sites with the neopbx-sbc gateway (docs/sbc.md): one outbound tunnel, phones on the LAN without port forwarding, provisioning passed through. Not done until audio between two office phones stays in the office (#635) and an end-to-end test runs through a real NAT that lets the gateway only connect out (#638); the current end-to-end test uses loopback addresses. |
 | HOST-08 | Session border controller cluster | planned | 14 |  |  |
-| HOST-09 | Session border controller remote settings | planned | 14 |  |  |
-| HOST-10 | Tunnel | planned | 14 |  |  |
+| HOST-09 | Session border controller remote settings | done | 14 | `go:TestSitePairsAGatewayThroughTheAPI`<br>`web:an edit sends the changed settings to the site`<br>`e2e:adds a site after a wrong port is named at its field`<br>`e2e:a pairing code comes with the line that installs and pairs the gateway` | The site's gateway settings (ports, plug and play, log level) are set in the console and reach a connected gateway at once (docs/sbc.md). |
+| HOST-10 | Tunnel | done | 14 | `go:TestLinkOverQUICWithAPinnedCertificate`<br>`go:TestLinkOverAWebSocket`<br>`go:TestTheGatewayFallsBackToTheWebSocketAndAnswers503WhileDown`<br>`go:TestBackoffGrowsWithAShareOfChance` | QUIC on UDP 443 with audio as datagrams, a WebSocket on the console's HTTPS port where UDP is blocked, reconnect with backoff (docs/sbc.md). |
 | HOST-11 | Split DNS and FQDN | planned | 14 |  |  |
 | HOST-12 | Port set | planned | 0 |  |  |
 | HOST-13 | Multi-tenant hosting | planned | 14 |  |  |

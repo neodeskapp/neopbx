@@ -1,0 +1,252 @@
+# Speech
+
+NeoPBX turns voicemail messages and call recordings into text, writes short summaries of them,
+lets people search what was said, and can speak texts. All of it goes through one interface with
+three roles, and each role has an engine an admin picks in **Settings › Speech**:
+
+| Role | Engines | Default |
+|---|---|---|
+| Speech to text (transcripts) | off, local (whisper.cpp on this server), OpenAI-compatible service | local |
+| Text generation (summaries) | off, OpenAI-compatible service | off |
+| Text to speech | off, OpenAI-compatible service | off |
+
+Audio and text never leave the server unless an admin sets a role to the service. The console
+says what goes where wherever a role is set to it, and the switch writes an audit entry
+(`speech.service_enabled`, `speech.service_disabled`).
+
+## The packages
+
+| Package | What it does |
+|---|---|
+| `speech` | The interface: `Transcriber`, `Generator`, `Speaker`, the registry of engines, the settings, WAV preparation (mono 16 kHz, one channel per party), word error rate for tests. |
+| `speech/whisper` | The local engine: runs `whisper-cli` as a helper process, installs the helper and the models. |
+| `speech/openai` | The engine for any service that speaks the OpenAI API, for all three roles. |
+| `speech/speechtest` | Speech samples for tests, made from the sound packs' own voices. |
+| `transcripts` | The features: the job queue, voicemail and recording transcripts, summaries, search. It fills the seams `voicemail.Transcriber` and `recording.Transcriber`. |
+| `console/routes/speech` | The API. |
+
+The registry makes an engine only for a role set to it (`speech.Registry.Engine`). With a role
+off, no factory runs, so nothing can be sent. `TestNothingLeavesTheServerWithTheServiceOff`
+proves it: with every role off or local, a full run of transcripts, summaries and speech makes no
+outbound connection.
+
+## The local engine
+
+The local engine is whisper.cpp's command line program, `whisper-cli`, run as a separate process
+for each job. It is not linked into the server, so a crash or a runaway model cannot take calls
+down. The server starts it through itself (`neopbx-server` re-executes with a marker) to set the
+limits first: a nice level, a CPU time limit from the time budget, a file size limit, and no core
+files.
+
+The helper and the models are optional downloads; the server image ships neither.
+
+- **The helper.** `docker/whisper/Dockerfile` builds `whisper-cli` from the whisper.cpp commit
+  `docker/whisper/source.env` pins, statically on Alpine, without CPU-specific tuning beyond
+  x86-64-v3 (AVX2, FMA, F16C, BMI2; arm64 needs nothing). `docker/whisper/build.sh` packs it with
+  whisper.cpp's MIT licence and a notice into `speech-whisper-<tag>-<arch>.tar.gz`. The workflow
+  "Speech engine" (`.github/workflows/speech-engine.yml`) builds amd64 and arm64, tests each build
+  on real speech, and on main publishes new builds into the server's package
+  (`ghcr.io/neodeskapp/neopbx:speech-whisper-<tag>-<arch>`) and pins their SHA-256 in
+  `neopbx-server/speech/whisper/engines.json`. The server installs only a pinned build.
+- **The models.** OpenAI's Whisper weights (MIT licence) in whisper.cpp's ggml format, from
+  whisper.cpp's model repository at a fixed revision, each pinned by size and SHA-256
+  (`speech/models.go`). Only multilingual models are offered; the larger two are quantised.
+
+| Model | Download | Memory while it runs | CPU time |
+|---|---|---|---|
+| tiny | 78 MB | about 400 MB | fast, least accurate |
+| base (default) | 148 MB | about 500 MB | fast |
+| small | 488 MB | about 1 GB | about as long as the audio, more on a small server |
+| medium-q5_0 | 539 MB | about 1.5 GB | several times the audio |
+| large-v3-turbo-q5_0 | 574 MB | about 1.7 GB | many times the audio without a GPU |
+
+The settings page shows what the server measured over its last jobs. As a reference, the tiny
+model took about 2 seconds for 16 seconds of speech on a GitHub amd64 runner and about 5 seconds
+on an arm64 runner.
+
+Installing: `POST /api/speech/models/{name}/install` (or `neopbx speech install <name>`, or the
+button on the settings page) downloads the helper if it is missing and then the model, checks each
+against its pin and swaps it in whole. The status route shows the progress. A server without
+internet access can be given the files by hand: put the archive's four files into
+`<data>/speech/engine/` and the model file into `<data>/speech/models/`. `DELETE
+/api/speech/models/{name}` removes a model.
+
+### Settings that keep calls first
+
+| Setting | Default | What it does |
+|---|---|---|
+| `local.threads` | 0 (half the cores, 1 to 8) | Threads per job. |
+| `local.nice` | 10 | The job's nice level, 0 to 19. |
+| `local.max_jobs` | 1 | Jobs at a time, 1 to 4. |
+| `local.time_budget_seconds` | 600 | A job that runs longer is stopped and fails with `time_budget`. |
+| `local.max_audio_seconds` | 3600 | Longer audio is not transcribed (`too_long`). |
+
+The queue holds at most 500 jobs and runs voicemail before recordings, so a caller's message is
+not stuck behind a long recording. Jobs that were waiting when the server stopped are queued again
+when it starts.
+
+### Language
+
+`language` is empty by default: each voicemail box's prompt language, and the server's language
+for recordings. `auto` lets the engine detect it, which takes longer. A two-letter code fixes it.
+The transcript keeps the language the engine heard.
+
+### Word times
+
+The local engine asks whisper.cpp for token times and keeps a time for every word
+(`segments[].words`). They cost nothing extra and the console uses the segment times.
+
+## The OpenAI-compatible service
+
+Any service that offers `/audio/transcriptions`, `/chat/completions` and `/audio/speech` the way
+OpenAI does: OpenAI itself, another cloud, or a model server in the admin's own network (for
+example a local text model for summaries; NeoPBX ships none).
+
+| Setting | Default | What it does |
+|---|---|---|
+| `service.base_url` | empty | The API's base address, `https://...`; `http` only with private addresses allowed. |
+| `api_key` | empty | Write-only. Sealed with the server secret; answers say only `api_key_set`. Changing the address needs the key again, so a stored key never goes to a new host. |
+| `service.speech_to_text_model`, `text_model`, `text_to_speech_model`, `voice` | empty | The service's names. |
+| `service.allow_private` | false | Lets the address be a private, loopback or VPN address, for a server of one's own. Link-local addresses and cloud metadata services stay closed. |
+| `service.timeout_seconds` | 120 | Per request, 5 to 1800. |
+| `service.max_upload_bytes` | 25 MiB | Larger audio is not sent (`too_large`). |
+| `service.retries` | 2 | Retries after a passing failure (connection, 429, 5xx), with backoff. |
+
+Every connection goes through the server's SSRF guard (`console/ssrfguard`), which checks the
+address after DNS resolution and on every redirect. Answers have size limits too.
+`POST /api/speech/check` asks the service for its models, to check the address and the key.
+
+## Features
+
+### Voicemail transcripts
+
+With `transcribe_voicemail` on and an engine ready, a new message is queued at once. The mail
+about it waits for the transcript and then carries it under "What the caller said". If the
+transcript fails, or the engine is gone, the mail goes without it. The console shows the
+transcript and the summary in the message's sheet.
+
+### Recording transcripts
+
+With `transcribe_recordings` on (off by default), each ready recording is queued. A stereo
+recording is split into its channels and each is transcribed on its own; the segments are merged
+by time and keep their channel, and the console names the speaker of each channel from the
+recording's parties. A mixed recording has channel 0.
+
+Anyone who may listen to a message or a recording may ask for a transcript of it on demand
+(`POST /api/speech/voicemail/{id}/transcribe`, `/api/speech/recordings/{id}/transcribe`).
+
+### Summaries
+
+Summaries are off by default. `text_generation` names the engine, `summarize_voicemail` and
+`summarize_recordings` switch them on, and `summary_department_ids` lists the departments that
+get them (a message's department is its box's, a recording's is its own). `summary_prompt`
+replaces the built-in instructions, up to 8000 characters; empty takes the built-in ones. A
+summary is kept up to 8000 characters.
+
+### Search
+
+`GET /api/speech/search?q=&source=&limit=&offset=` searches the transcripts a person may listen
+to: the voicemail boxes and recordings of their own extension, the shared boxes they are a member
+of, and the departments their `voicemail.view` and `recording.view` grants reach. In multi-company
+mode a department is a company, so a search never crosses companies. Each hit has a snippet around
+the first match. The console page is **Transcripts** (`/transcripts`).
+
+### Text to speech
+
+The prompts of the phone system are spoken from the sound packs ([prompts.md](prompts.md)); they
+need no engine. The text-to-speech role is for texts made while a call runs. Today only the
+service fills it; `POST /api/speech/speak` speaks a text as a WAV file for the settings page's
+"Listen".
+
+### Call flows
+
+`transcripts.FlowSpeech` is the call flow designer's speech engine (`callflows.Speech`,
+[call-flows.md](call-flows.md)):
+
+- Text items of play, menu, input and speech input are spoken by the text-to-speech engine,
+  turned into 8 kHz WAV and kept in `<media>/speech-cache/`, named by a hash of the engine, the
+  model, the voice, the language and the text, so a text is spoken once. Files not used for 30
+  days are removed. Texts are cut at 1000 characters. With text to speech off a text item is left
+  out.
+- Speech input records the caller, and the speech-to-text engine turns the recording (at most two
+  minutes, read only from Asterisk's recording folder) into free text in the flow's variable;
+  conditions match it. Without a ready engine the component takes `error` before it listens.
+- The designer's catalogue and check say whether each engine is ready.
+
+## Privacy, rights and retention
+
+- Transcripts and summaries live next to the message or recording they were made of
+  (`speech_results`, deleted with its row), so they follow its rights, its retention and its
+  deletion. A deleted message or recording takes its transcript with it.
+- Reading a transcript checks the same rights as playing the audio, and writes
+  `speech.transcript_read`, as playing a recording does.
+- Nothing is sent anywhere by default: transcription is local, the other roles are off.
+
+## The API and the command line
+
+| Route | Command | Permission |
+|---|---|---|
+| `GET /api/speech/settings` | `neopbx speech settings` | `server.config` |
+| `PATCH /api/speech/settings` | `neopbx speech set` | `server.config`, step-up from a browser |
+| `GET /api/speech/status` | `neopbx speech status` | `server.config` |
+| `GET /api/speech/models` | `neopbx speech models` | `server.config` |
+| `POST /api/speech/models/{name}/install` | `neopbx speech install` | `server.config`, step-up from a browser |
+| `DELETE /api/speech/models/{name}` | `neopbx speech remove-model` | `server.config`, step-up from a browser |
+| `POST /api/speech/check` | `neopbx speech check` | `server.config` |
+| `POST /api/speech/speak` | `neopbx speech speak` | `server.config` |
+| `GET /api/speech/search` | `neopbx speech search` | signed in; results by the rules above |
+| `GET /api/speech/voicemail/{id}` | `neopbx speech voicemail` | who may hear the message |
+| `POST /api/speech/voicemail/{id}/transcribe` | `neopbx speech transcribe-voicemail` | who may hear the message |
+| `POST /api/speech/voicemail/{id}/summarize` | `neopbx speech summarize-voicemail` | who may hear it, in a department with summaries |
+| `GET /api/speech/recordings/{id}` | `neopbx speech recording` | who may hear the recording |
+| `POST /api/speech/recordings/{id}/transcribe` | `neopbx speech transcribe-recording` | who may hear the recording |
+| `POST /api/speech/recordings/{id}/summarize` | `neopbx speech summarize-recording` | who may hear it, in a department with summaries |
+
+Audit actions: `speech.settings_updated`, `speech.service_enabled`, `speech.service_disabled`,
+`speech.model_installed`, `speech.model_removed`, `speech.transcript_requested`,
+`speech.summary_requested`, `speech.transcript_read`.
+
+## Tests
+
+- `speech/speech_test.go`: the registry makes only the chosen engine, settings checks, channel
+  splitting and merging, word error rate.
+- `speech/openai/openai_test.go`: the service engine against a fake endpoint: segments and words,
+  retries of passing failures only, size limits, private addresses only with the admin's allow,
+  the three roles.
+- `speech/whisper/whisper_test.go`: the helper's output, its limits and time budget with a fake
+  helper, installs against their pins.
+- `speech/whisper/real_test.go`: the real helper on speech the sound packs' voices say, in English
+  and German, with a word error rate bound, language and word times, and a stereo recording whose
+  channels stay apart. It runs in the workflow "Speech engine" with the tiny model; locally:
+
+  ```sh
+  docker/whisper/build.sh /tmp/speech-engine
+  docker/fetch-sounds.sh neopbx-server/prompts/packs.json /tmp/packs
+  cd neopbx-server
+  NEOPBX_TEST_SPEECH_ARCHIVE=$(ls /tmp/speech-engine/*.tar.gz) NEOPBX_TEST_SOUND_PACKS=/tmp/packs \
+    go test -count=1 -run TestLocalEngine ./speech/whisper/
+  ```
+
+- `transcripts/transcripts_test.go`: the queue (one job at a time, voicemail first, restart),
+  stereo recordings, summaries per department, the sealed key, deletion with the source, search
+  scoping, and no connection with the service off.
+- `transcripts/flowspeech_test.go` and `callflows`' `TestSpeechInputThatCannotListenTakesTheErrorPortAtOnce`:
+  call flows speak through the settings' engine, cache the result, and listen only with a ready engine.
+- `voicemail/transcript_test.go`: the mail waits for the transcript, and goes without it when it
+  fails.
+- `console/speech_routes_test.go`: the routes through the real handler: settings, step-up and
+  audit, the key never shown, transcripts following the rights of their recording and box.
+- The contract suite's group `speech`; `web-ui/tests/unit/speech`.
+
+## What is not there yet
+
+- A local text generation engine and a local text-to-speech engine at run time (#603). Summaries
+  and speech need the service for now; a local model server works through it with private
+  addresses allowed.
+- A small grammar for speech input: it gives free text, which the flow's conditions match.
+- Realtime voice agents (receptionist, personal assistant, customer service agent), knowledge
+  sources, spam screening and the other rows of 3CX's AI agents (#600). They need a media worker
+  on ARI External Media.
+- Sentiment scores per call (#601).
+- Switching recording transcripts per extension and per queue (#602).
+- The web caller has no voicemail view yet, so it shows no transcripts (#604).

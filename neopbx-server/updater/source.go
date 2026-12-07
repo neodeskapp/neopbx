@@ -1,0 +1,243 @@
+package updater
+
+import (
+	"context"
+	"crypto/ed25519"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+)
+
+// DefaultSource is the GitHub API address of the product's repository.
+const DefaultSource = "https://api.github.com/repos/neodeskapp/neopbx"
+
+// The channels.
+const (
+	ChannelStable     = "stable"
+	ChannelPrerelease = "prerelease"
+)
+
+// ErrSource is the error of a release source that cannot be reached or
+// answers what it should not.
+var ErrSource = errors.New("the release source does not answer")
+
+// Release is a release found at the source, its manifest checked.
+type Release struct {
+	Tag      string    `json:"tag"`
+	Version  string    `json:"version"`
+	Manifest *Manifest `json:"-"`
+	// PageURL is the release's page with its notes.
+	PageURL string `json:"page_url"`
+	// assets are the downloads by file name.
+	assets map[string]string
+}
+
+// Asset is the download address of one of the release's files.
+func (r *Release) Asset(name string) (string, bool) {
+	u, ok := r.assets[name]
+	return u, ok
+}
+
+// Source finds releases. Base is the repository's API address; a test
+// passes its own server.
+type Source struct {
+	Base   string
+	Client *http.Client
+	Keys   []ed25519.PublicKey
+}
+
+// CheckBase checks a source address: https, or http on a loopback
+// address for tests.
+func CheckBase(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return errors.New("not an address")
+	}
+	if u.Scheme == "https" {
+		return nil
+	}
+	if u.Scheme == "http" {
+		if ip := net.ParseIP(u.Hostname()); ip != nil && ip.IsLoopback() {
+			return nil
+		}
+	}
+	return errors.New("not https")
+}
+
+func (s Source) client() *http.Client {
+	if s.Client != nil {
+		return s.Client
+	}
+	return &http.Client{Timeout: 2 * time.Minute}
+}
+
+type ghRelease struct {
+	Tag        string `json:"tag_name"`
+	Draft      bool   `json:"draft"`
+	Prerelease bool   `json:"prerelease"`
+	HTMLURL    string `json:"html_url"`
+	Assets     []struct {
+		Name string `json:"name"`
+		URL  string `json:"browser_download_url"`
+	} `json:"assets"`
+}
+
+// Newest finds the newest release of a channel whose manifest is signed
+// with one of the keys and newer than current. It answers nil when there
+// is none. A release whose signature does not check is an error, not a
+// release that is skipped: someone replaced its files.
+func (s Source) Newest(ctx context.Context, channel, current string) (*Release, error) {
+	if err := CheckBase(s.Base); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrSource, err)
+	}
+	var list []ghRelease
+	if err := s.getJSON(ctx, strings.TrimSuffix(s.Base, "/")+"/releases?per_page=30", &list); err != nil {
+		return nil, err
+	}
+	var best *ghRelease
+	bestVersion := ""
+	for i := range list {
+		r := &list[i]
+		v := strings.TrimPrefix(r.Tag, "v")
+		if r.Draft || (r.Prerelease && channel != ChannelPrerelease) || !versionPattern.MatchString(v) {
+			continue
+		}
+		if bestVersion != "" {
+			if c, _ := Compare(v, bestVersion); c <= 0 {
+				continue
+			}
+		} else if c, ok := Compare(v, current); ok && c <= 0 {
+			// A build that is no release ("dev") takes any release.
+			continue
+		}
+		best, bestVersion = r, v
+	}
+	if best == nil {
+		return nil, nil
+	}
+	rel := &Release{Tag: best.Tag, Version: bestVersion, PageURL: best.HTMLURL, assets: map[string]string{}}
+	for _, a := range best.Assets {
+		rel.assets[a.Name] = a.URL
+	}
+	data, err := s.fetch(ctx, rel, ManifestName, maxManifestBytes)
+	if err != nil {
+		return nil, err
+	}
+	sig, err := s.fetch(ctx, rel, ManifestSigName, 1024)
+	if err != nil {
+		return nil, err
+	}
+	m, err := Verify(data, sig, s.Keys)
+	if err != nil {
+		return nil, err
+	}
+	if m.Version != rel.Version {
+		return nil, fmt.Errorf("%w: the tag says %s, the manifest %s", ErrBadManifest, rel.Version, m.Version)
+	}
+	rel.Manifest = m
+	return rel, nil
+}
+
+// Exact finds the release of one version and checks its manifest.
+func (s Source) Exact(ctx context.Context, version string) (*Release, error) {
+	if err := CheckBase(s.Base); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrSource, err)
+	}
+	if !versionPattern.MatchString(version) {
+		return nil, fmt.Errorf("%w: version %q", ErrBadManifest, version)
+	}
+	var r ghRelease
+	if err := s.getJSON(ctx, strings.TrimSuffix(s.Base, "/")+"/releases/tags/v"+url.PathEscape(version), &r); err != nil {
+		return nil, err
+	}
+	rel := &Release{Tag: r.Tag, Version: version, PageURL: r.HTMLURL, assets: map[string]string{}}
+	for _, a := range r.Assets {
+		rel.assets[a.Name] = a.URL
+	}
+	data, err := s.fetch(ctx, rel, ManifestName, maxManifestBytes)
+	if err != nil {
+		return nil, err
+	}
+	sig, err := s.fetch(ctx, rel, ManifestSigName, 1024)
+	if err != nil {
+		return nil, err
+	}
+	m, err := Verify(data, sig, s.Keys)
+	if err != nil {
+		return nil, err
+	}
+	if m.Version != version {
+		return nil, fmt.Errorf("%w: asked for %s, the manifest says %s", ErrBadManifest, version, m.Version)
+	}
+	rel.Manifest = m
+	return rel, nil
+}
+
+func (s Source) getJSON(ctx context.Context, address string, into any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrSource, err)
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "neopbx-server")
+	res, err := s.client().Do(req)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrSource, err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("%w: HTTP %d", ErrSource, res.StatusCode)
+	}
+	if err := json.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(into); err != nil {
+		return fmt.Errorf("%w: %v", ErrSource, err)
+	}
+	return nil
+}
+
+func (s Source) fetch(ctx context.Context, rel *Release, name string, limit int64) ([]byte, error) {
+	address, ok := rel.Asset(name)
+	if !ok {
+		return nil, fmt.Errorf("%w: the release has no %s", ErrBadManifest, name)
+	}
+	body, err := s.open(ctx, address)
+	if err != nil {
+		return nil, err
+	}
+	defer body.Close()
+	data, err := io.ReadAll(io.LimitReader(body, limit+1))
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrSource, err)
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("%w: %s is too large", ErrBadManifest, name)
+	}
+	return data, nil
+}
+
+// open starts a download; the address must be https (or loopback http,
+// like the source).
+func (s Source) open(ctx context.Context, address string) (io.ReadCloser, error) {
+	if err := CheckBase(address); err != nil && !strings.HasPrefix(address, "https://") {
+		return nil, fmt.Errorf("%w: download address %v", ErrSource, err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrSource, err)
+	}
+	req.Header.Set("User-Agent", "neopbx-server")
+	res, err := s.client().Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrSource, err)
+	}
+	if res.StatusCode != http.StatusOK {
+		res.Body.Close()
+		return nil, fmt.Errorf("%w: HTTP %d for a download", ErrSource, res.StatusCode)
+	}
+	return res.Body, nil
+}

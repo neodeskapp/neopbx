@@ -1,0 +1,204 @@
+/**
+ * The System page's logic without the DOM (unit tested): which tab an
+ * address opens, what the update status says, the words of a disk and an
+ * area, the extra recipients of the notifications, the changed texts of a
+ * mail and what the standby server says.
+ */
+
+import type {
+	AlertTopicKey,
+	AreaKey,
+	MailTemplateText,
+	Standby,
+	StorageArea,
+	UpdateStatus
+} from '#lib/api/system.ts';
+
+export const TABS = ['updates', 'storage', 'alerts', 'mail', 'advanced', 'standby'] as const;
+export type TabId = (typeof TABS)[number];
+
+export const TAB_KEY: Readonly<Record<TabId, string>> = {
+	updates: 'system.tab_updates',
+	storage: 'system.tab_storage',
+	alerts: 'system.tab_alerts',
+	mail: 'system.tab_mail',
+	advanced: 'system.tab_advanced',
+	standby: 'system.tab_standby'
+};
+
+/** ?tab= to a tab: anything else is Updates */
+export function parseTab(raw: string | null | undefined): TabId {
+	const name = String(raw ?? '').toLowerCase();
+	return (TABS as readonly string[]).includes(name) ? (name as TabId) : 'updates';
+}
+
+/** The address of a tab */
+export function tabHref(tab: TabId): string {
+	return tab === 'updates' ? '/system' : `/system?tab=${tab}`;
+}
+
+type Tone = 'good' | 'waiting' | 'neutral' | 'warning' | 'danger';
+
+export interface Said {
+	key: string;
+	vars?: Record<string, string>;
+	tone: Tone;
+}
+
+/** The sentence at the top of the Updates tab */
+export function updateSummary(s: UpdateStatus): Said {
+	if (s.state === 'restarting') return { key: 'system.updates.restarting', tone: 'waiting' };
+	if (s.state === 'requested')
+		return { key: 'system.updates.requested', vars: { version: s.requested_version }, tone: 'waiting' };
+	if (s.check_error === 'update_bad_signature')
+		return { key: 'system.updates.bad_signature', tone: 'danger' };
+	if (s.check_error) return { key: 'system.updates.check_failed', tone: 'warning' };
+	if (s.available)
+		return { key: 'system.updates.available', vars: { version: s.available.version }, tone: 'warning' };
+	if (!s.checked_at) return { key: 'system.updates.not_checked', tone: 'neutral' };
+	return { key: 'system.updates.up_to_date', tone: 'good' };
+}
+
+export const OUTCOME_KEY: Readonly<Record<'installed' | 'rolled_back' | 'failed', string>> = {
+	installed: 'system.updates.outcome_installed',
+	rolled_back: 'system.updates.outcome_rolled_back',
+	failed: 'system.updates.outcome_failed'
+};
+
+export const CHANNEL_KEY: Readonly<Record<'stable' | 'prerelease', string>> = {
+	stable: 'system.updates.channel_stable',
+	prerelease: 'system.updates.channel_prerelease'
+};
+
+export const KIND_KEY: Readonly<Record<'binary' | 'native' | 'docker', string>> = {
+	binary: 'system.updates.kind_binary',
+	native: 'system.updates.kind_native',
+	docker: 'system.updates.kind_docker'
+};
+
+export const DISK_TONE: Readonly<Record<'ok' | 'low' | 'full', Tone>> = {
+	ok: 'good',
+	low: 'warning',
+	full: 'danger'
+};
+export const DISK_KEY: Readonly<Record<'ok' | 'low' | 'full', string>> = {
+	ok: 'system.storage.disk_ok',
+	low: 'system.storage.disk_low',
+	full: 'system.storage.disk_full'
+};
+
+export const AREA_KEY: Readonly<Record<AreaKey, string>> = {
+	database: 'system.storage.area_database',
+	recordings: 'system.storage.area_recordings',
+	voicemail: 'system.storage.area_voicemail',
+	fax: 'system.storage.area_fax',
+	backups: 'system.storage.area_backups',
+	prompts: 'system.storage.area_prompts',
+	call_journal: 'system.storage.area_call_journal',
+	event_log: 'system.storage.area_event_log'
+};
+
+/** How long an area keeps its data, as a key and its values */
+export function retentionSaid(a: StorageArea): { key: string; vars?: Record<string, number> } {
+	if (a.retention_days === null) return { key: 'system.storage.retention_none' };
+	if (a.key === 'backups') {
+		const count = a.retention_count ?? 0;
+		if (count > 0 && a.retention_days > 0)
+			return { key: 'system.storage.retention_backups', vars: { count, days: a.retention_days } };
+		if (count > 0) return { key: 'system.storage.retention_backups_count', vars: { count } };
+	}
+	if (a.retention_days === 0) return { key: 'system.storage.retention_forever' };
+	return { key: 'system.storage.retention_days', vars: { days: a.retention_days } };
+}
+
+export const TOPIC_KEY: Readonly<Record<AlertTopicKey, { label: string; hint: string }>> = {
+	trunk_down: { label: 'system.alerts.topic_trunk_down', hint: 'system.alerts.topic_trunk_down_hint' },
+	asterisk: { label: 'system.alerts.topic_asterisk', hint: 'system.alerts.topic_asterisk_hint' },
+	disk: { label: 'system.alerts.topic_disk', hint: 'system.alerts.topic_disk_hint' },
+	certificate: { label: 'system.alerts.topic_certificate', hint: 'system.alerts.topic_certificate_hint' },
+	backup_failed: {
+		label: 'system.alerts.topic_backup_failed',
+		hint: 'system.alerts.topic_backup_failed_hint'
+	},
+	attack: { label: 'system.alerts.topic_attack', hint: 'system.alerts.topic_attack_hint' },
+	updates: { label: 'system.alerts.topic_updates', hint: 'system.alerts.topic_updates_hint' },
+	failover: { label: 'system.alerts.topic_failover', hint: 'system.alerts.topic_failover_hint' }
+};
+
+/** The extra recipients typed one per line or separated by commas, each once */
+export function parseAddresses(text: string): string[] {
+	const out: string[] = [];
+	for (const part of text.split(/[\s,;]+/)) {
+		const a = part.trim();
+		if (a && !out.some((x) => x.toLowerCase() === a.toLowerCase())) out.push(a);
+	}
+	return out;
+}
+
+/** A rough check of an address, the server checks it again */
+export function looksLikeAddress(a: string): boolean {
+	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a);
+}
+
+/** The last part of a text's key: what the text is in its mail ("subject", "lead") */
+export function textName(key: string): string {
+	return key.slice(key.lastIndexOf('.') + 1);
+}
+
+/** The kind of a text by its name, for its label: subject, lead, button, fact, greeting, footer or other */
+export function textKind(key: string): string {
+	const n = textName(key);
+	if (n.startsWith('subject')) return 'system.mail.text_subject';
+	if (n.startsWith('lead')) return 'system.mail.text_lead';
+	if (n === 'action' || n === 'open_console') return 'system.mail.text_button';
+	if (n.startsWith('fact')) return 'system.mail.text_fact';
+	if (n.startsWith('greeting')) return 'system.mail.text_greeting';
+	if (n.startsWith('footer')) return 'system.mail.text_footer';
+	return 'system.mail.text_other';
+}
+
+/** The texts whose draft differs from what is saved; "" takes a change back */
+export function changedTexts(
+	saved: readonly MailTemplateText[],
+	draft: Readonly<Record<string, string>>
+): Record<string, string> {
+	const out: Record<string, string> = {};
+	for (const t of saved) {
+		const next = (draft[t.key] ?? t.text).trim() === t.default.trim() ? '' : (draft[t.key] ?? t.text);
+		if (next !== t.text) out[t.key] = next;
+	}
+	return out;
+}
+
+/** {variables} a text uses that its default does not have */
+export function unknownVariables(text: string, allowed: readonly string[]): string[] {
+	const out: string[] = [];
+	for (const m of text.matchAll(/\{([a-z_]+)\}/g)) {
+		const name = m[1] ?? '';
+		if (!allowed.includes(name) && !out.includes(name)) out.push(name);
+	}
+	return out;
+}
+
+export const ACTIVE_TONE: Readonly<Record<'up' | 'down' | 'unknown', Tone>> = {
+	up: 'good',
+	down: 'danger',
+	unknown: 'neutral'
+};
+export const ACTIVE_KEY: Readonly<Record<'up' | 'down' | 'unknown', string>> = {
+	up: 'system.standby.active_up',
+	down: 'system.standby.active_down',
+	unknown: 'system.standby.active_unknown'
+};
+
+/** The sentence at the top of the Standby tab */
+export function standbySummary(s: Standby): Said {
+	if (s.role === 'active')
+		return s.running
+			? { key: 'system.standby.summary_restart_active', tone: 'warning' }
+			: { key: 'system.standby.summary_active', tone: 'neutral' };
+	if (!s.running) return { key: 'system.standby.summary_restart_standby', tone: 'warning' };
+	if (s.state.sync_error) return { key: 'system.standby.summary_sync_failed', tone: 'danger' };
+	if (!s.state.backup_id) return { key: 'system.standby.summary_no_backup', tone: 'waiting' };
+	return { key: 'system.standby.summary_ready', vars: { version: s.state.backup_version }, tone: 'good' };
+}

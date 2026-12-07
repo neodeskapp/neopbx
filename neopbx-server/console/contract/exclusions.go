@@ -52,6 +52,10 @@ var matrixVolatile = map[string][]string{
 	// The server writes events of its own start into the event log
 	"GET /api/event-log":        {"data.items", "data.total"},
 	"GET /api/event-log/export": {"$"},
+	// A widget's public key is random; whether a seeded visitor is still
+	// on the site depends on how long ago the seed ran
+	"GET /api/live-chat/widgets":  {"data.items[*].public_key"},
+	"GET /api/live-chat/visitors": {"data.items[*].active"},
 	// A report's period is the last seven days
 	"GET /api/reports/{id}": {"?data.from", "?data.to"},
 	// The address of the texts carries their revision, which changes with
@@ -71,6 +75,9 @@ var matrixVolatile = map[string][]string{
 	// The seeded lookup provider NeoDesk asks the test stack's fake
 	// NeoDesk, on a port that changes from run to run
 	"GET /api/lookup/providers": {"data.items[*].base_url"},
+	// The speech status names the server's CPU: whether it can run the
+	// local engine and how many threads a job takes
+	"GET /api/speech/status": {"data.default_threads", "data.local.cpu_supported", "data.local.arch"},
 	// Each server makes its own self-signed certificate at the first start
 	"GET /api/certificates": certificateVolatile,
 	// Meeting links and numbers are random, new for each meeting
@@ -94,6 +101,12 @@ var matrixVolatile = map[string][]string{
 	"GET /api/recordings/settings":   {"data.storage.free_bytes"},
 	"PATCH /api/recordings/settings": {"data.storage.free_bytes"},
 	"GET /api/recordings":            {"data.items[*].sha256"},
+	// The disks of the machine and what the instance's data takes
+	"GET /api/system/storage":          {"data.measured_at", "data.disks", "data.areas"},
+	"POST /api/system/storage/measure": {"data.measured_at", "data.disks", "data.areas"},
+	// The instance's port and folders, and the database's address on
+	// PostgreSQL
+	"GET /api/system/parameters": {"data.items[*].value", "data.items[*].set", "data.items[*].source"},
 }
 
 // certificateVolatile are the parts of a certificate status that differ
@@ -104,6 +117,8 @@ var certificateVolatile = []string{"data.active", "data.sources"}
 // matrixVolatileHeaders are headers of a matrix route that only have to
 // be present.
 var matrixVolatileHeaders = map[string][]string{
-	// The export's file name holds the day it was made
-	"GET /api/calls/export": {"Content-Disposition"},
+	// The exports' file names hold the day they were made
+	"GET /api/calls/export":     {"Content-Disposition"},
+	"GET /api/event-log/export": {"Content-Disposition"},
+	"GET /api/phonebook/export": {"Content-Disposition"},
 }

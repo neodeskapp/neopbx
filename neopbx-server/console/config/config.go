@@ -101,6 +101,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_HTTP_PORT", Default: "80", About: "Port that answers ACME's challenges and sends the rest to HTTPS; 0 for none."},
 	{Env: "NEOPBX_PROVISIONING_PORT", Default: "0", About: "HTTPS port for desk phones only, which asks for their device certificates; 0 for none."},
 	{Env: "NEOPBX_PROVISIONING_HTTP_PORT", Default: "0", About: "Plain HTTP port for desk phones only, for the files without secrets; 0 for none."},
+	{Env: "NEOPBX_SITES_TUNNEL_PORT", Default: "443", About: "UDP port of the remote site gateways' QUIC tunnel; 0 for none (gateways then use the WebSocket)."},
 	{Env: "NEOPBX_CERT_SOURCE", Default: "self_signed", About: "Where the certificate comes from: acme, uploaded, files or self_signed.", Saved: "certs.source"},
 	{Env: "NEOPBX_CERT_FILE", About: "Certificate file (PEM, with its chain) of the source files.", Saved: "certs.cert_file"},
 	{Env: "NEOPBX_CERT_KEY_FILE", About: "Private key file (PEM) of the source files.", Saved: "certs.key_file"},
@@ -122,6 +123,11 @@ var Settings = []Setting{
 	{Env: "NEOPBX_BACKUP_DIR", About: "Folder of the server's backups (default DATA_DIR/backups)."},
 	{Env: "NEOPBX_POSTGRES_BIN_DIR", About: "Folder with pg_dump and psql for backups of a PostgreSQL database (default: PATH)."},
 	{Env: "NEOPBX_BACKUP_UPLOAD_MAX_BYTES", Default: "21474836480", About: "Largest backup file the console takes as an upload."},
+	{Env: "NEOPBX_UPDATE_SOURCE", Default: "https://api.github.com/repos/neodeskapp/neopbx", About: "GitHub API address of the repository releases come from."},
+	{Env: "NEOPBX_UPDATE_CHANNEL", Default: "stable", About: "Releases to offer: stable, or prerelease for release candidates too.", Saved: "updates.channel"},
+	{Env: "NEOPBX_UPDATE_CHECK", Default: "on", About: "Off stops the daily look for a new release.", Saved: "updates.check"},
+	{Env: "NEOPBX_DISK_EVENTS", Default: "on", About: "Off keeps the disk watcher from writing storage.low, storage.full and storage.ok, for test servers on a shared disk."},
+	{Env: "NEOPBX_INSTALL_KIND", Default: "auto", About: "How this server is installed and updated: auto, binary, native or docker."},
 	{Env: "NEOPBX_MEETINGS", Default: "off", About: "On runs video meetings through the SFU next to the server (docs/meetings.md)."},
 	{Env: "NEOPBX_MEETINGS_SFU_URL", Default: "http://127.0.0.1:7880", About: "The SFU's HTTP address, on a loopback address; browsers reach it through the server."},
 	{Env: "NEOPBX_MEETINGS_EVENTS_PORT", Default: "3378", About: "Port on 127.0.0.1 where the server takes the SFU's events."},
@@ -244,14 +250,17 @@ type Config struct {
 	// desk phones only, 0 for none.
 	ProvisioningPort     int
 	ProvisioningHTTPPort int
-	CertSource           string
-	CertFile             string
-	CertKeyFile          string
-	CertWarnDays         int
-	ACMEDirectory        string
-	ACMEEmail            string
-	ACMEChallenge        string
-	ACMECAFile           string
+	// SitesTunnelPort is the UDP port of the gateways' QUIC tunnel
+	// (docs/sbc.md), 0 for none.
+	SitesTunnelPort int
+	CertSource      string
+	CertFile        string
+	CertKeyFile     string
+	CertWarnDays    int
+	ACMEDirectory   string
+	ACMEEmail       string
+	ACMEChallenge   string
+	ACMECAFile      string
 	// Sign-in and sessions (console/authn reads the saved values again
 	// at use, so a change in the console applies at once).
 	SessionIdleSeconds int64
@@ -285,6 +294,17 @@ type Config struct {
 	BackupUploadMaxBytes int64
 	// Meetings are the settings of video meetings (meetings.go).
 	Meetings Meetings
+
+	// UpdateSource is the releases' API address, UpdateChannel stable or
+	// prerelease, UpdateCheck the daily look for a release, InstallKind
+	// auto, binary, native or docker (package updater).
+	UpdateSource  string
+	UpdateChannel string
+	UpdateCheck   bool
+	InstallKind   string
+	// DiskEvents lets the disk watcher write its event log entries
+	// (package storage).
+	DiskEvents bool
 
 	// getenv is the environment Load read, for Reload.
 	getenv func(string) string
@@ -573,6 +593,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 
 		ProvisioningPort:     int(r.number("NEOPBX_PROVISIONING_PORT", 0, 65535)),
 		ProvisioningHTTPPort: int(r.number("NEOPBX_PROVISIONING_HTTP_PORT", 0, 65535)),
+		SitesTunnelPort:      int(r.number("NEOPBX_SITES_TUNNEL_PORT", 0, 65535)),
 		CertWarnDays:         int(r.number("NEOPBX_CERT_WARN_DAYS", 0, 365)),
 		ACMEEmail:            r.text("NEOPBX_ACME_EMAIL"),
 		ACMECAFile:           r.text("NEOPBX_ACME_CA_FILE"),
@@ -589,6 +610,11 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 
 		EnvFile:              r.text("NEOPBX_ENV_FILE"),
 		BackupUploadMaxBytes: r.number("NEOPBX_BACKUP_UPLOAD_MAX_BYTES", 1<<20, 1<<42),
+		UpdateSource:         r.text("NEOPBX_UPDATE_SOURCE"),
+		UpdateChannel:        r.oneOf("NEOPBX_UPDATE_CHANNEL", "stable", "prerelease"),
+		UpdateCheck:          r.on("NEOPBX_UPDATE_CHECK"),
+		InstallKind:          r.oneOf("NEOPBX_INSTALL_KIND", "auto", "binary", "native", "docker"),
+		DiskEvents:           r.on("NEOPBX_DISK_EVENTS"),
 	}
 	c.AsteriskARIURL, c.ARIHost, c.ARIPort = r.ariURL("NEOPBX_ASTERISK_ARI_URL")
 	r.certSettings(c)

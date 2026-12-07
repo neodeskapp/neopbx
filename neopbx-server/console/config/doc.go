@@ -136,6 +136,10 @@
 //	NEOPBX_PROVISIONING_HTTP_PORT 0                  Plain HTTP port for desk phones only; it serves the files
 //	                                                 without secrets (the vendors' empty probes), never a file with a
 //	                                                 password or a phone's URL. 0 for none.
+//	NEOPBX_SITES_TUNNEL_PORT     443                 UDP port of the remote site gateways' tunnel over QUIC
+//	                                                 (docs/sbc.md), with the server's certificate. 0 for none: the
+//	                                                 gateways then use the WebSocket on the console's address. A
+//	                                                 port that cannot be opened is logged and the start goes on.
 //	NEOPBX_CERT_SOURCE           self_signed         Where the certificate comes from: acme, uploaded, files or
 //	                                                 self_signed. Saved: certs.source.
 //	NEOPBX_CERT_FILE             (none)              The certificate (PEM, leaf first, with its chain) of the source
@@ -185,6 +189,19 @@
 //	                                                 server's. The Docker image has them; natively install the
 //	                                                 PostgreSQL client package.
 //	NEOPBX_BACKUP_UPLOAD_MAX_BYTES 21474836480       Largest backup file the console takes as an upload (20 GiB).
+//	NEOPBX_UPDATE_SOURCE         https://api.gi...   The GitHub API address of the repository releases come from,
+//	                                                 https://api.github.com/repos/neodeskapp/neopbx. https only.
+//	NEOPBX_UPDATE_CHANNEL        stable              Saved updates.channel. stable offers releases, prerelease also
+//	                                                 release candidates.
+//	NEOPBX_UPDATE_CHECK          on                  Saved updates.check. Off stops the daily look for a release; the
+//	                                                 Updates page still looks when asked.
+//	NEOPBX_DISK_EVENTS           on                  Off keeps the disk watcher from writing storage.low, storage.full
+//	                                                 and storage.ok, so no disk notification goes out either. The
+//	                                                 System page still shows each disk's state. For test servers on
+//	                                                 a shared disk whose fill level is not theirs.
+//	NEOPBX_INSTALL_KIND          auto                How the server is updated: binary (it replaces its own binary),
+//	                                                 native (neopbx.sh's root unit replaces it), docker (its manager
+//	                                                 pulls the image). auto is docker in a container, else binary.
 //	NEOPBX_MEETINGS              off                 On runs video meetings through the SFU (LiveKit) next to the
 //	                                                 server (docs/meetings.md). Off answers the meeting routes that
 //	                                                 need it with meetings_off.

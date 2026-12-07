@@ -78,7 +78,10 @@ export const SOURCE_KEY: Readonly<Record<string, string>> = {
 	certificate: 'logs.source_certificate',
 	backup: 'logs.source_backup',
 	security: 'logs.source_security',
-	reports: 'logs.source_reports'
+	reports: 'logs.source_reports',
+	updates: 'logs.source_updates',
+	storage: 'logs.source_storage',
+	failover: 'logs.source_failover'
 };
 
 export function levelTone(level: Level | string): 'danger' | 'warning' | 'neutral' {

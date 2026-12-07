@@ -1,0 +1,159 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"runtime"
+	"strconv"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/updater"
+)
+
+func init() {
+	subcommands["update"] = subcommand{
+		usage: "update check|install [VERSION]|status   look for a signed release, install it (docs/updates.md)",
+		run:   runUpdate,
+	}
+}
+
+// updateSource is the release source of the commands; tests replace it.
+var updateSource = func(cfg *config.Config) updater.Source {
+	return updater.Source{Base: cfg.UpdateSource, Keys: updater.ReleaseKeys()}
+}
+
+// runUpdate runs "neopbx-server update ...". install takes the newest
+// release of the channel or the version named; with --request it installs
+// the version the console asked for (the root unit of a native install
+// runs it so), and with --systemd-unit it restarts that unit and waits for
+// the new version, putting the old binary back when it does not answer.
+func runUpdate(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, "usage: neopbx-server update check|install [--request] [--systemd-unit NAME] [VERSION]|status")
+		return exitUsage
+	}
+	cfg, err := config.Load(os.Getenv, nil)
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: the settings do not read:\n%v\n", err)
+		return exitFailed
+	}
+	src := updateSource(cfg)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+	defer cancel()
+	switch args[0] {
+	case "status":
+		fmt.Fprintf(stdout, "Running %s, channel %s, install kind %s\n", version(), cfg.UpdateChannel,
+			updater.ResolveKind(cfg.InstallKind, updater.InContainer))
+		if len(src.Keys) == 0 {
+			fmt.Fprintln(stdout, "This build has no release key: it cannot install releases.")
+		}
+		if r := updater.LastResult(cfg.DataDir); r != nil {
+			fmt.Fprintf(stdout, "Last install: %s to %s, %s at %s\n", r.From, r.To, r.Outcome, r.At.Format(time.RFC3339))
+		}
+		if req, err := updater.ReadRequest(cfg.DataDir); err == nil {
+			fmt.Fprintf(stdout, "Requested in the console: %s by %s\n", req.Version, req.By)
+		}
+		return exitOK
+	case "check":
+		rel, err := src.Newest(ctx, cfg.UpdateChannel, version())
+		if err != nil {
+			fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+			return exitFailed
+		}
+		if rel == nil {
+			fmt.Fprintf(stdout, "%s is the newest %s release.\n", version(), cfg.UpdateChannel)
+			return exitOK
+		}
+		fmt.Fprintf(stdout, "%s is available (running %s): %s\n", rel.Version, version(), rel.PageURL)
+		return exitOK
+	case "install":
+		return runUpdateInstall(ctx, cfg, src, args[1:], stdout, stderr)
+	}
+	fmt.Fprintf(stderr, "neopbx-server: unknown update command %q\n", args[0])
+	return exitUsage
+}
+
+func runUpdateInstall(ctx context.Context, cfg *config.Config, src updater.Source, args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("update install", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	fromRequest := fs.Bool("request", false, "install the version the console asked for, if it asked")
+	unit := fs.String("systemd-unit", "", "restart this unit and wait for the new version")
+	if err := fs.Parse(args); err != nil {
+		return exitUsage
+	}
+	want := fs.Arg(0)
+	if *fromRequest {
+		req, err := updater.ReadRequest(cfg.DataDir)
+		if errors.Is(err, fsNotExist) {
+			fmt.Fprintln(stdout, "No update was requested.")
+			return exitOK
+		}
+		// The request is taken once, whatever the install does.
+		_ = updater.CancelRequest(cfg.DataDir)
+		if err != nil {
+			fmt.Fprintf(stderr, "neopbx-server: the request: %v\n", err)
+			return exitFailed
+		}
+		want = req.Version
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return exitFailed
+	}
+	a := updater.Apply{Source: src, DataDir: cfg.DataDir, Binary: exe, Version: version(),
+		GOOS: runtime.GOOS, GOARCH: runtime.GOARCH,
+		Logf: func(format string, v ...any) { fmt.Fprintf(stdout, format+"\n", v...) }}
+	if *unit != "" {
+		a.Restart = func(ctx context.Context) error {
+			return exec.CommandContext(ctx, "systemctl", "restart", *unit).Run()
+		}
+		a.Running = func(ctx context.Context) string { return runningVersion(ctx, cfg) }
+	}
+	if _, err := a.Run(ctx, cfg.UpdateChannel, want); err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return exitFailed
+	}
+	return exitOK
+}
+
+var fsNotExist = fs.ErrNotExist
+
+// runningVersion is the version the local server answers its health check
+// with, "" while it does not answer.
+func runningVersion(ctx context.Context, cfg *config.Config) string {
+	host := cfg.Host
+	if ip := net.ParseIP(host); host == "" || (ip != nil && ip.IsUnspecified()) {
+		host = "127.0.0.1"
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+net.JoinHostPort(host, strconv.Itoa(cfg.Port))+"/api/health", nil)
+	if err != nil {
+		return ""
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return ""
+	}
+	defer res.Body.Close()
+	var body struct {
+		Data struct {
+			Version string `json:"version"`
+		} `json:"data"`
+	}
+	if res.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(res.Body, 1<<16)).Decode(&body) != nil {
+		return ""
+	}
+	return body.Data.Version
+}

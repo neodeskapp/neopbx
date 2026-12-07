@@ -3494,6 +3494,47 @@
             "neopbx server openapi --output openapi.json",
             "neopbx server openapi --value info.version"
           ]
+        },
+        {
+          "name": "server parameters",
+          "action": "parameters",
+          "summary": "List the documented settings with their values, sources and whether a change needs a restart.",
+          "usage": "neopbx server parameters [flags]",
+          "method": "GET",
+          "path": "/api/system/parameters",
+          "args": [],
+          "flags": [
+            {
+              "name": "q",
+              "in": "query",
+              "type": "string",
+              "help": "part of the name, the saved key or the text"
+            },
+            {
+              "name": "source",
+              "in": "query",
+              "type": "string",
+              "help": "only values from here",
+              "enum": [
+                "saved",
+                "environment",
+                "default"
+              ]
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx server parameters --q sip",
+            "neopbx server parameters --source environment"
+          ]
         }
       ]
     },
@@ -16680,6 +16721,521 @@
       ]
     },
     {
+      "name": "speech",
+      "summary": "Transcripts, summaries and the speech engines: the local engine and an OpenAI-compatible service.",
+      "commands": [
+        {
+          "name": "speech check",
+          "action": "check",
+          "summary": "Check that the service's address and key work.",
+          "description": "Asks the service for its model list and sends nothing else.",
+          "usage": "neopbx speech check [flags]",
+          "method": "POST",
+          "path": "/api/speech/check",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech check"
+          ]
+        },
+        {
+          "name": "speech install",
+          "action": "install",
+          "summary": "Install the local engine and a model in the background.",
+          "description": "Fetches the engine when it is missing, then the model, each checked against its pinned checksum. neopbx speech status shows the progress.",
+          "usage": "neopbx speech install \u003cname\u003e [flags]",
+          "method": "POST",
+          "path": "/api/speech/models/{name}/install",
+          "args": [
+            {
+              "name": "name",
+              "help": "the model, from neopbx speech models"
+            }
+          ],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech install base"
+          ]
+        },
+        {
+          "name": "speech models",
+          "action": "models",
+          "summary": "List the models of the local engine.",
+          "usage": "neopbx speech models [flags]",
+          "method": "GET",
+          "path": "/api/speech/models",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx speech models"
+          ]
+        },
+        {
+          "name": "speech recording",
+          "action": "recording",
+          "summary": "Show the transcript and summary of a recording.",
+          "usage": "neopbx speech recording \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/speech/recordings/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the recording's id, from neopbx recordings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx speech recording 3f2a9c1e0b7d4a55"
+          ]
+        },
+        {
+          "name": "speech remove-model",
+          "action": "remove-model",
+          "summary": "Delete a model of the local engine.",
+          "usage": "neopbx speech remove-model \u003cname\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/speech/models/{name}",
+          "args": [
+            {
+              "name": "name",
+              "help": "the model, from neopbx speech models"
+            }
+          ],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech remove-model small --yes"
+          ]
+        },
+        {
+          "name": "speech search",
+          "action": "search",
+          "summary": "Search the transcripts and summaries you may read.",
+          "usage": "neopbx speech search --q Q [flags]",
+          "method": "GET",
+          "path": "/api/speech/search",
+          "args": [],
+          "flags": [
+            {
+              "name": "q",
+              "in": "query",
+              "type": "string",
+              "help": "the text, 2 to 200 characters",
+              "required": true
+            },
+            {
+              "name": "source",
+              "in": "query",
+              "type": "string",
+              "help": "only one kind",
+              "enum": [
+                "voicemail",
+                "recording"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx speech search --q invoice",
+            "neopbx speech search --q Rückruf --source voicemail"
+          ]
+        },
+        {
+          "name": "speech set",
+          "action": "set",
+          "summary": "Change the speech settings; settings you leave out stay as they are.",
+          "description": "local and service take JSON objects whose members you leave out stay as they are. Setting a role to openai sends audio or text to that service.",
+          "usage": "neopbx speech set [flags]",
+          "method": "PATCH",
+          "path": "/api/speech/settings",
+          "args": [],
+          "flags": [
+            {
+              "name": "transcription",
+              "in": "body",
+              "type": "string",
+              "help": "the engine of transcripts",
+              "enum": [
+                "off",
+                "local",
+                "openai"
+              ]
+            },
+            {
+              "name": "transcribe-voicemail",
+              "in": "body",
+              "type": "bool",
+              "help": "transcripts of voicemail messages",
+              "field": "transcribe_voicemail"
+            },
+            {
+              "name": "transcribe-recordings",
+              "in": "body",
+              "type": "bool",
+              "help": "transcripts of call recordings",
+              "field": "transcribe_recordings"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "empty for the box's or the server's language, auto to detect, or a code such as de"
+            },
+            {
+              "name": "text-generation",
+              "in": "body",
+              "type": "string",
+              "help": "the engine of summaries",
+              "enum": [
+                "off",
+                "openai"
+              ],
+              "field": "text_generation"
+            },
+            {
+              "name": "summarize-voicemail",
+              "in": "body",
+              "type": "bool",
+              "help": "summaries of voicemail messages",
+              "field": "summarize_voicemail"
+            },
+            {
+              "name": "summarize-recordings",
+              "in": "body",
+              "type": "bool",
+              "help": "summaries of recordings",
+              "field": "summarize_recordings"
+            },
+            {
+              "name": "summary-departments",
+              "in": "body",
+              "type": "list",
+              "help": "department ids that get summaries",
+              "field": "summary_department_ids"
+            },
+            {
+              "name": "summary-prompt",
+              "in": "body",
+              "type": "string",
+              "help": "instructions for a summary; empty for the built-in ones",
+              "field": "summary_prompt"
+            },
+            {
+              "name": "text-to-speech",
+              "in": "body",
+              "type": "string",
+              "help": "the engine that speaks texts",
+              "enum": [
+                "off",
+                "openai"
+              ],
+              "field": "text_to_speech"
+            },
+            {
+              "name": "local",
+              "in": "body",
+              "type": "json",
+              "help": "the local engine: model, threads, nice, max_jobs, time_budget_seconds, max_audio_seconds"
+            },
+            {
+              "name": "service",
+              "in": "body",
+              "type": "json",
+              "help": "the service: base_url, speech_to_text_model, text_model, text_to_speech_model, voice, allow_private, timeout_seconds, max_upload_bytes, retries"
+            },
+            {
+              "name": "api-key",
+              "in": "body",
+              "type": "string",
+              "help": "the service's key; empty removes it",
+              "field": "api_key",
+              "secret": true
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx speech set --transcribe-recordings true --local '{\"model\":\"small\"}'",
+            "neopbx speech set --service '{\"base_url\":\"https://api.openai.com/v1\",\"speech_to_text_model\":\"whisper-1\"}' --api-key-stdin --transcription openai"
+          ]
+        },
+        {
+          "name": "speech settings",
+          "action": "settings",
+          "summary": "Show the speech settings.",
+          "usage": "neopbx speech settings [flags]",
+          "method": "GET",
+          "path": "/api/speech/settings",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx speech settings"
+          ]
+        },
+        {
+          "name": "speech speak",
+          "action": "speak",
+          "summary": "Speak a text with the text-to-speech engine and save it as a WAV file.",
+          "description": "Write it to a file with -o.",
+          "usage": "neopbx speech speak [flags]",
+          "method": "POST",
+          "path": "/api/speech/speak",
+          "args": [],
+          "flags": [
+            {
+              "name": "text",
+              "in": "body",
+              "type": "string",
+              "help": "1 to 1000 characters"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "a language code such as de"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech speak --text \"Guten Tag\" --language de -o hello.wav"
+          ]
+        },
+        {
+          "name": "speech status",
+          "action": "status",
+          "summary": "Show whether each engine can run, what is installed and the queue.",
+          "usage": "neopbx speech status [flags]",
+          "method": "GET",
+          "path": "/api/speech/status",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx speech status"
+          ]
+        },
+        {
+          "name": "speech summarize-recording",
+          "action": "summarize-recording",
+          "summary": "Summarise a recording that has a transcript.",
+          "usage": "neopbx speech summarize-recording \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/speech/recordings/{id}/summarize",
+          "args": [
+            {
+              "name": "id",
+              "help": "the recording's id, from neopbx recordings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech summarize-recording 3f2a9c1e0b7d4a55"
+          ]
+        },
+        {
+          "name": "speech summarize-voicemail",
+          "action": "summarize-voicemail",
+          "summary": "Summarise a voicemail message that has a transcript.",
+          "usage": "neopbx speech summarize-voicemail \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/speech/voicemail/{id}/summarize",
+          "args": [
+            {
+              "name": "id",
+              "help": "the message's id, from neopbx voicemail messages"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech summarize-voicemail 41"
+          ]
+        },
+        {
+          "name": "speech transcribe-recording",
+          "action": "transcribe-recording",
+          "summary": "Make the transcript of a recording.",
+          "usage": "neopbx speech transcribe-recording \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/speech/recordings/{id}/transcribe",
+          "args": [
+            {
+              "name": "id",
+              "help": "the recording's id, from neopbx recordings list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech transcribe-recording 3f2a9c1e0b7d4a55"
+          ]
+        },
+        {
+          "name": "speech transcribe-voicemail",
+          "action": "transcribe-voicemail",
+          "summary": "Make the transcript of a voicemail message again.",
+          "usage": "neopbx speech transcribe-voicemail \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/speech/voicemail/{id}/transcribe",
+          "args": [
+            {
+              "name": "id",
+              "help": "the message's id, from neopbx voicemail messages"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx speech transcribe-voicemail 41"
+          ]
+        },
+        {
+          "name": "speech voicemail",
+          "action": "voicemail",
+          "summary": "Show the transcript and summary of a voicemail message.",
+          "usage": "neopbx speech voicemail \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/speech/voicemail/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the message's id, from neopbx voicemail messages"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx speech voicemail 41"
+          ]
+        }
+      ]
+    },
+    {
       "name": "voicemail",
       "summary": "Voicemail: boxes, messages, greetings and the settings.",
       "commands": [
@@ -20234,6 +20790,390 @@
           "asks_first": false,
           "examples": [
             "neopbx bridges update 2 --call-limit 8"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sites",
+      "summary": "Remote sites whose phones reach the server through a gateway: pairing codes, devices, the tunnel's state.",
+      "commands": [
+        {
+          "name": "sites code",
+          "action": "code",
+          "summary": "Make a one-time pairing code for the site's gateway, with the lines that install and pair it.",
+          "description": "The code works once, for 24 hours. Run the install line on the gateway machine as it is.",
+          "usage": "neopbx sites code \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/sites/{id}/code",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites code 2 --value install_command"
+          ]
+        },
+        {
+          "name": "sites create",
+          "action": "create",
+          "summary": "Add a remote site; pair its gateway with neopbx sites code.",
+          "usage": "neopbx sites create --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/sites",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the site's name",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department whose devices the site may carry; empty for all",
+              "field": "department_id"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "false refuses the site's gateway"
+            },
+            {
+              "name": "settings",
+              "in": "body",
+              "type": "json",
+              "help": "the gateway's settings as JSON: sip_port, media_ports, provisioning_port, provisioning_http_port, pnp, log_level"
+            }
+          ],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites create --name 'Hamburg office' --settings '{\"pnp\":true}'"
+          ]
+        },
+        {
+          "name": "sites delete",
+          "action": "delete",
+          "summary": "Delete a remote site; its gateway is cut off.",
+          "usage": "neopbx sites delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/sites/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx sites delete 2 --yes"
+          ]
+        },
+        {
+          "name": "sites devices",
+          "action": "devices",
+          "summary": "List the devices that may come through the site's gateway.",
+          "usage": "neopbx sites devices \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/sites/{id}/devices",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites devices 2"
+          ]
+        },
+        {
+          "name": "sites discovered",
+          "action": "discovered",
+          "summary": "List the phones that asked over SIP plug and play on the site's LAN.",
+          "usage": "neopbx sites discovered \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/sites/{id}/discovered",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites discovered 2"
+          ]
+        },
+        {
+          "name": "sites list",
+          "action": "list",
+          "summary": "List the remote sites with their gateway's state.",
+          "usage": "neopbx sites list [flags]",
+          "method": "GET",
+          "path": "/api/sites",
+          "args": [],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites list"
+          ]
+        },
+        {
+          "name": "sites phones",
+          "action": "phones",
+          "summary": "List the phones that registered through the site's gateway.",
+          "usage": "neopbx sites phones \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/sites/{id}/phones",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites phones 2"
+          ]
+        },
+        {
+          "name": "sites set-devices",
+          "action": "set-devices",
+          "summary": "Set every device of the site at once.",
+          "usage": "neopbx sites set-devices \u003cid\u003e --devices A,B [flags]",
+          "method": "PUT",
+          "path": "/api/sites/{id}/devices",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "devices",
+              "in": "body",
+              "type": "list",
+              "help": "the device ids, comma separated; empty frees them all",
+              "required": true,
+              "field": "device_ids"
+            }
+          ],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites set-devices 2 --devices 14,15,16"
+          ]
+        },
+        {
+          "name": "sites show",
+          "action": "show",
+          "summary": "Show a remote site.",
+          "usage": "neopbx sites show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/sites/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites show 2"
+          ]
+        },
+        {
+          "name": "sites status",
+          "action": "status",
+          "summary": "Show whether the site's tunnel is up, over what, and the last request it refused.",
+          "usage": "neopbx sites status \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/sites/{id}/status",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites status 2"
+          ]
+        },
+        {
+          "name": "sites unpair",
+          "action": "unpair",
+          "summary": "Forget the site's gateway; it must pair again with a new code.",
+          "usage": "neopbx sites unpair \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/sites/{id}/unpair",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx sites unpair 2 --yes"
+          ]
+        },
+        {
+          "name": "sites update",
+          "action": "update",
+          "summary": "Change a remote site and its gateway's settings. Give only what changes.",
+          "description": "A connected gateway gets new settings at once. --enabled false cuts its tunnel.",
+          "usage": "neopbx sites update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/sites/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the site's id, from neopbx sites list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the site's name"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department whose devices the site may carry; empty for all",
+              "field": "department_id"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "false refuses the site's gateway"
+            },
+            {
+              "name": "settings",
+              "in": "body",
+              "type": "json",
+              "help": "the gateway's settings as JSON: sip_port, media_ports, provisioning_port, provisioning_http_port, pnp, log_level"
+            }
+          ],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sites update 2 --settings '{\"log_level\":\"debug\"}'"
           ]
         }
       ]
@@ -24747,6 +25687,1334 @@
           ]
         }
       ]
+    },
+    {
+      "name": "live-chat",
+      "summary": "The live chat widget on websites: widgets, their embed code and the visitors.",
+      "commands": [
+        {
+          "name": "live-chat block",
+          "action": "block",
+          "summary": "Block a visitor's address for some hours.",
+          "description": "The address reaches neither the widgets nor the console nor SIP until the block ends. The session ends.",
+          "usage": "neopbx live-chat block \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/live-chat/visitors/{id}/block",
+          "args": [
+            {
+              "name": "id",
+              "help": "the visitor's id, from neopbx live-chat visitors"
+            }
+          ],
+          "flags": [
+            {
+              "name": "reason",
+              "in": "body",
+              "type": "string",
+              "help": "why, at most 200 characters"
+            },
+            {
+              "name": "hours",
+              "in": "body",
+              "type": "int",
+              "help": "1 to 720; 24 when left out"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx live-chat block 12 --hours 48 --reason spam --yes"
+          ]
+        },
+        {
+          "name": "live-chat conversation-visitor",
+          "action": "conversation-visitor",
+          "summary": "Show the visitor behind a chat conversation.",
+          "usage": "neopbx live-chat conversation-visitor \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/live-chat/conversations/{id}/visitor",
+          "args": [
+            {
+              "name": "id",
+              "help": "the conversation's id"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat conversation-visitor 40"
+          ]
+        },
+        {
+          "name": "live-chat create",
+          "action": "create",
+          "summary": "Add a live chat widget.",
+          "usage": "neopbx live-chat create --name NAME [flags]",
+          "method": "POST",
+          "path": "/api/live-chat/widgets",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the widget's name, at most 80 characters",
+              "required": true
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "whether the widget answers visitors"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where chats go, as JSON: {\"kind\":\"queue\",\"id\":\"2\"}, or null"
+            },
+            {
+              "name": "call",
+              "in": "body",
+              "type": "bool",
+              "help": "offer a call from the browser",
+              "field": "call_enabled"
+            },
+            {
+              "name": "call-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go, as JSON: {\"kind\":\"ring_group\",\"id\":\"1\"}, or null",
+              "field": "call_destination"
+            },
+            {
+              "name": "schedule",
+              "in": "body",
+              "type": "string",
+              "help": "the office hours' id; empty is always open",
+              "field": "schedule_id"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "a fixed language; empty follows the visitor's browser"
+            },
+            {
+              "name": "origins",
+              "in": "body",
+              "type": "list",
+              "help": "the sites the widget answers, comma-separated: https://www.example.com",
+              "field": "allowed_origins"
+            },
+            {
+              "name": "look",
+              "in": "body",
+              "type": "json",
+              "help": "colour, position, style, theme, show_on_mobile, agent_display, agent_name as JSON"
+            },
+            {
+              "name": "texts",
+              "in": "body",
+              "type": "json",
+              "help": "the widget's own texts by language as JSON: {\"de\":{\"title\":\"...\"}}"
+            },
+            {
+              "name": "prechat",
+              "in": "body",
+              "type": "json",
+              "help": "name, email and phone: off, optional or required, as JSON"
+            },
+            {
+              "name": "offline-form",
+              "in": "body",
+              "type": "bool",
+              "help": "show a form when nobody is there",
+              "field": "offline_form"
+            },
+            {
+              "name": "offline-mail-to",
+              "in": "body",
+              "type": "string",
+              "help": "where offline messages are mailed",
+              "field": "offline_mail_to"
+            },
+            {
+              "name": "ratings",
+              "in": "body",
+              "type": "bool",
+              "help": "ask visitors to rate the chat",
+              "field": "ratings_enabled"
+            },
+            {
+              "name": "transcript",
+              "in": "body",
+              "type": "bool",
+              "help": "let visitors have the chat mailed",
+              "field": "transcript_enabled"
+            },
+            {
+              "name": "challenge",
+              "in": "body",
+              "type": "string",
+              "help": "what a browser must do before a session",
+              "enum": [
+                "proof_of_work",
+                "off"
+              ]
+            },
+            {
+              "name": "limits",
+              "in": "body",
+              "type": "json",
+              "help": "the limits per address and widget as JSON"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat create --name Website --destination '{\"kind\":\"queue\",\"id\":\"2\"}' --origins https://www.example.com"
+          ]
+        },
+        {
+          "name": "live-chat delete",
+          "action": "delete",
+          "summary": "Delete a live chat widget.",
+          "usage": "neopbx live-chat delete \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/live-chat/widgets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the widget's id, from neopbx live-chat list"
+            }
+          ],
+          "flags": [],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx live-chat delete 1 --yes"
+          ]
+        },
+        {
+          "name": "live-chat embed",
+          "action": "embed",
+          "summary": "Show the embed code of a widget.",
+          "usage": "neopbx live-chat embed \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/live-chat/widgets/{id}/embed",
+          "args": [
+            {
+              "name": "id",
+              "help": "the widget's id, from neopbx live-chat list"
+            }
+          ],
+          "flags": [],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat embed 1 --value snippet"
+          ]
+        },
+        {
+          "name": "live-chat end",
+          "action": "end",
+          "summary": "End a visitor's chat.",
+          "usage": "neopbx live-chat end \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/live-chat/visitors/{id}/end",
+          "args": [
+            {
+              "name": "id",
+              "help": "the visitor's id, from neopbx live-chat visitors"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx live-chat end 12 --yes"
+          ]
+        },
+        {
+          "name": "live-chat list",
+          "action": "list",
+          "summary": "List the live chat widgets.",
+          "usage": "neopbx live-chat list [flags]",
+          "method": "GET",
+          "path": "/api/live-chat/widgets",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only widgets whose name holds this",
+              "field": "q"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat list",
+            "neopbx live-chat list --value public_key"
+          ]
+        },
+        {
+          "name": "live-chat new-key",
+          "action": "new-key",
+          "summary": "Give a widget a new public key; the old embed code stops working.",
+          "usage": "neopbx live-chat new-key \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/live-chat/widgets/{id}/key",
+          "args": [
+            {
+              "name": "id",
+              "help": "the widget's id, from neopbx live-chat list"
+            }
+          ],
+          "flags": [],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx live-chat new-key 1 --yes"
+          ]
+        },
+        {
+          "name": "live-chat show",
+          "action": "show",
+          "summary": "Show one live chat widget.",
+          "usage": "neopbx live-chat show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/live-chat/widgets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the widget's id, from neopbx live-chat list"
+            }
+          ],
+          "flags": [],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat show 1"
+          ]
+        },
+        {
+          "name": "live-chat update",
+          "action": "update",
+          "summary": "Change a live chat widget. Give only what changes.",
+          "description": "--origins replaces the list of sites.",
+          "usage": "neopbx live-chat update \u003cid\u003e [flags]",
+          "method": "PATCH",
+          "path": "/api/live-chat/widgets/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the widget's id, from neopbx live-chat list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the widget's name, at most 80 characters"
+            },
+            {
+              "name": "department",
+              "in": "body",
+              "type": "string",
+              "help": "the department's id; the default one when left out",
+              "field": "department_id"
+            },
+            {
+              "name": "enabled",
+              "in": "body",
+              "type": "bool",
+              "help": "whether the widget answers visitors"
+            },
+            {
+              "name": "destination",
+              "in": "body",
+              "type": "json",
+              "help": "where chats go, as JSON: {\"kind\":\"queue\",\"id\":\"2\"}, or null"
+            },
+            {
+              "name": "call",
+              "in": "body",
+              "type": "bool",
+              "help": "offer a call from the browser",
+              "field": "call_enabled"
+            },
+            {
+              "name": "call-destination",
+              "in": "body",
+              "type": "json",
+              "help": "where calls go, as JSON: {\"kind\":\"ring_group\",\"id\":\"1\"}, or null",
+              "field": "call_destination"
+            },
+            {
+              "name": "schedule",
+              "in": "body",
+              "type": "string",
+              "help": "the office hours' id; empty is always open",
+              "field": "schedule_id"
+            },
+            {
+              "name": "language",
+              "in": "body",
+              "type": "string",
+              "help": "a fixed language; empty follows the visitor's browser"
+            },
+            {
+              "name": "origins",
+              "in": "body",
+              "type": "list",
+              "help": "the sites the widget answers, comma-separated: https://www.example.com",
+              "field": "allowed_origins"
+            },
+            {
+              "name": "look",
+              "in": "body",
+              "type": "json",
+              "help": "colour, position, style, theme, show_on_mobile, agent_display, agent_name as JSON"
+            },
+            {
+              "name": "texts",
+              "in": "body",
+              "type": "json",
+              "help": "the widget's own texts by language as JSON: {\"de\":{\"title\":\"...\"}}"
+            },
+            {
+              "name": "prechat",
+              "in": "body",
+              "type": "json",
+              "help": "name, email and phone: off, optional or required, as JSON"
+            },
+            {
+              "name": "offline-form",
+              "in": "body",
+              "type": "bool",
+              "help": "show a form when nobody is there",
+              "field": "offline_form"
+            },
+            {
+              "name": "offline-mail-to",
+              "in": "body",
+              "type": "string",
+              "help": "where offline messages are mailed",
+              "field": "offline_mail_to"
+            },
+            {
+              "name": "ratings",
+              "in": "body",
+              "type": "bool",
+              "help": "ask visitors to rate the chat",
+              "field": "ratings_enabled"
+            },
+            {
+              "name": "transcript",
+              "in": "body",
+              "type": "bool",
+              "help": "let visitors have the chat mailed",
+              "field": "transcript_enabled"
+            },
+            {
+              "name": "challenge",
+              "in": "body",
+              "type": "string",
+              "help": "what a browser must do before a session",
+              "enum": [
+                "proof_of_work",
+                "off"
+              ]
+            },
+            {
+              "name": "limits",
+              "in": "body",
+              "type": "json",
+              "help": "the limits per address and widget as JSON"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat update 1 --origins https://www.example.com,https://shop.example.com",
+            "neopbx live-chat update 1 --enabled false"
+          ]
+        },
+        {
+          "name": "live-chat visitor",
+          "action": "visitor",
+          "summary": "Show one visitor.",
+          "usage": "neopbx live-chat visitor \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/live-chat/visitors/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the visitor's id, from neopbx live-chat visitors"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat visitor 12"
+          ]
+        },
+        {
+          "name": "live-chat visitors",
+          "action": "visitors",
+          "summary": "List the visitors of the widgets.",
+          "usage": "neopbx live-chat visitors [flags]",
+          "method": "GET",
+          "path": "/api/live-chat/visitors",
+          "args": [],
+          "flags": [
+            {
+              "name": "widget",
+              "in": "query",
+              "type": "string",
+              "help": "only this widget's",
+              "field": "widget_id"
+            },
+            {
+              "name": "active",
+              "in": "query",
+              "type": "bool",
+              "help": "only visitors on the site now"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat visitors --active",
+            "neopbx live-chat visitors --widget 1 --all"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "updates",
+      "summary": "Updates of the server: what is available, installing a signed release, the channel.",
+      "commands": [
+        {
+          "name": "updates cancel",
+          "action": "cancel",
+          "summary": "Take back an install a native server has not started yet.",
+          "usage": "neopbx updates cancel [flags]",
+          "method": "DELETE",
+          "path": "/api/system/updates/request",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx updates cancel --yes"
+          ]
+        },
+        {
+          "name": "updates check",
+          "action": "check",
+          "summary": "Look for a newer signed release now.",
+          "usage": "neopbx updates check [flags]",
+          "method": "POST",
+          "path": "/api/system/updates/check",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx updates check"
+          ]
+        },
+        {
+          "name": "updates install",
+          "action": "install",
+          "summary": "Install the newest release: the server checks its signature, swaps its binary and restarts.",
+          "description": "On a native install the root unit installs it; a Docker install is updated by its manager and answers update_by_manager. The old binary comes back when the new one does not start.",
+          "usage": "neopbx updates install [flags]",
+          "method": "POST",
+          "path": "/api/system/updates/install",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx updates install"
+          ]
+        },
+        {
+          "name": "updates set-settings",
+          "action": "set-settings",
+          "summary": "Change the channel or the daily check. Give only what changes.",
+          "usage": "neopbx updates set-settings [flags]",
+          "method": "PUT",
+          "path": "/api/settings/updates",
+          "args": [],
+          "flags": [
+            {
+              "name": "channel",
+              "in": "body",
+              "type": "string",
+              "help": "stable, or prerelease for release candidates too",
+              "enum": [
+                "stable",
+                "prerelease"
+              ],
+              "field": "channel"
+            },
+            {
+              "name": "check",
+              "in": "body",
+              "type": "bool",
+              "help": "look for a release once a day",
+              "field": "check_enabled"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx updates set-settings --channel prerelease"
+          ]
+        },
+        {
+          "name": "updates settings",
+          "action": "settings",
+          "summary": "Show the channel and whether the server looks for releases daily.",
+          "usage": "neopbx updates settings [flags]",
+          "method": "GET",
+          "path": "/api/settings/updates",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx updates settings"
+          ]
+        },
+        {
+          "name": "updates status",
+          "action": "status",
+          "summary": "Show the running version, the last check, what is available and how it is installed.",
+          "usage": "neopbx updates status [flags]",
+          "method": "GET",
+          "path": "/api/system/updates",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx updates status"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "storage",
+      "summary": "What the server keeps on disk, how long, and how full the disks are.",
+      "commands": [
+        {
+          "name": "storage measure",
+          "action": "measure",
+          "summary": "Measure every kind of data now.",
+          "usage": "neopbx storage measure [flags]",
+          "method": "POST",
+          "path": "/api/system/storage/measure",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx storage measure"
+          ]
+        },
+        {
+          "name": "storage set-thresholds",
+          "action": "set-thresholds",
+          "summary": "Change when a disk counts as low and as full. Give only what changes.",
+          "usage": "neopbx storage set-thresholds [flags]",
+          "method": "PUT",
+          "path": "/api/settings/storage",
+          "args": [],
+          "flags": [
+            {
+              "name": "low",
+              "in": "body",
+              "type": "int",
+              "help": "free percent below which a disk is low, at most 50",
+              "field": "low_free_percent"
+            },
+            {
+              "name": "full",
+              "in": "body",
+              "type": "int",
+              "help": "free percent below which a disk is full, below --low",
+              "field": "full_free_percent"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx storage set-thresholds --low 20 --full 5"
+          ]
+        },
+        {
+          "name": "storage show",
+          "action": "show",
+          "summary": "Show the disks and what each kind of data takes, with its retention.",
+          "usage": "neopbx storage show [flags]",
+          "method": "GET",
+          "path": "/api/system/storage",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx storage show",
+            "neopbx storage show --json"
+          ]
+        },
+        {
+          "name": "storage thresholds",
+          "action": "thresholds",
+          "summary": "Show when a disk counts as low and as full.",
+          "usage": "neopbx storage thresholds [flags]",
+          "method": "GET",
+          "path": "/api/settings/storage",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx storage thresholds"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "alerts",
+      "summary": "System notifications: which events of the event log are mailed to the admins.",
+      "commands": [
+        {
+          "name": "alerts show",
+          "action": "show",
+          "summary": "Show which events are mailed, to whom and how often at most.",
+          "usage": "neopbx alerts show [flags]",
+          "method": "GET",
+          "path": "/api/settings/alerts",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx alerts show"
+          ]
+        },
+        {
+          "name": "alerts test",
+          "action": "test",
+          "summary": "Send a test notification to every recipient.",
+          "usage": "neopbx alerts test [flags]",
+          "method": "POST",
+          "path": "/api/settings/alerts/test",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx alerts test"
+          ]
+        },
+        {
+          "name": "alerts update",
+          "action": "update",
+          "summary": "Change the system notifications. Give only what changes.",
+          "usage": "neopbx alerts update [flags]",
+          "method": "PUT",
+          "path": "/api/settings/alerts",
+          "args": [],
+          "flags": [
+            {
+              "name": "to-admins",
+              "in": "body",
+              "type": "bool",
+              "help": "mail the owners and system admins with an address",
+              "field": "to_admins"
+            },
+            {
+              "name": "addresses",
+              "in": "body",
+              "type": "list",
+              "help": "the extra recipients, comma separated, at most 10; replaces the list",
+              "field": "addresses"
+            },
+            {
+              "name": "topics",
+              "in": "body",
+              "type": "json",
+              "help": "topics to switch, as JSON: {\"disk\": true, \"attack\": false}",
+              "field": "topics"
+            },
+            {
+              "name": "interval",
+              "in": "body",
+              "type": "int",
+              "help": "least minutes between two mails about the same event, 5 to 1440",
+              "field": "interval_minutes"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx alerts update --addresses oncall@example.com --interval 30"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mail-templates",
+      "summary": "The texts of the mails the server sends, per mail and language.",
+      "commands": [
+        {
+          "name": "mail-templates list",
+          "action": "list",
+          "summary": "List the mails the server sends, with how many texts are changed.",
+          "usage": "neopbx mail-templates list [flags]",
+          "method": "GET",
+          "path": "/api/mail-templates",
+          "args": [],
+          "flags": [
+            {
+              "name": "lang",
+              "in": "query",
+              "type": "string",
+              "help": "the language, the server's default when left out"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx mail-templates list --lang de"
+          ]
+        },
+        {
+          "name": "mail-templates preview",
+          "action": "preview",
+          "summary": "Lay a mail out with sample values, with texts that are not saved yet.",
+          "usage": "neopbx mail-templates preview \u003cname\u003e --texts JSON [flags]",
+          "method": "POST",
+          "path": "/api/mail-templates/{name}/preview",
+          "args": [
+            {
+              "name": "name",
+              "help": "the mail"
+            }
+          ],
+          "flags": [
+            {
+              "name": "lang",
+              "in": "body",
+              "type": "string",
+              "help": "the language",
+              "field": "lang"
+            },
+            {
+              "name": "texts",
+              "in": "body",
+              "type": "json",
+              "help": "texts to try, as JSON; {} for the saved ones",
+              "required": true,
+              "field": "texts"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx mail-templates preview welcome --lang de --texts '{}' --value subject"
+          ]
+        },
+        {
+          "name": "mail-templates reset",
+          "action": "reset",
+          "summary": "Take back every changed text of a mail in one language.",
+          "usage": "neopbx mail-templates reset \u003cname\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/mail-templates/{name}",
+          "args": [
+            {
+              "name": "name",
+              "help": "the mail"
+            }
+          ],
+          "flags": [
+            {
+              "name": "lang",
+              "in": "query",
+              "type": "string",
+              "help": "the language"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx mail-templates reset welcome --lang de --yes"
+          ]
+        },
+        {
+          "name": "mail-templates show",
+          "action": "show",
+          "summary": "Show a mail's texts with their defaults and variables.",
+          "usage": "neopbx mail-templates show \u003cname\u003e [flags]",
+          "method": "GET",
+          "path": "/api/mail-templates/{name}",
+          "args": [
+            {
+              "name": "name",
+              "help": "the mail, from neopbx mail-templates list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "lang",
+              "in": "query",
+              "type": "string",
+              "help": "the language"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx mail-templates show welcome --lang de"
+          ]
+        },
+        {
+          "name": "mail-templates update",
+          "action": "update",
+          "summary": "Change a mail's texts in one language; an empty text goes back to the default.",
+          "usage": "neopbx mail-templates update \u003cname\u003e --texts JSON [flags]",
+          "method": "PUT",
+          "path": "/api/mail-templates/{name}",
+          "args": [
+            {
+              "name": "name",
+              "help": "the mail"
+            }
+          ],
+          "flags": [
+            {
+              "name": "lang",
+              "in": "body",
+              "type": "string",
+              "help": "the language",
+              "field": "lang"
+            },
+            {
+              "name": "texts",
+              "in": "body",
+              "type": "json",
+              "help": "the texts by key, as JSON",
+              "required": true,
+              "field": "texts"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx mail-templates update welcome --lang de --texts '{\"server.mail.welcome.subject\": \"Willkommen bei Fernhill\"}'"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "standby",
+      "summary": "The standby server: the role, the settings, a sync and a takeover.",
+      "commands": [
+        {
+          "name": "standby show",
+          "action": "show",
+          "summary": "Show the role, the standby's settings and what it knows.",
+          "usage": "neopbx standby show [flags]",
+          "method": "GET",
+          "path": "/api/system/standby",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx standby show"
+          ]
+        },
+        {
+          "name": "standby sync",
+          "action": "sync",
+          "summary": "Take and check the newest backup of the active server now.",
+          "usage": "neopbx standby sync [flags]",
+          "method": "POST",
+          "path": "/api/system/standby/sync",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx standby sync"
+          ]
+        },
+        {
+          "name": "standby take-over",
+          "action": "take-over",
+          "summary": "Take over from the active server: restore its newest backup and restart.",
+          "usage": "neopbx standby take-over [flags]",
+          "method": "POST",
+          "path": "/api/system/standby/take-over",
+          "args": [],
+          "flags": [],
+          "permission": "backup.restore",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx standby take-over --yes"
+          ]
+        },
+        {
+          "name": "standby update",
+          "action": "update",
+          "summary": "Change the role and the standby's settings. Give only what changes.",
+          "usage": "neopbx standby update [flags]",
+          "method": "PUT",
+          "path": "/api/system/standby",
+          "args": [],
+          "flags": [
+            {
+              "name": "role",
+              "in": "body",
+              "type": "string",
+              "help": "active or standby",
+              "enum": [
+                "active",
+                "standby"
+              ],
+              "field": "role"
+            },
+            {
+              "name": "active-url",
+              "in": "body",
+              "type": "string",
+              "help": "the active server's console address",
+              "field": "active_url"
+            },
+            {
+              "name": "target",
+              "in": "body",
+              "type": "string",
+              "help": "the backup target the active server copies to, from neopbx backups targets",
+              "field": "target_id"
+            },
+            {
+              "name": "sync-minutes",
+              "in": "body",
+              "type": "int",
+              "help": "how often to look for a backup, 5 to 1440",
+              "field": "sync_minutes"
+            },
+            {
+              "name": "probe-seconds",
+              "in": "body",
+              "type": "int",
+              "help": "how often to ask the active server, 10 to 600",
+              "field": "probe_seconds"
+            },
+            {
+              "name": "failures",
+              "in": "body",
+              "type": "int",
+              "help": "failed checks in a row that count as down, 2 to 100",
+              "field": "failures_to_take_over"
+            },
+            {
+              "name": "auto",
+              "in": "body",
+              "type": "bool",
+              "help": "take over by itself once the active server is down",
+              "field": "auto_take_over"
+            },
+            {
+              "name": "hook",
+              "in": "body",
+              "type": "string",
+              "help": "absolute path of a script run before a takeover",
+              "field": "hook"
+            },
+            {
+              "name": "passphrase",
+              "in": "body",
+              "type": "string",
+              "help": "the passphrase of the active server's backups; prefer --passphrase-stdin",
+              "field": "passphrase",
+              "secret": true
+            }
+          ],
+          "permission": "backup.restore",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "neopbx standby update --role standby --active-url https://pbx.example.com --target 2 --passphrase-stdin \u003c pass.txt"
+          ]
+        }
+      ]
     }
   ],
   "excluded": [
@@ -24967,6 +27235,58 @@
       "reason": "A browser subscribes itself with the keys of its push service; only the web caller in that browser can do it, with its session."
     },
     {
+      "route": "GET /widget/v1/widget.js",
+      "reason": "The widget's script, which a website's pages load."
+    },
+    {
+      "route": "GET /widget/v1/call.js",
+      "reason": "The widget's call script, which the widget loads when a visitor calls."
+    },
+    {
+      "route": "GET /widget/v1/lang/{code}",
+      "reason": "The widget's own texts, which the widget loads in the visitor's language."
+    },
+    {
+      "route": "GET /widget/v1/w/{key}/config",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/challenge",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/sessions",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/poll",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/messages",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/end",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/rating",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/transcript",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/offline",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
+      "route": "POST /widget/v1/w/{key}/call",
+      "reason": "A route of the widget on a website, for a visitor's browser on a site the widget lists; nobody calls it from a shell."
+    },
+    {
       "route": "GET /api/meet/{link}",
       "reason": "The meeting page in the browser calls it with the participant's key from its own join; the command line runs meetings through /api/meetings."
     },
@@ -25027,6 +27347,10 @@
       "reason": "The board of a kiosk link, for the kiosk screen in a browser; neopbx wallboards live shows the same numbers with an API token."
     },
     {
+      "route": "POST /api/sites/pair",
+      "reason": "The gateway calls it with its one-time code (neopbx-sbc pair); people make codes with neopbx sites code."
+    },
+    {
       "route": "POST /api/clicktocall/pairings",
       "reason": "The browser extension starts its own pairing with a poll secret it makes; nothing on the command line pairs."
     },
@@ -25068,8 +27392,8 @@
     }
   ],
   "counts": {
-    "commands": 574,
-    "excluded": 79,
-    "groups": 64
+    "commands": 636,
+    "excluded": 93,
+    "groups": 72
   }
 }
