@@ -3057,7 +3057,6 @@
     "settings_call_page_invalid": "请输入以 https:// 开头并且只包含一次 {number} 的网址。",
     "settings_call_page_label": "来电响铃时打开此页面",
     "settings_call_page_title": "来电页面",
-    "settings_change_server": "更换服务器…",
     "settings_hotkey": "快捷键",
     "settings_hotkey_hint_copy": "在任意程序中复制一个号码，然后按快捷键。不需要快捷键时留空。",
     "settings_hotkey_hint_select": "在任意程序中选中一个号码，然后按快捷键。不需要快捷键时留空。",

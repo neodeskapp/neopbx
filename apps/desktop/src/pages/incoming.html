@@ -10,12 +10,15 @@
 	</head>
 	<body>
 		<section class="call" role="alertdialog" aria-labelledby="who" aria-describedby="what">
-			<p id="what" class="what" data-t="desktop.incoming_title"></p>
-			<p id="who" class="who"></p>
-			<p id="number" class="number"></p>
-			<div class="row">
-				<button type="button" class="primary" id="answer" data-t="desktop.incoming_answer"></button>
-				<button type="button" class="danger" id="decline" data-t="desktop.incoming_decline"></button>
+			<div>
+				<p id="what" class="what" data-t="desktop.incoming_title"></p>
+				<p id="who" class="who"></p>
+				<p id="number" class="number"></p>
+				<p id="second-note" class="second-note" hidden data-t="desktop.incoming_second_call"></p>
+			</div>
+			<div class="actions">
+				<button type="button" class="red" id="decline" data-t="desktop.incoming_decline"></button>
+				<button type="button" class="lime" id="answer" data-t="desktop.incoming_answer"></button>
 			</div>
 		</section>
 	</body>

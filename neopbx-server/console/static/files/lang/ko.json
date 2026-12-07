@@ -3057,7 +3057,6 @@
     "settings_call_page_invalid": "https://로 시작하고 {number}를 한 번 포함하는 웹 주소를 입력하세요.",
     "settings_call_page_label": "전화가 울리면 이 페이지 열기",
     "settings_call_page_title": "수신 전화용 페이지",
-    "settings_change_server": "서버 변경…",
     "settings_hotkey": "단축키",
     "settings_hotkey_hint_copy": "아무 프로그램에서나 번호를 복사하고 단축키를 누르세요. 단축키를 쓰지 않으려면 비워 두세요.",
     "settings_hotkey_hint_select": "아무 프로그램에서나 번호를 선택하고 단축키를 누르세요. 단축키를 쓰지 않으려면 비워 두세요.",

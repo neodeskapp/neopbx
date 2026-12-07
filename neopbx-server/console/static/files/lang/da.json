@@ -3057,7 +3057,6 @@
     "settings_call_page_invalid": "Indtast en webadresse, der begynder med https:// og indeholder {number} én gang.",
     "settings_call_page_label": "Åbn denne side, når et opkald ringer",
     "settings_call_page_title": "Side for indgående opkald",
-    "settings_change_server": "Skift server…",
     "settings_hotkey": "Genvej",
     "settings_hotkey_hint_copy": "Kopier et nummer i et vilkårligt program, og tryk på genvejen. Lad feltet være tomt for ingen genvej.",
     "settings_hotkey_hint_select": "Marker et nummer i et vilkårligt program, og tryk på genvejen. Lad feltet være tomt for ingen genvej.",

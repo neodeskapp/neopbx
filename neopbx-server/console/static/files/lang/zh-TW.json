@@ -3057,7 +3057,6 @@
     "settings_call_page_invalid": "請輸入以 https:// 開頭並且只包含一次 {number} 的網址。",
     "settings_call_page_label": "來電響鈴時開啟此頁面",
     "settings_call_page_title": "來電頁面",
-    "settings_change_server": "更換伺服器…",
     "settings_hotkey": "快速鍵",
     "settings_hotkey_hint_copy": "在任何程式中複製一個號碼，然後按快速鍵。不需要快速鍵時留空。",
     "settings_hotkey_hint_select": "在任何程式中選取一個號碼，然後按快速鍵。不需要快速鍵時留空。",

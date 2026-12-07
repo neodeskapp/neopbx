@@ -12,39 +12,53 @@
 			<div class="brand"><img src="app-icon-64.png" alt="" /><span>NeoPBX</span></div>
 
 			<section id="first" hidden>
-				<h1 data-t="desktop.setup_title"></h1>
-				<p data-t="desktop.setup_intro"></p>
-				<form id="server-form" novalidate>
-					<label for="address" data-t="apps.server_address"></label>
-					<input
-						id="address"
-						type="url"
-						autocomplete="url"
-						inputmode="url"
-						spellcheck="false"
-						aria-describedby="address-hint address-status"
-					/>
-					<p id="address-hint" class="hint" data-t="apps.server_hint"></p>
+				<h1 id="connect-heading" data-t="desktop.setup_title"></h1>
+				<p id="connect-intro" data-t="desktop.setup_intro"></p>
+				<form id="server-form" class="stack" novalidate>
+					<div>
+						<label for="address" data-t="apps.server_address"></label>
+						<input
+							id="address"
+							type="url"
+							autocomplete="url"
+							inputmode="url"
+							spellcheck="false"
+							aria-describedby="address-hint address-status"
+						/>
+						<p id="address-hint" class="hint" data-t="apps.server_hint"></p>
+					</div>
+					<div>
+						<label for="system-name" data-t="desktop.settings_system_name_label"></label>
+						<input
+							id="system-name"
+							type="text"
+							maxlength="60"
+							autocomplete="off"
+							aria-describedby="system-name-hint"
+						/>
+						<p id="system-name-hint" class="hint" data-t="desktop.settings_system_name_hint"></p>
+					</div>
 					<p id="address-status" class="status" role="status"></p>
-					<button type="submit" class="primary" id="connect" data-t="desktop.setup_connect"></button>
+					<div class="row">
+						<button type="submit" class="primary" id="connect" data-t="desktop.setup_connect"></button>
+						<button type="button" id="cancel-add" hidden data-t="desktop.settings_cancel"></button>
+					</div>
 				</form>
-			</section>
-
-			<section id="offline" hidden>
-				<h1 data-t="desktop.offline_title"></h1>
-				<p class="facts" id="offline-server"></p>
-				<p data-t="apps.err_unreachable"></p>
-				<div class="row">
-					<button type="button" class="primary" id="retry" data-t="desktop.offline_retry"></button>
-					<button type="button" id="offline-change" data-t="desktop.settings_change_server"></button>
-				</div>
 			</section>
 
 			<section id="settings" hidden>
 				<h1 data-t="desktop.settings_title"></h1>
-				<h2 data-t="apps.server_address"></h2>
-				<p class="facts" id="current-server"></p>
-				<button type="button" id="change-server" data-t="desktop.settings_change_server"></button>
+
+				<h2 data-t="desktop.settings_systems_title"></h2>
+				<div id="systems-list" class="list-rows"></div>
+				<p class="hint" data-t="desktop.settings_systems_remove_note"></p>
+				<div class="row">
+					<button type="button" class="primary" id="add-system" data-t="desktop.settings_systems_add"></button>
+				</div>
+				<div id="default-link-row" hidden>
+					<label for="default-link-system" data-t="desktop.settings_default_link_system"></label>
+					<select id="default-link-system"></select>
+				</div>
 
 				<h2 data-t="desktop.settings_start_title"></h2>
 				<label class="switch"
@@ -53,27 +67,42 @@
 				<label class="switch"
 					><input type="checkbox" id="protocols" /><span data-t="desktop.settings_protocols"></span
 				></label>
-				<p class="effect" data-t="desktop.settings_applies"></p>
+				<label class="switch"
+					><input type="checkbox" id="confirm-links" /><span data-t="desktop.settings_confirm_links"></span
+				></label>
+				<p class="hint" data-t="desktop.settings_confirm_links_hint"></p>
 
-				<h2 data-t="desktop.settings_hotkey"></h2>
-				<form id="hotkey-form">
-					<label for="hotkey" data-t="desktop.settings_hotkey_label"></label>
-					<div class="row">
+				<h2 data-t="desktop.settings_hotkeys_title"></h2>
+				<form id="hotkey-form" class="stack">
+					<div>
+						<label for="hotkey-dial" data-t="desktop.settings_hotkey_label"></label>
 						<input
-							id="hotkey"
+							id="hotkey-dial"
 							type="text"
 							spellcheck="false"
 							autocomplete="off"
 							aria-describedby="hotkey-hint"
 						/>
-						<button type="submit" data-t="desktop.settings_save"></button>
+						<p id="hotkey-hint" class="hint"></p>
 					</div>
-					<p id="hotkey-hint" class="hint"></p>
-				</form>
-				<h2 data-t="desktop.settings_call_page_title"></h2>
-				<form id="call-page-form">
-					<label for="call-page" data-t="desktop.settings_call_page_label"></label>
+					<div>
+						<label for="hotkey-answer" data-t="desktop.settings_hotkey_answer_label"></label>
+						<input id="hotkey-answer" type="text" spellcheck="false" autocomplete="off" />
+					</div>
+					<div>
+						<label for="hotkey-hangup" data-t="desktop.settings_hotkey_hangup_label"></label>
+						<input id="hotkey-hangup" type="text" spellcheck="false" autocomplete="off" />
+					</div>
+					<p id="hotkey-conflicts" class="status error" role="status" hidden></p>
 					<div class="row">
+						<button type="submit" class="primary" data-t="desktop.settings_save"></button>
+					</div>
+				</form>
+
+				<h2 data-t="desktop.settings_call_page_title"></h2>
+				<form id="call-page-form" class="stack">
+					<div>
+						<label for="call-page" data-t="desktop.settings_call_page_label"></label>
 						<input
 							id="call-page"
 							type="url"
@@ -81,12 +110,28 @@
 							autocomplete="off"
 							aria-describedby="call-page-hint"
 						/>
-						<button type="submit" data-t="desktop.settings_save"></button>
+						<p id="call-page-hint" class="hint" data-t="desktop.settings_call_page_hint"></p>
 					</div>
-					<p id="call-page-hint" class="hint" data-t="desktop.settings_call_page_hint"></p>
+					<div>
+						<label for="call-page-trigger" data-t="desktop.settings_call_page_trigger"></label>
+						<select id="call-page-trigger">
+							<option value="ringing" data-t="desktop.settings_call_page_ringing"></option>
+							<option value="answered" data-t="desktop.settings_call_page_answered"></option>
+						</select>
+					</div>
+					<div class="row">
+						<button type="submit" class="primary" data-t="desktop.settings_save"></button>
+					</div>
 				</form>
+
+				<h2 data-t="desktop.settings_diagnostics_title"></h2>
+				<p class="hint" data-t="desktop.settings_diagnostics_hint"></p>
+				<div class="row">
+					<button type="button" id="save-diagnostics" data-t="desktop.settings_diagnostics_save"></button>
+				</div>
+
 				<p id="settings-status" class="status" role="status"></p>
-				<p class="facts" id="version"></p>
+				<p class="facts num" id="version"></p>
 			</section>
 		</main>
 	</body>

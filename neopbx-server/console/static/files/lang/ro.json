@@ -3057,7 +3057,6 @@
     "settings_call_page_invalid": "Scrie o adresă web care începe cu https:// și conține {number} o singură dată.",
     "settings_call_page_label": "Deschide această pagină când sună un apel",
     "settings_call_page_title": "Pagină pentru apelurile primite",
-    "settings_change_server": "Schimbă serverul…",
     "settings_hotkey": "Comandă rapidă",
     "settings_hotkey_hint_copy": "Copiază un număr în orice program și apasă comanda rapidă. Lasă câmpul gol pentru nicio comandă rapidă.",
     "settings_hotkey_hint_select": "Selectează un număr în orice program și apasă comanda rapidă. Lasă câmpul gol pentru nicio comandă rapidă.",
