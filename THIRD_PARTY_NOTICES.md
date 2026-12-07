@@ -131,6 +131,7 @@ files are renamed to the language code they stand for; the drawings are unchange
 | Component | Licence | Used for |
 |---|---|---|
 | Electron 45.4.1 | MIT | The app's runtime. It includes Chromium (BSD-3-Clause and the licences listed in `LICENSES.chromium.html`, which ships next to the app's binary) and Node.js (MIT) |
+| IBM Plex Sans (subsetted WOFF2 files copied from `web-ui/static/fonts/`), copyright IBM Corp. | SIL Open Font License 1.1 (`web-ui/static/fonts/IBMPlex-OFL.txt`) | Typography on the app's own setup, settings, alert and picker windows |
 
 Built with these tools, which do not ship in the installers: electron-builder (MIT), esbuild (MIT),
 TypeScript (Apache-2.0), Vitest (MIT), jsdom (MIT) and Playwright (Apache-2.0). The app's icons
