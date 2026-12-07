@@ -97,11 +97,17 @@ func (s *Service) SessionOfSocket(r *http.Request) (ss SocketSession, reason str
 func (s *Service) SocketSessionActive(ctx context.Context, ss SocketSession) bool {
 	set, err := s.Settings(ctx)
 	if ss.App != nil {
-		if err != nil || !allowfrom.Allowed(set.AllowFrom, ss.ip) {
+		if err != nil {
+			return true
+		}
+		if !allowfrom.Allowed(set.AllowFrom, ss.ip) {
 			return false
 		}
 		active, err := s.apps.Active(ctx, *ss.App)
-		return err == nil && active
+		if err != nil {
+			return true
+		}
+		return active
 	}
 	if err != nil {
 		return true

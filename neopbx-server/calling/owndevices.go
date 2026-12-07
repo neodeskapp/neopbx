@@ -38,8 +38,11 @@ type Client struct {
 var clientIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{16,64}$`)
 
 // ValidClientID reports whether id may name a client: 16 to 64 letters,
-// digits, dashes and underscores.
-func ValidClientID(id string) bool { return clientIDPattern.MatchString(id) }
+// digits, dashes and underscores, without the app_ prefix reserved for
+// calling devices linked to app sessions.
+func ValidClientID(id string) bool {
+	return clientIDPattern.MatchString(id) && !strings.HasPrefix(id, "app_")
+}
 
 // ValidClientKind reports whether kind is a kind of client.
 func ValidClientKind(kind string) bool {

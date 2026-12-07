@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
@@ -295,9 +296,12 @@ func (s *Store) AppDevice(ctx context.Context, sess appsession.Session, deviceID
 // clientDevice finds or makes the device of a client of extension x and
 // reports whether it made one.
 func (s *Store) clientDevice(ctx context.Context, tx *store.Tx, x Extension, client Client, max int) (int64, bool, error) {
+	if strings.HasPrefix(client.ID, "app_") {
+		return 0, false, ErrNotYourWebDevice
+	}
 	var devID int64
 	if client.ID == "" {
-		err := tx.QueryRow(ctx, `SELECT id FROM devices WHERE extension_id = ? AND kind = ? AND client_id = '' ORDER BY id LIMIT 1`,
+		err := tx.QueryRow(ctx, `SELECT id FROM devices WHERE extension_id = ? AND kind = ? AND client_id = '' AND app_session_id IS NULL ORDER BY id LIMIT 1`,
 			x.ID, DeviceWeb).Scan(&devID)
 		if isNoRows(err) {
 			devID, _, err = s.CreateDevice(ctx, tx, Device{ExtensionID: x.ID, Name: WebCallerName, Kind: DeviceWeb,
@@ -306,7 +310,11 @@ func (s *Store) clientDevice(ctx context.Context, tx *store.Tx, x Extension, cli
 		}
 		return devID, false, err
 	}
-	err := tx.QueryRow(ctx, `SELECT id FROM devices WHERE extension_id = ? AND client_id = ?`, x.ID, client.ID).Scan(&devID)
+	var appSession sql.NullString
+	err := tx.QueryRow(ctx, `SELECT id, app_session_id FROM devices WHERE extension_id = ? AND client_id = ?`, x.ID, client.ID).Scan(&devID, &appSession)
+	if err == nil && appSession.String != "" {
+		return 0, false, ErrNotYourWebDevice
+	}
 	if err == nil || !isNoRows(err) {
 		return devID, false, err
 	}
@@ -318,7 +326,7 @@ func (s *Store) clientDevice(ctx context.Context, tx *store.Tx, x Extension, cli
 	// A device the web caller made before clients had ids becomes this
 	// client's, with its favourites; it keeps no password the old client
 	// could still use, because the caller gets a new one.
-	err = tx.QueryRow(ctx, `SELECT id FROM devices WHERE extension_id = ? AND kind = ? AND client_id = '' AND name = ? ORDER BY id LIMIT 1`,
+	err = tx.QueryRow(ctx, `SELECT id FROM devices WHERE extension_id = ? AND kind = ? AND client_id = '' AND app_session_id IS NULL AND name = ? ORDER BY id LIMIT 1`,
 		x.ID, kind, WebCallerName).Scan(&devID)
 	if err == nil {
 		_, err = tx.Exec(ctx, `UPDATE devices SET client_id = ?, client_kind = ?, name = ?, credential_expires_at = NULL, updated_at = ? WHERE id = ?`,

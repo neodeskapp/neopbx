@@ -171,12 +171,21 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, stri
 	if err != nil {
 		return Pair{}, "", false, err
 	}
+	name := in.Install.Name
+	if reusedInstall {
+		var devName string
+		if err := tx.QueryRow(ctx, `SELECT name FROM devices WHERE app_session_id = ?`, id).Scan(&devName); err == nil && devName != "" {
+			name = devName
+		} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return Pair{}, "", false, err
+		}
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO app_sessions
 		(id, account_id, name, kind, thumbprint, access_hash, created_at, last_used_at, access_expires_at, expires_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET
 		name = excluded.name, kind = excluded.kind, access_hash = excluded.access_hash, created_at = excluded.created_at,
 		last_used_at = excluded.last_used_at, access_expires_at = excluded.access_expires_at, expires_at = excluded.expires_at, step_up_at = NULL`,
-		id, in.AccountID, in.Install.Name, in.Install.Kind, in.Thumbprint, digest(pair.AccessToken),
+		id, in.AccountID, name, in.Install.Kind, in.Thumbprint, digest(pair.AccessToken),
 		store.TimeValue(now), store.TimeValue(now), store.TimeValue(pair.AccessExpiresAt.Time), store.TimeValue(pair.RefreshExpiresAt.Time)); err != nil {
 		return Pair{}, "", false, err
 	}

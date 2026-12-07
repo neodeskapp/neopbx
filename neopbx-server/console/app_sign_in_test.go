@@ -808,6 +808,25 @@ func TestAppSessionAndOwnDeviceAreOne(t *testing.T) {
 			t.Fatalf("renaming /api/me/devices did not rename app session: %v", sessions)
 		}
 
+		// A browser session cannot fetch or rotate an app install's SIP credentials via app_<session_id>.
+		if res := owner.do("POST", "/api/webcaller/credentials", map[string]any{
+			"client_id": "app_" + mp.SessionID, "client_kind": "web", "client_name": "Web",
+		}); res.status != 400 || res.code() != "client_invalid" {
+			t.Fatalf("browser session claimed app_<session_id> credentials: %d %s", res.status, res.raw)
+		}
+
+		// Signing in again on the same install key preserves the device's renamed label on both views.
+		mp = passwordTokens(t, mobileApp.request("POST", "/api/app/sign-in/password", "", "", map[string]any{
+			"username": "olivia", "password": ownerPassword,
+			"install": map[string]string{"name": "Olivia Pixel", "kind": "mobile"},
+		}))
+		for _, raw := range owner.do("GET", "/api/me/app-sessions", nil).want(t, 200, "sessions after re-sign-in").items() {
+			row := raw.(map[string]any)
+			if row["id"] == mp.SessionID && row["name"] != "Work Phone" {
+				t.Fatalf("re-sign-in overwrote renamed device label on app session: %v", row)
+			}
+		}
+
 		// A browser session cannot open the SIP socket of an app-session-bound device.
 		web := httptest.NewServer(s.srv)
 		defer web.Close()
@@ -870,9 +889,9 @@ func TestAppSessionAndOwnDeviceAreOne(t *testing.T) {
 
 		// Owner deleting a managed user's app-linked device via /api/devices ends their app session and writes app_session.removed.
 		userID := s.addUser(owner, "memberapp", "", "user")
-		owner.do("POST", "/api/extensions", map[string]any{
+		memberExtID := owner.do("POST", "/api/extensions", map[string]any{
 			"number": "210", "name": "Member", "department_id": defaultDepartment(t, owner), "account_id": userID,
-		}).want(t, 201, "member extension")
+		}).want(t, 201, "member extension").data()["id"].(string)
 		memberApp := newPhoneApp(s)
 		up := passwordTokens(t, memberApp.password("memberapp", "memberapp-password"))
 		uDevID := memberApp.request("POST", "/api/app/sip-credentials", up.AccessToken, "", nil).want(t, 200, "member sip creds").data()["device_id"].(string)
@@ -881,6 +900,25 @@ func TestAppSessionAndOwnDeviceAreOne(t *testing.T) {
 		memberApp.refresh(up.RefreshToken).want(t, 401, "user app refresh ended on admin device delete")
 		if len(owner.do("GET", "/api/audit-log?action=app_session.removed&target_id="+up.SessionID, nil).want(t, 200, "admin device delete audit").items()) != 1 {
 			t.Fatal("missing app_session.removed audit entry after admin /api/devices delete")
+		}
+
+		// Reassigning an extension to another person removes the previous person's app calling device without ending their app session.
+		up2 := passwordTokens(t, memberApp.password("memberapp", "memberapp-password"))
+		movedDevID := memberApp.request("POST", "/api/app/sip-credentials", up2.AccessToken, "", nil).want(t, 200, "member sip creds before move").data()["device_id"].(string)
+		otherID := s.addUser(owner, "otherapp", "", "user")
+		owner.do("PATCH", "/api/extensions/"+memberExtID, map[string]any{"account_id": otherID}).want(t, 200, "reassign extension")
+		otherBrowser := secureClient(s, "192.0.2.171")
+		otherBrowser.do("POST", "/api/auth/login", map[string]string{"username": "otherapp", "password": "otherapp-password"}).want(t, 200, "other user login")
+		if findDev(otherBrowser.do("GET", "/api/me/devices", nil).want(t, 200, "other user own devices").items(), movedDevID) != nil {
+			t.Fatal("reassigned extension leaked previous user's app calling device to new user")
+		}
+		memberApp.request("GET", "/api/me", up2.AccessToken, "", nil).want(t, 200, "previous user's app session stays signed in")
+		owner.do("POST", "/api/extensions", map[string]any{
+			"number": "211", "name": "Member New", "department_id": defaultDepartment(t, owner), "account_id": userID,
+		}).want(t, 201, "new extension for previous user")
+		newDevID := memberApp.request("POST", "/api/app/sip-credentials", up2.AccessToken, "", nil).want(t, 200, "member sip creds on new extension").data()["device_id"].(string)
+		if newDevID == movedDevID {
+			t.Fatalf("expected fresh calling device on new extension, got old %s", newDevID)
 		}
 	})
 }

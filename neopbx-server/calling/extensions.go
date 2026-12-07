@@ -199,13 +199,24 @@ func (s *Store) CreateExtension(ctx context.Context, tx *store.Tx, x Extension) 
 	return id, nil
 }
 
-// UpdateExtension saves an extension and moves its number with it.
+// UpdateExtension saves an extension and moves its number with it. When
+// the linked account changes or is cleared, calling devices bound to the
+// previous account's app sessions are detached and removed.
 func (s *Store) UpdateExtension(ctx context.Context, tx *store.Tx, x Extension) error {
 	if err := checkExtension(ctx, tx, x); err != nil {
 		return err
 	}
+	var prevAccount *int64
+	if err := tx.QueryRow(ctx, `SELECT account_id FROM extensions WHERE id = ?`, x.ID).Scan(&prevAccount); err != nil && !isNoRows(err) {
+		return err
+	}
 	if err := Move(ctx, tx, KindExtension, x.ID, x.Number, x.DepartmentID); err != nil {
 		return err
+	}
+	if prevAccount != nil && (x.AccountID == nil || *x.AccountID != *prevAccount) {
+		if _, err := tx.Exec(ctx, `DELETE FROM devices WHERE extension_id = ? AND app_session_id IS NOT NULL`, x.ID); err != nil {
+			return err
+		}
 	}
 	_, err := tx.Exec(ctx, `UPDATE extensions SET number = ?, department_id = ?, account_id = ?, name = ?, enabled = ?,
 		outbound_caller_id = ?, emergency_caller_id = ?, outbound_calls = ?, ring_seconds = ?, updated_at = ? WHERE id = ?`,
