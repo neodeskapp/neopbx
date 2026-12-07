@@ -138,8 +138,13 @@ func (s *Service) Start(ctx context.Context, r StartRequest) (authURL, state str
 		return "", "", err
 	}
 	req := oidc.AuthRequest{RedirectURL: r.RedirectURL, State: state, Nonce: nonce, Verifier: verifier}
-	if r.Purpose == PurposeStepUp {
+	switch r.Purpose {
+	case PurposeStepUp:
 		req.MaxAge, req.Prompt = time.Nanosecond, "login"
+	case PurposeAppSignIn:
+		// A new install gets a fresh sign-in at the provider, never a
+		// silent answer from a session the browser already has.
+		req.Prompt = "login"
 	}
 	return client.AuthURL(req), state, nil
 }

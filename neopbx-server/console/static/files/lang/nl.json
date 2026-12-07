@@ -1043,6 +1043,11 @@
     "tokens_link": "Een API-token maken"
   },
   "app_sign_in": {
+    "confirm_approve": "Aanmelden",
+    "confirm_body": "Je meldt je aan als {username} op {server}. Ga alleen verder als je deze aanmelding zelf op dat apparaat hebt gestart.",
+    "confirm_cancel": "Annuleren",
+    "confirm_ended": "Deze aanmelding is beëindigd. Start hem opnieuw in de app.",
+    "confirm_title": "NeoPBX aanmelden op {name}?",
     "copy": "Link kopiëren",
     "done": "Telefoon ingesteld als {name}.",
     "expired": "De instellink is verlopen.",
@@ -3363,6 +3368,12 @@
     "try_again": "Opnieuw proberen"
   },
   "extension": {
+    "ask_cancel": "Annuleren",
+    "ask_emergency": "Dit is een alarmnummer. Bel het alleen in een noodgeval.",
+    "ask_ended": "Dit verzoek is beëindigd. Klik nogmaals op het nummer op de pagina.",
+    "ask_from": "Van {site}",
+    "ask_title": "Dit nummer bellen?",
+    "ask_title_emergency": "Een alarmnummer bellen?",
     "call_failed": "Het gesprek is niet gestart.",
     "calling": "Je telefoon gaat over. Neem op om {number} te bellen.",
     "description": "Klik op telefoonnummers op webpagina's om ze te bellen vanaf je NeoPBX-toestel.",

@@ -27,6 +27,9 @@ const (
 	browserGrant = "provider_browser"
 	codeGrant    = "provider_code"
 	browserPath  = "/api/app/sign-in/provider/browser"
+	// browserLifetime is how long the browser link of provider/start
+	// works. The app opens it right away; it works once.
+	browserLifetime = 2 * time.Minute
 )
 
 var pkceText = regexp.MustCompile(`^[A-Za-z0-9._~-]+$`)
@@ -91,7 +94,7 @@ func (h *handlers) providerStart(w http.ResponseWriter, r *http.Request) {
 	origin, _ := appsession.SecureOrigin(routeutil.BaseURL(r, ""))
 	data, _ := json.Marshal(providerFlow{ProviderID: id, ReturnURL: returnURL, State: in.State,
 		Challenge: in.Challenge, Thumbprint: key, Origin: origin, Install: install})
-	ticket, err := h.s.Issue(ctx, appsession.Grant{Purpose: browserGrant, Data: data, ExpiresAt: h.a.Now().Add(identity.SignInLifetime)},
+	ticket, err := h.s.Issue(ctx, appsession.Grant{Purpose: browserGrant, Data: data, ExpiresAt: h.a.Now().Add(browserLifetime)},
 		auditlog.Actor{})
 	if err != nil {
 		routeutil.Internal(w, r, "app provider start", err)
@@ -189,14 +192,7 @@ func (h *handlers) providerComplete(w http.ResponseWriter, r *http.Request, f id
 		h.providerReturnError(w, r, flow, providerErrorCode(signInErr))
 		return
 	}
-	code, err := h.s.Issue(ctx, appsession.Grant{AccountID: f.Account.ID, AuthVersion: f.Account.AppAuthVersion,
-		Purpose: codeGrant, Data: []byte(f.ReturnTo), ExpiresAt: h.a.Now().Add(time.Minute)}, auditlog.Actor{})
-	if err != nil {
-		h.providerReturnError(w, r, flow, "provider_refused")
-		return
-	}
-	params := url.Values{"code": {code}, "state": {flow.State}}
-	appRedirect(w, returnURL+"#"+params.Encode())
+	h.confirmPage(w, r, flow, f.Account, []byte(f.ReturnTo))
 }
 
 func constantTime(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }

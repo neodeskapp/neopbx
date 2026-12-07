@@ -1043,6 +1043,11 @@
     "tokens_link": "Tạo token API"
   },
   "app_sign_in": {
+    "confirm_approve": "Đăng nhập",
+    "confirm_body": "Bạn đang đăng nhập với tên {username} trên {server}. Chỉ tiếp tục nếu chính bạn đã bắt đầu lần đăng nhập này trên thiết bị đó.",
+    "confirm_cancel": "Hủy",
+    "confirm_ended": "Lần đăng nhập này đã kết thúc. Hãy bắt đầu lại trong ứng dụng.",
+    "confirm_title": "Đăng nhập NeoPBX trên {name}?",
     "copy": "Sao chép liên kết",
     "done": "Đã thiết lập điện thoại là {name}.",
     "expired": "Liên kết thiết lập đã hết hạn.",
@@ -3363,6 +3368,12 @@
     "try_again": "Thử lại"
   },
   "extension": {
+    "ask_cancel": "Hủy",
+    "ask_emergency": "Đây là số khẩn cấp. Chỉ gọi khi có trường hợp khẩn cấp.",
+    "ask_ended": "Yêu cầu này đã kết thúc. Hãy bấm lại vào số trên trang.",
+    "ask_from": "Từ {site}",
+    "ask_title": "Gọi số này?",
+    "ask_title_emergency": "Gọi số khẩn cấp?",
     "call_failed": "Cuộc gọi chưa bắt đầu.",
     "calling": "Điện thoại của bạn đang đổ chuông. Hãy nhấc máy để gọi {number}.",
     "description": "Nhấp vào số điện thoại trên trang web để gọi từ máy nhánh NeoPBX của bạn.",

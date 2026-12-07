@@ -2,7 +2,8 @@
  * The extension in Chromium against a seeded server with the simulated
  * Asterisk (docs/test-stack.md): it pairs with Ben Schulz's account
  * (e2e_user, extension 301), turns numbers on a test page into links,
- * calls one from the page and one from the popup, lists the calls, and
+ * calls one from the page after the confirmation window and one from the
+ * popup, lists the calls, and
  * unpairs, which ends its token on the server.
  *
  *   node build.ts --test
@@ -121,13 +122,42 @@ test('turns numbers on a page into links, and a click calls from the extension',
 	await expect(page.locator('#main a.neopbx-click-to-call')).toHaveAttribute('href', 'tel:+493023125000');
 	await expect(page.locator('#price a, #order a')).toHaveCount(0);
 
+	// The first call to a number from a site waits for the extension's own
+	// window: the parsed number, the site, Cancel focused
+	let asked = context.waitForEvent('page');
 	await page.locator('#lena a.neopbx-click-to-call').click();
+	let ask = await asked;
+	await expect(ask.locator('#number')).toHaveText('03023125210');
+	await expect(ask.locator('#site')).toHaveText(`From ${new URL(siteURL).host}`);
+	await expect(ask.locator('#cancel')).toBeFocused();
+	await ask.getByRole('button', { name: 'Call', exact: true }).click();
 	await expect(page.locator('#neopbx-click-to-call-toast')).toContainText(
 		'Your phone rings. Answer it to call 03023125210.'
 	);
+	await page.locator('#neopbx-click-to-call-toast').evaluate((el) => el.remove());
 
-	// The page's own tel: link calls through the extension too
+	// The same number on the same site calls at once after that
+	const windows = context.pages().length;
+	await page.locator('#lena a.neopbx-click-to-call').click();
+	await expect(page.locator('#neopbx-click-to-call-toast')).toContainText('call 03023125210');
+	expect(context.pages().length).toBeLessThanOrEqual(windows);
+	await page.locator('#neopbx-click-to-call-toast').evaluate((el) => el.remove());
+
+	// The page's own tel: link shows the number it calls, not its text, and
+	// Cancel places no call
+	asked = context.waitForEvent('page');
 	await page.locator('#tel').click();
+	ask = await asked;
+	await expect(ask.locator('#number')).toHaveText('202');
+	const closed = ask.waitForEvent('close');
+	await ask.getByRole('button', { name: 'Cancel' }).click();
+	await closed;
+	await expect(page.locator('#neopbx-click-to-call-toast')).toHaveCount(0);
+
+	asked = context.waitForEvent('page');
+	await page.locator('#tel').click();
+	ask = await asked;
+	await ask.getByRole('button', { name: 'Call', exact: true }).click();
 	await expect(page.locator('#neopbx-click-to-call-toast')).toContainText('call 202');
 });
 

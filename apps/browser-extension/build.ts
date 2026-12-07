@@ -182,7 +182,7 @@ async function buildFor(browser: Browser): Promise<string> {
 	fs.rmSync(out, { recursive: true, force: true });
 	fs.mkdirSync(path.join(out, 'icons'), { recursive: true });
 	await build({
-		entryPoints: ['background', 'content', 'popup', 'options'].map((n) => path.join(here, 'src', `${n}.ts`)),
+		entryPoints: ['background', 'content', 'popup', 'options', 'confirm'].map((n) => path.join(here, 'src', `${n}.ts`)),
 		outdir: out,
 		bundle: true,
 		format: 'iife',

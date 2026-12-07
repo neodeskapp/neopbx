@@ -226,6 +226,15 @@ itself. Only a click the person makes calls: a click a page's script makes calls
 neither does a link of the page that copies the extension's marking. The server's own pages never
 get links.
 
+A page decides where its own links go and what they say, and it can restyle or move the
+extension's links. So the first call to a number from a site opens the extension's own window
+(not part of the page, which cannot cover or click it): it shows the number the extension parsed,
+never the link's text, and the site, with Cancel focused and Call. After Call, the same number on
+the same site calls at once until the browser closes; the extension remembers up to 200 such pairs
+in its session storage. Emergency numbers (the desktop app's list in `apps/desktop/src/numbers.ts`)
+always ask, also from "Call the selected number", and are never remembered. A request in the
+window works once and runs out after five minutes.
+
 Where links appear:
 
 - **Only on sites I switch on** (the default): the popup's switch "Find numbers on <site>" asks the
@@ -236,8 +245,9 @@ Where links appear:
 
 ### Calling
 
-A click on a link, "Call the selected number" in the context menu, the popup's number field and Call
-back in its list all place the call with `POST /api/clicktocall/call`: the person's phones ring (or
+A click on a link (after the window above where it asks), "Call the selected number" in the context
+menu, the popup's number field and Call back in its list all place the call with
+`POST /api/clicktocall/call`: the person's phones ring (or
 the one chosen under Ring in the settings), and once one answers the number is dialled from there
 with every rule of a dialled call. A line on the page says "Your phone rings. Answer it to call
 …", or the server's reason why not. A token the server refused (401) marks the pairing as ended.
@@ -257,7 +267,8 @@ E2E_LIVE_URL=... E2E_LIVE_SECRETS_DIR=... npx playwright test
 The browser tests (`e2e/extension.spec.ts`) load the unpacked test build into Chromium against the
 `live` instance of the test stack (with the simulated Asterisk): pairing with the code approved on
 the console page, links on a test page (and none on a price, a date or an order number), a call
-from a link and one from the page's own `tel:` link, the popup's account, number field and last
+from a link through the confirmation window and a second one without it, the page's own `tel:` link
+showing the number it calls with Cancel and then Call, the popup's account, number field and last
 calls, and unpairing, after which the server refuses the token. CI keeps the zips as the artifact
 `browser-extension`. Publishing in the Chrome Web Store, Microsoft Edge Add-ons and Firefox Add-ons
 needs the owner's developer accounts.
