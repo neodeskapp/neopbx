@@ -114,6 +114,25 @@ class SignInState {
   );
 }
 
+/// Counts mounted sign-in screens so the app switcher covers credentials and
+/// second-factor codes even when no phone system is signed in yet.
+final signInActiveCountProvider = NotifierProvider<SignInActiveCountNotifier, int>(SignInActiveCountNotifier.new);
+
+class SignInActiveCountNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void enter() {
+    if (!ref.mounted) return;
+    state = state + 1;
+  }
+
+  void leave() {
+    if (!ref.mounted) return;
+    state = state > 0 ? state - 1 : 0;
+  }
+}
+
 /// The sign-in of one phone system: check the address, then password and
 /// second factor or an identity provider, then store the session.
 /// Passkeys and QR sign-in come with the mobile-sign-in workstream: they add

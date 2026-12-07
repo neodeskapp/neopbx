@@ -191,14 +191,17 @@ abstract interface class StatusRepository {
 /// `/api/extensions/{id}/forwarding`, `PUT /api/extensions/{id}/status` and
 /// `/ws/console-events`.
 class ServerStatusRepository implements StatusRepository {
-  ServerStatusRepository({required this.getConnection, DateTime Function()? now}) : _now = now ?? DateTime.now;
+  ServerStatusRepository({required this.getConnection, DateTime Function()? now, this.onSignedOut})
+    : _now = now ?? DateTime.now;
 
   final Future<ServerConnection?> Function() getConnection;
   final DateTime Function() _now;
+  final void Function()? onSignedOut;
 
   final _updates = StreamController<MyStatusSnapshot>.broadcast();
-  LiveEventSocket? _socket;
+  LiveEventLease? _liveLease;
   StreamSubscription<LiveMessage>? _socketSub;
+  StreamSubscription<LiveConnection>? _stateSub;
   Timer? _expiryTimer;
   String? _extensionId;
   List<StatusProfile> _profiles = const [];
@@ -278,9 +281,17 @@ class ServerStatusRepository implements StatusRepository {
     final conn = await getConnection();
     if (conn == null || _disposed) return;
     final socket = conn.liveEvents();
-    _socket = socket;
     _socketSub = socket.messages.listen(_onLiveMessage);
-    socket.start();
+    _stateSub = socket.states.listen(_onLiveState);
+    _liveLease = conn.acquireLiveEvents();
+    _onLiveState(socket.state);
+  }
+
+  void _onLiveState(LiveConnection state) {
+    if (_disposed || state.status != LiveStatus.signedOut) return;
+    _cancelExpiry();
+    _extensionId = null;
+    onSignedOut?.call();
   }
 
   void _onLiveMessage(LiveMessage message) {
@@ -330,8 +341,10 @@ class ServerStatusRepository implements StatusRepository {
     _cancelExpiry();
     unawaited(_socketSub?.cancel());
     _socketSub = null;
-    unawaited(_socket?.dispose());
-    _socket = null;
+    unawaited(_stateSub?.cancel());
+    _stateSub = null;
+    unawaited(_liveLease?.release());
+    _liveLease = null;
     unawaited(_updates.close());
   }
 }
@@ -509,10 +522,14 @@ class FakeStatusRepository implements StatusRepository {
 final statusRepositoryProvider = Provider<StatusRepository>((ref) {
   // Rebuild when the active system or its sign-in state changes so live
   // sockets and caches stay bound to the current phone system.
-  ref.watch(activeSystemProvider.select((s) => (s?.id, s?.signedIn)));
+  final active = ref.watch(activeSystemProvider.select((s) => (s?.id, s?.signedIn)));
+  final systemId = (active.$1 != null && active.$2 == true) ? active.$1 : null;
   final repo = ServerStatusRepository(
-    getConnection: () => ref.read(activeConnectionProvider.future),
+    getConnection: () => systemId == null ? Future.value(null) : ref.read(connectionProvider(systemId).future),
     now: ref.watch(statusClockProvider),
+    onSignedOut: systemId == null
+        ? null
+        : () => unawaited(ref.read(phoneSystemsProvider.notifier).markSignedOut(systemId)),
   );
   ref.onDispose(repo.dispose);
   return repo;

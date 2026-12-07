@@ -1141,6 +1141,12 @@ abstract class AppLocalizations {
   /// **'Details for {name}'**
   String chatPersonInfo(String name);
 
+  /// Product key mobile.chat.photo_unsupported
+  ///
+  /// In en, this message translates to:
+  /// **'Location data could not be removed from this photo. Save it as JPEG or PNG, or use {chooseFile}.'**
+  String chatPhotoUnsupported(String chooseFile);
+
   /// Product key chat.pick
   ///
   /// In en, this message translates to:
@@ -3246,6 +3252,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Always on so you do not miss a call.'**
   String get settingsNotifyCallsHint;
+
+  /// Product key mobile.settings.notify_hide_preview
+  ///
+  /// In en, this message translates to:
+  /// **'Hide sender and message text'**
+  String get settingsNotifyHidePreview;
+
+  /// Product key mobile.settings.notify_hide_preview_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Shows only NeoPBX and New message, without quick reply.'**
+  String get settingsNotifyHidePreviewHint;
 
   /// Product key mobile.settings.notify_messages
   ///

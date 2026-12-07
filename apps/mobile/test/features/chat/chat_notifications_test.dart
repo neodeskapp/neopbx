@@ -1,10 +1,20 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/api_caller.dart';
-import 'package:neopbx/core/api/generated/neopbx_api.g.dart';
+import 'package:neopbx/core/api/generated/neopbx_api.g.dart' hide Provider;
+import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/chat/chat_cache.dart';
 import 'package:neopbx/features/chat/chat_models.dart';
 import 'package:neopbx/features/chat/chat_notifications.dart';
+import 'package:neopbx/features/chat/chat_providers.dart';
 import 'package:neopbx/features/chat/chat_repository.dart';
+
+import '../../support/harness.dart';
 
 void main() {
   late FakeChatLocalNotifier notifier;
@@ -166,5 +176,201 @@ void main() {
     expect(notifier.shown.single.body, 'Secret pin 1234');
     expect(notifier.shown.single.publicBody, 'Neue Nachricht');
     expect(notifier.shown.single.toMap()['publicBody'], 'Neue Nachricht');
+    expect(notifier.shown.single.hidePreview, isFalse);
+    expect(notifier.shown.single.toMap()['hidePreview'], isFalse);
   });
+
+  test('hides sender, message text and inline reply flag when preview privacy is enabled', () async {
+    var hide = true;
+    final handler = DefaultChatNotificationHandler(
+      notifier: notifier,
+      cache: cache,
+      resolveRepository: (_) async => repo,
+      openConversation: (_, _) async {},
+      shouldHidePreview: () async => hide,
+      newMessageFallback: 'Neue Nachricht',
+    );
+
+    final wakeShown = await handler.handleIncomingWake(systemId: 'fernhill', conversationId: '1');
+    expect(wakeShown, isTrue);
+    expect(notifier.shown.length, 1);
+    final wakeNotif = notifier.shown.single;
+    expect(wakeNotif.title, 'NeoPBX');
+    expect(wakeNotif.body, 'Neue Nachricht');
+    expect(wakeNotif.senderName, isEmpty);
+    expect(wakeNotif.publicBody, 'Neue Nachricht');
+    expect(wakeNotif.hidePreview, isTrue);
+    expect(wakeNotif.toMap()['hidePreview'], isTrue);
+
+    const liveMsg = ChatMessage(
+      id: '9200',
+      conversationId: '1',
+      author: ChatParty(kind: 'account', id: '2', name: 'Jonas Weber'),
+      body: 'Confidential server code 9911',
+      mentions: [],
+      attachments: [],
+      clientId: '',
+      direction: 'in',
+      delivery: '',
+      deliveryError: '',
+      deleted: false,
+      createdAt: '2026-12-06T12:10:00Z',
+    );
+    final liveShown = await handler.handleBackgroundLiveMessage(
+      systemId: 'fernhill',
+      message: liveMsg,
+      conversation: null,
+      myAccountId: '1',
+    );
+    expect(liveShown, isTrue);
+    expect(notifier.shown.length, 2);
+    final liveNotif = notifier.shown.last;
+    expect(liveNotif.title, 'NeoPBX');
+    expect(liveNotif.body, 'Neue Nachricht');
+    expect(liveNotif.senderName, isEmpty);
+    expect(liveNotif.hidePreview, isTrue);
+
+    // Turning the setting off restores sender and message text immediately.
+    hide = false;
+    final restored = await handler.handleBackgroundLiveMessage(
+      systemId: 'fernhill',
+      message: liveMsg,
+      conversation: null,
+      myAccountId: '1',
+    );
+    expect(restored, isTrue);
+    expect(notifier.shown.last.title, 'Jonas Weber');
+    expect(notifier.shown.last.body, 'Confidential server code 9911');
+    expect(notifier.shown.last.hidePreview, isFalse);
+  });
+
+  test('PlatformChatLocalNotifier forwards hidePreview over the method channel', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      PlatformChatLocalNotifier.channel,
+      (call) async {
+        calls.add(call);
+        return null;
+      },
+    );
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        PlatformChatLocalNotifier.channel,
+        null,
+      ),
+    );
+
+    final platformNotifier = PlatformChatLocalNotifier();
+    addTearDown(platformNotifier.dispose);
+    await platformNotifier.showMessage(
+      const ChatLocalNotification(
+        systemId: 'fernhill',
+        conversationId: '1',
+        title: 'NeoPBX',
+        body: 'New message',
+        hidePreview: true,
+      ),
+    );
+
+    expect(calls.single.method, 'showMessage');
+    final args = (calls.single.arguments! as Map).cast<String, Object?>();
+    expect(args['title'], 'NeoPBX');
+    expect(args['body'], 'New message');
+    expect(args['senderName'], '');
+    expect(args['hidePreview'], isTrue);
+  });
+
+  test(
+    'chatNotificationHandlerProvider reads hideMessagePreview and locale before first cold-start notification',
+    () async {
+      final gate = Completer<void>();
+      final (basePrefs, baseSecrets) = storesWith([fernhill()]);
+      basePrefs.values['notification_settings'] = jsonEncode({'hide_message_preview': true});
+      basePrefs.values['language'] = 'de';
+      final delayedPrefs = _GatedPreferencesStore(basePrefs, gate.future);
+      final localNotifier = FakeChatLocalNotifier();
+      addTearDown(localNotifier.dispose);
+      final localRepo = FakeChatRepository.fernhill();
+      addTearDown(localRepo.dispose);
+
+      final container = ProviderContainer(
+        retry: (_, _) => null,
+        overrides: [
+          preferencesProvider.overrideWithValue(delayedPrefs),
+          secretStoreProvider.overrideWithValue(baseSecrets),
+          chatLocalNotifierProvider.overrideWithValue(localNotifier),
+          chatCacheStoreProvider.overrideWithValue(MemoryChatCacheStore()),
+          chatSystemRepositoryProvider.overrideWith((ref, id) async => id == 'fernhill' ? localRepo : null),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      // Trigger incoming wake before any widget tree mounts and while PreferencesStore is still loading.
+      final wakeFuture = container
+          .read(chatNotificationHandlerProvider)
+          .handleIncomingWake(systemId: 'fernhill', conversationId: '1');
+      expect(localNotifier.shown, isEmpty);
+
+      gate.complete();
+      final shown = await wakeFuture;
+      expect(shown, isTrue);
+      expect(localNotifier.shown, hasLength(1));
+      final first = localNotifier.shown.single;
+      expect(first.hidePreview, isTrue);
+      expect(first.title, 'NeoPBX');
+      expect(first.body, 'Neue Nachricht');
+      expect(first.senderName, isEmpty);
+    },
+  );
+
+  test('chatNotificationHandlerProvider fails closed when reading notification preferences throws', () async {
+    final (basePrefs, baseSecrets) = storesWith([fernhill()]);
+    final brokenPrefs = _GatedPreferencesStore(basePrefs, Future<void>.value(), failKey: 'notification_settings');
+    final localNotifier = FakeChatLocalNotifier();
+    addTearDown(localNotifier.dispose);
+    final localRepo = FakeChatRepository.fernhill();
+    addTearDown(localRepo.dispose);
+
+    final container = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: [
+        preferencesProvider.overrideWithValue(brokenPrefs),
+        secretStoreProvider.overrideWithValue(baseSecrets),
+        chatLocalNotifierProvider.overrideWithValue(localNotifier),
+        chatCacheStoreProvider.overrideWithValue(MemoryChatCacheStore()),
+        chatSystemRepositoryProvider.overrideWith((ref, id) async => id == 'fernhill' ? localRepo : null),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final shown = await container
+        .read(chatNotificationHandlerProvider)
+        .handleIncomingWake(systemId: 'fernhill', conversationId: '1');
+    expect(shown, isTrue);
+    expect(localNotifier.shown.single.hidePreview, isTrue);
+    expect(localNotifier.shown.single.title, 'NeoPBX');
+    expect(localNotifier.shown.single.senderName, isEmpty);
+  });
+}
+
+class _GatedPreferencesStore implements PreferencesStore {
+  _GatedPreferencesStore(this._inner, this._gate, {this.failKey});
+
+  final PreferencesStore _inner;
+  final Future<void> _gate;
+  final String? failKey;
+
+  @override
+  Future<String?> getString(String key) async {
+    await _gate;
+    if (key == failKey) throw StateError('storage unavailable');
+    return _inner.getString(key);
+  }
+
+  @override
+  Future<void> setString(String key, String value) => _inner.setString(key, value);
+
+  @override
+  Future<void> remove(String key) => _inner.remove(key);
 }

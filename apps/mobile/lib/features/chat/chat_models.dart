@@ -94,12 +94,32 @@ class ChatPeerInfo {
 /// A file or photo selected on the phone before upload.
 @immutable
 class ChatPickedFile {
-  const ChatPickedFile({required this.path, required this.name, required this.mimeType, required this.sizeBytes});
+  const ChatPickedFile({
+    required this.path,
+    required this.name,
+    required this.mimeType,
+    required this.sizeBytes,
+    this.stripMetadata = false,
+  });
 
   final String path;
   final String name;
   final String mimeType;
   final int sizeBytes;
+
+  /// True for photos chosen from the gallery or taken with the camera so
+  /// location and other non-display metadata are removed before upload.
+  /// Arbitrary files chosen through "Choose a file" keep this false.
+  final bool stripMetadata;
+
+  ChatPickedFile copyWith({String? path, String? name, String? mimeType, int? sizeBytes, bool? stripMetadata}) =>
+      ChatPickedFile(
+        path: path ?? this.path,
+        name: name ?? this.name,
+        mimeType: mimeType ?? this.mimeType,
+        sizeBytes: sizeBytes ?? this.sizeBytes,
+        stripMetadata: stripMetadata ?? this.stripMetadata,
+      );
 }
 
 /// Upload state of one attachment staged in the composer.

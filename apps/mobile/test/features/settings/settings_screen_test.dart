@@ -1,18 +1,27 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/licences.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
+import 'package:neopbx/core/phone_systems/phone_systems_repository.dart';
 import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/app_security.dart';
 import 'package:neopbx/core/platform/diagnostics_exporter.dart';
+import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/chat/chat_notifications.dart';
+import 'package:neopbx/features/chat/chat_providers.dart';
+import 'package:neopbx/features/chat/chat_repository.dart';
 import 'package:neopbx/features/settings/account_security_repository.dart';
 import 'package:neopbx/features/settings/call_audio_service.dart';
 import 'package:neopbx/features/settings/settings_providers.dart';
 import 'package:neopbx/features/settings/settings_screen.dart';
+import 'package:neopbx/features/sign_in/sign_in_controller.dart';
 
 import '../../support/harness.dart';
 
@@ -124,6 +133,47 @@ void main() {
     expect(container.read(notificationSettingsProvider).value!.incomingCalls, isTrue);
   });
 
+  testWidgets('hiding notification previews persists and redacts chat notifications', (tester) async {
+    final notifier = FakeChatLocalNotifier();
+    addTearDown(notifier.dispose);
+    final repo = FakeChatRepository.fernhill();
+    addTearDown(repo.dispose);
+    final container = await pumpApp(
+      tester,
+      overrides: [
+        chatLocalNotifierProvider.overrideWithValue(notifier),
+        chatSystemRepositoryProvider('fernhill').overrideWith((ref) async => repo),
+      ],
+    );
+
+    // Off by default: notification carries sender and message text.
+    final handler = container.read(chatNotificationHandlerProvider);
+    await handler.handleIncomingWake(systemId: 'fernhill', conversationId: '1');
+    expect(notifier.shown.length, 1);
+    expect(notifier.shown.last.title, 'Jonas Weber');
+    expect(notifier.shown.last.hidePreview, isFalse);
+
+    // Turn on Hide sender and message text in Settings.
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Hide sender and message text'), 200);
+    await tester.tap(find.text('Hide sender and message text'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(notificationSettingsProvider).value!.hideMessagePreview, isTrue);
+    final raw = await container.read(preferencesProvider).getString(NotificationSettingsController.key);
+    final decoded = jsonDecode(raw!) as Map<String, Object?>;
+    expect(decoded['hide_message_preview'], isTrue);
+
+    // Next wake hides sender and text and omits inline reply.
+    await handler.handleIncomingWake(systemId: 'fernhill', conversationId: '1');
+    expect(notifier.shown.length, 2);
+    expect(notifier.shown.last.title, 'NeoPBX');
+    expect(notifier.shown.last.body, 'New message');
+    expect(notifier.shown.last.senderName, isEmpty);
+    expect(notifier.shown.last.hidePreview, isTrue);
+  });
+
   testWidgets('security enables app lock with biometrics, protects app switcher and locks after timeout', (
     tester,
   ) async {
@@ -145,6 +195,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(appLockSettingsProvider).value!.enabled, isTrue);
     expect(shield.protected, isTrue);
+    expect(shield.blockingScreenshots, isTrue);
 
     // Entering inactive immediately covers app content for the app switcher.
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -219,7 +270,94 @@ void main() {
     await tester.tap(find.text('App lock'));
     await tester.pumpAndSettle();
     expect(container.read(appLockSettingsProvider).value!.enabled, isFalse);
+    // Phone system is still signed in: app switcher stays protected, while
+    // screenshot blocking relaxes now that biometric app lock is off.
+    expect(shield.protected, isTrue);
+    expect(shield.blockingScreenshots, isFalse);
+  });
+
+  testWidgets('hides screen in app switcher whenever signed in or sign-in is open, even with app lock off', (
+    tester,
+  ) async {
+    final bio = FakeBiometricAuthenticator();
+    final shield = FakeAppSwitcherShield();
+    final container = await pumpApp(tester, biometricAuthenticator: bio, appSwitcherShield: shield);
+
+    // Signed in with biometric App Lock off: native switcher shield is active.
+    expect(container.read(appLockSettingsProvider).value!.enabled, isFalse);
+    expect(shield.protected, isTrue);
+    expect(shield.blockingScreenshots, isFalse);
+
+    // Leaving foreground covers screen content with the plain brand cover.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsOneWidget);
+
+    // Returning uncovers immediately without a biometric prompt.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-switcher-cover')), findsNothing);
+    expect(find.byKey(const Key('app-lock-screen')), findsNothing);
+    expect(bio.reasons, isEmpty);
+
+    // Signing out of the only phone system clears switcher protection when not on sign-in.
+    await container.read(phoneSystemsProvider.notifier).markSignedOut('fernhill');
+    await tester.pumpAndSettle();
     expect(shield.protected, isFalse);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsNothing);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    // Opening the sign-in flow while signed out enables switcher protection again.
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in again'));
+    await tester.pumpAndSettle();
+    expect(shield.protected, isTrue);
+    expect(shield.blockingScreenshots, isFalse);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-switcher-cover')), findsNothing);
+    expect(bio.reasons, isEmpty);
+
+    // Backing out of sign-in while still signed out drops switcher protection again.
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pumpAndSettle();
+    expect(shield.protected, isFalse);
+  });
+
+  test('PlatformAppSwitcherShield forwards enabled and blockScreenshots to native channel', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      PlatformAppSwitcherShield.defaultChannel,
+      (call) async {
+        calls.add(call);
+        return null;
+      },
+    );
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+        PlatformAppSwitcherShield.defaultChannel,
+        null,
+      ),
+    );
+    const shield = PlatformAppSwitcherShield();
+    await shield.setProtected(true);
+    await shield.setProtected(true, blockScreenshots: true);
+    await shield.setProtected(false);
+    expect(calls.map((c) => c.method).toList(), ['setScreenProtection', 'setScreenProtection', 'setScreenProtection']);
+    expect(calls.map((c) => c.arguments).toList(), [
+      {'enabled': true, 'blockScreenshots': false},
+      {'enabled': true, 'blockScreenshots': true},
+      {'enabled': false, 'blockScreenshots': false},
+    ]);
   });
 
   testWidgets('cold launch locks immediately when app lock is enabled in preferences', (tester) async {
@@ -291,6 +429,76 @@ void main() {
     expect(find.textContaining('SIL OPEN FONT LICENSE'), findsOneWidget);
   });
 
+  testWidgets('app switcher fails closed on cold start, covers open sheets, and covers the second-factor step', (
+    tester,
+  ) async {
+    final systemsReady = Completer<void>();
+    final (basePrefs, baseSecrets) = storesWith([fernhill()]);
+    final delayedPrefs = _DelayedSystemsPreferencesStore(basePrefs, systemsReady.future);
+    final shield = FakeAppSwitcherShield();
+
+    await pumpApp(
+      tester,
+      appSwitcherShield: shield,
+      overrides: [
+        preferencesProvider.overrideWithValue(delayedPrefs),
+        secretStoreProvider.overrideWithValue(baseSecrets),
+      ],
+    );
+
+    // Even after appLockSettingsProvider loads (enabled: false) while phoneSystemsProvider
+    // is still loading, native app-switcher protection never drops to false.
+    expect(shield.protected, isTrue);
+    expect(shield.history, isNot(contains(false)));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    systemsReady.complete();
+    await tester.pumpAndSettle();
+    expect(shield.protected, isTrue);
+    expect(shield.history, [true]);
+
+    // Open a modal sheet over the page (Status picker sheet) and verify the cover hides it.
+    await tester.tap(find.text('Available').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Do not disturb'), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    // Sign out, open Sign in again, advance to the second-factor step, and verify switcher protection.
+    await ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .read(phoneSystemsProvider.notifier)
+        .markSignedOut('fernhill');
+    await tester.pumpAndSettle();
+    expect(shield.protected, isFalse);
+
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in again'));
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+    container.read(signInProvider.notifier).state = SignInState(
+      step: SignInStep.secondFactor,
+      address: fernhill().address,
+      methods: const ['totp', 'recovery_code'],
+      username: 'clara',
+    );
+    await tester.pumpAndSettle();
+    expect(shield.protected, isTrue);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsOneWidget);
+  });
+
   testWidgets('settings works on tablet two columns, Arabic RTL and 200% text scale', (tester) async {
     for (final cfg in [
       (size: const Size(1024, 768), scale: 1.0, locale: const Locale('en')),
@@ -302,4 +510,25 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+}
+
+class _DelayedSystemsPreferencesStore implements PreferencesStore {
+  _DelayedSystemsPreferencesStore(this._inner, this._gate);
+
+  final PreferencesStore _inner;
+  final Future<void> _gate;
+
+  @override
+  Future<String?> getString(String key) async {
+    if (key == PhoneSystemsRepository.key) {
+      await _gate;
+    }
+    return _inner.getString(key);
+  }
+
+  @override
+  Future<void> setString(String key, String value) => _inner.setString(key, value);
+
+  @override
+  Future<void> remove(String key) => _inner.remove(key);
 }

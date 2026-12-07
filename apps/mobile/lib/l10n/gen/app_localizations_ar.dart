@@ -568,6 +568,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String chatPhotoUnsupported(String chooseFile) {
+    return 'تعذرت إزالة بيانات الموقع من هذه الصورة. احفظها بصيغة JPEG أو PNG، أو استخدم $chooseFile.';
+  }
+
+  @override
   String get chatPick => 'اختر محادثة من القائمة.';
 
   @override
@@ -1736,6 +1741,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsNotifyCallsHint => 'مفعّل دائمًا حتى لا تفوتك أي مكالمة.';
+
+  @override
+  String get settingsNotifyHidePreview => 'إخفاء المرسل ونص الرسالة';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'يعرض NeoPBX ورسالة جديدة فقط، دون رد سريع.';
 
   @override
   String get settingsNotifyMessages => 'الرسائل';

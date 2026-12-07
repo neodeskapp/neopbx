@@ -957,4 +957,30 @@ void main() {
     expect(find.text('Mira Novak'), findsOneWidget);
     expect(find.text('Jonas Weber'), findsNothing);
   });
+
+  testWidgets('waiting SMS Take banner shows read-only notice once without repeating header subtitle', (tester) async {
+    final repo = FakeChatRepository.fernhill(referenceNow: fixedNow);
+    addTearDown(repo.dispose);
+
+    await pumpApp(
+      tester,
+      chatRepositoryFor: (_) => repo,
+      overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
+    );
+
+    await tester.tap(find.text('Chat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nordlicht Bäckerei'));
+    await tester.pumpAndSettle();
+
+    // Header subtitle is shown once in the header, not repeated in the Take banner.
+    expect(find.text('Waiting, SMS to +49 30 23125 005, Support line'), findsOneWidget);
+
+    // Read-only notice appears once inside the top Take banner, not duplicated in a bottom footer.
+    final notice = find.text('Take the conversation to answer.');
+    final takeButton = find.text('Take');
+    expect(notice, findsOneWidget);
+    expect(takeButton, findsOneWidget);
+    expect((tester.getCenter(notice).dy - tester.getCenter(takeButton).dy).abs(), lessThan(24));
+  });
 }
