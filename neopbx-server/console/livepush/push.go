@@ -184,7 +184,16 @@ func (c *client) set(g *access.Grants, extension string) {
 // queue keeps the newest message per key until the next flush.
 func (c *client) queue(m *live.Message) {
 	g, ext := c.who()
-	if !Sees(m.Audience, g, ext) {
+	full := Sees(m.Audience, g, ext)
+	if m.For != nil {
+		if g == nil {
+			return
+		}
+		m = m.For(full, ext)
+		if m == nil {
+			return
+		}
+	} else if !full {
 		return
 	}
 	key := m.Key()

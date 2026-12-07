@@ -71,7 +71,7 @@ is about.
 | `trunk.state` | `trunk` | `trunk.view` in a department the trunk is assigned to, as `GET /api/trunks` lists it; a trunk without departments only for system roles |
 | `extension.presence` | `extension` | `presence.view` in the extension's department, and its owner |
 | `pbx.link` | `link` | everyone signed in |
-| `queue.changed` | `queue` | `queue.view` in the queue's department, and the queue's supervisors ([supervisor.md](supervisor.md#live-events)) |
+| `queue.changed` | `queue` | `queue.view` in the queue's department, the queue's supervisors (full view), and the queue's own agents (only `id`, `waiting`, `logged_in`, `state`) ([supervisor.md](supervisor.md#live-events)) |
 | `parking.changed` | `slot` | `parking.view` in the slot's department |
 | `conference.changed` | `room` | `conference.view` in the room's department, and the people of its moderator extensions |
 | `hotdesk.changed` | `desk` | `device.view` in the phone's department, and the person logged in |
@@ -199,6 +199,24 @@ who is logged in at the phone ("" after a logout) and `by` is `phone`, `api`, `a
 ```
 
 Sent when the link to Asterisk is lost or comes back. A page that shows calls loads them again.
+
+### queue
+
+Sent when a queue's waiting count or any of its agents' states changes.
+
+For accounts with `queue.view` in the queue's department and the queue's supervisors:
+
+```json
+{"type": "queue.changed", "at": "…", "queue": {"id": "5", "department_id": "1", "waiting": 2, "longest_waiting_since": "2026-12-07T09:14:03.120Z", "agents": {"available": 2, "ringing": 0, "busy": 1, "wrap_up": 0, "on_break": 0, "logged_out": 1}}}
+```
+
+For a plain agent of the queue (without `queue.view` and not a supervisor), narrowed to the fields the agent may read on `GET /api/me/queues`:
+
+```json
+{"type": "queue.changed", "at": "…", "queue": {"id": "5", "waiting": 2, "logged_in": true, "state": "available"}}
+```
+
+An account that holds both `queue.view` (or supervises the queue) and is an agent of it receives the full view plus its own `logged_in` and `state`.
 
 ### voicemail
 

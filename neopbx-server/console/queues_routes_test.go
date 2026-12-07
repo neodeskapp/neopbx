@@ -1,15 +1,21 @@
 package console
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
+	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 )
 
 // The routes of the call queues, through the whole pipeline.
@@ -261,4 +267,117 @@ func TestEveryQueueRefusalHasItsText(t *testing.T) {
 			t.Errorf("api_errors.%s has no English text", p.Code)
 		}
 	}
+}
+
+// queue.changed reaches the queue's own agents with only the fields of
+// GET /api/me/queues, reaches queue.view in the queue's department with
+// the full numbers, and never reaches non-agents or other departments.
+func TestQueueChangedLiveEventsForAgentsAndSupervisors(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ls := newLiveServer(t, db)
+		owner := ls.setup()
+		support := ls.department(owner, "Support")
+		sales := ls.department(owner, "Sales")
+
+		// Start PushQueues alongside the live server's jobs.
+		pqCtx, pqCancel := context.WithCancel(context.Background())
+		pqDone := make(chan struct{})
+		go func() {
+			defer close(pqDone)
+			supervisor.PushQueues(pqCtx, db, ls.srv.Deps().Bus)
+		}()
+		t.Cleanup(func() {
+			pqCancel()
+			<-pqDone
+		})
+
+		agentID := ls.addUser(owner, "agent1", support, "user")
+		otherSupID := ls.addUser(owner, "plain1", support, "user")
+		salesUserID := ls.addUser(owner, "sales1", sales, "user")
+		ls.addUser(owner, "supmgr", support, "manager")
+		ls.addUser(owner, "salemgr", sales, "manager")
+
+		agentExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Agent", "department_id": support, "account_id": agentID}).want(t, 201, "agent ext").data()["id"].(string)
+		owner.do("POST", "/api/extensions", map[string]any{"number": "202", "name": "Plain", "department_id": support, "account_id": otherSupID}).want(t, 201, "plain ext")
+		owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Sales", "department_id": sales, "account_id": salesUserID}).want(t, 201, "sales ext")
+
+		qID := owner.do("POST", "/api/queues", map[string]any{
+			"number": "801", "name": "Support Queue", "department_id": support,
+			"agents": []any{map[string]any{"extension_id": agentExt}},
+		}).want(t, 201, "queue").data()["id"].(string)
+
+		agentClient := ls.login("agent1", "agent1-password", "192.0.2.31")
+		plainClient := ls.login("plain1", "plain1-password", "192.0.2.32")
+		salesClient := ls.login("sales1", "sales1-password", "192.0.2.33")
+		supMgrClient := ls.login("supmgr", "supmgr-password", "192.0.2.34")
+		saleMgrClient := ls.login("salemgr", "salemgr-password", "192.0.2.35")
+
+		agentSock, _ := ls.dial(agentClient)
+		plainSock, _ := ls.dial(plainClient)
+		salesSock, _ := ls.dial(salesClient)
+		supMgrSock, _ := ls.dial(supMgrClient)
+		saleMgrSock, _ := ls.dial(saleMgrClient)
+
+		deadline := time.Now().Add(5 * time.Second)
+		for ls.srv.Sockets().Count() < 5 && time.Now().Before(deadline) {
+			time.Sleep(20 * time.Millisecond)
+		}
+		time.Sleep(100 * time.Millisecond)
+
+		ls.srv.Deps().Bus.Publish(events.Event{
+			Type: queuestore.EventQueueChanged,
+			Data: map[string]string{
+				"queue_id":              qID,
+				"waiting":               "2",
+				"longest_waiting_since": "2026-12-07T10:00:00.000Z",
+				"agents_available":      "0",
+				"agents_on_break":       "1",
+			},
+			Payload: queues.LiveSummary{
+				QueueID: qID,
+				Waiting: 2,
+				Members: map[string]queues.AgentState{
+					agentExt: queues.AgentOnBreak,
+				},
+			},
+		})
+
+		isQ := func(ev map[string]any) bool {
+			if ev["type"] != live.TypeQueue {
+				return false
+			}
+			q, _ := ev["queue"].(map[string]any)
+			return q != nil && q["id"] == qID
+		}
+
+		// Plain agent gets only id, waiting, logged_in and state.
+		ev := waitLiveEvent(t, agentSock, 3*time.Second, isQ)
+		if ev == nil {
+			t.Fatal("agent did not receive queue.changed")
+		}
+		q := ev["queue"].(map[string]any)
+		if q["waiting"] != float64(2) || q["logged_in"] != true || q["state"] != "on_break" {
+			t.Fatalf("agent got unexpected queue payload: %v", q)
+		}
+		for _, forbidden := range []string{"agents", "longest_waiting_since", "department_id"} {
+			if _, exists := q[forbidden]; exists {
+				t.Errorf("plain agent received restricted field %q: %v", forbidden, q)
+			}
+		}
+
+		// Manager in Support gets the full queue payload.
+		mgrEv := waitLiveEvent(t, supMgrSock, 3*time.Second, isQ)
+		if mgrEv == nil {
+			t.Fatal("support manager did not receive queue.changed")
+		}
+		mq := mgrEv["queue"].(map[string]any)
+		if mq["agents"] == nil || mq["department_id"] != support || mq["longest_waiting_since"] == nil {
+			t.Fatalf("support manager missing full fields: %v", mq)
+		}
+
+		// Plain colleague in Support, plain user in Sales, and manager in Sales get nothing.
+		assertNoLiveEvent(t, plainSock, 400*time.Millisecond, isQ, "non-agent user in Support")
+		assertNoLiveEvent(t, salesSock, 400*time.Millisecond, isQ, "user in Sales")
+		assertNoLiveEvent(t, saleMgrSock, 400*time.Millisecond, isQ, "manager in Sales")
+	})
 }

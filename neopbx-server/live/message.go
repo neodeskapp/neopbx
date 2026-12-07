@@ -70,6 +70,10 @@ type Message struct {
 	Move       *Move           `json:"move,omitempty"`
 	Voicemail  *Voicemail      `json:"voicemail,omitempty"`
 	Audience   Audience        `json:"-"`
+	// For, when set, shapes the message for one socket: full is true when
+	// the socket matched Audience, and extension is its own extension id.
+	// Returning nil skips the socket.
+	For func(full bool, extension string) *Message `json:"-"`
 }
 
 // Key names what the message is about. A later message with the same key

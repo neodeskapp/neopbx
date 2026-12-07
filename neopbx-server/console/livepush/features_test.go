@@ -3,11 +3,17 @@ package livepush
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
 )
+
+func httpxTimeForTest() httpx.Time {
+	return httpx.TimeOf(time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC))
+}
 
 // published returns the live messages a publish put on the bus.
 func published(t *testing.T, publish func(bus *events.Bus)) []*live.Message {
@@ -189,5 +195,107 @@ func TestVoicemailEventsReachOnlyAuthorizedAccounts(t *testing.T) {
 	}
 	if f := frameOf(t, dept7View, "", extOnly); f != "" {
 		t.Errorf("account without extension got extension-only message: %s", f)
+	}
+}
+
+func TestQueueChangedAudienceAndFieldNarrowing(t *testing.T) {
+	dept7View := access.TestGrants(map[int64][]string{7: {"queue.view"}})
+	dept8View := access.TestGrants(map[int64][]string{8: {"queue.view"}})
+	plain := access.TestGrants(map[int64][]string{7: {"presence.view"}})
+
+	since := httpxTimeForTest()
+	msgs := published(t, func(bus *events.Bus) {
+		live.PublishQueue(bus, live.Queue{
+			ID:                  "5",
+			DepartmentID:        "7",
+			Waiting:             3,
+			LongestWaitingSince: &since,
+			Agents:              &live.QueueAgents{Available: 1, Busy: 1, OnBreak: 1},
+		}, since, []string{"20"}, map[string]live.QueueAgent{
+			"11": {LoggedIn: true, State: "available"},
+			"12": {LoggedIn: true, State: "on_break"},
+			"20": {LoggedIn: false, State: "logged_out"},
+		})
+	})
+	if len(msgs) != 1 || msgs[0].Type != live.TypeQueue {
+		t.Fatalf("queue published %+v", msgs)
+	}
+
+	// Plain agent 11 gets only id, waiting, logged_in and their own state.
+	f := frameOf(t, plain, "11", msgs)
+	if f == "" {
+		t.Fatal("agent 11 did not get queue.changed")
+	}
+	var raw map[string]any
+	if err := json.Unmarshal([]byte(f), &raw); err != nil {
+		t.Fatalf("decode agent frame: %v", err)
+	}
+	q := raw["queue"].(map[string]any)
+	if q["id"] != "5" || q["waiting"] != float64(3) || q["logged_in"] != true || q["state"] != "available" {
+		t.Fatalf("agent 11 got %v", q)
+	}
+	for _, forbidden := range []string{"agents", "longest_waiting_since", "department_id"} {
+		if _, exists := q[forbidden]; exists {
+			t.Errorf("plain agent received restricted field %q in %s", forbidden, f)
+		}
+	}
+
+	// Plain agent 12 gets their own state (on_break), not agent 11's.
+	f12 := frameOf(t, plain, "12", msgs)
+	if f12 == "" {
+		t.Fatal("agent 12 did not get queue.changed")
+	}
+	var raw12 map[string]any
+	if err := json.Unmarshal([]byte(f12), &raw12); err != nil {
+		t.Fatal(err)
+	}
+	q12 := raw12["queue"].(map[string]any)
+	if q12["state"] != "on_break" || q12["logged_in"] != true {
+		t.Fatalf("agent 12 got %v", q12)
+	}
+	if _, exists := q12["agents"]; exists {
+		t.Errorf("agent 12 leaked agents field: %s", f12)
+	}
+
+	// Manager with queue.view in dept 7 (not an agent) gets full view without agent fields.
+	fMgr := frameOf(t, dept7View, "99", msgs)
+	if fMgr == "" {
+		t.Fatal("queue.view in dept 7 did not get queue.changed")
+	}
+	var rawMgr map[string]any
+	if err := json.Unmarshal([]byte(fMgr), &rawMgr); err != nil {
+		t.Fatal(err)
+	}
+	qMgr := rawMgr["queue"].(map[string]any)
+	if qMgr["department_id"] != "7" || qMgr["agents"] == nil || qMgr["longest_waiting_since"] == nil {
+		t.Fatalf("manager missing full fields: %v", qMgr)
+	}
+	if _, hasState := qMgr["state"]; hasState {
+		t.Errorf("non-agent manager got state field: %s", fMgr)
+	}
+
+	// Supervisor who is also an agent gets full view plus their own state.
+	fSup := frameOf(t, plain, "20", msgs)
+	if fSup == "" {
+		t.Fatal("supervisor 20 did not get queue.changed")
+	}
+	var rawSup map[string]any
+	if err := json.Unmarshal([]byte(fSup), &rawSup); err != nil {
+		t.Fatal(err)
+	}
+	qSup := rawSup["queue"].(map[string]any)
+	if qSup["agents"] == nil || qSup["state"] != "logged_out" || qSup["logged_in"] != false {
+		t.Fatalf("supervisor-agent got %v", qSup)
+	}
+
+	// Non-agent plain user in same department and manager in another department get nothing.
+	if got := frameOf(t, plain, "13", msgs); got != "" {
+		t.Errorf("non-agent plain user got %s", got)
+	}
+	if got := frameOf(t, dept8View, "99", msgs); got != "" {
+		t.Errorf("queue.view in dept 8 got %s", got)
+	}
+	if got := frameOf(t, nil, "11", msgs); got != "" {
+		t.Errorf("nil grants with agent extension got %s", got)
 	}
 }
