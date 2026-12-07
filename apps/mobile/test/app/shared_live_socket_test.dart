@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/app_session.dart';
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/phone_systems/connection.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
@@ -27,6 +28,7 @@ import 'package:neopbx/features/voicemail/voicemail_providers.dart';
 import 'package:neopbx/features/voicemail/voicemail_recorder.dart';
 
 import '../support/harness.dart';
+import '../support/memory_install_key.dart';
 
 class _FullAppServer {
   late HttpServer _server;
@@ -38,6 +40,8 @@ class _FullAppServer {
   int voicemailReloads = 0;
   int chatReloads = 0;
   int recentReloads = 0;
+  bool sawDpopOnWs = false;
+  bool sawOriginOnWs = false;
 
   Future<void> start() async {
     _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -56,6 +60,13 @@ class _FullAppServer {
     final path = req.uri.path;
     requests.add('${req.method} $path');
     if (path == '/ws/console-events') {
+      final auth = req.headers.value(HttpHeaders.authorizationHeader) ?? '';
+      if (auth.startsWith('DPoP ') && (req.headers.value('DPoP')?.isNotEmpty ?? false)) {
+        sawDpopOnWs = true;
+      }
+      if (req.headers.value('Origin') != null) {
+        sawOriginOnWs = true;
+      }
       final ws = await WebSocketTransformer.upgrade(req);
       openedSockets.add(ws);
       activeSockets.add(ws);
@@ -63,7 +74,17 @@ class _FullAppServer {
       return;
     }
     await req.drain<void>();
+    if (req.method == 'DELETE' && path.startsWith('/api/me/app-sessions/')) {
+      return _json(req, <String, Object?>{});
+    }
     switch (path) {
+      case '/api/app/refresh':
+        req.response
+          ..statusCode = 401
+          ..headers.contentType = ContentType.json
+          ..write(jsonEncode({'success': false, 'code': 'token_invalid', 'error': 'Session ended.'}));
+        unawaited(req.response.close());
+        return;
       case '/api/health':
         return _json(req, {'product': 'neopbx', 'version': '0.0.92', 'status': 'ok'});
       case '/api/auth/state':
@@ -263,11 +284,15 @@ void main() {
       signedIn: true,
     );
     final (prefs, secrets) = storesWith([system]);
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-fernhill');
+    final enrolment = FakeEnrolmentPlatform();
     final audioPlatform = FakeVoicemailAudioPlatform();
     final vmPlayer = FakeVoicemailAudioPlayer(audioPlatform);
     final vmRecorder = FakeVoicemailGreetingRecorder();
     final callAudio = FakeCallAudioService();
     addTearDown(() async {
+      await enrolment.dispose();
       await vmRecorder.dispose();
       await vmPlayer.dispose();
       await audioPlatform.dispose();
@@ -281,6 +306,9 @@ void main() {
           appConfigProvider.overrideWithValue(const AppConfig(allowPlainHttp: true)),
           preferencesProvider.overrideWithValue(prefs),
           secretStoreProvider.overrideWithValue(secrets),
+          installKeyStoreProvider.overrideWithValue(keys),
+          sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
+          enrolmentPlatformProvider.overrideWithValue(enrolment),
           connectionFactoryProvider.overrideWithValue(
             HttpConnectionFactory(client: HttpClient.new, liveBackoff: (_) => const Duration(milliseconds: 20)),
           ),
@@ -307,6 +335,8 @@ void main() {
     await _waitFor(tester, () => server.openedSockets.isNotEmpty && server.statusReloads > 0);
     await tester.pump(const Duration(milliseconds: 400));
     expect(server.openedSockets, hasLength(1));
+    expect(server.sawDpopOnWs, isTrue);
+    expect(server.sawOriginOnWs, isFalse);
 
     // Visit every remaining tab so Recent, Team, Chat and Voicemail all attach.
     for (final tab in ['Recent', 'Team', 'Chat', 'Voicemail']) {
@@ -388,11 +418,16 @@ void main() {
       signedIn: true,
     );
     final (prefs, secrets) = storesWith([systemA, systemB]);
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-fernhill');
+    await keys.ensureKey('key-oakridge');
+    final enrolment = FakeEnrolmentPlatform();
     final audioPlatform = FakeVoicemailAudioPlatform();
     final vmPlayer = FakeVoicemailAudioPlayer(audioPlatform);
     final vmRecorder = FakeVoicemailGreetingRecorder();
     final callAudio = FakeCallAudioService();
     addTearDown(() async {
+      await enrolment.dispose();
       await vmRecorder.dispose();
       await vmPlayer.dispose();
       await audioPlatform.dispose();
@@ -406,6 +441,9 @@ void main() {
           appConfigProvider.overrideWithValue(const AppConfig(allowPlainHttp: true)),
           preferencesProvider.overrideWithValue(prefs),
           secretStoreProvider.overrideWithValue(secrets),
+          installKeyStoreProvider.overrideWithValue(keys),
+          sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
+          enrolmentPlatformProvider.overrideWithValue(enrolment),
           connectionFactoryProvider.overrideWithValue(
             HttpConnectionFactory(
               client: HttpClient.new,
