@@ -73,6 +73,8 @@ type Fake struct {
 
 	// MediaLength is how long each media URI of a playback plays.
 	mediaLength time.Duration
+	// snoopEnterDelay delays a new snoop channel entering Stasis.
+	snoopEnterDelay time.Duration
 }
 
 // Options configure a Fake.
@@ -84,6 +86,11 @@ type Options struct {
 	// to endpoint:PJSIP: a phone's channel that entered from the dialplan
 	// sends nothing after its StasisEnd, ChannelDestroyed included.
 	NoEndpointSubscription bool
+	// SnoopEnterDelay delays a new snoop channel entering the Stasis
+	// application after Snoop returns, as Asterisk 24 answers the HTTP
+	// request before the snoop channel's StasisStart arrives. Operations
+	// on the channel in between fail with asterisk.ErrNotInApplication.
+	SnoopEnterDelay time.Duration
 }
 
 // New returns a connected fake that uses clk for every delay.
@@ -107,7 +114,8 @@ func New(clk clock.Clock, opts Options) *Fake {
 		quiet:       map[asterisk.ChannelID]bool{},
 		mediaLength: opts.MediaLength,
 
-		noEndpointSub: opts.NoEndpointSubscription,
+		noEndpointSub:   opts.NoEndpointSubscription,
+		snoopEnterDelay: opts.SnoopEnterDelay,
 	}
 }
 

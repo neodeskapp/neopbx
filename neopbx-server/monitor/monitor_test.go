@@ -42,7 +42,8 @@ type harness struct {
 }
 
 type options struct {
-	routing *engine.Routing
+	routing         *engine.Routing
+	snoopEnterDelay time.Duration
 }
 
 func newHarness(t *testing.T, opts ...func(*options)) *harness {
@@ -53,7 +54,7 @@ func newHarness(t *testing.T, opts ...func(*options)) *harness {
 	}
 	h := &harness{t: t, phones: map[string]*fake.Phone{}, sink: &engine.MemorySink{}}
 	h.clk = clock.NewManual(start)
-	h.ast = fake.New(h.clk, fake.Options{})
+	h.ast = fake.New(h.clk, fake.Options{SnoopEnterDelay: o.snoopEnterDelay})
 	h.dir = engine.NewMemoryDirectory()
 	h.journal = engine.NewMemoryJournal()
 	h.s = New(Options{
@@ -600,5 +601,106 @@ func TestListeningFollowsTheAgentToAnotherDevice(t *testing.T) {
 	}
 	sup.HangUp()
 	caller.HangUp()
+	h.assertClean()
+}
+
+// Asterisk 24 returns from POST /channels/{id}/snoop before the new snoop
+// channel enters Stasis. Connecting, switching modes by DTMF or API, and
+// following a moved party must wait for the snoop channel's StasisStart
+// before bridging it (#629).
+func TestMonitorWaitsForSnoopStasisStart(t *testing.T) {
+	const delay = 5 * time.Millisecond
+	h := newHarness(t, func(o *options) { o.snoopEnterDelay = delay })
+	caller, agent, sup := h.talking()
+	h.dir.AddDevice(engine.Device{ID: "da2", ExtensionID: "a"})
+	agent2 := h.ast.AddPhone(engine.EndpointPrefix+"da2", asterisk.Party{Name: "Ext 201", Number: "201"}, fake.Behaviour{})
+
+	// Initial barge connect waits for StasisStart.
+	sup.Dial("*82201")
+	h.settleAsync(func() bool { return h.ast.Count("snoop") == 1 })
+	h.advance(delay)
+	if got := audible(caller); got != "PJSIP/da,PJSIP/ds" {
+		t.Fatalf("after initial barge caller hears %q, want agent and supervisor", got)
+	}
+	if got := audible(sup); got != "PJSIP/da,PJSIP/dk" {
+		t.Fatalf("after initial barge supervisor hears %q, want agent and caller", got)
+	}
+
+	// Switching from barge to listen via DTMF waits for the new snoop's StasisStart.
+	sup.SendDTMF("4")
+	h.settle()
+	h.advance(delay)
+	if sup.Calls() != 1 {
+		t.Fatal("supervisor call ended on DTMF mode switch")
+	}
+	if got := audible(sup); got != "PJSIP/da,PJSIP/dk" {
+		t.Fatalf("after DTMF 4 supervisor hears %q, want both parties", got)
+	}
+	if got := audible(caller) + "|" + audible(agent); got != "PJSIP/da|PJSIP/dk" {
+		t.Fatalf("after DTMF 4 parties hear %q", got)
+	}
+
+	// Rapid mode switches before the earlier snoop enters Stasis: only the
+	// newest snoop is bridged and the superseded one does not end the session.
+	sup.SendDTMF("5")
+	h.settle()
+	sup.SendDTMF("6")
+	h.settle()
+	h.advance(delay)
+	if sup.Calls() != 1 {
+		t.Fatal("supervisor call ended on rapid DTMF mode switches")
+	}
+	if got := audible(caller); got != "PJSIP/da,PJSIP/ds" {
+		t.Fatalf("after rapid 5->6 caller hears %q, want agent and supervisor", got)
+	}
+
+	// API SetMode also waits for the new snoop's StasisStart.
+	if err := h.s.SetMode(context.Background(), "c2", Listen); err != nil {
+		t.Fatal(err)
+	}
+	h.advance(delay)
+	if got := audible(caller) + "|" + audible(agent); got != "PJSIP/da|PJSIP/dk" {
+		t.Fatalf("after API SetMode(listen) parties hear %q", got)
+	}
+
+	// Following a moved party also waits for the new snoop's StasisStart.
+	if _, err := h.eng.MoveCall(context.Background(), engine.MoveRequest{CallID: "c1", ExtensionID: "a", DeviceID: "da2"}); err != nil {
+		t.Fatal(err)
+	}
+	h.settle()
+	agent2.Answer()
+	h.settle()
+	h.advance(delay)
+	if sup.Calls() != 1 {
+		t.Fatal("supervisor call ended when the agent moved")
+	}
+	if got := audible(sup); got != "PJSIP/da2,PJSIP/dk" {
+		t.Fatalf("after move supervisor hears %q, want new device and caller", got)
+	}
+
+	sup.HangUp()
+	caller.HangUp()
+	_ = agent
+	h.assertClean()
+}
+
+// If the target call hangs up before the initial snoop channel enters
+// Stasis, the monitoring attempt is refused cleanly without leftovers.
+func TestMonitorRefusesWhenTargetEndsBeforeSnoopStasisStart(t *testing.T) {
+	const delay = 5 * time.Millisecond
+	h := newHarness(t, func(o *options) { o.snoopEnterDelay = delay })
+	caller, _, sup := h.talking()
+
+	sup.Dial("*80201")
+	h.settleAsync(func() bool { return h.ast.Count("snoop") == 1 })
+	caller.HangUp()
+	h.settle()
+	h.advance(30 * time.Second)
+	if k := h.changeKinds(); !slices.Equal(k, []string{"refused:no_call"}) {
+		t.Fatalf("changes %v, want [refused:no_call]", k)
+	}
+	if sup.Calls() != 0 {
+		t.Fatal("supervisor call still up after refusal")
+	}
 	h.assertClean()
 }

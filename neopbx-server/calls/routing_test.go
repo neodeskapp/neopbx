@@ -40,8 +40,7 @@ func outsideSetup(change func(r *engine.Routing)) calls.Setup {
 func TestDIDCallFromTheSimulatorRingsTheExtension(t *testing.T) {
 	t.Parallel()
 	pbx := calls.Start(t, outsideSetup(nil))
-	ctx := pbx.Context()
-	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
+	ctx := pbx.WaitRegistered()
 	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
 	must(t, err)
 	out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))
@@ -123,8 +122,7 @@ func TestAnonymousCallHidesTheNumberAtTheSimulator(t *testing.T) {
 func TestOutboundFailsOverOn503AndNotOn486(t *testing.T) {
 	t.Parallel()
 	pbx := calls.Start(t, outsideSetup(nil))
-	ctx := pbx.Context()
-	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
+	ctx := pbx.WaitRegistered()
 	failing := carriersim.National(carriersim.FailingNumber(503))
 	out, err := pbx.Phone("a1").Dial(ctx, failing)
 	must(t, err)
@@ -233,25 +231,25 @@ func TestTrunkCallLimitSendsTheNextCallToTheNextTrunk(t *testing.T) {
 		tr.CallLimit = 1
 		r.Trunks[calls.TrunkAddress] = tr
 	}))
-	ctx := pbx.Context()
-	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
-	first, err := pbx.Phone("a1").Dial(ctx, carriersim.National(carriersim.RingingNumber(1)))
+	ctx := pbx.WaitRegistered()
+	n1 := carriersim.National(carriersim.RingingNumber(1))
+	first, err := pbx.Phone("a1").Dial(ctx, n1)
 	must(t, err)
 	must(t, first.WaitRinging(ctx))
-	second, err := pbx.Phone("b1").Dial(ctx, carriersim.National(carriersim.RingingNumber(2)))
+	firstRec, err := pbx.Carrier.WaitRecord(ctx, func(r carriersim.Record) bool {
+		return r.Source == "pbx" && r.Number == n1
+	})
+	must(t, err)
+	n2 := carriersim.National(carriersim.RingingNumber(2))
+	second, err := pbx.Phone("b1").Dial(ctx, n2)
 	must(t, err)
 	must(t, second.WaitRinging(ctx))
-	recs, err := pbx.Carrier.Records(ctx)
+	secondRec, err := pbx.Carrier.WaitRecord(ctx, func(r carriersim.Record) bool {
+		return r.Source == "pbx" && r.Number == n2
+	})
 	must(t, err)
-	trunks := map[string]carriersim.Trunk{}
-	for _, r := range recs {
-		if r.Source == "pbx" {
-			trunks[r.Number] = r.Trunk
-		}
-	}
-	if trunks[carriersim.National(carriersim.RingingNumber(1))] != carriersim.Address ||
-		trunks[carriersim.National(carriersim.RingingNumber(2))] != carriersim.Registration {
-		t.Errorf("trunks %v", trunks)
+	if firstRec.Trunk != carriersim.Address || secondRec.Trunk != carriersim.Registration {
+		t.Errorf("trunks: first=%s second=%s", firstRec.Trunk, secondRec.Trunk)
 	}
 	must(t, first.Hangup(ctx))
 	must(t, second.Hangup(ctx))
