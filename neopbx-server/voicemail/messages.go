@@ -146,17 +146,17 @@ func (s *Service) saveRecorded(ctx context.Context, r recorded) (int64, error) {
 	}
 	s.wakeMail()
 	s.Changed()
-	if keep {
-		s.PublishMessageCreated(ctx, box.ID, id)
-	}
-	if keep && push != nil {
-		push(box.ID, id, s.Now())
-	}
 	if keep && transcribe {
 		s.mu.Lock()
 		snap := s.snap
 		s.mu.Unlock()
 		tr.Queue(m, box, s.player(snap, box).Languages[0])
+	}
+	if keep {
+		s.PublishMessageCreated(ctx, box.ID, id)
+	}
+	if keep && push != nil {
+		push(box.ID, id, s.Now())
 	}
 	return id, nil
 }
