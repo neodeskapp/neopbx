@@ -3,16 +3,23 @@ package console
 import (
 	"context"
 	"errors"
+	"strconv"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
 
 // webDevices gives the web caller the store's web devices: the
 // sipws.Devices of core calling's store (docs/web-caller.md, #214).
-type webDevices struct{ s *calling.Store }
+type webDevices struct {
+	s *calling.Store
+	// max is the most devices a person's clients may have
+	// (NEOPBX_OWN_DEVICES_MAX).
+	max func() int
+}
 
 var _ sipws.Devices = webDevices{}
 
@@ -27,18 +34,35 @@ func webDeviceErr(err error) error {
 		return sipws.ErrDisabled
 	case errors.Is(err, calling.ErrCredentialExpired):
 		return sipws.ErrExpired
+	case errors.Is(err, calling.ErrDeviceLimit):
+		return sipws.ErrLimit
 	}
 	return err
 }
 
 // Issue implements sipws.Devices. The credentials route writes the audit
 // entry of a new password itself.
-func (w webDevices) Issue(ctx context.Context, accountID int64) (sipws.Credential, error) {
-	c, err := w.s.IssueWebCredential(ctx, accountID, nil)
+func (w webDevices) Issue(ctx context.Context, accountID int64, client sipws.Client) (sipws.Credential, error) {
+	max := 0
+	if w.max != nil {
+		max = w.max()
+	}
+	c, err := w.s.IssueWebCredential(ctx, accountID, calling.Client{ID: client.ID, Kind: client.Kind, Name: client.Name}, max, nil)
 	if err != nil {
 		return sipws.Credential{}, webDeviceErr(err)
 	}
 	return sipCredential(c), nil
+}
+
+// Seen implements sipws.Devices.
+func (w webDevices) Seen(ctx context.Context, deviceID string) {
+	id, err := strconv.ParseInt(deviceID, 10, 64)
+	if err != nil {
+		return
+	}
+	if err := w.s.SeeDevice(ctx, id); err != nil {
+		logging.Logf("sipws", "WARN: device %s: last seen not saved: %v", deviceID, err)
+	}
 }
 
 // Device implements sipws.Devices.
@@ -52,7 +76,11 @@ func (w webDevices) Device(ctx context.Context, accountID int64, deviceID string
 
 // IssueApp issues the SIP credential of this install's calling device.
 func (w webDevices) IssueApp(ctx context.Context, sess appsession.Session, audit func(*store.Tx, sipws.Credential) error) (sipws.Credential, error) {
-	c, err := w.s.IssueAppCredential(ctx, sess, func(tx *store.Tx, c calling.WebCredential) error {
+	max := 0
+	if w.max != nil {
+		max = w.max()
+	}
+	c, err := w.s.IssueAppCredential(ctx, sess, max, func(tx *store.Tx, c calling.WebCredential) error {
 		return audit(tx, sipCredential(c))
 	})
 	return sipCredential(c), webDeviceErr(err)
@@ -60,7 +88,8 @@ func (w webDevices) IssueApp(ctx context.Context, sess appsession.Session, audit
 
 func sipCredential(c calling.WebCredential) sipws.Credential {
 	return sipws.Credential{DeviceID: c.DeviceID, Username: c.Username, Password: c.Password, Extension: c.Extension,
-		DisplayName: c.DisplayName, ExpiresAt: c.ExpiresAt, Issued: c.Issued}
+		DisplayName: c.DisplayName, ExpiresAt: c.ExpiresAt, Issued: c.Issued, Created: c.Created,
+		DeviceName: c.DeviceName, ClientKind: c.ClientKind}
 }
 
 // AppDevice checks the association of the socket and the calling device.

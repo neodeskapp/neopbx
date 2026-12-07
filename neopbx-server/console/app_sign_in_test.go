@@ -701,3 +701,107 @@ func TestAppSIPSocketRequiresProofAndEndsOnRemoval(t *testing.T) {
 		}
 	})
 }
+
+func TestAppSessionAndOwnDeviceAreOne(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.https = true
+		ownerID := owner.do("GET", "/api/me", nil).want(t, 200, "me").data()["id"].(string)
+		owner.do("POST", "/api/extensions", map[string]any{
+			"number": "209", "name": "Olivia", "department_id": defaultDepartment(t, owner), "account_id": ownerID,
+		}).want(t, 201, "extension")
+
+		mobileApp := newPhoneApp(s)
+		mp := passwordTokens(t, mobileApp.request("POST", "/api/app/sign-in/password", "", "", map[string]any{
+			"username": "olivia", "password": ownerPassword,
+			"install": map[string]string{"name": "Olivia Pixel", "kind": "mobile"},
+		}))
+		mCred := mobileApp.request("POST", "/api/app/sip-credentials", mp.AccessToken, "", nil).want(t, 200, "mobile sip creds").data()
+		if mCred["device_name"] != "Olivia Pixel" || mCred["client_kind"] != "mobile" {
+			t.Fatalf("unexpected mobile sip credentials metadata: %v", mCred)
+		}
+		mDevID := mCred["device_id"].(string)
+
+		desktopApp := newPhoneApp(s)
+		dp := passwordTokens(t, desktopApp.request("POST", "/api/app/sign-in/password", "", "", map[string]any{
+			"username": "olivia", "password": ownerPassword,
+			"install": map[string]string{"name": "Olivia Laptop", "kind": "desktop"},
+		}))
+		dCred := desktopApp.request("POST", "/api/app/sip-credentials", dp.AccessToken, "", nil).want(t, 200, "desktop sip creds").data()
+		if dCred["device_name"] != "Olivia Laptop" || dCred["client_kind"] != "desktop" {
+			t.Fatalf("unexpected desktop sip credentials metadata: %v", dCred)
+		}
+		dDevID := dCred["device_id"].(string)
+
+		// Both app installs appear as own devices in /api/me/devices (readable from browser and app token).
+		findDev := func(items []any, id string) map[string]any {
+			for _, raw := range items {
+				row := raw.(map[string]any)
+				if row["id"] == id {
+					return row
+				}
+			}
+			return nil
+		}
+		devs := mobileApp.request("GET", "/api/me/devices", mp.AccessToken, "", nil).want(t, 200, "list own devices from app").items()
+		mRow := findDev(devs, mDevID)
+		if mRow == nil || mRow["own"] != true || mRow["kind"] != "app" || mRow["client_kind"] != "mobile" || mRow["name"] != "Olivia Pixel" || mRow["last_seen_at"] == nil {
+			t.Fatalf("mobile app missing or wrong in /api/me/devices: %v", mRow)
+		}
+		dRow := findDev(devs, dDevID)
+		if dRow == nil || dRow["own"] != true || dRow["kind"] != "web" || dRow["client_kind"] != "desktop" || dRow["name"] != "Olivia Laptop" || dRow["last_seen_at"] == nil {
+			t.Fatalf("desktop app missing or wrong in /api/me/devices: %v", dRow)
+		}
+
+		// Renaming the device under /api/me/devices updates the linked app session's name too.
+		owner.do("PATCH", "/api/me/devices/"+mDevID, map[string]string{"name": "Work Phone"}).want(t, 200, "rename app device")
+		sessions := owner.do("GET", "/api/me/app-sessions", nil).want(t, 200, "app sessions after rename").items()
+		foundRenamed := false
+		for _, raw := range sessions {
+			row := raw.(map[string]any)
+			if row["id"] == mp.SessionID {
+				foundRenamed = row["name"] == "Work Phone" && row["device_id"] == mDevID
+			}
+		}
+		if !foundRenamed {
+			t.Fatalf("renaming /api/me/devices did not rename app session: %v", sessions)
+		}
+
+		// A browser session cannot open the SIP socket of an app-session-bound device.
+		web := httptest.NewServer(s.srv)
+		defer web.Close()
+		var cookieParts []string
+		for _, ck := range owner.cookies {
+			cookieParts = append(cookieParts, ck.Name+"="+ck.Value)
+		}
+		jar := http.Header{"Cookie": {strings.Join(cookieParts, "; ")}, "Origin": {web.URL}}
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_, resp, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(web.URL, "http")+sipws.Path+"?device="+mDevID, &websocket.DialOptions{
+			Subprotocols: []string{"sip"}, HTTPHeader: jar,
+		})
+		if err == nil || resp == nil || resp.StatusCode == 101 {
+			t.Fatalf("browser cookie opened app session SIP device: err=%v resp=%v", err, resp)
+		}
+
+		// Removing the device via /api/me/devices ends the linked app session and revokes its tokens.
+		owner.do("DELETE", "/api/me/devices/"+mDevID, nil).want(t, 200, "remove app via /api/me/devices")
+		mobileApp.request("GET", "/api/me", mp.AccessToken, "", nil).want(t, 401, "access ended when device removed")
+		mobileApp.refresh(mp.RefreshToken).want(t, 401, "refresh ended when device removed")
+		if findDev(owner.do("GET", "/api/me/devices", nil).want(t, 200, "devices after delete").items(), mDevID) != nil {
+			t.Fatal("removed mobile device still listed")
+		}
+		for _, raw := range owner.do("GET", "/api/me/app-sessions", nil).want(t, 200, "sessions after device delete").items() {
+			if raw.(map[string]any)["id"] == mp.SessionID {
+				t.Fatal("app session survived /api/me/devices deletion")
+			}
+		}
+
+		// Removing the app session via /api/me/app-sessions removes the linked device from /api/me/devices.
+		owner.do("DELETE", "/api/me/app-sessions/"+dp.SessionID, nil).want(t, 200, "remove desktop app session")
+		if findDev(owner.do("GET", "/api/me/devices", nil).want(t, 200, "devices after session delete").items(), dDevID) != nil {
+			t.Fatal("desktop device survived /api/me/app-sessions deletion")
+		}
+	})
+}

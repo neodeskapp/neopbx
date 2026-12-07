@@ -76,6 +76,8 @@ var (
 	ErrDIDRangeInvalid      = invalid("did_range_invalid")
 	ErrOrderStale           = conflict("rule_order_stale")
 	ErrScheduleInvalid      = invalid("schedule_invalid")
+	ErrDeviceLimit          = conflict("device_limit")
+	ErrDeviceNotOwn         = conflict("device_not_own")
 )
 
 // Refusals lists every refusal above, so a test can check that each code
@@ -158,10 +160,18 @@ type Device struct {
 	EmergencyCallerID   string      `json:"emergency_caller_id"`
 	Enabled             bool        `json:"enabled"`
 	CredentialExpiresAt *httpx.Time `json:"credential_expires_at"`
-	CreatedAt           httpx.Time  `json:"created_at"`
-	UpdatedAt           httpx.Time  `json:"updated_at"`
+	// ClientKind is web, desktop or mobile for a device a client of the
+	// person made (docs/own-devices.md), "" for one an admin made.
+	ClientKind string `json:"client_kind"`
+	// LastSeenAt is when the device's client last asked for credentials
+	// or opened its socket; nil for a device no client made.
+	LastSeenAt *httpx.Time `json:"last_seen_at"`
+	CreatedAt  httpx.Time  `json:"created_at"`
+	UpdatedAt  httpx.Time  `json:"updated_at"`
 
-	sealed string
+	sealed       string
+	clientID     string
+	appSessionID string
 }
 
 // The device kinds.

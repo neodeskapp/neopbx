@@ -70,7 +70,7 @@ What the socket holds a browser to:
 | Message size from the browser | 64 KiB | close 1009 |
 | Messages from the browser | 20 per second on average, 60 at once | close 1008 |
 | What the browser sends | a CRLF keep-alive, a SIP response, or a request of a method a web caller uses (REGISTER, INVITE, ACK, BYE, CANCEL, OPTIONS, INFO, UPDATE, REFER, NOTIFY, SUBSCRIBE, MESSAGE, PRACK); its header lines end in CRLF and carry From and To once; a request outside a dialog names the device's own user in From, and credentials name the device's user | close 1008 |
-| Sockets per device | one; a newer one closes the older | close 4000 |
+| Sockets per device | one; a newer one closes the older (each browser has a device of its own, so this is the same browser after a reload) | close 4000 |
 | The session | checked again every 5 seconds; a sign-out, a disabled account or the start of signing in as someone else closes the socket | close 4401 |
 | The device | checked again every 5 seconds; disabled or gone closes the socket | close 4403 |
 | Asterisk | its side closing or failing closes the browser's | close 1013 |
@@ -92,7 +92,11 @@ names a socket's device when it opens and closes, and why; it never logs a messa
 
 `POST /api/webcaller/credentials` (browser sessions only, no permission: a person calls from
 their own extension) answers the device's SIP user `dev-<device_id>`, its password, the
-extension, the display name, the host for SIP URIs and when the password stops working. While
+extension, the display name, the device's name and its client's kind, the host for SIP URIs and
+when the password stops working. Every browser and desktop app install is a device of its own: the
+softphone sends its kept client id (`client_id`, `client_kind`, the desktop app's computer name in
+`client_name`), and the server finds that client's device or makes one, up to
+`NEOPBX_OWN_DEVICES_MAX` per person ([own-devices.md](own-devices.md)). While
 more than half of the password's time (12 hours) is left the same password comes back; otherwise
 the server makes a new one, writes the audit entry `webcaller.credentials_issued` and the old one
 stops working. The softphone asks again when 40 % of the time is left.
@@ -179,6 +183,8 @@ closing its socket; `remove_unavailable` then drops the contact.
 | `softphone.svelte.ts` | `SoftphoneState`: the snapshot as `$state` |
 | `browser.ts` | The real dependencies: the credentials route, JsSIP, media, the tab lock |
 | `labels.ts` | The language key and status tone of every state |
+| `client.ts` | The client's kept id and kind, sent with every credentials request |
+| `owncalls.ts` | The person's calls on all their devices: take and move ([own-devices.md](own-devices.md)) |
 
 ```ts
 const phone = new SoftphoneState(browserSoftphoneDeps());
@@ -195,8 +201,8 @@ Every state has a name a page turns into text with `labels.ts`:
 | Registration | off, other_tab, fetching_credentials, connecting, registering, registered, reconnecting, failed |
 | Call | dialing, ringing_out, ringing_in, connecting, active, held, remote_held, recovering, ended |
 | Microphone | unknown, asking, granted, denied, unavailable |
-| Error (`SoftphoneError.code`) | no_extension, device_disabled, signed_out, replaced, registration_refused, unsupported_browser, microphone_denied, microphone_unavailable, network, server |
-| End of a call | local, remote, busy, declined, not_found, unavailable, no_answer, answered_elsewhere, transferred, network, microphone, failed |
+| Error (`SoftphoneError.code`) | no_extension, device_disabled, signed_out, replaced, registration_refused, unsupported_browser, microphone_denied, microphone_unavailable, network, device_limit, server |
+| End of a call | local, remote, busy, declined, not_found, unavailable, no_answer, answered_elsewhere, transferred, moved, network, microphone, failed |
 
 What it does:
 
@@ -214,6 +220,10 @@ What it does:
 - Keys go out as RFC 4733 events. A browser does not hand received RFC 4733 events to the page.
 - Blind transfer (REFER) and attended transfer (REFER with Replaces of the consultation call);
   both calls end as transferred when the far end reports success.
+- Decline answers a ringing call with 603 Decline, which declines it on every device of the person;
+  a call another device answered or declined ends as answered_elsewhere, so it is no missed call.
+- A call that rings with the header `X-NeoPBX-Take` of a call this device asked to take
+  (`expectTake`) is answered at once; a call that moved to another device ends as moved.
 - Audio devices: the microphone can change during a call (the track is replaced, no re-INVITE);
   the speaker and the ring tone's device change with `setSinkId` where the browser has it
   (`can_choose_speaker`).
@@ -293,7 +303,7 @@ colleagues with their presence (`GET /api/presence`, again every 15 seconds and 
 | The call screen | Who (the looked-up name), the state as a word, the time since the answer; Mute, Hold, Keypad (keys as RFC 4733 events), Transfer…, Add call, Merge calls, Record; the other calls with Switch; End call. |
 | History (`/phone/history`) | The journal of one's own extension (`GET /api/calls?extension_id=`), all or missed, with Call back. |
 | Contacts (`/phone/contacts`) | Colleagues with lamps, Call or Pick up, Add to favourites; the personal and the company phonebook. |
-| Settings (`/phone/settings`) | Microphone (with a level meter), speaker and ringing device (with a test tone), ring tone, notifications, push for this browser and the list of browsers, installing, and the server's push settings for server.config. |
+| Settings (`/phone/settings`) | Microphone (with a level meter), speaker and ringing device (with a test tone), ring tone, Your devices (rename and remove the browsers and apps), notifications, push for this browser and the list of browsers, installing, and the server's push settings for server.config. |
 
 What the call screen offers follows the server (`features` of `GET /api/webcaller/me`); a control the
 server cannot carry out is not shown:
@@ -309,6 +319,10 @@ server cannot carry out is not shown:
   the same way as for Merge and sends `start` or `stop`; the button is pressed while the call
   records. What the recording rules allow (a call that may not be recorded) the server refuses,
   and the page says why.
+- Move this call: when the server moves calls (`features.move`), a menu with the person's other
+  connected devices and the mobile; the line under the controls says how the move goes. A call on
+  another device of the person shows above every page as "In a call with … on Desk phone." with
+  Take it here ([own-devices.md](own-devices.md)).
 - The own status in short: when the statuses part's `GET /api/me/status` exists, the bar has a menu
   with the five statuses and a link to the forwarding rules (`/status`).
 
@@ -397,6 +411,8 @@ sandbox network (internal: no route out)
 | a call with lost audio | the phone drops its audio in bursts (30 % of the time); the call view shows "Poor connection: high packet loss" and the summary stored on the browser's leg says poor |
 | signing out ends the registration | the socket closes, Asterisk drops the contact, a call to the browser fails |
 | a blind transfer hands the phone to another one | marked fixme until the engine carries out transfers (#233) |
+| two browsers of one person (`devices.spec.ts`) | both ring; the one that answers takes the call and the other ends as answered elsewhere; a decline in one declines in both |
+| Move this call, Take it here (`devices.spec.ts`) | the browser's call moves to Ada's desk phone, and a call on the desk phone comes to the browser, which answers by itself; audio checked both ways. The page's own calls and devices are answered by the spec, because the harness's console has no store of Ada's devices; the moves go through the harness's engine |
 | (the first spec) | axe finds no violation on the test page during a call |
 
 `e2e/calls/app.spec.ts` runs the app (`/phone`) the same way, through its buttons: a call from the

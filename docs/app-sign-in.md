@@ -38,7 +38,12 @@ The server issues two opaque strings. The `npa_` access token lasts ten minutes.
 Send `Authorization: DPoP <access-token>` and a fresh proof on API requests and the
 `/ws/console-events` and `/ws/sip` upgrades. Read the actual socket path returned by the
 SIP credential route. Request `POST /api/app/sip-credentials` when you need the
-install's SIP login. The returned `device_id` goes in the `device` query member of the
+install's SIP login. The install's calling device is also registered as one of the
+person's own devices ([own-devices.md](own-devices.md)), so it appears in
+`GET /api/me/devices` with `client_kind` (`mobile` or `desktop`) alongside browsers and
+desk phones; renaming it via `PATCH /api/me/devices/{id}` renames the app session too,
+and removing it from either `/api/me/devices/{id}` or `/api/me/app-sessions/{session_id}`
+removes both together. The returned `device_id` goes in the `device` query member of the
 SIP upgrade. Reconnect live events with a new access token when the socket closes at
 access expiry. An accepted SIP socket can stay open through token rotation so an ongoing
 call can continue.

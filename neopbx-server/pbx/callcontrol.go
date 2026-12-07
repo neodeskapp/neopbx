@@ -1,6 +1,10 @@
 package pbx
 
-import "context"
+import (
+	"context"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
 
 // Hold puts a live call on hold for an extension's party (engine.Hold).
 func (s *Service) Hold(ctx context.Context, callID, extensionID string) error {
@@ -48,4 +52,22 @@ func (s *Service) SendDTMF(ctx context.Context, callID, extensionID, digits stri
 		return ErrOff
 	}
 	return s.eng.SendDTMF(ctx, callID, extensionID, digits)
+}
+
+// MoveCall moves an extension's part of a live call to another of its
+// devices or to its mobile (engine.MoveCall).
+func (s *Service) MoveCall(ctx context.Context, req engine.MoveRequest) (engine.MoveState, error) {
+	if s == nil {
+		return engine.MoveState{}, ErrOff
+	}
+	return s.eng.MoveCall(ctx, req)
+}
+
+// OwnCalls lists the live calls an extension takes part in on its devices
+// (engine.OwnCalls).
+func (s *Service) OwnCalls(ctx context.Context, extensionID string) ([]engine.OwnCall, error) {
+	if s == nil {
+		return nil, ErrOff
+	}
+	return s.eng.OwnCalls(ctx, extensionID)
 }

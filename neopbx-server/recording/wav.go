@@ -116,12 +116,18 @@ func writeWAVHeader(w io.Writer, rate, channels int, dataBytes int64) error {
 type track struct {
 	Path     string
 	OffsetMS int64
+	// Channel puts tracks with the same number into one channel of the
+	// file, each at its own offset: the pieces of one party's track when
+	// the party moved to another device. 0 gives the track a channel of
+	// its own.
+	Channel int
 }
 
 // mergeTracks writes one WAV file with a channel per track to out, each
 // track shifted by its offset so the tracks line up in time, and returns
-// the duration. The tracks must have the same rate. One track is copied
-// as it is.
+// the duration. The tracks must have the same rate. Tracks with the same
+// Channel share a channel; where two of them overlap the later one is
+// heard. One track is copied as it is.
 func mergeTracks(out io.Writer, tracks []track) (durationMS int64, channels int, err error) {
 	if len(tracks) == 0 {
 		return 0, 0, errors.New("recording: no tracks")
@@ -169,21 +175,38 @@ func mergeTracks(out io.Writer, tracks []track) (durationMS int64, channels int,
 			total = n
 		}
 	}
-	channels = len(tracks)
+	idx := make([]int, len(tracks))
+	seen := map[int]int{}
+	for i, t := range tracks {
+		key := t.Channel
+		if key == 0 {
+			key = -(i + 1)
+		}
+		if _, ok := seen[key]; !ok {
+			seen[key] = channels
+			channels++
+		}
+		idx[i] = seen[key]
+	}
 	if err := writeWAVHeader(out, rate, channels, total*2*int64(channels)); err != nil {
 		return 0, 0, err
 	}
 	bw := bufio.NewWriterSize(out, 64<<10)
 	frame := make([]byte, 2*channels)
+	var sample [2]byte
 	for n := int64(0); n < total; n++ {
-		for c, s := range srcs {
-			frame[2*c], frame[2*c+1] = 0, 0
+		for i := range frame {
+			frame[i] = 0
+		}
+		for i, s := range srcs {
 			if n < s.lead || n >= s.lead+s.samples {
 				continue
 			}
-			if _, err := io.ReadFull(s.r, frame[2*c:2*c+2]); err != nil {
+			if _, err := io.ReadFull(s.r, sample[:]); err != nil {
 				return 0, 0, err
 			}
+			c := idx[i]
+			frame[2*c], frame[2*c+1] = sample[0], sample[1]
 		}
 		if _, err := bw.Write(frame); err != nil {
 			return 0, 0, err

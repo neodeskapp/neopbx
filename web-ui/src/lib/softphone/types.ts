@@ -80,6 +80,8 @@ export const END_REASONS = [
 	'answered_elsewhere',
 	/** We handed the call on with a transfer. */
 	'transferred',
+	/** The call went on on another device of ours (docs/own-devices.md). */
+	'moved',
 	/** The connection was lost and the call could not be recovered. */
 	'network',
 	/** No microphone: the call could not start. */
@@ -107,6 +109,8 @@ export const ERROR_CODES = [
 	'microphone_unavailable',
 	/** The server could not be reached. */
 	'network',
+	/** The person already uses as many devices as they may (409 device_limit). */
+	'device_limit',
 	/** Anything the server answered that the softphone did not expect. */
 	'server'
 ] as const;
@@ -240,6 +244,9 @@ export interface Snapshot {
 	/** The device's extension and name once credentials came. */
 	extension: string | null;
 	display_name: string | null;
+	/** This browser's device and its name, which the person may change under Your devices. */
+	device_id: string | null;
+	device_name: string | null;
 	calls: CallSnapshot[];
 	/** The call the microphone and speaker belong to. */
 	current: string | null;
