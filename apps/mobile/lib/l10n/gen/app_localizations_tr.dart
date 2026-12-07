@@ -544,7 +544,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get username => 'Kullanıcı adı';
 
   @override
-  String get voicemailAccessDenied => 'Bu sesli mesaj kutusunu görüntüleme veya değiştirme izniniz yok.';
+  String get voicemailAccessDenied => 'Bu sesli mesaj kutusunu görüntüleme veya değiştirme iznin yok.';
 
   @override
   String get voicemailActionFailed => 'Bu işe yaramadı. Tekrar dene.';
@@ -553,7 +553,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get voicemailActiveGreeting => 'Etkin karşılama';
 
   @override
-  String get voicemailAudioFailed => 'Kayıt oynatılamadı. Tekrar deneyin.';
+  String get voicemailAudioFailed => 'Kayıt oynatılamadı. Tekrar dene.';
 
   @override
   String get voicemailAudioOutput => 'Ses çıkışı';
@@ -745,7 +745,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get voicemailLockedUntil => 'Yanlış PIN\'lerden sonra şu zamana kadar kilitli:';
 
   @override
-  String get voicemailMailAddressInvalid => 'Geçerli bir e-posta adresi girin veya boş bırakın.';
+  String get voicemailMailAddressInvalid => 'Geçerli bir e-posta adresi gir veya boş bırak.';
 
   @override
   String get voicemailMarkHeard => 'Dinlendi olarak işaretle';
@@ -755,7 +755,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get voicemailMicDeniedText =>
-      'NeoPBX, karşılama kaydetmek için mikrofona ihtiyaç duyar. Telefon ayarlarından NeoPBX için Mikrofon iznini açın ve tekrar deneyin.';
+      'NeoPBX, karşılama kaydetmek için mikrofona ihtiyaç duyar. Telefon ayarlarından NeoPBX için Mikrofon iznini aç ve tekrar dene.';
 
   @override
   String voicemailNewCount(String count) {
@@ -781,7 +781,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get voicemailPinChoose => 'PIN seç…';
 
   @override
-  String get voicemailPinInvalid => '4 ile 12 arasında rakam girin.';
+  String get voicemailPinInvalid => '4 ile 12 arasında rakam gir.';
 
   @override
   String get voicemailPinMismatch => 'İki PIN aynı değil.';
@@ -828,7 +828,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get voicemailScrubPosition => 'Mesajdaki konum';
 
   @override
-  String get voicemailSelectMessage => 'Dinlemek ve dökümü okumak için bir mesaj seçin.';
+  String get voicemailSelectMessage => 'Dinlemek ve dökümü okumak için bir mesaj seç.';
 
   @override
   String get voicemailSetDelivery => 'Yeni mesajlar hakkında e-posta';

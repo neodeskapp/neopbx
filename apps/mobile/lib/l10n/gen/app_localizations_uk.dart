@@ -544,7 +544,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get username => 'Ім\'я користувача';
 
   @override
-  String get voicemailAccessDenied => 'У вас немає дозволу переглядати або змінювати цю скриньку.';
+  String get voicemailAccessDenied => 'Ти не маєш дозволу переглядати або змінювати цю скриньку.';
 
   @override
   String get voicemailActionFailed => 'Не вдалося. Спробуй ще раз.';
@@ -553,7 +553,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get voicemailActiveGreeting => 'Активне привітання';
 
   @override
-  String get voicemailAudioFailed => 'Не вдалося відтворити запис. Спробуйте ще раз.';
+  String get voicemailAudioFailed => 'Не вдалося відтворити запис. Спробуй ще раз.';
 
   @override
   String get voicemailAudioOutput => 'Аудіовихід';
@@ -744,7 +744,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get voicemailLockedUntil => 'Заблоковано після неправильних PIN до';
 
   @override
-  String get voicemailMailAddressInvalid => 'Введіть дійсну адресу електронної пошти або залиште поле порожнім.';
+  String get voicemailMailAddressInvalid => 'Введи дійсну адресу електронної пошти або залиш поле порожнім.';
 
   @override
   String get voicemailMarkHeard => 'Позначити як прослухане';
@@ -754,7 +754,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get voicemailMicDeniedText =>
-      'NeoPBX потрібен мікрофон для запису привітання. Увімкніть мікрофон для NeoPBX у налаштуваннях телефону й спробуйте ще раз.';
+      'NeoPBX потрібен мікрофон для запису привітання. Увімкни мікрофон для NeoPBX у налаштуваннях телефону й спробуй ще раз.';
 
   @override
   String voicemailNewCount(String count) {
@@ -780,7 +780,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get voicemailPinChoose => 'Вибрати PIN…';
 
   @override
-  String get voicemailPinInvalid => 'Введіть від 4 до 12 цифр.';
+  String get voicemailPinInvalid => 'Введи від 4 до 12 цифр.';
 
   @override
   String get voicemailPinMismatch => 'Два PIN не збігаються.';
@@ -827,7 +827,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get voicemailScrubPosition => 'Позиція в повідомленні';
 
   @override
-  String get voicemailSelectMessage => 'Виберіть повідомлення, щоб прослухати його й прочитати розшифрування.';
+  String get voicemailSelectMessage => 'Вибери повідомлення, щоб прослухати його й прочитати розшифрування.';
 
   @override
   String get voicemailSetDelivery => 'Лист про нові повідомлення';

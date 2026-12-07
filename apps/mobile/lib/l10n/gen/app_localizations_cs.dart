@@ -543,7 +543,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get username => 'Uživatelské jméno';
 
   @override
-  String get voicemailAccessDenied => 'Nemáte oprávnění zobrazit nebo měnit tuto schránku.';
+  String get voicemailAccessDenied => 'Nemáš oprávnění zobrazit nebo měnit tuto schránku.';
 
   @override
   String get voicemailActionFailed => 'Nepovedlo se to. Zkus to znovu.';
@@ -552,7 +552,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get voicemailActiveGreeting => 'Aktivní uvítání';
 
   @override
-  String get voicemailAudioFailed => 'Nahrávku se nepodařilo přehrát. Zkuste to znovu.';
+  String get voicemailAudioFailed => 'Nahrávku se nepodařilo přehrát. Zkus to znovu.';
 
   @override
   String get voicemailAudioOutput => 'Zvukový výstup';
@@ -742,7 +742,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get voicemailLockedUntil => 'Zamčeno po chybných PIN až do';
 
   @override
-  String get voicemailMailAddressInvalid => 'Zadejte platnou e-mailovou adresu, nebo pole nechte prázdné.';
+  String get voicemailMailAddressInvalid => 'Zadej platnou e-mailovou adresu, nebo pole nech prázdné.';
 
   @override
   String get voicemailMarkHeard => 'Označit jako poslechnuté';
@@ -752,7 +752,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get voicemailMicDeniedText =>
-      'NeoPBX potřebuje mikrofon k nahrání uvítání. Povolte mikrofon pro NeoPBX v nastavení telefonu a zkuste to znovu.';
+      'NeoPBX potřebuje mikrofon k nahrání uvítání. Povol mikrofon pro NeoPBX v nastavení telefonu a zkus to znovu.';
 
   @override
   String voicemailNewCount(String count) {
@@ -778,7 +778,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get voicemailPinChoose => 'Zvolit PIN…';
 
   @override
-  String get voicemailPinInvalid => 'Zadejte 4 až 12 číslic.';
+  String get voicemailPinInvalid => 'Zadej 4 až 12 číslic.';
 
   @override
   String get voicemailPinMismatch => 'Oba PIN nejsou stejné.';
@@ -825,7 +825,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get voicemailScrubPosition => 'Pozice ve zprávě';
 
   @override
-  String get voicemailSelectMessage => 'Vyberte zprávu pro poslech a čtení přepisu.';
+  String get voicemailSelectMessage => 'Vyber zprávu pro poslech a čtení přepisu.';
 
   @override
   String get voicemailSetDelivery => 'E-mail o nových zprávách';
