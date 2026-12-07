@@ -776,87 +776,92 @@ class _MessageTile extends StatelessWidget {
 
     return Padding(
       padding: EdgeInsets.only(top: showAuthor ? NeoSpace.s3 : NeoSpace.s2),
-      child: Align(
-        alignment: isMine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Semantics(
-            customSemanticsActions: onLongPress == null
-                ? null
-                : {CustomSemanticsAction(label: l10n.chatMessageActions): onLongPress!},
-            child: GestureDetector(
-              onLongPress: onLongPress,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s3, vertical: NeoSpace.s2),
-                decoration: BoxDecoration(
-                  // Quiet monochrome distinction: own messages on fill, others on bg, hairline border.
-                  color: isMine ? c.fill : c.bg,
-                  border: Border.all(color: c.line),
-                  borderRadius: BorderRadius.circular(NeoRadius.m),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (showAuthor && message.author.name.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: NeoSpace.s1),
-                        child: Text(
-                          message.author.name,
-                          style: NeoText.caption.copyWith(color: c.ink2, fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                    if (message.replyTo != null) _ReplyQuote(replyTo: message.replyTo!),
-                    if (message.deleted)
-                      Text(
-                        l10n.chatMessageDeleted,
-                        style: NeoText.body.copyWith(color: c.ink2, fontStyle: FontStyle.italic),
-                      )
-                    else if (message.body.isNotEmpty)
-                      _RichMessageBody(body: message.body, mentions: message.mentions, onOpenUrl: onOpenUrl),
-                    if (!message.deleted && message.attachments.isNotEmpty) ...[
-                      if (message.body.isNotEmpty) const SizedBox(height: NeoSpace.s2),
-                      for (final file in message.attachments)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: NeoSpace.s1),
-                          child: isImageMediaType(file.mediaType)
-                              ? _ImageAttachment(
-                                  file: file,
-                                  loadAttachment: loadAttachment,
-                                  onTap: () => onTapImage(file),
-                                )
-                              : _FileAttachment(
-                                  file: file,
-                                  onOpen: () => onOpenFile(file),
-                                  onSave: () => onSaveFile(file),
-                                ),
-                        ),
-                    ],
-                    const SizedBox(height: NeoSpace.s1),
-                    Wrap(
-                      spacing: NeoSpace.s2,
-                      runSpacing: 2,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxWidth = (constraints.maxWidth * 0.82).clamp(180.0, 520.0);
+          return Align(
+            alignment: isMine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: Semantics(
+                customSemanticsActions: onLongPress == null
+                    ? null
+                    : {CustomSemanticsAction(label: l10n.chatMessageActions): onLongPress!},
+                child: GestureDetector(
+                  onLongPress: onLongPress,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s3, vertical: NeoSpace.s2),
+                    decoration: BoxDecoration(
+                      // Quiet monochrome distinction: own messages on fill, others on bg, hairline border.
+                      color: isMine ? c.fill : c.bg,
+                      border: Border.all(color: c.line),
+                      borderRadius: BorderRadius.circular(NeoRadius.m),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (time.isNotEmpty) Text(time, style: NeoText.caption.copyWith(color: c.ink2)),
-                        if (message.editedAt != null && !message.deleted)
-                          Text(l10n.chatEdited, style: NeoText.caption.copyWith(color: c.ink2)),
-                        if (delivery.isNotEmpty)
+                        if (showAuthor && message.author.name.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: NeoSpace.s1),
+                            child: Text(
+                              message.author.name,
+                              style: NeoText.caption.copyWith(color: c.ink2, fontWeight: FontWeight.w500),
+                            ),
+                          ),
+                        if (message.replyTo != null) _ReplyQuote(replyTo: message.replyTo!),
+                        if (message.deleted)
                           Text(
-                            deliveryFailed && message.deliveryError.isNotEmpty
-                                ? '$delivery, ${message.deliveryError}'
-                                : delivery,
-                            style: NeoText.caption.copyWith(color: deliveryFailed ? c.red : c.ink2),
+                            l10n.chatMessageDeleted,
+                            style: NeoText.body.copyWith(color: c.ink2, fontStyle: FontStyle.italic),
                           )
-                        else if (isSeen)
-                          Text(l10n.chatSeen, style: NeoText.caption.copyWith(color: c.ink2)),
+                        else if (message.body.isNotEmpty)
+                          _RichMessageBody(body: message.body, mentions: message.mentions, onOpenUrl: onOpenUrl),
+                        if (!message.deleted && message.attachments.isNotEmpty) ...[
+                          if (message.body.isNotEmpty) const SizedBox(height: NeoSpace.s2),
+                          for (final file in message.attachments)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: NeoSpace.s1),
+                              child: isImageMediaType(file.mediaType)
+                                  ? _ImageAttachment(
+                                      file: file,
+                                      loadAttachment: loadAttachment,
+                                      onTap: () => onTapImage(file),
+                                    )
+                                  : _FileAttachment(
+                                      file: file,
+                                      onOpen: () => onOpenFile(file),
+                                      onSave: () => onSaveFile(file),
+                                    ),
+                            ),
+                        ],
+                        const SizedBox(height: NeoSpace.s1),
+                        Wrap(
+                          spacing: NeoSpace.s2,
+                          runSpacing: 2,
+                          children: [
+                            if (time.isNotEmpty) Text(time, style: NeoText.caption.copyWith(color: c.ink2)),
+                            if (message.editedAt != null && !message.deleted)
+                              Text(l10n.chatEdited, style: NeoText.caption.copyWith(color: c.ink2)),
+                            if (delivery.isNotEmpty)
+                              Text(
+                                deliveryFailed && message.deliveryError.isNotEmpty
+                                    ? '$delivery, ${message.deliveryError}'
+                                    : delivery,
+                                style: NeoText.caption.copyWith(color: deliveryFailed ? c.red : c.ink2),
+                              )
+                            else if (isSeen)
+                              Text(l10n.chatSeen, style: NeoText.caption.copyWith(color: c.ink2)),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -1103,57 +1108,62 @@ class _OutboxMessageTile extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.only(top: NeoSpace.s2),
-      child: Align(
-        alignment: AlignmentDirectional.centerEnd,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s3, vertical: NeoSpace.s2),
-            decoration: BoxDecoration(
-              color: c.fill,
-              border: Border.all(color: isFailed ? c.red : c.lineStrong),
-              borderRadius: BorderRadius.circular(NeoRadius.m),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (message.replyTo != null) _ReplyQuote(replyTo: message.replyTo!),
-                if (message.body.isNotEmpty) Text(message.body, style: NeoText.body.copyWith(color: c.ink)),
-                if (message.attachments.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: NeoSpace.s1),
-                    child: Text(
-                      l10n.chatFilesCount(message.attachments.length.toString()),
-                      style: NeoText.caption.copyWith(color: c.ink2),
-                    ),
-                  ),
-                const SizedBox(height: NeoSpace.s1),
-                Row(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final maxWidth = (constraints.maxWidth * 0.82).clamp(180.0, 520.0);
+          return Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s3, vertical: NeoSpace.s2),
+                decoration: BoxDecoration(
+                  color: c.fill,
+                  border: Border.all(color: isFailed ? c.red : c.lineStrong),
+                  borderRadius: BorderRadius.circular(NeoRadius.m),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(isFailed ? NeoIcons.problem : ChatIcons.clock, size: 14, color: isFailed ? c.red : c.ink2),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(statusLabel, style: NeoText.caption.copyWith(color: isFailed ? c.red : c.ink2)),
-                    ),
-                  ],
-                ),
-                if (message.status != OutboxStatus.sending)
-                  Padding(
-                    padding: const EdgeInsets.only(top: NeoSpace.s1),
-                    child: Wrap(
-                      spacing: NeoSpace.s2,
+                    if (message.replyTo != null) _ReplyQuote(replyTo: message.replyTo!),
+                    if (message.body.isNotEmpty) Text(message.body, style: NeoText.body.copyWith(color: c.ink)),
+                    if (message.attachments.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: NeoSpace.s1),
+                        child: Text(
+                          l10n.chatFilesCount(message.attachments.length.toString()),
+                          style: NeoText.caption.copyWith(color: c.ink2),
+                        ),
+                      ),
+                    const SizedBox(height: NeoSpace.s1),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        NeoTextButton(label: l10n.cancel, onPressed: onCancel),
-                        NeoTextButton(label: l10n.chatRetry, onPressed: onRetry),
+                        Icon(isFailed ? NeoIcons.problem : ChatIcons.clock, size: 14, color: isFailed ? c.red : c.ink2),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(statusLabel, style: NeoText.caption.copyWith(color: isFailed ? c.red : c.ink2)),
+                        ),
                       ],
                     ),
-                  ),
-              ],
+                    if (message.status != OutboxStatus.sending)
+                      Padding(
+                        padding: const EdgeInsets.only(top: NeoSpace.s1),
+                        child: Wrap(
+                          spacing: NeoSpace.s2,
+                          children: [
+                            NeoTextButton(label: l10n.cancel, onPressed: onCancel),
+                            NeoTextButton(label: l10n.chatRetry, onPressed: onRetry),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

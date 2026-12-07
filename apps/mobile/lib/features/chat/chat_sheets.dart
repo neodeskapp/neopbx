@@ -207,23 +207,26 @@ class _NewConversationSheetState extends ConsumerState<_NewConversationSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          FilterChips<_NewKind>(
-            values: kinds,
-            selected: _kind,
-            labelOf: (k) => switch (k) {
-              _NewKind.direct => l10n.chatNewDirect,
-              _NewKind.group => l10n.chatNewGroup,
-              _NewKind.sms => l10n.chatNewSms,
-            },
-            onChanged: (next) {
-              setState(() {
-                _kind = next;
-                _error = null;
-              });
-              if (next == _NewKind.sms && _smsNumbers.isEmpty && !_loadingNumbers) {
-                _loadSmsNumbers();
-              }
-            },
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: FilterChips<_NewKind>(
+              values: kinds,
+              selected: _kind,
+              labelOf: (k) => switch (k) {
+                _NewKind.direct => l10n.chatNewDirect,
+                _NewKind.group => l10n.chatNewGroup,
+                _NewKind.sms => l10n.chatNewSms,
+              },
+              onChanged: (next) {
+                setState(() {
+                  _kind = next;
+                  _error = null;
+                });
+                if (next == _NewKind.sms && _smsNumbers.isEmpty && !_loadingNumbers) {
+                  _loadSmsNumbers();
+                }
+              },
+            ),
           ),
           if (_error != null) ...[
             const SizedBox(height: NeoSpace.s2),

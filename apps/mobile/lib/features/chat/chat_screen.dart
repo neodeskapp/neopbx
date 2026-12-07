@@ -362,7 +362,8 @@ class _ConversationListPane extends ConsumerWidget {
               child: NoticeBox(text: l10n.chatOffline, icon: NeoIcons.offline),
             ),
           if (state.showExternalFilters)
-            Padding(
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s4),
               child: FilterChips<ChatShowFilter>(
                 values: ChatShowFilter.values,
@@ -521,12 +522,13 @@ class _ConversationListRow extends StatelessWidget {
           if (unread > 0) ...[
             const SizedBox(height: 4),
             Container(
-              constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
               alignment: Alignment.center,
               decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(NeoRadius.round)),
               child: Text(
                 unread > 99 ? '99+' : unread.toString(),
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5),
                 style: NeoText.caption.copyWith(color: c.inverse, fontWeight: FontWeight.w600, height: 1),
               ),
             ),
