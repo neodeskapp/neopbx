@@ -10,7 +10,11 @@
 	import RowList from '#lib/ui/RowList.svelte';
 	import States from '#lib/ui/States.svelte';
 
-	let { account, canRemove = true }: { account?: string; canRemove?: boolean } = $props();
+	let {
+		account,
+		canRemove = true,
+		revision = 0
+	}: { account?: string; canRemove?: boolean; revision?: number } = $props();
 	const path = $derived(
 		account ? '/api/users/' + encodeURIComponent(account) + '/app-sessions' : '/api/me/app-sessions'
 	);
@@ -30,6 +34,7 @@
 
 	$effect(() => {
 		const address = path;
+		void revision;
 		untrack(() => void load(address).catch(report));
 	});
 

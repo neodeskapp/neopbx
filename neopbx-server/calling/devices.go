@@ -130,8 +130,11 @@ func (s *Store) UpdateDevice(ctx context.Context, tx *store.Tx, d Device) error 
 	if err := checkDevice(d); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `UPDATE devices SET name = ?, transport = ?, emergency_caller_id = ?, enabled = ?, updated_at = ? WHERE id = ?`,
-		d.Name, d.Transport, d.EmergencyCallerID, boolInt(d.Enabled), store.TimeValue(s.now()), d.ID)
+	if _, err := tx.Exec(ctx, `UPDATE devices SET name = ?, transport = ?, emergency_caller_id = ?, enabled = ?, updated_at = ? WHERE id = ?`,
+		d.Name, d.Transport, d.EmergencyCallerID, boolInt(d.Enabled), store.TimeValue(s.now()), d.ID); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `UPDATE app_sessions SET name = ? WHERE id = (SELECT app_session_id FROM devices WHERE id = ?)`, d.Name, d.ID)
 	return err
 }
 

@@ -188,10 +188,17 @@ when needed. The command prints the link and draws a QR code when output is a te
 
 ## Calling device integration
 
-The unique nullable `devices.app_session_id` is the join to `app_sessions.id`. The first
-SIP credential request creates a linked calling device if the person has an extension.
-Session removal cascades to it. Removing that device through the device store ends its
-session. `calling.Store.IssueAppCredential` and `calling.Store.AppDevice` are the points
-where the own-devices workstream can provide the device and enforce ownership. The
-session's `kind` records mobile or desktop. The existing calling schema uses its
-`app` kind for both until the own-devices kinds ship.
+The unique nullable `devices.app_session_id` joins `devices` to `app_sessions.id`. The
+first `POST /api/app/sip-credentials` request creates a linked calling device when the
+person has an extension, registering it as one of their own devices (`client_id` set to
+`app_<session_id>`, `client_kind` set to `mobile` or `desktop`, `devices.kind` set to
+`app` for mobile and `web` for desktop) under `NEOPBX_OWN_DEVICES_MAX`. Browser cookie
+sessions cannot open `/ws/sip` for a device linked to an app session.
+
+Renaming the device via `PATCH /api/me/devices/{id}` or `PATCH /api/devices/{id}` updates
+`app_sessions.name` in the same transaction. Removing the app session cascades to its
+device, and removing the device via `DELETE /api/me/devices/{id}` or
+`DELETE /api/devices/{id}` ends the linked app session and writes `app_session.removed`.
+An administrator deleting another person's app-linked device via `DELETE /api/devices/{id}`
+needs the same `account.sessions` permission and rank check as ending that person's
+sessions.

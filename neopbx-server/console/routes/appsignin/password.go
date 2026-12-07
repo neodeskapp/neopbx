@@ -111,19 +111,12 @@ func signIn(a authn.Account, install appsession.Install, key, method, ip string)
 // The caller already knows this is their account.
 func (h *handlers) confirmPassword(r *http.Request, p *authn.Principal, password, code string) (bool, error) {
 	ctx, ip := r.Context(), kit.ClientIP(r)
-	a, err := h.a.CheckPassword(ctx, p.Account.Username, password, ip)
+	a, err := h.a.ConfirmCredentials(ctx, p.Account.Username, password, code, ip)
 	if err != nil {
 		return false, err
 	}
 	if p.Account.ID != a.ID || p.Account.AppAuthVersion != a.AppAuthVersion {
 		return false, appsession.ErrInvalid
 	}
-	if a.SecondFactor == "" {
-		return true, nil
-	}
-	ok, err := h.a.VerifySecondFactor(ctx, a, code)
-	if err == nil && !ok {
-		h.a.RecordFailure(ctx, a.Username, ip)
-	}
-	return ok, err
+	return true, nil
 }

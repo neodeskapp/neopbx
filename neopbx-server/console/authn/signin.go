@@ -154,44 +154,73 @@ func (s *Service) ClearLockout(ctx context.Context, username string) error {
 // CheckPassword checks a sign-in's username and password under the
 // lockout and records the attempt. It returns the account when both fit.
 func (s *Service) CheckPassword(ctx context.Context, username, password, ip string) (Account, error) {
-	set, err := s.Settings(ctx)
+	a, name, addr, err := s.verifyPassword(ctx, username, password, ip)
 	if err != nil {
 		return Account{}, err
+	}
+	s.record(ctx, name, addr, true)
+	return a, nil
+}
+
+// ConfirmCredentials checks username, password and any active second factor
+// under the lockout, recording a successful attempt only after every factor
+// passes so wrong second-factor codes cannot reset per-account lockout.
+func (s *Service) ConfirmCredentials(ctx context.Context, username, password, code, ip string) (Account, error) {
+	a, name, addr, err := s.verifyPassword(ctx, username, password, ip)
+	if err != nil {
+		return Account{}, err
+	}
+	if a.SecondFactor != "" {
+		ok, err := s.VerifySecondFactor(ctx, a, code)
+		if err != nil {
+			return Account{}, err
+		}
+		if !ok {
+			s.record(ctx, name, addr, false)
+			return Account{}, ErrCode
+		}
+	}
+	s.record(ctx, name, addr, true)
+	return a, nil
+}
+
+func (s *Service) verifyPassword(ctx context.Context, username, password, ip string) (Account, string, string, error) {
+	set, err := s.Settings(ctx)
+	if err != nil {
+		return Account{}, "", "", err
 	}
 	name := NormalizeUsername(username)
 	addr := attemptAddress(ip)
 	if err := s.checkLockout(ctx, set, name, addr); err != nil {
-		return Account{}, err
+		return Account{}, name, addr, err
 	}
 	a, found, err := FindAccount(ctx, s.db, name)
 	if err != nil {
-		return Account{}, err
+		return Account{}, name, addr, err
 	}
 	if dir := s.directory; dir != nil && (!found || a.IdentitySource == SourceLDAP) && dir.Enabled(ctx) {
 		a, err := dir.SignIn(ctx, name, password, ip)
 		switch {
 		case err == nil:
-			s.record(ctx, name, addr, true)
-			return a, nil
+			return a, name, addr, nil
 		case errors.Is(err, ErrCredentials), errors.Is(err, ErrDisabled), errors.Is(err, ErrNoAccount), errors.Is(err, ErrCollision):
 			s.record(ctx, name, addr, false)
 		}
-		return Account{}, err
+		return Account{}, name, addr, err
 	}
 	if !found || a.PasswordHash == "" || a.IdentitySource != SourceLocal {
 		auth.SpendPasswordTime(password)
 		s.record(ctx, name, addr, false)
-		return Account{}, ErrCredentials
+		return Account{}, name, addr, ErrCredentials
 	}
 	if !auth.VerifyPassword(a.PasswordHash, password) {
 		s.record(ctx, name, addr, false)
-		return Account{}, ErrCredentials
+		return Account{}, name, addr, ErrCredentials
 	}
 	if a.Status != "active" {
 		s.record(ctx, name, addr, false)
-		return Account{}, ErrDisabled
+		return Account{}, name, addr, ErrDisabled
 	}
-	s.record(ctx, name, addr, true)
 	if s.observePassword != nil {
 		s.observePassword(ctx, a, password)
 	}
@@ -200,7 +229,7 @@ func (s *Service) CheckPassword(ctx context.Context, username, password, ip stri
 			_, _ = s.db.Exec(ctx, `UPDATE accounts SET password_hash = ? WHERE id = ? AND password_hash = ?`, h, a.ID, a.PasswordHash)
 		}
 	}
-	return a, nil
+	return a, name, addr, nil
 }
 
 // ChallengeLifetime is how long the second-factor step waits for a code,

@@ -89,6 +89,7 @@
 	let user = $state.raw<User | null>(null);
 	let loadError = $state<string | null>(null);
 	let notFound = $state(false);
+	let appSessionsRevision = $state(0);
 
 	async function load() {
 		try {
@@ -523,10 +524,16 @@
 							label={t('sessions.title')}
 							load={() => listUserSessions(id)}
 							end={canWrite('account.sessions') ? (sid) => endUserSession(id, sid) : undefined}
-							endAll={canWrite('account.sessions') ? () => endUserSessions(id) : undefined}
+							endAll={canWrite('account.sessions')
+								? async () => {
+										const n = await endUserSessions(id);
+										appSessionsRevision++;
+										return n;
+									}
+								: undefined}
 							endAllConfirm={t('sessions.end_all_confirm_other', { name: user.display_name })}
 						/>
-						<AppSessions account={id} canRemove={canWrite('account.sessions')} />
+						<AppSessions account={id} canRemove={canWrite('account.sessions')} revision={appSessionsRevision} />
 					</section>
 				{/if}
 

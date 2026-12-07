@@ -785,7 +785,7 @@ func TestAppSessionAndOwnDeviceAreOne(t *testing.T) {
 			t.Fatalf("browser cookie opened app session SIP device: err=%v resp=%v", err, resp)
 		}
 
-		// Removing the device via /api/me/devices ends the linked app session and revokes its tokens.
+		// Removing the device via /api/me/devices ends the linked app session, revokes its tokens and writes an audit entry.
 		owner.do("DELETE", "/api/me/devices/"+mDevID, nil).want(t, 200, "remove app via /api/me/devices")
 		mobileApp.request("GET", "/api/me", mp.AccessToken, "", nil).want(t, 401, "access ended when device removed")
 		mobileApp.refresh(mp.RefreshToken).want(t, 401, "refresh ended when device removed")
@@ -797,11 +797,81 @@ func TestAppSessionAndOwnDeviceAreOne(t *testing.T) {
 				t.Fatal("app session survived /api/me/devices deletion")
 			}
 		}
+		removedAudit := owner.do("GET", "/api/audit-log?action=app_session.removed&target_id="+mp.SessionID, nil).want(t, 200, "device removal audit").items()
+		if len(removedAudit) != 1 {
+			t.Fatalf("missing app_session.removed audit entry after /api/me/devices delete: %v", removedAudit)
+		}
+
+		// A lower-ranked admin with device.edit cannot delete the owner's app-linked device to end their session.
+		s.addUser(owner, "deptadmin", "", "group_admin")
+		adminBrowser := secureClient(s, "192.0.2.170")
+		adminBrowser.do("POST", "/api/auth/login", map[string]string{"username": "deptadmin", "password": "deptadmin-password"}).want(t, 200, "group admin login")
+		adminBrowser.do("DELETE", "/api/devices/"+dDevID, nil).want(t, 403, "lower-ranked admin cannot kill owner app session via device delete")
+		desktopApp.request("GET", "/api/me", dp.AccessToken, "", nil).want(t, 200, "owner desktop app survived refused delete")
+
+		// Admin rename via /api/devices updates the linked app session's name too.
+		owner.do("PATCH", "/api/devices/"+dDevID, map[string]string{"name": "Desk Mac"}).want(t, 200, "admin rename app device")
+		renamedByAdmin := false
+		for _, raw := range owner.do("GET", "/api/me/app-sessions", nil).want(t, 200, "sessions after admin device rename").items() {
+			row := raw.(map[string]any)
+			if row["id"] == dp.SessionID && row["name"] == "Desk Mac" {
+				renamedByAdmin = true
+			}
+		}
+		if !renamedByAdmin {
+			t.Fatal("PATCH /api/devices did not update linked app session name")
+		}
 
 		// Removing the app session via /api/me/app-sessions removes the linked device from /api/me/devices.
 		owner.do("DELETE", "/api/me/app-sessions/"+dp.SessionID, nil).want(t, 200, "remove desktop app session")
 		if findDev(owner.do("GET", "/api/me/devices", nil).want(t, 200, "devices after session delete").items(), dDevID) != nil {
 			t.Fatal("desktop device survived /api/me/app-sessions deletion")
+		}
+
+		// Owner deleting a managed user's app-linked device via /api/devices ends their app session and writes app_session.removed.
+		userID := s.addUser(owner, "memberapp", "", "user")
+		owner.do("POST", "/api/extensions", map[string]any{
+			"number": "210", "name": "Member", "department_id": defaultDepartment(t, owner), "account_id": userID,
+		}).want(t, 201, "member extension")
+		memberApp := newPhoneApp(s)
+		up := passwordTokens(t, memberApp.password("memberapp", "memberapp-password"))
+		uDevID := memberApp.request("POST", "/api/app/sip-credentials", up.AccessToken, "", nil).want(t, 200, "member sip creds").data()["device_id"].(string)
+		owner.do("DELETE", "/api/devices/"+uDevID, nil).want(t, 200, "owner deletes user app device")
+		memberApp.request("GET", "/api/me", up.AccessToken, "", nil).want(t, 401, "user app access ended on admin device delete")
+		memberApp.refresh(up.RefreshToken).want(t, 401, "user app refresh ended on admin device delete")
+		if len(owner.do("GET", "/api/audit-log?action=app_session.removed&target_id="+up.SessionID, nil).want(t, 200, "admin device delete audit").items()) != 1 {
+			t.Fatal("missing app_session.removed audit entry after admin /api/devices delete")
+		}
+	})
+}
+
+func TestAppStepUpSecondFactorLockout(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_LOGIN_MAX_FAILURES": "2"})
+		owner := s.setup()
+		owner.https = true
+		totp := owner.do("POST", "/api/me/second-factor/totp", nil).want(t, 200, "TOTP setup").data()["secret"].(string)
+		code, _ := auth.TOTPCode(totp, s.clock.Now())
+		owner.do("POST", "/api/me/second-factor/totp/confirm", map[string]string{"code": code}).want(t, 200, "confirm TOTP")
+		s.clock.Add(30 * time.Second)
+
+		app := newPhoneApp(s)
+		ch := app.password("olivia", ownerPassword).want(t, 200, "app password").data()["challenge"]
+		code, _ = auth.TOTPCode(totp, s.clock.Now())
+		p := phoneTokens(t, app.request("POST", "/api/app/sign-in/second-factor", "", "",
+			map[string]any{"challenge": ch, "code": code, "install": appInstall}).want(t, 200, "app 2fa").data())
+		s.clock.Add(30 * time.Second)
+
+		// Wrong second-factor codes with the right password must accumulate toward per-account lockout.
+		for range 2 {
+			app.request("POST", "/api/app/step-up", p.AccessToken, "",
+				map[string]string{"password": ownerPassword, "code": "000000"}).want(t, 403, "wrong TOTP code on step-up")
+		}
+		validCode, _ := auth.TOTPCode(totp, s.clock.Now())
+		locked := app.request("POST", "/api/app/step-up", p.AccessToken, "",
+			map[string]string{"password": ownerPassword, "code": validCode}).want(t, 429, "locked out after repeated wrong 2fa codes")
+		if locked.header.Get("Retry-After") == "" {
+			t.Fatal("missing Retry-After on 2fa step-up lockout")
 		}
 	})
 }

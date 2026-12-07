@@ -251,6 +251,9 @@ func (h *handlers) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f, err := h.id.Finish(ctx, state, q.Get("code"), kit.ClientIP(r))
+	if f.Outcome.Linked && h.d.Calling != nil {
+		h.d.Calling.Changed()
+	}
 	if f.Purpose == identity.PurposeAppSignIn && h.appComplete != nil {
 		h.appComplete(w, r, f, err)
 		return
