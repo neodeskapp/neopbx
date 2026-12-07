@@ -421,7 +421,16 @@ describe('team favourites and recent call details (#739)', () => {
 		caller.profile = {
 			extension: { id: '200', number: '200', name: 'Clara Fernhill', department_id: '1', enabled: true },
 			web_device_id: 'd1',
-			features: { transfer: true, merge: true, record: true, status: true, move: true, pickup_code: '*20*' },
+			features: {
+				transfer: true,
+				merge: true,
+				record: true,
+				status: true,
+				move: true,
+				voicemail: true,
+				reply: true,
+				pickup_code: '*20*'
+			},
 			push: { enabled: false, public_key: '', show_caller: false }
 		};
 		caller.colleaguesState = 'ready';
@@ -520,7 +529,16 @@ describe('team favourites and recent call details (#739)', () => {
 		caller.profile = {
 			extension: { id: '200', number: '200', name: 'Clara Fernhill', department_id: '1', enabled: true },
 			web_device_id: 'd1',
-			features: { transfer: true, merge: true, record: true, status: true, move: true, pickup_code: '*20*' },
+			features: {
+				transfer: true,
+				merge: true,
+				record: true,
+				status: true,
+				move: true,
+				voicemail: true,
+				reply: true,
+				pickup_code: '*20*'
+			},
 			push: { enabled: false, public_key: '', show_caller: false }
 		};
 		recent.state = 'ready';
@@ -595,6 +613,46 @@ describe('team favourites and recent call details (#739)', () => {
 		expect(rows[0]!.querySelector('.copy span')?.textContent).not.toContain('329');
 		expect(rows[1]!.querySelector('strong')).toHaveTextContent('+49 30 23125 417');
 		expect(rows[1]!.querySelector('.copy span')).toHaveTextContent('Incoming on Support line');
+		unmount();
+	});
+});
+
+describe('IncomingPanel voicemail and reply actions (#668)', () => {
+	const ringing = {
+		id: 'r1',
+		line: 'Incoming',
+		name: 'Nordlicht Bäckerei',
+		detail: '+49 30 23125 417'
+	};
+
+	test('shows Send to voicemail and Reply with a message only when handlers are given', async () => {
+		const onvoicemail = vi.fn();
+		const onreply = vi.fn();
+		const { rerender, unmount } = render(IncomingPanel, {
+			call: ringing,
+			panel: true,
+			autofocus: false,
+			onanswer: vi.fn(),
+			ondecline: vi.fn(),
+			onvoicemail,
+			onreply
+		});
+		await fireEvent.click(screen.getByRole('button', { name: 'Send to voicemail' }));
+		expect(onvoicemail).toHaveBeenCalledOnce();
+		await fireEvent.click(screen.getByRole('button', { name: 'Reply with a message' }));
+		expect(onreply).toHaveBeenCalledOnce();
+
+		await rerender({
+			call: ringing,
+			panel: true,
+			autofocus: false,
+			onanswer: vi.fn(),
+			ondecline: vi.fn(),
+			onvoicemail: undefined,
+			onreply: undefined
+		});
+		expect(screen.queryByRole('button', { name: 'Send to voicemail' })).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Reply with a message' })).toBeNull();
 		unmount();
 	});
 });

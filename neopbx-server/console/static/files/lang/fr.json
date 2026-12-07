@@ -782,6 +782,8 @@
     "redirect_not_set_up": "Le compte de ce service de redirection n'est pas configuré. Saisissez-le dans les réglages de provisionnement.",
     "refused_range_not_found": "Cette plage n'existe pas.",
     "refused_range_taken": "Cette plage est déjà refusée.",
+    "reply_body_invalid": "Écrivez une réponse de 1 à 500 caractères.",
+    "reply_unavailable": "Aucun message ne peut être envoyé à cet appelant.",
     "report_filter_invalid": "Un filtre du rapport n'est pas valide : {param}.",
     "report_not_found": "Ce rapport n'existe pas, ou tu ne peux pas l'exécuter.",
     "report_schedule_invalid": "Vérifie la fréquence, l'heure et le format d'envoi du rapport.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Ce poste n'a pas encore de messagerie.",
     "voicemail_no_extension": "Ton compte n'a pas de poste dont le téléphone pourrait sonner.",
     "voicemail_no_phone": "Le système téléphonique ne peut pas passer d'appels pour le moment.",
+    "voicemail_off": "Votre messagerie vocale est désactivée.",
     "voicemail_pin_digits_invalid": "Le code PIN ne doit contenir que des chiffres.",
     "voicemail_pin_length_invalid": "Le code PIN est trop court ou trop long.",
     "voicemail_pin_rules_invalid": "Les règles du PIN sont hors limites : 4 à 12 chiffres, 1 à 20 essais, un blocage de 60 secondes à un jour.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Terminé",
     "incoming": {
-      "declined": "Refusé"
+      "declined": "Refusé",
+      "replied": "Réponse envoyée.",
+      "reply": "Répondre par message",
+      "reply_custom_label": "Votre réponse",
+      "reply_group": "Réponse",
+      "reply_placeholder": "Ou écrivez la vôtre",
+      "reply_preset_1": "Je vous rappelle dans quelques minutes.",
+      "reply_preset_2": "Je suis en ligne. Veuillez laisser un message.",
+      "reply_preset_3": "Pouvez-vous m’envoyer un message sur le chat ?",
+      "reply_send": "Envoyer et refuser",
+      "reply_title": "Répondre à {name}",
+      "send_voicemail": "Envoyer vers la messagerie",
+      "sent_voicemail": "Envoyé vers la messagerie."
     },
     "key": {
       "ctrl": "Ctrl",

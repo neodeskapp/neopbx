@@ -782,6 +782,8 @@
     "redirect_not_set_up": "このリダイレクトサービスのアカウントが設定されていません。プロビジョニング設定で入力してください。",
     "refused_range_not_found": "この範囲はありません。",
     "refused_range_taken": "この範囲は既に拒否されています。",
+    "reply_body_invalid": "1〜500文字で返信を入力してください。",
+    "reply_unavailable": "この発信者にはメッセージを送信できません。",
     "report_filter_invalid": "レポートのフィルターが無効です: {param}。",
     "report_not_found": "このレポートは存在しないか、実行する権限がありません。",
     "report_schedule_invalid": "レポートの送信頻度、時刻、形式を確認してください。",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "この内線にはまだボックスがありません。",
     "voicemail_no_extension": "あなたのアカウントには、電話を鳴らせる内線がありません。",
     "voicemail_no_phone": "電話システムは現在発信できません。",
+    "voicemail_off": "留守番電話がオフになっています。",
     "voicemail_pin_digits_invalid": "PIN には数字しか使えません。",
     "voicemail_pin_length_invalid": "PIN が短すぎるか長すぎます。",
     "voicemail_pin_rules_invalid": "PIN のルールが範囲外です: 4〜12 桁、1〜20 回の試行、60 秒〜1 日のロック。",
@@ -1636,7 +1639,19 @@
     },
     "done": "完了",
     "incoming": {
-      "declined": "拒否しました"
+      "declined": "拒否しました",
+      "replied": "返信を送信しました。",
+      "reply": "メッセージで返信",
+      "reply_custom_label": "独自の返信",
+      "reply_group": "返信",
+      "reply_placeholder": "または自由に入力",
+      "reply_preset_1": "数分後に折り返しお電話します。",
+      "reply_preset_2": "別の通話中です。メッセージを残してください。",
+      "reply_preset_3": "チャットでメッセージを送っていただけますか？",
+      "reply_send": "送信して拒否",
+      "reply_title": "{name}に返信",
+      "send_voicemail": "留守番電話へ転送",
+      "sent_voicemail": "留守番電話へ転送しました。"
     },
     "key": {
       "ctrl": "Ctrl",

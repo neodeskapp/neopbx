@@ -782,6 +782,8 @@
     "redirect_not_set_up": "Das Konto dieses Umleitungsdienstes ist nicht eingerichtet. Trage es in den Einstellungen der Telefoneinrichtung ein.",
     "refused_range_not_found": "Diesen Bereich gibt es nicht.",
     "refused_range_taken": "Dieser Bereich ist schon gesperrt.",
+    "reply_body_invalid": "Schreib eine Antwort mit 1 bis 500 Zeichen.",
+    "reply_unavailable": "An diese Person kann keine Nachricht gesendet werden.",
     "report_filter_invalid": "Ein Filter des Berichts ist ungültig: {param}.",
     "report_not_found": "Diesen Bericht gibt es nicht, oder du darfst ihn nicht abrufen.",
     "report_schedule_invalid": "Prüfe, wie oft, zu welcher Stunde und in welchem Format der Bericht verschickt wird.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Diese Nebenstelle hat noch keine Mailbox.",
     "voicemail_no_extension": "Dein Konto hat keine Nebenstelle, deren Telefon klingeln könnte.",
     "voicemail_no_phone": "Die Telefonanlage kann gerade keine Anrufe aufbauen.",
+    "voicemail_off": "Deine Mailbox ist ausgeschaltet.",
     "voicemail_pin_digits_invalid": "Die PIN darf nur Ziffern enthalten.",
     "voicemail_pin_length_invalid": "Die PIN ist zu kurz oder zu lang.",
     "voicemail_pin_rules_invalid": "Die PIN-Regeln liegen außerhalb des Bereichs: 4 bis 12 Ziffern, 1 bis 20 Versuche, eine Sperre von 60 Sekunden bis zu einem Tag.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Fertig",
     "incoming": {
-      "declined": "Abgelehnt"
+      "declined": "Abgelehnt",
+      "replied": "Antwort gesendet.",
+      "reply": "Mit Nachricht antworten",
+      "reply_custom_label": "Eigene Antwort",
+      "reply_group": "Antwort",
+      "reply_placeholder": "Oder schreib selbst",
+      "reply_preset_1": "Ich rufe dich in ein paar Minuten zurück.",
+      "reply_preset_2": "Ich bin gerade in einem Gespräch. Hinterlass mir gern eine Nachricht.",
+      "reply_preset_3": "Kannst du mir eine Chat-Nachricht schreiben?",
+      "reply_send": "Senden und ablehnen",
+      "reply_title": "Antwort an {name}",
+      "send_voicemail": "An Mailbox leiten",
+      "sent_voicemail": "An Mailbox geleitet."
     },
     "key": {
       "ctrl": "Strg",

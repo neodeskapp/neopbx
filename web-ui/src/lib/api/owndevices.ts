@@ -6,9 +6,11 @@
  *   GET    /api/me/devices             every device of your extension
  *   PATCH  /api/me/devices/{id}        rename a browser or app of yours
  *   DELETE /api/me/devices/{id}        remove it; its registration ends at once
- *   GET    /api/me/calls               your live calls with the device each is on
- *   POST   /api/me/calls/{id}/move     move one to another device of yours, or your mobile
- *   POST   /api/me/calls/{id}/take     take one on the device that asks
+ *   GET    /api/me/calls                   your live calls with the device each is on
+ *   POST   /api/me/calls/{id}/move         move one to another device of yours, or your mobile
+ *   POST   /api/me/calls/{id}/take         take one on the device that asks
+ *   POST   /api/me/calls/{id}/voicemail    send a ringing call straight to your voicemail
+ *   POST   /api/me/calls/{id}/reply        send a short chat or SMS reply and decline
  */
 
 import * as v from 'valibot';
@@ -114,5 +116,22 @@ export function takeMyCall(callId: string, deviceId: string): Promise<CallMove> 
 	return api(wrapped(CallMove), `/api/me/calls/${encodeURIComponent(callId)}/take`, {
 		method: 'POST',
 		body: { device_id: deviceId }
+	});
+}
+
+export const CallReply = v.object({
+	channel: v.picklist(['chat', 'sms']),
+	conversation_id: v.string()
+});
+export type CallReply = v.InferOutput<typeof CallReply>;
+
+export async function sendMyCallToVoicemail(callId: string): Promise<void> {
+	await api(Ok, `/api/me/calls/${encodeURIComponent(callId)}/voicemail`, { method: 'POST' });
+}
+
+export function replyMyCall(callId: string, body: string): Promise<CallReply> {
+	return api(wrapped(CallReply), `/api/me/calls/${encodeURIComponent(callId)}/reply`, {
+		method: 'POST',
+		body: { body }
 	});
 }

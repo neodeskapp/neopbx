@@ -782,6 +782,8 @@
     "redirect_not_set_up": "इस रीडायरेक्ट सेवा का खाता सेट नहीं है। इसे प्रोविज़निंग सेटिंग्स में दर्ज करें।",
     "refused_range_not_found": "यह सीमा मौजूद नहीं है।",
     "refused_range_taken": "यह सीमा पहले से अस्वीकृत है।",
+    "reply_body_invalid": "1 से 500 अक्षरों का उत्तर लिखें।",
+    "reply_unavailable": "इस कॉलर को संदेश नहीं भेजा जा सकता।",
     "report_filter_invalid": "रिपोर्ट का एक फ़िल्टर मान्य नहीं है: {param}।",
     "report_not_found": "यह रिपोर्ट मौजूद नहीं है, या आप इसे चला नहीं सकते।",
     "report_schedule_invalid": "जाँचें कि रिपोर्ट कितनी बार, किस घंटे और किस फ़ॉर्मेट में जाती है।",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "इस एक्सटेंशन का अभी कोई बॉक्स नहीं है।",
     "voicemail_no_extension": "तुम्हारे खाते में ऐसा कोई एक्सटेंशन नहीं है जिसका फ़ोन बज सके।",
     "voicemail_no_phone": "फ़ोन सिस्टम अभी कॉल नहीं कर सकता।",
+    "voicemail_off": "आपका वॉइसमेल बंद है।",
     "voicemail_pin_digits_invalid": "PIN में केवल अंक हो सकते हैं।",
     "voicemail_pin_length_invalid": "PIN बहुत छोटा या बहुत लंबा है।",
     "voicemail_pin_rules_invalid": "PIN नियम सीमा से बाहर हैं: 4 से 12 अंक, 1 से 20 प्रयास, 60 सेकंड से एक दिन तक की रोक।",
@@ -1636,7 +1639,19 @@
     },
     "done": "हो गया",
     "incoming": {
-      "declined": "अस्वीकार किया गया"
+      "declined": "अस्वीकार किया गया",
+      "replied": "उत्तर भेजा गया।",
+      "reply": "संदेश से उत्तर दें",
+      "reply_custom_label": "आपका उत्तर",
+      "reply_group": "उत्तर",
+      "reply_placeholder": "या अपना लिखें",
+      "reply_preset_1": "मैं कुछ मिनटों में वापस कॉल करूँगा।",
+      "reply_preset_2": "मैं दूसरी कॉल पर हूँ। कृपया संदेश छोड़ें।",
+      "reply_preset_3": "क्या आप मुझे चैट संदेश भेज सकते हैं?",
+      "reply_send": "भेजें और अस्वीकार करें",
+      "reply_title": "{name} को उत्तर दें",
+      "send_voicemail": "वॉइसमेल पर भेजें",
+      "sent_voicemail": "वॉइसमेल पर भेजा गया।"
     },
     "key": {
       "ctrl": "Ctrl",

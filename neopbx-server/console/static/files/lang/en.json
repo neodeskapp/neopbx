@@ -782,6 +782,8 @@
     "redirect_not_set_up": "The account of this redirect service is not set up. Enter it in the provisioning settings.",
     "refused_range_not_found": "This range does not exist.",
     "refused_range_taken": "This range is refused already.",
+    "reply_body_invalid": "Write a reply of 1 to 500 characters.",
+    "reply_unavailable": "No message can be sent to this caller.",
     "report_filter_invalid": "A filter of the report does not read: {param}.",
     "report_not_found": "This report does not exist, or you may not run it.",
     "report_schedule_invalid": "Check how often, at which hour and in which format the report goes out.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "This extension has no mailbox yet.",
     "voicemail_no_extension": "Your account has no extension whose phone could ring.",
     "voicemail_no_phone": "The phone system cannot place calls right now.",
+    "voicemail_off": "Your voicemail is switched off.",
     "voicemail_pin_digits_invalid": "The PIN may only contain digits.",
     "voicemail_pin_length_invalid": "The PIN is too short or too long.",
     "voicemail_pin_rules_invalid": "The PIN rules are out of range: 4 to 12 digits, 1 to 20 tries, a lockout of 60 seconds to one day.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Done",
     "incoming": {
-      "declined": "Declined"
+      "declined": "Declined",
+      "replied": "Reply sent.",
+      "reply": "Reply with a message",
+      "reply_custom_label": "Your own reply",
+      "reply_group": "Reply",
+      "reply_placeholder": "Or write your own",
+      "reply_preset_1": "I’ll call you back in a few minutes.",
+      "reply_preset_2": "I’m on another call. Please leave a message.",
+      "reply_preset_3": "Can you send me a chat message?",
+      "reply_send": "Send and decline",
+      "reply_title": "Reply to {name}",
+      "send_voicemail": "Send to voicemail",
+      "sent_voicemail": "Sent to voicemail."
     },
     "key": {
       "ctrl": "Ctrl",

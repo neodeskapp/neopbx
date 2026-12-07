@@ -782,6 +782,8 @@
     "redirect_not_set_up": "Tài khoản của dịch vụ chuyển hướng này chưa được thiết lập. Hãy nhập trong cài đặt cấp phát.",
     "refused_range_not_found": "Dải số này không tồn tại.",
     "refused_range_taken": "Dải số này đã bị từ chối.",
+    "reply_body_invalid": "Viết tin nhắn trả lời từ 1 đến 500 ký tự.",
+    "reply_unavailable": "Không thể gửi tin nhắn cho người gọi này.",
     "report_filter_invalid": "Một bộ lọc của báo cáo không hợp lệ: {param}.",
     "report_not_found": "Báo cáo này không tồn tại, hoặc bạn không được chạy nó.",
     "report_schedule_invalid": "Kiểm tra tần suất, giờ gửi và định dạng của báo cáo.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Số nội bộ này chưa có hộp thư.",
     "voicemail_no_extension": "Tài khoản của bạn không có số nội bộ nào có điện thoại có thể đổ chuông.",
     "voicemail_no_phone": "Tổng đài hiện không thể thực hiện cuộc gọi.",
+    "voicemail_off": "Hộp thư thoại của bạn đang tắt.",
     "voicemail_pin_digits_invalid": "Mã PIN chỉ được chứa chữ số.",
     "voicemail_pin_length_invalid": "Mã PIN quá ngắn hoặc quá dài.",
     "voicemail_pin_rules_invalid": "Quy tắc PIN nằm ngoài phạm vi: 4 đến 12 chữ số, 1 đến 20 lần thử, khóa từ 60 giây đến một ngày.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Xong",
     "incoming": {
-      "declined": "Đã từ chối"
+      "declined": "Đã từ chối",
+      "replied": "Đã gửi trả lời.",
+      "reply": "Trả lời bằng tin nhắn",
+      "reply_custom_label": "Tin nhắn trả lời của bạn",
+      "reply_group": "Trả lời",
+      "reply_placeholder": "Hoặc tự viết tin nhắn",
+      "reply_preset_1": "Tôi sẽ gọi lại sau vài phút.",
+      "reply_preset_2": "Tôi đang bận cuộc gọi khác. Vui lòng để lại lời nhắn.",
+      "reply_preset_3": "Bạn có thể gửi tin nhắn trò chuyện cho tôi không?",
+      "reply_send": "Gửi và từ chối",
+      "reply_title": "Trả lời {name}",
+      "send_voicemail": "Chuyển vào hộp thư thoại",
+      "sent_voicemail": "Đã chuyển vào hộp thư thoại."
     },
     "key": {
       "ctrl": "Ctrl",

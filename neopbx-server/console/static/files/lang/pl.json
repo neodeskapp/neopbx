@@ -782,6 +782,8 @@
     "redirect_not_set_up": "Konto tej usługi przekierowania nie jest skonfigurowane. Wpisz je w ustawieniach konfiguracji.",
     "refused_range_not_found": "Ten zakres nie istnieje.",
     "refused_range_taken": "Ten zakres jest już odrzucany.",
+    "reply_body_invalid": "Napisz odpowiedź o długości od 1 do 500 znaków.",
+    "reply_unavailable": "Nie można wysłać wiadomości do tego rozmówcy.",
     "report_filter_invalid": "Filtr raportu jest nieprawidłowy: {param}.",
     "report_not_found": "Ten raport nie istnieje albo nie możesz go uruchomić.",
     "report_schedule_invalid": "Sprawdź, jak często, o której godzinie i w jakim formacie raport jest wysyłany.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Ten numer wewnętrzny nie ma jeszcze skrzynki.",
     "voicemail_no_extension": "Twoje konto nie ma numeru wewnętrznego, którego telefon mógłby zadzwonić.",
     "voicemail_no_phone": "Centrala nie może teraz nawiązywać połączeń.",
+    "voicemail_off": "Twoja poczta głosowa jest wyłączona.",
     "voicemail_pin_digits_invalid": "PIN może zawierać tylko cyfry.",
     "voicemail_pin_length_invalid": "PIN jest za krótki lub za długi.",
     "voicemail_pin_rules_invalid": "Zasady PIN są poza zakresem: od 4 do 12 cyfr, od 1 do 20 prób, blokada od 60 sekund do doby.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Gotowe",
     "incoming": {
-      "declined": "Odrzucono"
+      "declined": "Odrzucono",
+      "replied": "Odpowiedź wysłana.",
+      "reply": "Odpowiedz wiadomością",
+      "reply_custom_label": "Własna odpowiedź",
+      "reply_group": "Odpowiedź",
+      "reply_placeholder": "Lub napisz własną",
+      "reply_preset_1": "Oddzwonię za kilka minut.",
+      "reply_preset_2": "Rozmawiam z kimś innym. Zostaw wiadomość.",
+      "reply_preset_3": "Czy możesz wysłać mi wiadomość na czacie?",
+      "reply_send": "Wyślij i odrzuć",
+      "reply_title": "Odpowiedź do {name}",
+      "send_voicemail": "Przekieruj na pocztę głosową",
+      "sent_voicemail": "Przekierowano na pocztę głosową."
     },
     "key": {
       "ctrl": "Ctrl",

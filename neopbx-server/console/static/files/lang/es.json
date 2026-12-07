@@ -782,6 +782,8 @@
     "redirect_not_set_up": "La cuenta de este servicio de redirección no está configurada. Indícala en los ajustes de aprovisionamiento.",
     "refused_range_not_found": "Este rango no existe.",
     "refused_range_taken": "Este rango ya está rechazado.",
+    "reply_body_invalid": "Escribe una respuesta de entre 1 y 500 caracteres.",
+    "reply_unavailable": "No se puede enviar un mensaje a esta persona.",
     "report_filter_invalid": "Un filtro del informe no es válido: {param}.",
     "report_not_found": "Este informe no existe o no puedes ejecutarlo.",
     "report_schedule_invalid": "Revisa con qué frecuencia, a qué hora y en qué formato se envía el informe.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Esta extensión aún no tiene buzón.",
     "voicemail_no_extension": "Tu cuenta no tiene una extensión cuyo teléfono pueda sonar.",
     "voicemail_no_phone": "La centralita no puede hacer llamadas ahora.",
+    "voicemail_off": "Tu buzón de voz está desactivado.",
     "voicemail_pin_digits_invalid": "El PIN solo puede contener dígitos.",
     "voicemail_pin_length_invalid": "El PIN es demasiado corto o demasiado largo.",
     "voicemail_pin_rules_invalid": "Las reglas del PIN están fuera de rango: 4 a 12 dígitos, 1 a 20 intentos, un bloqueo de 60 segundos a un día.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Listo",
     "incoming": {
-      "declined": "Rechazada"
+      "declined": "Rechazada",
+      "replied": "Respuesta enviada.",
+      "reply": "Responder con un mensaje",
+      "reply_custom_label": "Tu respuesta",
+      "reply_group": "Respuesta",
+      "reply_placeholder": "O escribe la tuya",
+      "reply_preset_1": "Te devuelvo la llamada en unos minutos.",
+      "reply_preset_2": "Estoy en otra llamada. Deja un mensaje, por favor.",
+      "reply_preset_3": "¿Puedes enviarme un mensaje por el chat?",
+      "reply_send": "Enviar y rechazar",
+      "reply_title": "Responder a {name}",
+      "send_voicemail": "Enviar al buzón de voz",
+      "sent_voicemail": "Enviado al buzón de voz."
     },
     "key": {
       "ctrl": "Ctrl",

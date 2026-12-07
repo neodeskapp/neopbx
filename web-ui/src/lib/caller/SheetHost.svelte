@@ -37,13 +37,44 @@
 
 	let target = $state.raw<Target | null>(null);
 	let moveTarget = $state<string | null>(null);
+	let replyPick = $state('');
+	let replyCustom = $state('');
+	let replyBusy = $state(false);
 	const moveList = $derived(moveDevices(caller.myDevices, snap?.device_id ?? null, caller.hasMobile));
 	const hasMoveTarget = $derived(moveList.some((d) => !d.current));
+	const replyCall = $derived(ui.replyTarget);
+	const replyName = $derived(
+		replyCall
+			? caller.nameOf(replyCall.remote.number, replyCall.remote.name) || formatPhone(replyCall.remote.number)
+			: ''
+	);
+	const replyPresets = $derived([
+		t('caller.incoming.reply_preset_1'),
+		t('caller.incoming.reply_preset_2'),
+		t('caller.incoming.reply_preset_3')
+	]);
+	const replyBody = $derived((replyCustom.trim() || replyPick).trim());
 	$effect(() => {
 		void kind;
+		void replyCall?.id;
 		target = null;
 		moveTarget = null;
+		replyPick = '';
+		replyCustom = '';
+		replyBusy = false;
 	});
+
+	async function sendReply() {
+		const c = replyCall;
+		const body = replyBody;
+		if (!c || !body || replyBusy) return;
+		replyBusy = true;
+		try {
+			await ui.replyToCall(c, body);
+		} finally {
+			replyBusy = false;
+		}
+	}
 
 	const TITLE: Record<string, string> = {
 		status: 'caller.status.title',
@@ -54,7 +85,13 @@
 		move: 'caller.move.title'
 	};
 	const title = $derived(
-		kind === 'transfer' ? t('webcaller.transfer.title', { name: callName }) : kind ? t(TITLE[kind] ?? '') : ''
+		kind === 'transfer'
+			? t('webcaller.transfer.title', { name: callName })
+			: kind === 'reply'
+				? t('caller.incoming.reply_title', { name: replyName })
+				: kind
+					? t(TITLE[kind] ?? '')
+					: ''
 	);
 
 	function deviceName(
@@ -84,7 +121,13 @@
 	mode={viewport.sheetMode}
 	anchor={ui.sheet?.anchor ?? null}
 	onclose={() => ui.closeSheet()}
-	foot={kind === 'transfer' || kind === 'add' ? targetFoot : kind === 'move' ? moveFoot : done}
+	foot={kind === 'transfer' || kind === 'add'
+		? targetFoot
+		: kind === 'move'
+			? moveFoot
+			: kind === 'reply'
+				? replyFoot
+				: done}
 >
 	{#if kind === 'status' && myStatus.current}
 		{@const now = myStatus.current.status}
@@ -153,8 +196,46 @@
 		{#if moveList.length > 0}
 			<MoveCallSheet devices={moveList} picked={moveTarget} onpick={(id) => (moveTarget = id)} />
 		{/if}
+	{:else if kind === 'reply'}
+		<Rows role="radiogroup" name={t('caller.incoming.reply_group')}>
+			{#each replyPresets as preset (preset)}
+				<Option
+					title={preset}
+					checked={replyPick === preset && replyCustom.trim() === ''}
+					onpick={() => {
+						replyPick = preset;
+						replyCustom = '';
+					}}
+				/>
+			{/each}
+		</Rows>
+		<label class="reply-field">
+			<input
+				type="text"
+				bind:value={replyCustom}
+				oninput={() => {
+					if (replyCustom.trim()) replyPick = '';
+				}}
+				onkeydown={(e) => {
+					if (e.key === 'Enter' && replyBody) {
+						e.preventDefault();
+						void sendReply();
+					}
+				}}
+				placeholder={t('caller.incoming.reply_placeholder')}
+				aria-label={t('caller.incoming.reply_custom_label')}
+				maxlength="500"
+				autocomplete="off"
+			/>
+		</label>
 	{/if}
 </Sheet>
+
+{#snippet replyFoot()}
+	<Btn variant="primary" disabled={!replyBody || !replyCall || replyBusy} onclick={() => void sendReply()}>
+		{t('caller.incoming.reply_send')}
+	</Btn>
+{/snippet}
 
 {#snippet moveFoot()}
 	<Btn
@@ -211,5 +292,27 @@
 	.quiet {
 		margin: var(--np-space-2) 0;
 		color: var(--np-ink-2);
+	}
+	.reply-field {
+		display: block;
+		padding: 4px;
+		margin-top: var(--np-space-2);
+	}
+	.reply-field input {
+		width: 100%;
+		min-height: 44px;
+		padding: 0 var(--np-space-3);
+		border: 1px solid var(--np-line-strong);
+		border-radius: var(--np-radius-m);
+		background: var(--np-bg);
+		color: var(--np-ink);
+		font: inherit;
+	}
+	.reply-field input::placeholder {
+		color: var(--np-ink-3);
+	}
+	.reply-field input:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: 2px;
 	}
 </style>

@@ -782,6 +782,8 @@
     "redirect_not_set_up": "Ennek az átirányító szolgáltatásnak a fiókja nincs beállítva. Add meg a kiépítési beállításokban.",
     "refused_range_not_found": "Ez a tartomány nem létezik.",
     "refused_range_taken": "Ez a tartomány már tiltva van.",
+    "reply_body_invalid": "Írjon 1 és 500 karakter közötti választ.",
+    "reply_unavailable": "Ennek a hívónak nem küldhető üzenet.",
     "report_filter_invalid": "A jelentés egyik szűrője érvénytelen: {param}.",
     "report_not_found": "Ez a jelentés nem létezik, vagy nem futtathatod.",
     "report_schedule_invalid": "Ellenőrizd, milyen gyakran, hánykor és milyen formátumban megy ki a jelentés.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Ennek a melléknek még nincs hangpostája.",
     "voicemail_no_extension": "A fiókodhoz nem tartozik mellék, amelynek a telefonja csöröghetne.",
     "voicemail_no_phone": "A telefonrendszer most nem tud hívást indítani.",
+    "voicemail_off": "A hangpostája ki van kapcsolva.",
     "voicemail_pin_digits_invalid": "A PIN csak számjegyeket tartalmazhat.",
     "voicemail_pin_length_invalid": "A PIN túl rövid vagy túl hosszú.",
     "voicemail_pin_rules_invalid": "A PIN-szabályok a tartományon kívül esnek: 4–12 számjegy, 1–20 próbálkozás, 60 másodperctől egy napig tartó zárolás.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Kész",
     "incoming": {
-      "declined": "Elutasítva"
+      "declined": "Elutasítva",
+      "replied": "Válasz elküldve.",
+      "reply": "Válasz üzenettel",
+      "reply_custom_label": "Saját válasz",
+      "reply_group": "Válasz",
+      "reply_placeholder": "Vagy írjon sajátot",
+      "reply_preset_1": "Pár perc múlva visszahívom.",
+      "reply_preset_2": "Másik hívásban vagyok. Kérem, hagyjon üzenetet.",
+      "reply_preset_3": "Tudna küldeni egy chatüzenetet?",
+      "reply_send": "Küldés és elutasítás",
+      "reply_title": "Válasz: {name}",
+      "send_voicemail": "Küldés hangpostára",
+      "sent_voicemail": "Hangpostára küldve."
     },
     "key": {
       "ctrl": "Ctrl",

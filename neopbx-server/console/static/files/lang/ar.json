@@ -782,6 +782,8 @@
     "redirect_not_set_up": "لم يتم إعداد حساب خدمة إعادة التوجيه هذه. أدخله في إعدادات التهيئة.",
     "refused_range_not_found": "هذا النطاق غير موجود.",
     "refused_range_taken": "هذا النطاق مرفوض بالفعل.",
+    "reply_body_invalid": "اكتب رداً من 1 إلى 500 حرف.",
+    "reply_unavailable": "لا يمكن إرسال رسالة إلى هذا المتصل.",
     "report_filter_invalid": "أحد مرشحات التقرير غير صالح: {param}.",
     "report_not_found": "هذا التقرير غير موجود، أو لا يحق لك تشغيله.",
     "report_schedule_invalid": "تحقق من عدد مرات إرسال التقرير وساعته وصيغته.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "ليس لهذه التحويلة صندوق بريد صوتي بعد.",
     "voicemail_no_extension": "ليس لحسابك تحويلة يمكن أن يرن هاتفها.",
     "voicemail_no_phone": "لا يستطيع نظام الهاتف إجراء مكالمات الآن.",
+    "voicemail_off": "البريد الصوتي متوقف.",
     "voicemail_pin_digits_invalid": "يجب أن يحتوي رمز PIN على أرقام فقط.",
     "voicemail_pin_length_invalid": "رمز PIN قصير جدًا أو طويل جدًا.",
     "voicemail_pin_rules_invalid": "قواعد PIN خارج النطاق: من 4 إلى 12 رقمًا، ومن 1 إلى 20 محاولة، وقفل من 60 ثانية إلى يوم.",
@@ -1636,7 +1639,19 @@
     },
     "done": "تم",
     "incoming": {
-      "declined": "مرفوضة"
+      "declined": "مرفوضة",
+      "replied": "تم إرسال الرد.",
+      "reply": "الرد برسالة",
+      "reply_custom_label": "ردك الخاص",
+      "reply_group": "الرد",
+      "reply_placeholder": "أو اكتب ردك",
+      "reply_preset_1": "سأعاود الاتصال بك خلال بضع دقائق.",
+      "reply_preset_2": "أنا في مكالمة أخرى. يرجى ترك رسالة.",
+      "reply_preset_3": "هل يمكنك إرسال رسالة محادثة لي؟",
+      "reply_send": "إرسال ورفض",
+      "reply_title": "الرد على {name}",
+      "send_voicemail": "إرسال إلى البريد الصوتي",
+      "sent_voicemail": "تم الإرسال إلى البريد الصوتي."
     },
     "key": {
       "ctrl": "Ctrl",

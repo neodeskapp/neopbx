@@ -782,6 +782,8 @@
     "redirect_not_set_up": "A conta deste serviço de redirecionamento não está configurada. Introduza-a nas definições de aprovisionamento.",
     "refused_range_not_found": "Este intervalo não existe.",
     "refused_range_taken": "Este intervalo já é recusado.",
+    "reply_body_invalid": "Escreva uma resposta de 1 a 500 caracteres.",
+    "reply_unavailable": "Não é possível enviar mensagem para esta pessoa.",
     "report_filter_invalid": "Um filtro do relatório não é válido: {param}.",
     "report_not_found": "Este relatório não existe ou você não pode executá-lo.",
     "report_schedule_invalid": "Confira com que frequência, a que hora e em que formato o relatório é enviado.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Este ramal ainda não tem caixa postal.",
     "voicemail_no_extension": "Sua conta não tem um ramal cujo telefone possa tocar.",
     "voicemail_no_phone": "O sistema telefônico não pode fazer chamadas agora.",
+    "voicemail_off": "O seu correio de voz está desativado.",
     "voicemail_pin_digits_invalid": "O PIN só pode conter dígitos.",
     "voicemail_pin_length_invalid": "O PIN é curto ou longo demais.",
     "voicemail_pin_rules_invalid": "As regras do PIN estão fora do intervalo: 4 a 12 dígitos, 1 a 20 tentativas, um bloqueio de 60 segundos a um dia.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Concluído",
     "incoming": {
-      "declined": "Recusada"
+      "declined": "Recusada",
+      "replied": "Resposta enviada.",
+      "reply": "Responder com mensagem",
+      "reply_custom_label": "Sua resposta",
+      "reply_group": "Resposta",
+      "reply_placeholder": "Ou escreva a sua",
+      "reply_preset_1": "Retorno a ligação em alguns minutos.",
+      "reply_preset_2": "Estou em outra chamada. Por favor, deixe uma mensagem.",
+      "reply_preset_3": "Pode me enviar uma mensagem no chat?",
+      "reply_send": "Enviar e recusar",
+      "reply_title": "Responder a {name}",
+      "send_voicemail": "Enviar para o correio de voz",
+      "sent_voicemail": "Enviado para o correio de voz."
     },
     "key": {
       "ctrl": "Ctrl",

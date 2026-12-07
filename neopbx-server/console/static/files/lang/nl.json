@@ -782,6 +782,8 @@
     "redirect_not_set_up": "Het account van deze doorverwijsdienst is niet ingesteld. Vul het in bij de inrichtingsinstellingen.",
     "refused_range_not_found": "Dit bereik bestaat niet.",
     "refused_range_taken": "Dit bereik wordt al geweigerd.",
+    "reply_body_invalid": "Schrijf een antwoord van 1 tot 500 tekens.",
+    "reply_unavailable": "Er kan geen bericht naar deze beller worden gestuurd.",
     "report_filter_invalid": "Een filter van het rapport is ongeldig: {param}.",
     "report_not_found": "Dit rapport bestaat niet, of je mag het niet uitvoeren.",
     "report_schedule_invalid": "Controleer hoe vaak, op welk uur en in welk formaat het rapport wordt verstuurd.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Dit toestel heeft nog geen voicemailbox.",
     "voicemail_no_extension": "Je account heeft geen toestel waarvan de telefoon kan overgaan.",
     "voicemail_no_phone": "De telefooncentrale kan nu geen gesprekken opzetten.",
+    "voicemail_off": "Je voicemail staat uit.",
     "voicemail_pin_digits_invalid": "De pincode mag alleen cijfers bevatten.",
     "voicemail_pin_length_invalid": "De pincode is te kort of te lang.",
     "voicemail_pin_rules_invalid": "De pincoderegels vallen buiten het bereik: 4 tot 12 cijfers, 1 tot 20 pogingen, een blokkade van 60 seconden tot een dag.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Klaar",
     "incoming": {
-      "declined": "Geweigerd"
+      "declined": "Geweigerd",
+      "replied": "Antwoord verstuurd.",
+      "reply": "Beantwoorden met bericht",
+      "reply_custom_label": "Eigen antwoord",
+      "reply_group": "Antwoord",
+      "reply_placeholder": "Of schrijf zelf iets",
+      "reply_preset_1": "Ik bel je over een paar minuten terug.",
+      "reply_preset_2": "Ik zit in een ander gesprek. Laat gerust een bericht achter.",
+      "reply_preset_3": "Kun je me een chatbericht sturen?",
+      "reply_send": "Versturen en weigeren",
+      "reply_title": "Antwoord aan {name}",
+      "send_voicemail": "Naar voicemail sturen",
+      "sent_voicemail": "Naar voicemail gestuurd."
     },
     "key": {
       "ctrl": "Ctrl",

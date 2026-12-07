@@ -782,6 +782,8 @@
     "redirect_not_set_up": "此重定向服务的账户尚未设置。请在配置设置中填写。",
     "refused_range_not_found": "该号段不存在。",
     "refused_range_taken": "该号段已被拒绝。",
+    "reply_body_invalid": "请输入 1 到 500 个字符的回复。",
+    "reply_unavailable": "无法向此来电者发送消息。",
     "report_filter_invalid": "报表的某个筛选条件无效：{param}。",
     "report_not_found": "此报表不存在，或你无权运行。",
     "report_schedule_invalid": "请检查报表的发送频率、时间和格式。",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "此分机还没有信箱。",
     "voicemail_no_extension": "你的账户没有能响铃的分机。",
     "voicemail_no_phone": "电话系统目前无法发起呼叫。",
+    "voicemail_off": "您的语音信箱已关闭。",
     "voicemail_pin_digits_invalid": "PIN 只能包含数字。",
     "voicemail_pin_length_invalid": "PIN 太短或太长。",
     "voicemail_pin_rules_invalid": "PIN 规则超出范围：4 到 12 位，1 到 20 次尝试，锁定 60 秒到一天。",
@@ -1636,7 +1639,19 @@
     },
     "done": "完成",
     "incoming": {
-      "declined": "已拒接"
+      "declined": "已拒接",
+      "replied": "已发送回复。",
+      "reply": "发消息回复",
+      "reply_custom_label": "自定义回复",
+      "reply_group": "回复",
+      "reply_placeholder": "或输入自定义内容",
+      "reply_preset_1": "我过几分钟给您回电。",
+      "reply_preset_2": "我正在接听另一通电话，请留言。",
+      "reply_preset_3": "可以给我发一条聊天消息吗？",
+      "reply_send": "发送并拒接",
+      "reply_title": "回复 {name}",
+      "send_voicemail": "转至语音信箱",
+      "sent_voicemail": "已转至语音信箱。"
     },
     "key": {
       "ctrl": "Ctrl",

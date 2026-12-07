@@ -135,6 +135,19 @@ export class OwnCalls {
 		return here.length === 1 && hits.length === 0 ? (here[0] ?? null) : null;
 	}
 
+	/** The engine's call for a call ringing at this device's softphone. */
+	ringingEngineCallOf(call: CallSnapshot): OwnCall | null {
+		const mine = this.deviceId();
+		const allRinging = this.calls.filter((c) => c.state === 'ringing' && c.device_id === '');
+		const here = mine
+			? allRinging.filter((c) => c.ringing_device_ids.length === 0 || c.ringing_device_ids.includes(mine))
+			: allRinging;
+		const pool = here.length > 0 ? here : allRinging;
+		const hits = pool.filter((c) => sameNumber(c.remote.extension || c.remote.number, call.remote.number));
+		if (hits.length === 1) return hits[0] ?? null;
+		return pool.length === 1 && hits.length === 0 ? (pool[0] ?? null) : null;
+	}
+
 	/** The softphone's call that is the engine's call `id`, matched by number. */
 	private sipCallOf(id: string): CallSnapshot | null {
 		const oc = this.calls.find((c) => c.id === id);

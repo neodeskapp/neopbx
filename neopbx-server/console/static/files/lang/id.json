@@ -782,6 +782,8 @@
     "redirect_not_set_up": "Akun layanan pengalihan ini belum disiapkan. Masukkan di pengaturan penyiapan.",
     "refused_range_not_found": "Rentang ini tidak ada.",
     "refused_range_taken": "Rentang ini sudah ditolak.",
+    "reply_body_invalid": "Tulis balasan 1 hingga 500 karakter.",
+    "reply_unavailable": "Pesan tidak dapat dikirim ke penelepon ini.",
     "report_filter_invalid": "Salah satu filter laporan tidak valid: {param}.",
     "report_not_found": "Laporan ini tidak ada, atau kamu tidak boleh menjalankannya.",
     "report_schedule_invalid": "Periksa seberapa sering, pada jam berapa, dan dalam format apa laporan dikirim.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Ekstensi ini belum punya kotak pesan suara.",
     "voicemail_no_extension": "Akunmu tidak punya ekstensi yang teleponnya bisa berdering.",
     "voicemail_no_phone": "Sistem telepon tidak bisa melakukan panggilan sekarang.",
+    "voicemail_off": "Pesan suara Anda sedang nonaktif.",
     "voicemail_pin_digits_invalid": "PIN hanya boleh berisi angka.",
     "voicemail_pin_length_invalid": "PIN terlalu pendek atau terlalu panjang.",
     "voicemail_pin_rules_invalid": "Aturan PIN di luar batas: 4 sampai 12 angka, 1 sampai 20 percobaan, kunci 60 detik sampai satu hari.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Selesai",
     "incoming": {
-      "declined": "Ditolak"
+      "declined": "Ditolak",
+      "replied": "Balasan terkirim.",
+      "reply": "Balas dengan pesan",
+      "reply_custom_label": "Balasan Anda",
+      "reply_group": "Balasan",
+      "reply_placeholder": "Atau tulis sendiri",
+      "reply_preset_1": "Saya akan menelepon kembali dalam beberapa menit.",
+      "reply_preset_2": "Saya sedang di panggilan lain. Silakan tinggalkan pesan.",
+      "reply_preset_3": "Bisakah Anda mengirim saya pesan obrolan?",
+      "reply_send": "Kirim dan tolak",
+      "reply_title": "Balas ke {name}",
+      "send_voicemail": "Kirim ke pesan suara",
+      "sent_voicemail": "Dikirim ke pesan suara."
     },
     "key": {
       "ctrl": "Ctrl",

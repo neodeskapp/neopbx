@@ -782,6 +782,8 @@
     "redirect_not_set_up": "Kontot för den här omdirigeringstjänsten är inte inställt. Ange det i inställningarna för konfiguration.",
     "refused_range_not_found": "Serien finns inte.",
     "refused_range_taken": "Serien nekas redan.",
+    "reply_body_invalid": "Skriv ett svar på 1 till 500 tecken.",
+    "reply_unavailable": "Det går inte att skicka ett meddelande till den här personen.",
     "report_filter_invalid": "Ett filter i rapporten är ogiltigt: {param}.",
     "report_not_found": "Den här rapporten finns inte, eller så får du inte köra den.",
     "report_schedule_invalid": "Kontrollera hur ofta, vilken timme och i vilket format rapporten skickas.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Den här anknytningen har ingen röstbrevlåda än.",
     "voicemail_no_extension": "Ditt konto har ingen anknytning vars telefon kan ringa.",
     "voicemail_no_phone": "Telefonsystemet kan inte ringa samtal just nu.",
+    "voicemail_off": "Din röstbrevlåda är avstängd.",
     "voicemail_pin_digits_invalid": "PIN-koden får bara innehålla siffror.",
     "voicemail_pin_length_invalid": "PIN-koden är för kort eller för lång.",
     "voicemail_pin_rules_invalid": "PIN-reglerna ligger utanför intervallet: 4 till 12 siffror, 1 till 20 försök, en spärr på 60 sekunder till ett dygn.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Klar",
     "incoming": {
-      "declined": "Avvisat"
+      "declined": "Avvisat",
+      "replied": "Svar skickat.",
+      "reply": "Svara med ett meddelande",
+      "reply_custom_label": "Eget svar",
+      "reply_group": "Svar",
+      "reply_placeholder": "Eller skriv ett eget",
+      "reply_preset_1": "Jag ringer upp om några minuter.",
+      "reply_preset_2": "Jag sitter i ett annat samtal. Lämna gärna ett meddelande.",
+      "reply_preset_3": "Kan du skicka ett chattmeddelande?",
+      "reply_send": "Skicka och avvisa",
+      "reply_title": "Svara {name}",
+      "send_voicemail": "Skicka till röstbrevlåda",
+      "sent_voicemail": "Skickat till röstbrevlåda."
     },
     "key": {
       "ctrl": "Ctrl",

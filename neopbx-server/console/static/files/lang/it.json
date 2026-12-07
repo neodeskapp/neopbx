@@ -782,6 +782,8 @@
     "redirect_not_set_up": "L'account di questo servizio di reindirizzamento non è configurato. Inseriscilo nelle impostazioni di provisioning.",
     "refused_range_not_found": "Questo intervallo non esiste.",
     "refused_range_taken": "Questo intervallo è già rifiutato.",
+    "reply_body_invalid": "Scrivi una risposta da 1 a 500 caratteri.",
+    "reply_unavailable": "Impossibile inviare un messaggio a questo chiamante.",
     "report_filter_invalid": "Un filtro del report non è valido: {param}.",
     "report_not_found": "Questo report non esiste o non puoi eseguirlo.",
     "report_schedule_invalid": "Controlla quanto spesso, a che ora e in che formato viene inviato il report.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Questo interno non ha ancora una casella vocale.",
     "voicemail_no_extension": "Il tuo account non ha un interno il cui telefono possa squillare.",
     "voicemail_no_phone": "Il centralino non può fare chiamate in questo momento.",
+    "voicemail_off": "La tua segreteria è disattivata.",
     "voicemail_pin_digits_invalid": "Il PIN può contenere solo cifre.",
     "voicemail_pin_length_invalid": "Il PIN è troppo corto o troppo lungo.",
     "voicemail_pin_rules_invalid": "Le regole del PIN sono fuori intervallo: da 4 a 12 cifre, da 1 a 20 tentativi, un blocco da 60 secondi a un giorno.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Fatto",
     "incoming": {
-      "declined": "Rifiutata"
+      "declined": "Rifiutata",
+      "replied": "Risposta inviata.",
+      "reply": "Rispondi con un messaggio",
+      "reply_custom_label": "La tua risposta",
+      "reply_group": "Risposta",
+      "reply_placeholder": "Oppure scrivi la tua",
+      "reply_preset_1": "Ti richiamo tra qualche minuto.",
+      "reply_preset_2": "Sono in un’altra chiamata. Lascia pure un messaggio.",
+      "reply_preset_3": "Puoi inviarmi un messaggio in chat?",
+      "reply_send": "Invia e rifiuta",
+      "reply_title": "Rispondi a {name}",
+      "send_voicemail": "Invia in segreteria",
+      "sent_voicemail": "Inviato in segreteria."
     },
     "key": {
       "ctrl": "Ctrl",

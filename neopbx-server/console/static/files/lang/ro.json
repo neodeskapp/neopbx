@@ -782,6 +782,8 @@
     "redirect_not_set_up": "Contul acestui serviciu de redirecționare nu este configurat. Introdu-l în setările de configurare.",
     "refused_range_not_found": "Acest interval nu există.",
     "refused_range_taken": "Acest interval este deja refuzat.",
+    "reply_body_invalid": "Scrieți un răspuns între 1 și 500 de caractere.",
+    "reply_unavailable": "Nu se poate trimite un mesaj acestui apelant.",
     "report_filter_invalid": "Un filtru al raportului nu este valid: {param}.",
     "report_not_found": "Acest raport nu există sau nu ai voie să-l rulezi.",
     "report_schedule_invalid": "Verifică cât de des, la ce oră și în ce format pleacă raportul.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Acest interior nu are încă o căsuță vocală.",
     "voicemail_no_extension": "Contul tău nu are un interior al cărui telefon ar putea suna.",
     "voicemail_no_phone": "Centrala nu poate iniția apeluri acum.",
+    "voicemail_off": "Mesageria vocală este dezactivată.",
     "voicemail_pin_digits_invalid": "PIN-ul poate conține doar cifre.",
     "voicemail_pin_length_invalid": "PIN-ul este prea scurt sau prea lung.",
     "voicemail_pin_rules_invalid": "Regulile PIN sunt în afara limitelor: 4 până la 12 cifre, 1 până la 20 de încercări, o blocare de la 60 de secunde la o zi.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Gata",
     "incoming": {
-      "declined": "Respins"
+      "declined": "Respins",
+      "replied": "Răspuns trimis.",
+      "reply": "Răspunde cu un mesaj",
+      "reply_custom_label": "Propriul răspuns",
+      "reply_group": "Răspuns",
+      "reply_placeholder": "Sau scrie propriul răspuns",
+      "reply_preset_1": "Te sun înapoi în câteva minute.",
+      "reply_preset_2": "Sunt într-un alt apel. Te rog lasă un mesaj.",
+      "reply_preset_3": "Îmi poți trimite un mesaj pe chat?",
+      "reply_send": "Trimite și respinge",
+      "reply_title": "Răspuns către {name}",
+      "send_voicemail": "Trimite la mesageria vocală",
+      "sent_voicemail": "Trimis la mesageria vocală."
     },
     "key": {
       "ctrl": "Ctrl",

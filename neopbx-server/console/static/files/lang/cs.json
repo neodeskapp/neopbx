@@ -782,6 +782,8 @@
     "redirect_not_set_up": "Účet této přesměrovací služby není nastaven. Zadejte ho v nastavení zřizování.",
     "refused_range_not_found": "Tento rozsah neexistuje.",
     "refused_range_taken": "Tento rozsah je už odmítán.",
+    "reply_body_invalid": "Napište odpověď v délce 1 až 500 znaků.",
+    "reply_unavailable": "Tomuto volajícímu nelze poslat zprávu.",
     "report_filter_invalid": "Filtr přehledu je neplatný: {param}.",
     "report_not_found": "Tento přehled neexistuje nebo ho nemůžeš spustit.",
     "report_schedule_invalid": "Zkontroluj, jak často, v kolik hodin a v jakém formátu se přehled posílá.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Tato pobočka zatím nemá schránku.",
     "voicemail_no_extension": "Tvůj účet nemá pobočku, jejíž telefon by mohl zazvonit.",
     "voicemail_no_phone": "Telefonní ústředna teď nemůže sestavovat hovory.",
+    "voicemail_off": "Vaše hlasová schránka je vypnutá.",
     "voicemail_pin_digits_invalid": "PIN smí obsahovat jen číslice.",
     "voicemail_pin_length_invalid": "PIN je příliš krátký nebo příliš dlouhý.",
     "voicemail_pin_rules_invalid": "Pravidla PIN jsou mimo rozsah: 4 až 12 číslic, 1 až 20 pokusů, blokace na 60 sekund až jeden den.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Hotovo",
     "incoming": {
-      "declined": "Odmítnuto"
+      "declined": "Odmítnuto",
+      "replied": "Odpověď odeslána.",
+      "reply": "Odpovědět zprávou",
+      "reply_custom_label": "Vlastní odpověď",
+      "reply_group": "Odpověď",
+      "reply_placeholder": "Nebo napište vlastní",
+      "reply_preset_1": "Zavolám vám zpět za pár minut.",
+      "reply_preset_2": "Mám jiný hovor. Zanechte mi prosím zprávu.",
+      "reply_preset_3": "Můžete mi poslat zprávu v chatu?",
+      "reply_send": "Odeslat a odmítnout",
+      "reply_title": "Odpověď pro {name}",
+      "send_voicemail": "Přesměrovat do hlasové schránky",
+      "sent_voicemail": "Přesměrováno do hlasové schránky."
     },
     "key": {
       "ctrl": "Ctrl",

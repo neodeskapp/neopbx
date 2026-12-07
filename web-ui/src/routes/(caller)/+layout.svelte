@@ -134,7 +134,12 @@
 			if (demoName !== null) {
 				const { demoLine } = await import('#lib/caller/demo.ts');
 				const demo = demoLine('', session.raw?.user.display_name ?? '');
-				caller.start(demo.deps, { onIncoming, skipLookup: true });
+				caller.start(demo.deps, {
+					onIncoming,
+					skipLookup: true,
+					onDemoVoicemail: (call) => demo.voicemail(call),
+					onDemoReply: (call, body) => demo.reply(call, body)
+				});
 				(window as unknown as { neopbxDemo?: unknown }).neopbxDemo = demo;
 				if (caller.phone) void demo.play(demoName, caller.phone.phone);
 			} else {

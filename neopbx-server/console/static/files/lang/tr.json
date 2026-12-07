@@ -782,6 +782,8 @@
     "redirect_not_set_up": "Bu yönlendirme hizmetinin hesabı ayarlanmamış. Hazırlama ayarlarına girin.",
     "refused_range_not_found": "Bu aralık yok.",
     "refused_range_taken": "Bu aralık zaten reddediliyor.",
+    "reply_body_invalid": "1 ile 500 karakter arasında bir yanıt yazın.",
+    "reply_unavailable": "Bu arayana mesaj gönderilemiyor.",
     "report_filter_invalid": "Raporun bir filtresi geçersiz: {param}.",
     "report_not_found": "Bu rapor yok ya da çalıştırma yetkin yok.",
     "report_schedule_invalid": "Raporun ne sıklıkla, hangi saatte ve hangi biçimde gideceğini kontrol et.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Bu dahili hattın henüz posta kutusu yok.",
     "voicemail_no_extension": "Hesabının, telefonu çalabilecek bir dahili hattı yok.",
     "voicemail_no_phone": "Santral şu anda arama yapamıyor.",
+    "voicemail_off": "Sesli mesajınız kapalı.",
     "voicemail_pin_digits_invalid": "PIN yalnızca rakam içerebilir.",
     "voicemail_pin_length_invalid": "PIN çok kısa veya çok uzun.",
     "voicemail_pin_rules_invalid": "PIN kuralları aralığın dışında: 4 ile 12 rakam, 1 ile 20 deneme, 60 saniyeden bir güne kadar kilit.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Tamam",
     "incoming": {
-      "declined": "Reddedildi"
+      "declined": "Reddedildi",
+      "replied": "Yanıt gönderildi.",
+      "reply": "Mesajla yanıtla",
+      "reply_custom_label": "Kendi yanıtınız",
+      "reply_group": "Yanıt",
+      "reply_placeholder": "Veya kendiniz yazın",
+      "reply_preset_1": "Birkaç dakika içinde sizi geri arayacağım.",
+      "reply_preset_2": "Başka bir görüşmedeyim. Lütfen mesaj bırakın.",
+      "reply_preset_3": "Bana sohbet mesajı gönderebilir misiniz?",
+      "reply_send": "Gönder ve reddet",
+      "reply_title": "{name} kişisine yanıt ver",
+      "send_voicemail": "Sesli mesaja gönder",
+      "sent_voicemail": "Sesli mesaja gönderildi."
     },
     "key": {
       "ctrl": "Ctrl",

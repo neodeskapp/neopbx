@@ -536,6 +536,32 @@ test.describe('on a desktop', () => {
 			expect(del.ok()).toBe(true);
 		}
 	});
+
+	test('incoming call offers Send to voicemail and Reply with a message', async ({ page }) => {
+		// Reply with a message: preset + custom reply + Send and decline
+		await openDemo(page, 'incoming');
+		const incoming = page.locator('.np-incoming.panel');
+		await expect(incoming.getByRole('button', { name: 'Send to voicemail' })).toBeVisible();
+		await expect(incoming.getByRole('button', { name: 'Reply with a message' })).toBeVisible();
+		await incoming.getByRole('button', { name: 'Reply with a message' }).click();
+		const sheet = dialog(page, 'Reply to Nordlicht Bäckerei');
+		const send = sheet.getByRole('button', { name: 'Send and decline' });
+		await expect(send).toBeDisabled();
+		await sheet.getByRole('radio', { name: 'I’ll call you back in a few minutes.' }).click();
+		await expect(send).toBeEnabled();
+		await expectNoAxeViolations(page);
+		await send.click();
+		await expect(sheet).toHaveCount(0);
+		await expect(page.getByText('Reply sent.')).toBeVisible();
+		expect((await demoSessions(page))?.[0]?.did).toContain('reply:I’ll call you back in a few minutes.');
+
+		// Send to voicemail: diverts and ends the ringing panel
+		await openDemo(page, 'incoming');
+		await page.locator('.np-incoming.panel').getByRole('button', { name: 'Send to voicemail' }).click();
+		await expect(page.getByText('Sent to voicemail.')).toBeVisible();
+		await expect(page.locator('.np-incoming.panel')).toHaveCount(0);
+		expect((await demoSessions(page))?.[0]?.did).toContain('voicemail');
+	});
 });
 
 test.describe('in dark, in German and in Arabic', () => {

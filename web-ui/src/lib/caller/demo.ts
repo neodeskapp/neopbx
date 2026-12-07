@@ -15,7 +15,7 @@ import type { Media, ToneKind } from '#lib/softphone/media.ts';
 import type { OwnerState, TabOwner } from '#lib/softphone/owner.ts';
 import type { SessionEvents, SipConfig, SipSession, SipUA, UAEvents } from '#lib/softphone/sip.ts';
 import type { Softphone, SoftphoneDeps } from '#lib/softphone/softphone.ts';
-import type { Party } from '#lib/softphone/types.ts';
+import type { CallSnapshot, Party } from '#lib/softphone/types.ts';
 
 type Listeners<E> = { [K in keyof E]?: E[K] };
 
@@ -247,6 +247,10 @@ export interface Demo {
 	ua(): DemoUA;
 	/** Plays a scenario on the softphone started with `deps` */
 	play(scenario: string, phone: Softphone): Promise<void>;
+	/** Stand-in for Send to voicemail on a ringing demo call */
+	voicemail(call: CallSnapshot): Promise<void>;
+	/** Stand-in for Reply with a message on a ringing demo call */
+	reply(call: CallSnapshot, body: string): Promise<void>;
 }
 
 /** An invented caller from the reserved Berlin range */
@@ -287,6 +291,18 @@ export function demoLine(extension: string, displayName: string): Demo {
 	return {
 		deps,
 		ua: line,
+		async voicemail(call) {
+			const s = line().sessions.find((x) => x.id === call.id);
+			if (!s) return;
+			s.did.push('voicemail');
+			s.emit('ended', { by: 'local', status: 0, cause: 'rejected' });
+		},
+		async reply(call, body) {
+			const s = line().sessions.find((x) => x.id === call.id);
+			if (!s) return;
+			s.did.push(`reply:${body}`);
+			s.emit('ended', { by: 'local', status: 0, cause: 'rejected' });
+		},
 		async play(scenario, phone) {
 			for (let i = 0; i < 100 && phone.snapshot().registration !== 'registered'; i++) await wait(20);
 			const u = line();

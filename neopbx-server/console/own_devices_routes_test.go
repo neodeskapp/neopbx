@@ -3,6 +3,7 @@ package console
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
@@ -201,10 +202,130 @@ func TestOwnDevicesRoutes(t *testing.T) {
 		for _, c := range []struct{ method, path string }{
 			{"PATCH", "/api/me/devices/" + web1}, {"DELETE", "/api/me/devices/" + web1},
 			{"POST", "/api/me/calls/" + id + "/move"}, {"POST", "/api/me/calls/" + id + "/take"},
+			{"POST", "/api/me/calls/" + id + "/voicemail"}, {"POST", "/api/me/calls/" + id + "/reply"},
 		} {
-			if a := owner.do(c.method, c.path, map[string]any{"name": "Taken", "device_id": web1}); a.status != 403 || a.code() != "not_while_impersonating" {
+			if a := owner.do(c.method, c.path, map[string]any{"name": "Taken", "device_id": web1, "body": "Busy"}); a.status != 403 || a.code() != "not_while_impersonating" {
 				t.Errorf("%s %s while signed in as uma: %d %s", c.method, c.path, a.status, a.raw)
 			}
 		}
 	})
 }
+
+func TestOwnCallVoicemailAndReplyRoutes(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		dir := t.TempDir()
+		src := &controlSource{dir: dir}
+		ast := fake.New(intclock.Real(), fake.Options{})
+		var divertedTo engine.Ref
+		dests := engine.NewDestinations(30 * time.Second)
+		dests.Register("voicemail", engine.ResolverFunc(func(c *engine.Call, ref engine.Ref) (engine.Application, error) {
+			divertedTo = ref
+			return &fakeVoicemailApp{}, nil
+		}))
+		svc, err := pbx.New(pbx.Options{ConfigDir: dir, Source: src, Control: &pbxControl{}, Link: controlLink{ast}, Destinations: dests})
+		if err != nil {
+			t.Fatal(err)
+		}
+		svc.Start(context.Background())
+		t.Cleanup(svc.Stop)
+		s := newServerWith(t, db, nil, func(o *Options) { o.PBX = svc })
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		uma := s.addUser(owner, "uma", main, "user")
+		bob := s.addUser(owner, "bob", main, "user")
+		s.addUser(owner, "vic", main, "user")
+
+		ext := func(number, name, account string) string {
+			return owner.do("POST", "/api/extensions", map[string]any{"number": number, "name": name, "account_id": account}).
+				want(t, 201, "extension "+number).data()["id"].(string)
+		}
+		x201, x202 := ext("201", "Uma Example", uma), ext("202", "Bob Example", bob)
+		owner.stepUp(ownerPassword)
+		desk1 := owner.do("POST", "/api/devices", map[string]any{"extension_id": x201, "name": "Desk 1", "kind": "desk_phone"}).
+			want(t, 201, "desk 1").data()["id"].(string)
+		desk2 := owner.do("POST", "/api/devices", map[string]any{"extension_id": x202, "name": "Desk 2", "kind": "desk_phone"}).
+			want(t, 201, "desk 2").data()["id"].(string)
+
+		// Ensure Uma has an enabled voicemail box in the store.
+		if _, err := db.Exec(context.Background(), `INSERT INTO voicemail_boxes (department_id, kind, extension_id, name, enabled, delivery, pin_hash, created_at, updated_at)
+			VALUES (?, 'extension', ?, 'Uma Example', 1, 'keep', '', '2026-12-07T00:00:00.000Z', '2026-12-07T00:00:00.000Z')`, main, x201); err != nil {
+			t.Fatal(err)
+		}
+
+		src.mu.Lock()
+		src.users = []engine.Extension{
+			{ID: x201, Number: "201", Name: "Uma Example", DepartmentID: main},
+			{ID: x202, Number: "202", Name: "Bob Example", DepartmentID: main},
+		}
+		src.devices = []engine.Device{{ID: desk1, ExtensionID: x201}, {ID: desk2, ExtensionID: x202}}
+		src.mu.Unlock()
+		if _, err := svc.Apply(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		p1 := ast.AddPhone("dev-"+desk1, asterisk.Party{Name: "Uma Example", Number: "201"}, fake.Behaviour{})
+		p2 := ast.AddPhone("dev-"+desk2, asterisk.Party{Name: "Bob Example", Number: "202"}, fake.Behaviour{})
+
+		u := s.login("uma", "uma-password", "192.0.2.185")
+		v := s.login("vic", "vic-password", "192.0.2.186")
+		b := s.login("bob", "bob-password", "192.0.2.187")
+
+		// Profile reports voicemail and reply enabled when PBX runs and Uma has an enabled box.
+		me := u.do("GET", "/api/webcaller/me", nil).want(t, 200, "me").data()
+		if f := me["features"].(map[string]any); f["voicemail"] != true || f["reply"] != true {
+			t.Fatalf("expected voicemail & reply true: %v", f)
+		}
+
+		// No extension -> 409 no_extension.
+		if a := v.do("POST", "/api/me/calls/missing/voicemail", nil); a.status != 409 || a.code() != "no_extension" {
+			t.Errorf("vic voicemail: %d %s", a.status, a.raw)
+		}
+		if a := v.do("POST", "/api/me/calls/missing/reply", map[string]any{"body": "Busy"}); a.status != 409 || a.code() != "no_extension" {
+			t.Errorf("vic reply: %d %s", a.status, a.raw)
+		}
+		if a := u.do("POST", "/api/me/calls/missing/reply", map[string]any{"body": "   "}); a.status != 400 || a.code() != "reply_body_invalid" {
+			t.Errorf("empty reply body: %d %s", a.status, a.raw)
+		}
+
+		// 1) Bob calls Uma -> Uma sends the ringing call straight to voicemail.
+		p2.Dial("201")
+		waitFor(t, func() bool { return p1.Ringing() })
+		calls := u.do("GET", "/api/me/calls", nil).want(t, 200, "ringing").items()
+		if len(calls) != 1 {
+			t.Fatalf("expected 1 ringing call, got %v", calls)
+		}
+		callID := calls[0].(map[string]any)["id"].(string)
+		// Bob cannot send Uma's call to voicemail.
+		if a := b.do("POST", "/api/me/calls/"+callID+"/voicemail", nil); a.status != 409 {
+			t.Errorf("bob voicemail on uma's call: %d %s", a.status, a.raw)
+		}
+		u.do("POST", "/api/me/calls/"+callID+"/voicemail", nil).want(t, 200, "send to voicemail")
+		waitFor(t, func() bool { return !p1.Ringing() && divertedTo.Kind == "voicemail" })
+		p2.HangUp()
+		waitFor(t, func() bool { return len(u.do("GET", "/api/me/calls", nil).want(t, 200, "empty").items()) == 0 })
+
+		// 2) Bob calls Uma again -> Uma replies with a chat message and declines.
+		p2.Dial("201")
+		waitFor(t, func() bool { return p1.Ringing() })
+		calls = u.do("GET", "/api/me/calls", nil).want(t, 200, "ringing 2").items()
+		callID2 := calls[0].(map[string]any)["id"].(string)
+		ans := u.do("POST", "/api/me/calls/"+callID2+"/reply", map[string]any{"body": "I'll call you back in a few minutes."}).
+			want(t, 200, "reply").data()
+		if ans["channel"] != "chat" || ans["conversation_id"] == "" {
+			t.Fatalf("reply answer %v", ans)
+		}
+		waitFor(t, func() bool { return !p1.Ringing() && p2.Calls() == 0 })
+		convID := ans["conversation_id"].(string)
+		msgs := b.do("GET", "/api/chat/conversations/"+convID+"/messages", nil).want(t, 200, "messages").items()
+		if len(msgs) != 1 || msgs[0].(map[string]any)["body"] != "I'll call you back in a few minutes." {
+			t.Fatalf("bob's chat messages: %v", msgs)
+		}
+	})
+}
+
+type fakeVoicemailApp struct{}
+
+func (a *fakeVoicemailApp) Name() string                                    { return "voicemail" }
+func (a *fakeVoicemailApp) Enter(c *engine.Call)                            { _ = c.Answer() }
+func (a *fakeVoicemailApp) Event(*engine.Call, *engine.Leg, asterisk.Event) {}
+func (a *fakeVoicemailApp) Timer(*engine.Call, string)                      {}
+func (a *fakeVoicemailApp) Leave(*engine.Call)                              {}

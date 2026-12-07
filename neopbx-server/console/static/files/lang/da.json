@@ -782,6 +782,8 @@
     "redirect_not_set_up": "Kontoen til denne omdirigeringstjeneste er ikke sat op. Angiv den i klargøringsindstillingerne.",
     "refused_range_not_found": "Dette område findes ikke.",
     "refused_range_taken": "Dette område afvises allerede.",
+    "reply_body_invalid": "Skriv et svar på 1 til 500 tegn.",
+    "reply_unavailable": "Der kan ikke sendes en besked til denne person.",
     "report_filter_invalid": "Et filter i rapporten er ugyldigt: {param}.",
     "report_not_found": "Denne rapport findes ikke, eller du må ikke køre den.",
     "report_schedule_invalid": "Tjek, hvor ofte, hvilken time og i hvilket format rapporten sendes.",
@@ -961,6 +963,7 @@
     "voicemail_no_box": "Dette lokalnummer har endnu ingen telefonsvarer.",
     "voicemail_no_extension": "Din konto har intet lokalnummer, hvis telefon kunne ringe.",
     "voicemail_no_phone": "Telefonsystemet kan ikke foretage opkald lige nu.",
+    "voicemail_off": "Din telefonsvarer er slået fra.",
     "voicemail_pin_digits_invalid": "PIN-koden må kun indeholde cifre.",
     "voicemail_pin_length_invalid": "PIN-koden er for kort eller for lang.",
     "voicemail_pin_rules_invalid": "PIN-reglerne er uden for området: 4 til 12 cifre, 1 til 20 forsøg, en spærring fra 60 sekunder til en dag.",
@@ -1636,7 +1639,19 @@
     },
     "done": "Færdig",
     "incoming": {
-      "declined": "Afvist"
+      "declined": "Afvist",
+      "replied": "Svar sendt.",
+      "reply": "Svar med en besked",
+      "reply_custom_label": "Dit eget svar",
+      "reply_group": "Svar",
+      "reply_placeholder": "Eller skriv dit eget",
+      "reply_preset_1": "Jeg ringer tilbage om et par minutter.",
+      "reply_preset_2": "Jeg er i et andet opkald. Læg gerne en besked.",
+      "reply_preset_3": "Kan du sende mig en chatbesked?",
+      "reply_send": "Send og afvis",
+      "reply_title": "Svar til {name}",
+      "send_voicemail": "Send til telefonsvarer",
+      "sent_voicemail": "Sendt til telefonsvarer."
     },
     "key": {
       "ctrl": "Ctrl",

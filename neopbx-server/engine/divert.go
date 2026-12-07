@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 )
 
 // ErrNotWaiting is returned by Divert for a call that is answered by a
@@ -94,5 +96,99 @@ func (c *Call) divert(number, byExtensionID string) error {
 	c.Logger().Info("diverted", "by", byExtensionID, "number", number, "kind", d.Kind)
 	c.publish(LiveCallChanged)
 	c.Enter(app)
+	return nil
+}
+
+// DivertTo sends a waiting call straight to dest, such as the callee's own
+// voicemail box ("Send to voicemail"). Emergency calls are never diverted.
+func (e *Engine) DivertTo(ctx context.Context, callID string, dest Destination, byExtensionID string) error {
+	out := make(chan error, 1)
+	if !e.post(func() {
+		c, ok := e.calls[callID]
+		if !ok || c.ended {
+			out <- ErrCallNotFound
+			return
+		}
+		err := c.divertTo(dest, byExtensionID)
+		e.saveDirty()
+		out <- err
+	}) {
+		return ErrStopped
+	}
+	select {
+	case err := <-out:
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-e.done:
+		return ErrStopped
+	}
+}
+
+func (c *Call) divertTo(dest Destination, byExtensionID string) error {
+	if !c.waiting() {
+		return ErrNotWaiting
+	}
+	app := c.e.cfg.Route(c, dest)
+	if app == nil {
+		return ErrTransferRefused
+	}
+	c.closeSegment("diverted")
+	c.state = CallRouting
+	c.dest = dest
+	c.Logger().Info("diverted", "by", byExtensionID, "dest_kind", dest.Kind)
+	c.publish(LiveCallChanged)
+	c.Enter(app)
+	return nil
+}
+
+// DeclineRinging ends a waiting call on behalf of extensionID (after
+// replying with a message). A direct call to extensionID ends as busy; a
+// group or queue call ringing several extensions stops ringing extensionID's
+// devices only.
+func (e *Engine) DeclineRinging(ctx context.Context, callID, extensionID string) error {
+	out := make(chan error, 1)
+	if !e.post(func() {
+		c, ok := e.calls[callID]
+		if !ok || c.ended {
+			out <- ErrCallNotFound
+			return
+		}
+		err := c.declineRinging(extensionID)
+		e.saveDirty()
+		out <- err
+	}) {
+		return ErrStopped
+	}
+	select {
+	case err := <-out:
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-e.done:
+		return ErrStopped
+	}
+}
+
+func (c *Call) declineRinging(extensionID string) error {
+	if !c.waiting() {
+		return ErrNotWaiting
+	}
+	var ownLegs []*Leg
+	for _, l := range c.legs {
+		if !l.Gone && l.Device.ExtensionID == extensionID {
+			ownLegs = append(ownLegs, l)
+		}
+	}
+	if c.rec.To.ExtensionID != extensionID && len(ownLegs) == 0 {
+		return ErrNotParty
+	}
+	if c.rec.To.ExtensionID == extensionID {
+		c.End(OutcomeBusy, EndedByCallee, asterisk.CauseBusy)
+		return nil
+	}
+	for _, l := range ownLegs {
+		c.Hangup(l, asterisk.CauseBusy, LegRejected)
+	}
 	return nil
 }

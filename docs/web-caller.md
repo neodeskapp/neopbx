@@ -343,8 +343,11 @@ the model desk phones use, so they live on the server and follow the person to e
 Incoming calls: the softphone rings with the chosen ring tone on the chosen device; the call is
 looked up, announced to screen readers at once (`webcaller.incoming.announce`, assertive), and while
 the tab is hidden shown as a notification when the person allowed them. Answer takes the focus, so
-Enter answers; Escape declines. Not built yet on the incoming call: Send to voicemail and Reply with
-a message (#668).
+Enter answers; Escape declines. When the call engine runs, a ringing call also offers Send to
+voicemail (`POST /api/me/calls/{id}/voicemail`, shown when the person has an enabled voicemail box)
+and Reply with a message (`POST /api/me/calls/{id}/reply`, sending a direct chat message to a
+colleague or an SMS to an outside caller when an enabled SMS number is available, and declining the
+call).
 
 One owner across tabs stays the core's: a second tab says that the phone is open in another tab
 and offers "Use the phone here" (`takeOver()`).
