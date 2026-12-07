@@ -396,7 +396,7 @@ func seedPasswordLinks(ctx context.Context, s *seeder, tx *store.Tx) (string, er
 func seedSettings(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	values := map[string]string{
 		serversettings.KeyServerName:     "Fernhill IT head office",
-		serversettings.KeyTimeZone:       "Europe/Berlin",
+		serversettings.KeyTimeZone:       seedTimeZone,
 		serversettings.KeyDefaultFormats: "de-DE",
 	}
 	network := "office network"

@@ -16,6 +16,7 @@ import (
 // The System page has notifications with an extra address, a changed
 // German mail text and disk events in the event log.
 func TestTheSeedHasSystemNotificationsAndAChangedMailText(t *testing.T) {
+	t.Parallel()
 	db := storetest.SQLite(t)
 	migrated(t, db)
 	ctx := context.Background()

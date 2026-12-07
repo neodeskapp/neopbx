@@ -74,7 +74,7 @@ func seedCallLog(ctx context.Context, s *seeder, tx *store.Tx) (string, error) {
 	plusnet := fmt.Sprint(s.trunks["plusnet"])
 	telekom := fmt.Sprint(s.trunks["telekom"])
 	outside := func(tail string) string { return "+4930231250" + tail[1:] }
-	day0 := s.now.UTC().Truncate(24 * time.Hour)
+	day0 := sampleDay0(s.now)
 	var recs []engine.CallRecord
 	seq := 0
 	for d := 5; d >= 1; d-- {

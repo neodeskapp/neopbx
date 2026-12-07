@@ -199,8 +199,10 @@ func TestRateLimitIsRespected(t *testing.T) {
 	if err := f.m.Order(true); !errors.As(err, &oe) || oe.Code != ErrorRateLimited || !oe.RetryAt.Equal(st.ACME.NextAttemptAt) {
 		t.Errorf("an order by hand during the limit: %v", err)
 	}
-	f.clock.Advance(2*time.Hour + time.Second)
+	// The answer changes before the clock moves: the move wakes the
+	// manager's own check, which may order at once
 	f.dir.answer(http.StatusTooManyRequests, "urn:ietf:params:acme:error:rateLimited", "")
+	f.clock.Advance(2*time.Hour + time.Second)
 	f.m.Refresh(context.Background())
 	st = f.settle(t)
 	if f.dir.orders.Load() != 2 {
