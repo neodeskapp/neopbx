@@ -211,19 +211,21 @@ async function serveOwnRoutes(page: Page): Promise<{ moves: unknown[] }> {
 			json: { success: true, data: { items, total: items.length, limit: 500, offset: 0 } }
 		});
 	});
-	await page.route('**/api/me/calls/*/move', async (route: Route) => {
+	await page.route(/\/api\/me\/calls\/[^/]+\/(move|take)$/, async (route: Route) => {
 		const target = route.request().postDataJSON() as { device_id: string };
-		sent.moves.push(target);
+		const take = route.request().url().endsWith('/take');
+		sent.moves.push(take ? { take: target.device_id } : target);
 		const res = await fetch(`${CONTROL}/own-calls/ada/move`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ target: target.device_id })
+			body: JSON.stringify({ target: target.device_id, take })
 		});
 		const st = (await res.json()) as {
 			call_id: string;
 			from_device_id: string;
 			to_device_id: string;
 			state: string;
+			take: boolean;
 		};
 		await route.fulfill({
 			json: {
@@ -234,7 +236,7 @@ async function serveOwnRoutes(page: Page): Promise<{ moves: unknown[] }> {
 					from_device_id: st.from_device_id,
 					to_device_id: st.to_device_id,
 					to_mobile: false,
-					take: false,
+					take: st.take,
 					state: st.state,
 					reason: '',
 					started_at: new Date().toISOString(),
@@ -280,4 +282,42 @@ test("Move this call moves the browser's call to the desk phone with audio both 
 	await moved.do('hears-only', { hz: benTone });
 	await out.do('hears-only', { hz: await desk.tone() });
 	await out.do('hangup');
+});
+
+test('Take it here takes the call from the desk phone; the browser answers by itself', async ({ page }) => {
+	const sent = await serveOwnRoutes(page);
+	await openApp(page, 'web1');
+	const register = await fetch(`${CONTROL}/phones/a2/register`, { method: 'POST' });
+	expect(register.ok, 'the desk phone registers').toBe(true);
+	const ben = phone('b1');
+	const benTone = await ben.tone();
+	const out = await ben.dial('201');
+	const desk = phone('a2');
+	const onDesk = await desk.waitCall();
+	// The browser rings too; the desk phone answers
+	const ringing = await newestCallId(page);
+	await expectCallState(page, ringing, 'ringing_in');
+	await onDesk.do('answer');
+	await out.do('wait-answered');
+	await expectCallState(page, ringing, 'ended');
+	await expect.poll(() => endOf(page, ringing)).toBe('answered_elsewhere');
+	await onDesk.do('hears-only', { hz: benTone });
+
+	// The page learns of the call on the desk phone and offers to take it
+	await openApp(page, 'web1');
+	const banner = page.getByText('In a call with Ben Kohl on Desk phone.');
+	await expect(banner).toBeVisible({ timeout: 40_000 });
+	await expectNoAxeViolations(page);
+	await page.getByRole('button', { name: 'Take it here' }).click();
+	await expect(page.locator('.notice').filter({ hasText: 'In a call with' }).getByRole('status')).toHaveText(
+		'Taking the call…'
+	);
+	const taken = await newestCallId(page);
+	await expectCallState(page, taken, 'active');
+	expect(sent.moves).toEqual([{ take: 'web1' }]);
+	await onDesk.do('wait-ended');
+	await browserHearsOnly(page, taken, benTone);
+	await out.do('hears-only', { hz: BROWSER_TONE });
+	await out.do('hangup');
+	await expectCallState(page, taken, 'ended');
 });

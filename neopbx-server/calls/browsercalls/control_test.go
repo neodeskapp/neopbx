@@ -69,6 +69,7 @@ type stepBody struct {
 	Keys   string  `json:"keys"`
 	Hz     float64 `json:"hz"`
 	Held   bool    `json:"held"`
+	Take   bool    `json:"take"`
 }
 
 func answer(w http.ResponseWriter, v any) {
@@ -175,12 +176,13 @@ func (c *control) move(w http.ResponseWriter, r *http.Request) {
 		if !oc.Movable {
 			continue
 		}
-		st, err := c.pbx.Engine().MoveCall(r.Context(), engine.MoveRequest{CallID: oc.Call.ID, ExtensionID: ext, DeviceID: body(r).Target})
+		b := body(r)
+		st, err := c.pbx.Engine().MoveCall(r.Context(), engine.MoveRequest{CallID: oc.Call.ID, ExtensionID: ext, DeviceID: b.Target, Take: b.Take})
 		if err != nil {
 			fail(w, err)
 			return
 		}
-		answer(w, map[string]string{"call_id": st.CallID, "from_device_id": st.FromDeviceID, "to_device_id": st.ToDeviceID, "state": st.State})
+		answer(w, map[string]any{"call_id": st.CallID, "from_device_id": st.FromDeviceID, "to_device_id": st.ToDeviceID, "state": st.State, "take": st.Take})
 		return
 	}
 	fail(w, errors.New("no call of the extension may move"))
