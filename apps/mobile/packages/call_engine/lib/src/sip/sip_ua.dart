@@ -1,0 +1,205 @@
+import 'package:meta/meta.dart';
+
+import '../models/call_snapshot.dart';
+import '../models/call_state.dart';
+
+/// Configuration for a [SipUserAgent] instance.
+@immutable
+class SipUaConfig {
+  SipUaConfig({
+    required this.socketUri,
+    required this.username,
+    required this.password,
+    required this.domain,
+    this.displayName = '',
+    Map<String, String> socketHeaders = const <String, String>{},
+    this.registerExpires = const Duration(seconds: 300),
+    this.keepAliveInterval = const Duration(seconds: 25),
+    this.reconnectMin = const Duration(seconds: 1),
+    this.reconnectMax = const Duration(seconds: 30),
+    this.transactionTimeout = const Duration(seconds: 32),
+    this.userAgent = 'NeoPBX mobile',
+  }) : socketHeaders = Map<String, String>.unmodifiable(socketHeaders);
+
+  final Uri socketUri;
+  final String username;
+  final String password;
+  final String domain;
+  final String displayName;
+  final Map<String, String> socketHeaders;
+  final Duration registerExpires;
+  final Duration keepAliveInterval;
+  final Duration reconnectMin;
+  final Duration reconnectMax;
+  final Duration transactionTimeout;
+  final String userAgent;
+}
+
+/// Dialog identifiers needed for an RFC 3891 `Replaces` header.
+@immutable
+class SipReplacesTarget {
+  const SipReplacesTarget({
+    required this.callId,
+    required this.remoteTag,
+    required this.localTag,
+  });
+
+  final String callId;
+  final String remoteTag;
+  final String localTag;
+
+  /// Formats `call-id;to-tag=<remoteTag>;from-tag=<localTag>` per RFC 3891.
+  String toHeaderValue() => '$callId;to-tag=$remoteTag;from-tag=$localTag';
+}
+
+/// Who initiated session termination.
+enum SipEndOriginator {
+  local,
+  remote,
+  system,
+}
+
+/// Reason a [SipCallSession] ended at the SIP signalling layer.
+@immutable
+class SipSessionEnd {
+  const SipSessionEnd({
+    required this.originator,
+    this.statusCode = 0,
+    this.reasonPhrase = '',
+    this.cause = '',
+    this.answeredElsewhere = false,
+  });
+
+  final SipEndOriginator originator;
+  final int statusCode;
+  final String reasonPhrase;
+  final String cause;
+  final bool answeredElsewhere;
+
+  @override
+  String toString() =>
+      'SipSessionEnd(originator: $originator, statusCode: $statusCode, '
+      'cause: $cause, answeredElsewhere: $answeredElsewhere)';
+}
+
+/// Exception thrown when an in-dialog SIP transaction (such as re-INVITE) fails.
+class SipTransactionException implements Exception {
+  const SipTransactionException(
+    this.message, {
+    this.statusCode = 0,
+    this.reasonPhrase = '',
+  });
+
+  final String message;
+  final int statusCode;
+  final String reasonPhrase;
+
+  @override
+  String toString() =>
+      'SipTransactionException($statusCode $reasonPhrase): $message';
+}
+
+/// Replaceable abstraction for a single SIP call dialog.
+abstract interface class SipCallSession {
+  String get id;
+  CallDirection get direction;
+  CallParty get remote;
+
+  /// Initial remote SDP offer for incoming calls, or null for outgoing calls.
+  String? get initialRemoteSdp;
+
+  /// Dialog identifiers for RFC 3891 attended transfer once dialog is confirmed.
+  SipReplacesTarget? get replacesTarget;
+
+  /// Provisional response for an outgoing call (`180` or `183`).
+  ///
+  /// [remoteSdp] is non-null when `183` carried an early media SDP answer.
+  set onProgress(void Function(int statusCode, String? remoteSdp)? handler);
+
+  /// `200 OK` received on an outgoing INVITE with the remote SDP answer.
+  set onAccepted(void Function(String remoteSdp)? handler);
+
+  /// Dialog confirmed (ACK sent for outgoing, or ACK received for incoming).
+  set onConfirmed(void Function()? handler);
+
+  /// Session ended or failed.
+  set onEnded(void Function(SipSessionEnd end)? handler);
+
+  /// Remote party sent an in-dialog re-INVITE (hold, unhold, or identity update).
+  ///
+  /// The handler processes [remoteSdp] (which may be null for an offerless
+  /// re-INVITE) and returns the local SDP answer to place in `200 OK`.
+  set onRemoteReInvite(
+    Future<String> Function(String? remoteSdp, CallParty? updatedParty)?
+        handler,
+  );
+
+  /// Remote party identity updated via `P-Asserted-Identity` (re-INVITE or UPDATE).
+  set onRemoteIdentityUpdate(void Function(CallParty party)? handler);
+
+  /// Transfer NOTIFY outcome for an outgoing REFER (`ok` true on 2xx sipfrag).
+  set onTransferResult(void Function(bool ok, int? statusCode)? handler);
+
+  /// Answers a ringing incoming call with [localSdpAnswer].
+  Future<void> answer(String localSdpAnswer);
+
+  /// Cancels an outgoing ringing call, declines an incoming ringing call, or sends BYE.
+  Future<void> hangup({int rejectStatusCode = 603, String? rejectReason});
+
+  /// Sends an in-dialog re-INVITE with [localSdpOffer] and returns the remote SDP answer.
+  Future<String> sendReInvite(String localSdpOffer);
+
+  /// Sends an in-dialog SIP INFO DTMF tone (`application/dtmf-relay`).
+  Future<void> sendDtmfInfo(String tone, {int durationMs = 100});
+
+  /// Sends an in-dialog REFER for blind transfer or attended transfer ([replaces]).
+  Future<void> refer(String target, {SipReplacesTarget? replaces});
+}
+
+/// Replaceable abstraction for the SIP over WebSocket user agent.
+///
+/// The [CallEngine] depends only on this interface, so the underlying SIP stack
+/// can be swapped without changing call state or media logic.
+abstract interface class SipUserAgent {
+  /// WebSocket connected and ready for SIP traffic.
+  set onConnected(void Function()? handler);
+
+  /// WebSocket closed with RFC 6455 close [code] and [reason].
+  set onDisconnected(void Function(int code, String reason)? handler);
+
+  /// SIP REGISTER succeeded (`200 OK`).
+  set onRegistered(void Function()? handler);
+
+  /// SIP registration ended or expired.
+  set onUnregistered(void Function()? handler);
+
+  /// SIP REGISTER failed with [statusCode] (`0` for timeout or transport error).
+  set onRegistrationFailed(void Function(int statusCode)? handler);
+
+  /// Incoming SIP INVITE arrived.
+  set onIncomingCall(void Function(SipCallSession session)? handler);
+
+  /// Starts connecting and registering.
+  void start();
+
+  /// Unregisters cleanly, ends sessions and closes the WebSocket.
+  Future<void> stop();
+
+  /// Sends a REGISTER immediately (for example after credential refresh).
+  void register();
+
+  /// Updates the SIP password used on the next REGISTER and Digest challenges.
+  void updateCredentials({
+    required String password,
+    Map<String, String>? socketHeaders,
+  });
+
+  /// Forces an immediate socket reconnect (for example after a network switch).
+  void reconnectNow();
+
+  /// Places a new outgoing call with [localSdpOffer].
+  Future<SipCallSession> invite(String target, String localSdpOffer);
+}
+
+/// Factory creating a [SipUserAgent] from [SipUaConfig].
+typedef SipUserAgentFactory = SipUserAgent Function(SipUaConfig config);
