@@ -418,8 +418,10 @@ PushKit and Android self-managed `ConnectionService`).
   Each system obtains short-lived SIP credentials from `POST /api/webcaller/credentials` using a
   persistent 32-character `client_id` (`client_kind` `"mobile"`, `client_name` set to the phone
   model) and ICE servers from `GET /api/media/ice-servers`, then registers over `/ws/sip`. Outgoing
-  calls use the active system; incoming calls ring on every signed-in system, and signing out or
-  removing a system unregisters and ends its calls.
+  calls use the active system; incoming calls ring on every signed-in system, signing out or
+  removing a system unregisters and ends its calls, and `/ws/sip` close codes `4401` (signed out),
+  `4403` (device disabled) and `4404` (device removed, clearing cached credentials) stop reconnect
+  loops at once.
 - **Emergency numbers**: `EmergencyNumbers` (`emergency_numbers.dart`) matches universal (`110`,
   `112`, `911`), country-specific and server-configured (`GET /api/emergency`) emergency numbers
   across plain digits, spaces, international prefixes (`+49 112`, `0049 112`), outside-line `0`
@@ -440,13 +442,15 @@ PushKit and Android self-managed `ConnectionService`).
 - **In-call controls, move, take and push wakes**: `MobileCallService` drives mute, hold/resume,
   two-call swap, conference merge (`POST /api/calls/{id}/merge`), blind and attended transfer
   (`POST /api/calls/{id}/transfer` with SIP `REFER` fallback), RFC 4733 / SIP `INFO` DTMF, noise
-  suppression, server call recording (`POST /api/calls/{id}/recording`), moving a live call to
-  another registered device or mobile number (`POST /api/me/calls/{id}/move` with `call.move` live
-  events received through a `ServerConnection.acquireLiveEvents()` lease on the shared
-  `/ws/console-events` socket), and taking a call active on another own device (`ElsewhereCallStrip`,
-  `POST /api/me/calls/{id}/take`). When woken by a push for a pending incoming call,
-  `handleWake` brings up SIP registration, arms the expected `X-NeoPBX-Take` call id, calls
-  `POST /api/me/calls/{id}/answer` and auto-answers only the matching SIP `INVITE`.
+  suppression, server call recording (`POST /api/calls/{id}/recording`), sending an incoming call
+  straight to voicemail (`POST /api/me/calls/{id}/voicemail`), replying with a short chat or SMS
+  message (`POST /api/me/calls/{id}/reply`), moving a live call to another registered device or
+  mobile number (`POST /api/me/calls/{id}/move` with `call.move` live events received through a
+  `ServerConnection.acquireLiveEvents()` lease on the shared `/ws/console-events` socket), and
+  taking a call active on another own device (`ElsewhereCallStrip`, `POST /api/me/calls/{id}/take`).
+  When woken by a push for a pending incoming call, `handleWake` brings up SIP registration, arms
+  the expected `X-NeoPBX-Take` call id, calls `POST /api/me/calls/{id}/answer` and auto-answers
+  only the matching SIP `INVITE`.
 - **Call quality**: `CallQualityTracker` (`call_quality.dart`) scores 2-second WebRTC RTP stretches
   with the ITU-T G.107 E-model, shows localized weak-connection causes (`packet_loss`, `jitter`,
   `latency`, `no_audio`) in the call screen and posts the end-of-call summary (`direction`
