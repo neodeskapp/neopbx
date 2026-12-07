@@ -13,7 +13,8 @@ import 'package:crypto/crypto.dart';
 String generateApi(String source) => _ApiGenerator(source).run();
 
 /// The hash line the generated file starts with.
-String openApiHashLine(String source) => '// openapi.json sha256: ${sha256.convert(utf8.encode(source))}';
+String openApiHashLine(String source) =>
+    '// SHA-256 of the description it was made from: ${sha256.convert(utf8.encode(source))}';
 
 const _reserved = {
   'assert',

@@ -27,9 +27,12 @@ const totpSecret = String.fromEnvironment('NEOPBX_TEST_TOTP_SECRET');
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
+  var surfaceConverted = false;
   Future<void> shot(WidgetTester tester, String name) async {
-    if (defaultTargetPlatform == TargetPlatform.android) {
+    // Android draws into a texture until this runs; once is enough.
+    if (defaultTargetPlatform == TargetPlatform.android && !surfaceConverted) {
       await binding.convertFlutterSurfaceToImage();
+      surfaceConverted = true;
     }
     await tester.pumpAndSettle();
     await binding.takeScreenshot(name);
