@@ -66,7 +66,7 @@
 	const showRail = $derived(hasRail(session.nav));
 	const helpButton = $derived(showRail ? railHelpBtn : areaHelpBtn);
 	const shownArea = $derived(activeAreaFor(session.nav, match));
-	const currentLabel = $derived(pageInfo.title || match.entry?.text || shownArea?.text || '');
+	const currentLabel = $derived(match.entry?.text || pageInfo.title || shownArea?.text || '');
 	const pageName = $derived(pageInfo.title || match.tab?.text || match.entry?.text || '');
 	const baseTitle = $derived(pageName ? `${pageName} - ${session.appName}` : session.appName);
 	// Sign in as: the tab says whose console it is, first

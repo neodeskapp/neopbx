@@ -67,7 +67,7 @@
 	.page-tab[aria-current='page']::after {
 		position: absolute;
 		inset-inline: 12px;
-		bottom: -1px;
+		bottom: 0;
 		height: 2px;
 		background: var(--np-ink);
 		content: '';

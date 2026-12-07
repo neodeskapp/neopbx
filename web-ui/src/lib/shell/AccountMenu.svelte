@@ -202,10 +202,33 @@
 		width: 44px;
 		height: 44px;
 	}
+	.account-icon-btn :global(.avatar) {
+		--avatar-size: 38px;
+		border: 1px solid var(--np-line-strong);
+		border-radius: 50%;
+		background: var(--np-bg);
+		color: var(--np-ink);
+		font-size: 12px;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+	}
+	.account-icon-btn.is-compact :global(.avatar) {
+		--avatar-size: 34px;
+		font-size: 11px;
+	}
+	.account-icon-btn :global(.avatar-presence > .presence) {
+		inset-inline-end: -1px;
+		bottom: -1px;
+		width: 10px;
+		height: 10px;
+	}
+	.account-icon-btn:hover :global(.avatar),
+	.account-icon-btn[aria-expanded='true'] :global(.avatar) {
+		background: var(--np-hover);
+	}
 	.account-icon-btn:hover,
 	.account-icon-btn[aria-expanded='true'] {
-		--presence-ring: var(--np-hover);
-		background: var(--np-hover);
+		background: transparent;
 	}
 	.account-text {
 		display: flex;

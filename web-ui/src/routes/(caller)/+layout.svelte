@@ -502,7 +502,11 @@
 		{/if}
 		<div class={['np-app', `layout-${viewport.layout}`, ui.firstRun && 'first-run']}>
 			<header class="np-bar">
-				<a class="logo" href={link('/phone')}><BrandLogo name="NeoPBX" /></a>
+				{#if showAreaRail && viewport.layout !== 'phone'}
+					<a class="site-link" href={link('/phone')}>{session.serverName || session.appName}</a>
+				{:else}
+					<a class="logo" href={link('/phone')}><BrandLogo name="NeoPBX" /></a>
+				{/if}
 				{#if viewport.layout === 'wide' && !ui.firstRun}
 					<SearchBox
 						bind:element={search}
@@ -769,6 +773,18 @@
 		display: block;
 		flex: none;
 		width: 96px;
+	}
+	.site-link {
+		flex: none;
+		max-width: 220px;
+		margin-inline-end: 8px;
+		overflow: hidden;
+		color: var(--np-ink);
+		font-size: 14px;
+		font-weight: 600;
+		text-decoration: none;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.fill {
 		flex: 1;

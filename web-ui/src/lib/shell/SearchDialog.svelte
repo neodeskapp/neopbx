@@ -53,6 +53,7 @@
 	let { open = $bindable(false) }: { open?: boolean } = $props();
 
 	const uid = $props.id();
+	const ESC_KEY = 'Esc';
 	/** How long after the last key the records are asked for */
 	const RECORD_DELAY_MS = 200;
 
@@ -306,6 +307,7 @@
 					}}
 					{onkeydown}
 				/>
+				<kbd class="search-esc" aria-hidden="true">{ESC_KEY}</kbd>
 				<button type="button" class="search-cancel" onclick={close}>{t('common.cancel')}</button>
 			</div>
 			<div class="search-results" id={`${uid}-results`} role="listbox" aria-label={t('search.results')}>
@@ -413,8 +415,23 @@
 	.search-field input:focus {
 		outline: none;
 	}
-	.search-field:focus-within {
-		box-shadow: inset 0 -2px 0 var(--focus);
+	.search-esc {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		min-width: 24px;
+		height: 22px;
+		padding: 0 6px;
+		border: 1px solid var(--np-line-strong);
+		border-bottom-width: 2px;
+		border-radius: 5px;
+		background: var(--np-bg);
+		color: var(--np-ink-2);
+		font-family: var(--np-font-text);
+		font-size: 11px;
+		font-weight: 500;
+		line-height: 1;
 	}
 	/* Only where there is no Escape key to press */
 	.search-cancel {
@@ -434,6 +451,9 @@
 		background: var(--hover);
 	}
 	@media (max-width: 767px), (pointer: coarse) {
+		.search-esc {
+			display: none;
+		}
 		.search-cancel {
 			display: inline-flex;
 			align-items: center;

@@ -160,6 +160,9 @@
 			</nav>
 
 			<div class="settings-pane">
+				{#if activeSection}
+					<h2 class="settings-section-title">{t(activeSection.labelKey)}</h2>
+				{/if}
 				{#if activeSection && activeSection.items.length > 1}
 					<nav class="settings-subtabs" aria-label={t(activeSection.labelKey)}>
 						{#each activeSection.items as item (item.id)}
@@ -236,8 +239,17 @@
 	.settings-pane {
 		display: flex;
 		flex-direction: column;
-		gap: 20px;
+		gap: 14px;
 		min-width: 0;
+	}
+	.settings-section-title {
+		margin: 0;
+		color: var(--np-ink);
+		font-family: var(--np-font-display);
+		font-size: 20px;
+		font-weight: 500;
+		line-height: 26px;
+		letter-spacing: -0.015em;
 	}
 	.settings-subtabs {
 		display: flex;
@@ -270,7 +282,7 @@
 	.settings-subtab[aria-current='page']::after {
 		position: absolute;
 		inset-inline: 12px;
-		bottom: -1px;
+		bottom: 0;
 		height: 2px;
 		background: var(--np-ink);
 		content: '';
@@ -338,7 +350,8 @@
 			grid-template-columns: minmax(0, 1fr);
 			gap: 16px;
 		}
-		.settings-nav {
+		.settings-nav,
+		.settings-section-title {
 			display: none;
 		}
 	}
