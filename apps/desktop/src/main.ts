@@ -37,7 +37,14 @@ import os from 'node:os';
 import path from 'node:path';
 import table from 'neopbx:strings';
 import { autostartEntry, autostartFile } from './autostart.ts';
-import { CHANNEL, readCallAction, readState, type DesktopState, type DialRequest } from './bridge.ts';
+import {
+	CHANNEL,
+	deviceNameHint,
+	readCallAction,
+	readState,
+	type DesktopState,
+	type DialRequest
+} from './bridge.ts';
 import { callPageUrl, Config, readCallPage, type Settings } from './config.ts';
 import { readHotkey } from './hotkey.ts';
 import { linkInArgs, numberInText, numberOfLink } from './numbers.ts';
@@ -243,7 +250,12 @@ function openMain(show: boolean): void {
 		webPreferences: {
 			partition: 'persist:neopbx',
 			preload: path.join(__dirname, 'preload.cjs'),
-			additionalArguments: [`--neopbx-server=${server}`],
+			// The computer's name names the app's device on the server
+			// ("Desktop app on clara-laptop", docs/own-devices.md).
+			additionalArguments: [
+				`--neopbx-server=${server}`,
+				`--neopbx-device-name=${deviceNameHint(os.hostname())}`
+			],
 			contextIsolation: true,
 			sandbox: true,
 			nodeIntegration: false,

@@ -80,6 +80,7 @@ export class FakeSession implements SipSession {
 	readonly id: string;
 	readonly direction: 'incoming' | 'outgoing';
 	readonly remote: Party;
+	readonly takeId: string | null;
 	readonly did: string[] = [];
 	answeredWith: unknown = null;
 	referred: { target: string; replaces?: SipSession } | null = null;
@@ -91,10 +92,11 @@ export class FakeSession implements SipSession {
 	relayOnly = false;
 	private on_: Listeners<SessionEvents> = {};
 
-	constructor(direction: 'incoming' | 'outgoing', remote: Party) {
+	constructor(direction: 'incoming' | 'outgoing', remote: Party, takeId: string | null = null) {
 		this.id = `s${++nextSession}`;
 		this.direction = direction;
 		this.remote = remote;
+		this.takeId = takeId;
 	}
 
 	answer(stream: MediaStream) {
@@ -103,6 +105,9 @@ export class FakeSession implements SipSession {
 	}
 	hangup() {
 		this.did.push('hangup');
+	}
+	decline() {
+		this.did.push('decline');
 	}
 	hold() {
 		this.did.push('hold');
@@ -186,6 +191,13 @@ export class FakeUA implements SipUA {
 	up() {
 		this.emit('connected');
 		this.emit('registered');
+	}
+	/** A call comes in that the engine marked as a take of call `take`. */
+	ringWith(take: string): FakeSession {
+		const s = new FakeSession('incoming', { number: '202', name: 'Ben Kohl' }, take);
+		this.sessions.push(s);
+		this.emit('incoming', s);
+		return s;
 	}
 	/** A call comes in. */
 	ring(number = '202', name = 'Ben Kohl'): FakeSession {

@@ -46,7 +46,11 @@ func newID() string {
 	return hex.EncodeToString(b[:])
 }
 
-// trackState is one Asterisk recording of a span.
+// trackState is one Asterisk recording of a span: the mixed bridge, or
+// one party in a stereo span. A party that moves to another device goes
+// on in a new piece (an Asterisk recording of its own on a snoop channel
+// on the new leg); the file puts the pieces into the party's channel at
+// their times.
 type trackState struct {
 	name    string
 	snoop   asterisk.ChannelID // the snoop channel of a stereo track
@@ -54,6 +58,16 @@ type trackState struct {
 	started time.Time // RecordingStarted's time; zero until then
 	asked   bool      // Record was asked for
 	done    bool
+	// earlier are the pieces before the party's last move, part counts
+	// them.
+	earlier []piece
+	part    int
+}
+
+// piece is a finished piece of a stereo track.
+type piece struct {
+	name    string
+	started time.Time
 }
 
 // span is one recorded stretch of a call: one file.
@@ -105,12 +119,14 @@ type dtmfBuffer struct {
 
 func (r *recorder) Name() string { return CompanionName }
 
-// partyKey names the set of parties, to see when it changed.
+// partyKey names the set of parties, to see when it changed. A party that
+// moved to another device of its person keeps its seat, so the span goes
+// on (engine.Leg.Seat).
 func partyKey(c *engine.Call) string {
 	var ids []string
 	for _, l := range c.Parties() {
 		if !l.Gone {
-			ids = append(ids, string(l.Channel))
+			ids = append(ids, l.Seat())
 		}
 	}
 	sort.Strings(ids)
@@ -360,7 +376,9 @@ func (r *recorder) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
 		if t == nil {
 			return
 		}
-		t.started = e.At.At
+		if t.started.IsZero() {
+			t.started = e.At.At
+		}
 		if r.span.paused {
 			r.svc.mute(t.name, true)
 		}
@@ -538,27 +556,74 @@ func (r *recorder) endSpan(c *engine.Call, result string) {
 		c.UpdateSpan(sp.pauseSeg, func(s *engine.Segment) { s.EndedAt, s.Result = now, result })
 	}
 	var first time.Time
+	early := func(at time.Time) {
+		if !at.IsZero() && (first.IsZero() || at.Before(first)) {
+			first = at
+		}
+	}
 	for _, t := range sp.tracks {
-		if !t.started.IsZero() && (first.IsZero() || t.started.Before(first)) {
-			first = t.started
+		early(t.started)
+		for _, p := range t.earlier {
+			early(p.started)
 		}
 	}
 	e := ended{ID: sp.id, At: now, Pauses: sp.pauses, Result: result}
-	for _, t := range sp.tracks {
+	for i, t := range sp.tracks {
 		if t.asked && !t.done {
 			_ = c.StopRecordingFor(t.name)
 		}
 		if t.snoop != "" {
 			c.HangupSnoop(t.snoop)
 		}
+		channel := 0
+		if len(t.earlier) > 0 {
+			channel = i + 1
+		}
+		for _, p := range t.earlier {
+			if !p.started.IsZero() {
+				e.Tracks = append(e.Tracks, trackInfo{Name: p.name, OffsetMS: p.started.Sub(first).Milliseconds(), Channel: channel})
+			}
+		}
 		if t.started.IsZero() {
 			continue
 		}
-		e.Tracks = append(e.Tracks, trackInfo{Name: t.name, OffsetMS: t.started.Sub(first).Milliseconds()})
+		e.Tracks = append(e.Tracks, trackInfo{Name: t.name, OffsetMS: t.started.Sub(first).Milliseconds(), Channel: channel})
 	}
 	c.UpdateSpan(sp.segment, func(s *engine.Segment) { s.EndedAt, s.Result = now, result })
 	r.svc.enqueue(e)
 	r.svc.publish(c, "recording.stopped", sp.id)
+}
+
+// Moved follows a party to its new device (engine.Mover). A mixed
+// recording of the bridge goes on by itself; a stereo track ends its
+// piece on the old leg and starts the next on the new one, so the file
+// has the party in its channel before and after, with silence only for
+// the moment the move took.
+func (r *recorder) Moved(c *engine.Call, from, to *engine.Leg) {
+	sp := r.span
+	if sp == nil || !sp.stereo {
+		return
+	}
+	for i, t := range sp.tracks {
+		if t.leg != from {
+			continue
+		}
+		if t.asked && !t.done {
+			_ = c.StopRecordingFor(t.name)
+		}
+		if t.snoop != "" {
+			c.HangupSnoop(t.snoop)
+		}
+		t.earlier = append(t.earlier, piece{name: t.name, started: t.started})
+		t.part++
+		t.name = fmt.Sprintf("%s%s-%dm%d", NamePrefix, sp.id, i+1, t.part)
+		t.snoop = asterisk.ChannelID(fmt.Sprintf("%s%s-s%dm%d", NamePrefix, sp.id, i+1, t.part))
+		t.leg, t.started, t.asked, t.done = to, time.Time{}, false, false
+		if err := c.SnoopFor(r, to, t.snoop, asterisk.DirectionIn); err != nil {
+			c.Logger().Warn("could not follow a party that moved; its side of the recording stops", "err", err)
+			t.snoop = ""
+		}
+	}
 }
 
 func (r *recorder) End(c *engine.Call) {
