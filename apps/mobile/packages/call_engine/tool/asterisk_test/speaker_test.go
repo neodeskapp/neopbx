@@ -91,3 +91,28 @@ func TestSpeakerAnalyserToneBurstAndAudio(t *testing.T) {
 		t.Fatalf("expected a ring-back burst: %v", err)
 	}
 }
+
+func TestToneBurstUnderOtherSound(t *testing.T) {
+	a := newSpeakerAnalyser()
+	since := time.Now()
+	mixed := func() []int16 {
+		tone := synthBlock(425, toneAmp)
+		under := synthBlock(1100, toneAmp*0.8)
+		out := make([]int16, len(tone))
+		for i := range tone {
+			out[i] = tone[i]/2 + under[i]/2
+		}
+		return out
+	}
+	for range 16 {
+		a.push(mixed(), time.Now())
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if err := a.HearsToneBurst(ctx, since, 425, 15); err != nil {
+		t.Fatalf("425 Hz strongest under other sound: %v", err)
+	}
+	if peak, _ := peakFrequency(synthBlock(1550, toneAmp), audioRate); peak < 1530 || peak > 1570 {
+		t.Fatalf("peak of 1550 Hz: %.0f", peak)
+	}
+}
