@@ -209,19 +209,53 @@ func TestAppSessionRevocationAndStepUp(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, nil)
 		owner := s.setup()
+		owner.https = true
+		owner.stepUp(ownerPassword)
+		dept := defaultDepartment(t, owner)
+		extID := owner.do("POST", "/api/extensions", map[string]any{"number": "204", "name": "Desk", "department_id": dept}).
+			want(t, 201, "extension").data()["id"].(string)
+		deskID := owner.do("POST", "/api/devices", map[string]any{"extension_id": extID, "name": "Lobby phone", "kind": "desk_phone"}).
+			want(t, 201, "desk device").data()["id"].(string)
+		if err := db.SetConfig(t.Context(), "nat.external_address", "203.0.113.10"); err != nil {
+			t.Fatal(err)
+		}
+		bridgeID := owner.do("POST", "/api/bridges", map[string]any{"name": "Branch PBX", "prefix": "8", "exposed": "200-299"}).
+			want(t, 201, "bridge").data()["id"].(string)
+		siteID := owner.do("POST", "/api/sites", map[string]any{"name": "Branch site"}).
+			want(t, 201, "site").data()["id"].(string)
+
 		a := newPhoneApp(s)
 		p := passwordTokens(t, a.password("olivia", ownerPassword))
 		const settings = "/api/settings/apps"
 		if res := a.request("PATCH", settings, p.AccessToken, "", map[string]any{}); res.status != 403 || res.code() != "step_up_required" {
 			t.Fatalf("app sign-in satisfied step-up: %d %s", res.status, res.raw)
 		}
+		stepRoutes := []string{
+			"/api/devices/" + deskID + "/password/reveal",
+			"/api/bridges/" + bridgeID + "/code",
+			"/api/bridges/" + bridgeID + "/password",
+			"/api/sites/" + siteID + "/code",
+		}
+		for _, path := range stepRoutes {
+			if res := a.request("POST", path, p.AccessToken, "", nil); res.status != 403 || res.code() != "step_up_required" {
+				t.Fatalf("app sign-in bypassed step-up on %s: %d %s", path, res.status, res.raw)
+			}
+		}
 		a.request("POST", "/api/app/step-up", p.AccessToken, "", map[string]string{"password": "wrong"}).
 			want(t, 403, "wrong step-up password")
 		a.request("POST", "/api/app/step-up", p.AccessToken, "", map[string]string{"password": ownerPassword}).
 			want(t, 200, "step-up with password")
 		a.request("PATCH", settings, p.AccessToken, "", map[string]any{}).want(t, 200, "settings after step-up")
+		for _, path := range stepRoutes {
+			a.request("POST", path, p.AccessToken, "", nil).want(t, 200, path+" after step-up")
+		}
 		s.clock.Add(5*time.Minute + time.Second)
 		a.request("PATCH", settings, p.AccessToken, "", map[string]any{}).want(t, 403, "step-up timed out")
+		for _, path := range stepRoutes {
+			if res := a.request("POST", path, p.AccessToken, "", nil); res.status != 403 || res.code() != "step_up_required" {
+				t.Fatalf("expired app step-up accepted on %s: %d %s", path, res.status, res.raw)
+			}
+		}
 
 		owner.do("PUT", "/api/me/password", map[string]string{"current_password": ownerPassword, "new_password": "updated-password"}).
 			want(t, 200, "change password in browser")

@@ -553,8 +553,8 @@ func (h *handlers) regenerateDevicePassword(w http.ResponseWriter, r *http.Reque
 	kit.OK(w, r, h.secret(r, dev, password))
 }
 
-// revealDevicePassword shows a device's SIP password again. A browser
-// session must have proven the password within the last minutes (the
+// revealDevicePassword shows a device's SIP password again. A browser or
+// app session must have proven the password within the last minutes (the
 // step-up, as for an immediate restart, decision P26); an API token made
 // for automation may read it without.
 func (h *handlers) revealDevicePassword(w http.ResponseWriter, r *http.Request) {
@@ -562,8 +562,7 @@ func (h *handlers) revealDevicePassword(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
-	if p := authn.From(r); p != nil && p.Session != nil &&
-		(p.Session.StepUpAt.IsZero() || h.a.Now().Sub(p.Session.StepUpAt) > authn.StepUpWindow) {
+	if p := authn.From(r); p != nil && (p.Session != nil || p.App != nil) && !h.a.SessionSteppedUp(r) {
 		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_required", "step_up_required")
 		return
 	}
