@@ -79,6 +79,8 @@ func (f *fakeAsterisk) received() []string {
 // fakeSessions knows one session per cookie value "account-<n>".
 type fakeSessions struct {
 	ended atomic.Bool
+	// afterRead runs once, after the next check read the session
+	afterRead atomic.Pointer[func()]
 }
 
 func (s *fakeSessions) SessionOfSocket(r *http.Request) (authn.SocketSession, string, bool) {
@@ -98,7 +100,11 @@ func (s *fakeSessions) SessionOfSocket(r *http.Request) (authn.SocketSession, st
 }
 
 func (s *fakeSessions) SocketSessionActive(context.Context, authn.SocketSession) bool {
-	return !s.ended.Load()
+	active := !s.ended.Load()
+	if f := s.afterRead.Swap(nil); f != nil {
+		(*f)()
+	}
+	return active
 }
 
 type rig struct {
@@ -367,6 +373,25 @@ func TestRemovingTheDeviceClosesTheSocket(t *testing.T) {
 	r.devices.mu.Unlock()
 	if code := closeCode(t, c); code != CloseDeviceRemoved {
 		t.Fatalf("close %d", code)
+	}
+}
+
+// Removing an app session removes its device in the same transaction. A
+// check that read the session just before and the device just after sees
+// only the device gone; the socket still closes as signed out (#786).
+func TestASessionEndingWithItsDeviceClosesAsSignedOut(t *testing.T) {
+	r := newRig(t)
+	c, _ := r.dial("account-1", "web1")
+	waitFor(t, func() bool { return r.proxy.Open() == 1 })
+	end := func() {
+		r.devices.mu.Lock()
+		delete(r.devices.accounts, 1)
+		r.devices.mu.Unlock()
+		r.sessions.ended.Store(true)
+	}
+	r.sessions.afterRead.Store(&end)
+	if code := closeCode(t, c); code != CloseSignedOut {
+		t.Fatalf("close %d, want %d", code, CloseSignedOut)
 	}
 }
 
