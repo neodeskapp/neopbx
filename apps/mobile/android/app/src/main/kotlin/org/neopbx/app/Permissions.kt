@@ -24,8 +24,10 @@ class Permissions(private val activity: Activity) {
     }
     private var pendingMic: MethodChannel.Result? = null
     private var pendingNotifications: MethodChannel.Result? = null
+    private var pendingBluetooth: MethodChannel.Result? = null
     private var askedMic = false
     private var askedNotifications = false
+    private var askedBluetooth = false
 
     fun attach(messenger: BinaryMessenger) {
         MethodChannel(messenger, "org.neopbx.app/permissions").setMethodCallHandler { call, result ->
@@ -34,6 +36,8 @@ class Permissions(private val activity: Activity) {
                 "requestMicrophone" -> requestMicrophone(result)
                 "notificationsStatus" -> result.success(notificationsState())
                 "requestNotifications" -> requestNotifications(result)
+                "bluetoothStatus" -> result.success(bluetoothState())
+                "requestBluetooth" -> requestBluetooth(result)
                 "openAppSettings" -> result.success(openSettings())
                 else -> result.notImplemented()
             }
@@ -116,6 +120,49 @@ class Permissions(private val activity: Activity) {
         ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFICATIONS)
     }
 
+    private fun bluetoothState(): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return "granted"
+        }
+        val granted = ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) ==
+            PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            if (prefs.getBoolean(KEY_BLUETOOTH_DENIED, false)) {
+                prefs.edit().remove(KEY_BLUETOOTH_DENIED).apply()
+            }
+            return "granted"
+        }
+        return if (
+            askedBluetooth ||
+            prefs.getBoolean(KEY_BLUETOOTH_DENIED, false) ||
+            ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.BLUETOOTH_CONNECT)
+        ) {
+            "denied"
+        } else {
+            "notDetermined"
+        }
+    }
+
+    private fun requestBluetooth(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            result.success("granted")
+            return
+        }
+        if (ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            if (prefs.getBoolean(KEY_BLUETOOTH_DENIED, false)) {
+                prefs.edit().remove(KEY_BLUETOOTH_DENIED).apply()
+            }
+            result.success("granted")
+            return
+        }
+        askedBluetooth = true
+        pendingBluetooth?.success("denied")
+        pendingBluetooth = result
+        ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.BLUETOOTH_CONNECT), REQ_BLUETOOTH)
+    }
+
     fun handleRequestResult(requestCode: Int, grantResults: IntArray) {
         val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
         val state = if (granted) "granted" else "denied"
@@ -138,6 +185,15 @@ class Permissions(private val activity: Activity) {
                 pendingNotifications?.success(state)
                 pendingNotifications = null
             }
+            REQ_BLUETOOTH -> {
+                if (granted) {
+                    prefs.edit().remove(KEY_BLUETOOTH_DENIED).apply()
+                } else {
+                    prefs.edit().putBoolean(KEY_BLUETOOTH_DENIED, true).apply()
+                }
+                pendingBluetooth?.success(state)
+                pendingBluetooth = null
+            }
         }
     }
 
@@ -158,7 +214,9 @@ class Permissions(private val activity: Activity) {
         private const val PREFS_NAME = "org.neopbx.app.permissions"
         private const val KEY_MIC_DENIED = "mic_denied"
         private const val KEY_NOTIFICATIONS_DENIED = "notifications_denied"
+        private const val KEY_BLUETOOTH_DENIED = "bluetooth_denied"
         private const val REQ_MIC = 4101
         private const val REQ_NOTIFICATIONS = 4102
+        private const val REQ_BLUETOOTH = 4103
     }
 }

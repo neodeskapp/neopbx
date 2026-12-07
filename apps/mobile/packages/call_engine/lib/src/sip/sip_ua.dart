@@ -110,6 +110,9 @@ abstract interface class SipCallSession {
   /// Initial remote SDP offer for incoming calls, or null for outgoing calls.
   String? get initialRemoteSdp;
 
+  /// Value of `X-NeoPBX-Take` on an incoming INVITE, or null when absent.
+  String? get takeCallId;
+
   /// Dialog identifiers for RFC 3891 attended transfer once dialog is confirmed.
   SipReplacesTarget? get replacesTarget;
 

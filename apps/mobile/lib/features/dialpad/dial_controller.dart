@@ -10,15 +10,6 @@ import 'matching.dart';
 import 'number_format.dart';
 import 'real_dial_contacts.dart';
 
-class _DialContactsRevision extends Notifier<int> {
-  @override
-  int build() => 0;
-
-  void bump() => state++;
-}
-
-final _dialContactsRevisionProvider = NotifierProvider<_DialContactsRevision, int>(_DialContactsRevision.new);
-
 class _ContactsLifecycleObserver with WidgetsBindingObserver {
   _ContactsLifecycleObserver(this._onResume);
 
@@ -29,6 +20,15 @@ class _ContactsLifecycleObserver with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) _onResume();
   }
 }
+
+class _DialContactsRevision extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
+final _dialContactsRevisionProvider = NotifierProvider<_DialContactsRevision, int>(_DialContactsRevision.new);
 
 /// The people the dial pad matches against: colleagues, server phonebooks,
 /// recent calls and on-device contacts (when granted).
@@ -83,9 +83,7 @@ final Provider<DialContactsRepository> dialContactsProvider = Provider<DialConta
 void invalidateDialContacts(WidgetRef ref) {
   final repo = ref.read(dialContactsProvider);
   if (repo is RealDialContactsRepository) repo.invalidate();
-  ref
-    ..invalidate(dialMatchesProvider)
-    ..invalidate(lastDialledProvider);
+  ref.read(_dialContactsRevisionProvider.notifier).bump();
 }
 
 /// What is typed on the dial pad.

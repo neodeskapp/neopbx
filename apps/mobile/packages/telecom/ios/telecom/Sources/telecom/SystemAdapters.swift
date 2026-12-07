@@ -19,6 +19,56 @@ private final class NotificationToken: @unchecked Sendable {
   }
 }
 
+/// Dynamically bridges CallKit audio session activation callbacks to WebRTC's
+/// `RTCAudioSession` when `WebRTC.xcframework` is linked in the host app,
+/// ensuring WebRTC never starts its audio unit outside CallKit's callbacks.
+private enum WebRtcCallKitAudioBridge {
+  private static func sharedSession() -> NSObject? {
+    guard let cls = NSClassFromString("RTCAudioSession") as? NSObject.Type else {
+      return nil
+    }
+    let sharedSel = NSSelectorFromString("sharedInstance")
+    guard cls.responds(to: sharedSel),
+      let unmanaged = cls.perform(sharedSel)
+    else {
+      return nil
+    }
+    return unmanaged.takeUnretainedValue() as? NSObject
+  }
+
+  static func enableManualAudio() {
+    guard let rtc = sharedSession() else { return }
+    if rtc.responds(to: NSSelectorFromString("setUseManualAudio:")) {
+      rtc.setValue(true, forKey: "useManualAudio")
+    }
+    if rtc.responds(to: NSSelectorFromString("setIsAudioEnabled:")) {
+      rtc.setValue(false, forKey: "isAudioEnabled")
+    }
+  }
+
+  static func didActivate(_ audioSession: AVAudioSession) {
+    guard let rtc = sharedSession() else { return }
+    let activateSel = NSSelectorFromString("audioSessionDidActivate:")
+    if rtc.responds(to: activateSel) {
+      _ = rtc.perform(activateSel, with: audioSession)
+    }
+    if rtc.responds(to: NSSelectorFromString("setIsAudioEnabled:")) {
+      rtc.setValue(true, forKey: "isAudioEnabled")
+    }
+  }
+
+  static func didDeactivate(_ audioSession: AVAudioSession) {
+    guard let rtc = sharedSession() else { return }
+    if rtc.responds(to: NSSelectorFromString("setIsAudioEnabled:")) {
+      rtc.setValue(false, forKey: "isAudioEnabled")
+    }
+    let deactivateSel = NSSelectorFromString("audioSessionDidDeactivate:")
+    if rtc.responds(to: deactivateSel) {
+      _ = rtc.perform(deactivateSel, with: audioSession)
+    }
+  }
+}
+
 /// Production CallKit provider wrapping Apple's CXProvider.
 @MainActor
 final class SystemCallKitProvider: NSObject, CallKitProviderProtocol, CXProviderDelegate {
@@ -33,6 +83,7 @@ final class SystemCallKitProvider: NSObject, CallKitProviderProtocol, CXProvider
   init(configuration: CXProviderConfiguration) {
     self.provider = CXProvider(configuration: configuration)
     super.init()
+    WebRtcCallKitAudioBridge.enableManualAudio()
     self.provider.setDelegate(self, queue: .main)
   }
 
@@ -157,12 +208,14 @@ final class SystemCallKitProvider: NSObject, CallKitProviderProtocol, CXProvider
   }
 
   nonisolated func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
+    WebRtcCallKitAudioBridge.didActivate(audioSession)
     runOnMainActor {
       self.eventDelegate?.providerDidActivateAudioSession()
     }
   }
 
   nonisolated func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
+    WebRtcCallKitAudioBridge.didDeactivate(audioSession)
     runOnMainActor {
       self.eventDelegate?.providerDidDeactivateAudioSession()
     }

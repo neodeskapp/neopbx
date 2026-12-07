@@ -28,6 +28,7 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
     private var detached = false
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        disableFlutterWebRtcAudioSwitch()
         val context = binding.applicationContext
         val coord = TelecomRuntime.getCoordinator(context)
         val perms = TelecomRuntime.getPermissionsAdapter(context)
@@ -95,6 +96,14 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
             adapter.attachActivity(null)
         }
         activityBinding = null
+    }
+
+    private fun disableFlutterWebRtcAudioSwitch() {
+        runCatching {
+            val cls = Class.forName("com.cloudwebrtc.webrtc.audio.AudioSwitchManager")
+            val method = cls.getMethod("setAudioSessionManagementEnabled", Boolean::class.javaPrimitiveType)
+            method.invoke(null, false)
+        }
     }
 
     private fun requireCoordinator(): TelecomCoordinator {

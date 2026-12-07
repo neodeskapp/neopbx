@@ -3,6 +3,9 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../calls/call_providers.dart';
+import '../calls/telecom_call_audio_service.dart';
+
 /// Ring tones offered in Settings: the phone's own tone plus NeoPBX's four
 /// product tones (`web-ui/src/lib/softphone/media.ts`).
 enum RingToneChoice { system, chord, classic, bright, soft }
@@ -118,7 +121,10 @@ class FakeCallAudioService implements CallAudioService {
 }
 
 final callAudioServiceProvider = Provider<CallAudioService>((ref) {
-  final service = FakeCallAudioService();
+  final service = TelecomCallAudioService(
+    telecom: ref.watch(telecomProvider),
+    tonePlayer: ref.watch(callTonePlayerProvider),
+  );
   ref.onDispose(service.dispose);
   return service;
 });

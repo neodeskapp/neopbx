@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'call_quality.dart';
+
 /// Who is on the other end of a call, as the call screens show it.
 @immutable
 class CallParty {
@@ -65,6 +67,80 @@ class CallDevice {
 
 enum CallDeviceKind { deskPhone, mobile, desktop, web }
 
+/// Kind of audio output route reported by the phone's telecom layer.
+enum CallAudioRouteKind { earpiece, speaker, bluetooth, wired, car }
+
+/// One audio output route in the in-call Audio sheet.
+@immutable
+class CallAudioRouteItem {
+  const CallAudioRouteItem({required this.id, required this.name, required this.kind, required this.active});
+
+  final String id;
+
+  /// Hardware device name (for example "AirPods Pro"), or empty to use the
+  /// localized label for [kind].
+  final String name;
+  final CallAudioRouteKind kind;
+  final bool active;
+}
+
+/// An answered call on another of the person's devices that can be taken here.
+@immutable
+class ElsewhereCall {
+  const ElsewhereCall({
+    required this.id,
+    required this.systemId,
+    required this.deviceName,
+    required this.remoteName,
+    this.remoteNumber = '',
+    this.taking = false,
+  });
+
+  final String id;
+  final String systemId;
+  final String deviceName;
+  final String remoteName;
+  final String remoteNumber;
+  final bool taking;
+}
+
+/// Reason a transient notice is shown outside or during a call.
+enum CallNoticeKind {
+  emergencyHandedToDialer,
+  microphoneDenied,
+  noExtension,
+  deviceDisabled,
+  deviceLimit,
+  signedOut,
+  registrationRefused,
+  network,
+  moveRinging,
+  moveDone,
+  moveFailed,
+  moveBusy,
+  moveDeclined,
+  moveNoAnswer,
+  moveNotConfirmed,
+  moveUnavailable,
+  takeFailed,
+  transferSent,
+  transferDone,
+  recordingRefused,
+  callEnded,
+}
+
+/// One transient notice emitted by the call service for the UI to display.
+@immutable
+class CallNotice {
+  const CallNotice({required this.kind, this.number, this.deviceName, this.targetName, this.detail});
+
+  final CallNoticeKind kind;
+  final String? number;
+  final String? deviceName;
+  final String? targetName;
+  final String? detail;
+}
+
 /// Everything the call screens show, as one plain object. The call engine
 /// (apps/mobile/packages/call_engine) makes a new one on every change and
 /// hands it to the shell through [CallStateSource]; the screens never ask
@@ -87,6 +163,13 @@ class CallViewState {
     this.recordAllowed = true,
     this.noiseSuppression = true,
     this.quality = CallQuality.good,
+    this.qualityLevel,
+    this.qualityReason,
+    this.remoteHeld = false,
+    this.ringingOut = false,
+    this.joinAllowed = true,
+    this.transferAllowed = true,
+    this.moveAllowed = true,
     this.onHoldCall,
     this.onHoldFor = Duration.zero,
     this.waiting,
@@ -97,6 +180,8 @@ class CallViewState {
     this.devices = const [],
     this.audioRoutes = const [],
     this.audioRoute,
+    this.audioRouteItems = const [],
+    this.notice,
   });
 
   final CallParty party;
@@ -127,6 +212,29 @@ class CallViewState {
   final bool noiseSuppression;
   final CallQuality quality;
 
+  /// Fine-grained quality level (`good`, `fair`, `poor`) when computed by the
+  /// call service; null in static samples.
+  final QualityLevel? qualityLevel;
+
+  /// Primary impairment reason (`packetLoss`, `latency`, `jitter`, `noAudio`)
+  /// when quality is fair or poor; null when good or in static samples.
+  final QualityReason? qualityReason;
+
+  /// True when the other side placed the call on hold.
+  final bool remoteHeld;
+
+  /// True when an outgoing call has received `180 Ringing` or early media.
+  final bool ringingOut;
+
+  /// Three-way conference merge allowed by the server.
+  final bool joinAllowed;
+
+  /// Call transfer allowed.
+  final bool transferAllowed;
+
+  /// Moving calls between own devices allowed by the server.
+  final bool moveAllowed;
+
   /// A second call that waits on hold while this one is up (two calls).
   final CallParty? onHoldCall;
   final Duration onHoldFor;
@@ -151,6 +259,14 @@ class CallViewState {
   /// Where the sound goes: "Phone", "Speaker", "Bluetooth headset".
   final List<String> audioRoutes;
   final String? audioRoute;
+
+  /// Structured routes from `telecom`; when non-empty, [showAudioSheet] uses
+  /// these ids and localized labels.
+  final List<CallAudioRouteItem> audioRouteItems;
+
+  /// Transient status text shown inside the call screen (for example move state
+  /// or recording refusal).
+  final String? notice;
 }
 
 /// What the call screens can ask for. The call engine implements it; the

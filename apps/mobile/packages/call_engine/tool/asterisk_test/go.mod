@@ -2,12 +2,14 @@ module github.com/neodeskapp/neopbx/call-engine-asterisk-test
 
 go 1.26.0
 
-require github.com/neodeskapp/neopbx/neopbx-server v0.0.0
+require (
+	github.com/gobwas/ws v1.5.0
+	github.com/neodeskapp/neopbx/neopbx-server v0.0.0
+)
 
 require (
 	github.com/emiago/sipgo v1.7.4 // indirect
 	github.com/gobwas/httphead v0.1.0 // indirect
-	github.com/gobwas/ws v1.5.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/icholy/digest v1.2.0 // indirect
 	github.com/pion/logging v0.2.4 // indirect

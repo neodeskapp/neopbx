@@ -20,16 +20,22 @@ void main() {
     expect(
       names,
       containsAll([
+        'dart_webrtc',
         'flutter_riverpod',
+        'flutter_webrtc',
         'go_router',
         'local_auth',
         'local_auth_android',
         'local_auth_darwin',
+        'logger',
         'material_ui',
         'shared_preferences',
+        'webrtc_interface',
       ]),
     );
     for (final unbundled in [
+      'call_engine',
+      'telecom',
       'flutter_lints',
       'lints',
       'webdriver',
@@ -49,6 +55,10 @@ void main() {
     }
     final riverpod = appPackageLicences.firstWhere((p) => p.name == 'flutter_riverpod');
     expect(riverpod.licence, 'MIT');
+    for (final webrtcPkg in ['flutter_webrtc', 'dart_webrtc', 'webrtc_interface', 'logger']) {
+      final entry = appPackageLicences.firstWhere((p) => p.name == webrtcPkg);
+      expect(entry.licence, 'MIT');
+    }
     final notices = appThirdPartyNotices.map((n) => n.name).toList();
     expect(notices, contains('Funnel Display (variable)'));
     expect(notices, contains('IBM Plex Sans Regular, Medium and SemiBold'));

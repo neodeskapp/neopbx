@@ -23,6 +23,7 @@ func (c *Call) DeclineWake(extensionID string) {
 		return
 	}
 	changed := false
+	var stopped []string
 	for id, dev := range c.wakeDevices {
 		if dev.ExtensionID == extensionID {
 			delete(c.wakeDevices, id)
@@ -30,9 +31,11 @@ func (c *Call) DeclineWake(extensionID string) {
 				c.declinedWake = make(map[string]bool)
 			}
 			c.declinedWake[id] = true
+			stopped = append(stopped, id)
 			changed = true
 		}
 	}
+	c.abortPendingAnswersFor(stopped, true)
 	if changed {
 		c.publish(LiveCallChanged)
 	}
@@ -47,6 +50,7 @@ func (c *Call) EndWake(ids []string) {
 			changed = true
 		}
 	}
+	c.abortPendingAnswersFor(ids, false)
 	if changed {
 		c.publish(LiveCallChanged)
 	}
