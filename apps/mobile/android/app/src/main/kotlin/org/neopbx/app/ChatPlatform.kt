@@ -56,6 +56,12 @@ class ChatPlatform(private val activity: Activity) {
                     result.success(dir.absolutePath)
                 }
 
+                "persistentDir" -> {
+                    val dir = File(activity.noBackupFilesDir, "neopbx_chat")
+                    dir.mkdirs()
+                    result.success(dir.absolutePath)
+                }
+
                 "pickFiles" -> {
                     startPending(REQ_PICK_FILES, result)
                     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {

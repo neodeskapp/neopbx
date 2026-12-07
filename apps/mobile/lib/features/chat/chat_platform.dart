@@ -39,8 +39,12 @@ abstract interface class ChatPlatform {
   /// Removes all temporary picked or captured files (for example on sign-out).
   Future<void> clearTemporaryFiles();
 
-  /// Returns the private directory where per-system chat caches live.
+  /// Returns the private directory where re-downloadable per-system chat caches live.
   Future<Directory?> cacheRoot();
+
+  /// Returns non-evictable private storage excluded from device backups for
+  /// unsent chat drafts and outbox messages.
+  Future<Directory?> persistentRoot();
 }
 
 /// [ChatPlatform] backed by the native channel `org.neopbx.app/chat_platform`
@@ -166,6 +170,19 @@ class PlatformChatPlatform implements ChatPlatform {
     }
   }
 
+  @override
+  Future<Directory?> persistentRoot() async {
+    try {
+      final path = await channel.invokeMethod<String>('persistentDir');
+      if (path == null || path.isEmpty) return null;
+      return Directory(path);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
   static ChatPickedFile _parseFile(Map<Object?, Object?> map) => ChatPickedFile(
     path: map['path'] as String? ?? '',
     name: map['name'] as String? ?? 'file',
@@ -185,6 +202,7 @@ class FakeChatPlatform implements ChatPlatform {
     this.openFileResult = true,
     this.saveFileResult = true,
     this.directory,
+    this.persistentDirectory,
   });
 
   List<ChatPickedFile> nextPickedFiles;
@@ -195,6 +213,7 @@ class FakeChatPlatform implements ChatPlatform {
   bool openFileResult;
   bool saveFileResult;
   Directory? directory;
+  Directory? persistentDirectory;
 
   final openedUrls = <Uri>[];
   final openedFiles = <(String, String, String)>[];
@@ -248,4 +267,7 @@ class FakeChatPlatform implements ChatPlatform {
 
   @override
   Future<Directory?> cacheRoot() async => directory;
+
+  @override
+  Future<Directory?> persistentRoot() async => persistentDirectory ?? directory;
 }

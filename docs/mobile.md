@@ -288,13 +288,15 @@ SMS where the server and permissions allow it).
   enter a per-system ordered outbox (`OutboxMessage`) with visible state, Cancel and Retry, and
   flush in order when the live socket reconnects, checking recent messages and incoming live events
   by `client_id` so interrupted sends do not post twice.
-- **Local cache.** `FileChatCacheStore` writes atomic JSON files (temp file plus rename) and
-  downloaded attachments inside one directory per phone system under the app's cache folder
-  (`<cache>/neopbx_chat/<encodedSystemId>/`). Files were chosen over an embedded database so chat
-  adds no native dependency or licence notice, and signing out or removing a phone system removes
-  all of its cached conversations, last 100 messages per thread, drafts, outbox items and
-  downloaded files in one recursive delete without leftover database pages. Two phone systems
-  never share a folder.
+- **Local cache.** `FileChatCacheStore` writes atomic JSON files (temp file plus rename) inside
+  one directory per phone system. Re-downloadable conversation snapshots, the last 100 messages
+  per thread and downloaded attachments live under the OS cache folder
+  (`<cache>/neopbx_chat/<encodedSystemId>/`). Unsent drafts (`drafts.json`) and offline outbox
+  items (`outbox.json`) live in non-evictable private storage excluded from device backups
+  (`noBackupFilesDir/neopbx_chat/` on Android, `Application Support/neopbx_chat/` with
+  `isExcludedFromBackup = true` on iOS) so OS cache purging cannot drop unsent text. Signing out
+  or removing a phone system deletes both directories recursively with no leftover database pages.
+  Two phone systems never share a folder.
 - **Notifications and push handoff.** The push workstream calls `ChatNotificationHandler`
   (`chatNotificationHandlerProvider`): `handleIncomingWake(systemId:, conversationId:, messageId:)`
   fetches the conversation and newest messages from that phone system, updates its cache and shows

@@ -33,7 +33,10 @@ final chatLocalNotifierProvider = Provider<ChatLocalNotifier>((ref) {
 
 /// Per-phone-system local cache for conversations, last messages, drafts, outbox and files.
 final chatCacheStoreProvider = Provider<ChatCacheStore>(
-  (ref) => FileChatCacheStore(() => ref.read(chatPlatformProvider).cacheRoot()),
+  (ref) => FileChatCacheStore(
+    () => ref.read(chatPlatformProvider).cacheRoot(),
+    persistentRootProvider: () => ref.read(chatPlatformProvider).persistentRoot(),
+  ),
 );
 
 /// Builds a [ChatRepository] for one signed-in [ServerConnection].

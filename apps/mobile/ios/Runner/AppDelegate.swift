@@ -371,6 +371,22 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
         result(FlutterError(code: "cache_dir_failed", message: error.localizedDescription, details: nil))
       }
 
+    case "persistentDir":
+      let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+      guard var root = support?.appendingPathComponent("neopbx_chat", isDirectory: true) else {
+        result(nil)
+        return
+      }
+      do {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try root.setResourceValues(values)
+        result(root.path)
+      } catch {
+        result(FlutterError(code: "persistent_dir_failed", message: error.localizedDescription, details: nil))
+      }
+
     case "pickFiles":
       guard let presenter = topViewController() else {
         result([])
