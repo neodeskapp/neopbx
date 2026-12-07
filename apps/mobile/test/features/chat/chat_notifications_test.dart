@@ -1,11 +1,20 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/api_caller.dart';
-import 'package:neopbx/core/api/generated/neopbx_api.g.dart';
+import 'package:neopbx/core/api/generated/neopbx_api.g.dart' hide Provider;
+import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/chat/chat_cache.dart';
 import 'package:neopbx/features/chat/chat_models.dart';
 import 'package:neopbx/features/chat/chat_notifications.dart';
+import 'package:neopbx/features/chat/chat_providers.dart';
 import 'package:neopbx/features/chat/chat_repository.dart';
+
+import '../../support/harness.dart';
 
 void main() {
   late FakeChatLocalNotifier notifier;
@@ -271,4 +280,97 @@ void main() {
     expect(args['senderName'], '');
     expect(args['hidePreview'], isTrue);
   });
+
+  test(
+    'chatNotificationHandlerProvider reads hideMessagePreview and locale before first cold-start notification',
+    () async {
+      final gate = Completer<void>();
+      final (basePrefs, baseSecrets) = storesWith([fernhill()]);
+      basePrefs.values['notification_settings'] = jsonEncode({'hide_message_preview': true});
+      basePrefs.values['language'] = 'de';
+      final delayedPrefs = _GatedPreferencesStore(basePrefs, gate.future);
+      final localNotifier = FakeChatLocalNotifier();
+      addTearDown(localNotifier.dispose);
+      final localRepo = FakeChatRepository.fernhill();
+      addTearDown(localRepo.dispose);
+
+      final container = ProviderContainer(
+        retry: (_, _) => null,
+        overrides: [
+          preferencesProvider.overrideWithValue(delayedPrefs),
+          secretStoreProvider.overrideWithValue(baseSecrets),
+          chatLocalNotifierProvider.overrideWithValue(localNotifier),
+          chatCacheStoreProvider.overrideWithValue(MemoryChatCacheStore()),
+          chatSystemRepositoryProvider.overrideWith((ref, id) async => id == 'fernhill' ? localRepo : null),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      // Trigger incoming wake before any widget tree mounts and while PreferencesStore is still loading.
+      final wakeFuture = container
+          .read(chatNotificationHandlerProvider)
+          .handleIncomingWake(systemId: 'fernhill', conversationId: '1');
+      expect(localNotifier.shown, isEmpty);
+
+      gate.complete();
+      final shown = await wakeFuture;
+      expect(shown, isTrue);
+      expect(localNotifier.shown, hasLength(1));
+      final first = localNotifier.shown.single;
+      expect(first.hidePreview, isTrue);
+      expect(first.title, 'NeoPBX');
+      expect(first.body, 'Neue Nachricht');
+      expect(first.senderName, isEmpty);
+    },
+  );
+
+  test('chatNotificationHandlerProvider fails closed when reading notification preferences throws', () async {
+    final (basePrefs, baseSecrets) = storesWith([fernhill()]);
+    final brokenPrefs = _GatedPreferencesStore(basePrefs, Future<void>.value(), failKey: 'notification_settings');
+    final localNotifier = FakeChatLocalNotifier();
+    addTearDown(localNotifier.dispose);
+    final localRepo = FakeChatRepository.fernhill();
+    addTearDown(localRepo.dispose);
+
+    final container = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: [
+        preferencesProvider.overrideWithValue(brokenPrefs),
+        secretStoreProvider.overrideWithValue(baseSecrets),
+        chatLocalNotifierProvider.overrideWithValue(localNotifier),
+        chatCacheStoreProvider.overrideWithValue(MemoryChatCacheStore()),
+        chatSystemRepositoryProvider.overrideWith((ref, id) async => id == 'fernhill' ? localRepo : null),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final shown = await container
+        .read(chatNotificationHandlerProvider)
+        .handleIncomingWake(systemId: 'fernhill', conversationId: '1');
+    expect(shown, isTrue);
+    expect(localNotifier.shown.single.hidePreview, isTrue);
+    expect(localNotifier.shown.single.title, 'NeoPBX');
+    expect(localNotifier.shown.single.senderName, isEmpty);
+  });
+}
+
+class _GatedPreferencesStore implements PreferencesStore {
+  _GatedPreferencesStore(this._inner, this._gate, {this.failKey});
+
+  final PreferencesStore _inner;
+  final Future<void> _gate;
+  final String? failKey;
+
+  @override
+  Future<String?> getString(String key) async {
+    await _gate;
+    if (key == failKey) throw StateError('storage unavailable');
+    return _inner.getString(key);
+  }
+
+  @override
+  Future<void> setString(String key, String value) => _inner.setString(key, value);
+
+  @override
+  Future<void> remove(String key) => _inner.remove(key);
 }

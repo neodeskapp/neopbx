@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +12,8 @@ import '../../core/api/generated/neopbx_api.g.dart' hide Provider;
 import '../../core/events/live_events.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/phone_systems/phone_system.dart';
-import '../settings/settings_providers.dart' show notificationSettingsProvider;
+import '../../l10n/l10n.dart';
+import '../settings/settings_providers.dart' show localeProvider, notificationSettingsProvider;
 import 'chat_cache.dart';
 import 'chat_logic.dart';
 import 'chat_models.dart';
@@ -106,9 +108,37 @@ final chatNotificationStringsProvider = NotifierProvider<ChatNotificationStrings
   ChatNotificationStringsNotifier.new,
 );
 
+ChatNotificationStrings _resolveNotificationStringsForLocale(Locale? chosen) {
+  Locale candidate = chosen ?? const Locale('en');
+  if (chosen == null) {
+    try {
+      candidate = WidgetsBinding.instance.platformDispatcher.locale;
+    } on Object {
+      candidate = PlatformDispatcher.instance.locale;
+    }
+  }
+  final matched =
+      AppLocalizations.supportedLocales.where((l) {
+        return l.languageCode == candidate.languageCode &&
+            (candidate.countryCode == null || l.countryCode == candidate.countryCode);
+      }).firstOrNull ??
+      AppLocalizations.supportedLocales.where((l) => l.languageCode == candidate.languageCode).firstOrNull ??
+      const Locale('en');
+  final l10n = lookupAppLocalizations(matched);
+  return ChatNotificationStrings(
+    replyLabel: l10n.chatNotificationReply,
+    replyHint: l10n.chatNotificationReplyHint,
+    channelName: l10n.chatNotificationChannel,
+    newMessageFallback: l10n.chatNewMessage,
+  );
+}
+
 class ChatNotificationStringsNotifier extends Notifier<ChatNotificationStrings> {
   @override
-  ChatNotificationStrings build() => const ChatNotificationStrings();
+  ChatNotificationStrings build() {
+    final chosen = ref.watch(localeProvider).value;
+    return _resolveNotificationStringsForLocale(chosen);
+  }
 
   void update(ChatNotificationStrings next) {
     if (state.replyLabel == next.replyLabel &&
@@ -134,13 +164,27 @@ final chatNotificationHandlerProvider = Provider<ChatNotificationHandler>((ref) 
     channelName: strings.channelName,
     newMessageFallback: strings.newMessageFallback,
     resolveRepository: (systemId) async {
-      final systems = ref.read(phoneSystemsProvider).value;
+      var systems = ref.read(phoneSystemsProvider).value;
+      if (systems == null) {
+        try {
+          systems = await ref.read(phoneSystemsProvider.future);
+        } on Object {
+          return null;
+        }
+      }
       final system = systems?.byId(systemId);
       if (system == null || !system.signedIn) return null;
       return ref.read(chatSystemRepositoryProvider(systemId).future);
     },
     openConversation: (systemId, conversationId) async {
-      final systems = ref.read(phoneSystemsProvider).value;
+      PhoneSystems? systems = ref.read(phoneSystemsProvider).value;
+      if (systems == null) {
+        try {
+          systems = await ref.read(phoneSystemsProvider.future);
+        } on Object {
+          systems = null;
+        }
+      }
       if (systems != null && systems.activeId != systemId && systems.byId(systemId) != null) {
         await ref.read(phoneSystemsProvider.notifier).setActive(systemId);
       }
@@ -150,9 +194,33 @@ final chatNotificationHandlerProvider = Provider<ChatNotificationHandler>((ref) 
     isVisibleInForeground: (systemId, conversationId) =>
         ref.read(chatForegroundProvider) && ref.read(chatOpenConversationProvider) == (systemId, conversationId),
     shouldHidePreview: () async {
-      final current = ref.read(notificationSettingsProvider).value;
-      if (current != null) return current.hideMessagePreview;
-      return (await ref.read(notificationSettingsProvider.future)).hideMessagePreview;
+      try {
+        final current = ref.read(notificationSettingsProvider).value;
+        if (current != null) return current.hideMessagePreview;
+        return (await ref.read(notificationSettingsProvider.future)).hideMessagePreview;
+      } on Object {
+        // Fail closed so a storage error on cold start never leaks message text.
+        return true;
+      }
+    },
+    resolveStrings: () async {
+      var chosen = ref.read(localeProvider).value;
+      if (chosen == null && ref.read(localeProvider).isLoading) {
+        try {
+          chosen = await ref.read(localeProvider.future);
+        } on Object {
+          chosen = null;
+        }
+      }
+      final resolved = chosen != null
+          ? _resolveNotificationStringsForLocale(chosen)
+          : ref.read(chatNotificationStringsProvider);
+      return (
+        replyLabel: resolved.replyLabel,
+        replyHint: resolved.replyHint,
+        channelName: resolved.channelName,
+        newMessageFallback: resolved.newMessageFallback,
+      );
     },
   );
 });

@@ -267,6 +267,11 @@ typedef ChatForegroundChecker = bool Function(String systemId, String conversati
 /// message text and omit the inline reply action.
 typedef ChatHidePreviewChecker = FutureOr<bool> Function();
 
+/// Callback returning localized notification labels, awaiting cold-start locale
+/// storage when needed.
+typedef ChatNotificationStringsResolver =
+    FutureOr<({String replyLabel, String replyHint, String channelName, String newMessageFallback})> Function();
+
 /// Default [ChatNotificationHandler] wiring server fetches, per-system cache,
 /// offline outbox fallback and [ChatLocalNotifier].
 class DefaultChatNotificationHandler implements ChatNotificationHandler {
@@ -277,6 +282,7 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
     required this.openConversation,
     this.isVisibleInForeground,
     this.shouldHidePreview,
+    this.resolveStrings,
     this.replyLabel = 'Reply',
     this.replyHint = 'Write a reply',
     this.channelName = 'Chat messages',
@@ -289,6 +295,7 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
   final ChatConversationOpener openConversation;
   final ChatForegroundChecker? isVisibleInForeground;
   final ChatHidePreviewChecker? shouldHidePreview;
+  final ChatNotificationStringsResolver? resolveStrings;
   final String replyLabel;
   final String replyHint;
   final String channelName;
@@ -361,19 +368,24 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
       return false;
     }
     final hidePreview = await (shouldHidePreview?.call() ?? false);
-    await notifier.initialize(channelName: channelName, replyLabel: replyLabel, replyHint: replyHint);
+    final resolved = await resolveStrings?.call();
+    final activeReplyLabel = resolved?.replyLabel ?? replyLabel;
+    final activeReplyHint = resolved?.replyHint ?? replyHint;
+    final activeChannelName = resolved?.channelName ?? channelName;
+    final activeFallback = resolved?.newMessageFallback ?? newMessageFallback;
+    await notifier.initialize(channelName: activeChannelName, replyLabel: activeReplyLabel, replyHint: activeReplyHint);
     if (hidePreview) {
       await notifier.showMessage(
         ChatLocalNotification(
           systemId: systemId,
           conversationId: message.conversationId,
           title: 'NeoPBX',
-          body: newMessageFallback,
+          body: activeFallback,
           messageId: message.id,
-          replyLabel: replyLabel,
-          replyHint: replyHint,
-          channelName: channelName,
-          publicBody: newMessageFallback,
+          replyLabel: activeReplyLabel,
+          replyHint: activeReplyHint,
+          channelName: activeChannelName,
+          publicBody: activeFallback,
           hidePreview: true,
         ),
       );
@@ -381,7 +393,7 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
     }
     final rawTitle = conversation?.title.isNotEmpty == true
         ? conversation!.title
-        : (message.author.name.isNotEmpty ? message.author.name : newMessageFallback);
+        : (message.author.name.isNotEmpty ? message.author.name : activeFallback);
     final title = sanitizeChatSingleLine(rawTitle).trim();
     final cleanAuthor = sanitizeChatSingleLine(message.author.name).trim();
     final cleanMessageBody = sanitizeChatText(message.body).trim();
@@ -389,7 +401,7 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
         ? cleanMessageBody
         : (message.attachments.isNotEmpty
               ? sanitizeChatSingleLine(message.attachments.first.name).trim()
-              : newMessageFallback);
+              : activeFallback);
     final body = (conversation != null && conversation.kind != 'direct' && cleanAuthor.isNotEmpty)
         ? '$cleanAuthor: $text'
         : text;
@@ -397,14 +409,14 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
       ChatLocalNotification(
         systemId: systemId,
         conversationId: message.conversationId,
-        title: title.isEmpty ? newMessageFallback : title,
-        body: body.isEmpty ? newMessageFallback : body,
+        title: title.isEmpty ? activeFallback : title,
+        body: body.isEmpty ? activeFallback : body,
         senderName: cleanAuthor,
         messageId: message.id,
-        replyLabel: replyLabel,
-        replyHint: replyHint,
-        channelName: channelName,
-        publicBody: newMessageFallback,
+        replyLabel: activeReplyLabel,
+        replyHint: activeReplyHint,
+        channelName: activeChannelName,
+        publicBody: activeFallback,
       ),
     );
     return true;
