@@ -47,6 +47,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Scrolls the list until [finder] is fully on screen, then taps it.
+  Future<void> tapInList(WidgetTester tester, Finder finder, double step) async {
+    await tester.scrollUntilVisible(finder, step);
+    await tester.ensureVisible(finder);
+    await tester.pumpAndSettle();
+    await tester.tap(finder);
+  }
+
   Future<void> signIn(WidgetTester tester, String username, {String? shotPrefix}) async {
     await waitFor(tester, find.byKey(const ValueKey('address')));
     await tester.enterText(find.byKey(const ValueKey('address')), url);
@@ -90,25 +98,21 @@ void main() {
     // The gallery, then the dark theme.
     await tester.tap(find.bySemanticsLabel('Settings'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Component gallery'), 300);
-    await tester.tap(find.text('Component gallery'));
+    await tapInList(tester, find.text('Component gallery'), 300);
     await tester.pumpAndSettle();
     await shot(tester, 'gallery-light');
     await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Dark'), 300);
-    await tester.tap(find.text('Dark'));
+    await tapInList(tester, find.text('Dark'), 300);
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Component gallery'), 300);
-    await tester.tap(find.text('Component gallery'));
+    await tapInList(tester, find.text('Component gallery'), 300);
     await tester.pumpAndSettle();
     await shot(tester, 'gallery-dark');
     await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Add a phone system'), -300);
 
     // A second factor: the same server with the account that has one.
-    await tester.tap(find.text('Add a phone system'));
+    await tapInList(tester, find.text('Add a phone system'), -300);
     await signIn(tester, 'e2e_second_factor', shotPrefix: 'sign-in-dark');
     await waitFor(tester, find.byKey(const ValueKey('code')));
     await shot(tester, 'sign-in-dark-code');
