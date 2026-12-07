@@ -24,25 +24,61 @@ class NoticeRow {
   final String detail;
 }
 
+/// Packages in `pubspec.lock` that come from test tools (`flutter_test`,
+/// `flutter_driver`, `flutter_lints`) or desktop/web plugin implementations
+/// and do not ship in the iOS or Android app.
+const _unbundledPackages = {
+  'boolean_selector',
+  'fake_async',
+  'ffi_leak_tracker',
+  'file',
+  'leak_tracker',
+  'leak_tracker_flutter_testing',
+  'leak_tracker_testing',
+  'lints',
+  'matcher',
+  'path_provider',
+  'process',
+  'stream_channel',
+  'sync_http',
+  'term_glyph',
+  'test_api',
+  'vm_service',
+  'web',
+  'webdriver',
+  'win32',
+  'xdg_directories',
+};
+
+bool _isBundledOnMobile(LockedPackage p) {
+  if (p.dependency == 'direct dev' || p.source == 'sdk') return false;
+  if (_unbundledPackages.contains(p.name)) return false;
+  if (p.name.endsWith('_linux') || p.name.endsWith('_windows') || p.name.endsWith('_web')) return false;
+  return true;
+}
+
 /// Generates `lib/core/licences.g.dart` from [pubspecLock] and
 /// [thirdPartyNotices].
 String generateLicences(String pubspecLock, String thirdPartyNotices) {
-  final packages = parsePubspecLock(
-    pubspecLock,
-  ).where((p) => p.dependency != 'direct dev' && p.source != 'sdk').toList()..sort((a, b) => a.name.compareTo(b.name));
+  final packages = parsePubspecLock(pubspecLock).where(_isBundledOnMobile).toList()
+    ..sort((a, b) => a.name.compareTo(b.name));
   final notices = parseMobileNotices(thirdPartyNotices);
+  final catchAllRow = notices
+      .where((r) => r.name.toLowerCase().contains('other parts of the packages above'))
+      .firstOrNull;
 
   String licenceFor(String name) {
+    final pkgLower = name.toLowerCase();
     for (final row in notices) {
       final lower = row.name.toLowerCase();
-      final pkgLower = name.toLowerCase();
       if (lower == pkgLower ||
           lower.split(RegExp(r'[, ]+')).contains(pkgLower) ||
           (lower.contains('and its platform packages') && pkgLower.startsWith('${lower.split(' ').first}_'))) {
         return row.licence;
       }
     }
-    return 'BSD-3-Clause';
+    if (catchAllRow != null) return catchAllRow.licence;
+    throw StateError('No licence notice in THIRD_PARTY_NOTICES.md for $name');
   }
 
   final out = StringBuffer()

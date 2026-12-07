@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/server_address.dart';
+import 'package:neopbx/core/licences.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/app_security.dart';
@@ -276,10 +277,18 @@ void main() {
     expect(exporter.exports.single.content, isNot(contains('pbx.fernhill.example')));
     expect(find.textContaining('Diagnostics saved to'), findsOneWidget);
 
+    registerFontLicences();
     await tester.tap(find.text('Licences'));
     await tester.pumpAndSettle();
     expect(find.text('Packages'), findsOneWidget);
     expect(find.text('local_auth'), findsOneWidget);
+    expect(find.text('webdriver'), findsNothing);
+
+    await tester.ensureVisible(find.text('Funnel Display (variable)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Funnel Display (variable)'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('SIL OPEN FONT LICENSE'), findsOneWidget);
   });
 
   testWidgets('settings works on tablet two columns, Arabic RTL and 200% text scale', (tester) async {

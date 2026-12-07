@@ -15,10 +15,38 @@ void main() {
     );
   });
 
-  test('the generated licences include the pinned direct dependencies and font notices', () {
+  test('the generated licences include mobile runtime dependencies and exclude dev or desktop-only packages', () {
     final names = appPackageLicences.map((p) => p.name).toSet();
-    expect(names, containsAll(['flutter_riverpod', 'go_router', 'local_auth', 'material_ui', 'shared_preferences']));
-    expect(names, isNot(contains('flutter_lints')));
+    expect(
+      names,
+      containsAll([
+        'flutter_riverpod',
+        'go_router',
+        'local_auth',
+        'local_auth_android',
+        'local_auth_darwin',
+        'material_ui',
+        'shared_preferences',
+      ]),
+    );
+    for (final unbundled in [
+      'flutter_lints',
+      'lints',
+      'webdriver',
+      'sync_http',
+      'test_api',
+      'matcher',
+      'leak_tracker',
+      'vm_service',
+      'win32',
+      'xdg_directories',
+      'local_auth_windows',
+      'shared_preferences_linux',
+      'shared_preferences_web',
+      'shared_preferences_windows',
+    ]) {
+      expect(names, isNot(contains(unbundled)), reason: 'must not list unbundled package $unbundled');
+    }
     final riverpod = appPackageLicences.firstWhere((p) => p.name == 'flutter_riverpod');
     expect(riverpod.licence, 'MIT');
     final notices = appThirdPartyNotices.map((n) => n.name).toList();
@@ -29,6 +57,6 @@ void main() {
   test('a changed package version makes different Dart', () {
     final lock = readText(pubspecLockPath);
     final notices = readText(thirdPartyNoticesPath);
-    expect(generateLicences(lock.replaceFirst('3.0.2', '9.9.9'), notices), isNot(generateLicences(lock, notices)));
+    expect(generateLicences(lock.replaceFirst('18.1.5', '9.9.9'), notices), isNot(generateLicences(lock, notices)));
   });
 }
