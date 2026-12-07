@@ -365,6 +365,32 @@ test.describe('on a desktop', () => {
 		await expect(sheet).toHaveCount(0);
 	});
 
+	test('the mini window opens with the call, controls it and closes when the call ends', async ({
+		page,
+		context
+	}) => {
+		await openDemo(page, 'active');
+		test.skip(
+			!(await page.evaluate(() => 'documentPictureInPicture' in window)),
+			'no Document Picture-in-Picture'
+		);
+		const opened = context.waitForEvent('page');
+		await page.getByRole('button', { name: 'Mini window' }).click();
+		const mini = await opened;
+		await expect(mini.getByText('Nordlicht Bäckerei')).toBeVisible();
+		await mini.getByRole('button', { name: 'Mute' }).click();
+		await expect(page.locator('.np-live-col').getByRole('button', { name: 'Mute' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		// While the mini window is open the call screen offers no second one
+		await expect(page.getByRole('button', { name: 'Mini window' })).toHaveCount(0);
+		const closed = mini.waitForEvent('close');
+		await mini.getByRole('button', { name: 'Hang up' }).click();
+		await closed;
+		expect((await demoSessions(page))?.[0]?.did).toContain('hangup');
+	});
+
 	test('a call in the side column: tinted, the dial pad sends tones, key caps in the tooltips', async ({
 		page
 	}) => {
