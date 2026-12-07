@@ -28,8 +28,10 @@ func init() {
 			Body: map[string]any{"client_id": "short"}, BadBody: "the client id is too short", Roles: contract.Roles("owner"),
 		},
 		contract.Case{
+			// Each role's extension holds its own devices (desk phones,
+			// devseed's clients, the one of the case before), so the golden
+			// keeps each role's whole list
 			Name: "list", Path: "/api/me/devices", Query: url.Values{"limit": {"50"}},
-			Volatile: []string{"?data.items[#]", "?data.total", "?data.items[0].last_seen_at", "?data.items[0].registered"},
 		},
 		contract.Case{
 			Name: "rename", Method: "PATCH", Path: "/api/me/devices/{own_device}",
