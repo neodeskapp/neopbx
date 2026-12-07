@@ -244,16 +244,24 @@ func (s *Service) PollMail(ctx context.Context) (err error) {
 	return nil
 }
 
-// messageKey identifies a mail: its Message-ID, or the mail itself when
-// it has none.
-func messageKey(m *inbound.Message, raw []byte) string {
+// rawKey identifies a mail by its bytes: the same mail fetched again.
+func rawKey(raw []byte) string {
 	h := sha256.New()
-	if m != nil && m.MessageID != "" {
-		h.Write([]byte("id:" + strings.ToLower(m.MessageID)))
-	} else {
-		h.Write([]byte("raw:"))
-		h.Write(raw)
+	h.Write([]byte("raw:"))
+	h.Write(raw)
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// sentKey identifies a mail of a proven sender: its Message-ID with the
+// sender and the number, so the same mail delivered twice is sent once,
+// while a stranger who reuses the Message-ID of someone's mail cannot
+// keep it from going out. A mail without a Message-ID is its bytes.
+func sentKey(m *inbound.Message, number string, raw []byte) string {
+	if m == nil || m.MessageID == "" || m.From == "" {
+		return rawKey(raw)
 	}
+	h := sha256.New()
+	h.Write([]byte("id:" + strings.ToLower(m.MessageID) + "\n" + m.From + "\n" + number))
 	return hex.EncodeToString(h.Sum(nil))
 }
 
@@ -515,9 +523,21 @@ type taken struct {
 // again; a refusal is no error.
 func (s *Service) TakeMail(ctx context.Context, set MailSettings, raw []byte, headerOnly bool) error {
 	m, perr := inbound.Parse(raw, inbound.DefaultLimits)
-	t := taken{key: messageKey(m, raw)}
+	var addr address
+	number := ""
+	if m != nil {
+		addr = readAddress(set, m.Recipients)
+		number = addr.number
+		if set.NumberIn == NumberInSubject {
+			number = normalDial(m.Subject)
+		}
+	}
+	// A mail is remembered by its bytes until its sender is proven, then
+	// by its Message-ID (sentKey).
+	t := taken{key: rawKey(raw)}
+	sent := sentKey(m, number, raw)
 	var n int
-	if err := s.o.DB.QueryRow(ctx, `SELECT COUNT(*) FROM fax_mail_messages WHERE message_key = ?`, t.key).Scan(&n); err != nil {
+	if err := s.o.DB.QueryRow(ctx, `SELECT COUNT(*) FROM fax_mail_messages WHERE message_key IN (?, ?)`, t.key, sent).Scan(&n); err != nil {
 		return err
 	}
 	if n > 0 {
@@ -540,13 +560,13 @@ func (s *Service) TakeMail(ctx context.Context, set MailSettings, raw []byte, he
 		return err
 	}
 	t.account = acc
-	addr := readAddress(set, m.Recipients)
 	proven := provenByServer(set.AuthServID, m) || (set.Secrets && acc.id != 0 && s.secretMatches(ctx, acc.id, addr.secret))
-	switch {
-	case !proven:
+	if !proven {
 		t.outcome = MailUnproven
 		return s.refuse(ctx, set, t)
-	case m.Automatic:
+	}
+	t.key = sent
+	if m.Automatic {
 		t.outcome = MailAutomatic
 		return s.refuse(ctx, set, t)
 	}
@@ -579,9 +599,9 @@ func (s *Service) TakeMail(ctx context.Context, set MailSettings, raw []byte, he
 		t.outcome = MailTooLarge
 		return s.refuse(ctx, set, t)
 	}
-	number, subject := addr.number, cleanLine(m.Subject, 120)
+	subject := cleanLine(m.Subject, 120)
 	if set.NumberIn == NumberInSubject {
-		number, subject = normalDial(m.Subject), ""
+		subject = ""
 	}
 	if !addr.matched || number == "" {
 		t.outcome = MailNumberMissing

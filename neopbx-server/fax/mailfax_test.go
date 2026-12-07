@@ -311,6 +311,7 @@ func TestTheServersChecksProveOnlyTheFromDomain(t *testing.T) {
 			{"forged pass below the real header", []string{"mx.fax.example.com; dkim=none; spf=fail smtp.mailfrom=example.com", "mx.fax.example.com; dkim=pass header.d=example.com"}, false},
 			{"dkim of another domain", []string{"mx.fax.example.com; dkim=pass header.d=example.org"}, false},
 			{"dmarc of another domain", []string{"mx.fax.example.com; dmarc=pass header.from=example.org"}, false},
+			{"pass inside a quoted address", []string{`mx.fax.example.com; spf=pass smtp.mailfrom="a; dkim=pass header.d=example.com x"@attacker.example.org`}, false},
 			{"dmarc", []string{"mx.fax.example.com; dmarc=pass (p=reject) header.from=example.com"}, true},
 			{"spf aligned", []string{"MX.Fax.Example.com; spf=pass smtp.mailfrom=jana@example.com"}, true},
 		}
@@ -535,6 +536,30 @@ func TestTheSameMailFetchedTwiceIsSentOnce(t *testing.T) {
 			if !k.Seen || k.Deleted {
 				t.Fatalf("mail %+v: want read and kept", k)
 			}
+		}
+	})
+}
+
+func TestAStrangerCannotUseAMessageIDToStopAFax(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		m := newMailFixture(t, db)
+		// The stranger's mail comes first, unproven, with Jana's
+		// Message-ID and her address in From.
+		m.add(msg{id: "jana-1@example.com", subject: "x", atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		m.poll()
+		m.add(msg{auth: []string{dkimPass}, id: "jana-1@example.com", atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		m.poll()
+		if n := len(m.faxesOut()); n != 1 {
+			t.Fatalf("%d faxes, outcomes %v", n, m.outcomes())
+		}
+		// One mail to two numbers, delivered once to each, is two faxes.
+		m.add(msg{auth: []string{dkimPass}, id: "jana-2@example.com", headers: []string{"Delivered-To: fax+03023125418@fax.example.com"},
+			atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		m.add(msg{auth: []string{dkimPass}, id: "jana-2@example.com", headers: []string{"Delivered-To: fax+03023125419@fax.example.com"},
+			atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		m.poll()
+		if n := len(m.faxesOut()); n != 3 {
+			t.Fatalf("%d faxes, outcomes %v", n, m.outcomes())
 		}
 	})
 }
