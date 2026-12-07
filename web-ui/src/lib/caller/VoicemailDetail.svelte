@@ -37,7 +37,7 @@
 		message.caller_name && message.caller_number
 			? t('caller.voicemail.when_from', {
 					when: whenText(message.received_at),
-					number: formatPhone(message.caller_number)
+					number: inSentence(formatPhone(message.caller_number))
 				})
 			: whenText(message.received_at)
 	);
