@@ -1,0 +1,245 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../../core/phone_systems/phone_system.dart';
+import '../../core/platform/app_permissions.dart';
+import '../../design/design.dart';
+import '../../l10n/l10n.dart';
+import '../shell/home_shell.dart';
+import 'audio_test_panel.dart';
+import 'no_microphone_view.dart';
+import 'settings_providers.dart';
+
+/// Four-step first run after sign-in: confirm phone system, microphone
+/// permission, notification permission, and audio test. Skippable on any step
+/// and reachable again from Settings.
+class FirstRunScreen extends ConsumerStatefulWidget {
+  const FirstRunScreen({super.key, this.initialStep = 0});
+
+  /// Zero-based step index (`0..3`), used by tests and goldens.
+  final int initialStep;
+
+  @override
+  ConsumerState<FirstRunScreen> createState() => _FirstRunScreenState();
+}
+
+class _FirstRunScreenState extends ConsumerState<FirstRunScreen> with WidgetsBindingObserver {
+  static const _totalSteps = 4;
+  late int _step = widget.initialStep.clamp(0, _totalSteps - 1);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(ref.read(permissionsProvider.notifier).refresh());
+    }
+  }
+
+  Future<void> _finish() async {
+    await ref.read(firstRunProvider.notifier).finish();
+    if (mounted) context.go(HomeTab.dial.path);
+  }
+
+  void _next() {
+    if (_step < _totalSteps - 1) {
+      setState(() => _step++);
+    } else {
+      unawaited(_finish());
+    }
+  }
+
+  void _back() {
+    if (_step > 0) setState(() => _step--);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.neo;
+    final systems = ref.watch(phoneSystemsProvider).value ?? PhoneSystems.empty;
+    final permissions = ref.watch(permissionsProvider).value;
+    final mic = permissions?.microphone ?? PermissionState.notDetermined;
+    final notifications = permissions?.notifications ?? PermissionState.notDetermined;
+
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            const NeoTopBar(logoLabel: 'NeoPBX'),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, NeoSpace.s5, NeoSpace.s5, NeoSpace.s6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l10n.setupStep('${_step + 1}', '$_totalSteps'),
+                                style: NeoText.caption.copyWith(color: c.ink2, fontWeight: FontWeight.w500),
+                              ),
+                            ),
+                            NeoTextButton(label: l10n.setupSkip, onPressed: () => unawaited(_finish())),
+                          ],
+                        ),
+                        const SizedBox(height: NeoSpace.s2),
+                        switch (_step) {
+                          0 => _buildSystemStep(context, l10n, systems),
+                          1 => _buildMicrophoneStep(context, l10n, mic),
+                          2 => _buildNotificationStep(context, l10n, notifications),
+                          _ => _buildAudioStep(context, l10n),
+                        },
+                        const SizedBox(height: NeoSpace.s6),
+                        _buildFooter(context, l10n, mic, notifications),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSystemStep(BuildContext context, AppLocalizations l10n, PhoneSystems systems) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PageTitle(l10n.setupSystemTitle, subtitle: Text(l10n.setupSystemText)),
+      const SizedBox(height: NeoSpace.s4),
+      const Hairline(),
+      for (final s in systems.systems)
+        OptionRow(
+          title: s.name,
+          subtitle: phoneSystemDetail(l10n, s),
+          selected: s.id == systems.active?.id,
+          onPressed: () => unawaited(ref.read(phoneSystemsProvider.notifier).setActive(s.id)),
+        ),
+    ],
+  );
+
+  Widget _buildMicrophoneStep(BuildContext context, AppLocalizations l10n, PermissionState mic) {
+    if (mic == PermissionState.denied) {
+      return NoMicrophonePermissionView(
+        compact: true,
+        onOpenSettings: () => unawaited(ref.read(permissionsProvider.notifier).openAppSettings()),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: StateMark(icon: NeoIcons.mic),
+        ),
+        const SizedBox(height: NeoSpace.s4),
+        PageTitle(l10n.callMicTitle, subtitle: Text(l10n.setupMicText)),
+        const SizedBox(height: NeoSpace.s4),
+        if (mic == PermissionState.granted)
+          NoticeBox(icon: NeoIcons.check, text: l10n.setupMicAllowed)
+        else
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: NeoButton(
+              label: l10n.setupMicAllow,
+              icon: NeoIcons.mic,
+              kind: NeoButtonKind.primary,
+              onPressed: () => unawaited(ref.read(permissionsProvider.notifier).requestMicrophone()),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildNotificationStep(BuildContext context, AppLocalizations l10n, PermissionState notifications) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: StateMark(icon: NeoIcons.notifications),
+      ),
+      const SizedBox(height: NeoSpace.s4),
+      PageTitle(l10n.settingsNotifications, subtitle: Text(l10n.setupNotificationsText)),
+      const SizedBox(height: NeoSpace.s4),
+      if (notifications == PermissionState.granted)
+        NoticeBox(icon: NeoIcons.check, text: l10n.setupNotificationsAllowed)
+      else if (notifications == PermissionState.denied) ...[
+        NoticeBox(icon: NeoIcons.notifications, text: l10n.settingsNotifyPermissionOff),
+        const SizedBox(height: NeoSpace.s3),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: NeoButton(
+            label: l10n.settingsOpenPhoneSettings,
+            kind: NeoButtonKind.primary,
+            onPressed: () => unawaited(ref.read(permissionsProvider.notifier).openAppSettings()),
+          ),
+        ),
+      ] else
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: NeoButton(
+            label: l10n.settingsAllowNotifications,
+            icon: NeoIcons.notifications,
+            kind: NeoButtonKind.primary,
+            onPressed: () => unawaited(ref.read(permissionsProvider.notifier).requestNotifications()),
+          ),
+        ),
+    ],
+  );
+
+  Widget _buildAudioStep(BuildContext context, AppLocalizations l10n) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PageTitle(l10n.setupAudioTitle, subtitle: Text(l10n.setupAudioText)),
+      const SizedBox(height: NeoSpace.s4),
+      const AudioTestPanel(compactBlocked: true),
+    ],
+  );
+
+  Widget _buildFooter(BuildContext context, AppLocalizations l10n, PermissionState mic, PermissionState notifications) {
+    final isLast = _step == _totalSteps - 1;
+    final nextIsPrimary =
+        _step == 0 ||
+        isLast ||
+        (_step == 1 && mic == PermissionState.granted) ||
+        (_step == 2 && notifications == PermissionState.granted);
+    return Row(
+      children: [
+        if (_step > 0) ...[
+          Expanded(
+            child: NeoButton(label: l10n.commonBack, onPressed: _back),
+          ),
+          const SizedBox(width: NeoSpace.s3),
+        ],
+        Expanded(
+          child: NeoButton(
+            label: isLast ? l10n.setupStart : l10n.commonContinue,
+            kind: nextIsPrimary ? NeoButtonKind.primary : NeoButtonKind.outline,
+            onPressed: _next,
+          ),
+        ),
+      ],
+    );
+  }
+}

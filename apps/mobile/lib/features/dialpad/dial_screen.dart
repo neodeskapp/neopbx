@@ -6,9 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../core/platform/app_permissions.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../calls/call_providers.dart';
+import '../settings/no_microphone_view.dart';
+import '../settings/settings_providers.dart';
 import '../status/status_view.dart';
 import 'dial_contacts.dart';
 import 'dial_controller.dart';
@@ -24,6 +27,12 @@ class DialScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final mic = ref.watch(permissionsProvider.select((p) => p.value?.microphone));
+    if (mic == PermissionState.denied) {
+      return NoMicrophonePermissionView(
+        onOpenSettings: () => unawaited(ref.read(permissionsProvider.notifier).openAppSettings()),
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
