@@ -62,16 +62,40 @@ call can continue.
 The `npr_` refresh token remains usable for 90 days since the last rotation, up to 365
 days after sign-in. Send it in the JSON body of `POST /api/app/refresh` as `refresh_token`.
 Use the token's digest in the proof's `ath`. The server rotates both tokens on every
-successful refresh. It stores only the token digests and the install key's thumbprint.
-It keeps spent refresh digests until the session ends. A new valid proof that uses a
-spent token ends the entire install and writes `app_session.refresh_reused`.
+successful refresh. It stores only the token digests and the install key's thumbprint,
+keeps spent refresh digests until the session ends, and records when a refresh token was
+first spent, which refresh token it produced, and whether the current pair has been used
+(on an API call, a socket upgrade or a refresh).
+
+A stolen refresh token string alone cannot authenticate or end a session because the
+server checks the DPoP proof and the install key before inspecting spent state. When the
+immediately previous refresh token arrives again with a valid proof from the same install
+key within 20 seconds of its first spend, and the pair it produced has never been used,
+the server replaces that unused pair with a fresh pair and keeps the session. The replaced
+unused tokens stop working without ending the session, and retries inside the window do
+not extend the 20 seconds. In every other case (the produced pair was already used, the
+20-second window has elapsed, or an older ancestor refresh token comes back), state has
+diverged: the server deletes the app session with its calling device and push registration
+and writes `app_session.refresh_reused`.
+
+The database serializes concurrent refreshes for the same install so two requests cannot
+both leave active pairs or invalidate each other in a loop. On SQLite, all writes share
+one connection opened with `BEGIN IMMEDIATE` in WAL mode, so refresh transactions run one
+after the other without read-to-write lock upgrades. On PostgreSQL (`READ COMMITTED`),
+`POST /api/app/refresh` locks the session row with `SELECT ... FROM app_sessions WHERE id = ? FOR UPDATE`
+before reading `access_used` or `app_refresh_tokens`; a concurrent refresh waits on that
+row lock and then sees the committed `spent`, `spent_at`, `replaced_by` and `access_used`
+values. The first API call or socket upgrade with a new access token marks the pair used
+via `UPDATE app_sessions SET access_used = 1 WHERE id = ? AND access_hash = ?`, which
+waits on the same row lock and fails with `401` if a grace-window retry already replaced
+`access_hash`. Any number of simultaneous refreshes of the same token therefore finish
+with a live session and one usable pair.
 
 Refresh shortly before access expiry or when resuming the app with an expired token.
-Serialize refresh calls for the same install, and save both new tokens atomically before
-using them. If the connection drops before you can store the response, sign in again.
-A retry with a spent refresh token will end the session. A stolen token alone cannot
-authenticate or force a sign-out because the server requires the install key before
-acting on it.
+Serialise refresh calls for the same install across foreground and background wakes, and
+save both new tokens atomically before using them. If the connection drops before you can
+store the response, retry once with the old refresh token; if the server still refuses
+renewal, wipe local credentials and sign in again.
 
 Up to ten installs per account can stay signed in. An additional sign-in evicts the
 least recently used install. A new sign-in using an existing install key replaces
@@ -186,8 +210,11 @@ when needed. The command prints the link and draws a QR code when output is a te
   can use the unlocked app can act as the person until the install is removed. Revoke
   it in the console. New API requests and socket upgrades fail immediately. Open sockets
   check the session again and close when it is gone.
-- **Stolen refresh token.** The private key is also needed. A valid proof with a spent
-  token revokes the family and records reuse. Serialize calls to avoid accidental reuse.
+- **Stolen refresh token.** The private key is also needed, and a request without a valid
+  proof from the install key fails before spent tokens are checked and never ends the
+  session. A valid proof with a spent token revokes the family and records reuse whenever
+  the produced pair has been used, the 20-second retry window has passed or an older
+  ancestor is presented. Serialise refresh calls and store each new pair before using it.
 - **Photographed QR code.** The first person to use the code can sign in. The short expiry,
   single use and ability to replace the link limit that window. Show the code only while
   setting up a phone and remove an unexpected install from Sessions.

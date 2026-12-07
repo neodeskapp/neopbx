@@ -9,6 +9,7 @@ CREATE TABLE app_sessions (
     kind TEXT NOT NULL,
     thumbprint TEXT NOT NULL,
     access_hash TEXT NOT NULL UNIQUE,
+    access_used INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     last_used_at TEXT NOT NULL,
     access_expires_at TEXT NOT NULL,
@@ -21,7 +22,9 @@ CREATE INDEX app_sessions_expiry ON app_sessions (expires_at);
 CREATE TABLE app_refresh_tokens (
     hash TEXT PRIMARY KEY NOT NULL,
     session_id TEXT NOT NULL REFERENCES app_sessions (id) ON DELETE CASCADE,
-    spent INTEGER NOT NULL DEFAULT 0
+    spent INTEGER NOT NULL DEFAULT 0,
+    spent_at TEXT,
+    replaced_by TEXT
 );
 CREATE INDEX app_refresh_tokens_session ON app_refresh_tokens (session_id);
 

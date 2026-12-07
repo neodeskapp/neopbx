@@ -18,11 +18,12 @@ import (
 )
 
 const (
-	AccessLifetime  = 10 * time.Minute
-	RefreshLifetime = 90 * 24 * time.Hour
-	SessionLifetime = 365 * 24 * time.Hour
-	EnrolLifetime   = 5 * time.Minute
-	MaxSessions     = 10
+	AccessLifetime     = 10 * time.Minute
+	RefreshLifetime    = 90 * 24 * time.Hour
+	RefreshGraceWindow = 20 * time.Second
+	SessionLifetime    = 365 * 24 * time.Hour
+	EnrolLifetime      = 5 * time.Minute
+	MaxSessions        = 10
 )
 
 type Store struct {
@@ -82,6 +83,7 @@ type Session struct {
 	StepUpAt        httpx.Time `json:"-"`
 	AccessExpiresAt httpx.Time `json:"-"`
 	key             string
+	accessUsed      bool
 }
 
 type Pair struct {
@@ -181,9 +183,9 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, stri
 		}
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO app_sessions
-		(id, account_id, name, kind, thumbprint, access_hash, created_at, last_used_at, access_expires_at, expires_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET
-		name = excluded.name, kind = excluded.kind, access_hash = excluded.access_hash, created_at = excluded.created_at,
+		(id, account_id, name, kind, thumbprint, access_hash, access_used, created_at, last_used_at, access_expires_at, expires_at)
+		VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET
+		name = excluded.name, kind = excluded.kind, access_hash = excluded.access_hash, access_used = 0, created_at = excluded.created_at,
 		last_used_at = excluded.last_used_at, access_expires_at = excluded.access_expires_at, expires_at = excluded.expires_at, step_up_at = NULL`,
 		id, in.AccountID, name, in.Install.Kind, in.Thumbprint, digest(pair.AccessToken),
 		store.TimeValue(now), store.TimeValue(now), store.TimeValue(pair.AccessExpiresAt.Time), store.TimeValue(pair.RefreshExpiresAt.Time)); err != nil {
@@ -241,16 +243,18 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, stri
 	return pair, username, len(old) > 0 || reusedInstall, err
 }
 
-const columns = `s.id, s.account_id, s.name, s.kind, s.thumbprint, s.created_at, s.last_used_at,
+const columns = `s.id, s.account_id, s.name, s.kind, s.thumbprint, s.access_used, s.created_at, s.last_used_at,
 	s.expires_at, s.access_expires_at, s.step_up_at`
 
 func scan(row interface{ Scan(...any) error }) (Session, error) {
 	var sess Session
-	err := row.Scan(&sess.ID, &sess.AccountID, &sess.Name, &sess.Kind, &sess.key, &sess.CreatedAt,
+	var used int
+	err := row.Scan(&sess.ID, &sess.AccountID, &sess.Name, &sess.Kind, &sess.key, &used, &sess.CreatedAt,
 		&sess.LastUsed, &sess.ExpiresAt, &sess.AccessExpiresAt, &sess.StepUpAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrInvalid
 	}
+	sess.accessUsed = used != 0
 	return sess, err
 }
 
@@ -259,9 +263,10 @@ func (s *Store) Verify(ctx context.Context, token, proof, method, target string)
 		return Session{}, ErrInvalid
 	}
 	now := s.now()
+	accessHash := digest(token)
 	sess, err := scan(s.db.QueryRow(ctx, `SELECT `+columns+` FROM app_sessions s JOIN accounts a ON a.id = s.account_id
 		WHERE s.access_hash = ? AND a.status = 'active' AND s.access_expires_at > ? AND s.expires_at > ?`,
-		digest(token), store.TimeValue(now), store.TimeValue(now)))
+		accessHash, store.TimeValue(now), store.TimeValue(now)))
 	if err != nil {
 		return Session{}, err
 	}
@@ -272,7 +277,26 @@ func (s *Store) Verify(ctx context.Context, token, proof, method, target string)
 	if !equal(key, sess.key) {
 		return Session{}, ErrInvalid
 	}
-	if now.Sub(sess.LastUsed.Time) >= time.Minute {
+	if !sess.accessUsed {
+		var res sql.Result
+		if now.Sub(sess.LastUsed.Time) >= time.Minute {
+			res, err = s.db.Exec(ctx, `UPDATE app_sessions SET access_used = 1, last_used_at = ? WHERE id = ? AND access_hash = ?`,
+				store.TimeValue(now), sess.ID, accessHash)
+		} else {
+			res, err = s.db.Exec(ctx, `UPDATE app_sessions SET access_used = 1 WHERE id = ? AND access_hash = ?`,
+				sess.ID, accessHash)
+		}
+		if err != nil {
+			return Session{}, err
+		}
+		if n, err := res.RowsAffected(); err != nil || n != 1 {
+			if err != nil {
+				return Session{}, err
+			}
+			return Session{}, ErrInvalid
+		}
+		sess.accessUsed = true
+	} else if now.Sub(sess.LastUsed.Time) >= time.Minute {
 		if _, err := s.db.Exec(ctx, `UPDATE app_sessions SET last_used_at = ? WHERE id = ? AND last_used_at < ?`,
 			store.TimeValue(now), sess.ID, store.TimeValue(now)); err != nil {
 			return Session{}, err
@@ -281,8 +305,11 @@ func (s *Store) Verify(ctx context.Context, token, proof, method, target string)
 	return sess, nil
 }
 
-// Refresh consumes one refresh token. A fresh proof with the install key
-// and a spent token revokes the whole install in the same transaction.
+// Refresh consumes one refresh token. When the immediately previous token is
+// retried with a valid proof from the same install key within
+// RefreshGraceWindow and the pair it produced has never been used, a fresh
+// pair replaces the unused one and the session stays live. Any other reuse
+// revokes the whole install in the same transaction.
 func (s *Store) Refresh(ctx context.Context, token, proof, method, target, ip string) (Pair, error) {
 	if len(token) != 68 || !strings.HasPrefix(token, "npr_") {
 		return Pair{}, ErrInvalid
@@ -304,6 +331,8 @@ func (s *Store) Refresh(ctx context.Context, token, proof, method, target, ip st
 	reused := false
 	err = s.db.InTx(ctx, func(tx *store.Tx) error {
 		now := s.now()
+		// Serialize concurrent refreshes for this session: BEGIN IMMEDIATE on
+		// SQLite's single write connection, row-level FOR UPDATE on PostgreSQL.
 		sess, err := scan(tx.QueryRow(ctx, `SELECT `+columns+` FROM app_sessions s
 			WHERE s.id = ? AND s.expires_at > ?`+s.db.Pick("", " FOR UPDATE"), id, store.TimeValue(now)))
 		if err != nil {
@@ -313,7 +342,10 @@ func (s *Store) Refresh(ctx context.Context, token, proof, method, target, ip st
 			return ErrInvalid
 		}
 		var spent int
-		err = tx.QueryRow(ctx, `SELECT spent FROM app_refresh_tokens WHERE hash = ? AND session_id = ?`, hash, id).Scan(&spent)
+		var spentAt httpx.Time
+		var replacedBy sql.NullString
+		err = tx.QueryRow(ctx, `SELECT spent, spent_at, replaced_by FROM app_refresh_tokens WHERE hash = ? AND session_id = ?`,
+			hash, id).Scan(&spent, &spentAt, &replacedBy)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrInvalid
 		}
@@ -328,25 +360,54 @@ func (s *Store) Refresh(ctx context.Context, token, proof, method, target, ip st
 		if err != nil {
 			return err
 		}
-		if spent != 0 {
-			reused = true
-			if _, err := tx.Exec(ctx, `DELETE FROM app_sessions WHERE id = ?`, id); err != nil {
-				return err
-			}
-			return auditlog.Write(ctx, tx, auditlog.Actor{ID: sess.AccountID, Name: username, Via: auditlog.ViaApp, IP: ip},
-				auditlog.Entry{Action: "app_session.refresh_reused", TargetType: "app_session", TargetID: id})
-		}
 		end := now.Add(RefreshLifetime)
 		if absolute := sess.CreatedAt.Add(SessionLifetime); end.After(absolute) {
 			end = absolute
 		}
+		if spent != 0 {
+			grace := false
+			if !spentAt.IsZero() && now.Before(spentAt.Add(RefreshGraceWindow)) && !sess.accessUsed && replacedBy.Valid && replacedBy.String != "" {
+				var childSpent int
+				err = tx.QueryRow(ctx, `SELECT spent FROM app_refresh_tokens WHERE hash = ? AND session_id = ?`,
+					replacedBy.String, id).Scan(&childSpent)
+				if err != nil && !errors.Is(err, sql.ErrNoRows) {
+					return err
+				}
+				grace = err == nil && childSpent == 0
+			}
+			if !grace {
+				reused = true
+				if _, err := tx.Exec(ctx, `DELETE FROM app_sessions WHERE id = ?`, id); err != nil {
+					return err
+				}
+				return auditlog.Write(ctx, tx, auditlog.Actor{ID: sess.AccountID, Name: username, Via: auditlog.ViaApp, IP: ip},
+					auditlog.Entry{Action: "app_session.refresh_reused", TargetType: "app_session", TargetID: id})
+			}
+			if pair, err = newPair(id, now, end); err != nil {
+				return err
+			}
+			newHash := digest(pair.RefreshToken)
+			if _, err := tx.Exec(ctx, `DELETE FROM app_refresh_tokens WHERE hash = ? AND session_id = ?`, replacedBy.String, id); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE app_refresh_tokens SET replaced_by = ? WHERE hash = ?`, newHash, hash); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE app_sessions SET access_hash = ?, access_used = 0, last_used_at = ?, access_expires_at = ?, expires_at = ? WHERE id = ?`,
+				digest(pair.AccessToken), store.TimeValue(now), store.TimeValue(pair.AccessExpiresAt.Time), store.TimeValue(end), id); err != nil {
+				return err
+			}
+			return saveRefresh(ctx, tx, pair)
+		}
 		if pair, err = newPair(id, now, end); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE app_refresh_tokens SET spent = 1 WHERE hash = ?`, hash); err != nil {
+		newHash := digest(pair.RefreshToken)
+		if _, err := tx.Exec(ctx, `UPDATE app_refresh_tokens SET spent = 1, spent_at = ?, replaced_by = ? WHERE hash = ?`,
+			store.TimeValue(now), newHash, hash); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE app_sessions SET access_hash = ?, last_used_at = ?, access_expires_at = ?, expires_at = ? WHERE id = ?`,
+		if _, err := tx.Exec(ctx, `UPDATE app_sessions SET access_hash = ?, access_used = 0, last_used_at = ?, access_expires_at = ?, expires_at = ? WHERE id = ?`,
 			digest(pair.AccessToken), store.TimeValue(now), store.TimeValue(pair.AccessExpiresAt.Time), store.TimeValue(end), id); err != nil {
 			return err
 		}
