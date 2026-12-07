@@ -133,7 +133,7 @@
 		<ReadOnlyHint writes={['ivr.edit']} />
 
 		<section class="section" aria-labelledby="menus-title">
-			<h2 id="menus-title" class="sr-only">{t('server.nav.receptionists')}</h2>
+			<h2 id="menus-title" class="sr-only">{t('server.nav.menus')}</h2>
 			{#if !loading && !loadError}
 				<div class="list-count" aria-live="polite">
 					<CountLine
@@ -146,7 +146,7 @@
 				{rows}
 				{columns}
 				key={(m) => m.id}
-				label={t('server.nav.receptionists')}
+				label={t('server.nav.menus')}
 				onrowclick={open}
 				loading={loading && !rows.length}
 				loadingText={t('ivr.loading')}

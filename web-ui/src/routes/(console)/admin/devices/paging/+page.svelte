@@ -220,7 +220,7 @@
 		<ReadOnlyHint writes={['ringgroup.edit']} />
 
 		<section class="section" aria-labelledby="paging-groups-title">
-			<h2 id="paging-groups-title" class="sr-only">{t('server.nav.paging_groups')}</h2>
+			<h2 id="paging-groups-title" class="sr-only">{t('server.nav.paging')}</h2>
 			<Toolbar class="paging-group-filters">
 				{#snippet search()}<SearchField label={t('paging.search')} bind:value={searchInput} />{/snippet}
 			</Toolbar>
@@ -236,7 +236,7 @@
 				{rows}
 				{columns}
 				key={(g) => g.id}
-				label={t('server.nav.paging_groups')}
+				label={t('server.nav.paging')}
 				onrowclick={canEdit ? (g) => (editing = { group: g }) : undefined}
 				loading={loading && !rows.length}
 				loadingText={t('paging.loading')}

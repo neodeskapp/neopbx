@@ -236,7 +236,7 @@
 		<ReadOnlyHint writes={['trunk.edit']} />
 
 		<section class="section" aria-labelledby="trunks-title">
-			<h2 id="trunks-title" class="sr-only">{t('server.nav.trunks')}</h2>
+			<h2 id="trunks-title" class="sr-only">{t('server.nav.providers')}</h2>
 			{#if !loading && !loadError}
 				<div class="list-count" aria-live="polite">
 					<CountLine
@@ -250,7 +250,7 @@
 					{rows}
 					{columns}
 					key={(tr) => tr.id}
-					label={t('server.nav.trunks')}
+					label={t('server.nav.providers')}
 					onrowclick={openRow}
 					loading={loading && !rows.length}
 					loadingText={t('trunks.loading')}

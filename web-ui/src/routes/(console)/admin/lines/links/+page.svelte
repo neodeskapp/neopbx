@@ -226,7 +226,7 @@
 		<EntryTabs area="admin" entry="lines" />
 
 		<section class="section" aria-labelledby="bridges-title">
-			<h2 id="bridges-title" class="sr-only">{t('server.nav.bridges')}</h2>
+			<h2 id="bridges-title" class="sr-only">{t('server.nav.links')}</h2>
 			{#if !loading && !loadError}
 				<div class="list-count" aria-live="polite">
 					<CountLine
@@ -240,7 +240,7 @@
 					{rows}
 					{columns}
 					key={(b) => b.id}
-					label={t('server.nav.bridges')}
+					label={t('server.nav.links')}
 					loading={loading && !rows.length}
 					loadingText={t('bridges.loading')}
 					error={loadError}

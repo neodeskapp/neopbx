@@ -226,7 +226,7 @@
 					{ id: 'settings', label: t('voicemail.tab_server_settings') }
 				]}
 				value={tab}
-				label={t('server.nav.voicemail_boxes')}
+				label={t('server.nav.shared_voicemail')}
 				onchange={(id) => show({ tab: id === 'boxes' ? null : id, page: null })}
 			/>
 		{/if}
@@ -235,7 +235,7 @@
 			<ServerSettings />
 		{:else}
 			<section class="section" aria-labelledby="boxes-title">
-				<h2 id="boxes-title" class="sr-only">{t('server.nav.voicemail_boxes')}</h2>
+				<h2 id="boxes-title" class="sr-only">{t('server.nav.shared_voicemail')}</h2>
 				<Toolbar class="box-filters">
 					{#snippet search()}<SearchField
 							label={t('voicemail.box_search')}
@@ -260,7 +260,7 @@
 					{rows}
 					{columns}
 					key={(b) => b.id}
-					label={t('server.nav.voicemail_boxes')}
+					label={t('server.nav.shared_voicemail')}
 					onrowclick={open}
 					loading={loading && !rows.length}
 					loadingText={t('voicemail.loading_boxes')}
