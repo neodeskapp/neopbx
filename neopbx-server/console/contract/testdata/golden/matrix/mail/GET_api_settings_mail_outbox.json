@@ -70,8 +70,7 @@
   },
   {
    "roles": [
-    "system_admin",
-    "owner"
+    "system_admin"
    ],
    "status": 200,
    "headers": {
@@ -135,6 +134,115 @@
       "limit": 50,
       "offset": 0,
       "total": 3
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "attempts": 1,
+        "created_at": "<time>",
+        "id": "<id>",
+        "kind": "system_alert",
+        "last_error": "",
+        "next_attempt_at": null,
+        "recipient": "it-alerts@fernhill.example",
+        "sent_at": "<time>",
+        "status": "sent",
+        "subject": "NeoPBX: This is a test notification."
+       },
+       {
+        "attempts": 1,
+        "created_at": "<time>",
+        "id": "<id>",
+        "kind": "system_alert",
+        "last_error": "",
+        "next_attempt_at": null,
+        "recipient": "jonas.weber@fernhill.example",
+        "sent_at": "<time>",
+        "status": "sent",
+        "subject": "NeoPBX: This is a test notification."
+       },
+       {
+        "attempts": 1,
+        "created_at": "<time>",
+        "id": "<id>",
+        "kind": "system_alert",
+        "last_error": "",
+        "next_attempt_at": null,
+        "recipient": "clara.fernhill@fernhill.example",
+        "sent_at": "<time>",
+        "status": "sent",
+        "subject": "NeoPBX: This is a test notification."
+       },
+       {
+        "attempts": 8,
+        "created_at": "<time>",
+        "id": "<id>",
+        "kind": "test",
+        "last_error": "550 5.1.1 <it-alt@fernhill.example>: Recipient address rejected",
+        "next_attempt_at": null,
+        "recipient": "it-alt@fernhill.example",
+        "sent_at": null,
+        "status": "failed",
+        "subject": "Test mail from NeoPBX"
+       },
+       {
+        "attempts": 1,
+        "created_at": "<time>",
+        "id": "<id>",
+        "kind": "password_link",
+        "last_error": "",
+        "next_attempt_at": null,
+        "recipient": "katrin.berger@fernhill.example",
+        "sent_at": "<time>",
+        "status": "sent",
+        "subject": "Choose a new password"
+       },
+       {
+        "attempts": 1,
+        "created_at": "<time>",
+        "id": "<id>",
+        "kind": "welcome",
+        "last_error": "",
+        "next_attempt_at": null,
+        "recipient": "lukas.meyer@fernhill.example",
+        "sent_at": "<time>",
+        "status": "sent",
+        "subject": "Your NeoPBX account"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 6
      },
      "success": true
     }
