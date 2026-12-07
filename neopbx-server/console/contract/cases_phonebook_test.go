@@ -49,7 +49,9 @@ func init() {
 			Name: "import", Method: "POST", Path: "/api/phonebook/import",
 			Multipart: []contract.Part{{Field: "file", FileName: "contacts.csv", ContentType: "text/csv", Content: csv}},
 		},
-		contract.Case{Name: "export", Path: "/api/phonebook/export", Query: url.Values{"format": {"vcard"}}},
+		// The file name holds the day of the export
+		contract.Case{Name: "export", Path: "/api/phonebook/export", Query: url.Values{"format": {"vcard"}},
+			VolatileHeaders: []string{"Content-Disposition"}},
 		contract.Case{Name: "export-bad-format", Path: "/api/phonebook/export", Query: url.Values{"format": {"pdf"}}, Roles: contract.Roles("owner")},
 	)
 }
