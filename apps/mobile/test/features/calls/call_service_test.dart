@@ -486,6 +486,16 @@ class _FakeApiCaller implements ApiCaller {
       return null;
     }
     if (method == 'POST' && path == '/api/webcaller/quality') {
+      final map = body as Map<String, Object?>? ?? const {};
+      final dir = map['direction'];
+      if (dir != 'incoming' && dir != 'outgoing') {
+        throw ApiException(
+          ApiFailure.refused,
+          status: 400,
+          code: 'call_quality_invalid',
+          message: 'Invalid direction: $dir',
+        );
+      }
       if (qualityFailuresRemaining > 0) {
         qualityFailuresRemaining--;
         throw const ApiException(ApiFailure.refused, status: 404, code: 'call_quality_no_call', message: 'Not written');
@@ -537,17 +547,45 @@ Future<void> _pumpMicrotasks([int rounds = 6]) async {
 
 void main() {
   group('EmergencyNumbers', () {
-    test('detects universal, country-specific and server extra emergency numbers', () {
-      expect(EmergencyNumbers.isEmergency('112'), isTrue);
-      expect(EmergencyNumbers.isEmergency('110'), isTrue);
-      expect(EmergencyNumbers.isEmergency('911'), isTrue);
-      expect(EmergencyNumbers.isEmergency(' 1 1 2 '), isTrue);
-      expect(EmergencyNumbers.isEmergency('999', countryIso: 'GB'), isTrue);
+    test('detects universal, country-specific, international, prefixed, URI and paused emergency numbers', () {
+      expect(EmergencyNumbers.match('112'), '112');
+      expect(EmergencyNumbers.match('110'), '110');
+      expect(EmergencyNumbers.match('911'), '911');
+      expect(EmergencyNumbers.match(' 1 1 2 '), '112');
+      expect(EmergencyNumbers.match('\u202A+49 112\u202C', countryIso: 'DE'), '112');
+      expect(EmergencyNumbers.match('+49 112', countryIso: 'DE'), '112');
+      expect(EmergencyNumbers.match('+49 (0) 112', countryIso: 'DE'), '112');
+      expect(EmergencyNumbers.match('0049 112', countryIso: 'DE'), '112');
+      expect(EmergencyNumbers.match('011 49 112', countryIso: 'US'), '112');
+      expect(EmergencyNumbers.match('0112', countryIso: 'DE'), '112');
+      expect(EmergencyNumbers.match('0110', countryIso: 'DE'), '110');
+      expect(EmergencyNumbers.match('999', countryIso: 'GB'), '999');
+      expect(EmergencyNumbers.match('0999', countryIso: 'GB'), '999');
+      expect(EmergencyNumbers.match('+44 999', countryIso: 'DE'), '999');
+      expect(EmergencyNumbers.match('+1 911', countryIso: 'DE'), '911');
       expect(EmergencyNumbers.isEmergency('999', countryIso: 'DE'), isFalse);
-      expect(EmergencyNumbers.isEmergency('144', countryIso: 'CH'), isTrue);
-      expect(EmergencyNumbers.isEmergency('000', countryIso: 'AU'), isTrue);
-      expect(EmergencyNumbers.isEmergency('19222', countryIso: 'DE', extraNumbers: const ['19222']), isTrue);
+      expect(EmergencyNumbers.match('144', countryIso: 'CH'), '144');
+      expect(EmergencyNumbers.match('000', countryIso: 'AU'), '000');
+      expect(EmergencyNumbers.match('tel:112'), '112');
+      expect(EmergencyNumbers.match('tel:112;phone-context=+49'), '112');
+      expect(EmergencyNumbers.match('tel:%2B49%20112'), '112');
+      expect(EmergencyNumbers.match('sip:112@pbx.fernhill.example'), '112');
+      expect(EmergencyNumbers.match('sips:+49112@pbx.fernhill.example;user=phone'), '112');
+      expect(EmergencyNumbers.match('callto://112'), '112');
+      expect(EmergencyNumbers.match('112,1'), '112');
+      expect(EmergencyNumbers.match('112;9'), '112');
+      expect(EmergencyNumbers.match('112p4'), '112');
+      expect(EmergencyNumbers.match('112w4'), '112');
+      expect(EmergencyNumbers.match('112 ext 5'), '112');
+      expect(EmergencyNumbers.match('#31#112'), '112');
+      expect(EmergencyNumbers.match('#31#+49 112'), '112');
+      expect(EmergencyNumbers.match('*31#0112'), '112');
+      expect(EmergencyNumbers.match('*67 911'), '911');
+      expect(EmergencyNumbers.match('19222', countryIso: 'DE', extraNumbers: const ['19222']), '19222');
       expect(EmergencyNumbers.isEmergency('+49 30 23125 201', countryIso: 'DE'), isFalse);
+      expect(EmergencyNumbers.isEmergency('+49 30 112000', countryIso: 'DE'), isFalse);
+      expect(EmergencyNumbers.isEmergency('030 112456', countryIso: 'DE'), isFalse);
+      expect(EmergencyNumbers.isEmergency('1120', countryIso: 'DE'), isFalse);
       expect(EmergencyNumbers.isEmergency('201', countryIso: 'DE'), isFalse);
     });
   });
@@ -660,12 +698,19 @@ void main() {
       );
       expect(summary, isNotNull);
       expect(summary!.deviceId, 'dev-1');
-      expect(summary.direction, 'outbound');
+      expect(summary.direction, 'outgoing');
       expect(summary.samples, 2);
       expect(summary.codec, 'opus');
       expect(summary.relayed, isTrue);
       expect(summary.recoveries, 1);
       expect(summary.worst.mos, lessThan(4.0));
+
+      final incomingSummary = tracker.buildSummary(
+        deviceId: 'dev-1',
+        direction: ce.CallDirection.incoming,
+        endedAt: start.add(const Duration(seconds: 6)),
+      );
+      expect(incomingSummary?.direction, 'incoming');
     });
   });
 
@@ -802,20 +847,113 @@ void main() {
       expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
     });
 
-    test('emergency numbers NEVER dial SIP and ALWAYS open the phone dialer with notice', () async {
+    test('emergency numbers NEVER dial SIP across call, transfer, addPerson or car intent in any format', () async {
       final s1 = _system('fernhill');
       callers['fernhill'] = _FakeApiCaller()..emergencyNumbers = const ['110', '112', '19222'];
       await sync([s1]);
 
       await service.call('112');
-      await service.call('110');
+      await service.call('+49 112');
+      await service.call('0112');
+      await service.call('tel:112;phone-context=+49');
+      await service.call('112,1');
+      await service.call('sip:110@pbx.fernhill.example');
+      await service.call('#31#+49 112');
       await service.call('19222');
       await _pumpMicrotasks();
 
-      expect(dialer.openedNumbers, ['112', '110', '19222']);
+      expect(dialer.openedNumbers, ['112', '112', '112', '112', '112', '110', '112', '19222']);
       expect(uas['fernhill']!.dialedTargets, isEmpty);
       expect(telecom.activeCalls, isEmpty);
-      expect(notices.where((n) => n.kind == CallNoticeKind.emergencyHandedToDialer).length, 3);
+      expect(notices.where((n) => n.kind == CallNoticeKind.emergencyHandedToDialer).length, 8);
+
+      // Car / CallKit system-initiated outgoing emergency call also hands off and ends the system call cleanly.
+      telecom.simulateSystemOutgoingCall(callId: 'car-emg-1', handle: '+49 112');
+      await _pumpMicrotasks();
+      expect(dialer.openedNumbers.last, '112');
+      expect(uas['fernhill']!.dialedTargets, isEmpty);
+      expect(telecom.calls['car-emg-1']?.state, tc.FakeCallState.ended);
+
+      // Now place a real call to 201 and test blind transfer, attended transfer and addPerson to emergency numbers.
+      await service.call('201');
+      await _pumpMicrotasks();
+      final activeSession = uas['fernhill']!.sessions.single;
+      await activeSession.simulateRemoteAnswer();
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.active);
+
+      final beforeCount = dialer.openedNumbers.length;
+      service.transfer('+49 112', askFirst: false);
+      await _pumpMicrotasks();
+      service.transfer('0112', askFirst: true);
+      await _pumpMicrotasks();
+      service.addPerson('tel:112;phone-context=+49');
+      await _pumpMicrotasks();
+
+      expect(dialer.openedNumbers.sublist(beforeCount), ['112', '112', '112']);
+      expect(activeSession.lastReferTarget, isNull);
+      expect(uas['fernhill']!.dialedTargets, ['201']);
+      expect(service.current?.consulting, isFalse);
+      expect(service.current?.phase, CallPhase.active);
+    });
+
+    test('cold-start countryIso is awaited before emergency check and car outgoing call binds existing callId', () async {
+      final isoCompleter = Completer<String?>();
+      final delayedDialer = _DelayedCountryPhoneDialer(isoCompleter.future);
+      final localTelecom = tc.FakeTelecom();
+      final localUas = <String, _FakeSipUa>{};
+      final localService = MobileCallService(
+        telecom: localTelecom,
+        permissions: permissions,
+        phoneDialer: delayedDialer,
+        preferences: prefs,
+        connectivity: connectivity,
+        tonePlayer: tones,
+        engineBuilder: (systemId, config) => ce.CallEngine(
+          ce.CallEngineConfig(
+            socketBase: config.socketBase,
+            credentialProvider: config.credentialProvider,
+            iceServerProvider: config.iceServerProvider,
+            connectivityMonitor: config.connectivityMonitor,
+            audioRouteController: config.audioRouteController,
+            noiseSuppressionController: config.noiseSuppressionController,
+            mergeDelegate: config.mergeDelegate,
+            mediaEngine: media,
+            userAgentFactory: (uaCfg) {
+              final ua = _FakeSipUa(uaCfg);
+              localUas[systemId] = ua;
+              return ua;
+            },
+            clock: config.clock,
+            statisticsInterval: const Duration(hours: 1),
+          ),
+        ),
+      );
+      addTearDown(() async {
+        await localService.dispose();
+        await localTelecom.dispose();
+      });
+
+      final s1 = _system('fernhill');
+      await localService.syncSystems(
+        [s1],
+        activeSystemId: 'fernhill',
+        connectionFor: (_) async => _conn(s1, _FakeApiCaller()),
+      );
+      final callFuture = localService.call('999');
+      await Future<void>.delayed(Duration.zero);
+      expect(localUas['fernhill']?.dialedTargets ?? const <String>[], isEmpty);
+      isoCompleter.complete('GB');
+      await callFuture;
+      expect(delayedDialer.openedNumbers, ['999']);
+      expect(localUas['fernhill']?.dialedTargets ?? const <String>[], isEmpty);
+
+      // Normal car / CallKit OutgoingCallStartedEvent reuses existing callId rather than opening a second Telecom call.
+      await _pumpMicrotasks();
+      localTelecom.simulateSystemOutgoingCall(callId: 'car-out-205', handle: '205');
+      await _pumpMicrotasks();
+      expect(localUas['fernhill']!.dialedTargets, ['205']);
+      expect(localTelecom.activeCalls.map((c) => c.callId).toList(), ['car-out-205']);
     });
 
     test('permission denied blocks call cleanly without crashing or placing SIP INVITE', () async {
@@ -1438,5 +1576,159 @@ void main() {
       expect(qualityPosts.length, 3);
       expect(api.qualityFailuresRemaining, 0);
     });
+
+    test('async CallsSwappedEvent after CallHeldEvents, mute echo guard, Bluetooth permission gate, concurrent syncSystems and multi-wake timeout/signout', () async {
+      final s1 = _system('fernhill');
+      final api = _FakeApiCaller()..deviceId = 'dev-app-1';
+      callers['fernhill'] = api;
+
+      // 1. Concurrent syncSystems calls must not create duplicate CallEngines.
+      var uaCreations = 0;
+      final raceTelecom = tc.FakeTelecom();
+      final raceUas = <String, _FakeSipUa>{};
+      final raceService = MobileCallService(
+        telecom: raceTelecom,
+        permissions: permissions,
+        phoneDialer: dialer,
+        preferences: prefs,
+        connectivity: connectivity,
+        tonePlayer: tones,
+        wakeRegistrationTimeout: const Duration(milliseconds: 200),
+        expectedTakeTimeout: const Duration(milliseconds: 60),
+        engineBuilder: (systemId, config) => ce.CallEngine(
+          ce.CallEngineConfig(
+            socketBase: config.socketBase,
+            credentialProvider: config.credentialProvider,
+            iceServerProvider: config.iceServerProvider,
+            connectivityMonitor: config.connectivityMonitor,
+            audioRouteController: config.audioRouteController,
+            noiseSuppressionController: config.noiseSuppressionController,
+            mergeDelegate: config.mergeDelegate,
+            mediaEngine: media,
+            userAgentFactory: (uaCfg) {
+              uaCreations++;
+              final ua = _FakeSipUa(uaCfg);
+              raceUas[systemId] = ua;
+              return ua;
+            },
+            clock: config.clock,
+            statisticsInterval: const Duration(hours: 1),
+          ),
+        ),
+      );
+      addTearDown(() async {
+        await raceService.dispose();
+        await raceTelecom.dispose();
+      });
+
+      await Future.wait([
+        raceService.syncSystems(
+          [s1],
+          activeSystemId: 'fernhill',
+          connectionFor: (_) async {
+            await Future<void>.delayed(const Duration(milliseconds: 10));
+            return _conn(s1, api);
+          },
+        ),
+        raceService.syncSystems(
+          [s1],
+          activeSystemId: 'fernhill',
+          connectionFor: (_) async {
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+            return _conn(s1, api);
+          },
+        ),
+      ]);
+      await _pumpMicrotasks();
+      expect(uaCreations, 1);
+
+      // 2. Two concurrent push wakes + wake timeout cleanup.
+      await raceTelecom.reportIncomingCall(const tc.IncomingCallRequest(callId: 'prov-a', handle: 'Incoming call'));
+      await raceTelecom.reportIncomingCall(const tc.IncomingCallRequest(callId: 'prov-b', handle: 'Incoming call'));
+      final wakeResults = await Future.wait([
+        raceService.handleWake(callId: 'wake-a', systemId: 'fernhill', provisionalCallId: 'prov-a'),
+        raceService.handleWake(callId: 'wake-b', systemId: 'fernhill', provisionalCallId: 'prov-b'),
+      ]);
+      expect(wakeResults.every((r) => r.accepted), isTrue);
+
+      // Arrive wake-a immediately; let wake-b time out and verify prov-b is dismissed in Telecom!
+      final wakeASession = raceUas['fernhill']!.simulateIncoming(number: '201', takeCallId: 'wake-a');
+      await _pumpMicrotasks();
+      expect(wakeASession.answered, isTrue);
+      expect(raceTelecom.calls['prov-a']?.state, tc.FakeCallState.active);
+
+      await Future<void>.delayed(const Duration(milliseconds: 90));
+      await _pumpMicrotasks();
+      expect(raceTelecom.calls['prov-b']?.state, tc.FakeCallState.ended);
+      expect(raceTelecom.calls['prov-b']?.endReason, tc.TelecomEndReason.failed);
+
+      // 3. Asynchronous CallsSwappedEvent arriving AFTER CallHeldEvents settled (real iOS/Android IPC order).
+      raceService.addPerson('203');
+      await _pumpMicrotasks();
+      final sB = raceUas['fernhill']!.sessions.last;
+      await sB.simulateRemoteAnswer();
+      await _pumpMicrotasks();
+      expect(raceService.current?.party.number, '203');
+      expect(raceService.current?.onHoldCall?.number, '201');
+
+      final tid203 = raceTelecom.activeCalls.firstWhere((c) => c.handle == '203').callId;
+      raceTelecom.simulateSystemHold(tid203, held: true);
+      await _pumpMicrotasks();
+      raceTelecom.simulateSystemHold('prov-a', held: false);
+      await _pumpMicrotasks();
+      expect(raceService.current?.party.number, '201');
+      // Now emit CallsSwappedEvent on a later turn as native CallKit does: must NOT swap back to 203!
+      final reInvitesBefore = wakeASession.sentReInvites.length + sB.sentReInvites.length;
+      raceTelecom.simulateSystemSwap(activeCallId: tid203, heldCallId: 'prov-a');
+      await _pumpMicrotasks();
+      expect(raceService.current?.party.number, '201');
+      expect(raceService.current?.onHoldCall?.number, '203');
+      expect(wakeASession.sentReInvites.length + sB.sentReInvites.length, reInvitesBefore);
+
+      // 4. Rapid setMuted(true) -> setMuted(false) does not get stuck muted by echoed CallMutedEvent(true).
+      raceService.setMuted(true);
+      raceService.setMuted(false);
+      await _pumpMicrotasks();
+      expect(raceService.current?.muted, isFalse);
+
+      // 5. Bluetooth route selection gates on BLUETOOTH_CONNECT only (not notifications) and aborts if denied.
+      raceTelecom.simulateAudioRoutes(const [
+        tc.AudioRoute(id: 'earpiece', name: 'Earpiece', type: tc.TelecomAudioRouteType.earpiece, isCurrent: true),
+        tc.AudioRoute(id: 'bt-1', name: 'Headset', type: tc.TelecomAudioRouteType.bluetooth, isCurrent: false),
+      ]);
+      await _pumpMicrotasks();
+      permissions.bluetooth = PermissionState.notDetermined;
+      permissions.requestBluetoothResult = PermissionState.denied;
+      final askedKinds = <CallPermissionKind>[];
+      raceService.onRequestPermission = (kind) async {
+        askedKinds.add(kind);
+        return true;
+      };
+      raceService.setAudioRoute('bt-1');
+      await _pumpMicrotasks();
+      expect(askedKinds, [CallPermissionKind.bluetooth]);
+      expect(permissions.requestedBluetoothCount, 1);
+      expect(permissions.requestedNotificationsCount, 0);
+      expect(raceService.audioBridge.currentTelecomRoute?.id, 'earpiece');
+    });
   });
+}
+
+class _DelayedCountryPhoneDialer implements PhoneDialer {
+  _DelayedCountryPhoneDialer(this._isoFuture);
+
+  final Future<String?> _isoFuture;
+  final List<String> openedNumbers = <String>[];
+
+  @override
+  Future<bool> openDialer(String number) async {
+    openedNumbers.add(number);
+    return true;
+  }
+
+  @override
+  Future<String?> countryIso() => _isoFuture;
+
+  @override
+  Future<String> deviceModel() async => 'iPhone';
 }

@@ -834,6 +834,10 @@ class AppPermissionsPlugin: NSObject, FlutterPlugin {
           result(granted ? "granted" : "denied")
         }
       }
+    case "bluetoothStatus", "requestBluetooth":
+      // iOS routes call audio to paired Bluetooth headsets via AVAudioSession /
+      // CallKit without requiring NSBluetoothAlwaysUsageDescription.
+      result("granted")
     case "openAppSettings":
       guard let url = URL(string: UIApplication.openSettingsURLString) else {
         result(false)

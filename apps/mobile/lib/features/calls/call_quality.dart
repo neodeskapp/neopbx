@@ -241,7 +241,7 @@ class CallQualityTracker {
 
     return api.CallQualityReport(
       deviceId: deviceId,
-      direction: direction == CallDirection.incoming ? 'inbound' : 'outbound',
+      direction: direction == CallDirection.incoming ? 'incoming' : 'outgoing',
       durationMs: durationMs,
       samples: n,
       codec: _lastCodec,

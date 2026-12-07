@@ -13,13 +13,15 @@ enum PermissionState {
   denied,
 }
 
-/// Checks and asks for microphone and notification permissions and opens the
-/// phone's settings for NeoPBX.
+/// Checks and asks for microphone, notification and Bluetooth permissions and
+/// opens the phone's settings for NeoPBX.
 abstract interface class AppPermissions {
   Future<PermissionState> microphoneStatus();
   Future<PermissionState> requestMicrophone();
   Future<PermissionState> notificationsStatus();
   Future<PermissionState> requestNotifications();
+  Future<PermissionState> bluetoothStatus();
+  Future<PermissionState> requestBluetooth();
   Future<bool> openAppSettings();
 }
 
@@ -41,6 +43,12 @@ class PlatformAppPermissions implements AppPermissions {
 
   @override
   Future<PermissionState> requestNotifications() => _invokeState('requestNotifications');
+
+  @override
+  Future<PermissionState> bluetoothStatus() => _invokeState('bluetoothStatus');
+
+  @override
+  Future<PermissionState> requestBluetooth() => _invokeState('requestBluetooth');
 
   @override
   Future<bool> openAppSettings() async {
@@ -77,17 +85,22 @@ class FakeAppPermissions implements AppPermissions {
   FakeAppPermissions({
     this.microphone = PermissionState.granted,
     this.notifications = PermissionState.granted,
+    this.bluetooth = PermissionState.granted,
     this.requestMicrophoneResult = PermissionState.granted,
     this.requestNotificationsResult = PermissionState.granted,
+    this.requestBluetoothResult = PermissionState.granted,
   });
 
   PermissionState microphone;
   PermissionState notifications;
+  PermissionState bluetooth;
   PermissionState requestMicrophoneResult;
   PermissionState requestNotificationsResult;
+  PermissionState requestBluetoothResult;
   int openedSettingsCount = 0;
   int requestedMicrophoneCount = 0;
   int requestedNotificationsCount = 0;
+  int requestedBluetoothCount = 0;
 
   @override
   Future<PermissionState> microphoneStatus() async => microphone;
@@ -107,6 +120,16 @@ class FakeAppPermissions implements AppPermissions {
     requestedNotificationsCount++;
     notifications = requestNotificationsResult;
     return notifications;
+  }
+
+  @override
+  Future<PermissionState> bluetoothStatus() async => bluetooth;
+
+  @override
+  Future<PermissionState> requestBluetooth() async {
+    requestedBluetoothCount++;
+    bluetooth = requestBluetoothResult;
+    return bluetooth;
   }
 
   @override

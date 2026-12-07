@@ -19,10 +19,19 @@ void main() {
     expect(formatNumber('+'), '+');
   });
 
-  test('a pasted number loses its decoration and the trunk prefix', () {
+  test('a pasted number loses its decoration, URI parameters, pause suffixes and trunk prefix', () {
     expect(normalizePastedNumber('+49 (0)30 231 25-000'), '+493023125000');
     expect(normalizePastedNumber('0049 30 23125 417'), '+493023125417');
     expect(normalizePastedNumber('tel 030/23125-417'), '03023125417');
+    expect(normalizePastedNumber('tel:112;phone-context=+49'), '112');
+    expect(normalizePastedNumber('tel:%2B49%20112'), '+49112');
+    expect(normalizePastedNumber('sip:112@pbx.fernhill.example'), '112');
+    expect(normalizePastedNumber('112,9'), '112');
+    expect(normalizePastedNumber('112;9'), '112');
+    expect(normalizePastedNumber('112p9'), '112');
+    expect(normalizePastedNumber('112w9'), '112');
+    expect(normalizePastedNumber('#31#+49 112'), '#31#+49112');
+    expect(normalizePastedNumber('\u202A+49 112\u202C'), '+49112');
     expect(normalizePastedNumber('Lea Brandt'), 'Lea Brandt');
   });
 

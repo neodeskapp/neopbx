@@ -47,38 +47,231 @@ class EmergencyNumbers {
     'VN': {'113', '114', '115'},
   };
 
-  /// Strips spaces, hyphens, dots, slashes and parentheses, keeping digits and
-  /// a leading `+` (if present) or `*`/`#`.
+  /// ITU-T E.164 country calling codes mapped to ISO 3166-1 alpha-2 countries
+  /// in [byCountry] (empty list for other valid calling codes, which still
+  /// match [universal] and [extraNumbers]).
+  static const Map<String, List<String>> _callingCodes = {
+    '1': ['US', 'CA'],
+    '20': [],
+    '212': [],
+    '213': [],
+    '216': [],
+    '234': [],
+    '254': [],
+    '27': [],
+    '30': [],
+    '31': ['NL'],
+    '32': ['BE'],
+    '33': ['FR'],
+    '34': ['ES'],
+    '351': ['PT'],
+    '352': [],
+    '353': ['IE'],
+    '354': [],
+    '356': [],
+    '357': [],
+    '358': ['FI'],
+    '359': [],
+    '36': ['HU'],
+    '370': [],
+    '371': [],
+    '372': [],
+    '380': ['UA'],
+    '381': [],
+    '385': [],
+    '386': [],
+    '39': ['IT'],
+    '40': ['RO'],
+    '41': ['CH'],
+    '420': ['CZ'],
+    '421': [],
+    '43': ['AT'],
+    '44': ['GB'],
+    '45': ['DK'],
+    '46': ['SE'],
+    '47': ['NO'],
+    '48': ['PL'],
+    '49': ['DE'],
+    '51': [],
+    '52': [],
+    '54': [],
+    '55': ['BR'],
+    '56': [],
+    '57': [],
+    '60': [],
+    '61': ['AU'],
+    '62': ['ID'],
+    '63': [],
+    '64': ['NZ'],
+    '65': [],
+    '66': ['TH'],
+    '7': [],
+    '81': ['JP'],
+    '82': ['KR'],
+    '84': ['VN'],
+    '852': [],
+    '86': ['CN'],
+    '886': ['TW'],
+    '90': ['TR'],
+    '91': ['IN'],
+    '92': [],
+    '94': [],
+    '966': [],
+    '971': [],
+    '972': [],
+  };
+
+  static final RegExp _bidiControls = RegExp(r'[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]');
+  static final RegExp _uriScheme = RegExp(r'^(tel|callto|sip|sips):(?://)?', caseSensitive: false);
+  static final RegExp _trunkZeroInParens = RegExp(r'^(\+|00)(\d{1,3})\s*\(0\)');
+  static final RegExp _postDialSuffix = RegExp(r'[,;]|(?<=\d)\s*(?:[pPwWxX]|ext\.?(?:\s|$))');
+  static final RegExp _leadingServicePrefixes = RegExp(r'^(?:\s*(?:#31#|\*31#|\*67|\*82)\s*)+');
+
+  /// Extracts the primary dialled destination from [input], stripping URI
+  /// schemes (`tel:`, `sip:`, `sips:`, `callto:`), SIP `@domain` hosts, URI
+  /// parameters, post-dial DTMF pause/wait suffixes (`,`, `;`, `p`, `w`),
+  /// caller-ID service prefixes (`#31#`, `*31#`, `*67`, `*82`), national `(0)`
+  /// trunk markers, spaces and punctuation.
   static String normalize(String input) {
-    final trimmed = input.trim();
-    if (trimmed.isEmpty) return '';
+    var s = input.replaceAll(_bidiControls, '').trim();
+    if (s.isEmpty) return '';
+
+    final schemeMatch = _uriScheme.firstMatch(s);
+    if (schemeMatch != null) {
+      final scheme = schemeMatch.group(1)!.toLowerCase();
+      s = s.substring(schemeMatch.end);
+      final queryIdx = s.indexOf('?');
+      if (queryIdx >= 0) s = s.substring(0, queryIdx);
+      final semiIdx = s.indexOf(';');
+      if (semiIdx >= 0) s = s.substring(0, semiIdx);
+      if (scheme == 'sip' || scheme == 'sips') {
+        final atIdx = s.indexOf('@');
+        if (atIdx >= 0) s = s.substring(0, atIdx);
+      }
+      s = _percentDecode(s).replaceAll(_bidiControls, '').trim();
+    }
+
+    final pauseMatch = _postDialSuffix.firstMatch(s);
+    if (pauseMatch != null) {
+      s = s.substring(0, pauseMatch.start).trim();
+    }
+
+    s = s.replaceFirst(_leadingServicePrefixes, '').trim();
+    s = s.replaceFirstMapped(_trunkZeroInParens, (m) => '${m[1]}${m[2]}');
+
     final buf = StringBuffer();
-    for (var i = 0; i < trimmed.length; i++) {
-      final ch = trimmed[i];
-      if (ch == '+' && buf.isEmpty) {
+    var allowPlus = true;
+    for (var i = 0; i < s.length; i++) {
+      final ch = s[i];
+      final code = ch.codeUnitAt(0);
+      final isDigit = code >= 0x30 && code <= 0x39;
+      if (ch == '+' && allowPlus) {
+        buf.write('+');
+        allowPlus = false;
+      } else if (isDigit) {
         buf.write(ch);
-      } else if ((ch.codeUnitAt(0) >= 0x30 && ch.codeUnitAt(0) <= 0x39) || ch == '*' || ch == '#') {
+        allowPlus = false;
+      } else if (ch == '*' || ch == '#') {
         buf.write(ch);
+        allowPlus = false;
       }
     }
     return buf.toString();
   }
 
+  /// Returns the canonical emergency short code (such as `'112'` or `'911'`)
+  /// when [input] represents an emergency number under any formatting, URI
+  /// wrapper, international prefix (`+49 112`, `0049 112`), outside-line `0`
+  /// prefix (`0112`), service prefix (`#31#112`) or pause suffix (`112,1`), or
+  /// `null` when [input] is not an emergency number.
+  static String? match(String input, {String? countryIso, Iterable<String> extraNumbers = const <String>[]}) {
+    final cleaned = normalize(input);
+    if (cleaned.isEmpty) return null;
+
+    final iso = _cleanIso(countryIso);
+    final extras = <String>{
+      for (final raw in extraNumbers)
+        if (normalize(raw).isNotEmpty) normalize(raw),
+    };
+    final localAllowed = _allowedForCountry(iso, extras);
+
+    // 1. Direct short-code match (e.g. "112", "911", "000" in AU, "091" in ES).
+    if (localAllowed.contains(cleaned)) {
+      return cleaned;
+    }
+
+    // 2. Outside-line leading '0' prefix (e.g. "0112" -> "112", "0110" -> "110").
+    // NeoPBX internal extensions never start with '0'.
+    if (cleaned.startsWith('0') && cleaned.length > 1) {
+      final withoutZero = cleaned.substring(1);
+      if (localAllowed.contains(withoutZero)) {
+        return withoutZero;
+      }
+    }
+
+    // 3. International format: +<CC><number>, 00<CC><number>, or 011<CC><number>.
+    String? intlDigits;
+    if (cleaned.startsWith('+')) {
+      intlDigits = cleaned.substring(1);
+    } else if (cleaned.startsWith('00') && cleaned.length > 2) {
+      intlDigits = cleaned.substring(2);
+    } else if (cleaned.startsWith('011') && cleaned.length > 3) {
+      intlDigits = cleaned.substring(3);
+    }
+
+    if (intlDigits != null && intlDigits.isNotEmpty) {
+      for (final ccLen in const [3, 2, 1]) {
+        if (intlDigits.length <= ccLen) continue;
+        final cc = intlDigits.substring(0, ccLen);
+        final countries = _callingCodes[cc];
+        if (countries == null) continue;
+        final national = intlDigits.substring(ccLen);
+        final ccAllowed = <String>{
+          ...universal,
+          ...extras,
+          if (iso != null && countries.contains(iso) && byCountry[iso] != null) ...byCountry[iso]!,
+          for (final c in countries)
+            if (byCountry[c] != null) ...byCountry[c]!,
+        };
+        if (ccAllowed.contains(national)) {
+          return national;
+        }
+        // Trunk '0' after country code (e.g. "+49 0112" -> "112").
+        if (national.startsWith('0') && national.length > 1) {
+          final stripped = national.substring(1);
+          if (ccAllowed.contains(stripped)) {
+            return stripped;
+          }
+        }
+      }
+    }
+
+    return null;
+  }
+
   /// True when [input] matches an emergency number for [countryIso] or any
   /// server-configured [extraNumbers].
-  static bool isEmergency(String input, {String? countryIso, Iterable<String> extraNumbers = const <String>[]}) {
-    final cleaned = normalize(input);
-    if (cleaned.isEmpty || cleaned.startsWith('+')) return false;
-    if (universal.contains(cleaned)) return true;
-    final iso = countryIso?.trim().toUpperCase();
-    if (iso != null && iso.length == 2) {
-      final countrySet = byCountry[iso];
-      if (countrySet != null && countrySet.contains(cleaned)) return true;
+  static bool isEmergency(String input, {String? countryIso, Iterable<String> extraNumbers = const <String>[]}) =>
+      match(input, countryIso: countryIso, extraNumbers: extraNumbers) != null;
+
+  static String? _cleanIso(String? countryIso) {
+    final trimmed = countryIso?.trim().toUpperCase();
+    if (trimmed == null || trimmed.length != 2) return null;
+    return trimmed;
+  }
+
+  static Set<String> _allowedForCountry(String? iso, Set<String> extras) => <String>{
+    ...universal,
+    if (iso != null && byCountry[iso] != null) ...byCountry[iso]!,
+    ...extras,
+  };
+
+  static String _percentDecode(String value) {
+    if (!value.contains('%')) return value;
+    try {
+      return Uri.decodeComponent(value);
+    } on ArgumentError {
+      return value;
     }
-    for (final raw in extraNumbers) {
-      final norm = normalize(raw);
-      if (norm.isNotEmpty && norm == cleaned) return true;
-    }
-    return false;
   }
 }
