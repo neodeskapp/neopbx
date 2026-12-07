@@ -1,11 +1,22 @@
+const _maxPasteChars = 4096;
+const _maxSmartPasteRawChars = 320;
+
 final _nonDialChars = RegExp(r'[^\d+*#]');
 final _hasDigit = RegExp(r'\d');
-final _bidiControls = RegExp(r'[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]');
+final _rloOverride = RegExp(r'\u202E');
+final _bidiControls = RegExp(r'[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\uFFF9-\uFFFB]');
+final _unicodeDashes = RegExp(r'[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]');
+final _unicodeSpaces = RegExp(r'[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]');
+final _nonAsciiNumber = RegExp(r'(?![0-9])\p{N}', unicode: true);
 final _leadingServiceCode = RegExp(r'^(?:#31#|\*31#|\*67|\*82)+');
 final _trunkPrefix = RegExp(r'^(\+\d{1,3})\s*\(0\)');
 final _internationalDoubleZero = RegExp(r'^00(?=[1-9]\d[\d\s\-()/.]*\d)');
 final _pastedUriScheme = RegExp(r'^(tel|callto|sip|sips):(?://)?', caseSensitive: false);
-final _embeddedPhoneUri = RegExp(r'(?<![\w])(tel|callto|sip|sips):(?://)?[^\s<>)"\x27]+', caseSensitive: false);
+final _embeddedPhoneUri = RegExp(
+  r'(?<![\p{L}\p{N}\p{M}_])(tel|callto|sip|sips):(?://)?[^\s<>)"\x27]+',
+  caseSensitive: false,
+  unicode: true,
+);
 final _pastedPostDial = RegExp(r'[,;]|(?<=\d)\s*(?:[pPwWxX]|ext\.?(?:\s|$))');
 final _leadingPhoneLabel = RegExp(
   r'^(?:tel(?:ephone|efon)?|phone|call|fax|mob(?:ile)?)\.?\s*:?\s+',
@@ -15,13 +26,21 @@ final _directPhoneChars = RegExp(r'^[\d\s+*#()\-/.]+$');
 final _nonPhoneDisplayChars = RegExp(r'[^\d\s+()\-/.]');
 final _nonNumberChars = RegExp(r'[^\d+]');
 final _plainNumber = RegExp(r'^\+?\d+$');
-final _urlPattern = RegExp(r'(?:https?|ftp)://\S+|\bwww\.\S+', caseSensitive: false);
-final _emailPattern = RegExp(r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}');
+final _urlPattern = RegExp(
+  r'(?<![A-Za-z0-9+.-])(?!tel:|callto:|sip:|sips:)[A-Za-z][A-Za-z0-9+.-]*://\S+'
+  r'|\b(?:mailto|javascript|data|blob|about):\S+'
+  r'|\bwww\.\S+'
+  r'|(?<![A-Za-z0-9.@_-])(?:[A-Za-z0-9-]+\.){1,32}[A-Za-z]{2,24}(?::\d{1,5})?(?:[/?#]\S*)',
+  caseSensitive: false,
+);
+final _emailPattern = RegExp(
+  r'(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,128}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}\b',
+);
 final _isoDatePattern = RegExp(r'\b\d{4}-\d{1,2}-\d{1,2}(?:[T\s]\d{1,2}:\d{2}(?::\d{2})?)?\b');
 final _dottedOrSlashedDate = RegExp(r'\b(?:\d{1,2}[./]\d{1,2}[./]\d{2,4}|\d{4}[./]\d{1,2}[./]\d{1,2})\b');
 final _dashedDate = RegExp(r'^\d{1,2}-\d{1,2}-\d{2,4}$');
 final _timePattern = RegExp(r'\b\d{1,2}:\d{2}(?::\d{2})?\b');
-final _ipv4Pattern = RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b');
+final _ipv4Pattern = RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?(?:/\S*)?');
 final _currencyOrPercent = RegExp(
   r'(?:[$€£¥]\s*\d+(?:[.,]\d{1,2})?|\b\d+(?:[.,]\d{1,2})\s*(?:[$€£¥%]|EUR|USD|GBP|CHF)\b)',
   caseSensitive: false,
@@ -29,9 +48,56 @@ final _currencyOrPercent = RegExp(
 final _decimalNumber = RegExp(r'^\d+[.,]\d{1,2}$');
 final _semverLike = RegExp(r'^v?\d{1,3}\.\d{1,3}\.\d{1,3}$', caseSensitive: false);
 final _sentenceCandidate = RegExp(
-  r'(?<![\w@])(?:(?:#31#|\*31#|\*67|\*82)\s*)?(?:\+\d{1,3}(?:\s*\(0\))?|\(\d{1,5}\)|\d)[\d\s\-()/.]{1,28}\d(?![\w])',
+  r'(?<![\p{L}\p{N}\p{M}_@])(?:(?:#31#|\*31#|\*67|\*82)\s*)?(?:\+\d{1,3}(?:\s*\(0\))?|\(\d{1,5}\)|\d)[\d\s\-()/.]{1,28}\d(?![\p{L}\p{N}\p{M}_])',
+  unicode: true,
 );
-const _proseEmergencyNumbers = {'110', '112', '911', '999', '000', '118', '117', '144', '122', '133'};
+final _precedingMixedAlnum = RegExp(r'(?:\+\s*)?(?:\d[\p{L}]|[\p{L}]\d)[\p{L}\d]*[\s\-()/.]*$', unicode: true);
+const _proseEmergencyNumbers = {
+  '000',
+  '061',
+  '080',
+  '091',
+  '092',
+  '100',
+  '101',
+  '102',
+  '103',
+  '104',
+  '105',
+  '107',
+  '108',
+  '110',
+  '111',
+  '112',
+  '113',
+  '114',
+  '115',
+  '117',
+  '118',
+  '119',
+  '120',
+  '122',
+  '133',
+  '142',
+  '144',
+  '150',
+  '155',
+  '158',
+  '190',
+  '191',
+  '192',
+  '193',
+  '199',
+  '911',
+  '997',
+  '998',
+  '999',
+  '1414',
+  '1669',
+};
+
+String _sanitizePasteText(String raw) =>
+    raw.replaceAll(_bidiControls, '').replaceAll(_unicodeDashes, '-').replaceAll(_unicodeSpaces, ' ').trim();
 
 /// The characters a dial string keeps: digits, a leading plus (or plus right
 /// after a service prefix such as `#31#`), star and hash.
@@ -109,7 +175,10 @@ String _cleanDialChunk(String text) {
 String? _unwrapPhoneUri(String uriText) {
   final schemeMatch = _pastedUriScheme.firstMatch(uriText);
   if (schemeMatch == null) return null;
+  final prefix = uriText.substring(0, schemeMatch.end);
   final scheme = schemeMatch.group(1)!.toLowerCase();
+  // RFC 3966 tel: URIs have no // authority component.
+  if (scheme == 'tel' && prefix.endsWith('//')) return null;
   var body = uriText.substring(schemeMatch.end);
   final queryIdx = body.indexOf('?');
   if (queryIdx >= 0) body = body.substring(0, queryIdx);
@@ -126,8 +195,10 @@ String? _unwrapPhoneUri(String uriText) {
       // Keep undecoded text when percent escapes are malformed.
     }
   }
-  body = body.replaceAll(_bidiControls, '').trim();
-  return body.isEmpty ? null : body;
+  if (body.contains(_rloOverride)) return null;
+  body = _sanitizePasteText(body);
+  if (body.isEmpty || _nonAsciiNumber.hasMatch(body)) return null;
+  return body;
 }
 
 bool _looksLikeNonPhoneToken(String token) {
@@ -152,10 +223,14 @@ String? _validateDirectChunk(
   required int maxDigits,
   bool allowShortEmergency = true,
 }) {
-  var body = raw.replaceAll(_bidiControls, '').trim();
-  if (body.isEmpty) return null;
-  final unwrapped = _unwrapPhoneUri(body);
-  if (unwrapped != null) body = unwrapped;
+  if (raw.contains(_rloOverride)) return null;
+  var body = _sanitizePasteText(raw);
+  if (body.isEmpty || _nonAsciiNumber.hasMatch(body)) return null;
+  if (_pastedUriScheme.hasMatch(body)) {
+    final unwrapped = _unwrapPhoneUri(body);
+    if (unwrapped == null) return null;
+    body = unwrapped;
+  }
   body = body.replaceFirst(_leadingPhoneLabel, '').trim();
   final pauseMatch = _pastedPostDial.firstMatch(body);
   if (pauseMatch != null) {
@@ -174,25 +249,27 @@ String? _validateDirectChunk(
 }
 
 String? _extractFromSentence(String raw, {required bool strictSmartPaste}) {
-  // Check for an embedded tel:/callto:/sip: URI first.
-  final uriMatch = _embeddedPhoneUri.firstMatch(raw);
-  if (uriMatch != null) {
+  // Scrub web/app URLs, bare host/path URLs, emails and IPs BEFORE checking for
+  // embedded tel:/sip: URIs so a number hidden inside a URL query or path is
+  // never extracted.
+  var scrubbed = raw.replaceAll(_urlPattern, ' ').replaceAll(_emailPattern, ' ').replaceAll(_ipv4Pattern, ' ');
+
+  for (final uriMatch in _embeddedPhoneUri.allMatches(scrubbed)) {
     final fromUri = _validateDirectChunk(uriMatch.group(0)!, minDigits: strictSmartPaste ? 3 : 2, maxDigits: 18);
     if (fromUri != null) return fromUri;
   }
 
-  final scrubbed = raw
-      .replaceAll(_urlPattern, ' ')
-      .replaceAll(_emailPattern, ' ')
+  scrubbed = scrubbed
       .replaceAll(_isoDatePattern, ' ')
       .replaceAll(_dottedOrSlashedDate, ' ')
       .replaceAll(_timePattern, ' ')
-      .replaceAll(_ipv4Pattern, ' ')
       .replaceAll(_currencyOrPercent, ' ');
 
   String? best;
   var bestScore = -1;
   for (final m in _sentenceCandidate.allMatches(scrubbed)) {
+    final before = scrubbed.substring(0, m.start);
+    if (_precedingMixedAlnum.hasMatch(before)) continue;
     final token = m.group(0)!.replaceAll(RegExp(r'[\s\-()/.]+$'), '').trim();
     if (token.isEmpty || _looksLikeNonPhoneToken(token)) continue;
     final cleaned = _cleanDialChunk(token);
@@ -222,13 +299,20 @@ String? _extractFromSentence(String raw, {required bool strictSmartPaste}) {
 /// extensions (`202`), and returns null when the clipboard does not hold a
 /// phone number.
 String? extractPastedPhoneNumber(String raw) {
-  final cleaned = raw.replaceAll(_bidiControls, '').trim();
-  if (cleaned.isEmpty || !_hasDigit.hasMatch(cleaned)) return null;
+  if (raw.length > _maxPasteChars || raw.contains(_rloOverride)) return null;
+  final cleaned = _sanitizePasteText(raw);
+  if (cleaned.isEmpty || _nonAsciiNumber.hasMatch(cleaned) || !_hasDigit.hasMatch(cleaned)) return null;
   if (_urlPattern.stringMatch(cleaned) == cleaned || _emailPattern.stringMatch(cleaned) == cleaned) {
     return null;
   }
   final direct = _validateDirectChunk(cleaned, minDigits: 2, maxDigits: 18);
   if (direct != null) return direct;
+  // A standalone tel:/callto:/sip:/sips: URI whose target is not a valid phone
+  // number (for example sip:alice@pbx.example:5060/03023125417) must not fall
+  // back to scraping digits out of its host or path.
+  if (_pastedUriScheme.hasMatch(cleaned) && !cleaned.contains(' ')) {
+    return null;
+  }
   // If the entire string is only digits/phone punctuation and failed direct
   // validation (e.g. a date, IPv4 address, decimal, or 24-digit tracking ID),
   // refuse it instead of extracting a fragment.
@@ -243,8 +327,11 @@ String? extractPastedPhoneNumber(String raw) {
 /// years or counts, while recognizing phone numbers, `tel:` links and
 /// standalone emergency numbers.
 String? extractSmartPastePhoneNumber(String raw) {
-  final cleaned = raw.replaceAll(_bidiControls, '').trim();
-  if (cleaned.isEmpty || cleaned.length > 160 || !_hasDigit.hasMatch(cleaned)) return null;
+  if (raw.length > _maxSmartPasteRawChars || raw.contains(_rloOverride)) return null;
+  final cleaned = _sanitizePasteText(raw);
+  if (cleaned.isEmpty || cleaned.length > 160 || _nonAsciiNumber.hasMatch(cleaned) || !_hasDigit.hasMatch(cleaned)) {
+    return null;
+  }
   if (_urlPattern.stringMatch(cleaned) == cleaned || _emailPattern.stringMatch(cleaned) == cleaned) {
     return null;
   }

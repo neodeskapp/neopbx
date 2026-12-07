@@ -94,4 +94,56 @@ void main() {
     expect(extractSmartPastePhoneNumber('Order 202'), isNull);
     expect(extractSmartPastePhoneNumber('${'x' * 150} 030 23125 417'), isNull);
   });
+
+  test('extractPastedPhoneNumber handles Unicode formatting and refuses hostile input', () {
+    // Legitimate Unicode bidi marks (iOS/Android LRE..PDF, LRI..PDI, ALM) and non-breaking hyphens/spaces.
+    expect(extractPastedPhoneNumber('\u061C+49\u061C 30\u00A023125\u2011417'), '+493023125417');
+    expect(extractPastedPhoneNumber('\u2066030\u202F23125\u2013417\u2069'), '03023125417');
+
+    // Very long input and regex-backtracking payloads finish instantly and return null.
+    final sw = Stopwatch()..start();
+    expect(extractPastedPhoneNumber('${'a' * 100000}030 23125 417'), isNull);
+    expect(extractPastedPhoneNumber('${'a.' * 2000}1'), isNull);
+    expect(extractSmartPastePhoneNumber('${'a' * 100000}030 23125 417'), isNull);
+    expect(sw.elapsedMilliseconds, lessThan(200));
+
+    // Right-to-left override (RLO) visual digit-order spoofing is refused.
+    expect(extractPastedPhoneNumber('\u202E714 52132 030\u202C'), isNull);
+    expect(extractSmartPastePhoneNumber('\u202E714 52132 030\u202C'), isNull);
+
+    // Lookalike digits from other scripts and letter homoglyphs never spoof or truncate a number.
+    for (final spoof in const [
+      '٠٣٠ ٢٣١٢٥ ٤١٧', // Arabic-Indic
+      '۰۳۰ ۲۳۱۲۵ ۴۱۷', // Extended Arabic-Indic
+      '०३० २३१२५ ४१७', // Devanagari
+      '０３０ ２３１２５ ４１７', // Fullwidth
+      '𝟎𝟑𝟎 𝟐𝟑𝟏𝟐𝟓 𝟒𝟏𝟕', // Mathematical bold
+      '+49 3٥ 23125 417', // Arabic-Indic 5 spoofing 0 mid-number
+      '+49 3৪ 23125 417', // Bengali 4 spoofing 8 mid-number
+      '+４9 30 23125 417', // Fullwidth 4 mixed with ASCII
+      'О30 23125 417', // Cyrillic capital O lookalike for 0
+      '+49 3O 23125 417', // Latin O lookalike for 0 mid-number
+      '030 23I25 417', // Latin I lookalike for 1 mid-number
+    ]) {
+      expect(extractPastedPhoneNumber(spoof), isNull, reason: 'must refuse lookalike input "$spoof"');
+      expect(extractSmartPastePhoneNumber(spoof), isNull, reason: 'smart paste must refuse "$spoof"');
+    }
+
+    // Numbers hidden inside URLs (queries, fragments, non-http schemes, bare domains, non-phone SIP/tel URIs).
+    for (final urlSample in const [
+      'See https://pbx.fernhill.example/callback?to=tel:+493023125417',
+      'Open https://pbx.fernhill.example/calls/030-23125-417.',
+      'wss://pbx.fernhill.example/ws/03023125417',
+      'neopbx://enrol#server=pbx.fernhill.example&code=03023125417',
+      'pbx.fernhill.example/calls/03023125417',
+      'pbx.fernhill.example:8443/03023125417',
+      'neopbx.org?phone=03023125417',
+      'sip:alice@pbx.fernhill.example:5060/03023125417',
+      'tel://pbx.fernhill.example/03023125417',
+      'http://192.168.1.10:8080/03023125417',
+    ]) {
+      expect(extractPastedPhoneNumber(urlSample), isNull, reason: 'must not extract number from URL "$urlSample"');
+      expect(extractSmartPastePhoneNumber(urlSample), isNull, reason: 'smart paste must ignore URL "$urlSample"');
+    }
+  });
 }

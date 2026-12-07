@@ -234,4 +234,32 @@ void main() {
     expect(clipboard.probeCalls, greaterThan(probesOnChat));
     expect(find.text('Call 030 23125 417'), findsOneWidget);
   });
+
+  testWidgets('cold start with Smart paste persisted off never probes the clipboard', (tester) async {
+    final clipboard = FakeDialClipboard(text: '030 23125 417', token: '1');
+    await pumpApp(tester, dialClipboard: clipboard, extraPrefs: const {'call_settings': '{"smart_paste":false}'});
+
+    expect(clipboard.probeCalls, 0, reason: 'persisted smart_paste=false must suppress cold-start clipboard probe');
+    expect(find.textContaining('23125 417'), findsNothing);
+  });
+
+  testWidgets('typing while an offer is up marks that number handled so it does not return on next resume', (
+    tester,
+  ) async {
+    final clipboard = FakeDialClipboard(text: '030 23125 417', token: '1');
+    final container = await pumpApp(tester, dialClipboard: clipboard);
+    expect(find.text('Call 030 23125 417'), findsOneWidget);
+
+    // Typing hides the row and remembers the offered number.
+    await tester.tap(find.bySemanticsLabel('2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Call 030 23125 417'), findsNothing);
+
+    container.read(dialProvider.notifier).clear();
+    await tester.pumpAndSettle();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Call 030 23125 417'), findsNothing);
+  });
 }

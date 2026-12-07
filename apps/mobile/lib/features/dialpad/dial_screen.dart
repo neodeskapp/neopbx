@@ -76,9 +76,9 @@ class _DialScreenState extends ConsumerState<DialScreen> with WidgetsBindingObse
 
   void _checkClipboard() {
     if (!ref.read(dialProvider).isEmpty) return;
-    final smartPasteEnabled = ref.read(callSettingsProvider).value?.smartPaste ?? true;
-    if (!smartPasteEnabled) return;
-    unawaited(ref.read(smartPasteProvider.notifier).checkClipboard());
+    final loaded = ref.read(callSettingsProvider);
+    if (loaded.hasValue && !loaded.requireValue.smartPaste) return;
+    unawaited(ref.read(smartPasteProvider.notifier).checkClipboard(isStillVisible: () => mounted && _isDialVisible()));
   }
 
   @override
@@ -256,8 +256,12 @@ class _DialKeyboard extends ConsumerWidget {
 Future<bool> pasteFromClipboard(WidgetRef ref) async {
   final raw = await ref.read(dialClipboardProvider).readText();
   if (!ref.context.mounted) return false;
+  final smartPaste = ref.read(smartPasteProvider.notifier)..dismiss();
   final ok = ref.read(dialProvider.notifier).tryPasteNumber(raw ?? '');
-  if (ok) ref.read(smartPasteProvider.notifier).dismiss();
+  if (ok) {
+    final typed = ref.read(dialProvider).typed;
+    if (typed.isNotEmpty) smartPaste.markHandledNumber(typed);
+  }
   return ok;
 }
 

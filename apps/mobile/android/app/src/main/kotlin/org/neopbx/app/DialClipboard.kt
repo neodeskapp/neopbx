@@ -5,6 +5,7 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Build
+import android.text.Html
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -12,9 +13,10 @@ import io.flutter.plugin.common.MethodChannel
 /**
  * Channel `org.neopbx.app/clipboard`:
  * probes the clipboard on resume for smart paste after inspecting
- * [ClipDescription] metadata (MIME type, API 33+ EXTRA_IS_SENSITIVE, and
- * timestamp to avoid re-reading an unchanged clip), and reads plain text
- * directly on explicit user Paste. Clipboard text is never logged or stored.
+ * [ClipDescription] metadata (MIME type, `EXTRA_IS_SENSITIVE`, and timestamp to
+ * avoid re-reading an unchanged clip), and reads plain text directly on
+ * explicit user Paste without coercing `content://` or `file://` URIs.
+ * Clipboard text is never logged or stored.
  */
 class DialClipboard(private val activity: Activity) : MethodChannel.MethodCallHandler {
     private val appContext: Context = activity.applicationContext
@@ -43,6 +45,11 @@ class DialClipboard(private val activity: Activity) : MethodChannel.MethodCallHa
     }
 
     private fun runProbe(lastSeenToken: String?, result: MethodChannel.Result, allowFocusRetry: Boolean) {
+        if (channel == null || activity.isFinishing || activity.isDestroyed) {
+            result.success(mapOf("status" to "none"))
+            return
+        }
+
         // On Android 10+, clipboard content reads return null until the activity
         // has window focus; delay briefly once if resumed just before focus.
         if (!activity.hasWindowFocus() && allowFocusRetry) {
@@ -74,9 +81,9 @@ class DialClipboard(private val activity: Activity) : MethodChannel.MethodCallHa
             return
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            desc.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) == true
-        ) {
+        // Password managers set EXTRA_IS_SENSITIVE ("android.content.extra.IS_SENSITIVE")
+        // on Android 9-12 as well as Android 13+; check the key on every API level.
+        if (desc.extras?.getBoolean(EXTRA_IS_SENSITIVE_KEY, false) == true) {
             result.success(mapOf("status" to "none", "token" to token))
             return
         }
@@ -102,14 +109,15 @@ class DialClipboard(private val activity: Activity) : MethodChannel.MethodCallHa
             return
         }
 
-        // Read direct CharSequence text only; never coerce content URIs on resume.
-        val text = clip.getItemAt(0)?.text?.toString()
-        if (text.isNullOrBlank() || text.length > MAX_SMART_PASTE_CHARS) {
+        // Read direct CharSequence text only and check length before converting
+        // to String; never coerce content URIs on resume.
+        val rawSeq = clip.getItemAt(0)?.text
+        if (rawSeq == null || rawSeq.length > MAX_SMART_PASTE_CHARS || rawSeq.isBlank()) {
             result.success(mapOf("status" to "none", "token" to token))
             return
         }
 
-        result.success(mapOf("status" to "text", "token" to token, "text" to text))
+        result.success(mapOf("status" to "text", "token" to token, "text" to rawSeq.toString()))
     }
 
     private fun readClipboardText(): String? {
@@ -118,13 +126,29 @@ class DialClipboard(private val activity: Activity) : MethodChannel.MethodCallHa
                 ?: return null
             val clip = cm.primaryClip ?: return null
             if (clip.itemCount == 0) return null
-            clip.getItemAt(0)?.coerceToText(appContext)?.toString()
+            val item = clip.getItemAt(0) ?: return null
+            // Read inline text (or short HTML fallback) directly; never call
+            // coerceToText(Context), which would open content:// or file:// URIs
+            // through this app's ContentResolver.
+            val direct = item.text
+            if (direct != null) {
+                return if (direct.length <= MAX_PASTE_CHARS) direct.toString() else ""
+            }
+            val html = item.htmlText
+            if (html != null) {
+                if (html.length > MAX_PASTE_CHARS * 2) return ""
+                val plain = Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY)
+                return if (plain.length <= MAX_PASTE_CHARS) plain.toString() else ""
+            }
+            null
         } catch (_: Throwable) {
             null
         }
     }
 
     private companion object {
+        const val EXTRA_IS_SENSITIVE_KEY = "android.content.extra.IS_SENSITIVE"
         const val MAX_SMART_PASTE_CHARS = 160
+        const val MAX_PASTE_CHARS = 4096
     }
 }

@@ -46,31 +46,46 @@ class SmartPasteController extends Notifier<SmartPasteOffer?> {
     return sha256.convert(<int>[..._salt, ...utf8.encode(canonical)]).toString();
   }
 
-  bool get _enabled => ref.read(callSettingsProvider).value?.smartPaste ?? true;
+  Future<bool> _resolveEnabled() async {
+    final loaded = ref.read(callSettingsProvider);
+    if (loaded.hasValue) return loaded.requireValue.smartPaste;
+    try {
+      final settings = await ref.read(callSettingsProvider.future);
+      return settings.smartPaste;
+    } on Object {
+      return false;
+    }
+  }
 
   @override
   SmartPasteOffer? build() {
-    final enabled = ref.watch(callSettingsProvider.select((s) => s.value?.smartPaste ?? true));
-    ref.listen(dialProvider.select((s) => s.isEmpty), (_, isEmpty) {
-      if (!isEmpty && state != null) state = null;
+    ref.listen(callSettingsProvider, (_, next) {
+      if (next.hasValue && !next.requireValue.smartPaste) state = null;
     });
-    if (!enabled) return null;
+    ref.listen(dialProvider.select((s) => s.isEmpty), (_, isEmpty) {
+      if (!isEmpty && state != null) dismiss();
+    });
     return null;
   }
 
   /// Checks the system clipboard when the dial pad is visible and empty.
-  Future<void> checkClipboard() async {
-    if (!_enabled) {
+  /// Waits for persisted call settings first so turning Smart paste off prevents
+  /// every clipboard probe, including on cold start.
+  Future<void> checkClipboard({bool Function()? isStillVisible}) async {
+    if (!ref.read(dialProvider).isEmpty) {
       state = null;
       return;
     }
-    if (!ref.read(dialProvider).isEmpty) {
+    final enabled = await _resolveEnabled();
+    if (!ref.mounted) return;
+    if (!enabled || !ref.read(dialProvider).isEmpty || (isStillVisible != null && !isStillVisible())) {
       state = null;
       return;
     }
     final probe = await ref.read(dialClipboardProvider).probe(lastSeenToken: _lastProbedToken);
     if (!ref.mounted) return;
-    if (!_enabled || !ref.read(dialProvider).isEmpty) {
+    final stillEnabled = ref.read(callSettingsProvider).value?.smartPaste ?? false;
+    if (!stillEnabled || !ref.read(dialProvider).isEmpty || (isStillVisible != null && !isStillVisible())) {
       state = null;
       return;
     }
@@ -114,6 +129,13 @@ class SmartPasteController extends Notifier<SmartPasteOffer?> {
     }
   }
 
+  /// Records an explicitly pasted number in memory so smart paste does not
+  /// offer the same number right after.
+  void markHandledNumber(String number) {
+    if (number.isNotEmpty) _handledHashes.add(_fingerprint(number));
+    if (_lastProbedToken != null) _handledTokens.add(_lastProbedToken!);
+  }
+
   /// Dismisses the current offer and remembers it in memory so the same clip
   /// or number is not offered again.
   void dismiss() {
@@ -137,10 +159,10 @@ class SmartPasteController extends Notifier<SmartPasteOffer?> {
       return current.number!;
     }
     final raw = await ref.read(dialClipboardProvider).readText();
-    if (!ref.mounted) return null;
-    final extracted = extractPastedPhoneNumber(raw ?? '');
+    if (!ref.mounted || raw == null) return null;
+    final extracted = extractPastedPhoneNumber(raw);
     if (extracted == null) {
-      ref.read(dialProvider.notifier).tryPasteNumber(raw ?? '');
+      ref.read(dialProvider.notifier).tryPasteNumber(raw);
       return null;
     }
     _handledHashes.add(_fingerprint(extracted));
@@ -159,8 +181,8 @@ class SmartPasteController extends Notifier<SmartPasteOffer?> {
       return ref.read(dialProvider.notifier).tryPasteNumber(current.number!);
     }
     final raw = await ref.read(dialClipboardProvider).readText();
-    if (!ref.mounted) return false;
-    final ok = ref.read(dialProvider.notifier).tryPasteNumber(raw ?? '');
+    if (!ref.mounted || raw == null) return false;
+    final ok = ref.read(dialProvider.notifier).tryPasteNumber(raw);
     if (ok) {
       final typed = ref.read(dialProvider).typed;
       if (typed.isNotEmpty) _handledHashes.add(_fingerprint(typed));
