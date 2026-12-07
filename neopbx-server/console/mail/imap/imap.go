@@ -5,8 +5,8 @@
 // what reading a mailbox for new mails needs.
 //
 // The mail server is the admin's, but what it answers is read as hostile:
-// lines and literals have limits, and a literal larger than the caller's
-// limit ends the connection instead of filling memory. The certificate is
+// lines, literals and the whole answer to a command have limits, and an
+// answer over them ends the connection instead of filling memory. The certificate is
 // always checked, and a password never goes over a connection without
 // TLS.
 package imap
@@ -75,9 +75,24 @@ type Client struct {
 	caps    map[string]bool
 	host    string
 	roots   *x509.CertPool
+	// left is how many more bytes the answer to the current command may
+	// have: one literal at the limit and room for the lines around it.
+	left int
 }
 
 const maxLine = 1 << 20
+
+// answerRoom is what an answer may have on top of its largest literal.
+const answerRoom = 4 << 20
+
+// spend takes n bytes off the answer's room.
+func (c *Client) spend(n int) error {
+	c.left -= n
+	if c.left < 0 {
+		return ErrTooLarge
+	}
+	return nil
+}
 
 // refused reports addresses no mail server can have.
 func refused(ip netip.Addr) bool {
@@ -177,6 +192,7 @@ func (c *Client) startTLS(ctx context.Context) error {
 
 func (c *Client) greeting() error {
 	_ = c.conn.SetDeadline(time.Now().Add(c.timeout))
+	c.left = answerRoom
 	l, err := c.readLine()
 	if err != nil {
 		return err
@@ -223,6 +239,9 @@ func (c *Client) readLine() (line, error) {
 		if n > c.maxLit {
 			return l, ErrTooLarge
 		}
+		if err := c.spend(n); err != nil {
+			return l, err
+		}
 		buf := make([]byte, n)
 		if _, err := io.ReadFull(c.r, buf); err != nil {
 			return l, err
@@ -244,6 +263,9 @@ func (c *Client) readRawLine() (string, error) {
 		b = append(b, chunk...)
 		if len(b) > maxLine {
 			return "", ErrTooLarge
+		}
+		if err := c.spend(len(chunk) + 2); err != nil {
+			return "", err
 		}
 		if !isPrefix {
 			return string(b), nil
@@ -284,6 +306,7 @@ func (c *Client) cmdArgs(parts ...any) ([]line, error) {
 	c.tag++
 	tag := "a" + strconv.Itoa(c.tag)
 	_ = c.conn.SetDeadline(time.Now().Add(c.timeout))
+	c.left = c.maxLit + answerRoom
 	if _, err := c.w.WriteString(tag); err != nil {
 		return nil, err
 	}

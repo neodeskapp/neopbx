@@ -102,3 +102,22 @@ func TestLinkLocalAddressesAreRefused(t *testing.T) {
 		t.Fatalf("metadata address: %v", err)
 	}
 }
+
+func TestAnAnswerOverItsRoomEndsTheConnection(t *testing.T) {
+	// Many literals under the limit add up: 8 MiB in one answer.
+	srv := imaptest.Start(t, imaptest.Options{User: "u", Password: "p", Flood: 8 << 10})
+	c, err := imap.Dial(context.Background(), imap.Options{Host: srv.Host, Port: srv.Port, Security: imap.SecurityTLS, RootCAs: srv.Roots, MaxLiteral: 1024})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if err := c.Login("u", "p"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Select("INBOX"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.SearchUnseen(); !errors.Is(err, imap.ErrTooLarge) {
+		t.Fatalf("an answer of 8 MiB: %v", err)
+	}
+}

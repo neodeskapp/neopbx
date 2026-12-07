@@ -42,6 +42,9 @@ type Options struct {
 	StartTLS bool
 	// Folder is the one folder; "" is INBOX.
 	Folder string
+	// Flood makes the server answer UID SEARCH with that many untagged
+	// lines of a 1 KiB literal each first, as a hostile server could.
+	Flood int
 }
 
 // Server is a running fake mailbox.
@@ -325,6 +328,9 @@ func (ss *session) run(tag, cmd string, args []string) bool {
 		if !ss.selected {
 			ss.send("%s BAD select first", tag)
 			return true
+		}
+		for i := 0; i < s.o.Flood; i++ {
+			ss.send("* 1 FETCH (BODY[] {1024}\r\n%s)", strings.Repeat("x", 1024))
 		}
 		s.mu.Lock()
 		var uids []string
