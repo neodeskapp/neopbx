@@ -55,8 +55,52 @@ running() {
     [ -f "$dir/pid" ] && kill -0 "$(cat "$dir/pid")" 2>/dev/null
 }
 
+# A port nothing listens on, below the range the kernel hands out for
+# outgoing connections and binds on port 0: a port from that range can be
+# taken by any socket between this check and the server's start (#733).
+# Above the test Asterisk's RTP ports (10000 to 10999). Each port is held
+# in a file of $ports until its stack stops, so stacks that start at the
+# same time never get the same one.
+ports="$base/neopbx-stack-ports"
 free_port() {
-    python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()'
+    mkdir -p "$ports"
+    python3 - "$ports" "$name" <<'PY'
+import os, random, socket, sys
+
+held, owner = sys.argv[1], sys.argv[2]
+high = 32768
+try:
+    with open("/proc/sys/net/ipv4/ip_local_port_range") as f:
+        high = min(high, int(f.read().split()[0]))
+except (OSError, ValueError, IndexError):
+    pass
+for _ in range(500):
+    port = random.randint(20000, high - 1)
+    path = os.path.join(held, str(port))
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    except FileExistsError:
+        continue
+    os.write(fd, owner.encode() + b"\n")
+    os.close(fd)
+    s = socket.socket()
+    try:
+        s.bind(("127.0.0.1", port))
+    except OSError:
+        os.unlink(path)
+        continue
+    finally:
+        s.close()
+    print(port)
+    sys.exit(0)
+sys.exit("up.sh: no free port from 20000 to %d" % (high - 1))
+PY
+}
+
+release_ports() {
+    [ -d "$ports" ] || return 0
+    # grep finds nothing when the stack holds no port
+    grep -lx -- "$name" "$ports"/* 2>/dev/null | xargs -r rm -f || true
 }
 
 rand() {
@@ -82,6 +126,7 @@ stop() {
     fi
     docker rm -f "$pg" >/dev/null 2>&1 || true
     rm -rf "$dir"
+    release_ports
 }
 
 case "$cmd" in
