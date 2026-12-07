@@ -357,7 +357,7 @@ func TestTheTestShowsRequestsWithoutTheSecret(t *testing.T) {
 func TestAnswersCannotSmuggleLinks(t *testing.T) {
 	f := newFixture(t)
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = io.WriteString(w, `{"items":[{"id":"1","name":"Eve\u0007","open_url":"javascript://desk.example/%0aalert(1)","devices":[`+
+		_, _ = io.WriteString(w, `{"items":[{"id":"1","name":"Eve\u0007\u202e\u0085","open_url":"javascript://desk.example/%0aalert(1)","devices":[`+
 			`{"id":"d","name":"PC","connect_url":"data:text/html,x"},{"id":"d","name":"PC again","connect_url":"https://desk.example/remote/d"}]}]}`)
 	}))
 	defer api.Close()
