@@ -13,10 +13,14 @@ import (
 // widget the owner makes for its turn; the owner then plays a visitor on
 // the public routes of that widget, which has no challenge so a case can
 // open a session, and from an origin the widget lists. The test stack has
-// no chat, so a visitor's message is refused as unavailable. No case
-// blocks an address: the block would shut the suite's own client out.
+// no chat, so a visitor's message is refused as unavailable. Blocking and
+// lifting a department block need a step-up from a browser session, so the
+// owner uses a temporary API token (revoked at the end) to create, list,
+// verify and lift a department block without leaking a step-up or leaving a
+// block behind.
 func init() {
 	owner := contract.Roles("owner")
+	bearer := map[string]string{"Authorization": "Bearer {secret:block_token}"}
 	origin := "https://contract.fernhill.example"
 	site := map[string]string{"Origin": origin}
 	key := []string{"data.public_key"}
@@ -112,8 +116,29 @@ func init() {
 		contract.Case{Name: "visitor-missing", Path: "/api/live-chat/visitors/999999999", Roles: owner},
 		contract.Case{Name: "conversation-visitor-missing", Path: "/api/live-chat/conversations/999999999/visitor"},
 		contract.Case{Name: "end-visitor-ended", Method: "POST", Path: "/api/live-chat/visitors/{visitor}/end", Volatile: []string{"data.active"}},
+		contract.Case{Name: "blocks-empty", Path: "/api/live-chat/blocks"},
+		contract.Case{Name: "block-before-step-up", Method: "POST", Path: "/api/live-chat/visitors/{visitor}/block",
+			Body: map[string]any{"hours": 2, "reason": "spam"}},
+		contract.Case{
+			Name: "block-token", Method: "POST", Path: "/api/tokens",
+			Body:  map[string]any{"name": "Live chat blocks", "permissions": []string{"chat.view", "chat.edit"}},
+			Roles: owner, Capture: map[string]string{"block_token_id": "data.item.id"},
+			CaptureSecret: map[string]string{"block_token": "data.token"},
+		},
 		contract.Case{Name: "block-bad-hours", Method: "POST", Path: "/api/live-chat/visitors/{visitor}/block",
-			Body: map[string]any{"hours": 0, "reason": "spam"}, BadBody: "a block of no hours"},
+			Body: map[string]any{"hours": 0, "reason": "spam"}, BadBody: "a block of no hours",
+			Roles: owner, Headers: bearer, NoCookies: true},
+		contract.Case{Name: "block", Method: "POST", Path: "/api/live-chat/visitors/{visitor}/block",
+			Body:  map[string]any{"hours": 2, "reason": "spam"},
+			Roles: owner, Headers: bearer, NoCookies: true, Capture: map[string]string{"block": "data.id"}},
+		contract.Case{Name: "blocks-list", Path: "/api/live-chat/blocks", Roles: owner},
+		visitor(contract.Case{Name: "config-blocked", Path: "/widget/v1/w/{key}/config", Query: url.Values{"lang": {"de"}}}),
+		contract.Case{Name: "block-delete-before-step-up", Method: "DELETE", Path: "/api/live-chat/blocks/{block}"},
+		contract.Case{Name: "block-delete", Method: "DELETE", Path: "/api/live-chat/blocks/{block}",
+			Roles: owner, Headers: bearer, NoCookies: true},
+		contract.Case{Name: "block-delete-missing", Method: "DELETE", Path: "/api/live-chat/blocks/999999999",
+			Roles: owner, Headers: bearer, NoCookies: true},
+		contract.Case{Name: "block-token-revoke", Method: "DELETE", Path: "/api/tokens/{block_token_id}", Roles: owner},
 		contract.Case{Name: "teardown", Method: "DELETE", Path: "/api/live-chat/widgets/{widget}", As: "owner"},
 	)
 }

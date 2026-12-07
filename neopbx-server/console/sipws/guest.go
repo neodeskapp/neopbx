@@ -11,6 +11,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
@@ -33,9 +34,9 @@ type GuestCall interface {
 }
 
 // GuestGrants opens grants: once per token, for an origin the grant's
-// widget lists.
+// widget lists, when the address is not blocked in the widget's department.
 type GuestGrants interface {
-	OpenGuest(token, origin string) (GuestCall, error)
+	OpenGuest(ctx context.Context, token, origin, address string) (GuestCall, error)
 }
 
 // The guest socket carries the SIP of a website visitor's call through a
@@ -176,7 +177,7 @@ func (g *Guests) socket(u *ws.Upgrade) {
 	token := u.R.URL.Query().Get("grant")
 	var call GuestCall
 	if !u.CheckOriginWith(func(origin string) bool {
-		c, err := g.grants.OpenGuest(token, origin)
+		c, err := g.grants.OpenGuest(u.R.Context(), token, origin, kit.ClientIP(u.R))
 		call = c
 		return err == nil
 	}) {

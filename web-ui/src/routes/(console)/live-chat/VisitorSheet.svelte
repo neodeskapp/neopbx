@@ -1,7 +1,7 @@
 <!--
   A website visitor for an agent: the facts, End chat (the widget tells the
-  visitor) and, with chat.edit, Block address… which puts the address on
-  the attack protection's list for some hours.
+  visitor) and, with chat.edit, Block address… which blocks the address from
+  this department's live chat widgets for some hours.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -70,9 +70,9 @@
 	<BlockDialog
 		visitor={current}
 		onclose={() => (blocking = false)}
-		ondone={(until) => {
+		ondone={(until, address) => {
 			blocking = false;
-			toast.success(t('live_chat.blocked_done', { address: current.address, until }));
+			toast.success(t('live_chat.blocked_done', { address: address || current.address, until }));
 			onchanged();
 			onclose();
 		}}

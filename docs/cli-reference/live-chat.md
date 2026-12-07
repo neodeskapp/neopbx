@@ -1,12 +1,12 @@
 ## live-chat
 
-The live chat widget on websites: widgets, their embed code and the visitors.
+The live chat widget on websites: widgets, their embed code, visitors and department visitor blocks.
 
 ### neopbx live-chat block
 
-Block a visitor's address for some hours.
+Block a visitor's address from this department's live chat widgets.
 
-The address reaches neither the widgets nor the console nor SIP until the block ends. The session ends.
+Shuts the visitor's address out of the widget's department's live chat widgets (chat and guest calls) until the block ends, without touching the console, SIP or other departments' widgets. Ends active sessions and guest call grants from that address in this department.
 
 ```sh
 neopbx live-chat block <id> [flags]
@@ -25,6 +25,28 @@ Needs the permission chat.edit; changes something, so the token needs read and w
 
 ```sh
 neopbx live-chat block 12 --hours 48 --reason spam --yes
+```
+
+### neopbx live-chat blocks
+
+List the active live chat visitor blocks.
+
+```sh
+neopbx live-chat blocks [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--department DEPARTMENT` | only this department's |
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs the permission chat.edit; only reads. Calls `GET /api/live-chat/blocks`.
+
+```sh
+neopbx live-chat blocks
+neopbx live-chat blocks --department 2
 ```
 
 ### neopbx live-chat conversation-visitor
@@ -191,6 +213,24 @@ Needs the permission chat.edit; only reads. Calls `GET /api/live-chat/widgets/{i
 
 ```sh
 neopbx live-chat show 1
+```
+
+### neopbx live-chat unblock
+
+Lift a department live chat visitor block.
+
+```sh
+neopbx live-chat unblock <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the block's id, from neopbx live-chat blocks |
+
+Needs the permission chat.edit; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given. Calls `DELETE /api/live-chat/blocks/{id}`.
+
+```sh
+neopbx live-chat unblock 5 --yes
 ```
 
 ### neopbx live-chat update
