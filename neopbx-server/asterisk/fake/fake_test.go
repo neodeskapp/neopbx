@@ -309,6 +309,31 @@ func TestSnoopEndsWithItsChannel(t *testing.T) {
 	}
 }
 
+func TestSnoopEnterDelayHoldsStasisStart(t *testing.T) {
+	clk := clock.NewManual(start)
+	f := New(clk, Options{SnoopEnterDelay: 5 * time.Millisecond})
+	a := f.AddPhone("dev-a", asterisk.Party{}, Behaviour{})
+	ch := a.Dial("202")
+	drain(f)
+	if _, err := f.CreateBridge(ctx, asterisk.BridgeRequest{ID: "b1"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.Snoop(ctx, asterisk.SnoopRequest{ID: "s1", Channel: ch, Spy: asterisk.DirectionBoth}); err != nil {
+		t.Fatal(err)
+	}
+	if evs := drain(f); len(evs) != 0 {
+		t.Fatalf("events before SnoopEnterDelay elapsed: %v", evs)
+	}
+	if err := f.AddToBridge(ctx, "b1", "s1", asterisk.BridgeOptions{}); !errors.Is(err, asterisk.ErrNotInApplication) {
+		t.Fatalf("AddToBridge before StasisStart: %v, want ErrNotInApplication", err)
+	}
+	clk.Advance(5 * time.Millisecond)
+	expect(t, drain(f), "StasisStart")
+	if err := f.AddToBridge(ctx, "b1", "s1", asterisk.BridgeOptions{}); err != nil {
+		t.Fatalf("AddToBridge after StasisStart: %v", err)
+	}
+}
+
 func TestDTMFBothWays(t *testing.T) {
 	f, clk := newFake()
 	b := f.AddPhone("dev-b", asterisk.Party{}, Behaviour{AnswerAfter: time.Second, DTMF: "12#", DTMFAfter: 2 * time.Second})
