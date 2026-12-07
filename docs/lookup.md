@@ -63,8 +63,8 @@ serves only the departments it names: nothing crosses companies.
 
 The secret is sealed with the server's secret like every other stored password and bound to the
 host of `base_url`: the sealed value holds the host, and a request opens it only for that host. A
-change of `base_url` to another host removes the secret, so the server never sends it anywhere
-else; the admin enters it again. Answers show only `secret_set`. The test function, the logs and the
+change of `base_url` to another host, or from `https` to `http`, is refused unless it comes with
+the secret again (`lookup_secret_host`), so the server never sends it anywhere else. Answers show only `secret_set`. The test function, the logs and the
 audit never show it.
 
 ### The address guard
@@ -72,7 +72,8 @@ audit never show it.
 Requests go through the server's address guard (`console/ssrfguard`), the same as webhooks: the
 server connects to public addresses only, unless the provider names the private networks it is in;
 loopback, link-local and the metadata addresses stay refused. The guard checks the address the
-connection really goes to, after DNS. A redirect to another host is not followed. An answer may be
+connection really goes to, after DNS. A redirect to another host, or from `https` to `http`, is
+not followed. An answer may be
 at most 1 MiB.
 
 ### The cache
@@ -143,7 +144,8 @@ the answer. A path is at most 200 characters and 32 steps.
 
 Links a provider sends (`open_url`, a device's `open_url`) are kept only when they are `http` or
 `https`; anything else is dropped, so an answer cannot put a `javascript:` link into the web caller.
-Texts are cut to a sane length and stripped of control characters.
+Texts are cut to a sane length and stripped of control characters and of the marks that turn the
+direction of text.
 
 The call flow designer's HTTP request node and its expressions are built in parallel by another
 part. When both are on main, the two should share one request and path implementation; until then
