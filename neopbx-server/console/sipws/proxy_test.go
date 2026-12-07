@@ -406,7 +406,9 @@ func TestDropAllEndsEverySocketWithoutAHandshake(t *testing.T) {
 func TestRefuseForDropsEverySocketAndRefusesNewOnesForAWhile(t *testing.T) {
 	r := newRig(t)
 	now := time.Now()
-	r.proxy.now = func() time.Time { return now }
+	// The sockets' goroutines read the clock while the test moves it.
+	var mu sync.Mutex
+	r.proxy.now = func() time.Time { mu.Lock(); defer mu.Unlock(); return now }
 	c, _ := r.dial("account-1", "web1")
 	// The proxy counts the socket once its link to Asterisk is up.
 	waitFor(t, func() bool { return r.proxy.Open() == 1 })
@@ -419,7 +421,9 @@ func TestRefuseForDropsEverySocketAndRefusesNewOnesForAWhile(t *testing.T) {
 	if _, status := r.dial("account-1", "web1"); status != 503 {
 		t.Fatalf("during the cut: %d", status)
 	}
+	mu.Lock()
 	now = now.Add(10 * time.Second)
+	mu.Unlock()
 	if _, status := r.dial("account-1", "web1"); status != 101 {
 		t.Fatalf("after the cut: %d", status)
 	}
