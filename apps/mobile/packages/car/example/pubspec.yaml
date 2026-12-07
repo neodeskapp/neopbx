@@ -1,0 +1,21 @@
+name: neopbx_car_example
+description: Example app for running NeoPBX CarPlay and Android Auto screens with Fernhill IT sample data.
+publish_to: none
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: 1.12.0
+  neopbx_car:
+    path: ../
+
+dev_dependencies:
+  flutter_lints: 6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
