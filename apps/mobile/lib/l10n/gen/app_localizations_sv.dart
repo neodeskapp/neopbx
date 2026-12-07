@@ -762,7 +762,8 @@ class AppLocalizationsSv extends AppLocalizations {
   String get settingsAppLockAfter => 'Lås efter';
 
   @override
-  String get settingsAppLockHint => 'Kräver fingeravtryck eller ansiktsigenkänning och döljer innehåll i appväxlaren.';
+  String get settingsAppLockHint =>
+      'Låser öppning av appen med fingeravtryck, ansiktsigenkänning eller telefonens skärmlås och döljer innehåll i appväxlaren. Inkommande samtal och aviseringar visas fortfarande.';
 
   @override
   String get settingsAppLockImmediately => 'Direkt';

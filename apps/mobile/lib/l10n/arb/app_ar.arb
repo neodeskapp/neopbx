@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30 دقيقة",
   "settingsAppLock5m": "5 دقائق",
   "settingsAppLockAfter": "القفل بعد",
-  "settingsAppLockHint": "يتطلب فتح القفل بالبصمة أو الوجه ويخفي المحتوى في مبدّل التطبيقات.",
+  "settingsAppLockHint": "يقفل فتح التطبيق بالبصمة أو الوجه أو قفل شاشة الهاتف ويخفي المحتوى في مبدّل التطبيقات. تستمر المكالمات الواردة والإشعارات في الظهور.",
   "settingsAppLockImmediately": "فورًا",
   "settingsAppLockUnavailable": "قم بإعداد البصمة أو فتح القفل بالوجه أو قفل الشاشة في إعدادات الهاتف أولًا.",
   "settingsAppLockedReason": "فتح قفل NeoPBX",

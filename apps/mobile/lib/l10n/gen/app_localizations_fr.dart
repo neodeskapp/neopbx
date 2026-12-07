@@ -766,7 +766,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsAppLockHint =>
-      'Demande l’empreinte digitale ou la reconnaissance faciale et masque le contenu dans le sélecteur d’applications.';
+      'Verrouille l’ouverture de l’application par empreinte digitale, reconnaissance faciale ou verrouillage d’écran du téléphone et masque le contenu dans le sélecteur d’applications. Les appels entrants et les notifications s’affichent toujours.';
 
   @override
   String get settingsAppLockImmediately => 'Immédiatement';

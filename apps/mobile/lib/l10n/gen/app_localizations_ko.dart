@@ -751,7 +751,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsAppLockAfter => '잠금 대기 시간';
 
   @override
-  String get settingsAppLockHint => '지문 또는 얼굴 인식을 요구하고 앱 전환기에서 내용을 숨깁니다.';
+  String get settingsAppLockHint => '지문, 얼굴 인식 또는 휴대폰 화면 잠금으로 앱 열기를 잠그고 앱 전환기에서 내용을 숨깁니다. 수신 전화와 알림은 계속 표시됩니다.';
 
   @override
   String get settingsAppLockImmediately => '즉시';

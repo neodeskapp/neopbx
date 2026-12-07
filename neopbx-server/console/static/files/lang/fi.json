@@ -5025,7 +5025,7 @@
       "app_lock_30m": "30 minuuttia",
       "app_lock_5m": "5 minuuttia",
       "app_lock_after": "Lukitse ajan kuluttua",
-      "app_lock_hint": "Vaatii sormenjäljen tai kasvojentunnistuksen ja piilottaa sisällön sovellusvaihtajassa.",
+      "app_lock_hint": "Lukitsee sovelluksen avaamisen sormenjäljellä, kasvojentunnistuksella tai puhelimen näytön lukituksella ja piilottaa sisällön sovellusvaihtajassa. Saapuvat puhelut ja ilmoitukset näkyvät edelleen.",
       "app_lock_immediately": "Heti",
       "app_lock_unavailable": "Ota ensin sormenjälki, kasvojentunnistus tai näytön lukitus käyttöön puhelimen asetuksissa.",
       "app_locked_reason": "Avaa NeoPBX",

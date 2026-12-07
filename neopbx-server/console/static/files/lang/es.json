@@ -5025,7 +5025,7 @@
       "app_lock_30m": "30 minutos",
       "app_lock_5m": "5 minutos",
       "app_lock_after": "Bloquear después de",
-      "app_lock_hint": "Pide huella o reconocimiento facial y oculta el contenido en el selector de aplicaciones.",
+      "app_lock_hint": "Bloquea la apertura de la aplicación con huella, reconocimiento facial o el bloqueo de pantalla del teléfono y oculta el contenido en el selector de aplicaciones. Las llamadas entrantes y las notificaciones siguen mostrándose.",
       "app_lock_immediately": "De inmediato",
       "app_lock_unavailable": "Configura primero la huella, el reconocimiento facial o el bloqueo de pantalla en los ajustes del teléfono.",
       "app_locked_reason": "Desbloquear NeoPBX",

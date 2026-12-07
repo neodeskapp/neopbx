@@ -764,7 +764,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get settingsAppLockHint =>
-      'Vaatii sormenjäljen tai kasvojentunnistuksen ja piilottaa sisällön sovellusvaihtajassa.';
+      'Lukitsee sovelluksen avaamisen sormenjäljellä, kasvojentunnistuksella tai puhelimen näytön lukituksella ja piilottaa sisällön sovellusvaihtajassa. Saapuvat puhelut ja ilmoitukset näkyvät edelleen.';
 
   @override
   String get settingsAppLockImmediately => 'Heti';

@@ -765,7 +765,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsAppLockHint =>
-      'Pede impressão digital ou reconhecimento facial e oculta o conteúdo no alternador de aplicações.';
+      'Bloqueia a abertura da aplicação com impressão digital, reconhecimento facial ou o bloqueio de ecrã do telefone e oculta o conteúdo no alternador de aplicações. As chamadas recebidas e as notificações continuam a aparecer.';
 
   @override
   String get settingsAppLockImmediately => 'Imediatamente';

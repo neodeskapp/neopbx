@@ -5025,7 +5025,7 @@
       "app_lock_30m": "30 Minuten",
       "app_lock_5m": "5 Minuten",
       "app_lock_after": "Sperren nach",
-      "app_lock_hint": "Verlangt Fingerabdruck oder Gesichtserkennung und verbirgt Inhalte im App-Umschalter.",
+      "app_lock_hint": "Sperrt das Öffnen der App mit Fingerabdruck, Gesichtserkennung oder der Displaysperre des Telefons und verbirgt Inhalte im App-Umschalter. Eingehende Anrufe und Benachrichtigungen erscheinen weiter.",
       "app_lock_immediately": "Sofort",
       "app_lock_unavailable": "Richte zuerst Fingerabdruck, Gesichtserkennung oder eine Displaysperre in den Telefoneinstellungen ein.",
       "app_locked_reason": "NeoPBX entsperren",

@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30 dakika",
   "settingsAppLock5m": "5 dakika",
   "settingsAppLockAfter": "Şu süreden sonra kilitle",
-  "settingsAppLockHint": "Parmak izi veya yüz tanıma ister ve uygulama değiştiricide içeriği gizler.",
+  "settingsAppLockHint": "Uygulamayı açmayı parmak izi, yüz tanıma veya telefonun ekran kilidiyle kilitler ve uygulama değiştiricide içeriği gizler. Gelen aramalar ve bildirimler görünmeye devam eder.",
   "settingsAppLockImmediately": "Hemen",
   "settingsAppLockUnavailable": "Önce telefon ayarlarından parmak izi, yüz tanıma veya ekran kilidi ayarla.",
   "settingsAppLockedReason": "NeoPBX kilidini aç",

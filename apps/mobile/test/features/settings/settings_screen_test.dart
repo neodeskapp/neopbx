@@ -11,6 +11,7 @@ import 'package:neopbx/core/platform/diagnostics_exporter.dart';
 import 'package:neopbx/features/settings/account_security_repository.dart';
 import 'package:neopbx/features/settings/call_audio_service.dart';
 import 'package:neopbx/features/settings/settings_providers.dart';
+import 'package:neopbx/features/settings/settings_screen.dart';
 
 import '../../support/harness.dart';
 
@@ -170,6 +171,54 @@ void main() {
     await tester.tap(find.text('Unlock'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('app-lock-screen')), findsNothing);
+
+    // Rewinding the system clock backwards still locks at once.
+    bio.nextResult = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    clock = clock.subtract(const Duration(minutes: 10));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-lock-screen')), findsOneWidget);
+
+    // While locked, system back does not pop Settings underneath the lock overlay.
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pump();
+    expect(find.byKey(const Key('app-lock-screen')), findsOneWidget);
+
+    bio.nextResult = true;
+    await tester.tap(find.text('Unlock'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-lock-screen')), findsNothing);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text('App lock'), findsOneWidget);
+
+    // Deep-sleep boot uptime locks even if an attacker sets wall time inside [0, 60s).
+    shield.elapsedRealtime = 100000;
+    bio.nextResult = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pumpAndSettle();
+    shield.elapsedRealtime = 100000 + 120000;
+    clock = clock.add(const Duration(seconds: 5));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('app-lock-screen')), findsOneWidget);
+
+    bio.nextResult = true;
+    await tester.tap(find.text('Unlock'));
+    await tester.pumpAndSettle();
+
+    // Turning app lock off requires authentication too.
+    bio.nextResult = false;
+    await tester.tap(find.text('App lock'));
+    await tester.pumpAndSettle();
+    expect(container.read(appLockSettingsProvider).value!.enabled, isTrue);
+
+    bio.nextResult = true;
+    await tester.tap(find.text('App lock'));
+    await tester.pumpAndSettle();
+    expect(container.read(appLockSettingsProvider).value!.enabled, isFalse);
+    expect(shield.protected, isFalse);
   });
 
   testWidgets('cold launch locks immediately when app lock is enabled in preferences', (tester) async {

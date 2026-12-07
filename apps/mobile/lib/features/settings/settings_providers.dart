@@ -9,8 +9,14 @@ import '../../core/platform/app_permissions.dart';
 import '../../core/platform/app_security.dart';
 import 'call_audio_service.dart';
 
-/// Injectable clock for app-lock timeouts and diagnostics timestamps.
+/// Injectable wall clock for diagnostics timestamps and tests.
 final settingsClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Injectable monotonic clock immune to system date/time changes while awake.
+final monotonicClockProvider = Provider<Duration Function()>((ref) {
+  final stopwatch = Stopwatch()..start();
+  return () => stopwatch.elapsed;
+});
 
 /// System, light or dark; stored on this phone.
 final themeModeProvider = AsyncNotifierProvider<ThemeModeController, ThemeMode>(ThemeModeController.new);
@@ -226,6 +232,13 @@ final appLockSettingsProvider = AsyncNotifierProvider<AppLockSettingsController,
 class AppLockSettingsController extends AsyncNotifier<AppLockSettings> {
   static const key = 'app_lock_settings';
 
+  int _inAppAuthDepth = 0;
+
+  /// True while Settings itself is prompting biometrics to turn app lock on or
+  /// off, so [AppLockGate] does not treat that prompt's lifecycle transition as
+  /// leaving the app.
+  bool get inAppAuthInProgress => _inAppAuthDepth > 0;
+
   @override
   Future<AppLockSettings> build() async {
     final raw = await ref.read(preferencesProvider).getString(key);
@@ -240,6 +253,15 @@ class AppLockSettingsController extends AsyncNotifier<AppLockSettings> {
     }
     unawaited(ref.read(appSwitcherShieldProvider).setProtected(parsed.enabled));
     return parsed;
+  }
+
+  Future<bool> authenticateForToggle({required String localizedReason}) async {
+    _inAppAuthDepth++;
+    try {
+      return await ref.read(biometricAuthenticatorProvider).authenticate(localizedReason: localizedReason);
+    } finally {
+      _inAppAuthDepth--;
+    }
   }
 
   Future<void> setEnabled(bool enabled) async {

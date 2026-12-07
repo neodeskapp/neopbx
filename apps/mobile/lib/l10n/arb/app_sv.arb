@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30 minuter",
   "settingsAppLock5m": "5 minuter",
   "settingsAppLockAfter": "Lås efter",
-  "settingsAppLockHint": "Kräver fingeravtryck eller ansiktsigenkänning och döljer innehåll i appväxlaren.",
+  "settingsAppLockHint": "Låser öppning av appen med fingeravtryck, ansiktsigenkänning eller telefonens skärmlås och döljer innehåll i appväxlaren. Inkommande samtal och aviseringar visas fortfarande.",
   "settingsAppLockImmediately": "Direkt",
   "settingsAppLockUnavailable": "Ställ först in fingeravtryck, ansiktsigenkänning eller skärmlås i telefonens inställningar.",
   "settingsAppLockedReason": "Lås upp NeoPBX",

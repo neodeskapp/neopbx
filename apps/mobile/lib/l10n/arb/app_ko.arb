@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30분",
   "settingsAppLock5m": "5분",
   "settingsAppLockAfter": "잠금 대기 시간",
-  "settingsAppLockHint": "지문 또는 얼굴 인식을 요구하고 앱 전환기에서 내용을 숨깁니다.",
+  "settingsAppLockHint": "지문, 얼굴 인식 또는 휴대폰 화면 잠금으로 앱 열기를 잠그고 앱 전환기에서 내용을 숨깁니다. 수신 전화와 알림은 계속 표시됩니다.",
   "settingsAppLockImmediately": "즉시",
   "settingsAppLockUnavailable": "먼저 휴대폰 설정에서 지문, 얼굴 인식 또는 화면 잠금을 설정하세요.",
   "settingsAppLockedReason": "NeoPBX 잠금 해제",

@@ -764,7 +764,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get settingsAppLockHint =>
-      'Ujjlenyomatot vagy arcfelismerést kér, és elrejti a tartalmat az alkalmazásváltóban.';
+      'Ujjlenyomattal, arcfelismeréssel vagy a telefon képernyőzárával zárolja az alkalmazás megnyitását, és elrejti a tartalmat az alkalmazásváltóban. A bejövő hívások és az értesítések továbbra is megjelennek.';
 
   @override
   String get settingsAppLockImmediately => 'Azonnal';

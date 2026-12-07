@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30 Minuten",
   "settingsAppLock5m": "5 Minuten",
   "settingsAppLockAfter": "Sperren nach",
-  "settingsAppLockHint": "Verlangt Fingerabdruck oder Gesichtserkennung und verbirgt Inhalte im App-Umschalter.",
+  "settingsAppLockHint": "Sperrt das Öffnen der App mit Fingerabdruck, Gesichtserkennung oder der Displaysperre des Telefons und verbirgt Inhalte im App-Umschalter. Eingehende Anrufe und Benachrichtigungen erscheinen weiter.",
   "settingsAppLockImmediately": "Sofort",
   "settingsAppLockUnavailable": "Richte zuerst Fingerabdruck, Gesichtserkennung oder eine Displaysperre in den Telefoneinstellungen ein.",
   "settingsAppLockedReason": "NeoPBX entsperren",

@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30 phút",
   "settingsAppLock5m": "5 phút",
   "settingsAppLockAfter": "Khóa sau",
-  "settingsAppLockHint": "Yêu cầu vân tay hoặc khuôn mặt và ẩn nội dung trong trình chuyển đổi ứng dụng.",
+  "settingsAppLockHint": "Khóa việc mở ứng dụng bằng vân tay, khuôn mặt hoặc khóa màn hình điện thoại và ẩn nội dung trong trình chuyển đổi ứng dụng. Cuộc gọi đến và thông báo vẫn hiển thị.",
   "settingsAppLockImmediately": "Ngay lập tức",
   "settingsAppLockUnavailable": "Hãy thiết lập vân tay, khuôn mặt hoặc khóa màn hình trong cài đặt điện thoại trước.",
   "settingsAppLockedReason": "Mở khóa NeoPBX",

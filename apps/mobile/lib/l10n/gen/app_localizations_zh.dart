@@ -751,7 +751,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAppLockAfter => '锁定时长';
 
   @override
-  String get settingsAppLockHint => '需要指纹或面容解锁，并在应用切换器中隐藏内容。';
+  String get settingsAppLockHint => '使用指纹、面容或手机屏幕锁锁定打开应用，并在应用切换器中隐藏内容。来电和通知仍会显示。';
 
   @override
   String get settingsAppLockImmediately => '立即';
@@ -1956,7 +1956,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get settingsAppLockAfter => '鎖定時間';
 
   @override
-  String get settingsAppLockHint => '需要指紋或臉部解鎖，並在應用程式切換器中隱藏內容。';
+  String get settingsAppLockHint => '使用指紋、臉部或手機螢幕鎖定來鎖定開啟應用程式，並在應用程式切換器中隱藏內容。來電與通知仍會顯示。';
 
   @override
   String get settingsAppLockImmediately => '立即';

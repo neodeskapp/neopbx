@@ -764,7 +764,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsAppLockHint =>
-      'Pide huella o reconocimiento facial y oculta el contenido en el selector de aplicaciones.';
+      'Bloquea la apertura de la aplicación con huella, reconocimiento facial o el bloqueo de pantalla del teléfono y oculta el contenido en el selector de aplicaciones. Las llamadas entrantes y las notificaciones siguen mostrándose.';
 
   @override
   String get settingsAppLockImmediately => 'De inmediato';

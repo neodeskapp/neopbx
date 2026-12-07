@@ -5025,7 +5025,7 @@
       "app_lock_30m": "30分",
       "app_lock_5m": "5分",
       "app_lock_after": "ロックまでの時間",
-      "app_lock_hint": "指紋または顔認証を求め、アプリスイッチャーで内容を隠します。",
+      "app_lock_hint": "指紋認証、顔認証、または端末の画面ロックでアプリの起動をロックし、アプリスイッチャーで内容を隠します。着信と通知は引き続き表示されます。",
       "app_lock_immediately": "すぐに",
       "app_lock_unavailable": "まず端末の設定で指紋認証、顔認証、または画面ロックを設定してください。",
       "app_locked_reason": "NeoPBXのロックを解除",

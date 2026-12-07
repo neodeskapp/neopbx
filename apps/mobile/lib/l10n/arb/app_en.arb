@@ -1079,7 +1079,7 @@
   "@settingsAppLockAfter": {
     "description": "Product key mobile.settings.app_lock_after"
   },
-  "settingsAppLockHint": "Require fingerprint or face unlock, and hide content in the app switcher.",
+  "settingsAppLockHint": "Locks opening the app with fingerprint, face or the phone’s screen lock, and hides content in the app switcher. Incoming calls and notifications still appear.",
   "@settingsAppLockHint": {
     "description": "Product key mobile.settings.app_lock_hint"
   },

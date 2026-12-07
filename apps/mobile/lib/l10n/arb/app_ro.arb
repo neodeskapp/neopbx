@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30 de minute",
   "settingsAppLock5m": "5 minute",
   "settingsAppLockAfter": "Blochează după",
-  "settingsAppLockHint": "Cere amprentă sau recunoaștere facială și ascunde conținutul în comutatorul de aplicații.",
+  "settingsAppLockHint": "Blochează deschiderea aplicației cu amprentă, recunoaștere facială sau blocarea ecranului telefonului și ascunde conținutul în comutatorul de aplicații. Apelurile primite și notificările apar în continuare.",
   "settingsAppLockImmediately": "Imediat",
   "settingsAppLockUnavailable": "Configurează mai întâi amprenta, recunoașterea facială sau blocarea ecranului în setările telefonului.",
   "settingsAppLockedReason": "Deblochează NeoPBX",

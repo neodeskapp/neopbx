@@ -761,7 +761,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppLockAfter => 'Lock after';
 
   @override
-  String get settingsAppLockHint => 'Require fingerprint or face unlock, and hide content in the app switcher.';
+  String get settingsAppLockHint =>
+      'Locks opening the app with fingerprint, face or the phone’s screen lock, and hides content in the app switcher. Incoming calls and notifications still appear.';
 
   @override
   String get settingsAppLockImmediately => 'Immediately';

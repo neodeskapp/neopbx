@@ -5025,7 +5025,7 @@
       "app_lock_30m": "30分鐘",
       "app_lock_5m": "5分鐘",
       "app_lock_after": "鎖定時間",
-      "app_lock_hint": "需要指紋或臉部解鎖，並在應用程式切換器中隱藏內容。",
+      "app_lock_hint": "使用指紋、臉部或手機螢幕鎖定來鎖定開啟應用程式，並在應用程式切換器中隱藏內容。來電與通知仍會顯示。",
       "app_lock_immediately": "立即",
       "app_lock_unavailable": "請先在手機設定中啟用指紋、臉部或螢幕鎖定。",
       "app_locked_reason": "解鎖 NeoPBX",

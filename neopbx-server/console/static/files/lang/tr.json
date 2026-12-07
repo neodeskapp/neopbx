@@ -5025,7 +5025,7 @@
       "app_lock_30m": "30 dakika",
       "app_lock_5m": "5 dakika",
       "app_lock_after": "Şu süreden sonra kilitle",
-      "app_lock_hint": "Parmak izi veya yüz tanıma ister ve uygulama değiştiricide içeriği gizler.",
+      "app_lock_hint": "Uygulamayı açmayı parmak izi, yüz tanıma veya telefonun ekran kilidiyle kilitler ve uygulama değiştiricide içeriği gizler. Gelen aramalar ve bildirimler görünmeye devam eder.",
       "app_lock_immediately": "Hemen",
       "app_lock_unavailable": "Önce telefon ayarlarından parmak izi, yüz tanıma veya ekran kilidi ayarla.",
       "app_locked_reason": "NeoPBX kilidini aç",

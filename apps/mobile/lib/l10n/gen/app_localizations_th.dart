@@ -760,7 +760,8 @@ class AppLocalizationsTh extends AppLocalizations {
   String get settingsAppLockAfter => 'ล็อกหลังจาก';
 
   @override
-  String get settingsAppLockHint => 'ต้องใช้ลายนิ้วมือหรือใบหน้าเพื่อปลดล็อก และซ่อนเนื้อหาในตัวสลับแอป';
+  String get settingsAppLockHint =>
+      'ล็อกการเปิดแอปด้วยลายนิ้วมือ ใบหน้า หรือการล็อกหน้าจอของโทรศัพท์ และซ่อนเนื้อหาในตัวสลับแอป สายเรียกเข้าและการแจ้งเตือนยังคงแสดงตามปกติ';
 
   @override
   String get settingsAppLockImmediately => 'ทันที';

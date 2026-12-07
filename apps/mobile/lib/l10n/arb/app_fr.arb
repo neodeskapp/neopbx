@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30 minutes",
   "settingsAppLock5m": "5 minutes",
   "settingsAppLockAfter": "Verrouiller après",
-  "settingsAppLockHint": "Demande l’empreinte digitale ou la reconnaissance faciale et masque le contenu dans le sélecteur d’applications.",
+  "settingsAppLockHint": "Verrouille l’ouverture de l’application par empreinte digitale, reconnaissance faciale ou verrouillage d’écran du téléphone et masque le contenu dans le sélecteur d’applications. Les appels entrants et les notifications s’affichent toujours.",
   "settingsAppLockImmediately": "Immédiatement",
   "settingsAppLockUnavailable": "Configurez d’abord l’empreinte digitale, la reconnaissance faciale ou un verrouillage d’écran dans les réglages du téléphone.",
   "settingsAppLockedReason": "Déverrouiller NeoPBX",

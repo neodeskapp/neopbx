@@ -5025,7 +5025,7 @@
       "app_lock_30m": "30 minut",
       "app_lock_5m": "5 minut",
       "app_lock_after": "Zamknout po",
-      "app_lock_hint": "Vyžaduje odemknutí otiskem prstu nebo obličejem a skryje obsah v přepínači aplikací.",
+      "app_lock_hint": "Zamkne otevření aplikace otiskem prstu, obličejem nebo zámkem obrazovky telefonu a skryje obsah v přepínači aplikací. Příchozí hovory a oznámení se zobrazují dál.",
       "app_lock_immediately": "Okamžitě",
       "app_lock_unavailable": "Nejprve nastavte otisk prstu, obličej nebo zámek obrazovky v nastavení telefonu.",
       "app_locked_reason": "Odemknout NeoPBX",

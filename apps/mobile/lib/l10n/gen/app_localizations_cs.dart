@@ -762,7 +762,7 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get settingsAppLockHint =>
-      'Vyžaduje odemknutí otiskem prstu nebo obličejem a skryje obsah v přepínači aplikací.';
+      'Zamkne otevření aplikace otiskem prstu, obličejem nebo zámkem obrazovky telefonu a skryje obsah v přepínači aplikací. Příchozí hovory a oznámení se zobrazují dál.';
 
   @override
   String get settingsAppLockImmediately => 'Okamžitě';

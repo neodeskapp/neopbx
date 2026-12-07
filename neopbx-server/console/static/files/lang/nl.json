@@ -5025,7 +5025,7 @@
       "app_lock_30m": "30 minuten",
       "app_lock_5m": "5 minuten",
       "app_lock_after": "Vergrendelen na",
-      "app_lock_hint": "Vraagt vingerafdruk of gezichtsherkenning en verbergt inhoud in de app-wisselaar.",
+      "app_lock_hint": "Vergrendelt het openen van de app met vingerafdruk, gezichtsherkenning of de schermvergrendeling van de telefoon en verbergt inhoud in de app-wisselaar. Inkomende oproepen en meldingen blijven zichtbaar.",
       "app_lock_immediately": "Direct",
       "app_lock_unavailable": "Stel eerst vingerafdruk, gezichtsherkenning of schermvergrendeling in via de telefooninstellingen.",
       "app_locked_reason": "NeoPBX ontgrendelen",

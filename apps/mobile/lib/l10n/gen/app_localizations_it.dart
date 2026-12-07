@@ -764,7 +764,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsAppLockHint =>
-      'Richiede impronta digitale o riconoscimento facciale e nasconde i contenuti nel selettore app.';
+      'Blocca l’apertura dell’app con impronta digitale, riconoscimento facciale o blocco schermo del telefono e nasconde i contenuti nel selettore app. Le chiamate in arrivo e le notifiche continuano a essere mostrate.';
 
   @override
   String get settingsAppLockImmediately => 'Subito';

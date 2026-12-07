@@ -751,7 +751,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsAppLockAfter => 'ロックまでの時間';
 
   @override
-  String get settingsAppLockHint => '指紋または顔認証を求め、アプリスイッチャーで内容を隠します。';
+  String get settingsAppLockHint => '指紋認証、顔認証、または端末の画面ロックでアプリの起動をロックし、アプリスイッチャーで内容を隠します。着信と通知は引き続き表示されます。';
 
   @override
   String get settingsAppLockImmediately => 'すぐに';

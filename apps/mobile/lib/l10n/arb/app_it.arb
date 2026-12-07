@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30 minuti",
   "settingsAppLock5m": "5 minuti",
   "settingsAppLockAfter": "Blocca dopo",
-  "settingsAppLockHint": "Richiede impronta digitale o riconoscimento facciale e nasconde i contenuti nel selettore app.",
+  "settingsAppLockHint": "Blocca l’apertura dell’app con impronta digitale, riconoscimento facciale o blocco schermo del telefono e nasconde i contenuti nel selettore app. Le chiamate in arrivo e le notifiche continuano a essere mostrate.",
   "settingsAppLockImmediately": "Subito",
   "settingsAppLockUnavailable": "Configura prima impronta digitale, riconoscimento facciale o blocco schermo nelle impostazioni del telefono.",
   "settingsAppLockedReason": "Sblocca NeoPBX",

@@ -6,11 +6,14 @@ class SceneDelegate: FlutterSceneDelegate {
 
   override func sceneWillResignActive(_ scene: UIScene) {
     super.sceneWillResignActive(scene)
-    guard AppSecurityState.shared.enabled, let window = window, privacyCover == nil else { return }
-    let cover = UIView(frame: window.bounds)
+    let sceneWindow = window
+      ?? (scene as? UIWindowScene)?.windows.first(where: { $0.isKeyWindow })
+      ?? (scene as? UIWindowScene)?.windows.first
+    guard AppSecurityState.shared.enabled, let targetWindow = sceneWindow, privacyCover == nil else { return }
+    let cover = UIView(frame: targetWindow.bounds)
     cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     cover.backgroundColor = UIColor.systemBackground
-    window.addSubview(cover)
+    targetWindow.addSubview(cover)
     privacyCover = cover
   }
 

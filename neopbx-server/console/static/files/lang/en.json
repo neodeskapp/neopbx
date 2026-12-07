@@ -5025,7 +5025,7 @@
       "app_lock_30m": "30 minutes",
       "app_lock_5m": "5 minutes",
       "app_lock_after": "Lock after",
-      "app_lock_hint": "Require fingerprint or face unlock, and hide content in the app switcher.",
+      "app_lock_hint": "Locks opening the app with fingerprint, face or the phone’s screen lock, and hides content in the app switcher. Incoming calls and notifications still appear.",
       "app_lock_immediately": "Immediately",
       "app_lock_unavailable": "Set up fingerprint, face unlock or a screen lock in the phone settings first.",
       "app_locked_reason": "Unlock NeoPBX",

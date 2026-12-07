@@ -5025,7 +5025,7 @@
       "app_lock_30m": "30 de minute",
       "app_lock_5m": "5 minute",
       "app_lock_after": "Blochează după",
-      "app_lock_hint": "Cere amprentă sau recunoaștere facială și ascunde conținutul în comutatorul de aplicații.",
+      "app_lock_hint": "Blochează deschiderea aplicației cu amprentă, recunoaștere facială sau blocarea ecranului telefonului și ascunde conținutul în comutatorul de aplicații. Apelurile primite și notificările apar în continuare.",
       "app_lock_immediately": "Imediat",
       "app_lock_unavailable": "Configurează mai întâi amprenta, recunoașterea facială sau blocarea ecranului în setările telefonului.",
       "app_locked_reason": "Deblochează NeoPBX",

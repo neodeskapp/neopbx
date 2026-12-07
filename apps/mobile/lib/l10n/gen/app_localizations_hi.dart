@@ -763,7 +763,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsAppLockAfter => 'इसके बाद लॉक करें';
 
   @override
-  String get settingsAppLockHint => 'फ़िंगरप्रिंट या चेहरे से अनलॉक मांगता है और ऐप स्विचर में सामग्री छिपाता है।';
+  String get settingsAppLockHint =>
+      'फ़िंगरप्रिंट, फेस अनलॉक या फ़ोन के स्क्रीन लॉक से ऐप खोलना लॉक करता है और ऐप स्विचर में सामग्री छिपाता है। आने वाली कॉल और सूचनाएँ फिर भी दिखती हैं।';
 
   @override
   String get settingsAppLockImmediately => 'तुरंत';

@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30 perc",
   "settingsAppLock5m": "5 perc",
   "settingsAppLockAfter": "Zárolás ennyi idő után",
-  "settingsAppLockHint": "Ujjlenyomatot vagy arcfelismerést kér, és elrejti a tartalmat az alkalmazásváltóban.",
+  "settingsAppLockHint": "Ujjlenyomattal, arcfelismeréssel vagy a telefon képernyőzárával zárolja az alkalmazás megnyitását, és elrejti a tartalmat az alkalmazásváltóban. A bejövő hívások és az értesítések továbbra is megjelennek.",
   "settingsAppLockImmediately": "Azonnal",
   "settingsAppLockUnavailable": "Először állíts be ujjlenyomatot, arcfelismerést vagy képernyőzárat a telefon beállításaiban.",
   "settingsAppLockedReason": "NeoPBX feloldása",

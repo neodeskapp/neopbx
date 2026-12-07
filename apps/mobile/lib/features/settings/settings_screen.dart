@@ -39,21 +39,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _toggleAppLock(bool enable) async {
     final l10n = context.l10n;
+    final bio = ref.read(biometricAuthenticatorProvider);
+    final supported = await bio.isSupported();
+    if (!mounted) return;
     if (!enable) {
+      if (supported) {
+        final ok = await ref
+            .read(appLockSettingsProvider.notifier)
+            .authenticateForToggle(localizedReason: l10n.settingsAppLockedReason);
+        if (!mounted || !ok) return;
+      }
       setState(() => _securityNotice = null);
       await ref.read(appLockSettingsProvider.notifier).setEnabled(false);
       return;
     }
-    final bio = ref.read(biometricAuthenticatorProvider);
-    final supported = await bio.isSupported();
-    if (!mounted) return;
     if (!supported) {
       setState(() => _securityNotice = l10n.settingsAppLockUnavailable);
       return;
     }
-    final ok = await bio.authenticate(localizedReason: l10n.settingsAppLockedReason);
-    if (!mounted) return;
-    if (!ok) return;
+    final ok = await ref
+        .read(appLockSettingsProvider.notifier)
+        .authenticateForToggle(localizedReason: l10n.settingsAppLockedReason);
+    if (!mounted || !ok) return;
     setState(() => _securityNotice = null);
     await ref.read(appLockSettingsProvider.notifier).setEnabled(true);
   }

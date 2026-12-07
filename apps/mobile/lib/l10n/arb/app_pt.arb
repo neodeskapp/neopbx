@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30 minutos",
   "settingsAppLock5m": "5 minutos",
   "settingsAppLockAfter": "Bloquear após",
-  "settingsAppLockHint": "Pede impressão digital ou reconhecimento facial e oculta o conteúdo no alternador de aplicações.",
+  "settingsAppLockHint": "Bloqueia a abertura da aplicação com impressão digital, reconhecimento facial ou o bloqueio de ecrã do telefone e oculta o conteúdo no alternador de aplicações. As chamadas recebidas e as notificações continuam a aparecer.",
   "settingsAppLockImmediately": "Imediatamente",
   "settingsAppLockUnavailable": "Configura primeiro a impressão digital, o reconhecimento facial ou o bloqueio de ecrã nas definições do telefone.",
   "settingsAppLockedReason": "Desbloquear o NeoPBX",

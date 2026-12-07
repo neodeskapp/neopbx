@@ -153,7 +153,7 @@ class AppPermissionsPlugin: NSObject, FlutterPlugin {
 }
 
 /// The channel org.neopbx.app/app_security: records whether the app switcher
-/// privacy cover is active.
+/// privacy cover is active and reports monotonic uptime including device sleep.
 class AppSecurityPlugin: NSObject, FlutterPlugin {
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "org.neopbx.app/app_security", binaryMessenger: registrar.messenger())
@@ -161,14 +161,21 @@ class AppSecurityPlugin: NSObject, FlutterPlugin {
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard call.method == "setScreenProtection",
-          let args = call.arguments as? [String: Any]
-    else {
+    switch call.method {
+    case "setScreenProtection":
+      guard let args = call.arguments as? [String: Any] else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      AppSecurityState.shared.enabled = (args["enabled"] as? Bool) ?? false
+      result(nil)
+    case "elapsedRealtimeMs":
+      // On Darwin, CLOCK_MONOTONIC is backed by mach_continuous_time and keeps
+      // advancing while the device sleeps, unlike system wall time.
+      result(Int64(clock_gettime_nsec_np(CLOCK_MONOTONIC) / 1_000_000))
+    default:
       result(FlutterMethodNotImplemented)
-      return
     }
-    AppSecurityState.shared.enabled = (args["enabled"] as? Bool) ?? false
-    result(nil)
   }
 }
 

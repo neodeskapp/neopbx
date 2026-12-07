@@ -759,7 +759,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsAppLockAfter => 'القفل بعد';
 
   @override
-  String get settingsAppLockHint => 'يتطلب فتح القفل بالبصمة أو الوجه ويخفي المحتوى في مبدّل التطبيقات.';
+  String get settingsAppLockHint =>
+      'يقفل فتح التطبيق بالبصمة أو الوجه أو قفل شاشة الهاتف ويخفي المحتوى في مبدّل التطبيقات. تستمر المكالمات الواردة والإشعارات في الظهور.';
 
   @override
   String get settingsAppLockImmediately => 'فورًا';

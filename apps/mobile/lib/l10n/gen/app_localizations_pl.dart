@@ -765,7 +765,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get settingsAppLockHint =>
-      'Wymaga odcisku palca lub rozpoznawania twarzy i ukrywa zawartość w przełączniku aplikacji.';
+      'Blokuje otwieranie aplikacji odciskiem palca, rozpoznawaniem twarzy lub blokadą ekranu telefonu i ukrywa zawartość w przełączniku aplikacji. Połączenia przychodzące i powiadomienia są nadal wyświetlane.';
 
   @override
   String get settingsAppLockImmediately => 'Natychmiast';

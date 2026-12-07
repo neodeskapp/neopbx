@@ -762,7 +762,8 @@ class AppLocalizationsNb extends AppLocalizations {
   String get settingsAppLockAfter => 'Lås etter';
 
   @override
-  String get settingsAppLockHint => 'Krever fingeravtrykk eller ansiktsgjenkjenning og skjuler innhold i appbytteren.';
+  String get settingsAppLockHint =>
+      'Låser åpning av appen med fingeravtrykk, ansiktsgjenkjenning eller telefonens skjermlås og skjuler innhold i appbytteren. Innkommende anrop og varsler vises fortsatt.';
 
   @override
   String get settingsAppLockImmediately => 'Umiddelbart';

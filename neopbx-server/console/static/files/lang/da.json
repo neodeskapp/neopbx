@@ -5025,7 +5025,7 @@
       "app_lock_30m": "30 minutter",
       "app_lock_5m": "5 minutter",
       "app_lock_after": "Lås efter",
-      "app_lock_hint": "Kræver fingeraftryk eller ansigtsgenkendelse og skjuler indhold i app-skifteren.",
+      "app_lock_hint": "Låser åbning af appen med fingeraftryk, ansigtsgenkendelse eller telefonens skærmlås og skjuler indhold i app-skifteren. Indgående opkald og notifikationer vises fortsat.",
       "app_lock_immediately": "Straks",
       "app_lock_unavailable": "Indstil først fingeraftryk, ansigtsgenkendelse eller skærmlås i telefonens indstillinger.",
       "app_locked_reason": "Lås NeoPBX op",

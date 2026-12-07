@@ -764,7 +764,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsAppLockHint =>
-      'Memerlukan sidik jari atau pengenalan wajah dan menyembunyikan konten di pengalih aplikasi.';
+      'Mengunci pembukaan aplikasi dengan sidik jari, pengenalan wajah, atau kunci layar ponsel dan menyembunyikan konten di pengalih aplikasi. Panggilan masuk dan notifikasi tetap muncul.';
 
   @override
   String get settingsAppLockImmediately => 'Segera';

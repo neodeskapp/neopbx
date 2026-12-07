@@ -763,7 +763,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsAppLockAfter => 'Şu süreden sonra kilitle';
 
   @override
-  String get settingsAppLockHint => 'Parmak izi veya yüz tanıma ister ve uygulama değiştiricide içeriği gizler.';
+  String get settingsAppLockHint =>
+      'Uygulamayı açmayı parmak izi, yüz tanıma veya telefonun ekran kilidiyle kilitler ve uygulama değiştiricide içeriği gizler. Gelen aramalar ve bildirimler görünmeye devam eder.';
 
   @override
   String get settingsAppLockImmediately => 'Hemen';

@@ -762,7 +762,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsAppLockHint =>
-      'Вимагає відбиток пальця або розпізнавання обличчя та приховує вміст у перемикачі додатків.';
+      'Блокує відкриття додатка відбитком пальця, розпізнаванням обличчя або блокуванням екрана телефону та приховує вміст у перемикачі додатків. Вхідні виклики й сповіщення показуються й надалі.';
 
   @override
   String get settingsAppLockImmediately => 'Негайно';

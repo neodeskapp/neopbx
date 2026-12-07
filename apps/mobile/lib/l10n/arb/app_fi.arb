@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30 minuuttia",
   "settingsAppLock5m": "5 minuuttia",
   "settingsAppLockAfter": "Lukitse ajan kuluttua",
-  "settingsAppLockHint": "Vaatii sormenjäljen tai kasvojentunnistuksen ja piilottaa sisällön sovellusvaihtajassa.",
+  "settingsAppLockHint": "Lukitsee sovelluksen avaamisen sormenjäljellä, kasvojentunnistuksella tai puhelimen näytön lukituksella ja piilottaa sisällön sovellusvaihtajassa. Saapuvat puhelut ja ilmoitukset näkyvät edelleen.",
   "settingsAppLockImmediately": "Heti",
   "settingsAppLockUnavailable": "Ota ensin sormenjälki, kasvojentunnistus tai näytön lukitus käyttöön puhelimen asetuksissa.",
   "settingsAppLockedReason": "Avaa NeoPBX",

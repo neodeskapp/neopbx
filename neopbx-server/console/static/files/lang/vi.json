@@ -5025,7 +5025,7 @@
       "app_lock_30m": "30 phút",
       "app_lock_5m": "5 phút",
       "app_lock_after": "Khóa sau",
-      "app_lock_hint": "Yêu cầu vân tay hoặc khuôn mặt và ẩn nội dung trong trình chuyển đổi ứng dụng.",
+      "app_lock_hint": "Khóa việc mở ứng dụng bằng vân tay, khuôn mặt hoặc khóa màn hình điện thoại và ẩn nội dung trong trình chuyển đổi ứng dụng. Cuộc gọi đến và thông báo vẫn hiển thị.",
       "app_lock_immediately": "Ngay lập tức",
       "app_lock_unavailable": "Hãy thiết lập vân tay, khuôn mặt hoặc khóa màn hình trong cài đặt điện thoại trước.",
       "app_locked_reason": "Mở khóa NeoPBX",

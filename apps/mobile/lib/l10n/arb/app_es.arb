@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30 minutos",
   "settingsAppLock5m": "5 minutos",
   "settingsAppLockAfter": "Bloquear después de",
-  "settingsAppLockHint": "Pide huella o reconocimiento facial y oculta el contenido en el selector de aplicaciones.",
+  "settingsAppLockHint": "Bloquea la apertura de la aplicación con huella, reconocimiento facial o el bloqueo de pantalla del teléfono y oculta el contenido en el selector de aplicaciones. Las llamadas entrantes y las notificaciones siguen mostrándose.",
   "settingsAppLockImmediately": "De inmediato",
   "settingsAppLockUnavailable": "Configura primero la huella, el reconocimiento facial o el bloqueo de pantalla en los ajustes del teléfono.",
   "settingsAppLockedReason": "Desbloquear NeoPBX",

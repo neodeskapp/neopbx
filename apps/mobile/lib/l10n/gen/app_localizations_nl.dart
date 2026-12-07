@@ -764,7 +764,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsAppLockAfter => 'Vergrendelen na';
 
   @override
-  String get settingsAppLockHint => 'Vraagt vingerafdruk of gezichtsherkenning en verbergt inhoud in de app-wisselaar.';
+  String get settingsAppLockHint =>
+      'Vergrendelt het openen van de app met vingerafdruk, gezichtsherkenning of de schermvergrendeling van de telefoon en verbergt inhoud in de app-wisselaar. Inkomende oproepen en meldingen blijven zichtbaar.';
 
   @override
   String get settingsAppLockImmediately => 'Direct';

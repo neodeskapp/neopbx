@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30分鐘",
   "settingsAppLock5m": "5分鐘",
   "settingsAppLockAfter": "鎖定時間",
-  "settingsAppLockHint": "需要指紋或臉部解鎖，並在應用程式切換器中隱藏內容。",
+  "settingsAppLockHint": "使用指紋、臉部或手機螢幕鎖定來鎖定開啟應用程式，並在應用程式切換器中隱藏內容。來電與通知仍會顯示。",
   "settingsAppLockImmediately": "立即",
   "settingsAppLockUnavailable": "請先在手機設定中啟用指紋、臉部或螢幕鎖定。",
   "settingsAppLockedReason": "解鎖 NeoPBX",

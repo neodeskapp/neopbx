@@ -5025,7 +5025,7 @@
       "app_lock_30m": "30 menit",
       "app_lock_5m": "5 menit",
       "app_lock_after": "Kunci setelah",
-      "app_lock_hint": "Memerlukan sidik jari atau pengenalan wajah dan menyembunyikan konten di pengalih aplikasi.",
+      "app_lock_hint": "Mengunci pembukaan aplikasi dengan sidik jari, pengenalan wajah, atau kunci layar ponsel dan menyembunyikan konten di pengalih aplikasi. Panggilan masuk dan notifikasi tetap muncul.",
       "app_lock_immediately": "Segera",
       "app_lock_unavailable": "Atur sidik jari, pengenalan wajah, atau kunci layar di pengaturan ponsel terlebih dahulu.",
       "app_locked_reason": "Buka kunci NeoPBX",

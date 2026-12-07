@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30 menit",
   "settingsAppLock5m": "5 menit",
   "settingsAppLockAfter": "Kunci setelah",
-  "settingsAppLockHint": "Memerlukan sidik jari atau pengenalan wajah dan menyembunyikan konten di pengalih aplikasi.",
+  "settingsAppLockHint": "Mengunci pembukaan aplikasi dengan sidik jari, pengenalan wajah, atau kunci layar ponsel dan menyembunyikan konten di pengalih aplikasi. Panggilan masuk dan notifikasi tetap muncul.",
   "settingsAppLockImmediately": "Segera",
   "settingsAppLockUnavailable": "Atur sidik jari, pengenalan wajah, atau kunci layar di pengaturan ponsel terlebih dahulu.",
   "settingsAppLockedReason": "Buka kunci NeoPBX",

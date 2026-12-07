@@ -1504,7 +1504,7 @@ abstract class AppLocalizations {
   /// Product key mobile.settings.app_lock_hint
   ///
   /// In en, this message translates to:
-  /// **'Require fingerprint or face unlock, and hide content in the app switcher.'**
+  /// **'Locks opening the app with fingerprint, face or the phone’s screen lock, and hides content in the app switcher. Incoming calls and notifications still appear.'**
   String get settingsAppLockHint;
 
   /// Product key mobile.settings.app_lock_immediately

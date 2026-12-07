@@ -227,7 +227,7 @@
   "settingsAppLock30m": "30 นาที",
   "settingsAppLock5m": "5 นาที",
   "settingsAppLockAfter": "ล็อกหลังจาก",
-  "settingsAppLockHint": "ต้องใช้ลายนิ้วมือหรือใบหน้าเพื่อปลดล็อก และซ่อนเนื้อหาในตัวสลับแอป",
+  "settingsAppLockHint": "ล็อกการเปิดแอปด้วยลายนิ้วมือ ใบหน้า หรือการล็อกหน้าจอของโทรศัพท์ และซ่อนเนื้อหาในตัวสลับแอป สายเรียกเข้าและการแจ้งเตือนยังคงแสดงตามปกติ",
   "settingsAppLockImmediately": "ทันที",
   "settingsAppLockUnavailable": "ตั้งค่าลายนิ้วมือ ปลดล็อกด้วยใบหน้า หรือล็อกหน้าจอในการตั้งค่าโทรศัพท์ก่อน",
   "settingsAppLockedReason": "ปลดล็อก NeoPBX",

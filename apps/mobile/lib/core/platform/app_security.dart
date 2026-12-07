@@ -58,9 +58,15 @@ class FakeBiometricAuthenticator implements BiometricAuthenticator {
 }
 
 /// Controls native app-switcher privacy protection (`FLAG_SECURE` on Android,
-/// privacy overlay in `SceneDelegate` on iOS).
+/// privacy overlay in `SceneDelegate` on iOS) and reads monotonic uptime that
+/// continues ticking during device sleep.
 abstract interface class AppSwitcherShield {
   Future<void> setProtected(bool enabled);
+
+  /// Milliseconds since boot including deep sleep, immune to system clock
+  /// changes (`SystemClock.elapsedRealtime` on Android, `CLOCK_MONOTONIC` on
+  /// Darwin), or `null` on desktop/test platforms without the native channel.
+  Future<int?> elapsedRealtimeMs();
 }
 
 /// [AppSwitcherShield] over the platform channel `org.neopbx.app/app_security`.
@@ -80,11 +86,25 @@ class PlatformAppSwitcherShield implements AppSwitcherShield {
       // Best effort; the Dart lifecycle cover still protects the screen.
     }
   }
+
+  @override
+  Future<int?> elapsedRealtimeMs() async {
+    try {
+      return await _channel.invokeMethod<int>('elapsedRealtimeMs');
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
 }
 
 /// In-memory [AppSwitcherShield] fake for tests.
 class FakeAppSwitcherShield implements AppSwitcherShield {
+  FakeAppSwitcherShield({this.elapsedRealtime});
+
   bool protected = false;
+  int? elapsedRealtime;
   final List<bool> history = [];
 
   @override
@@ -92,6 +112,9 @@ class FakeAppSwitcherShield implements AppSwitcherShield {
     protected = enabled;
     history.add(enabled);
   }
+
+  @override
+  Future<int?> elapsedRealtimeMs() async => elapsedRealtime;
 }
 
 final biometricAuthenticatorProvider = Provider<BiometricAuthenticator>((ref) => PlatformBiometricAuthenticator());

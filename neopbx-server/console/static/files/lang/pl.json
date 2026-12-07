@@ -5025,7 +5025,7 @@
       "app_lock_30m": "30 minut",
       "app_lock_5m": "5 minut",
       "app_lock_after": "Zablokuj po",
-      "app_lock_hint": "Wymaga odcisku palca lub rozpoznawania twarzy i ukrywa zawartość w przełączniku aplikacji.",
+      "app_lock_hint": "Blokuje otwieranie aplikacji odciskiem palca, rozpoznawaniem twarzy lub blokadą ekranu telefonu i ukrywa zawartość w przełączniku aplikacji. Połączenia przychodzące i powiadomienia są nadal wyświetlane.",
       "app_lock_immediately": "Natychmiast",
       "app_lock_unavailable": "Najpierw skonfiguruj odcisk palca, rozpoznawanie twarzy lub blokadę ekranu w ustawieniach telefonu.",
       "app_locked_reason": "Odblokuj NeoPBX",

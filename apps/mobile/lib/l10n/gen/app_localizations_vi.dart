@@ -764,7 +764,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settingsAppLockAfter => 'Khóa sau';
 
   @override
-  String get settingsAppLockHint => 'Yêu cầu vân tay hoặc khuôn mặt và ẩn nội dung trong trình chuyển đổi ứng dụng.';
+  String get settingsAppLockHint =>
+      'Khóa việc mở ứng dụng bằng vân tay, khuôn mặt hoặc khóa màn hình điện thoại và ẩn nội dung trong trình chuyển đổi ứng dụng. Cuộc gọi đến và thông báo vẫn hiển thị.';
 
   @override
   String get settingsAppLockImmediately => 'Ngay lập tức';

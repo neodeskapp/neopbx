@@ -766,7 +766,7 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get settingsAppLockHint =>
-      'Cere amprentă sau recunoaștere facială și ascunde conținutul în comutatorul de aplicații.';
+      'Blochează deschiderea aplicației cu amprentă, recunoaștere facială sau blocarea ecranului telefonului și ascunde conținutul în comutatorul de aplicații. Apelurile primite și notificările apar în continuare.';
 
   @override
   String get settingsAppLockImmediately => 'Imediat';

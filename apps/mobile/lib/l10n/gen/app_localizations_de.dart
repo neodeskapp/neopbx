@@ -765,7 +765,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsAppLockHint =>
-      'Verlangt Fingerabdruck oder Gesichtserkennung und verbirgt Inhalte im App-Umschalter.';
+      'Sperrt das Öffnen der App mit Fingerabdruck, Gesichtserkennung oder der Displaysperre des Telefons und verbirgt Inhalte im App-Umschalter. Eingehende Anrufe und Benachrichtigungen erscheinen weiter.';
 
   @override
   String get settingsAppLockImmediately => 'Sofort';
