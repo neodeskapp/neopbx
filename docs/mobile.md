@@ -155,6 +155,9 @@ phone system. `connectionProvider(id)` makes it for a signed-in phone system and
   envelope. Its first line is the SHA-256 of the file it was made from;
   `test/core/api/generated_api_test.dart` fails when `openapi.json` changed and the client was
   not made again. Never edit it; a route the description lacks is a gap in the description.
+  In CI a pull request that changes the app must bring the client (and the ARB files) up to
+  date; a server pull request that changes only `openapi.json` or the language files is tested
+  against freshly made ones and is not held up.
 - **HTTP** (`HttpApiCaller`) signs in as the web caller does: the server's cookies
   (`neopbx.sid`, `neopbx_csrf`) are kept per phone system in a `CookieJar`, the CSRF token comes
   from `GET /api/auth/state` and goes with every write in `X-CSRF-Token`, a refused token is read

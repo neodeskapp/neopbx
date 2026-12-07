@@ -1179,6 +1179,15 @@ jobs:
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
+          # A pull request that changes the app must bring its generated files
+          # up to date; one that changes only what they are made from (the
+          # server's openapi.json, the language files) is tested against
+          # files made from it now.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! git diff --quiet HEAD^1 HEAD -- apps/mobile; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -1206,17 +1215,23 @@ jobs:
           flutter analyze --fatal-infos
 
       - name: The generated files are current (tokens, API client, languages)
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'checks'
+        if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile
+        env:
+          APP_CHANGED: ${{ steps.changed.outputs.app }}
         run: |
           dart run tool/gen_tokens.dart
           dart run tool/gen_api.dart
           dart run tool/l10n.dart
           flutter gen-l10n
-          git diff --exit-code -- . || {
-            echo "Run the generators in apps/mobile (docs/mobile.md) and commit what they write."
-            exit 1
-          }
+          if ! git diff --quiet -- .; then
+            git diff --stat -- .
+            if [ "$APP_CHANGED" = true ] && [ "${{ matrix.part }}" = checks ]; then
+              echo "Run the generators in apps/mobile (docs/mobile.md) and commit what they write."
+              exit 1
+            fi
+            echo "::notice::The phone app's generated files are older than what they are made from; this run tests freshly made ones."
+          fi
 
       - name: Unit, widget and golden tests
         if: steps.changed.outputs.run == 'true' && matrix.part == 'checks'
