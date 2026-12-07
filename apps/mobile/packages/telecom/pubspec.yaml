@@ -1,0 +1,28 @@
+name: telecom
+description: Native call system integration for NeoPBX on iOS and Android.
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: ^3.14.2
+  flutter: '>=3.50.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  meta: 1.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: 6.0.0
+  pigeon: 29.2.0
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: org.neopbx.telecom
+        pluginClass: TelecomPlugin
+      ios:
+        pluginClass: TelecomPlugin

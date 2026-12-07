@@ -160,3 +160,17 @@ Transitive runtime packages pulled by `flutter_webrtc` (including `path_provider
 `logger`, `logging`, `jni`, `objective_c` and `ffi`) are under MIT or BSD-3-Clause. Checked and
 tested with `flutter_lints` (BSD-3-Clause) and `fake_async` (Apache-2.0), which do not ship in the
 package.
+
+## Mobile telecom plugin (apps/mobile/packages/telecom)
+
+| Component | Licence | Used for |
+|---|---|---|
+| meta 1.19.0 | BSD-3-Clause | Dart annotations used by Pigeon generated channel code |
+| androidx.core:core-ktx 1.15.0 | Apache-2.0 | Android CallStyle notifications, foreground service helpers and permission checks |
+| org.jetbrains.kotlinx:kotlinx-coroutines-android 1.10.2 | Apache-2.0 | Kotlin coroutine support for Pigeon async platform channels |
+| com.google.firebase:firebase-messaging 24.1.2 (optional) | Apache-2.0 | Android push wake receiver; compiled in only when the host app supplies `google-services.json` |
+
+Built and tested with tools that do not ship in the plugin: pigeon 29.2.0 (BSD-3-Clause),
+flutter_lints 6.0.0 (BSD-3-Clause), material_ui 1.12.0 (BSD-3-Clause, example app only),
+kotlin-test (Apache-2.0), kotlinx-coroutines-test 1.10.2 (Apache-2.0), JUnit Jupiter 5.12.2
+(EPL-2.0) and AndroidX Test 1.2.1 / 1.6.1 / 1.6.2 (Apache-2.0).
