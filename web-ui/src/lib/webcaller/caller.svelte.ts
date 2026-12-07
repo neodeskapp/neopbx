@@ -51,6 +51,8 @@ export const CALLER_PREF = {
 export interface IncomingHooks {
 	/** A call started ringing here: announce it, notify when hidden */
 	onIncoming?(call: CallSnapshot): void;
+	/** Stand-in calls (?demo=) do not exist on the server, so skip /api/phonebook/lookup */
+	skipLookup?: boolean;
 }
 
 class Caller {
@@ -260,7 +262,7 @@ class Caller {
 
 	/** Looks a number up once; the answer lands in names. */
 	lookup(number: string): Promise<void> {
-		if (!number || this.names[number]) return Promise.resolve();
+		if (!number || this.names[number] || this.hooks.skipLookup) return Promise.resolve();
 		const known = this.pending.get(number);
 		if (known) return known;
 		const p = lookupNumber(number)
@@ -279,10 +281,12 @@ class Caller {
 		return p;
 	}
 
-	/** The name to show for a number: the lookup's, else the call's own. */
+	/** The name to show for a number: the lookup's, a colleague's, else the call's own. */
 	nameOf(number: string, fallback = ''): string {
 		const l = this.names[number];
-		return l?.name || fallback;
+		if (l?.name) return l.name;
+		const c = number ? this.colleagues.find((x) => x.number === number) : undefined;
+		return c?.name || fallback;
 	}
 
 	/** Places a call; the softphone's errors come through. */
