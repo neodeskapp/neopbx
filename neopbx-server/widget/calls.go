@@ -58,6 +58,7 @@ type grant struct {
 	widgetID     int64
 	sessionID    int64
 	departmentID int64
+	addressKey   string
 	origins      []string
 	dest         calling.Destination
 	name         string
@@ -109,6 +110,20 @@ func (t *callTable) endSession(sid int64) {
 	var list []*grant
 	for _, g := range t.bySlot {
 		if g.sessionID == sid {
+			list = append(list, g)
+		}
+	}
+	t.mu.Unlock()
+	for _, g := range list {
+		t.remove(g)
+	}
+}
+
+func (t *callTable) endDepartmentAddress(deptID int64, addr string) {
+	t.mu.Lock()
+	var list []*grant
+	for _, g := range t.bySlot {
+		if g.departmentID == deptID && g.addressKey == addr {
 			list = append(list, g)
 		}
 	}
@@ -177,8 +192,9 @@ func (s *Service) StartCall(ctx context.Context, w Widget, x Session, v Visitor)
 		return Grant{}, ErrRateLimited
 	}
 	token := newToken()
+	addrKey, _ := BlockAddress(v.Address)
 	g := &grant{hash: HashToken(token), slot: slot, widgetID: wid, sessionID: sid, departmentID: dept,
-		origins: append([]string(nil), w.AllowedOrigins...), dest: *w.CallDestination, name: guestName(w, x),
+		addressKey: addrKey, origins: append([]string(nil), w.AllowedOrigins...), dest: *w.CallDestination, name: guestName(w, x),
 		maxDuration: time.Duration(w.Limits.MaxCallSeconds) * time.Second, created: now, done: make(chan struct{})}
 	s.calls.bySlot[slot] = g
 	s.calls.byHash[g.hash] = g
@@ -209,17 +225,19 @@ func (c *GuestCall) Longest() time.Duration { return c.g.maxDuration }
 func (c *GuestCall) Release() { c.s.calls.remove(c.g) }
 
 // OpenGrant takes a grant's token for the guest socket, once. The page's
-// origin must be one of the widget's.
-func (s *Service) OpenGrant(token, origin string) (*GuestCall, error) {
+// origin must be one of the widget's, and the address must not be blocked in
+// the widget's department.
+func (s *Service) OpenGrant(ctx context.Context, token, origin, address string) (*GuestCall, error) {
 	if !ValidToken(token) {
 		return nil, ErrSessionNotFound
 	}
+	hash := HashToken(token)
 	now := s.now()
 	s.calls.mu.Lock()
-	defer s.calls.mu.Unlock()
 	s.calls.sweep(now, s.o.GrantTTL)
-	g := s.calls.byHash[HashToken(token)]
+	g := s.calls.byHash[hash]
 	if g == nil || g.opened {
+		s.calls.mu.Unlock()
 		return nil, ErrSessionNotFound
 	}
 	n, ok := NormalizeOrigin(origin)
@@ -230,7 +248,28 @@ func (s *Service) OpenGrant(token, origin string) (*GuestCall, error) {
 		}
 	}
 	if !found {
+		s.calls.mu.Unlock()
 		return nil, ErrOriginRefused
+	}
+	dept := g.departmentID
+	s.calls.mu.Unlock()
+
+	if address != "" && s.o.DB != nil {
+		blocked, err := s.IsBlocked(ctx, dept, address)
+		if err != nil {
+			return nil, err
+		}
+		if blocked {
+			return nil, ErrBlocked
+		}
+	}
+
+	s.calls.mu.Lock()
+	defer s.calls.mu.Unlock()
+	s.calls.sweep(s.now(), s.o.GrantTTL)
+	g = s.calls.byHash[hash]
+	if g == nil || g.opened {
+		return nil, ErrSessionNotFound
 	}
 	g.opened = true
 	return &GuestCall{g: g, s: s}, nil

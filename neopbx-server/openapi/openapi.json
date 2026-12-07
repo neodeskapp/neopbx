@@ -53218,7 +53218,7 @@
           "live_chat"
         ],
         "summary": "Block a visitor's address",
-        "description": "Puts the visitor's address on the attack protection's address list for some hours: it reaches neither the widgets nor the console nor SIP. Ends the session. Refuses the account's own address (security_locks_you_out). Audit: live_chat.visitor_blocked.",
+        "description": "Blocks the visitor's address from the widget's department's live chat widgets (chat and guest calls) for some hours; the console, SIP and other departments' widgets are untouched. IPv6 addresses are blocked by their /64 prefix. Ends active sessions and guest call grants from that address in the department. A browser session needs a step-up; an API token with chat.edit does not. Audit: live_chat.visitor_blocked.",
         "x-permission": "chat.edit",
         "security": [
           {
@@ -53299,6 +53299,154 @@
             "$ref": "#/components/responses/Error"
           },
           "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/blocks": {
+      "get": {
+        "operationId": "listLiveChatBlocks",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "List live chat visitor blocks",
+        "description": "Active (unexpired) department visitor blocks for the departments chat.edit reaches, newest first.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department's."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatBlockPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/blocks/{id}": {
+      "delete": {
+        "operationId": "deleteLiveChatBlock",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "Lift a live chat visitor block",
+        "description": "Removes one department visitor block so the address can use that department's live chat widgets again. A browser session needs a step-up; an API token with chat.edit does not. Audit: live_chat.block_removed.",
+        "x-permission": "chat.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
             "$ref": "#/components/responses/Error"
           },
           "429": {
@@ -78844,25 +78992,72 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "entry_id",
+          "id",
+          "department_id",
           "address",
+          "reason",
+          "created_by_id",
+          "created_by_name",
+          "created_at",
           "expires_at"
         ],
-        "description": "The entry the block put on the attack protection's address list.",
+        "description": "An address blocked from the live chat widgets of one department.",
         "properties": {
-          "entry_id": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "department_id": {
             "type": "string",
             "description": "An id: digits as text."
           },
           "address": {
+            "type": "string",
+            "description": "IPv4 address or IPv6 /64 prefix."
+          },
+          "reason": {
             "type": "string"
           },
-          "expires_at": {
+          "created_by_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "An id: digits as text, or null."
+          },
+          "created_by_name": {
+            "type": "string"
+          },
+          "created_at": {
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null for never."
           }
         }
+      },
+      "LiveChatBlockPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveChatBlock"
+            }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "WidgetConfig": {
         "type": "object",

@@ -274,7 +274,7 @@
     },
     {
       "name": "live-chat",
-      "summary": "The live chat widget on websites: widgets, their embed code and the visitors."
+      "summary": "The live chat widget on websites: widgets, their embed code, visitors and department visitor blocks."
     },
     {
       "name": "updates",
@@ -19895,10 +19895,10 @@
     },
     {
       "name": "live-chat block",
-      "summary": "Block a visitor's address for some hours.",
+      "summary": "Block a visitor's address from this department's live chat widgets.",
       "route": "POST /api/live-chat/visitors/{id}/block",
       "permission": "chat.edit",
-      "description": "The address reaches neither the widgets nor the console nor SIP until the block ends. The session ends.",
+      "description": "Shuts the visitor's address out of the widget's department's live chat widgets (chat and guest calls) until the block ends, without touching the console, SIP or other departments' widgets. Ends active sessions and guest call grants from that address in this department.",
       "args": [
         {
           "name": "id",
@@ -19922,6 +19922,49 @@
       ],
       "examples": [
         "neopbx live-chat block 12 --hours 48 --reason spam --yes"
+      ]
+    },
+    {
+      "name": "live-chat blocks",
+      "summary": "List the active live chat visitor blocks.",
+      "route": "GET /api/live-chat/blocks",
+      "permission": "chat.edit",
+      "list": true,
+      "columns": [
+        "id",
+        "department_id",
+        "address",
+        "reason",
+        "expires_at"
+      ],
+      "flags": [
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "only this department's",
+          "field": "department_id"
+        }
+      ],
+      "examples": [
+        "neopbx live-chat blocks",
+        "neopbx live-chat blocks --department 2"
+      ]
+    },
+    {
+      "name": "live-chat unblock",
+      "summary": "Lift a department live chat visitor block.",
+      "route": "DELETE /api/live-chat/blocks/{id}",
+      "permission": "chat.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the block's id, from neopbx live-chat blocks"
+        }
+      ],
+      "destructive": true,
+      "examples": [
+        "neopbx live-chat unblock 5 --yes"
       ]
     },
     {

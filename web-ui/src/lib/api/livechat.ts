@@ -115,8 +115,18 @@ export const Visitor = v.object({
 export type Visitor = v.InferOutput<typeof Visitor>;
 export const VisitorPage = pageOf(Visitor);
 
-export const Block = v.object({ entry_id: v.string(), address: v.string(), expires_at: v.string() });
+export const Block = v.object({
+	id: v.string(),
+	department_id: v.string(),
+	address: v.string(),
+	reason: v.string(),
+	created_by_id: v.nullable(v.string()),
+	created_by_name: v.string(),
+	created_at: v.string(),
+	expires_at: v.nullable(v.string())
+});
 export type Block = v.InferOutput<typeof Block>;
+export const BlockPage = pageOf(Block);
 
 const widgetPath = (id: string) => `/api/live-chat/widgets/${encodeURIComponent(id)}`;
 const visitorPath = (id: string) => `/api/live-chat/visitors/${encodeURIComponent(id)}`;
@@ -176,4 +186,17 @@ export function endVisitor(id: string): Promise<Visitor> {
 
 export function blockVisitor(id: string, body: { hours: number; reason: string }): Promise<Block> {
 	return api(wrapped(Block), `${visitorPath(id)}/block`, { method: 'POST', body });
+}
+
+export function listBlocks(
+	query: { department_id?: string; limit: number; offset: number },
+	signal?: AbortSignal
+): Promise<v.InferOutput<typeof BlockPage>> {
+	const q: Record<string, string | number> = { limit: query.limit, offset: query.offset };
+	if (query.department_id) q.department_id = query.department_id;
+	return api(wrapped(BlockPage), '/api/live-chat/blocks', { query: q, signal });
+}
+
+export function deleteBlock(id: string): Promise<unknown> {
+	return api(Ok, `/api/live-chat/blocks/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

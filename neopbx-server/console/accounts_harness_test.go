@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -162,7 +163,7 @@ func (c *client) send(method, path string, body any, csrfToken string) answer {
 		target = "https://pbx.example" + path
 	}
 	r := httptest.NewRequest(method, target, rd)
-	r.RemoteAddr = c.ip + ":40000"
+	r.RemoteAddr = net.JoinHostPort(c.ip, "40000")
 	if body != nil {
 		r.Header.Set("Content-Type", "application/json")
 	}

@@ -174,3 +174,18 @@ Built and tested with tools that do not ship in the plugin: pigeon 29.2.0 (BSD-3
 flutter_lints 6.0.0 (BSD-3-Clause), material_ui 1.12.0 (BSD-3-Clause, example app only),
 kotlin-test (Apache-2.0), kotlinx-coroutines-test 1.10.2 (Apache-2.0), JUnit Jupiter 5.12.2
 (EPL-2.0) and AndroidX Test 1.2.1 / 1.6.1 / 1.6.2 (Apache-2.0).
+
+## Mobile car plugin (apps/mobile/packages/car)
+
+| Component | Licence | Used for |
+|---|---|---|
+| meta 1.19.0 | BSD-3-Clause | Dart immutability and visibility annotations |
+| androidx.car.app:app 1.7.0 | Apache-2.0 | Android for Cars App Library (`CarAppService`, templates and `ConstraintManager`) |
+| androidx.core:core-ktx 1.15.0 | Apache-2.0 | Android icons and dynamic shortcuts (`ShortcutManagerCompat`, `Person`) for Google Assistant |
+| org.jetbrains.kotlinx:kotlinx-coroutines-android 1.10.1 | Apache-2.0 | Coroutines used by the Pigeon-generated Flutter API bridge on Android |
+
+iOS uses Apple system frameworks (`CarPlay`, `Intents`, `UIKit`, `Foundation`) and the Flutter
+engine only. Code generation and tests use tools that do not ship in the app: pigeon 29.2.0
+(BSD-3-Clause), flutter_lints 6.0.0 (BSD-3-Clause), material_ui 1.12.0 (BSD-3-Clause, example app
+only), androidx.car.app:app-testing 1.7.0 (Apache-2.0), androidx.test:core 1.6.1 (Apache-2.0),
+Robolectric 4.14.1 (MIT), JUnit 4.13.2 (EPL-1.0) and JUnit Platform 5.11.4 (EPL-2.0).

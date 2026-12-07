@@ -1,13 +1,15 @@
 <!--
-  Block a visitor's address: how long, and why. The block goes on the
-  attack protection's address list, so the address reaches neither the
-  widgets nor the console nor SIP until it ends.
+  Block a visitor's address for this widget's department: how long, and why.
+  The block applies only to this department's live chat widgets (chat and
+  browser calls); the console, SIP and other departments' widgets are
+  untouched. Browser sessions prove the password again (StepUpHost).
 -->
 <script lang="ts">
 	import { blockVisitor, type Visitor } from '#lib/api/livechat.ts';
 	import { formatDateTime } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { BLOCK_HOURS } from '#lib/livechat/widgets.ts';
+	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Field from '#lib/ui/Field.svelte';
@@ -17,7 +19,7 @@
 	interface Props {
 		visitor: Visitor;
 		onclose: () => void;
-		ondone: (until: string) => void;
+		ondone: (until: string, address?: string) => void;
 	}
 
 	let { visitor, onclose, ondone }: Props = $props();
@@ -39,10 +41,13 @@
 		busy = true;
 		error = '';
 		try {
-			const b = await blockVisitor(visitor.id, { hours: Number(hours), reason: reason.trim() });
-			ondone(formatDateTime(b.expires_at));
+			const b = await withStepUp(() =>
+				blockVisitor(visitor.id, { hours: Number(hours), reason: reason.trim() })
+			);
+			ondone(b.expires_at ? formatDateTime(b.expires_at) : '', b.address);
 		} catch (err) {
-			error = err instanceof Error && err.message ? err.message : t('live_chat.action_failed');
+			const msg = failureText(err, t('live_chat.action_failed'));
+			if (msg) error = msg;
 		} finally {
 			busy = false;
 		}

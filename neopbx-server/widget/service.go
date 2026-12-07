@@ -131,6 +131,9 @@ func (s *Service) DB() *store.DB { return s.o.DB }
 
 func (s *Service) now() time.Time { return s.o.Now().UTC() }
 
+// Now is the service's clock in UTC.
+func (s *Service) Now() time.Time { return s.now() }
+
 // Changed tells the link to Asterisk that widgets changed.
 func (s *Service) Changed() {
 	if s.o.Changed != nil {

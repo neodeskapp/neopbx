@@ -63,6 +63,8 @@ var (
 	ErrScheduleInvalid    = invalid("widget_schedule_invalid")
 	ErrBlockInvalid       = invalid("widget_block_invalid")
 	ErrBlockExists        = conflict("widget_block_exists")
+	ErrBlockNotFound      = notFound("widget_block_not_found")
+	ErrBlocked            = &Problem{Status: http.StatusForbidden, Code: "address_blocked"}
 	ErrSessionNotFound    = notFound("widget_session_not_found")
 	ErrVisitorNotFound    = notFound("widget_visitor_not_found")
 	ErrFieldInvalid       = invalid("widget_field_invalid")
@@ -82,7 +84,7 @@ var (
 
 // Refusals lists every refusal of the package, for the check that each
 // has a text in the language files.
-var Refusals = []error{ErrNotFound, ErrNameInvalid, ErrDestinationInvalid, ErrOriginInvalid, ErrLookInvalid, ErrTextsInvalid, ErrPrechatInvalid, ErrLimitsInvalid, ErrLanguageInvalid, ErrMailInvalid, ErrChallengeInvalid, ErrScheduleInvalid, ErrBlockInvalid, ErrBlockExists, ErrSessionNotFound, ErrVisitorNotFound, ErrFieldInvalid, ErrMessageInvalid, ErrRatingInvalid, ErrSessionEnded, ErrOffline, ErrCallsOff, ErrTranscriptOff, ErrRatingsOff, ErrChallengeFailed, ErrOriginRefused, ErrBusy, ErrChatUnavailable, ErrRateLimited, ErrBodyInvalid, ErrBodyTooLarge}
+var Refusals = []error{ErrNotFound, ErrNameInvalid, ErrDestinationInvalid, ErrOriginInvalid, ErrLookInvalid, ErrTextsInvalid, ErrPrechatInvalid, ErrLimitsInvalid, ErrLanguageInvalid, ErrMailInvalid, ErrChallengeInvalid, ErrScheduleInvalid, ErrBlockInvalid, ErrBlockExists, ErrBlockNotFound, ErrBlocked, ErrSessionNotFound, ErrVisitorNotFound, ErrFieldInvalid, ErrMessageInvalid, ErrRatingInvalid, ErrSessionEnded, ErrOffline, ErrCallsOff, ErrTranscriptOff, ErrRatingsOff, ErrChallengeFailed, ErrOriginRefused, ErrBusy, ErrChatUnavailable, ErrRateLimited, ErrBodyInvalid, ErrBodyTooLarge}
 
 // The refusals of the public routes' bodies.
 var (
