@@ -98,6 +98,14 @@ func TestAlertSettingsRefuseWhatDoesNotCheckAndSendATest(t *testing.T) {
 				t.Errorf("%v: %d %s", code, a.status, a.raw)
 			}
 		}
+		// A browser session that has not confirmed its password lately
+		// changes nothing (decision P26)
+		fresh := s.login("olivia", ownerPassword, "192.0.2.31")
+		for _, w := range []struct{ method, path string }{{"PUT", "/api/settings/alerts"}, {"PUT", "/api/settings/storage"}, {"PUT", "/api/settings/updates"}} {
+			if a := fresh.do(w.method, w.path, map[string]any{}); a.status != 403 || a.code() != "step_up_required" {
+				t.Errorf("%s %s without a step-up: %d %s", w.method, w.path, a.status, a.raw)
+			}
+		}
 		owner.do("PUT", "/api/settings/alerts", map[string]any{"addresses": []string{"oncall@fernhill-it.example"}}).want(t, 200, "save")
 		if got := owner.do("POST", "/api/settings/alerts/test", nil).want(t, 200, "test").data(); got["sent"].(float64) != 1 {
 			t.Fatalf("test %v", got)
@@ -226,6 +234,7 @@ func TestTheStandbySettingsNeedTheRestoreRight(t *testing.T) {
 		sam.do("GET", "/api/system/standby", nil).want(t, 200, "a system admin reads")
 		sam.stepUp("sam-password")
 		sam.do("PUT", "/api/system/standby", map[string]any{"role": "active"}).want(t, 403, "a system admin changes")
+		sam.do("POST", "/api/system/standby/take-over", nil).want(t, 403, "a system admin takes over")
 		if auditCount(t, db, "standby.changed") != 1 || auditCount(t, db, "standby.take_over") != 1 {
 			t.Fatal("audit entries")
 		}
