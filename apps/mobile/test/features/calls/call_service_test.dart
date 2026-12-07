@@ -1,0 +1,1442 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:call_engine/call_engine.dart' as ce;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:neopbx/core/api/api_caller.dart';
+import 'package:neopbx/core/api/cookie_jar.dart';
+import 'package:neopbx/core/api/server_address.dart';
+import 'package:neopbx/core/events/live_events.dart';
+import 'package:neopbx/core/phone_systems/connection.dart';
+import 'package:neopbx/core/phone_systems/phone_system.dart';
+import 'package:neopbx/core/platform/app_permissions.dart';
+import 'package:neopbx/core/platform/phone_platform.dart';
+import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/calls/call_quality.dart';
+import 'package:neopbx/features/calls/call_service.dart';
+import 'package:neopbx/features/calls/call_state.dart';
+import 'package:neopbx/features/calls/call_tones.dart';
+import 'package:neopbx/features/calls/emergency_numbers.dart';
+import 'package:neopbx/features/settings/settings_providers.dart';
+import 'package:telecom/telecom.dart' as tc;
+
+// ---------------------------------------------------------------------------
+// Lightweight fakes for SipUserAgent, MediaEngine, Connectivity, ApiCaller
+// ---------------------------------------------------------------------------
+
+class _FakeMediaTrack implements ce.LocalAudioTrack {
+  bool _enabled = true;
+  bool disposed = false;
+
+  @override
+  String get id => 'fake-track-1';
+
+  @override
+  bool get enabled => _enabled;
+
+  @override
+  set enabled(bool value) => _enabled = value;
+
+  @override
+  Future<void> dispose() async {
+    disposed = true;
+  }
+}
+
+class _FakePeerConnection implements ce.CallPeerConnection {
+  final _iceController = StreamController<ce.PeerIceState>.broadcast();
+  final ce.PeerIceState _iceState = ce.PeerIceState.connected;
+  bool remoteAudioEnabled = true;
+  bool closed = false;
+  final List<String> sentDtmf = <String>[];
+  List<ce.RtcStatEntry> nextStats = const <ce.RtcStatEntry>[];
+
+  @override
+  ce.PeerIceState get iceState => _iceState;
+
+  @override
+  Stream<ce.PeerIceState> get iceStateChanges => _iceController.stream;
+
+  @override
+  Future<void> addAudioTransceiver() async {}
+
+  @override
+  Future<void> attachLocalTrack(ce.LocalAudioTrack? track) async {}
+
+  @override
+  Future<String> createOffer({bool iceRestart = false}) async => 'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n';
+
+  @override
+  Future<String> createReInviteOffer({required ce.SdpDirection direction, bool iceRestart = false}) async =>
+      'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=${direction.name}\r\n';
+
+  @override
+  Future<void> setRemoteOffer(String sdp) async {}
+
+  @override
+  Future<void> setRemoteAnswer(String sdp, {bool provisional = false}) async {}
+
+  @override
+  Future<String> createAnswer({ce.SdpDirection? direction}) async =>
+      'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=${(direction ?? ce.SdpDirection.sendrecv).name}\r\n';
+
+  @override
+  Future<void> setRemoteAudioEnabled({required bool enabled}) async {
+    remoteAudioEnabled = enabled;
+  }
+
+  @override
+  Future<bool> sendDtmf(String tones, {int durationMs = 100, int interToneGapMs = 70}) async {
+    sentDtmf.add(tones);
+    return true;
+  }
+
+  @override
+  Future<List<ce.RtcStatEntry>> getStats() async => nextStats;
+
+  @override
+  Future<void> close() async {
+    closed = true;
+    await _iceController.close();
+  }
+}
+
+class _FakeMediaEngine implements ce.MediaEngine {
+  final List<_FakePeerConnection> peerConnections = <_FakePeerConnection>[];
+  final List<ce.AudioCaptureConfig> openedConfigs = <ce.AudioCaptureConfig>[];
+  ce.CallEngineErrorCode? failMicWith;
+
+  @override
+  Future<ce.LocalAudioTrack> openMicrophone(ce.AudioCaptureConfig config) async {
+    openedConfigs.add(config);
+    if (failMicWith != null) throw ce.CallEngineException(failMicWith!, 'mic error');
+    return _FakeMediaTrack();
+  }
+
+  @override
+  Future<ce.CallPeerConnection> createPeerConnection({
+    required List<ce.IceServer> iceServers,
+    Duration? iceGatheringTimeout,
+  }) async {
+    final pc = _FakePeerConnection();
+    peerConnections.add(pc);
+    return pc;
+  }
+}
+
+class _FakeSipSession implements ce.SipCallSession {
+  _FakeSipSession({required this.id, required this.direction, required this.remote, this.takeCallId});
+
+  @override
+  final String id;
+  @override
+  final ce.CallDirection direction;
+  @override
+  final ce.CallParty remote;
+  @override
+  String? get initialRemoteSdp => 'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n';
+  @override
+  final String? takeCallId;
+
+  @override
+  ce.SipReplacesTarget? get replacesTarget => ce.SipReplacesTarget(callId: id, remoteTag: 'rtag', localTag: 'ltag');
+
+  @override
+  void Function(int statusCode, String? remoteSdp)? onProgress;
+  @override
+  FutureOr<void> Function(String remoteSdp)? onAccepted;
+  @override
+  void Function()? onConfirmed;
+  @override
+  void Function(ce.SipSessionEnd end)? onEnded;
+  @override
+  Future<String> Function(String? remoteSdp, ce.CallParty? updatedParty)? onRemoteReInvite;
+  @override
+  FutureOr<void> Function(String remoteSdp)? onRemoteAckAnswer;
+  @override
+  void Function(ce.CallParty party)? onRemoteIdentityUpdate;
+  @override
+  void Function(bool ok, int? statusCode)? onTransferResult;
+
+  bool answered = false;
+  bool hungUp = false;
+  int? lastRejectStatus;
+  String? lastReferTarget;
+  ce.SipReplacesTarget? lastReferReplaces;
+  final List<String> sentReInvites = <String>[];
+  final List<String> sentDtmfInfo = <String>[];
+
+  @override
+  Future<void> answer(String localSdpAnswer) async {
+    answered = true;
+    onConfirmed?.call();
+  }
+
+  @override
+  Future<void> hangup({int rejectStatusCode = 603, String? rejectReason}) async {
+    hungUp = true;
+    lastRejectStatus = rejectStatusCode;
+  }
+
+  @override
+  Future<String> sendReInvite(String localSdpOffer) async {
+    sentReInvites.add(localSdpOffer);
+    return 'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=sendrecv\r\n';
+  }
+
+  @override
+  Future<void> sendDtmfInfo(String tone, {int durationMs = 100}) async {
+    sentDtmfInfo.add(tone);
+  }
+
+  @override
+  Future<void> refer(String target, {ce.SipReplacesTarget? replaces}) async {
+    lastReferTarget = target;
+    lastReferReplaces = replaces;
+    onTransferResult?.call(true, 200);
+  }
+
+  void simulateProgress(int code, {String? sdp}) => onProgress?.call(code, sdp);
+
+  Future<void> simulateRemoteAnswer() async {
+    await onAccepted?.call('v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n');
+    onConfirmed?.call();
+  }
+
+  void simulateRemoteEnd({int statusCode = 200, String cause = 'terminated', bool answeredElsewhere = false}) {
+    onEnded?.call(
+      ce.SipSessionEnd(
+        originator: ce.SipEndOriginator.remote,
+        statusCode: statusCode,
+        cause: cause,
+        answeredElsewhere: answeredElsewhere,
+      ),
+    );
+  }
+}
+
+class _FakeSipUa implements ce.SipUserAgent {
+  _FakeSipUa(this.config);
+
+  final ce.SipUaConfig config;
+  bool started = false;
+  bool stopped = false;
+  int reconnectCalls = 0;
+  int _seq = 0;
+  final List<_FakeSipSession> sessions = <_FakeSipSession>[];
+  final List<String> dialedTargets = <String>[];
+
+  @override
+  void Function()? onConnected;
+  @override
+  void Function(int code, String reason)? onDisconnected;
+  @override
+  void Function()? onRegistered;
+  @override
+  void Function()? onUnregistered;
+  @override
+  void Function(int statusCode)? onRegistrationFailed;
+  @override
+  void Function(ce.SipCallSession session)? onIncomingCall;
+
+  @override
+  void start() {
+    started = true;
+    Future<void>.microtask(() {
+      if (stopped) return;
+      onConnected?.call();
+      onRegistered?.call();
+    });
+  }
+
+  @override
+  Future<void> stop() async {
+    stopped = true;
+    onUnregistered?.call();
+  }
+
+  @override
+  void register() {
+    if (!stopped) onRegistered?.call();
+  }
+
+  @override
+  void updateCredentials({required String password, Map<String, String>? socketHeaders}) {}
+
+  @override
+  void reconnectNow() {
+    reconnectCalls++;
+    if (!stopped) {
+      onConnected?.call();
+      onRegistered?.call();
+    }
+  }
+
+  @override
+  Future<ce.SipCallSession> invite(
+    String target,
+    String localSdpOffer, {
+    void Function(ce.SipCallSession session)? onCreated,
+  }) async {
+    dialedTargets.add(target);
+    final session = _FakeSipSession(
+      id: 'out-${++_seq}',
+      direction: ce.CallDirection.outgoing,
+      remote: ce.CallParty(number: target),
+    );
+    sessions.add(session);
+    onCreated?.call(session);
+    return session;
+  }
+
+  _FakeSipSession simulateIncoming({required String number, String displayName = '', String? id, String? takeCallId}) {
+    final session = _FakeSipSession(
+      id: id ?? 'in-${++_seq}',
+      direction: ce.CallDirection.incoming,
+      remote: ce.CallParty(number: number, displayName: displayName),
+      takeCallId: takeCallId,
+    );
+    sessions.add(session);
+    onIncomingCall?.call(session);
+    return session;
+  }
+
+  void simulateSocketDrop({int code = 1006, String reason = 'dropped'}) {
+    onUnregistered?.call();
+    onDisconnected?.call(code, reason);
+  }
+}
+
+class _MutableConnectivity implements ce.ConnectivityMonitor {
+  ce.NetworkStatus _current = const ce.NetworkStatus.online(ce.NetworkType.wifi);
+  final _changes = StreamController<ce.NetworkStatus>.broadcast();
+
+  @override
+  ce.NetworkStatus get current => _current;
+
+  @override
+  Stream<ce.NetworkStatus> get changes => _changes.stream;
+
+  void emit(ce.NetworkStatus next) {
+    _current = next;
+    if (!_changes.isClosed) _changes.add(next);
+  }
+
+  Future<void> dispose() => _changes.close();
+}
+
+class _RecordedRequest {
+  _RecordedRequest(this.method, this.path, this.body);
+  final String method;
+  final String path;
+  final Object? body;
+}
+
+class _FakeApiCaller implements ApiCaller {
+  final List<_RecordedRequest> requests = <_RecordedRequest>[];
+
+  String deviceId = 'dev-app-1';
+  String sipPassword = 'super-secret-sip-password-xyz';
+  ApiException? credentialsError;
+  ApiException? answerPendingError;
+  ApiException? recordingError;
+  int qualityFailuresRemaining = 0;
+
+  bool featureRecord = true;
+  bool featureMerge = true;
+  bool featureTransfer = true;
+  bool featureMove = true;
+  String mobileNumber = '+493023125900';
+  List<String> emergencyNumbers = const ['110', '112'];
+
+  List<Map<String, Object?>> ownDevices = <Map<String, Object?>>[];
+  List<Map<String, Object?>> ownCalls = <Map<String, Object?>>[];
+  List<Map<String, Object?>> liveCalls = <Map<String, Object?>>[];
+  Map<String, String> phonebookNames = <String, String>{};
+
+  @override
+  Future<Object?> json(String method, String path, {Map<String, String>? query, Object? body, bool raw = false}) async {
+    requests.add(_RecordedRequest(method, path, body));
+
+    if (method == 'POST' && path == '/api/webcaller/credentials') {
+      if (credentialsError != null) throw credentialsError!;
+      return <String, Object?>{
+        'device_id': deviceId,
+        'device_name': 'Phone app on Pixel 8',
+        'client_kind': 'mobile',
+        'username': 'dev-$deviceId',
+        'password': sipPassword,
+        'extension': '200',
+        'display_name': 'Clara Fernhill',
+        'domain': 'pbx.fernhill.example',
+        'socket_path': '/ws/sip',
+        'expires_at': DateTime.now().toUtc().add(const Duration(hours: 12)).toIso8601String(),
+      };
+    }
+    if (method == 'GET' && path == '/api/media/ice-servers') {
+      return <String, Object?>{
+        'ice_servers': [
+          <String, Object?>{
+            'urls': ['stun:stun.fernhill.example:3478'],
+          },
+        ],
+      };
+    }
+    if (method == 'GET' && path == '/api/webcaller/me') {
+      return <String, Object?>{
+        'extension': <String, Object?>{
+          'id': 'ext-200',
+          'number': '200',
+          'name': 'Clara Fernhill',
+          'department_id': 'dep-1',
+          'enabled': true,
+        },
+        'features': <String, Object?>{
+          'status': true,
+          'record': featureRecord,
+          'merge': featureMerge,
+          'transfer': featureTransfer,
+          'move': featureMove,
+          'pickup_code': '*20*',
+        },
+        'push': <String, Object?>{'enabled': false, 'public_key': '', 'show_caller': true},
+      };
+    }
+    if (method == 'GET' && path.startsWith('/api/forwarding/')) {
+      return <String, Object?>{
+        'extension_id': 'ext-200',
+        'mobile_number': mobileNumber,
+        'mobile_confirm': false,
+        'custom_1_name': '',
+        'custom_2_name': '',
+        'profiles': <Object?>[],
+      };
+    }
+    if (method == 'GET' && path == '/api/emergency') {
+      return <String, Object?>{
+        'country': 'DE',
+        'area_code': '030',
+        'numbers': emergencyNumbers,
+        'trunk_id': 'tr-1',
+        'caller_id': '+493023125000',
+        'departments': <Object?>[],
+      };
+    }
+    if (method == 'GET' && path == '/api/me/devices') {
+      return <String, Object?>{'items': ownDevices, 'total': ownDevices.length, 'limit': 50, 'offset': 0};
+    }
+    if (method == 'GET' && path == '/api/me/calls') {
+      return <String, Object?>{'items': ownCalls, 'total': ownCalls.length, 'limit': 20, 'offset': 0};
+    }
+    if (method == 'GET' && path == '/api/calls/live') {
+      return <String, Object?>{'items': liveCalls, 'total': liveCalls.length, 'limit': 50, 'offset': 0};
+    }
+    if (method == 'GET' && path == '/api/phonebook/lookup') {
+      final num = query?['number'] ?? '';
+      return <String, Object?>{
+        'number': num,
+        'source': phonebookNames.containsKey(num) ? 'phonebook' : '',
+        'name': phonebookNames[num] ?? '',
+        'company': '',
+        'kind': '',
+      };
+    }
+    if (method == 'POST' && path.endsWith('/answer') && path.startsWith('/api/me/calls/')) {
+      if (answerPendingError != null) throw answerPendingError!;
+      final id = path.split('/')[4];
+      return <String, Object?>{
+        'call_id': id,
+        'device_id': deviceId,
+        'state': 'ringing',
+        'started_at': DateTime.now().toUtc().toIso8601String(),
+      };
+    }
+    if (method == 'POST' && (path.endsWith('/move') || path.endsWith('/take')) && path.startsWith('/api/me/calls/')) {
+      final id = path.split('/')[4];
+      final isTake = path.endsWith('/take');
+      final reqMap = body as Map<String, Object?>? ?? const {};
+      final toDev = (reqMap['device_id'] as String?) ?? '';
+      return <String, Object?>{
+        'call_id': id,
+        'extension_id': 'ext-200',
+        'from_device_id': isTake ? 'dev-desk-2' : deviceId,
+        'to_device_id': isTake ? deviceId : toDev,
+        'to_mobile': reqMap['to'] == 'mobile',
+        'take': isTake,
+        'state': 'ringing',
+        'reason': '',
+        'started_at': DateTime.now().toUtc().toIso8601String(),
+      };
+    }
+    if (method == 'POST' && path.endsWith('/recording') && path.startsWith('/api/calls/')) {
+      if (recordingError != null) throw recordingError!;
+      final map = body as Map<String, Object?>? ?? const {};
+      final starting = map['action'] == 'start';
+      return <String, Object?>{
+        'recording': starting,
+        'paused': false,
+        'recording_id': starting ? 'rec-1' : '',
+        'announcing': false,
+        'objected': false,
+        'may_control': true,
+        'announcement': '',
+      };
+    }
+    if (method == 'POST' && (path.endsWith('/merge') || path.endsWith('/transfer') || path.endsWith('/divert'))) {
+      return null;
+    }
+    if (method == 'POST' && path == '/api/webcaller/quality') {
+      if (qualityFailuresRemaining > 0) {
+        qualityFailuresRemaining--;
+        throw const ApiException(ApiFailure.refused, status: 404, code: 'call_quality_no_call', message: 'Not written');
+      }
+      return <String, Object?>{
+        'mos': 4.3,
+        'level': 'good',
+        'samples': 2,
+        'duration_ms': 4000,
+        'average': <String, Object?>{},
+        'worst': <String, Object?>{'offset_ms': 0, 'duration_ms': 4000, 'mos': 4.3},
+        'levels_percent': <String, Object?>{'good': 100.0, 'fair': 0.0, 'poor': 0.0},
+        'recoveries': 0,
+        'relayed': false,
+      };
+    }
+    return <String, Object?>{};
+  }
+
+  @override
+  Future<ApiResponse> raw(String method, String path, {Map<String, String>? query, ApiBody? body}) async =>
+      ApiResponse(status: 200, headers: const <String, String>{}, body: Uint8List(0));
+}
+
+PhoneSystem _system(String id, {String host = 'pbx.fernhill.example', String ext = '200', bool signedIn = true}) =>
+    PhoneSystem(
+      id: id,
+      address: ServerAddress.parse(host).$1!,
+      name: id == 'fernhill' ? 'Fernhill IT' : 'Second PBX',
+      version: '0.0.109',
+      username: 'e2e_owner',
+      displayName: 'Clara Fernhill',
+      extension: ext,
+      signedIn: signedIn,
+    );
+
+ServerConnection _conn(PhoneSystem system, _FakeApiCaller caller) => ServerConnection(
+  address: system.address,
+  cookies: CookieJar({'neopbx.sid': 'session-cookie-secret'}),
+  caller: caller,
+  openLive: () => throw UnimplementedError(),
+);
+
+Future<void> _pumpMicrotasks([int rounds = 6]) async {
+  for (var i = 0; i < rounds; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+void main() {
+  group('EmergencyNumbers', () {
+    test('detects universal, country-specific and server extra emergency numbers', () {
+      expect(EmergencyNumbers.isEmergency('112'), isTrue);
+      expect(EmergencyNumbers.isEmergency('110'), isTrue);
+      expect(EmergencyNumbers.isEmergency('911'), isTrue);
+      expect(EmergencyNumbers.isEmergency(' 1 1 2 '), isTrue);
+      expect(EmergencyNumbers.isEmergency('999', countryIso: 'GB'), isTrue);
+      expect(EmergencyNumbers.isEmergency('999', countryIso: 'DE'), isFalse);
+      expect(EmergencyNumbers.isEmergency('144', countryIso: 'CH'), isTrue);
+      expect(EmergencyNumbers.isEmergency('000', countryIso: 'AU'), isTrue);
+      expect(EmergencyNumbers.isEmergency('19222', countryIso: 'DE', extraNumbers: const ['19222']), isTrue);
+      expect(EmergencyNumbers.isEmergency('+49 30 23125 201', countryIso: 'DE'), isFalse);
+      expect(EmergencyNumbers.isEmergency('201', countryIso: 'DE'), isFalse);
+    });
+  });
+
+  group('CallQualityTracker', () {
+    test('computes ITU-T G.107 E-model MOS, weak reasons and summary report', () {
+      final good = scoreQualityStretch(
+        packetsLostPercent: 0,
+        concealedPercent: 0,
+        jitterMs: 5,
+        rttMs: 40,
+        noAudio: false,
+      );
+      expect(good.mos, closeTo(4.39, 0.03));
+      expect(good.level, QualityLevel.good);
+      expect(good.reason, isNull);
+
+      final lossPoor = scoreQualityStretch(
+        packetsLostPercent: 10,
+        concealedPercent: 0,
+        jitterMs: 5,
+        rttMs: 40,
+        noAudio: false,
+      );
+      expect(lossPoor.mos, closeTo(3.46, 0.05));
+      expect(lossPoor.level, QualityLevel.poor);
+      expect(lossPoor.reason, QualityReason.packetLoss);
+
+      final latencyFair = scoreQualityStretch(
+        packetsLostPercent: 0,
+        concealedPercent: 0,
+        jitterMs: 5,
+        rttMs: 600,
+        noAudio: false,
+      );
+      expect(latencyFair.mos, closeTo(3.74, 0.05));
+      expect(latencyFair.level, QualityLevel.fair);
+      expect(latencyFair.reason, QualityReason.latency);
+
+      final jitterWeak = scoreQualityStretch(
+        packetsLostPercent: 0,
+        concealedPercent: 0,
+        jitterMs: 160,
+        rttMs: 20,
+        noAudio: false,
+      );
+      expect(jitterWeak.level, isNot(QualityLevel.good));
+      expect(jitterWeak.reason, QualityReason.jitter);
+
+      final noAudio = scoreQualityStretch(
+        packetsLostPercent: null,
+        concealedPercent: null,
+        jitterMs: null,
+        rttMs: null,
+        noAudio: true,
+      );
+      expect(noAudio.level, QualityLevel.poor);
+      expect(noAudio.reason, QualityReason.noAudio);
+
+      final start = DateTime.utc(2026, 12, 7, 12);
+      final tracker = CallQualityTracker(startedAt: start);
+      expect(
+        tracker.addReading(
+          ce.CallStatistics(
+            sampledAt: start,
+            rttMs: 40,
+            jitterMs: 4,
+            packetsReceived: 100,
+            packetsLost: 0,
+            bytesReceived: 16000,
+            codec: 'opus',
+            relayed: false,
+          ),
+        ),
+        isNull,
+      );
+      final s1 = tracker.addReading(
+        ce.CallStatistics(
+          sampledAt: start.add(const Duration(seconds: 2)),
+          rttMs: 40,
+          jitterMs: 5,
+          packetsReceived: 200,
+          packetsLost: 0,
+          bytesReceived: 32000,
+          codec: 'opus',
+          relayed: true,
+        ),
+      );
+      expect(s1?.level, QualityLevel.good);
+      final s2 = tracker.addReading(
+        ce.CallStatistics(
+          sampledAt: start.add(const Duration(seconds: 4)),
+          rttMs: 50,
+          jitterMs: 6,
+          packetsReceived: 280,
+          packetsLost: 20,
+          bytesReceived: 44000,
+          codec: 'opus',
+          relayed: true,
+        ),
+      );
+      expect(s2?.level, QualityLevel.poor);
+      expect(s2?.reason, QualityReason.packetLoss);
+      tracker.recordRecovery();
+
+      final summary = tracker.buildSummary(
+        deviceId: 'dev-1',
+        direction: ce.CallDirection.outgoing,
+        endedAt: start.add(const Duration(seconds: 6)),
+      );
+      expect(summary, isNotNull);
+      expect(summary!.deviceId, 'dev-1');
+      expect(summary.direction, 'outbound');
+      expect(summary.samples, 2);
+      expect(summary.codec, 'opus');
+      expect(summary.relayed, isTrue);
+      expect(summary.recoveries, 1);
+      expect(summary.worst.mos, lessThan(4.0));
+    });
+  });
+
+  group('MobileCallService state machine & integrations', () {
+    late tc.FakeTelecom telecom;
+    late FakeAppPermissions permissions;
+    late FakePhoneDialer dialer;
+    late MemoryPreferencesStore prefs;
+    late _MutableConnectivity connectivity;
+    late FakeCallTonePlayer tones;
+    late _FakeMediaEngine media;
+    late Map<String, _FakeSipUa> uas;
+    late Map<String, _FakeApiCaller> callers;
+    late DateTime now;
+    late List<(String, CallParty)> missedCalls;
+    late List<String> signedOutSystems;
+    late int vibrateCount;
+    late List<CallNotice> notices;
+    late MobileCallService service;
+    StreamSubscription<CallNotice>? noticeSub;
+
+    Future<void> sync(List<PhoneSystem> systems, {String? activeId}) async {
+      await service.syncSystems(
+        systems,
+        activeSystemId: activeId ?? systems.firstOrNull?.id,
+        connectionFor: (id) async {
+          final sys = systems.where((s) => s.id == id).firstOrNull;
+          if (sys == null) return null;
+          return _conn(sys, callers.putIfAbsent(id, _FakeApiCaller.new));
+        },
+      );
+      await _pumpMicrotasks();
+    }
+
+    setUp(() {
+      telecom = tc.FakeTelecom();
+      permissions = FakeAppPermissions();
+      dialer = FakePhoneDialer(countryIsoValue: 'DE', modelName: 'Pixel 8');
+      prefs = MemoryPreferencesStore();
+      connectivity = _MutableConnectivity();
+      tones = FakeCallTonePlayer();
+      media = _FakeMediaEngine();
+      uas = <String, _FakeSipUa>{};
+      callers = <String, _FakeApiCaller>{};
+      now = DateTime.utc(2026, 12, 7, 14, 0, 0);
+      missedCalls = <(String, CallParty)>[];
+      signedOutSystems = <String>[];
+      vibrateCount = 0;
+      notices = <CallNotice>[];
+
+      service = MobileCallService(
+        telecom: telecom,
+        permissions: permissions,
+        phoneDialer: dialer,
+        preferences: prefs,
+        connectivity: connectivity,
+        tonePlayer: tones,
+        clock: () => now,
+        qualityRetryDelay: Duration.zero,
+        tickInterval: const Duration(hours: 1),
+        wakeRegistrationTimeout: const Duration(seconds: 2),
+        onMissedCall: (sysId, party) async => missedCalls.add((sysId, party)),
+        onSignedOut: (sysId) async => signedOutSystems.add(sysId),
+        onVibrate: () async => vibrateCount++,
+        engineBuilder: (systemId, config) => ce.CallEngine(
+          ce.CallEngineConfig(
+            socketBase: config.socketBase,
+            credentialProvider: config.credentialProvider,
+            iceServerProvider: config.iceServerProvider,
+            connectivityMonitor: config.connectivityMonitor,
+            audioRouteController: config.audioRouteController,
+            noiseSuppressionController: config.noiseSuppressionController,
+            mergeDelegate: config.mergeDelegate,
+            mediaEngine: media,
+            userAgentFactory: (uaCfg) {
+              final ua = _FakeSipUa(uaCfg);
+              uas[systemId] = ua;
+              return ua;
+            },
+            clock: config.clock,
+            statisticsInterval: const Duration(hours: 1),
+          ),
+        ),
+      );
+      noticeSub = service.notices.listen(notices.add);
+    });
+
+    tearDown(() async {
+      await noticeSub?.cancel();
+      await service.dispose();
+      await connectivity.dispose();
+      await telecom.dispose();
+      await tones.dispose();
+    });
+
+    test('registers all signed-in systems as mobile app devices, dials active, takes incoming on non-active, and unregisters on sign-out', () async {
+      final s1 = _system('fernhill', host: 'pbx1.fernhill.example', ext: '200');
+      final s2 = _system('branch', host: 'pbx2.fernhill.example', ext: '300');
+      callers['fernhill'] = _FakeApiCaller()..deviceId = 'dev-1';
+      callers['branch'] = _FakeApiCaller()..deviceId = 'dev-2';
+
+      await sync([s1, s2], activeId: 'fernhill');
+
+      expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
+      expect(service.registrationStateOf('branch'), ce.RegistrationState.registered);
+      // Persisted 32-char client_id + client_kind: mobile + model name sent to credentials.
+      final credReq = callers['fernhill']!.requests.firstWhere((r) => r.path == '/api/webcaller/credentials');
+      final credBody = credReq.body! as Map<String, Object?>;
+      expect(credBody['client_kind'], 'mobile');
+      expect(credBody['client_name'], 'Pixel 8');
+      expect((credBody['client_id']! as String).length, 32);
+
+      // Incoming call on non-active system ('branch') still rings and reports to Telecom without leaking secrets!
+      uas['branch']!.simulateIncoming(number: '305', displayName: 'Branch Reception');
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.incoming);
+      expect(service.current?.party.name, 'Branch Reception');
+      expect(telecom.activeCalls.length, 1);
+      expect(telecom.activeCalls.single.displayName, 'Branch Reception');
+      expect(telecom.activeCalls.single.handle, isNot(contains(callers['branch']!.sipPassword)));
+      expect(vibrateCount, 1);
+
+      // Answer from system CallKit / ConnectionService UI (locked phone flow).
+      telecom.simulateSystemAnswer(telecom.activeCalls.single.callId);
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.active);
+      expect(telecom.isProximityEnabled, isTrue);
+
+      // Sign out of branch -> unregisters and ends its call cleanly.
+      await sync([s1, s2.copyWith(signedIn: false)], activeId: 'fernhill');
+      expect(uas['branch']!.stopped, isTrue);
+      expect(service.registrationStateOf('branch'), isNull);
+      expect(service.current, isNull);
+      expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
+    });
+
+    test('emergency numbers NEVER dial SIP and ALWAYS open the phone dialer with notice', () async {
+      final s1 = _system('fernhill');
+      callers['fernhill'] = _FakeApiCaller()..emergencyNumbers = const ['110', '112', '19222'];
+      await sync([s1]);
+
+      await service.call('112');
+      await service.call('110');
+      await service.call('19222');
+      await _pumpMicrotasks();
+
+      expect(dialer.openedNumbers, ['112', '110', '19222']);
+      expect(uas['fernhill']!.dialedTargets, isEmpty);
+      expect(telecom.activeCalls, isEmpty);
+      expect(notices.where((n) => n.kind == CallNoticeKind.emergencyHandedToDialer).length, 3);
+    });
+
+    test('permission denied blocks call cleanly without crashing or placing SIP INVITE', () async {
+      final s1 = _system('fernhill');
+      await sync([s1]);
+
+      permissions.microphone = PermissionState.notDetermined;
+      permissions.requestMicrophoneResult = PermissionState.denied;
+      final prompted = <CallPermissionKind>[];
+      service.onRequestPermission = (kind) async {
+        prompted.add(kind);
+        return true;
+      };
+
+      await service.call('201');
+      await _pumpMicrotasks();
+
+      expect(prompted, [CallPermissionKind.microphone]);
+      expect(permissions.requestedMicrophoneCount, 1);
+      expect(service.microphoneAllowed, isFalse);
+      expect(uas['fernhill']!.dialedTargets, isEmpty);
+      expect(notices.any((n) => n.kind == CallNoticeKind.microphoneDenied), isTrue);
+    });
+
+    test('outgoing call end to end: ringback, early media, proximity, audio routes, controls, quality report with 404 retry', () async {
+      final s1 = _system('fernhill');
+      final api = _FakeApiCaller()
+        ..deviceId = 'dev-app-1'
+        ..qualityFailuresRemaining = 2
+        ..liveCalls = [
+          <String, Object?>{
+            'id': 'srv-call-1',
+            'state': 'answered',
+            'direction': 'internal',
+            'department_id': '',
+            'trunk_id': '',
+            'emergency': false,
+            'from': <String, Object?>{
+              'extension_id': 'ext-200',
+              'extension': '200',
+              'name': 'Clara',
+              'device_id': 'dev-app-1',
+              'number': '200',
+              'trunk_id': '',
+            },
+            'to': <String, Object?>{
+              'extension_id': 'ext-201',
+              'extension': '201',
+              'name': 'Jonas',
+              'device_id': 'dev-201',
+              'number': '201',
+              'trunk_id': '',
+            },
+            'ringing_device_ids': <Object?>[],
+            'started_at': now.toIso8601String(),
+            'answered_at': now.toIso8601String(),
+            'parties': <Object?>[],
+            'on_hold': false,
+            'trunk_name': '',
+            'outcome': '',
+            'ended_by': '',
+          },
+        ];
+      callers['fernhill'] = api;
+      await sync([s1]);
+
+      await service.call('201');
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.outgoing);
+      expect(telecom.activeCalls.length, 1);
+
+      final session = uas['fernhill']!.sessions.single;
+      session.simulateProgress(180);
+      await _pumpMicrotasks();
+      expect(tones.ringbackPlaying, isTrue);
+      expect(service.current?.ringingOut, isTrue);
+
+      // 183 early media stops local ringback.
+      session.simulateProgress(183, sdp: 'v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n');
+      await _pumpMicrotasks();
+      expect(tones.ringbackPlaying, isFalse);
+
+      // Answer -> connected, proximity enabled on earpiece.
+      await session.simulateRemoteAnswer();
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.active);
+      expect(telecom.activeCalls.single.state, tc.FakeCallState.active);
+      expect(telecom.isProximityEnabled, isTrue);
+
+      // Switch to speaker -> proximity turns OFF; back to earpiece -> ON; add Bluetooth/wired/car routes.
+      telecom.simulateAudioRoutes(const [
+        tc.AudioRoute(id: 'earpiece', name: 'Earpiece', type: tc.TelecomAudioRouteType.earpiece, isCurrent: true),
+        tc.AudioRoute(id: 'speaker', name: 'Speaker', type: tc.TelecomAudioRouteType.speaker, isCurrent: false),
+        tc.AudioRoute(id: 'bt-1', name: 'AirPods', type: tc.TelecomAudioRouteType.bluetooth, isCurrent: false),
+        tc.AudioRoute(id: 'wired-1', name: 'USB-C', type: tc.TelecomAudioRouteType.wired, isCurrent: false),
+        tc.AudioRoute(id: 'car-1', name: 'CarPlay', type: tc.TelecomAudioRouteType.car, isCurrent: false),
+      ]);
+      await _pumpMicrotasks();
+      expect(service.current?.audioRouteItems.map((r) => r.kind), [
+        CallAudioRouteKind.earpiece,
+        CallAudioRouteKind.speaker,
+        CallAudioRouteKind.bluetooth,
+        CallAudioRouteKind.wired,
+        CallAudioRouteKind.car,
+      ]);
+      service.setAudioRoute('speaker');
+      await _pumpMicrotasks();
+      expect(telecom.isProximityEnabled, isFalse);
+      service.setAudioRoute('earpiece');
+      await _pumpMicrotasks();
+      expect(telecom.isProximityEnabled, isTrue);
+
+      // Mute, DTMF, Hold, Resume, Noise suppression, Recording.
+      service.setMuted(true);
+      await _pumpMicrotasks();
+      expect(service.current?.muted, isTrue);
+      expect(telecom.activeCalls.single.muted, isTrue);
+
+      service.sendTone('5#');
+      await _pumpMicrotasks();
+      expect(media.peerConnections.last.sentDtmf, ['5#']);
+
+      service.setHeld(true);
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.held);
+      service.setHeld(false);
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.active);
+
+      service.setNoiseSuppression(false);
+      await _pumpMicrotasks();
+      expect(service.current?.noiseSuppression, isFalse);
+      expect(media.openedConfigs.last.noiseSuppression, isFalse);
+
+      service.setRecording(true);
+      await _pumpMicrotasks();
+      expect(service.current?.recording, isTrue);
+
+      // Hang up cleans up telecom & proximity.
+      service.hangUp();
+      await _pumpMicrotasks();
+      expect(service.current, isNull);
+      expect(telecom.activeCalls, isEmpty);
+      expect(telecom.isProximityEnabled, isFalse);
+    });
+
+    test('incoming call failures: remote hangup records missed call; answeredElsewhere & decline do not; callWaiting=false rejects with 486', () async {
+      final s1 = _system('fernhill');
+      await sync([s1]);
+
+      // 1. Remote hangup while ringing -> missed call + TelecomEndReason.unanswered.
+      final miss = uas['fernhill']!.simulateIncoming(number: '202', displayName: 'Lea');
+      await _pumpMicrotasks();
+      final missTid = telecom.activeCalls.single.callId;
+      miss.simulateRemoteEnd(statusCode: 487, cause: 'terminated');
+      await _pumpMicrotasks();
+      expect(missedCalls.length, 1);
+      expect(missedCalls.single.$2.name, 'Lea');
+      expect(telecom.calls[missTid]?.endReason, tc.TelecomEndReason.unanswered);
+
+      // 2. Answered elsewhere -> NO missed call + TelecomEndReason.answeredElsewhere.
+      final elsewhere = uas['fernhill']!.simulateIncoming(number: '203', displayName: 'Lukas');
+      await _pumpMicrotasks();
+      final elseTid = telecom.activeCalls.single.callId;
+      elsewhere.simulateRemoteEnd(statusCode: 487, cause: 'canceled', answeredElsewhere: true);
+      await _pumpMicrotasks();
+      expect(missedCalls.length, 1);
+      expect(telecom.calls[elseTid]?.endReason, tc.TelecomEndReason.answeredElsewhere);
+
+      // 3. Call settings applied: showInPhoneCallList=false, callWaiting=false, vibration=false.
+      await service.applySettings(const CallSettings(showInPhoneCallList: false, callWaiting: false, vibration: false));
+      expect(telecom.config.includesCallsInRecents, isFalse);
+
+      // First incoming answered -> second incoming rejected with 486 Busy Here (NOT 603).
+      final vibBefore = vibrateCount;
+      final first = uas['fernhill']!.simulateIncoming(number: '201', displayName: 'Jonas');
+      await _pumpMicrotasks();
+      expect(vibrateCount, vibBefore); // vibration off!
+      service.answer();
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.active);
+
+      final second = uas['fernhill']!.simulateIncoming(number: '204', displayName: 'Mira');
+      await _pumpMicrotasks();
+      expect(second.hungUp, isTrue);
+      expect(second.lastRejectStatus, 486);
+      expect(service.current?.party.number, '201');
+      expect(first.hungUp, isFalse);
+    });
+
+    test('second call swap, join, ask-first transfer, move call, take call, and hangup while reconnecting', () async {
+      final s1 = _system('fernhill');
+      final api = _FakeApiCaller()
+        ..deviceId = 'dev-app-1'
+        ..ownDevices = [
+          <String, Object?>{
+            'id': 'dev-app-1',
+            'name': 'Phone app on Pixel 8',
+            'kind': 'app',
+            'client_kind': 'mobile',
+            'own': true,
+            'enabled': true,
+            'registered': true,
+            'created_at': now.toIso8601String(),
+          },
+          <String, Object?>{
+            'id': 'dev-desk-2',
+            'name': 'Desktop app',
+            'kind': 'web',
+            'client_kind': 'desktop',
+            'own': true,
+            'enabled': true,
+            'registered': true,
+            'created_at': now.toIso8601String(),
+          },
+        ];
+      callers['fernhill'] = api;
+      await sync([s1]);
+
+      // Start first call and answer.
+      await service.call('201');
+      await _pumpMicrotasks();
+      final sA = uas['fernhill']!.sessions.last;
+      await sA.simulateRemoteAnswer();
+      await _pumpMicrotasks();
+
+      // Transfer -> Ask first places consult call to 203 while 201 waits on hold.
+      service.transfer('203', askFirst: true);
+      await _pumpMicrotasks();
+      final sB = uas['fernhill']!.sessions.last;
+      await sB.simulateRemoteAnswer();
+      await _pumpMicrotasks();
+
+      expect(service.current?.consulting, isTrue);
+      expect(service.current?.onHoldCall?.number, '201');
+      expect(service.current?.party.number, '203');
+
+      // Swap switches active and held calls (and does not feedback-loop through Telecom).
+      service.swap();
+      await _pumpMicrotasks();
+      expect(service.current?.party.number, '201');
+      expect(service.current?.onHoldCall?.number, '203');
+
+      // System-originated swap (from CallKit / Android Telecom) also swaps cleanly back.
+      final tid201 = telecom.activeCalls.firstWhere((c) => c.handle == '201').callId;
+      final tid203 = telecom.activeCalls.firstWhere((c) => c.handle == '203').callId;
+      telecom.simulateSystemSwap(activeCallId: tid201, heldCallId: tid203);
+      await _pumpMicrotasks();
+      expect(service.current?.party.number, '203');
+      expect(service.current?.onHoldCall?.number, '201');
+
+      // Swap back to 201 active before joining.
+      service.swap();
+      await _pumpMicrotasks();
+      expect(service.current?.party.number, '201');
+
+      // Join invokes POST /api/calls/{id}/merge.
+      api.liveCalls = [
+        <String, Object?>{
+          'id': 'srv-201',
+          'state': 'answered',
+          'direction': 'internal',
+          'department_id': '',
+          'trunk_id': '',
+          'emergency': false,
+          'from': <String, Object?>{
+            'extension_id': 'ext-200',
+            'extension': '200',
+            'name': 'Clara',
+            'device_id': 'dev-app-1',
+            'number': '200',
+            'trunk_id': '',
+          },
+          'to': <String, Object?>{
+            'extension_id': 'ext-201',
+            'extension': '201',
+            'name': 'Jonas',
+            'device_id': 'dev-201',
+            'number': '201',
+            'trunk_id': '',
+          },
+          'ringing_device_ids': <Object?>[],
+          'started_at': now.toIso8601String(),
+          'answered_at': now.toIso8601String(),
+          'parties': <Object?>[],
+          'on_hold': false,
+          'trunk_name': '',
+          'outcome': '',
+          'ended_by': '',
+        },
+        <String, Object?>{
+          'id': 'srv-203',
+          'state': 'answered',
+          'direction': 'internal',
+          'department_id': '',
+          'trunk_id': '',
+          'emergency': false,
+          'from': <String, Object?>{
+            'extension_id': 'ext-200',
+            'extension': '200',
+            'name': 'Clara',
+            'device_id': 'dev-app-1',
+            'number': '200',
+            'trunk_id': '',
+          },
+          'to': <String, Object?>{
+            'extension_id': 'ext-203',
+            'extension': '203',
+            'name': 'Lukas',
+            'device_id': 'dev-203',
+            'number': '203',
+            'trunk_id': '',
+          },
+          'ringing_device_ids': <Object?>[],
+          'started_at': now.toIso8601String(),
+          'answered_at': now.toIso8601String(),
+          'parties': <Object?>[],
+          'on_hold': true,
+          'trunk_name': '',
+          'outcome': '',
+          'ended_by': '',
+        },
+      ];
+      service.join();
+      await _pumpMicrotasks();
+      expect(api.requests.any((r) => r.method == 'POST' && r.path.endsWith('/merge')), isTrue);
+
+      // End second call, then move active call to Desktop app.
+      sB.simulateRemoteEnd();
+      await _pumpMicrotasks();
+      api.ownCalls = [
+        <String, Object?>{
+          'id': 'srv-201',
+          'state': 'answered',
+          'direction': 'internal',
+          'device_id': 'dev-app-1',
+          'device_name': 'Phone app on Pixel 8',
+          'ringing_device_ids': <Object?>[],
+          'remote': <String, Object?>{
+            'extension_id': 'ext-201',
+            'extension': '201',
+            'name': 'Jonas',
+            'device_id': 'dev-201',
+            'number': '201',
+            'trunk_id': '',
+          },
+          'on_hold': false,
+          'emergency': false,
+          'movable': true,
+          'started_at': now.toIso8601String(),
+        },
+      ];
+      service.moveTo('dev-desk-2');
+      await _pumpMicrotasks();
+      expect(api.requests.any((r) => r.method == 'POST' && r.path == '/api/me/calls/srv-201/move'), isTrue);
+
+      // Old leg ends -> UI shows CallPhase.moved ("Now on Desktop app").
+      sA.simulateRemoteEnd();
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.moved);
+      expect(service.current?.movedTo, 'Desktop app');
+
+      // Move back to this phone -> POST /api/me/calls/srv-201/take -> auto-answers X-NeoPBX-Take INVITE!
+      service.moveBack();
+      await _pumpMicrotasks();
+      expect(api.requests.any((r) => r.method == 'POST' && r.path == '/api/me/calls/srv-201/take'), isTrue);
+
+      final taken = uas['fernhill']!.simulateIncoming(number: '201', displayName: 'Jonas', takeCallId: 'srv-201');
+      await _pumpMicrotasks();
+      expect(taken.answered, isTrue);
+      expect(service.current?.phase, CallPhase.active);
+
+      // Network drop puts call in reconnecting, and Hang up ALWAYS works while reconnecting!
+      uas['fernhill']!.simulateSocketDrop();
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.reconnecting);
+      service.hangUp();
+      await _pumpMicrotasks();
+      expect(service.current, isNull);
+    });
+
+    test(
+      'push wake seam (#654): wakes registration, calls POST /api/me/calls/{id}/answer and auto-answers exact call',
+      () async {
+        final s1 = _system('fernhill');
+        final api = _FakeApiCaller()..deviceId = 'dev-app-1';
+        callers['fernhill'] = api;
+        await sync([s1]);
+
+        // Report provisional CallKit call as PushKit would on iOS.
+        await telecom.reportIncomingCall(
+          const tc.IncomingCallRequest(
+            callId: 'wake-provisional-1',
+            handle: 'Incoming call',
+            displayName: 'Incoming call',
+          ),
+        );
+
+        final result = await service.handleWake(
+          callId: 'pending-77',
+          systemId: 'fernhill',
+          fromName: 'Nordlicht Bäckerei',
+          fromNumber: '+493023125417',
+          provisionalCallId: 'wake-provisional-1',
+        );
+        expect(result.accepted, isTrue);
+        expect(api.requests.any((r) => r.method == 'POST' && r.path == '/api/me/calls/pending-77/answer'), isTrue);
+        expect(telecom.calls['wake-provisional-1']?.displayName, 'Nordlicht Bäckerei');
+
+        // An unrelated call with a different takeCallId must NOT auto-answer.
+        final wrong = uas['fernhill']!.simulateIncoming(number: '209', displayName: 'Other', takeCallId: 'pending-99');
+        await _pumpMicrotasks();
+        expect(wrong.answered, isFalse);
+
+        // The exact call with X-NeoPBX-Take: pending-77 auto-answers and binds to wake-provisional-1!
+        final exact = uas['fernhill']!.simulateIncoming(
+          number: '+493023125417',
+          displayName: 'Nordlicht Bäckerei',
+          takeCallId: 'pending-77',
+        );
+        await _pumpMicrotasks();
+        expect(exact.answered, isTrue);
+        expect(telecom.calls['wake-provisional-1']?.state, tc.FakeCallState.active);
+      },
+    );
+
+    test('push wake seam handles 409 call_not_ringing by dismissing provisional call cleanly', () async {
+      final s1 = _system('fernhill');
+      callers['fernhill'] = _FakeApiCaller()
+        ..deviceId = 'dev-app-1'
+        ..answerPendingError = const ApiException(
+          ApiFailure.refused,
+          status: 409,
+          code: 'call_not_ringing',
+          message: 'No longer ringing',
+        );
+      await sync([s1]);
+
+      await telecom.reportIncomingCall(const tc.IncomingCallRequest(callId: 'wake-gone', handle: 'Incoming call'));
+      final result = await service.handleWake(
+        callId: 'pending-gone',
+        systemId: 'fernhill',
+        provisionalCallId: 'wake-gone',
+      );
+      expect(result.accepted, isFalse);
+      expect(result.errorCode, 'call_not_ringing');
+      expect(telecom.calls['wake-gone']?.endReason, tc.TelecomEndReason.answeredElsewhere);
+    });
+
+    test('registration refusal surfaces typed CallNotice and notifies sign-out on 401', () async {
+      final s1 = _system('fernhill');
+      callers['fernhill'] = _FakeApiCaller()
+        ..credentialsError = const ApiException(
+          ApiFailure.refused,
+          status: 401,
+          code: 'session_required',
+          message: 'Signed out',
+        );
+      await sync([s1]);
+      await _pumpMicrotasks();
+
+      expect(service.registrationStateOf('fernhill'), ce.RegistrationState.failed);
+      expect(signedOutSystems, ['fernhill']);
+      expect(notices.any((n) => n.kind == CallNoticeKind.signedOut), isTrue);
+
+      // Also verify device_limit stops with deviceLimit notice.
+      final s2 = _system('branch', host: 'pbx2.fernhill.example');
+      callers['branch'] = _FakeApiCaller()
+        ..credentialsError = const ApiException(
+          ApiFailure.refused,
+          status: 409,
+          code: 'device_limit',
+          message: 'Too many devices',
+        );
+      await sync([s2], activeId: 'branch');
+      await _pumpMicrotasks();
+      expect(service.registrationStateOf('branch'), ce.RegistrationState.failed);
+      expect(notices.any((n) => n.kind == CallNoticeKind.deviceLimit), isTrue);
+    });
+
+    test('elsewhere call strip populates from live event + GET /api/me/calls and takes call here', () async {
+      final s1 = _system('fernhill');
+      final api = _FakeApiCaller()
+        ..deviceId = 'dev-app-1'
+        ..ownCalls = [
+          <String, Object?>{
+            'id': 'call-desk-9',
+            'state': 'answered',
+            'direction': 'outbound',
+            'device_id': 'dev-desk-other',
+            'device_name': 'Desktop app',
+            'ringing_device_ids': <Object?>[],
+            'remote': <String, Object?>{
+              'extension_id': '',
+              'extension': '',
+              'name': 'Nordlicht Bäckerei',
+              'device_id': '',
+              'number': '+493023125417',
+              'trunk_id': 'tr-1',
+            },
+            'on_hold': false,
+            'emergency': false,
+            'movable': true,
+            'started_at': now.toIso8601String(),
+          },
+        ];
+      callers['fernhill'] = api;
+      await sync([s1]);
+
+      service.handleLiveMessage('fernhill', LiveMessage('call.answered', now, const {'type': 'call.answered'}));
+      await _pumpMicrotasks();
+      expect(service.elsewhereCall?.id, 'call-desk-9');
+      expect(service.elsewhereCall?.deviceName, 'Desktop app');
+
+      await service.takeElsewhereCall(service.elsewhereCall!);
+      await _pumpMicrotasks();
+      expect(api.requests.any((r) => r.method == 'POST' && r.path == '/api/me/calls/call-desk-9/take'), isTrue);
+    });
+
+    test('posts call quality summary on hangup and retries 404 up to 3 times', () async {
+      final s1 = _system('fernhill');
+      final api = _FakeApiCaller()
+        ..deviceId = 'dev-app-1'
+        ..qualityFailuresRemaining = 2;
+      final qMedia = _FakeMediaEngine();
+      final qUas = <String, _FakeSipUa>{};
+      final qService = MobileCallService(
+        telecom: telecom,
+        permissions: permissions,
+        phoneDialer: dialer,
+        preferences: prefs,
+        connectivity: connectivity,
+        tonePlayer: tones,
+        clock: () => now,
+        qualityRetryDelay: Duration.zero,
+        tickInterval: const Duration(hours: 1),
+        engineBuilder: (systemId, config) => ce.CallEngine(
+          ce.CallEngineConfig(
+            socketBase: config.socketBase,
+            credentialProvider: config.credentialProvider,
+            iceServerProvider: config.iceServerProvider,
+            connectivityMonitor: config.connectivityMonitor,
+            audioRouteController: config.audioRouteController,
+            noiseSuppressionController: config.noiseSuppressionController,
+            mergeDelegate: config.mergeDelegate,
+            mediaEngine: qMedia,
+            userAgentFactory: (uaCfg) {
+              final ua = _FakeSipUa(uaCfg);
+              qUas[systemId] = ua;
+              return ua;
+            },
+            clock: config.clock,
+            statisticsInterval: const Duration(milliseconds: 20),
+          ),
+        ),
+      );
+      addTearDown(qService.dispose);
+
+      await qService.syncSystems([s1], activeSystemId: 'fernhill', connectionFor: (_) async => _conn(s1, api));
+      await _pumpMicrotasks();
+
+      await qService.call('201');
+      await _pumpMicrotasks();
+      final pc = qMedia.peerConnections.last;
+      pc.nextStats = [
+        ce.RtcStatEntry(type: 'codec', id: 'c1', values: {'mimeType': 'audio/opus'}),
+        ce.RtcStatEntry(
+          type: 'inbound-rtp',
+          id: 'in1',
+          values: {
+            'kind': 'audio',
+            'codecId': 'c1',
+            'packetsReceived': 100,
+            'packetsLost': 0,
+            'jitter': 0.004,
+            'bytesReceived': 20000,
+            'totalSamplesReceived': 48000,
+            'concealedSamples': 0,
+          },
+        ),
+        ce.RtcStatEntry(
+          type: 'candidate-pair',
+          id: 'cp1',
+          values: {'state': 'succeeded', 'nominated': true, 'currentRoundTripTime': 0.03},
+        ),
+      ];
+      await qUas['fernhill']!.sessions.single.simulateRemoteAnswer();
+      await Future<void>.delayed(const Duration(milliseconds: 35));
+      now = now.add(const Duration(seconds: 2));
+      pc.nextStats = [
+        ce.RtcStatEntry(type: 'codec', id: 'c1', values: {'mimeType': 'audio/opus'}),
+        ce.RtcStatEntry(
+          type: 'inbound-rtp',
+          id: 'in1',
+          values: {
+            'kind': 'audio',
+            'codecId': 'c1',
+            'packetsReceived': 200,
+            'packetsLost': 15,
+            'jitter': 0.06,
+            'bytesReceived': 40000,
+            'totalSamplesReceived': 96000,
+            'concealedSamples': 1500,
+          },
+        ),
+        ce.RtcStatEntry(
+          type: 'candidate-pair',
+          id: 'cp1',
+          values: {'state': 'succeeded', 'nominated': true, 'currentRoundTripTime': 0.05},
+        ),
+      ];
+      await Future<void>.delayed(const Duration(milliseconds: 35));
+
+      expect(qService.current?.quality, CallQuality.weak);
+      expect(qService.current?.qualityReason, QualityReason.packetLoss);
+
+      qService.hangUp();
+      await _pumpMicrotasks(12);
+      final qualityPosts = api.requests.where((r) => r.method == 'POST' && r.path == '/api/webcaller/quality').toList();
+      expect(qualityPosts.length, 3);
+      expect(api.qualityFailuresRemaining, 0);
+    });
+  });
+}

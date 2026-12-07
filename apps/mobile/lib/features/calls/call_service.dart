@@ -152,6 +152,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   // Cached lookup names by normalized number.
   final Map<String, CallParty> _resolvedParties = <String, CallParty>{};
 
+  // Counters suppressing echoed Telecom events triggered by our own calls to
+  // Telecom (setHeld / swapCalls / groupCalls), preventing feedback loops.
+  final Map<String, int> _pendingTelecomHolds = <String, int>{};
+  int _pendingTelecomSwaps = 0;
+  int _pendingTelecomGroups = 0;
+
   static ce.CallEngine _defaultEngineBuilder(String _, ce.CallEngineConfig config) => ce.CallEngine(config);
 
   /// Stream of calls active on another of the person's devices ("Take it here").
@@ -1047,8 +1053,13 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
           }
         }
       case tc.CallHeldEvent(:final callId, :final held):
+        if (_consumePendingTelecomHold(callId, held)) return;
         final ref = _lookupByTelecomId(callId);
         if (ref != null) {
+          final snap = ref.slot.lastSnapshots[ref.engineCallId];
+          if (snap != null && (snap.state == ce.CallState.heldByMe) == held) {
+            return;
+          }
           if (held) {
             unawaited(ref.slot.engine.hold(ref.engineCallId));
           } else {
@@ -1057,7 +1068,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
         }
       case tc.CallMutedEvent(:final callId, :final muted):
         final ref = _lookupByTelecomId(callId);
-        if (ref != null) {
+        if (ref != null && ref.slot.engine.state.muted != muted) {
           unawaited(ref.slot.engine.setMuted(muted: muted));
         }
       case tc.CallDtmfEvent(:final callId, :final digits):
@@ -1066,9 +1077,17 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
           unawaited(ref.slot.engine.sendDtmf(ref.engineCallId, digits));
         }
       case tc.CallsSwappedEvent():
-        swap();
+        if (_pendingTelecomSwaps > 0) {
+          _pendingTelecomSwaps--;
+          return;
+        }
+        _swapEngineOnly();
       case tc.CallsGroupedEvent():
-        join();
+        if (_pendingTelecomGroups > 0) {
+          _pendingTelecomGroups--;
+          return;
+        }
+        _joinEngineOnly();
       case tc.OutgoingCallStartedEvent(:final handle):
         if (handle.isNotEmpty) unawaited(call(handle));
       case tc.AudioRoutesChangedEvent():
@@ -1448,14 +1467,8 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
 
   @override
   void swap() {
-    final pair = _twoCallPair();
+    final pair = _swapEngineOnly();
     if (pair == null) return;
-    if (pair.active.slot.system.id == pair.held.slot.system.id) {
-      unawaited(pair.active.slot.engine.swap());
-    } else {
-      unawaited(pair.active.slot.engine.hold(pair.active.snapshot.id));
-      unawaited(pair.held.slot.engine.resume(pair.held.snapshot.id));
-    }
     final activeTid = _keyToTelecom[pair.active.key];
     final heldTid = _keyToTelecom[pair.held.key];
     if (activeTid != null && heldTid != null) {
@@ -1463,18 +1476,36 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
   }
 
+  ({_LiveCallRef active, _LiveCallRef held})? _swapEngineOnly() {
+    final pair = _twoCallPair();
+    if (pair == null) return null;
+    if (pair.active.slot.system.id == pair.held.slot.system.id) {
+      unawaited(pair.active.slot.engine.swap());
+    } else {
+      unawaited(pair.active.slot.engine.hold(pair.active.snapshot.id));
+      unawaited(pair.held.slot.engine.resume(pair.held.snapshot.id));
+    }
+    return pair;
+  }
+
   @override
   void join() {
-    final pair = _twoCallPair();
-    if (pair == null || pair.active.slot.system.id != pair.held.slot.system.id) return;
-    if (!(pair.active.slot.features?.merge ?? false)) return;
-    _consulting = false;
-    unawaited(pair.active.slot.engine.mergeCalls(pair.held.snapshot.id, pair.active.snapshot.id));
+    final pair = _joinEngineOnly();
+    if (pair == null) return;
     final activeTid = _keyToTelecom[pair.active.key];
     final heldTid = _keyToTelecom[pair.held.key];
     if (activeTid != null && heldTid != null) {
       unawaited(_safeGroupTelecom(heldTid, activeTid));
     }
+  }
+
+  ({_LiveCallRef active, _LiveCallRef held})? _joinEngineOnly() {
+    final pair = _twoCallPair();
+    if (pair == null || pair.active.slot.system.id != pair.held.slot.system.id) return null;
+    if (!(pair.active.slot.features?.merge ?? false)) return null;
+    _consulting = false;
+    unawaited(pair.active.slot.engine.mergeCalls(pair.held.snapshot.id, pair.active.snapshot.id));
+    return pair;
   }
 
   @override
@@ -1977,11 +2008,29 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
   }
 
+  void _recordPendingTelecomHold(String telecomId, bool held) {
+    final k = '$telecomId:${held ? 1 : 0}';
+    _pendingTelecomHolds[k] = (_pendingTelecomHolds[k] ?? 0) + 1;
+  }
+
+  bool _consumePendingTelecomHold(String telecomId, bool held) {
+    final k = '$telecomId:${held ? 1 : 0}';
+    final count = _pendingTelecomHolds[k] ?? 0;
+    if (count <= 0) return false;
+    if (count == 1) {
+      _pendingTelecomHolds.remove(k);
+    } else {
+      _pendingTelecomHolds[k] = count - 1;
+    }
+    return true;
+  }
+
   Future<void> _safeSetTelecomHeld(String telecomId, bool held) async {
+    _recordPendingTelecomHold(telecomId, held);
     try {
       await _telecom.setHeld(telecomId, held: held);
     } on Object {
-      // Ignore on unsupported hosts.
+      _consumePendingTelecomHold(telecomId, held);
     }
   }
 
@@ -1994,18 +2043,24 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   }
 
   Future<void> _safeSwapTelecom(String activeId, String heldId) async {
+    _pendingTelecomSwaps++;
+    _recordPendingTelecomHold(activeId, true);
+    _recordPendingTelecomHold(heldId, false);
     try {
       await _telecom.swapCalls(activeCallId: activeId, heldCallId: heldId);
     } on Object {
-      // Ignore on unsupported hosts.
+      if (_pendingTelecomSwaps > 0) _pendingTelecomSwaps--;
+      _consumePendingTelecomHold(activeId, true);
+      _consumePendingTelecomHold(heldId, false);
     }
   }
 
   Future<void> _safeGroupTelecom(String firstId, String secondId) async {
+    _pendingTelecomGroups++;
     try {
       await _telecom.groupCalls(callId: firstId, groupWithCallId: secondId);
     } on Object {
-      // Ignore on unsupported hosts.
+      if (_pendingTelecomGroups > 0) _pendingTelecomGroups--;
     }
   }
 
