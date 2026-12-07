@@ -41,11 +41,13 @@ embed code at once.
 ### Permissions
 
 `chat.edit` in the widget's department lists, adds, changes and deletes widgets, shows the embed
-code and blocks a visitor's address. `chat.view` there lets an agent see the widget's visitors and
-end a visitor's chat. A widget the permission does not reach answers 404, and in multi-company mode
-nothing crosses companies. Every change writes an audit entry (`live_chat.widget_created`,
+code, blocks a visitor's address for that department's widgets, and lists or lifts those department
+blocks. `chat.view` there lets an agent see the widget's visitors and end a visitor's chat. A widget
+or block the permission does not reach answers 404, and in multi-company mode nothing crosses
+companies. Blocking and lifting a block need a step-up for browser sessions; API tokens with
+`chat.edit` do not need one. Every change writes an audit entry (`live_chat.widget_created`,
 `live_chat.widget_updated`, `live_chat.widget_deleted`, `live_chat.widget_key_changed`,
-`live_chat.visitor_ended`, `live_chat.visitor_blocked`).
+`live_chat.visitor_ended`, `live_chat.visitor_blocked`, `live_chat.block_removed`).
 
 ## The script
 
@@ -115,9 +117,21 @@ What they hold to:
 - **Limits.** Every address may make 240 public requests a minute in all, hold 20 polls open, start
   the widget's new chats per hour, send its messages per minute and start its calls per hour. A
   refusal is 429 with `Retry-After`.
-- **Blocks.** The attack protection's address list (docs/security.md) runs in front of every
-  route. An agent with `chat.edit` blocks a visitor's address for an hour, a day, a week or 30 days
-  from the visitor's sheet; the address then reaches neither the widgets nor the console nor SIP.
+- **Blocks.** The attack protection's server-wide address list (docs/security.md) runs in front of
+  every route. In addition, an agent with `chat.edit` can block a visitor's address for an hour, a
+  day, a week or 30 days from the visitor's sheet (`POST /api/live-chat/visitors/{id}/block`). That
+  block belongs to the widget's department (`chat_widget_blocks`) and shuts the address (or its `/64`
+  prefix for IPv6) out of that department's widgets only: chat routes, offline form, browser call
+  grants and the guest call socket all refuse it with 403 and no CORS header, so the widget script
+  stops as it does for a server-wide block. Active sessions and guest call grants from that address
+  in that department end at once. The console, SIP and other departments' widgets are untouched.
+  People with `chat.edit` list and lift their departments' active blocks on the Live chat page's
+  Blocked addresses tab (`GET /api/live-chat/blocks`, `DELETE /api/live-chat/blocks/{id}`); browser
+  sessions need a step-up to block or lift, while API tokens with `chat.edit` do not. Expired blocks
+  stop applying at once and housekeeping removes them. Server-wide blocks created from the Live chat
+  page before department blocks were introduced cannot be told apart reliably on
+  `security_addresses` and stay there until they expire or a system admin removes them on the
+  Security page.
 - **No markup anywhere.** The server stores and hands on text. The console shows visitor input
   with Svelte's text binding, and the visitor's page is a link only when it lies on one of the
   widget's sites (`page_on_site`). Mails escape it in their HTML part.
@@ -200,8 +214,9 @@ inbound call from the visitor's name.
 ## Command line
 
 `neopbx live-chat` lists, shows, adds, changes and deletes widgets, prints the embed code, makes a
-new key, and lists, ends and blocks visitors ([cli-reference/live-chat.md](cli-reference/live-chat.md)).
-The public routes are left out of the command line on purpose.
+new key, lists and ends visitors, and blocks, lists and unblocks visitor addresses per department
+([cli-reference/live-chat.md](cli-reference/live-chat.md)). The public routes are left out of the
+command line on purpose.
 
 ## Tests
 
@@ -214,8 +229,9 @@ cd ../web-ui && npx vitest run tests/unit/livechat tests/unit/widget
 
 - `console/livechat_routes_test.go`: origins faked without a browser, floods of sessions and
   messages, oversized and wrong-typed bodies, HTML and script in messages, guessed tokens, the
-  offline form and office hours, blocks through the address list, departments kept apart, and call
-  grants that reach only the destination.
+  offline form and office hours, per-department visitor blocks (with step-up, listing, lifting,
+  expiry, IPv6 /64 matching, multi-company isolation and audit entries), departments kept apart,
+  and call grants that reach only the destination.
 - `console/sipws/guest_test.go`: the guest socket opens once for its origin, passes only one call
   and ends with it.
 - `engine/guest_test.go`: a guest call reaches only its grant's destination; without a grant or

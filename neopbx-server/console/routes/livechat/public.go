@@ -32,8 +32,9 @@ import (
 //     the body;
 //   - every address may make PublicPerMinute requests a minute to all of
 //     them together, and the widget's own limits count on top;
-//   - the pipeline's address list refuses blocked addresses before any of
-//     this (docs/security.md).
+//   - the pipeline's server-wide address list runs before any of this
+//     (docs/security.md), and department visitor blocks refuse requests
+//     to that department's widgets before returning CORS headers.
 
 // The public paths.
 const (
@@ -106,12 +107,24 @@ func (p *public) visitor(r *http.Request) widget.Visitor {
 	return widget.Visitor{Address: kit.ClientIP(r), UserAgent: r.UserAgent()}
 }
 
-// widgetOf reads the widget of the path's key for the request's origin.
+// widgetOf reads the widget of the path's key for the request's origin and
+// refuses addresses blocked in the widget's department before setting CORS
+// headers.
 func (p *public) widgetOf(w http.ResponseWriter, r *http.Request) (widget.Widget, bool) {
 	headers(w)
 	x, err := p.s.Public(r.Context(), r.PathValue("key"), r.Header.Get("Origin"))
 	if err != nil {
 		fail(w, r, "widget", err)
+		return x, false
+	}
+	dept, _ := widget.ParseID(x.DepartmentID)
+	blocked, err := p.s.IsBlocked(r.Context(), dept, kit.ClientIP(r))
+	if err != nil {
+		routeutil.Internal(w, r, "check block", err)
+		return x, false
+	}
+	if blocked {
+		fail(w, r, "widget", widget.ErrBlocked)
 		return x, false
 	}
 	allowOrigin(w, r, x)

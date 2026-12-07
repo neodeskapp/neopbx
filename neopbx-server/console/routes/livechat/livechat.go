@@ -7,43 +7,43 @@
 package livechat
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
-	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
-	"github.com/neodeskapp/neopbx/neopbx-server/security"
 	"github.com/neodeskapp/neopbx/neopbx-server/widget"
 )
 
 type handlers struct {
-	d   *kit.Deps
-	s   *widget.Service
-	sec *security.Service
+	d *kit.Deps
+	s *widget.Service
 }
 
-// Register adds the console's routes and the public ones. sec is the
-// attack protection, for blocking a visitor's address; nil leaves the
-// block route out.
-func Register(d *kit.Deps, a *authn.Service, s *widget.Service, sec *security.Service) {
+// Register adds the console's routes, the housekeeping rule for expired
+// department blocks and the public routes.
+func Register(d *kit.Deps, a *authn.Service, s *widget.Service) {
 	if s == nil || d.Store == nil {
 		return
 	}
-	h := &handlers{d: d, s: s, sec: sec}
-	// Widgets are the chat's settings (chat.edit). Agents read visitors
-	// with chat.view, which every built-in role has, so those routes need
-	// a sign-in and check the permission in the visitor's department.
-	edit, signedIn := d.RequirePermission("chat.edit"), d.RequireAuth
+	h := &handlers{d: d, s: s}
+	// Widgets and department visitor blocks are the chat's settings
+	// (chat.edit). Agents read visitors with chat.view, which every
+	// built-in role has, so those routes need a sign-in and check the
+	// permission in the visitor's department.
+	edit, signedIn, step := d.RequirePermission("chat.edit"), d.RequireAuth, a.StepUpForSessions
 	d.Router.Get("/api/live-chat/widgets", h.list, edit)
 	d.Router.Post("/api/live-chat/widgets", h.create, edit)
 	d.Router.Get("/api/live-chat/widgets/{id}", h.get, edit)
@@ -55,8 +55,14 @@ func Register(d *kit.Deps, a *authn.Service, s *widget.Service, sec *security.Se
 	d.Router.Get("/api/live-chat/visitors/{id}", h.visitor, signedIn)
 	d.Router.Get("/api/live-chat/conversations/{id}/visitor", h.conversationVisitor, signedIn)
 	d.Router.Post("/api/live-chat/visitors/{id}/end", h.endVisitor, signedIn)
-	if sec != nil {
-		d.Router.Post("/api/live-chat/visitors/{id}/block", h.block, edit)
+	d.Router.Post("/api/live-chat/visitors/{id}/block", h.block, edit, step)
+	d.Router.Get("/api/live-chat/blocks", h.listBlocks, edit)
+	d.Router.Delete("/api/live-chat/blocks/{id}", h.deleteBlock, edit, step)
+	if d.Housekeeping != nil {
+		d.Housekeeping.Add(housekeeping.Rule{
+			Name: "live chat blocks", Table: "chat_widget_blocks", Column: "expires_at",
+			Keep: func(context.Context) time.Duration { return time.Millisecond },
+		})
 	}
 	registerPublic(d, s)
 }
@@ -246,14 +252,6 @@ func urlOrigin(s string) (string, error) {
 		return "", err
 	}
 	return u.Scheme + "://" + u.Host, nil
-}
-
-// sameHost reports two addresses of the same host (an IPv6 address by its
-// /64), as the attack protection counts them.
-func sameHost(a, b string) bool {
-	x, okA := security.ParseIP(a)
-	y, okB := security.ParseIP(b)
-	return okA && okB && security.HostKey(x) == security.HostKey(y)
 }
 
 // sees checks that the editor may send chats and calls to the widget's
@@ -606,15 +604,16 @@ func (h *handlers) departmentOf(r *http.Request, widgetID int64) int64 {
 
 type blockInput struct {
 	Reason string `json:"reason"`
-	Hours  int    `json:"hours"`
+	Hours  *int   `json:"hours"`
 }
 
 // MaxBlockHours is the longest block an agent sets: 30 days.
 const MaxBlockHours = 720
 
-// block puts the visitor's address on the attack protection's list for
-// some hours (inventory CHAT-10): it can reach neither the widgets nor
-// the console nor SIP. The session ends.
+// block shuts the visitor's address out of the widget's department's live
+// chat widgets (chat and guest calls) for some hours, without touching the
+// console, SIP or other departments' widgets. Active sessions and guest
+// call grants from that address in this department end immediately.
 func (h *handlers) block(w http.ResponseWriter, r *http.Request) {
 	v, ok := h.sessionOf(w, r, "chat.edit")
 	if !ok {
@@ -624,57 +623,101 @@ func (h *handlers) block(w http.ResponseWriter, r *http.Request) {
 	if !bind(w, r, &in) {
 		return
 	}
-	if in.Hours == 0 {
-		in.Hours = 24
+	hours := 24
+	if in.Hours != nil {
+		hours = *in.Hours
 	}
 	in.Reason = strings.TrimSpace(in.Reason)
-	if in.Hours < 1 || in.Hours > MaxBlockHours || len(in.Reason) > 200 {
+	if hours < 1 || hours > MaxBlockHours || utf8.RuneCountInString(in.Reason) > 200 {
 		fail(w, r, "", widget.ErrBlockInvalid)
-		return
-	}
-	addr := v.Address
-	own := kit.ClientIP(r)
-	if sameHost(addr, own) {
-		routeutil.Fail(w, r, http.StatusConflict, "api_errors.security_locks_you_out", "security_locks_you_out")
 		return
 	}
 	wid, _ := widget.ParseID(v.WidgetID)
 	dept := h.departmentOf(r, wid)
 	actor := authn.Actor(r)
-	reason := "Live chat"
-	if in.Reason != "" {
-		reason += ": " + in.Reason
-	}
-	now := time.Now()
-	var entryID int64
+	now := h.s.Now()
+	var created widget.Block
 	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
 		var err error
-		entryID, err = security.CreateEntry(r.Context(), tx, now, security.NewEntry{Action: security.ActionBlock, Address: addr,
-			Reason: reason, Source: security.SourceManual, CreatedByID: actor.ID, CreatedByName: actor.Name,
-			ExpiresAt: now.Add(time.Duration(in.Hours) * time.Hour)})
-		if errors.Is(err, security.ErrExists) {
-			err = widget.ErrBlockExists
-		} else if err != nil {
-			err = widget.ErrBlockInvalid
-		}
+		created, err = widget.CreateBlock(r.Context(), tx, now, widget.NewBlock{
+			DepartmentID:  dept,
+			Address:       v.Address,
+			Reason:        in.Reason,
+			CreatedByID:   actor.ID,
+			CreatedByName: actor.Name,
+			ExpiresAt:     now.Add(time.Duration(hours) * time.Hour),
+		})
 		if err != nil {
 			return err
 		}
-		return audit(r, tx, auditlog.Entry{Action: "live_chat.visitor_blocked", TargetType: "chat_widget_session", TargetID: v.ID,
-			DepartmentID: dept, Details: map[string]any{"address": addr, "hours": in.Hours, "entry_id": idText(entryID)}})
+		return audit(r, tx, auditlog.Entry{
+			Action:       "live_chat.visitor_blocked",
+			TargetType:   "chat_widget_block",
+			TargetID:     created.ID,
+			DepartmentID: dept,
+			Details:      map[string]any{"address": created.Address, "hours": hours, "visitor_id": v.ID},
+		})
 	})
 	if err != nil {
 		fail(w, r, "block visitor", err)
 		return
 	}
-	h.sec.Changed(r.Context())
-	_ = h.s.AgentEnd(r.Context(), v.Session)
-	kit.OK(w, r, BlockAnswer{EntryID: idText(entryID), Address: addr, ExpiresAt: httpx.TimeOf(now.Add(time.Duration(in.Hours) * time.Hour))})
+	h.s.EndBlockedAddress(r.Context(), dept, created.Address)
+	kit.OK(w, r, created)
 }
 
-// BlockAnswer says what the block put on the address list.
-type BlockAnswer struct {
-	EntryID   string     `json:"entry_id"`
-	Address   string     `json:"address"`
-	ExpiresAt httpx.Time `json:"expires_at"`
+func (h *handlers) listBlocks(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	var f widget.BlockFilter
+	if v := r.URL.Query().Get("department_id"); v != "" {
+		id, ok := routeutil.ParseID(v)
+		if !ok {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+			return
+		}
+		f.DepartmentID = id
+	}
+	items, total, err := widget.ListBlocks(r.Context(), h.d.Store, authn.Grants(r).Scope("chat.edit"), f, h.s.Now(), limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list blocks", err)
+		return
+	}
+	kit.OK(w, r, kit.Page[widget.Block]{Items: items, Total: total, Limit: limit, Offset: offset})
+}
+
+func (h *handlers) deleteBlock(w http.ResponseWriter, r *http.Request) {
+	id, ok := routeutil.ParseID(r.PathValue("id"))
+	if !ok {
+		fail(w, r, "", widget.ErrBlockNotFound)
+		return
+	}
+	b, err := widget.GetBlock(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read block", err)
+		return
+	}
+	dept, _ := widget.ParseID(b.DepartmentID)
+	if !reach(w, r, "chat.edit", dept, widget.ErrBlockNotFound) {
+		return
+	}
+	err = h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		if err := widget.DeleteBlock(r.Context(), tx, id); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{
+			Action:       "live_chat.block_removed",
+			TargetType:   "chat_widget_block",
+			TargetID:     b.ID,
+			DepartmentID: dept,
+			Details:      map[string]any{"address": b.Address},
+		})
+	})
+	if err != nil {
+		fail(w, r, "delete block", err)
+		return
+	}
+	kit.OK(w, r, nil)
 }

@@ -27,6 +27,11 @@ turned into the fewest networks that cover it exactly.
   the internet. Loopback and unspecified addresses are never blocked: the server reaches Asterisk
   and proxies the web caller from there.
 - An entry whose time ran out is deleted within 15 seconds (`Service.Expire`) and an event says so.
+- Server-wide blocks require `server.config` and live here on `security_addresses`. Live chat
+  visitor blocks set by department admins live separately per department (`chat_widget_blocks`,
+  docs/live-chat.md) and only cover that department's live chat widgets. Any server-wide block made
+  from the Live chat page before department blocks existed stays on `security_addresses` until it
+  expires or a system admin removes it on the Security page.
 
 The server keeps the list in memory (`security.Matcher`). Its networks are kept by prefix with the
 prefix lengths present per address family, so a lookup costs one map read per length (at most 33

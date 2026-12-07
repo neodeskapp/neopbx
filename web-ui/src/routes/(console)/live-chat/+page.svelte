@@ -1,10 +1,12 @@
 <!--
-  Live chat (/live-chat): the widgets on the company's websites (chat.edit)
-  and the visitors who use them (chat.view in the widget's department).
-  Widgets: Add widget and a click on a row open the sheet; the row menu
-  shows the embed code, gives a new key and deletes. Visitors: the last
-  seen first, a click opens what the agent may know of one, with End chat
-  and Block address. The tab is in the address (?tab=visitors).
+  Live chat (/live-chat): the widgets on the company's websites (chat.edit),
+  the visitors who use them (chat.view in the widget's department) and the
+  blocked visitor addresses of those departments (chat.edit). Widgets: Add
+  widget and a click on a row open the sheet; the row menu shows the embed
+  code, gives a new key and deletes. Visitors: the last seen first, a click
+  opens what the agent may know of one, with End chat and Block address.
+  Blocked addresses: active department blocks with Lift block (step-up for
+  browser sessions via StepUpHost). The tab is in the address (?tab=).
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -13,10 +15,13 @@
 	import { ApiError } from '#lib/api/client.ts';
 	import { allDepartments, type Department } from '#lib/api/departments.ts';
 	import {
+		deleteBlock,
 		deleteWidget,
+		listBlocks,
 		listVisitors,
 		listWidgets,
 		renewWidgetKey,
+		type Block,
 		type Visitor,
 		type Widget
 	} from '#lib/api/livechat.ts';
@@ -24,6 +29,8 @@
 	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
 	import { VISITOR_STATE_KEY, VISITOR_STATE_TONE, browserName, visitorState } from '#lib/livechat/widgets.ts';
 	import { link } from '#lib/nav.ts';
+	import StepUpHost from '#lib/people/StepUpHost.svelte';
+	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { can, canWrite } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -52,9 +59,13 @@
 	const seesVisitors = can('chat.view') || can('chat.edit');
 	const allowed = can('chat.edit') || seesVisitors;
 
-	const tab = $derived(
-		page.url.searchParams.get('tab') === 'visitors' || !can('chat.edit') ? 'visitors' : 'widgets'
-	);
+	const tab = $derived.by<'widgets' | 'visitors' | 'blocks'>(() => {
+		if (!can('chat.edit')) return 'visitors';
+		const raw = page.url.searchParams.get('tab');
+		if (raw === 'visitors') return 'visitors';
+		if (raw === 'blocks') return 'blocks';
+		return 'widgets';
+	});
 	const pageNo = $derived(Math.max(1, Number(page.url.searchParams.get('page')) || 1));
 	const activeOnly = $derived(page.url.searchParams.get('active') === 'true');
 
@@ -62,7 +73,7 @@
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- built once for the next address, never kept
 		const params = new URLSearchParams();
 		const tb = next.tab ?? tab;
-		if (tb === 'visitors') params.set('tab', 'visitors');
+		if (tb === 'visitors' || tb === 'blocks') params.set('tab', tb);
 		const p = next.page ?? 1;
 		if (p > 1) params.set('page', String(p));
 		if (tb === 'visitors' && (next.active ?? activeOnly)) params.set('active', 'true');
@@ -124,19 +135,48 @@
 		}
 	}
 
+	/* Blocked addresses */
+	let blocks = $state.raw<Block[]>([]);
+	let blockTotal = $state(0);
+	let blocksLoading = $state(true);
+	let blocksError = $state<string | null>(null);
+	let blockGen = 0;
+
+	async function loadBlocks() {
+		const gen = ++blockGen;
+		blocksLoading = true;
+		try {
+			const r = await listBlocks({ limit: PAGE_SIZE, offset: (pageNo - 1) * PAGE_SIZE });
+			if (gen !== blockGen) return;
+			blocks = r.items;
+			blockTotal = r.total;
+			blocksError = null;
+		} catch (err) {
+			if (gen !== blockGen) return;
+			blocksError =
+				err instanceof ApiError && err.status === 403 ? err.message : t('live_chat.blocks_failed');
+		} finally {
+			if (gen === blockGen) blocksLoading = false;
+		}
+	}
+
 	$effect(() => {
 		if (!allowed) return;
 		void pageNo;
 		void activeOnly;
 		const which = tab;
-		untrack(() => void (which === 'widgets' ? loadWidgets() : loadVisitors()));
+		untrack(() => {
+			if (which === 'widgets') void loadWidgets();
+			else if (which === 'blocks') void loadBlocks();
+			else void loadVisitors();
+		});
 	});
 
-	/* What the widgets' columns and the sheet name */
+	/* What the widgets' and blocks' columns and the sheet name */
 	let departments = $state.raw<Department[]>([]);
 	let destinations = $state.raw<DestinationOption[]>([]);
 	$effect(() => {
-		if (!canEdit) return;
+		if (!can('chat.edit')) return;
 		untrack(() => {
 			void allDepartments().then(
 				(d) => (departments = d),
@@ -192,6 +232,25 @@
 		}
 	}
 
+	async function liftBlock(b: Block) {
+		const ok = await confirm({
+			title: t('live_chat.lift_block_title'),
+			message: t('live_chat.lift_block_confirm', { address: b.address }),
+			confirmLabel: t('live_chat.lift_block'),
+			confirmIcon: ICONS.delete,
+			danger: true
+		});
+		if (!ok) return;
+		try {
+			await withStepUp(() => deleteBlock(b.id));
+			toast.success(t('live_chat.lift_block_done', { address: b.address }));
+			void loadBlocks();
+		} catch (err) {
+			const msg = failureText(err, t('live_chat.lift_block_failed'));
+			if (msg) toast.error(msg);
+		}
+	}
+
 	const widgetColumns = $derived<Column<Widget>[]>([
 		{ id: 'name', label: t('live_chat.col_name'), cell: nameCell, primary: true, minWidth: '12rem' },
 		{ id: 'sites', label: t('live_chat.col_sites'), cell: sitesCell, minWidth: '12rem' },
@@ -210,6 +269,39 @@
 		{ id: 'page', label: t('live_chat.col_page'), cell: pageCell, minWidth: '12rem' },
 		{ id: 'seen', label: t('live_chat.col_seen'), cell: seenCell, class: 'col-nowrap' },
 		{ id: 'vstate', label: t('live_chat.col_state'), cell: visitorStateCell, class: 'col-nowrap' }
+	]);
+
+	const blockColumns = $derived<Column<Block>[]>([
+		{
+			id: 'address',
+			label: t('live_chat.col_address'),
+			cell: blockAddressCell,
+			primary: true,
+			minWidth: '11rem'
+		},
+		{ id: 'reason', label: t('live_chat.col_reason'), cell: blockReasonCell, minWidth: '10rem' },
+		{ id: 'blocked_by', label: t('live_chat.col_blocked_by'), cell: blockByCell, minWidth: '10rem' },
+		{ id: 'expires', label: t('live_chat.col_expires'), cell: blockExpiresCell, class: 'col-nowrap' },
+		...(departments.length > 1
+			? [
+					{
+						id: 'department',
+						label: t('live_chat.col_department'),
+						cell: blockDepartmentCell
+					} as Column<Block>
+				]
+			: []),
+		...(canEdit
+			? [
+					{
+						id: 'actions',
+						label: t('live_chat.actions'),
+						labelHidden: true,
+						cell: blockActionsCell,
+						align: 'actions' as const
+					}
+				]
+			: [])
 	]);
 
 	function destText(d: { kind: string; id: string } | null): string {
@@ -264,6 +356,20 @@
 		tone={VISITOR_STATE_TONE[s]}
 		label={t(VISITOR_STATE_KEY[s])}
 	/>{/snippet}
+{#snippet blockAddressCell(b: Block)}<span class="mono">{b.address}</span>{/snippet}
+{#snippet blockReasonCell(b: Block)}{#if b.reason}{b.reason}{:else}<Empty />{/if}{/snippet}
+{#snippet blockByCell(b: Block)}{#if b.created_by_name}{b.created_by_name}{:else}<Empty />{/if}<span
+		class="cell-sub"><Time value={b.created_at} kind="dateTime" relative={false} /></span
+	>{/snippet}
+{#snippet blockExpiresCell(b: Block)}<Time value={b.expires_at} kind="dateTime" relative={false} />{/snippet}
+{#snippet blockDepartmentCell(b: Block)}{departmentName.get(b.department_id) ?? ''}{/snippet}
+{#snippet blockActionsCell(b: Block)}
+	<MenuButton kebab label={t('live_chat.actions_for', { name: b.address })}>
+		<MenuItem class="act-lift" icon={ICONS.delete} danger onselect={() => void liftBlock(b)}
+			>{t('live_chat.lift_block_menu')}</MenuItem
+		>
+	</MenuButton>
+{/snippet}
 
 {#if !allowed}
 	<NoAccess />
@@ -289,7 +395,8 @@
 				label={t('server.nav.live_chat')}
 				tabs={[
 					{ id: 'widgets', label: t('live_chat.tab_widgets') },
-					{ id: 'visitors', label: t('live_chat.tab_visitors') }
+					{ id: 'visitors', label: t('live_chat.tab_visitors') },
+					{ id: 'blocks', label: t('live_chat.tab_blocks') }
 				]}
 				value={tab}
 				onchange={(id) => show({ tab: id })}
@@ -325,6 +432,38 @@
 						total={widgetTotal}
 						pageSize={PAGE_SIZE}
 						label={t('live_chat.pages')}
+						onchange={(p) => show({ page: p })}
+					/>
+				{/if}
+			</section>
+		{:else if tab === 'blocks' && can('chat.edit')}
+			<section class="section" aria-labelledby="blocks-title">
+				<h2 id="blocks-title" class="sr-only">{t('live_chat.tab_blocks')}</h2>
+				{#if !blocksLoading && !blocksError}
+					<div aria-live="polite">
+						<CountLine
+							text={t(pluralKey('live_chat.blocks_count_one', 'live_chat.blocks_count_other', blockTotal))}
+							values={{ count: blockTotal }}
+						/>
+					</div>
+				{/if}
+				<Table
+					rows={blocks}
+					columns={blockColumns}
+					key={(b) => b.id}
+					label={t('live_chat.tab_blocks')}
+					loading={blocksLoading && !blocks.length}
+					loadingText={t('live_chat.blocks_loading')}
+					error={blocksError}
+					onretry={() => void loadBlocks()}
+					emptyText={t('live_chat.blocks_empty')}
+				/>
+				{#if blockTotal > PAGE_SIZE}
+					<Pagination
+						page={pageNo}
+						total={blockTotal}
+						pageSize={PAGE_SIZE}
+						label={t('live_chat.blocks_pages')}
 						onchange={(p) => show({ page: p })}
 					/>
 				{/if}
@@ -390,11 +529,12 @@
 	{#if visitorOpen}
 		<VisitorSheet
 			visitor={visitorOpen}
-			canBlock={can('chat.edit')}
+			canBlock={canEdit}
 			onclose={() => (visitorOpen = null)}
 			onchanged={() => void loadVisitors()}
 		/>
 	{/if}
+	<StepUpHost />
 {/if}
 
 <style>
@@ -405,5 +545,9 @@
 		display: block;
 		color: var(--text-muted);
 		font-size: var(--text-sm);
+	}
+	.live-chat-page :global(.mono) {
+		font-family: var(--font-mono);
+		overflow-wrap: anywhere;
 	}
 </style>

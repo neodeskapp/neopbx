@@ -491,7 +491,7 @@ func New(o Options) (*Server, error) {
 		secroutes.Register(d, auth, o.Security, o.CallLimits)
 	}
 	if auth != nil {
-		livechat.Register(d, auth, o.Widgets, o.Security)
+		livechat.Register(d, auth, o.Widgets)
 	}
 	s := &Server{deps: d, auth: auth, sockets: sockets, security: o.Security, trust: cfg.TrustProxy}
 	if o.WebCaller.Devices == nil && o.Calling != nil {
@@ -579,8 +579,8 @@ const ShutdownTimeout = 15 * time.Second
 // guestGrants hands the guest socket the live chat widgets' call grants.
 type guestGrants struct{ s *widget.Service }
 
-func (g guestGrants) OpenGuest(token, origin string) (sipws.GuestCall, error) {
-	c, err := g.s.OpenGrant(token, origin)
+func (g guestGrants) OpenGuest(ctx context.Context, token, origin, address string) (sipws.GuestCall, error) {
+	c, err := g.s.OpenGrant(ctx, token, origin, address)
 	if err != nil {
 		return nil, err
 	}

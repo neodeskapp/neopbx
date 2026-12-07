@@ -25690,13 +25690,13 @@
     },
     {
       "name": "live-chat",
-      "summary": "The live chat widget on websites: widgets, their embed code and the visitors.",
+      "summary": "The live chat widget on websites: widgets, their embed code, visitors and department visitor blocks.",
       "commands": [
         {
           "name": "live-chat block",
           "action": "block",
-          "summary": "Block a visitor's address for some hours.",
-          "description": "The address reaches neither the widgets nor the console nor SIP until the block ends. The session ends.",
+          "summary": "Block a visitor's address from this department's live chat widgets.",
+          "description": "Shuts the visitor's address out of the widget's department's live chat widgets (chat and guest calls) until the block ends, without touching the console, SIP or other departments' widgets. Ends active sessions and guest call grants from that address in this department.",
           "usage": "neopbx live-chat block \u003cid\u003e [flags]",
           "method": "POST",
           "path": "/api/live-chat/visitors/{id}/block",
@@ -25731,6 +25731,37 @@
           "asks_first": true,
           "examples": [
             "neopbx live-chat block 12 --hours 48 --reason spam --yes"
+          ]
+        },
+        {
+          "name": "live-chat blocks",
+          "action": "blocks",
+          "summary": "List the active live chat visitor blocks.",
+          "usage": "neopbx live-chat blocks [flags]",
+          "method": "GET",
+          "path": "/api/live-chat/blocks",
+          "args": [],
+          "flags": [
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            }
+          ],
+          "permission": "chat.edit",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx live-chat blocks",
+            "neopbx live-chat blocks --department 2"
           ]
         },
         {
@@ -26076,6 +26107,33 @@
           "asks_first": false,
           "examples": [
             "neopbx live-chat show 1"
+          ]
+        },
+        {
+          "name": "live-chat unblock",
+          "action": "unblock",
+          "summary": "Lift a department live chat visitor block.",
+          "usage": "neopbx live-chat unblock \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/live-chat/blocks/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the block's id, from neopbx live-chat blocks"
+            }
+          ],
+          "flags": [],
+          "permission": "chat.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx live-chat unblock 5 --yes"
           ]
         },
         {
@@ -27392,7 +27450,7 @@
     }
   ],
   "counts": {
-    "commands": 636,
+    "commands": 638,
     "excluded": 93,
     "groups": 72
   }
