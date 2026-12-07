@@ -192,9 +192,10 @@ A visitor's call is audio only and can reach exactly one destination, the widget
    visitor's name, and ends it after the longest call. The number the browser dialled chooses
    nothing.
 
-A grant needs a visitor session, which the pre-chat form opens. So the visitor presses Call in a
-running chat (elevation from chat to call), or right after the form without writing anything. The
-agent sees the call as an inbound call from the visitor's name.
+A grant needs a visitor session, which the pre-chat form opens with the visitor's first message
+(the form asks for a message every time). So the visitor presses Call in the running chat, right
+after that first message or later (elevation from chat to call). The agent sees the call as an
+inbound call from the visitor's name.
 
 ## Command line
 
