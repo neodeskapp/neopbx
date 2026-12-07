@@ -12,6 +12,8 @@ the message lamp comes from. The code is in `neopbx-server/presence` (the model,
 
 | Member | Comes from |
 |---|---|
+| `department_name` | the display name of the extension's department (only for departments in the caller's presence directory) |
+| `numbers` | extra dialable numbers the caller may already see elsewhere: direct DIDs (`did`) pointing to the extension in visible departments, the extension's forwarding `mobile_number` (`mobile`) only for the caller's own extension or callers with `status.edit`, `extension.view` or `extension.edit` in its department, and matching entries from the caller's personal phonebook and company phonebooks reachable via `phonebook.view` (respecting published departments and multi-company mode) |
 | `status`, `status_message` | the statuses people set, through the interface `presence.Statuses` (`forwarding.PresenceStatuses`): `available`, `away`, `dnd`, `custom_1` or `custom_2` |
 | `line` | the call engine's live events and the registrations: `offline` (no device registered), `idle`, `ringing` (a call rings there), `calling` (its own call rings elsewhere), `in_call`, `on_hold` (its phone holds the call) |
 | `ringing` | a call rings at the extension now, also while it is in another call |

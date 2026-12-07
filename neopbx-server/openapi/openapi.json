@@ -60508,6 +60508,31 @@
         },
         "description": "A device with its SIP password."
       },
+      "PresenceNumber": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "number"
+        ],
+        "description": "An extra dialable number of an extension that the caller is permitted to see.",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "did",
+              "work",
+              "mobile",
+              "home",
+              "fax",
+              "other"
+            ]
+          },
+          "number": {
+            "type": "string"
+          }
+        }
+      },
       "PresenceEntry": {
         "type": "object",
         "additionalProperties": false,
@@ -60516,6 +60541,8 @@
           "number",
           "name",
           "department_id",
+          "department_name",
+          "numbers",
           "status",
           "status_message",
           "line",
@@ -60538,6 +60565,17 @@
           "department_id": {
             "type": "string",
             "description": "An id: digits as text."
+          },
+          "department_name": {
+            "type": "string",
+            "description": "Display name of the extension's department."
+          },
+          "numbers": {
+            "type": "array",
+            "description": "Extra dialable numbers visible to the caller: direct DIDs of visible departments, forwarding mobile_number only for own extension or forwarding readers, and matching phonebook numbers visible under phonebook rules.",
+            "items": {
+              "$ref": "#/components/schemas/PresenceNumber"
+            }
           },
           "status": {
             "type": "string",

@@ -60,6 +60,14 @@ func fail(w http.ResponseWriter, r *http.Request, where string, err error) {
 	routeutil.Internal(w, r, where, err)
 }
 
+// list serves GET /api/presence. Any signed-in account may call it and
+// sees only extensions in departments of its presence directory (own
+// departments, presence.view, and outside multi-company mode published
+// departments and presence_shares). Each entry includes department_name
+// and extra numbers the caller may already see: direct DIDs of visible
+// departments, forwarding mobile_number only for own extension or
+// status.edit/extension.view/extension.edit, and phonebook numbers from
+// the caller's own personal book or company books under phonebook.view.
 func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 	limit, offset, ok := kit.PageParams(w, r, 100, 500)
 	if !ok {
@@ -84,6 +92,9 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, kit.Page[presence.Entry]{Items: items, Total: total, Limit: limit, Offset: offset})
 }
 
+// get serves GET /api/presence/{extension_id} with the same visibility
+// and extra-number rules as GET /api/presence. Extensions outside the
+// caller's presence directory answer 404.
 func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 	id, ok := routeutil.ID(w, r, "extension_id", "api_errors.extension_not_found", "extension_not_found")
 	if !ok {

@@ -135,10 +135,10 @@ func (h *handlers) setFavourites(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{
-			Action:   "account.favourites_updated",
+			Action:     "account.favourites_updated",
 			TargetType: "account",
-			TargetID: routeutil.IDText(p.Account.ID),
-			Details:  map[string]any{"entries": len(checked)},
+			TargetID:   routeutil.IDText(p.Account.ID),
+			Details:    map[string]any{"entries": len(checked)},
 		})
 	}); err != nil {
 		fail(w, r, "save favourites", err)
