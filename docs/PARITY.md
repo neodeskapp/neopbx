@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 400 |
-| done | 80 |
+| planned | 398 |
+| done | 82 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -22,7 +22,7 @@ it names exist and pass.
 |---:|---|---:|---:|
 | 0 | Foundation | 20 | 0 |
 | 1 | Core calling | 78 | 20 |
-| 2 | Web caller | 22 | 0 |
+| 2 | Web caller | 22 | 1 |
 | 3 | Groups and call centre | 73 | 20 |
 | 4 | Voicemail, recording, fax | 31 | 0 |
 | 5 | Desk phones | 34 | 1 |
@@ -32,7 +32,7 @@ it names exist and pass.
 | 9 | Call flows and API | 31 | 0 |
 | 10 | Speech and AI | 28 | 5 |
 | 11 | Video meetings | 26 | 5 |
-| 12 | Apps | 19 | 0 |
+| 12 | Apps | 19 | 1 |
 | 13 | Integration and switching | 8 | 1 |
 | 14 | Remote sites and operations | 14 | 3 |
 | 15 | Release readiness | 1 | 0 |
@@ -368,10 +368,10 @@ it names exist and pass.
 | CLI-20 | Desktop app opens a page with the caller's number | planned | 12 | `web:is a web address that holds {number} once` | Desktop app: a web address with {number} opens in the browser when a call rings; on answer only is open (#528). |
 | CLI-21 | Desktop app deployment | planned | 12 | `e2e:a tel: link puts its number into the dial field` | Desktop app: --server, --hidden and --profile on the command line; an MSI for group policies is open (#529). |
 | CLI-22 | Desktop app setup through single sign-on | planned | 12 | `web:lets a sign-in through an identity provider leave the server for a while` | Desktop app: the person signs in in the window, also through an identity provider; the server's address is typed once. |
-| CLI-23 | Set up the phone apps from the desktop app | done | 12 | `web:sets up the phone app by QR code and offers the same link as a file` | The desktop app uses the web caller setup section (#530, #397). |
+| CLI-23 | Set up the phone apps from the desktop app | done | 12 | `e2e:sets up the phone app by QR code and offers the same link as a file` | The desktop app uses the web caller setup section (#530, #397). |
 | CLI-24 | iOS app | planned | 12 |  |  |
 | CLI-25 | Android app | planned | 12 |  |  |
-| CLI-26 | QR and file provisioning | done | 2 | `TestAppEnrolmentAndSIPDevice` | One-time app enrolment by QR code, link and file (#397). |
+| CLI-26 | QR and file provisioning | done | 2 | `go:TestAppEnrolmentAndSIPDevice` | One-time app enrolment by QR code, link and file (#397). |
 | CLI-27 | Push notifications | planned | 12 |  |  |
 | CLI-28 | Tunnel in apps | planned | 14 |  |  |
 | CLI-29 | Apple Watch | planned | 12 |  |  |

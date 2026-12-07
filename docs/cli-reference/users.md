@@ -193,7 +193,7 @@ neopbx users password-link 15 --send-mail
 
 ### neopbx users remove-app-session
 
-Remove one of an account’s app sessions.
+Remove one of an account's app sessions.
 
 ```sh
 neopbx users remove-app-session <id> <session_id> [flags]

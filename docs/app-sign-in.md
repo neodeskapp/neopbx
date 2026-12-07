@@ -116,8 +116,8 @@ certificate fingerprints start empty, so a new server makes no claim to a releas
   `android:apk-key-hash:` origin. For a registered HTTPS callback, the app declares
   an Android App Link limited to `/app/return` on that host.
 - Return addresses. Register each exact `https://<server>/app/return` or
-  `<reverse-domain-scheme>:/oauth/callback` in `return_urls`. The default custom
-  address is `org.neopbx.app:/oauth/callback`. HTTPS addresses claimed by a native
+  `<reverse-domain-scheme>:/sign-in` (or `/oauth/callback`) in `return_urls`. The default custom
+  address is `org.neopbx.app:/sign-in`. HTTPS addresses claimed by a native
   app need association files from the host that serves them.
 
 ## Identity provider
@@ -129,7 +129,8 @@ certificate fingerprints start empty, so a new server makes no claim to a releas
 2. Open the returned `browser_url` in the system browser. The browser runs the server's
    existing OIDC flow, including its own state cookie, nonce, S256 PKCE and provider
    checks. The browser launch ticket works once. The browser receives a redirect to
-   the registered app address with a fragment containing `code` and `state`.
+   the registered app address with a fragment containing `code` and `state`, or `error`
+   and `state` when the provider or server refuses sign-in.
 3. Check the returned address and compare state against the pending sign-in before acting
    on it. Send `code`, `state`, `code_verifier` and the original `return_url` with a fresh
    proof to `POST /api/app/sign-in/provider/exchange`. The one-time code expires after one

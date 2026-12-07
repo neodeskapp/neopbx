@@ -4705,7 +4705,7 @@
         {
           "name": "users remove-app-session",
           "action": "remove-app-session",
-          "summary": "Remove one of an account’s app sessions.",
+          "summary": "Remove one of an account's app sessions.",
           "usage": "neopbx users remove-app-session \u003cid\u003e \u003csession_id\u003e [flags]",
           "method": "DELETE",
           "path": "/api/users/{id}/app-sessions/{session_id}",
