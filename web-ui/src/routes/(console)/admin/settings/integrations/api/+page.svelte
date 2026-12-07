@@ -17,6 +17,7 @@
 		prettyJSON
 	} from '#lib/integrations/webhooks.ts';
 	import { link } from '#lib/nav.ts';
+	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { can } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import CodeBlock from '#lib/ui/CodeBlock.svelte';
@@ -26,6 +27,7 @@
 	import ValueCopy from '#lib/ui/ValueCopy.svelte';
 	import RoutePoints from './RoutePoints.svelte';
 
+	const allowed = $derived(can('token.create') || can('integration.view') || can('server.config'));
 	const origin = typeof location === 'undefined' ? '' : location.origin;
 
 	let types = $state.raw<EventType[]>([]);
@@ -44,7 +46,10 @@
 		}
 	}
 
-	$effect(() => void load());
+	$effect(() => {
+		if (!allowed) return;
+		void load();
+	});
 
 	const groups = $derived(groupEvents(types));
 </script>
@@ -53,59 +58,63 @@
 {#snippet socketValue()}<ValueCopy value={eventsSocketURL(origin)} label={t('api_page.socket')} />{/snippet}
 {#snippet mcpValue()}<ValueCopy value={mcpURL(origin)} label={t('api_page.mcp')} />{/snippet}
 
-<div class="page api-page">
-	<div class="page-head">
-		<h2 class="settings-pane-title">{t('server.nav.api')}</h2>
-		<div class="page-actions">
-			<Button class="open-spec" icon="description" href={link('/api/openapi.json')}
-				>{t('api_page.open_spec')}</Button
-			>
+{#if !allowed}
+	<NoAccess />
+{:else}
+	<div class="page api-page">
+		<div class="page-head">
+			<h2 class="settings-pane-title">{t('server.nav.api')}</h2>
+			<div class="page-actions">
+				<Button class="open-spec" icon="description" href={link('/api/openapi.json')}
+					>{t('api_page.open_spec')}</Button
+				>
+			</div>
 		</div>
-	</div>
 
-	<section class="section" aria-labelledby="api-connect">
-		<h2 id="api-connect">{t('api_page.connect')}</h2>
-		<Facts
-			label={t('api_page.connect')}
-			items={[
-				{ label: t('api_page.base'), value: baseValue },
-				{ label: t('api_page.socket'), value: socketValue },
-				{ label: t('api_page.mcp'), value: mcpValue }
-			]}
-		/>
-		<p class="section-note">{t('api_page.token_note')}</p>
-		{#if can('token.create')}
-			<p class="section-note">
-				<a href={link('/admin/settings/integrations/tokens')}>{t('api_page.tokens_link')}</a>
-			</p>
-		{/if}
-	</section>
+		<section class="section" aria-labelledby="api-connect">
+			<h2 id="api-connect">{t('api_page.connect')}</h2>
+			<Facts
+				label={t('api_page.connect')}
+				items={[
+					{ label: t('api_page.base'), value: baseValue },
+					{ label: t('api_page.socket'), value: socketValue },
+					{ label: t('api_page.mcp'), value: mcpValue }
+				]}
+			/>
+			<p class="section-note">{t('api_page.token_note')}</p>
+			{#if can('token.create')}
+				<p class="section-note">
+					<a href={link('/admin/settings/integrations/tokens')}>{t('api_page.tokens_link')}</a>
+				</p>
+			{/if}
+		</section>
 
-	<section class="section" aria-labelledby="api-events">
-		<h2 id="api-events">{t('api_page.events')}</h2>
-		<p class="section-note">{t('api_page.events_note')}</p>
-		{#if loading && !types.length}
-			<States kind="loading" message={t('api_page.events_loading')} />
-		{:else if loadError}
-			<States kind="error" message={loadError} onretry={() => void load()} />
-		{:else if !types.length}
-			<States kind="empty" message={t('api_page.events_empty')} />
-		{:else}
-			{#each groups as g (g.group)}
-				<h3 class="group-title">{t(GROUP_KEY[g.group] ?? g.group)}</h3>
-				{#each g.types as ev (ev.type)}
-					<Disclosure level={4} title={ev.type} meta={ev.description} class="event-type">
-						<CodeBlock title={t('api_page.example', { type: ev.type })} code={prettyJSON(ev.example)} />
-					</Disclosure>
+		<section class="section" aria-labelledby="api-events">
+			<h2 id="api-events">{t('api_page.events')}</h2>
+			<p class="section-note">{t('api_page.events_note')}</p>
+			{#if loading && !types.length}
+				<States kind="loading" message={t('api_page.events_loading')} />
+			{:else if loadError}
+				<States kind="error" message={loadError} onretry={() => void load()} />
+			{:else if !types.length}
+				<States kind="empty" message={t('api_page.events_empty')} />
+			{:else}
+				{#each groups as g (g.group)}
+					<h3 class="group-title">{t(GROUP_KEY[g.group] ?? g.group)}</h3>
+					{#each g.types as ev (ev.type)}
+						<Disclosure level={4} title={ev.type} meta={ev.description} class="event-type">
+							<CodeBlock title={t('api_page.example', { type: ev.type })} code={prettyJSON(ev.example)} />
+						</Disclosure>
+					{/each}
 				{/each}
-			{/each}
-		{/if}
-	</section>
+			{/if}
+		</section>
 
-	{#if can('route.view')}
-		<RoutePoints />
-	{/if}
-</div>
+		{#if can('route.view')}
+			<RoutePoints />
+		{/if}
+	</div>
+{/if}
 
 <style>
 	.group-title {

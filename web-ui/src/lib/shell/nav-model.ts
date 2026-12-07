@@ -128,7 +128,7 @@ export function entryTitle(
 export function phoneMoreEntries(nav: readonly NavArea[]): NavEntry[] {
 	const phone = nav.find((a) => a.id === 'phone');
 	if (!phone) return [];
-	return phone.entries.filter((e) => e.id !== 'phone');
+	return phone.entries.filter((e) => e.id !== 'phone-caller' && e.id !== 'phone' && e.href !== '/phone');
 }
 
 /** Whether the account's navigation contains a specific address (entry or tab) */

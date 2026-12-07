@@ -132,7 +132,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 				id: 'rules',
 				href: '/admin/settings/recording/rules',
 				labelKey: 'server.nav.recording_rules',
-				need: 'recording.view'
+				need: 'recording.edit'
 			},
 			{
 				id: 'speech',
@@ -246,4 +246,25 @@ export function matchSettingsPath(
 		}
 	}
 	return best ? { section: best.section, item: best.item } : { section: null, item: null };
+}
+
+const ALL_VISIBLE_SECTIONS: readonly VisibleSettingsSection[] = SETTINGS_SECTIONS.map((s) => ({
+	id: s.id,
+	labelKey: s.labelKey,
+	href: s.items[0]?.href ?? '/admin/settings',
+	items: s.items
+}));
+
+/** Whether the account's visible Settings items permit opening pathname */
+export function isSettingsPathAllowed(
+	sections: readonly VisibleSettingsSection[],
+	pathname: string
+): boolean {
+	if (sections.length === 0) return false;
+	const clean = pathname.replace(/\/+$/, '') || '/';
+	if (clean === '/admin/settings') return true;
+	const known = matchSettingsPath(ALL_VISIBLE_SECTIONS, clean);
+	const item = known.item;
+	if (!item) return false;
+	return sections.some((sec) => sec.items.some((it) => it.id === item.id));
 }

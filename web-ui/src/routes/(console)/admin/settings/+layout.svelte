@@ -20,7 +20,11 @@
 		whenPresent
 	} from '#lib/settings/reveal.ts';
 	import { REVEAL_EVENT } from '#lib/settings/reveal-event.ts';
-	import { matchSettingsPath, visibleSettingsSections } from '#lib/settings/sections.ts';
+	import {
+		isSettingsPathAllowed,
+		matchSettingsPath,
+		visibleSettingsSections
+	} from '#lib/settings/sections.ts';
 	import { decodeHash } from '#lib/settings/tabs.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { setPageTitle } from '#lib/shell/page.svelte.ts';
@@ -33,7 +37,7 @@
 	const path = $derived(appPath(page.url.pathname));
 	const sections = $derived(visibleSettingsSections(can, sectionDenied));
 	const matched = $derived(matchSettingsPath(sections, path));
-	const allowed = $derived(sections.length > 0);
+	const allowed = $derived(isSettingsPathAllowed(sections, path));
 	const activeSection = $derived(matched.section ?? sections[0] ?? null);
 	const activeItem = $derived(matched.item);
 

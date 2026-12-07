@@ -4,4 +4,7 @@
 	import TranscriptsPage from './TranscriptsPage.svelte';
 </script>
 
-{#if can('recording.view')}<TranscriptsPage area="supervisor" entry="calls" />{:else}<NoAccess />{/if}
+{#if can('recording.view') || can('voicemail.view')}<TranscriptsPage
+		area="supervisor"
+		entry="calls"
+	/>{:else}<NoAccess />{/if}

@@ -24,6 +24,7 @@
 	import { page } from '$app/state';
 	import { getUnread } from '#lib/api/chat.ts';
 	import { ApiError } from '#lib/api/client.ts';
+	import { onImpersonationChange } from '#lib/api/impersonation.ts';
 	import { listMyBoxes } from '#lib/api/voicemail.ts';
 	import CallArea from '#lib/caller/CallArea.svelte';
 	import DeskCallStrip from '#lib/caller/DeskCallStrip.svelte';
@@ -66,6 +67,8 @@
 	import { hasRail, phoneMoreEntries } from '#lib/shell/nav-model.ts';
 	import { goLogin, startGuard, stopGuard } from '#lib/shell/session-guard.svelte.ts';
 	import { signOut } from '#lib/shell/sign-out.ts';
+	import ViewingAsBanner from '#lib/shell/ViewingAsBanner.svelte';
+	import { viewedName, viewingTitle } from '#lib/shell/viewing-as.ts';
 	import { ERROR_KEY } from '#lib/softphone/labels.ts';
 	import type { CallSnapshot } from '#lib/softphone/types.ts';
 	import { poll } from '#lib/state/live.ts';
@@ -235,6 +238,7 @@
 		let offDesktop: () => void = () => undefined;
 		let offFollow: () => void = () => undefined;
 		const offViewport = viewport.watch();
+		const offImpersonation = onImpersonationChange(() => location.reload());
 		void start().then(async () => {
 			if (!session.ready) return;
 			startGuard(session.raw?.session_policy);
@@ -284,6 +288,7 @@
 		});
 		return () => {
 			offViewport();
+			offImpersonation();
 			offFollow();
 			offDesktop();
 			offAnswer();
@@ -475,10 +480,16 @@
 	);
 	/** The call covers the screen on the phone and in the split layout's main column */
 	const callCovers = $derived(viewport.layout !== 'wide' && live && !(ui.browsing && up.length > 0));
+	const baseTitle = $derived(`${t('webcaller.title')} - ${session.appName}`);
+	const docTitle = $derived(
+		session.impersonation
+			? viewingTitle(t('impersonation.tab_title', { username: viewedName(session.user) }), baseTitle)
+			: baseTitle
+	);
 </script>
 
 <svelte:head>
-	<title>{t('webcaller.title')} - {session.appName}</title>
+	<title>{docTitle}</title>
 	<link rel="manifest" href={link('/manifest.webmanifest')} />
 	<link rel="apple-touch-icon" href={link('/img/brand/app-icon-180.png')} />
 	<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
@@ -489,6 +500,7 @@
 
 {#if session.ready}
 	<SkipLink />
+	{#if session.impersonation}<ViewingAsBanner />{/if}
 	<div class="caller-frame">
 		{#if showAreaRail}
 			<Rail
@@ -711,7 +723,12 @@
 		</div>
 	</div>
 	{#if ui.notice}<div class="np-notice" role="status">{ui.notice}</div>{/if}
-	<HelpPanel bind:open={helpOpen} docked={false} id={helpId} opener={helpButton} />
+	<HelpPanel
+		bind:open={helpOpen}
+		docked={false}
+		id={helpId}
+		opener={showAreaRail ? helpButton : moreButton}
+	/>
 	<SheetHost />
 	<IdleWarning />
 	<DialogHost />
@@ -734,8 +751,8 @@
 	}
 	.caller-frame {
 		display: flex;
-		height: 100vh;
-		height: 100dvh;
+		height: calc(100vh - var(--viewing-banner-h, 0px));
+		height: calc(100dvh - var(--viewing-banner-h, 0px));
 		overflow: hidden;
 	}
 	.np-app {
