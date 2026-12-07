@@ -225,7 +225,7 @@ class CallForegroundService : Service() {
         return NotificationCompat.Builder(this, CallNotificationManager.CHANNEL_ONGOING_CALLS)
             .setSmallIcon(android.R.drawable.sym_action_call)
             .setContentTitle("NeoPBX")
-            .setContentText("Call in progress")
+            .setContentText(TelecomLabels.inCall)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)
             .build()

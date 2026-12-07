@@ -1520,6 +1520,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   void sendTone(String key) {
     final active = _primaryCall();
     if (active == null || key.isEmpty) return;
+    // The person hears the key as on the phone's own dialer (Android, when
+    // the phone's dial pad tones are on).
+    unawaited(_telecom.playDtmf(key).catchError((Object _) {}));
     unawaited(active.slot.engine.sendDtmf(active.snapshot.id, key));
   }
 

@@ -122,7 +122,7 @@ class IncomingCallActivity : Activity() {
         }
 
         val labelView = TextView(this).apply {
-            text = if (hasVideo) "Incoming video call" else "Incoming call"
+            text = if (hasVideo) TelecomLabels.incomingVideoCall else TelecomLabels.incomingCall
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setTextColor(ink2Color)
             gravity = Gravity.CENTER
@@ -154,7 +154,7 @@ class IncomingCallActivity : Activity() {
         }
 
         val declineControl = buildRoundCallControl(
-            label = "Decline",
+            label = TelecomLabels.decline,
             fillColor = redColor,
             glyphColor = onRedColor,
             labelColor = ink2Color,
@@ -165,7 +165,7 @@ class IncomingCallActivity : Activity() {
         }
 
         val answerControl = buildRoundCallControl(
-            label = "Answer",
+            label = TelecomLabels.answer,
             fillColor = limeColor,
             glyphColor = onLimeColor,
             labelColor = ink2Color,

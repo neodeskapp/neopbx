@@ -1092,6 +1092,7 @@ void main() {
       service.sendTone('5#');
       await _pumpMicrotasks();
       expect(media.peerConnections.last.sentDtmf, ['5#']);
+      expect(telecom.dtmfTones, ['5#'], reason: 'the person hears the keys');
 
       service.setHeld(true);
       await _pumpMicrotasks();

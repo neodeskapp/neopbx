@@ -467,6 +467,22 @@ class FakeTelecom implements Telecom {
   @override
   Future<List<String>> callDiagnostics() async => diagnosticsLines;
 
+  /// The last texts the app sent for the phone's own screens.
+  Map<String, String> labels = const <String, String>{};
+
+  /// Keys whose local tone played.
+  final List<String> dtmfTones = <String>[];
+
+  @override
+  Future<void> setLabels(Map<String, String> labels) async {
+    this.labels = Map<String, String>.of(labels);
+  }
+
+  @override
+  Future<void> playDtmf(String key) async {
+    dtmfTones.add(key);
+  }
+
   // Test driver helpers simulating system-originated callbacks.
 
   void simulateSystemAnswer(String callId) {

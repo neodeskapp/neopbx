@@ -379,6 +379,24 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callSwap => 'Перемкнути';
 
   @override
+  String get callSystemInCall => 'Триває дзвінок';
+
+  @override
+  String get callSystemIncoming => 'Вхідний дзвінок';
+
+  @override
+  String get callSystemIncomingVideo => 'Вхідний відеодзвінок';
+
+  @override
+  String get callSystemMuted => 'Мікрофон вимкнено';
+
+  @override
+  String get callSystemOnHold => 'На утриманні';
+
+  @override
+  String get callSystemOnHoldMuted => 'На утриманні, мікрофон вимкнено';
+
+  @override
   String get callTonesSent => 'Надіслані тони';
 
   @override
@@ -1980,6 +1998,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Пропущені дзвінки';
+
+  @override
+  String get settingsNotifyOngoing => 'Поточні дзвінки';
 
   @override
   String get settingsNotifyPermissionOff => 'Сповіщення вимкнено в налаштуваннях телефону.';

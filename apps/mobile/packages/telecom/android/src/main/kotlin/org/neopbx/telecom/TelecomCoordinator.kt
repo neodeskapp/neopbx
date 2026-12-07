@@ -550,6 +550,11 @@ class TelecomCoordinator(
         tonePort.play(tone)
     }
 
+    /** The local tone of a key pressed on the in-call keypad. */
+    fun playDtmf(key: Char) {
+        tonePort.playDtmf(key)
+    }
+
     fun stopTone() {
         synchronized(lock) { playingCallWaitingTone = false }
         tonePort.stop()

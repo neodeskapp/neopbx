@@ -376,6 +376,24 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callSwap => 'สลับ';
 
   @override
+  String get callSystemInCall => 'กำลังโทร';
+
+  @override
+  String get callSystemIncoming => 'สายเรียกเข้า';
+
+  @override
+  String get callSystemIncomingVideo => 'วิดีโอคอลเข้า';
+
+  @override
+  String get callSystemMuted => 'ปิดเสียง';
+
+  @override
+  String get callSystemOnHold => 'พักสาย';
+
+  @override
+  String get callSystemOnHoldMuted => 'พักสาย ปิดเสียง';
+
+  @override
   String get callTonesSent => 'เสียงที่ส่งแล้ว';
 
   @override
@@ -1975,6 +1993,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'สายที่ไม่ได้รับ';
+
+  @override
+  String get settingsNotifyOngoing => 'สายที่กำลังโทร';
 
   @override
   String get settingsNotifyPermissionOff => 'ปิดการแจ้งเตือนไว้ในการตั้งค่าโทรศัพท์';

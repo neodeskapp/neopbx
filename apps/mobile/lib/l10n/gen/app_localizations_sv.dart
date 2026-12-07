@@ -378,6 +378,24 @@ class AppLocalizationsSv extends AppLocalizations {
   String get callSwap => 'Växla';
 
   @override
+  String get callSystemInCall => 'I samtal';
+
+  @override
+  String get callSystemIncoming => 'Inkommande samtal';
+
+  @override
+  String get callSystemIncomingVideo => 'Inkommande videosamtal';
+
+  @override
+  String get callSystemMuted => 'Ljud av';
+
+  @override
+  String get callSystemOnHold => 'Parkerat';
+
+  @override
+  String get callSystemOnHoldMuted => 'Parkerat, ljud av';
+
+  @override
   String get callTonesSent => 'Skickade toner';
 
   @override
@@ -1982,6 +2000,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Missade samtal';
+
+  @override
+  String get settingsNotifyOngoing => 'Pågående samtal';
 
   @override
   String get settingsNotifyPermissionOff => 'Aviseringar är avstängda i telefonens inställningar.';

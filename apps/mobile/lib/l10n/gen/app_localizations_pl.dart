@@ -382,6 +382,24 @@ class AppLocalizationsPl extends AppLocalizations {
   String get callSwap => 'Przełącz';
 
   @override
+  String get callSystemInCall => 'W trakcie połączenia';
+
+  @override
+  String get callSystemIncoming => 'Połączenie przychodzące';
+
+  @override
+  String get callSystemIncomingVideo => 'Przychodzące połączenie wideo';
+
+  @override
+  String get callSystemMuted => 'Wyciszone';
+
+  @override
+  String get callSystemOnHold => 'Zawieszone';
+
+  @override
+  String get callSystemOnHoldMuted => 'Zawieszone, wyciszone';
+
+  @override
   String get callTonesSent => 'Wysłane tony';
 
   @override
@@ -1986,6 +2004,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Nieodebrane połączenia';
+
+  @override
+  String get settingsNotifyOngoing => 'Trwające połączenia';
 
   @override
   String get settingsNotifyPermissionOff => 'Powiadomienia są wyłączone w ustawieniach telefonu.';

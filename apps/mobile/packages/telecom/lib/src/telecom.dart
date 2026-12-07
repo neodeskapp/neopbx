@@ -71,5 +71,15 @@ abstract interface class Telecom {
   /// line each starting with an RFC 3339 time. Empty where there is none.
   Future<List<String>> callDiagnostics();
 
+  /// Android: the texts the phone shows itself (the screen over the lock
+  /// screen, the call notifications and their channels), in the person's
+  /// language. Keys: answer, decline, incomingCall, incomingVideoCall,
+  /// inCall, onHold, muted, onHoldMuted, channelIncoming, channelOngoing.
+  Future<void> setLabels(Map<String, String> labels);
+
+  /// Android: plays the local tone of a key pressed on the in-call keypad,
+  /// when the phone's dial pad tones are on.
+  Future<void> playDtmf(String key);
+
   Future<void> dispose();
 }

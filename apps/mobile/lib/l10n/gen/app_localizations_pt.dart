@@ -380,6 +380,24 @@ class AppLocalizationsPt extends AppLocalizations {
   String get callSwap => 'Alternar';
 
   @override
+  String get callSystemInCall => 'Em chamada';
+
+  @override
+  String get callSystemIncoming => 'Chamada recebida';
+
+  @override
+  String get callSystemIncomingVideo => 'Videochamada recebida';
+
+  @override
+  String get callSystemMuted => 'Sem som';
+
+  @override
+  String get callSystemOnHold => 'Em espera';
+
+  @override
+  String get callSystemOnHoldMuted => 'Em espera, sem som';
+
+  @override
   String get callTonesSent => 'Tons enviados';
 
   @override
@@ -1987,6 +2005,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Chamadas não atendidas';
+
+  @override
+  String get settingsNotifyOngoing => 'Chamadas em curso';
 
   @override
   String get settingsNotifyPermissionOff => 'As notificações estão desativadas nas definições do telefone.';

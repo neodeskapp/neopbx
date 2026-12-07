@@ -378,6 +378,24 @@ class AppLocalizationsDa extends AppLocalizations {
   String get callSwap => 'Skift';
 
   @override
+  String get callSystemInCall => 'I et opkald';
+
+  @override
+  String get callSystemIncoming => 'Indgående opkald';
+
+  @override
+  String get callSystemIncomingVideo => 'Indgående videoopkald';
+
+  @override
+  String get callSystemMuted => 'Lyd slået fra';
+
+  @override
+  String get callSystemOnHold => 'Parkeret';
+
+  @override
+  String get callSystemOnHoldMuted => 'Parkeret, lyd slået fra';
+
+  @override
   String get callTonesSent => 'Sendte toner';
 
   @override
@@ -1980,6 +1998,9 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Ubesvarede opkald';
+
+  @override
+  String get settingsNotifyOngoing => 'Igangværende opkald';
 
   @override
   String get settingsNotifyPermissionOff => 'Notifikationer er slået fra i telefonens indstillinger.';

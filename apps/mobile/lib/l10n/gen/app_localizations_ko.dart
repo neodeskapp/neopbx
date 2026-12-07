@@ -374,6 +374,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callSwap => '전환';
 
   @override
+  String get callSystemInCall => '통화 중';
+
+  @override
+  String get callSystemIncoming => '수신 전화';
+
+  @override
+  String get callSystemIncomingVideo => '수신 영상 통화';
+
+  @override
+  String get callSystemMuted => '음소거됨';
+
+  @override
+  String get callSystemOnHold => '보류 중';
+
+  @override
+  String get callSystemOnHoldMuted => '보류 중, 음소거됨';
+
+  @override
   String get callTonesSent => '보낸 톤';
 
   @override
@@ -1962,6 +1980,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => '부재중 전화';
+
+  @override
+  String get settingsNotifyOngoing => '진행 중인 통화';
 
   @override
   String get settingsNotifyPermissionOff => '휴대폰 설정에서 알림이 꺼져 있습니다.';

@@ -377,6 +377,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callSwap => 'تبديل';
 
   @override
+  String get callSystemInCall => 'في مكالمة';
+
+  @override
+  String get callSystemIncoming => 'مكالمة واردة';
+
+  @override
+  String get callSystemIncomingVideo => 'مكالمة فيديو واردة';
+
+  @override
+  String get callSystemMuted => 'مكتوم';
+
+  @override
+  String get callSystemOnHold => 'قيد الانتظار';
+
+  @override
+  String get callSystemOnHoldMuted => 'قيد الانتظار، مكتوم';
+
+  @override
   String get callTonesSent => 'النغمات المرسلة';
 
   @override
@@ -1976,6 +1994,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'المكالمات الفائتة';
+
+  @override
+  String get settingsNotifyOngoing => 'المكالمات الجارية';
 
   @override
   String get settingsNotifyPermissionOff => 'الإشعارات متوقفة في إعدادات الهاتف.';

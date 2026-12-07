@@ -1,8 +1,12 @@
 package org.neopbx.telecom
 
+import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
+import android.media.ToneGenerator
+import android.provider.Settings
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -71,8 +75,10 @@ enum class CallTone {
  * call's audio comes out (earpiece, speaker or headset) at the call's volume. A tone on the media
  * stream during a call goes elsewhere or is held back by the phone.
  */
-class AndroidCallTonePlayer : CallTonePort {
+class AndroidCallTonePlayer(context: Context) : CallTonePort {
+    private val appContext = context.applicationContext
     private val lock = Any()
+    private var dtmfGenerator: ToneGenerator? = null
     private var track: AudioTrack? = null
     private var playing: CallTone? = null
 
@@ -117,6 +123,29 @@ class AndroidCallTonePlayer : CallTonePort {
         synchronized(lock) { stopLocked() }
     }
 
+    /**
+     * The tone of a key pressed on the in-call keypad, in the call's audio, when the phone's
+     * "Dial pad tones" setting is on (as the phone's own dialer does).
+     */
+    override fun playDtmf(key: Char) {
+        val tone = dtmfToneFor(key) ?: return
+        val enabled = try {
+            Settings.System.getInt(appContext.contentResolver, Settings.System.DTMF_TONE_WHEN_DIALING, 1) != 0
+        } catch (_: RuntimeException) {
+            true
+        }
+        if (!enabled) return
+        synchronized(lock) {
+            try {
+                val generator = dtmfGenerator ?: ToneGenerator(AudioManager.STREAM_VOICE_CALL, DTMF_VOLUME)
+                    .also { dtmfGenerator = it }
+                generator.startTone(tone, DTMF_MS)
+            } catch (error: RuntimeException) {
+                CallDiagnostics.record("dtmf_tone_failed", error.javaClass.simpleName)
+            }
+        }
+    }
+
     private fun stopLocked() {
         val current = track ?: return
         try {
@@ -135,6 +164,31 @@ class AndroidCallTonePlayer : CallTonePort {
 interface CallTonePort {
     fun play(tone: CallTone)
     fun stop()
+    fun playDtmf(key: Char) = Unit
+}
+
+private const val DTMF_VOLUME = 80
+private const val DTMF_MS = 150
+
+/** The ToneGenerator tone of a keypad key, null for other characters. */
+fun dtmfToneFor(key: Char): Int? = when (key) {
+    '0' -> ToneGenerator.TONE_DTMF_0
+    '1' -> ToneGenerator.TONE_DTMF_1
+    '2' -> ToneGenerator.TONE_DTMF_2
+    '3' -> ToneGenerator.TONE_DTMF_3
+    '4' -> ToneGenerator.TONE_DTMF_4
+    '5' -> ToneGenerator.TONE_DTMF_5
+    '6' -> ToneGenerator.TONE_DTMF_6
+    '7' -> ToneGenerator.TONE_DTMF_7
+    '8' -> ToneGenerator.TONE_DTMF_8
+    '9' -> ToneGenerator.TONE_DTMF_9
+    '*' -> ToneGenerator.TONE_DTMF_S
+    '#' -> ToneGenerator.TONE_DTMF_P
+    'A', 'a' -> ToneGenerator.TONE_DTMF_A
+    'B', 'b' -> ToneGenerator.TONE_DTMF_B
+    'C', 'c' -> ToneGenerator.TONE_DTMF_C
+    'D', 'd' -> ToneGenerator.TONE_DTMF_D
+    else -> null
 }
 
 object NoCallTones : CallTonePort {

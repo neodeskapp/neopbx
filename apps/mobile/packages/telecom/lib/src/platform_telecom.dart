@@ -289,6 +289,24 @@ class PlatformTelecom implements Telecom {
     }
   }
 
+  @override
+  Future<void> setLabels(Map<String, String> labels) async {
+    try {
+      await _androidChannel.invokeMethod<void>('setLabels', labels);
+    } on MissingPluginException {
+      // iOS: CallKit shows its own texts.
+    }
+  }
+
+  @override
+  Future<void> playDtmf(String key) async {
+    try {
+      await _androidChannel.invokeMethod<void>('playDtmf', <String, Object?>{'key': key});
+    } on MissingPluginException {
+      // iOS: no local key tones.
+    }
+  }
+
   static String _toneName(CallTone tone) => switch (tone) {
     CallTone.ringback => 'RINGBACK',
     CallTone.busy => 'BUSY',

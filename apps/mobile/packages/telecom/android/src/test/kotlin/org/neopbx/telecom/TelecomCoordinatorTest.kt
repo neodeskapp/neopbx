@@ -293,6 +293,10 @@ internal class FakeRinger : RingerPort {
 internal class FakeTones : CallTonePort {
     var playing: CallTone? = null
     val played = mutableListOf<CallTone>()
+    val dtmf = mutableListOf<Char>()
+    override fun playDtmf(key: Char) {
+        dtmf.add(key)
+    }
     override fun play(tone: CallTone) {
         playing = tone
         played.add(tone)
@@ -440,6 +444,23 @@ class TelecomCoordinatorTest {
         assertTrue(CallTone.RINGBACK.loops)
         assertFalse(CallTone.ENDED.loops)
         assertEquals(CallTone.CALL_WAITING, CallTone.fromName("call_waiting"))
+    }
+
+    @Test
+    fun keypadKeysMapToTheirDtmfTonesAndLabelsFollowTheApp() {
+        assertEquals(android.media.ToneGenerator.TONE_DTMF_5, dtmfToneFor('5'))
+        assertEquals(android.media.ToneGenerator.TONE_DTMF_P, dtmfToneFor('#'))
+        assertEquals(android.media.ToneGenerator.TONE_DTMF_S, dtmfToneFor('*'))
+        assertNull(dtmfToneFor('x'))
+        val h = createSoundHarness()
+        h.coordinator.playDtmf('7')
+        assertEquals(listOf('7'), h.tones.dtmf)
+
+        TelecomLabels.apply(mapOf("answer" to "Annehmen", "decline" to "", "onHold" to "Gehalten"))
+        assertEquals("Annehmen", TelecomLabels.answer)
+        assertEquals("Decline", TelecomLabels.decline, "an empty text keeps the current one")
+        assertEquals("Gehalten", TelecomLabels.onHold)
+        TelecomLabels.apply(mapOf("answer" to "Answer", "onHold" to "On hold"))
     }
 
     private fun createHarness(pushCompiledIn: Boolean = false, fcmToken: String? = null): TestHarness {

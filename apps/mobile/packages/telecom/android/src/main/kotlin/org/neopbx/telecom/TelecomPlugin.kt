@@ -314,6 +314,17 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
                 result.success(null)
             }
             "diagnostics" -> result.success(CallDiagnostics.lines())
+            "setLabels" -> {
+                TelecomLabels.apply(args)
+                // Channel names follow the language; a channel keeps its other settings.
+                coord.configure(coord.currentConfig())
+                result.success(null)
+            }
+            "playDtmf" -> {
+                val key = (args["key"] as? String)?.firstOrNull()
+                if (key != null) coord.playDtmf(key)
+                result.success(null)
+            }
             "record" -> {
                 CallDiagnostics.record(args["event"] as? String ?: "app", args["detail"] as? String ?: "")
                 result.success(null)

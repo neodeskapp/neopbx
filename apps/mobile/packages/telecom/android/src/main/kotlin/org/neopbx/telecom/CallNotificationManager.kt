@@ -24,7 +24,7 @@ class CallNotificationManager(context: Context) : NotificationPort {
         // channel sound plays once and would ring twice with the ringer.
         val incomingChannel = NotificationChannel(
             CHANNEL_INCOMING_CALLS,
-            "Incoming calls",
+            TelecomLabels.channelIncoming,
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
             description = "Full-screen incoming call alerts for ${config.appName}"
@@ -35,7 +35,7 @@ class CallNotificationManager(context: Context) : NotificationPort {
 
         val ongoingChannel = NotificationChannel(
             CHANNEL_ONGOING_CALLS,
-            "Ongoing calls",
+            TelecomLabels.channelOngoing,
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
             description = "Active and held calls for ${config.appName}"
@@ -152,7 +152,7 @@ class CallNotificationManager(context: Context) : NotificationPort {
             answerPendingIntent,
         ).setIsVideo(hasVideo)
 
-        val subtitle = if (handle.isNotBlank() && handle != callerName) handle else "Incoming call"
+        val subtitle = if (handle.isNotBlank() && handle != callerName) handle else TelecomLabels.incomingCall
 
         return NotificationCompat.Builder(appContext, CHANNEL_INCOMING_CALLS)
             .setSmallIcon(android.R.drawable.sym_call_incoming)
@@ -193,11 +193,11 @@ class CallNotificationManager(context: Context) : NotificationPort {
         )
 
         val statusText = when {
-            isHeld && isMuted -> "On hold, muted"
-            isHeld -> "On hold"
-            isMuted -> "Muted"
+            isHeld && isMuted -> TelecomLabels.onHoldMuted
+            isHeld -> TelecomLabels.onHold
+            isMuted -> TelecomLabels.muted
             handle.isNotBlank() && handle != callerName -> handle
-            else -> "In a call"
+            else -> TelecomLabels.inCall
         }
 
         val launchIntent = appContext.packageManager.getLaunchIntentForPackage(appContext.packageName)

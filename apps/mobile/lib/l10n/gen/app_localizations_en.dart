@@ -377,6 +377,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get callSwap => 'Swap';
 
   @override
+  String get callSystemInCall => 'In a call';
+
+  @override
+  String get callSystemIncoming => 'Incoming call';
+
+  @override
+  String get callSystemIncomingVideo => 'Incoming video call';
+
+  @override
+  String get callSystemMuted => 'Muted';
+
+  @override
+  String get callSystemOnHold => 'On hold';
+
+  @override
+  String get callSystemOnHoldMuted => 'On hold, muted';
+
+  @override
   String get callTonesSent => 'Tones sent';
 
   @override
@@ -1978,6 +1996,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Missed calls';
+
+  @override
+  String get settingsNotifyOngoing => 'Ongoing calls';
 
   @override
   String get settingsNotifyPermissionOff => 'Notifications are off in the phone settings.';

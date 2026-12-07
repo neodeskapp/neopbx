@@ -61,7 +61,7 @@ object TelecomRuntime {
                 pushBackend = push,
                 locksPort = AndroidCallLocks(appContext),
                 ringerPort = AndroidCallRinger(appContext),
-                tonePort = AndroidCallTonePlayer(),
+                tonePort = AndroidCallTonePlayer(appContext),
             )
             initialized = true
         }

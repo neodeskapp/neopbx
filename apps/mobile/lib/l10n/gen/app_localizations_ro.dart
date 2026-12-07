@@ -381,6 +381,24 @@ class AppLocalizationsRo extends AppLocalizations {
   String get callSwap => 'Comută';
 
   @override
+  String get callSystemInCall => 'În apel';
+
+  @override
+  String get callSystemIncoming => 'Apel primit';
+
+  @override
+  String get callSystemIncomingVideo => 'Apel video primit';
+
+  @override
+  String get callSystemMuted => 'Microfon oprit';
+
+  @override
+  String get callSystemOnHold => 'În așteptare';
+
+  @override
+  String get callSystemOnHoldMuted => 'În așteptare, microfon oprit';
+
+  @override
   String get callTonesSent => 'Tonuri trimise';
 
   @override
@@ -1987,6 +2005,9 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Apeluri pierdute';
+
+  @override
+  String get settingsNotifyOngoing => 'Apeluri în desfășurare';
 
   @override
   String get settingsNotifyPermissionOff => 'Notificările sunt dezactivate în setările telefonului.';

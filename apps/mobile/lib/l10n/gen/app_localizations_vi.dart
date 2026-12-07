@@ -377,6 +377,24 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callSwap => 'Hoán đổi';
 
   @override
+  String get callSystemInCall => 'Đang gọi';
+
+  @override
+  String get callSystemIncoming => 'Cuộc gọi đến';
+
+  @override
+  String get callSystemIncomingVideo => 'Cuộc gọi video đến';
+
+  @override
+  String get callSystemMuted => 'Đã tắt tiếng';
+
+  @override
+  String get callSystemOnHold => 'Đang giữ máy';
+
+  @override
+  String get callSystemOnHoldMuted => 'Đang giữ máy, đã tắt tiếng';
+
+  @override
   String get callTonesSent => 'Âm đã gửi';
 
   @override
@@ -1984,6 +2002,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Cuộc gọi nhỡ';
+
+  @override
+  String get settingsNotifyOngoing => 'Cuộc gọi đang diễn ra';
 
   @override
   String get settingsNotifyPermissionOff => 'Thông báo đang tắt trong cài đặt điện thoại.';

@@ -378,6 +378,24 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callSwap => 'बदलें';
 
   @override
+  String get callSystemInCall => 'कॉल पर';
+
+  @override
+  String get callSystemIncoming => 'आने वाली कॉल';
+
+  @override
+  String get callSystemIncomingVideo => 'आने वाली वीडियो कॉल';
+
+  @override
+  String get callSystemMuted => 'म्यूट';
+
+  @override
+  String get callSystemOnHold => 'होल्ड पर';
+
+  @override
+  String get callSystemOnHoldMuted => 'होल्ड पर, म्यूट';
+
+  @override
   String get callTonesSent => 'भेजी गई टोन';
 
   @override
@@ -1981,6 +1999,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'मिस्ड कॉल';
+
+  @override
+  String get settingsNotifyOngoing => 'चल रही कॉल';
 
   @override
   String get settingsNotifyPermissionOff => 'फ़ोन की सेटिंग में सूचनाएँ बंद हैं।';

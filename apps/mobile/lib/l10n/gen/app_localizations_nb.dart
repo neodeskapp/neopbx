@@ -377,6 +377,24 @@ class AppLocalizationsNb extends AppLocalizations {
   String get callSwap => 'Bytt';
 
   @override
+  String get callSystemInCall => 'I en samtale';
+
+  @override
+  String get callSystemIncoming => 'Innkommende anrop';
+
+  @override
+  String get callSystemIncomingVideo => 'Innkommende videoanrop';
+
+  @override
+  String get callSystemMuted => 'Dempet';
+
+  @override
+  String get callSystemOnHold => 'På vent';
+
+  @override
+  String get callSystemOnHoldMuted => 'På vent, dempet';
+
+  @override
   String get callTonesSent => 'Sendte toner';
 
   @override
@@ -1979,6 +1997,9 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Tapte anrop';
+
+  @override
+  String get settingsNotifyOngoing => 'Pågående anrop';
 
   @override
   String get settingsNotifyPermissionOff => 'Varsler er slått av i telefonens innstillinger.';
