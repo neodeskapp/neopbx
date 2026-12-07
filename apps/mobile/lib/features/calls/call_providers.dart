@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:call_engine/call_engine.dart' as ce;
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:telecom/telecom.dart' as tc;
@@ -69,13 +70,21 @@ final mobileCallServiceProvider = Provider<MobileCallService>((ref) {
     engineBuilder: ref.watch(callEngineBuilderProvider),
     onMissedCall: (systemId, party) async {
       final activeId = ref.read(activeSystemProvider)?.id;
-      if (activeId == systemId) {
+      final notifyMissed = ref.read(notificationSettingsProvider).value?.missedCalls ?? true;
+      if (activeId == systemId && notifyMissed) {
         ref.invalidate(recentListProvider);
       }
     },
     onReplyMessage: (systemId, party, text) => _sendReplyToCaller(ref, systemId, party, text),
     onOpenMicrophoneSettings: () => ref.read(permissionsProvider.notifier).openAppSettings(),
     onSignedOut: (systemId) => ref.read(phoneSystemsProvider.notifier).markSignedOut(systemId),
+    onVibrate: () async {
+      try {
+        await HapticFeedback.vibrate();
+      } on Object {
+        // Ignore on hosts without vibration hardware.
+      }
+    },
   );
 
   void syncFromSystems(PhoneSystems? systems) {

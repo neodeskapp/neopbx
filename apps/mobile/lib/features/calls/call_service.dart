@@ -61,6 +61,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     this.onOpenMicrophoneSettings,
     this.onSignedOut,
     this.onRequestPermission,
+    this.onVibrate,
     this.qualityRetryDelay = const Duration(seconds: 2),
     this.tickInterval = const Duration(seconds: 1),
     this.wakeRegistrationTimeout = const Duration(seconds: 10),
@@ -104,6 +105,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   /// Optional UI hook showing a one-sentence reason before requesting a system
   /// permission. Returns true to continue with the OS request.
   PermissionPrompt? onRequestPermission;
+
+  /// Invoked on incoming calls when `CallSettings.vibration` is enabled.
+  final Future<void> Function()? onVibrate;
 
   final StreamController<CallViewState?> _viewChanges = StreamController<CallViewState?>.broadcast();
   final StreamController<ElsewhereCall?> _elsewhereChanges = StreamController<ElsewhereCall?>.broadcast();
@@ -927,6 +931,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     final telecomId = _ensureTelecomId(key);
     final party = meta.displayParty;
     meta.telecomReported = true;
+    if (_settings.vibration) {
+      unawaited(onVibrate?.call());
+    }
     unawaited(
       _safeReportIncoming(
         tc.IncomingCallRequest(

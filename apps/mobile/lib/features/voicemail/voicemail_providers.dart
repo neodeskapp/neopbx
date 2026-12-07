@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/api/api_caller.dart';
 import '../calls/call_providers.dart';
+import '../calls/telecom_voicemail_audio_platform.dart';
 import 'voicemail_audio_platform.dart';
 import 'voicemail_models.dart';
 import 'voicemail_player.dart';
@@ -18,10 +19,9 @@ final voicemailClockProvider = Provider<DateTime Function()>((ref) => DateTime.n
 /// How long a deleted message waits before being removed on the server.
 final voicemailDeleteUndoDurationProvider = Provider<Duration>((ref) => const Duration(seconds: 5));
 
-/// Audio route and proximity sensor seam. Override with a `packages/telecom`
-/// adapter once the calling workstream wires telecom into the app.
+/// Audio route and proximity sensor seam backed by `packages/telecom` (#716).
 final voicemailAudioPlatformProvider = Provider<VoicemailAudioPlatform>((ref) {
-  final platform = AudioSessionVoicemailPlatform();
+  final platform = TelecomVoicemailAudioPlatform(ref.watch(telecomProvider));
   ref.onDispose(() => unawaited(platform.dispose()));
   return platform;
 });
