@@ -54,6 +54,8 @@ class Caller {
 	favMax = $state(0);
 	/** A call a push notification asked to take, by the engine's id */
 	answerCall = $state<string | null>(null);
+	/** A number to put into the dial field: /phone?dial= or the desktop app's phone link */
+	prefill = $state<string | null>(null);
 
 	private stops: (() => void)[] = [];
 	private seenRinging = new Set<string>();

@@ -285,6 +285,7 @@ func renderTransports(cfg Config) *confWriter {
 			p := netip.MustParsePrefix(n) // checked by Validate
 			nets = append(nets, p.Masked().String())
 		}
+		nets = append(nets, s.AutomaticLocalNetworks()...)
 		sort.Strings(nets)
 		for i, n := range nets {
 			if i == 0 || nets[i-1] != n {

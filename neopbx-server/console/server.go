@@ -51,6 +51,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/livechat"
 	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
+	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webhooks"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
@@ -118,6 +119,9 @@ type Options struct {
 	// Recording records calls; nil with a store makes one over the media
 	// folder.
 	Recording *recording.Service
+	// Sites is the end of the remote site gateways' tunnels; nil makes
+	// one without QUIC or provisioning.
+	Sites *sites.Service
 
 	// Widgets runs the live chat widgets (package widget); nil with a
 	// store makes one without calls.
@@ -393,6 +397,7 @@ func New(o Options) (*Server, error) {
 		Media:        mediaFolder,
 		Secret:       o.Secret,
 		Recording:    rec,
+		Sites:        o.Sites,
 		Widgets:      o.Widgets,
 		Version:      o.Version,
 		Commit:       o.Commit,

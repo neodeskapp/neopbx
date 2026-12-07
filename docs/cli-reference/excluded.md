@@ -27,6 +27,10 @@ A script of the web console: open the console in a browser.
 
 - `GET /console-boot.js`
 
+Approving a pairing needs a browser session; the command line signs in with a token, which may not approve one.
+
+- `POST /api/clicktocall/pairings/approve`
+
 Changing the mail settings needs a step-up in the browser, because they hold a password; API tokens cannot use it. neopbx settings mail shows them.
 
 - `PUT /api/settings/mail`
@@ -34,6 +38,10 @@ Changing the mail settings needs a step-up in the browser, because they hold a p
 Changing the sign-in settings needs a step-up in the browser; API tokens cannot use it. neopbx settings accounts shows them; on the server, neopbx local console-allow-from clear empties the allow list.
 
 - `PATCH /api/settings/accounts`
+
+Denying a pairing is part of the approval page of a browser session; a pairing nobody approves ends after ten minutes.
+
+- `POST /api/clicktocall/pairings/deny`
 
 First-run setup makes the owner once and signs that browser in with a cookie, which the command line does not keep. Make a token in the console afterwards and run neopbx login.
 
@@ -96,9 +104,33 @@ The SMS provider calls it with incoming messages and delivery reports; nobody ca
 
 - `POST /api/chat/sms/webhook/{token}`
 
+The approval page of a browser session; the command line signs in with a token, which may not approve a pairing.
+
+- `POST /api/clicktocall/pairings/check`
+
 The board of a kiosk link, for the kiosk screen in a browser; neopbx wallboards live shows the same numbers with an API token.
 
 - `GET /api/kiosk/wallboard`
+
+The browser extension asks for its own token with its poll secret; nothing on the command line pairs.
+
+- `POST /api/clicktocall/pairings/{id}/token`
+
+The browser extension starts its own pairing with a poll secret it makes; nothing on the command line pairs.
+
+- `POST /api/clicktocall/pairings`
+
+The browser extension's short list of the last calls; neopbx calls list shows the journal on the command line.
+
+- `GET /api/clicktocall/calls`
+
+The browser extension's view of the account; neopbx account show and neopbx extensions list show the same on the command line.
+
+- `GET /api/clicktocall/me`
+
+The browser extension's way to call; neopbx calls make places the same call on the command line.
+
+- `POST /api/clicktocall/call`
 
 The console's colours and icon, which every page of the web console loads in the browser.
 
@@ -114,6 +146,10 @@ The console's idle warning reads its browser session here; a token has no sessio
 The console's texts in one language, which the web app loads for itself. Translators work in the language files; neopbx api GET /api/i18n/strings/<code> still reads them.
 
 - `GET /api/i18n/strings/{code}`
+
+The gateway calls it with its one-time code (neopbx-sbc pair); people make codes with neopbx sites code.
+
+- `POST /api/sites/pair`
 
 The identity provider calls it during a browser sign-in; nobody calls it by hand.
 

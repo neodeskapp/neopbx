@@ -161,6 +161,8 @@ neopbx settings mail-test --to it@example.com
 
 Show the network settings for calls: SIP ports, audio ports, external address, local networks.
 
+Automatic local networks list the server addresses Asterisk uses to rewrite private audio addresses for calls outside your local networks.
+
 ```sh
 neopbx settings network [flags]
 ```
@@ -169,6 +171,7 @@ Needs the permission server.config; only reads. Calls `GET /api/settings/network
 
 ```sh
 neopbx settings network
+neopbx settings network --value automatic_local_networks
 ```
 
 ### neopbx settings network-set
@@ -187,7 +190,7 @@ neopbx settings network-set [flags]
 | `--sip-tls-port N` | SIP over TLS |
 | `--rtp-port-start N` | the first UDP port for audio |
 | `--rtp-port-end N` | the last UDP port for audio |
-| `--external-address EXTERNAL_ADDRESS` | the public IP address or host name; empty for none |
+| `--external-address EXTERNAL_ADDRESS` | the public IPv4 address or host name with an IPv4 address (empty clears it) |
 | `--local-networks A,B` | networks in CIDR form that reach the server without NAT |
 
 Needs the permission server.config; changes something, so the token needs read and write access. Calls `PATCH /api/settings/network`.

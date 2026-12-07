@@ -17,6 +17,7 @@ It is being built and has no release yet. Don't run it for real calls.
 |---|---|
 | `neopbx-server/` | The server: call engine, API, command line and console in one Go binary |
 | `web-ui/` | The web console: SvelteKit app, components, shell and their tests ([web-ui/README.md](web-ui/README.md)) |
+| `apps/` | The desktop app (`apps/desktop`) and the click to call browser extension (`apps/browser-extension`) ([docs](docs/apps.md)) |
 | `docker/` | Container builds: the server's image, and `docker/asterisk/`, NeoPBX's own Asterisk build ([docs](docs/asterisk-build.md)) |
 | `install/` | The installer, the Docker Compose install (manager script, compose file) and the native install with systemd units ([docs](docs/install.md)) |
 | `deploy/helm/` | The Helm chart and its checks for Kubernetes ([docs](docs/kubernetes.md)) |

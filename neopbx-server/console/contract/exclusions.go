@@ -35,6 +35,9 @@ var matrixQueries = map[string]string{}
 // matrixVolatile are marks set by hand for a matrix route (jsonpath.go),
 // each with its reason.
 var matrixVolatile = map[string][]string{
+	// The server lists addresses from the runner's network namespace.
+	"GET /api/settings/network":   {"data.automatic_local_networks"},
+	"PATCH /api/settings/network": {"data.settings.automatic_local_networks"},
 	// The whole description: a golden of it would only repeat openapi.json
 	"GET /api/openapi.json": {"$"},
 	// The texts of the console, in English for a language it does not
@@ -102,6 +105,8 @@ var certificateVolatile = []string{"data.active", "data.sources"}
 // matrixVolatileHeaders are headers of a matrix route that only have to
 // be present.
 var matrixVolatileHeaders = map[string][]string{
-	// The export's file name holds the day it was made
-	"GET /api/calls/export": {"Content-Disposition"},
+	// The exports' file names hold the day they were made
+	"GET /api/calls/export":     {"Content-Disposition"},
+	"GET /api/event-log/export": {"Content-Disposition"},
+	"GET /api/phonebook/export": {"Content-Disposition"},
 }

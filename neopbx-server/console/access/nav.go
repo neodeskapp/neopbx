@@ -92,6 +92,7 @@ var navigation = []navSection{
 	{"phone", "call_split", []navPage{
 		{page: "home", href: "/", icon: "home", core: true, bottom: true},
 		{page: "my-status", href: "/status", icon: "do_not_disturb_on", core: true},
+		{page: "click-to-call", href: "/click-to-call", icon: "call_made"},
 		{page: "statuses", href: "/statuses", icon: "support_agent", permission: "presence.view"},
 		{page: "extensions", href: "/extensions", icon: "person", core: true, bottom: true, permission: "extension.view", panel: "extensions"},
 		{page: "ring-groups", href: "/ring-groups", icon: "group", core: true, permission: "ringgroup.view", panel: "ring_groups"},
@@ -109,6 +110,7 @@ var navigation = []navSection{
 	{"lines", "router", []navPage{
 		{page: "trunks", href: "/trunks", icon: "router", core: true, permission: "trunk.view", panel: "trunks"},
 		{page: "bridges", href: "/bridges", icon: "swap_horiz", permission: "trunk.view", panel: "trunks"},
+		{page: "sites", href: "/sites", icon: "business", permission: "trunk.view", panel: "trunks"},
 		{page: "numbers", href: "/numbers", icon: "pin", core: true, permission: "number.view", panel: "numbers"},
 		{page: "call-rules", href: "/call-rules", icon: "alt_route", core: true, permission: "route.view", panel: "call_rules"},
 	}},

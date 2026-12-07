@@ -12,8 +12,8 @@ it names exist and pass.
 
 | Status | Rows |
 |---|---:|
-| planned | 414 |
-| done | 66 |
+| planned | 411 |
+| done | 69 |
 | deferred by owner | 27 |
 | not applicable | 11 |
 | total | 518 |
@@ -34,7 +34,7 @@ it names exist and pass.
 | 11 | Video meetings | 26 | 5 |
 | 12 | Apps | 19 | 0 |
 | 13 | Integration and switching | 8 | 0 |
-| 14 | Remote sites and operations | 14 | 0 |
+| 14 | Remote sites and operations | 14 | 3 |
 | 15 | Release readiness | 1 | 0 |
 | none | deferred or not applicable | 38 | |
 
@@ -362,13 +362,13 @@ it names exist and pass.
 | CLI-14 | Notifications | planned | 2 | `go:TestARingingCallIsPushedOnceWithoutTheCallerUnlessTheSettingSaysSo`<br>`web:a call push names no caller unless the server sent one, and opens the call` | Incoming calls as browser notifications in a hidden tab, and Web Push when no tab is open (docs/web-push.md). |
 | CLI-15 | Banner and branding | planned | 2 |  |  |
 | CLI-16 | Interaction history | planned | 8 |  |  |
-| CLI-17 | Click to call browser extension | planned | 12 |  |  |
-| CLI-18 | Desktop app | planned | 12 |  |  |
-| CLI-19 | Desktop app hot keys and themes | planned | 12 |  |  |
-| CLI-20 | Desktop app opens a page with the caller's number | planned | 12 |  |  |
-| CLI-21 | Desktop app deployment | planned | 12 |  |  |
-| CLI-22 | Desktop app setup through single sign-on | planned | 12 |  |  |
-| CLI-23 | Set up the phone apps from the desktop app | planned | 12 |  |  |
+| CLI-17 | Click to call browser extension | planned | 12 | `e2e:pairs with the server through the code the person approves`<br>`e2e:turns numbers on a page into links, and a click calls from the extension`<br>`e2e:the popup shows the account and the last calls, and calls a typed number`<br>`e2e:unpairing ends the token on the server`<br>`go:TestClickToCallPairingGivesATokenThatOnlyCalls`<br>`go:TestClickToCallTokenPlacesACallFromItsOwnExtension`<br>`web:international numbers with a plus`<br>`e2e:pairs a browser with the code it shows, and the extension gets a token that places calls` | Browser extension for Chromium and Firefox (apps/browser-extension, docs/apps.md): links on pages, Call the selected number, popup with last calls, pairing with a calling-only token; store publishing open (#526). |
+| CLI-18 | Desktop app | planned | 12 | `e2e:the first start checks the address and opens the server’s web caller`<br>`e2e:the incoming call window answers through the bridge`<br>`e2e:the server gets the microphone and not the camera`<br>`e2e:other sites open in the browser, never in the app`<br>`web:dials at once for the shortcut and fills the field for a phone link` | Electron app around the web caller (apps/desktop, docs/apps.md): tray, one instance, tel: and callto:, incoming call window; signed installers and updates open (#525). |
+| CLI-19 | Desktop app hot keys and themes | planned | 12 | `web:needs a modifier and one key` | Desktop app: a configurable shortcut calls the selected number; the theme follows the system and the web caller. |
+| CLI-20 | Desktop app opens a page with the caller's number | planned | 12 | `web:is a web address that holds {number} once` | Desktop app: a web address with {number} opens in the browser when a call rings; on answer only is open (#528). |
+| CLI-21 | Desktop app deployment | planned | 12 | `e2e:a tel: link puts its number into the dial field` | Desktop app: --server, --hidden and --profile on the command line; an MSI for group policies is open (#529). |
+| CLI-22 | Desktop app setup through single sign-on | planned | 12 | `web:lets a sign-in through an identity provider leave the server for a while` | Desktop app: the person signs in in the window, also through an identity provider; the server's address is typed once. |
+| CLI-23 | Set up the phone apps from the desktop app | planned | 12 |  | Desktop app: waits for the web caller's QR sign-in for the phone apps (#530, #397). |
 | CLI-24 | iOS app | planned | 12 |  |  |
 | CLI-25 | Android app | planned | 12 |  |  |
 | CLI-26 | QR and file provisioning | planned | 2 |  | QR and file setup of the phone apps is open (#397). |
@@ -550,7 +550,7 @@ it names exist and pass.
 | SEC-09 | Certificates | planned | 1 |  |  |
 | SEC-10 | Secure SIP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestDeviceHeldToEmergencyCallsStillReachesTheEmergencySink`<br>`go:TestTheTLSTransportTakesOnlyAEADSuites` | TLS for trunks and phones exists in core calling; TLS off, optional or required per device kind and trunk is built (docs/media.md), and a device that cannot meet it keeps emergency calls only. |
 | SEC-11 | SRTP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestProfilesThatNoDeviceCouldFollowAreRefused` | SDES SRTP off, optional or required per device kind, trunk and device is built (docs/media.md); the three 3CX modes are open (#436). |
-| SEC-12 | Encrypted tunnel | planned | 14 |  |  |
+| SEC-12 | Encrypted tunnel | done | 14 | `go:TestLinkOverQUICWithAPinnedCertificate`<br>`go:TestPairingCodesWorkOnceAndANewPairingCutsTheOldGatewayOff`<br>`go:TestTheStateFileIsPrivate`<br>`go:TestPairingNeedsHTTPSAndSaysWhatTheServerRefused` | The site tunnel is TLS 1.3 to a certificate pinned at pairing; the gateway's secret comes from a one-time code and is kept 0600 (docs/sbc.md). |
 | SEC-13 | Session tokens | planned | 0 |  |  |
 | SEC-14 | OAuth clients | planned | 9 |  |  |
 | SEC-15 | Firewall checker | planned | 7 |  |  |
@@ -630,10 +630,10 @@ it names exist and pass.
 | HOST-04 | Proxmox auto-deployment | planned | 14 |  |  |
 | HOST-05 | Cloud marketplaces | planned | 14 |  |  |
 | HOST-06 | Hardware sizing | planned | 15 |  |  |
-| HOST-07 | Session border controller for remote sites | planned | 14 |  |  |
+| HOST-07 | Session border controller for remote sites | planned | 14 | `go:TestAPhoneBehindTheGatewayRegistersCallsAndFetchesItsFiles`<br>`go:TestCallsThroughTheGatewayCarryAudioBothWays`<br>`go:TestTheRelayPassesOnlyItsSitesDevicesToAsterisk`<br>`go:TestSitePairsAGatewayThroughTheAPI`<br>`web:adds a site with the default gateway settings`<br>`e2e:lists the seeded sites with their gateway and devices; axe finds nothing`<br>`e2e:a site shows its gateway, devices, the phones seen and those found by plug and play` | Remote sites with the neopbx-sbc gateway (docs/sbc.md): one outbound tunnel, phones on the LAN without port forwarding, provisioning passed through. Not done until audio between two office phones stays in the office (#635) and an end-to-end test runs through a real NAT that lets the gateway only connect out (#638); the current end-to-end test uses loopback addresses. |
 | HOST-08 | Session border controller cluster | planned | 14 |  |  |
-| HOST-09 | Session border controller remote settings | planned | 14 |  |  |
-| HOST-10 | Tunnel | planned | 14 |  |  |
+| HOST-09 | Session border controller remote settings | done | 14 | `go:TestSitePairsAGatewayThroughTheAPI`<br>`web:an edit sends the changed settings to the site`<br>`e2e:adds a site after a wrong port is named at its field`<br>`e2e:a pairing code comes with the line that installs and pairs the gateway` | The site's gateway settings (ports, plug and play, log level) are set in the console and reach a connected gateway at once (docs/sbc.md). |
+| HOST-10 | Tunnel | done | 14 | `go:TestLinkOverQUICWithAPinnedCertificate`<br>`go:TestLinkOverAWebSocket`<br>`go:TestTheGatewayFallsBackToTheWebSocketAndAnswers503WhileDown`<br>`go:TestBackoffGrowsWithAShareOfChance` | QUIC on UDP 443 with audio as datagrams, a WebSocket on the console's HTTPS port where UDP is blocked, reconnect with backoff (docs/sbc.md). |
 | HOST-11 | Split DNS and FQDN | planned | 14 |  |  |
 | HOST-12 | Port set | planned | 0 |  |  |
 | HOST-13 | Multi-tenant hosting | planned | 14 |  |  |

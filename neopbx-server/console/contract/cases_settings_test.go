@@ -62,14 +62,16 @@ func init() {
 			Body: map[string]any{"time_zone": "Mars/Base"}, Roles: admin, Headers: bearer, NoCookies: true,
 		},
 		// Network: the stack runs without Asterisk, so a save applies nothing
-		contract.Case{Name: "network", Path: "/api/settings/network", Roles: admins},
+		contract.Case{Name: "network", Path: "/api/settings/network", Roles: admins, Volatile: []string{"data.automatic_local_networks"}},
 		contract.Case{
 			Name: "network-save", Method: "PATCH", Path: "/api/settings/network",
-			Body: map[string]any{"rtp_port_end": 11999}, Roles: admin, Headers: bearer, NoCookies: true,
+			Volatile: []string{"data.settings.automatic_local_networks"},
+			Body:     map[string]any{"rtp_port_end": 11999}, Roles: admin, Headers: bearer, NoCookies: true,
 		},
 		contract.Case{
 			Name: "network-back", Method: "PATCH", Path: "/api/settings/network",
-			Body: map[string]any{"rtp_port_end": 10999}, Roles: admin, Headers: bearer, NoCookies: true,
+			Volatile: []string{"data.settings.automatic_local_networks"},
+			Body:     map[string]any{"rtp_port_end": 10999}, Roles: admin, Headers: bearer, NoCookies: true,
 		},
 		contract.Case{
 			Name: "network-sip-in-audio-range", Method: "PATCH", Path: "/api/settings/network",

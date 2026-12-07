@@ -839,6 +839,24 @@
         "via": "local"
        },
        {
+        "action": "devseed.click_to_call_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "account": "e2e_user",
+         "client": "Firefox (Linux)"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "<id>",
+        "target_type": "click_to_call_pairing",
+        "via": "local"
+       },
+       {
         "action": "devseed.webhooks_seeded",
         "actor_id": null,
         "actor_name": "devseed",
@@ -885,6 +903,21 @@
         "ip": "",
         "target_id": "",
         "target_type": "settings",
+        "via": "local"
+       },
+       {
+        "action": "devseed.sites_seeded",
+        "actor_id": null,
+        "actor_name": "devseed",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "",
+        "target_id": "",
+        "target_type": "site",
         "via": "local"
        },
        {
@@ -1028,46 +1061,11 @@
         "target_id": "",
         "target_type": "fax_box",
         "via": "local"
-       },
-       {
-        "action": "devseed.meetings_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": "<id>",
-        "details": {
-         "meetings": 5
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "meeting",
-        "via": "local"
-       },
-       {
-        "action": "devseed.phones_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "fetches": 6,
-         "phones": 4
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "phone",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 80
+      "total": 82
      },
      "success": true
     }
@@ -1996,7 +1994,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 94
+      "total": 96
      },
      "success": true
     }

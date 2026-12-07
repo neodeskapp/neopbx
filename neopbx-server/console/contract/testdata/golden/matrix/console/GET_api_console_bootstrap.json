@@ -279,6 +279,10 @@
          "section": "trunks"
         },
         {
+         "prefix": "/sites",
+         "section": "trunks"
+        },
+        {
          "prefix": "/numbers",
          "section": "numbers"
         },
@@ -669,6 +673,17 @@
           "keywords": "",
           "page": "my-status",
           "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/click-to-call",
+          "icon": "call_made",
+          "keywords": "",
+          "page": "click-to-call",
+          "text": "Click to call"
          },
          {
           "bottom": false,
@@ -1145,6 +1160,10 @@
          "section": "trunks"
         },
         {
+         "prefix": "/sites",
+         "section": "trunks"
+        },
+        {
          "prefix": "/numbers",
          "section": "numbers"
         },
@@ -1535,6 +1554,17 @@
           "keywords": "",
           "page": "my-status",
           "text": "My status"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/click-to-call",
+          "icon": "call_made",
+          "keywords": "",
+          "page": "click-to-call",
+          "text": "Click to call"
          },
          {
           "bottom": false,
@@ -2131,6 +2161,10 @@
          "section": "trunks"
         },
         {
+         "prefix": "/sites",
+         "section": "trunks"
+        },
+        {
          "prefix": "/numbers",
          "section": "numbers"
         },
@@ -2527,6 +2561,17 @@
           "core": false,
           "external": false,
           "group": "",
+          "href": "/click-to-call",
+          "icon": "call_made",
+          "keywords": "",
+          "page": "click-to-call",
+          "text": "Click to call"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
           "href": "/statuses",
           "icon": "support_agent",
           "keywords": "",
@@ -2693,6 +2738,17 @@
           "keywords": "",
           "page": "bridges",
           "text": "Bridges"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/sites",
+          "icon": "business",
+          "keywords": "",
+          "page": "sites",
+          "text": "Remote sites"
          },
          {
           "bottom": false,
@@ -3353,6 +3409,10 @@
          "section": "trunks"
         },
         {
+         "prefix": "/sites",
+         "section": "trunks"
+        },
+        {
          "prefix": "/numbers",
          "section": "numbers"
         },
@@ -3749,6 +3809,17 @@
           "core": false,
           "external": false,
           "group": "",
+          "href": "/click-to-call",
+          "icon": "call_made",
+          "keywords": "",
+          "page": "click-to-call",
+          "text": "Click to call"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
           "href": "/statuses",
           "icon": "support_agent",
           "keywords": "",
@@ -3915,6 +3986,17 @@
           "keywords": "",
           "page": "bridges",
           "text": "Bridges"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/sites",
+          "icon": "business",
+          "keywords": "",
+          "page": "sites",
+          "text": "Remote sites"
          },
          {
           "bottom": false,
@@ -4618,6 +4700,10 @@
          "section": "trunks"
         },
         {
+         "prefix": "/sites",
+         "section": "trunks"
+        },
+        {
          "prefix": "/numbers",
          "section": "numbers"
         },
@@ -5014,6 +5100,17 @@
           "core": false,
           "external": false,
           "group": "",
+          "href": "/click-to-call",
+          "icon": "call_made",
+          "keywords": "",
+          "page": "click-to-call",
+          "text": "Click to call"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
           "href": "/statuses",
           "icon": "support_agent",
           "keywords": "",
@@ -5180,6 +5277,17 @@
           "keywords": "",
           "page": "bridges",
           "text": "Bridges"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/sites",
+          "icon": "business",
+          "keywords": "",
+          "page": "sites",
+          "text": "Remote sites"
          },
          {
           "bottom": false,
@@ -5999,6 +6107,17 @@
           "core": false,
           "external": false,
           "group": "",
+          "href": "/click-to-call",
+          "icon": "call_made",
+          "keywords": "",
+          "page": "click-to-call",
+          "text": "Click to call"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
           "href": "/statuses",
           "icon": "support_agent",
           "keywords": "",
@@ -6165,6 +6284,17 @@
           "keywords": "",
           "page": "bridges",
           "text": "Bridges"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/sites",
+          "icon": "business",
+          "keywords": "",
+          "page": "sites",
+          "text": "Remote sites"
          },
          {
           "bottom": false,

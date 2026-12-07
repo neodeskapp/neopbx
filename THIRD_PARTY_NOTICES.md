@@ -13,6 +13,8 @@ with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bu
 | Module | Licence | Used for |
 |---|---|---|
 | github.com/coder/websocket | ISC | The server's websockets |
+| github.com/quic-go/quic-go | MIT | The tunnel of remote site gateways (neopbx-sbc) over QUIC, on the server and in the gateway |
+| golang.org/x/net | BSD-3-Clause | Part of quic-go |
 | github.com/jackc/pgx/v5 | MIT | PostgreSQL |
 | github.com/jackc/pgpassfile, github.com/jackc/pgservicefile, github.com/jackc/puddle/v2 | MIT | Parts of pgx |
 | github.com/prometheus/client_golang, client_model, common, procfs | Apache-2.0 | GET /metrics |
@@ -123,3 +125,20 @@ Language flags in `web-ui/static/img/flags/` are from Twemoji (https://github.co
 taken from the `@twemoji/svg` 15.0.0 package. Graphics licensed under CC-BY 4.0
 (https://creativecommons.org/licenses/by/4.0/), copyright Twitter, Inc and other contributors. The
 files are renamed to the language code they stand for; the drawings are unchanged.
+
+## Desktop app (apps/desktop)
+
+| Component | Licence | Used for |
+|---|---|---|
+| Electron 45.4.1 | MIT | The app's runtime. It includes Chromium (BSD-3-Clause and the licences listed in `LICENSES.chromium.html`, which ships next to the app's binary) and Node.js (MIT) |
+
+Built with these tools, which do not ship in the installers: electron-builder (MIT), esbuild (MIT),
+TypeScript (Apache-2.0), Vitest (MIT), jsdom (MIT) and Playwright (Apache-2.0). The app's icons
+are NeoPBX's own (neodeskapp/branding).
+
+## Browser extension (apps/browser-extension)
+
+The extension holds only NeoPBX's own code, the texts of the language files and the number plans
+of `neopbx-server/numbering`. Built with esbuild (MIT) and TypeScript (Apache-2.0), tested with
+Vitest (MIT), jsdom (MIT) and Playwright (Apache-2.0), with the type definitions of
+@types/chrome (MIT); none of them ships in the extension.

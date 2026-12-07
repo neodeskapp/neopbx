@@ -390,9 +390,17 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
 	}
-	if link != nil {
-		certManager.SetChanged(link.Changed)
-	}
+	// Remote site gateways: the relay toward Asterisk, their phones'
+	// provisioning and the QUIC tunnel (docs/sbc.md).
+	siteSrv := newSites(cfg, db, certManager)
+	defer siteSrv.close()
+	certManager.SetChanged(func() {
+		if link != nil {
+			link.Changed()
+		}
+		// A new certificate gives the gateways its pin before they need it.
+		siteSrv.svc.PushPins(ctx)
+	})
 	if restored != nil {
 		reloadAfterRestore(ctx, cfg, link)
 	}
@@ -409,7 +417,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	askRestart := func() { restartOnce.Do(func() { close(restart) }) }
 	srv, err := console.New(console.Options{
 		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Supervisor: sup, Voicemail: vm, Fax: faxes, Certs: certManager, Media: mediaFolder, Push: push, Recording: rec,
-		Security: sec, CallLimits: callLimits, Webhooks: webhookService, RoutePoints: points, Widgets: widgets,
+		Security: sec, CallLimits: callLimits, Webhooks: webhookService, RoutePoints: points, Sites: siteSrv.svc, Widgets: widgets,
 		PhoneStore: phones, Meetings: meetingService, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {
@@ -417,6 +425,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	notifier.SetConnected(srv.WebCaller().Connected)
+	siteSrv.setHandler(certManager, srv)
 	flowRuntime.SetMailer(callflows.MailQueue{Service: srv.Deps().Mail, DB: db})
 	ln, err := net.Listen("tcp", cfg.Addr())
 	if err != nil {
@@ -457,6 +466,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	registry.Start(ctx)
+	siteSrv.listenQUIC(ctx, cfg, certManager)
 
 	log.Printf("NeoPBX %s on http://%s, database %s at migration %04d, data in %s", version(), ln.Addr(), db.Dialect(), res.To, cfg.DataDir)
 	reloads := reload.NewHandler()

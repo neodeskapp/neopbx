@@ -70,6 +70,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [wallboards](wallboards.md) | Wallboards of queues and their kiosk links. | 8 |
 | [switchboard](switchboard.md) | The receptionist's view: extensions, their calls and the calls that wait. | 1 |
 | [bridges](bridges.md) | Bridges to other phone systems: pairing codes, the prefix to dial, what calls from there reach, their state. | 9 |
+| [sites](sites.md) | Remote sites whose phones reach the server through a gateway: pairing codes, devices, the tunnel's state. | 12 |
 | [media](media.md) | Media settings: codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and the tone zone. | 8 |
 | [music](music.md) | Music on hold: classes, their files, how they play, and the class of each department. | 11 |
 | [fax](fax.md) | Fax: boxes, faxes received and sent, fax detection and the settings. | 20 |
