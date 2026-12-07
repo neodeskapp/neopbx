@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/design/design.dart';
+import 'package:neopbx/features/dialpad/dial_contacts.dart';
+import 'package:neopbx/features/dialpad/dial_controller.dart';
 import 'package:neopbx/l10n/l10n.dart';
 
 import 'harness.dart';
@@ -38,6 +40,7 @@ Future<Finder> pumpLook(
   final colors = look.isDark ? neoDark : neoLight;
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [dialContactsProvider.overrideWithValue(const FakeDialContacts())],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: neoTheme(colors),

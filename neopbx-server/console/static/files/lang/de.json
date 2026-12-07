@@ -5265,9 +5265,37 @@
       "star": "Stern"
     },
     "recent": {
+      "add_contact": "Zu Kontakten hinzufügen",
+      "contacts_denied": "Erlaube Kontakte in den Einstellungen des Telefons, um diese Nummer zu speichern.",
+      "copy_number": "Nummer kopieren",
+      "earpiece": "Hörer",
+      "empty_incoming": "Keine eingehenden Anrufe.",
+      "empty_missed": "Keine verpassten Anrufe.",
+      "empty_outgoing": "Keine ausgehenden Anrufe.",
       "empty_text": "Anrufe, die du auf einem deiner Geräte führst oder annimmst, erscheinen hier.",
       "empty_title": "Noch keine Anrufe",
-      "open_dial_pad": "Wähltastatur öffnen"
+      "fact_call": "Anruf",
+      "fact_quality": "Qualität",
+      "fact_queue": "Warteschlange",
+      "kind_incoming": "Eingehend, {number}",
+      "kind_incoming_line": "Eingehend auf {line}",
+      "kind_missed": "Verpasst, {number}",
+      "kind_outgoing": "Ausgehend, {number}",
+      "load_more": "Mehr laden",
+      "no_extension": "Dein Konto hat noch keine Nebenstelle.",
+      "open_dial_pad": "Wähltastatur öffnen",
+      "pause": "Pause",
+      "position": "Position",
+      "quality_fair": "Mittel",
+      "quality_good": "Gut",
+      "quality_poor": "Schwach",
+      "quality_reason_jitter": "Schwankende Verbindung",
+      "quality_reason_latency": "Hohe Verzögerung",
+      "quality_reason_no_audio": "Ton unterbrochen",
+      "quality_reason_packet_loss": "Paketverlust",
+      "recording_forbidden": "Du darfst auf diesem Server keine Aufnahmen anhören.",
+      "recording_processing": "Die Aufnahme wird vorbereitet.",
+      "saved_contact": "In Kontakten gespeichert"
     },
     "settings": {
       "about": "Über die App",
@@ -5316,12 +5344,27 @@
     "tabs": {
       "chat": "Chat",
       "recent": "Letzte",
+      "recent_count": "Letzte ({count})",
+      "recent_missed_label": "Letzte, {count} verpasst",
       "team": "Team",
       "voicemail": "Mailbox"
     },
     "team": {
+      "department_extension": "{department}, Nebenstelle {number}",
       "empty_text": "Deine Kollegen und ihr Status erscheinen hier.",
-      "empty_title": "Keine Kollegen da"
+      "empty_title": "Keine Kollegen da",
+      "extension_line": "Nebenstelle {number}",
+      "favourite": "Favorit",
+      "favourite_failed": "Der Favorit konnte nicht gespeichert werden. Versuche es erneut.",
+      "favourites_only": "Nur Favoriten anzeigen",
+      "nobody_matches": "Niemand im Team passt dazu.",
+      "numbers": "Nummern",
+      "queue_break": "In Pause",
+      "queue_none_waiting": "Niemand wartet",
+      "queue_waiting": "{count} wartend",
+      "queues_summary": "{active} von {total} aktiv",
+      "search": "Team durchsuchen",
+      "status_note": "Status"
     },
     "voicemail": {
       "empty_text": "Nachrichten für dich und die Mailboxen, die du abhören darfst, erscheinen hier.",

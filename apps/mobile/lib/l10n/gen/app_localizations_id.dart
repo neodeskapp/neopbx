@@ -238,10 +238,25 @@ class AppLocalizationsId extends AppLocalizations {
   String get commonContinue => 'Lanjutkan';
 
   @override
+  String get commonCopied => 'Disalin ke papan klip';
+
+  @override
   String get commonDone => 'Selesai';
 
   @override
   String get commonNobodyMatches => 'Tidak ada yang cocok.';
+
+  @override
+  String get commonRefresh => 'Muat ulang';
+
+  @override
+  String get commonRetry => 'Coba lagi';
+
+  @override
+  String get commonToday => 'Hari ini';
+
+  @override
+  String get commonYesterday => 'Kemarin';
 
   @override
   String get decline => 'Tolak';
@@ -303,13 +318,229 @@ class AppLocalizationsId extends AppLocalizations {
   String get password => 'Kata sandi';
 
   @override
+  String get queuesActionFailed => 'Itu tidak berhasil. Coba lagi.';
+
+  @override
+  String get queuesEndBreak => 'Akhiri istirahat';
+
+  @override
+  String get queuesLogInAll => 'Masuk ke semua';
+
+  @override
+  String get queuesLogOutAll => 'Keluar dari semua';
+
+  @override
+  String get queuesLoggedIn => 'Masuk';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Masuk ke $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Antrean Anda tidak dapat dimuat.';
+
+  @override
+  String get queuesOnBreakSince => 'Istirahat sejak';
+
+  @override
+  String get queuesStateAvailable => 'Bebas';
+
+  @override
+  String get queuesStateBusy => 'Dalam panggilan';
+
+  @override
+  String get queuesStateLoggedOut => 'Keluar';
+
+  @override
+  String get queuesStateOnBreak => 'Istirahat';
+
+  @override
+  String get queuesStateRinging => 'Berdering';
+
+  @override
+  String get queuesStateWrapUp => 'Pekerjaan pasca panggilan';
+
+  @override
+  String get queuesTakeBreak => 'Istirahat';
+
+  @override
+  String get queuesTitle => 'Antrean saya';
+
+  @override
+  String get recentAddContact => 'Tambahkan ke kontak';
+
+  @override
+  String get recentAll => 'Semua';
+
+  @override
+  String get recentCallBack => 'Telepon balik';
+
+  @override
+  String get recentContactsDenied => 'Izinkan kontak di pengaturan ponsel untuk menyimpan nomor ini.';
+
+  @override
+  String get recentCopyNumber => 'Salin nomor';
+
+  @override
+  String get recentDetailFailed => 'Detail panggilan tidak dapat dimuat.';
+
+  @override
+  String get recentEarpiece => 'Lubang suara';
+
+  @override
+  String get recentElsewhere => 'Dijawab orang lain';
+
+  @override
+  String get recentEmptyIncoming => 'Tidak ada panggilan masuk.';
+
+  @override
+  String get recentEmptyMissed => 'Tidak ada panggilan tak terjawab.';
+
+  @override
+  String get recentEmptyOutgoing => 'Tidak ada panggilan keluar.';
+
+  @override
   String get recentEmptyText => 'Panggilan yang Anda lakukan dan terima di perangkat mana pun muncul di sini.';
 
   @override
   String get recentEmptyTitle => 'Belum ada panggilan';
 
   @override
+  String get recentFactCall => 'Panggilan';
+
+  @override
+  String get recentFactDevice => 'Perangkat';
+
+  @override
+  String get recentFactLength => 'Durasi';
+
+  @override
+  String get recentFactLine => 'Saluran';
+
+  @override
+  String get recentFactQuality => 'Kualitas';
+
+  @override
+  String get recentFactQueue => 'Antrean';
+
+  @override
+  String get recentFactWhen => 'Kapan';
+
+  @override
+  String get recentHiddenNumber => 'Nomor tersembunyi';
+
+  @override
+  String get recentIncoming => 'Masuk';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Masuk, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Masuk di $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Tak terjawab, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Keluar, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Panggilan tidak dapat dimuat.';
+
+  @override
+  String get recentLoadMore => 'Muat lainnya';
+
+  @override
+  String get recentMissed => 'Tak terjawab';
+
+  @override
+  String get recentNoExtension => 'Akun Anda belum memiliki ekstensi.';
+
+  @override
   String get recentOpenDialPad => 'Buka papan tombol';
+
+  @override
+  String get recentOutgoing => 'Keluar';
+
+  @override
+  String get recentPause => 'Jeda';
+
+  @override
+  String get recentPlay => 'Putar';
+
+  @override
+  String get recentPlayerFailed => 'Audio tidak bisa diputar.';
+
+  @override
+  String get recentPosition => 'Posisi';
+
+  @override
+  String get recentQualityFair => 'Cukup';
+
+  @override
+  String get recentQualityGood => 'Baik';
+
+  @override
+  String get recentQualityPoor => 'Lemah';
+
+  @override
+  String get recentQualityReasonJitter => 'Koneksi tidak stabil';
+
+  @override
+  String get recentQualityReasonLatency => 'Jeda tinggi';
+
+  @override
+  String get recentQualityReasonNoAudio => 'Audio terputus';
+
+  @override
+  String get recentQualityReasonPacketLoss => 'Kehilangan paket';
+
+  @override
+  String get recentRecordingForbidden => 'Anda tidak dapat mendengarkan rekaman di server ini.';
+
+  @override
+  String get recentRecordingProcessing => 'Rekaman sedang disiapkan.';
+
+  @override
+  String get recentRecordingTitle => 'Rekaman';
+
+  @override
+  String get recentSavedContact => 'Disimpan ke kontak';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Pembicara $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Ringkasan';
+
+  @override
+  String get recentTranscribe => 'Transkripsikan';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Transkrip tidak dapat dimuat.';
+
+  @override
+  String get recentTranscriptNone => 'Tidak ada transkrip.';
+
+  @override
+  String get recentTranscriptPending => 'Transkrip sedang dibuat.';
+
+  @override
+  String get recentTranscriptSilent => 'Tidak ada yang berbicara di dalamnya.';
+
+  @override
+  String get recentTranscriptTitle => 'Transkrip';
 
   @override
   String get record => 'Rekam';
@@ -471,16 +702,109 @@ class AppLocalizationsId extends AppLocalizations {
   String get tabsRecent => 'Terbaru';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Terbaru ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Terbaru, $count tak terjawab';
+  }
+
+  @override
   String get tabsTeam => 'Tim';
 
   @override
   String get tabsVoicemail => 'Pesan suara';
 
   @override
+  String get teamAllDepartments => 'Semua departemen';
+
+  @override
+  String get teamChatAction => 'Obrolan';
+
+  @override
+  String get teamDepartment => 'Departemen';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, ekstensi $number';
+  }
+
+  @override
   String get teamEmptyText => 'Rekan Anda dan status mereka muncul di sini.';
 
   @override
   String get teamEmptyTitle => 'Tidak ada rekan untuk ditampilkan';
+
+  @override
+  String get teamEveryone => 'Semua orang';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Ekstensi $number';
+  }
+
+  @override
+  String get teamFavourite => 'Favorit';
+
+  @override
+  String get teamFavouriteFailed => 'Tidak dapat menyimpan favorit. Coba lagi.';
+
+  @override
+  String get teamFavourites => 'Favorit';
+
+  @override
+  String get teamFavouritesOnly => 'Tampilkan favorit saja';
+
+  @override
+  String get teamLoadFailed => 'Rekan kerja tidak dapat dimuat.';
+
+  @override
+  String get teamNobodyMatches => 'Tidak ada anggota tim yang cocok.';
+
+  @override
+  String get teamNumbers => 'Nomor';
+
+  @override
+  String get teamPresenceOffline => 'Luring';
+
+  @override
+  String get teamPresenceOnCall => 'Sedang menelepon';
+
+  @override
+  String get teamPresenceOnHold => 'Ditahan';
+
+  @override
+  String get teamPresenceRinging => 'Berdering';
+
+  @override
+  String get teamQueueBreak => 'Sedang istirahat';
+
+  @override
+  String get teamQueueNoneWaiting => 'Tidak ada yang menunggu';
+
+  @override
+  String teamQueueWaiting(String count) {
+    return '$count menunggu';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active dari $total aktif';
+  }
+
+  @override
+  String get teamSearch => 'Cari tim';
+
+  @override
+  String get teamStatusCustom1 => 'Makan siang';
+
+  @override
+  String get teamStatusCustom2 => 'Perjalanan dinas';
+
+  @override
+  String get teamStatusNote => 'Status';
 
   @override
   String get themeDark => 'Gelap';

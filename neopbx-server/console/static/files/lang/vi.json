@@ -5265,9 +5265,37 @@
       "star": "Dấu sao"
     },
     "recent": {
+      "add_contact": "Thêm vào danh bạ",
+      "contacts_denied": "Hãy cấp quyền danh bạ trong cài đặt điện thoại để lưu số này.",
+      "copy_number": "Sao chép số",
+      "earpiece": "Loa trong",
+      "empty_incoming": "Không có cuộc gọi đến.",
+      "empty_missed": "Không có cuộc gọi nhỡ.",
+      "empty_outgoing": "Không có cuộc gọi đi.",
       "empty_text": "Các cuộc gọi bạn thực hiện và nhận trên bất kỳ thiết bị nào sẽ hiện ở đây.",
       "empty_title": "Chưa có cuộc gọi",
-      "open_dial_pad": "Mở bàn phím số"
+      "fact_call": "Cuộc gọi",
+      "fact_quality": "Chất lượng",
+      "fact_queue": "Hàng đợi",
+      "kind_incoming": "Gọi đến, {number}",
+      "kind_incoming_line": "Gọi đến qua {line}",
+      "kind_missed": "Gọi nhỡ, {number}",
+      "kind_outgoing": "Gọi đi, {number}",
+      "load_more": "Tải thêm",
+      "no_extension": "Tài khoản của bạn chưa có số máy lẻ.",
+      "open_dial_pad": "Mở bàn phím số",
+      "pause": "Tạm dừng",
+      "position": "Vị trí",
+      "quality_fair": "Trung bình",
+      "quality_good": "Tốt",
+      "quality_poor": "Kém",
+      "quality_reason_jitter": "Kết nối không ổn định",
+      "quality_reason_latency": "Độ trễ cao",
+      "quality_reason_no_audio": "Mất âm thanh",
+      "quality_reason_packet_loss": "Mất gói tin",
+      "recording_forbidden": "Bạn không thể nghe bản ghi trên máy chủ này.",
+      "recording_processing": "Đang chuẩn bị bản ghi.",
+      "saved_contact": "Đã lưu vào danh bạ"
     },
     "settings": {
       "about": "Giới thiệu",
@@ -5316,12 +5344,27 @@
     "tabs": {
       "chat": "Trò chuyện",
       "recent": "Gần đây",
+      "recent_count": "Gần đây ({count})",
+      "recent_missed_label": "Gần đây, {count} cuộc gọi nhỡ",
       "team": "Nhóm",
       "voicemail": "Hộp thư thoại"
     },
     "team": {
+      "department_extension": "{department}, máy lẻ {number}",
       "empty_text": "Đồng nghiệp và trạng thái của họ sẽ hiện ở đây.",
-      "empty_title": "Không có đồng nghiệp để hiển thị"
+      "empty_title": "Không có đồng nghiệp để hiển thị",
+      "extension_line": "Máy lẻ {number}",
+      "favourite": "Yêu thích",
+      "favourite_failed": "Không thể lưu mục yêu thích. Hãy thử lại.",
+      "favourites_only": "Chỉ hiện mục yêu thích",
+      "nobody_matches": "Không có ai trong nhóm khớp.",
+      "numbers": "Số điện thoại",
+      "queue_break": "Đang nghỉ",
+      "queue_none_waiting": "Không có ai đang chờ",
+      "queue_waiting": "{count} đang chờ",
+      "queues_summary": "{active} / {total} đang hoạt động",
+      "search": "Tìm trong nhóm",
+      "status_note": "Trạng thái"
     },
     "voicemail": {
       "empty_text": "Tin nhắn cho bạn và các hộp thư bạn được nghe sẽ hiện ở đây.",

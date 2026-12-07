@@ -5265,9 +5265,37 @@
       "star": "Stjerne"
     },
     "recent": {
+      "add_contact": "Legg til i kontakter",
+      "contacts_denied": "Tillat kontakter i telefonens innstillinger for å lagre dette nummeret.",
+      "copy_number": "Kopier nummer",
+      "earpiece": "Ørestykke",
+      "empty_incoming": "Ingen innkommende samtaler.",
+      "empty_missed": "Ingen tapte samtaler.",
+      "empty_outgoing": "Ingen utgående samtaler.",
       "empty_text": "Anrop du ringer og tar imot på enhetene dine, vises her.",
       "empty_title": "Ingen anrop ennå",
-      "open_dial_pad": "Åpne tastaturet"
+      "fact_call": "Samtale",
+      "fact_quality": "Kvalitet",
+      "fact_queue": "Kø",
+      "kind_incoming": "Innkommende, {number}",
+      "kind_incoming_line": "Innkommende på {line}",
+      "kind_missed": "Tapt, {number}",
+      "kind_outgoing": "Utgående, {number}",
+      "load_more": "Last flere",
+      "no_extension": "Kontoen din har ikke noe internnummer ennå.",
+      "open_dial_pad": "Åpne tastaturet",
+      "pause": "Pause",
+      "position": "Posisjon",
+      "quality_fair": "Middels",
+      "quality_good": "God",
+      "quality_poor": "Svak",
+      "quality_reason_jitter": "Ustabil tilkobling",
+      "quality_reason_latency": "Høy forsinkelse",
+      "quality_reason_no_audio": "Mistet lyd",
+      "quality_reason_packet_loss": "Pakketap",
+      "recording_forbidden": "Du kan ikke høre på opptak på denne serveren.",
+      "recording_processing": "Opptaket klargjøres.",
+      "saved_contact": "Lagret i kontakter"
     },
     "settings": {
       "about": "Om",
@@ -5316,12 +5344,27 @@
     "tabs": {
       "chat": "Chat",
       "recent": "Siste",
+      "recent_count": "Nylige ({count})",
+      "recent_missed_label": "Nylige, {count} tapte",
       "team": "Team",
       "voicemail": "Talepost"
     },
     "team": {
+      "department_extension": "{department}, internnummer {number}",
       "empty_text": "Kollegene dine og statusen deres vises her.",
-      "empty_title": "Ingen kolleger å vise"
+      "empty_title": "Ingen kolleger å vise",
+      "extension_line": "Internnummer {number}",
+      "favourite": "Favoritt",
+      "favourite_failed": "Kunne ikke lagre favoritten. Prøv igjen.",
+      "favourites_only": "Vis bare favoritter",
+      "nobody_matches": "Ingen i teamet samsvarer.",
+      "numbers": "Numre",
+      "queue_break": "På pause",
+      "queue_none_waiting": "Ingen venter",
+      "queue_waiting": "{count} venter",
+      "queues_summary": "{active} av {total} aktive",
+      "search": "Søk i teamet",
+      "status_note": "Status"
     },
     "voicemail": {
       "empty_text": "Meldinger til deg og postkassene du kan lytte til, vises her.",

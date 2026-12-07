@@ -5265,9 +5265,37 @@
       "star": "Зірочка"
     },
     "recent": {
+      "add_contact": "Додати до контактів",
+      "contacts_denied": "Дозвольте доступ до контактів у налаштуваннях телефона, щоб зберегти цей номер.",
+      "copy_number": "Скопіювати номер",
+      "earpiece": "Слухавка",
+      "empty_incoming": "Немає вхідних викликів.",
+      "empty_missed": "Немає пропущених викликів.",
+      "empty_outgoing": "Немає вихідних викликів.",
       "empty_text": "Тут з’являються дзвінки, які ти робиш і приймаєш на будь-якому своєму пристрої.",
       "empty_title": "Ще немає дзвінків",
-      "open_dial_pad": "Відкрити клавіатуру"
+      "fact_call": "Виклик",
+      "fact_quality": "Якість",
+      "fact_queue": "Черга",
+      "kind_incoming": "Вхідний, {number}",
+      "kind_incoming_line": "Вхідний на {line}",
+      "kind_missed": "Пропущений, {number}",
+      "kind_outgoing": "Вихідний, {number}",
+      "load_more": "Завантажити ще",
+      "no_extension": "Ваш обліковий запис ще не має внутрішнього номера.",
+      "open_dial_pad": "Відкрити клавіатуру",
+      "pause": "Пауза",
+      "position": "Позиція",
+      "quality_fair": "Задовільна",
+      "quality_good": "Хороша",
+      "quality_poor": "Слабка",
+      "quality_reason_jitter": "Нестабільне з'єднання",
+      "quality_reason_latency": "Велика затримка",
+      "quality_reason_no_audio": "Втрата звуку",
+      "quality_reason_packet_loss": "Втрата пакетів",
+      "recording_forbidden": "Ви не можете прослуховувати записи на цьому сервері.",
+      "recording_processing": "Запис готується.",
+      "saved_contact": "Збережено в контактах"
     },
     "settings": {
       "about": "Про застосунок",
@@ -5316,12 +5344,27 @@
     "tabs": {
       "chat": "Чат",
       "recent": "Останні",
+      "recent_count": "Останні ({count})",
+      "recent_missed_label": "Останні, {count} пропущених",
       "team": "Команда",
       "voicemail": "Голосова пошта"
     },
     "team": {
+      "department_extension": "{department}, внутрішній {number}",
       "empty_text": "Тут з’являються твої колеги та їхній статус.",
-      "empty_title": "Немає колег для показу"
+      "empty_title": "Немає колег для показу",
+      "extension_line": "Внутрішній {number}",
+      "favourite": "Обраний",
+      "favourite_failed": "Не вдалося зберегти обране. Спробуйте ще раз.",
+      "favourites_only": "Показувати лише обраних",
+      "nobody_matches": "У команді нікого не знайдено.",
+      "numbers": "Номери",
+      "queue_break": "На перерві",
+      "queue_none_waiting": "Ніхто не чекає",
+      "queue_waiting": "{count} очікує",
+      "queues_summary": "{active} з {total} активні",
+      "search": "Пошук у команді",
+      "status_note": "Статус"
     },
     "voicemail": {
       "empty_text": "Тут з’являються повідомлення для тебе та скриньки, які ти можеш слухати.",

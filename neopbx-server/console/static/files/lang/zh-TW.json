@@ -5265,9 +5265,37 @@
       "star": "星號"
     },
     "recent": {
+      "add_contact": "加入聯絡人",
+      "contacts_denied": "請在手機設定中允許存取聯絡人以儲存此號碼。",
+      "copy_number": "複製號碼",
+      "earpiece": "聽筒",
+      "empty_incoming": "沒有來電。",
+      "empty_missed": "沒有未接來電。",
+      "empty_outgoing": "沒有去電。",
       "empty_text": "你在任何裝置上撥打和接聽的電話都會顯示在這裡。",
       "empty_title": "還沒有通話",
-      "open_dial_pad": "開啟撥號鍵盤"
+      "fact_call": "通話",
+      "fact_quality": "品質",
+      "fact_queue": "佇列",
+      "kind_incoming": "來電，{number}",
+      "kind_incoming_line": "經由 {line} 來電",
+      "kind_missed": "未接，{number}",
+      "kind_outgoing": "去電，{number}",
+      "load_more": "載入更多",
+      "no_extension": "你的帳號還沒有分機號碼。",
+      "open_dial_pad": "開啟撥號鍵盤",
+      "pause": "暫停",
+      "position": "位置",
+      "quality_fair": "普通",
+      "quality_good": "良好",
+      "quality_poor": "較差",
+      "quality_reason_jitter": "連線不穩",
+      "quality_reason_latency": "延遲過高",
+      "quality_reason_no_audio": "音訊中斷",
+      "quality_reason_packet_loss": "封包遺失",
+      "recording_forbidden": "你無法在此伺服器上收聽錄音。",
+      "recording_processing": "正在準備錄音。",
+      "saved_contact": "已儲存到聯絡人"
     },
     "settings": {
       "about": "關於",
@@ -5316,12 +5344,27 @@
     "tabs": {
       "chat": "聊天",
       "recent": "最近",
+      "recent_count": "最近 ({count})",
+      "recent_missed_label": "最近，{count} 通未接來電",
       "team": "團隊",
       "voicemail": "語音信箱"
     },
     "team": {
+      "department_extension": "{department}，分機 {number}",
       "empty_text": "你的同事及其狀態會顯示在這裡。",
-      "empty_title": "沒有可顯示的同事"
+      "empty_title": "沒有可顯示的同事",
+      "extension_line": "分機 {number}",
+      "favourite": "最愛",
+      "favourite_failed": "無法儲存最愛。請重試。",
+      "favourites_only": "僅顯示最愛",
+      "nobody_matches": "團隊中沒有符合的項目。",
+      "numbers": "號碼",
+      "queue_break": "休息中",
+      "queue_none_waiting": "無人等待",
+      "queue_waiting": "{count} 人等待",
+      "queues_summary": "{active}/{total} 已啟用",
+      "search": "搜尋團隊",
+      "status_note": "狀態"
     },
     "voicemail": {
       "empty_text": "給你的留言和你可以收聽的信箱會顯示在這裡。",

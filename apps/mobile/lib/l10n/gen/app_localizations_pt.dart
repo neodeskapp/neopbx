@@ -238,10 +238,25 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commonContinue => 'Continuar';
 
   @override
+  String get commonCopied => 'Copiado para a área de transferência';
+
+  @override
   String get commonDone => 'Concluído';
 
   @override
   String get commonNobodyMatches => 'Ninguém corresponde.';
+
+  @override
+  String get commonRefresh => 'Atualizar';
+
+  @override
+  String get commonRetry => 'Tentar novamente';
+
+  @override
+  String get commonToday => 'Hoje';
+
+  @override
+  String get commonYesterday => 'Ontem';
 
   @override
   String get decline => 'Recusar';
@@ -303,13 +318,230 @@ class AppLocalizationsPt extends AppLocalizations {
   String get password => 'Palavra-passe';
 
   @override
+  String get queuesActionFailed => 'Não funcionou. Tente novamente.';
+
+  @override
+  String get queuesEndBreak => 'Terminar pausa';
+
+  @override
+  String get queuesLogInAll => 'Iniciar em todas';
+
+  @override
+  String get queuesLogOutAll => 'Terminar em todas';
+
+  @override
+  String get queuesLoggedIn => 'Com sessão iniciada';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Sessão iniciada em $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Não foi possível carregar as suas filas.';
+
+  @override
+  String get queuesOnBreakSince => 'Em pausa desde';
+
+  @override
+  String get queuesStateAvailable => 'Livre';
+
+  @override
+  String get queuesStateBusy => 'Em chamada';
+
+  @override
+  String get queuesStateLoggedOut => 'Sem sessão';
+
+  @override
+  String get queuesStateOnBreak => 'Em pausa';
+
+  @override
+  String get queuesStateRinging => 'A tocar';
+
+  @override
+  String get queuesStateWrapUp => 'Pós-atendimento';
+
+  @override
+  String get queuesTakeBreak => 'Fazer uma pausa';
+
+  @override
+  String get queuesTitle => 'As minhas filas';
+
+  @override
+  String get recentAddContact => 'Adicionar aos contatos';
+
+  @override
+  String get recentAll => 'Todas';
+
+  @override
+  String get recentCallBack => 'Ligar de volta';
+
+  @override
+  String get recentContactsDenied =>
+      'Permita o acesso aos contatos nas definições do telefone para guardar este número.';
+
+  @override
+  String get recentCopyNumber => 'Copiar número';
+
+  @override
+  String get recentDetailFailed => 'Não foi possível carregar os detalhes da chamada.';
+
+  @override
+  String get recentEarpiece => 'Auscultador';
+
+  @override
+  String get recentElsewhere => 'Atendida por outra pessoa';
+
+  @override
+  String get recentEmptyIncoming => 'Sem chamadas recebidas.';
+
+  @override
+  String get recentEmptyMissed => 'Sem chamadas perdidas.';
+
+  @override
+  String get recentEmptyOutgoing => 'Sem chamadas efetuadas.';
+
+  @override
   String get recentEmptyText => 'As chamadas que fazes e atendes em qualquer dos teus dispositivos aparecem aqui.';
 
   @override
   String get recentEmptyTitle => 'Ainda sem chamadas';
 
   @override
+  String get recentFactCall => 'Chamada';
+
+  @override
+  String get recentFactDevice => 'Dispositivo';
+
+  @override
+  String get recentFactLength => 'Duração';
+
+  @override
+  String get recentFactLine => 'Linha';
+
+  @override
+  String get recentFactQuality => 'Qualidade';
+
+  @override
+  String get recentFactQueue => 'Fila';
+
+  @override
+  String get recentFactWhen => 'Quando';
+
+  @override
+  String get recentHiddenNumber => 'Número oculto';
+
+  @override
+  String get recentIncoming => 'Recebida';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Recebida, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Recebida em $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Perdida, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Efetuada, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Não foi possível carregar as chamadas.';
+
+  @override
+  String get recentLoadMore => 'Carregar mais';
+
+  @override
+  String get recentMissed => 'Perdida';
+
+  @override
+  String get recentNoExtension => 'A sua conta ainda não tem extensão.';
+
+  @override
   String get recentOpenDialPad => 'Abrir o teclado';
+
+  @override
+  String get recentOutgoing => 'Efetuada';
+
+  @override
+  String get recentPause => 'Pausar';
+
+  @override
+  String get recentPlay => 'Reproduzir';
+
+  @override
+  String get recentPlayerFailed => 'Não foi possível tocar o áudio.';
+
+  @override
+  String get recentPosition => 'Posição';
+
+  @override
+  String get recentQualityFair => 'Razoável';
+
+  @override
+  String get recentQualityGood => 'Boa';
+
+  @override
+  String get recentQualityPoor => 'Fraca';
+
+  @override
+  String get recentQualityReasonJitter => 'Ligação instável';
+
+  @override
+  String get recentQualityReasonLatency => 'Atraso elevado';
+
+  @override
+  String get recentQualityReasonNoAudio => 'Áudio perdido';
+
+  @override
+  String get recentQualityReasonPacketLoss => 'Perda de pacotes';
+
+  @override
+  String get recentRecordingForbidden => 'Não pode ouvir gravações neste servidor.';
+
+  @override
+  String get recentRecordingProcessing => 'A gravação está a ser preparada.';
+
+  @override
+  String get recentRecordingTitle => 'Gravação';
+
+  @override
+  String get recentSavedContact => 'Guardado nos contatos';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Interlocutor $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Resumo';
+
+  @override
+  String get recentTranscribe => 'Transcrever';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Não foi possível carregar a transcrição.';
+
+  @override
+  String get recentTranscriptNone => 'Não há transcrição.';
+
+  @override
+  String get recentTranscriptPending => 'A transcrição está a ser feita.';
+
+  @override
+  String get recentTranscriptSilent => 'Ninguém falou.';
+
+  @override
+  String get recentTranscriptTitle => 'Transcrição';
 
   @override
   String get record => 'Gravar';
@@ -471,16 +703,109 @@ class AppLocalizationsPt extends AppLocalizations {
   String get tabsRecent => 'Recentes';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Recentes ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Recentes, $count perdidas';
+  }
+
+  @override
   String get tabsTeam => 'Equipa';
 
   @override
   String get tabsVoicemail => 'Correio de voz';
 
   @override
+  String get teamAllDepartments => 'Todos os departamentos';
+
+  @override
+  String get teamChatAction => 'Chat';
+
+  @override
+  String get teamDepartment => 'Departamento';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, extensão $number';
+  }
+
+  @override
   String get teamEmptyText => 'Os teus colegas e o estado deles aparecem aqui.';
 
   @override
   String get teamEmptyTitle => 'Sem colegas para mostrar';
+
+  @override
+  String get teamEveryone => 'Todos';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Extensão $number';
+  }
+
+  @override
+  String get teamFavourite => 'Favorito';
+
+  @override
+  String get teamFavouriteFailed => 'Não foi possível guardar o favorito. Tente novamente.';
+
+  @override
+  String get teamFavourites => 'Favoritos';
+
+  @override
+  String get teamFavouritesOnly => 'Mostrar apenas favoritos';
+
+  @override
+  String get teamLoadFailed => 'Não foi possível carregar os colegas.';
+
+  @override
+  String get teamNobodyMatches => 'Ninguém na equipa corresponde.';
+
+  @override
+  String get teamNumbers => 'Números';
+
+  @override
+  String get teamPresenceOffline => 'Offline';
+
+  @override
+  String get teamPresenceOnCall => 'Em chamada';
+
+  @override
+  String get teamPresenceOnHold => 'Em espera';
+
+  @override
+  String get teamPresenceRinging => 'A tocar';
+
+  @override
+  String get teamQueueBreak => 'Em pausa';
+
+  @override
+  String get teamQueueNoneWaiting => 'Ninguém em espera';
+
+  @override
+  String teamQueueWaiting(String count) {
+    return '$count em espera';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active de $total ativas';
+  }
+
+  @override
+  String get teamSearch => 'Pesquisar na equipa';
+
+  @override
+  String get teamStatusCustom1 => 'Almoço';
+
+  @override
+  String get teamStatusCustom2 => 'Viagem de trabalho';
+
+  @override
+  String get teamStatusNote => 'Estado';
 
   @override
   String get themeDark => 'Escuro';

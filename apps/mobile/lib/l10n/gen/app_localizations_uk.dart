@@ -238,10 +238,25 @@ class AppLocalizationsUk extends AppLocalizations {
   String get commonContinue => 'Далі';
 
   @override
+  String get commonCopied => 'Скопійовано в буфер обміну';
+
+  @override
   String get commonDone => 'Готово';
 
   @override
   String get commonNobodyMatches => 'Нікого не знайдено.';
+
+  @override
+  String get commonRefresh => 'Оновити';
+
+  @override
+  String get commonRetry => 'Спробувати ще раз';
+
+  @override
+  String get commonToday => 'Сьогодні';
+
+  @override
+  String get commonYesterday => 'Учора';
 
   @override
   String get decline => 'Відхилити';
@@ -303,13 +318,229 @@ class AppLocalizationsUk extends AppLocalizations {
   String get password => 'Пароль';
 
   @override
+  String get queuesActionFailed => 'Не вдалося. Спробуйте ще раз.';
+
+  @override
+  String get queuesEndBreak => 'Завершити перерву';
+
+  @override
+  String get queuesLogInAll => 'Увійти в усі';
+
+  @override
+  String get queuesLogOutAll => 'Вийти з усіх';
+
+  @override
+  String get queuesLoggedIn => 'Увійшов';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Увійшов у $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Не вдалося завантажити ваші черги.';
+
+  @override
+  String get queuesOnBreakSince => 'Перерва з';
+
+  @override
+  String get queuesStateAvailable => 'Вільний';
+
+  @override
+  String get queuesStateBusy => 'Розмовляє';
+
+  @override
+  String get queuesStateLoggedOut => 'Вийшов';
+
+  @override
+  String get queuesStateOnBreak => 'На перерві';
+
+  @override
+  String get queuesStateRinging => 'Дзвонить';
+
+  @override
+  String get queuesStateWrapUp => 'Обробка після дзвінка';
+
+  @override
+  String get queuesTakeBreak => 'Зробити перерву';
+
+  @override
+  String get queuesTitle => 'Мої черги';
+
+  @override
+  String get recentAddContact => 'Додати до контактів';
+
+  @override
+  String get recentAll => 'Усі';
+
+  @override
+  String get recentCallBack => 'Передзвонити';
+
+  @override
+  String get recentContactsDenied => 'Дозвольте доступ до контактів у налаштуваннях телефона, щоб зберегти цей номер.';
+
+  @override
+  String get recentCopyNumber => 'Скопіювати номер';
+
+  @override
+  String get recentDetailFailed => 'Не вдалося завантажити подробиці дзвінка.';
+
+  @override
+  String get recentEarpiece => 'Слухавка';
+
+  @override
+  String get recentElsewhere => 'Відповів хтось інший';
+
+  @override
+  String get recentEmptyIncoming => 'Немає вхідних викликів.';
+
+  @override
+  String get recentEmptyMissed => 'Немає пропущених викликів.';
+
+  @override
+  String get recentEmptyOutgoing => 'Немає вихідних викликів.';
+
+  @override
   String get recentEmptyText => 'Тут з’являються дзвінки, які ти робиш і приймаєш на будь-якому своєму пристрої.';
 
   @override
   String get recentEmptyTitle => 'Ще немає дзвінків';
 
   @override
+  String get recentFactCall => 'Виклик';
+
+  @override
+  String get recentFactDevice => 'Пристрій';
+
+  @override
+  String get recentFactLength => 'Тривалість';
+
+  @override
+  String get recentFactLine => 'Лінія';
+
+  @override
+  String get recentFactQuality => 'Якість';
+
+  @override
+  String get recentFactQueue => 'Черга';
+
+  @override
+  String get recentFactWhen => 'Коли';
+
+  @override
+  String get recentHiddenNumber => 'Прихований номер';
+
+  @override
+  String get recentIncoming => 'Вхідний';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Вхідний, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Вхідний на $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Пропущений, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Вихідний, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Не вдалося завантажити дзвінки.';
+
+  @override
+  String get recentLoadMore => 'Завантажити ще';
+
+  @override
+  String get recentMissed => 'Пропущений';
+
+  @override
+  String get recentNoExtension => 'Ваш обліковий запис ще не має внутрішнього номера.';
+
+  @override
   String get recentOpenDialPad => 'Відкрити клавіатуру';
+
+  @override
+  String get recentOutgoing => 'Вихідний';
+
+  @override
+  String get recentPause => 'Пауза';
+
+  @override
+  String get recentPlay => 'Відтворити';
+
+  @override
+  String get recentPlayerFailed => 'Не вдалося відтворити звук.';
+
+  @override
+  String get recentPosition => 'Позиція';
+
+  @override
+  String get recentQualityFair => 'Задовільна';
+
+  @override
+  String get recentQualityGood => 'Хороша';
+
+  @override
+  String get recentQualityPoor => 'Слабка';
+
+  @override
+  String get recentQualityReasonJitter => 'Нестабільне з\'єднання';
+
+  @override
+  String get recentQualityReasonLatency => 'Велика затримка';
+
+  @override
+  String get recentQualityReasonNoAudio => 'Втрата звуку';
+
+  @override
+  String get recentQualityReasonPacketLoss => 'Втрата пакетів';
+
+  @override
+  String get recentRecordingForbidden => 'Ви не можете прослуховувати записи на цьому сервері.';
+
+  @override
+  String get recentRecordingProcessing => 'Запис готується.';
+
+  @override
+  String get recentRecordingTitle => 'Запис';
+
+  @override
+  String get recentSavedContact => 'Збережено в контактах';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Мовець $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Підсумок';
+
+  @override
+  String get recentTranscribe => 'Транскрибувати';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Не вдалося завантажити транскрипцію.';
+
+  @override
+  String get recentTranscriptNone => 'Транскрипції немає.';
+
+  @override
+  String get recentTranscriptPending => 'Транскрипція створюється.';
+
+  @override
+  String get recentTranscriptSilent => 'Ніхто нічого не сказав.';
+
+  @override
+  String get recentTranscriptTitle => 'Транскрипція';
 
   @override
   String get record => 'Записати';
@@ -470,16 +701,109 @@ class AppLocalizationsUk extends AppLocalizations {
   String get tabsRecent => 'Останні';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Останні ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Останні, $count пропущених';
+  }
+
+  @override
   String get tabsTeam => 'Команда';
 
   @override
   String get tabsVoicemail => 'Голосова пошта';
 
   @override
+  String get teamAllDepartments => 'Усі відділи';
+
+  @override
+  String get teamChatAction => 'Чат';
+
+  @override
+  String get teamDepartment => 'Відділ';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, внутрішній $number';
+  }
+
+  @override
   String get teamEmptyText => 'Тут з’являються твої колеги та їхній статус.';
 
   @override
   String get teamEmptyTitle => 'Немає колег для показу';
+
+  @override
+  String get teamEveryone => 'Усі';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Внутрішній $number';
+  }
+
+  @override
+  String get teamFavourite => 'Обраний';
+
+  @override
+  String get teamFavouriteFailed => 'Не вдалося зберегти обране. Спробуйте ще раз.';
+
+  @override
+  String get teamFavourites => 'Обрані';
+
+  @override
+  String get teamFavouritesOnly => 'Показувати лише обраних';
+
+  @override
+  String get teamLoadFailed => 'Не вдалося завантажити колег.';
+
+  @override
+  String get teamNobodyMatches => 'У команді нікого не знайдено.';
+
+  @override
+  String get teamNumbers => 'Номери';
+
+  @override
+  String get teamPresenceOffline => 'Не в мережі';
+
+  @override
+  String get teamPresenceOnCall => 'На дзвінку';
+
+  @override
+  String get teamPresenceOnHold => 'На утриманні';
+
+  @override
+  String get teamPresenceRinging => 'Дзвонить';
+
+  @override
+  String get teamQueueBreak => 'На перерві';
+
+  @override
+  String get teamQueueNoneWaiting => 'Ніхто не чекає';
+
+  @override
+  String teamQueueWaiting(String count) {
+    return '$count очікує';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active з $total активні';
+  }
+
+  @override
+  String get teamSearch => 'Пошук у команді';
+
+  @override
+  String get teamStatusCustom1 => 'Обід';
+
+  @override
+  String get teamStatusCustom2 => 'Відрядження';
+
+  @override
+  String get teamStatusNote => 'Статус';
 
   @override
   String get themeDark => 'Темна';

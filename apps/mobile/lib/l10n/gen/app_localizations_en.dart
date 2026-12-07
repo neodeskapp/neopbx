@@ -238,10 +238,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonContinue => 'Continue';
 
   @override
+  String get commonCopied => 'Copied to clipboard';
+
+  @override
   String get commonDone => 'Done';
 
   @override
   String get commonNobodyMatches => 'Nobody matches.';
+
+  @override
+  String get commonRefresh => 'Refresh';
+
+  @override
+  String get commonRetry => 'Try again';
+
+  @override
+  String get commonToday => 'Today';
+
+  @override
+  String get commonYesterday => 'Yesterday';
 
   @override
   String get decline => 'Decline';
@@ -303,13 +318,229 @@ class AppLocalizationsEn extends AppLocalizations {
   String get password => 'Password';
 
   @override
+  String get queuesActionFailed => 'That did not work. Try again.';
+
+  @override
+  String get queuesEndBreak => 'End break';
+
+  @override
+  String get queuesLogInAll => 'Log into all';
+
+  @override
+  String get queuesLogOutAll => 'Log out of all';
+
+  @override
+  String get queuesLoggedIn => 'Logged in';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Logged into $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Your queues could not be loaded.';
+
+  @override
+  String get queuesOnBreakSince => 'On a break since';
+
+  @override
+  String get queuesStateAvailable => 'Free';
+
+  @override
+  String get queuesStateBusy => 'On a call';
+
+  @override
+  String get queuesStateLoggedOut => 'Logged out';
+
+  @override
+  String get queuesStateOnBreak => 'On a break';
+
+  @override
+  String get queuesStateRinging => 'Ringing';
+
+  @override
+  String get queuesStateWrapUp => 'Wrapping up';
+
+  @override
+  String get queuesTakeBreak => 'Take a break';
+
+  @override
+  String get queuesTitle => 'My queues';
+
+  @override
+  String get recentAddContact => 'Add to contacts';
+
+  @override
+  String get recentAll => 'All';
+
+  @override
+  String get recentCallBack => 'Call back';
+
+  @override
+  String get recentContactsDenied => 'Allow contacts in the phone\'s settings to save this number.';
+
+  @override
+  String get recentCopyNumber => 'Copy number';
+
+  @override
+  String get recentDetailFailed => 'The call\'s details could not be loaded.';
+
+  @override
+  String get recentEarpiece => 'Earpiece';
+
+  @override
+  String get recentElsewhere => 'Answered by someone else';
+
+  @override
+  String get recentEmptyIncoming => 'No incoming calls.';
+
+  @override
+  String get recentEmptyMissed => 'No missed calls.';
+
+  @override
+  String get recentEmptyOutgoing => 'No outgoing calls.';
+
+  @override
   String get recentEmptyText => 'Calls you make and take on any of your devices show up here.';
 
   @override
   String get recentEmptyTitle => 'No calls yet';
 
   @override
+  String get recentFactCall => 'Call';
+
+  @override
+  String get recentFactDevice => 'Device';
+
+  @override
+  String get recentFactLength => 'Length';
+
+  @override
+  String get recentFactLine => 'Line';
+
+  @override
+  String get recentFactQuality => 'Quality';
+
+  @override
+  String get recentFactQueue => 'Queue';
+
+  @override
+  String get recentFactWhen => 'When';
+
+  @override
+  String get recentHiddenNumber => 'Hidden number';
+
+  @override
+  String get recentIncoming => 'Incoming';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Incoming, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Incoming on $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Missed, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Outgoing, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'The calls could not be loaded.';
+
+  @override
+  String get recentLoadMore => 'Load more';
+
+  @override
+  String get recentMissed => 'Missed';
+
+  @override
+  String get recentNoExtension => 'Your account has no extension yet.';
+
+  @override
   String get recentOpenDialPad => 'Open the dial pad';
+
+  @override
+  String get recentOutgoing => 'Outgoing';
+
+  @override
+  String get recentPause => 'Pause';
+
+  @override
+  String get recentPlay => 'Play';
+
+  @override
+  String get recentPlayerFailed => 'The audio could not be played.';
+
+  @override
+  String get recentPosition => 'Position';
+
+  @override
+  String get recentQualityFair => 'Fair';
+
+  @override
+  String get recentQualityGood => 'Good';
+
+  @override
+  String get recentQualityPoor => 'Poor';
+
+  @override
+  String get recentQualityReasonJitter => 'Unsteady connection';
+
+  @override
+  String get recentQualityReasonLatency => 'High delay';
+
+  @override
+  String get recentQualityReasonNoAudio => 'Lost audio';
+
+  @override
+  String get recentQualityReasonPacketLoss => 'Packet loss';
+
+  @override
+  String get recentRecordingForbidden => 'You cannot listen to recordings on this server.';
+
+  @override
+  String get recentRecordingProcessing => 'The recording is being prepared.';
+
+  @override
+  String get recentRecordingTitle => 'Recording';
+
+  @override
+  String get recentSavedContact => 'Saved to contacts';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Speaker $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Summary';
+
+  @override
+  String get recentTranscribe => 'Transcribe';
+
+  @override
+  String get recentTranscriptLoadFailed => 'The transcript could not be loaded.';
+
+  @override
+  String get recentTranscriptNone => 'There is no transcript.';
+
+  @override
+  String get recentTranscriptPending => 'The transcript is being made.';
+
+  @override
+  String get recentTranscriptSilent => 'Nobody spoke in it.';
+
+  @override
+  String get recentTranscriptTitle => 'Transcript';
 
   @override
   String get record => 'Record';
@@ -469,16 +700,109 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabsRecent => 'Recent';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Recent ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Recent, $count missed';
+  }
+
+  @override
   String get tabsTeam => 'Team';
 
   @override
   String get tabsVoicemail => 'Voicemail';
 
   @override
+  String get teamAllDepartments => 'All departments';
+
+  @override
+  String get teamChatAction => 'Chat';
+
+  @override
+  String get teamDepartment => 'Department';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, extension $number';
+  }
+
+  @override
   String get teamEmptyText => 'Your colleagues and their status show up here.';
 
   @override
   String get teamEmptyTitle => 'No colleagues to show';
+
+  @override
+  String get teamEveryone => 'Everyone';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Extension $number';
+  }
+
+  @override
+  String get teamFavourite => 'Favourite';
+
+  @override
+  String get teamFavouriteFailed => 'Could not save the favourite. Try again.';
+
+  @override
+  String get teamFavourites => 'Favourites';
+
+  @override
+  String get teamFavouritesOnly => 'Show favourites only';
+
+  @override
+  String get teamLoadFailed => 'The colleagues could not be loaded.';
+
+  @override
+  String get teamNobodyMatches => 'Nobody in the team matches.';
+
+  @override
+  String get teamNumbers => 'Numbers';
+
+  @override
+  String get teamPresenceOffline => 'Offline';
+
+  @override
+  String get teamPresenceOnCall => 'On a call';
+
+  @override
+  String get teamPresenceOnHold => 'On hold';
+
+  @override
+  String get teamPresenceRinging => 'Ringing';
+
+  @override
+  String get teamQueueBreak => 'On a break';
+
+  @override
+  String get teamQueueNoneWaiting => 'Nobody waiting';
+
+  @override
+  String teamQueueWaiting(String count) {
+    return '$count waiting';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active of $total active';
+  }
+
+  @override
+  String get teamSearch => 'Search the team';
+
+  @override
+  String get teamStatusCustom1 => 'Lunch';
+
+  @override
+  String get teamStatusCustom2 => 'Business trip';
+
+  @override
+  String get teamStatusNote => 'Status';
 
   @override
   String get themeDark => 'Dark';

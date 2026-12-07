@@ -5265,9 +5265,37 @@
       "star": "スター"
     },
     "recent": {
+      "add_contact": "連絡先に追加",
+      "contacts_denied": "この番号を保存するには、端末の設定で連絡先を許可してください。",
+      "copy_number": "番号をコピー",
+      "earpiece": "受話口",
+      "empty_incoming": "着信はありません。",
+      "empty_missed": "不在着信はありません。",
+      "empty_outgoing": "発信はありません。",
       "empty_text": "どのデバイスでかけた通話も受けた通話もここに表示されます。",
       "empty_title": "まだ通話はありません",
-      "open_dial_pad": "ダイヤルパッドを開く"
+      "fact_call": "通話",
+      "fact_quality": "品質",
+      "fact_queue": "キュー",
+      "kind_incoming": "着信、{number}",
+      "kind_incoming_line": "{line} への着信",
+      "kind_missed": "不在着信、{number}",
+      "kind_outgoing": "発信、{number}",
+      "load_more": "さらに読み込む",
+      "no_extension": "アカウントに内線番号がまだありません。",
+      "open_dial_pad": "ダイヤルパッドを開く",
+      "pause": "一時停止",
+      "position": "再生位置",
+      "quality_fair": "普通",
+      "quality_good": "良好",
+      "quality_poor": "不良",
+      "quality_reason_jitter": "不安定な接続",
+      "quality_reason_latency": "遅延が大きい",
+      "quality_reason_no_audio": "音声途切れ",
+      "quality_reason_packet_loss": "パケット損失",
+      "recording_forbidden": "このサーバーでは録音を再生できません。",
+      "recording_processing": "録音を準備しています。",
+      "saved_contact": "連絡先に保存しました"
     },
     "settings": {
       "about": "このアプリについて",
@@ -5316,12 +5344,27 @@
     "tabs": {
       "chat": "チャット",
       "recent": "履歴",
+      "recent_count": "履歴 ({count})",
+      "recent_missed_label": "履歴、不在着信 {count} 件",
       "team": "チーム",
       "voicemail": "ボイスメール"
     },
     "team": {
+      "department_extension": "{department}、内線 {number}",
       "empty_text": "同僚とそのステータスがここに表示されます。",
-      "empty_title": "表示する同僚はいません"
+      "empty_title": "表示する同僚はいません",
+      "extension_line": "内線 {number}",
+      "favourite": "お気に入り",
+      "favourite_failed": "お気に入りを保存できませんでした。もう一度お試しください。",
+      "favourites_only": "お気に入りのみ表示",
+      "nobody_matches": "一致するメンバーはいません。",
+      "numbers": "番号",
+      "queue_break": "休憩中",
+      "queue_none_waiting": "待機なし",
+      "queue_waiting": "{count} 件待機中",
+      "queues_summary": "{total} 件中 {active} 件が有効",
+      "search": "チームを検索",
+      "status_note": "ステータス"
     },
     "voicemail": {
       "empty_text": "あなた宛てのメッセージと、聞くことができるボックスがここに表示されます。",

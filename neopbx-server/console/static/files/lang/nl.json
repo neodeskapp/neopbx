@@ -5265,9 +5265,37 @@
       "star": "Ster"
     },
     "recent": {
+      "add_contact": "Toevoegen aan contacten",
+      "contacts_denied": "Geef toegang tot contacten in de telefooninstellingen om dit nummer op te slaan.",
+      "copy_number": "Nummer kopiëren",
+      "earpiece": "Oorstuk",
+      "empty_incoming": "Geen inkomende gesprekken.",
+      "empty_missed": "Geen gemiste gesprekken.",
+      "empty_outgoing": "Geen uitgaande gesprekken.",
       "empty_text": "Gesprekken die je op een van je apparaten voert en aanneemt, verschijnen hier.",
       "empty_title": "Nog geen gesprekken",
-      "open_dial_pad": "Toetsenblok openen"
+      "fact_call": "Gesprek",
+      "fact_quality": "Kwaliteit",
+      "fact_queue": "Wachtrij",
+      "kind_incoming": "Inkomend, {number}",
+      "kind_incoming_line": "Inkomend op {line}",
+      "kind_missed": "Gemist, {number}",
+      "kind_outgoing": "Uitgaand, {number}",
+      "load_more": "Meer laden",
+      "no_extension": "Je account heeft nog geen toestelnummer.",
+      "open_dial_pad": "Toetsenblok openen",
+      "pause": "Pauzeren",
+      "position": "Positie",
+      "quality_fair": "Redelijk",
+      "quality_good": "Goed",
+      "quality_poor": "Zwak",
+      "quality_reason_jitter": "Onstabiele verbinding",
+      "quality_reason_latency": "Hoge vertraging",
+      "quality_reason_no_audio": "Geluid weggevallen",
+      "quality_reason_packet_loss": "Pakketverlies",
+      "recording_forbidden": "Je kunt op deze server geen opnamen beluisteren.",
+      "recording_processing": "De opname wordt voorbereid.",
+      "saved_contact": "Opgeslagen in contacten"
     },
     "settings": {
       "about": "Over",
@@ -5316,12 +5344,27 @@
     "tabs": {
       "chat": "Chat",
       "recent": "Recent",
+      "recent_count": "Recent ({count})",
+      "recent_missed_label": "Recent, {count} gemist",
       "team": "Team",
       "voicemail": "Voicemail"
     },
     "team": {
+      "department_extension": "{department}, toestel {number}",
       "empty_text": "Je collega’s en hun status verschijnen hier.",
-      "empty_title": "Geen collega’s om te tonen"
+      "empty_title": "Geen collega’s om te tonen",
+      "extension_line": "Toestel {number}",
+      "favourite": "Favoriet",
+      "favourite_failed": "De favoriet kon niet worden opgeslagen. Probeer het opnieuw.",
+      "favourites_only": "Alleen favorieten tonen",
+      "nobody_matches": "Niemand in het team komt overeen.",
+      "numbers": "Nummers",
+      "queue_break": "Op pauze",
+      "queue_none_waiting": "Niemand in de wacht",
+      "queue_waiting": "{count} in de wacht",
+      "queues_summary": "{active} van {total} actief",
+      "search": "Team doorzoeken",
+      "status_note": "Status"
     },
     "voicemail": {
       "empty_text": "Berichten voor jou en de voicemailboxen die je mag beluisteren, verschijnen hier.",

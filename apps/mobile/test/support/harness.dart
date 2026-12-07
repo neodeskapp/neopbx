@@ -7,9 +7,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/server_address.dart';
+import 'package:neopbx/core/events/live_events.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/phone_systems/phone_systems_repository.dart';
+import 'package:neopbx/core/platform/device_contacts.dart';
+import 'package:neopbx/core/platform/recording_audio.dart';
 import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/dialpad/dial_contacts.dart';
+import 'package:neopbx/features/dialpad/dial_controller.dart';
+import 'package:neopbx/features/recent/recent_providers.dart';
+import 'package:neopbx/features/recent/recent_repository.dart';
+import 'package:neopbx/features/team/team_providers.dart';
+import 'package:neopbx/features/team/team_repository.dart';
 import 'package:neopbx/l10n/l10n.dart';
 
 /// A phone system of the sample company, signed in.
@@ -60,11 +69,22 @@ Future<ProviderContainer> pumpApp(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final (prefs, secrets) = storesWith(systems ?? [fernhill()]);
   if (locale != null) prefs.values['language'] = localeTag(locale);
+  final defaults = <Override>[
+    preferencesProvider.overrideWithValue(prefs),
+    secretStoreProvider.overrideWithValue(secrets),
+    deviceContactsProvider.overrideWithValue(FakeDeviceContacts()),
+    recordingAudioPlayerProvider.overrideWithValue(FakeRecordingAudioPlayer()),
+    liveEventMessagesProvider.overrideWith((ref) => const Stream<LiveMessage>.empty()),
+    dialContactsProvider.overrideWithValue(const FakeDialContacts()),
+    recentRepositoryProvider.overrideWithValue(FakeRecentRepository.empty()),
+    teamRepositoryProvider.overrideWithValue(FakeTeamRepository.empty()),
+  ];
+  final explicit = {for (final o in overrides) o.origin};
   final container = ProviderContainer(
     retry: (count, error) => null,
     overrides: [
-      preferencesProvider.overrideWithValue(prefs),
-      secretStoreProvider.overrideWithValue(secrets),
+      for (final d in defaults)
+        if (!explicit.contains(d.origin)) d,
       ...overrides,
     ],
   );

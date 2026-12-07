@@ -5265,9 +5265,37 @@
       "star": "Gwiazdka"
     },
     "recent": {
+      "add_contact": "Dodaj do kontaktów",
+      "contacts_denied": "Zezwól na dostęp do kontaktów w ustawieniach telefonu, aby zapisać ten numer.",
+      "copy_number": "Kopiuj numer",
+      "earpiece": "Słuchawka",
+      "empty_incoming": "Brak połączeń przychodzących.",
+      "empty_missed": "Brak nieodebranych połączeń.",
+      "empty_outgoing": "Brak połączeń wychodzących.",
       "empty_text": "Tu pojawiają się połączenia wykonane i odebrane na dowolnym z twoich urządzeń.",
       "empty_title": "Jeszcze brak połączeń",
-      "open_dial_pad": "Otwórz klawiaturę"
+      "fact_call": "Połączenie",
+      "fact_quality": "Jakość",
+      "fact_queue": "Kolejka",
+      "kind_incoming": "Przychodzące, {number}",
+      "kind_incoming_line": "Przychodzące na {line}",
+      "kind_missed": "Nieodebrane, {number}",
+      "kind_outgoing": "Wychodzące, {number}",
+      "load_more": "Załaduj więcej",
+      "no_extension": "Twoje konto nie ma jeszcze numeru wewnętrznego.",
+      "open_dial_pad": "Otwórz klawiaturę",
+      "pause": "Wstrzymaj",
+      "position": "Pozycja",
+      "quality_fair": "Średnia",
+      "quality_good": "Dobra",
+      "quality_poor": "Słaba",
+      "quality_reason_jitter": "Niestabilne połączenie",
+      "quality_reason_latency": "Wysokie opóźnienie",
+      "quality_reason_no_audio": "Utracony dźwięk",
+      "quality_reason_packet_loss": "Utrata pakietów",
+      "recording_forbidden": "Nie możesz odsłuchiwać nagrań na tym serwerze.",
+      "recording_processing": "Nagranie jest przygotowywane.",
+      "saved_contact": "Zapisano w kontaktach"
     },
     "settings": {
       "about": "Informacje",
@@ -5316,12 +5344,27 @@
     "tabs": {
       "chat": "Czat",
       "recent": "Ostatnie",
+      "recent_count": "Ostatnie ({count})",
+      "recent_missed_label": "Ostatnie, {count} nieodebranych",
       "team": "Zespół",
       "voicemail": "Poczta głosowa"
     },
     "team": {
+      "department_extension": "{department}, numer wewnętrzny {number}",
       "empty_text": "Tu pojawiają się twoi współpracownicy i ich status.",
-      "empty_title": "Brak współpracowników do pokazania"
+      "empty_title": "Brak współpracowników do pokazania",
+      "extension_line": "Numer wewnętrzny {number}",
+      "favourite": "Ulubiony",
+      "favourite_failed": "Nie udało się zapisać ulubionego. Spróbuj ponownie.",
+      "favourites_only": "Pokaż tylko ulubionych",
+      "nobody_matches": "Nikt w zespole nie pasuje.",
+      "numbers": "Numery",
+      "queue_break": "Na przerwie",
+      "queue_none_waiting": "Nikt nie czeka",
+      "queue_waiting": "{count} oczekuje",
+      "queues_summary": "{active} z {total} aktywnych",
+      "search": "Szukaj w zespole",
+      "status_note": "Status"
     },
     "voicemail": {
       "empty_text": "Tu pojawiają się wiadomości dla ciebie i skrzynek, których możesz słuchać.",

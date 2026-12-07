@@ -5265,9 +5265,37 @@
       "star": "Stjerne"
     },
     "recent": {
+      "add_contact": "Tilføj til kontakter",
+      "contacts_denied": "Tillad kontakter i telefonens indstillinger for at gemme dette nummer.",
+      "copy_number": "Kopiér nummer",
+      "earpiece": "Ørestykke",
+      "empty_incoming": "Ingen indgående opkald.",
+      "empty_missed": "Ingen ubesvarede opkald.",
+      "empty_outgoing": "Ingen udgående opkald.",
       "empty_text": "Opkald, du foretager og tager på dine enheder, vises her.",
       "empty_title": "Ingen opkald endnu",
-      "open_dial_pad": "Åbn tastaturet"
+      "fact_call": "Opkald",
+      "fact_quality": "Kvalitet",
+      "fact_queue": "Kø",
+      "kind_incoming": "Indgående, {number}",
+      "kind_incoming_line": "Indgående på {line}",
+      "kind_missed": "Ubesvaret, {number}",
+      "kind_outgoing": "Udgående, {number}",
+      "load_more": "Indlæs flere",
+      "no_extension": "Din konto har ikke noget lokalnummer endnu.",
+      "open_dial_pad": "Åbn tastaturet",
+      "pause": "Pause",
+      "position": "Position",
+      "quality_fair": "Rimelig",
+      "quality_good": "God",
+      "quality_poor": "Svag",
+      "quality_reason_jitter": "Ustabil forbindelse",
+      "quality_reason_latency": "Høj forsinkelse",
+      "quality_reason_no_audio": "Mistet lyd",
+      "quality_reason_packet_loss": "Pakketab",
+      "recording_forbidden": "Du kan ikke lytte til optagelser på denne server.",
+      "recording_processing": "Optagelsen gøres klar.",
+      "saved_contact": "Gemt i kontakter"
     },
     "settings": {
       "about": "Om",
@@ -5316,12 +5344,27 @@
     "tabs": {
       "chat": "Chat",
       "recent": "Seneste",
+      "recent_count": "Seneste ({count})",
+      "recent_missed_label": "Seneste, {count} ubesvarede",
       "team": "Team",
       "voicemail": "Telefonsvarer"
     },
     "team": {
+      "department_extension": "{department}, lokalnummer {number}",
       "empty_text": "Dine kolleger og deres status vises her.",
-      "empty_title": "Ingen kolleger at vise"
+      "empty_title": "Ingen kolleger at vise",
+      "extension_line": "Lokalnummer {number}",
+      "favourite": "Favorit",
+      "favourite_failed": "Kunne ikke gemme favoritten. Prøv igen.",
+      "favourites_only": "Vis kun favoritter",
+      "nobody_matches": "Ingen på holdet matcher.",
+      "numbers": "Numre",
+      "queue_break": "På pause",
+      "queue_none_waiting": "Ingen venter",
+      "queue_waiting": "{count} venter",
+      "queues_summary": "{active} af {total} aktive",
+      "search": "Søg i holdet",
+      "status_note": "Status"
     },
     "voicemail": {
       "empty_text": "Beskeder til dig og de postkasser, du må lytte til, vises her.",

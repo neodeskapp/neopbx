@@ -5265,9 +5265,37 @@
       "star": "Étoile"
     },
     "recent": {
+      "add_contact": "Ajouter aux contacts",
+      "contacts_denied": "Autorisez les contacts dans les réglages du téléphone pour enregistrer ce numéro.",
+      "copy_number": "Copier le numéro",
+      "earpiece": "Écouteur",
+      "empty_incoming": "Aucun appel entrant.",
+      "empty_missed": "Aucun appel manqué.",
+      "empty_outgoing": "Aucun appel sortant.",
       "empty_text": "Les appels que vous passez et recevez sur vos appareils apparaissent ici.",
       "empty_title": "Pas encore d’appels",
-      "open_dial_pad": "Ouvrir le clavier"
+      "fact_call": "Appel",
+      "fact_quality": "Qualité",
+      "fact_queue": "File d'attente",
+      "kind_incoming": "Entrant, {number}",
+      "kind_incoming_line": "Entrant sur {line}",
+      "kind_missed": "Manqué, {number}",
+      "kind_outgoing": "Sortant, {number}",
+      "load_more": "Charger plus",
+      "no_extension": "Votre compte n'a pas encore de poste.",
+      "open_dial_pad": "Ouvrir le clavier",
+      "pause": "Pause",
+      "position": "Position",
+      "quality_fair": "Moyenne",
+      "quality_good": "Bonne",
+      "quality_poor": "Faible",
+      "quality_reason_jitter": "Connexion instable",
+      "quality_reason_latency": "Latence élevée",
+      "quality_reason_no_audio": "Son interrompu",
+      "quality_reason_packet_loss": "Perte de paquets",
+      "recording_forbidden": "Vous ne pouvez pas écouter les enregistrements sur ce serveur.",
+      "recording_processing": "L'enregistrement est en cours de préparation.",
+      "saved_contact": "Enregistré dans les contacts"
     },
     "settings": {
       "about": "À propos",
@@ -5316,12 +5344,27 @@
     "tabs": {
       "chat": "Chat",
       "recent": "Récents",
+      "recent_count": "Récents ({count})",
+      "recent_missed_label": "Récents, {count} manqués",
       "team": "Équipe",
       "voicemail": "Messagerie vocale"
     },
     "team": {
+      "department_extension": "{department}, poste {number}",
       "empty_text": "Vos collègues et leur statut apparaissent ici.",
-      "empty_title": "Aucun collègue à afficher"
+      "empty_title": "Aucun collègue à afficher",
+      "extension_line": "Poste {number}",
+      "favourite": "Favori",
+      "favourite_failed": "Impossible d'enregistrer le favori. Réessayez.",
+      "favourites_only": "Afficher uniquement les favoris",
+      "nobody_matches": "Personne dans l'équipe ne correspond.",
+      "numbers": "Numéros",
+      "queue_break": "En pause",
+      "queue_none_waiting": "Personne en attente",
+      "queue_waiting": "{count} en attente",
+      "queues_summary": "{active} sur {total} actives",
+      "search": "Rechercher dans l'équipe",
+      "status_note": "Statut"
     },
     "voicemail": {
       "empty_text": "Les messages pour vous et les boîtes vocales que vous pouvez écouter apparaissent ici.",

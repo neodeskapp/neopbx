@@ -238,10 +238,25 @@ class AppLocalizationsIt extends AppLocalizations {
   String get commonContinue => 'Continua';
 
   @override
+  String get commonCopied => 'Copiato negli appunti';
+
+  @override
   String get commonDone => 'Fatto';
 
   @override
   String get commonNobodyMatches => 'Nessuno corrisponde.';
+
+  @override
+  String get commonRefresh => 'Aggiorna';
+
+  @override
+  String get commonRetry => 'Riprova';
+
+  @override
+  String get commonToday => 'Oggi';
+
+  @override
+  String get commonYesterday => 'Ieri';
 
   @override
   String get decline => 'Rifiuta';
@@ -303,13 +318,229 @@ class AppLocalizationsIt extends AppLocalizations {
   String get password => 'Password';
 
   @override
+  String get queuesActionFailed => 'Non ha funzionato. Riprova.';
+
+  @override
+  String get queuesEndBreak => 'Termina pausa';
+
+  @override
+  String get queuesLogInAll => 'Connetti a tutte';
+
+  @override
+  String get queuesLogOutAll => 'Disconnetti da tutte';
+
+  @override
+  String get queuesLoggedIn => 'Connesso';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Connesso a $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Impossibile caricare le tue code.';
+
+  @override
+  String get queuesOnBreakSince => 'In pausa dalle';
+
+  @override
+  String get queuesStateAvailable => 'Libero';
+
+  @override
+  String get queuesStateBusy => 'In chiamata';
+
+  @override
+  String get queuesStateLoggedOut => 'Disconnesso';
+
+  @override
+  String get queuesStateOnBreak => 'In pausa';
+
+  @override
+  String get queuesStateRinging => 'Squilla';
+
+  @override
+  String get queuesStateWrapUp => 'Post-chiamata';
+
+  @override
+  String get queuesTakeBreak => 'Fai una pausa';
+
+  @override
+  String get queuesTitle => 'Le mie code';
+
+  @override
+  String get recentAddContact => 'Aggiungi ai contatti';
+
+  @override
+  String get recentAll => 'Tutte';
+
+  @override
+  String get recentCallBack => 'Richiama';
+
+  @override
+  String get recentContactsDenied => 'Consenti i contatti nelle impostazioni del telefono per salvare questo numero.';
+
+  @override
+  String get recentCopyNumber => 'Copia numero';
+
+  @override
+  String get recentDetailFailed => 'Non è stato possibile caricare i dettagli della chiamata.';
+
+  @override
+  String get recentEarpiece => 'Capsula';
+
+  @override
+  String get recentElsewhere => 'Risposta da un\'altra persona';
+
+  @override
+  String get recentEmptyIncoming => 'Nessuna chiamata in entrata.';
+
+  @override
+  String get recentEmptyMissed => 'Nessuna chiamata persa.';
+
+  @override
+  String get recentEmptyOutgoing => 'Nessuna chiamata in uscita.';
+
+  @override
   String get recentEmptyText => 'Qui compaiono le chiamate che fai e ricevi su qualsiasi tuo dispositivo.';
 
   @override
   String get recentEmptyTitle => 'Ancora nessuna chiamata';
 
   @override
+  String get recentFactCall => 'Chiamata';
+
+  @override
+  String get recentFactDevice => 'Dispositivo';
+
+  @override
+  String get recentFactLength => 'Durata';
+
+  @override
+  String get recentFactLine => 'Linea';
+
+  @override
+  String get recentFactQuality => 'Qualità';
+
+  @override
+  String get recentFactQueue => 'Coda';
+
+  @override
+  String get recentFactWhen => 'Quando';
+
+  @override
+  String get recentHiddenNumber => 'Numero nascosto';
+
+  @override
+  String get recentIncoming => 'In entrata';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'In entrata, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'In entrata su $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Persa, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'In uscita, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Non è stato possibile caricare le chiamate.';
+
+  @override
+  String get recentLoadMore => 'Carica altri';
+
+  @override
+  String get recentMissed => 'Persa';
+
+  @override
+  String get recentNoExtension => 'Il tuo account non ha ancora un interno.';
+
+  @override
   String get recentOpenDialPad => 'Apri il tastierino';
+
+  @override
+  String get recentOutgoing => 'In uscita';
+
+  @override
+  String get recentPause => 'Pausa';
+
+  @override
+  String get recentPlay => 'Riproduci';
+
+  @override
+  String get recentPlayerFailed => 'L\'audio non si è potuto riprodurre.';
+
+  @override
+  String get recentPosition => 'Posizione';
+
+  @override
+  String get recentQualityFair => 'Discreta';
+
+  @override
+  String get recentQualityGood => 'Buona';
+
+  @override
+  String get recentQualityPoor => 'Scarsa';
+
+  @override
+  String get recentQualityReasonJitter => 'Connessione instabile';
+
+  @override
+  String get recentQualityReasonLatency => 'Ritardo elevato';
+
+  @override
+  String get recentQualityReasonNoAudio => 'Audio assente';
+
+  @override
+  String get recentQualityReasonPacketLoss => 'Perdita di pacchetti';
+
+  @override
+  String get recentRecordingForbidden => 'Non puoi ascoltare le registrazioni su questo server.';
+
+  @override
+  String get recentRecordingProcessing => 'La registrazione è in preparazione.';
+
+  @override
+  String get recentRecordingTitle => 'Registrazione';
+
+  @override
+  String get recentSavedContact => 'Salvato nei contatti';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Interlocutore $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Riepilogo';
+
+  @override
+  String get recentTranscribe => 'Trascrivi';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Impossibile caricare la trascrizione.';
+
+  @override
+  String get recentTranscriptNone => 'Non c\'è una trascrizione.';
+
+  @override
+  String get recentTranscriptPending => 'La trascrizione è in corso.';
+
+  @override
+  String get recentTranscriptSilent => 'Nessuno ha parlato.';
+
+  @override
+  String get recentTranscriptTitle => 'Trascrizione';
 
   @override
   String get record => 'Registra';
@@ -471,16 +702,109 @@ class AppLocalizationsIt extends AppLocalizations {
   String get tabsRecent => 'Recenti';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Recenti ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Recenti, $count perse';
+  }
+
+  @override
   String get tabsTeam => 'Team';
 
   @override
   String get tabsVoicemail => 'Segreteria';
 
   @override
+  String get teamAllDepartments => 'Tutti i reparti';
+
+  @override
+  String get teamChatAction => 'Chat';
+
+  @override
+  String get teamDepartment => 'Reparto';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, interno $number';
+  }
+
+  @override
   String get teamEmptyText => 'Qui compaiono i tuoi colleghi e il loro stato.';
 
   @override
   String get teamEmptyTitle => 'Nessun collega da mostrare';
+
+  @override
+  String get teamEveryone => 'Tutti';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Interno $number';
+  }
+
+  @override
+  String get teamFavourite => 'Preferito';
+
+  @override
+  String get teamFavouriteFailed => 'Impossibile salvare il preferito. Riprova.';
+
+  @override
+  String get teamFavourites => 'Preferiti';
+
+  @override
+  String get teamFavouritesOnly => 'Mostra solo i preferiti';
+
+  @override
+  String get teamLoadFailed => 'Non è stato possibile caricare i colleghi.';
+
+  @override
+  String get teamNobodyMatches => 'Nessuno nel team corrisponde.';
+
+  @override
+  String get teamNumbers => 'Numeri';
+
+  @override
+  String get teamPresenceOffline => 'Offline';
+
+  @override
+  String get teamPresenceOnCall => 'In chiamata';
+
+  @override
+  String get teamPresenceOnHold => 'In attesa';
+
+  @override
+  String get teamPresenceRinging => 'Squilla';
+
+  @override
+  String get teamQueueBreak => 'In pausa';
+
+  @override
+  String get teamQueueNoneWaiting => 'Nessuno in attesa';
+
+  @override
+  String teamQueueWaiting(String count) {
+    return '$count in attesa';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active di $total attive';
+  }
+
+  @override
+  String get teamSearch => 'Cerca nel team';
+
+  @override
+  String get teamStatusCustom1 => 'Pranzo';
+
+  @override
+  String get teamStatusCustom2 => 'Trasferta';
+
+  @override
+  String get teamStatusNote => 'Stato';
 
   @override
   String get themeDark => 'Scuro';

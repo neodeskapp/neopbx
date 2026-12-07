@@ -5265,9 +5265,37 @@
       "star": "Stjärna"
     },
     "recent": {
+      "add_contact": "Lägg till i kontakter",
+      "contacts_denied": "Tillåt kontakter i telefonens inställningar för att spara numret.",
+      "copy_number": "Kopiera nummer",
+      "earpiece": "Hörlur",
+      "empty_incoming": "Inga inkommande samtal.",
+      "empty_missed": "Inga missade samtal.",
+      "empty_outgoing": "Inga utgående samtal.",
       "empty_text": "Samtal du ringer och tar emot på någon av dina enheter visas här.",
       "empty_title": "Inga samtal än",
-      "open_dial_pad": "Öppna knappsatsen"
+      "fact_call": "Samtal",
+      "fact_quality": "Kvalitet",
+      "fact_queue": "Kö",
+      "kind_incoming": "Inkommande, {number}",
+      "kind_incoming_line": "Inkommande på {line}",
+      "kind_missed": "Missat, {number}",
+      "kind_outgoing": "Utgående, {number}",
+      "load_more": "Ladda fler",
+      "no_extension": "Ditt konto har ingen anknytning ännu.",
+      "open_dial_pad": "Öppna knappsatsen",
+      "pause": "Pausa",
+      "position": "Position",
+      "quality_fair": "Okej",
+      "quality_good": "Bra",
+      "quality_poor": "Svag",
+      "quality_reason_jitter": "Instabil anslutning",
+      "quality_reason_latency": "Hög fördröjning",
+      "quality_reason_no_audio": "Tappat ljud",
+      "quality_reason_packet_loss": "Paketförlust",
+      "recording_forbidden": "Du kan inte lyssna på inspelningar på den här servern.",
+      "recording_processing": "Inspelningen förbereds.",
+      "saved_contact": "Sparad i kontakter"
     },
     "settings": {
       "about": "Om",
@@ -5316,12 +5344,27 @@
     "tabs": {
       "chat": "Chatt",
       "recent": "Senaste",
+      "recent_count": "Senaste ({count})",
+      "recent_missed_label": "Senaste, {count} missade",
       "team": "Team",
       "voicemail": "Röstbrevlåda"
     },
     "team": {
+      "department_extension": "{department}, anknytning {number}",
       "empty_text": "Dina kollegor och deras status visas här.",
-      "empty_title": "Inga kollegor att visa"
+      "empty_title": "Inga kollegor att visa",
+      "extension_line": "Anknytning {number}",
+      "favourite": "Favorit",
+      "favourite_failed": "Det gick inte att spara favoriten. Försök igen.",
+      "favourites_only": "Visa bara favoriter",
+      "nobody_matches": "Ingen i teamet matchar.",
+      "numbers": "Nummer",
+      "queue_break": "På rast",
+      "queue_none_waiting": "Ingen väntar",
+      "queue_waiting": "{count} väntar",
+      "queues_summary": "{active} av {total} aktiva",
+      "search": "Sök i teamet",
+      "status_note": "Status"
     },
     "voicemail": {
       "empty_text": "Meddelanden till dig och de brevlådor du får lyssna på visas här.",

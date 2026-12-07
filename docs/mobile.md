@@ -202,6 +202,44 @@ The mobile-sign-in workstream adds passkeys, the QR code and the link from the w
 the app lock: a step in `SignInFlow` and buttons on the password step, where a comment marks the
 place.
 
+## Recent calls, team, queues and dial pad matches
+
+- **Dial pad matches** (`lib/features/dialpad/real_dial_contacts.dart`, `matching.dart`):
+  `RealDialContactsRepository` merges colleagues (`GET /api/presence`), personal and company
+  phonebooks (`GET /api/phonebook`), the person's recent calls (`GET /api/calls`) and the phone's
+  own contacts (`DeviceContacts`, read only after permission is granted and never uploaded). Entries
+  are deduplicated by canonical number (colleague, phonebook, device, recent) and indexed in
+  `ContactSearchIndex` so every key press searches digits, T9 names and letters without regex work
+  in the inner loop. All phone numbers shown in the app go through `formatNumber` in
+  `lib/features/dialpad/number_format.dart`.
+- **Recent calls** (`lib/features/recent/`): `ServerRecentRepository` loads the person's own calls
+  page by page (`GET /api/calls?extension_id=...`), classifies them from the person's extension as
+  missed, incoming or outgoing, groups rows by day and refreshes on `call.ended` and `resync` live
+  events. Unseen missed calls are counted on the Recent tab using a per-system timestamp in
+  `PreferencesStore`. The call detail (`/recent/:id` on phones and narrow panes, split view on wide
+  tablet panes) reads `GET /api/calls/{id}` (including `legs[].quality` when the server sends it),
+  resolves device, line and queue names from `/api/overview`, `/api/calls/filters` and
+  `/api/me/queues`, and loads recordings (`/api/recordings`, `/api/recordings/{id}/audio`) and
+  transcripts (`/api/speech/recordings/{id}`, `POST /api/speech/recordings/{id}/transcribe`). Call
+  back always goes through `callStarterProvider`; Chat navigates to `/chat`.
+- **Team and queues** (`lib/features/team/`): `ServerTeamRepository` loads colleagues and their
+  presence (`GET /api/presence`, `GET /api/status-settings`) and keeps line states live over
+  `extension.presence` events. Only departments present on visible colleagues are shown; when
+  `GET /api/departments` returns 403 for plain users, names fall back to `GET /api/chat/people`.
+  Favourites are stored on the server in `GET`/`PUT /api/devices/{web_device_id}/keys` (kind `blf`,
+  preserving other keys) when the account has an editable web device, and fall back to
+  `PreferencesStore` on the phone when it does not. A colleague's sheet (`showPersonSheet` on phones
+  or split view on wide tablet panes) offers Call (`callStarterProvider`), Chat (`/chat`), Video
+  (`videoCallStarterProvider`, delegating to `callStarterProvider`), formatted numbers and the
+  favourite switch. When the person is an agent of one or more queues, My queues (`GET /api/me/queues`,
+  `PATCH /api/me/queues/{id}`, `GET`/`PATCH /api/me/agent`) shows waiting counts, per-queue login,
+  log in/out of all and taking or ending a break.
+- **Native channels**: `org.neopbx.app/contacts` (`lib/core/platform/device_contacts.dart`,
+  `DeviceContacts.kt`, `AppDelegate.swift`) checks permission, reads on-device contacts and saves a
+  new contact locally. `org.neopbx.app/recording_audio` (`lib/core/platform/recording_audio.dart`,
+  `RecordingAudio.kt`, `AppDelegate.swift`) plays recording WAV bytes with seeking and earpiece or
+  speaker routing.
+
 ## The fake server
 
 `tool/src/fake_server.dart` is a NeoPBX for tests, in plain Dart. It answers the routes the app

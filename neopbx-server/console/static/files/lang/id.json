@@ -5265,9 +5265,37 @@
       "star": "Bintang"
     },
     "recent": {
+      "add_contact": "Tambahkan ke kontak",
+      "contacts_denied": "Izinkan kontak di pengaturan ponsel untuk menyimpan nomor ini.",
+      "copy_number": "Salin nomor",
+      "earpiece": "Lubang suara",
+      "empty_incoming": "Tidak ada panggilan masuk.",
+      "empty_missed": "Tidak ada panggilan tak terjawab.",
+      "empty_outgoing": "Tidak ada panggilan keluar.",
       "empty_text": "Panggilan yang Anda lakukan dan terima di perangkat mana pun muncul di sini.",
       "empty_title": "Belum ada panggilan",
-      "open_dial_pad": "Buka papan tombol"
+      "fact_call": "Panggilan",
+      "fact_quality": "Kualitas",
+      "fact_queue": "Antrean",
+      "kind_incoming": "Masuk, {number}",
+      "kind_incoming_line": "Masuk di {line}",
+      "kind_missed": "Tak terjawab, {number}",
+      "kind_outgoing": "Keluar, {number}",
+      "load_more": "Muat lainnya",
+      "no_extension": "Akun Anda belum memiliki ekstensi.",
+      "open_dial_pad": "Buka papan tombol",
+      "pause": "Jeda",
+      "position": "Posisi",
+      "quality_fair": "Cukup",
+      "quality_good": "Baik",
+      "quality_poor": "Lemah",
+      "quality_reason_jitter": "Koneksi tidak stabil",
+      "quality_reason_latency": "Jeda tinggi",
+      "quality_reason_no_audio": "Audio terputus",
+      "quality_reason_packet_loss": "Kehilangan paket",
+      "recording_forbidden": "Anda tidak dapat mendengarkan rekaman di server ini.",
+      "recording_processing": "Rekaman sedang disiapkan.",
+      "saved_contact": "Disimpan ke kontak"
     },
     "settings": {
       "about": "Tentang",
@@ -5316,12 +5344,27 @@
     "tabs": {
       "chat": "Obrolan",
       "recent": "Terbaru",
+      "recent_count": "Terbaru ({count})",
+      "recent_missed_label": "Terbaru, {count} tak terjawab",
       "team": "Tim",
       "voicemail": "Pesan suara"
     },
     "team": {
+      "department_extension": "{department}, ekstensi {number}",
       "empty_text": "Rekan Anda dan status mereka muncul di sini.",
-      "empty_title": "Tidak ada rekan untuk ditampilkan"
+      "empty_title": "Tidak ada rekan untuk ditampilkan",
+      "extension_line": "Ekstensi {number}",
+      "favourite": "Favorit",
+      "favourite_failed": "Tidak dapat menyimpan favorit. Coba lagi.",
+      "favourites_only": "Tampilkan favorit saja",
+      "nobody_matches": "Tidak ada anggota tim yang cocok.",
+      "numbers": "Nomor",
+      "queue_break": "Sedang istirahat",
+      "queue_none_waiting": "Tidak ada yang menunggu",
+      "queue_waiting": "{count} menunggu",
+      "queues_summary": "{active} dari {total} aktif",
+      "search": "Cari tim",
+      "status_note": "Status"
     },
     "voicemail": {
       "empty_text": "Pesan untuk Anda dan kotak suara yang boleh Anda dengar muncul di sini.",

@@ -5265,9 +5265,37 @@
       "star": "Asterisco"
     },
     "recent": {
+      "add_contact": "Aggiungi ai contatti",
+      "contacts_denied": "Consenti i contatti nelle impostazioni del telefono per salvare questo numero.",
+      "copy_number": "Copia numero",
+      "earpiece": "Capsula",
+      "empty_incoming": "Nessuna chiamata in entrata.",
+      "empty_missed": "Nessuna chiamata persa.",
+      "empty_outgoing": "Nessuna chiamata in uscita.",
       "empty_text": "Qui compaiono le chiamate che fai e ricevi su qualsiasi tuo dispositivo.",
       "empty_title": "Ancora nessuna chiamata",
-      "open_dial_pad": "Apri il tastierino"
+      "fact_call": "Chiamata",
+      "fact_quality": "Qualità",
+      "fact_queue": "Coda",
+      "kind_incoming": "In entrata, {number}",
+      "kind_incoming_line": "In entrata su {line}",
+      "kind_missed": "Persa, {number}",
+      "kind_outgoing": "In uscita, {number}",
+      "load_more": "Carica altri",
+      "no_extension": "Il tuo account non ha ancora un interno.",
+      "open_dial_pad": "Apri il tastierino",
+      "pause": "Pausa",
+      "position": "Posizione",
+      "quality_fair": "Discreta",
+      "quality_good": "Buona",
+      "quality_poor": "Scarsa",
+      "quality_reason_jitter": "Connessione instabile",
+      "quality_reason_latency": "Ritardo elevato",
+      "quality_reason_no_audio": "Audio assente",
+      "quality_reason_packet_loss": "Perdita di pacchetti",
+      "recording_forbidden": "Non puoi ascoltare le registrazioni su questo server.",
+      "recording_processing": "La registrazione è in preparazione.",
+      "saved_contact": "Salvato nei contatti"
     },
     "settings": {
       "about": "Informazioni",
@@ -5316,12 +5344,27 @@
     "tabs": {
       "chat": "Chat",
       "recent": "Recenti",
+      "recent_count": "Recenti ({count})",
+      "recent_missed_label": "Recenti, {count} perse",
       "team": "Team",
       "voicemail": "Segreteria"
     },
     "team": {
+      "department_extension": "{department}, interno {number}",
       "empty_text": "Qui compaiono i tuoi colleghi e il loro stato.",
-      "empty_title": "Nessun collega da mostrare"
+      "empty_title": "Nessun collega da mostrare",
+      "extension_line": "Interno {number}",
+      "favourite": "Preferito",
+      "favourite_failed": "Impossibile salvare il preferito. Riprova.",
+      "favourites_only": "Mostra solo i preferiti",
+      "nobody_matches": "Nessuno nel team corrisponde.",
+      "numbers": "Numeri",
+      "queue_break": "In pausa",
+      "queue_none_waiting": "Nessuno in attesa",
+      "queue_waiting": "{count} in attesa",
+      "queues_summary": "{active} di {total} attive",
+      "search": "Cerca nel team",
+      "status_note": "Stato"
     },
     "voicemail": {
       "empty_text": "Qui compaiono i messaggi per te e le caselle che puoi ascoltare.",

@@ -238,10 +238,25 @@ class AppLocalizationsHu extends AppLocalizations {
   String get commonContinue => 'Tovább';
 
   @override
+  String get commonCopied => 'Vágólapra másolva';
+
+  @override
   String get commonDone => 'Kész';
 
   @override
   String get commonNobodyMatches => 'Senki sem egyezik.';
+
+  @override
+  String get commonRefresh => 'Frissítés';
+
+  @override
+  String get commonRetry => 'Újrapróbálás';
+
+  @override
+  String get commonToday => 'Ma';
+
+  @override
+  String get commonYesterday => 'Tegnap';
 
   @override
   String get decline => 'Elutasítás';
@@ -303,13 +318,229 @@ class AppLocalizationsHu extends AppLocalizations {
   String get password => 'Jelszó';
 
   @override
+  String get queuesActionFailed => 'Ez nem sikerült. Próbáld újra.';
+
+  @override
+  String get queuesEndBreak => 'Szünet vége';
+
+  @override
+  String get queuesLogInAll => 'Bejelentkezés mindenhova';
+
+  @override
+  String get queuesLogOutAll => 'Kijelentkezés mindenhonnan';
+
+  @override
+  String get queuesLoggedIn => 'Bejelentkezve';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Bejelentkezve ide: $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'A várólistáid nem tölthetők be.';
+
+  @override
+  String get queuesOnBreakSince => 'Szüneten ekkor óta:';
+
+  @override
+  String get queuesStateAvailable => 'Szabad';
+
+  @override
+  String get queuesStateBusy => 'Hívásban';
+
+  @override
+  String get queuesStateLoggedOut => 'Kijelentkezve';
+
+  @override
+  String get queuesStateOnBreak => 'Szüneten';
+
+  @override
+  String get queuesStateRinging => 'Cseng';
+
+  @override
+  String get queuesStateWrapUp => 'Utómunka';
+
+  @override
+  String get queuesTakeBreak => 'Szünet tartása';
+
+  @override
+  String get queuesTitle => 'Saját várólistáim';
+
+  @override
+  String get recentAddContact => 'Hozzáadás a névjegyekhez';
+
+  @override
+  String get recentAll => 'Mind';
+
+  @override
+  String get recentCallBack => 'Visszahívás';
+
+  @override
+  String get recentContactsDenied => 'Engedélyezd a névjegyeket a telefon beállításaiban a szám mentéséhez.';
+
+  @override
+  String get recentCopyNumber => 'Szám másolása';
+
+  @override
+  String get recentDetailFailed => 'A hívás részleteit nem sikerült betölteni.';
+
+  @override
+  String get recentEarpiece => 'Hallgató';
+
+  @override
+  String get recentElsewhere => 'Valaki más vette fel';
+
+  @override
+  String get recentEmptyIncoming => 'Nincs bejövő hívás.';
+
+  @override
+  String get recentEmptyMissed => 'Nincs nem fogadott hívás.';
+
+  @override
+  String get recentEmptyOutgoing => 'Nincs kimenő hívás.';
+
+  @override
   String get recentEmptyText => 'Az eszközeiden indított és fogadott hívások itt jelennek meg.';
 
   @override
   String get recentEmptyTitle => 'Még nincsenek hívások';
 
   @override
+  String get recentFactCall => 'Hívás';
+
+  @override
+  String get recentFactDevice => 'Eszköz';
+
+  @override
+  String get recentFactLength => 'Hossz';
+
+  @override
+  String get recentFactLine => 'Vonal';
+
+  @override
+  String get recentFactQuality => 'Minőség';
+
+  @override
+  String get recentFactQueue => 'Sor';
+
+  @override
+  String get recentFactWhen => 'Mikor';
+
+  @override
+  String get recentHiddenNumber => 'Rejtett szám';
+
+  @override
+  String get recentIncoming => 'Bejövő';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Bejövő, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Bejövő itt: $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Nem fogadott, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Kimenő, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'A hívásokat nem sikerült betölteni.';
+
+  @override
+  String get recentLoadMore => 'Továbbiak betöltése';
+
+  @override
+  String get recentMissed => 'Nem fogadott';
+
+  @override
+  String get recentNoExtension => 'A fiókodhoz még nincs mellék rendelve.';
+
+  @override
   String get recentOpenDialPad => 'Billentyűzet megnyitása';
+
+  @override
+  String get recentOutgoing => 'Kimenő';
+
+  @override
+  String get recentPause => 'Szünet';
+
+  @override
+  String get recentPlay => 'Lejátszás';
+
+  @override
+  String get recentPlayerFailed => 'A hangot nem lehetett lejátszani.';
+
+  @override
+  String get recentPosition => 'Pozíció';
+
+  @override
+  String get recentQualityFair => 'Közepes';
+
+  @override
+  String get recentQualityGood => 'Jó';
+
+  @override
+  String get recentQualityPoor => 'Gyenge';
+
+  @override
+  String get recentQualityReasonJitter => 'Ingadozó kapcsolat';
+
+  @override
+  String get recentQualityReasonLatency => 'Nagy késleltetés';
+
+  @override
+  String get recentQualityReasonNoAudio => 'Megszakadt hang';
+
+  @override
+  String get recentQualityReasonPacketLoss => 'Csomagvesztés';
+
+  @override
+  String get recentRecordingForbidden => 'Ezen a szerveren nem hallgathatsz meg felvételeket.';
+
+  @override
+  String get recentRecordingProcessing => 'A felvétel előkészítés alatt áll.';
+
+  @override
+  String get recentRecordingTitle => 'Felvétel';
+
+  @override
+  String get recentSavedContact => 'Mentve a névjegyekhez';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return '$channel. beszélő';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Összefoglaló';
+
+  @override
+  String get recentTranscribe => 'Átírás';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Az átiratot nem sikerült betölteni.';
+
+  @override
+  String get recentTranscriptNone => 'Nincs átirat.';
+
+  @override
+  String get recentTranscriptPending => 'Az átirat készül.';
+
+  @override
+  String get recentTranscriptSilent => 'Senki sem beszélt benne.';
+
+  @override
+  String get recentTranscriptTitle => 'Átirat';
 
   @override
   String get record => 'Felvétel';
@@ -471,16 +702,109 @@ class AppLocalizationsHu extends AppLocalizations {
   String get tabsRecent => 'Legutóbbi';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Legutóbbi ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Legutóbbi, $count nem fogadott';
+  }
+
+  @override
   String get tabsTeam => 'Csapat';
 
   @override
   String get tabsVoicemail => 'Hangposta';
 
   @override
+  String get teamAllDepartments => 'Minden osztály';
+
+  @override
+  String get teamChatAction => 'Csevegés';
+
+  @override
+  String get teamDepartment => 'Osztály';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, $number mellék';
+  }
+
+  @override
   String get teamEmptyText => 'A kollégáid és az állapotuk itt jelennek meg.';
 
   @override
   String get teamEmptyTitle => 'Nincs megjeleníthető kolléga';
+
+  @override
+  String get teamEveryone => 'Mindenki';
+
+  @override
+  String teamExtensionLine(String number) {
+    return '$number mellék';
+  }
+
+  @override
+  String get teamFavourite => 'Kedvenc';
+
+  @override
+  String get teamFavouriteFailed => 'A kedvenc mentése nem sikerült. Próbáld újra.';
+
+  @override
+  String get teamFavourites => 'Kedvencek';
+
+  @override
+  String get teamFavouritesOnly => 'Csak a kedvencek megjelenítése';
+
+  @override
+  String get teamLoadFailed => 'A kollégákat nem sikerült betölteni.';
+
+  @override
+  String get teamNobodyMatches => 'Senki sem felel meg a csapatból.';
+
+  @override
+  String get teamNumbers => 'Számok';
+
+  @override
+  String get teamPresenceOffline => 'Offline';
+
+  @override
+  String get teamPresenceOnCall => 'Hívásban';
+
+  @override
+  String get teamPresenceOnHold => 'Tartva';
+
+  @override
+  String get teamPresenceRinging => 'Csörög';
+
+  @override
+  String get teamQueueBreak => 'Szüneten';
+
+  @override
+  String get teamQueueNoneWaiting => 'Senki sem várakozik';
+
+  @override
+  String teamQueueWaiting(String count) {
+    return '$count várakozik';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active / $total aktív';
+  }
+
+  @override
+  String get teamSearch => 'Keresés a csapatban';
+
+  @override
+  String get teamStatusCustom1 => 'Ebéd';
+
+  @override
+  String get teamStatusCustom2 => 'Üzleti út';
+
+  @override
+  String get teamStatusNote => 'Állapot';
 
   @override
   String get themeDark => 'Sötét';
