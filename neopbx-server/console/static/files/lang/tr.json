@@ -3080,7 +3080,6 @@
     "settings_call_page_invalid": "https:// ile başlayan ve {number} ifadesini bir kez içeren bir web adresi yaz.",
     "settings_call_page_label": "Bir arama çaldığında bu sayfayı aç",
     "settings_call_page_title": "Gelen aramalar için sayfa",
-    "settings_change_server": "Sunucuyu değiştir…",
     "settings_hotkey": "Kısayol",
     "settings_hotkey_hint_copy": "Herhangi bir programda bir numarayı kopyala ve kısayola bas. Kısayol istemiyorsan alanı boş bırak.",
     "settings_hotkey_hint_select": "Herhangi bir programda bir numarayı seç ve kısayola bas. Kısayol istemiyorsan alanı boş bırak.",

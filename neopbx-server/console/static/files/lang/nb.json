@@ -3080,7 +3080,6 @@
     "settings_call_page_invalid": "Skriv en nettadresse som begynner med https:// og inneholder {number} én gang.",
     "settings_call_page_label": "Åpne denne siden når et anrop ringer",
     "settings_call_page_title": "Side for innkommende anrop",
-    "settings_change_server": "Bytt server…",
     "settings_hotkey": "Snarvei",
     "settings_hotkey_hint_copy": "Kopier et nummer i et hvilket som helst program og trykk på snarveien. La feltet stå tomt for ingen snarvei.",
     "settings_hotkey_hint_select": "Merk et nummer i et hvilket som helst program og trykk på snarveien. La feltet stå tomt for ingen snarvei.",

@@ -3080,7 +3080,6 @@
     "settings_call_page_invalid": "Scrivi un indirizzo web che inizia con https:// e contiene {number} una sola volta.",
     "settings_call_page_label": "Apri questa pagina quando squilla una chiamata",
     "settings_call_page_title": "Pagina per le chiamate in arrivo",
-    "settings_change_server": "Cambia server…",
     "settings_hotkey": "Scorciatoia",
     "settings_hotkey_hint_copy": "Copia un numero in qualsiasi programma e premi la scorciatoia. Lascia il campo vuoto per nessuna scorciatoia.",
     "settings_hotkey_hint_select": "Seleziona un numero in qualsiasi programma e premi la scorciatoia. Lascia il campo vuoto per nessuna scorciatoia.",

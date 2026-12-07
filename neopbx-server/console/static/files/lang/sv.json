@@ -3080,7 +3080,6 @@
     "settings_call_page_invalid": "Skriv en webbadress som börjar med https:// och innehåller {number} en gång.",
     "settings_call_page_label": "Öppna den här sidan när ett samtal ringer",
     "settings_call_page_title": "Sida för inkommande samtal",
-    "settings_change_server": "Byt server…",
     "settings_hotkey": "Kortkommando",
     "settings_hotkey_hint_copy": "Kopiera ett nummer i valfritt program och tryck på kortkommandot. Lämna fältet tomt för inget kortkommando.",
     "settings_hotkey_hint_select": "Markera ett nummer i valfritt program och tryck på kortkommandot. Lämna fältet tomt för inget kortkommando.",

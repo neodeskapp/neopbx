@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>NeoPBX</title>
+		<link rel="stylesheet" href="page.css" />
+		<script src="screen-picker.js" defer></script>
+	</head>
+	<body>
+		<main role="dialog" aria-labelledby="screen-heading">
+			<h1 id="screen-heading" data-t="desktop.screen_title"></h1>
+			<p id="screen-intro" class="facts"></p>
+			<div class="chips" role="group">
+				<button type="button" class="chip" id="filter-all" aria-pressed="true" data-t="desktop.screen_filter_all"></button>
+				<button type="button" class="chip" id="filter-screens" aria-pressed="false" data-t="desktop.screen_filter_screens"></button>
+				<button type="button" class="chip" id="filter-windows" aria-pressed="false" data-t="desktop.screen_filter_windows"></button>
+			</div>
+			<div id="screen-grid" class="screen-grid" role="radiogroup"></div>
+			<p id="screen-empty" class="facts" hidden data-t="desktop.screen_empty"></p>
+			<label id="audio-row" class="switch" hidden
+				><input type="checkbox" id="share-audio" /><span data-t="desktop.screen_audio"></span
+			></label>
+			<div class="row end">
+				<button type="button" id="cancel" data-t="desktop.settings_cancel"></button>
+				<button type="button" class="primary" id="share" disabled data-t="desktop.screen_share"></button>
+			</div>
+		</main>
+	</body>
+</html>

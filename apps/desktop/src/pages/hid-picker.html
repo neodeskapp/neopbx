@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>NeoPBX</title>
+		<link rel="stylesheet" href="page.css" />
+		<script src="hid-picker.js" defer></script>
+	</head>
+	<body>
+		<main role="dialog" aria-labelledby="hid-heading">
+			<h1 id="hid-heading" data-t="desktop.hid_title"></h1>
+			<p id="hid-intro" class="facts"></p>
+			<div id="hid-list" class="list-rows" role="radiogroup"></div>
+			<p id="hid-empty" class="facts" hidden data-t="desktop.hid_empty"></p>
+			<div class="row end">
+				<button type="button" id="cancel" data-t="desktop.settings_cancel"></button>
+				<button type="button" class="primary" id="allow" disabled data-t="desktop.hid_allow"></button>
+			</div>
+		</main>
+	</body>
+</html>

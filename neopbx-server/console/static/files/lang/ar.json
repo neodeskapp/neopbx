@@ -3080,7 +3080,6 @@
     "settings_call_page_invalid": "اكتب عنوان ويب يبدأ بـ https:// ويحتوي على {number} مرة واحدة.",
     "settings_call_page_label": "افتح هذه الصفحة عندما يرن اتصال",
     "settings_call_page_title": "صفحة للمكالمات الواردة",
-    "settings_change_server": "تغيير الخادم…",
     "settings_hotkey": "اختصار",
     "settings_hotkey_hint_copy": "انسخ رقمًا في أي برنامج واضغط الاختصار. اترك الحقل فارغًا إذا لم ترد اختصارًا.",
     "settings_hotkey_hint_select": "حدد رقمًا في أي برنامج واضغط الاختصار. اترك الحقل فارغًا إذا لم ترد اختصارًا.",

@@ -3080,7 +3080,6 @@
     "settings_call_page_invalid": "https:// で始まり、{number} を 1 回だけ含む Web アドレスを入力してください。",
     "settings_call_page_label": "着信時にこのページを開く",
     "settings_call_page_title": "着信用のページ",
-    "settings_change_server": "サーバーを変更…",
     "settings_hotkey": "ショートカット",
     "settings_hotkey_hint_copy": "任意のプログラムで番号をコピーしてショートカットを押します。ショートカットを使わない場合は空欄にします。",
     "settings_hotkey_hint_select": "任意のプログラムで番号を選択してショートカットを押します。ショートカットを使わない場合は空欄にします。",

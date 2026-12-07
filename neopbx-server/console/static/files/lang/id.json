@@ -3080,7 +3080,6 @@
     "settings_call_page_invalid": "Ketik alamat web yang diawali https:// dan berisi {number} satu kali.",
     "settings_call_page_label": "Buka halaman ini saat ada panggilan berdering",
     "settings_call_page_title": "Halaman untuk panggilan masuk",
-    "settings_change_server": "Ganti server…",
     "settings_hotkey": "Pintasan",
     "settings_hotkey_hint_copy": "Salin nomor di program apa pun lalu tekan pintasan. Biarkan kolom kosong jika tidak ingin pintasan.",
     "settings_hotkey_hint_select": "Pilih nomor di program apa pun lalu tekan pintasan. Biarkan kolom kosong jika tidak ingin pintasan.",

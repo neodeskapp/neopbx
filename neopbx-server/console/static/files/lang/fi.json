@@ -3080,7 +3080,6 @@
     "settings_call_page_invalid": "Kirjoita verkko-osoite, joka alkaa https:// ja sisältää {number} kerran.",
     "settings_call_page_label": "Avaa tämä sivu, kun puhelu soi",
     "settings_call_page_title": "Sivu saapuville puheluille",
-    "settings_change_server": "Vaihda palvelinta…",
     "settings_hotkey": "Pikanäppäin",
     "settings_hotkey_hint_copy": "Kopioi numero missä tahansa ohjelmassa ja paina pikanäppäintä. Jätä kenttä tyhjäksi, jos et halua pikanäppäintä.",
     "settings_hotkey_hint_select": "Valitse numero missä tahansa ohjelmassa ja paina pikanäppäintä. Jätä kenttä tyhjäksi, jos et halua pikanäppäintä.",

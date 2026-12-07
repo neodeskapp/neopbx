@@ -3080,7 +3080,6 @@
     "settings_call_page_invalid": "Escreva um endereço web que comece por https:// e contenha {number} uma única vez.",
     "settings_call_page_label": "Abrir esta página quando uma chamada tocar",
     "settings_call_page_title": "Página para chamadas recebidas",
-    "settings_change_server": "Mudar de servidor…",
     "settings_hotkey": "Atalho",
     "settings_hotkey_hint_copy": "Copie um número em qualquer programa e prima o atalho. Deixe o campo vazio para não ter atalho.",
     "settings_hotkey_hint_select": "Selecione um número em qualquer programa e prima o atalho. Deixe o campo vazio para não ter atalho.",

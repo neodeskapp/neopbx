@@ -3080,7 +3080,6 @@
     "settings_call_page_invalid": "ऐसा वेब पता लिखें जो https:// से शुरू हो और जिसमें {number} एक बार हो।",
     "settings_call_page_label": "कॉल आने पर यह पेज खोलें",
     "settings_call_page_title": "आने वाली कॉल के लिए पेज",
-    "settings_change_server": "सर्वर बदलें…",
     "settings_hotkey": "शॉर्टकट",
     "settings_hotkey_hint_copy": "किसी भी प्रोग्राम में नंबर कॉपी करें और शॉर्टकट दबाएँ। शॉर्टकट न चाहिए तो फ़ील्ड खाली छोड़ें।",
     "settings_hotkey_hint_select": "किसी भी प्रोग्राम में नंबर चुनें और शॉर्टकट दबाएँ। शॉर्टकट न चाहिए तो फ़ील्ड खाली छोड़ें।",
