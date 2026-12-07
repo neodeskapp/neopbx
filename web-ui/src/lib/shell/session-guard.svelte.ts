@@ -156,7 +156,7 @@ function checkExpiry(): void {
 		},
 		(err: unknown) => {
 			// A 401 is sign-in (the API client sends it there too); nothing else means signed out
-			if (err instanceof ApiError && err.status === 401) goLogin();
+			if (err instanceof ApiError && err.status === 401) goLogin(err.code);
 			else recheckLater();
 		}
 	);

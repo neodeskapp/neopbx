@@ -39,7 +39,11 @@ export interface CredentialsClient {
 }
 
 export function issueWebCallerCredentials(client?: CredentialsClient): Promise<WebCallerCredentials> {
-	return api(wrapped(WebCallerCredentials), '/api/webcaller/credentials', { method: 'POST', body: client });
+	return api(wrapped(WebCallerCredentials), '/api/webcaller/credentials', {
+		method: 'POST',
+		body: client,
+		activity: false
+	});
 }
 
 /** The body of POST /api/webcaller/quality. */
@@ -50,7 +54,11 @@ export type CallQualityReport = QualitySummary & {
 
 /** Stores a call's quality summary on the device's leg; 404 while the server has no answered call of the device that fits. */
 export function reportCallQuality(report: CallQualityReport): Promise<CallQuality> {
-	return api(wrapped(CallQuality), '/api/webcaller/quality', { method: 'POST', body: report });
+	return api(wrapped(CallQuality), '/api/webcaller/quality', {
+		method: 'POST',
+		body: report,
+		activity: false
+	});
 }
 
 /*

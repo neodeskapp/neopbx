@@ -182,6 +182,31 @@ func (s *Store) Create(ctx context.Context, accountID int64, remember, mustEnrol
 // Lookup finds the session of a cookie value. A session that ended is
 // deleted and reported as Idle or Expired.
 func (s *Store) Lookup(ctx context.Context, token string, p Policy) (Session, State, error) {
+	sess, state, err := s.read(ctx, token, p)
+	if err != nil {
+		return Session{}, None, err
+	}
+	if state != Active {
+		if sess.ID != 0 {
+			_ = s.Delete(ctx, sess.ID)
+		}
+		return Session{}, state, nil
+	}
+	return sess, Active, nil
+}
+
+// Peek finds the session of a cookie value without deleting one that
+// ended, so a socket refusal leaves the reason for the browser's next
+// HTTP request.
+func (s *Store) Peek(ctx context.Context, token string, p Policy) (Session, State, error) {
+	sess, state, err := s.read(ctx, token, p)
+	if err != nil || state != Active {
+		return Session{}, state, err
+	}
+	return sess, Active, nil
+}
+
+func (s *Store) read(ctx context.Context, token string, p Policy) (Session, State, error) {
 	if len(token) != 64 {
 		return Session{}, None, nil
 	}
@@ -203,11 +228,7 @@ func (s *Store) Lookup(ctx context.Context, token string, p Policy) (Session, St
 	case p.Idle > 0 && !sess.Remember && now.Sub(sess.LastSeenAt) >= p.Idle:
 		state = Idle
 	}
-	if state != Active {
-		_ = s.Delete(ctx, sess.ID)
-		return Session{}, state, nil
-	}
-	return sess, Active, nil
+	return sess, state, nil
 }
 
 // touchEvery is how often activity is written: more often changes

@@ -3,6 +3,7 @@ package console
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"regexp"
 	"strings"
 	"sync"
@@ -132,6 +133,24 @@ func TestIdleAbsoluteAndRememberedSessions(t *testing.T) {
 			t.Errorf("after 11 idle minutes: %d %s", a.status, a.raw)
 		}
 		long.do("GET", "/api/auth/verify", nil).want(t, 200, "a remembered session is not idle")
+
+		// Socket upgrades and a write with the session's CSRF token after
+		// the idle time refuse without losing why the session ended
+		caller := s.login("olivia", ownerPassword, "192.0.2.7")
+		callerToken := caller.token()
+		s.clock.Add(11 * time.Minute)
+		wsReq, _ := http.NewRequest("GET", "http://console.test/ws/sip", nil)
+		wsReq.RemoteAddr = "192.0.2.7:12345"
+		wsReq.AddCookie(caller.cookies["neopbx.sid"])
+		if _, reason, ok := s.srv.Auth().SessionOfSocket(wsReq); ok || reason != "signed_out" {
+			t.Errorf("idle SIP socket upgrade: ok=%v reason=%q", ok, reason)
+		}
+		if _, reason, ok := s.srv.Auth().OpenConsoleSocket(wsReq); ok || reason != "signed_out" {
+			t.Errorf("idle event socket upgrade: ok=%v reason=%q", ok, reason)
+		}
+		if a := caller.send("POST", "/api/webcaller/credentials", map[string]any{}, callerToken); a.status != 401 || a.code() != "session_idle" {
+			t.Errorf("write after idle socket refusal: %d %s", a.status, a.raw)
+		}
 
 		fresh := s.login("olivia", ownerPassword, "192.0.2.6")
 		for range 7 {
