@@ -474,7 +474,7 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| REP-01 | Call log | planned | 6 | `go:TestJournalWritesInBatchesAndKeepsTheNewestVersion`<br>`go:TestTheJournalFiltersByDepartmentAndHowACallEnded`<br>`go:TestTheSampleWeekHasEveryKindOfCallWithItsLegs`<br>`web:puts the ringing and the talk on one scale from the start`<br>`e2e:the call log filters by direction and shows a call with its timeline` | The call log page with filters, call details and the timeline of legs and segments, and its CSV export are built (calls.md); recordings, transcripts, summaries, quality and cost come with their parts. |
+| REP-01 | Call log | planned | 6 | `go:TestJournalWritesInBatchesAndKeepsTheNewestVersion`<br>`go:TestTheJournalFiltersByDepartmentAndHowACallEnded`<br>`go:TestTheSampleWeekHasEveryKindOfCallWithItsLegs`<br>`web:puts the ringing and the talk on one scale from the start`<br>`e2e:the call log filters by direction and shows a call with its timeline` | The call log page with filters, call details and the timeline of legs and segments, and its CSV export are built (calls.md); each web or app leg shows the quality its device measured (call-quality.md); recordings, transcripts, summaries and cost come with their parts. |
 | REP-02 | Inbound calls | planned | 6 | `go:TestReportsMatchTheScriptedMorning` | Inbound calls by number and calls by trunk and direction are reports (docs/reports.md); the journal does not keep the inbound rule a call took, and AI summaries come with the AI part. |
 | REP-03 | Outbound calls | planned | 6 | `go:TestReportsMatchTheScriptedMorning` | Outbound calls by rule and calls by trunk, answered and not, are reports (docs/reports.md); costs wait for call prices (REP-27). |
 | REP-04 | Chat log | planned | 8 |  |  |
@@ -584,7 +584,7 @@ it names exist and pass.
 | SYS-20 | Prompt sets | planned | 7 | `go:TestPromptsFromInstalledPacks` | Installed packs and prompt sets are in the API and command line (docs/prompts.md); switching the set per department and the console page are open. |
 | SYS-21 | Music on hold settings | planned | 1 | `go:TestUploadedClassPlaysItsFilesInOrder`<br>`go:TestMusicOnHoldThroughTheAPI`<br>`go:TestHoldPlaysTheUploadedClassOfTheHoldingPhone`<br>`e2e:a class made with its order of play takes an uploaded file` | Classes from packs and uploads, shuffled or in order, the default class and a class per department are built (docs/media.md). |
 | SYS-22 | Parameters | planned | 7 |  |  |
-| SYS-23 | Network settings | planned | 1 |  | STUN, TURN and the ICE host candidates for web and app callers are on Settings › Media (docs/media.md); the server's NAT settings are on Settings › Network. |
+| SYS-23 | Network settings | planned | 1 |  | STUN, TURN over UDP, TCP and TLS with credentials from a shared secret for web callers and apps, and the ICE host candidates are on Settings › Media (docs/media.md); the server's NAT settings are on Settings › Network. |
 | SYS-24 | Codecs | planned | 1 | `go:TestMediaSettingsThroughTheAPI`<br>`e2e:a codec order and a STUN server save and stay after a reload` | Codec order per device kind, trunks and per device or trunk, with G.722 and Opus, is built (docs/media.md). |
 | SYS-25 | Dial code settings | planned | 3 | `go:TestFeatureCodesAreDataAndStayUnique` | Codes are changed and switched off through the API and CLI (PATCH /api/feature-codes); a console page is to come. |
 | SYS-26 | Phonebook options | planned | 2 |  |  |
