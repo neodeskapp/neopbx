@@ -5545,6 +5545,7 @@
     "remove_confirm": "Elimină",
     "remove_failed": "Dispozitivul nu a putut fi eliminat.",
     "remove_message": "Nu mai sună imediat și este deconectat de la interiorul tău. Dacă suni din nou de acolo, revine ca dispozitiv nou.",
+    "remove_this_message": "Acest browser nu va mai suna pentru apeluri până nu îl conectezi din nou sau nu reîncarci pagina.",
     "remove_title": "Elimini {name}?",
     "removed": "{name} a fost eliminat.",
     "rename": "Redenumește…",
@@ -8405,6 +8406,7 @@
     "error": {
       "device_disabled": "Telefonul tău web este oprit. Cere unui administrator să îl pornească.",
       "device_limit": "Folosești deja câte dispozitive ai voie. Elimină unul din Dispozitivele tale, în setări.",
+      "device_removed": "Acest dispozitiv a fost eliminat. Conectează-te din nou pentru a efectua și primi apeluri aici.",
       "microphone_denied": "Browserul blochează microfonul. Permite-l în setările site-ului.",
       "microphone_unavailable": "Nu s-a găsit niciun microfon sau îl folosește alt program.",
       "network": "Serverul nu poate fi contactat.",

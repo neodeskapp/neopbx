@@ -5545,6 +5545,7 @@
     "remove_confirm": "Gỡ",
     "remove_failed": "Không gỡ được thiết bị.",
     "remove_message": "Thiết bị ngừng đổ chuông ngay và bị đăng xuất khỏi máy nhánh của bạn. Nếu bạn gọi lại từ đó, nó sẽ trở lại như một thiết bị mới.",
+    "remove_this_message": "Trình duyệt này sẽ ngừng đổ chuông cho cuộc gọi cho đến khi bạn kết nối lại hoặc tải lại trang.",
     "remove_title": "Gỡ {name}?",
     "removed": "Đã gỡ {name}.",
     "rename": "Đổi tên…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "Điện thoại web của bạn đang tắt. Hãy nhờ quản trị viên bật lên.",
       "device_limit": "Bạn đã dùng số thiết bị tối đa được phép. Hãy gỡ một thiết bị trong Thiết bị của bạn ở phần cài đặt.",
+      "device_removed": "Thiết bị này đã bị xóa. Hãy kết nối lại để thực hiện và nhận cuộc gọi tại đây.",
       "microphone_denied": "Trình duyệt đang chặn micrô. Hãy cho phép trong cài đặt trang web.",
       "microphone_unavailable": "Không tìm thấy micrô, hoặc chương trình khác đang dùng nó.",
       "network": "Không thể kết nối tới máy chủ.",

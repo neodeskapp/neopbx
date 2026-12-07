@@ -17,7 +17,7 @@
  */
 import type { BrowserContext } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
-import { bodyOf, confirm, dialog, nextRequest, open } from '../people/actions.ts';
+import { bodyOf, dialog, nextRequest, open } from '../people/actions.ts';
 import { LIVE, LIVE_PASSWORD, endAll, extensionId, makeCall } from '../call-pages/actions.ts';
 import { ROLES, UI } from '../roles.ts';
 import { signInApi, type ApiSession } from '../stack.ts';
@@ -44,7 +44,9 @@ test.describe('Your devices', () => {
 		// Named from the browser's User-Agent
 		const here = list.getByRole('listitem').filter({ hasText: 'This device' });
 		await expect(here).toContainText(/Chrome on \w+/);
-		await expect(here.locator('.detail')).toHaveText(/^This device\. Browser(, (connected|not connected))?\./);
+		await expect(here.locator('.detail')).toHaveText(
+			/^This device\. Browser(, (connected|not connected))?\./
+		);
 		const box = await here.boundingBox();
 		expect(box && box.height >= 56).toBe(true);
 		const hereName = (await here.locator('.name').textContent())?.trim() ?? '';
@@ -65,19 +67,32 @@ test.describe('Your devices', () => {
 		await expect(page.getByText(`The device is now called ${next}.`)).toBeVisible();
 		await expect(list.getByRole('listitem').filter({ hasText: next })).toHaveCount(1);
 
-		// Remove this browser's own device: it comes back as a new one the next time the page asks
+		// Remove this browser's own device: confirmation explains this browser stops ringing,
+		// and removing it does not say an administrator switched it off
 		await here.getByRole('button', { name: /^Actions for/ }).click();
 		await page.getByRole('menuitem', { name: 'Remove…' }).click();
 		const removed = nextRequest(page, 'DELETE', /^\/api\/me\/devices\/\d+$/);
-		await confirm(page, `Remove ${hereName}?`, 'Remove');
+		const askRemove = dialog(page, `Remove ${hereName}?`);
+		await expect(askRemove).toContainText('This browser stops ringing');
+		await askRemove.getByRole('button', { name: 'Remove', exact: true }).click();
 		const id = new URL((await removed).url()).pathname.split('/').pop();
 		await expect(page.getByText(`${hereName} was removed.`)).toBeVisible();
+		await expect(
+			page.getByText('This device was removed. Connect again to make and take calls here.')
+		).toBeVisible();
+		await expect(page.getByText('Ask an administrator to switch it on.')).toHaveCount(0);
 		await expect(list.getByRole('listitem').filter({ hasText: 'This device' })).toHaveCount(0);
 		await expect(desk).toHaveCount(1);
 		const left = (await (await page.request.get('/api/me/devices?limit=200')).json()) as {
 			data: { items: { id: string }[] };
 		};
 		expect(left.data.items.map((d) => d.id)).not.toContain(id);
+
+		// Clicking Try again requests fresh credentials for a new device
+		const creds = nextRequest(page, 'POST', /^\/api\/webcaller\/credentials$/);
+		await page.getByRole('button', { name: 'Try again' }).click();
+		await creds;
+		await expect(list.getByRole('listitem').filter({ hasText: 'This device' })).toHaveCount(1);
 	});
 });
 

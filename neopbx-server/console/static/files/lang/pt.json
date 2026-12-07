@@ -5545,6 +5545,7 @@
     "remove_confirm": "Remover",
     "remove_failed": "Não foi possível remover o dispositivo.",
     "remove_message": "Ele para de tocar na hora e é desconectado do seu ramal. Se você ligar de lá de novo, ele volta como um novo dispositivo.",
+    "remove_this_message": "Este navegador deixa de tocar nas chamadas até voltar a ligá-lo ou recarregar a página.",
     "remove_title": "Remover {name}?",
     "removed": "{name} foi removido.",
     "rename": "Renomear…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "O seu telefone web está desligado. Peça a um administrador que o ligue.",
       "device_limit": "Você já usa todos os dispositivos permitidos. Remova um em Seus dispositivos, nas configurações.",
+      "device_removed": "Este dispositivo foi removido. Ligue-se novamente para fazer e receber chamadas aqui.",
       "microphone_denied": "O navegador bloqueia o microfone. Permita-o nas definições do site.",
       "microphone_unavailable": "Não foi encontrado nenhum microfone, ou outro programa está a usá-lo.",
       "network": "Não é possível contactar o servidor.",

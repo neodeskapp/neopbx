@@ -5545,6 +5545,7 @@
     "remove_confirm": "Eltávolítás",
     "remove_failed": "Az eszközt nem sikerült eltávolítani.",
     "remove_message": "Azonnal abbahagyja a csengést, és kijelentkezik a mellékedről. Ha onnan újra telefonálsz, új eszközként jelenik meg.",
+    "remove_this_message": "Ez a böngésző nem csörög többé hívásoknál, amíg újra nem csatlakoztatja vagy újra nem tölti az oldalt.",
     "remove_title": "Eltávolítod: {name}?",
     "removed": "{name} eltávolítva.",
     "rename": "Átnevezés…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "A webes telefonod ki van kapcsolva. Kérd meg egy rendszergazdát, hogy kapcsolja be.",
       "device_limit": "Már annyi eszközt használsz, amennyit szabad. Távolíts el egyet a beállítások Saját eszközök részében.",
+      "device_removed": "Ez az eszköz el lett távolítva. Csatlakozzon újra, ha innen szeretne hívásokat indítani és fogadni.",
       "microphone_denied": "A böngésző letiltja a mikrofont. Engedélyezd a webhely beállításaiban.",
       "microphone_unavailable": "Nem található mikrofon, vagy egy másik program használja.",
       "network": "A szerver nem érhető el.",

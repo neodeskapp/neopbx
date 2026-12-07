@@ -382,7 +382,11 @@
 
 			<div class="group">
 				<h2 class="label">{t('own_devices.title')}</h2>
-				<OwnDevices thisDevice={snap?.device_id ?? null} onchange={() => void caller.loadMyDevices()} />
+				<OwnDevices
+					thisDevice={snap?.device_id ?? null}
+					onchange={() => void caller.loadMyDevices()}
+					onremovedThis={() => phone?.phone.markDeviceRemoved()}
+				/>
 			</div>
 
 			<div class="group">

@@ -5545,6 +5545,7 @@
     "remove_confirm": "Fjern",
     "remove_failed": "Enheden kunne ikke fjernes.",
     "remove_message": "Den holder straks op med at ringe og logges af dit lokalnummer. Hvis du ringer derfra igen, kommer den tilbage som en ny enhed.",
+    "remove_this_message": "Denne browser stopper med at ringe ved opkald, indtil du forbinder den igen eller genindlæser siden.",
     "remove_title": "Fjern {name}?",
     "removed": "{name} blev fjernet.",
     "rename": "Omdøb…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "Din webtelefon er slået fra. Bed en administrator om at slå den til.",
       "device_limit": "Du bruger allerede så mange enheder, som du må. Fjern en under Dine enheder i indstillingerne.",
+      "device_removed": "Denne enhed blev fjernet. Opret forbindelse igen for at foretage og modtage opkald her.",
       "microphone_denied": "Browseren blokerer mikrofonen. Tillad den i webstedets indstillinger.",
       "microphone_unavailable": "Der blev ikke fundet en mikrofon, eller et andet program bruger den.",
       "network": "Serveren kan ikke nås.",

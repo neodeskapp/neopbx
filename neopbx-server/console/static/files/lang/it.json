@@ -5545,6 +5545,7 @@
     "remove_confirm": "Rimuovi",
     "remove_failed": "Non è stato possibile rimuovere il dispositivo.",
     "remove_message": "Smette subito di squillare e viene disconnesso dal tuo interno. Se telefoni di nuovo da lì, torna come nuovo dispositivo.",
+    "remove_this_message": "Questo browser smetterà di squillare per le chiamate finché non lo riconnetti o ricarichi la pagina.",
     "remove_title": "Rimuovere {name}?",
     "removed": "{name} è stato rimosso.",
     "rename": "Rinomina…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "Il tuo telefono web è disattivato. Chiedi a un amministratore di attivarlo.",
       "device_limit": "Usi già tutti i dispositivi consentiti. Rimuovine uno in I tuoi dispositivi nelle impostazioni.",
+      "device_removed": "Questo dispositivo è stato rimosso. Riconnettiti per effettuare e ricevere chiamate qui.",
       "microphone_denied": "Il browser blocca il microfono. Consentilo nelle impostazioni del sito.",
       "microphone_unavailable": "Nessun microfono trovato, oppure un altro programma lo sta usando.",
       "network": "Il server non è raggiungibile.",

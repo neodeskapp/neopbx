@@ -5545,6 +5545,7 @@
     "remove_confirm": "Verwijderen",
     "remove_failed": "Het apparaat kon niet worden verwijderd.",
     "remove_message": "Het stopt meteen met overgaan en wordt afgemeld van je toestel. Als je daar weer belt, komt het terug als nieuw apparaat.",
+    "remove_this_message": "Deze browser gaat niet meer over voor gesprekken totdat je opnieuw verbinding maakt of de pagina herlaadt.",
     "remove_title": "{name} verwijderen?",
     "removed": "{name} is verwijderd.",
     "rename": "Naam wijzigen…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "Je webtelefoon staat uit. Vraag een beheerder om hem aan te zetten.",
       "device_limit": "Je gebruikt al zoveel apparaten als mag. Verwijder er een onder Jouw apparaten in de instellingen.",
+      "device_removed": "Dit apparaat is verwijderd. Maak opnieuw verbinding om hier te bellen en gebeld te worden.",
       "microphone_denied": "De browser blokkeert de microfoon. Sta hem toe in de site-instellingen.",
       "microphone_unavailable": "Er is geen microfoon gevonden, of een ander programma gebruikt hem.",
       "network": "De server is niet bereikbaar.",

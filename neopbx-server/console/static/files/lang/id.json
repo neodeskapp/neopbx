@@ -5545,6 +5545,7 @@
     "remove_confirm": "Hapus",
     "remove_failed": "Perangkat tidak dapat dihapus.",
     "remove_message": "Perangkat langsung berhenti berdering dan keluar dari ekstensi Anda. Jika Anda menelepon lagi dari sana, perangkat kembali sebagai perangkat baru.",
+    "remove_this_message": "Browser ini akan berhenti berdering untuk panggilan sampai Anda menghubungkannya lagi atau memuat ulang halaman.",
     "remove_title": "Hapus {name}?",
     "removed": "{name} telah dihapus.",
     "rename": "Ganti nama…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "Telepon web Anda dimatikan. Minta administrator untuk menyalakannya.",
       "device_limit": "Anda sudah memakai perangkat sebanyak yang diizinkan. Hapus satu di Perangkat Anda pada pengaturan.",
+      "device_removed": "Perangkat ini telah dihapus. Hubungkan kembali untuk melakukan dan menerima panggilan di sini.",
       "microphone_denied": "Peramban memblokir mikrofon. Izinkan di pengaturan situs.",
       "microphone_unavailable": "Mikrofon tidak ditemukan, atau sedang dipakai program lain.",
       "network": "Server tidak dapat dihubungi.",

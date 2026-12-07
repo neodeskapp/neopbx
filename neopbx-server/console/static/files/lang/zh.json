@@ -5545,6 +5545,7 @@
     "remove_confirm": "移除",
     "remove_failed": "无法移除设备。",
     "remove_message": "它会立即停止响铃并从你的分机注销。如果你再次在那里使用电话，它会作为新设备回来。",
+    "remove_this_message": "在重新连接或刷新页面之前，此浏览器将不再响铃。",
     "remove_title": "移除 {name}？",
     "removed": "已移除 {name}。",
     "rename": "重命名…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "你的网页电话已关闭。请让管理员将其开启。",
       "device_limit": "你使用的设备已达上限。请在设置的“你的设备”中移除一台。",
+      "device_removed": "此设备已被移除。重新连接后即可在此拨打和接听电话。",
       "microphone_denied": "浏览器阻止了麦克风。请在网站设置中允许它。",
       "microphone_unavailable": "未找到麦克风，或其他程序正在使用它。",
       "network": "无法连接到服务器。",

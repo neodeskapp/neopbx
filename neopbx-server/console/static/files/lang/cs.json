@@ -5545,6 +5545,7 @@
     "remove_confirm": "Odebrat",
     "remove_failed": "Zařízení se nepodařilo odebrat.",
     "remove_message": "Hned přestane zvonit a odhlásí se z vaší linky. Když z něj znovu zavoláte, vrátí se jako nové zařízení.",
+    "remove_this_message": "Tento prohlížeč přestane vyzvánět, dokud jej znovu nepřipojíte nebo nenačtete stránku znovu.",
     "remove_title": "Odebrat {name}?",
     "removed": "Zařízení {name} bylo odebráno.",
     "rename": "Přejmenovat…",
@@ -8405,6 +8406,7 @@
     "error": {
       "device_disabled": "Tvůj webový telefon je vypnutý. Požádej správce, aby ho zapnul.",
       "device_limit": "Už používáte tolik zařízení, kolik smíte. Odeberte jedno v nastavení v části Vaše zařízení.",
+      "device_removed": "Toto zařízení bylo odebráno. Připojte se znovu, abyste zde mohli volat a přijímat hovory.",
       "microphone_denied": "Prohlížeč blokuje mikrofon. Povol ho v nastavení webu.",
       "microphone_unavailable": "Nebyl nalezen žádný mikrofon nebo ho používá jiný program.",
       "network": "Server není dostupný.",

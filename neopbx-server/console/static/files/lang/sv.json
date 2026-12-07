@@ -5545,6 +5545,7 @@
     "remove_confirm": "Ta bort",
     "remove_failed": "Enheten kunde inte tas bort.",
     "remove_message": "Den slutar genast ringa och loggas ut från din anknytning. Om du ringer därifrån igen kommer den tillbaka som en ny enhet.",
+    "remove_this_message": "Den här webbläsaren slutar ringa vid samtal tills du ansluter den igen eller laddar om sidan.",
     "remove_title": "Ta bort {name}?",
     "removed": "{name} togs bort.",
     "rename": "Byt namn…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "Din webbtelefon är avstängd. Be en administratör att slå på den.",
       "device_limit": "Du använder redan så många enheter som du får. Ta bort en under Dina enheter i inställningarna.",
+      "device_removed": "Den här enheten togs bort. Anslut igen för att ringa och ta emot samtal här.",
       "microphone_denied": "Webbläsaren blockerar mikrofonen. Tillåt den i webbplatsens inställningar.",
       "microphone_unavailable": "Ingen mikrofon hittades, eller så använder ett annat program den.",
       "network": "Servern kan inte nås.",

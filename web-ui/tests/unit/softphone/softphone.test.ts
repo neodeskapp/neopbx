@@ -80,6 +80,7 @@ describe('registration', () => {
 	test.each([
 		[4401, 'signed_out'],
 		[4403, 'device_disabled'],
+		[4404, 'device_removed'],
 		[4000, 'replaced'],
 		[1008, 'server'],
 		[1009, 'server']
@@ -88,6 +89,25 @@ describe('registration', () => {
 		r.ua().emit('disconnected', code);
 		expect(phone.snapshot()).toMatchObject({ registration: 'failed', error });
 		expect(r.ua().stopped).toBe(true);
+	});
+
+	test('removing this device clears its device id and start() reconnects with fresh credentials', async () => {
+		await registered();
+		r.ua().emit('disconnected', 4404);
+		expect(phone.snapshot()).toMatchObject({
+			registration: 'failed',
+			error: 'device_removed',
+			device_id: null
+		});
+		r.credentials = [{ ...CREDS, device_id: 'dev-new' }];
+		phone.start();
+		await settle();
+		r.ua().up();
+		expect(phone.snapshot()).toMatchObject({
+			registration: 'registered',
+			error: null,
+			device_id: 'dev-new'
+		});
 	});
 
 	test('a broken socket reconnects, and asks for credentials again when it keeps failing', async () => {

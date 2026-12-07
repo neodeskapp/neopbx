@@ -500,7 +500,7 @@ func TestTwoBrowsersOfOnePersonStayConnected(t *testing.T) {
 		t.Fatalf("open %d", r.proxy.Open())
 	}
 	r.proxy.Drop("web8")
-	if code := closeCode(t, laptop); code != CloseDeviceGone {
+	if code := closeCode(t, laptop); code != CloseDeviceRemoved {
 		t.Fatalf("the removed device's socket closed with %d", code)
 	}
 	waitFor(t, func() bool { return r.proxy.Open() == 1 })

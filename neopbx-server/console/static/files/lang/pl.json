@@ -5545,6 +5545,7 @@
     "remove_confirm": "Usuń",
     "remove_failed": "Nie udało się usunąć urządzenia.",
     "remove_message": "Od razu przestaje dzwonić i zostaje wylogowane z twojego numeru wewnętrznego. Gdy znów zadzwonisz z niego, wróci jako nowe urządzenie.",
+    "remove_this_message": "Ta przeglądarka przestanie dzwonić przy połączeniach, dopóki nie połączysz jej ponownie lub nie odświeżysz strony.",
     "remove_title": "Usunąć {name}?",
     "removed": "Usunięto {name}.",
     "rename": "Zmień nazwę…",
@@ -8407,6 +8408,7 @@
     "error": {
       "device_disabled": "Twój telefon w przeglądarce jest wyłączony. Poproś administratora o jego włączenie.",
       "device_limit": "Używasz już tylu urządzeń, ile możesz. Usuń jedno w sekcji Twoje urządzenia w ustawieniach.",
+      "device_removed": "To urządzenie zostało usunięte. Połącz ponownie, aby dzwonić i odbierać połączenia tutaj.",
       "microphone_denied": "Przeglądarka blokuje mikrofon. Zezwól na niego w ustawieniach witryny.",
       "microphone_unavailable": "Nie znaleziono mikrofonu albo używa go inny program.",
       "network": "Nie można połączyć się z serwerem.",

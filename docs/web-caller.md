@@ -72,7 +72,7 @@ What the socket holds a browser to:
 | What the browser sends | a CRLF keep-alive, a SIP response, or a request of a method a web caller uses (REGISTER, INVITE, ACK, BYE, CANCEL, OPTIONS, INFO, UPDATE, REFER, NOTIFY, SUBSCRIBE, MESSAGE, PRACK); its header lines end in CRLF and carry From and To once; a request outside a dialog names the device's own user in From, and credentials name the device's user | close 1008 |
 | Sockets per device | one; a newer one closes the older (each browser has a device of its own, so this is the same browser after a reload) | close 4000 |
 | The session | checked again every 5 seconds; a sign-out, a disabled account or the start of signing in as someone else closes the socket | close 4401 |
-| The device | checked again every 5 seconds; disabled or gone closes the socket | close 4403 |
+| The device | checked again every 5 seconds; disabled closes with 4403, removed closes with 4404 | close 4403, 4404 |
 | Asterisk | its side closing or failing closes the browser's | close 1013 |
 
 Credentials that run out do not close an open socket: calls go on, and the next REGISTER needs
@@ -201,14 +201,14 @@ Every state has a name a page turns into text with `labels.ts`:
 | Registration | off, other_tab, fetching_credentials, connecting, registering, registered, reconnecting, failed |
 | Call | dialing, ringing_out, ringing_in, connecting, active, held, remote_held, recovering, ended |
 | Microphone | unknown, asking, granted, denied, unavailable |
-| Error (`SoftphoneError.code`) | no_extension, device_disabled, signed_out, replaced, registration_refused, unsupported_browser, microphone_denied, microphone_unavailable, network, device_limit, server |
+| Error (`SoftphoneError.code`) | no_extension, device_disabled, device_removed, signed_out, replaced, registration_refused, unsupported_browser, microphone_denied, microphone_unavailable, network, device_limit, server |
 | End of a call | local, remote, busy, declined, not_found, unavailable, no_answer, answered_elsewhere, transferred, moved, network, microphone, failed |
 
 What it does:
 
 - Registration: fetches the credentials, opens the socket and registers. A refused credentials
   request stops with its error; a server that cannot be reached is tried again with a growing
-  pause. Close codes 4401, 4403, 4000 and 1008 stop it with their error; any other loss
+  pause. Close codes 4401, 4403, 4404, 4000 and 1008 stop it with their error; any other loss
   reconnects (JsSIP's pause grows from 1 to 30 seconds), and after two failed connects in a row it
   asks for the credentials again, which tells a sign-out from a network problem. A refused
   REGISTER takes a new password once.

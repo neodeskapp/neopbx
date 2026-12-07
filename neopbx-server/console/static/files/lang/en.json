@@ -5545,6 +5545,7 @@
     "remove_confirm": "Remove",
     "remove_failed": "The device could not be removed.",
     "remove_message": "It stops ringing at once and is signed out of your extension. If you use the phone there again, it comes back as a new device.",
+    "remove_this_message": "This browser stops ringing for calls until you connect it again or reload the page.",
     "remove_title": "Remove {name}?",
     "removed": "{name} was removed.",
     "rename": "Rename…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "Your web caller is switched off. Ask an administrator to switch it on.",
       "device_limit": "You already use as many devices as you may. Remove one under Your devices in the settings.",
+      "device_removed": "This device was removed. Connect again to make and take calls here.",
       "microphone_denied": "The browser blocks the microphone. Allow it in the site settings.",
       "microphone_unavailable": "No microphone was found, or another program is using it.",
       "network": "The server cannot be reached.",

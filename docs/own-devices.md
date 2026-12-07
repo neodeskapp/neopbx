@@ -57,7 +57,7 @@ Two tabs of one browser share its device; the tab lock decides which one rings.
 other devices an admin made with `own: false`, the clients' devices with `own: true`, each with its
 kind, the kind of its client (`web`, `desktop`, `mobile`), whether it is registered and when it was
 last used. The person renames (`PATCH /api/me/devices/{id}`) and removes (`DELETE`) their own; a
-device an admin made answers `device_not_own`. Removing one closes its socket at once (4403) and
+device an admin made answers `device_not_own`. Removing one closes its socket at once (4404) and
 takes its endpoint out of Asterisk's configuration, so its registration ends; its client gets a new
 device the next time it asks for credentials. An admin sees the clients' devices on the extension's
 page with their kind and last use, and removes them there like any device.

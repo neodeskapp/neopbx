@@ -5545,6 +5545,7 @@
     "remove_confirm": "Entfernen",
     "remove_failed": "Das Gerät konnte nicht entfernt werden.",
     "remove_message": "Es hört sofort auf zu klingeln und wird von deiner Nebenstelle abgemeldet. Wenn du dort wieder telefonierst, kommt es als neues Gerät zurück.",
+    "remove_this_message": "Dieser Browser klingelt erst wieder für Anrufe, wenn du ihn erneut verbindest oder die Seite neu lädst.",
     "remove_title": "{name} entfernen?",
     "removed": "{name} wurde entfernt.",
     "rename": "Umbenennen…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "Dein Web-Telefon ist ausgeschaltet. Bitte einen Administrator, es einzuschalten.",
       "device_limit": "Du nutzt schon so viele Geräte, wie du darfst. Entferne eines unter „Deine Geräte“ in den Einstellungen.",
+      "device_removed": "Dieses Gerät wurde entfernt. Verbinde dich erneut, um hier anzurufen und Anrufe anzunehmen.",
       "microphone_denied": "Der Browser blockiert das Mikrofon. Erlaube es in den Website-Einstellungen.",
       "microphone_unavailable": "Es wurde kein Mikrofon gefunden, oder ein anderes Programm benutzt es.",
       "network": "Der Server ist nicht erreichbar.",

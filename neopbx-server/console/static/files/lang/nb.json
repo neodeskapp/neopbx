@@ -5545,6 +5545,7 @@
     "remove_confirm": "Fjern",
     "remove_failed": "Enheten kunne ikke fjernes.",
     "remove_message": "Den slutter straks å ringe og logges av internnummeret ditt. Hvis du ringer derfra igjen, kommer den tilbake som en ny enhet.",
+    "remove_this_message": "Denne nettleseren slutter å ringe ved samtaler til du kobler den til på nytt eller laster siden på nytt.",
     "remove_title": "Fjerne {name}?",
     "removed": "{name} ble fjernet.",
     "rename": "Gi nytt navn…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "Nettelefonen din er slått av. Be en administrator om å slå den på.",
       "device_limit": "Du bruker allerede så mange enheter som du har lov til. Fjern én under Dine enheter i innstillingene.",
+      "device_removed": "Denne enheten ble fjernet. Koble til på nytt for å ringe og motta samtaler her.",
       "microphone_denied": "Nettleseren blokkerer mikrofonen. Tillat den i nettstedsinnstillingene.",
       "microphone_unavailable": "Fant ingen mikrofon, eller et annet program bruker den.",
       "network": "Serveren kan ikke nås.",

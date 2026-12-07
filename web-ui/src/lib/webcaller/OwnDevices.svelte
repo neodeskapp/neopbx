@@ -21,11 +21,14 @@
 
 	let {
 		thisDevice = null,
-		onchange
+		onchange,
+		onremovedThis
 	}: {
 		thisDevice?: string | null;
 		/** Runs after a rename or a removal, so other lists load again */
 		onchange?: () => void;
+		/** Runs when this browser's own device was removed */
+		onremovedThis?: () => void;
 	} = $props();
 
 	let devices = $state.raw<OwnDevice[]>([]);
@@ -83,9 +86,10 @@
 	}
 
 	async function remove(d: OwnDevice) {
+		const isThis = d.id === thisDevice;
 		const yes = await confirm({
 			title: t('own_devices.remove_title', { name: d.name }),
-			message: t('own_devices.remove_message'),
+			message: t(isThis ? 'own_devices.remove_this_message' : 'own_devices.remove_message'),
 			confirmLabel: t('own_devices.remove_confirm'),
 			danger: true
 		});
@@ -93,6 +97,7 @@
 		message = '';
 		try {
 			await removeMyDevice(d.id);
+			if (isThis) onremovedThis?.();
 			message = t('own_devices.removed', { name: d.name });
 			tone = 'ok';
 			await load();

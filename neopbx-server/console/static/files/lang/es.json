@@ -5545,6 +5545,7 @@
     "remove_confirm": "Quitar",
     "remove_failed": "No se pudo quitar el dispositivo.",
     "remove_message": "Deja de sonar en el acto y se desconecta de tu extensión. Si vuelves a llamar desde allí, vuelve como un dispositivo nuevo.",
+    "remove_this_message": "Este navegador dejará de sonar para las llamadas hasta que lo vuelvas a conectar o recargues la página.",
     "remove_title": "¿Quitar {name}?",
     "removed": "Se quitó {name}.",
     "rename": "Cambiar nombre…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "Tu teléfono web está desactivado. Pide a un administrador que lo active.",
       "device_limit": "Ya usas tantos dispositivos como se permite. Quita uno en Tus dispositivos, en los ajustes.",
+      "device_removed": "Se eliminó este dispositivo. Vuelve a conectarlo para hacer y recibir llamadas aquí.",
       "microphone_denied": "El navegador bloquea el micrófono. Permítelo en la configuración del sitio.",
       "microphone_unavailable": "No se encontró ningún micrófono, o lo está usando otro programa.",
       "network": "No se puede contactar con el servidor.",

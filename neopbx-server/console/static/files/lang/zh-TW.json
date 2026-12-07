@@ -5545,6 +5545,7 @@
     "remove_confirm": "移除",
     "remove_failed": "無法移除裝置。",
     "remove_message": "它會立即停止響鈴並從你的分機登出。如果你再次在那裡使用電話，它會以新裝置的身分回來。",
+    "remove_this_message": "在重新連線或重新整理頁面之前，此瀏覽器將不再響鈴。",
     "remove_title": "要移除 {name} 嗎？",
     "removed": "已移除 {name}。",
     "rename": "重新命名…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "你的網頁電話已關閉。請管理員將它開啟。",
       "device_limit": "你使用的裝置已達上限。請在設定的「你的裝置」中移除一台。",
+      "device_removed": "此裝置已被移除。重新連線後即可在此撥打和接聽電話。",
       "microphone_denied": "瀏覽器封鎖了麥克風。請在網站設定中允許它。",
       "microphone_unavailable": "找不到麥克風，或其他程式正在使用它。",
       "network": "無法連線到伺服器。",

@@ -5545,6 +5545,7 @@
     "remove_confirm": "Kaldır",
     "remove_failed": "Cihaz kaldırılamadı.",
     "remove_message": "Hemen çalmayı bırakır ve dahili numaranın oturumu kapatılır. Oradan yeniden ararsan yeni bir cihaz olarak geri gelir.",
+    "remove_this_message": "Yeniden bağlayana veya sayfayı yenileyene kadar bu tarayıcı aramalar için çalmayı durdurur.",
     "remove_title": "{name} kaldırılsın mı?",
     "removed": "{name} kaldırıldı.",
     "rename": "Yeniden adlandır…",
@@ -8403,6 +8404,7 @@
     "error": {
       "device_disabled": "Web telefonunuz kapalı. Bir yöneticiden açmasını isteyin.",
       "device_limit": "İzin verilen sayıda cihazı zaten kullanıyorsun. Ayarlardaki Cihazların bölümünden birini kaldır.",
+      "device_removed": "Bu cihaz kaldırıldı. Burada arama yapmak ve almak için yeniden bağlanın.",
       "microphone_denied": "Tarayıcı mikrofonu engelliyor. Site ayarlarından izin verin.",
       "microphone_unavailable": "Mikrofon bulunamadı veya başka bir program kullanıyor.",
       "network": "Sunucuya ulaşılamıyor.",
