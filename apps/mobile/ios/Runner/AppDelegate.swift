@@ -1,6 +1,7 @@
 import AVFoundation
 import AuthenticationServices
 import Contacts
+import ContactsUI
 import Flutter
 import ImageIO
 import PhotosUI
@@ -100,9 +101,10 @@ class BrowserSignIn: NSObject, FlutterPlugin, ASWebAuthenticationPresentationCon
 }
 
 /// The channel org.neopbx.app/contacts: reads the phone's own address book
-/// with permission (never uploaded) and saves a contact when asked.
-class DeviceContactsPlugin: NSObject, FlutterPlugin {
+/// with permission (never uploaded) and opens the system new-contact sheet.
+class DeviceContactsPlugin: NSObject, FlutterPlugin, CNContactViewControllerDelegate, UIAdaptivePresentationControllerDelegate {
   private let store = CNContactStore()
+  private var pendingAddResult: FlutterResult?
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "org.neopbx.app/contacts", binaryMessenger: registrar.messenger())
@@ -199,8 +201,12 @@ class DeviceContactsPlugin: NSObject, FlutterPlugin {
   }
 
   private func addContact(name: String, number: String, result: @escaping FlutterResult) {
-    let saveBlock: () -> Void = {
-      DispatchQueue.global(qos: .userInitiated).async {
+    let presentSheet: () -> Void = {
+      DispatchQueue.main.async {
+        guard let presenter = self.topViewController() else {
+          result("unavailable")
+          return
+        }
         let contact = CNMutableContact()
         let parts = name.split(separator: " ", maxSplits: 1).map(String.init)
         if parts.count == 2 {
@@ -212,32 +218,53 @@ class DeviceContactsPlugin: NSObject, FlutterPlugin {
         contact.phoneNumbers = [
           CNLabeledValue(label: CNLabelPhoneNumberMain, value: CNPhoneNumber(stringValue: number))
         ]
-        let req = CNSaveRequest()
-        req.add(contact, toContainerWithIdentifier: nil)
-        do {
-          try self.store.execute(req)
-          DispatchQueue.main.async { result(true) }
-        } catch {
-          DispatchQueue.main.async {
-            result(FlutterError(code: "add_failed", message: error.localizedDescription, details: nil))
-          }
-        }
+        self.pendingAddResult?("cancelled")
+        self.pendingAddResult = result
+        let vc = CNContactViewController(forNewContact: contact)
+        vc.contactStore = self.store
+        vc.delegate = self
+        let nav = UINavigationController(rootViewController: vc)
+        nav.presentationController?.delegate = self
+        presenter.present(nav, animated: true)
       }
     }
     let status = CNContactStore.authorizationStatus(for: .contacts)
     if statusString(status) == "granted" {
-      saveBlock()
+      presentSheet()
     } else if status == .notDetermined {
       store.requestAccess(for: .contacts) { granted, _ in
         if granted {
-          saveBlock()
+          presentSheet()
         } else {
-          DispatchQueue.main.async { result(false) }
+          DispatchQueue.main.async { result("denied") }
         }
       }
     } else {
-      result(false)
+      result("denied")
     }
+  }
+
+  private func topViewController() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    var top = scenes.flatMap { $0.windows }.first { $0.isKeyWindow }?.rootViewController
+    while let presented = top?.presentedViewController {
+      top = presented
+    }
+    return top
+  }
+
+  func contactViewController(_ viewController: CNContactViewController, didCompleteWith contact: CNContact?) {
+    let callback = pendingAddResult
+    pendingAddResult = nil
+    viewController.dismiss(animated: true) {
+      callback?(contact != nil ? "saved" : "cancelled")
+    }
+  }
+
+  func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+    let callback = pendingAddResult
+    pendingAddResult = nil
+    callback?("cancelled")
   }
 }
 

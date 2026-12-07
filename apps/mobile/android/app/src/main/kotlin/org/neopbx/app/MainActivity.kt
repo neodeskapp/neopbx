@@ -51,9 +51,10 @@ class MainActivity : FlutterFragmentActivity() {
         browserSignIn.onActivityResumed()
     }
 
-    @Deprecated("Overrides FlutterFragmentActivity.onActivityResult for document/camera pickers.")
+    @Deprecated("Overrides FlutterFragmentActivity.onActivityResult for document/camera pickers and contacts.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (chatPlatform.handleActivityResult(requestCode, resultCode, data)) return
+        if (deviceContacts.handleActivityResult(requestCode, resultCode)) return
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
     }

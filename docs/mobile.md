@@ -397,10 +397,12 @@ the voicemail tab branch in `router.dart`.
   `PATCH /api/me/queues/{id}`, `GET`/`PATCH /api/me/agent`) shows waiting counts, per-queue login,
   log in/out of all and taking or ending a break.
 - **Native channels**: `org.neopbx.app/contacts` (`lib/core/platform/device_contacts.dart`,
-  `DeviceContacts.kt`, `AppDelegate.swift`) checks permission, reads on-device contacts and saves a
-  new contact locally. `org.neopbx.app/recording_audio` (`lib/core/platform/recording_audio.dart`,
-  `RecordingAudio.kt`, `AppDelegate.swift`) plays recording WAV bytes with seeking and earpiece or
-  speaker routing.
+  `DeviceContacts.kt`, `AppDelegate.swift`) checks permission, reads on-device contacts (only
+  `READ_CONTACTS` on Android) and opens the phone's own add-contact sheet pre-filled with name and
+  number (`ContactsContract.Intents.Insert.ACTION` on Android without `WRITE_CONTACTS`,
+  `CNContactViewController(forNewContact:)` on iOS) instead of writing contacts silently.
+  `org.neopbx.app/recording_audio` (`lib/core/platform/recording_audio.dart`, `RecordingAudio.kt`,
+  `AppDelegate.swift`) plays recording WAV bytes with seeking and earpiece or speaker routing.
 
 ## The fake server
 
