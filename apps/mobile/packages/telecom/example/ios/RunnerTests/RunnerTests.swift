@@ -232,7 +232,7 @@ struct RunnerTests {
     )
   }
 
-  @Test func configuresProviderWithRecentsVideoAndCallGroupLimits() {
+  @Test func configuresProviderWithRecentsVideoAndCallGroupLimits() async throws {
     let h = makeHarness()
     h.manager.configure(
       WireTelecomConfig(
@@ -252,7 +252,50 @@ struct RunnerTests {
     #expect(h.provider.configuration.maximumCallsPerCallGroup == 1)
     #expect(h.provider.configuration.supportsVideo == false)
     #expect(h.provider.configuration.includesCallsInRecents == false)
-    #expect(h.provider.configuration.ringtoneSound == "neopbx.caf")
+    #expect(
+      h.provider.configuration.supportedHandleTypes == [.phoneNumber, .generic, .emailAddress]
+    )
+    #expect(h.manager.currentConfig.ringtoneSound == "neopbx.caf")
+
+    try await h.manager.reportIncomingCall(
+      WireIncomingCallRequest(
+        callId: "limit-1",
+        handle: "+493023125101",
+        handleType: .phoneNumber,
+        displayName: "Jonas Richter",
+        hasVideo: false,
+        serverId: nil
+      )
+    )
+    await #expect(throws: TelecomNativeError.callLimitReached(1)) {
+      try await h.manager.reportIncomingCall(
+        WireIncomingCallRequest(
+          callId: "limit-2",
+          handle: "+493023125102",
+          handleType: .phoneNumber,
+          displayName: "Klara Hoffmann",
+          hasVideo: false,
+          serverId: nil
+        )
+      )
+    }
+
+    h.manager.configure(
+      WireTelecomConfig(
+        appName: "NeoPBX",
+        maxCallGroups: 2,
+        maxCallsPerCallGroup: 2,
+        supportsVideo: true,
+        includesCallsInRecents: true,
+        ringtoneSound: nil,
+        iconAssetName: nil,
+        provisionalCallerName: "Incoming call",
+        carSupportEnabled: true
+      )
+    )
+    #expect(h.provider.configuration.maximumCallGroups == 2)
+    #expect(h.provider.configuration.supportsVideo == true)
+    #expect(h.provider.configuration.includesCallsInRecents == true)
   }
 
   @Test func incomingCallSupportsDelayedDisplayNameAndEndReasons() async throws {

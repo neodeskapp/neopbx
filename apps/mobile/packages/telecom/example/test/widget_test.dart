@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:telecom/telecom.dart';
 import 'package:telecom_example/main.dart';

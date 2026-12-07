@@ -1301,6 +1301,7 @@ jobs:
             -workspace Runner.xcworkspace \
             -scheme Runner \
             -destination "platform=iOS Simulator,id=$sim_id" \
+            -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO
 
   passed:

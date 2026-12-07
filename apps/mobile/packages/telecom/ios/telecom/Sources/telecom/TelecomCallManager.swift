@@ -104,6 +104,10 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
     Array(callsById.keys)
   }
 
+  var currentConfig: WireTelecomConfig {
+    config
+  }
+
   func callRecord(for callId: String) -> ActiveCallRecord? {
     callsById[callId]
   }
