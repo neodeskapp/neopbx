@@ -555,6 +555,14 @@ class CallEngine {
     _ensureNotDisposed();
     final call = _requireLiveCall(callId);
     final consult = _requireLiveCall(consultCallId);
+    final consultTarget = dialTarget(consult.remote.number);
+    if (consultTarget == null) {
+      throw ArgumentError.value(
+        consult.remote.number,
+        'consultCallId',
+        'Consultation party is not a dialable number',
+      );
+    }
     final replaces = consult.session.replacesTarget;
     if (replaces == null) {
       throw StateError('Consultation call dialog is not established yet');
@@ -562,7 +570,7 @@ class CallEngine {
     call.transferring = true;
     call.partnerId = consult.id;
     _emit();
-    await call.session.refer(consult.remote.number, replaces: replaces);
+    await call.session.refer(consultTarget, replaces: replaces);
   }
 
   /// Merges two calls into a three-way conference using [CallEngineConfig.mergeDelegate],

@@ -4,6 +4,9 @@ import 'package:meta/meta.dart';
 
 import 'sip_uri.dart';
 
+final RegExp _sipTokenPattern = RegExp(r"^[A-Za-z0-9!%*_+`'~.-]+$");
+final RegExp _requestUriInvalidChars = RegExp(r'[\x00-\x20\x7f]');
+
 /// Compact-to-canonical SIP header names (RFC 3261 section 7.3.3).
 const Map<String, String> _compactHeaders = <String, String>{
   'i': 'call-id',
@@ -52,7 +55,7 @@ class SipCSeq {
       return null;
     }
     final seq = int.tryParse(parts[0]);
-    if (seq == null) {
+    if (seq == null || seq < 0 || !_sipTokenPattern.hasMatch(parts[1])) {
       return null;
     }
     return SipCSeq(seq, parts[1].toUpperCase());
@@ -127,9 +130,17 @@ sealed class SipMessage {
     return match?.group(1);
   }
 
+  /// Maximum size in characters accepted by [tryParse] for an incoming SIP frame.
+  static const int maxIncomingLength = 256 * 1024;
+
+  /// Maximum number of header lines accepted in one incoming SIP message.
+  static const int maxHeaderLines = 256;
+
   /// Parses a raw SIP message frame (returns null for keep-alive or invalid input).
   static SipMessage? tryParse(String raw) {
-    if (raw.trim().isEmpty) {
+    if (raw.length > maxIncomingLength ||
+        raw.contains('\x00') ||
+        raw.trim().isEmpty) {
       return null;
     }
     var sepIndex = raw.indexOf('\r\n\r\n');
@@ -157,7 +168,7 @@ sealed class SipMessage {
         lines.add(line);
       }
     }
-    if (lines.isEmpty) {
+    if (lines.isEmpty || lines.length > maxHeaderLines + 1) {
       return null;
     }
 
@@ -169,6 +180,9 @@ sealed class SipMessage {
         continue;
       }
       final name = lines[i].substring(0, colon).trim();
+      if (!_sipTokenPattern.hasMatch(name)) {
+        return null;
+      }
       final value = lines[i].substring(colon + 1).trim();
       headers.add(SipHeader(name, value));
     }
@@ -179,7 +193,7 @@ sealed class SipMessage {
       final codeStr = sp >= 0 ? rest.substring(0, sp) : rest;
       final reason = sp >= 0 ? rest.substring(sp + 1).trim() : '';
       final code = int.tryParse(codeStr);
-      if (code == null) {
+      if (code == null || code < 100 || code > 699) {
         return null;
       }
       return SipResponse(
@@ -191,7 +205,11 @@ sealed class SipMessage {
     }
 
     final parts = startLine.split(' ');
-    if (parts.length != 3 || parts[2].toUpperCase() != 'SIP/2.0') {
+    if (parts.length != 3 ||
+        parts[2].toUpperCase() != 'SIP/2.0' ||
+        !_sipTokenPattern.hasMatch(parts[0]) ||
+        parts[1].isEmpty ||
+        _requestUriInvalidChars.hasMatch(parts[1])) {
       return null;
     }
     return SipRequest(
@@ -225,14 +243,20 @@ final class SipRequest extends SipMessage {
 
   @override
   String serialize() {
-    final buf = StringBuffer()..write('$method $requestUri SIP/2.0\r\n');
+    final cleanMethod = _sanitizeToken(method);
+    final cleanUri = _sanitizeToken(requestUri);
+    final buf = StringBuffer()..write('$cleanMethod $cleanUri SIP/2.0\r\n');
     var hasContentLength = false;
     for (final h in headers) {
-      final cleanValue = h.value.replaceAll('\r', ' ').replaceAll('\n', ' ');
+      final cleanName = _sanitizeToken(h.name);
+      if (cleanName.isEmpty) {
+        continue;
+      }
+      final cleanValue = _sanitizeHeaderValue(h.value);
       if (h.lowerName == 'content-length') {
         hasContentLength = true;
       }
-      buf.write('${h.name}: $cleanValue\r\n');
+      buf.write('$cleanName: $cleanValue\r\n');
     }
     if (!hasContentLength) {
       buf.write('Content-Length: ${utf8.encode(body).length}\r\n');
@@ -262,15 +286,20 @@ final class SipResponse extends SipMessage {
 
   @override
   String serialize() {
+    final cleanReason = _sanitizeHeaderValue(reasonPhrase);
     final buf = StringBuffer()
-      ..write('SIP/2.0 $statusCode $reasonPhrase\r\n');
+      ..write('SIP/2.0 $statusCode $cleanReason\r\n');
     var hasContentLength = false;
     for (final h in headers) {
-      final cleanValue = h.value.replaceAll('\r', ' ').replaceAll('\n', ' ');
+      final cleanName = _sanitizeToken(h.name);
+      if (cleanName.isEmpty) {
+        continue;
+      }
+      final cleanValue = _sanitizeHeaderValue(h.value);
       if (h.lowerName == 'content-length') {
         hasContentLength = true;
       }
-      buf.write('${h.name}: $cleanValue\r\n');
+      buf.write('$cleanName: $cleanValue\r\n');
     }
     if (!hasContentLength) {
       buf.write('Content-Length: ${utf8.encode(body).length}\r\n');
@@ -281,6 +310,12 @@ final class SipResponse extends SipMessage {
     return buf.toString();
   }
 }
+
+String _sanitizeToken(String value) =>
+    value.replaceAll(RegExp(r'[\x00-\x20\x7f]+'), '');
+
+String _sanitizeHeaderValue(String value) =>
+    value.replaceAll('\r', ' ').replaceAll('\n', ' ').replaceAll('\x00', '');
 
 /// Parses the SIP status code from a `message/sipfrag` NOTIFY body.
 int? parseSipFragStatus(String body) {

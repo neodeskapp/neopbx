@@ -1,6 +1,8 @@
 import 'package:call_engine/call_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fakes.dart';
+
 void main() {
   group('SipUri and SipNameAddr', () {
     test('parses and formats SIP URIs with user, port and parameters', () {
@@ -188,6 +190,244 @@ void main() {
       final legacyResp =
           RegExp(r'response="([0-9a-f]+)"').firstMatch(legacyHeader);
       expect(legacyResp?.group(1)?.length, 32);
+    });
+
+    test('rejects unsupported algorithms, qop downgrade, unclosed quotes and escapes quotes',
+        () {
+      expect(
+        DigestChallenge.tryParse('Digest realm="unclosed, nonce="123"'),
+        isNull,
+      );
+
+      final authIntOnly = DigestChallenge.tryParse(
+        'Digest realm="pbx.example.com", nonce="abc", qop="auth-int", algorithm=MD5',
+      );
+      expect(authIntOnly, isNotNull);
+      expect(authIntOnly!.isSupported, isFalse);
+      expect(
+        DigestAuth().tryBuildAuthorization(
+          challenge: authIntOnly,
+          username: 'dev-1',
+          password: 'secret',
+          method: 'REGISTER',
+          uri: 'sip:pbx.example.com',
+        ),
+        isNull,
+      );
+
+      final unsupportedAlgo = DigestChallenge.tryParse(
+        'Digest realm="pbx.example.com", nonce="abc", qop="auth", algorithm=SHA-512-256',
+      );
+      expect(unsupportedAlgo, isNotNull);
+      expect(unsupportedAlgo!.isSupported, isFalse);
+      expect(
+        () => DigestAuth().buildAuthorization(
+          challenge: unsupportedAlgo,
+          username: 'dev-1',
+          password: 'secret',
+          method: 'REGISTER',
+          uri: 'sip:pbx.example.com',
+        ),
+        throwsArgumentError,
+      );
+
+      final quotedChallenge = DigestChallenge.tryParse(
+        r'Digest flag, realm="pbx \"main\"", nonce="n1", qop="auth", opaque="op\"1"',
+      );
+      expect(quotedChallenge, isNotNull);
+      final digest = DigestAuth();
+      final h1 = digest.buildAuthorization(
+        challenge: quotedChallenge!,
+        username: 'dev-1',
+        password: 'secret',
+        method: 'REGISTER',
+        uri: 'sip:pbx.example.com',
+      );
+      expect(h1, contains(r'realm="pbx \"main\""'));
+      expect(h1, contains(r'opaque="op\"1"'));
+      expect(h1, contains('nc=00000001'));
+
+      // Same nonce increments nc; rotated nonce resets nc to 00000001.
+      final h2 = digest.buildAuthorization(
+        challenge: quotedChallenge,
+        username: 'dev-1',
+        password: 'secret',
+        method: 'REGISTER',
+        uri: 'sip:pbx.example.com',
+      );
+      expect(h2, contains('nc=00000002'));
+
+      final nextNonce = DigestChallenge.tryParse(
+        'Digest realm="pbx.example.com", nonce="n2", qop="auth"',
+      )!;
+      final h3 = digest.buildAuthorization(
+        challenge: nextNonce,
+        username: 'dev-1',
+        password: 'secret',
+        method: 'REGISTER',
+        uri: 'sip:pbx.example.com',
+      );
+      expect(h3, contains('nc=00000001'));
+    });
+  });
+
+  group('Hostile SIP input and header injection defenses', () {
+    test('SipUri.tryParse returns null on invalid percent-encoding, bad ports and control chars',
+        () {
+      expect(SipUri.tryParse('sip:200@pbx.example.com?Replaces=%ZZ'), isNull);
+      expect(SipUri.tryParse('sip:200@pbx.example.com?x=%2'), isNull);
+      expect(SipUri.tryParse('sip:200@pbx.example.com:0'), isNull);
+      expect(SipUri.tryParse('sip:200@pbx.example.com:70000'), isNull);
+      expect(SipUri.tryParse('sip:200 evil@pbx.example.com'), isNull);
+      expect(SipUri.tryParse('sip:200@pbx.example.com ;foo=bar'), isNull);
+      expect(SipUri.tryParse('sip:200@pbx.example.com;bad key=1'), isNull);
+    });
+
+    test('SipMessage rejects invalid frames and strips CRLF/NUL on serialize', () {
+      expect(SipMessage.tryParse('SIP/2.0 99 Weird\r\n\r\n'), isNull);
+      expect(SipMessage.tryParse('SIP/2.0 700 Weird\r\n\r\n'), isNull);
+      expect(SipMessage.tryParse('INVITE sip:a@b\x00 SIP/2.0\r\n\r\n'), isNull);
+      expect(SipMessage.tryParse('INVITE sip:a@b SIP/2.0\r\nBad Header: 1\r\n\r\n'), isNull);
+      expect(SipCSeq.tryParse('-1 INVITE'), isNull);
+
+      final addr = SipNameAddr(
+        displayName: 'Alice\r\nEvil: 1\x00',
+        uri: SipUri(scheme: 'sip', user: '200', host: 'pbx.example.com'),
+        parameters: const <String, String?>{'tag': 't1\r\nInjected: yes'},
+      );
+      final formattedAddr = addr.format();
+      expect(formattedAddr.contains('\r'), isFalse);
+      expect(formattedAddr.contains('\n'), isFalse);
+      expect(formattedAddr.contains('\x00'), isFalse);
+
+      final req = SipRequest(
+        method: 'INVITE\r\nEvil: 1',
+        requestUri: 'sip:201@pbx.example.com\r\nX-Smuggled: true',
+        headers: const <SipHeader>[
+          SipHeader('X-Test\r\nEvil', 'val\r\nInjected: 2\x00'),
+        ],
+      );
+      final wire = req.serialize();
+      final headerSection = wire.split('\r\n\r\n').first;
+      final lines = headerSection.split('\r\n');
+      expect(lines.first, 'INVITEEvil:1 sip:201@pbx.example.comX-Smuggled:true SIP/2.0');
+      expect(lines.any((l) => l.startsWith('Injected:')), isFalse);
+      expect(wire.contains('\x00'), isFalse);
+    });
+
+    test('SipClient selects SHA-256 among multiple challenges and ignores malformed or hostile CANCEL frames',
+        () async {
+      final server = FakeSipServer();
+      final media = FakeMediaEngine();
+      final creds = FakeCredentialProvider(
+        clock: () => DateTime.utc(2026, 12, 7, 10),
+      );
+      final engine = CallEngine(
+        CallEngineConfig(
+          socketBase: Uri.parse('wss://pbx.example.com'),
+          credentialProvider: creds,
+          mediaEngine: media,
+          socketConnector: (uri, {headers = const <String, String>{}}) async {
+            late FakeSipSocket sock;
+            sock = FakeSipSocket(
+              uri: uri,
+              headers: headers,
+              onClientSend: (s, payload) {
+                if (payload.trim().isEmpty) {
+                  return;
+                }
+                final msg = SipMessage.tryParse(payload);
+                if (msg is SipRequest && msg.method == 'REGISTER') {
+                  final auth = msg.header('Authorization');
+                  if (auth == null) {
+                    s.deliverFromServer(
+                      SipResponse(
+                        statusCode: 401,
+                        reasonPhrase: 'Unauthorized',
+                        headers: <SipHeader>[
+                          ...msg.allHeaders('Via').map((v) => SipHeader('Via', v)),
+                          SipHeader('From', msg.header('From')!),
+                          SipHeader('To', '${msg.header('To')};tag=s1'),
+                          SipHeader('Call-ID', msg.callId!),
+                          SipHeader('CSeq', msg.header('CSeq')!),
+                          const SipHeader(
+                            'WWW-Authenticate',
+                            'Digest realm="pbx.example.com", nonce="n1", qop="auth", algorithm=SHA-512-256',
+                          ),
+                          const SipHeader(
+                            'WWW-Authenticate',
+                            'Digest realm="pbx.example.com", nonce="n1", qop="auth", algorithm=MD5',
+                          ),
+                          const SipHeader(
+                            'WWW-Authenticate',
+                            'Digest realm="pbx.example.com", nonce="n1", qop="auth", algorithm=SHA-256',
+                          ),
+                        ],
+                      ).serialize(),
+                    );
+                    return;
+                  }
+                  expect(auth, contains('algorithm=SHA-256'));
+                  s.deliverFromServer(
+                    SipResponse(
+                      statusCode: 200,
+                      reasonPhrase: 'OK',
+                      headers: <SipHeader>[
+                        ...msg.allHeaders('Via').map((v) => SipHeader('Via', v)),
+                        SipHeader('From', msg.header('From')!),
+                        SipHeader('To', '${msg.header('To')};tag=s1'),
+                        SipHeader('Call-ID', msg.callId!),
+                        SipHeader('CSeq', msg.header('CSeq')!),
+                        const SipHeader('Expires', '300'),
+                      ],
+                    ).serialize(),
+                  );
+                } else if (msg is SipRequest && msg.method == 'INVITE') {
+                  // Hostile frame with malformed %ZZ in From + hostile CANCEL for outgoing call.
+                  s.deliverFromServer(
+                    'OPTIONS sip:dev-web-1@client.invalid SIP/2.0\r\n'
+                    'Via: SIP/2.0/WSS pbx.example.com;branch=z9hG4bKbad\r\n'
+                    'From: <sip:att@pbx.example.com?bad=%ZZ>;tag=b1\r\n'
+                    'To: <sip:dev-web-1@pbx.example.com>\r\n'
+                    'Call-ID: bad-opt\r\n'
+                    'CSeq: 1 OPTIONS\r\n'
+                    'Content-Length: 0\r\n\r\n',
+                  );
+                  s.deliverFromServer(
+                    SipRequest(
+                      method: 'CANCEL',
+                      requestUri: msg.requestUri,
+                      headers: <SipHeader>[
+                        SipHeader('Via', msg.header('Via')!),
+                        SipHeader('From', msg.header('From')!),
+                        SipHeader('To', msg.header('To')!),
+                        SipHeader('Call-ID', msg.callId!),
+                        SipHeader('CSeq', '${msg.cseq!.sequence} CANCEL'),
+                      ],
+                    ).serialize(),
+                  );
+                }
+              },
+            );
+            server.sockets.add(sock);
+            return sock;
+          },
+        ),
+      );
+
+      await engine.start();
+      await engine.states
+          .firstWhere((s) => s.registration == RegistrationState.registered);
+      expect(engine.state.registration, RegistrationState.registered);
+
+      final outId = await engine.dial('201');
+      await Future<void>.delayed(Duration.zero);
+      // Outgoing call must still be live (hostile incoming CANCEL got 481).
+      expect(engine.state.callById(outId)?.state, CallState.dialing);
+      final lastSent = server.sockets.single.sentFrames.last;
+      expect(lastSent, startsWith('SIP/2.0 481 '));
+
+      await engine.dispose();
     });
   });
 }

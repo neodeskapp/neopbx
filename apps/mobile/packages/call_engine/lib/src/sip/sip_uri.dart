@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+final RegExp _forbiddenUriChars = RegExp(r'[\x00-\x20\x7f<>"]');
+
 /// Parsed SIP or SIPS URI (`sip:[user@]host[:port][;params][?headers]`).
 @immutable
 class SipUri {
@@ -47,8 +49,15 @@ class SipUri {
         }
         final eq = entry.indexOf('=');
         if (eq > 0) {
-          headers[entry.substring(0, eq)] =
-              Uri.decodeQueryComponent(entry.substring(eq + 1));
+          final hKey = entry.substring(0, eq);
+          if (_forbiddenUriChars.hasMatch(hKey)) {
+            return null;
+          }
+          try {
+            headers[hKey] = Uri.decodeQueryComponent(entry.substring(eq + 1));
+          } on Object {
+            return null;
+          }
         }
       }
     }
@@ -65,10 +74,19 @@ class SipUri {
         }
         final eq = trimmed.indexOf('=');
         if (eq > 0) {
-          parameters[trimmed.substring(0, eq).toLowerCase()] =
-              trimmed.substring(eq + 1);
+          final pKey = trimmed.substring(0, eq).toLowerCase();
+          final pVal = trimmed.substring(eq + 1);
+          if (_forbiddenUriChars.hasMatch(pKey) ||
+              _forbiddenUriChars.hasMatch(pVal)) {
+            return null;
+          }
+          parameters[pKey] = pVal;
         } else {
-          parameters[trimmed.toLowerCase()] = null;
+          final pKey = trimmed.toLowerCase();
+          if (_forbiddenUriChars.hasMatch(pKey)) {
+            return null;
+          }
+          parameters[pKey] = null;
         }
       }
     }
@@ -80,6 +98,9 @@ class SipUri {
       final pwColon = user.indexOf(':');
       if (pwColon >= 0) {
         user = user.substring(0, pwColon);
+      }
+      if (_forbiddenUriChars.hasMatch(user)) {
+        return null;
       }
       rest = rest.substring(atIndex + 1);
     }
@@ -95,7 +116,7 @@ class SipUri {
       final after = rest.substring(closeBracket + 1);
       if (after.startsWith(':')) {
         port = int.tryParse(after.substring(1));
-        if (port == null) {
+        if (port == null || port < 1 || port > 65535) {
           return null;
         }
       } else if (after.isNotEmpty) {
@@ -106,7 +127,7 @@ class SipUri {
       if (portColon >= 0) {
         host = rest.substring(0, portColon);
         port = int.tryParse(rest.substring(portColon + 1));
-        if (port == null) {
+        if (port == null || port < 1 || port > 65535) {
           return null;
         }
       } else {
@@ -114,7 +135,7 @@ class SipUri {
       }
     }
 
-    if (host.isEmpty) {
+    if (host.isEmpty || _forbiddenUriChars.hasMatch(host)) {
       return null;
     }
 
@@ -292,15 +313,24 @@ class SipNameAddr {
   /// Formats a SIP Name-Addr header value.
   String format() {
     final buf = StringBuffer();
-    if (displayName.isNotEmpty) {
-      final escaped = displayName.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
+    final cleanDisplay =
+        displayName.replaceAll(RegExp(r'[\r\n\x00]+'), ' ').trim();
+    if (cleanDisplay.isNotEmpty) {
+      final escaped =
+          cleanDisplay.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
       buf.write('"$escaped" ');
     }
     buf.write('<${uri.toUriString()}>');
     for (final entry in parameters.entries) {
-      buf.write(';${entry.key}');
+      final cleanKey = entry.key.replaceAll(RegExp(r'[\r\n\x00\s;]+'), '');
+      if (cleanKey.isEmpty) {
+        continue;
+      }
+      buf.write(';$cleanKey');
       if (entry.value != null) {
-        buf.write('=${entry.value}');
+        final cleanVal =
+            entry.value!.replaceAll(RegExp(r'[\r\n\x00]+'), '').trim();
+        buf.write('=$cleanVal');
       }
     }
     return buf.toString();

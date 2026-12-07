@@ -500,25 +500,29 @@ class SipClient implements SipUserAgent {
           _sendNon2xxAck(request, response);
         }
         final isProxy = response.statusCode == 407;
-        final challengeRaw = response
-            .header(isProxy ? 'Proxy-Authenticate' : 'WWW-Authenticate');
-        final challenge =
-            challengeRaw == null ? null : DigestChallenge.tryParse(challengeRaw);
+        final challengeHeaders = response.allHeaders(
+          isProxy ? 'Proxy-Authenticate' : 'WWW-Authenticate',
+        );
+        final challenge = _selectChallenge(challengeHeaders);
         if (challenge == null) {
           return response;
         }
         if (attempts > 0 && !challenge.stale) {
           return response;
         }
-        attempts++;
-        authHeaderName = isProxy ? 'Proxy-Authorization' : 'Authorization';
-        authHeaderValue = _digest.buildAuthorization(
+        final builtAuth = _digest.tryBuildAuthorization(
           challenge: challenge,
           username: _config.username,
           password: _password,
           method: method,
           uri: requestUri,
         );
+        if (builtAuth == null) {
+          return response;
+        }
+        attempts++;
+        authHeaderName = isProxy ? 'Proxy-Authorization' : 'Authorization';
+        authHeaderValue = builtAuth;
         continue;
       }
 
@@ -612,6 +616,21 @@ class SipClient implements SipUserAgent {
     }
   }
 
+  DigestChallenge? _selectChallenge(List<String> headers) {
+    DigestChallenge? fallbackMd5;
+    for (final raw in headers) {
+      final parsed = DigestChallenge.tryParse(raw);
+      if (parsed == null || !parsed.isSupported) {
+        continue;
+      }
+      if (parsed.canonicalAlgorithm == 'SHA-256') {
+        return parsed;
+      }
+      fallbackMd5 ??= parsed;
+    }
+    return fallbackMd5;
+  }
+
   void _handleRawFrame(String raw) {
     // RFC 5626 keep-alive: Asterisk sends double CRLF; client replies single CRLF.
     if (raw == '\r\n\r\n') {
@@ -622,16 +641,20 @@ class SipClient implements SipUserAgent {
       return;
     }
 
-    final message = SipMessage.tryParse(raw);
-    if (message == null) {
-      return;
-    }
+    try {
+      final message = SipMessage.tryParse(raw);
+      if (message == null) {
+        return;
+      }
 
-    switch (message) {
-      case SipResponse():
-        _handleResponse(message);
-      case SipRequest():
-        _handleRequest(message);
+      switch (message) {
+        case SipResponse():
+          _handleResponse(message);
+        case SipRequest():
+          _handleRequest(message);
+      }
+    } catch (_) {
+      // Drop unexpected malformed frames from the socket without crashing.
     }
   }
 
@@ -800,7 +823,7 @@ class SipClient implements SipUserAgent {
   void _handleIncomingCancel(SipRequest request) {
     final callId = request.callId;
     final session = callId == null ? null : _sessionsByCallId[callId];
-    if (session == null) {
+    if (session == null || session.direction != CallDirection.incoming) {
       _replySimple(request, 481, 'Call/Transaction Does Not Exist');
       return;
     }
@@ -1358,6 +1381,10 @@ class _SipClientSession implements SipCallSession {
     if (_ended) {
       throw const SipTransactionException('Session already ended');
     }
+    if (target.isEmpty ||
+        RegExp(r'[\x00-\x20\x7f<>";?]').hasMatch(target)) {
+      throw ArgumentError.value(target, 'target', 'Invalid SIP REFER target');
+    }
     final targetUri = target.startsWith('sip:') || target.startsWith('sips:')
         ? target
         : 'sip:$target@${_client._config.domain}';
@@ -1437,7 +1464,7 @@ class _SipClientSession implements SipCallSession {
   }
 
   void _handleIncomingCancel(SipRequest cancelRequest) {
-    if (_ended || _answered) {
+    if (_ended || _answered || direction != CallDirection.incoming) {
       return;
     }
     final invite = _initialInvite;

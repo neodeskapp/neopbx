@@ -23,8 +23,38 @@ class DigestChallenge {
   final String algorithm;
   final bool stale;
 
+  /// Canonical RFC 7616 algorithm token (`MD5` or `SHA-256`), or null if unsupported.
+  String? get canonicalAlgorithm {
+    final upper = algorithm.trim().toUpperCase();
+    if (upper == 'MD5') {
+      return 'MD5';
+    }
+    if (upper == 'SHA-256' || upper == 'SHA256') {
+      return 'SHA-256';
+    }
+    return null;
+  }
+
+  /// True when this challenge uses a supported hash (`MD5` or `SHA-256`) and a
+  /// supported `qop` (absent, or offering `auth`).
+  bool get isSupported {
+    if (canonicalAlgorithm == null) {
+      return false;
+    }
+    if (qop == null || qop!.trim().isEmpty) {
+      return true;
+    }
+    return qop!
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .contains('auth');
+  }
+
   /// Parses a `Digest ...` challenge header value.
   static DigestChallenge? tryParse(String headerValue) {
+    if (headerValue.contains('\x00')) {
+      return null;
+    }
     final trimmed = headerValue.trim();
     if (!trimmed.toLowerCase().startsWith('digest ')) {
       return null;
@@ -38,7 +68,12 @@ class DigestChallenge {
         break;
       }
       final eq = rest.indexOf('=');
-      if (eq <= 0) {
+      final commaBeforeEq = rest.indexOf(',');
+      if (eq <= 0 || (commaBeforeEq >= 0 && commaBeforeEq < eq)) {
+        if (commaBeforeEq >= 0) {
+          rest = rest.substring(commaBeforeEq + 1);
+          continue;
+        }
         break;
       }
       final key = rest.substring(0, eq).trim().toLowerCase();
@@ -48,6 +83,7 @@ class DigestChallenge {
       if (rest.startsWith('"')) {
         final buf = StringBuffer();
         var i = 1;
+        var closed = false;
         while (i < rest.length) {
           if (rest[i] == '\\' && i + 1 < rest.length) {
             buf.write(rest[i + 1]);
@@ -55,11 +91,15 @@ class DigestChallenge {
             continue;
           }
           if (rest[i] == '"') {
+            closed = true;
             i++;
             break;
           }
           buf.write(rest[i]);
           i++;
+        }
+        if (!closed) {
+          return null;
         }
         value = buf.toString();
         rest = rest.substring(i);
@@ -78,7 +118,7 @@ class DigestChallenge {
 
     final realm = params['realm'];
     final nonce = params['nonce'];
-    if (realm == null || nonce == null) {
+    if (realm == null || nonce == null || nonce.isEmpty) {
       return null;
     }
 
@@ -87,7 +127,7 @@ class DigestChallenge {
       nonce: nonce,
       qop: params['qop'],
       opaque: params['opaque'],
-      algorithm: (params['algorithm'] ?? 'MD5').toUpperCase(),
+      algorithm: (params['algorithm'] ?? 'MD5').trim().toUpperCase(),
       stale: params['stale']?.toLowerCase() == 'true',
     );
   }
@@ -99,9 +139,11 @@ class DigestAuth {
 
   final Random _random;
   int _nc = 0;
+  String? _lastNonce;
 
-  /// Builds the `Digest ...` header value answering [challenge].
-  String buildAuthorization({
+  /// Builds the `Digest ...` header value answering [challenge], or returns
+  /// null when [challenge] requests an unsupported algorithm or `qop`.
+  String? tryBuildAuthorization({
     required DigestChallenge challenge,
     required String username,
     required String password,
@@ -110,7 +152,11 @@ class DigestAuth {
     String? cnonceOverride,
     String? ncOverride,
   }) {
-    final hash = _selectHash(challenge.algorithm);
+    final canonicalAlgorithm = challenge.canonicalAlgorithm;
+    if (canonicalAlgorithm == null || !challenge.isSupported) {
+      return null;
+    }
+    final hash = canonicalAlgorithm == 'SHA-256' ? sha256 : md5;
     final ha1 = _hexHash(hash, '$username:${challenge.realm}:$password');
     final ha2 = _hexHash(hash, '$method:$uri');
 
@@ -123,6 +169,10 @@ class DigestAuth {
       if (ncOverride != null) {
         ncHex = ncOverride;
       } else {
+        if (_lastNonce != challenge.nonce) {
+          _lastNonce = challenge.nonce;
+          _nc = 0;
+        }
         _nc++;
         ncHex = _nc.toRadixString(16).padLeft(8, '0');
       }
@@ -136,31 +186,62 @@ class DigestAuth {
     }
 
     final parts = <String>[
-      'username="$username"',
-      'realm="${challenge.realm}"',
-      'nonce="${challenge.nonce}"',
-      'uri="$uri"',
+      'username="${_escapeQuoted(username)}"',
+      'realm="${_escapeQuoted(challenge.realm)}"',
+      'nonce="${_escapeQuoted(challenge.nonce)}"',
+      'uri="${_escapeQuoted(uri)}"',
       'response="$response"',
-      'algorithm=${challenge.algorithm}',
+      'algorithm=$canonicalAlgorithm',
     ];
     if (selectedQop != null) {
       parts
         ..add('qop=$selectedQop')
         ..add('nc=$ncHex')
-        ..add('cnonce="$cnonce"');
+        ..add('cnonce="${_escapeQuoted(cnonce!)}"');
     }
     if (challenge.opaque != null) {
-      parts.add('opaque="${challenge.opaque}"');
+      parts.add('opaque="${_escapeQuoted(challenge.opaque!)}"');
     }
     return 'Digest ${parts.join(', ')}';
   }
 
-  Hash _selectHash(String algorithm) {
-    if (algorithm == 'SHA-256' || algorithm == 'SHA256') {
-      return sha256;
+  /// Builds the `Digest ...` header value answering [challenge].
+  ///
+  /// Throws [ArgumentError] if [challenge] uses an unsupported algorithm or `qop`.
+  String buildAuthorization({
+    required DigestChallenge challenge,
+    required String username,
+    required String password,
+    required String method,
+    required String uri,
+    String? cnonceOverride,
+    String? ncOverride,
+  }) {
+    final built = tryBuildAuthorization(
+      challenge: challenge,
+      username: username,
+      password: password,
+      method: method,
+      uri: uri,
+      cnonceOverride: cnonceOverride,
+      ncOverride: ncOverride,
+    );
+    if (built == null) {
+      throw ArgumentError.value(
+        challenge.algorithm,
+        'challenge',
+        'Unsupported Digest algorithm or qop',
+      );
     }
-    return md5;
+    return built;
   }
+
+  static String _escapeQuoted(String value) => value
+      .replaceAll('\r', '')
+      .replaceAll('\n', '')
+      .replaceAll('\x00', '')
+      .replaceAll(r'\', r'\\')
+      .replaceAll('"', r'\"');
 
   String _hexHash(Hash hash, String input) =>
       hash.convert(utf8.encode(input)).toString();
