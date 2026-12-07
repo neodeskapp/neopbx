@@ -436,6 +436,24 @@ func TestTheRelayPassesOnlyItsSitesDevicesToAsterisk(t *testing.T) {
 	if site.State != StateConnected || site.Transport != "websocket" {
 		t.Fatalf("site %+v", site)
 	}
+	// A response for an address that sent no request opens no socket: it
+	// answers nothing Asterisk asked. The refused request after it shows
+	// the relay read it.
+	stray := "SIP/2.0 200 OK\r\nVia: SIP/2.0/UDP 127.0.0.1:5060;branch=z9hG4bKx\r\nFrom: <sip:pbx>;tag=1\r\nTo: <sip:pbx>;tag=2\r\n" +
+		"Call-ID: stray\r\nCSeq: 1 OPTIONS\r\n\r\n"
+	if err := gw.WriteFrame(sbc.SIPFrame("192.168.1.99:5060", []byte(stray))); err != nil {
+		t.Fatal(err)
+	}
+	if err := gw.WriteFrame(sbc.SIPFrame("192.168.1.20:5060", register(theirs, ""))); err != nil {
+		t.Fatal(err)
+	}
+	if _, m := readSIP(t, gw); m.Status != 403 {
+		t.Fatalf("a foreign device got %d", m.Status)
+	}
+	if l := r.svc.State(hamburg.ID); l.Flows != 1 {
+		t.Fatalf("a stray response opened a flow: %d flows", l.Flows)
+	}
+
 	r.svc.Drop(hamburg.ID)
 	select {
 	case <-gw.Done():

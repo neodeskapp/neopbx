@@ -637,13 +637,17 @@ func (sc *siteConn) fromGateway(l sbc.Link, id string, raw []byte) {
 			return
 		}
 	}
-	sc.media.Rewrite(msg)
-	sc.media.Follow(msg)
-	f, err := sc.flow(id)
+	// A response answers a request Asterisk sent to a flow that exists; one
+	// for no flow opens no socket and reaches nobody.
+	f, err := sc.flow(id, msg.Request)
 	if err != nil {
-		log.Printf("WARN: sites: no socket for %s at %q: %v", id, sc.name, err)
+		if msg.Request {
+			log.Printf("WARN: sites: no socket for %s at %q: %v", id, sc.name, err)
+		}
 		return
 	}
+	sc.media.Rewrite(msg)
+	sc.media.Follow(msg)
 	if msg.Request && msg.Method == "REGISTER" {
 		sc.mu.Lock()
 		f.userAgent = msg.Header("User-Agent")
@@ -652,16 +656,31 @@ func (sc *siteConn) fromGateway(l sbc.Link, id string, raw []byte) {
 	_, _ = f.conn.WriteToUDPAddrPort(msg.Bytes(), sc.s.o.Asterisk)
 }
 
-// flow returns the phone's socket toward Asterisk, making it.
-func (sc *siteConn) flow(id string) (*flow, error) {
+// maxFlows is how many phone addresses a site's relay keeps sockets for;
+// a gateway or a device on its LAN that sends from ever new ports gets no
+// more.
+const maxFlows = 2048
+
+// errNoFlow is a flow that does not exist and is not to be made.
+var errNoFlow = errors.New("sites: no such flow")
+
+// flow returns the phone's socket toward Asterisk, making it when create is
+// true.
+func (sc *siteConn) flow(id string, create bool) (*flow, error) {
 	sc.mu.Lock()
 	defer sc.mu.Unlock()
 	if f := sc.flows[id]; f != nil {
 		f.last = sc.s.o.Now()
 		return f, nil
 	}
+	if !create {
+		return nil, errNoFlow
+	}
 	if sc.ctx.Err() != nil {
 		return nil, net.ErrClosed
+	}
+	if len(sc.flows) >= maxFlows {
+		return nil, errors.New("too many phone addresses at the site")
 	}
 	conn, err := net.ListenUDP("udp", net.UDPAddrFromAddrPort(netip.AddrPortFrom(sc.bind, 0)))
 	if err != nil {
