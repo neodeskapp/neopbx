@@ -114,6 +114,8 @@ test('ends the access of a paired browser', async ({ page }) => {
 	await rowMenu(page, `Actions for ${browser}`, 'End access…');
 	await confirm(page, `End the access of ${browser}?`, 'End access');
 	// The toast, not the screen reader's live region that says the same
-	await expect(page.locator('.toast-message', { hasText: `${browser} can no longer place calls.` })).toBeVisible();
+	await expect(
+		page.locator('.toast-message', { hasText: `${browser} can no longer place calls.` })
+	).toBeVisible();
 	await expect(page.getByRole('row', { name: new RegExp(browser) })).toHaveCount(0);
 });
