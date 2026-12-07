@@ -10,6 +10,7 @@ import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/phone_systems/phone_systems_repository.dart';
 import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/status/status_repository.dart';
 import 'package:neopbx/l10n/l10n.dart';
 
 /// A phone system of the sample company, signed in.
@@ -45,6 +46,7 @@ Future<ProviderContainer> pumpApp(
   List<PhoneSystem>? systems,
   Size size = const Size(390, 844),
   List<Override> overrides = const [],
+  StatusRepository? statusRepository,
   double textScale = 1,
   Locale? locale,
   double pixelRatio = 3,
@@ -65,6 +67,12 @@ Future<ProviderContainer> pumpApp(
     overrides: [
       preferencesProvider.overrideWithValue(prefs),
       secretStoreProvider.overrideWithValue(secrets),
+      statusRepositoryProvider.overrideWith((ref) {
+        if (statusRepository != null) return statusRepository;
+        final repo = FakeStatusRepository();
+        ref.onDispose(repo.dispose);
+        return repo;
+      }),
       ...overrides,
     ],
   );
