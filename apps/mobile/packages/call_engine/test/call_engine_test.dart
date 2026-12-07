@@ -248,6 +248,60 @@ void main() {
         async.flushMicrotasks();
       });
     });
+
+    test('refreshes expired 12h credential on HTTP 401 socket upgrade and allows start() after fatal failure',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        // Simulate waking from background after 12h SIP credential expired:
+        // /ws/sip returns HTTP 401 on upgrade while session is still valid.
+        h.server.password = 'renewed-secret';
+        h.credentials.password = 'renewed-secret';
+        h.server.nextConnectError = const SipSocketConnectException(
+          'was not upgraded to websocket, HTTP status code: 401',
+          httpStatus: 401,
+        );
+        h.server.activeSocket!.closeFromServer(1006, 'asleep');
+        async.flushMicrotasks();
+
+        // Credential refresh runs immediately and reconnects with renewed-secret.
+        async.elapse(const Duration(seconds: 2));
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.credentials.fetchCount, 2);
+
+        // Now session truly signs out: /ws/sip HTTP 401 + credential provider signedOut -> failed.
+        h.credentials.nextError = const CallEngineException(
+          CallEngineErrorCode.signedOut,
+          'Session expired',
+          401,
+        );
+        h.server.nextConnectError = const SipSocketConnectException(
+          'was not upgraded to websocket, HTTP status code: 401',
+          httpStatus: 401,
+        );
+        h.server.activeSocket!.closeFromServer(1006, 'signed out');
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 2));
+
+        expect(h.engine.state.registration, RegistrationState.failed);
+        expect(h.engine.state.error, CallEngineErrorCode.signedOut);
+
+        // Calling start() again after signing back in must recover cleanly.
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.engine.state.error, isNull);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
   });
 
   group('Outgoing, early media and incoming calls + audio gating', () {
@@ -435,6 +489,56 @@ void main() {
         unawaited(updFuture);
 
         expect(h.server.sipwsViolations, isEmpty);
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('incoming CANCEL while answer() awaits ICE gathering does not resurrect call or leak audio',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        final gate = Completer<void>();
+        h.media.nextPeerAnswerGate = gate;
+
+        final callId = h.server.sendIncomingInvite(callId: 'in-race-cancel');
+        async.flushMicrotasks();
+
+        unawaited(h.engine.answer(callId));
+        async.flushMicrotasks();
+        expect(h.media.createdPeers, hasLength(1));
+
+        // Another device answers first while createAnswer() is gathering ICE.
+        h.server.sendCancelForIncoming(
+          callId,
+          reasonHeader: 'SIP;cause=200;text="Call completed elsewhere"',
+        );
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.ended);
+        expect(
+          h.engine.state.callById(callId)?.endReason,
+          CallEndReason.answeredElsewhere,
+        );
+
+        // Complete createAnswer() after CANCEL: call must stay ended and release mic/audio.
+        gate.complete();
+        async.flushMicrotasks();
+
+        expect(h.engine.state.callById(callId)?.state, CallState.ended);
+        expect(
+          h.engine.state.callById(callId)?.endReason,
+          CallEndReason.answeredElsewhere,
+        );
+        expect(h.engine.state.activeCallId, isNull);
+        expect(h.media.createdPeers.single.closed, isTrue);
+        expect(h.media.openedTracks.single.disposed, isTrue);
+        expect(h.audioRoute.deactivatedCount, 1);
+
         unawaited(h.dispose());
         async.flushMicrotasks();
       });
@@ -953,6 +1057,57 @@ void main() {
         expect(ended.endReason, CallEndReason.lostNetwork);
         expect(ended.sipStatusCode, 481);
         expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('caps repeated ICE failures at maxIceRestartAttempts even when SIP re-INVITE succeeds',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+          maxIceRestartAttempts: 3,
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        late String callId;
+        unawaited(h.engine.dial('201').then((id) => callId = id));
+        async.flushMicrotasks();
+        final pc = h.media.createdPeers.single;
+
+        // Emit 3 ICE failures where SIP re-INVITE returns 200 OK over WSS,
+        // without ICE ever reaching connected/completed.
+        for (var i = 1; i <= 3; i++) {
+          pc.emitIceState(PeerIceState.failed);
+          async.flushMicrotasks();
+          expect(pc.reInviteOffers, hasLength(i));
+          expect(h.engine.state.callById(callId)?.state, CallState.answered);
+        }
+
+        // 4th failure exceeds maxIceRestartAttempts (3) -> terminates cleanly as lostNetwork.
+        pc.emitIceState(PeerIceState.failed);
+        async.flushMicrotasks();
+        expect(pc.reInviteOffers, hasLength(3));
+        expect(h.engine.state.callById(callId)?.state, CallState.ended);
+        expect(
+          h.engine.state.callById(callId)?.endReason,
+          CallEndReason.lostNetwork,
+        );
+        expect(h.server.byeCount, 1);
+
+        // Also verify dead-socket local INVITE timeout maps to lostNetwork (status null).
+        h.server.dropOutgoingInvites = true;
+        late String deadId;
+        unawaited(h.engine.dial('203').then((id) => deadId = id));
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 33));
+        final timedOut = h.engine.state.callById(deadId)!;
+        expect(timedOut.state, CallState.ended);
+        expect(timedOut.endReason, CallEndReason.lostNetwork);
+        expect(timedOut.sipStatusCode, isNull);
 
         unawaited(h.dispose());
         async.flushMicrotasks();

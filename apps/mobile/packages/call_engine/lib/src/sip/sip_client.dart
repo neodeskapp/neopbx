@@ -59,6 +59,7 @@ class SipClient implements SipUserAgent {
   bool _connecting = false;
   bool _registered = false;
   int _reconnectAttempt = 0;
+  int _registerRetryAttempt = 0;
   int _connectGeneration = 0;
 
   final Map<String, _ClientTransaction> _transactions =
@@ -271,8 +272,10 @@ class SipClient implements SipUserAgent {
       if (_stopped || generation != _connectGeneration) {
         return;
       }
-      final code = _closeCodeFromHttpStatus(e.httpStatus);
-      _handleSocketClosed(SipSocketCloseEvent(code: code, reason: e.message));
+      final reason = e.httpStatus != null
+          ? 'HTTP ${e.httpStatus}: ${e.message}'
+          : e.message;
+      _handleSocketClosed(SipSocketCloseEvent(code: 1006, reason: reason));
     } catch (e) {
       if (generation == _connectGeneration) {
         _connecting = false;
@@ -282,14 +285,6 @@ class SipClient implements SipUserAgent {
       }
       _handleSocketClosed(SipSocketCloseEvent(code: 1006, reason: '$e'));
     }
-  }
-
-  int _closeCodeFromHttpStatus(int? status) {
-    return switch (status) {
-      401 => 4401,
-      403 => 4403,
-      _ => 1006,
-    };
   }
 
   void _handleSocketClosed(SipSocketCloseEvent event) {
@@ -383,6 +378,7 @@ class SipClient implements SipUserAgent {
       }
       if (response.isSuccess) {
         _registered = true;
+        _registerRetryAttempt = 0;
         final granted = _parseRegisterExpires(
           response,
           fallbackSeconds: _config.registerExpires.inSeconds,
@@ -391,14 +387,37 @@ class SipClient implements SipUserAgent {
         onRegistered?.call();
       } else {
         _registered = false;
+        if (response.statusCode == 408 ||
+            response.statusCode == 480 ||
+            response.statusCode >= 500) {
+          _scheduleRegisterRetry();
+        }
         onRegistrationFailed?.call(response.statusCode);
       }
     } catch (_) {
       if (!_stopped) {
         _registered = false;
+        _scheduleRegisterRetry();
         onRegistrationFailed?.call(0);
       }
     }
+  }
+
+  void _scheduleRegisterRetry() {
+    if (_stopped || _socket == null || !_socket!.isOpen) {
+      return;
+    }
+    _registerRefreshTimer?.cancel();
+    final minMs = _config.reconnectMin.inMilliseconds;
+    final maxMs = _config.reconnectMax.inMilliseconds;
+    final exponent = min(_registerRetryAttempt, 10);
+    final delayMs = min(minMs * (1 << exponent), maxMs);
+    _registerRetryAttempt++;
+    _registerRefreshTimer = Timer(Duration(milliseconds: delayMs), () {
+      if (!_stopped && _socket != null && _socket!.isOpen) {
+        unawaited(_performRegister());
+      }
+    });
   }
 
   Future<SipResponse> _sendRegister({required int expiresSeconds}) async {
@@ -556,7 +575,6 @@ class SipClient implements SipUserAgent {
         completer.completeError(
           const SipTransactionException(
             'SIP transaction timed out',
-            statusCode: 408,
             reasonPhrase: 'Request Timeout',
           ),
         );
@@ -1137,12 +1155,16 @@ class _SipClientSession implements SipCallSession {
       }
     } on SipTransactionException catch (e) {
       if (!_ended) {
+        final isLocalTimeout =
+            e.statusCode == 0 && e.reasonPhrase == 'Request Timeout';
         _finish(
           SipSessionEnd(
             originator: SipEndOriginator.system,
             statusCode: e.statusCode,
             reasonPhrase: e.reasonPhrase,
-            cause: e.statusCode == 408 ? 'request_timeout' : 'connection_error',
+            cause: isLocalTimeout
+                ? 'request_timeout'
+                : (e.statusCode == 408 ? 'no_answer' : 'connection_error'),
           ),
         );
       }

@@ -191,6 +191,9 @@ class FakeSipServer {
   /// Whether outgoing INVITEs auto-respond with 180 + 200 (or custom status).
   bool autoAnswerOutgoing = true;
 
+  /// Drop outgoing INVITEs completely without even 100 Trying (for timeout tests).
+  bool dropOutgoingInvites = false;
+
   /// Status code used for outgoing INVITE responses (`200` by default).
   int outgoingInviteStatus = 200;
   String outgoingInviteReason = 'OK';
@@ -872,6 +875,10 @@ class FakeSipServer {
     );
     _dialogs[callId] = dialog;
 
+    if (dropOutgoingInvites) {
+      return;
+    }
+
     _sendResponse(socket, req, 100, 'Trying');
 
     if (!autoAnswerOutgoing) {
@@ -1130,6 +1137,7 @@ class FakePeerConnection implements CallPeerConnection {
   final List<String> rtpDtmfSent = <String>[];
 
   List<RtcStatEntry> nextStats = const <RtcStatEntry>[];
+  Completer<void>? answerGate;
 
   @override
   PeerIceState get iceState => _iceState;
@@ -1191,6 +1199,9 @@ class FakePeerConnection implements CallPeerConnection {
 
   @override
   Future<String> createAnswer({SdpDirection? direction}) async {
+    if (answerGate != null) {
+      await answerGate!.future;
+    }
     if (signalingState != 'have-remote-offer') {
       throw StateError('createAnswer called in wrong state: $signalingState');
     }
@@ -1259,6 +1270,7 @@ class FakePeerConnection implements CallPeerConnection {
 class FakeMediaEngine implements MediaEngine {
   bool failMicrophone = false;
   bool canSendRtpDtmf = true;
+  Completer<void>? nextPeerAnswerGate;
 
   final List<FakeLocalAudioTrack> openedTracks = <FakeLocalAudioTrack>[];
   final List<FakePeerConnection> createdPeers = <FakePeerConnection>[];
@@ -1286,7 +1298,8 @@ class FakeMediaEngine implements MediaEngine {
       iceServers: List<IceServer>.from(iceServers),
       iceGatheringTimeout: iceGatheringTimeout,
       canSendRtpDtmf: canSendRtpDtmf,
-    );
+    )..answerGate = nextPeerAnswerGate;
+    nextPeerAnswerGate = null;
     createdPeers.add(pc);
     return pc;
   }

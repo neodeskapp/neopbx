@@ -553,12 +553,18 @@ class _ExampleHomePageState extends State<_ExampleHomePage> {
                     (e) async => e.dial(_targetCtrl.text.trim()),
                   ),
                 ),
-                if (active != null && active.state == CallState.ringingIn)
+                for (final incoming in _state.ringingCalls) ...<Widget>[
                   _button(
-                    'Answer',
-                    () => _runAction((e) => e.answer(active.id)),
+                    'Answer ${incoming.remote.number}',
+                    () => _runAction((e) => e.answer(incoming.id)),
                     color: const Color(0xFF059669),
                   ),
+                  _button(
+                    'Decline ${incoming.remote.number}',
+                    () => _runAction((e) => e.decline(incoming.id)),
+                    color: const Color(0xFFDC2626),
+                  ),
+                ],
                 if (active != null && active.isLive) ...<Widget>[
                   _button(
                     active.localHold ? 'Resume' : 'Hold',

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:meta/meta.dart';
+
 import 'sip_socket.dart';
 
 /// `dart:io` implementation of [SipSocket] for mobile, desktop and CLI targets.
@@ -57,7 +59,7 @@ class IoSipSocket implements SipSocket {
     } on WebSocketException catch (e) {
       throw SipSocketConnectException(
         e.message,
-        httpStatus: _extractHttpStatus(e.message),
+        httpStatus: extractHttpStatus(e.message),
       );
     } on SocketException catch (e) {
       throw SipSocketConnectException(e.message);
@@ -123,8 +125,12 @@ class IoSipSocket implements SipSocket {
     }
   }
 
-  static int? _extractHttpStatus(String message) {
-    final match = RegExp(r'\b([45]\d\d)\b').firstMatch(message);
+  @visibleForTesting
+  static int? extractHttpStatus(String message) {
+    final match = RegExp(
+      r'status(?:\s+code)?[:\s]+([1-5]\d\d)\b',
+      caseSensitive: false,
+    ).firstMatch(message);
     return match == null ? null : int.tryParse(match.group(1)!);
   }
 }

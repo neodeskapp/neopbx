@@ -281,6 +281,20 @@ void main() {
       expect(SipUri.tryParse('sip:200 evil@pbx.example.com'), isNull);
       expect(SipUri.tryParse('sip:200@pbx.example.com ;foo=bar'), isNull);
       expect(SipUri.tryParse('sip:200@pbx.example.com;bad key=1'), isNull);
+
+      expect(
+        IoSipSocket.extractHttpStatus(
+          "Connection to 'https://pbx.example.com:443/ws/sip?device=401#' "
+          'was not upgraded to websocket, HTTP status code: 503',
+        ),
+        503,
+      );
+      expect(
+        IoSipSocket.extractHttpStatus(
+          "Connection to 'https://pbx.example.com/ws/sip?device=401' reset",
+        ),
+        isNull,
+      );
     });
 
     test('SipMessage rejects invalid frames and strips CRLF/NUL on serialize', () {
