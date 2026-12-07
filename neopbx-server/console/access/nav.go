@@ -14,6 +14,7 @@ type section struct {
 }
 
 // sections is the catalog of panel access, in the console's order.
+// The keys are stored in roles and accounts: keep them and their meaning.
 var sections = []section{
 	{"users", "account.view", "account.edit"},
 	{"departments", "department.view", "department.edit"},
@@ -70,155 +71,408 @@ func SectionKeys() []string {
 	return out
 }
 
-// navSection is a section of the navigation.
-type navSection struct {
-	id, icon string
-	pages    []navPage
+// NavArea is one area on the console's left rail (phone, supervisor, admin).
+// An area appears only when the account may open at least one entry in it.
+type NavArea struct {
+	ID      string     `json:"id"`
+	Icon    string     `json:"icon"`
+	Text    string     `json:"text"`
+	Href    string     `json:"href"`
+	Entries []NavEntry `json:"entries"`
 }
 
-// navPage is a page of the navigation. permission "" is a page everyone
-// signed in sees (their own calls, voicemail, chat). panel is the panel
-// access section that may hide it.
-type navPage struct {
-	page, href, group, icon string
-	core, external, bottom  bool
-	permission, panel       string
+// NavEntry is one entry in an area's flat menu list.
+type NavEntry struct {
+	ID       string   `json:"id"`
+	Href     string   `json:"href"`
+	Text     string   `json:"text"`
+	Keywords string   `json:"keywords"`
+	Tabs     []NavTab `json:"tabs"`
 }
 
-// navigation is NeoPBX's console, section by section. A page's text is
-// server.nav.<page id with _ for ->, a group's server.nav.group_<group>,
-// a section's server.nav.section_<id>.
-var navigation = []navSection{
-	{"phone", "call_split", []navPage{
-		{page: "home", href: "/", icon: "home", core: true, bottom: true},
-		{page: "my-status", href: "/status", icon: "do_not_disturb_on", core: true},
-		{page: "click-to-call", href: "/click-to-call", icon: "call_made"},
-		{page: "statuses", href: "/statuses", icon: "support_agent", permission: "presence.view"},
-		{page: "extensions", href: "/extensions", icon: "person", core: true, bottom: true, permission: "extension.view", panel: "extensions"},
-		{page: "ring-groups", href: "/ring-groups", icon: "group", core: true, permission: "ringgroup.view", panel: "ring_groups"},
-		{page: "paging-groups", href: "/paging-groups", icon: "cell_tower", permission: "ringgroup.view", panel: "ring_groups"},
-		{page: "queues", href: "/queues", icon: "support_agent", core: true, permission: "queue.view", panel: "queues"},
-		{page: "receptionists", href: "/receptionists", icon: "dialpad", group: "routing", permission: "ivr.view", panel: "receptionists"},
-		{page: "call-flows", href: "/call-flows", icon: "account_tree", group: "routing", permission: "callflow.view", panel: "call_flows"},
-		{page: "office-hours", href: "/office-hours", icon: "schedule", group: "routing", permission: "officehours.view", panel: "office_hours"},
-		{page: "phonebook", href: "/phonebook", icon: "contacts", permission: "phonebook.view", panel: "phonebook"},
-		{page: "phones", href: "/phones", icon: "deskphone", group: "devices", permission: "device.view", panel: "phones"},
-		{page: "hot-desking", href: "/hot-desking", icon: "desk", group: "devices", permission: "device.view", panel: "phones"},
-		{page: "prompts", href: "/prompts", icon: "record_voice_over", group: "devices", permission: "prompt.view", panel: "prompts"},
-		{page: "music-on-hold", href: "/music-on-hold", icon: "music_note", group: "devices", permission: "prompt.view", panel: "prompts"},
-	}},
-	{"lines", "router", []navPage{
-		{page: "trunks", href: "/trunks", icon: "router", core: true, permission: "trunk.view", panel: "trunks"},
-		{page: "bridges", href: "/bridges", icon: "swap_horiz", permission: "trunk.view", panel: "trunks"},
-		{page: "sites", href: "/sites", icon: "business", permission: "trunk.view", panel: "trunks"},
-		{page: "numbers", href: "/numbers", icon: "pin", core: true, permission: "number.view", panel: "numbers"},
-		{page: "call-rules", href: "/call-rules", icon: "alt_route", core: true, permission: "route.view", panel: "call_rules"},
-	}},
-	{"calls", "call", []navPage{
-		{page: "call-log", href: "/calls", icon: "history", core: true, bottom: true},
-		{page: "my-queues", href: "/my-queues", icon: "support_agent"},
-		{page: "voicemail", href: "/voicemail", icon: "voicemail", core: true, bottom: true},
-		{page: "voicemail-boxes", href: "/voicemail/boxes", icon: "voicemail", group: "records", permission: "voicemail.view", panel: "voicemail"},
-		{page: "live-calls", href: "/calls/live", icon: "phone_in_talk", core: true, permission: "call.view", panel: "live_calls"},
-		{page: "parking", href: "/parking", icon: "local_parking", permission: "parking.view", panel: "parking"},
-		{page: "conference-rooms", href: "/conference-rooms", icon: "groups", permission: "conference.view", panel: "conferences"},
-		{page: "chat", href: "/chat", icon: "chat", core: true},
-		{page: "live-chat", href: "/live-chat", icon: "forum", permission: "chat.edit", panel: "chat"},
-		{page: "chat-settings", href: "/chat/settings", icon: "forum", group: "records", permission: "chat.edit", panel: "chat"},
-		{page: "meetings", href: "/meetings", icon: "videocam"},
-		// Everyone has the page: the recordings of their own calls need no
-		// permission; recording.view adds the departments it reaches.
-		{page: "recordings", href: "/recordings", icon: "mic", group: "records"},
-		{page: "recording-rules", href: "/recording-rules", icon: "fact_check", group: "records", permission: "recording.edit", panel: "recordings"},
-		// Everyone has the page: it searches what the person may listen to.
-		{page: "transcripts", href: "/transcripts", icon: "summarize", group: "records"},
-		{page: "fax", href: "/fax", icon: "fax", group: "records"},
-		{page: "reports", href: "/reports", icon: "bar_chart", group: "records", permission: "report.view", panel: "reports"},
-		{page: "wallboard", href: "/wallboard", icon: "monitoring", group: "records", permission: "queue.view", panel: "queues"},
-		{page: "queue-monitor", href: "/queue-monitor", icon: "dashboard", permission: "queue.view", panel: "queues"},
-		{page: "switchboard", href: "/switchboard", icon: "swap_horiz", permission: "presence.view"},
-	}},
-	{"people", "groups", []navPage{
-		{page: "users", href: "/users", icon: "badge", core: true, permission: "account.view", panel: "users"},
-		{page: "departments", href: "/departments", icon: "apartment", core: true, permission: "department.view", panel: "departments"},
-		{page: "roles", href: "/roles", icon: "admin_panel_settings", core: true, permission: "role.view", panel: "roles"},
-	}},
-	{"system", "settings", []navPage{
-		{page: "settings", href: "/settings", icon: "settings", core: true, permission: "server.config", panel: "settings"},
-		{page: "phone-system", href: "/phone-system", icon: "dns", core: true, permission: "server.config", panel: "settings"},
-		{page: "security", href: "/security", icon: "shield", core: true, permission: "server.config", panel: "settings"},
-		{page: "system", href: "/system", icon: "system_update", core: true, permission: "server.config", panel: "settings"},
-		{page: "integrations", href: "/integrations", icon: "hub", permission: "integration.view", panel: "integrations"},
-		{page: "lookup-providers", href: "/lookup-providers", icon: "contact_phone", permission: "integration.view", panel: "integrations"},
-		{page: "tokens", href: "/tokens", icon: "key", permission: "token.create", panel: "tokens"},
-		{page: "api", href: "/developer", icon: "code"},
-		{page: "audit", href: "/audit", icon: "policy", group: "logs", permission: "audit.view", panel: "audit"},
-		{page: "logs", href: "/logs", icon: "receipt_long", group: "logs", permission: "log.view", panel: "logs"},
-		{page: "backup", href: "/settings?tab=backups", icon: "backup", permission: "backup.view", panel: "backup"},
-		{page: "docs", href: "https://neopbx.org/docs", icon: "menu_book", external: true},
-	}},
-}
-
-// NavSection is a section of the navigation as the bootstrap answers it.
-type NavSection struct {
-	ID    string    `json:"id"`
-	Icon  string    `json:"icon"`
-	Text  string    `json:"text"`
-	Pages []NavPage `json:"pages"`
-}
-
-// NavPage is a page of the navigation as the bootstrap answers it
-// (web-ui/API-NEEDS.md).
-type NavPage struct {
-	Page     string `json:"page"`
+// NavTab is a sub-page of an entry, shown as a tab under the page title (or
+// in the vertical section list on Settings).
+type NavTab struct {
+	ID       string `json:"id"`
 	Href     string `json:"href"`
 	Text     string `json:"text"`
-	Group    string `json:"group"`
-	Core     bool   `json:"core"`
 	Keywords string `json:"keywords"`
-	External bool   `json:"external"`
-	Icon     string `json:"icon"`
-	Bottom   bool   `json:"bottom"`
 }
 
 // Translate gives a text of the person's language for a key.
 type Translate func(key string) string
 
-// Nav builds the navigation the account sees: each page whose permission
-// it holds and whose panel section it may read, each section that keeps a
-// page. Texts come from t.
-func Nav(g *Grants, t Translate) []NavSection {
-	out := []NavSection{}
-	for _, s := range navigation {
-		ns := NavSection{ID: s.id, Icon: s.icon, Text: t("server.nav.section_" + s.id), Pages: []NavPage{}}
-		for _, p := range s.pages {
-			if !pageVisible(g, p) {
-				continue
-			}
-			group := ""
-			if p.group != "" {
-				group = t("server.nav.group_" + p.group)
-			}
-			ns.Pages = append(ns.Pages, NavPage{
-				Page: p.page, Href: p.href, Text: t("server.nav." + strings.ReplaceAll(p.page, "-", "_")),
-				Group: group, Core: p.core, External: p.external, Icon: p.icon, Bottom: p.bottom,
-			})
-		}
-		if len(ns.Pages) > 0 {
-			out = append(out, ns)
-		}
-	}
-	return out
+type navCheck struct {
+	permission string
+	panel      string
+	href       string
 }
 
-func pageVisible(g *Grants, p navPage) bool {
-	if p.permission != "" && !g.Has(p.permission) {
+type navTabDef struct {
+	id, href, textKey, keywords string
+	permission, panel           string
+	supervisorOnly              bool
+	// anyOf grants visibility when any candidate passes; the first passing
+	// candidate with a non-empty href supplies the tab's landing address.
+	anyOf []navCheck
+}
+
+type navEntryDef struct {
+	id, href, textKey, keywords string
+	permission, panel           string
+	// areaHome is prepended to an area only when at least one other entry
+	// of that area is visible.
+	areaHome bool
+	tabs     []navTabDef
+}
+
+type navAreaDef struct {
+	id, icon, textKey string
+	entries           []navEntryDef
+}
+
+// navigation is the console's three areas (Phone, Supervisor, Admin), each
+// entry in its flat list, and each entry's sub-pages as tabs.
+var navigation = []navAreaDef{
+	{
+		id: "phone", icon: "phone", textKey: "server.nav.area_phone",
+		entries: []navEntryDef{
+			{id: "phone-caller", href: "/phone", textKey: "server.nav.area_phone", keywords: "dial pad caller softphone"},
+			{id: "phone-meetings", href: "/phone/meetings", textKey: "server.nav.meetings", keywords: "video room conference"},
+			{id: "phone-queues", href: "/phone/queues", textKey: "server.nav.my_queues", keywords: "agent break login"},
+			{id: "phone-status", href: "/phone/status", textKey: "server.nav.my_status", keywords: "forwarding rules dnd pin"},
+			{id: "phone-voicemail", href: "/phone/voicemail/manage", textKey: "server.nav.my_voicemail", keywords: "voicemail greetings pin mailbox"},
+			{id: "phone-fax", href: "/phone/fax", textKey: "server.nav.fax", keywords: "send receive pdf"},
+			{id: "phone-recordings", href: "/phone/recordings", textKey: "server.nav.recordings", keywords: "audio listen"},
+			{id: "phone-transcripts", href: "/phone/transcripts", textKey: "server.nav.transcripts", keywords: "speech summary search"},
+			{id: "phone-calls", href: "/phone/calls", textKey: "server.nav.call_log", keywords: "history cdr export"},
+			{id: "phone-click-to-call", href: "/phone/click-to-call", textKey: "server.nav.click_to_call", keywords: "browser extension pair"},
+		},
+	},
+	{
+		id: "supervisor", icon: "supervisor", textKey: "server.nav.area_supervisor",
+		entries: []navEntryDef{
+			{
+				id: "live", textKey: "server.nav.entry_live", keywords: "live calls queues agents switchboard parking statuses",
+				tabs: []navTabDef{
+					{id: "live-calls", href: "/supervisor/live", textKey: "server.nav.live_calls", keywords: "active listen whisper barge", permission: "call.view", panel: "live_calls"},
+					{id: "queue-monitor", href: "/supervisor/live/queues", textKey: "server.nav.queue_monitor", keywords: "agents waiting supervisors", permission: "queue.view", panel: "queues"},
+					{id: "statuses", href: "/supervisor/live/statuses", textKey: "server.nav.statuses", keywords: "presence dnd forwarding", permission: "presence.view", supervisorOnly: true},
+					{id: "switchboard", href: "/supervisor/live/switchboard", textKey: "server.nav.switchboard", keywords: "receptionist transfer divert pickup", permission: "presence.view", supervisorOnly: true},
+					{id: "parking", href: "/supervisor/live/parking", textKey: "server.nav.parking", keywords: "parked calls slots", permission: "parking.view", panel: "parking"},
+				},
+			},
+			{id: "wallboard", href: "/supervisor/wallboard", textKey: "server.nav.wallboard", keywords: "kiosk screen display queue", permission: "queue.view", panel: "queues"},
+			{
+				id: "calls", textKey: "server.nav.entry_calls", keywords: "call log history cdr recordings transcripts faxes",
+				tabs: []navTabDef{
+					{id: "call-log", href: "/supervisor/calls", textKey: "server.nav.call_log", keywords: "history cdr export", permission: "call.view", panel: "live_calls"},
+					{id: "recordings", href: "/supervisor/calls/recordings", textKey: "server.nav.recordings", keywords: "audio listen download", permission: "recording.view", panel: "recordings"},
+					{
+						id: "transcripts", href: "/supervisor/calls/transcripts", textKey: "server.nav.transcripts", keywords: "speech summary search",
+						anyOf: []navCheck{
+							{permission: "recording.view", panel: "recordings"},
+							{permission: "voicemail.view", panel: "voicemail"},
+						},
+					},
+					{id: "faxes", href: "/supervisor/calls/faxes", textKey: "server.nav.faxes", keywords: "fax pdf send receive", permission: "fax.view", panel: "fax"},
+				},
+			},
+			{id: "reports", href: "/supervisor/reports", textKey: "server.nav.reports", keywords: "statistics analytics schedule csv", permission: "report.view", panel: "reports"},
+		},
+	},
+	{
+		id: "admin", icon: "admin", textKey: "server.nav.area_admin",
+		entries: []navEntryDef{
+			{id: "admin-home", href: "/admin", textKey: "server.nav.entry_home", keywords: "overview start status dashboard", areaHome: true},
+			{
+				id: "people", textKey: "server.nav.entry_people", keywords: "users accounts extensions departments roles phonebook",
+				tabs: []navTabDef{
+					{id: "users", href: "/admin/people", textKey: "server.nav.users", keywords: "accounts login members", permission: "account.view", panel: "users"},
+					{id: "extensions", href: "/admin/people/extensions", textKey: "server.nav.extensions", keywords: "numbers internal devices plan", permission: "extension.view", panel: "extensions"},
+					{id: "departments", href: "/admin/people/departments", textKey: "server.nav.departments", keywords: "groups teams companies", permission: "department.view", panel: "departments"},
+					{id: "roles", href: "/admin/people/roles", textKey: "server.nav.roles", keywords: "permissions access", permission: "role.view", panel: "roles"},
+					{id: "phonebook", href: "/admin/people/phonebook", textKey: "server.nav.phonebook", keywords: "contacts directory", permission: "phonebook.edit", panel: "phonebook"},
+				},
+			},
+			{
+				id: "incoming-calls", textKey: "server.nav.entry_incoming_calls", keywords: "did numbers routing ivr menus office hours queues ring groups voicemail",
+				tabs: []navTabDef{
+					{id: "numbers", href: "/admin/incoming-calls", textKey: "server.nav.numbers", keywords: "did inbound phone numbers", permission: "number.view", panel: "numbers"},
+					{id: "office-hours", href: "/admin/incoming-calls/office-hours", textKey: "server.nav.office_hours", keywords: "schedules holidays business hours", permission: "officehours.view", panel: "office_hours"},
+					{id: "menus", href: "/admin/incoming-calls/menus", textKey: "server.nav.menus", keywords: "ivr digital receptionists auto attendant", permission: "ivr.view", panel: "receptionists"},
+					{id: "ring-groups", href: "/admin/incoming-calls/ring-groups", textKey: "server.nav.ring_groups", keywords: "hunt group", permission: "ringgroup.view", panel: "ring_groups"},
+					{id: "queues", href: "/admin/incoming-calls/queues", textKey: "server.nav.queues", keywords: "call centre agents wait", permission: "queue.edit", panel: "queues"},
+					{id: "call-flows", href: "/admin/incoming-calls/call-flows", textKey: "server.nav.call_flows", keywords: "flow designer routing", permission: "callflow.view", panel: "call_flows"},
+					{id: "announcements", href: "/admin/incoming-calls/announcements", textKey: "server.nav.announcements", keywords: "prompts audio greetings music on hold moh", permission: "prompt.view", panel: "prompts"},
+					{id: "shared-voicemail", href: "/admin/incoming-calls/voicemail", textKey: "server.nav.shared_voicemail", keywords: "mailboxes voicemail boxes", permission: "voicemail.view", panel: "voicemail"},
+					{id: "fax-numbers", href: "/admin/incoming-calls/fax", textKey: "server.nav.fax_numbers", keywords: "fax boxes detection", permission: "fax.edit", panel: "fax"},
+				},
+			},
+			{
+				id: "lines", textKey: "server.nav.entry_lines", keywords: "trunks sip providers outbound call rules emergency sites bridges",
+				tabs: []navTabDef{
+					{id: "providers", href: "/admin/lines", textKey: "server.nav.providers", keywords: "sip trunks carrier lines", permission: "trunk.view", panel: "trunks"},
+					{id: "outgoing-rules", href: "/admin/lines/outgoing-rules", textKey: "server.nav.outgoing_rules", keywords: "call rules outbound inbound blocked", permission: "route.view", panel: "call_rules"},
+					{id: "emergency", href: "/admin/lines/emergency", textKey: "server.nav.emergency", keywords: "112 911 110 emergency route", permission: "route.view", panel: "call_rules"},
+					{id: "sites", href: "/admin/lines/sites", textKey: "server.nav.sites", keywords: "remote sites sbc gateway", permission: "trunk.view", panel: "trunks"},
+					{id: "links", href: "/admin/lines/links", textKey: "server.nav.links", keywords: "bridges inter-pbx sites and links", permission: "trunk.view", panel: "trunks"},
+				},
+			},
+			{
+				id: "devices", textKey: "server.nav.entry_devices", keywords: "desk phones provisioning hot desking paging parking conference rooms",
+				tabs: []navTabDef{
+					{id: "desk-phones", href: "/admin/devices", textKey: "server.nav.desk_phones", keywords: "phones provisioning yealink snom fanvil", permission: "device.view", panel: "phones"},
+					{id: "hot-desking", href: "/admin/devices/hot-desking", textKey: "server.nav.hot_desking", keywords: "shared desk login", permission: "device.view", panel: "phones"},
+					{id: "paging", href: "/admin/devices/paging", textKey: "server.nav.paging", keywords: "paging groups intercom broadcast", permission: "ringgroup.view", panel: "ring_groups"},
+					{id: "parking-slots", href: "/admin/devices/parking", textKey: "server.nav.parking_slots", keywords: "parking lots slots", permission: "parking.edit", panel: "parking"},
+					{id: "conference-rooms", href: "/admin/devices/conferences", textKey: "server.nav.conference_rooms", keywords: "audio conference bridge pin", permission: "conference.view", panel: "conferences"},
+				},
+			},
+			{
+				id: "messaging", textKey: "server.nav.entry_messaging", keywords: "team chat live chat widget sms meetings",
+				tabs: []navTabDef{
+					{id: "team-chat", href: "/admin/messaging", textKey: "server.nav.team_chat", keywords: "chat settings retention quick replies", permission: "chat.edit", panel: "chat"},
+					{id: "live-chat", href: "/admin/messaging/live-chat", textKey: "server.nav.live_chat", keywords: "website widget visitors", permission: "chat.edit", panel: "chat"},
+					{id: "sms", href: "/admin/messaging/sms", textKey: "server.nav.sms", keywords: "text messages provider", permission: "chat.edit", panel: "chat"},
+					{id: "meetings-admin", href: "/admin/messaging/meetings", textKey: "server.nav.meetings", keywords: "video meetings sfu", permission: "meeting.edit", panel: "meetings"},
+				},
+			},
+			{
+				id: "settings", textKey: "server.nav.settings", keywords: "options configuration system server",
+				tabs: []navTabDef{
+					{id: "settings-server", href: "/admin/settings/server", textKey: "server.nav.settings_server", keywords: "general appearance branding calling", permission: "server.config", panel: "settings"},
+					{id: "settings-network", href: "/admin/settings/network", textKey: "server.nav.settings_network", keywords: "sip ports media tls certificates asterisk phone engine", permission: "server.config", panel: "settings"},
+					{
+						id: "settings-security", href: "/admin/settings/security", textKey: "server.nav.settings_security", keywords: "sign-in passkeys sso oidc ldap directory attack protection passwords call limits",
+						anyOf: []navCheck{
+							{permission: "server.config", panel: "settings", href: "/admin/settings/security"},
+							{permission: "integration.view", panel: "integrations", href: "/admin/settings/security/sso"},
+						},
+					},
+					{id: "settings-mail", href: "/admin/settings/mail", textKey: "server.nav.settings_mail", keywords: "smtp email outbox fax", permission: "server.config", panel: "settings"},
+					{
+						id: "settings-recording", href: "/admin/settings/recording", textKey: "server.nav.settings_recording", keywords: "recordings rules speech transcription",
+						anyOf: []navCheck{
+							{permission: "server.config", panel: "settings", href: "/admin/settings/recording"},
+							{permission: "recording.edit", panel: "recordings", href: "/admin/settings/recording/rules"},
+						},
+					},
+					{
+						id: "settings-backup", href: "/admin/settings/backup", textKey: "server.nav.settings_backup", keywords: "backups restore updates storage alerts mail texts standby",
+						anyOf: []navCheck{
+							{permission: "backup.view", panel: "backup", href: "/admin/settings/backup"},
+							{permission: "server.config", panel: "settings", href: "/admin/settings/backup/system"},
+						},
+					},
+					{
+						id: "settings-integrations", href: "/admin/settings/integrations", textKey: "server.nav.settings_integrations", keywords: "webhooks lookup providers api tokens developer mcp click to call",
+						anyOf: []navCheck{
+							{permission: "integration.view", panel: "integrations", href: "/admin/settings/integrations"},
+							{permission: "token.create", panel: "tokens", href: "/admin/settings/integrations/tokens"},
+							{permission: "server.config", panel: "settings", href: "/admin/settings/integrations/api"},
+						},
+					},
+					{
+						id: "settings-logs", href: "/admin/settings/logs", textKey: "server.nav.settings_logs", keywords: "audit log event log retention",
+						anyOf: []navCheck{
+							{permission: "audit.view", panel: "audit", href: "/admin/settings/logs"},
+							{permission: "log.view", panel: "logs", href: "/admin/settings/logs/events"},
+						},
+					},
+				},
+			},
+		},
+	},
+}
+
+// panelPages ties each console address prefix to its panel access section.
+// Longest matching prefix wins (as in web-ui session.svelte.ts sectionAt).
+var panelPages = []PanelPage{
+	// Admin > People
+	{Path: "/admin/people", Section: "users"},
+	{Prefix: "/admin/people/users", Section: "users"},
+	{Prefix: "/admin/people/extensions", Section: "extensions"},
+	{Prefix: "/admin/people/departments", Section: "departments"},
+	{Prefix: "/admin/people/roles", Section: "roles"},
+	{Prefix: "/admin/people/phonebook", Section: "phonebook"},
+	// Admin > Incoming calls
+	{Path: "/admin/incoming-calls", Section: "numbers"},
+	{Prefix: "/admin/incoming-calls/office-hours", Section: "office_hours"},
+	{Prefix: "/admin/incoming-calls/menus", Section: "receptionists"},
+	{Prefix: "/admin/incoming-calls/ring-groups", Section: "ring_groups"},
+	{Prefix: "/admin/incoming-calls/queues", Section: "queues"},
+	{Prefix: "/admin/incoming-calls/call-flows", Section: "call_flows"},
+	{Prefix: "/admin/incoming-calls/announcements", Section: "prompts"},
+	{Prefix: "/admin/incoming-calls/voicemail", Section: "voicemail"},
+	{Prefix: "/admin/incoming-calls/fax", Section: "fax"},
+	// Admin > Lines
+	{Path: "/admin/lines", Section: "trunks"},
+	{Prefix: "/admin/lines/providers", Section: "trunks"},
+	{Prefix: "/admin/lines/outgoing-rules", Section: "call_rules"},
+	{Prefix: "/admin/lines/emergency", Section: "call_rules"},
+	{Prefix: "/admin/lines/sites", Section: "trunks"},
+	{Prefix: "/admin/lines/links", Section: "trunks"},
+	// Admin > Devices (base prefix covers /admin/devices, /phones/[id], /[id]/keys, /hot-desking)
+	{Prefix: "/admin/devices", Section: "phones"},
+	{Prefix: "/admin/devices/paging", Section: "ring_groups"},
+	{Prefix: "/admin/devices/parking", Section: "parking"},
+	{Prefix: "/admin/devices/conferences", Section: "conferences"},
+	// Admin > Messaging
+	{Prefix: "/admin/messaging", Section: "chat"},
+	{Prefix: "/admin/messaging/meetings", Section: "meetings"},
+	// Admin > Settings
+	{Prefix: "/admin/settings/server", Section: "settings"},
+	{Prefix: "/admin/settings/network", Section: "settings"},
+	{Path: "/admin/settings/security", Section: "settings"},
+	{Prefix: "/admin/settings/security/protection", Section: "settings"},
+	{Prefix: "/admin/settings/security/sso", Section: "integrations"},
+	{Prefix: "/admin/settings/security/directory", Section: "integrations"},
+	{Prefix: "/admin/settings/mail", Section: "settings"},
+	{Path: "/admin/settings/recording", Section: "settings"},
+	{Prefix: "/admin/settings/recording/speech", Section: "settings"},
+	{Prefix: "/admin/settings/recording/rules", Section: "recordings"},
+	{Path: "/admin/settings/backup", Section: "backup"},
+	{Prefix: "/admin/settings/backup/system", Section: "settings"},
+	{Path: "/admin/settings/integrations", Section: "integrations"},
+	{Prefix: "/admin/settings/integrations/lookup", Section: "integrations"},
+	{Prefix: "/admin/settings/integrations/tokens", Section: "tokens"},
+	{Path: "/admin/settings/logs", Section: "audit"},
+	{Prefix: "/admin/settings/logs/events", Section: "logs"},
+	// Supervisor
+	{Path: "/supervisor/live", Section: "live_calls"},
+	{Prefix: "/supervisor/live/queues", Section: "queues"},
+	{Prefix: "/supervisor/live/parking", Section: "parking"},
+	{Prefix: "/supervisor/wallboard", Section: "queues"},
+	{Path: "/supervisor/calls", Section: "live_calls"},
+	{Prefix: "/supervisor/calls/recordings", Section: "recordings"},
+	{Prefix: "/supervisor/calls/faxes", Section: "fax"},
+	{Prefix: "/supervisor/reports", Section: "reports"},
+}
+
+func checkAllowed(g *Grants, permission, panel string) bool {
+	if permission != "" && !g.Has(permission) {
 		return false
 	}
-	if p.panel != "" && g.PanelLevel(p.panel) == LevelNone {
+	if panel != "" && g.PanelLevel(panel) == LevelNone {
 		return false
 	}
 	return true
+}
+
+// hasSupervisorRole reports whether g holds any live-supervision or
+// department-calls permission beyond plain-user presence/directory viewing.
+func hasSupervisorRole(g *Grants) bool {
+	for _, c := range []navCheck{
+		{permission: "call.view", panel: "live_calls"},
+		{permission: "queue.view", panel: "queues"},
+		{permission: "parking.view", panel: "parking"},
+		{permission: "recording.view", panel: "recordings"},
+		{permission: "fax.view", panel: "fax"},
+		{permission: "report.view", panel: "reports"},
+		{permission: "status.edit"},
+	} {
+		if checkAllowed(g, c.permission, c.panel) {
+			return true
+		}
+	}
+	return false
+}
+
+func tabVisible(g *Grants, td navTabDef) (string, bool) {
+	if len(td.anyOf) > 0 {
+		for _, c := range td.anyOf {
+			if checkAllowed(g, c.permission, c.panel) {
+				href := c.href
+				if href == "" {
+					href = td.href
+				}
+				return href, true
+			}
+		}
+		return "", false
+	}
+	if td.supervisorOnly && !hasSupervisorRole(g) {
+		return "", false
+	}
+	if !checkAllowed(g, td.permission, td.panel) {
+		return "", false
+	}
+	return td.href, true
+}
+
+// Nav builds the navigation the account sees: each area with at least one
+// visible entry, each entry with its visible tabs. Texts come from t.
+func Nav(g *Grants, t Translate) []NavArea {
+	out := []NavArea{}
+	for _, a := range navigation {
+		var home *navEntryDef
+		entries := []NavEntry{}
+		for i := range a.entries {
+			e := a.entries[i]
+			if e.areaHome {
+				cp := e
+				home = &cp
+				continue
+			}
+			if len(e.tabs) > 0 {
+				tabs := []NavTab{}
+				for _, td := range e.tabs {
+					href, ok := tabVisible(g, td)
+					if !ok {
+						continue
+					}
+					tabs = append(tabs, NavTab{
+						ID:       td.id,
+						Href:     href,
+						Text:     t(td.textKey),
+						Keywords: td.keywords,
+					})
+				}
+				if len(tabs) == 0 {
+					continue
+				}
+				entries = append(entries, NavEntry{
+					ID:       e.id,
+					Href:     tabs[0].Href,
+					Text:     t(e.textKey),
+					Keywords: e.keywords,
+					Tabs:     tabs,
+				})
+				continue
+			}
+			if !checkAllowed(g, e.permission, e.panel) {
+				continue
+			}
+			entries = append(entries, NavEntry{
+				ID:       e.id,
+				Href:     e.href,
+				Text:     t(e.textKey),
+				Keywords: e.keywords,
+				Tabs:     []NavTab{},
+			})
+		}
+		if len(entries) == 0 {
+			continue
+		}
+		if home != nil {
+			entries = append([]NavEntry{{
+				ID:       home.id,
+				Href:     home.href,
+				Text:     t(home.textKey),
+				Keywords: home.keywords,
+				Tabs:     []NavTab{},
+			}}, entries...)
+		}
+		out = append(out, NavArea{
+			ID:      a.id,
+			Icon:    a.icon,
+			Text:    t(a.textKey),
+			Href:    entries[0].Href,
+			Entries: entries,
+		})
+	}
+	return out
 }
 
 // NavKeys lists every language key Nav uses, for the language file test.
@@ -226,17 +480,17 @@ func NavKeys() []string {
 	seen := map[string]bool{}
 	var out []string
 	add := func(k string) {
-		if !seen[k] {
+		if k != "" && !seen[k] {
 			seen[k] = true
 			out = append(out, k)
 		}
 	}
-	for _, s := range navigation {
-		add("server.nav.section_" + s.id)
-		for _, p := range s.pages {
-			add("server.nav." + strings.ReplaceAll(p.page, "-", "_"))
-			if p.group != "" {
-				add("server.nav.group_" + p.group)
+	for _, a := range navigation {
+		add(a.textKey)
+		for _, e := range a.entries {
+			add(e.textKey)
+			for _, td := range e.tabs {
+				add(td.textKey)
 			}
 		}
 	}
@@ -281,14 +535,8 @@ func Panel(g *Grants) PanelPolicy {
 		}
 		p.Catalog = append(p.Catalog, e)
 	}
-	for _, ns := range navigation {
-		for _, page := range ns.pages {
-			if page.panel == "" || page.external {
-				continue
-			}
-			p.Pages = append(p.Pages, PanelPage{Prefix: page.href, Section: page.panel})
-		}
-	}
+	p.Pages = make([]PanelPage, len(panelPages))
+	copy(p.Pages, panelPages)
 	return p
 }
 
@@ -296,4 +544,9 @@ func Panel(g *Grants) PanelPolicy {
 func SectionOf(permission string) string {
 	p, _ := auth.Lookup(permission)
 	return p.Section
+}
+
+// KeyForPage converts a hyphenated id into a server.nav key suffix.
+func KeyForPage(id string) string {
+	return "server.nav." + strings.ReplaceAll(id, "-", "_")
 }

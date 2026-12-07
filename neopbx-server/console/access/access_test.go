@@ -413,34 +413,97 @@ func TestNavShowsWhatTheAccountMaySee(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		w := newWorld(t, db)
 		t1 := func(k string) string { return k }
-		pages := func(g *Grants) []string {
+		areaIDs := func(g *Grants) []string {
 			var out []string
-			for _, s := range Nav(g, t1) {
-				for _, p := range s.Pages {
-					out = append(out, p.Page)
+			for _, a := range Nav(g, t1) {
+				out = append(out, a.ID)
+			}
+			return out
+		}
+		entryIDs := func(g *Grants, area string) []string {
+			var out []string
+			for _, a := range Nav(g, t1) {
+				if a.ID != area {
+					continue
+				}
+				for _, e := range a.Entries {
+					out = append(out, e.ID)
 				}
 			}
 			return out
 		}
+		tabIDs := func(g *Grants, area, entry string) []string {
+			var out []string
+			for _, a := range Nav(g, t1) {
+				if a.ID != area {
+					continue
+				}
+				for _, e := range a.Entries {
+					if e.ID != entry {
+						continue
+					}
+					for _, tab := range e.Tabs {
+						out = append(out, tab.ID)
+					}
+				}
+			}
+			return out
+		}
+
+		// 1. Plain user: sees only the Phone area (no rail), with every personal page reachable.
 		user := w.grants(w.account("ulf", "", map[int64]string{w.d1: auth.RoleUser}))
-		got := pages(user)
-		// Recordings lists a person's own recorded calls without a permission
-		for _, p := range []string{"home", "call-log", "voicemail", "docs", "recordings"} {
-			if !slices.Contains(got, p) {
-				t.Errorf("a user lacks %s", p)
+		if got := areaIDs(user); !slices.Equal(got, []string{"phone"}) {
+			t.Errorf("plain user areas: %v, want [phone]", got)
+		}
+		for _, want := range []string{"phone-caller", "phone-meetings", "phone-queues", "phone-status", "phone-voicemail", "phone-fax", "phone-recordings", "phone-transcripts", "phone-calls", "phone-click-to-call"} {
+			if !slices.Contains(entryIDs(user, "phone"), want) {
+				t.Errorf("plain user lacks phone entry %s", want)
 			}
 		}
-		for _, p := range []string{"users", "settings", "extensions", "recording-rules", "audit"} {
-			if slices.Contains(got, p) {
-				t.Errorf("a user sees %s", p)
-			}
+
+		// 2. Department supervisor (one department): Phone and Supervisor only, no Admin.
+		if err := w.tx(func(tx *store.Tx) error {
+			return CreateCustomRole(w.ctx, tx, "dept_supervisor", "Department supervisor", "", auth.RoleManager, []string{
+				"call.view", "call.control", "call.listen",
+				"queue.view", "queue.agents", "parking.view",
+				"presence.view", "status.edit",
+				"recording.view", "fax.view", "report.view",
+			})
+		}); err != nil {
+			t.Fatal(err)
 		}
+		sup := w.grants(w.account("sven", "", map[int64]string{w.d2: "dept_supervisor"}))
+		if got := areaIDs(sup); !slices.Equal(got, []string{"phone", "supervisor"}) {
+			t.Errorf("department supervisor areas: %v, want [phone supervisor]", got)
+		}
+		if got := entryIDs(sup, "supervisor"); !slices.Equal(got, []string{"live", "wallboard", "calls", "reports"}) {
+			t.Errorf("department supervisor entries: %v", got)
+		}
+		if got := tabIDs(sup, "supervisor", "live"); !slices.Equal(got, []string{"live-calls", "queue-monitor", "statuses", "switchboard", "parking"}) {
+			t.Errorf("department supervisor live tabs: %v", got)
+		}
+		if got := tabIDs(sup, "supervisor", "calls"); !slices.Equal(got, []string{"call-log", "recordings", "transcripts", "faxes"}) {
+			t.Errorf("department supervisor calls tabs: %v", got)
+		}
+		if sup.Has("account.view") || sup.Has("server.config") || sup.HasIn("call.view", w.d3) {
+			t.Error("department supervisor escaped its role or department")
+		}
+
+		// 3. Owner: sees all three areas and all entries and tabs.
 		owner := w.grants(w.account("olivia", auth.RoleOwner, nil))
-		if n := len(pages(owner)); n != len(NavKeys())-len(navigation)-4 {
-			t.Errorf("the owner sees %d pages", n)
+		if got := areaIDs(owner); !slices.Equal(got, []string{"phone", "supervisor", "admin"}) {
+			t.Errorf("owner areas: %v", got)
 		}
+		if got := entryIDs(owner, "admin"); !slices.Equal(got, []string{"admin-home", "people", "incoming-calls", "lines", "devices", "messaging", "settings"}) {
+			t.Errorf("owner admin entries: %v", got)
+		}
+		if got := tabIDs(owner, "admin", "settings"); len(got) != 8 {
+			t.Errorf("owner settings sections: %d (%v), want 8", len(got), got)
+		}
+
+		// 4. Panel access none removes the tab and updates the entry's landing href.
 		mid := w.account("mia", "", map[int64]string{w.d1: auth.RoleManager})
-		if !slices.Contains(pages(w.grants(mid)), "users") {
+		if !slices.Contains(tabIDs(w.grants(mid), "admin", "people"), "users") {
 			t.Error("a manager lacks users")
 		}
 		if err := w.tx(func(tx *store.Tx) error {
@@ -448,12 +511,26 @@ func TestNavShowsWhatTheAccountMaySee(t *testing.T) {
 		}); err != nil {
 			t.Fatal(err)
 		}
-		if slices.Contains(pages(w.grants(mid)), "users") {
+		mg := w.grants(mid)
+		if slices.Contains(tabIDs(mg, "admin", "people"), "users") {
 			t.Error("panel access none still shows users")
 		}
-		for _, s := range Nav(user, t1) {
-			if len(s.Pages) == 0 {
-				t.Errorf("empty section %s", s.ID)
+		for _, a := range Nav(mg, t1) {
+			if a.ID == "admin" {
+				for _, e := range a.Entries {
+					if e.ID == "people" && e.Href != "/admin/people/extensions" {
+						t.Errorf("people href with users hidden: %s, want /admin/people/extensions", e.Href)
+					}
+				}
+			}
+		}
+
+		// No area or entry is ever empty.
+		for _, g := range []*Grants{user, sup, owner, mg} {
+			for _, a := range Nav(g, t1) {
+				if len(a.Entries) == 0 {
+					t.Errorf("empty area %s", a.ID)
+				}
 			}
 		}
 	})

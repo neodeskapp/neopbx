@@ -345,7 +345,7 @@ func (s *Scheduler) render(ctx context.Context, sched Schedule, def *Definition,
 	}
 	if s.PublicURL != nil {
 		if u := strings.TrimRight(s.PublicURL(ctx), "/"); u != "" {
-			c.Button, c.URL, c.LinkHint = t("server.reports.mail.open", nil), u+"/reports?schedule="+strconv.FormatInt(sched.ID, 10), t("server.mail.link_hint", nil)
+			c.Button, c.URL, c.LinkHint = t("server.reports.mail.open", nil), u+"/supervisor/reports?schedule="+strconv.FormatInt(sched.ID, 10), t("server.mail.link_hint", nil)
 		}
 	}
 	c.Preheader = c.Paragraphs[0]

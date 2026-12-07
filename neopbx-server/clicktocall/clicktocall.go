@@ -51,7 +51,7 @@ const (
 	CodeLength = 8
 	// VerificationPath is the console page where the person types the
 	// code.
-	VerificationPath = "/click-to-call"
+	VerificationPath = "/phone/click-to-call"
 )
 
 // Statuses of a pairing.

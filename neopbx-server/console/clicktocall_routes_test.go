@@ -34,7 +34,7 @@ func pair(t *testing.T, s *server, person *client) string {
 	t.Helper()
 	ext := extensionClient(s, pollSecret)
 	st := ext.do("POST", "/api/clicktocall/pairings", map[string]any{"client_name": "Firefox (Linux)"}).want(t, 201, "start").data()
-	if st["verification_path"] != "/click-to-call" || len(st["code"].(string)) != 9 || st["interval_seconds"] != float64(3) {
+	if st["verification_path"] != "/phone/click-to-call" || len(st["code"].(string)) != 9 || st["interval_seconds"] != float64(3) {
 		t.Fatalf("started %v", st)
 	}
 	id, code := st["id"].(string), st["code"].(string)
