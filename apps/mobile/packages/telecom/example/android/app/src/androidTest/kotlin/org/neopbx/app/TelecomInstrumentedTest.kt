@@ -241,6 +241,16 @@ class TelecomInstrumentedTest {
         assertEquals(false, coordinator.getCall(call1)?.isHeld)
         assertEquals(true, coordinator.getCall(call2)?.isHeld)
         assertTrue(events.contains(TelecomEvent.CallsSwapped(activeCallId = call1, heldCallId = call2)))
+
+        // Ending call2 while call1 stays active must dismiss call2's notification and keep call1's ongoing notification.
+        val notifId1 = CallNotificationManager.notificationIdFor(call1)
+        val notifId2 = CallNotificationManager.notificationIdFor(call2)
+        coordinator.endCall(call2, WireEndReason.REMOTE_ENDED)
+        assertTrue("Ended second call notification must be dismissed", waitForNotificationGone(notifId2))
+        assertNotNull(
+            "Surviving first call ongoing notification must remain posted",
+            waitForNotificationChannel(notifId1, CallNotificationManager.CHANNEL_ONGOING_CALLS),
+        )
     }
 
     @Test

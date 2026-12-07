@@ -231,12 +231,18 @@ class FakeTelecom implements Telecom {
   Future<void> setHeld(String callId, {required bool held}) async {
     final call = _requireLiveCall(callId);
     call.state = held ? FakeCallState.held : FakeCallState.active;
+    if (!held && !isAudioSessionActive) {
+      isAudioSessionActive = true;
+      _emit(const AudioSessionStateEvent(active: true));
+    }
+    _emit(CallHeldEvent(callId, held: held));
   }
 
   @override
   Future<void> setMuted(String callId, {required bool muted}) async {
     final call = _requireLiveCall(callId);
     call.muted = muted;
+    _emit(CallMutedEvent(callId, muted: muted));
   }
 
   @override
@@ -327,9 +333,39 @@ class FakeTelecom implements Telecom {
     final key = '${payload.serverId}:${payload.handle}';
     switch (payload.kind) {
       case PushWakeKind.incomingCall:
+        final existingById =
+            payload.callId != null &&
+                _calls[payload.callId!] != null &&
+                _calls[payload.callId!]!.state != FakeCallState.ended
+            ? payload.callId
+            : null;
+        final existingByKey =
+            _pushHandleToCallId[key] != null &&
+                _calls[_pushHandleToCallId[key]!] != null &&
+                _calls[_pushHandleToCallId[key]!]!.state != FakeCallState.ended
+            ? _pushHandleToCallId[key]
+            : null;
+        final existingLiveId = existingById ?? existingByKey;
+        if (existingLiveId != null) {
+          _emit(
+            PushWakeReceivedEvent(
+              payload: payload,
+              provisionalCallId: existingLiveId,
+            ),
+          );
+          return;
+        }
+
         final callId =
             payload.callId ??
             'push-${++_pushSequence}-${payload.handle.replaceAll(RegExp(r'[^A-Za-z0-9]'), '')}';
+        if (!payload.alreadyEnded && activeCalls.length >= config.maxCallGroups) {
+          _emit(CallEndedEvent(callId, TelecomEndReason.failed));
+          _emit(
+            PushWakeReceivedEvent(payload: payload, provisionalCallId: callId),
+          );
+          return;
+        }
         _calls[callId] = FakeCallRecord(
           callId: callId,
           handle: payload.handle,

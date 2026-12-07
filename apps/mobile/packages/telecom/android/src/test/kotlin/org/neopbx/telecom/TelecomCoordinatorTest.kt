@@ -54,6 +54,7 @@ private class FakeTelecomPort : TelecomPlatformPort {
         displayName: String?,
         handle: String?,
         hasVideo: Boolean?,
+        supportsHolding: Boolean?,
     ) {
         updatedNames[callId] = displayName
     }
@@ -372,10 +373,17 @@ class TelecomCoordinatorTest {
 
         h.coordinator.groupCalls("c1", "c2")
         assertTrue(events.contains(TelecomEvent.CallsGrouped("c1", "c2")))
+
+        // Ending call 2 while call 1 remains active must re-promote call 1's ongoing notification.
+        h.notificationPort.ongoingNotifications.clear()
+        h.coordinator.onSystemDisconnect("c2", WireEndReason.REMOTE_ENDED)
+        assertEquals("A", h.notificationPort.ongoingNotifications["c1"])
+        assertTrue(h.notificationPort.cancelledNotifications.contains("c2"))
+        assertEquals(0, h.notificationPort.stopForegroundCalls)
     }
 
     @Test
-    fun otherAppCallHoldAndDisconnectAreForwardedToDart() {
+    fun otherAppCallHoldFocusLossAndResumeAreHandledCleanly() {
         val h = createHarness()
         val events = mutableListOf<TelecomEvent>()
         h.coordinator.attachEventSink(events::add)
@@ -385,10 +393,22 @@ class TelecomCoordinatorTest {
         )
         h.coordinator.reportOutgoingCallConnecting("c1")
         h.coordinator.reportCallConnected("c1")
+        assertEquals(1, h.audioRouterPort.focusAcquireCount)
 
-        // Cellular or other VoIP call asks Telecom to hold our call ("hold and accept").
+        // App-initiated hold and mute emit events matching iOS CallKit parity.
+        h.coordinator.setMuted("c1", true)
+        assertTrue(events.contains(TelecomEvent.CallMuted("c1", true)))
+
+        // Cellular or other VoIP call asks Telecom to hold our call and takes audio focus.
         h.coordinator.onSystemHold("c1", true)
+        h.audioRouterPort.emitExternalFocusChange(false)
         assertTrue(events.contains(TelecomEvent.CallHeld("c1", true)))
+        assertTrue(events.contains(TelecomEvent.AudioSessionStateChanged(false)))
+
+        // Cellular call ends and our call resumes: audio focus must be re-acquired.
+        h.coordinator.onSystemHold("c1", false)
+        assertEquals(2, h.audioRouterPort.focusAcquireCount)
+        assertTrue(events.contains(TelecomEvent.CallHeld("c1", false)))
 
         // Cellular or other VoIP call asks Telecom to end our call ("end and accept").
         h.coordinator.onSystemDisconnect("c1", WireEndReason.LOCAL_ENDED)
@@ -418,6 +438,34 @@ class TelecomCoordinatorTest {
         assertEquals(provisionalCallId, wakeEvent.provisionalCallId)
         assertEquals("opaque-77", wakeEvent.payload.handle)
 
+        h.coordinator.updateCall(WireCallUpdate(callId = provisionalCallId, displayName = "Anna Weber"))
+
+        // Duplicate incoming push for the same active call must not overwrite displayName or add a 2nd connection.
+        h.coordinator.handleFcmDataMessage(
+            mapOf(
+                "handle" to "opaque-77",
+                "server_id" to "pbx.example.org",
+                "kind" to "incoming_call",
+            ),
+        )
+        assertEquals(1, h.telecomPort.incomingCalls.size)
+        assertEquals("Anna Weber", h.coordinator.getCall(provisionalCallId)?.displayName)
+
+        // When call limit is reached, an extra FCM push must not throw uncaught TelecomError.
+        h.coordinator.configure(
+            WireTelecomConfig("NeoPBX", 1L, 1L, true, true, null, null, "Incoming call", true),
+        )
+        h.coordinator.handleFcmDataMessage(
+            mapOf(
+                "handle" to "opaque-overflow",
+                "server_id" to "pbx.example.org",
+                "kind" to "incoming_call",
+                "call_id" to "overflow-call",
+            ),
+        )
+        assertTrue(events.contains(TelecomEvent.CallEnded("overflow-call", WireEndReason.FAILED)))
+        assertEquals(listOf(provisionalCallId), h.coordinator.activeCallIds())
+
         h.coordinator.handleFcmDataMessage(
             mapOf(
                 "handle" to "opaque-77",
@@ -440,17 +488,20 @@ class TelecomCoordinatorTest {
     @Test
     fun pushParserIgnoresMalformedPayloadAndHandlesAlreadyEnded() {
         assertNull(PushMessageParser.parse(mapOf("server_id" to "pbx.example.org")))
+        assertNull(PushMessageParser.parse(mapOf("handle" to "   \r\n  ")))
 
         val parsed = PushMessageParser.parse(
             mapOf(
-                "handle" to "opaque-gone",
-                "server_id" to "pbx.example.org",
+                "handle" to "  opaque-gone\r\n ",
+                "server_id" to " pbx.example.org ",
                 "kind" to "call",
                 "already_ended" to "true",
                 "call_id" to "gone-1",
             ),
         )
         assertNotNull(parsed)
+        assertEquals("opaque-gone", parsed.handle)
+        assertEquals("pbx.example.org", parsed.serverId)
         assertEquals(WirePushWakeKind.INCOMING_CALL, parsed.kind)
         assertTrue(parsed.alreadyEnded)
 

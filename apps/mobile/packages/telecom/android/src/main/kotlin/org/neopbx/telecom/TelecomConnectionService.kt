@@ -25,19 +25,33 @@ class TelecomConnectionService : ConnectionService() {
         request: ConnectionRequest?,
     ): Connection {
         val extras = request?.extras ?: Bundle.EMPTY
-        val callId = extras.getString(EXTRA_CALL_ID) ?: UUID.randomUUID().toString()
-        val handle = extras.getString(EXTRA_HANDLE) ?: request?.address?.schemeSpecificPart ?: ""
-        val displayName = extras.getString(EXTRA_DISPLAY_NAME)
-        val hasVideo = extras.getBoolean(EXTRA_HAS_VIDEO, false)
-
+        val explicitCallId = extras.getString(EXTRA_CALL_ID)
+        val callId = explicitCallId ?: UUID.randomUUID().toString()
         val coordinator = TelecomRuntime.getCoordinator(applicationContext)
+        val managed = coordinator.getCall(callId)
+        if (explicitCallId != null && managed == null) {
+            // The call already ended before Telecom bound ConnectionService.
+            return Connection.createCanceledConnection()
+        }
+
+        val handle = managed?.handle
+            ?: extras.getString(EXTRA_HANDLE)
+            ?: request?.address?.schemeSpecificPart
+            ?: ""
+        val displayName = managed?.displayName ?: extras.getString(EXTRA_DISPLAY_NAME)
+        val hasVideo = managed?.hasVideo ?: extras.getBoolean(EXTRA_HAS_VIDEO, false)
+
         val connection = TelecomCallConnection(
             callId = callId,
             coordinator = coordinator,
             onDestroyed = { destroyedId -> ConnectionRegistry.remove(destroyedId) },
         )
         connection.applyMetadata(handle = handle, displayName = displayName, hasVideo = hasVideo)
-        connection.setRinging()
+        when {
+            managed?.isHeld == true -> connection.setOnHold()
+            managed?.isConnected == true -> connection.setActive()
+            else -> connection.setRinging()
+        }
         ConnectionRegistry.put(callId, connection)
         return connection
     }
@@ -55,7 +69,8 @@ class TelecomConnectionService : ConnectionService() {
         request: ConnectionRequest?,
     ): Connection {
         val extras = request?.extras ?: Bundle.EMPTY
-        val callId = extras.getString(EXTRA_CALL_ID) ?: UUID.randomUUID().toString()
+        val explicitCallId = extras.getString(EXTRA_CALL_ID)
+        val callId = explicitCallId ?: UUID.randomUUID().toString()
         val handle = extras.getString(EXTRA_HANDLE) ?: request?.address?.schemeSpecificPart ?: ""
         val displayName = extras.getString(EXTRA_DISPLAY_NAME)
         val hasVideo = extras.getBoolean(
@@ -64,14 +79,26 @@ class TelecomConnectionService : ConnectionService() {
         )
 
         val coordinator = TelecomRuntime.getCoordinator(applicationContext)
+        if (explicitCallId != null && coordinator.getCall(callId) == null) {
+            return Connection.createCanceledConnection()
+        }
         coordinator.onSystemOutgoingCallCreated(callId, handle, hasVideo)
+        val managed = coordinator.getCall(callId)
         val connection = TelecomCallConnection(
             callId = callId,
             coordinator = coordinator,
             onDestroyed = { destroyedId -> ConnectionRegistry.remove(destroyedId) },
         )
-        connection.applyMetadata(handle = handle, displayName = displayName, hasVideo = hasVideo)
-        connection.setDialing()
+        connection.applyMetadata(
+            handle = managed?.handle ?: handle,
+            displayName = managed?.displayName ?: displayName,
+            hasVideo = managed?.hasVideo ?: hasVideo,
+        )
+        when {
+            managed?.isHeld == true -> connection.setOnHold()
+            managed?.isConnected == true -> connection.setActive()
+            else -> connection.setDialing()
+        }
         ConnectionRegistry.put(callId, connection)
         return connection
     }
@@ -223,11 +250,13 @@ class AndroidTelecomAdapter(context: Context) : TelecomPlatformPort {
         displayName: String?,
         handle: String?,
         hasVideo: Boolean?,
+        supportsHolding: Boolean?,
     ) {
         ConnectionRegistry.get(callId)?.applyMetadata(
             handle = handle,
             displayName = displayName,
             hasVideo = hasVideo,
+            supportsHolding = supportsHolding,
         )
     }
 

@@ -16,6 +16,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(fake.activeCalls.length, 1);
 
+    await tester.tap(find.text('Hold'));
+    await tester.pumpAndSettle();
+    expect(find.text('Resume'), findsOneWidget);
+    await tester.tap(find.text('Resume'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hold'), findsOneWidget);
+
     await tester.tap(find.text('Outgoing call'));
     await tester.pumpAndSettle();
     expect(fake.activeCalls.length, 2);

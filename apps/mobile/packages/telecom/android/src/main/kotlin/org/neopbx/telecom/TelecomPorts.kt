@@ -35,19 +35,17 @@ sealed interface TelecomEvent {
 /** Parses push relay data maps (FCM data messages or simulated maps). */
 object PushMessageParser {
     fun parse(data: Map<String, String>): WirePushWakePayload? {
-        val handle = data["handle"]?.trim()
-        if (handle.isNullOrEmpty()) {
-            return null
-        }
-        val serverId = data["server_id"] ?: data["serverId"] ?: ""
-        val kind = when ((data["kind"] ?: "incoming_call").lowercase()) {
+        val handle = sanitizeField(data["handle"]) ?: return null
+        val serverId = sanitizeField(data["server_id"]) ?: sanitizeField(data["serverId"]) ?: ""
+        val kindRaw = (sanitizeField(data["kind"], maxLength = 64) ?: "incoming_call").lowercase()
+        val kind = when (kindRaw) {
             "incoming_call", "call" -> WirePushWakeKind.INCOMING_CALL
             "ended_elsewhere", "call_ended_elsewhere", "cancel" ->
                 WirePushWakeKind.CALL_ENDED_ELSEWHERE
             "alert", "chat", "missed" -> WirePushWakeKind.ALERT
             else -> WirePushWakeKind.INCOMING_CALL
         }
-        val callId = data["call_id"] ?: data["callId"]
+        val callId = sanitizeField(data["call_id"]) ?: sanitizeField(data["callId"])
         val alreadyEnded = parseBool(data["already_ended"] ?: data["alreadyEnded"])
         val hasVideo = parseBool(data["has_video"] ?: data["hasVideo"])
         return WirePushWakePayload(
@@ -58,6 +56,19 @@ object PushMessageParser {
             alreadyEnded = alreadyEnded,
             hasVideo = hasVideo,
         )
+    }
+
+    private fun sanitizeField(raw: String?, maxLength: Int = 256): String? {
+        if (raw == null) return null
+        val cleaned = buildString(raw.length) {
+            for (ch in raw) {
+                if (ch.code >= 0x20 && ch.code != 0x7F) {
+                    append(ch)
+                }
+            }
+        }.trim()
+        if (cleaned.isEmpty()) return null
+        return if (cleaned.length <= maxLength) cleaned else cleaned.substring(0, maxLength)
     }
 
     private fun parseBool(raw: String?): Boolean {
@@ -95,6 +106,7 @@ interface TelecomPlatformPort {
         displayName: String?,
         handle: String?,
         hasVideo: Boolean?,
+        supportsHolding: Boolean? = null,
     )
     fun markConnectionDialing(callId: String)
     fun markConnectionActive(callId: String)

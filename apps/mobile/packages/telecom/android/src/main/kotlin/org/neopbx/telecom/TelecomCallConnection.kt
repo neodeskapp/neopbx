@@ -28,7 +28,12 @@ class TelecomCallConnection(
         audioModeIsVoip = true
     }
 
-    fun applyMetadata(handle: String?, displayName: String?, hasVideo: Boolean?) {
+    fun applyMetadata(
+        handle: String?,
+        displayName: String?,
+        hasVideo: Boolean?,
+        supportsHolding: Boolean? = null,
+    ) {
         if (!handle.isNullOrEmpty()) {
             val scheme = if (handle.contains("@")) "sip" else "tel"
             setAddress(Uri.fromParts(scheme, handle, null), TelecomManager.PRESENTATION_ALLOWED)
@@ -41,6 +46,13 @@ class TelecomCallConnection(
                 VideoProfile.STATE_BIDIRECTIONAL
             } else {
                 VideoProfile.STATE_AUDIO_ONLY
+            }
+        }
+        if (supportsHolding != null) {
+            connectionCapabilities = if (supportsHolding) {
+                connectionCapabilities or CAPABILITY_HOLD or CAPABILITY_SUPPORT_HOLD
+            } else {
+                connectionCapabilities and (CAPABILITY_HOLD or CAPABILITY_SUPPORT_HOLD).inv()
             }
         }
     }

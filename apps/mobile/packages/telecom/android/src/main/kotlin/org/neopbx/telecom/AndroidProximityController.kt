@@ -5,6 +5,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 
 /**
@@ -17,10 +19,13 @@ class AndroidProximityController(context: Context) : ProximityPort, SensorEventL
         appContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
     private val proximitySensor: Sensor? =
         sensorManager?.getDefaultSensor(Sensor.TYPE_PROXIMITY)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val lock = Any()
 
     private var wakeLock: PowerManager.WakeLock? = null
     private var enabled = false
     private var isNear = false
+    @Volatile
     private var onProximityChanged: ((Boolean) -> Unit)? = null
 
     override fun setOnProximityChanged(listener: (Boolean) -> Unit) {
@@ -28,49 +33,60 @@ class AndroidProximityController(context: Context) : ProximityPort, SensorEventL
     }
 
     override fun setEnabled(enabled: Boolean) {
-        if (this.enabled == enabled) {
-            return
+        var emitFar = false
+        synchronized(lock) {
+            if (this.enabled == enabled) {
+                return
+            }
+            this.enabled = enabled
+            if (enabled) {
+                acquireWakeLockLocked()
+                proximitySensor?.let { sensor ->
+                    sensorManager?.registerListener(
+                        this,
+                        sensor,
+                        SensorManager.SENSOR_DELAY_NORMAL,
+                        mainHandler,
+                    )
+                }
+            } else {
+                sensorManager?.unregisterListener(this)
+                releaseWakeLockLocked()
+                if (isNear) {
+                    isNear = false
+                    emitFar = true
+                }
+            }
         }
-        this.enabled = enabled
-        if (enabled) {
-            acquireWakeLock()
-            proximitySensor?.let { sensor ->
-                sensorManager?.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
-            }
-        } else {
-            sensorManager?.unregisterListener(this)
-            releaseWakeLock()
-            if (isNear) {
-                isNear = false
-                onProximityChanged?.invoke(false)
-            }
+        if (emitFar) {
+            onProximityChanged?.invoke(false)
         }
     }
 
-    private fun acquireWakeLock() {
+    private fun acquireWakeLockLocked() {
         if (!powerManager.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
             return
         }
-        val lock = wakeLock ?: powerManager.newWakeLock(
+        val wl = wakeLock ?: powerManager.newWakeLock(
             PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK,
             "org.neopbx.telecom:proximity",
         ).also {
             it.setReferenceCounted(false)
             wakeLock = it
         }
-        if (!lock.isHeld) {
+        if (!wl.isHeld) {
             try {
-                lock.acquire(MAX_WAKE_LOCK_MS)
+                wl.acquire(MAX_WAKE_LOCK_MS)
             } catch (_: SecurityException) {
                 // WAKE_LOCK permission missing.
             }
         }
     }
 
-    private fun releaseWakeLock() {
-        val lock = wakeLock ?: return
-        if (lock.isHeld) {
-            lock.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
+    private fun releaseWakeLockLocked() {
+        val wl = wakeLock ?: return
+        if (wl.isHeld) {
+            wl.release(PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY)
         }
     }
 
@@ -78,8 +94,15 @@ class AndroidProximityController(context: Context) : ProximityPort, SensorEventL
         val sensor = proximitySensor ?: return
         val distance = event?.values?.firstOrNull() ?: return
         val nearNow = distance < sensor.maximumRange && distance < NEAR_THRESHOLD_CM
-        if (nearNow != isNear) {
-            isNear = nearNow
+        val changed = synchronized(lock) {
+            if (!enabled || nearNow == isNear) {
+                false
+            } else {
+                isNear = nearNow
+                true
+            }
+        }
+        if (changed) {
             onProximityChanged?.invoke(nearNow)
         }
     }

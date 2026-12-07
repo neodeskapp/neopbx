@@ -15,7 +15,7 @@ android {
 
     defaultConfig {
         applicationId = "org.neopbx.app"
-        minSdk = 31
+        minSdk = 28
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName

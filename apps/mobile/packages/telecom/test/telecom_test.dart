@@ -480,9 +480,11 @@ void main() {
       expect(fake.calls['c1']?.displayName, 'Anna Weber');
 
       fake.simulateSystemAnswer('c1');
+      await fake.setHeld('c1', held: true);
+      await fake.setHeld('c1', held: false);
+      await fake.setMuted('c1', muted: true);
       await fake.setProximityEnabled(true);
       fake.simulateProximityNear(isNear: true);
-      fake.simulateSystemMute('c1', muted: true);
       fake.simulateSystemDtmf('c1', '9');
 
       expect(fake.calls['c1']?.state, FakeCallState.active);
@@ -497,6 +499,8 @@ void main() {
       expect(fake.isProximityEnabled, isFalse);
       expect(fake.isAudioSessionActive, isFalse);
       expect(events, contains(const CallAnsweredEvent('c1')));
+      expect(events, contains(const CallHeldEvent('c1', held: true)));
+      expect(events, contains(const CallMutedEvent('c1', muted: true)));
       expect(events, contains(const CallDtmfEvent('c1', '9')));
     });
 

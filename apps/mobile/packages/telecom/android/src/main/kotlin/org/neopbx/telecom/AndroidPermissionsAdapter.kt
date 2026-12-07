@@ -2,7 +2,9 @@ package org.neopbx.telecom
 
 import android.Manifest
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -26,6 +28,8 @@ class AndroidPermissionsAdapter(
     private val notificationManager =
         appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
+    private val activityManager =
+        appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
 
     private var activity: Activity? = null
     private var pendingRequest: CompletableDeferred<Unit>? = null
@@ -38,14 +42,20 @@ class AndroidPermissionsAdapter(
         phoneAccountEnabled: Boolean,
         pushCompiledIn: Boolean,
     ): WirePermissionsStatus {
-        val notificationsGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val runtimeNotifAllowed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
                 appContext,
                 Manifest.permission.POST_NOTIFICATIONS,
             ) == PackageManager.PERMISSION_GRANTED
         } else {
-            notificationManager.areNotificationsEnabled()
+            true
         }
+        val incomingChannel =
+            notificationManager.getNotificationChannel(CallNotificationManager.CHANNEL_INCOMING_CALLS)
+        val channelEnabled =
+            incomingChannel == null || incomingChannel.importance != NotificationManager.IMPORTANCE_NONE
+        val notificationsGranted =
+            runtimeNotifAllowed && notificationManager.areNotificationsEnabled() && channelEnabled
 
         val fullScreenIntentGranted =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -54,13 +64,19 @@ class AndroidPermissionsAdapter(
                 true
             }
 
-        val bluetoothConnectGranted = ContextCompat.checkSelfPermission(
-            appContext,
-            Manifest.permission.BLUETOOTH_CONNECT,
-        ) == PackageManager.PERMISSION_GRANTED
+        val bluetoothConnectGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            ContextCompat.checkSelfPermission(
+                appContext,
+                Manifest.permission.BLUETOOTH_CONNECT,
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
 
+        val backgroundRestricted = activityManager?.isBackgroundRestricted == true
         val batteryOptimizationRestricted =
-            !powerManager.isIgnoringBatteryOptimizations(appContext.packageName)
+            !powerManager.isIgnoringBatteryOptimizations(appContext.packageName) ||
+                backgroundRestricted
 
         return WirePermissionsStatus(
             notificationsGranted = notificationsGranted,
@@ -88,7 +104,8 @@ class AndroidPermissionsAdapter(
         ) {
             missing.add(Manifest.permission.POST_NOTIFICATIONS)
         }
-        if (ContextCompat.checkSelfPermission(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            ContextCompat.checkSelfPermission(
                 appContext,
                 Manifest.permission.BLUETOOTH_CONNECT,
             ) != PackageManager.PERMISSION_GRANTED
@@ -133,16 +150,18 @@ class AndroidPermissionsAdapter(
     }
 
     private fun startSettingsWithFallback(primary: Intent) {
-        val target = if (primary.resolveActivity(appContext.packageManager) != null) {
-            primary
-        } else {
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        try {
+            appContext.startActivity(primary)
+        } catch (_: ActivityNotFoundException) {
+            val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                 data = Uri.fromParts("package", appContext.packageName, null)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-        }
-        try {
-            appContext.startActivity(target)
+            try {
+                appContext.startActivity(fallback)
+            } catch (_: RuntimeException) {
+                // Settings activity unavailable on headless test images.
+            }
         } catch (_: RuntimeException) {
             // Settings activity unavailable on headless test images.
         }

@@ -1,6 +1,7 @@
 package org.neopbx.telecom
 
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -175,6 +176,26 @@ class CallForegroundService : Service() {
             // startForeground() and stop itself immediately. Never call context.stopService()
             // before onStartCommand() runs.
             existing?.stopFromCaller()
+        }
+
+        fun cancelDetachedNotification(
+            notificationManager: NotificationManager,
+            notificationId: Int,
+        ) {
+            val canCancelNow = synchronized(stateLock) {
+                !shouldRunForeground || activeNotificationId != notificationId
+            }
+            if (canCancelNow) {
+                notificationManager.cancel(notificationId)
+            }
+            mainHandler.post {
+                val safeToCancel = synchronized(stateLock) {
+                    !shouldRunForeground || activeNotificationId != notificationId
+                }
+                if (safeToCancel) {
+                    notificationManager.cancel(notificationId)
+                }
+            }
         }
 
         private fun requestForegroundStart(appContext: Context): Boolean {

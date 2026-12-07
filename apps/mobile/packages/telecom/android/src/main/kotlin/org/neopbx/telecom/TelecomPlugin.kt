@@ -6,9 +6,13 @@ import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.ArrayDeque
+import java.util.UUID
 
 /** Flutter plugin bridging Pigeon channels to [TelecomCoordinator] on Android. */
 class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
@@ -18,6 +22,10 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
     private var activityBinding: ActivityPluginBinding? = null
     private var flutterApi: TelecomFlutterApi? = null
     private var scope: CoroutineScope? = null
+    private var sinkId: UUID? = null
+    private val outgoingQueue = ArrayDeque<TelecomEvent>()
+    private var drainJob: Job? = null
+    private var detached = false
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         val context = binding.applicationContext
@@ -31,17 +39,27 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
         permissionsAdapter = perms
         flutterApi = api
         scope = mainScope
+        detached = false
 
         TelecomHostApi.setUp(binding.binaryMessenger, this)
-        coord.attachEventSink { event ->
+        sinkId = coord.attachEventSink { event ->
             mainScope.launch {
-                forwardEvent(api, event)
+                enqueueEvent(api, event)
             }
         }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        coordinator?.detachEventSink()
+        detached = true
+        drainJob?.cancel()
+        drainJob = null
+        val coord = coordinator
+        if (coord != null && outgoingQueue.isNotEmpty()) {
+            coord.rebufferEventsAtFront(outgoingQueue.toList())
+            outgoingQueue.clear()
+        }
+        coord?.detachEventSink(sinkId)
+        sinkId = null
         TelecomHostApi.setUp(binding.binaryMessenger, null)
         scope?.cancel()
         scope = null
@@ -180,31 +198,67 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
         requireCoordinator().openFullScreenIntentSettings()
     }
 
-    private suspend fun forwardEvent(api: TelecomFlutterApi, event: TelecomEvent) {
-        try {
-            when (event) {
-                is TelecomEvent.CallAnswered -> api.onCallAnswered(event.callId)
-                is TelecomEvent.CallEnded -> api.onCallEnded(event.callId, event.reason)
-                is TelecomEvent.CallHeld -> api.onCallHeld(event.callId, event.held)
-                is TelecomEvent.CallMuted -> api.onCallMuted(event.callId, event.muted)
-                is TelecomEvent.CallDtmf -> api.onCallDtmf(event.callId, event.digits)
-                is TelecomEvent.CallsGrouped ->
-                    api.onCallsGrouped(event.callId, event.groupWithCallId)
-                is TelecomEvent.CallsSwapped ->
-                    api.onCallsSwapped(event.activeCallId, event.heldCallId)
-                is TelecomEvent.OutgoingCallStarted ->
-                    api.onOutgoingCallStarted(event.callId, event.handle, event.hasVideo)
-                is TelecomEvent.AudioSessionStateChanged ->
-                    api.onAudioSessionStateChanged(event.active)
-                is TelecomEvent.AudioRoutesChanged ->
-                    api.onAudioRoutesChanged(event.routes, event.current)
-                is TelecomEvent.ProximityChanged -> api.onProximityChanged(event.isNear)
-                is TelecomEvent.PushTokensChanged -> api.onPushTokensChanged(event.tokens)
-                is TelecomEvent.PushWakeReceived ->
-                    api.onPushWakeReceived(event.payload, event.provisionalCallId)
+    private fun enqueueEvent(api: TelecomFlutterApi, event: TelecomEvent) {
+        if (detached) {
+            coordinator?.rebufferEventsAtFront(listOf(event))
+            return
+        }
+        outgoingQueue.addLast(event)
+        if (drainJob?.isActive == true) {
+            return
+        }
+        val activeScope = scope ?: return
+        drainJob = activeScope.launch {
+            var channelNotReadyAttempts = 0
+            while (!detached && outgoingQueue.isNotEmpty()) {
+                val next = outgoingQueue.peekFirst() ?: break
+                try {
+                    sendEvent(api, next)
+                    if (outgoingQueue.isNotEmpty()) {
+                        outgoingQueue.removeFirst()
+                    }
+                    channelNotReadyAttempts = 0
+                } catch (error: FlutterError) {
+                    if (error.code == "channel-error" && channelNotReadyAttempts < 100) {
+                        channelNotReadyAttempts++
+                        delay(50L)
+                        continue
+                    }
+                    if (outgoingQueue.isNotEmpty()) {
+                        outgoingQueue.removeFirst()
+                    }
+                    channelNotReadyAttempts = 0
+                } catch (_: Throwable) {
+                    if (outgoingQueue.isNotEmpty()) {
+                        outgoingQueue.removeFirst()
+                    }
+                    channelNotReadyAttempts = 0
+                }
             }
-        } catch (_: Throwable) {
-            // Dart listener may not be active during detach; ignore delivery errors.
+        }
+    }
+
+    private suspend fun sendEvent(api: TelecomFlutterApi, event: TelecomEvent) {
+        when (event) {
+            is TelecomEvent.CallAnswered -> api.onCallAnswered(event.callId)
+            is TelecomEvent.CallEnded -> api.onCallEnded(event.callId, event.reason)
+            is TelecomEvent.CallHeld -> api.onCallHeld(event.callId, event.held)
+            is TelecomEvent.CallMuted -> api.onCallMuted(event.callId, event.muted)
+            is TelecomEvent.CallDtmf -> api.onCallDtmf(event.callId, event.digits)
+            is TelecomEvent.CallsGrouped ->
+                api.onCallsGrouped(event.callId, event.groupWithCallId)
+            is TelecomEvent.CallsSwapped ->
+                api.onCallsSwapped(event.activeCallId, event.heldCallId)
+            is TelecomEvent.OutgoingCallStarted ->
+                api.onOutgoingCallStarted(event.callId, event.handle, event.hasVideo)
+            is TelecomEvent.AudioSessionStateChanged ->
+                api.onAudioSessionStateChanged(event.active)
+            is TelecomEvent.AudioRoutesChanged ->
+                api.onAudioRoutesChanged(event.routes, event.current)
+            is TelecomEvent.ProximityChanged -> api.onProximityChanged(event.isNear)
+            is TelecomEvent.PushTokensChanged -> api.onPushTokensChanged(event.tokens)
+            is TelecomEvent.PushWakeReceived ->
+                api.onPushWakeReceived(event.payload, event.provisionalCallId)
         }
     }
 }

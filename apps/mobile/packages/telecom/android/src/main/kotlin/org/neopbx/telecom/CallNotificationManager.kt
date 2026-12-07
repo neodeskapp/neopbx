@@ -87,7 +87,8 @@ class CallNotificationManager(context: Context) : NotificationPort {
     }
 
     override fun cancelCallNotification(callId: String) {
-        notificationManager.cancel(notificationIdFor(callId))
+        val notificationId = notificationIdFor(callId)
+        CallForegroundService.cancelDetachedNotification(notificationManager, notificationId)
     }
 
     override fun stopForegroundIfIdle() {
