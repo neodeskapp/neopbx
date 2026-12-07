@@ -780,16 +780,20 @@ class FakeNeoPbx {
       case ('POST', '/api/app/sip-credentials'):
         await r.drain<void>();
         if (appSession == null) return _fail(r, 403, 'token_not_allowed', 'App session required.');
+        final deviceId = 'dev-${appSession.id}';
         return _send(r, 200, {
           'success': true,
           'data': {
-            'device_id': 'dev-${appSession.id}',
+            'device_id': deviceId,
+            'device_name': appSession.name,
+            'client_kind': appSession.kind,
+            'username': 'dev-$deviceId',
+            'password': 'sip-pass-${_token(8)}',
             'extension': '200',
-            'sip_username': 'sip_${appSession.account.username}',
-            'sip_password': 'sip-pass-${_token(8)}',
-            'sip_domain': address.host,
-            'ws_path': '/ws/sip',
-            'ice_servers': const <Object?>[],
+            'display_name': appSession.account.displayName,
+            'domain': address.host,
+            'socket_path': '/ws/sip',
+            'expires_at': DateTime.now().toUtc().add(const Duration(hours: 12)).toIso8601String(),
           },
         });
       case ('GET', '/api/health'):

@@ -477,4 +477,21 @@ void main() {
     await flow().scanQrCode();
     expect(state().problem, SignInProblem.cameraUnavailable);
   });
+
+  test('signed-in app connection fetches calling device credentials from POST /api/app/sip-credentials', () async {
+    await flow().checkAddress(url);
+    await flow().signIn('e2e_owner', server.password);
+    expect(state().step, SignInStep.done);
+
+    final conn = await container.read(activeConnectionProvider.future);
+    expect(conn, isNotNull);
+    final creds = await conn!.api.issueAppSIPCredentials();
+    expect(creds.deviceId, startsWith('dev-'));
+    expect(creds.clientKind, 'mobile');
+    expect(creds.socketPath, '/ws/sip');
+    expect(creds.extension, '200');
+    expect(creds.username, 'dev-${creds.deviceId}');
+    expect(server.requests, contains('POST /api/app/sip-credentials'));
+    expect(server.sawCookieOnAppRequest, isFalse);
+  });
 }

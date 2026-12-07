@@ -70,6 +70,15 @@ class ServerConnection {
     return provider(method, path);
   }
 
+  /// Attempts to rotate the app session after a socket receives HTTP 401 or
+  /// close 1008. Returns true when a fresh access token is ready and false when
+  /// the session ended.
+  Future<bool> refreshAppSession() async {
+    final handler = onLiveSessionRejected;
+    if (handler == null) return false;
+    return handler();
+  }
+
   /// Refreshes session state when needed (CSRF for legacy callers; no-op for
   /// stateless DPoP app sessions).
   Future<void> refreshSession() async {
@@ -167,17 +176,17 @@ class HttpConnectionFactory implements ConnectionFactory {
     );
     caller = AppApiCaller(address: address, sessionManager: manager, client: http, language: language);
 
-    String? lastLiveAccessToken;
+    String? lastSocketAccessToken;
 
     Future<Map<String, String>> socketAuthHeaders(String method, String path) async {
       final (headers, creds, _) = await manager.buildAuthHeaders(method, path);
-      if (path == '/ws/console-events') lastLiveAccessToken = creds.accessToken;
+      lastSocketAccessToken = creds.accessToken;
       return headers;
     }
 
-    Future<bool> handleLiveSessionRejected() async {
+    Future<bool> handleSocketSessionRejected() async {
       try {
-        await manager.refresh(failedAccessToken: lastLiveAccessToken);
+        await manager.refresh(failedAccessToken: lastSocketAccessToken);
         return true;
       } on AppLockRequiredException {
         rethrow;
@@ -189,21 +198,33 @@ class HttpConnectionFactory implements ConnectionFactory {
       }
     }
 
-    return ServerConnection(
-      address: address,
-      cookies: CookieJar(),
-      caller: caller,
-      appSessionId: session.sessionId,
-      openLive: () => openAppSocket(address, '/ws/console-events', authHeaders: socketAuthHeaders, client: http),
-      onLiveSessionRejected: handleLiveSessionRejected,
-      openSip: ({required String deviceId, String path = '/ws/sip'}) => openAppSocket(
+    Future<WebSocket> openSip({required String deviceId, String path = '/ws/sip'}) async {
+      Future<WebSocket> dial() => openAppSocket(
         address,
         path,
         query: {'device': deviceId},
         protocols: const ['sip'],
         authHeaders: socketAuthHeaders,
         client: http,
-      ),
+      );
+      try {
+        return await dial();
+      } on SocketRefused catch (e) {
+        if (e.status != 401) rethrow;
+        final recovered = await handleSocketSessionRejected();
+        if (!recovered) rethrow;
+        return dial();
+      }
+    }
+
+    return ServerConnection(
+      address: address,
+      cookies: CookieJar(),
+      caller: caller,
+      appSessionId: session.sessionId,
+      openLive: () => openAppSocket(address, '/ws/console-events', authHeaders: socketAuthHeaders, client: http),
+      onLiveSessionRejected: handleSocketSessionRejected,
+      openSip: openSip,
       authHeaders: socketAuthHeaders,
       onClose: ({bool force = false}) {
         manager.dispose();

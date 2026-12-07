@@ -628,36 +628,60 @@ void main() {
     },
   );
 
-  test('openSipSocket offers subprotocol sip, omits Origin and strips ?device= from DPoP htu', () async {
-    final now = DateTime.utc(2026, 12, 7, 15, 0);
-    final server = await _AppSessionServer.start(() => now);
-    addTearDown(server.close);
+  test(
+    'openSipSocket offers subprotocol sip, omits Origin, strips ?device= from DPoP htu and refreshes on 401',
+    () async {
+      final now = DateTime.utc(2026, 12, 7, 15, 0);
+      final server = await _AppSessionServer.start(() => now);
+      addTearDown(server.close);
 
-    final keys = MemoryInstallKeyStore();
-    await keys.ensureKey('key-1');
-    var stored = server.initialCredentials();
+      final keys = MemoryInstallKeyStore();
+      await keys.ensureKey('key-1');
+      var stored = server.initialCredentials();
+      var revoked = false;
 
-    final factory = HttpConnectionFactory(client: HttpClient.new);
-    final conn = factory.connectApp(
-      systemId: 'sys-1',
-      address: server.address,
-      session: stored,
-      keyStore: keys,
-      readStored: () async => stored,
-      writeStored: (next) async => stored = next,
-      onRevoked: (_, _) async {},
-      lock: MemorySessionRefreshLock(),
-      clock: () => now,
-    );
-    addTearDown(() => conn.close(force: true));
+      final factory = HttpConnectionFactory(client: HttpClient.new);
+      final conn = factory.connectApp(
+        systemId: 'sys-1',
+        address: server.address,
+        session: stored,
+        keyStore: keys,
+        readStored: () async => stored,
+        writeStored: (next) async => stored = next,
+        onRevoked: (_, _) async => revoked = true,
+        lock: MemorySessionRefreshLock(),
+        clock: () => now,
+      );
+      addTearDown(() => conn.close(force: true));
 
-    final ws = await conn.openSipSocket(deviceId: 'dev-42');
-    addTearDown(ws.close);
-    expect(ws.protocol, 'sip');
-    expect(server.lastSipProtocol, 'sip');
-    expect(server.lastSipDeviceQuery, 'dev-42');
-    expect(server.sawOriginOnWs, isFalse);
-  });
+      // Fresh per-call DPoP headers for custom socket dialers.
+      final h1 = await conn.appAuthHeaders('GET', '/ws/sip');
+      final h2 = await conn.appAuthHeaders('GET', '/ws/sip');
+      expect(h1[HttpHeaders.authorizationHeader], startsWith('DPoP '));
+      expect(h1['DPoP'], isNot(equals(h2['DPoP'])), reason: 'each call must mint a fresh DPoP proof');
+
+      final ws = await conn.openSipSocket(deviceId: 'dev-42');
+      addTearDown(ws.close);
+      expect(ws.protocol, 'sip');
+      expect(server.lastSipProtocol, 'sip');
+      expect(server.lastSipDeviceQuery, 'dev-42');
+      expect(server.sawOriginOnWs, isFalse);
+
+      // Expire the access token on the server while keeping the client's local expiry ahead
+      // so openSipSocket hits 401 on the first upgrade attempt and recovers via refresh.
+      server.accessExpiresAt = now.subtract(const Duration(seconds: 5));
+      final ws2 = await conn.openSipSocket(deviceId: 'dev-42');
+      addTearDown(ws2.close);
+      expect(ws2.protocol, 'sip');
+      expect(server.refreshHits, 1, reason: 'openSipSocket must refresh once after 401 upgrade refusal');
+      expect(revoked, isFalse);
+
+      // refreshAppSession returns false when the session has been revoked on the server.
+      server.revoked = true;
+      expect(await conn.refreshAppSession(), isFalse);
+      expect(revoked, isTrue);
+    },
+  );
 
   test('refresh gate blocks refresh token use without wiping session when app lock refuses', () async {
     var now = DateTime.utc(2026, 12, 7, 15, 0);

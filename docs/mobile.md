@@ -28,7 +28,7 @@ apps/mobile/
     main.dart              starts the app with the platform's stores
     app/                   the app, the router (router.dart) and the DI root (providers.dart)
     core/                  everything that talks to the server or the platform, no widgets
-      api/                 the HTTP client, the envelope, cookies and CSRF, the address rules
+      api/                 the HTTP client, DPoP proofs and app sessions, envelope, address rules
         generated/         the typed client from openapi.json (tool/gen_api.dart), never edited
       events/              the live event socket with its reconnect
       net/                 websocket handshakes with the session (/ws/console-events, /ws/sip)
@@ -72,7 +72,10 @@ fake until the real one exists:
 | `CallStateSource` | `callStateSourceProvider` | `NoCallsSource` | The one `CallViewState` the call screens show, and `CallActions` |
 | `CallStarter` | `callStarterProvider` | `NoCallStarter` | Places a call from the dial pad and rows |
 | `ConnectionFactory` | `connectionFactoryProvider` | the fake server in tests | `ServerConnection`: the API and the live event socket of one phone system |
-| `BrowserSignIn` | `browserSignInProvider` | test fakes | The system browser for an identity provider |
+| `BrowserSignIn` | `browserSignInProvider` | test fakes | The system browser for an identity provider (Auth Tab, Custom Tabs, `ASWebAuthenticationSession`) |
+| `InstallKeyStore` | `installKeyStoreProvider` | `MemoryInstallKeyStore` | Hardware-backed non-exportable P-256 install keys per phone system |
+| `PasskeySignIn` | `passkeySignInProvider` | test fakes | Native passkey sign-in sheet (`AuthenticationServices`, Android Credential Manager) |
+| `EnrolmentPlatform` | `enrolmentPlatformProvider` | test fakes | QR camera scanner, `.enrolment` file picker and `neopbx://enrol` deep links |
 | `ChatRepository` | `chatSystemRepositoryProvider` | `FakeChatRepository` | Conversations, messages, files, search and live chat events for one phone system |
 | `ChatCacheStore` | `chatCacheStoreProvider` | `MemoryChatCacheStore` | Per-phone-system local cache for conversations, last messages, drafts, outbox and files |
 | `ChatPlatform` | `chatPlatformProvider` | `FakeChatPlatform` | System browser links, file and photo pickers, camera, open/save and cache folder |
@@ -173,49 +176,93 @@ phone system. `connectionProvider(id)` makes it for a signed-in phone system and
   In CI a pull request that changes the app must bring the client (and the ARB files) up to
   date; a server pull request that changes only `openapi.json` or the language files is tested
   against freshly made ones and is not held up.
-- **HTTP** (`HttpApiCaller`) signs in as the web caller does: the server's cookies
-  (`neopbx.sid`, `neopbx_csrf`) are kept per phone system in a `CookieJar`, the CSRF token comes
-  from `GET /api/auth/state` and goes with every write in `X-CSRF-Token`, a refused token is read
-  again once, and every request names the server's own `Origin`. Errors are `ApiException`:
-  `refused` with the envelope's `code` and the server's sentence (in the person's language),
-  `network`, `certificate`, `badAnswer` or `plainHttp`. An answer that says the session ended
-  marks the phone system signed out.
+- **HTTP and app sessions** (`AppApiCaller`, `AppSessionManager`) authenticate with the install's
+  non-exportable P-256 key (`InstallKeyStore`, channel `org.neopbx.app/install_key`) and rotating
+  DPoP tokens (`Authorization: DPoP <access>` plus a fresh `DPoP` proof per request), without
+  cookies, CSRF tokens or an `Origin` header (`docs/app-sign-in.md`). Refreshes are serialised per
+  phone system inside an isolate and across isolates (`FileSessionRefreshLock`), the new pair is
+  stored before it is used, a lost network answer retries once with the previous refresh token
+  inside the 20-second grace window, and clock skew is calibrated from the server's `Date` header.
+  A refused refresh signs only that phone system out with one sentence explaining why. When app
+  lock is enabled, `AppLockGuard` gates refresh token use after the chosen timeout with biometrics
+  or the device passcode without wiping stored tokens if unlocking is cancelled. `HttpApiCaller`
+  remains only for legacy unit tests; live phone system connections always use DPoP app sessions.
+  Errors are `ApiException`: `refused` with the envelope's `code` and the server's sentence (in
+  the person's language), `network`, `certificate`, `badAnswer` or `plainHttp`.
 - **Certificates**: only what the platform trusts. There is no switch to accept another
   certificate. Plain `http` works only in a debug build made with
   `--dart-define=NEOPBX_ALLOW_HTTP=true`, for the test stack on an emulator
-  (`http://10.0.2.2:<port>`); the debug manifest allows cleartext to 10.0.2.2 and localhost only.
+  (`http://127.0.0.1:<port>` over `adb reverse`, because the server's secure-origin check accepts
+  loopback addresses and rejects `10.0.2.2`); the debug manifest allows cleartext to localhost and
+  `127.0.0.1` (plus `10.0.2.2` for local development) only.
 - **Live events**: `connection.liveEvents()` is a `LiveEventSocket` on `/ws/console-events`
-  (docs/live-events.md). It splits batches, passes `resync` on as a message of that type, and
-  reconnects after 1, 2, 4, 8, 16, then 30 seconds, each 20 % shorter or longer at random. A
-  close with 1008 or a 401 at the handshake means the session ended, a 403 that the server
-  refuses for good; then it stops. `openServerSocket` makes the handshake by hand so a refusal
-  tells its status; the SIP socket (`/ws/sip`, protocol `sip`) opens the same way.
+  (docs/live-events.md). It opens with `openAppSocket` (fresh DPoP headers, no `Origin`), splits
+  batches, passes `resync` on as a message of that type, and reconnects after 1, 2, 4, 8, 16, then
+  30 seconds, each 20 % shorter or longer at random. On a 401 handshake refusal or a 1008 close,
+  it asks `ServerConnection.refreshAppSession()` to rotate an expired access token once before
+  treating the session as ended; a 403 or a revoked refresh stops for good.
+
+### Calling device switchover
+
+Once `mobile-sign-in` and `mobile-calling` are both on `main` (tracked in #760), calling switches
+from cookie sessions to app sessions in two places:
+
+1. **SIP credentials**: replace `POST /api/webcaller/credentials` (which rejects app sessions with
+   `403 token_not_allowed`) with `connection.api.issueAppSIPCredentials()`
+   (`POST /api/app/sip-credentials`). No cookies, CSRF token or request body are needed; the first
+   call creates the install's linked calling device (`client_kind` `mobile`, `devices.kind` `app`).
+2. **SIP WebSocket (`/ws/sip`)**: browser cookies cannot open `/ws/sip` for an app-linked device.
+   Prefer `connection.openSipSocket(deviceId: creds.deviceId, path: creds.socketPath)`, which
+   offers subprotocol `sip`, omits `Origin`, strips `?device=` from the DPoP `htu`, and refreshes
+   once on HTTP 401. If the calling stack dials `/ws/sip` itself, fetch fresh headers on every
+   upgrade with `connection.appAuthHeaders('GET', creds.socketPath)` rather than caching them in
+   `SipCredentials.socketHeaders`, omit `Origin`, and call `connection.refreshAppSession()` before
+   reconnecting when an upgrade returns 401 or closes with 1008.
+
+Renaming or removing the linked device updates or ends the app session on the server, and ending
+the app session removes the linked calling device and its push registration.
 
 ## Sign-in and phone systems
 
 `lib/features/sign_in/` is the flow, `SignInFlow`:
 
-1. The address: `ServerAddress.parse` (https without a scheme, host and port only), then
-   `GET /api/health` must answer `product` `neopbx`, and `GET /api/auth/sign-in-options` lists
-   the identity providers.
-2. The password with `remember` (the session lasts 30 days), then the second factor when the
-   server asks: the authenticator code or a recovery code. An account that must enrol a factor
-   first is told to do it in the web console.
-3. An identity provider: the system browser (`BrowserSignIn`, channel
-   `org.neopbx.app/browser_sign_in`) with PKCE (`Pkce`, S256). The server's side is issue #673;
-   until a server answers `app_sign_in: true`, the app says it cannot sign in this way yet.
-4. `GET /api/console/bootstrap` names the phone system and the person, `GET /api/webcaller/me`
-   the extension, and `PhoneSystemsController.add` stores it with its session.
+1. **Discovery first**: `ServerAddress.parse` (https without a scheme, host and port only), then
+   `GET /api/app/discovery` without cookies or credentials. Only methods enabled by the server are
+   shown. A NeoPBX server that does not expose `/api/app/discovery` gets a plain sentence asking
+   to update the server, with no fallback to cookie sign-in.
+2. **Password and second factor**: `POST /api/app/sign-in/password` with a fresh DPoP proof from
+   the pending install key, followed by `POST /api/app/sign-in/second-factor` (authenticator code
+   or recovery code) when required. An account that must enrol a factor first is told to do it in
+   the web console.
+3. **Identity provider**: `POST /api/app/sign-in/provider/start`, then the system browser
+   (`BrowserSignIn`, channel `org.neopbx.app/browser_sign_in`: `ASWebAuthenticationSession` on iOS,
+   Auth Tab with Custom Tabs fallback through `androidx.browser:browser` on Android), PKCE S256
+   and constant-time `state` check on the `org.neopbx.app://oauth/callback#...` fragment return,
+   and `POST /api/app/sign-in/provider/exchange` signed with the same install key.
+4. **Passkey**: `POST /api/app/sign-in/passkey/options`, then the native passkey sheet
+   (`PasskeySignIn`, channel `org.neopbx.app/passkey_sign_in`: `AuthenticationServices` on iOS,
+   Credential Manager on Android) when the server enables passkeys for this platform, and
+   `POST /api/app/sign-in/passkey`. Self-built apps need platform domain association for passkeys
+   to verify: on iOS, an Apple team ID and bundle ID configured in the server's app settings
+   (`/.well-known/apple-app-site-association`) plus the `webcredentials:<host>` Associated Domains
+   entitlement; on Android, the signing certificate's SHA-256 fingerprint and package name in
+   `/.well-known/assetlinks.json`.
+5. **QR code, link and setup file**: scan with the camera (permission asked only on first scan,
+   CameraX and ZXing on Android, `AVFoundation` on iOS), open a `neopbx://enrol#...` deep link, or
+   pick a `.enrolment` file (`EnrolmentPlatform`, channel `org.neopbx.app/enrolment`). The app
+   shows the server address (and account when present) for confirmation before creating a key or
+   sending anything to `POST /api/app/sign-in/enrolment`. Expired or spent codes show a plain
+   sentence and a way to scan or import again.
+6. **Profile and storage**: `GET /api/console/bootstrap` names the phone system and the person,
+   `GET /api/webcaller/me` the extension, and `PhoneSystemsController.add` stores the phone system
+   and its DPoP token pair under `session.<id>` in `SecretStore`.
 
-Each phone system has one account. The list and the active one are in the preferences, each
-session in the secret store under `session.<id>` (iOS keychain, this device only, after the first
-unlock; Android keystore). Signing out calls `POST /api/auth/logout` and forgets the session; the
-phone system stays, signed out, until it is removed. Android backups leave the app out, because a
-session cannot be read on another phone.
-
-The mobile-sign-in workstream adds passkeys, the QR code and the link from the web caller, and
-the app lock: a step in `SignInFlow` and buttons on the password step, where a comment marks the
-place.
+Each phone system has one account and its own hardware-backed P-256 install key (iOS Secure
+Enclave or device-only Keychain; Android Keystore StrongBox or TEE), never included in device
+backups. Signing out calls `POST /api/app/sign-out`, deletes the stored tokens and deletes the
+install key; the phone system stays, signed out, until removed. Removing a phone system deletes
+its tokens, install key and per-system caches. Android backups leave the app out, because keys and
+sessions cannot move to another phone.
 
 ## Status, forwarding, settings and first run
 
@@ -241,10 +288,12 @@ place.
   waiting, phone call list, noise suppression default, audio test with live microphone level meter
   and test tone, and Run setup again), Notifications (permission state with a link to phone
   settings when off; calls stay on; toggles for messages, voicemail and missed calls), Security
-  (biometric app lock through `local_auth` with configurable timeout and app switcher privacy
-  cover, Sessions and devices via `GET /api/me/sessions`, `DELETE /api/me/sessions/{id}`,
-  `POST /api/auth/logout-everywhere`, and `GET /api/me/devices`, and sign out of this phone), and About (app version, server version per phone
-  system from `GET /api/health`, open-source licences and Save diagnostics).
+  (biometric or device-passcode app lock through `local_auth` with configurable timeout, refresh
+  token guard and app switcher privacy cover, Sessions and devices via `GET /api/me/app-sessions`,
+  `DELETE /api/me/app-sessions/{session_id}`, `GET /api/me/sessions`, `DELETE /api/me/sessions/{id}`,
+  `POST /api/auth/logout-everywhere` and `GET /api/me/devices` with this phone marked and every app
+  session removable including this phone's, and sign out of this phone), and About (app version,
+  server version per phone system from `GET /api/health`, open-source licences and Save diagnostics).
 - **First run and microphone state** (`lib/features/settings/first_run_screen.dart`,
   `no_microphone_view.dart`): after the first sign-in, `/setup` walks through confirming the phone
   system, microphone permission with a plain reason, notification permission and the audio test.
@@ -258,11 +307,13 @@ place.
   non-sensitive settings, permission states and system counts without tokens, addresses, phone
   numbers or personal names, then writes and shares a text file through
   `org.neopbx.app/diagnostics`.
-- **Platform channels** added by settings: `org.neopbx.app/permissions` (`Permissions.kt`,
-  `AppPermissionsPlugin` in `AppDelegate.swift`), `org.neopbx.app/app_security` (`AppSecurity.kt`
-  for `FLAG_SECURE`, `AppSecurityPlugin` + privacy cover in `SceneDelegate.swift`) and
+- **Platform channels** added by settings and sign-in: `org.neopbx.app/permissions`
+  (`Permissions.kt`, `AppPermissionsPlugin` in `AppDelegate.swift`), `org.neopbx.app/app_security`
+  (`AppSecurity.kt` for `FLAG_SECURE`, `AppSecurityPlugin` + privacy cover in `SceneDelegate.swift`),
   `org.neopbx.app/diagnostics` (`Diagnostics.kt` with `FileProvider`, `DiagnosticsPlugin` in
-  `AppDelegate.swift`).
+  `AppDelegate.swift`), `org.neopbx.app/install_key` (`InstallKey.kt`, `InstallKeyPlugin`),
+  `org.neopbx.app/passkey_sign_in` (`PasskeySignIn.kt`, `PasskeySignInPlugin`) and
+  `org.neopbx.app/enrolment` (`Enrolment.kt`, `QrScanActivity.kt`, `EnrolmentPlugin`).
 
 ## Chat
 
@@ -400,8 +451,11 @@ case.
   200 % text. They are made and compared on Linux only; elsewhere these tests mark themselves
   skipped. After a deliberate change of a look, run `flutter test --update-goldens --tags golden`
   on Linux and check the pictures before committing them.
-- `integration_test/sign_in_test.dart` signs in to a seeded server of the test stack with a
-  password and with a second factor, on an emulator, and takes the screenshots.
+- `integration_test/sign_in_test.dart` signs in to a seeded server of the test stack through the
+  app routes with password (and restarts to check persistence), second factor and QR enrolment on an
+  emulator, signs out and takes the screenshots. `neopbx-server/console/appsession/testdata/dpop_vectors.json`
+  holds shared Go and Dart DPoP proof test vectors verified by both `go test ./console/appsession`
+  and `test/core/api/dpop_test.dart`.
 - `tool/format.sh` formats everything but the generated files; `--check` is what CI runs.
 - The CI job `mobile` (in `.github/workflows/ci.yml`) runs when the app or a file it reads
   changed: `checks` (format, analyze, the generated files, `flutter test`), `android` (a debug
