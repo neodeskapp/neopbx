@@ -107,7 +107,7 @@
 					>{/if}
 			</p>
 			{#if recoveringFor !== null}
-				<p class="recovering" role="status" data-testid="call-recovering">
+				<p class="recovering" role="timer" data-testid="call-recovering">
 					{t('webcaller.call.recovering_for', { time: formatClock(recoveringFor) })}
 				</p>
 			{:else if call.state !== 'held'}

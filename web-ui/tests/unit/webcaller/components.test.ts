@@ -154,6 +154,8 @@ describe('CallScreen', () => {
 		await waitFor(() =>
 			expect(screen.getByTestId('call-recovering')).toHaveTextContent(/^Trying again for 0:0\d$/)
 		);
+		// A line that changes every second is a timer, not a live region a screen reader reads out each time
+		expect(screen.getByTestId('call-recovering')).toHaveAttribute('role', 'timer');
 		expect(screen.getByText('Reconnecting')).toBeInTheDocument();
 		r.ua().up();
 		last(r).emit('renegotiated', true);
