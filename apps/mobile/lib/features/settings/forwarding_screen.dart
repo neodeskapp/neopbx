@@ -381,14 +381,17 @@ class _ForwardingScreenState extends ConsumerState<ForwardingScreen> {
       children: [
         GroupLabel(l10n.forwardingRulesTitle),
         Text(l10n.forwardingRulesNote, style: NeoText.body.copyWith(color: context.neo.ink2)),
-        FilterChips<String>(
-          values: [
-            for (final id in statusIds)
-              if (_profiles.containsKey(id)) id,
-          ],
-          selected: _selectedStatus,
-          labelOf: (id) => statusLabel(l10n, id, names: names),
-          onChanged: _selectStatus,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: FilterChips<String>(
+            values: [
+              for (final id in statusIds)
+                if (_profiles.containsKey(id)) id,
+            ],
+            selected: _selectedStatus,
+            labelOf: (id) => statusLabel(l10n, id, names: names),
+            onChanged: _selectStatus,
+          ),
         ),
         if (profile != null) ..._buildProfileSection(context, snapshot, profile),
         if (_targetError != null)
@@ -648,21 +651,24 @@ class _ForwardingScreenState extends ConsumerState<ForwardingScreen> {
                 }),
         ),
         GroupLabel(l10n.forwardingQueues),
-        FilterChips<String>(
-          values: const ['keep', 'log_in', 'log_out'],
-          selected: profile.queues,
-          labelOf: (q) => switch (q) {
-            'log_in' => l10n.forwardingQueuesLogIn,
-            'log_out' => l10n.forwardingQueuesLogOut,
-            _ => l10n.forwardingQueuesKeep,
-          },
-          onChanged: (q) {
-            if (_saving) return;
-            setState(() {
-              profile.queues = q;
-              _saved = false;
-            });
-          },
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: FilterChips<String>(
+            values: const ['keep', 'log_in', 'log_out'],
+            selected: profile.queues,
+            labelOf: (q) => switch (q) {
+              'log_in' => l10n.forwardingQueuesLogIn,
+              'log_out' => l10n.forwardingQueuesLogOut,
+              _ => l10n.forwardingQueuesKeep,
+            },
+            onChanged: (q) {
+              if (_saving) return;
+              setState(() {
+                profile.queues = q;
+                _saved = false;
+              });
+            },
+          ),
         ),
       ],
       ..._buildConditionRows(

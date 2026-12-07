@@ -77,6 +77,9 @@ void main() {
 
     // A password: the owner of the sample company, extension 200.
     await signIn(tester, 'e2e_owner', shotPrefix: 'sign-in-light');
+    await waitFor(tester, find.text('Skip'));
+    await shot(tester, 'first-run-light');
+    await tester.tap(find.text('Skip'));
     await waitFor(tester, find.byType(DialScreen));
     await waitFor(tester, find.text('Extension 200'));
     expect(find.textContaining('Fernhill IT'), findsWidgets);
@@ -91,21 +94,29 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Settings'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Component gallery'), 300);
+    await tester.ensureVisible(find.text('Component gallery'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Component gallery'));
     await tester.pumpAndSettle();
     await shot(tester, 'gallery-light');
     await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Dark'), 300);
+    await tester.scrollUntilVisible(find.text('Dark'), -300);
+    await tester.ensureVisible(find.text('Dark'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Component gallery'), 300);
+    await tester.ensureVisible(find.text('Component gallery'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Component gallery'));
     await tester.pumpAndSettle();
     await shot(tester, 'gallery-dark');
     await tester.tap(find.bySemanticsLabel('Back'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Add a phone system'), -300);
+    await tester.ensureVisible(find.text('Add a phone system'));
+    await tester.pumpAndSettle();
 
     // A second factor: the same server with the account that has one.
     await tester.tap(find.text('Add a phone system'));

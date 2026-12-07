@@ -64,7 +64,11 @@ fake until the real one exists:
 | Interface | Provider | Fake | What it gives |
 |---|---|---|---|
 | `DialContactsRepository` | `dialContactsProvider` | `FakeDialContacts` | People the dial pad matches, and the redial row |
-| `StatusRepository` | `statusRepositoryProvider` | `FakeStatusRepository` | The person's status and its choices |
+| `StatusRepository` | `statusRepositoryProvider` | `FakeStatusRepository` | The person's status, text, temporary timer and custom names (`ServerStatusRepository`) |
+| `ForwardingRepository` | `forwardingRepositoryProvider` | `FakeForwardingRepository` | Own extension forwarding rules, ring time, mobile number and exceptions (`ServerForwardingRepository`) |
+| `AccountSecurityRepository` | `accountSecurityRepositoryProvider` | `FakeAccountSecurityRepository` | Own signed-in sessions and registered devices (`ServerAccountSecurityRepository`) |
+| `CallAudioService` | `callAudioServiceProvider` | `FakeCallAudioService` | Ring tone preview, audio routes, microphone level meter and test tone |
+| `AppPermissions`, `BiometricAuthenticator`, `AppSwitcherShield`, `DiagnosticsExporter` | `appPermissionsProvider`, `biometricAuthenticatorProvider`, `appSwitcherShieldProvider`, `diagnosticsExporterProvider` | `FakeAppPermissions`, `FakeBiometricAuthenticator`, `FakeAppSwitcherShield`, `FakeDiagnosticsExporter` | Microphone and notification permissions, app lock, app switcher cover and redacted diagnostics export |
 | `CallStateSource` | `callStateSourceProvider` | `NoCallsSource` | The one `CallViewState` the call screens show, and `CallActions` |
 | `CallStarter` | `callStarterProvider` | `NoCallStarter` | Places a call from the dial pad and rows |
 | `ConnectionFactory` | `connectionFactoryProvider` | the fake server in tests | `ServerConnection`: the API and the live event socket of one phone system |
@@ -85,9 +89,11 @@ and `callStarterProvider`. The shell shows the call over the tabs while one is u
 
 **Navigation: go_router.** `lib/app/router.dart` has every route. The tabs are a
 `StatefulShellRoute.indexedStack`, one branch per tab (`/dial`, `/recent`, `/team`, `/chat`,
-`/voicemail`), each with its own stack; `/settings`, `/add` (add a phone system or sign in again
-with `?system=<id>`) and `/gallery` (debug builds) lie over the shell. Without a phone system
-every route leads to `/add`. Sheets are not routes: `showNeoSheet` opens them.
+`/voicemail`), each with its own stack; `/setup` (first run after first sign-in), `/no-microphone`
+(blocked state when microphone permission is off), `/settings` (and `/settings/forwarding`,
+`/settings/sessions`, `/settings/licences`), `/add` (add a phone system or sign in again with
+`?system=<id>`) and `/gallery` (debug builds) lie over the shell. Without a phone system every
+route leads to `/add`. Sheets are not routes: `showNeoSheet` opens them.
 
 ## How to add a screen
 
@@ -201,6 +207,54 @@ session cannot be read on another phone.
 The mobile-sign-in workstream adds passkeys, the QR code and the link from the web caller, and
 the app lock: a step in `SignInFlow` and buttons on the password step, where a comment marks the
 place.
+
+## Status, forwarding, settings and first run
+
+- **Status** (`lib/features/status/`): `ServerStatusRepository` reads `GET /api/me/status` and
+  `GET /api/extensions/{id}/forwarding` (for the server's status definitions and custom names),
+  updates and clears status via `PUT /api/extensions/{id}/status` (with text up to 120 characters
+  and optional `duration_seconds` or `until` + `revert_to`), and refreshes on live events over
+  `/ws/console-events` and when a timed status ends. The picker sits in the dial pad top bar and
+  in Settings.
+- **Forwarding** (`lib/features/settings/forwarding_repository.dart`, `forwarding_screen.dart`):
+  `ServerForwardingRepository` reads the person's own extension via `GET /api/me/status`, reads
+  and updates rules via `GET`/`PUT /api/extensions/{id}/forwarding`, reads server status names via
+  `GET /api/settings/statuses`, lists colleague targets via `GET /api/statuses` (excluding self)
+  and voicemail boxes via `GET /api/voicemail/my-boxes`, and manages exceptions via
+  `GET`/`POST /api/extensions/{id}/forwarding/exceptions` and
+  `PUT`/`DELETE /api/extensions/{id}/forwarding/exceptions/{exception_id}`. Server validation
+  messages are shown at the field that failed.
+- **Settings** (`lib/features/settings/`): one screen (two columns on a tablet) with Phone systems
+  (active system for the dial pad, add, sign in again, rename on this phone, reorder and remove
+  with confirmation clearing the session and per-system keys), Appearance and language (system,
+  light or dark, the phone's language or any of the 26 product languages, system text size),
+  Status and forwarding, Calls (ring tone with preview, vibration, default audio route, call
+  waiting, phone call list, noise suppression default, audio test with live microphone level meter
+  and test tone, and Run setup again), Notifications (permission state with a link to phone
+  settings when off; calls stay on; toggles for messages, voicemail and missed calls), Security
+  (biometric app lock through `local_auth` with configurable timeout and app switcher privacy
+  cover, Sessions and devices via `GET /api/me/sessions`, `DELETE /api/me/sessions/{id}`,
+  `POST /api/auth/logout-all`, and `GET /api/devices` + `GET /api/devices/registrations` when
+  permitted, and sign out of this phone), and About (app version, server version per phone system
+  from `GET /api/health`, open-source licences and Save diagnostics).
+- **First run and microphone state** (`lib/features/settings/first_run_screen.dart`,
+  `no_microphone_view.dart`): after the first sign-in, `/setup` walks through confirming the phone
+  system, microphone permission with a plain reason, notification permission and the audio test.
+  Any step can be skipped and opened again from Settings. When microphone permission is denied,
+  the dial pad, setup microphone and audio steps, and Settings audio test show the blocked state
+  with one button to open the phone's settings.
+- **Open-source licences**: `dart run tool/gen_licences.dart` generates `lib/core/licences.g.dart`
+  from `pubspec.lock` and `THIRD_PARTY_NOTICES.md`. `test/core/licences_test.dart` fails when the
+  generated file is out of date.
+- **Redacted diagnostics**: `diagnostics_builder.dart` collects app and server versions,
+  non-sensitive settings, permission states and system counts without tokens, addresses, phone
+  numbers or personal names, then writes and shares a text file through
+  `org.neopbx.app/diagnostics`.
+- **Platform channels** added by settings: `org.neopbx.app/permissions` (`Permissions.kt`,
+  `AppPermissionsPlugin` in `AppDelegate.swift`), `org.neopbx.app/app_security` (`AppSecurity.kt`
+  for `FLAG_SECURE`, `AppSecurityPlugin` + privacy cover in `SceneDelegate.swift`) and
+  `org.neopbx.app/diagnostics` (`Diagnostics.kt` with `FileProvider`, `DiagnosticsPlugin` in
+  `AppDelegate.swift`).
 
 ## The fake server
 
