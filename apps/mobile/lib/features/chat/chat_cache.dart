@@ -20,6 +20,7 @@ abstract interface class ChatCacheStore {
 
   Future<List<ChatMessage>> readMessages(String systemId, String conversationId);
   Future<void> writeMessages(String systemId, String conversationId, List<ChatMessage> messages);
+  Future<void> deleteMessages(String systemId, String conversationId);
   Future<Map<String, List<ChatMessage>>> readAllMessages(String systemId);
 
   Future<Map<String, String>> readDrafts(String systemId);
@@ -29,6 +30,7 @@ abstract interface class ChatCacheStore {
   Future<void> writeOutbox(String systemId, List<OutboxMessage> items);
 
   Future<String?> cachedFilePath(String systemId, String fileId, String fileName);
+  Future<Uint8List?> readFile(String systemId, String fileId, String fileName);
   Future<String> writeFile(String systemId, String fileId, String fileName, Uint8List bytes);
 
   /// Deletes every cached file, draft, outbox item and message of [systemId].
@@ -238,13 +240,39 @@ class FileChatCacheStore implements ChatCacheStore {
   }
 
   @override
+  Future<void> deleteMessages(String systemId, String conversationId) async {
+    final dir = await _systemDir(systemId);
+    if (dir == null) return;
+    final file = File(
+      '${dir.path}${Platform.pathSeparator}messages${Platform.pathSeparator}${_safeToken(conversationId)}.json',
+    );
+    try {
+      await file.delete();
+    } on FileSystemException {
+      // Already absent.
+    }
+  }
+
+  @override
   Future<String?> cachedFilePath(String systemId, String fileId, String fileName) async {
     final dir = await _systemDir(systemId);
     if (dir == null) return null;
-    final path = '${dir.path}${Platform.pathSeparator}files${Platform.pathSeparator}${_safeToken(fileId)}_${_safeToken(fileName)}';
+    final path =
+        '${dir.path}${Platform.pathSeparator}files${Platform.pathSeparator}${_safeToken(fileId)}_${_safeToken(fileName)}';
     try {
       final length = await File(path).length();
       return length >= 0 ? path : null;
+    } on FileSystemException {
+      return null;
+    }
+  }
+
+  @override
+  Future<Uint8List?> readFile(String systemId, String fileId, String fileName) async {
+    final path = await cachedFilePath(systemId, fileId, fileName);
+    if (path == null) return null;
+    try {
+      return await File(path).readAsBytes();
     } on FileSystemException {
       return null;
     }
@@ -297,6 +325,7 @@ class MemoryChatCacheStore implements ChatCacheStore {
   final _drafts = <String, Map<String, String>>{};
   final _outbox = <String, List<OutboxMessage>>{};
   final _files = <String, Map<String, String>>{};
+  final _fileBytes = <String, Map<String, Uint8List>>{};
 
   @override
   Future<ChatSystemSnapshot?> readSnapshot(String systemId) async => _snapshots[systemId];
@@ -316,6 +345,11 @@ class MemoryChatCacheStore implements ChatCacheStore {
         ? messages.sublist(messages.length - maxCachedMessagesPerConversation)
         : messages;
     (_messages[systemId] ??= {})[conversationId] = List.unmodifiable(trimmed);
+  }
+
+  @override
+  Future<void> deleteMessages(String systemId, String conversationId) async {
+    _messages[systemId]?.remove(conversationId);
   }
 
   @override
@@ -348,9 +382,14 @@ class MemoryChatCacheStore implements ChatCacheStore {
       _files[systemId]?['$fileId/$fileName'];
 
   @override
+  Future<Uint8List?> readFile(String systemId, String fileId, String fileName) async =>
+      _fileBytes[systemId]?['$fileId/$fileName'];
+
+  @override
   Future<String> writeFile(String systemId, String fileId, String fileName, Uint8List bytes) async {
     final path = 'memory://$systemId/$fileId/$fileName';
     (_files[systemId] ??= {})['$fileId/$fileName'] = path;
+    (_fileBytes[systemId] ??= {})['$fileId/$fileName'] = Uint8List.fromList(bytes);
     return path;
   }
 
@@ -361,6 +400,7 @@ class MemoryChatCacheStore implements ChatCacheStore {
     _drafts.remove(systemId);
     _outbox.remove(systemId);
     _files.remove(systemId);
+    _fileBytes.remove(systemId);
   }
 
   @override

@@ -1,0 +1,433 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/api/api_caller.dart';
+import '../../core/api/generated/neopbx_api.g.dart';
+import 'chat_cache.dart';
+import 'chat_logic.dart';
+import 'chat_models.dart';
+import 'chat_repository.dart';
+
+/// Content of a local notification shown for an incoming chat message.
+@immutable
+class ChatLocalNotification {
+  const ChatLocalNotification({
+    required this.systemId,
+    required this.conversationId,
+    required this.title,
+    required this.body,
+    this.senderName = '',
+    this.messageId = '',
+    this.replyLabel = 'Reply',
+    this.replyHint = 'Write a reply',
+    this.channelName = 'Chat messages',
+  });
+
+  final String systemId;
+  final String conversationId;
+  final String title;
+  final String body;
+  final String senderName;
+  final String messageId;
+  final String replyLabel;
+  final String replyHint;
+  final String channelName;
+
+  Map<String, Object?> toMap() => {
+    'systemId': systemId,
+    'conversationId': conversationId,
+    'title': title,
+    'body': body,
+    'senderName': senderName,
+    'messageId': messageId,
+    'replyLabel': replyLabel,
+    'replyHint': replyHint,
+    'channelName': channelName,
+  };
+}
+
+/// What the person did from a chat notification.
+enum ChatNotificationActionKind { open, reply }
+
+/// An interaction delivered back from the OS notification shade.
+@immutable
+class ChatNotificationAction {
+  const ChatNotificationAction.open({required this.systemId, required this.conversationId})
+    : kind = ChatNotificationActionKind.open,
+      replyText = '';
+
+  const ChatNotificationAction.reply({
+    required this.systemId,
+    required this.conversationId,
+    required this.replyText,
+  }) : kind = ChatNotificationActionKind.reply;
+
+  final ChatNotificationActionKind kind;
+  final String systemId;
+  final String conversationId;
+  final String replyText;
+}
+
+/// Shows and cancels local OS notifications with inline reply support.
+abstract interface class ChatLocalNotifier {
+  Stream<ChatNotificationAction> get actions;
+
+  Future<void> initialize({required String channelName, required String replyLabel, required String replyHint});
+
+  Future<void> showMessage(ChatLocalNotification notification);
+
+  Future<void> cancelConversation({required String systemId, required String conversationId});
+
+  Future<void> cancelSystem(String systemId);
+
+  Future<void> dispose();
+}
+
+/// Native [ChatLocalNotifier] over `org.neopbx.app/chat_notifications`.
+class PlatformChatLocalNotifier implements ChatLocalNotifier {
+  PlatformChatLocalNotifier() {
+    channel.setMethodCallHandler(_onNativeCall);
+  }
+
+  static const channel = MethodChannel('org.neopbx.app/chat_notifications');
+
+  final _actions = StreamController<ChatNotificationAction>.broadcast();
+  bool _initialized = false;
+
+  @override
+  Stream<ChatNotificationAction> get actions => _actions.stream;
+
+  Future<void> _onNativeCall(MethodCall call) async {
+    final args = call.arguments;
+    if (args is! Map) return;
+    final systemId = args['systemId'] as String? ?? '';
+    final conversationId = args['conversationId'] as String? ?? '';
+    if (systemId.isEmpty || conversationId.isEmpty) return;
+    if (call.method == 'onNotificationOpen') {
+      if (!_actions.isClosed) {
+        _actions.add(ChatNotificationAction.open(systemId: systemId, conversationId: conversationId));
+      }
+    } else if (call.method == 'onNotificationReply') {
+      final text = (args['replyText'] as String? ?? '').trim();
+      if (text.isNotEmpty && !_actions.isClosed) {
+        _actions.add(
+          ChatNotificationAction.reply(systemId: systemId, conversationId: conversationId, replyText: text),
+        );
+      }
+    }
+  }
+
+  @override
+  Future<void> initialize({required String channelName, required String replyLabel, required String replyHint}) async {
+    if (_initialized) return;
+    _initialized = true;
+    try {
+      await channel.invokeMethod<void>('initialize', {
+        'channelName': channelName,
+        'replyLabel': replyLabel,
+        'replyHint': replyHint,
+      });
+    } on MissingPluginException {
+      // No native side (for example widget tests).
+    } on PlatformException {
+      // Permission denied or platform unavailable.
+    }
+  }
+
+  @override
+  Future<void> showMessage(ChatLocalNotification notification) async {
+    try {
+      await channel.invokeMethod<void>('showMessage', notification.toMap());
+    } on MissingPluginException {
+      // No native side.
+    } on PlatformException {
+      // Notification blocked by the OS.
+    }
+  }
+
+  @override
+  Future<void> cancelConversation({required String systemId, required String conversationId}) async {
+    try {
+      await channel.invokeMethod<void>('cancelConversation', {
+        'systemId': systemId,
+        'conversationId': conversationId,
+      });
+    } on MissingPluginException {
+      // No native side.
+    } on PlatformException {
+      // Best-effort cancel.
+    }
+  }
+
+  @override
+  Future<void> cancelSystem(String systemId) async {
+    try {
+      await channel.invokeMethod<void>('cancelSystem', {'systemId': systemId});
+    } on MissingPluginException {
+      // No native side.
+    } on PlatformException {
+      // Best-effort cancel.
+    }
+  }
+
+  @override
+  Future<void> dispose() async {
+    channel.setMethodCallHandler(null);
+    await _actions.close();
+  }
+}
+
+/// In-memory [ChatLocalNotifier] for tests.
+class FakeChatLocalNotifier implements ChatLocalNotifier {
+  final _actions = StreamController<ChatNotificationAction>.broadcast();
+  final shown = <ChatLocalNotification>[];
+  final cancelledConversations = <(String, String)>[];
+  final cancelledSystems = <String>[];
+  bool initialized = false;
+
+  @override
+  Stream<ChatNotificationAction> get actions => _actions.stream;
+
+  void simulateAction(ChatNotificationAction action) {
+    if (!_actions.isClosed) _actions.add(action);
+  }
+
+  @override
+  Future<void> initialize({required String channelName, required String replyLabel, required String replyHint}) async {
+    initialized = true;
+  }
+
+  @override
+  Future<void> showMessage(ChatLocalNotification notification) async {
+    shown.add(notification);
+  }
+
+  @override
+  Future<void> cancelConversation({required String systemId, required String conversationId}) async {
+    cancelledConversations.add((systemId, conversationId));
+  }
+
+  @override
+  Future<void> cancelSystem(String systemId) async {
+    cancelledSystems.add(systemId);
+  }
+
+  @override
+  Future<void> dispose() async {
+    await _actions.close();
+  }
+}
+
+/// The push workstream's entry point into chat (`docs/mobile.md`, "Chat").
+///
+/// When the push relay wakes the phone for a chat message (with no message text
+/// in the push payload), the push handler calls [handleIncomingWake]. Chat
+/// fetches the conversation and newest message from the person's own server,
+/// updates its per-system cache and shows a local notification with inline
+/// reply.
+abstract interface class ChatNotificationHandler {
+  /// Fetches conversation [conversationId] on phone system [systemId] and shows
+  /// a local notification when appropriate (skipping own messages, deleted
+  /// messages and muted conversations without a mention).
+  Future<bool> handleIncomingWake({required String systemId, required String conversationId, String? messageId});
+
+  /// Shows a local notification for a live message that arrived while the app
+  /// is in the background and still connected over `/ws/console-events`.
+  Future<bool> handleBackgroundLiveMessage({
+    required String systemId,
+    required ChatMessage message,
+    required ChatConversation? conversation,
+    required String myAccountId,
+  });
+
+  /// Sends an inline reply typed inside a notification (queuing into the
+  /// phone system's outbox if offline) and clears the notification.
+  Future<void> handleNotificationReply({
+    required String systemId,
+    required String conversationId,
+    required String replyText,
+  });
+
+  /// Opens [conversationId] on phone system [systemId] when the person taps a
+  /// notification.
+  Future<void> handleNotificationOpen({required String systemId, required String conversationId});
+}
+
+/// Callback that opens a [ChatRepository] for a given phone system id.
+typedef ChatRepositoryResolver = Future<ChatRepository?> Function(String systemId);
+
+/// Callback that switches to [systemId] and navigates to [conversationId].
+typedef ChatConversationOpener = Future<void> Function(String systemId, String conversationId);
+
+/// Callback returning whether [systemId]/[conversationId] is currently visible
+/// in the foreground (so no redundant notification is shown).
+typedef ChatForegroundChecker = bool Function(String systemId, String conversationId);
+
+/// Default [ChatNotificationHandler] wiring server fetches, per-system cache,
+/// offline outbox fallback and [ChatLocalNotifier].
+class DefaultChatNotificationHandler implements ChatNotificationHandler {
+  DefaultChatNotificationHandler({
+    required this.notifier,
+    required this.cache,
+    required this.resolveRepository,
+    required this.openConversation,
+    this.isVisibleInForeground,
+    this.replyLabel = 'Reply',
+    this.replyHint = 'Write a reply',
+    this.channelName = 'Chat messages',
+    this.newMessageFallback = 'New message',
+  });
+
+  final ChatLocalNotifier notifier;
+  final ChatCacheStore cache;
+  final ChatRepositoryResolver resolveRepository;
+  final ChatConversationOpener openConversation;
+  final ChatForegroundChecker? isVisibleInForeground;
+  final String replyLabel;
+  final String replyHint;
+  final String channelName;
+  final String newMessageFallback;
+
+  int _replySeq = 0;
+
+  @override
+  Future<bool> handleIncomingWake({required String systemId, required String conversationId, String? messageId}) async {
+    if (isVisibleInForeground?.call(systemId, conversationId) ?? false) {
+      return false;
+    }
+    final repo = await resolveRepository(systemId);
+    if (repo == null) return false;
+    try {
+      final results = await Future.wait<Object?>([
+        repo.viewer(),
+        repo.getConversation(conversationId),
+        repo.listMessages(conversationId, limit: 10),
+      ]);
+      final viewer = results[0]! as ChatViewer;
+      final conv = results[1]! as ChatConversation;
+      final page = results[2]! as ChatMessagePage;
+
+      // Update per-system message cache so tapping opens with fresh messages immediately.
+      final existing = await cache.readMessages(systemId, conversationId);
+      final merged = prependChatPage(existing, page.items);
+      await cache.writeMessages(systemId, conversationId, merged);
+
+      ChatMessage? target;
+      if (messageId != null && messageId.isNotEmpty) {
+        for (final m in page.items) {
+          if (m.id == messageId) {
+            target = m;
+            break;
+          }
+        }
+      }
+      target ??= page.items.isEmpty ? null : page.items.last;
+      if (target == null) return false;
+
+      return await _maybeShow(systemId: systemId, message: target, conversation: conv, myAccountId: viewer.accountId);
+    } on ApiException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> handleBackgroundLiveMessage({
+    required String systemId,
+    required ChatMessage message,
+    required ChatConversation? conversation,
+    required String myAccountId,
+  }) => _maybeShow(systemId: systemId, message: message, conversation: conversation, myAccountId: myAccountId);
+
+  Future<bool> _maybeShow({
+    required String systemId,
+    required ChatMessage message,
+    required ChatConversation? conversation,
+    required String myAccountId,
+  }) async {
+    if (message.deleted || message.editedAt != null || message.author.kind == 'system') {
+      return false;
+    }
+    if (message.author.kind == 'account' && myAccountId.isNotEmpty && message.author.id == myAccountId) {
+      return false;
+    }
+    final muted = conversation?.muted ?? false;
+    if (muted && !mentionsMe(message, myAccountId)) {
+      return false;
+    }
+    final title = conversation?.title.isNotEmpty == true
+        ? conversation!.title
+        : (message.author.name.isNotEmpty ? message.author.name : newMessageFallback);
+    final text = message.body.trim().isNotEmpty
+        ? message.body.trim()
+        : (message.attachments.isNotEmpty ? message.attachments.first.name : newMessageFallback);
+    final body = (conversation != null && conversation.kind != 'direct' && message.author.name.isNotEmpty)
+        ? '${message.author.name}: $text'
+        : text;
+    await notifier.initialize(channelName: channelName, replyLabel: replyLabel, replyHint: replyHint);
+    await notifier.showMessage(
+      ChatLocalNotification(
+        systemId: systemId,
+        conversationId: message.conversationId,
+        title: title,
+        body: body,
+        senderName: message.author.name,
+        messageId: message.id,
+        replyLabel: replyLabel,
+        replyHint: replyHint,
+        channelName: channelName,
+      ),
+    );
+    return true;
+  }
+
+  @override
+  Future<void> handleNotificationReply({
+    required String systemId,
+    required String conversationId,
+    required String replyText,
+  }) async {
+    final trimmed = replyText.trim();
+    if (trimmed.isEmpty) return;
+    final clientId = 'nr-${DateTime.now().millisecondsSinceEpoch}-${++_replySeq}';
+    final repo = await resolveRepository(systemId);
+    if (repo != null) {
+      try {
+        final sent = await repo.sendMessage(conversationId, body: trimmed, clientId: clientId);
+        final cached = await cache.readMessages(systemId, conversationId);
+        await cache.writeMessages(systemId, conversationId, upsertChatMessage(cached, sent));
+        try {
+          await repo.markRead(conversationId, lastReadId: sent.id);
+        } on ApiException {
+          // Read mark best-effort.
+        }
+        await notifier.cancelConversation(systemId: systemId, conversationId: conversationId);
+        return;
+      } on ApiException catch (e) {
+        if (e.failure != ApiFailure.network) {
+          return;
+        }
+      }
+    }
+    // Offline: persist reply in the phone system's ordered outbox so it sends on reconnect.
+    final outbox = List<OutboxMessage>.of(await cache.readOutbox(systemId))
+      ..add(
+        OutboxMessage(
+          clientId: clientId,
+          conversationId: conversationId,
+          body: trimmed,
+          createdAt: DateTime.now().toUtc().toIso8601String(),
+          status: OutboxStatus.queued,
+        ),
+      );
+    await cache.writeOutbox(systemId, outbox);
+    await notifier.cancelConversation(systemId: systemId, conversationId: conversationId);
+  }
+
+  @override
+  Future<void> handleNotificationOpen({required String systemId, required String conversationId}) async {
+    await notifier.cancelConversation(systemId: systemId, conversationId: conversationId);
+    await openConversation(systemId, conversationId);
+  }
+}
