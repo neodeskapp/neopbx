@@ -4,11 +4,13 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/netip"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -51,7 +53,11 @@ func run(ctx context.Context, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	svc, err := relay.New(relay.Options{MasterKey: master, TrustedProxies: trusted,
+	limits, err := parseLimits(os.Getenv)
+	if err != nil {
+		return err
+	}
+	svc, err := relay.New(relay.Options{MasterKey: master, TrustedProxies: trusted, Limits: limits,
 		RegistrationKey: os.Getenv("NEOPBX_RELAY_REGISTRATION_KEY"), APNS: apns, FCM: fcm, Log: log})
 	if err != nil {
 		return err
@@ -83,6 +89,31 @@ func run(ctx context.Context, log *slog.Logger) error {
 		defer cancel()
 		return s.Shutdown(wait)
 	}
+}
+
+// parseLimits reads the operator's limits. Unset values keep the defaults.
+func parseLimits(env func(string) string) (relay.Limits, error) {
+	var l relay.Limits
+	for _, v := range []struct {
+		name string
+		to   *float64
+	}{
+		{"NEOPBX_RELAY_WAKES_PER_SECOND", &l.WakesPerSecond},
+		{"NEOPBX_RELAY_SOURCE_WAKES_PER_SECOND", &l.SourceWakesPerSecond},
+		{"NEOPBX_RELAY_SERVER_WAKES_PER_SECOND", &l.ServerWakesPerSecond},
+		{"NEOPBX_RELAY_SOURCE_REGISTRATIONS_PER_HOUR", &l.SourceRegistrationsPerHour},
+	} {
+		text := strings.TrimSpace(env(v.name))
+		if text == "" {
+			continue
+		}
+		n, err := strconv.ParseFloat(text, 64)
+		if err != nil || !(n > 0) || n > 1e6 {
+			return relay.Limits{}, fmt.Errorf("%s must be a positive number", v.name)
+		}
+		*v.to = n
+	}
+	return l, nil
 }
 
 func parseProxies(value string) ([]netip.Prefix, error) {
