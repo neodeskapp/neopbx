@@ -240,35 +240,38 @@ class _PlayerChipButton extends StatelessWidget {
       onPressed: onPressed,
       semanticLabel: semanticLabel,
       toggled: active ? true : null,
-      builder: (context, state) => Container(
+      builder: (context, state) => ConstrainedBox(
         constraints: const BoxConstraints(minHeight: NeoSize.touch, minWidth: NeoSize.touch),
-        alignment: Alignment.center,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 34),
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
-          decoration: BoxDecoration(
-            color: active ? c.ink : (state.pressed ? c.pressed : Colors.transparent),
-            borderRadius: BorderRadius.circular(NeoRadius.round),
-            border: state.focused
-                ? Border.all(color: c.focus, width: 2)
-                : Border.all(color: active ? c.ink : c.lineStrong),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 16, color: active ? c.inverse : c.ink2),
-                const SizedBox(width: NeoSpace.s1),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: NeoText.caption.copyWith(color: active ? c.inverse : c.ink, fontWeight: FontWeight.w500),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 34),
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
+            decoration: BoxDecoration(
+              color: active ? c.ink : (state.pressed ? c.pressed : Colors.transparent),
+              borderRadius: BorderRadius.circular(NeoRadius.round),
+              border: state.focused
+                  ? Border.all(color: c.focus, width: 2)
+                  : Border.all(color: active ? c.ink : c.lineStrong),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 16, color: active ? c.inverse : c.ink2),
+                  const SizedBox(width: NeoSpace.s1),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: NeoText.caption.copyWith(color: active ? c.inverse : c.ink, fontWeight: FontWeight.w500),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

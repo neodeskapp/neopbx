@@ -293,28 +293,32 @@ class _VoicemailHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (hasMultipleBoxes)
-                Flexible(
-                  child: Builder(
-                    builder: (anchor) => PickerButton(
-                      key: const Key('voicemail_box_switcher'),
-                      label: box.displayLabel,
-                      semanticLabel: '${l10n.voicemailBoxPicker}: ${box.displayLabel}',
-                      leading: box.newMessages > 0 ? VoicemailCountPill(count: box.newMessages) : null,
-                      onPressed: () => onPickBox(anchor),
-                    ),
-                  ),
-                )
-              else if (box.newMessages > 0)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: NeoSpace.s1),
-                  child: Text(
-                    l10n.voicemailNewCount('${box.newMessages}'),
-                    key: const Key('voicemail_box_new_count'),
-                    style: NeoText.bodyStrong.copyWith(color: c.ink2),
-                  ),
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: hasMultipleBoxes
+                      ? Builder(
+                          builder: (anchor) => PickerButton(
+                            key: const Key('voicemail_box_switcher'),
+                            label: box.displayLabel,
+                            semanticLabel: '${l10n.voicemailBoxPicker}: ${box.displayLabel}',
+                            maxLabelWidth: 240,
+                            leading: box.newMessages > 0 ? VoicemailCountPill(count: box.newMessages) : null,
+                            onPressed: () => onPickBox(anchor),
+                          ),
+                        )
+                      : box.newMessages > 0
+                      ? Padding(
+                          padding: const EdgeInsetsDirectional.only(start: NeoSpace.s1),
+                          child: Text(
+                            l10n.voicemailNewCount('${box.newMessages}'),
+                            key: const Key('voicemail_box_new_count'),
+                            style: NeoText.bodyStrong.copyWith(color: c.ink2),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
                 ),
-              const Spacer(),
+              ),
               NeoIconButton(
                 key: const Key('voicemail_greetings_button'),
                 icon: NeoIcons.mic,
@@ -337,15 +341,18 @@ class _VoicemailHeader extends StatelessWidget {
             ),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: NeoSpace.s2),
-            child: FilterChips<VoicemailFilter>(
-              values: VoicemailFilter.values,
-              selected: data.filter,
-              labelOf: (f) => switch (f) {
-                VoicemailFilter.all => l10n.voicemailFilterAll,
-                VoicemailFilter.newOnly => l10n.voicemailFilterNew,
-                VoicemailFilter.heard => l10n.voicemailFilterHeard,
-              },
-              onChanged: onFilterChanged,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: FilterChips<VoicemailFilter>(
+                values: VoicemailFilter.values,
+                selected: data.filter,
+                labelOf: (f) => switch (f) {
+                  VoicemailFilter.all => l10n.voicemailFilterAll,
+                  VoicemailFilter.newOnly => l10n.voicemailFilterNew,
+                  VoicemailFilter.heard => l10n.voicemailFilterHeard,
+                },
+                onChanged: onFilterChanged,
+              ),
             ),
           ),
           if (data.notice != null && data.notice!.trim().isNotEmpty)

@@ -19,16 +19,23 @@ class VoicemailCountPill extends StatelessWidget {
     return Semantics(
       label: semanticLabel,
       excludeSemantics: semanticLabel != null,
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-        alignment: Alignment.center,
+      child: DecoratedBox(
         decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(NeoRadius.round)),
-        child: Text(
-          text,
-          maxLines: 1,
-          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.25),
-          style: NeoText.caption.copyWith(color: c.inverse, fontWeight: FontWeight.w600, height: 1.2),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Text(
+                text,
+                maxLines: 1,
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.25),
+                style: NeoText.caption.copyWith(color: c.inverse, fontWeight: FontWeight.w600, height: 1.2),
+              ),
+            ),
+          ),
         ),
       ),
     );
