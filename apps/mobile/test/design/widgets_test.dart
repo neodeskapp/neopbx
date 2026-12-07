@@ -56,4 +56,20 @@ void main() {
       semantics.dispose();
     }
   });
+
+  testWidgets('NeoTextField disables keyboard suggestions for visiblePassword fields such as recovery codes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: neoTheme(neoLight),
+        home: const Scaffold(
+          body: NeoTextField(label: 'Recovery code', keyboardType: TextInputType.visiblePassword),
+        ),
+      ),
+    );
+    final textField = tester.widget<TextField>(find.byType(TextField));
+    expect(textField.enableSuggestions, isFalse);
+    expect(textField.autocorrect, isFalse);
+  });
 }

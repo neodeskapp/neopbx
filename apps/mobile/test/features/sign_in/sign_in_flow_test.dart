@@ -14,6 +14,7 @@ import '../../../tool/src/paths.dart';
 class _Browser implements BrowserSignIn {
   Uri? opened;
   bool cancel = false;
+  Uri? Function(Uri redirect)? tamper;
 
   @override
   Future<Uri?> authenticate(Uri start) async {
@@ -26,7 +27,9 @@ class _Browser implements BrowserSignIn {
     await response.drain<void>();
     client.close();
     final location = response.headers.value(HttpHeaders.locationHeader);
-    return location == null ? null : Uri.parse(location);
+    if (location == null) return null;
+    final uri = Uri.parse(location);
+    return tamper == null ? uri : tamper!(uri);
   }
 }
 
@@ -150,6 +153,23 @@ void main() {
     await flow().provider(state().providers.single);
     expect(state().step, SignInStep.password);
     expect(state().problem, isNull);
+  });
+
+  test('a forged OIDC app_state or wrong callback path is refused without exchanging the code', () async {
+    server.appSignIn = true;
+    await flow().checkAddress(url);
+
+    browser.tamper = (u) => u.replace(queryParameters: {...u.queryParameters, 'app_state': 'forged'});
+    await flow().provider(state().providers.single);
+    expect(state().problem, SignInProblem.providerFailed);
+    expect(server.requests, isNot(contains('POST /api/auth/app/exchange')));
+    expect(secrets.values, isEmpty);
+
+    browser.tamper = (u) => u.replace(path: '/elsewhere');
+    await flow().provider(state().providers.single);
+    expect(state().problem, SignInProblem.providerFailed);
+    expect(server.requests, isNot(contains('POST /api/auth/app/exchange')));
+    expect(secrets.values, isEmpty);
   });
 
   test('signing in again keeps the phone system and its id', () async {

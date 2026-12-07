@@ -11,13 +11,19 @@ import '../net/websocket.dart';
 /// Everything the app says to one phone system: the API with the session's
 /// cookies, and the live event socket.
 class ServerConnection {
-  ServerConnection({required this.address, required this.cookies, required this.caller, required this.openLive})
-    : api = NeoPbxApi(caller);
+  ServerConnection({
+    required this.address,
+    required this.cookies,
+    required this.caller,
+    required this.openLive,
+    this.onClose,
+  }) : api = NeoPbxApi(caller);
 
   final ServerAddress address;
   final CookieJar cookies;
   final ApiCaller caller;
   final NeoPbxApi api;
+  final void Function({bool force})? onClose;
 
   /// Opens `/ws/console-events` with this connection's session.
   final LiveSocketOpener openLive;
@@ -32,6 +38,13 @@ class ServerConnection {
       c.resetCsrf();
       await c.refreshCsrf();
     }
+  }
+
+  /// Closes the connection's HTTP client and forgets any cached CSRF token.
+  void close({bool force = false}) {
+    final c = caller;
+    if (c is HttpApiCaller) c.resetCsrf();
+    onClose?.call(force: force);
   }
 }
 
@@ -75,6 +88,7 @@ class HttpConnectionFactory implements ConnectionFactory {
         onSignedOut: onSignedOut,
       ),
       openLive: () => openServerSocket(address, '/ws/console-events', cookies: cookies, client: http),
+      onClose: http.close,
     );
   }
 }

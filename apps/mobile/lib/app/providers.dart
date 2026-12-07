@@ -157,6 +157,9 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
     final now = await _current();
     final same = now.systems.where((s) => s.id == system.id || s.address == system.address).firstOrNull;
     final stored = same == null ? system : system.withId(same.id);
+    if (same != null && same.username != stored.username) {
+      await _wipeSystemData(stored.id, clearPrefsAndSecrets: true, stopActiveMedia: now.activeId == stored.id);
+    }
     await _repo.saveSession(stored, cookies);
     final list = [
       for (final s in now.systems)
@@ -246,21 +249,31 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
     await _set(PhoneSystems(now.systems, id));
   }
 
+  Future<void> _signOutOnServer(PhoneSystem system) async {
+    try {
+      // Its own connection: the shared one depends on this controller.
+      final cookies = await _repo.session(system);
+      if (cookies.hasSession) {
+        final temp = ref.read(connectionFactoryProvider).connect(system.address, cookies);
+        try {
+          await temp.api.signOut();
+        } finally {
+          temp.cookies.clear();
+          temp.close();
+        }
+      }
+    } on Object {
+      // Signed out here anyway: the session is forgotten below.
+    }
+  }
+
   /// Signs out on the server (when it answers) and forgets the session.
   /// The phone system stays in the list, signed out.
   Future<void> signOut(String id) async {
     final now = await _current();
     final system = now.byId(id);
     if (system == null) return;
-    try {
-      // Its own connection: the shared one depends on this controller.
-      final cookies = await _repo.session(system);
-      if (cookies.hasSession) {
-        await ref.read(connectionFactoryProvider).connect(system.address, cookies).api.signOut();
-      }
-    } on Object {
-      // Signed out here anyway: the session is forgotten below.
-    }
+    await _signOutOnServer(system);
     await markSignedOut(id);
   }
 
@@ -270,6 +283,7 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
     final system = now.byId(id);
     if (system == null) return;
     await _repo.forgetSession(system);
+    await _wipeSystemData(id, clearPrefsAndSecrets: false, stopActiveMedia: now.activeId == id);
     if (!system.signedIn) return;
     await _set(PhoneSystems([for (final s in now.systems) s.id == id ? s.copyWith(signedIn: false) : s], now.activeId));
   }
@@ -277,23 +291,37 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
   /// Signs out, clears per-system data on this phone, and removes the system.
   Future<void> remove(String id) async {
     final before = await _current();
+    final system = before.byId(id);
     final wasActive = before.activeId == id;
-    await signOut(id);
-    final prefs = ref.read(preferencesProvider);
-    final secrets = ref.read(secretStoreProvider);
-    for (final key in await _readAndClearIndex(prefs, 'system_keys.$id')) {
-      await prefs.remove(key);
+    if (system != null) {
+      await _signOutOnServer(system);
+      await _repo.forgetSession(system);
     }
-    await prefs.remove('recent_seen:$id');
-    await prefs.remove('favourites:$id');
-    for (final secretKey in await _readAndClearIndex(prefs, 'system_secret_keys.$id')) {
-      await secrets.delete(secretKey);
+    await _wipeSystemData(id, clearPrefsAndSecrets: true, stopActiveMedia: wasActive);
+    await ref.read(secretStoreProvider).delete('session.$id');
+    final now = await _current();
+    final rest = now.systems.where((s) => s.id != id).toList();
+    final active = now.activeId == id ? rest.firstOrNull?.id : now.activeId;
+    await _set(PhoneSystems(List.unmodifiable(rest), active));
+  }
+
+  Future<void> _wipeSystemData(String id, {required bool clearPrefsAndSecrets, required bool stopActiveMedia}) async {
+    if (clearPrefsAndSecrets) {
+      final prefs = ref.read(preferencesProvider);
+      final secrets = ref.read(secretStoreProvider);
+      for (final key in await _readAndClearIndex(prefs, 'system_keys.$id')) {
+        await prefs.remove(key);
+      }
+      await prefs.remove('recent_seen:$id');
+      await prefs.remove('favourites:$id');
+      for (final secretKey in await _readAndClearIndex(prefs, 'system_secret_keys.$id')) {
+        await secrets.delete(secretKey);
+      }
     }
-    await secrets.delete('session.$id');
     for (final cleaner in ref.read(systemDataCleanersProvider)) {
       await cleaner(id);
     }
-    if (wasActive) {
+    if (stopActiveMedia) {
       try {
         await ref.read(chatPlatformProvider).clearTemporaryFiles();
       } on Object {
@@ -310,10 +338,6 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
         // Best-effort when no platform binding exists in bare unit tests.
       }
     }
-    final now = await _current();
-    final rest = now.systems.where((s) => s.id != id).toList();
-    final active = now.activeId == id ? rest.firstOrNull?.id : now.activeId;
-    await _set(PhoneSystems(List.unmodifiable(rest), active));
   }
 }
 
@@ -332,7 +356,7 @@ final connectionProvider = FutureProvider.family<ServerConnection?, String>((ref
   final repo = ref.read(phoneSystemsRepositoryProvider);
   final cookies = await repo.session(system);
   if (!cookies.hasSession) return null;
-  return ref
+  final connection = ref
       .read(connectionFactoryProvider)
       .connect(
         system.address,
@@ -340,6 +364,11 @@ final connectionProvider = FutureProvider.family<ServerConnection?, String>((ref
         onCookiesChanged: () => repo.saveSession(system, cookies),
         onSignedOut: (_) => ref.read(phoneSystemsProvider.notifier).markSignedOut(id),
       );
+  ref.onDispose(() {
+    connection.cookies.clear();
+    connection.close();
+  });
+  return connection;
 });
 
 /// The phone system the app shows.

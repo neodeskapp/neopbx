@@ -62,8 +62,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final s = ref.watch(signInProvider);
     final flow = ref.read(signInProvider.notifier);
     final hasSystems = (ref.watch(phoneSystemsProvider).value?.systems ?? const []).isNotEmpty;
-    ref.listen(signInProvider.select((s) => s.step), (_, step) {
-      if (step == SignInStep.done && context.mounted) context.go('/dial');
+    ref.listen(signInProvider.select((s) => s.step), (prev, step) {
+      if (prev == SignInStep.password && step != SignInStep.password) _password.clear();
+      if (prev == SignInStep.secondFactor && step != SignInStep.secondFactor) _code.clear();
+      if (step == SignInStep.done && context.mounted) {
+        FocusManager.instance.primaryFocus?.unfocus();
+        context.go('/dial');
+      }
     });
     if (_username.text.isEmpty && s.username.isNotEmpty) _username.text = s.username;
     final problem = _problem(l10n, s);

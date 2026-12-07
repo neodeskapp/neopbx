@@ -5,6 +5,7 @@ import '../../app/providers.dart';
 import '../../core/api/api_caller.dart';
 import '../../core/api/cookie_jar.dart';
 import '../../core/api/generated/neopbx_api.g.dart';
+import '../../core/api/http_api_caller.dart';
 import '../../core/api/server_address.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/phone_systems/phone_system.dart';
@@ -126,7 +127,17 @@ class SignInFlow extends Notifier<SignInState> {
   String? _systemId;
 
   @override
-  SignInState build() => const SignInState();
+  SignInState build() {
+    ref.onDispose(_closeConnection);
+    return const SignInState();
+  }
+
+  void _closeConnection() {
+    _cookies?.clear();
+    _cookies = null;
+    _connection?.close();
+    _connection = null;
+  }
 
   ConnectionFactory get _factory => ref.read(connectionFactoryProvider);
 
@@ -155,6 +166,7 @@ class SignInFlow extends Notifier<SignInState> {
       return;
     }
     state = state.copyWith(busy: true, clearProblem: true);
+    _closeConnection();
     final cookies = CookieJar();
     final connection = _factory.connect(address, cookies);
     try {
@@ -171,8 +183,12 @@ class SignInFlow extends Notifier<SignInState> {
         busy: false,
       );
     } on ApiException catch (e) {
+      cookies.clear();
+      connection.close();
       state = _failed(e, notNeoPbx: true);
     } on Object {
+      cookies.clear();
+      connection.close();
       state = state.copyWith(busy: false, problem: SignInProblem.notNeoPbx);
     }
   }
@@ -193,7 +209,8 @@ class SignInFlow extends Notifier<SignInState> {
 
   /// Back to the address.
   void otherAddress() {
-    _connection = null;
+    _closeConnection();
+    _challenge = '';
     _systemId = null;
     state = const SignInState();
   }
@@ -248,6 +265,10 @@ class SignInFlow extends Notifier<SignInState> {
         await _connection?.api.signOut();
       } on ApiException {
         // signed out here anyway
+      } finally {
+        _cookies?.clear();
+        final c = _connection?.caller;
+        if (c is HttpApiCaller) c.resetCsrf();
       }
       state = state.copyWith(busy: false, problem: SignInProblem.mustEnrol);
       return;
@@ -323,6 +344,8 @@ class SignInFlow extends Notifier<SignInState> {
           ),
           _cookies!,
         );
+    _challenge = '';
+    _closeConnection();
     state = state.copyWith(step: SignInStep.done, busy: false);
   }
 

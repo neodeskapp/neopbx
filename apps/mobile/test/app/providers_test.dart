@@ -184,4 +184,79 @@ void main() {
     expect(await prefs.getString('favourites:fernhill'), '["201"]');
     expect(await secrets.read('sip.fernhill'), 'secret-for-fernhill');
   });
+
+  test('signing out or switching to a different account on the same server wipes previous account caches and secrets', () async {
+    final (prefs, secrets) = storesWith([fernhill()]);
+    final cacheRoot = await Directory.systemTemp.createTemp('neopbx_switch_test_');
+    addTearDown(() async {
+      if (cacheRoot.existsSync()) await cacheRoot.delete(recursive: true);
+    });
+    final cache = FileChatCacheStore(() async => cacheRoot);
+    final notifier = FakeChatLocalNotifier();
+    final chatPlatform = FakeChatPlatform();
+    final audioPlatform = FakeVoicemailAudioPlatform();
+    final voicemailPlayer = FakeVoicemailAudioPlayer(audioPlatform);
+    final recordingPlayer = FakeRecordingAudioPlayer();
+    addTearDown(() async {
+      await notifier.dispose();
+      await voicemailPlayer.dispose();
+      await audioPlatform.dispose();
+      recordingPlayer.dispose();
+    });
+
+    final c = ProviderContainer(
+      overrides: [
+        preferencesProvider.overrideWithValue(prefs),
+        secretStoreProvider.overrideWithValue(secrets),
+        chatCacheStoreProvider.overrideWithValue(cache),
+        chatLocalNotifierProvider.overrideWithValue(notifier),
+        chatPlatformProvider.overrideWithValue(chatPlatform),
+        voicemailAudioPlatformProvider.overrideWithValue(audioPlatform),
+        voicemailPlayerProvider.overrideWithValue(voicemailPlayer),
+        recordingAudioPlayerProvider.overrideWithValue(recordingPlayer),
+      ],
+    );
+    addTearDown(c.dispose);
+
+    // 1. markSignedOut wipes chat cache, notifications and active voicemail audio even without HomeShell mounted.
+    await cache.writeDraft('fernhill', 'conv-1', 'Clara draft');
+    await notifier.showMessage(
+      const ChatLocalNotification(systemId: 'fernhill', conversationId: 'conv-1', title: 'Jonas', body: 'Hi'),
+    );
+    await voicemailPlayer.loadBytes(
+      'msg:v1',
+      Uint8List.fromList([0, 1, 2, 3]),
+      fallbackDuration: const Duration(seconds: 5),
+    );
+    await voicemailPlayer.play();
+    await c.read(phoneSystemsProvider.notifier).markSignedOut('fernhill');
+    expect(await cache.readDrafts('fernhill'), isEmpty);
+    expect(notifier.cancelledSystems, contains('fernhill'));
+    expect(voicemailPlayer.current.status, VoicemailPlaybackStatus.idle);
+
+    // 2. Signing back in as Clara, seeding per-user data, then signing in as Ada on the same server wipes Clara's data.
+    await c.read(phoneSystemsProvider.notifier).add(fernhill(), CookieJar({'neopbx.sid': 'clara-session'}));
+    final claraConn = await c.read(connectionProvider('fernhill').future);
+    expect(claraConn!.cookies.hasSession, isTrue);
+    final sub = c.listen(connectionProvider('fernhill'), (_, _) {});
+    addTearDown(sub.close);
+
+    await cache.writeDraft('fernhill', 'conv-1', 'Clara private draft');
+    await prefs.setString('recent_seen:fernhill', '2026-12-07T09:00:00Z');
+    await prefs.setString('favourites:fernhill', '["201"]');
+    await secrets.write('sip.fernhill', 'clara-sip-secret');
+    await PhoneSystemsController.registerSystemSecretKey(prefs, 'fernhill', 'sip.fernhill');
+
+    await c
+        .read(phoneSystemsProvider.notifier)
+        .add(fernhill().copyWith(username: 'ada'), CookieJar({'neopbx.sid': 'ada-session'}));
+    final adaConn = await c.read(connectionProvider('fernhill').future);
+
+    expect(claraConn.cookies.hasSession, isFalse, reason: 'disposed connection wipes in-memory cookies');
+    expect(adaConn!.cookies.header, 'neopbx.sid=ada-session');
+    expect(await cache.readDrafts('fernhill'), isEmpty);
+    expect(await prefs.getString('recent_seen:fernhill'), isNull);
+    expect(await prefs.getString('favourites:fernhill'), isNull);
+    expect(await secrets.read('sip.fernhill'), isNull);
+  });
 }

@@ -64,7 +64,12 @@ class ProviderSignIn {
     final back = await browser.authenticate(start);
     if (back == null) return (ProviderOutcome.cancelled, null);
     final query = back.queryParameters;
-    if (back.scheme != appRedirectScheme || query['app_state'] != state) return (ProviderOutcome.failed, null);
+    if (back.scheme != appRedirectScheme ||
+        back.host.isNotEmpty ||
+        back.path != '/sign-in' ||
+        query['app_state'] != state) {
+      return (ProviderOutcome.failed, null);
+    }
     if (query['error'] != null) return (ProviderOutcome.failed, query['error']);
     final code = query['code'];
     if (code == null || code.isEmpty) return (ProviderOutcome.failed, null);

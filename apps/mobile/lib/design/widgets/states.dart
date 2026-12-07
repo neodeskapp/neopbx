@@ -165,7 +165,8 @@ class NeoTextField extends StatelessWidget {
             onSubmitted: onSubmitted,
             onChanged: onChanged,
             autocorrect: false,
-            enableSuggestions: !obscure && keyboardType != TextInputType.url,
+            enableSuggestions:
+                !obscure && keyboardType != TextInputType.url && keyboardType != TextInputType.visiblePassword,
             textDirection: textDirection,
             style: NeoText.rowTitle.copyWith(color: c.ink, fontWeight: FontWeight.w400),
             cursorColor: c.ink,
