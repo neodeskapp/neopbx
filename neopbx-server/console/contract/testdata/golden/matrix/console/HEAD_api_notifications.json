@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/media/ice-servers",
+ "id": "HEAD /api/notifications",
  "request": {
   "method": "HEAD",
-  "path": "/api/media/ice-servers"
+  "path": "/api/notifications"
  },
  "answers": [
   {
