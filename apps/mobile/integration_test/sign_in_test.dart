@@ -120,8 +120,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Ada Kim'), findsWidgets);
     await tester.tap(find.text('Sign out'));
-    await tester.pumpAndSettle();
+    // The server answers the sign-out over the network first.
+    await waitFor(tester, find.text('Sign in again'));
     expect(find.text('Sign in again'), findsOneWidget);
+    await shot(tester, 'settings-signed-out-dark');
     expect(find.textContaining('Signed out'), findsWidgets);
   });
 }
