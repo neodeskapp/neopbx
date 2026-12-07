@@ -8,6 +8,8 @@
 //     --dart-define=NEOPBX_TEST_URL=http://10.0.2.2:<port> \
 //     --dart-define=NEOPBX_TEST_PASSWORD=<the seed's e2e_password> \
 //     --dart-define=NEOPBX_TEST_TOTP_SECRET=<the seed's second_factor_totp_secret>
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,8 +17,10 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/app/router.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/dialpad/dial_screen.dart';
+import 'package:neopbx/features/settings/settings_providers.dart';
 
 import '../test/support/totp.dart';
 
@@ -45,14 +49,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
     await tester.pumpAndSettle();
-  }
-
-  /// Scrolls the list until [finder] is fully on screen, then taps it.
-  Future<void> tapInList(WidgetTester tester, Finder finder, double step) async {
-    await tester.scrollUntilVisible(finder, step);
-    await tester.ensureVisible(finder);
-    await tester.pumpAndSettle();
-    await tester.tap(finder);
   }
 
   Future<void> signIn(WidgetTester tester, String username, {String? shotPrefix}) async {
@@ -95,24 +91,22 @@ void main() {
     await tester.pumpAndSettle();
     await shot(tester, 'dial-pad-typing-light');
 
-    // The gallery, then the dark theme.
-    await tester.tap(find.bySemanticsLabel('Settings'));
-    await tester.pumpAndSettle();
-    await tapInList(tester, find.text('Component gallery'), 300);
+    // The gallery, then the dark theme. Settings has its own widget tests;
+    // here the app's router and theme switch take the shortest way.
+    final container = ProviderScope.containerOf(tester.element(find.byType(DialScreen)));
+    final router = container.read(routerProvider);
+    unawaited(router.push('/gallery'));
     await tester.pumpAndSettle();
     await shot(tester, 'gallery-light');
-    await tester.tap(find.bySemanticsLabel('Back'));
-    await tester.pumpAndSettle();
-    await tapInList(tester, find.text('Dark'), 300);
-    await tester.pumpAndSettle();
-    await tapInList(tester, find.text('Component gallery'), 300);
+    await container.read(themeModeProvider.notifier).set(ThemeMode.dark);
     await tester.pumpAndSettle();
     await shot(tester, 'gallery-dark');
-    await tester.tap(find.bySemanticsLabel('Back'));
+    router.go('/dial');
     await tester.pumpAndSettle();
 
     // A second factor: the same server with the account that has one.
-    await tapInList(tester, find.text('Add a phone system'), -300);
+    unawaited(router.push('/add'));
+    await tester.pumpAndSettle();
     await signIn(tester, 'e2e_second_factor', shotPrefix: 'sign-in-dark');
     await waitFor(tester, find.byKey(const ValueKey('code')));
     await shot(tester, 'sign-in-dark-code');
