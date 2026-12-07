@@ -2065,7 +2065,13 @@ void main() {
       server.ipBlocked = true;
       await server.dropActiveSipSockets(4401, 'address not allowed');
       await server.waitUntil(
-        () => reachabilityBlocks.isNotEmpty && reachabilityBlocks.last?.kind == AppReachabilityKind.addressNotAllowed,
+        () =>
+            server.refreshCalls >= 1 &&
+            service.registrationStateOf('fernhill') == ce.RegistrationState.failed &&
+            reachabilityBlocks.isNotEmpty &&
+            reachabilityBlocks.last?.kind == AppReachabilityKind.addressNotAllowed,
+        describe: () =>
+            'refresh=${server.refreshCalls} state=${service.registrationStateOf("fernhill")} blocks=$reachabilityBlocks',
       );
 
       expect(signedOutSystems, isEmpty);

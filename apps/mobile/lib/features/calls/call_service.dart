@@ -915,6 +915,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     slot.lastRegistration = state.registration;
     if (state.registration == ce.RegistrationState.failed && prevReg != ce.RegistrationState.failed) {
       if (state.error == ce.CallEngineErrorCode.signedOut && slot.connection.appSessionId != null) {
+        slot.retryOnResume = true;
         unawaited(_confirmAppSessionSignedOut(slot));
       } else {
         _emitRegistrationError(state.error);
@@ -949,9 +950,15 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     } on Object {
       // Non-revoking failure (403 address_not_allowed, 429, 5xx, network, or
       // AppLockRequiredException): keep the install key and stored tokens intact.
-      slot.retryOnResume = true;
+      if (!_disposed &&
+          identical(_slots[slot.system.id], slot) &&
+          slot.engine.state.registration == ce.RegistrationState.failed) {
+        slot.retryOnResume = true;
+      }
       return;
     }
+    slot.retryOnResume = false;
+    unawaited(slot.engine.stop());
     _emitRegistrationError(ce.CallEngineErrorCode.signedOut);
     await onSignedOut?.call(slot.system.id);
   }
