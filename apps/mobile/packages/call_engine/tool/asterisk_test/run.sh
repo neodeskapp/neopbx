@@ -72,7 +72,7 @@ sudo usermod -aG neopbx-asterisk "$USER"
 sudo rm -rf "$ast_dir"
 mkdir -p "$ast_dir"
 chmod 0755 "$ast_dir"
-sudo install -d -m 2750 -o "$USER" -g 5060 "$ast_dir/etc"
+sudo install -d -m 2750 -o "$USER" -g 5060 "$ast_dir/etc" "$ast_dir/media"
 sudo install -d -m 0750 -o 5060 -g 5060 "$ast_dir/spool" "$ast_dir/spool/recording" "$ast_dir/lib" "$ast_dir/run"
 sudo install -d -m 2770 -o 5060 -g 5060 "$ast_dir/spool/fax"
 
@@ -82,6 +82,7 @@ sg neopbx-asterisk -c "cd '$repo_root' && STACK_SESSION_LIMIT=off .github/test-s
   NEOPBX_ASTERISK_CONFIG_DIR='$ast_dir/etc' \
   NEOPBX_ASTERISK_SPOOL_DIR='$ast_dir/spool' \
   NEOPBX_ASTERISK_CONTROL='$ast_dir/run/asterisk.ctl' \
+  NEOPBX_MEDIA_DIR='$ast_dir/media' \
   NEOPBX_EXTERNAL_ADDRESS=192.0.2.10 \
   NEOPBX_LOCAL_NETWORKS=127.0.0.0/8"
 
@@ -93,6 +94,7 @@ if [ ! -f "$ast_dir/etc/pjsip_transports.conf" ]; then
   echo "run.sh: Asterisk config files did not appear" >&2
   exit 1
 fi
+chmod -R g+rX "$ast_dir/media"
 
 # 4. Start Asterisk 24 container on host network.
 ast_image="$("$repo_root/docker/asterisk/get.sh")"
@@ -101,6 +103,7 @@ docker run -d --name "$ast_container" --network host --cap-drop ALL \
   --security-opt no-new-privileges:true \
   -v "$ast_dir/etc:/etc/asterisk:ro" \
   -v "$ast_dir/etc:$ast_dir/etc:ro" \
+  -v "$ast_dir/media:$ast_dir/media:ro" \
   -v "$ast_dir/spool:$ast_dir/spool" \
   -v "$ast_dir/run:$ast_dir/run" \
   -v "$ast_dir/lib:/var/lib/asterisk" \
