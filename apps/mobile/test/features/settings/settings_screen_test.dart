@@ -1,15 +1,19 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/licences.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
+import 'package:neopbx/core/phone_systems/phone_systems_repository.dart';
 import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/app_security.dart';
 import 'package:neopbx/core/platform/diagnostics_exporter.dart';
+import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/chat/chat_notifications.dart';
 import 'package:neopbx/features/chat/chat_providers.dart';
 import 'package:neopbx/features/chat/chat_repository.dart';
@@ -17,6 +21,7 @@ import 'package:neopbx/features/settings/account_security_repository.dart';
 import 'package:neopbx/features/settings/call_audio_service.dart';
 import 'package:neopbx/features/settings/settings_providers.dart';
 import 'package:neopbx/features/settings/settings_screen.dart';
+import 'package:neopbx/features/sign_in/sign_in_controller.dart';
 
 import '../../support/harness.dart';
 
@@ -424,6 +429,76 @@ void main() {
     expect(find.textContaining('SIL OPEN FONT LICENSE'), findsOneWidget);
   });
 
+  testWidgets('app switcher fails closed on cold start, covers open sheets, and covers the second-factor step', (
+    tester,
+  ) async {
+    final systemsReady = Completer<void>();
+    final (basePrefs, baseSecrets) = storesWith([fernhill()]);
+    final delayedPrefs = _DelayedSystemsPreferencesStore(basePrefs, systemsReady.future);
+    final shield = FakeAppSwitcherShield();
+
+    await pumpApp(
+      tester,
+      appSwitcherShield: shield,
+      overrides: [
+        preferencesProvider.overrideWithValue(delayedPrefs),
+        secretStoreProvider.overrideWithValue(baseSecrets),
+      ],
+    );
+
+    // Even after appLockSettingsProvider loads (enabled: false) while phoneSystemsProvider
+    // is still loading, native app-switcher protection never drops to false.
+    expect(shield.protected, isTrue);
+    expect(shield.history, isNot(contains(false)));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+
+    systemsReady.complete();
+    await tester.pumpAndSettle();
+    expect(shield.protected, isTrue);
+    expect(shield.history, [true]);
+
+    // Open a modal sheet over the page (Status picker sheet) and verify the cover hides it.
+    await tester.tap(find.text('Available').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Do not disturb'), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    // Sign out, open Sign in again, advance to the second-factor step, and verify switcher protection.
+    await ProviderScope.containerOf(tester.element(find.byType(MaterialApp)))
+        .read(phoneSystemsProvider.notifier)
+        .markSignedOut('fernhill');
+    await tester.pumpAndSettle();
+    expect(shield.protected, isFalse);
+
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign in again'));
+    await tester.pumpAndSettle();
+
+    final container = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+    container.read(signInProvider.notifier).state = SignInState(
+      step: SignInStep.secondFactor,
+      address: fernhill().address,
+      methods: const ['totp', 'recovery_code'],
+      username: 'clara',
+    );
+    await tester.pumpAndSettle();
+    expect(shield.protected, isTrue);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(find.byKey(const Key('app-switcher-cover')), findsOneWidget);
+  });
+
   testWidgets('settings works on tablet two columns, Arabic RTL and 200% text scale', (tester) async {
     for (final cfg in [
       (size: const Size(1024, 768), scale: 1.0, locale: const Locale('en')),
@@ -435,4 +510,25 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+}
+
+class _DelayedSystemsPreferencesStore implements PreferencesStore {
+  _DelayedSystemsPreferencesStore(this._inner, this._gate);
+
+  final PreferencesStore _inner;
+  final Future<void> _gate;
+
+  @override
+  Future<String?> getString(String key) async {
+    if (key == PhoneSystemsRepository.key) {
+      await _gate;
+    }
+    return _inner.getString(key);
+  }
+
+  @override
+  Future<void> setString(String key, String value) => _inner.setString(key, value);
+
+  @override
+  Future<void> remove(String key) => _inner.remove(key);
 }

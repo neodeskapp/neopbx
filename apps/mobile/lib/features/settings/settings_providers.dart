@@ -278,13 +278,14 @@ final appLockSettingsProvider = AsyncNotifierProvider<AppLockSettingsController,
   AppLockSettingsController.new,
 );
 
-/// True whenever the OS app switcher must hide screen contents: when biometric
-/// app lock is on, any phone system is signed in, or a sign-in screen is open.
+/// True whenever the OS app switcher must hide screen contents: while security
+/// or phone-system state is still loading on cold start, when biometric app
+/// lock is on, when any phone system is signed in, or while a sign-in screen is open.
 final appSwitcherProtectedProvider = Provider<bool>((ref) {
   final lock = ref.watch(appLockSettingsProvider);
-  if (lock.hasError || (lock.value?.enabled ?? false)) return true;
+  if (lock.isLoading || lock.hasError || (lock.value?.enabled ?? false)) return true;
   final systems = ref.watch(phoneSystemsProvider);
-  if (systems.hasError || (systems.value?.systems.any((s) => s.signedIn) ?? false)) return true;
+  if (systems.isLoading || systems.hasError || (systems.value?.systems.any((s) => s.signedIn) ?? false)) return true;
   return ref.watch(signInActiveCountProvider) > 0;
 });
 

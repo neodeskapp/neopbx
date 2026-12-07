@@ -17,6 +17,8 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Fail closed for app-switcher snapshots before Flutter renders frame 1.
+        appSecurity.applyProtection(enabled = true, blockScreenshots = false)
         chatNotifications.handleIntent(intent)
     }
 

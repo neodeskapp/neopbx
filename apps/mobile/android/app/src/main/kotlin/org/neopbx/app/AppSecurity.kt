@@ -14,6 +14,23 @@ import io.flutter.plugin.common.MethodChannel
  * uptime including deep sleep for timeout checks.
  */
 class AppSecurity(private val activity: Activity) {
+    fun applyProtection(enabled: Boolean, blockScreenshots: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            activity.setRecentsScreenshotEnabled(!enabled)
+            if (blockScreenshots) {
+                activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            } else {
+                activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        } else {
+            if (enabled || blockScreenshots) {
+                activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            } else {
+                activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+    }
+
     fun attach(messenger: BinaryMessenger) {
         MethodChannel(messenger, "org.neopbx.app/app_security").setMethodCallHandler { call, result ->
             when (call.method) {
@@ -21,20 +38,7 @@ class AppSecurity(private val activity: Activity) {
                     val enabled = call.argument<Boolean>("enabled") ?: false
                     val blockScreenshots = call.argument<Boolean>("blockScreenshots") ?: enabled
                     activity.runOnUiThread {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            activity.setRecentsScreenshotEnabled(!enabled)
-                            if (blockScreenshots) {
-                                activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                            } else {
-                                activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                            }
-                        } else {
-                            if (enabled || blockScreenshots) {
-                                activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                            } else {
-                                activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                            }
-                        }
+                        applyProtection(enabled = enabled, blockScreenshots = blockScreenshots)
                         result.success(null)
                     }
                 }

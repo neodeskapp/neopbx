@@ -24,7 +24,19 @@ class SceneDelegate: FlutterSceneDelegate {
     let sceneWindow = window
       ?? (scene as? UIWindowScene)?.windows.first(where: { $0.isKeyWindow })
       ?? (scene as? UIWindowScene)?.windows.first
-    guard AppSecurityState.shared.enabled, let targetWindow = sceneWindow, privacyCover == nil else { return }
+    guard let targetWindow = sceneWindow else { return }
+    if let existing = privacyCover {
+      if AppSecurityState.shared.enabled {
+        existing.frame = targetWindow.bounds
+        targetWindow.bringSubviewToFront(existing)
+        existing.layoutIfNeeded()
+      } else {
+        existing.removeFromSuperview()
+        privacyCover = nil
+      }
+      return
+    }
+    guard AppSecurityState.shared.enabled else { return }
 
     let isDark = targetWindow.traitCollection.userInterfaceStyle == .dark
     let cover = UIView(frame: targetWindow.bounds)
@@ -55,6 +67,8 @@ class SceneDelegate: FlutterSceneDelegate {
     }
 
     targetWindow.addSubview(cover)
+    targetWindow.bringSubviewToFront(cover)
+    cover.layoutIfNeeded()
     privacyCover = cover
   }
 }

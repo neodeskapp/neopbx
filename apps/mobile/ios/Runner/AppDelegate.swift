@@ -14,7 +14,8 @@ import UserNotifications
 /// enabled.
 final class AppSecurityState {
   static let shared = AppSecurityState()
-  var enabled = false
+  // Fail closed on cold start until Flutter resolves whether any system is signed in.
+  var enabled = true
 }
 
 @main
