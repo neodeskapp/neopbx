@@ -287,3 +287,76 @@ func TestMobilePushNotifierDiscardsOnlyGoneTokensAndReportsErrors(t *testing.T) 
 		}
 	})
 }
+
+func TestMobilePushPendingAuthSettingsValidationAndDeviceRemoval(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		serverID := protocol.Handle()
+		key := base64.RawURLEncoding.EncodeToString(make([]byte, sha256.Size))
+		up := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == protocol.RegisterPath {
+				w.WriteHeader(201)
+				_ = json.NewEncoder(w).Encode(protocol.Credential{ServerID: serverID, Key: key})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(protocol.Answer{Result: protocol.Sent})
+		}))
+		t.Cleanup(up.Close)
+		s, mobile := mobileServer(t, db, up, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+
+		// Invalid relay settings are rejected with 400.
+		for _, bad := range []map[string]any{
+			{"mode": "own", "url": "http://relay.example.com"},
+			{"mode": "own", "url": ""},
+			{"mode": "own", "url": "https://relay.example.com/subpath"},
+			{"mode": "off", "register": true},
+			{"mode": "own", "url": up.URL, "registration_key": "secret-without-register"},
+		} {
+			owner.do("PATCH", pushSettingsPath, bad).want(t, 400, "invalid relay settings")
+		}
+		owner.do("PATCH", pushSettingsPath, map[string]any{"mode": "own", "url": up.URL, "register": true}).want(t, 200, "register relay")
+
+		department := defaultDepartment(t, owner)
+		person := s.addUser(owner, "nora", department, "user")
+		phone := s.login("nora", "nora-password", "192.0.2.28")
+		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "204", "name": "Nora", "account_id": person}).want(t, 201, "extension").data()["id"].(string)
+		id, password := mobileDevice(t, owner, ext, "Nora phone")
+		cred := protocol.Handle() + protocol.Handle()
+		phone.headers["X-Neopbx-Sip-Password"] = password
+		phone.do("PUT", "/api/me/devices/"+id+"/push", pushRegistration(protocol.Android, strings.Repeat("n", 64), cred)).want(t, 200, "register")
+		if !mobile.Wakeable(id) {
+			t.Fatal("registered device is not wakeable")
+		}
+
+		// The pending route rejects signed-out callers, browser sessions without a device
+		// credential, and Bearer tokens.
+		pendingPath := "/api/me/devices/" + id + "/push/pending"
+		anon := s.client("192.0.2.29")
+		if a := anon.do("GET", pendingPath, nil).want(t, 401, "signed out"); a.code() != "mobile_push_credential_invalid" {
+			t.Fatalf("signed out code %q", a.code())
+		}
+		if a := phone.do("GET", pendingPath, nil).want(t, 401, "session without device credential"); a.code() != "mobile_push_credential_invalid" {
+			t.Fatalf("session code %q", a.code())
+		}
+		bearer := s.client("192.0.2.30")
+		bearer.headers["Authorization"] = "Bearer " + cred
+		if a := bearer.do("GET", pendingPath, nil).want(t, 401, "bearer scheme rejected"); a.code() != "mobile_push_credential_invalid" {
+			t.Fatalf("bearer code %q", a.code())
+		}
+
+		device := s.client("192.0.2.31")
+		device.headers["Authorization"] = "Device " + cred
+		device.do("GET", pendingPath, nil).want(t, 200, "device credential accepted")
+
+		// Deleting the device cascades to push registrations and pending items and
+		// refreshes the wakeable set immediately through calling.Store.OnChange.
+		owner.do("DELETE", "/api/devices/"+id, nil).want(t, 200, "delete device")
+		waitMobile(t, "deleted device leaves wakeable set", func() bool { return !mobile.Wakeable(id) })
+		device.do("GET", pendingPath, nil).want(t, 401, "deleted device loses pending access")
+		var rows int
+		if err := db.QueryRow(t.Context(), `SELECT COUNT(*) FROM mobile_push_tokens WHERE device_id = ?`, id).Scan(&rows); err != nil || rows != 0 {
+			t.Fatalf("tokens left after device delete: %d (%v)", rows, err)
+		}
+	})
+}

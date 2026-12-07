@@ -285,8 +285,10 @@ func New(o Options) (*Server, error) {
 	})
 	var house *housekeeping.Service
 	var mailer *mail.Service
+	var madeCalling bool
 	if o.Store != nil {
 		if o.Calling == nil {
+			madeCalling = true
 			if o.Calling, err = calling.New(o.Store, o.Secret); err != nil {
 				return nil, err
 			}
@@ -480,11 +482,16 @@ func New(o Options) (*Server, error) {
 			return nil, err
 		}
 	}
+	madeMobile := false
 	if auth != nil && o.MobilePush == nil {
+		madeMobile = true
 		o.MobilePush, err = mobilepush.New(mobilepush.Options{DB: o.Store, Secret: o.Secret, Now: o.Now, Registered: o.Live.Registered})
 		if err != nil {
 			return nil, err
 		}
+	}
+	if o.Calling != nil && o.MobilePush != nil && (madeCalling || madeMobile) {
+		o.Calling.OnChange(o.MobilePush.TriggerRefresh)
 	}
 	if auth != nil && o.Notifier == nil {
 		o.Notifier = notifications.New(o.Push, o.MobilePush)

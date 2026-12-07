@@ -1,0 +1,136 @@
+package engine
+
+import (
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+)
+
+func TestWakeableOfflineDeviceKeepsRingAliveAndCanPickUp(t *testing.T) {
+	wakeable := map[string]bool{"b-online": true, "b-sleep": true}
+	h := newHarness(t, func(c *Config) {
+		c.Pickup.Code = "*20*"
+		c.Wakeable = func(id string) bool { return wakeable[id] }
+	})
+	alice := Extension{ID: "alice", Number: "201", Name: "Alice", DepartmentID: "d1"}
+	bob := Extension{ID: "bob", Number: "202", Name: "Bob", DepartmentID: "d1"}
+	h.dir.AddExtension(alice)
+	h.dir.AddExtension(bob)
+	a1 := h.device(alice, "a1", fake.Behaviour{})
+	bOnline := h.device(bob, "b-online", fake.Behaviour{})
+	bSleep := h.device(bob, "b-sleep", fake.Behaviour{})
+	bSleep.SetOnline(false)
+
+	// One online device and one sleeping wakeable device: only the sleeping device is offered a wake.
+	a1.Dial("202")
+	h.settle()
+	if !bOnline.Ringing() {
+		t.Fatal("online device is not ringing")
+	}
+	live := h.liveCalls()
+	if len(live) != 1 || !slices.Equal(live[0].WakeDevices, []string{"b-sleep"}) {
+		t.Fatalf("wake devices = %v, want [b-sleep]", live)
+	}
+	if live[0].WakeCaller.Name != "Alice" || live[0].WakeCaller.Number != "201" {
+		t.Fatalf("wake caller = %+v", live[0].WakeCaller)
+	}
+	if !bOnline.Answer() {
+		t.Fatal("online device could not answer")
+	}
+	h.settle()
+	bOnline.HangUp()
+	h.settle()
+
+	// Only a sleeping wakeable device: the call stays ringing instead of failing with unavailable,
+	// and the waking phone can come online and pick it up via directed pickup.
+	bOnline.SetOnline(false)
+	wakeable["b-online"] = false
+	a1.Dial("202")
+	h.settle()
+	live = h.liveCalls()
+	if len(live) != 1 || live[0].State != CallRinging || !slices.Equal(live[0].WakeDevices, []string{"b-sleep"}) {
+		t.Fatalf("sleeping call state = %+v", live)
+	}
+	bSleep.SetOnline(true)
+	bSleep.Dial("*20*202")
+	h.settle()
+	if !a1.TalksTo(bSleep) || !bSleep.TalksTo(a1) {
+		t.Fatal("woken device did not pick up the ringing call")
+	}
+	bSleep.HangUp()
+	h.settle()
+
+	// When no device is online and none is wakeable, the call gives up immediately.
+	bSleep.SetOnline(false)
+	wakeable["b-sleep"] = false
+	a1.Dial("202")
+	h.settle()
+	rec := h.call("c4")
+	if rec.Outcome != OutcomeUnavailable {
+		t.Fatalf("outcome without wakeable device = %q, want %q", rec.Outcome, OutcomeUnavailable)
+	}
+}
+
+func TestRingDevicesStopsWakesWhenRingerStops(t *testing.T) {
+	wakeable := map[string]bool{"b-sleep": true}
+	bob := Extension{ID: "bob", Number: "202", Name: "Bob", DepartmentID: "d1"}
+	var ringer *Ringer
+	var call *Call
+	dests := NewDestinations(30 * time.Second)
+	dests.Register(DestinationExtension, ResolverFunc(func(c *Call, ref Ref) (Application, error) {
+		return &wakeStopApp{ext: bob, onRing: func(cl *Call, r *Ringer) { call, ringer = cl, r }}, nil
+	}))
+	h := newHarness(t, func(c *Config) {
+		c.Wakeable = func(id string) bool { return wakeable[id] }
+		c.Destinations = dests
+	})
+	alice := Extension{ID: "alice", Number: "201", Name: "Alice", DepartmentID: "d1"}
+	h.dir.AddExtension(alice)
+	h.dir.AddExtension(bob)
+	a1 := h.device(alice, "a1", fake.Behaviour{})
+	bSleep := h.device(bob, "b-sleep", fake.Behaviour{})
+	bSleep.SetOnline(false)
+
+	a1.Dial("202")
+	h.settle()
+	if ringer == nil || call == nil {
+		t.Fatal("ringer was not created for sleeping device")
+	}
+	if live := h.liveCalls(); len(live) != 1 || !slices.Equal(live[0].WakeDevices, []string{"b-sleep"}) {
+		t.Fatalf("wake devices before stop = %+v", live)
+	}
+	h.advance(5 * time.Second)
+	if live := h.liveCalls(); len(live) != 1 || len(live[0].WakeDevices) != 0 {
+		t.Fatalf("wake devices after ringer stop = %+v, want empty", live)
+	}
+	a1.HangUp()
+	h.settle()
+}
+
+type wakeStopApp struct {
+	ext    Extension
+	ringer *Ringer
+	onRing func(*Call, *Ringer)
+}
+
+func (a *wakeStopApp) Name() string { return "wake_stop_test" }
+func (a *wakeStopApp) Enter(c *Call) {
+	a.ringer = c.RingDevices(a.ext, 10*time.Second)
+	a.onRing(c, a.ringer)
+	c.SetRinging(a.ext.ID)
+	c.After("stop", 5*time.Second)
+}
+func (a *wakeStopApp) Event(c *Call, leg *Leg, _ asterisk.Event) {
+	if leg == c.Caller() && leg.Gone {
+		c.End(OutcomeCancelled, EndedByCaller, asterisk.CauseNormal)
+	}
+}
+func (a *wakeStopApp) Timer(c *Call, name string) {
+	if name == "stop" && a.ringer != nil {
+		a.ringer.Stop(c, nil, asterisk.CauseNormal, LegNoAnswer)
+	}
+}
+func (a *wakeStopApp) Leave(_ *Call) {}

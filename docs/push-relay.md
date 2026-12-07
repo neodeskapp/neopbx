@@ -79,7 +79,8 @@ call engine. The device reports a missed call via its pending list if nobody ans
 The mobile routes refer to the existing `devices.id`. The phone obtains an app device and its
 SIP password through the own-devices credential flow using `client_kind: mobile`. The two
 packages share the app device id and SIP credential. `mobilepush.verifyDevice` checks the id,
-extension ownership and the SIP credential. Deleting the device cascades to mobile push data.
+extension ownership and the SIP credential. Deleting the device cascades to mobile push data and
+triggers an immediate refresh of the wakeable device set through `calling.Store.OnChange`.
 The pending credential belongs to the registration and works after the SIP password has expired,
 while the sign-in is still valid. Re-register both tokens after a new sign-in.
 

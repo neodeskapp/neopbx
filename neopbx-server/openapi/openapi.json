@@ -31851,7 +31851,7 @@
         "tags": [
           "mobile-push"
         ],
-        "summary": "Save a push token for the signed-in person’s phone",
+        "summary": "Save a push token for the signed-in person's phone",
         "description": "The signed-in session and the device SIP password prove ownership. An invalid SIP password returns `mobile_push_credential_invalid`. Use the same random device credential for both iOS registrations. Writes `mobile_push.registered`.",
         "security": [
           {
@@ -31983,7 +31983,7 @@
         "tags": [
           "mobile-push"
         ],
-        "summary": "Remove a phone’s push tokens and pending items",
+        "summary": "Remove a phone's push tokens and pending items",
         "description": "An invalid SIP password returns `mobile_push_credential_invalid`. Writes `mobile_push.removed`.",
         "security": [
           {
@@ -53717,7 +53717,7 @@
         "type": "apiKey",
         "name": "Authorization",
         "in": "header",
-        "description": "The scheme Device followed by a space and the phone’s push credential."
+        "description": "The scheme Device followed by a space and the phone's push credential."
       },
       "metricsToken": {
         "type": "http",

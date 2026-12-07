@@ -135,6 +135,10 @@ func (s *Service) Run(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
+		case <-s.refresh:
+			if err := s.Refresh(ctx); err != nil {
+				s.failed("refresh devices", err)
+			}
 		case <-ticker.C:
 			if drops := s.Status().Dropped; drops > loggedDrops {
 				logging.Logf("push", "%d mobile wake events or deliveries dropped", drops-loggedDrops)

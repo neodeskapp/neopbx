@@ -56,6 +56,7 @@ type Service struct {
 	refreshMu        sync.Mutex
 	wakeable         atomic.Pointer[map[string]bool]
 	events           chan notification
+	refresh          chan struct{}
 	deliveries       [16]chan delivery
 	active           map[string]map[int64]waitingCall
 	statusMu         sync.Mutex
@@ -74,7 +75,7 @@ func New(o Options) (*Service, error) {
 		o.Registered = func(string) bool { return false }
 	}
 	s := &Service{db: o.DB, sealer: seal, now: o.Now, http: clientWithNoRedirect(o.HTTP), registered: o.Registered, bootID: protocol.Handle(),
-		events: make(chan notification, 1024), active: make(map[string]map[int64]waitingCall)}
+		events: make(chan notification, 1024), refresh: make(chan struct{}, 1), active: make(map[string]map[int64]waitingCall)}
 	for i := range s.deliveries {
 		s.deliveries[i] = make(chan delivery, 64)
 	}
@@ -241,6 +242,18 @@ func (s *Service) Refresh(ctx context.Context) error {
 	}
 	s.wakeable.Store(&devices)
 	return nil
+}
+
+// TriggerRefresh requests an immediate reload of the wakeable device snapshot
+// without blocking the caller (for example when a device is removed or disabled).
+func (s *Service) TriggerRefresh() {
+	if s == nil {
+		return
+	}
+	select {
+	case s.refresh <- struct{}{}:
+	default:
+	}
 }
 
 func (s *Service) Wakeable(id string) bool {

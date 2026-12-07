@@ -373,6 +373,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		log.Printf("FATAL: mobile push: %v", err)
 		return exitFailed
 	}
+	calls.OnChange(mobile.TriggerRefresh)
 	notifier := notifications.New(push, mobile)
 	registry.Add("push notifications", notifier.Run)
 	vm.SetPush(notifier.Voicemail)
