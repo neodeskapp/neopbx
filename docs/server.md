@@ -43,6 +43,7 @@ migration, a setting or an environment variable.
 | `console/access` | Grants, the department scope of every permission check, panel access, the navigation |
 | `console/authn` | Sign-in, the lockout, second factors, the pipeline's sign-in and access steps, step-up |
 | `console/session`, `console/admintoken`, `console/auditlog` | Browser sessions, API tokens, the audit log |
+| `console/appsession`, `console/routes/appsignin` | Native app sessions, DPoP proofs, enrolment and sign-in routes ([app-sign-in.md](app-sign-in.md)) |
 | `console/lifecycle`, `console/passwordlinks`, `console/allowfrom` | Disable and delete, password links, the network allow list |
 | `auth/oidc`, `auth/ldap`, `console/identity`, `console/ssrfguard` | Sign-in through OpenID Connect providers and an LDAP directory, and where the server may connect to ([identity.md](identity.md)) |
 | `console/mail`, `console/brandmail`, `console/securitymail` | The mail settings, queue and transports, the one mail layout, the mails about accounts ([mail.md](mail.md)) |

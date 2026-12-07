@@ -1,0 +1,2607 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Swedish (`sv`).
+class AppLocalizationsSv extends AppLocalizations {
+  AppLocalizationsSv([String locale = 'sv']) : super(locale);
+
+  @override
+  String get addAddress => 'Adress';
+
+  @override
+  String get addChecking => 'Kontrollerar adressen';
+
+  @override
+  String get addErrorCertificate => 'Certifikatet för den här adressen är inte giltigt, så appen ansluter inte.';
+
+  @override
+  String get addErrorEmpty => 'Skriv adressen först.';
+
+  @override
+  String get addErrorHttp => 'Appen ansluter bara via https.';
+
+  @override
+  String get addErrorInvalid => 'Det här är ingen adress. Skriv den som pbx.example.com.';
+
+  @override
+  String get addErrorNetwork => 'Adressen går inte att nå. Kontrollera den och anslutningen.';
+
+  @override
+  String get addErrorNotNeopbx => 'Ingen NeoPBX svarar på den här adressen.';
+
+  @override
+  String get addText => 'Skriv adressen till ditt telefonsystem. Din administratör kan säga vad den är.';
+
+  @override
+  String get answer => 'Svara';
+
+  @override
+  String get askFirst => 'Fråga först';
+
+  @override
+  String get audio => 'Ljud';
+
+  @override
+  String get backToCall => 'Tillbaka till samtalet';
+
+  @override
+  String get barSettings => 'Inställningar';
+
+  @override
+  String barSystem(String name) {
+    return 'Telefonsystem: $name. Byt';
+  }
+
+  @override
+  String get call => 'Ring';
+
+  @override
+  String get callAddNow => 'Lägg till i samtalet';
+
+  @override
+  String get callAddPerson => 'Lägg till person';
+
+  @override
+  String get callAddTitle => 'Lägg till en person i samtalet';
+
+  @override
+  String callCalledYou(String number) {
+    return 'Ringde dig från $number';
+  }
+
+  @override
+  String get callControls => 'Samtalsknappar';
+
+  @override
+  String get callFindColleague => 'Hitta en kollega';
+
+  @override
+  String get callGood => 'Bra anslutning';
+
+  @override
+  String get callHangUp => 'Lägg på';
+
+  @override
+  String callHeldRow(String name) {
+    return '$name, parkerat. Byt till det här samtalet';
+  }
+
+  @override
+  String get callHereNow => 'Det här samtalet är här nu';
+
+  @override
+  String get callHoldAnswer => 'Parkera och svara';
+
+  @override
+  String callIncomingFrom(String name) {
+    return 'Inkommande samtal från $name';
+  }
+
+  @override
+  String callIncomingOn(String line) {
+    return 'Inkommande på $line';
+  }
+
+  @override
+  String get callJoin => 'Slå ihop';
+
+  @override
+  String get callMicOpen => 'Öppna telefonens inställningar';
+
+  @override
+  String get callMicText =>
+      'NeoPBX behöver mikrofonen för att ringa och ta emot samtal. Slå på Mikrofon för NeoPBX i telefonens inställningar och kom sedan tillbaka.';
+
+  @override
+  String get callMicTitle => 'Tillåt mikrofonen';
+
+  @override
+  String get callMove => 'Flytta det här samtalet';
+
+  @override
+  String get callMoveBack => 'Flytta tillbaka till den här telefonen';
+
+  @override
+  String get callMoveCall => 'Flytta samtalet';
+
+  @override
+  String get callNoise => 'Brusreducering';
+
+  @override
+  String callNowOn(String device) {
+    return 'Nu på $device';
+  }
+
+  @override
+  String callOnHold(String time) {
+    return 'Parkerat $time';
+  }
+
+  @override
+  String callOnLineFrom(String line, String number) {
+    return 'På $line från $number';
+  }
+
+  @override
+  String callReconnecting(String seconds) {
+    return 'Återansluter, $seconds s';
+  }
+
+  @override
+  String get callReply => 'Svara med ett meddelande';
+
+  @override
+  String get callReplyBusy => 'Jag sitter i ett annat samtal. Lämna gärna ett meddelande.';
+
+  @override
+  String get callReplyChat => 'Kan du skicka ett chattmeddelande till mig?';
+
+  @override
+  String get callReplyLater => 'Jag ringer tillbaka om några minuter.';
+
+  @override
+  String get callReplyOwn => 'Eller skriv ett eget';
+
+  @override
+  String get callReplySend => 'Skicka och avvisa';
+
+  @override
+  String callReplyTitle(String name) {
+    return 'Svara $name';
+  }
+
+  @override
+  String get callResume => 'Återuppta';
+
+  @override
+  String get callSecondCall => 'Andra samtalet';
+
+  @override
+  String get callSendNow => 'Koppla vidare nu';
+
+  @override
+  String get callSendVoicemail => 'Skicka till röstbrevlådan';
+
+  @override
+  String get callSwap => 'Växla';
+
+  @override
+  String get callTonesSent => 'Skickade toner';
+
+  @override
+  String get callTransfer => 'Koppla vidare';
+
+  @override
+  String callTransferTitle(String name) {
+    return 'Koppla vidare $name';
+  }
+
+  @override
+  String get callVideo => 'Video';
+
+  @override
+  String get callWeak => 'Svag anslutning';
+
+  @override
+  String get callWeakDelay => 'Svag anslutning: din röst kommer fram sent';
+
+  @override
+  String get callWeakNote => 'Svag anslutning: ditt nätverk tappar ljud';
+
+  @override
+  String callWith(String name) {
+    return 'Samtal med $name';
+  }
+
+  @override
+  String callYouCalled(String number) {
+    return 'Du ringde $number';
+  }
+
+  @override
+  String get cancel => 'Avbryt';
+
+  @override
+  String get chatActionFailed => 'Det gick inte. Försök igen.';
+
+  @override
+  String get chatAddMember => 'Lägg till';
+
+  @override
+  String get chatAddPeople => 'Lägg till personer';
+
+  @override
+  String get chatAttach => 'Bifoga filer';
+
+  @override
+  String get chatAttachedFiles => 'Bifogade filer';
+
+  @override
+  String get chatBackToList => 'Tillbaka till konversationerna';
+
+  @override
+  String get chatCameraUnavailable => 'Ingen kamera finns tillgänglig på den här enheten.';
+
+  @override
+  String get chatCancelEdit => 'Avbryt redigering';
+
+  @override
+  String get chatCancelReply => 'Avbryt svar';
+
+  @override
+  String get chatChooseFile => 'Välj en fil';
+
+  @override
+  String get chatChooseMembers => 'Välj medlemmarna';
+
+  @override
+  String get chatChoosePerson => 'Välj en person';
+
+  @override
+  String get chatChoosePhoto => 'Välj ett foto';
+
+  @override
+  String get chatClose => 'Markera som klar';
+
+  @override
+  String get chatCloseText =>
+      'Den försvinner från de öppna listorna. Ett nytt meddelande från personen startar en ny konversation.';
+
+  @override
+  String chatCloseTitle(String title) {
+    return 'Markera $title som klar?';
+  }
+
+  @override
+  String get chatClosedDone => 'Konversationen markerades som klar.';
+
+  @override
+  String get chatClosedNotice => 'Den här konversationen är klar. Öppna den igen för att svara.';
+
+  @override
+  String get chatContactOptedOut => 'Vill inte ha meddelanden (STOP)';
+
+  @override
+  String get chatConversationActions => 'Konversationsåtgärder';
+
+  @override
+  String get chatConversations => 'Konversationer';
+
+  @override
+  String get chatCopied => 'Kopierade till urklipp';
+
+  @override
+  String get chatCopy => 'Kopiera';
+
+  @override
+  String get chatDayToday => 'Idag';
+
+  @override
+  String get chatDayYesterday => 'Igår';
+
+  @override
+  String get chatDelete => 'Ta bort';
+
+  @override
+  String get chatDeleteMessage => 'Ta bort meddelande';
+
+  @override
+  String get chatDeleteMessageText =>
+      'Alla i konversationen ser att ett meddelande togs bort. Texten och filerna är borta.';
+
+  @override
+  String get chatDeleteMessageTitle => 'Ta bort det här meddelandet?';
+
+  @override
+  String get chatDeleteText => 'Alla meddelanden och filer i konversationen tas bort för alla.';
+
+  @override
+  String chatDeleteTitle(String title) {
+    return 'Ta bort $title?';
+  }
+
+  @override
+  String get chatDeliveryDelivered => 'Levererat';
+
+  @override
+  String get chatDeliveryFailed => 'Inte levererat';
+
+  @override
+  String get chatDeliveryQueued => 'Väntar på att skickas';
+
+  @override
+  String get chatDeliverySent => 'Skickat';
+
+  @override
+  String get chatDepartment => 'Avdelning';
+
+  @override
+  String get chatDepartmentConversation => 'Alla på avdelningen';
+
+  @override
+  String chatDraftPrefix(String text) {
+    return 'Utkast: $text';
+  }
+
+  @override
+  String get chatEdit => 'Redigera';
+
+  @override
+  String get chatEdited => 'ändrat';
+
+  @override
+  String get chatEditing => 'Redigerar ditt meddelande';
+
+  @override
+  String get chatEmptyText => 'Chattar med dina kollegor och meddelanden utifrån visas här.';
+
+  @override
+  String get chatEmptyTitle => 'Inga konversationer än';
+
+  @override
+  String get chatExtension => 'Anknytning';
+
+  @override
+  String get chatFileOpenFailed => 'Filen kunde inte öppnas.';
+
+  @override
+  String chatFileTooLarge(String max) {
+    return 'Filen är större än $max.';
+  }
+
+  @override
+  String get chatFileTypeNotAllowed => 'Den här filtypen är inte tillåten.';
+
+  @override
+  String chatFilesCount(String count) {
+    return 'Filer: $count';
+  }
+
+  @override
+  String chatFilesLimit(String max) {
+    return 'Högst $max filer per meddelande.';
+  }
+
+  @override
+  String get chatForbidden => 'Du har inte behörighet till detta.';
+
+  @override
+  String get chatGroupTitle => 'Gruppens namn';
+
+  @override
+  String get chatLeave => 'Lämna';
+
+  @override
+  String get chatLeaveText => 'Du ser inte längre gruppen och dess meddelanden.';
+
+  @override
+  String chatLeaveTitle(String title) {
+    return 'Lämna $title?';
+  }
+
+  @override
+  String get chatLinkOpenFailed => 'Länken kunde inte öppnas.';
+
+  @override
+  String get chatLoadFailed => 'Chatten kunde inte läsas in.';
+
+  @override
+  String get chatLoadOlder => 'Läs in äldre meddelanden';
+
+  @override
+  String get chatLoadingConversations => 'Läser in konversationer.';
+
+  @override
+  String get chatLoadingMembers => 'Läser in medlemmar.';
+
+  @override
+  String get chatLoadingMessages => 'Läser in meddelanden.';
+
+  @override
+  String get chatLoadingPeople => 'Läser in personer.';
+
+  @override
+  String chatLost(String title) {
+    return 'Du ser inte längre konversationen $title.';
+  }
+
+  @override
+  String get chatMakeAdmin => 'Gör till administratör';
+
+  @override
+  String get chatMakeMember => 'Gör till medlem';
+
+  @override
+  String get chatMakeOwner => 'Överlåt gruppen';
+
+  @override
+  String chatMemberActions(String name) {
+    return 'Åtgärder för $name';
+  }
+
+  @override
+  String get chatMembers => 'Medlemmar';
+
+  @override
+  String chatMembersCount(String count) {
+    return 'Medlemmar: $count';
+  }
+
+  @override
+  String get chatMembersFailed => 'Medlemmarna kunde inte läsas in.';
+
+  @override
+  String chatMembersTitle(String title) {
+    return 'Medlemmar i $title';
+  }
+
+  @override
+  String get chatMessageActions => 'Meddelandeåtgärder';
+
+  @override
+  String get chatMessageDeleted => 'Det här meddelandet togs bort.';
+
+  @override
+  String chatMessageTo(String title) {
+    return 'Meddelande till $title';
+  }
+
+  @override
+  String chatMessagesLabel(String title) {
+    return 'Meddelanden med $title';
+  }
+
+  @override
+  String get chatMessagesMatching => 'Meddelanden';
+
+  @override
+  String get chatMute => 'Stäng av ljud';
+
+  @override
+  String get chatMuted => 'Ljud av. Du hör bara av den när ett meddelande nämner dig.';
+
+  @override
+  String get chatNew => 'Ny konversation';
+
+  @override
+  String get chatNewDirect => 'En person';
+
+  @override
+  String get chatNewGroup => 'En grupp';
+
+  @override
+  String get chatNewKind => 'Konversation med';
+
+  @override
+  String get chatNewMessage => 'Nytt meddelande';
+
+  @override
+  String chatNewMessageFrom(String name) {
+    return 'Nytt meddelande från $name';
+  }
+
+  @override
+  String get chatNewSms => 'SMS';
+
+  @override
+  String get chatNewTitle => 'Ny konversation';
+
+  @override
+  String get chatNoConversation => 'Ingen konversation öppen';
+
+  @override
+  String get chatNoConversationsFiltered => 'Ingen konversation matchar.';
+
+  @override
+  String get chatNoMembers => 'Inga medlemmar.';
+
+  @override
+  String get chatNoMessages => 'Inga meddelanden ännu. Skriv det första.';
+
+  @override
+  String get chatNoPeople => 'Det finns ingen du kan chatta med ännu.';
+
+  @override
+  String get chatNoPeopleFound => 'Ingen matchar.';
+
+  @override
+  String get chatNoPermission => 'Du har inte behörighet att göra detta. Fråga en administratör.';
+
+  @override
+  String get chatNoSmsNumbers => 'Inget av dina nummer tar emot SMS ännu.';
+
+  @override
+  String get chatNotificationChannel => 'Chattmeddelanden';
+
+  @override
+  String get chatNotificationReply => 'Svara';
+
+  @override
+  String get chatNotificationReplyHint => 'Skriv ett svar';
+
+  @override
+  String get chatNumbersFailed => 'SMS-numren kunde inte läsas in.';
+
+  @override
+  String get chatOffline => 'Offline';
+
+  @override
+  String get chatOfflineQueued => 'Väntar på anslutning';
+
+  @override
+  String get chatOnline => 'Online';
+
+  @override
+  String get chatOpen => 'Öppna';
+
+  @override
+  String get chatOpenFile => 'Öppna fil';
+
+  @override
+  String get chatPeopleFailed => 'Personerna kunde inte läsas in.';
+
+  @override
+  String chatPersonInfo(String name) {
+    return 'Uppgifter för $name';
+  }
+
+  @override
+  String get chatPick => 'Välj en konversation i listan.';
+
+  @override
+  String chatPreviewBy(String name, String text) {
+    return '$name: $text';
+  }
+
+  @override
+  String get chatQuickReplies => 'Snabbsvar';
+
+  @override
+  String get chatReadOnlyNotice => 'Ta konversationen för att svara.';
+
+  @override
+  String chatRemoveFile(String name) {
+    return 'Ta bort $name';
+  }
+
+  @override
+  String get chatRemoveMember => 'Ta bort';
+
+  @override
+  String get chatRemoveMemberText => 'De ser inte längre gruppen och dess meddelanden.';
+
+  @override
+  String chatRemoveMemberTitle(String name) {
+    return 'Ta bort $name?';
+  }
+
+  @override
+  String get chatRename => 'Byt namn';
+
+  @override
+  String get chatRenameTitle => 'Byt namn på gruppen';
+
+  @override
+  String get chatReopen => 'Öppna igen';
+
+  @override
+  String get chatReply => 'Svara';
+
+  @override
+  String chatReplyingTo(String name) {
+    return 'Svarar $name';
+  }
+
+  @override
+  String get chatRetry => 'Försök igen';
+
+  @override
+  String get chatRoleAdmin => 'Administratör';
+
+  @override
+  String get chatRoleMember => 'Medlem';
+
+  @override
+  String get chatRoleOwner => 'Ägare';
+
+  @override
+  String get chatSaveEdit => 'Spara';
+
+  @override
+  String get chatSaveFile => 'Spara fil';
+
+  @override
+  String get chatSearchConversations => 'Sök konversationer';
+
+  @override
+  String get chatSearchPeople => 'Sök personer';
+
+  @override
+  String get chatSeen => 'Sett';
+
+  @override
+  String get chatSend => 'Skicka';
+
+  @override
+  String get chatSendFailed => 'Meddelandet kunde inte skickas.';
+
+  @override
+  String get chatSending => 'Skickar';
+
+  @override
+  String get chatShowAll => 'Alla';
+
+  @override
+  String get chatShowClosed => 'Avslutade';
+
+  @override
+  String get chatShowExternal => 'Kunder';
+
+  @override
+  String get chatShowLabel => 'Visa';
+
+  @override
+  String get chatShowMine => 'Mina';
+
+  @override
+  String get chatShowTeam => 'Team';
+
+  @override
+  String get chatShowWaiting => 'Väntar';
+
+  @override
+  String get chatSignedOut => 'Logga in igen för att läsa och skicka meddelanden.';
+
+  @override
+  String get chatSmsFirstMessage => 'Första meddelandet';
+
+  @override
+  String get chatSmsFrom => 'Skicka från';
+
+  @override
+  String get chatSmsTo => 'Till nummer';
+
+  @override
+  String get chatSmsToHint => 'Som du slår det, till exempel 030 23125821.';
+
+  @override
+  String chatSmsVia(String number) {
+    return 'SMS till $number';
+  }
+
+  @override
+  String get chatSomeone => 'Någon';
+
+  @override
+  String get chatStart => 'Starta';
+
+  @override
+  String get chatStartFailed => 'Konversationen kunde inte startas.';
+
+  @override
+  String get chatStateActive => 'Övertagen';
+
+  @override
+  String get chatStateClosed => 'Avslutad';
+
+  @override
+  String get chatStateWaiting => 'Väntar';
+
+  @override
+  String chatSystemClosed(String name) {
+    return '$name markerade konversationen som klar.';
+  }
+
+  @override
+  String chatSystemClosedIdle(String days) {
+    return 'Stängd efter $days dagar utan meddelande.';
+  }
+
+  @override
+  String chatSystemContactOptedIn(String name) {
+    return '$name vill ha meddelanden igen.';
+  }
+
+  @override
+  String chatSystemContactOptedOut(String name) {
+    return '$name bad om att inte få fler meddelanden.';
+  }
+
+  @override
+  String chatSystemGroupCreated(String name, String title) {
+    return '$name startade gruppen $title.';
+  }
+
+  @override
+  String chatSystemGroupRenamed(String name, String title) {
+    return '$name bytte namn på gruppen till $title.';
+  }
+
+  @override
+  String chatSystemMemberAdded(String member, String name) {
+    return '$name lade till $member.';
+  }
+
+  @override
+  String chatSystemMemberLeft(String name) {
+    return '$name lämnade gruppen.';
+  }
+
+  @override
+  String chatSystemMemberRemoved(String member, String name) {
+    return '$name tog bort $member.';
+  }
+
+  @override
+  String chatSystemMemberRoleAdmin(String member, String name) {
+    return '$name gjorde $member till administratör.';
+  }
+
+  @override
+  String chatSystemMemberRoleMember(String member, String name) {
+    return '$name gjorde $member till medlem.';
+  }
+
+  @override
+  String chatSystemMemberRoleOwner(String member, String name) {
+    return '$name överlät gruppen till $member.';
+  }
+
+  @override
+  String chatSystemReopened(String name) {
+    return '$name öppnade konversationen igen.';
+  }
+
+  @override
+  String chatSystemTaken(String name) {
+    return '$name tog konversationen.';
+  }
+
+  @override
+  String chatSystemTransferredToDestination(String name, String to) {
+    return '$name skickade tillbaka konversationen till $to.';
+  }
+
+  @override
+  String chatSystemTransferredToPerson(String name, String to) {
+    return '$name lämnade över konversationen till $to.';
+  }
+
+  @override
+  String chatTabUnread(String count, String label) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get chatTake => 'Ta över';
+
+  @override
+  String get chatTakePhoto => 'Ta ett foto';
+
+  @override
+  String chatTakenBy(String name) {
+    return 'hos $name';
+  }
+
+  @override
+  String chatTooLong(String max) {
+    return 'Meddelandet är längre än $max tecken.';
+  }
+
+  @override
+  String get chatTranscriptHint => 'Lämna tomt för att inte skicka något mejl.';
+
+  @override
+  String get chatTranscriptTo => 'Mejla konversationsloggen till';
+
+  @override
+  String get chatTransfer => 'Lämna över';
+
+  @override
+  String chatTransferBack(String name) {
+    return 'Tillbaka till $name, där den första som svarar tar den';
+  }
+
+  @override
+  String get chatTransferFailed => 'Konversationen kunde inte lämnas över.';
+
+  @override
+  String chatTransferTitle(String title) {
+    return 'Lämna över $title';
+  }
+
+  @override
+  String chatTypingMany(String count) {
+    return 'Personer som skriver: $count';
+  }
+
+  @override
+  String chatTypingOne(String name) {
+    return '$name skriver.';
+  }
+
+  @override
+  String get chatUnmute => 'Slå på ljud';
+
+  @override
+  String get chatUploadFailed => 'Filen kunde inte laddas upp.';
+
+  @override
+  String chatUploading(String percent) {
+    return 'Laddar upp, $percent %';
+  }
+
+  @override
+  String get chatWriteMessage => 'Skriv ett meddelande';
+
+  @override
+  String get chatYou => 'Du';
+
+  @override
+  String chatYouNamed(String name) {
+    return '$name (du)';
+  }
+
+  @override
+  String get close => 'Stäng';
+
+  @override
+  String get commonBack => 'Tillbaka';
+
+  @override
+  String get commonContinue => 'Fortsätt';
+
+  @override
+  String get commonCopied => 'Kopierade till urklipp';
+
+  @override
+  String get commonDone => 'Klar';
+
+  @override
+  String get commonLoading => 'Laddar...';
+
+  @override
+  String get commonNobodyMatches => 'Ingen matchar.';
+
+  @override
+  String get commonNone => 'Ingen';
+
+  @override
+  String get commonOff => 'Av';
+
+  @override
+  String get commonOn => 'På';
+
+  @override
+  String get commonReadOnlyPage => 'Du kan visa den här sidan men inte ändra den.';
+
+  @override
+  String get commonRefresh => 'Uppdatera';
+
+  @override
+  String get commonRetry => 'Försök igen';
+
+  @override
+  String get commonToday => 'I dag';
+
+  @override
+  String get commonYesterday => 'I går';
+
+  @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Hem';
+
+  @override
+  String get contactKindMobile => 'Mobil';
+
+  @override
+  String get contactKindOther => 'Annat';
+
+  @override
+  String get contactKindWork => 'Arbete';
+
+  @override
+  String get dayFriday => 'Fredag';
+
+  @override
+  String get dayMonday => 'Måndag';
+
+  @override
+  String get daySaturday => 'Lördag';
+
+  @override
+  String get daySunday => 'Söndag';
+
+  @override
+  String get dayThursday => 'Torsdag';
+
+  @override
+  String get dayTuesday => 'Tisdag';
+
+  @override
+  String get dayWednesday => 'Onsdag';
+
+  @override
+  String get decline => 'Avvisa';
+
+  @override
+  String get deleteLabel => 'Ta bort';
+
+  @override
+  String dialCallAgain(String name, String number) {
+    return 'Ring $name igen, $number';
+  }
+
+  @override
+  String dialCallTarget(String name) {
+    return 'Ring $name';
+  }
+
+  @override
+  String get dialErase => 'Radera sista tecknet';
+
+  @override
+  String dialExtension(String number) {
+    return 'Anknytning $number';
+  }
+
+  @override
+  String dialFillsIn(String name) {
+    return 'Ring, fyller i $name';
+  }
+
+  @override
+  String get dialHash => 'Fyrkant';
+
+  @override
+  String get dialNothingTyped => 'Inget skrivet';
+
+  @override
+  String get dialPad => 'Knappsats';
+
+  @override
+  String get dialPlaceholder => 'Skriv ett namn eller nummer';
+
+  @override
+  String get dialPlus => 'Lägg till ett plustecken';
+
+  @override
+  String get dialStar => 'Stjärna';
+
+  @override
+  String get errorNetwork => 'Det gick inte att nå servern. Kontrollera anslutningen och försök igen.';
+
+  @override
+  String get errorNoPermission => 'Du har inte behörighet att göra detta. Fråga en administratör.';
+
+  @override
+  String get errorTryAgain => 'Försök igen';
+
+  @override
+  String forwardingAllCallers(String when) {
+    return '$when: alla som ringer';
+  }
+
+  @override
+  String get forwardingAllCallersShort => 'Alla som ringer';
+
+  @override
+  String get forwardingBoxUnknown => 'En röstbrevlåda du inte kan se';
+
+  @override
+  String get forwardingBusyNow => 'Upptagen';
+
+  @override
+  String get forwardingCallerPattern => 'Uppringare';
+
+  @override
+  String get forwardingCallerPatternHint =>
+      'Ett nummer, en anknytning, anonymous, eller siffror med * i början eller slutet. Tomt för alla som ringer.';
+
+  @override
+  String forwardingCallersLine(String pattern) {
+    return 'Uppringare: $pattern';
+  }
+
+  @override
+  String get forwardingChooseBox => 'Välj en röstbrevlåda';
+
+  @override
+  String get forwardingChooseExtension => 'Välj en anknytning';
+
+  @override
+  String get forwardingColDays => 'Dagar';
+
+  @override
+  String get forwardingDaysEvery => 'Varje dag';
+
+  @override
+  String forwardingDaysHours(String days, String from, String to) {
+    return '$days, $from till $to';
+  }
+
+  @override
+  String get forwardingDaysWeekdays => 'Måndag till fredag';
+
+  @override
+  String get forwardingDaysWeekend => 'Helg';
+
+  @override
+  String get forwardingDid => 'Uppringt nummer';
+
+  @override
+  String get forwardingDidHint => 'Bara samtal till det här numret. Tomt för alla samtal.';
+
+  @override
+  String forwardingDidLine(String number) {
+    return 'Till $number';
+  }
+
+  @override
+  String get forwardingDndNote =>
+      'Stör ej låter ingen enhet ringa. Samtal går dit reglerna nedan säger, eller avslutas.';
+
+  @override
+  String get forwardingDuration => 'Hur länge';
+
+  @override
+  String get forwardingDurationHint => 'Efter den tiden går statusen tillbaka till den förra.';
+
+  @override
+  String get forwardingDurationNone => 'Tills jag ändrar den';
+
+  @override
+  String get forwardingExceptionAdd => 'Lägg till undantag';
+
+  @override
+  String get forwardingExceptionAddTitle => 'Lägg till undantag';
+
+  @override
+  String get forwardingExceptionDelete => 'Ta bort';
+
+  @override
+  String forwardingExceptionDeleteConfirm(String name) {
+    return 'Ta bort undantaget $name? Dess samtal följer då statusreglerna igen.';
+  }
+
+  @override
+  String get forwardingExceptionDeleteTitle => 'Ta bort undantag';
+
+  @override
+  String get forwardingExceptionDeleted => 'Undantaget är borttaget.';
+
+  @override
+  String get forwardingExceptionDestination => 'Vart samtalen går';
+
+  @override
+  String get forwardingExceptionEdit => 'Redigera';
+
+  @override
+  String get forwardingExceptionEditTitle => 'Redigera undantag';
+
+  @override
+  String get forwardingExceptionName => 'Namn';
+
+  @override
+  String get forwardingExceptionNameHint => 'Så att du hittar det igen, till exempel Kontoret i Hamburg.';
+
+  @override
+  String get forwardingExceptionSave => 'Spara undantag';
+
+  @override
+  String get forwardingExceptionSaved => 'Undantaget är sparat.';
+
+  @override
+  String get forwardingExceptionUnnamed => 'Utan namn';
+
+  @override
+  String get forwardingExceptionsEmpty => 'Inga undantag. Varje samtal följer statusreglerna.';
+
+  @override
+  String get forwardingExceptionsNote =>
+      'Undantag kommer före statusreglerna, i den här ordningen. Det första som passar uppringaren, numret och tiden tar samtalet.';
+
+  @override
+  String get forwardingExceptionsTitle => 'Undantag';
+
+  @override
+  String forwardingExtensionOption(String name, String number) {
+    return '$number $name';
+  }
+
+  @override
+  String forwardingExternalCallers(String when) {
+    return '$when: uppringare utifrån';
+  }
+
+  @override
+  String get forwardingFrom => 'Från';
+
+  @override
+  String get forwardingHoursInvalid => 'Ange båda tiderna, eller ingen, och två olika tider.';
+
+  @override
+  String get forwardingHoursNote =>
+      'Utan dagar gäller varje dag. Utan tider gäller hela dagen. Tiderna gäller i avdelningens tidszon.';
+
+  @override
+  String get forwardingHoursTitle => 'Dagar och tider';
+
+  @override
+  String get forwardingIgnoreRingGroups => 'Lämna mig utanför samtal till ringgrupper';
+
+  @override
+  String forwardingInternalCallers(String when) {
+    return '$when: uppringare i det här telefonsystemet';
+  }
+
+  @override
+  String get forwardingLoadFailed => 'Det gick inte att läsa in.';
+
+  @override
+  String get forwardingMessage => 'Meddelande';
+
+  @override
+  String get forwardingMessageHint => 'Andra ser det vid din status, till exempel Tillbaka kl. 14.';
+
+  @override
+  String get forwardingMobileConfirm => 'Ta emot samtal på mobilen med 1';
+
+  @override
+  String get forwardingMobileConfirmHint =>
+      'Mobilen hör en ton och tar samtalet med 1. Svarar mobilens röstbrevlåda räknas samtalet som obesvarat.';
+
+  @override
+  String get forwardingMobileNumber => 'Mobilnummer';
+
+  @override
+  String get forwardingMobileNumberHint =>
+      'Numret som Min mobil ringer. Samtalet går ut som ett du själv ringer, med din samtalsspärr.';
+
+  @override
+  String get forwardingMobileTitle => 'Min mobil';
+
+  @override
+  String get forwardingMultipleCalls => 'Ta emot fler samtal under ett samtal';
+
+  @override
+  String get forwardingMultipleCallsHint => 'Av: medan du är i ett samtal följer nya samtal regeln för upptagen.';
+
+  @override
+  String get forwardingNameCustom1 => 'Namn på den första egna statusen';
+
+  @override
+  String get forwardingNameCustom2 => 'Namn på den andra egna statusen';
+
+  @override
+  String get forwardingNamesNote => 'Dina namn på de två egna statusarna. Tomt använder telefonsystemets namn.';
+
+  @override
+  String get forwardingNamesTitle => 'Namn på statusar';
+
+  @override
+  String get forwardingNoExtension =>
+      'Ditt konto har ingen anknytning och därför ingen status eller vidarekoppling. Be en administratör om en.';
+
+  @override
+  String get forwardingPush => 'Meddela apparna om inkommande samtal';
+
+  @override
+  String get forwardingQueues => 'Köer';
+
+  @override
+  String get forwardingQueuesHint => 'Vad den här statusen gör med dina inloggningar i köer.';
+
+  @override
+  String get forwardingQueuesKeep => 'Låt dem vara';
+
+  @override
+  String get forwardingQueuesLogIn => 'Logga in mig i mina köer';
+
+  @override
+  String get forwardingQueuesLogOut => 'Logga ut mig ur mina köer';
+
+  @override
+  String get forwardingRingDevices => 'Låt mina enheter ringa';
+
+  @override
+  String get forwardingRingDevicesHint => 'Av skickar varje samtal direkt till regeln för inget svar.';
+
+  @override
+  String get forwardingRingMobile => 'Låt min mobil ringa samtidigt';
+
+  @override
+  String get forwardingRingMobileHint => 'Kräver ett mobilnummer nedan.';
+
+  @override
+  String get forwardingRingSeconds => 'Ringtid i sekunder';
+
+  @override
+  String get forwardingRingSecondsHint =>
+      'Hur länge enheterna ringer innan ett samtal räknas som obesvarat. 0 använder anknytningens ringtid.';
+
+  @override
+  String get forwardingRingSecondsInvalid => 'Ringtiden är 0 eller 5 till 600 sekunder.';
+
+  @override
+  String get forwardingRulesNote =>
+      'Välj en status och ange vart dess samtal går. Uppringare i det här telefonsystemet och utifrån kan gå till olika ställen.';
+
+  @override
+  String get forwardingRulesTitle => 'Vidarekoppling per status';
+
+  @override
+  String get forwardingSameForAll => 'Samma för alla som ringer';
+
+  @override
+  String get forwardingSave => 'Spara vidarekoppling';
+
+  @override
+  String get forwardingSaveFailed => 'Vidarekopplingen kunde inte sparas.';
+
+  @override
+  String get forwardingSaved => 'Vidarekopplingen är sparad.';
+
+  @override
+  String get forwardingSendTo => 'Skicka samtalen till';
+
+  @override
+  String get forwardingStatusCustom1 => 'Lunch';
+
+  @override
+  String get forwardingStatusCustom2 => 'Tjänsteresa';
+
+  @override
+  String get forwardingTargetBusy => 'Upptagetton';
+
+  @override
+  String get forwardingTargetExtension => 'En annan anknytning';
+
+  @override
+  String get forwardingTargetExternal => 'Externt nummer';
+
+  @override
+  String forwardingTargetIncomplete(String status) {
+    return 'En regel för $status saknar anknytning eller nummer.';
+  }
+
+  @override
+  String get forwardingTargetMissing => 'Välj en anknytning eller ange ett nummer.';
+
+  @override
+  String get forwardingTargetMyMobile => 'Min mobil';
+
+  @override
+  String get forwardingTargetNone => 'Ingenstans, avsluta samtalet';
+
+  @override
+  String get forwardingTargetVoicemail => 'Röstbrevlåda';
+
+  @override
+  String get forwardingTo => 'Till';
+
+  @override
+  String forwardingUntilLine(String at, String status) {
+    return 'Till $at, sedan $status';
+  }
+
+  @override
+  String get forwardingWhenBusy => 'Vid upptaget';
+
+  @override
+  String get forwardingWhenBusyHint => 'När du inte tar fler samtal eller avvisar ett.';
+
+  @override
+  String get forwardingWhenNoAnswer => 'När ingen svarar';
+
+  @override
+  String get forwardingWhenNoAnswerHint => 'Efter ringtiden, eller direkt när ingen enhet ringer.';
+
+  @override
+  String get forwardingWhenUnregistered => 'När ingen enhet är online';
+
+  @override
+  String get forwardingWhenUnregisteredHint => 'När ingen av dina telefoner, appar eller webbtelefoner är inloggad.';
+
+  @override
+  String get hold => 'Parkera';
+
+  @override
+  String get keypad => 'Knappsats';
+
+  @override
+  String get microphone => 'Mikrofon';
+
+  @override
+  String get mute => 'Tyst';
+
+  @override
+  String get password => 'Lösenord';
+
+  @override
+  String get queuesActionFailed => 'Det fungerade inte. Försök igen.';
+
+  @override
+  String get queuesEndBreak => 'Avsluta paus';
+
+  @override
+  String get queuesLogInAll => 'Logga in i alla';
+
+  @override
+  String get queuesLogOutAll => 'Logga ut från alla';
+
+  @override
+  String get queuesLoggedIn => 'Inloggad';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Inloggad i $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Dina köer kunde inte läsas in.';
+
+  @override
+  String get queuesOnBreakSince => 'Paus sedan';
+
+  @override
+  String get queuesStateAvailable => 'Ledig';
+
+  @override
+  String get queuesStateBusy => 'I samtal';
+
+  @override
+  String get queuesStateLoggedOut => 'Utloggad';
+
+  @override
+  String get queuesStateOnBreak => 'Paus';
+
+  @override
+  String get queuesStateRinging => 'Ringer';
+
+  @override
+  String get queuesStateWrapUp => 'Efterarbete';
+
+  @override
+  String get queuesTakeBreak => 'Ta paus';
+
+  @override
+  String get queuesTitle => 'Mina köer';
+
+  @override
+  String get readOnlyPage => 'Du kan visa den här sidan men inte ändra den.';
+
+  @override
+  String get recentAddContact => 'Lägg till i kontakter';
+
+  @override
+  String get recentAll => 'Alla';
+
+  @override
+  String get recentCallBack => 'Ring tillbaka';
+
+  @override
+  String get recentContactsDenied => 'Tillåt kontakter i telefonens inställningar för att spara numret.';
+
+  @override
+  String get recentCopyNumber => 'Kopiera nummer';
+
+  @override
+  String get recentDetailFailed => 'Samtalets detaljer kunde inte läsas in.';
+
+  @override
+  String get recentEarpiece => 'Hörlur';
+
+  @override
+  String get recentElsewhere => 'Besvarat av någon annan';
+
+  @override
+  String get recentEmptyIncoming => 'Inga inkommande samtal.';
+
+  @override
+  String get recentEmptyMissed => 'Inga missade samtal.';
+
+  @override
+  String get recentEmptyOutgoing => 'Inga utgående samtal.';
+
+  @override
+  String get recentEmptyText => 'Samtal du ringer och tar emot på någon av dina enheter visas här.';
+
+  @override
+  String get recentEmptyTitle => 'Inga samtal än';
+
+  @override
+  String get recentFactCall => 'Samtal';
+
+  @override
+  String get recentFactDevice => 'Enhet';
+
+  @override
+  String get recentFactLength => 'Längd';
+
+  @override
+  String get recentFactLine => 'Linje';
+
+  @override
+  String get recentFactQuality => 'Kvalitet';
+
+  @override
+  String get recentFactQueue => 'Kö';
+
+  @override
+  String get recentFactWhen => 'När';
+
+  @override
+  String get recentHiddenNumber => 'Dolt nummer';
+
+  @override
+  String get recentIncoming => 'Inkommande';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Inkommande, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Inkommande på $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Missat, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Utgående, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Samtalen kunde inte läsas in.';
+
+  @override
+  String get recentLoadMore => 'Ladda fler';
+
+  @override
+  String get recentMissed => 'Missat';
+
+  @override
+  String get recentNoExtension => 'Ditt konto har ingen anknytning ännu.';
+
+  @override
+  String get recentOpenDialPad => 'Öppna knappsatsen';
+
+  @override
+  String get recentOutgoing => 'Utgående';
+
+  @override
+  String get recentPause => 'Pausa';
+
+  @override
+  String get recentPlay => 'Spela upp';
+
+  @override
+  String get recentPlayerFailed => 'Ljudet gick inte att spela.';
+
+  @override
+  String get recentPosition => 'Position';
+
+  @override
+  String get recentRecordingForbidden => 'Du kan inte lyssna på inspelningar på den här servern.';
+
+  @override
+  String get recentRecordingProcessing => 'Inspelningen förbereds.';
+
+  @override
+  String get recentRecordingTitle => 'Inspelning';
+
+  @override
+  String get recentSavedContact => 'Sparad i kontakter';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Talare $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Sammanfattning';
+
+  @override
+  String get recentTranscribe => 'Transkribera';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Transkriptionen kunde inte läsas in.';
+
+  @override
+  String get recentTranscriptNone => 'Det finns ingen transkription.';
+
+  @override
+  String get recentTranscriptPending => 'Transkriptionen görs.';
+
+  @override
+  String get recentTranscriptSilent => 'Ingen talade i den.';
+
+  @override
+  String get recentTranscriptTitle => 'Transkription';
+
+  @override
+  String get record => 'Spela in';
+
+  @override
+  String get recoveryCode => 'Återställningskod';
+
+  @override
+  String get refresh => 'Uppdatera';
+
+  @override
+  String get retry => 'Försök igen';
+
+  @override
+  String get save => 'Spara';
+
+  @override
+  String get sessionsEmpty => 'Inga sessioner.';
+
+  @override
+  String get sessionsEnd => 'Avsluta';
+
+  @override
+  String get sessionsEndFailed => 'Sessionen kunde inte avslutas.';
+
+  @override
+  String sessionsLastSeen(String time) {
+    return 'Senast aktiv: $time';
+  }
+
+  @override
+  String get sessionsLoadFailed => 'Sessionerna kunde inte läsas in.';
+
+  @override
+  String get sessionsOwnNote => 'Var ditt konto är inloggat just nu.';
+
+  @override
+  String get sessionsSignOutEverywhere => 'Logga ut överallt…';
+
+  @override
+  String get sessionsSignOutEverywhereConfirm =>
+      'Varje session för ditt konto avslutas, även den här. Sedan loggar du in igen.';
+
+  @override
+  String sessionsStartedAt(String date) {
+    return 'Inloggad $date';
+  }
+
+  @override
+  String sessionsStartedFrom(String date, String ip) {
+    return 'Inloggad $date från $ip';
+  }
+
+  @override
+  String get sessionsTitle => 'Sessioner';
+
+  @override
+  String get sessionsUnknownDevice => 'Okänd webbläsare';
+
+  @override
+  String get settingsAbout => 'Om';
+
+  @override
+  String get settingsAllowNotifications => 'Tillåt aviseringar';
+
+  @override
+  String get settingsAppLock => 'Applås';
+
+  @override
+  String get settingsAppLock15m => '15 minuter';
+
+  @override
+  String get settingsAppLock1m => '1 minut';
+
+  @override
+  String get settingsAppLock30m => '30 minuter';
+
+  @override
+  String get settingsAppLock5m => '5 minuter';
+
+  @override
+  String get settingsAppLockAfter => 'Lås efter';
+
+  @override
+  String get settingsAppLockHint =>
+      'Låser öppning av appen med fingeravtryck, ansiktsigenkänning eller telefonens skärmlås och döljer innehåll i appväxlaren. Inkommande samtal och aviseringar visas fortfarande.';
+
+  @override
+  String get settingsAppLockImmediately => 'Direkt';
+
+  @override
+  String get settingsAppLockUnavailable =>
+      'Ställ först in fingeravtryck, ansiktsigenkänning eller skärmlås i telefonens inställningar.';
+
+  @override
+  String get settingsAppLockedReason => 'Lås upp NeoPBX';
+
+  @override
+  String get settingsAppLockedTitle => 'NeoPBX är låst';
+
+  @override
+  String get settingsAppUnlock => 'Lås upp';
+
+  @override
+  String get settingsAppearance => 'Utseende';
+
+  @override
+  String get settingsCallWaiting => 'Samtal väntar';
+
+  @override
+  String get settingsCallWaitingHint => 'Tillåt ett andra samtal att ringa medan du är i ett samtal.';
+
+  @override
+  String get settingsCalls => 'Samtal';
+
+  @override
+  String get settingsClose => 'Stäng inställningar';
+
+  @override
+  String get settingsDefaultRoute => 'Standardljudväg';
+
+  @override
+  String get settingsDeviceOffline => 'Offline';
+
+  @override
+  String get settingsDeviceOnline => 'Online';
+
+  @override
+  String get settingsDevicesEmpty => 'Inga registrerade enheter.';
+
+  @override
+  String get settingsDevicesHeading => 'Registrerade enheter';
+
+  @override
+  String get settingsDevicesNoPermission => 'Endast administratörer kan se enheterna i detta telefonsystem.';
+
+  @override
+  String get settingsDiagnostics => 'Spara diagnostik';
+
+  @override
+  String get settingsDiagnosticsFailed => 'Det gick inte att spara diagnostikfilen.';
+
+  @override
+  String get settingsDiagnosticsHint => 'Skriver en fil utan token, telefonnummer eller namn.';
+
+  @override
+  String settingsDiagnosticsSaved(String path) {
+    return 'Diagnostik sparad till $path.';
+  }
+
+  @override
+  String get settingsForwarding => 'Vidarekoppling';
+
+  @override
+  String get settingsForwardingTitle => 'Status och vidarekoppling';
+
+  @override
+  String get settingsGallery => 'Komponentgalleri';
+
+  @override
+  String get settingsInputLevel => 'Ingångsnivå';
+
+  @override
+  String get settingsLanguage => 'Språk';
+
+  @override
+  String get settingsLicences => 'Licenser';
+
+  @override
+  String get settingsLicencesNotices => 'Meddelanden från tredje part';
+
+  @override
+  String get settingsLicencesPackages => 'Paket';
+
+  @override
+  String get settingsMoveDown => 'Flytta nedåt';
+
+  @override
+  String get settingsMoveUp => 'Flytta uppåt';
+
+  @override
+  String get settingsNoiseDefault => 'Brusreducering som standard';
+
+  @override
+  String get settingsNotifications => 'Aviseringar';
+
+  @override
+  String get settingsNotifyCalls => 'Inkommande samtal';
+
+  @override
+  String get settingsNotifyCallsHint => 'Alltid på så att du inte missar något samtal.';
+
+  @override
+  String get settingsNotifyMessages => 'Meddelanden';
+
+  @override
+  String get settingsNotifyMissed => 'Missade samtal';
+
+  @override
+  String get settingsNotifyPermissionOff => 'Aviseringar är avstängda i telefonens inställningar.';
+
+  @override
+  String get settingsNotifyVoicemail => 'Röstbrevlåda';
+
+  @override
+  String get settingsOpenPhoneSettings => 'Öppna telefoninställningar';
+
+  @override
+  String get settingsPermissionDefault => 'Inte frågat än';
+
+  @override
+  String get settingsPermissionDenied => 'Blockerad';
+
+  @override
+  String get settingsPermissionGranted => 'Tillåten';
+
+  @override
+  String get settingsPhoneCallList => 'Visa samtal i telefonens egen samtalslista';
+
+  @override
+  String get settingsPhoneSystemActive => 'Knappsatsen ringer härifrån';
+
+  @override
+  String get settingsPhoneSystemName => 'Namn på den här telefonen';
+
+  @override
+  String get settingsPhoneSystemRename => 'Byt namn';
+
+  @override
+  String get settingsPhoneSystemRenameTitle => 'Byt namn på telefonsystem';
+
+  @override
+  String get settingsPlayTone => 'Spela upp ringsignalen';
+
+  @override
+  String get settingsRemove => 'Ta bort från den här telefonen';
+
+  @override
+  String get settingsRemoveText =>
+      'Appen loggar ut och glömmer det här telefonsystemet. Du kan lägga till det igen senare.';
+
+  @override
+  String settingsRemoveTitle(String name) {
+    return 'Ta bort $name?';
+  }
+
+  @override
+  String get settingsRingTone => 'Ringsignal';
+
+  @override
+  String get settingsRingToneSystem => 'Telefonens standard';
+
+  @override
+  String get settingsRouteBluetooth => 'Bluetooth eller headset';
+
+  @override
+  String get settingsRouteEarpiece => 'Telefon';
+
+  @override
+  String get settingsRouteSpeaker => 'Högtalare';
+
+  @override
+  String get settingsRunSetup => 'Kör konfigurationen igen';
+
+  @override
+  String get settingsSameAsPhone => 'Samma som telefonen';
+
+  @override
+  String get settingsSecurity => 'Säkerhet';
+
+  @override
+  String settingsServerVersion(String name, String version) {
+    return '$name: server $version';
+  }
+
+  @override
+  String settingsServerVersionUnknown(String name) {
+    return '$name: version inte tillgänglig';
+  }
+
+  @override
+  String get settingsSessionsAndDevices => 'Sessioner och enheter';
+
+  @override
+  String get settingsSessionsThisPhone => 'Den här telefonen';
+
+  @override
+  String get settingsSignInAgain => 'Logga in igen';
+
+  @override
+  String get settingsSignOutPhone => 'Logga ut från den här telefonen';
+
+  @override
+  String settingsSignOutPhoneConfirm(String name) {
+    return 'Du får inga fler samtal från $name på den här telefonen förrän du loggar in igen.';
+  }
+
+  @override
+  String get settingsStopTest => 'Stoppa';
+
+  @override
+  String get settingsTestMic => 'Testa mikrofonen';
+
+  @override
+  String get settingsTestSpeaker => 'Spela en testton';
+
+  @override
+  String get settingsTextSize => 'Textstorlek';
+
+  @override
+  String get settingsTextSizeHint => 'Följer telefonens inställning för textstorlek.';
+
+  @override
+  String get settingsTitle => 'Inställningar';
+
+  @override
+  String get settingsToneBright => 'Ljus';
+
+  @override
+  String get settingsToneChord => 'Ackord';
+
+  @override
+  String get settingsToneClassic => 'Klassisk';
+
+  @override
+  String get settingsToneSoft => 'Mjuk';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get settingsVibration => 'Vibration';
+
+  @override
+  String get setupAudioText => 'Säg något. Stapeln rör sig när mikrofonen hör dig.';
+
+  @override
+  String get setupAudioTitle => 'Testa ditt ljud';
+
+  @override
+  String get setupMicAllow => 'Tillåt mikrofon';
+
+  @override
+  String get setupMicAllowed => 'Mikrofon är tillåten.';
+
+  @override
+  String get setupMicText =>
+      'NeoPBX behöver mikrofonen för att ringa och ta emot samtal. Ljud skickas bara under ett samtal.';
+
+  @override
+  String get setupNotificationsAllowed => 'Aviseringar är tillåtna.';
+
+  @override
+  String get setupNotificationsText =>
+      'NeoPBX använder aviseringar för att meddela dig om inkommande samtal, meddelanden och röstbrevlåda.';
+
+  @override
+  String get setupPlayTestSound => 'Spela ett testljud';
+
+  @override
+  String get setupSkip => 'Hoppa över';
+
+  @override
+  String get setupStart => 'Starta';
+
+  @override
+  String setupStep(String current, String total) {
+    return 'Steg $current av $total';
+  }
+
+  @override
+  String get setupSystemText =>
+      'Samtal från knappsatsen går via det här telefonsystemet. Du kan lägga till ett annat senare i Inställningar.';
+
+  @override
+  String get setupSystemTitle => 'Välj ditt telefonsystem';
+
+  @override
+  String get signIn => 'Logga in';
+
+  @override
+  String get signInCode => 'Kod';
+
+  @override
+  String get signInCodeText =>
+      'Öppna din autentiseringsapp och ange de sex siffror den visar för det här telefonsystemet.';
+
+  @override
+  String get signInCodeTitle => 'Ange koden';
+
+  @override
+  String get signInErrorUnknown => 'Något gick fel. Försök igen.';
+
+  @override
+  String get signInMustEnrol =>
+      'Ditt telefonsystem kräver först en andra faktor. Ställ in den i webbkonsolen och logga sedan in här.';
+
+  @override
+  String get signInOtherAddress => 'Använd en annan adress';
+
+  @override
+  String signInProvider(String name) {
+    return 'Logga in med $name';
+  }
+
+  @override
+  String signInProviderFailed(String name) {
+    return 'Inloggningen via $name slutfördes inte.';
+  }
+
+  @override
+  String signInProviderUnsupported(String name) {
+    return 'Det här telefonsystemet kan ännu inte logga in appen via $name. Logga in med ditt lösenord eller fråga din administratör.';
+  }
+
+  @override
+  String signInServer(String host, String version) {
+    return '$host, NeoPBX $version';
+  }
+
+  @override
+  String signInTitle(String name) {
+    return 'Logga in på $name';
+  }
+
+  @override
+  String get signInUseAppCode => 'Använd koden från appen';
+
+  @override
+  String get signInUseRecovery => 'Använd en återställningskod';
+
+  @override
+  String get signOut => 'Logga ut';
+
+  @override
+  String get speaker => 'Högtalare';
+
+  @override
+  String get speechMakeTranscript => 'Transkribera';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Transkribera igen';
+
+  @override
+  String get speechSummaryPending => 'Sammanfattningen skrivs.';
+
+  @override
+  String get speechSummaryTitle => 'Sammanfattning';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Ingen transkription: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'Transkriptionen görs.';
+
+  @override
+  String get speechTranscriptSilent => 'Ingen talade i den.';
+
+  @override
+  String get speechTranscriptTitle => 'Transkription';
+
+  @override
+  String get statusActive => 'Aktivt';
+
+  @override
+  String get statusAvailable => 'Tillgänglig';
+
+  @override
+  String get statusAvailableDetail => 'Samtal ringer på alla dina enheter';
+
+  @override
+  String get statusAway => 'Borta';
+
+  @override
+  String get statusAwayDetail => 'Samtal ringer fortfarande, teamet ser att du är borta';
+
+  @override
+  String statusChange(String status) {
+    return 'Din status: $status. Ändra status';
+  }
+
+  @override
+  String get statusClear => 'Rensa status';
+
+  @override
+  String get statusCustomTime => 'Välj en tid';
+
+  @override
+  String get statusDnd => 'Stör ej';
+
+  @override
+  String get statusDndDetail => 'Samtal går till röstbrevlådan';
+
+  @override
+  String get statusDuration1h => '1 timme';
+
+  @override
+  String get statusDuration2h => '2 timmar';
+
+  @override
+  String get statusDuration30m => '30 minuter';
+
+  @override
+  String get statusDuration4h => '4 timmar';
+
+  @override
+  String get statusDuration8h => '8 timmar';
+
+  @override
+  String get statusNoRingDetail => 'Samtal ringer inte på dina enheter';
+
+  @override
+  String get statusRevertTo => 'Byt sedan tillbaka till';
+
+  @override
+  String get statusSave => 'Spara';
+
+  @override
+  String get statusTitle => 'Din status';
+
+  @override
+  String statusUntilShort(String time) {
+    return 'till $time';
+  }
+
+  @override
+  String get stop => 'Stoppa';
+
+  @override
+  String get systemsAdd => 'Lägg till ett telefonsystem';
+
+  @override
+  String systemsDetail(String name, String number) {
+    return '$name, anknytning $number';
+  }
+
+  @override
+  String get systemsHeading => 'Telefonsystem';
+
+  @override
+  String get systemsSignedOut => 'Utloggad';
+
+  @override
+  String get systemsTitle => 'Telefonsystem';
+
+  @override
+  String get tabsChat => 'Chatt';
+
+  @override
+  String get tabsRecent => 'Senaste';
+
+  @override
+  String tabsRecentCount(String count) {
+    return 'Senaste ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Senaste, $count missade';
+  }
+
+  @override
+  String get tabsTeam => 'Team';
+
+  @override
+  String get tabsVoicemail => 'Röstbrevlåda';
+
+  @override
+  String get teamAllDepartments => 'Alla avdelningar';
+
+  @override
+  String get teamChatAction => 'Chatt';
+
+  @override
+  String get teamDepartment => 'Avdelning';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, anknytning $number';
+  }
+
+  @override
+  String get teamEmptyText => 'Dina kollegor och deras status visas här.';
+
+  @override
+  String get teamEmptyTitle => 'Inga kollegor att visa';
+
+  @override
+  String get teamEveryone => 'Alla';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Anknytning $number';
+  }
+
+  @override
+  String get teamFavourite => 'Favorit';
+
+  @override
+  String get teamFavouriteFailed => 'Det gick inte att spara favoriten. Försök igen.';
+
+  @override
+  String get teamFavourites => 'Favoriter';
+
+  @override
+  String get teamFavouritesOnly => 'Visa bara favoriter';
+
+  @override
+  String get teamLoadFailed => 'Kollegorna kunde inte läsas in.';
+
+  @override
+  String get teamNobodyMatches => 'Ingen i teamet matchar.';
+
+  @override
+  String get teamNumbers => 'Nummer';
+
+  @override
+  String get teamPresenceOffline => 'Offline';
+
+  @override
+  String get teamPresenceOnCall => 'I samtal';
+
+  @override
+  String get teamPresenceOnHold => 'Parkerat';
+
+  @override
+  String get teamPresenceRinging => 'Ringer';
+
+  @override
+  String get teamQueueBreak => 'På rast';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, ingen väntar';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count väntar';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active av $total aktiva';
+  }
+
+  @override
+  String get teamSearch => 'Sök i teamet';
+
+  @override
+  String get teamStatusCustom1 => 'Lunch';
+
+  @override
+  String get teamStatusCustom2 => 'Tjänsteresa';
+
+  @override
+  String get teamStatusNote => 'Status';
+
+  @override
+  String get themeDark => 'Mörkt';
+
+  @override
+  String get themeLight => 'Ljust';
+
+  @override
+  String get today => 'I dag';
+
+  @override
+  String get undo => 'Ångra';
+
+  @override
+  String get username => 'Användarnamn';
+
+  @override
+  String get voicemailAccessDenied => 'Du har inte behörighet att visa eller ändra den här röstbrevlådan.';
+
+  @override
+  String get voicemailActionFailed => 'Det fungerade inte. Försök igen.';
+
+  @override
+  String get voicemailActiveGreeting => 'Aktiv hälsning';
+
+  @override
+  String get voicemailAudioFailed => 'Inspelningen kunde inte spelas upp. Försök igen.';
+
+  @override
+  String get voicemailAudioOutput => 'Ljudutgång';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Ljudutgång: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Av: uppringare kan inte lämna meddelanden';
+
+  @override
+  String get voicemailBoxPicker => 'Röstbrevlåda';
+
+  @override
+  String get voicemailCallBack => 'Ring tillbaka';
+
+  @override
+  String get voicemailChatUnavailable => 'Kunde inte öppna chatten med den här kollegan.';
+
+  @override
+  String get voicemailColCaller => 'Uppringare';
+
+  @override
+  String get voicemailColLength => 'Längd';
+
+  @override
+  String get voicemailColReceived => 'Mottaget';
+
+  @override
+  String get voicemailDelete => 'Ta bort meddelandet';
+
+  @override
+  String get voicemailDeletedDone => 'Meddelandet har tagits bort.';
+
+  @override
+  String get voicemailDeliveryAttach => 'Ett mejl med inspelningen';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'Ett mejl med inspelningen, sedan tas den bort';
+
+  @override
+  String get voicemailDeliveryNone => 'Inget mejl';
+
+  @override
+  String get voicemailDeliveryNotify => 'Ett mejl med en länk';
+
+  @override
+  String get voicemailEarpiece => 'Hörlur';
+
+  @override
+  String get voicemailEmptyFiltered => 'Inget meddelande matchar filtret.';
+
+  @override
+  String get voicemailEmptyText => 'Meddelanden till dig och de brevlådor du får lyssna på visas här.';
+
+  @override
+  String get voicemailEmptyTitle => 'Inga meddelanden';
+
+  @override
+  String get voicemailFilterAll => 'Alla';
+
+  @override
+  String get voicemailFilterHeard => 'Avlyssnade';
+
+  @override
+  String get voicemailFilterNew => 'Nya';
+
+  @override
+  String get voicemailForward => 'Vidarebefordra';
+
+  @override
+  String get voicemailForwardHint => 'Röstbrevlådan får en kopia; den här behåller meddelandet.';
+
+  @override
+  String get voicemailForwardPick => 'Välj en röstbrevlåda';
+
+  @override
+  String get voicemailForwardTitle => 'Vidarebefordra meddelandet';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'En kopia skickades till $box.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'I samtal';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Spelas medan du är i ett annat samtal.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Inspelad via telefon';
+
+  @override
+  String get voicemailGreetingDefault => 'Standardmeddelande';
+
+  @override
+  String get voicemailGreetingDelete => 'Ta bort hälsningen';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return 'Ta bort hälsningen $greeting? Standardmeddelandet spelas igen.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'Ta bort den här hälsningen?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'Hälsningen $greeting har tagits bort.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'Ditt namn';
+
+  @override
+  String get voicemailGreetingNameHint => 'Sägs i standardmeddelandet i stället för numret.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Tillfällig';
+
+  @override
+  String get voicemailGreetingTemporaryHint =>
+      'Spelas i stället för de andra medan den är påslagen, till exempel under semestern.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'Inte tillgänglig';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'Spelas när ingen svarar eller ingen telefon är online.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'Hälsningen $greeting har sparats.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Uppladdad';
+
+  @override
+  String get voicemailGreetingsFailed => 'Hälsningarna kunde inte läsas in.';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'Uppringare hör en hälsning före tonen. Utan en egen spelas standardmeddelandet.';
+
+  @override
+  String get voicemailGroupAdmin => 'Röstbrevlåda';
+
+  @override
+  String get voicemailGroupMenu => 'Inringningsmeny';
+
+  @override
+  String get voicemailGroupMenuDesc =>
+      'Slå *97 på en telefon, eller ring in utifrån och ange röstbrevlådan och dess PIN-kod.';
+
+  @override
+  String get voicemailGroupTemporary => 'Tillfällig hälsning';
+
+  @override
+  String get voicemailHeadphones => 'Hörlurar';
+
+  @override
+  String get voicemailLanguageDe => 'Tyska';
+
+  @override
+  String get voicemailLanguageDefault => 'Som avdelningen';
+
+  @override
+  String get voicemailLanguageEn => 'Engelska';
+
+  @override
+  String get voicemailListFailed => 'Meddelandena kunde inte läsas in.';
+
+  @override
+  String get voicemailListen => 'Lyssna';
+
+  @override
+  String get voicemailLoadFailed => 'Dina röstbrevlådor kunde inte läsas in.';
+
+  @override
+  String get voicemailLoadMore => 'Visa fler';
+
+  @override
+  String get voicemailLockedUntil => 'Spärrad efter felaktiga PIN-koder till';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Ange en giltig e-postadress eller lämna fältet tomt.';
+
+  @override
+  String get voicemailMarkHeard => 'Markera som avlyssnat';
+
+  @override
+  String get voicemailMarkNew => 'Markera som nytt';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'NeoPBX behöver mikrofonen för att spela in en hälsning. Slå på Mikrofon för NeoPBX i telefonens inställningar och försök igen.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count nya';
+  }
+
+  @override
+  String get voicemailNoBox => 'Ditt konto har ingen anknytning och därför ingen röstbrevlåda.';
+
+  @override
+  String get voicemailNoForwardTargets => 'Ingen annan röstbrevlåda är tillgänglig att vidarebefordra till.';
+
+  @override
+  String get voicemailPause => 'Pausa';
+
+  @override
+  String get voicemailPinAgain => 'Samma PIN-kod igen';
+
+  @override
+  String get voicemailPinChange => 'Byt PIN-kod…';
+
+  @override
+  String get voicemailPinChoose => 'Välj en PIN-kod…';
+
+  @override
+  String get voicemailPinInvalid => 'Ange 4 till 12 siffror.';
+
+  @override
+  String get voicemailPinMismatch => 'De två PIN-koderna är inte likadana.';
+
+  @override
+  String get voicemailPinNew => 'Ny PIN-kod';
+
+  @override
+  String get voicemailPinRules =>
+      'Bara siffror, minst fyra. Upprepade siffror, följder som 1234 och anknytningens nummer avvisas.';
+
+  @override
+  String get voicemailPinSave => 'Spara PIN-kod';
+
+  @override
+  String get voicemailPinSaved => 'PIN-koden har sparats.';
+
+  @override
+  String get voicemailPinSetHelp => 'Röstbrevlådan har en PIN-kod.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'Utan PIN-kod öppnas röstbrevlådan bara från sina egna telefoner.';
+
+  @override
+  String get voicemailPlay => 'Spela upp';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Uppspelningshastighet: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Spela in igen';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return 'Spela in $greeting';
+  }
+
+  @override
+  String get voicemailRecording => 'Spelar in';
+
+  @override
+  String get voicemailScrubPosition => 'Position i meddelandet';
+
+  @override
+  String get voicemailSelectMessage => 'Välj ett meddelande för att lyssna och läsa transkriberingen.';
+
+  @override
+  String get voicemailSetDelivery => 'Mejl om nya meddelanden';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Går till adressen nedan, annars till kontots adress.';
+
+  @override
+  String get voicemailSetEnabled => 'Uppringare kan lämna meddelanden';
+
+  @override
+  String get voicemailSetEnabledHelp => 'Av: ingen når röstbrevlådan och meddelandelampan förblir släckt.';
+
+  @override
+  String get voicemailSetLanguage => 'Språk för meddelandena';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Det som uppringare och inringningsmenyn hör.';
+
+  @override
+  String get voicemailSetLocked => 'Spärr';
+
+  @override
+  String get voicemailSetMailAddress => 'Mejladress';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Tom: ditt kontos adress.';
+
+  @override
+  String get voicemailSetPin => 'PIN-kod';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Säg vem som ringde före ett meddelande';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Säg när ett meddelande kom';
+
+  @override
+  String get voicemailSetSkipPin => 'Ingen PIN-kod från mina egna telefoner';
+
+  @override
+  String get voicemailSetSkipPinHelp => '*97 på en av dina enheter öppnar röstbrevlådan direkt.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'Ta samtal som ingen svarar på';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'När ingen vidarekopplingsregel tar ett samtal som inte besvaras, är upptaget eller inte hittar någon telefon, hamnar det här.';
+
+  @override
+  String get voicemailSetTemporary => 'Spela den tillfälliga hälsningen';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'Uppringare hör den i stället för de andra hälsningarna.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Spela in eller ladda upp en tillfällig hälsning först.';
+
+  @override
+  String get voicemailSettingsSaved => 'Röstbrevlådans inställningar har sparats.';
+
+  @override
+  String get voicemailStateHeard => 'Avlyssnat';
+
+  @override
+  String get voicemailStateNew => 'Nytt';
+
+  @override
+  String get voicemailTabGreetings => 'Hälsningar';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Röstbrevlåda, $count nya';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Inställningar';
+
+  @override
+  String get voicemailUnknownCaller => 'Okänd uppringare';
+
+  @override
+  String get voicemailUnlock => 'Avsluta spärren';
+
+  @override
+  String get voicemailUnlocked => 'Spärren har avslutats.';
+
+  @override
+  String get yesterday => 'I går';
+}

@@ -169,9 +169,13 @@ type Device struct {
 	CreatedAt  httpx.Time  `json:"created_at"`
 	UpdatedAt  httpx.Time  `json:"updated_at"`
 
-	sealed   string
-	clientID string
+	sealed       string
+	clientID     string
+	appSessionID string
 }
+
+// AppSessionID is the native app session that owns this calling device, "" for none.
+func (d Device) AppSessionID() string { return d.appSessionID }
 
 // The device kinds.
 const (

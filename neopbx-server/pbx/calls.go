@@ -80,8 +80,8 @@ func (s *Service) TrunkRegistrations(ctx context.Context, resources []string) (m
 		out[r] = reg
 	}
 	if s.o.Control != nil {
-		if text, err := s.o.Control.Command(ctx, "pjsip show registrations"); err == nil {
-			for name, status := range ParseRegistrations(text) {
+		if regs, err := s.pollRegistrations(ctx); err == nil {
+			for name, status := range regs {
 				if reg, ok := out[name]; ok {
 					reg.Status = status
 					out[name] = reg
@@ -160,6 +160,22 @@ func ParseRegistrations(text string) map[string]string {
 // trunks' registrations.
 const registrationPoll = 15 * time.Second
 
+// pollRegistrations reads the outbound registrations from Asterisk's
+// control socket, keeps them for trunkDown and notifies the live listener.
+func (s *Service) pollRegistrations(ctx context.Context) (map[string]string, error) {
+	s.regMu.Lock()
+	text, err := s.o.Control.Command(ctx, "pjsip show registrations")
+	if err != nil {
+		s.regMu.Unlock()
+		return nil, err
+	}
+	m := ParseRegistrations(text)
+	s.regs.Store(&m)
+	s.regMu.Unlock()
+	s.liveTrunks()
+	return m, nil
+}
+
 // watchRegistrations keeps the trunks' registration states, which ARI
 // does not report, from the control socket.
 func (s *Service) watchRegistrations(ctx context.Context) {
@@ -171,11 +187,7 @@ func (s *Service) watchRegistrations(ctx context.Context) {
 	for {
 		if s.Connected() {
 			qctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-			if text, err := s.o.Control.Command(qctx, "pjsip show registrations"); err == nil {
-				m := ParseRegistrations(text)
-				s.regs.Store(&m)
-				s.liveTrunks()
-			}
+			_, _ = s.pollRegistrations(qctx)
 			cancel()
 		}
 		select {

@@ -131,8 +131,7 @@ func ivrSegment(t *testing.T, rec engine.CallRecord) engine.Segment {
 // and both talk.
 func keyFromOutside(t *testing.T, pbx *calls.PBX, send func(ctx context.Context, c *phonefarm.Call) error) {
 	t.Helper()
-	ctx := pbx.Context()
-	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
+	ctx := pbx.WaitRegistered()
 	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
 	must(t, err)
 	out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))
@@ -218,8 +217,7 @@ func TestClosedOfficeHoursSendAnOutsideCallerPastTheMenu(t *testing.T) {
 		d.Hours = engine.Hours{Schedule: "office", Closed: engine.Ref{Kind: engine.DestinationExtension, ID: "alice"}}
 		r.DIDs[d.Number] = d
 	}))
-	ctx := pbx.Context()
-	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
+	ctx := pbx.WaitRegistered()
 	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
 	must(t, err)
 	out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))

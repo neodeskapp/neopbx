@@ -26,8 +26,10 @@ const APPS = [
 	'../../../apps/browser-extension/src',
 	'../../../apps/browser-extension/static'
 ].map((p) => path.resolve(__dirname, p));
-/** Their build scripts, which name the store description's key */
-const APP_FILES = ['../../../apps/browser-extension/build.ts'].map((p) => path.resolve(__dirname, p));
+/** Their build scripts, which name the store description's key, and the phone app's list of the keys it uses (docs/mobile.md) */
+const APP_FILES = ['../../../apps/browser-extension/build.ts', '../../../apps/mobile/l10n/keys.json'].map(
+	(p) => path.resolve(__dirname, p)
+);
 const langDir = path.resolve(__dirname, '../../../neopbx-server/console/static/files/lang');
 
 type Tree = { [k: string]: string | Tree };
@@ -52,8 +54,8 @@ const DYNAMIC: readonly RegExp[] = [
 	/^errors\.(forbidden|not_found|server_error)_(title|message)$/
 ];
 
-/** Texts the server writes into its own answers (api_errors.*, and server.* for the navigation and role names); the server's i18n check covers them */
-const SERVER: readonly RegExp[] = [/^api_errors\./, /^server\./];
+/** Texts the server writes into its own answers (api_errors.*, server.* for navigation and role names, and app_sign_in.return_* for the static /app/return page); the server's i18n check covers them */
+const SERVER: readonly RegExp[] = [/^api_errors\./, /^server\./, /^app_sign_in\.return_/];
 
 function sources(): { file: string; code: string }[] {
 	const out: { file: string; code: string }[] = [];

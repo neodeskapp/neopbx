@@ -2,13 +2,15 @@
   Settings of the web caller (/phone/settings, the gear), each applies
   right away: audio (speaker, microphone with its level, the ringing
   device, a test sound), the ring tone, the phone system, Your devices
-  (the browsers and apps of the person, to rename and remove), the status
-  and the forwarding rules, notifications and push for incoming calls when
-  no tab is open, installing the app, the console, and for people with
-  server.config the server's push settings. Two columns on the desktop.
+  (the browsers and apps of the person, to rename and remove), setting up
+  the phone app, the status and the forwarding rules, notifications and
+  push for incoming calls when no tab is open, installing the app, the
+  console, and for people with server.config the server's push settings.
+  Two columns on the desktop.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import PhoneSetup from '#lib/app-sign-in/PhoneSetup.svelte';
 	import { ApiError } from '#lib/api/client.ts';
 	import {
 		getWebCallerSettings,
@@ -406,6 +408,10 @@
 					onchange={() => void caller.loadMyDevices()}
 					onremovedThis={() => phone?.phone.markDeviceRemoved()}
 				/>
+			</div>
+
+			<div class="group">
+				<PhoneSetup surface="caller" />
 			</div>
 
 			<div class="group">

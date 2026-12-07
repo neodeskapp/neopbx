@@ -62,11 +62,31 @@ func blockLevels(pcm []int16) []float64 {
 }
 
 // bestMatch slides want over got and returns the best Pearson correlation
-// of the two envelopes and the block where it starts.
+// of the two envelopes and the block offset of want[0] in got. Up to
+// maxClip blocks (capped at a tenth of want) may be missing at the start
+// or end, because early media (183) can lose its first 20 ms frame while
+// Asterisk opens the RTP stream.
 func bestMatch(want, got []float64) (float64, int) {
+	const maxClip = 5
+	if len(want) == 0 {
+		return -1.0, -1
+	}
+	clip := min(maxClip, len(want)/10)
+	minOverlap := len(want) - clip
+	if len(got) < minOverlap {
+		return -1.0, -1
+	}
 	best, at := -1.0, -1
-	for lag := 0; lag+len(want) <= len(got); lag++ {
-		if c := correlation(want, got[lag:lag+len(want)]); c > best {
+	for lag := -clip; lag <= len(got)-minOverlap; lag++ {
+		ws, gs := 0, lag
+		if lag < 0 {
+			ws, gs = -lag, 0
+		}
+		n := min(len(want)-ws, len(got)-gs)
+		if n < minOverlap {
+			continue
+		}
+		if c := correlation(want[ws:ws+n], got[gs:gs+n]); c > best {
 			best, at = c, lag
 		}
 	}
@@ -109,6 +129,40 @@ func expected(enc audio.Encoded, codec string) []float64 {
 		}
 	}
 	return envelope(blockLevels(pcm))
+}
+
+func TestBestMatchAllowsShortEarlyMediaClip(t *testing.T) {
+	_, enc, _ := promptSetup(t)
+	want := expected(enc, "ulaw")
+	if corr, at := bestMatch(want, want); corr < 0.999 || at != 0 {
+		t.Fatalf("exact match: corr=%.3f at=%d", corr, at)
+	}
+	// Early media (183) can lose the first 20 ms frame while Asterisk opens
+	// the RTP stream, leaving one fewer block than want (#633).
+	if corr, at := bestMatch(want, want[1:]); corr < 0.999 || at != -1 {
+		t.Fatalf("one leading block clipped: corr=%.3f at=%d", corr, at)
+	}
+	if corr, at := bestMatch(want, want[:len(want)-1]); corr < 0.999 || at != 0 {
+		t.Fatalf("one trailing block clipped: corr=%.3f at=%d", corr, at)
+	}
+	padded := make([]float64, 0, len(want)+20)
+	for range 10 {
+		padded = append(padded, -55)
+	}
+	padded = append(padded, want...)
+	for range 10 {
+		padded = append(padded, -55)
+	}
+	if corr, at := bestMatch(want, padded); corr < 0.999 || at != 10 {
+		t.Fatalf("padded match: corr=%.3f at=%d", corr, at)
+	}
+	// Heavy truncation must still fail.
+	if corr, _ := bestMatch(want, want[10:]); corr >= 0.85 {
+		t.Fatalf("10 leading blocks clipped should fail, got corr=%.3f", corr)
+	}
+	if corr, _ := bestMatch(want, want[:len(want)-10]); corr >= 0.85 {
+		t.Fatalf("10 trailing blocks clipped should fail, got corr=%.3f", corr)
+	}
 }
 
 // TestPromptReachesThePhone plays a prompt of a sound pack through the
@@ -160,7 +214,7 @@ func TestPromptReachesThePhone(t *testing.T) {
 		}
 		want := expected(enc, tc.codec)
 		corr, at := bestMatch(want, envelope(got))
-		t.Logf("%s (%s): the received envelope matches the file's with %.3f from block %d of %d", tc.device, tc.codec, corr, at, len(got))
+		t.Logf("%s (%s): the received envelope matches the file's with %.3f at offset %d of %d", tc.device, tc.codec, corr, at, len(got))
 		if corr < 0.85 {
 			t.Errorf("%s (%s): what the phone heard does not follow the prompt (correlation %.3f)", tc.device, tc.codec, corr)
 		}

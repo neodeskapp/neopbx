@@ -10,6 +10,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/admintoken"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/allowfrom"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/session"
@@ -23,6 +24,8 @@ type Principal struct {
 	Account Account
 	// Session is the browser session, nil for an API token.
 	Session *session.Session
+	// App is the native install session.
+	App *appsession.Session
 	// Token is the API token, nil for a session.
 	Token *admintoken.Token
 	// Impersonator is the admin behind "sign in as", nil otherwise.
@@ -64,6 +67,9 @@ func Actor(r *http.Request) auditlog.Actor {
 	if p.Token != nil {
 		a.Via = auditlog.ViaToken
 	}
+	if p.App != nil {
+		a.Via = auditlog.ViaApp
+	}
 	if p.Impersonator != nil {
 		a.ImpersonatorID, a.ImpersonatorName = p.Impersonator.ID, p.Impersonator.Username
 	}
@@ -93,6 +99,22 @@ func bearer(r *http.Request) string {
 func (s *Service) Identify(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
+		if token, app := appsession.AccessToken(r); app {
+			p, err := s.appPrincipal(r, token, kit.Secure(r), kit.Host(r))
+			if errors.Is(err, appsession.ErrInvalid) {
+				w.Header().Set("WWW-Authenticate", `DPoP realm="NeoPBX", error="invalid_token"`)
+				kit.FailCode(w, r, http.StatusUnauthorized, kit.T(r, "api_errors.token_invalid", nil), "token_invalid")
+				return
+			}
+			if err != nil {
+				logging.Logf("authn", "ERROR: check an app session: %v", err)
+				kit.FailCode(w, r, http.StatusServiceUnavailable, kit.T(r, "api_errors.internal", nil), "internal")
+				return
+			}
+			s.identify(r, p)
+			next.ServeHTTP(w, r.WithContext(WithPrincipal(ctx, p)))
+			return
+		}
 		if tok := bearer(r); tok != "" && admintoken.LooksLikeToken(tok) {
 			t, err := s.tokens.Verify(ctx, tok, kit.ClientIP(r))
 			if err != nil {
@@ -323,6 +345,9 @@ func (s *Service) CSRFBinding(r *http.Request) string {
 // list, the session, the account's status, a second factor to enrol
 // first). It is "" when any of them refuses.
 func (s *Service) SocketSubject(r *http.Request) string {
+	if _, app := appsession.AccessToken(r); app {
+		return ""
+	}
 	cs, _, ok := s.OpenConsoleSocket(r)
 	if !ok {
 		return ""
@@ -339,7 +364,7 @@ func (s *Service) SessionOnly(next http.Handler) http.Handler {
 			kit.SignInRequired(w, r)
 			return
 		}
-		if p.Token != nil {
+		if p.Session == nil {
 			kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.token_not_allowed", nil), "token_not_allowed")
 			return
 		}
@@ -362,6 +387,9 @@ func (s *Service) SessionSteppedUp(r *http.Request) bool {
 	p := From(r)
 	if p == nil {
 		return false
+	}
+	if p.App != nil {
+		return !p.App.StepUpAt.IsZero() && s.now().Sub(p.App.StepUpAt.Time) <= StepUpWindow
 	}
 	if p.Session == nil {
 		return p.Token != nil
@@ -390,7 +418,11 @@ func (s *Service) RequireStepUp(next http.Handler) http.Handler {
 func (s *Service) StepUpForSessions(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := From(r)
-		if p != nil && p.Token != nil && p.Impersonator == nil {
+		if p != nil && p.Impersonator == nil && (p.Token != nil || p.App != nil) {
+			if !s.SessionSteppedUp(r) {
+				kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.step_up_required", nil), "step_up_required")
+				return
+			}
 			next.ServeHTTP(w, r)
 			return
 		}

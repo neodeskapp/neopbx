@@ -209,6 +209,12 @@ func TestOwnDevicesAreTheirClients(t *testing.T) {
 			desk, _, err = f.s.CreateDevice(f.ctx, tx, Device{ExtensionID: ext, Name: "Desk phone", Kind: DeviceDeskPhone, Enabled: true})
 			return err
 		})
+		if ValidClientID("app_0123456789abcdef0123456789abcdef") {
+			t.Fatal("ValidClientID accepted reserved app_ prefix")
+		}
+		if _, err := f.s.IssueWebCredential(f.ctx, clara, Client{ID: "app_0123456789abcdef0123456789abcdef", Kind: ClientWeb, Name: "Spoof"}, 10, nil); !errors.Is(err, ErrNotYourWebDevice) {
+			t.Fatalf("IssueWebCredential with app_ client_id: %v", err)
+		}
 		c, err := f.s.IssueWebCredential(f.ctx, clara, Client{ID: "browser-000000001", Kind: ClientWeb, Name: "Chrome on Linux"}, 10, nil)
 		if err != nil {
 			t.Fatal(err)

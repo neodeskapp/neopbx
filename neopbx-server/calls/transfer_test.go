@@ -287,8 +287,7 @@ func TestMergeMakesAConferenceOfThree(t *testing.T) {
 func TestInboundCallTransferredToAnOutsideNumber(t *testing.T) {
 	t.Parallel()
 	pbx := calls.Start(t, outsideSetup(nil))
-	ctx := pbx.Context()
-	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
+	ctx := pbx.WaitRegistered()
 	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
 	must(t, err)
 	out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))

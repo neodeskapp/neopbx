@@ -192,6 +192,13 @@ func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		if d.AppSessionID() != "" {
+			if err := auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "app_session.removed",
+				TargetType: "app_session", TargetID: d.AppSessionID(), DepartmentID: d.DepartmentID,
+				Details: map[string]any{"reason": "device_removed"}}); err != nil {
+				return err
+			}
+		}
 		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "device.removed", TargetType: "device",
 			TargetID: routeutil.IDText(id), DepartmentID: d.DepartmentID, Details: map[string]any{"name": d.Name, "client_kind": d.ClientKind}})
 	})
