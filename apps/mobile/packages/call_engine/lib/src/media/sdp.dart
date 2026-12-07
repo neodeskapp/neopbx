@@ -141,7 +141,11 @@ bool _seenAnyMedia(List<String> lines, String target) {
 /// Returns true when the remote SDP puts the audio stream on hold.
 bool isRemoteHoldSdp(String sdp) {
   final dir = readAudioDirection(sdp);
-  return dir == SdpDirection.sendonly || dir == SdpDirection.inactive;
+  if (dir == SdpDirection.sendonly || dir == SdpDirection.inactive) {
+    return true;
+  }
+  // Legacy RFC 2543 hold uses connection address 0.0.0.0.
+  return RegExp(r'^c=IN IP4 0\.0\.0\.0\r?$', multiLine: true).hasMatch(sdp);
 }
 
 /// Sets or replaces the direction attribute in the `m=audio` section of [sdp].

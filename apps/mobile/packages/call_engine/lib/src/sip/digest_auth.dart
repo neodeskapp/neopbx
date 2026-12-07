@@ -108,6 +108,7 @@ class DigestAuth {
     required String method,
     required String uri,
     String? cnonceOverride,
+    String? ncOverride,
   }) {
     final hash = _selectHash(challenge.algorithm);
     final ha1 = _hexHash(hash, '$username:${challenge.realm}:$password');
@@ -119,8 +120,12 @@ class DigestAuth {
     String? cnonce;
 
     if (selectedQop != null) {
-      _nc++;
-      ncHex = _nc.toRadixString(16).padLeft(8, '0');
+      if (ncOverride != null) {
+        ncHex = ncOverride;
+      } else {
+        _nc++;
+        ncHex = _nc.toRadixString(16).padLeft(8, '0');
+      }
       cnonce = cnonceOverride ?? _randomHex(16);
       response = _hexHash(
         hash,

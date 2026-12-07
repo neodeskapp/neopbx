@@ -333,8 +333,10 @@ class SipClient implements SipUserAgent {
 
   Future<void> _closeCurrentSocket(int code, String reason) async {
     _cancelSocketTimers();
-    await _messageSub?.cancel();
-    _messageSub = null;
+    if (_messageSub != null) {
+      unawaited(_messageSub!.cancel());
+      _messageSub = null;
+    }
     final socket = _socket;
     _socket = null;
     if (socket != null) {

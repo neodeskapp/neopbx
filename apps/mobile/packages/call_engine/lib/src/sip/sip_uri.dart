@@ -321,13 +321,15 @@ class SipNameAddr {
   String toString() => format();
 }
 
-/// Checks whether a SIP `Reason` header indicates another device answered (`cause=200`).
+/// Checks whether a SIP `Reason` header indicates another device answered (`SIP;cause=200`).
 bool isAnsweredElsewhereReason(String? reasonHeader) {
   if (reasonHeader == null || reasonHeader.isEmpty) {
     return false;
   }
-  return RegExp(r'\bcause\s*=\s*200\b', caseSensitive: false)
-      .hasMatch(reasonHeader);
+  return RegExp(
+    r'(?:^|,)\s*sip\s*;[^,]*\bcause\s*=\s*200\b',
+    caseSensitive: false,
+  ).hasMatch(reasonHeader);
 }
 
 String _unquote(String value) {

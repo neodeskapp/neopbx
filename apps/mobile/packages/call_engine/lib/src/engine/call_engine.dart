@@ -213,10 +213,14 @@ class CallEngine {
       return;
     }
     _started = false;
-    await _connectivitySub?.cancel();
-    _connectivitySub = null;
-    await _routeSub?.cancel();
-    _routeSub = null;
+    if (_connectivitySub != null) {
+      unawaited(_connectivitySub!.cancel());
+      _connectivitySub = null;
+    }
+    if (_routeSub != null) {
+      unawaited(_routeSub!.cancel());
+      _routeSub = null;
+    }
     await _teardown(endLiveCalls: true);
     _setRegistration(RegistrationState.off, clearError: true);
   }
@@ -318,8 +322,8 @@ class CallEngine {
     try {
       mic = await _ensureMicrophone();
     } on CallEngineException {
-      unawaited(call.session.hangup(rejectStatusCode: 480));
       await _finishCall(call, CallEndReason.microphoneError);
+      unawaited(call.session.hangup(rejectStatusCode: 480));
       rethrow;
     }
 
@@ -349,8 +353,8 @@ class CallEngine {
       _emit();
       await call.session.answer(answerSdp);
     } catch (e) {
-      unawaited(call.session.hangup(rejectStatusCode: 500));
       await _finishCall(call, CallEndReason.failed, sipStatusCode: 500);
+      unawaited(call.session.hangup(rejectStatusCode: 500));
       rethrow;
     }
   }
@@ -362,8 +366,8 @@ class CallEngine {
     if (call.state != CallState.ringingIn) {
       return;
     }
-    await call.session.hangup(rejectStatusCode: 603, rejectReason: 'Decline');
     await _finishCall(call, CallEndReason.declined, sipStatusCode: 603);
+    await call.session.hangup(rejectStatusCode: 603, rejectReason: 'Decline');
   }
 
   /// Cancels a dialling/ringing outgoing call, declines an incoming call, or hangs up.
@@ -955,8 +959,8 @@ class CallEngine {
       if (call.isEnded) {
         return;
       }
-      unawaited(call.session.hangup());
       unawaited(_finishCall(call, CallEndReason.lostNetwork));
+      unawaited(call.session.hangup());
     });
     _emit();
   }
@@ -984,8 +988,8 @@ class CallEngine {
           _registration == RegistrationState.registered) {
         call.iceRestartAttempts++;
         if (call.iceRestartAttempts > _config.maxIceRestartAttempts) {
-          unawaited(call.session.hangup());
           await _finishCall(call, CallEndReason.lostNetwork);
+          unawaited(call.session.hangup());
           return;
         }
         try {
@@ -1014,29 +1018,29 @@ class CallEngine {
               e.statusCode != 408 &&
               e.statusCode != 491 &&
               e.statusCode != 503) {
-            unawaited(call.session.hangup());
             await _finishCall(
               call,
               CallEndReason.lostNetwork,
               sipStatusCode: e.statusCode,
               sipReasonPhrase: e.reasonPhrase,
             );
+            unawaited(call.session.hangup());
             return;
           }
           if (call.iceRestartAttempts >= _config.maxIceRestartAttempts) {
-            unawaited(call.session.hangup());
             await _finishCall(
               call,
               CallEndReason.lostNetwork,
               sipStatusCode: e.statusCode == 0 ? null : e.statusCode,
               sipReasonPhrase: e.reasonPhrase.isEmpty ? null : e.reasonPhrase,
             );
+            unawaited(call.session.hangup());
             return;
           }
         } catch (_) {
           if (call.iceRestartAttempts >= _config.maxIceRestartAttempts) {
-            unawaited(call.session.hangup());
             await _finishCall(call, CallEndReason.lostNetwork);
+            unawaited(call.session.hangup());
             return;
           }
         }
@@ -1187,8 +1191,8 @@ class CallEngine {
         await pc.attachLocalTrack(mic);
       }
     } on CallEngineException {
-      unawaited(call.session.hangup());
       await _finishCall(call, CallEndReason.microphoneError);
+      unawaited(call.session.hangup());
       return;
     }
 
@@ -1266,8 +1270,8 @@ class CallEngine {
         continue;
       }
       leg.transferredOk = true;
-      unawaited(leg.session.hangup());
       await _finishCall(leg, CallEndReason.transferred);
+      unawaited(leg.session.hangup());
     }
   }
 
@@ -1583,8 +1587,10 @@ class _ManagedCall {
   }
 
   Future<void> closePeerConnection() async {
-    await _iceSub?.cancel();
-    _iceSub = null;
+    if (_iceSub != null) {
+      unawaited(_iceSub!.cancel());
+      _iceSub = null;
+    }
     final pc = peerConnection;
     peerConnection = null;
     if (pc != null) {
