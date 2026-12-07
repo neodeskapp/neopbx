@@ -47,6 +47,8 @@ func TestSeesByPermissionDepartmentOrOwnExtension(t *testing.T) {
 		{"member department match", live.Audience{Permission: "presence.view", Department: 8, MemberDepartments: []int64{7}}, "", true},
 		{"member department mismatch", live.Audience{Permission: "presence.view", Department: 8, MemberDepartments: []int64{8}}, "", false},
 		{"published department", live.Audience{Permission: "presence.view", Department: 8, PublishedDepartment: true}, "", true},
+		{"excluded self account", live.Audience{PublishedDepartment: true, MemberDepartments: []int64{7}, Accounts: []int64{42}, ExcludeAccount: 42}, "", false},
+		{"empty audience with exclude is not broadcast", live.Audience{ExcludeAccount: 9}, "", false},
 	}
 	for _, c := range cases {
 		if got := Sees(c.a, g, c.ext); got != c.want {

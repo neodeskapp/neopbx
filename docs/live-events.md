@@ -77,7 +77,7 @@ is about.
 | `conference.changed` | `room` | `conference.view` in the room's department, and the people of its moderator extensions |
 | `hotdesk.changed` | `desk` | `device.view` in the phone's department, and the person logged in |
 | `chat.message`, `chat.conversation`, `chat.read`, `chat.typing` | `chat` | the conversation's readers (members, candidates or assignee, plus `chat.edit` supervisors for external conversations) ([chat.md](chat.md#live-events-and-notifications)) |
-| `chat.online` | `chat` | accounts that may see the person in `GET /api/chat/people` (own departments, `presence.view`, or published departments outside multi-company mode) or share a direct/group conversation within the same company (or with a host system role) |
+| `chat.online` | `chat` | other accounts that may see the person in `GET /api/chat/people` (own departments, `presence.view`, or published departments outside multi-company mode) or share a direct/group conversation within the same company (or with a host system role) |
 | `voicemail.message_created`, `voicemail.message_updated`, `voicemail.message_deleted`, `voicemail.box_updated` | `voicemail` | the box's owner extension, the member extensions of a shared box, and `voicemail.view` or `voicemail.edit` in the box's department |
 | `calls.missed_seen` | `missed_calls` | only the signed-in account whose missed calls were marked seen |
 | `app_enrolment.redeemed` | `enrolment` | the account whose setup code was redeemed (own sockets only, not while an admin is signed in as that account) |
@@ -197,7 +197,7 @@ Sent when an account's count of active non-restricted `/ws/console-events` socke
 {"type": "chat.online", "at": "…", "chat": {"account_id": "7", "online": true}}
 ```
 
-Delivered only to accounts that may see the person in `GET /api/chat/people` or share a direct or group conversation with them.
+Delivered only to other accounts that may see the person in `GET /api/chat/people` or share a direct or group conversation with them within the same company (or with a host system role).
 
 ### slot, room and desk
 

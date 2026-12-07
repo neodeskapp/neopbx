@@ -147,6 +147,9 @@ type Audience struct {
 	PublishedDepartment bool
 	Extensions          []string
 	Accounts            []int64
+	// ExcludeAccount skips sockets of this account (for events such as
+	// chat.online that notify colleagues rather than the account itself).
+	ExcludeAccount int64
 	// OwnOnly excludes sockets where an admin is viewing the account via
 	// "sign in as".
 	OwnOnly bool

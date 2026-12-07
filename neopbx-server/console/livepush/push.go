@@ -143,10 +143,13 @@ func Sees(a live.Audience, g *access.Grants, extension string) bool {
 	if g == nil {
 		return false
 	}
+	if a.ExcludeAccount != 0 && g.AccountID == a.ExcludeAccount {
+		return false
+	}
 	if g.Restricted {
 		return a.Permission == "" && len(a.Permissions) == 0 &&
 			len(a.MemberDepartments) == 0 && !a.PublishedDepartment &&
-			len(a.Accounts) == 0 && len(a.Extensions) == 0
+			len(a.Accounts) == 0 && len(a.Extensions) == 0 && a.ExcludeAccount == 0
 	}
 	if slices.Contains(a.Accounts, g.AccountID) {
 		return true
@@ -155,7 +158,7 @@ func Sees(a live.Audience, g *access.Grants, extension string) bool {
 		return true
 	}
 	if a.Permission == "" && len(a.Permissions) == 0 && len(a.MemberDepartments) == 0 && !a.PublishedDepartment {
-		return len(a.Accounts) == 0 && len(a.Extensions) == 0
+		return len(a.Accounts) == 0 && len(a.Extensions) == 0 && a.ExcludeAccount == 0
 	}
 	if a.PublishedDepartment {
 		return true

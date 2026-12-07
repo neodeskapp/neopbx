@@ -365,11 +365,11 @@ func chatOnlineAudiences(ctx context.Context, db *store.DB, accountIDs []int64) 
 	pRows, err := db.Query(ctx,
 		`SELECT DISTINCT m1.account_id, m2.account_id
 		FROM chat_members m1
-		JOIN chat_members m2 ON m2.conversation_id = m1.conversation_id
+		JOIN chat_members m2 ON m2.conversation_id = m1.conversation_id AND m2.account_id <> m1.account_id
 		JOIN accounts a1 ON a1.id = m1.account_id
 		JOIN accounts a2 ON a2.id = m2.account_id
 		WHERE m1.account_id IN (`+ph+`)
-		  AND (? = 0 OR m1.account_id = m2.account_id OR a1.system_role <> '' OR a2.system_role <> ''
+		  AND (? = 0 OR a1.system_role <> '' OR a2.system_role <> ''
 		       OR EXISTS (
 		           SELECT 1 FROM memberships pm1
 		           JOIN memberships pm2 ON pm2.department_id = pm1.department_id
@@ -395,11 +395,10 @@ func chatOnlineAudiences(ctx context.Context, db *store.DB, accountIDs []int64) 
 
 	out := make(map[int64]live.Audience, len(accountIDs))
 	for _, id := range accountIDs {
-		accounts := peersByAccount[id]
-		if !slices.Contains(accounts, id) {
-			accounts = append(accounts, id)
+		aud := live.Audience{
+			Accounts:       peersByAccount[id],
+			ExcludeAccount: id,
 		}
-		aud := live.Audience{Accounts: accounts}
 		depts := deptsByAccount[id]
 		if len(depts) > 0 {
 			aud.Permission = "presence.view"
