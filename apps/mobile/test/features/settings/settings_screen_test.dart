@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/generated/neopbx_api.g.dart' show AppSession;
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/licences.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
@@ -289,6 +290,93 @@ void main() {
     await tester.tap(find.text('Funnel Display (variable)'));
     await tester.pumpAndSettle();
     expect(find.textContaining('SIL OPEN FONT LICENSE'), findsOneWidget);
+  });
+
+  testWidgets('sessions screen lists app and browser sessions, marks this phone, and allows ending this phone', (
+    tester,
+  ) async {
+    final securityRepo = FakeAccountSecurityRepository(
+      initial: FakeAccountSecurityRepository.defaultSnapshot(
+        currentAppSessionId: 'app-this',
+        appSessions: const [
+          AppSession(
+            id: 'app-this',
+            name: 'NeoPBX on Pixel 9',
+            kind: 'mobile',
+            createdAt: '2026-12-01T08:00:00.000Z',
+            lastUsedAt: '2026-12-07T09:15:00.000Z',
+            expiresAt: '2027-03-01T08:00:00.000Z',
+          ),
+          AppSession(
+            id: 'app-desktop',
+            name: 'NeoPBX on ThinkPad',
+            kind: 'desktop',
+            createdAt: '2026-12-02T10:00:00.000Z',
+            lastUsedAt: '2026-12-06T17:40:00.000Z',
+            expiresAt: '2027-03-02T10:00:00.000Z',
+          ),
+        ],
+      ),
+    );
+    final container = await pumpApp(tester, accountSecurityRepository: securityRepo);
+
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Sessions and devices'), 250);
+    await tester.tap(find.text('Sessions and devices'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('App sessions'), findsOneWidget);
+    expect(find.text('Browser sessions'), findsOneWidget);
+    expect(find.text('NeoPBX on Pixel 9'), findsOneWidget);
+    expect(find.text('NeoPBX on ThinkPad'), findsOneWidget);
+    expect(find.textContaining('This phone'), findsOneWidget);
+    expect(find.text('Firefox on Linux'), findsOneWidget);
+
+    // End another app session.
+    await tester.tap(find.byKey(const ValueKey('end-app-session-app-desktop')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('End').last);
+    await tester.pumpAndSettle();
+    expect(securityRepo.endedAppSessionIds, ['app-desktop']);
+    expect(find.text('NeoPBX on ThinkPad'), findsNothing);
+
+    // End this phone's own app session: confirms and signs out locally.
+    await tester.tap(find.byKey(const ValueKey('end-app-session-app-this')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('signs this phone out'), findsOneWidget);
+    await tester.tap(find.text('End').last);
+    await tester.pumpAndSettle();
+    expect(securityRepo.endedAppSessionIds, ['app-desktop', 'app-this']);
+    expect(container.read(phoneSystemsProvider).value!.active!.signedIn, isFalse);
+  });
+
+  testWidgets('sessions screen shows plain note when server restricts browser sessions to web console', (tester) async {
+    final securityRepo = FakeAccountSecurityRepository(
+      initial: FakeAccountSecurityRepository.defaultSnapshot(
+        currentAppSessionId: 'app-this',
+        browserSessionsUnavailable: true,
+        appSessions: const [
+          AppSession(
+            id: 'app-this',
+            name: 'NeoPBX on Pixel 9',
+            kind: 'mobile',
+            createdAt: '2026-12-01T08:00:00.000Z',
+            lastUsedAt: '2026-12-07T09:15:00.000Z',
+            expiresAt: '2027-03-01T08:00:00.000Z',
+          ),
+        ],
+      ),
+    );
+    await pumpApp(tester, accountSecurityRepository: securityRepo);
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Sessions and devices'), 250);
+    await tester.tap(find.text('Sessions and devices'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('NeoPBX on Pixel 9'), findsOneWidget);
+    expect(find.textContaining('web console'), findsOneWidget);
   });
 
   testWidgets('settings works on tablet two columns, Arabic RTL and 200% text scale', (tester) async {

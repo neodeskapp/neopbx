@@ -1561,6 +1561,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get save => '保存';
 
   @override
+  String get sessionsAppHeading => 'アプリのセッション';
+
+  @override
+  String get sessionsBrowserHeading => 'ブラウザーのセッション';
+
+  @override
+  String get sessionsBrowserWebOnly => 'ブラウザーのセッションはウェブコンソールでのみ確認・終了できます。';
+
+  @override
   String get sessionsEmpty => 'セッションはありません。';
 
   @override
@@ -1568,6 +1577,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'セッションを終了できませんでした。';
+
+  @override
+  String get sessionsEndThisPhone => 'この端末はこの電話システムからサインアウトされます。あとでもう一度サインインできます。';
 
   @override
   String sessionsLastSeen(String time) {

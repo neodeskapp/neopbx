@@ -2929,6 +2929,24 @@ abstract class AppLocalizations {
   /// **'Save'**
   String get save;
 
+  /// Product key app_sign_in.sessions
+  ///
+  /// In en, this message translates to:
+  /// **'App sessions'**
+  String get sessionsAppHeading;
+
+  /// Product key mobile.settings.sessions_browser_heading
+  ///
+  /// In en, this message translates to:
+  /// **'Browser sessions'**
+  String get sessionsBrowserHeading;
+
+  /// Product key mobile.settings.sessions_browser_web_only
+  ///
+  /// In en, this message translates to:
+  /// **'Browser sessions can only be viewed and ended in the web console.'**
+  String get sessionsBrowserWebOnly;
+
   /// Product key sessions.empty
   ///
   /// In en, this message translates to:
@@ -2946,6 +2964,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not end the session.'**
   String get sessionsEndFailed;
+
+  /// Product key mobile.settings.sessions_end_this_phone
+  ///
+  /// In en, this message translates to:
+  /// **'This signs this phone out of this phone system. You can sign in again later.'**
+  String get sessionsEndThisPhone;
 
   /// Product key sessions.last_seen
   ///

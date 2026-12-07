@@ -1573,6 +1573,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get save => 'Kaydet';
 
   @override
+  String get sessionsAppHeading => 'Uygulama oturumları';
+
+  @override
+  String get sessionsBrowserHeading => 'Tarayıcı oturumları';
+
+  @override
+  String get sessionsBrowserWebOnly =>
+      'Tarayıcı oturumları yalnızca web konsolunda görüntülenebilir ve sonlandırılabilir.';
+
+  @override
   String get sessionsEmpty => 'Oturum yok.';
 
   @override
@@ -1580,6 +1590,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Oturum sonlandırılamadı.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Bu işlem bu telefonu bu telefon sisteminden çıkarır. Daha sonra tekrar oturum açabilirsin.';
 
   @override
   String sessionsLastSeen(String time) {

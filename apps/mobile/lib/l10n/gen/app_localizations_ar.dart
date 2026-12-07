@@ -1568,6 +1568,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get save => 'حفظ';
 
   @override
+  String get sessionsAppHeading => 'جلسات التطبيق';
+
+  @override
+  String get sessionsBrowserHeading => 'جلسات المتصفح';
+
+  @override
+  String get sessionsBrowserWebOnly => 'لا يمكن عرض جلسات المتصفح أو إنهاؤها إلا في وحدة التحكم على الويب.';
+
+  @override
   String get sessionsEmpty => 'لا توجد جلسات.';
 
   @override
@@ -1575,6 +1584,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'تعذّر إنهاء الجلسة.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'سيُخرج هذا الإجراء هذا الهاتف من نظام الهاتف هذا. يمكنك تسجيل الدخول مجددًا لاحقًا.';
 
   @override
   String sessionsLastSeen(String time) {

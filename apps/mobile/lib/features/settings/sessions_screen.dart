@@ -8,8 +8,9 @@ import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import 'account_security_repository.dart';
 
-/// Shows the person's active signed-in sessions and registered devices as far
-/// as the server's routes expose them.
+/// Shows the person's active app sessions, browser sessions, and registered
+/// devices as the server lists them, marking this phone and allowing each
+/// session (including this phone's) to be ended.
 class SessionsScreen extends ConsumerStatefulWidget {
   const SessionsScreen({super.key});
 
@@ -20,6 +21,53 @@ class SessionsScreen extends ConsumerStatefulWidget {
 class _SessionsScreenState extends ConsumerState<SessionsScreen> {
   String? _actionError;
   bool _busy = false;
+
+  Future<void> _endAppSession(AppSession session, {required bool isCurrent}) async {
+    final l10n = context.l10n;
+    final bodyText = isCurrent ? '${session.name}\n\n${l10n.sessionsEndThisPhone}' : session.name;
+    final yes = await showNeoSheet<bool>(
+      context: context,
+      builder: (context, bottom) => NeoSheet(
+        title: l10n.sessionsEnd,
+        bottom: bottom,
+        body: Text(bodyText, style: NeoText.body.copyWith(color: context.neo.ink)),
+        actions: [
+          NeoButton(label: l10n.cancel, height: bottom ? 48 : 44, onPressed: () => Navigator.of(context).pop(false)),
+          NeoButton(
+            label: l10n.sessionsEnd,
+            kind: NeoButtonKind.primary,
+            height: bottom ? 48 : 44,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      ),
+    );
+    if (!(yes ?? false) || !mounted) return;
+    setState(() {
+      _busy = true;
+      _actionError = null;
+    });
+    try {
+      final signedOutThisPhone = await ref.read(sessionsAndDevicesProvider.notifier).endAppSession(session.id);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (signedOutThisPhone && context.mounted) {
+        context.pop();
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _actionError = e.message.isNotEmpty ? e.message : l10n.sessionsEndFailed;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _actionError = l10n.sessionsEndFailed;
+      });
+    }
+  }
 
   Future<void> _endSession(Session session) async {
     final l10n = context.l10n;
@@ -90,7 +138,9 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     });
     try {
       await ref.read(sessionsAndDevicesProvider.notifier).signOutEverywhere();
-      if (mounted) setState(() => _busy = false);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (context.mounted) context.pop();
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -143,17 +193,54 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
             ),
           ),
           data: (snapshot) {
+            final hasAppSection = snapshot.appSessions.isNotEmpty || snapshot.currentAppSessionId != null;
+            final anySessions = snapshot.appSessions.isNotEmpty || snapshot.sessions.isNotEmpty;
             final sessionsCol = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                GroupLabel(l10n.sessionsTitle),
-                Text(l10n.sessionsOwnNote, style: NeoText.body.copyWith(color: c.ink2)),
-                const SizedBox(height: NeoSpace.s2),
-                if (_actionError != null) ...[
-                  NoticeBox(icon: NeoIcons.problem, text: _actionError!),
-                  const SizedBox(height: NeoSpace.s3),
+                if (hasAppSection) ...[
+                  GroupLabel(l10n.sessionsAppHeading),
+                  Text(l10n.sessionsOwnNote, style: NeoText.body.copyWith(color: c.ink2)),
+                  const SizedBox(height: NeoSpace.s2),
+                  if (_actionError != null) ...[
+                    NoticeBox(icon: NeoIcons.problem, text: _actionError!),
+                    const SizedBox(height: NeoSpace.s3),
+                  ],
+                  if (snapshot.appSessions.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: NeoSpace.s3),
+                      child: Text(l10n.sessionsEmpty, style: NeoText.body.copyWith(color: c.ink2)),
+                    )
+                  else ...[
+                    const Hairline(),
+                    for (final s in snapshot.appSessions)
+                      NeoRow(
+                        leading: Icon(s.kind == 'mobile' ? NeoIcons.mobile : NeoIcons.desktop),
+                        title: s.name,
+                        subtitle: _appSessionSubtitle(l10n, s, isCurrent: s.id == snapshot.currentAppSessionId),
+                        trailing: NeoTextButton(
+                          key: ValueKey('end-app-session-${s.id}'),
+                          label: l10n.sessionsEnd,
+                          onPressed: _busy
+                              ? null
+                              : () => _endAppSession(s, isCurrent: s.id == snapshot.currentAppSessionId),
+                        ),
+                      ),
+                  ],
+                  const SizedBox(height: NeoSpace.s4),
+                  GroupLabel(l10n.sessionsBrowserHeading),
+                ] else ...[
+                  GroupLabel(l10n.sessionsTitle),
+                  Text(l10n.sessionsOwnNote, style: NeoText.body.copyWith(color: c.ink2)),
+                  const SizedBox(height: NeoSpace.s2),
+                  if (_actionError != null) ...[
+                    NoticeBox(icon: NeoIcons.problem, text: _actionError!),
+                    const SizedBox(height: NeoSpace.s3),
+                  ],
                 ],
-                if (snapshot.sessions.isEmpty)
+                if (snapshot.browserSessionsUnavailable)
+                  NoticeBox(icon: NeoIcons.about, text: l10n.sessionsBrowserWebOnly)
+                else if (snapshot.sessions.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: NeoSpace.s3),
                     child: Text(l10n.sessionsEmpty, style: NeoText.body.copyWith(color: c.ink2)),
@@ -165,10 +252,16 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                       leading: Icon(s.current ? NeoIcons.mobile : NeoIcons.desktop),
                       title: s.userAgent.isEmpty ? l10n.sessionsUnknownDevice : s.userAgent,
                       subtitle: _sessionSubtitle(l10n, s),
-                      trailing: s.current
+                      trailing: s.current && snapshot.currentAppSessionId == null
                           ? Text(l10n.settingsSessionsThisPhone, style: NeoText.caption.copyWith(color: c.ink2))
-                          : NeoTextButton(label: l10n.sessionsEnd, onPressed: _busy ? null : () => _endSession(s)),
+                          : NeoTextButton(
+                              key: ValueKey('end-browser-session-${s.id}'),
+                              label: l10n.sessionsEnd,
+                              onPressed: _busy ? null : () => _endSession(s),
+                            ),
                     ),
+                ],
+                if (anySessions)
                   Padding(
                     padding: const EdgeInsets.only(top: NeoSpace.s3),
                     child: Align(
@@ -180,7 +273,6 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                       ),
                     ),
                   ),
-                ],
               ],
             );
 
@@ -276,6 +368,15 @@ IconData _deviceIcon(String type) => switch (type) {
   'mobile' => NeoIcons.mobile,
   _ => NeoIcons.desktop,
 };
+
+String _appSessionSubtitle(AppLocalizations l10n, AppSession s, {required bool isCurrent}) {
+  final parts = <String>[
+    if (isCurrent) l10n.settingsSessionsThisPhone,
+    if (s.createdAt.isNotEmpty) l10n.sessionsStartedAt(_shortStamp(s.createdAt)),
+    if (s.lastUsedAt.isNotEmpty) l10n.sessionsLastSeen(_shortStamp(s.lastUsedAt)),
+  ];
+  return parts.join(', ');
+}
 
 String _sessionSubtitle(AppLocalizations l10n, Session s) {
   final parts = <String>[

@@ -1572,6 +1572,15 @@ class AppLocalizationsCs extends AppLocalizations {
   String get save => 'Uložit';
 
   @override
+  String get sessionsAppHeading => 'Relace aplikací';
+
+  @override
+  String get sessionsBrowserHeading => 'Relace v prohlížeči';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Relace v prohlížeči lze zobrazit a ukončit jen ve webové konzoli.';
+
+  @override
   String get sessionsEmpty => 'Žádné relace.';
 
   @override
@@ -1579,6 +1588,10 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Relaci se nepodařilo ukončit.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Tím se tenhle telefon odhlásí od téhle ústředny. Později se můžeš přihlásit znovu.';
 
   @override
   String sessionsLastSeen(String time) {

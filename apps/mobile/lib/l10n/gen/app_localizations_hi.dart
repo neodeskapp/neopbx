@@ -1574,6 +1574,15 @@ class AppLocalizationsHi extends AppLocalizations {
   String get save => 'सहेजें';
 
   @override
+  String get sessionsAppHeading => 'ऐप सत्र';
+
+  @override
+  String get sessionsBrowserHeading => 'ब्राउज़र सत्र';
+
+  @override
+  String get sessionsBrowserWebOnly => 'ब्राउज़र सत्र केवल वेब कंसोल में देखे और समाप्त किए जा सकते हैं.';
+
+  @override
   String get sessionsEmpty => 'कोई सेशन नहीं।';
 
   @override
@@ -1581,6 +1590,10 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'सेशन खत्म नहीं हो सका।';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'इससे यह फ़ोन इस फ़ोन सिस्टम से साइन आउट हो जाएगा. आप बाद में फिर साइन इन कर सकते हैं.';
 
   @override
   String sessionsLastSeen(String time) {

@@ -1561,6 +1561,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get save => '저장';
 
   @override
+  String get sessionsAppHeading => '앱 세션';
+
+  @override
+  String get sessionsBrowserHeading => '브라우저 세션';
+
+  @override
+  String get sessionsBrowserWebOnly => '브라우저 세션은 웹 콘솔에서만 보고 종료할 수 있습니다.';
+
+  @override
   String get sessionsEmpty => '세션이 없습니다.';
 
   @override
@@ -1568,6 +1577,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => '세션을 종료하지 못했습니다.';
+
+  @override
+  String get sessionsEndThisPhone => '이 휴대폰이 이 전화 시스템에서 로그아웃됩니다. 나중에 다시 로그인할 수 있습니다.';
 
   @override
   String sessionsLastSeen(String time) {

@@ -1575,6 +1575,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get save => 'Lưu';
 
   @override
+  String get sessionsAppHeading => 'Phiên ứng dụng';
+
+  @override
+  String get sessionsBrowserHeading => 'Phiên trình duyệt';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Chỉ có thể xem và kết thúc phiên trình duyệt trong bảng điều khiển web.';
+
+  @override
   String get sessionsEmpty => 'Không có phiên.';
 
   @override
@@ -1582,6 +1591,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Không kết thúc được phiên.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Thao tác này sẽ đăng xuất điện thoại này khỏi hệ thống điện thoại này. Bạn có thể đăng nhập lại sau.';
 
   @override
   String sessionsLastSeen(String time) {

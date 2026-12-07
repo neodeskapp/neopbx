@@ -1569,6 +1569,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get save => 'บันทึก';
 
   @override
+  String get sessionsAppHeading => 'เซสชันของแอป';
+
+  @override
+  String get sessionsBrowserHeading => 'เซสชันเบราว์เซอร์';
+
+  @override
+  String get sessionsBrowserWebOnly => 'ดูและสิ้นสุดเซสชันเบราว์เซอร์ได้ในเว็บคอนโซลเท่านั้น';
+
+  @override
   String get sessionsEmpty => 'ไม่มีเซสชัน';
 
   @override
@@ -1576,6 +1585,10 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'สิ้นสุดเซสชันไม่ได้';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'การดำเนินการนี้จะออกจากระบบโทรศัพท์นี้บนโทรศัพท์เครื่องนี้ คุณสามารถเข้าสู่ระบบใหม่ภายหลังได้';
 
   @override
   String sessionsLastSeen(String time) {

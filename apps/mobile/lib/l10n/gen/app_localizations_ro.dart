@@ -1577,6 +1577,15 @@ class AppLocalizationsRo extends AppLocalizations {
   String get save => 'Salvează';
 
   @override
+  String get sessionsAppHeading => 'Sesiuni ale aplicațiilor';
+
+  @override
+  String get sessionsBrowserHeading => 'Sesiuni de browser';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Sesiunile de browser pot fi văzute și încheiate doar în consola web.';
+
+  @override
   String get sessionsEmpty => 'Nu există sesiuni.';
 
   @override
@@ -1584,6 +1593,10 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Sesiunea nu a putut fi încheiată.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Aceasta deconectează acest telefon de la această centrală. Te poți conecta din nou mai târziu.';
 
   @override
   String sessionsLastSeen(String time) {

@@ -1571,6 +1571,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get save => 'Save';
 
   @override
+  String get sessionsAppHeading => 'App sessions';
+
+  @override
+  String get sessionsBrowserHeading => 'Browser sessions';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Browser sessions can only be viewed and ended in the web console.';
+
+  @override
   String get sessionsEmpty => 'No sessions.';
 
   @override
@@ -1578,6 +1587,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Could not end the session.';
+
+  @override
+  String get sessionsEndThisPhone => 'This signs this phone out of this phone system. You can sign in again later.';
 
   @override
   String sessionsLastSeen(String time) {

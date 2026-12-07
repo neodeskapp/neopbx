@@ -1561,6 +1561,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get save => '保存';
 
   @override
+  String get sessionsAppHeading => '应用会话';
+
+  @override
+  String get sessionsBrowserHeading => '浏览器会话';
+
+  @override
+  String get sessionsBrowserWebOnly => '浏览器会话只能在网页控制台中查看和结束。';
+
+  @override
   String get sessionsEmpty => '没有会话。';
 
   @override
@@ -1568,6 +1577,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => '无法结束会话。';
+
+  @override
+  String get sessionsEndThisPhone => '这会将此手机从此电话系统退出登录。你可以稍后重新登录。';
 
   @override
   String sessionsLastSeen(String time) {
@@ -4201,6 +4213,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get save => '儲存';
 
   @override
+  String get sessionsAppHeading => '應用程式工作階段';
+
+  @override
+  String get sessionsBrowserHeading => '瀏覽器工作階段';
+
+  @override
+  String get sessionsBrowserWebOnly => '瀏覽器工作階段只能在網頁主控台中檢視和結束。';
+
+  @override
   String get sessionsEmpty => '沒有會話。';
 
   @override
@@ -4208,6 +4229,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get sessionsEndFailed => '無法結束會話。';
+
+  @override
+  String get sessionsEndThisPhone => '這會將這支手機從這個電話系統登出。你可以稍後重新登入。';
 
   @override
   String sessionsLastSeen(String time) {

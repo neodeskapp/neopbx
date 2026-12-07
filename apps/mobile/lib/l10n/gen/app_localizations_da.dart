@@ -1572,6 +1572,15 @@ class AppLocalizationsDa extends AppLocalizations {
   String get save => 'Gem';
 
   @override
+  String get sessionsAppHeading => 'Appsessioner';
+
+  @override
+  String get sessionsBrowserHeading => 'Browsersessioner';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Browsersessioner kan kun ses og afsluttes i webkonsollen.';
+
+  @override
   String get sessionsEmpty => 'Ingen sessioner.';
 
   @override
@@ -1579,6 +1588,10 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Sessionen kunne ikke afsluttes.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Dette logger denne telefon ud af dette telefonsystem. Du kan logge ind igen senere.';
 
   @override
   String sessionsLastSeen(String time) {

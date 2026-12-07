@@ -1574,6 +1574,15 @@ class AppLocalizationsFi extends AppLocalizations {
   String get save => 'Tallenna';
 
   @override
+  String get sessionsAppHeading => 'Sovellusistunnot';
+
+  @override
+  String get sessionsBrowserHeading => 'Selainistunnot';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Selainistuntoja voi tarkastella ja lopettaa vain verkkokonsolissa.';
+
+  @override
   String get sessionsEmpty => 'Ei istuntoja.';
 
   @override
@@ -1581,6 +1590,10 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Istuntoa ei voitu lopettaa.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Tämä kirjaa tämän puhelimen ulos tästä puhelinjärjestelmästä. Voit kirjautua myöhemmin uudelleen.';
 
   @override
   String sessionsLastSeen(String time) {

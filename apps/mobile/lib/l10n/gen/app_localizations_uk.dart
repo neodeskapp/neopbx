@@ -1570,6 +1570,15 @@ class AppLocalizationsUk extends AppLocalizations {
   String get save => 'Зберегти';
 
   @override
+  String get sessionsAppHeading => 'Сеанси застосунків';
+
+  @override
+  String get sessionsBrowserHeading => 'Сесії браузера';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Сесії браузера можна переглядати та завершувати лише у вебконсолі.';
+
+  @override
   String get sessionsEmpty => 'Сеансів немає.';
 
   @override
@@ -1577,6 +1586,10 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Не вдалося завершити сеанс.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Це вийде з цієї телефонної системи на цьому телефоні. Ти зможеш увійти знову пізніше.';
 
   @override
   String sessionsLastSeen(String time) {

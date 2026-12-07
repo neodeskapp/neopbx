@@ -1575,6 +1575,15 @@ class AppLocalizationsHu extends AppLocalizations {
   String get save => 'Mentés';
 
   @override
+  String get sessionsAppHeading => 'Alkalmazás-munkamenetek';
+
+  @override
+  String get sessionsBrowserHeading => 'Böngészős munkamenetek';
+
+  @override
+  String get sessionsBrowserWebOnly => 'A böngészős munkamenetek csak a webes konzolon tekinthetők meg és zárhatók le.';
+
+  @override
   String get sessionsEmpty => 'Nincsenek munkamenetek.';
 
   @override
@@ -1582,6 +1591,10 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'A munkamenetet nem sikerült befejezni.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Ez kijelentkezteti ezt a telefont ebből a telefonrendszerből. Később újra bejelentkezhetsz.';
 
   @override
   String sessionsLastSeen(String time) {

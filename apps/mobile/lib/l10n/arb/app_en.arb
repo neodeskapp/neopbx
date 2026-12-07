@@ -2301,6 +2301,18 @@
   "@save": {
     "description": "Product key webcaller.contacts.save"
   },
+  "sessionsAppHeading": "App sessions",
+  "@sessionsAppHeading": {
+    "description": "Product key app_sign_in.sessions"
+  },
+  "sessionsBrowserHeading": "Browser sessions",
+  "@sessionsBrowserHeading": {
+    "description": "Product key mobile.settings.sessions_browser_heading"
+  },
+  "sessionsBrowserWebOnly": "Browser sessions can only be viewed and ended in the web console.",
+  "@sessionsBrowserWebOnly": {
+    "description": "Product key mobile.settings.sessions_browser_web_only"
+  },
   "sessionsEmpty": "No sessions.",
   "@sessionsEmpty": {
     "description": "Product key sessions.empty"
@@ -2312,6 +2324,10 @@
   "sessionsEndFailed": "Could not end the session.",
   "@sessionsEndFailed": {
     "description": "Product key sessions.end_failed"
+  },
+  "sessionsEndThisPhone": "This signs this phone out of this phone system. You can sign in again later.",
+  "@sessionsEndThisPhone": {
+    "description": "Product key mobile.settings.sessions_end_this_phone"
   },
   "sessionsLastSeen": "Last seen: {time}",
   "@sessionsLastSeen": {

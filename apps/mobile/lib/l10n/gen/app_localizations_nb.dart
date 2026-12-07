@@ -1572,6 +1572,15 @@ class AppLocalizationsNb extends AppLocalizations {
   String get save => 'Lagre';
 
   @override
+  String get sessionsAppHeading => 'Appøkter';
+
+  @override
+  String get sessionsBrowserHeading => 'Nettleserøkter';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Nettleserøkter kan bare vises og avsluttes i nettkonsollen.';
+
+  @override
   String get sessionsEmpty => 'Ingen økter.';
 
   @override
@@ -1579,6 +1588,10 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Kunne ikke avslutte økten.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Dette logger denne telefonen ut av dette telefonsystemet. Du kan logge inn igjen senere.';
 
   @override
   String sessionsLastSeen(String time) {

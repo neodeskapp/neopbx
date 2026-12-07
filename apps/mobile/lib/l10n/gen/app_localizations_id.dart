@@ -1574,6 +1574,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get save => 'Simpan';
 
   @override
+  String get sessionsAppHeading => 'Sesi aplikasi';
+
+  @override
+  String get sessionsBrowserHeading => 'Sesi browser';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Sesi browser hanya dapat dilihat dan diakhiri di konsol web.';
+
+  @override
   String get sessionsEmpty => 'Tidak ada sesi.';
 
   @override
@@ -1581,6 +1590,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Sesi tidak dapat diakhiri.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Ini akan mengeluarkan ponsel ini dari sistem telepon ini. Anda dapat masuk lagi nanti.';
 
   @override
   String sessionsLastSeen(String time) {

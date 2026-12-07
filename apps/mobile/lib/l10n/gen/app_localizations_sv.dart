@@ -1574,6 +1574,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String get save => 'Spara';
 
   @override
+  String get sessionsAppHeading => 'Appsessioner';
+
+  @override
+  String get sessionsBrowserHeading => 'Webbläsarsessioner';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Webbläsarsessioner kan bara ses och avslutas i webbkonsolen.';
+
+  @override
   String get sessionsEmpty => 'Inga sessioner.';
 
   @override
@@ -1581,6 +1590,10 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Sessionen kunde inte avslutas.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Detta loggar ut den här telefonen från det här telefonsystemet. Du kan logga in igen senare.';
 
   @override
   String sessionsLastSeen(String time) {

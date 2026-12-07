@@ -1576,6 +1576,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get save => 'Guardar';
 
   @override
+  String get sessionsAppHeading => 'Sesiones de aplicaciones';
+
+  @override
+  String get sessionsBrowserHeading => 'Sesiones del navegador';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Las sesiones del navegador solo se pueden ver y cerrar en la consola web.';
+
+  @override
   String get sessionsEmpty => 'No hay sesiones.';
 
   @override
@@ -1583,6 +1592,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'No se pudo cerrar la sesión.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Esto cierra la sesión de este teléfono en esta centralita. Puedes volver a iniciar sesión más tarde.';
 
   @override
   String sessionsLastSeen(String time) {

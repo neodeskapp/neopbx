@@ -24,6 +24,8 @@ class _LocalSecurityServer {
 
   final HttpServer _server;
   int myDevicesStatus = 200;
+  int browserSessionsStatus = 200;
+  int logoutEverywhereStatus = 200;
   int myDevicesCalls = 0;
   int legacyDevicesCalls = 0;
   final List<String> endedSessions = [];
@@ -41,13 +43,14 @@ class _LocalSecurityServer {
 
   ServerAddress get address => ServerAddress.parse('http://127.0.0.1:${_server.port}', allowPlainHttp: true).$1!;
 
-  ServerConnection connection() {
+  ServerConnection connection({String? appSessionId}) {
     final cookies = CookieJar({'neopbx.sid': 'x' * 64});
     final http = HttpClient();
     return ServerConnection(
       address: address,
       cookies: cookies,
       caller: HttpApiCaller(address: address, cookies: cookies, client: http),
+      appSessionId: appSessionId,
       openLive: () => WebSocket.connect('ws://127.0.0.1:${_server.port}/ws/console-events'),
     );
   }
@@ -71,7 +74,44 @@ class _LocalSecurityServer {
         });
         continue;
       }
+      if (req.method == 'GET' && path == '/api/me/app-sessions') {
+        _reply(req, 200, {
+          'success': true,
+          'data': {
+            'items': [
+              {
+                'id': 'app-this',
+                'name': 'NeoPBX on Pixel 9',
+                'kind': 'mobile',
+                'created_at': '2026-12-01T08:00:00.000Z',
+                'last_used_at': '2026-12-07T08:00:00.000Z',
+                'expires_at': '2027-03-01T08:00:00.000Z',
+              },
+              {
+                'id': 'app-laptop',
+                'name': 'NeoPBX on ThinkPad',
+                'kind': 'desktop',
+                'created_at': '2026-12-02T08:00:00.000Z',
+                'last_used_at': '2026-12-06T08:00:00.000Z',
+                'expires_at': '2027-03-02T08:00:00.000Z',
+              },
+            ],
+            'total': 2,
+            'limit': 100,
+            'offset': 0,
+          },
+        });
+        continue;
+      }
       if (req.method == 'GET' && path == '/api/me/sessions') {
+        if (browserSessionsStatus != 200) {
+          _reply(req, browserSessionsStatus, {
+            'success': false,
+            'code': 'token_not_allowed',
+            'error': 'Browser session required.',
+          });
+          continue;
+        }
         _reply(req, 200, {
           'success': true,
           'data': {
@@ -121,6 +161,14 @@ class _LocalSecurityServer {
       }
       if (req.method == 'POST' && path == '/api/auth/logout-everywhere') {
         logoutEverywhereCalls++;
+        if (logoutEverywhereStatus != 200) {
+          _reply(req, logoutEverywhereStatus, {
+            'success': false,
+            'code': 'token_not_allowed',
+            'error': 'Browser session required.',
+          });
+          continue;
+        }
         _reply(req, 200, {
           'success': true,
           'data': {'ended': 2},
@@ -298,6 +346,39 @@ void main() {
     expect(snapshot.devices, isEmpty);
     expect(snapshot.devicesPermissionDenied, isFalse);
     expect(server.myDevicesCalls, 1);
+  });
+
+  test('loads app sessions alongside browser sessions, handles 403 on browser routes, and ends app sessions', () async {
+    final server = await _LocalSecurityServer.start();
+    addTearDown(server.close);
+    final conn = server.connection(appSessionId: 'app-this');
+    final repo = ServerAccountSecurityRepository(
+      getActiveConnection: () async => conn,
+      getConnectionForSystem: (_) async => conn,
+    );
+
+    final both = await repo.loadSessionsAndDevices();
+    expect(both.appSessions.map((s) => s.id), ['app-this', 'app-laptop']);
+    expect(both.currentAppSessionId, 'app-this');
+    expect(both.sessions.map((s) => s.id), ['s1', 's2']);
+    expect(both.browserSessionsUnavailable, isFalse);
+
+    await repo.endAppSession('app-laptop');
+    expect(server.removedAppSessions, ['app-laptop']);
+
+    // Today's server returns 403 token_not_allowed for app sessions on /api/me/sessions
+    // and /api/auth/logout-everywhere: screen still loads app sessions and falls back cleanly.
+    server.browserSessionsStatus = 403;
+    server.logoutEverywhereStatus = 403;
+    server.removedAppSessions.clear();
+
+    final appOnly = await repo.loadSessionsAndDevices();
+    expect(appOnly.appSessions.map((s) => s.id), ['app-this', 'app-laptop']);
+    expect(appOnly.sessions, isEmpty);
+    expect(appOnly.browserSessionsUnavailable, isTrue);
+
+    await repo.signOutEverywhere();
+    expect(server.removedAppSessions, ['app-laptop', 'app-this'], reason: 'ends other app sessions before this phone');
   });
 
   test(
