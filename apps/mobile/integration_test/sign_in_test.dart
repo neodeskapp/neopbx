@@ -59,7 +59,6 @@ void main() {
     await waitFor(tester, find.byKey(const ValueKey('password')));
     await tester.enterText(find.byKey(const ValueKey('username')), username);
     await tester.enterText(find.byKey(const ValueKey('password')), password);
-    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     if (shotPrefix != null) await shot(tester, '$shotPrefix-password');
     await tester.tap(find.text('Sign in'));
