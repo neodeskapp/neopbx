@@ -796,6 +796,8 @@
     "redirect_not_set_up": "Bu yönlendirme hizmetinin hesabı ayarlanmamış. Hazırlama ayarlarına girin.",
     "refused_range_not_found": "Bu aralık yok.",
     "refused_range_taken": "Bu aralık zaten reddediliyor.",
+    "reply_body_invalid": "1 ile 500 karakter arasında bir yanıt yazın.",
+    "reply_unavailable": "Bu arayana mesaj gönderilemiyor.",
     "report_filter_invalid": "Raporun bir filtresi geçersiz: {param}.",
     "report_not_found": "Bu rapor yok ya da çalıştırma yetkin yok.",
     "report_schedule_invalid": "Raporun ne sıklıkla, hangi saatte ve hangi biçimde gideceğini kontrol et.",
@@ -975,6 +977,7 @@
     "voicemail_no_box": "Bu dahili hattın henüz posta kutusu yok.",
     "voicemail_no_extension": "Hesabının, telefonu çalabilecek bir dahili hattı yok.",
     "voicemail_no_phone": "Santral şu anda arama yapamıyor.",
+    "voicemail_off": "Sesli mesajınız kapalı.",
     "voicemail_pin_digits_invalid": "PIN yalnızca rakam içerebilir.",
     "voicemail_pin_length_invalid": "PIN çok kısa veya çok uzun.",
     "voicemail_pin_rules_invalid": "PIN kuralları aralığın dışında: 4 ile 12 rakam, 1 ile 20 deneme, 60 saniyeden bir güne kadar kilit.",
@@ -1650,6 +1653,9 @@
       "weak_loss": "Zayıf bağlantı: ağın ses kaybediyor",
       "you_called": "{number} numarasını aradın"
     },
+    "chat": {
+      "write": "Bir mesaj yazın"
+    },
     "close": "Kapat",
     "close_settings": "Ayarları kapat",
     "day": {
@@ -1673,7 +1679,19 @@
     },
     "done": "Tamam",
     "incoming": {
-      "declined": "Reddedildi"
+      "declined": "Reddedildi",
+      "replied": "Yanıt gönderildi.",
+      "reply": "Mesajla yanıtla",
+      "reply_custom_label": "Kendi yanıtınız",
+      "reply_group": "Yanıt",
+      "reply_placeholder": "Veya kendiniz yazın",
+      "reply_preset_1": "Birkaç dakika içinde sizi geri arayacağım.",
+      "reply_preset_2": "Başka bir görüşmedeyim. Lütfen mesaj bırakın.",
+      "reply_preset_3": "Bana sohbet mesajı gönderebilir misiniz?",
+      "reply_send": "Gönder ve reddet",
+      "reply_title": "{name} kişisine yanıt ver",
+      "send_voicemail": "Sesli mesaja gönder",
+      "sent_voicemail": "Sesli mesaja gönderildi."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1717,7 +1735,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "Kişilere ekle",
       "back": "Son aramalara dön",
+      "chat_failed": "Sohbet açılamadı.",
       "empty_text": "Cihazlarında yaptığın ve aldığın aramalar burada görünür.",
       "empty_title": "Henüz arama yok",
       "fact_call": "Arama",
@@ -1725,7 +1745,9 @@
       "fact_when": "Ne zaman",
       "filter": "Aramaları göster",
       "line_incoming": "Gelen, {number}",
+      "line_incoming_on": "{line} hattından gelen",
       "line_missed": "Cevapsız, {number}",
+      "line_missed_on": "{line} hattından cevapsız",
       "line_outgoing": "Giden, {number}",
       "no_extension_title": "Henüz dahili yok",
       "none_incoming": "Gelen arama yok.",
@@ -1769,7 +1791,9 @@
     "system": {
       "button": "Telefon sistemi: {name}",
       "detail": "{name}, dahili {number}",
-      "title": "Telefon sistemi"
+      "manage": "Telefon sistemlerini yönet",
+      "title": "Telefon sistemi",
+      "unread": "{count} okunmamış"
     },
     "tabs": {
       "chat": "Sohbet",
@@ -5893,7 +5917,8 @@
   },
   "own_devices": {
     "actions_for": "{name} için işlemler",
-    "connected": "Bağlı",
+    "detail_connected": "{kind}, bağlı",
+    "detail_not_connected": "{kind}, bağlı değil",
     "empty": "Senin için henüz bir cihaz kurulmadı.",
     "failed": "Cihazların yüklenemedi.",
     "kind_app": "Telefon uygulaması",
@@ -5905,11 +5930,11 @@
     "loading": "Cihazların yükleniyor…",
     "managed": "Bir yönetici kurdu",
     "name": "Ad",
-    "not_connected": "Bağlı değil",
     "remove": "Kaldır…",
     "remove_confirm": "Kaldır",
     "remove_failed": "Cihaz kaldırılamadı.",
     "remove_message": "Hemen çalmayı bırakır ve dahili numaranın oturumu kapatılır. Oradan yeniden ararsan yeni bir cihaz olarak geri gelir.",
+    "remove_this_message": "Yeniden bağlayana veya sayfayı yenileyene kadar bu tarayıcı aramalar için çalmayı durdurur.",
     "remove_title": "{name} kaldırılsın mı?",
     "removed": "{name} kaldırıldı.",
     "rename": "Yeniden adlandır…",
@@ -8825,6 +8850,7 @@
     "error": {
       "device_disabled": "Web telefonunuz kapalı. Bir yöneticiden açmasını isteyin.",
       "device_limit": "İzin verilen sayıda cihazı zaten kullanıyorsun. Ayarlardaki Cihazların bölümünden birini kaldır.",
+      "device_removed": "Bu cihaz kaldırıldı. Burada arama yapmak ve almak için yeniden bağlanın.",
       "microphone_denied": "Tarayıcı mikrofonu engelliyor. Site ayarlarından izin verin.",
       "microphone_unavailable": "Mikrofon bulunamadı veya başka bir program kullanıyor.",
       "network": "Sunucuya ulaşılamıyor.",
@@ -10155,7 +10181,6 @@
       "colleagues": "İş arkadaşları",
       "colleagues_failed": "İş arkadaşları yüklenemedi.",
       "company": "Şirket",
-      "company_book": "Şirket rehberi",
       "delete": "Sil",
       "delete_ask": "Sil…",
       "delete_failed": "Kişi silinemedi.",
@@ -10191,9 +10216,7 @@
       "more_than_shown": "İlk {count} kayıt gösteriliyor. Diğerlerini bulmak için ara.",
       "no_colleagues": "Henüz görebileceğin iş arkadaşı yok.",
       "no_match": "Aramayla eşleşen bir şey yok.",
-      "number_hint": "Numaraları çevirdiğin gibi yaz; ülke koduyla kaydedilir.",
       "personal": "Kişisel",
-      "personal_book": "Rehberin",
       "save": "Kaydet",
       "save_failed": "Kişi kaydedilemedi.",
       "saved": "{name} kaydedildi.",

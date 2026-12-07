@@ -796,6 +796,8 @@
     "redirect_not_set_up": "Tài khoản của dịch vụ chuyển hướng này chưa được thiết lập. Hãy nhập trong cài đặt cấp phát.",
     "refused_range_not_found": "Dải số này không tồn tại.",
     "refused_range_taken": "Dải số này đã bị từ chối.",
+    "reply_body_invalid": "Viết tin nhắn trả lời từ 1 đến 500 ký tự.",
+    "reply_unavailable": "Không thể gửi tin nhắn cho người gọi này.",
     "report_filter_invalid": "Một bộ lọc của báo cáo không hợp lệ: {param}.",
     "report_not_found": "Báo cáo này không tồn tại, hoặc bạn không được chạy nó.",
     "report_schedule_invalid": "Kiểm tra tần suất, giờ gửi và định dạng của báo cáo.",
@@ -975,6 +977,7 @@
     "voicemail_no_box": "Số nội bộ này chưa có hộp thư.",
     "voicemail_no_extension": "Tài khoản của bạn không có số nội bộ nào có điện thoại có thể đổ chuông.",
     "voicemail_no_phone": "Tổng đài hiện không thể thực hiện cuộc gọi.",
+    "voicemail_off": "Hộp thư thoại của bạn đang tắt.",
     "voicemail_pin_digits_invalid": "Mã PIN chỉ được chứa chữ số.",
     "voicemail_pin_length_invalid": "Mã PIN quá ngắn hoặc quá dài.",
     "voicemail_pin_rules_invalid": "Quy tắc PIN nằm ngoài phạm vi: 4 đến 12 chữ số, 1 đến 20 lần thử, khóa từ 60 giây đến một ngày.",
@@ -1650,6 +1653,9 @@
       "weak_loss": "Kết nối yếu: mạng của bạn đang mất âm thanh",
       "you_called": "Bạn đã gọi {number}"
     },
+    "chat": {
+      "write": "Viết tin nhắn"
+    },
     "close": "Đóng",
     "close_settings": "Đóng cài đặt",
     "day": {
@@ -1673,7 +1679,19 @@
     },
     "done": "Xong",
     "incoming": {
-      "declined": "Đã từ chối"
+      "declined": "Đã từ chối",
+      "replied": "Đã gửi trả lời.",
+      "reply": "Trả lời bằng tin nhắn",
+      "reply_custom_label": "Tin nhắn trả lời của bạn",
+      "reply_group": "Trả lời",
+      "reply_placeholder": "Hoặc tự viết tin nhắn",
+      "reply_preset_1": "Tôi sẽ gọi lại sau vài phút.",
+      "reply_preset_2": "Tôi đang bận cuộc gọi khác. Vui lòng để lại lời nhắn.",
+      "reply_preset_3": "Bạn có thể gửi tin nhắn trò chuyện cho tôi không?",
+      "reply_send": "Gửi và từ chối",
+      "reply_title": "Trả lời {name}",
+      "send_voicemail": "Chuyển vào hộp thư thoại",
+      "sent_voicemail": "Đã chuyển vào hộp thư thoại."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1717,7 +1735,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "Thêm vào danh bạ",
       "back": "Quay lại cuộc gọi gần đây",
+      "chat_failed": "Không thể mở cuộc trò chuyện.",
       "empty_text": "Các cuộc gọi bạn thực hiện và nhận trên mọi thiết bị hiện ở đây.",
       "empty_title": "Chưa có cuộc gọi",
       "fact_call": "Cuộc gọi",
@@ -1725,7 +1745,9 @@
       "fact_when": "Khi nào",
       "filter": "Hiện cuộc gọi",
       "line_incoming": "Gọi đến, {number}",
+      "line_incoming_on": "Gọi đến qua {line}",
       "line_missed": "Gọi nhỡ, {number}",
+      "line_missed_on": "Gọi nhỡ qua {line}",
       "line_outgoing": "Gọi đi, {number}",
       "no_extension_title": "Chưa có số máy lẻ",
       "none_incoming": "Không có cuộc gọi đến.",
@@ -1769,7 +1791,9 @@
     "system": {
       "button": "Tổng đài: {name}",
       "detail": "{name}, số máy lẻ {number}",
-      "title": "Tổng đài"
+      "manage": "Quản lý hệ thống điện thoại",
+      "title": "Tổng đài",
+      "unread": "{count} chưa đọc"
     },
     "tabs": {
       "chat": "Trò chuyện",
@@ -5893,7 +5917,8 @@
   },
   "own_devices": {
     "actions_for": "Thao tác cho {name}",
-    "connected": "Đã kết nối",
+    "detail_connected": "{kind}, đã kết nối",
+    "detail_not_connected": "{kind}, chưa kết nối",
     "empty": "Chưa có thiết bị nào được thiết lập cho bạn.",
     "failed": "Không tải được các thiết bị của bạn.",
     "kind_app": "Ứng dụng điện thoại",
@@ -5905,11 +5930,11 @@
     "loading": "Đang tải thiết bị của bạn…",
     "managed": "Do quản trị viên thiết lập",
     "name": "Tên",
-    "not_connected": "Chưa kết nối",
     "remove": "Gỡ…",
     "remove_confirm": "Gỡ",
     "remove_failed": "Không gỡ được thiết bị.",
     "remove_message": "Thiết bị ngừng đổ chuông ngay và bị đăng xuất khỏi máy nhánh của bạn. Nếu bạn gọi lại từ đó, nó sẽ trở lại như một thiết bị mới.",
+    "remove_this_message": "Trình duyệt này sẽ ngừng đổ chuông cho cuộc gọi cho đến khi bạn kết nối lại hoặc tải lại trang.",
     "remove_title": "Gỡ {name}?",
     "removed": "Đã gỡ {name}.",
     "rename": "Đổi tên…",
@@ -8825,6 +8850,7 @@
     "error": {
       "device_disabled": "Điện thoại web của bạn đang tắt. Hãy nhờ quản trị viên bật lên.",
       "device_limit": "Bạn đã dùng số thiết bị tối đa được phép. Hãy gỡ một thiết bị trong Thiết bị của bạn ở phần cài đặt.",
+      "device_removed": "Thiết bị này đã bị xóa. Hãy kết nối lại để thực hiện và nhận cuộc gọi tại đây.",
       "microphone_denied": "Trình duyệt đang chặn micrô. Hãy cho phép trong cài đặt trang web.",
       "microphone_unavailable": "Không tìm thấy micrô, hoặc chương trình khác đang dùng nó.",
       "network": "Không thể kết nối tới máy chủ.",
@@ -10155,7 +10181,6 @@
       "colleagues": "Đồng nghiệp",
       "colleagues_failed": "Không thể tải danh sách đồng nghiệp.",
       "company": "Công ty",
-      "company_book": "Danh bạ công ty",
       "delete": "Xóa",
       "delete_ask": "Xóa…",
       "delete_failed": "Không thể xóa liên hệ.",
@@ -10191,9 +10216,7 @@
       "more_than_shown": "Đang hiển thị {count} mục đầu. Hãy tìm kiếm để thấy các mục khác.",
       "no_colleagues": "Chưa có đồng nghiệp nào bạn có thể xem.",
       "no_match": "Không có kết quả phù hợp.",
-      "number_hint": "Viết số như khi bạn quay số; số được lưu kèm mã quốc gia.",
       "personal": "Cá nhân",
-      "personal_book": "Danh bạ của bạn",
       "save": "Lưu",
       "save_failed": "Không thể lưu liên hệ.",
       "saved": "Đã lưu {name}.",

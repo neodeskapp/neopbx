@@ -796,6 +796,8 @@
     "redirect_not_set_up": "Het account van deze doorverwijsdienst is niet ingesteld. Vul het in bij de inrichtingsinstellingen.",
     "refused_range_not_found": "Dit bereik bestaat niet.",
     "refused_range_taken": "Dit bereik wordt al geweigerd.",
+    "reply_body_invalid": "Schrijf een antwoord van 1 tot 500 tekens.",
+    "reply_unavailable": "Er kan geen bericht naar deze beller worden gestuurd.",
     "report_filter_invalid": "Een filter van het rapport is ongeldig: {param}.",
     "report_not_found": "Dit rapport bestaat niet, of je mag het niet uitvoeren.",
     "report_schedule_invalid": "Controleer hoe vaak, op welk uur en in welk formaat het rapport wordt verstuurd.",
@@ -975,6 +977,7 @@
     "voicemail_no_box": "Dit toestel heeft nog geen voicemailbox.",
     "voicemail_no_extension": "Je account heeft geen toestel waarvan de telefoon kan overgaan.",
     "voicemail_no_phone": "De telefooncentrale kan nu geen gesprekken opzetten.",
+    "voicemail_off": "Je voicemail staat uit.",
     "voicemail_pin_digits_invalid": "De pincode mag alleen cijfers bevatten.",
     "voicemail_pin_length_invalid": "De pincode is te kort of te lang.",
     "voicemail_pin_rules_invalid": "De pincoderegels vallen buiten het bereik: 4 tot 12 cijfers, 1 tot 20 pogingen, een blokkade van 60 seconden tot een dag.",
@@ -1650,6 +1653,9 @@
       "weak_loss": "Zwakke verbinding: je netwerk verliest geluid",
       "you_called": "Je belde {number}"
     },
+    "chat": {
+      "write": "Schrijf een bericht"
+    },
     "close": "Sluiten",
     "close_settings": "Instellingen sluiten",
     "day": {
@@ -1673,7 +1679,19 @@
     },
     "done": "Klaar",
     "incoming": {
-      "declined": "Geweigerd"
+      "declined": "Geweigerd",
+      "replied": "Antwoord verstuurd.",
+      "reply": "Beantwoorden met bericht",
+      "reply_custom_label": "Eigen antwoord",
+      "reply_group": "Antwoord",
+      "reply_placeholder": "Of schrijf zelf iets",
+      "reply_preset_1": "Ik bel je over een paar minuten terug.",
+      "reply_preset_2": "Ik zit in een ander gesprek. Laat gerust een bericht achter.",
+      "reply_preset_3": "Kun je me een chatbericht sturen?",
+      "reply_send": "Versturen en weigeren",
+      "reply_title": "Antwoord aan {name}",
+      "send_voicemail": "Naar voicemail sturen",
+      "sent_voicemail": "Naar voicemail gestuurd."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1717,7 +1735,9 @@
       "position_of": "{position} van {length}"
     },
     "recent": {
+      "add_contact": "Toevoegen aan contacten",
       "back": "Terug naar recente gesprekken",
+      "chat_failed": "De chat kon niet worden geopend.",
       "empty_text": "Gesprekken die je op een van je apparaten voert, verschijnen hier.",
       "empty_title": "Nog geen gesprekken",
       "fact_call": "Gesprek",
@@ -1725,7 +1745,9 @@
       "fact_when": "Wanneer",
       "filter": "Gesprekken tonen",
       "line_incoming": "Inkomend, {number}",
+      "line_incoming_on": "Inkomend op {line}",
       "line_missed": "Gemist, {number}",
+      "line_missed_on": "Gemist op {line}",
       "line_outgoing": "Uitgaand, {number}",
       "no_extension_title": "Nog geen toestel",
       "none_incoming": "Geen inkomende gesprekken.",
@@ -1769,7 +1791,9 @@
     "system": {
       "button": "Telefooncentrale: {name}",
       "detail": "{name}, toestel {number}",
-      "title": "Telefooncentrale"
+      "manage": "Telefoonsystemen beheren",
+      "title": "Telefooncentrale",
+      "unread": "{count} ongelezen"
     },
     "tabs": {
       "chat": "Chat",
@@ -5893,7 +5917,8 @@
   },
   "own_devices": {
     "actions_for": "Acties voor {name}",
-    "connected": "Verbonden",
+    "detail_connected": "{kind}, verbonden",
+    "detail_not_connected": "{kind}, niet verbonden",
     "empty": "Er is nog geen apparaat voor je ingesteld.",
     "failed": "Je apparaten konden niet worden geladen.",
     "kind_app": "Telefoonapp",
@@ -5905,11 +5930,11 @@
     "loading": "Je apparaten worden geladen…",
     "managed": "Ingesteld door een beheerder",
     "name": "Naam",
-    "not_connected": "Niet verbonden",
     "remove": "Verwijderen…",
     "remove_confirm": "Verwijderen",
     "remove_failed": "Het apparaat kon niet worden verwijderd.",
     "remove_message": "Het stopt meteen met overgaan en wordt afgemeld van je toestel. Als je daar weer belt, komt het terug als nieuw apparaat.",
+    "remove_this_message": "Deze browser gaat niet meer over voor gesprekken totdat je opnieuw verbinding maakt of de pagina herlaadt.",
     "remove_title": "{name} verwijderen?",
     "removed": "{name} is verwijderd.",
     "rename": "Naam wijzigen…",
@@ -8825,6 +8850,7 @@
     "error": {
       "device_disabled": "Je webtelefoon staat uit. Vraag een beheerder om hem aan te zetten.",
       "device_limit": "Je gebruikt al zoveel apparaten als mag. Verwijder er een onder Jouw apparaten in de instellingen.",
+      "device_removed": "Dit apparaat is verwijderd. Maak opnieuw verbinding om hier te bellen en gebeld te worden.",
       "microphone_denied": "De browser blokkeert de microfoon. Sta hem toe in de site-instellingen.",
       "microphone_unavailable": "Er is geen microfoon gevonden, of een ander programma gebruikt hem.",
       "network": "De server is niet bereikbaar.",
@@ -10155,7 +10181,6 @@
       "colleagues": "Collega's",
       "colleagues_failed": "De collega's konden niet worden geladen.",
       "company": "Bedrijf",
-      "company_book": "Bedrijfstelefoonboek",
       "delete": "Verwijderen",
       "delete_ask": "Verwijderen…",
       "delete_failed": "Het contact kon niet worden verwijderd.",
@@ -10191,9 +10216,7 @@
       "more_than_shown": "De eerste {count} worden getoond. Zoek om de andere te vinden.",
       "no_colleagues": "Er zijn nog geen collega's die je kunt zien.",
       "no_match": "Niets komt overeen met de zoekopdracht.",
-      "number_hint": "Schrijf nummers zoals je ze kiest; ze worden met landcode opgeslagen.",
       "personal": "Persoonlijk",
-      "personal_book": "Je telefoonboek",
       "save": "Opslaan",
       "save_failed": "Het contact kon niet worden opgeslagen.",
       "saved": "{name} is opgeslagen.",

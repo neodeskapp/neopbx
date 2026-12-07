@@ -796,6 +796,8 @@
     "redirect_not_set_up": "このリダイレクトサービスのアカウントが設定されていません。プロビジョニング設定で入力してください。",
     "refused_range_not_found": "この範囲はありません。",
     "refused_range_taken": "この範囲は既に拒否されています。",
+    "reply_body_invalid": "1〜500文字で返信を入力してください。",
+    "reply_unavailable": "この発信者にはメッセージを送信できません。",
     "report_filter_invalid": "レポートのフィルターが無効です: {param}。",
     "report_not_found": "このレポートは存在しないか、実行する権限がありません。",
     "report_schedule_invalid": "レポートの送信頻度、時刻、形式を確認してください。",
@@ -975,6 +977,7 @@
     "voicemail_no_box": "この内線にはまだボックスがありません。",
     "voicemail_no_extension": "あなたのアカウントには、電話を鳴らせる内線がありません。",
     "voicemail_no_phone": "電話システムは現在発信できません。",
+    "voicemail_off": "留守番電話がオフになっています。",
     "voicemail_pin_digits_invalid": "PIN には数字しか使えません。",
     "voicemail_pin_length_invalid": "PIN が短すぎるか長すぎます。",
     "voicemail_pin_rules_invalid": "PIN のルールが範囲外です: 4〜12 桁、1〜20 回の試行、60 秒〜1 日のロック。",
@@ -1650,6 +1653,9 @@
       "weak_loss": "接続が弱い: ネットワークで音声が失われています",
       "you_called": "{number} に発信しました"
     },
+    "chat": {
+      "write": "メッセージを入力"
+    },
     "close": "閉じる",
     "close_settings": "設定を閉じる",
     "day": {
@@ -1673,7 +1679,19 @@
     },
     "done": "完了",
     "incoming": {
-      "declined": "拒否しました"
+      "declined": "拒否しました",
+      "replied": "返信を送信しました。",
+      "reply": "メッセージで返信",
+      "reply_custom_label": "独自の返信",
+      "reply_group": "返信",
+      "reply_placeholder": "または自由に入力",
+      "reply_preset_1": "数分後に折り返しお電話します。",
+      "reply_preset_2": "別の通話中です。メッセージを残してください。",
+      "reply_preset_3": "チャットでメッセージを送っていただけますか？",
+      "reply_send": "送信して拒否",
+      "reply_title": "{name}に返信",
+      "send_voicemail": "留守番電話へ転送",
+      "sent_voicemail": "留守番電話へ転送しました。"
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1717,7 +1735,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "連絡先に追加",
       "back": "最近の通話に戻る",
+      "chat_failed": "チャットを開けませんでした。",
       "empty_text": "どのデバイスで発信・着信した通話もここに表示されます。",
       "empty_title": "まだ通話はありません",
       "fact_call": "通話",
@@ -1725,7 +1745,9 @@
       "fact_when": "日時",
       "filter": "通話を表示",
       "line_incoming": "着信、{number}",
+      "line_incoming_on": "{line}への着信",
       "line_missed": "不在着信、{number}",
+      "line_missed_on": "{line}への不在着信",
       "line_outgoing": "発信、{number}",
       "no_extension_title": "まだ内線がありません",
       "none_incoming": "着信はありません。",
@@ -1769,7 +1791,9 @@
     "system": {
       "button": "電話システム: {name}",
       "detail": "{name}、内線 {number}",
-      "title": "電話システム"
+      "manage": "電話システムを管理",
+      "title": "電話システム",
+      "unread": "未読 {count}件"
     },
     "tabs": {
       "chat": "チャット",
@@ -5893,7 +5917,8 @@
   },
   "own_devices": {
     "actions_for": "{name} の操作",
-    "connected": "接続済み",
+    "detail_connected": "{kind}、接続済み",
+    "detail_not_connected": "{kind}、未接続",
     "empty": "あなた用のデバイスはまだ設定されていません。",
     "failed": "デバイスを読み込めませんでした。",
     "kind_app": "スマートフォンアプリ",
@@ -5905,11 +5930,11 @@
     "loading": "デバイスを読み込んでいます…",
     "managed": "管理者が設定",
     "name": "名前",
-    "not_connected": "未接続",
     "remove": "削除…",
     "remove_confirm": "削除",
     "remove_failed": "デバイスを削除できませんでした。",
     "remove_message": "すぐに鳴らなくなり、内線からサインアウトします。そこからもう一度電話を使うと、新しいデバイスとして戻ります。",
+    "remove_this_message": "もう一度接続するかページを再読み込みするまで、このブラウザでは着信音が鳴らなくなります。",
     "remove_title": "{name} を削除しますか？",
     "removed": "{name} を削除しました。",
     "rename": "名前を変更…",
@@ -8825,6 +8850,7 @@
     "error": {
       "device_disabled": "Web 電話がオフになっています。管理者にオンにしてもらってください。",
       "device_limit": "使えるデバイスの上限に達しています。設定の「自分のデバイス」から 1 台削除してください。",
+      "device_removed": "このデバイスは削除されました。ここで発着信するにはもう一度接続してください。",
       "microphone_denied": "ブラウザーがマイクをブロックしています。サイトの設定で許可してください。",
       "microphone_unavailable": "マイクが見つからないか、別のプログラムが使用しています。",
       "network": "サーバーに接続できません。",
@@ -10155,7 +10181,6 @@
       "colleagues": "同僚",
       "colleagues_failed": "同僚を読み込めませんでした。",
       "company": "会社",
-      "company_book": "会社の電話帳",
       "delete": "削除",
       "delete_ask": "削除…",
       "delete_failed": "連絡先を削除できませんでした。",
@@ -10191,9 +10216,7 @@
       "more_than_shown": "最初の {count} 件を表示しています。ほかは検索してください。",
       "no_colleagues": "表示できる同僚はまだいません。",
       "no_match": "検索に一致するものはありません。",
-      "number_hint": "番号はダイヤルするとおりに書いてください。国番号付きで保存されます。",
       "personal": "個人",
-      "personal_book": "あなたの電話帳",
       "save": "保存",
       "save_failed": "連絡先を保存できませんでした。",
       "saved": "{name} を保存しました。",

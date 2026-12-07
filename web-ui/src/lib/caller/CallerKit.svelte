@@ -270,10 +270,26 @@
 			</div>
 		{/each}
 		<div class="frame phone">
-			<IncomingPanel call={ringing} autofocus={false} onanswer={noop} ondecline={noop} />
+			<IncomingPanel
+				call={ringing}
+				autofocus={false}
+				onanswer={noop}
+				ondecline={noop}
+				onvoicemail={noop}
+				onreply={noop}
+			/>
 		</div>
 		<div class="frame column live">
-			<IncomingPanel call={ringing} panel othersUp autofocus={false} onanswer={noop} ondecline={noop} />
+			<IncomingPanel
+				call={ringing}
+				panel
+				othersUp
+				autofocus={false}
+				onanswer={noop}
+				ondecline={noop}
+				onvoicemail={noop}
+				onreply={noop}
+			/>
 		</div>
 		<div class="frame column live np-live-col">
 			<CallPanel call={{ ...base, id: 'column' }} {features} column {on} />

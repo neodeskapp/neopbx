@@ -796,6 +796,8 @@
     "redirect_not_set_up": "Le compte de ce service de redirection n'est pas configuré. Saisissez-le dans les réglages de provisionnement.",
     "refused_range_not_found": "Cette plage n'existe pas.",
     "refused_range_taken": "Cette plage est déjà refusée.",
+    "reply_body_invalid": "Écrivez une réponse de 1 à 500 caractères.",
+    "reply_unavailable": "Aucun message ne peut être envoyé à cet appelant.",
     "report_filter_invalid": "Un filtre du rapport n'est pas valide : {param}.",
     "report_not_found": "Ce rapport n'existe pas, ou tu ne peux pas l'exécuter.",
     "report_schedule_invalid": "Vérifie la fréquence, l'heure et le format d'envoi du rapport.",
@@ -975,6 +977,7 @@
     "voicemail_no_box": "Ce poste n'a pas encore de messagerie.",
     "voicemail_no_extension": "Ton compte n'a pas de poste dont le téléphone pourrait sonner.",
     "voicemail_no_phone": "Le système téléphonique ne peut pas passer d'appels pour le moment.",
+    "voicemail_off": "Votre messagerie vocale est désactivée.",
     "voicemail_pin_digits_invalid": "Le code PIN ne doit contenir que des chiffres.",
     "voicemail_pin_length_invalid": "Le code PIN est trop court ou trop long.",
     "voicemail_pin_rules_invalid": "Les règles du PIN sont hors limites : 4 à 12 chiffres, 1 à 20 essais, un blocage de 60 secondes à un jour.",
@@ -1650,6 +1653,9 @@
       "weak_loss": "Connexion faible : votre réseau perd du son",
       "you_called": "Vous avez appelé le {number}"
     },
+    "chat": {
+      "write": "Écrire un message"
+    },
     "close": "Fermer",
     "close_settings": "Fermer les paramètres",
     "day": {
@@ -1673,7 +1679,19 @@
     },
     "done": "Terminé",
     "incoming": {
-      "declined": "Refusé"
+      "declined": "Refusé",
+      "replied": "Réponse envoyée.",
+      "reply": "Répondre par message",
+      "reply_custom_label": "Votre réponse",
+      "reply_group": "Réponse",
+      "reply_placeholder": "Ou écrivez la vôtre",
+      "reply_preset_1": "Je vous rappelle dans quelques minutes.",
+      "reply_preset_2": "Je suis en ligne. Veuillez laisser un message.",
+      "reply_preset_3": "Pouvez-vous m’envoyer un message sur le chat ?",
+      "reply_send": "Envoyer et refuser",
+      "reply_title": "Répondre à {name}",
+      "send_voicemail": "Envoyer vers la messagerie",
+      "sent_voicemail": "Envoyé vers la messagerie."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1717,7 +1735,9 @@
       "position_of": "{position} sur {length}"
     },
     "recent": {
+      "add_contact": "Ajouter aux contacts",
       "back": "Retour aux appels récents",
+      "chat_failed": "Impossible d’ouvrir la discussion.",
       "empty_text": "Les appels que vous passez et recevez sur vos appareils apparaissent ici.",
       "empty_title": "Aucun appel pour l’instant",
       "fact_call": "Appel",
@@ -1725,7 +1745,9 @@
       "fact_when": "Quand",
       "filter": "Afficher les appels",
       "line_incoming": "Entrant, {number}",
+      "line_incoming_on": "Entrant sur {line}",
       "line_missed": "Manqué, {number}",
+      "line_missed_on": "Manqué sur {line}",
       "line_outgoing": "Sortant, {number}",
       "no_extension_title": "Pas encore de poste",
       "none_incoming": "Aucun appel entrant.",
@@ -1769,7 +1791,9 @@
     "system": {
       "button": "Système téléphonique : {name}",
       "detail": "{name}, poste {number}",
-      "title": "Système téléphonique"
+      "manage": "Gérer les systèmes téléphoniques",
+      "title": "Système téléphonique",
+      "unread": "{count} non lus"
     },
     "tabs": {
       "chat": "Chat",
@@ -5893,7 +5917,8 @@
   },
   "own_devices": {
     "actions_for": "Actions pour {name}",
-    "connected": "Connecté",
+    "detail_connected": "{kind}, connecté",
+    "detail_not_connected": "{kind}, non connecté",
     "empty": "Aucun appareil n'est encore configuré pour vous.",
     "failed": "Vos appareils n'ont pas pu être chargés.",
     "kind_app": "Application mobile",
@@ -5905,11 +5930,11 @@
     "loading": "Chargement de vos appareils…",
     "managed": "Configuré par un administrateur",
     "name": "Nom",
-    "not_connected": "Non connecté",
     "remove": "Retirer…",
     "remove_confirm": "Retirer",
     "remove_failed": "L'appareil n'a pas pu être retiré.",
     "remove_message": "Il cesse aussitôt de sonner et est déconnecté de votre poste. Si vous téléphonez à nouveau depuis là, il revient comme nouvel appareil.",
+    "remove_this_message": "Ce navigateur ne sonnera plus pour les appels tant que vous ne le reconnectez pas ou ne rechargez pas la page.",
     "remove_title": "Retirer {name} ?",
     "removed": "{name} a été retiré.",
     "rename": "Renommer…",
@@ -8825,6 +8850,7 @@
     "error": {
       "device_disabled": "Votre téléphone web est désactivé. Demandez à un administrateur de l'activer.",
       "device_limit": "Vous utilisez déjà autant d'appareils que permis. Retirez-en un sous Vos appareils dans les réglages.",
+      "device_removed": "Cet appareil a été supprimé. Reconnectez-vous pour passer et recevoir des appels ici.",
       "microphone_denied": "Le navigateur bloque le microphone. Autorisez-le dans les paramètres du site.",
       "microphone_unavailable": "Aucun microphone trouvé, ou un autre programme l'utilise.",
       "network": "Le serveur est injoignable.",
@@ -10155,7 +10181,6 @@
       "colleagues": "Collègues",
       "colleagues_failed": "Les collègues n'ont pas pu être chargés.",
       "company": "Entreprise",
-      "company_book": "Annuaire de l'entreprise",
       "delete": "Supprimer",
       "delete_ask": "Supprimer…",
       "delete_failed": "Le contact n'a pas pu être supprimé.",
@@ -10191,9 +10216,7 @@
       "more_than_shown": "Les {count} premiers sont affichés. Faites une recherche pour trouver les autres.",
       "no_colleagues": "Aucun collègue visible pour l'instant.",
       "no_match": "Rien ne correspond à la recherche.",
-      "number_hint": "Écrivez les numéros comme vous les composez ; ils sont enregistrés avec l'indicatif du pays.",
       "personal": "Personnel",
-      "personal_book": "Votre annuaire",
       "save": "Enregistrer",
       "save_failed": "Le contact n'a pas pu être enregistré.",
       "saved": "{name} a été enregistré.",

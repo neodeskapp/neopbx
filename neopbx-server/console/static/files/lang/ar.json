@@ -796,6 +796,8 @@
     "redirect_not_set_up": "لم يتم إعداد حساب خدمة إعادة التوجيه هذه. أدخله في إعدادات التهيئة.",
     "refused_range_not_found": "هذا النطاق غير موجود.",
     "refused_range_taken": "هذا النطاق مرفوض بالفعل.",
+    "reply_body_invalid": "اكتب رداً من 1 إلى 500 حرف.",
+    "reply_unavailable": "لا يمكن إرسال رسالة إلى هذا المتصل.",
     "report_filter_invalid": "أحد مرشحات التقرير غير صالح: {param}.",
     "report_not_found": "هذا التقرير غير موجود، أو لا يحق لك تشغيله.",
     "report_schedule_invalid": "تحقق من عدد مرات إرسال التقرير وساعته وصيغته.",
@@ -975,6 +977,7 @@
     "voicemail_no_box": "ليس لهذه التحويلة صندوق بريد صوتي بعد.",
     "voicemail_no_extension": "ليس لحسابك تحويلة يمكن أن يرن هاتفها.",
     "voicemail_no_phone": "لا يستطيع نظام الهاتف إجراء مكالمات الآن.",
+    "voicemail_off": "البريد الصوتي متوقف.",
     "voicemail_pin_digits_invalid": "يجب أن يحتوي رمز PIN على أرقام فقط.",
     "voicemail_pin_length_invalid": "رمز PIN قصير جدًا أو طويل جدًا.",
     "voicemail_pin_rules_invalid": "قواعد PIN خارج النطاق: من 4 إلى 12 رقمًا، ومن 1 إلى 20 محاولة، وقفل من 60 ثانية إلى يوم.",
@@ -1650,6 +1653,9 @@
       "weak_loss": "اتصال ضعيف: شبكتك تفقد الصوت",
       "you_called": "اتصلت بـ {number}"
     },
+    "chat": {
+      "write": "اكتب رسالة"
+    },
     "close": "إغلاق",
     "close_settings": "إغلاق الإعدادات",
     "day": {
@@ -1673,7 +1679,19 @@
     },
     "done": "تم",
     "incoming": {
-      "declined": "مرفوضة"
+      "declined": "مرفوضة",
+      "replied": "تم إرسال الرد.",
+      "reply": "الرد برسالة",
+      "reply_custom_label": "ردك الخاص",
+      "reply_group": "الرد",
+      "reply_placeholder": "أو اكتب ردك",
+      "reply_preset_1": "سأعاود الاتصال بك خلال بضع دقائق.",
+      "reply_preset_2": "أنا في مكالمة أخرى. يرجى ترك رسالة.",
+      "reply_preset_3": "هل يمكنك إرسال رسالة محادثة لي؟",
+      "reply_send": "إرسال ورفض",
+      "reply_title": "الرد على {name}",
+      "send_voicemail": "إرسال إلى البريد الصوتي",
+      "sent_voicemail": "تم الإرسال إلى البريد الصوتي."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1717,7 +1735,9 @@
       "position_of": "{position} من {length}"
     },
     "recent": {
+      "add_contact": "إضافة إلى جهات الاتصال",
       "back": "العودة إلى المكالمات الأخيرة",
+      "chat_failed": "تعذر فتح المحادثة.",
       "empty_text": "تظهر هنا المكالمات التي تجريها وتتلقاها على أي من أجهزتك.",
       "empty_title": "لا توجد مكالمات بعد",
       "fact_call": "المكالمة",
@@ -1725,7 +1745,9 @@
       "fact_when": "متى",
       "filter": "عرض المكالمات",
       "line_incoming": "واردة، {number}",
+      "line_incoming_on": "واردة على {line}",
       "line_missed": "فائتة، {number}",
+      "line_missed_on": "فائتة على {line}",
       "line_outgoing": "صادرة، {number}",
       "no_extension_title": "لا توجد تحويلة بعد",
       "none_incoming": "لا توجد مكالمات واردة.",
@@ -1769,7 +1791,9 @@
     "system": {
       "button": "نظام الهاتف: {name}",
       "detail": "{name}، التحويلة {number}",
-      "title": "نظام الهاتف"
+      "manage": "إدارة أنظمة الهاتف",
+      "title": "نظام الهاتف",
+      "unread": "{count} غير مقروءة"
     },
     "tabs": {
       "chat": "الدردشة",
@@ -5893,7 +5917,8 @@
   },
   "own_devices": {
     "actions_for": "إجراءات {name}",
-    "connected": "متصل",
+    "detail_connected": "{kind}، متصل",
+    "detail_not_connected": "{kind}، غير متصل",
     "empty": "لا يوجد جهاز معدّ لك بعد.",
     "failed": "تعذّر تحميل أجهزتك.",
     "kind_app": "تطبيق الهاتف",
@@ -5905,11 +5930,11 @@
     "loading": "جارٍ تحميل أجهزتك…",
     "managed": "أعدّه مسؤول",
     "name": "الاسم",
-    "not_connected": "غير متصل",
     "remove": "إزالة…",
     "remove_confirm": "إزالة",
     "remove_failed": "تعذّرت إزالة الجهاز.",
     "remove_message": "يتوقف عن الرنين فورًا ويُسجَّل خروجه من رقمك الداخلي. إذا اتصلت منه مرة أخرى، يعود جهازًا جديدًا.",
+    "remove_this_message": "سيتوقف هذا المتصفح عن الرنين للمكالمات حتى تعيد توصيله أو تعيد تحميل الصفحة.",
     "remove_title": "هل تريد إزالة {name}؟",
     "removed": "تمت إزالة {name}.",
     "rename": "إعادة التسمية…",
@@ -8831,6 +8856,7 @@
     "error": {
       "device_disabled": "هاتف الويب الخاص بك متوقف. اطلب من المسؤول تشغيله.",
       "device_limit": "أنت تستخدم بالفعل أقصى عدد مسموح من الأجهزة. أزِل جهازًا من «أجهزتك» في الإعدادات.",
+      "device_removed": "تمت إزالة هذا الجهاز. اتصل مجدداً لإجراء المكالمات واستقبالها هنا.",
       "microphone_denied": "يحظر المتصفح الميكروفون. اسمح به في إعدادات الموقع.",
       "microphone_unavailable": "لم يُعثر على ميكروفون، أو يستخدمه برنامج آخر.",
       "network": "لا يمكن الوصول إلى الخادم.",
@@ -10164,7 +10190,6 @@
       "colleagues": "الزملاء",
       "colleagues_failed": "تعذر تحميل الزملاء.",
       "company": "الشركة",
-      "company_book": "دليل هاتف الشركة",
       "delete": "حذف",
       "delete_ask": "حذف…",
       "delete_failed": "تعذر حذف جهة الاتصال.",
@@ -10200,9 +10225,7 @@
       "more_than_shown": "تُعرض أول {count}. ابحث للعثور على البقية.",
       "no_colleagues": "لا يوجد بعد زملاء يمكنك رؤيتهم.",
       "no_match": "لا شيء يطابق البحث.",
-      "number_hint": "اكتب الأرقام كما تتصل بها؛ تُحفظ مع رمز البلد.",
       "personal": "شخصي",
-      "personal_book": "دليل هاتفك",
       "save": "حفظ",
       "save_failed": "تعذر حفظ جهة الاتصال.",
       "saved": "تم حفظ {name}.",
