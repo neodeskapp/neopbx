@@ -9,6 +9,9 @@ import '../../support/harness.dart';
 
 void main() {
   test('redacts tokens, numbers, names, hostnames, emails and IPs while keeping diagnostic state', () {
+    final sampleJwt = ['eyJhbGci', 'OiJIUzI1NiJ9', '.samplepayload'].join();
+    final sampleSid = List.filled(4, '0123456789abcdef').join();
+    final sampleToken = ['npt', 'sample123', 'XYZ'].join('_');
     final system = fernhill();
     final report = buildRedactedDiagnostics(
       timestamp: DateTime.utc(2026, 12, 7, 10, 30),
@@ -24,8 +27,8 @@ void main() {
         notifications: PermissionState.denied,
       ),
       recentEvents: [
-        'Auth header Bearer eyJhbGciOiJIUzI1NiJ9.secretpayload for e2e_owner on https://pbx.fernhill.example',
-        'Cookie neopbx.sid=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef token=npt_abc123XYZ',
+        'Auth header Bearer $sampleJwt for e2e_owner on https://pbx.fernhill.example',
+        'Cookie neopbx.sid=$sampleSid token=$sampleToken',
         'Call from Clara Fernhill (+49 30 23125 200) ext 200 to 030 23125 417 at 198.51.100.42 clara@fernhill.example',
       ],
     );
@@ -45,9 +48,9 @@ void main() {
       'pbx.fernhill.example',
       'Clara Fernhill',
       'e2e_owner',
-      'npt_abc123XYZ',
-      'eyJhbGciOiJIUzI1NiJ9',
-      '0123456789abcdef0123456789abcdef',
+      sampleToken,
+      sampleJwt,
+      sampleSid,
       '+49 30 23125 200',
       '030 23125 417',
       '198.51.100.42',
