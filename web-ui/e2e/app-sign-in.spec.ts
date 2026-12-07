@@ -28,6 +28,7 @@ test('sets up the phone app by QR code and offers the same link as a file', asyn
 			sign('sha256', Buffer.from(input), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')
 		);
 	};
+	await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
 	await page.goto('/phone/settings');
 	const section = page.getByRole('region', { name: 'Set up the phone app' });
 	await section.getByRole('button', { name: 'Show QR code' }).click();
