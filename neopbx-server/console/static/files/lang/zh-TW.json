@@ -4792,6 +4792,154 @@
     "name": "Chinese (Traditional)",
     "native_name": "繁體中文"
   },
+  "mobile": {
+    "add": {
+      "address": "位址",
+      "checking": "正在檢查位址",
+      "error_certificate": "這個位址的憑證無效，因此 App 不會連線。",
+      "error_empty": "請先輸入位址。",
+      "error_http": "App 只透過 https 連線。",
+      "error_invalid": "這不是位址。請依 pbx.example.com 的格式輸入。",
+      "error_network": "無法連到這個位址。請檢查位址和網路連線。",
+      "error_not_neopbx": "這個位址沒有 NeoPBX 回應。",
+      "text": "輸入你的電話系統位址。你的管理員可以告訴你。"
+    },
+    "bar": {
+      "settings": "設定",
+      "system": "電話系統：{name}。切換"
+    },
+    "call": {
+      "add_now": "新增到通話",
+      "add_person": "新增人員",
+      "add_title": "在通話中新增人員",
+      "called_you": "從 {number} 打給你",
+      "find_colleague": "尋找同事",
+      "good": "連線良好",
+      "hang_up": "掛斷",
+      "held_row": "{name}，保留中。切換到這通電話",
+      "here_now": "這通電話現在在這裡",
+      "hold_answer": "保留並接聽",
+      "incoming_from": "{name} 的來電",
+      "incoming_on": "來自 {line} 的來電",
+      "join": "合併",
+      "mic_open": "開啟手機設定",
+      "mic_text": "NeoPBX 需要麥克風來撥打和接聽電話。請在手機設定中為 NeoPBX 開啟麥克風，然後返回。",
+      "mic_title": "允許使用麥克風",
+      "move": "移動這通電話",
+      "move_back": "移回這支手機",
+      "move_call": "移動通話",
+      "noise": "降噪",
+      "now_on": "現在在 {device}",
+      "on_hold": "保留中 {time}",
+      "on_line_from": "在 {line}，來自 {number}",
+      "reconnecting": "正在重新連線，{seconds} 秒",
+      "reply": "以訊息回覆",
+      "reply_busy": "我正在通話中。請留言。",
+      "reply_chat": "你可以傳聊天訊息給我嗎？",
+      "reply_later": "我幾分鐘後回電給你。",
+      "reply_own": "或自己寫",
+      "reply_send": "傳送並拒絕",
+      "reply_title": "回覆 {name}",
+      "resume": "繼續通話",
+      "second_call": "第二通來電",
+      "send_now": "立即轉接",
+      "send_voicemail": "轉到語音信箱",
+      "swap": "切換",
+      "tones_sent": "已傳送的音調",
+      "transfer": "轉接",
+      "transfer_title": "轉接 {name}",
+      "video": "視訊",
+      "weak": "連線較弱",
+      "weak_note": "連線較弱：你的網路正在遺失聲音",
+      "with": "與 {name} 通話",
+      "you_called": "你撥打了 {number}"
+    },
+    "chat": {
+      "empty_text": "與同事的聊天和來自外部的訊息會顯示在這裡。",
+      "empty_title": "還沒有對話"
+    },
+    "common": {
+      "back": "返回",
+      "continue": "繼續",
+      "done": "完成",
+      "nobody_matches": "沒有符合的人。"
+    },
+    "dial": {
+      "call_again": "再次撥打給 {name}，{number}",
+      "call_target": "撥打給 {name}",
+      "erase": "刪除最後一個字元",
+      "extension": "分機 {number}",
+      "fills_in": "撥打，填入 {name}",
+      "hash": "井字號",
+      "nothing_typed": "尚未輸入",
+      "placeholder": "輸入姓名或號碼",
+      "plus": "新增加號",
+      "star": "星號"
+    },
+    "recent": {
+      "empty_text": "你在任何裝置上撥打和接聽的電話都會顯示在這裡。",
+      "empty_title": "還沒有通話",
+      "open_dial_pad": "開啟撥號鍵盤"
+    },
+    "settings": {
+      "about": "關於",
+      "appearance": "外觀",
+      "close": "關閉設定",
+      "gallery": "元件庫",
+      "language": "語言",
+      "licences": "授權",
+      "remove": "從這支手機移除",
+      "remove_text": "App 會登出並忘記這個電話系統。你之後可以再新增。",
+      "remove_title": "移除 {name}？",
+      "same_as_phone": "與手機相同",
+      "sign_in_again": "重新登入",
+      "title": "設定",
+      "version": "版本 {version}"
+    },
+    "sign_in": {
+      "code": "驗證碼",
+      "code_text": "開啟你的驗證器 App，輸入它為這個電話系統顯示的六位數字。",
+      "code_title": "輸入驗證碼",
+      "error_unknown": "發生錯誤。請再試一次。",
+      "must_enrol": "你的電話系統要求先設定第二因素。請在網頁主控台設定，然後在這裡登入。",
+      "other_address": "使用其他位址",
+      "provider": "使用 {name} 登入",
+      "provider_failed": "透過 {name} 的登入沒有完成。",
+      "provider_unsupported": "這個電話系統目前無法透過 {name} 讓 App 登入。請用密碼登入，或詢問你的管理員。",
+      "server": "{host}，NeoPBX {version}",
+      "title": "登入 {name}",
+      "use_app_code": "使用 App 中的驗證碼",
+      "use_recovery": "使用復原碼"
+    },
+    "status": {
+      "available_detail": "來電會在你的所有裝置上響鈴",
+      "away_detail": "來電仍會響鈴，團隊會看到你不在",
+      "change": "你的狀態：{status}。變更狀態",
+      "dnd_detail": "來電轉到語音信箱",
+      "title": "你的狀態"
+    },
+    "systems": {
+      "add": "新增電話系統",
+      "detail": "{name}，分機 {number}",
+      "heading": "電話系統",
+      "signed_out": "已登出",
+      "title": "電話系統"
+    },
+    "tabs": {
+      "chat": "聊天",
+      "recent": "最近",
+      "team": "團隊",
+      "voicemail": "語音信箱"
+    },
+    "team": {
+      "empty_text": "你的同事及其狀態會顯示在這裡。",
+      "empty_title": "沒有可顯示的同事"
+    },
+    "voicemail": {
+      "empty_text": "給你的留言和你可以收聽的信箱會顯示在這裡。",
+      "empty_title": "沒有留言"
+    }
+  },
   "mobile_nav": {
     "label": "主導覽",
     "more": "更多"

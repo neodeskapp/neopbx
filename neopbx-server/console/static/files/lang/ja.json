@@ -4792,6 +4792,154 @@
     "name": "Japanese",
     "native_name": "日本語"
   },
+  "mobile": {
+    "add": {
+      "address": "アドレス",
+      "checking": "アドレスを確認中",
+      "error_certificate": "このアドレスの証明書が有効でないため、アプリは接続しません。",
+      "error_empty": "先にアドレスを入力してください。",
+      "error_http": "アプリは https でのみ接続します。",
+      "error_invalid": "これはアドレスではありません。pbx.example.com のように入力してください。",
+      "error_network": "アドレスに接続できません。アドレスと接続を確認してください。",
+      "error_not_neopbx": "このアドレスで応答する NeoPBX はありません。",
+      "text": "電話システムのアドレスを入力してください。管理者に確認できます。"
+    },
+    "bar": {
+      "settings": "設定",
+      "system": "電話システム: {name}。切り替え"
+    },
+    "call": {
+      "add_now": "通話に追加",
+      "add_person": "人を追加",
+      "add_title": "通話に人を追加",
+      "called_you": "{number} から着信",
+      "find_colleague": "同僚を検索",
+      "good": "良好な接続",
+      "hang_up": "通話終了",
+      "held_row": "{name}、保留中。この通話に切り替え",
+      "here_now": "この通話は今ここにあります",
+      "hold_answer": "保留して応答",
+      "incoming_from": "{name} からの着信",
+      "incoming_on": "{line} への着信",
+      "join": "統合",
+      "mic_open": "電話の設定を開く",
+      "mic_text": "NeoPBX で通話するにはマイクが必要です。電話の設定で NeoPBX のマイクをオンにしてから戻ってください。",
+      "mic_title": "マイクを許可",
+      "move": "この通話を移動",
+      "move_back": "この電話に戻す",
+      "move_call": "通話を移動",
+      "noise": "ノイズ抑制",
+      "now_on": "現在 {device}",
+      "on_hold": "保留中 {time}",
+      "on_line_from": "{line} で {number} から",
+      "reconnecting": "再接続中、{seconds} 秒",
+      "reply": "メッセージで返信",
+      "reply_busy": "別の通話中です。メッセージを残してください。",
+      "reply_chat": "チャットでメッセージを送ってもらえますか?",
+      "reply_later": "数分後にかけ直します。",
+      "reply_own": "または自分で入力",
+      "reply_send": "送信して拒否",
+      "reply_title": "{name} に返信",
+      "resume": "再開",
+      "second_call": "2 件目の着信",
+      "send_now": "今すぐ転送",
+      "send_voicemail": "ボイスメールに転送",
+      "swap": "切り替え",
+      "tones_sent": "送信したトーン",
+      "transfer": "転送",
+      "transfer_title": "{name} を転送",
+      "video": "ビデオ",
+      "weak": "弱い接続",
+      "weak_note": "接続が弱い: ネットワークで音声が途切れています",
+      "with": "{name} との通話",
+      "you_called": "{number} に発信"
+    },
+    "chat": {
+      "empty_text": "同僚とのチャットや外部からのメッセージがここに表示されます。",
+      "empty_title": "まだ会話はありません"
+    },
+    "common": {
+      "back": "戻る",
+      "continue": "続行",
+      "done": "完了",
+      "nobody_matches": "一致する人はいません。"
+    },
+    "dial": {
+      "call_again": "{name} に再発信、{number}",
+      "call_target": "{name} に発信",
+      "erase": "最後の文字を削除",
+      "extension": "内線 {number}",
+      "fills_in": "発信、{name} を入力",
+      "hash": "シャープ",
+      "nothing_typed": "未入力",
+      "placeholder": "名前または番号を入力",
+      "plus": "プラス記号を入力",
+      "star": "スター"
+    },
+    "recent": {
+      "empty_text": "どのデバイスでかけた通話も受けた通話もここに表示されます。",
+      "empty_title": "まだ通話はありません",
+      "open_dial_pad": "ダイヤルパッドを開く"
+    },
+    "settings": {
+      "about": "このアプリについて",
+      "appearance": "外観",
+      "close": "設定を閉じる",
+      "gallery": "コンポーネントギャラリー",
+      "language": "言語",
+      "licences": "ライセンス",
+      "remove": "この電話から削除",
+      "remove_text": "アプリはサインアウトし、この電話システムを削除します。後でもう一度追加できます。",
+      "remove_title": "{name} を削除しますか?",
+      "same_as_phone": "電話の設定に合わせる",
+      "sign_in_again": "もう一度サインイン",
+      "title": "設定",
+      "version": "バージョン {version}"
+    },
+    "sign_in": {
+      "code": "コード",
+      "code_text": "認証アプリを開き、この電話システム用に表示される 6 桁を入力してください。",
+      "code_title": "コードを入力",
+      "error_unknown": "問題が発生しました。もう一度お試しください。",
+      "must_enrol": "電話システムは先に第 2 要素を求めています。ウェブコンソールで設定してから、ここでサインインしてください。",
+      "other_address": "別のアドレスを使う",
+      "provider": "{name} でサインイン",
+      "provider_failed": "{name} でのサインインが完了しませんでした。",
+      "provider_unsupported": "この電話システムは、まだ {name} でアプリにサインインできません。パスワードでサインインするか、管理者に問い合わせてください。",
+      "server": "{host}、NeoPBX {version}",
+      "title": "{name} にサインイン",
+      "use_app_code": "アプリのコードを使う",
+      "use_recovery": "リカバリーコードを使う"
+    },
+    "status": {
+      "available_detail": "すべてのデバイスで着信します",
+      "away_detail": "着信は続き、チームには離席中と表示されます",
+      "change": "あなたのステータス: {status}。ステータスを変更",
+      "dnd_detail": "着信はボイスメールに転送されます",
+      "title": "あなたのステータス"
+    },
+    "systems": {
+      "add": "電話システムを追加",
+      "detail": "{name}、内線 {number}",
+      "heading": "電話システム",
+      "signed_out": "サインアウト済み",
+      "title": "電話システム"
+    },
+    "tabs": {
+      "chat": "チャット",
+      "recent": "履歴",
+      "team": "チーム",
+      "voicemail": "ボイスメール"
+    },
+    "team": {
+      "empty_text": "同僚とそのステータスがここに表示されます。",
+      "empty_title": "表示する同僚はいません"
+    },
+    "voicemail": {
+      "empty_text": "あなた宛てのメッセージと、聞くことができるボックスがここに表示されます。",
+      "empty_title": "メッセージはありません"
+    }
+  },
   "mobile_nav": {
     "label": "メインナビゲーション",
     "more": "その他"

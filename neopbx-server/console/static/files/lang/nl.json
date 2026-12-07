@@ -4792,6 +4792,154 @@
     "name": "Dutch",
     "native_name": "Nederlands"
   },
+  "mobile": {
+    "add": {
+      "address": "Adres",
+      "checking": "Adres controleren",
+      "error_certificate": "Het certificaat van dit adres is niet geldig, dus de app maakt geen verbinding.",
+      "error_empty": "Typ eerst het adres.",
+      "error_http": "De app maakt alleen verbinding via https.",
+      "error_invalid": "Dit is geen adres. Typ het zoals pbx.example.com.",
+      "error_network": "Het adres is niet bereikbaar. Controleer het adres en de verbinding.",
+      "error_not_neopbx": "Op dit adres antwoordt geen NeoPBX.",
+      "text": "Typ het adres van je telefooncentrale. Je beheerder kan je zeggen wat het is."
+    },
+    "bar": {
+      "settings": "Instellingen",
+      "system": "Telefooncentrale: {name}. Wisselen"
+    },
+    "call": {
+      "add_now": "Aan gesprek toevoegen",
+      "add_person": "Persoon toevoegen",
+      "add_title": "Een persoon aan het gesprek toevoegen",
+      "called_you": "Belde je vanaf {number}",
+      "find_colleague": "Collega zoeken",
+      "good": "Goede verbinding",
+      "hang_up": "Ophangen",
+      "held_row": "{name}, in de wacht. Naar dit gesprek wisselen",
+      "here_now": "Dit gesprek is nu hier",
+      "hold_answer": "In de wacht zetten en opnemen",
+      "incoming_from": "Inkomend gesprek van {name}",
+      "incoming_on": "Inkomend op {line}",
+      "join": "Samenvoegen",
+      "mic_open": "Instellingen van de telefoon openen",
+      "mic_text": "NeoPBX heeft de microfoon nodig om te bellen en gesprekken aan te nemen. Zet Microfoon voor NeoPBX aan in de instellingen van de telefoon en kom dan terug.",
+      "mic_title": "Microfoon toestaan",
+      "move": "Dit gesprek verplaatsen",
+      "move_back": "Terug naar deze telefoon",
+      "move_call": "Gesprek verplaatsen",
+      "noise": "Ruisonderdrukking",
+      "now_on": "Nu op {device}",
+      "on_hold": "In de wacht {time}",
+      "on_line_from": "Op {line} van {number}",
+      "reconnecting": "Opnieuw verbinden, {seconds} s",
+      "reply": "Antwoorden met een bericht",
+      "reply_busy": "Ik zit in een ander gesprek. Laat een bericht achter.",
+      "reply_chat": "Kun je me een chatbericht sturen?",
+      "reply_later": "Ik bel je over een paar minuten terug.",
+      "reply_own": "Of schrijf zelf iets",
+      "reply_send": "Versturen en weigeren",
+      "reply_title": "{name} antwoorden",
+      "resume": "Hervatten",
+      "second_call": "Tweede gesprek",
+      "send_now": "Nu doorverbinden",
+      "send_voicemail": "Naar voicemail",
+      "swap": "Wisselen",
+      "tones_sent": "Verstuurde tonen",
+      "transfer": "Doorverbinden",
+      "transfer_title": "{name} doorverbinden",
+      "video": "Video",
+      "weak": "Zwakke verbinding",
+      "weak_note": "Zwakke verbinding: je netwerk verliest geluid",
+      "with": "Gesprek met {name}",
+      "you_called": "Je belde {number}"
+    },
+    "chat": {
+      "empty_text": "Chats met je collega’s en berichten van buiten verschijnen hier.",
+      "empty_title": "Nog geen gesprekken in de chat"
+    },
+    "common": {
+      "back": "Terug",
+      "continue": "Doorgaan",
+      "done": "Klaar",
+      "nobody_matches": "Niemand komt overeen."
+    },
+    "dial": {
+      "call_again": "{name} opnieuw bellen, {number}",
+      "call_target": "{name} bellen",
+      "erase": "Laatste teken wissen",
+      "extension": "Toestel {number}",
+      "fills_in": "Bellen, vult {name} in",
+      "hash": "Hekje",
+      "nothing_typed": "Niets getypt",
+      "placeholder": "Typ een naam of nummer",
+      "plus": "Plusteken toevoegen",
+      "star": "Ster"
+    },
+    "recent": {
+      "empty_text": "Gesprekken die je op een van je apparaten voert en aanneemt, verschijnen hier.",
+      "empty_title": "Nog geen gesprekken",
+      "open_dial_pad": "Toetsenblok openen"
+    },
+    "settings": {
+      "about": "Over",
+      "appearance": "Weergave",
+      "close": "Instellingen sluiten",
+      "gallery": "Componentengalerij",
+      "language": "Taal",
+      "licences": "Licenties",
+      "remove": "Van deze telefoon verwijderen",
+      "remove_text": "De app meldt zich af en vergeet deze telefooncentrale. Je kunt hem later weer toevoegen.",
+      "remove_title": "{name} verwijderen?",
+      "same_as_phone": "Zoals de telefoon",
+      "sign_in_again": "Opnieuw aanmelden",
+      "title": "Instellingen",
+      "version": "Versie {version}"
+    },
+    "sign_in": {
+      "code": "Code",
+      "code_text": "Open je authenticator-app en voer de zes cijfers in die hij voor deze telefooncentrale toont.",
+      "code_title": "Voer de code in",
+      "error_unknown": "Er ging iets mis. Probeer het opnieuw.",
+      "must_enrol": "Je telefooncentrale vraagt eerst om een tweede factor. Stel die in de webconsole in en meld je dan hier aan.",
+      "other_address": "Ander adres gebruiken",
+      "provider": "Aanmelden met {name}",
+      "provider_failed": "De aanmelding via {name} is niet afgerond.",
+      "provider_unsupported": "Deze telefooncentrale kan de app nog niet aanmelden via {name}. Meld je aan met je wachtwoord of vraag het je beheerder.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "Aanmelden bij {name}",
+      "use_app_code": "Code uit de app gebruiken",
+      "use_recovery": "Herstelcode gebruiken"
+    },
+    "status": {
+      "available_detail": "Gesprekken gaan over op al je apparaten",
+      "away_detail": "Gesprekken gaan nog over, het team ziet dat je afwezig bent",
+      "change": "Je status: {status}. Status wijzigen",
+      "dnd_detail": "Gesprekken gaan naar voicemail",
+      "title": "Je status"
+    },
+    "systems": {
+      "add": "Telefooncentrale toevoegen",
+      "detail": "{name}, toestel {number}",
+      "heading": "Telefooncentrales",
+      "signed_out": "Afgemeld",
+      "title": "Telefooncentrale"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "recent": "Recent",
+      "team": "Team",
+      "voicemail": "Voicemail"
+    },
+    "team": {
+      "empty_text": "Je collega’s en hun status verschijnen hier.",
+      "empty_title": "Geen collega’s om te tonen"
+    },
+    "voicemail": {
+      "empty_text": "Berichten voor jou en de voicemailboxen die je mag beluisteren, verschijnen hier.",
+      "empty_title": "Geen berichten"
+    }
+  },
   "mobile_nav": {
     "label": "Hoofdnavigatie",
     "more": "Meer"

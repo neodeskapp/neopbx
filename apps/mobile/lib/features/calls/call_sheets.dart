@@ -1,0 +1,407 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../design/design.dart';
+import '../../l10n/l10n.dart';
+import '../dialpad/dial_contacts.dart';
+import '../dialpad/dial_controller.dart';
+import 'call_state.dart';
+
+/// Transfer: pick a colleague, then Send now or Ask first.
+Future<void> showTransferSheet(
+  BuildContext context, {
+  required String name,
+  required CallActions actions,
+  BuildContext? anchor,
+}) => showNeoSheet<void>(
+  context: context,
+  anchor: anchor,
+  builder: (context, bottom) => ColleagueSheet(
+    bottom: bottom,
+    title: context.l10n.callTransferTitle(name),
+    actions: (picked) => [
+      NeoButton(
+        label: context.l10n.callSendNow,
+        height: bottom ? 48 : 44,
+        onPressed: picked == null
+            ? null
+            : () {
+                actions.transfer(picked.number, askFirst: false);
+                Navigator.of(context).pop();
+              },
+      ),
+      NeoButton(
+        label: context.l10n.askFirst,
+        kind: NeoButtonKind.primary,
+        height: bottom ? 48 : 44,
+        onPressed: picked == null
+            ? null
+            : () {
+                actions.transfer(picked.number, askFirst: true);
+                Navigator.of(context).pop();
+              },
+      ),
+    ],
+  ),
+);
+
+/// Add a person: pick a colleague, then Add to call.
+Future<void> showAddPersonSheet(BuildContext context, {required CallActions actions, BuildContext? anchor}) =>
+    showNeoSheet<void>(
+      context: context,
+      anchor: anchor,
+      builder: (context, bottom) => ColleagueSheet(
+        bottom: bottom,
+        title: context.l10n.callAddTitle,
+        actions: (picked) => [
+          NeoButton(
+            label: context.l10n.callAddNow,
+            kind: NeoButtonKind.primary,
+            height: bottom ? 48 : 44,
+            onPressed: picked == null
+                ? null
+                : () {
+                    actions.addPerson(picked.number);
+                    Navigator.of(context).pop();
+                  },
+          ),
+        ],
+      ),
+    );
+
+/// The sheet of transfer and add a person: a search field and the
+/// colleagues as radio rows; people on do not disturb cannot be picked.
+class ColleagueSheet extends ConsumerStatefulWidget {
+  const ColleagueSheet({required this.title, required this.actions, super.key, this.bottom = true});
+
+  final String title;
+  final List<Widget> Function(DialContact? picked) actions;
+  final bool bottom;
+
+  @override
+  ConsumerState<ColleagueSheet> createState() => _ColleagueSheetState();
+}
+
+class _ColleagueSheetState extends ConsumerState<ColleagueSheet> {
+  String _query = '';
+  DialContact? _picked;
+  List<DialContact> _all = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(dialContactsProvider).candidates('').then((all) {
+      if (mounted) setState(() => _all = all.where((c) => c.source == DialSource.colleague).toList());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final q = _query.trim().toLowerCase();
+    final found = _all.where((c) => '${c.name} ${c.extension ?? ''}'.toLowerCase().contains(q)).toList();
+    return NeoSheet(
+      title: widget.title,
+      bottom: widget.bottom,
+      actions: widget.actions(_picked),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          NeoTextField(
+            label: l10n.callFindColleague,
+            icon: NeoIcons.search,
+            onChanged: (v) => setState(() => _query = v),
+          ),
+          const SizedBox(height: NeoSpace.s2),
+          const Hairline(),
+          for (final c in found)
+            OptionRow(
+              leading: Avatar(name: c.name, size: AvatarSize.small),
+              title: c.name,
+              subtitleWidget: c.presence == null
+                  ? null
+                  : PresenceLabel(kind: c.presence!, label: c.presenceLabel ?? ''),
+              end: c.extension,
+              selected: _picked?.id == c.id,
+              disabled: c.presence == PresenceKind.doNotDisturb,
+              onPressed: () => setState(() => _picked = c),
+            ),
+          if (found.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: NeoSpace.s4),
+              child: Text(l10n.commonNobodyMatches, style: NeoText.body.copyWith(color: context.neo.ink2)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Move this call: the person's other devices.
+Future<void> showMoveSheet(
+  BuildContext context, {
+  required CallViewState state,
+  required CallActions actions,
+  BuildContext? anchor,
+}) => showNeoSheet<void>(
+  context: context,
+  anchor: anchor,
+  builder: (context, bottom) => MoveSheet(state: state, actions: actions, bottom: bottom),
+);
+
+class MoveSheet extends StatefulWidget {
+  const MoveSheet({required this.state, required this.actions, super.key, this.bottom = true});
+
+  final CallViewState state;
+  final CallActions actions;
+  final bool bottom;
+
+  @override
+  State<MoveSheet> createState() => _MoveSheetState();
+}
+
+class _MoveSheetState extends State<MoveSheet> {
+  String? _picked;
+
+  static IconData _icon(CallDeviceKind kind) => switch (kind) {
+    CallDeviceKind.deskPhone => NeoIcons.deskPhone,
+    CallDeviceKind.mobile => NeoIcons.mobile,
+    CallDeviceKind.desktop || CallDeviceKind.web => NeoIcons.desktop,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return NeoSheet(
+      title: l10n.callMove,
+      bottom: widget.bottom,
+      actions: [
+        NeoButton(
+          label: l10n.callMoveCall,
+          kind: NeoButtonKind.primary,
+          height: widget.bottom ? 48 : 44,
+          onPressed: _picked == null
+              ? null
+              : () {
+                  widget.actions.moveTo(_picked!);
+                  Navigator.of(context).pop();
+                },
+        ),
+      ],
+      body: Column(
+        children: [
+          const Hairline(),
+          for (final d in widget.state.devices)
+            OptionRow(
+              leading: Icon(_icon(d.kind)),
+              title: d.name,
+              subtitle: d.current ? l10n.callHereNow : d.detail,
+              selected: _picked == d.id,
+              disabled: d.current,
+              onPressed: () => setState(() => _picked = d.id),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Audio: where the sound goes.
+Future<void> showAudioSheet(
+  BuildContext context, {
+  required CallViewState state,
+  required CallActions actions,
+  BuildContext? anchor,
+}) => showNeoSheet<void>(
+  context: context,
+  anchor: anchor,
+  builder: (context, bottom) => NeoSheet(
+    title: context.l10n.audio,
+    bottom: bottom,
+    actions: [
+      NeoButton(
+        label: context.l10n.commonDone,
+        kind: NeoButtonKind.primary,
+        height: bottom ? 48 : 44,
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+    ],
+    body: _AudioRoutes(state: state, actions: actions),
+  ),
+);
+
+class _AudioRoutes extends StatefulWidget {
+  const _AudioRoutes({required this.state, required this.actions});
+
+  final CallViewState state;
+  final CallActions actions;
+
+  @override
+  State<_AudioRoutes> createState() => _AudioRoutesState();
+}
+
+class _AudioRoutesState extends State<_AudioRoutes> {
+  late String? _route = widget.state.audioRoute;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      GroupLabel(context.l10n.speaker),
+      const Hairline(),
+      for (final r in widget.state.audioRoutes)
+        OptionRow(
+          title: r,
+          selected: r == _route,
+          onPressed: () {
+            setState(() => _route = r);
+            widget.actions.setAudioRoute(r);
+          },
+        ),
+    ],
+  );
+}
+
+/// The keypad during a call: its keys send tones.
+Future<void> showKeypadSheet(BuildContext context, {required CallActions actions, BuildContext? anchor}) =>
+    showNeoSheet<void>(
+      context: context,
+      anchor: anchor,
+      builder: (context, bottom) => KeypadSheet(actions: actions, bottom: bottom),
+    );
+
+class KeypadSheet extends StatefulWidget {
+  const KeypadSheet({required this.actions, super.key, this.bottom = true});
+
+  final CallActions actions;
+  final bool bottom;
+
+  @override
+  State<KeypadSheet> createState() => _KeypadSheetState();
+}
+
+class _KeypadSheetState extends State<KeypadSheet> {
+  String _sent = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return NeoSheet(
+      title: l10n.keypad,
+      bottom: widget.bottom,
+      actions: [
+        NeoButton(
+          label: l10n.commonDone,
+          kind: NeoButtonKind.primary,
+          height: widget.bottom ? 48 : 44,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+      body: Column(
+        children: [
+          Semantics(
+            liveRegion: true,
+            label: l10n.callTonesSent,
+            value: _sent,
+            excludeSemantics: true,
+            child: SizedBox(
+              height: NeoType.line4,
+              child: Text(
+                _sent,
+                textDirection: TextDirection.ltr,
+                style: NeoText.typedNumber(NeoType.size4).copyWith(color: context.neo.ink, letterSpacing: 1),
+              ),
+            ),
+          ),
+          const SizedBox(height: NeoSpace.s2),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: DialPad(
+              keySize: 64,
+              smallKeys: false,
+              labels: DialPadLabels(
+                star: l10n.dialStar,
+                hash: l10n.dialHash,
+                plus: l10n.dialPlus,
+                erase: l10n.dialErase,
+              ),
+              onKey: (k) {
+                setState(() => _sent += k);
+                widget.actions.sendTone(k);
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Reply with a message: three quick replies or one's own; it declines the
+/// call.
+Future<void> showReplySheet(
+  BuildContext context, {
+  required String name,
+  required CallActions actions,
+  BuildContext? anchor,
+}) => showNeoSheet<void>(
+  context: context,
+  anchor: anchor,
+  builder: (context, bottom) => ReplySheet(name: name, actions: actions, bottom: bottom),
+);
+
+class ReplySheet extends StatefulWidget {
+  const ReplySheet({required this.name, required this.actions, super.key, this.bottom = true});
+
+  final String name;
+  final CallActions actions;
+  final bool bottom;
+
+  @override
+  State<ReplySheet> createState() => _ReplySheetState();
+}
+
+class _ReplySheetState extends State<ReplySheet> {
+  String? _picked;
+  final _own = TextEditingController();
+
+  @override
+  void dispose() {
+    _own.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final replies = [l10n.callReplyLater, l10n.callReplyBusy, l10n.callReplyChat];
+    final text = _own.text.trim().isNotEmpty ? _own.text.trim() : _picked;
+    return NeoSheet(
+      title: l10n.callReplyTitle(widget.name),
+      bottom: widget.bottom,
+      actions: [
+        NeoButton(
+          label: l10n.callReplySend,
+          kind: NeoButtonKind.primary,
+          height: widget.bottom ? 48 : 44,
+          onPressed: text == null
+              ? null
+              : () {
+                  widget.actions.reply(text);
+                  Navigator.of(context).pop();
+                },
+        ),
+      ],
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Hairline(),
+          for (final r in replies)
+            OptionRow(title: r, selected: _picked == r, onPressed: () => setState(() => _picked = r)),
+          const SizedBox(height: NeoSpace.s3),
+          NeoTextField(label: l10n.callReplyOwn, controller: _own, onChanged: (_) => setState(() {})),
+        ],
+      ),
+    );
+  }
+}

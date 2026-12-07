@@ -4792,6 +4792,154 @@
     "name": "Polish",
     "native_name": "Polski"
   },
+  "mobile": {
+    "add": {
+      "address": "Adres",
+      "checking": "Sprawdzanie adresu",
+      "error_certificate": "Certyfikat tego adresu jest nieważny, więc aplikacja się nie łączy.",
+      "error_empty": "Najpierw wpisz adres.",
+      "error_http": "Aplikacja łączy się tylko przez https.",
+      "error_invalid": "To nie jest adres. Wpisz go tak: pbx.example.com.",
+      "error_network": "Adres jest nieosiągalny. Sprawdź go i połączenie.",
+      "error_not_neopbx": "Pod tym adresem nie odpowiada żaden NeoPBX.",
+      "text": "Wpisz adres swojej centrali telefonicznej. Administrator może ci go podać."
+    },
+    "bar": {
+      "settings": "Ustawienia",
+      "system": "Centrala telefoniczna: {name}. Zmień"
+    },
+    "call": {
+      "add_now": "Dodaj do połączenia",
+      "add_person": "Dodaj osobę",
+      "add_title": "Dodaj osobę do połączenia",
+      "called_you": "Dzwonił(a) do ciebie z {number}",
+      "find_colleague": "Znajdź współpracownika",
+      "good": "Dobre połączenie",
+      "hang_up": "Rozłącz",
+      "held_row": "{name}, wstrzymane. Przełącz na to połączenie",
+      "here_now": "To połączenie jest teraz tutaj",
+      "hold_answer": "Wstrzymaj i odbierz",
+      "incoming_from": "Połączenie przychodzące od {name}",
+      "incoming_on": "Przychodzące na {line}",
+      "join": "Połącz",
+      "mic_open": "Otwórz ustawienia telefonu",
+      "mic_text": "NeoPBX potrzebuje mikrofonu, aby wykonywać i odbierać połączenia. Włącz Mikrofon dla NeoPBX w ustawieniach telefonu i wróć.",
+      "mic_title": "Zezwól na mikrofon",
+      "move": "Przenieś to połączenie",
+      "move_back": "Przenieś z powrotem na ten telefon",
+      "move_call": "Przenieś połączenie",
+      "noise": "Tłumienie szumów",
+      "now_on": "Teraz na {device}",
+      "on_hold": "Wstrzymane {time}",
+      "on_line_from": "Na {line} z {number}",
+      "reconnecting": "Ponowne łączenie, {seconds} s",
+      "reply": "Odpowiedz wiadomością",
+      "reply_busy": "Rozmawiam teraz z kimś innym. Zostaw wiadomość.",
+      "reply_chat": "Możesz wysłać mi wiadomość na czacie?",
+      "reply_later": "Oddzwonię za kilka minut.",
+      "reply_own": "Albo napisz własną",
+      "reply_send": "Wyślij i odrzuć",
+      "reply_title": "Odpowiedz {name}",
+      "resume": "Wznów",
+      "second_call": "Drugie połączenie",
+      "send_now": "Przekaż teraz",
+      "send_voicemail": "Wyślij na pocztę głosową",
+      "swap": "Przełącz",
+      "tones_sent": "Wysłane tony",
+      "transfer": "Przekaż",
+      "transfer_title": "Przekaż {name}",
+      "video": "Wideo",
+      "weak": "Słabe połączenie",
+      "weak_note": "Słabe połączenie: twoja sieć gubi dźwięk",
+      "with": "Połączenie z {name}",
+      "you_called": "Dzwoniono do {number}"
+    },
+    "chat": {
+      "empty_text": "Tu pojawiają się czaty ze współpracownikami i wiadomości z zewnątrz.",
+      "empty_title": "Jeszcze brak rozmów"
+    },
+    "common": {
+      "back": "Wstecz",
+      "continue": "Dalej",
+      "done": "Gotowe",
+      "nobody_matches": "Nikt nie pasuje."
+    },
+    "dial": {
+      "call_again": "Zadzwoń ponownie do {name}, {number}",
+      "call_target": "Zadzwoń do {name}",
+      "erase": "Usuń ostatni znak",
+      "extension": "Numer wewnętrzny {number}",
+      "fills_in": "Zadzwoń, wstawia {name}",
+      "hash": "Krzyżyk",
+      "nothing_typed": "Nic nie wpisano",
+      "placeholder": "Wpisz nazwę lub numer",
+      "plus": "Dodaj znak plus",
+      "star": "Gwiazdka"
+    },
+    "recent": {
+      "empty_text": "Tu pojawiają się połączenia wykonane i odebrane na dowolnym z twoich urządzeń.",
+      "empty_title": "Jeszcze brak połączeń",
+      "open_dial_pad": "Otwórz klawiaturę"
+    },
+    "settings": {
+      "about": "Informacje",
+      "appearance": "Wygląd",
+      "close": "Zamknij ustawienia",
+      "gallery": "Galeria komponentów",
+      "language": "Język",
+      "licences": "Licencje",
+      "remove": "Usuń z tego telefonu",
+      "remove_text": "Aplikacja wyloguje się i zapomni tę centralę. Możesz ją później dodać ponownie.",
+      "remove_title": "Usunąć {name}?",
+      "same_as_phone": "Jak w telefonie",
+      "sign_in_again": "Zaloguj się ponownie",
+      "title": "Ustawienia",
+      "version": "Wersja {version}"
+    },
+    "sign_in": {
+      "code": "Kod",
+      "code_text": "Otwórz aplikację uwierzytelniającą i wpisz sześć cyfr, które pokazuje dla tej centrali.",
+      "code_title": "Wpisz kod",
+      "error_unknown": "Coś poszło nie tak. Spróbuj ponownie.",
+      "must_enrol": "Twoja centrala najpierw wymaga drugiego składnika. Skonfiguruj go w konsoli internetowej, a potem zaloguj się tutaj.",
+      "other_address": "Użyj innego adresu",
+      "provider": "Zaloguj się przez {name}",
+      "provider_failed": "Logowanie przez {name} nie zostało dokończone.",
+      "provider_unsupported": "Ta centrala nie może jeszcze zalogować aplikacji przez {name}. Zaloguj się hasłem albo zapytaj administratora.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "Zaloguj się do {name}",
+      "use_app_code": "Użyj kodu z aplikacji",
+      "use_recovery": "Użyj kodu odzyskiwania"
+    },
+    "status": {
+      "available_detail": "Połączenia dzwonią na wszystkich twoich urządzeniach",
+      "away_detail": "Połączenia nadal dzwonią, zespół widzi, że cię nie ma",
+      "change": "Twój status: {status}. Zmień status",
+      "dnd_detail": "Połączenia trafiają na pocztę głosową",
+      "title": "Twój status"
+    },
+    "systems": {
+      "add": "Dodaj centralę telefoniczną",
+      "detail": "{name}, numer wewnętrzny {number}",
+      "heading": "Centrale telefoniczne",
+      "signed_out": "Wylogowano",
+      "title": "Centrala telefoniczna"
+    },
+    "tabs": {
+      "chat": "Czat",
+      "recent": "Ostatnie",
+      "team": "Zespół",
+      "voicemail": "Poczta głosowa"
+    },
+    "team": {
+      "empty_text": "Tu pojawiają się twoi współpracownicy i ich status.",
+      "empty_title": "Brak współpracowników do pokazania"
+    },
+    "voicemail": {
+      "empty_text": "Tu pojawiają się wiadomości dla ciebie i skrzynek, których możesz słuchać.",
+      "empty_title": "Brak wiadomości"
+    }
+  },
   "mobile_nav": {
     "label": "Nawigacja główna",
     "more": "Więcej"

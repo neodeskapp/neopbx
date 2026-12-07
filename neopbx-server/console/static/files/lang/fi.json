@@ -4792,6 +4792,154 @@
     "name": "Finnish",
     "native_name": "Suomi"
   },
+  "mobile": {
+    "add": {
+      "address": "Osoite",
+      "checking": "Osoitetta tarkistetaan",
+      "error_certificate": "Tämän osoitteen varmenne ei ole kelvollinen, joten sovellus ei muodosta yhteyttä.",
+      "error_empty": "Kirjoita ensin osoite.",
+      "error_http": "Sovellus muodostaa yhteyden vain https:n kautta.",
+      "error_invalid": "Tämä ei ole osoite. Kirjoita se muodossa pbx.example.com.",
+      "error_network": "Osoitteeseen ei saada yhteyttä. Tarkista osoite ja yhteys.",
+      "error_not_neopbx": "Tässä osoitteessa ei vastaa NeoPBX.",
+      "text": "Kirjoita puhelinjärjestelmäsi osoite. Ylläpitäjäsi voi kertoa sen."
+    },
+    "bar": {
+      "settings": "Asetukset",
+      "system": "Puhelinjärjestelmä: {name}. Vaihda"
+    },
+    "call": {
+      "add_now": "Lisää puheluun",
+      "add_person": "Lisää henkilö",
+      "add_title": "Lisää henkilö puheluun",
+      "called_you": "Soitti sinulle numerosta {number}",
+      "find_colleague": "Etsi kollega",
+      "good": "Hyvä yhteys",
+      "hang_up": "Lopeta puhelu",
+      "held_row": "{name}, pidossa. Vaihda tähän puheluun",
+      "here_now": "Tämä puhelu on nyt täällä",
+      "hold_answer": "Pito ja vastaa",
+      "incoming_from": "Saapuva puhelu: {name}",
+      "incoming_on": "Saapuva: {line}",
+      "join": "Yhdistä",
+      "mic_open": "Avaa puhelimen asetukset",
+      "mic_text": "NeoPBX tarvitsee mikrofonin puheluiden soittamiseen ja vastaanottamiseen. Ota NeoPBX:n Mikrofoni käyttöön puhelimen asetuksista ja palaa sitten.",
+      "mic_title": "Salli mikrofoni",
+      "move": "Siirrä tämä puhelu",
+      "move_back": "Siirrä takaisin tähän puhelimeen",
+      "move_call": "Siirrä puhelu",
+      "noise": "Kohinanvaimennus",
+      "now_on": "Nyt laitteella {device}",
+      "on_hold": "Pidossa {time}",
+      "on_line_from": "Linjalla {line} numerosta {number}",
+      "reconnecting": "Yhdistetään uudelleen, {seconds} s",
+      "reply": "Vastaa viestillä",
+      "reply_busy": "Olen toisessa puhelussa. Jätä viesti.",
+      "reply_chat": "Voitko lähettää minulle chat-viestin?",
+      "reply_later": "Soitan sinulle takaisin muutaman minuutin päästä.",
+      "reply_own": "Tai kirjoita oma",
+      "reply_send": "Lähetä ja hylkää",
+      "reply_title": "Vastaa: {name}",
+      "resume": "Jatka",
+      "second_call": "Toinen puhelu",
+      "send_now": "Siirrä nyt",
+      "send_voicemail": "Lähetä vastaajaan",
+      "swap": "Vaihda",
+      "tones_sent": "Lähetetyt äänet",
+      "transfer": "Siirrä",
+      "transfer_title": "Siirrä: {name}",
+      "video": "Video",
+      "weak": "Heikko yhteys",
+      "weak_note": "Heikko yhteys: verkkosi menettää ääntä",
+      "with": "Puhelu: {name}",
+      "you_called": "Soitit numeroon {number}"
+    },
+    "chat": {
+      "empty_text": "Chatit kollegoiden kanssa ja viestit ulkopuolelta näkyvät tässä.",
+      "empty_title": "Ei vielä keskusteluja"
+    },
+    "common": {
+      "back": "Takaisin",
+      "continue": "Jatka",
+      "done": "Valmis",
+      "nobody_matches": "Kukaan ei vastaa hakua."
+    },
+    "dial": {
+      "call_again": "Soita uudelleen: {name}, {number}",
+      "call_target": "Soita: {name}",
+      "erase": "Poista viimeinen merkki",
+      "extension": "Alanumero {number}",
+      "fills_in": "Soita, täyttää: {name}",
+      "hash": "Risuaita",
+      "nothing_typed": "Ei mitään kirjoitettu",
+      "placeholder": "Kirjoita nimi tai numero",
+      "plus": "Lisää plusmerkki",
+      "star": "Tähti"
+    },
+    "recent": {
+      "empty_text": "Puhelut, jotka soitat ja vastaanotat millä tahansa laitteellasi, näkyvät tässä.",
+      "empty_title": "Ei vielä puheluita",
+      "open_dial_pad": "Avaa näppäimistö"
+    },
+    "settings": {
+      "about": "Tietoja",
+      "appearance": "Ulkoasu",
+      "close": "Sulje asetukset",
+      "gallery": "Komponenttigalleria",
+      "language": "Kieli",
+      "licences": "Lisenssit",
+      "remove": "Poista tästä puhelimesta",
+      "remove_text": "Sovellus kirjautuu ulos ja unohtaa tämän puhelinjärjestelmän. Voit lisätä sen myöhemmin uudelleen.",
+      "remove_title": "Poistetaanko {name}?",
+      "same_as_phone": "Sama kuin puhelimessa",
+      "sign_in_again": "Kirjaudu uudelleen",
+      "title": "Asetukset",
+      "version": "Versio {version}"
+    },
+    "sign_in": {
+      "code": "Koodi",
+      "code_text": "Avaa todennussovellus ja anna kuusi numeroa, jotka se näyttää tälle puhelinjärjestelmälle.",
+      "code_title": "Anna koodi",
+      "error_unknown": "Jokin meni pieleen. Yritä uudelleen.",
+      "must_enrol": "Puhelinjärjestelmäsi vaatii ensin toisen tekijän. Ota se käyttöön verkkokonsolissa ja kirjaudu sitten tässä.",
+      "other_address": "Käytä toista osoitetta",
+      "provider": "Kirjaudu palvelulla {name}",
+      "provider_failed": "Kirjautuminen palvelun {name} kautta ei päättynyt.",
+      "provider_unsupported": "Tämä puhelinjärjestelmä ei vielä voi kirjata sovellusta sisään palvelun {name} kautta. Kirjaudu salasanallasi tai kysy ylläpitäjältäsi.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "Kirjaudu: {name}",
+      "use_app_code": "Käytä sovelluksen koodia",
+      "use_recovery": "Käytä palautuskoodia"
+    },
+    "status": {
+      "available_detail": "Puhelut soivat kaikilla laitteillasi",
+      "away_detail": "Puhelut soivat yhä, tiimi näkee, että olet poissa",
+      "change": "Tilasi: {status}. Vaihda tila",
+      "dnd_detail": "Puhelut menevät vastaajaan",
+      "title": "Tilasi"
+    },
+    "systems": {
+      "add": "Lisää puhelinjärjestelmä",
+      "detail": "{name}, alanumero {number}",
+      "heading": "Puhelinjärjestelmät",
+      "signed_out": "Kirjautunut ulos",
+      "title": "Puhelinjärjestelmä"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "recent": "Viimeisimmät",
+      "team": "Tiimi",
+      "voicemail": "Vastaaja"
+    },
+    "team": {
+      "empty_text": "Kollegasi ja heidän tilansa näkyvät tässä.",
+      "empty_title": "Ei näytettäviä kollegoita"
+    },
+    "voicemail": {
+      "empty_text": "Viestit sinulle ja vastaajat, joita saat kuunnella, näkyvät tässä.",
+      "empty_title": "Ei viestejä"
+    }
+  },
   "mobile_nav": {
     "label": "Päänavigointi",
     "more": "Lisää"

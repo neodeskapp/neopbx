@@ -4792,6 +4792,154 @@
     "name": "Czech",
     "native_name": "Čeština"
   },
+  "mobile": {
+    "add": {
+      "address": "Adresa",
+      "checking": "Kontrola adresy",
+      "error_certificate": "Certifikát této adresy není platný, proto se aplikace nepřipojí.",
+      "error_empty": "Nejdřív zadej adresu.",
+      "error_http": "Aplikace se připojuje jen přes https.",
+      "error_invalid": "Tohle není adresa. Zadej ji jako pbx.example.com.",
+      "error_network": "Adresa není dostupná. Zkontroluj ji i připojení.",
+      "error_not_neopbx": "Na této adrese neodpovídá žádná NeoPBX.",
+      "text": "Zadej adresu své telefonní ústředny. Řekne ti ji tvůj správce."
+    },
+    "bar": {
+      "settings": "Nastavení",
+      "system": "Telefonní ústředna: {name}. Přepnout"
+    },
+    "call": {
+      "add_now": "Přidat do hovoru",
+      "add_person": "Přidat osobu",
+      "add_title": "Přidat osobu do hovoru",
+      "called_you": "Volal(a) ti z {number}",
+      "find_colleague": "Najít kolegu",
+      "good": "Dobré připojení",
+      "hang_up": "Zavěsit",
+      "held_row": "{name}, podrženo. Přepnout na tento hovor",
+      "here_now": "Tento hovor je teď tady",
+      "hold_answer": "Podržet a přijmout",
+      "incoming_from": "Příchozí hovor od {name}",
+      "incoming_on": "Příchozí na {line}",
+      "join": "Spojit",
+      "mic_open": "Otevřít nastavení telefonu",
+      "mic_text": "NeoPBX potřebuje mikrofon, aby mohl volat a přijímat hovory. Zapni Mikrofon pro NeoPBX v nastavení telefonu a vrať se.",
+      "mic_title": "Povolit mikrofon",
+      "move": "Přesunout tento hovor",
+      "move_back": "Přesunout zpět na tento telefon",
+      "move_call": "Přesunout hovor",
+      "noise": "Potlačení šumu",
+      "now_on": "Teď na {device}",
+      "on_hold": "Podrženo {time}",
+      "on_line_from": "Na {line} z {number}",
+      "reconnecting": "Znovu připojuji, {seconds} s",
+      "reply": "Odpovědět zprávou",
+      "reply_busy": "Mám jiný hovor. Nech mi prosím zprávu.",
+      "reply_chat": "Můžeš mi poslat zprávu v chatu?",
+      "reply_later": "Zavolám ti zpátky za pár minut.",
+      "reply_own": "Nebo napiš vlastní",
+      "reply_send": "Odeslat a odmítnout",
+      "reply_title": "Odpovědět {name}",
+      "resume": "Pokračovat",
+      "second_call": "Druhý hovor",
+      "send_now": "Přepojit hned",
+      "send_voicemail": "Poslat do hlasové schránky",
+      "swap": "Přepnout",
+      "tones_sent": "Odeslané tóny",
+      "transfer": "Přepojit",
+      "transfer_title": "Přepojit {name}",
+      "video": "Video",
+      "weak": "Slabé připojení",
+      "weak_note": "Slabé připojení: tvoje síť ztrácí zvuk",
+      "with": "Hovor s {name}",
+      "you_called": "Volal(a) jsi na {number}"
+    },
+    "chat": {
+      "empty_text": "Chaty s kolegy a zprávy zvenčí se zobrazí tady.",
+      "empty_title": "Zatím žádné konverzace"
+    },
+    "common": {
+      "back": "Zpět",
+      "continue": "Pokračovat",
+      "done": "Hotovo",
+      "nobody_matches": "Nikdo neodpovídá."
+    },
+    "dial": {
+      "call_again": "Znovu zavolat {name}, {number}",
+      "call_target": "Zavolat {name}",
+      "erase": "Smazat poslední znak",
+      "extension": "Linka {number}",
+      "fills_in": "Zavolat, doplní {name}",
+      "hash": "Mřížka",
+      "nothing_typed": "Nic nezadáno",
+      "placeholder": "Zadej jméno nebo číslo",
+      "plus": "Přidat znaménko plus",
+      "star": "Hvězdička"
+    },
+    "recent": {
+      "empty_text": "Hovory, které vedeš a přijímáš na svých zařízeních, se zobrazí tady.",
+      "empty_title": "Zatím žádné hovory",
+      "open_dial_pad": "Otevřít klávesnici"
+    },
+    "settings": {
+      "about": "O aplikaci",
+      "appearance": "Vzhled",
+      "close": "Zavřít nastavení",
+      "gallery": "Galerie komponent",
+      "language": "Jazyk",
+      "licences": "Licence",
+      "remove": "Odebrat z tohoto telefonu",
+      "remove_text": "Aplikace se odhlásí a zapomene tuto ústřednu. Později ji můžeš přidat znovu.",
+      "remove_title": "Odebrat {name}?",
+      "same_as_phone": "Stejně jako telefon",
+      "sign_in_again": "Znovu se přihlásit",
+      "title": "Nastavení",
+      "version": "Verze {version}"
+    },
+    "sign_in": {
+      "code": "Kód",
+      "code_text": "Otevři ověřovací aplikaci a zadej šest číslic, které ukazuje pro tuto ústřednu.",
+      "code_title": "Zadej kód",
+      "error_unknown": "Něco se pokazilo. Zkus to znovu.",
+      "must_enrol": "Tvoje ústředna nejdřív vyžaduje druhý faktor. Nastav ho ve webové konzoli a pak se přihlas tady.",
+      "other_address": "Použít jinou adresu",
+      "provider": "Přihlásit se přes {name}",
+      "provider_failed": "Přihlášení přes {name} nebylo dokončeno.",
+      "provider_unsupported": "Tato ústředna zatím nemůže přihlásit aplikaci přes {name}. Přihlas se heslem nebo se zeptej správce.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "Přihlásit se k {name}",
+      "use_app_code": "Použít kód z aplikace",
+      "use_recovery": "Použít obnovovací kód"
+    },
+    "status": {
+      "available_detail": "Hovory zvoní na všech tvých zařízeních",
+      "away_detail": "Hovory dál zvoní, tým vidí, že jsi pryč",
+      "change": "Tvůj stav: {status}. Změnit stav",
+      "dnd_detail": "Hovory jdou do hlasové schránky",
+      "title": "Tvůj stav"
+    },
+    "systems": {
+      "add": "Přidat telefonní ústřednu",
+      "detail": "{name}, linka {number}",
+      "heading": "Telefonní ústředny",
+      "signed_out": "Odhlášeno",
+      "title": "Telefonní ústředna"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "recent": "Nedávné",
+      "team": "Tým",
+      "voicemail": "Hlasová schránka"
+    },
+    "team": {
+      "empty_text": "Tví kolegové a jejich stav se zobrazí tady.",
+      "empty_title": "Žádní kolegové k zobrazení"
+    },
+    "voicemail": {
+      "empty_text": "Zprávy pro tebe a schránky, které smíš poslouchat, se zobrazí tady.",
+      "empty_title": "Žádné zprávy"
+    }
+  },
   "mobile_nav": {
     "label": "Hlavní navigace",
     "more": "Více"

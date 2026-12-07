@@ -4792,6 +4792,154 @@
     "name": "Swedish",
     "native_name": "Svenska"
   },
+  "mobile": {
+    "add": {
+      "address": "Adress",
+      "checking": "Kontrollerar adressen",
+      "error_certificate": "Certifikatet för den här adressen är inte giltigt, så appen ansluter inte.",
+      "error_empty": "Skriv adressen först.",
+      "error_http": "Appen ansluter bara via https.",
+      "error_invalid": "Det här är ingen adress. Skriv den som pbx.example.com.",
+      "error_network": "Adressen går inte att nå. Kontrollera den och anslutningen.",
+      "error_not_neopbx": "Ingen NeoPBX svarar på den här adressen.",
+      "text": "Skriv adressen till ditt telefonsystem. Din administratör kan säga vad den är."
+    },
+    "bar": {
+      "settings": "Inställningar",
+      "system": "Telefonsystem: {name}. Byt"
+    },
+    "call": {
+      "add_now": "Lägg till i samtalet",
+      "add_person": "Lägg till person",
+      "add_title": "Lägg till en person i samtalet",
+      "called_you": "Ringde dig från {number}",
+      "find_colleague": "Hitta en kollega",
+      "good": "Bra anslutning",
+      "hang_up": "Lägg på",
+      "held_row": "{name}, parkerat. Byt till det här samtalet",
+      "here_now": "Det här samtalet är här nu",
+      "hold_answer": "Parkera och svara",
+      "incoming_from": "Inkommande samtal från {name}",
+      "incoming_on": "Inkommande på {line}",
+      "join": "Slå ihop",
+      "mic_open": "Öppna telefonens inställningar",
+      "mic_text": "NeoPBX behöver mikrofonen för att ringa och ta emot samtal. Slå på Mikrofon för NeoPBX i telefonens inställningar och kom sedan tillbaka.",
+      "mic_title": "Tillåt mikrofonen",
+      "move": "Flytta det här samtalet",
+      "move_back": "Flytta tillbaka till den här telefonen",
+      "move_call": "Flytta samtalet",
+      "noise": "Brusreducering",
+      "now_on": "Nu på {device}",
+      "on_hold": "Parkerat {time}",
+      "on_line_from": "På {line} från {number}",
+      "reconnecting": "Återansluter, {seconds} s",
+      "reply": "Svara med ett meddelande",
+      "reply_busy": "Jag sitter i ett annat samtal. Lämna gärna ett meddelande.",
+      "reply_chat": "Kan du skicka ett chattmeddelande till mig?",
+      "reply_later": "Jag ringer tillbaka om några minuter.",
+      "reply_own": "Eller skriv ett eget",
+      "reply_send": "Skicka och avvisa",
+      "reply_title": "Svara {name}",
+      "resume": "Återuppta",
+      "second_call": "Andra samtalet",
+      "send_now": "Koppla vidare nu",
+      "send_voicemail": "Skicka till röstbrevlådan",
+      "swap": "Växla",
+      "tones_sent": "Skickade toner",
+      "transfer": "Koppla vidare",
+      "transfer_title": "Koppla vidare {name}",
+      "video": "Video",
+      "weak": "Svag anslutning",
+      "weak_note": "Svag anslutning: ditt nätverk tappar ljud",
+      "with": "Samtal med {name}",
+      "you_called": "Du ringde {number}"
+    },
+    "chat": {
+      "empty_text": "Chattar med dina kollegor och meddelanden utifrån visas här.",
+      "empty_title": "Inga konversationer än"
+    },
+    "common": {
+      "back": "Tillbaka",
+      "continue": "Fortsätt",
+      "done": "Klar",
+      "nobody_matches": "Ingen matchar."
+    },
+    "dial": {
+      "call_again": "Ring {name} igen, {number}",
+      "call_target": "Ring {name}",
+      "erase": "Radera sista tecknet",
+      "extension": "Anknytning {number}",
+      "fills_in": "Ring, fyller i {name}",
+      "hash": "Fyrkant",
+      "nothing_typed": "Inget skrivet",
+      "placeholder": "Skriv ett namn eller nummer",
+      "plus": "Lägg till ett plustecken",
+      "star": "Stjärna"
+    },
+    "recent": {
+      "empty_text": "Samtal du ringer och tar emot på någon av dina enheter visas här.",
+      "empty_title": "Inga samtal än",
+      "open_dial_pad": "Öppna knappsatsen"
+    },
+    "settings": {
+      "about": "Om",
+      "appearance": "Utseende",
+      "close": "Stäng inställningar",
+      "gallery": "Komponentgalleri",
+      "language": "Språk",
+      "licences": "Licenser",
+      "remove": "Ta bort från den här telefonen",
+      "remove_text": "Appen loggar ut och glömmer det här telefonsystemet. Du kan lägga till det igen senare.",
+      "remove_title": "Ta bort {name}?",
+      "same_as_phone": "Samma som telefonen",
+      "sign_in_again": "Logga in igen",
+      "title": "Inställningar",
+      "version": "Version {version}"
+    },
+    "sign_in": {
+      "code": "Kod",
+      "code_text": "Öppna din autentiseringsapp och ange de sex siffror den visar för det här telefonsystemet.",
+      "code_title": "Ange koden",
+      "error_unknown": "Något gick fel. Försök igen.",
+      "must_enrol": "Ditt telefonsystem kräver först en andra faktor. Ställ in den i webbkonsolen och logga sedan in här.",
+      "other_address": "Använd en annan adress",
+      "provider": "Logga in med {name}",
+      "provider_failed": "Inloggningen via {name} slutfördes inte.",
+      "provider_unsupported": "Det här telefonsystemet kan ännu inte logga in appen via {name}. Logga in med ditt lösenord eller fråga din administratör.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "Logga in på {name}",
+      "use_app_code": "Använd koden från appen",
+      "use_recovery": "Använd en återställningskod"
+    },
+    "status": {
+      "available_detail": "Samtal ringer på alla dina enheter",
+      "away_detail": "Samtal ringer fortfarande, teamet ser att du är borta",
+      "change": "Din status: {status}. Ändra status",
+      "dnd_detail": "Samtal går till röstbrevlådan",
+      "title": "Din status"
+    },
+    "systems": {
+      "add": "Lägg till ett telefonsystem",
+      "detail": "{name}, anknytning {number}",
+      "heading": "Telefonsystem",
+      "signed_out": "Utloggad",
+      "title": "Telefonsystem"
+    },
+    "tabs": {
+      "chat": "Chatt",
+      "recent": "Senaste",
+      "team": "Team",
+      "voicemail": "Röstbrevlåda"
+    },
+    "team": {
+      "empty_text": "Dina kollegor och deras status visas här.",
+      "empty_title": "Inga kollegor att visa"
+    },
+    "voicemail": {
+      "empty_text": "Meddelanden till dig och de brevlådor du får lyssna på visas här.",
+      "empty_title": "Inga meddelanden"
+    }
+  },
   "mobile_nav": {
     "label": "Huvudnavigering",
     "more": "Mer"

@@ -4792,6 +4792,154 @@
     "name": "Danish",
     "native_name": "Dansk"
   },
+  "mobile": {
+    "add": {
+      "address": "Adresse",
+      "checking": "Tjekker adressen",
+      "error_certificate": "Certifikatet for denne adresse er ikke gyldigt, så appen forbinder ikke.",
+      "error_empty": "Skriv adressen først.",
+      "error_http": "Appen forbinder kun via https.",
+      "error_invalid": "Det er ikke en adresse. Skriv den som pbx.example.com.",
+      "error_network": "Adressen kan ikke nås. Tjek den og forbindelsen.",
+      "error_not_neopbx": "Ingen NeoPBX svarer på denne adresse.",
+      "text": "Skriv adressen på dit telefonsystem. Din administrator kan fortælle dig den."
+    },
+    "bar": {
+      "settings": "Indstillinger",
+      "system": "Telefonsystem: {name}. Skift"
+    },
+    "call": {
+      "add_now": "Tilføj til opkaldet",
+      "add_person": "Tilføj person",
+      "add_title": "Tilføj en person til opkaldet",
+      "called_you": "Ringede til dig fra {number}",
+      "find_colleague": "Find en kollega",
+      "good": "God forbindelse",
+      "hang_up": "Læg på",
+      "held_row": "{name}, parkeret. Skift til dette opkald",
+      "here_now": "Dette opkald er her nu",
+      "hold_answer": "Parkér og besvar",
+      "incoming_from": "Indgående opkald fra {name}",
+      "incoming_on": "Indgående på {line}",
+      "join": "Saml",
+      "mic_open": "Åbn telefonens indstillinger",
+      "mic_text": "NeoPBX skal bruge mikrofonen for at foretage og tage opkald. Slå Mikrofon til for NeoPBX i telefonens indstillinger, og kom så tilbage.",
+      "mic_title": "Tillad mikrofonen",
+      "move": "Flyt dette opkald",
+      "move_back": "Flyt tilbage til denne telefon",
+      "move_call": "Flyt opkald",
+      "noise": "Støjdæmpning",
+      "now_on": "Nu på {device}",
+      "on_hold": "Parkeret {time}",
+      "on_line_from": "På {line} fra {number}",
+      "reconnecting": "Genforbinder, {seconds} s",
+      "reply": "Svar med en besked",
+      "reply_busy": "Jeg er i et andet opkald. Læg venligst en besked.",
+      "reply_chat": "Kan du sende mig en chatbesked?",
+      "reply_later": "Jeg ringer tilbage om et par minutter.",
+      "reply_own": "Eller skriv din egen",
+      "reply_send": "Send og afvis",
+      "reply_title": "Svar {name}",
+      "resume": "Genoptag",
+      "second_call": "Andet opkald",
+      "send_now": "Viderestil nu",
+      "send_voicemail": "Send til telefonsvarer",
+      "swap": "Skift",
+      "tones_sent": "Sendte toner",
+      "transfer": "Viderestil",
+      "transfer_title": "Viderestil {name}",
+      "video": "Video",
+      "weak": "Svag forbindelse",
+      "weak_note": "Svag forbindelse: dit netværk mister lyd",
+      "with": "Opkald med {name}",
+      "you_called": "Du ringede til {number}"
+    },
+    "chat": {
+      "empty_text": "Chats med dine kolleger og beskeder udefra vises her.",
+      "empty_title": "Ingen samtaler endnu"
+    },
+    "common": {
+      "back": "Tilbage",
+      "continue": "Fortsæt",
+      "done": "Færdig",
+      "nobody_matches": "Ingen passer."
+    },
+    "dial": {
+      "call_again": "Ring til {name} igen, {number}",
+      "call_target": "Ring til {name}",
+      "erase": "Slet det sidste tegn",
+      "extension": "Lokalnummer {number}",
+      "fills_in": "Ring, udfylder {name}",
+      "hash": "Firkant",
+      "nothing_typed": "Intet skrevet",
+      "placeholder": "Skriv et navn eller nummer",
+      "plus": "Tilføj et plustegn",
+      "star": "Stjerne"
+    },
+    "recent": {
+      "empty_text": "Opkald, du foretager og tager på dine enheder, vises her.",
+      "empty_title": "Ingen opkald endnu",
+      "open_dial_pad": "Åbn tastaturet"
+    },
+    "settings": {
+      "about": "Om",
+      "appearance": "Udseende",
+      "close": "Luk indstillinger",
+      "gallery": "Komponentgalleri",
+      "language": "Sprog",
+      "licences": "Licenser",
+      "remove": "Fjern fra denne telefon",
+      "remove_text": "Appen logger ud og glemmer dette telefonsystem. Du kan tilføje det igen senere.",
+      "remove_title": "Fjern {name}?",
+      "same_as_phone": "Som telefonen",
+      "sign_in_again": "Log ind igen",
+      "title": "Indstillinger",
+      "version": "Version {version}"
+    },
+    "sign_in": {
+      "code": "Kode",
+      "code_text": "Åbn din godkendelsesapp, og indtast de seks cifre, den viser for dette telefonsystem.",
+      "code_title": "Indtast koden",
+      "error_unknown": "Noget gik galt. Prøv igen.",
+      "must_enrol": "Dit telefonsystem kræver først en anden faktor. Opsæt den i webkonsollen, og log så ind her.",
+      "other_address": "Brug en anden adresse",
+      "provider": "Log ind med {name}",
+      "provider_failed": "Login via {name} blev ikke fuldført.",
+      "provider_unsupported": "Dette telefonsystem kan endnu ikke logge appen ind via {name}. Log ind med din adgangskode, eller spørg din administrator.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "Log ind på {name}",
+      "use_app_code": "Brug koden fra appen",
+      "use_recovery": "Brug en gendannelseskode"
+    },
+    "status": {
+      "available_detail": "Opkald ringer på alle dine enheder",
+      "away_detail": "Opkald ringer stadig, teamet ser, at du er væk",
+      "change": "Din status: {status}. Skift status",
+      "dnd_detail": "Opkald går til telefonsvareren",
+      "title": "Din status"
+    },
+    "systems": {
+      "add": "Tilføj et telefonsystem",
+      "detail": "{name}, lokalnummer {number}",
+      "heading": "Telefonsystemer",
+      "signed_out": "Logget ud",
+      "title": "Telefonsystem"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "recent": "Seneste",
+      "team": "Team",
+      "voicemail": "Telefonsvarer"
+    },
+    "team": {
+      "empty_text": "Dine kolleger og deres status vises her.",
+      "empty_title": "Ingen kolleger at vise"
+    },
+    "voicemail": {
+      "empty_text": "Beskeder til dig og de postkasser, du må lytte til, vises her.",
+      "empty_title": "Ingen beskeder"
+    }
+  },
   "mobile_nav": {
     "label": "Hovednavigation",
     "more": "Mere"

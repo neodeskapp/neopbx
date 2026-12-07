@@ -4792,6 +4792,154 @@
     "name": "English",
     "native_name": "English"
   },
+  "mobile": {
+    "add": {
+      "address": "Address",
+      "checking": "Checking the address",
+      "error_certificate": "The certificate of this address is not valid, so the app does not connect.",
+      "error_empty": "Type the address first.",
+      "error_http": "The app only connects over https.",
+      "error_invalid": "This is not an address. Type it like pbx.example.com.",
+      "error_network": "The address cannot be reached. Check it and the connection.",
+      "error_not_neopbx": "No NeoPBX answers at this address.",
+      "text": "Type the address of your phone system. Your administrator can tell you what it is."
+    },
+    "bar": {
+      "settings": "Settings",
+      "system": "Phone system: {name}. Switch"
+    },
+    "call": {
+      "add_now": "Add to call",
+      "add_person": "Add person",
+      "add_title": "Add a person to the call",
+      "called_you": "Called you from {number}",
+      "find_colleague": "Find a colleague",
+      "good": "Good connection",
+      "hang_up": "Hang up",
+      "held_row": "{name}, on hold. Swap to this call",
+      "here_now": "This call is here now",
+      "hold_answer": "Hold and answer",
+      "incoming_from": "Incoming call from {name}",
+      "incoming_on": "Incoming on {line}",
+      "join": "Join",
+      "mic_open": "Open phone settings",
+      "mic_text": "NeoPBX needs the microphone to make and take calls. Turn on Microphone for NeoPBX in the phone’s settings, then come back.",
+      "mic_title": "Allow the microphone",
+      "move": "Move this call",
+      "move_back": "Move back to this phone",
+      "move_call": "Move call",
+      "noise": "Noise suppression",
+      "now_on": "Now on {device}",
+      "on_hold": "On hold {time}",
+      "on_line_from": "On {line} from {number}",
+      "reconnecting": "Reconnecting, {seconds} s",
+      "reply": "Reply with a message",
+      "reply_busy": "I’m on another call. Please leave a message.",
+      "reply_chat": "Can you send me a chat message?",
+      "reply_later": "I’ll call you back in a few minutes.",
+      "reply_own": "Or write your own",
+      "reply_send": "Send and decline",
+      "reply_title": "Reply to {name}",
+      "resume": "Resume",
+      "second_call": "Second call",
+      "send_now": "Send now",
+      "send_voicemail": "Send to voicemail",
+      "swap": "Swap",
+      "tones_sent": "Tones sent",
+      "transfer": "Transfer",
+      "transfer_title": "Transfer {name}",
+      "video": "Video",
+      "weak": "Weak connection",
+      "weak_note": "Weak connection: your network is losing audio",
+      "with": "Call with {name}",
+      "you_called": "You called {number}"
+    },
+    "chat": {
+      "empty_text": "Chats with your colleagues and messages from outside show up here.",
+      "empty_title": "No conversations yet"
+    },
+    "common": {
+      "back": "Back",
+      "continue": "Continue",
+      "done": "Done",
+      "nobody_matches": "Nobody matches."
+    },
+    "dial": {
+      "call_again": "Call {name} again, {number}",
+      "call_target": "Call {name}",
+      "erase": "Delete the last character",
+      "extension": "Extension {number}",
+      "fills_in": "Call, fills in {name}",
+      "hash": "Hash",
+      "nothing_typed": "Nothing typed",
+      "placeholder": "Type a name or number",
+      "plus": "Add a plus sign",
+      "star": "Star"
+    },
+    "recent": {
+      "empty_text": "Calls you make and take on any of your devices show up here.",
+      "empty_title": "No calls yet",
+      "open_dial_pad": "Open the dial pad"
+    },
+    "settings": {
+      "about": "About",
+      "appearance": "Appearance",
+      "close": "Close settings",
+      "gallery": "Component gallery",
+      "language": "Language",
+      "licences": "Licences",
+      "remove": "Remove from this phone",
+      "remove_text": "The app signs out and forgets this phone system. You can add it again later.",
+      "remove_title": "Remove {name}?",
+      "same_as_phone": "Same as the phone",
+      "sign_in_again": "Sign in again",
+      "title": "Settings",
+      "version": "Version {version}"
+    },
+    "sign_in": {
+      "code": "Code",
+      "code_text": "Open your authenticator app and enter the six digits it shows for this phone system.",
+      "code_title": "Enter the code",
+      "error_unknown": "Something went wrong. Try again.",
+      "must_enrol": "Your phone system asks for a second factor first. Set one up in the web console, then sign in here.",
+      "other_address": "Use another address",
+      "provider": "Sign in with {name}",
+      "provider_failed": "The sign-in through {name} did not finish.",
+      "provider_unsupported": "This phone system cannot sign the app in through {name} yet. Sign in with your password, or ask your administrator.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "Sign in to {name}",
+      "use_app_code": "Use the code from the app",
+      "use_recovery": "Use a recovery code"
+    },
+    "status": {
+      "available_detail": "Calls ring on all your devices",
+      "away_detail": "Calls still ring, the team sees you are away",
+      "change": "Your status: {status}. Change status",
+      "dnd_detail": "Calls go to voicemail",
+      "title": "Your status"
+    },
+    "systems": {
+      "add": "Add a phone system",
+      "detail": "{name}, extension {number}",
+      "heading": "Phone systems",
+      "signed_out": "Signed out",
+      "title": "Phone system"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "recent": "Recent",
+      "team": "Team",
+      "voicemail": "Voicemail"
+    },
+    "team": {
+      "empty_text": "Your colleagues and their status show up here.",
+      "empty_title": "No colleagues to show"
+    },
+    "voicemail": {
+      "empty_text": "Messages for you and the mailboxes you may hear show up here.",
+      "empty_title": "No messages"
+    }
+  },
   "mobile_nav": {
     "label": "Main navigation",
     "more": "More"

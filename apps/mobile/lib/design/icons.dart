@@ -1,0 +1,60 @@
+import 'package:material_ui/material_ui.dart';
+
+/// The icons of the design. The mock-up draws Material Symbols Outlined; the
+/// app uses the outlined Material icons that ship with Flutter, so no icon
+/// font is downloaded or bundled. Every screen names icons from here only.
+abstract final class NeoIcons {
+  static const dialPad = Icons.dialpad;
+  static const recent = Icons.history;
+  static const team = Icons.group_outlined;
+  static const chat = Icons.chat_bubble_outline;
+  static const voicemail = Icons.voicemail;
+  static const settings = Icons.settings_outlined;
+  static const down = Icons.expand_more;
+  static const redial = Icons.replay;
+  static const plus = Icons.add;
+  static const erase = Icons.backspace_outlined;
+  static const call = Icons.call;
+  static const end = Icons.call_end;
+  static const mic = Icons.mic_none;
+  static const micOff = Icons.mic_off_outlined;
+  static const hold = Icons.pause;
+  static const resume = Icons.play_arrow;
+  static const audio = Icons.volume_up_outlined;
+  static const transfer = Icons.phone_forwarded_outlined;
+  static const addPerson = Icons.person_add_alt;
+  static const record = Icons.fiber_manual_record;
+  static const video = Icons.videocam_outlined;
+  static const move = Icons.devices_outlined;
+  static const next = Icons.chevron_right;
+  static const noise = Icons.graphic_eq;
+  static const incoming = Icons.call_received;
+  static const outgoing = Icons.call_made;
+  static const missed = Icons.call_missed;
+  static const search = Icons.search;
+  static const star = Icons.star_outline;
+  static const starFilled = Icons.star;
+  static const close = Icons.close;
+  static const back = Icons.arrow_back;
+  static const check = Icons.check;
+  static const swap = Icons.swap_calls;
+  static const join = Icons.call_merge;
+  static const send = Icons.send_outlined;
+  static const desktop = Icons.computer;
+  static const mobile = Icons.smartphone;
+  static const deskPhone = Icons.phone_in_talk_outlined;
+  static const system = Icons.dns_outlined;
+  static const person = Icons.person_outline;
+  static const language = Icons.language_outlined;
+  static const appearance = Icons.palette_outlined;
+  static const about = Icons.info_outline;
+  static const signOut = Icons.logout;
+  static const remove = Icons.delete_outline;
+  static const lock = Icons.lock_outline;
+  static const openOutside = Icons.open_in_new;
+  static const qrCode = Icons.qr_code;
+  static const passkey = Icons.key_outlined;
+  static const problem = Icons.error_outline;
+  static const offline = Icons.wifi_off;
+  static const notifications = Icons.notifications_none;
+}

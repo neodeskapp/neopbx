@@ -4792,6 +4792,154 @@
     "name": "Turkish",
     "native_name": "Türkçe"
   },
+  "mobile": {
+    "add": {
+      "address": "Adres",
+      "checking": "Adres kontrol ediliyor",
+      "error_certificate": "Bu adresin sertifikası geçerli değil, bu yüzden uygulama bağlanmaz.",
+      "error_empty": "Önce adresi yaz.",
+      "error_http": "Uygulama yalnızca https üzerinden bağlanır.",
+      "error_invalid": "Bu bir adres değil. pbx.example.com gibi yaz.",
+      "error_network": "Adrese ulaşılamıyor. Adresi ve bağlantıyı kontrol et.",
+      "error_not_neopbx": "Bu adreste yanıt veren bir NeoPBX yok.",
+      "text": "Telefon sisteminin adresini yaz. Yöneticin sana söyleyebilir."
+    },
+    "bar": {
+      "settings": "Ayarlar",
+      "system": "Telefon sistemi: {name}. Değiştir"
+    },
+    "call": {
+      "add_now": "Aramaya ekle",
+      "add_person": "Kişi ekle",
+      "add_title": "Aramaya bir kişi ekle",
+      "called_you": "Seni {number} numarasından aradı",
+      "find_colleague": "İş arkadaşı bul",
+      "good": "İyi bağlantı",
+      "hang_up": "Kapat",
+      "held_row": "{name}, beklemede. Bu aramaya geç",
+      "here_now": "Bu arama artık burada",
+      "hold_answer": "Beklet ve yanıtla",
+      "incoming_from": "{name} gelen arama",
+      "incoming_on": "{line} üzerinden gelen",
+      "join": "Birleştir",
+      "mic_open": "Telefonun ayarlarını aç",
+      "mic_text": "NeoPBX arama yapmak ve almak için mikrofona ihtiyaç duyar. Telefonun ayarlarında NeoPBX için Mikrofon’u aç, sonra geri dön.",
+      "mic_title": "Mikrofona izin ver",
+      "move": "Bu aramayı taşı",
+      "move_back": "Bu telefona geri taşı",
+      "move_call": "Aramayı taşı",
+      "noise": "Gürültü bastırma",
+      "now_on": "Şimdi {device} üzerinde",
+      "on_hold": "Beklemede {time}",
+      "on_line_from": "{line} üzerinden, {number} numarasından",
+      "reconnecting": "Yeniden bağlanıyor, {seconds} sn",
+      "reply": "Mesajla yanıtla",
+      "reply_busy": "Başka bir aramadayım. Lütfen mesaj bırak.",
+      "reply_chat": "Bana sohbetten mesaj gönderebilir misin?",
+      "reply_later": "Birkaç dakika içinde seni geri arayacağım.",
+      "reply_own": "Ya da kendin yaz",
+      "reply_send": "Gönder ve reddet",
+      "reply_title": "{name} yanıtla",
+      "resume": "Devam et",
+      "second_call": "İkinci arama",
+      "send_now": "Şimdi aktar",
+      "send_voicemail": "Sesli mesaja gönder",
+      "swap": "Değiştir",
+      "tones_sent": "Gönderilen tonlar",
+      "transfer": "Aktar",
+      "transfer_title": "{name} aktar",
+      "video": "Video",
+      "weak": "Zayıf bağlantı",
+      "weak_note": "Zayıf bağlantı: ağın ses kaybediyor",
+      "with": "{name} ile arama",
+      "you_called": "{number} numarasını aradın"
+    },
+    "chat": {
+      "empty_text": "İş arkadaşlarınla sohbetler ve dışarıdan gelen mesajlar burada görünür.",
+      "empty_title": "Henüz konuşma yok"
+    },
+    "common": {
+      "back": "Geri",
+      "continue": "Devam",
+      "done": "Bitti",
+      "nobody_matches": "Eşleşen kimse yok."
+    },
+    "dial": {
+      "call_again": "{name} yeniden ara, {number}",
+      "call_target": "{name} ara",
+      "erase": "Son karakteri sil",
+      "extension": "Dahili {number}",
+      "fills_in": "Ara, {name} doldurulur",
+      "hash": "Kare",
+      "nothing_typed": "Hiçbir şey yazılmadı",
+      "placeholder": "Bir ad veya numara yaz",
+      "plus": "Artı işareti ekle",
+      "star": "Yıldız"
+    },
+    "recent": {
+      "empty_text": "Cihazlarından yaptığın ve aldığın aramalar burada görünür.",
+      "empty_title": "Henüz arama yok",
+      "open_dial_pad": "Tuş takımını aç"
+    },
+    "settings": {
+      "about": "Hakkında",
+      "appearance": "Görünüm",
+      "close": "Ayarları kapat",
+      "gallery": "Bileşen galerisi",
+      "language": "Dil",
+      "licences": "Lisanslar",
+      "remove": "Bu telefondan kaldır",
+      "remove_text": "Uygulama oturumu kapatır ve bu telefon sistemini unutur. Daha sonra yeniden ekleyebilirsin.",
+      "remove_title": "{name} kaldırılsın mı?",
+      "same_as_phone": "Telefonla aynı",
+      "sign_in_again": "Yeniden oturum aç",
+      "title": "Ayarlar",
+      "version": "Sürüm {version}"
+    },
+    "sign_in": {
+      "code": "Kod",
+      "code_text": "Kimlik doğrulama uygulamanı aç ve bu telefon sistemi için gösterdiği altı haneyi gir.",
+      "code_title": "Kodu gir",
+      "error_unknown": "Bir şeyler ters gitti. Yeniden dene.",
+      "must_enrol": "Telefon sistemin önce ikinci bir faktör istiyor. Web konsolunda kur, sonra burada oturum aç.",
+      "other_address": "Başka bir adres kullan",
+      "provider": "{name} ile oturum aç",
+      "provider_failed": "{name} ile oturum açma tamamlanmadı.",
+      "provider_unsupported": "Bu telefon sistemi uygulamada henüz {name} ile oturum açamıyor. Parolanla oturum aç veya yöneticine sor.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "{name} sistemine oturum aç",
+      "use_app_code": "Uygulamadaki kodu kullan",
+      "use_recovery": "Kurtarma kodu kullan"
+    },
+    "status": {
+      "available_detail": "Aramalar tüm cihazlarında çalar",
+      "away_detail": "Aramalar yine çalar, ekip uzakta olduğunu görür",
+      "change": "Durumun: {status}. Durumu değiştir",
+      "dnd_detail": "Aramalar sesli mesaja gider",
+      "title": "Durumun"
+    },
+    "systems": {
+      "add": "Telefon sistemi ekle",
+      "detail": "{name}, dahili {number}",
+      "heading": "Telefon sistemleri",
+      "signed_out": "Oturum kapalı",
+      "title": "Telefon sistemi"
+    },
+    "tabs": {
+      "chat": "Sohbet",
+      "recent": "Son aramalar",
+      "team": "Ekip",
+      "voicemail": "Sesli mesaj"
+    },
+    "team": {
+      "empty_text": "İş arkadaşların ve durumları burada görünür.",
+      "empty_title": "Gösterilecek iş arkadaşı yok"
+    },
+    "voicemail": {
+      "empty_text": "Sana gelen mesajlar ve dinleyebildiğin kutular burada görünür.",
+      "empty_title": "Mesaj yok"
+    }
+  },
   "mobile_nav": {
     "label": "Ana gezinme",
     "more": "Daha fazla"

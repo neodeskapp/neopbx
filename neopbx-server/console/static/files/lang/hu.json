@@ -4792,6 +4792,154 @@
     "name": "Hungarian",
     "native_name": "Magyar"
   },
+  "mobile": {
+    "add": {
+      "address": "Cím",
+      "checking": "A cím ellenőrzése",
+      "error_certificate": "Ennek a címnek a tanúsítványa nem érvényes, ezért az alkalmazás nem csatlakozik.",
+      "error_empty": "Előbb írd be a címet.",
+      "error_http": "Az alkalmazás csak https-en keresztül csatlakozik.",
+      "error_invalid": "Ez nem cím. Így írd be: pbx.example.com.",
+      "error_network": "A cím nem érhető el. Ellenőrizd a címet és a kapcsolatot.",
+      "error_not_neopbx": "Ezen a címen nem válaszol NeoPBX.",
+      "text": "Írd be a telefonrendszered címét. A rendszergazdád meg tudja mondani."
+    },
+    "bar": {
+      "settings": "Beállítások",
+      "system": "Telefonrendszer: {name}. Váltás"
+    },
+    "call": {
+      "add_now": "Hozzáadás a híváshoz",
+      "add_person": "Személy hozzáadása",
+      "add_title": "Személy hozzáadása a híváshoz",
+      "called_you": "Hívott téged innen: {number}",
+      "find_colleague": "Kolléga keresése",
+      "good": "Jó kapcsolat",
+      "hang_up": "Hívás bontása",
+      "held_row": "{name}, tartásban. Váltás erre a hívásra",
+      "here_now": "Ez a hívás most itt van",
+      "hold_answer": "Tartás és fogadás",
+      "incoming_from": "Bejövő hívás tőle: {name}",
+      "incoming_on": "Bejövő itt: {line}",
+      "join": "Összevonás",
+      "mic_open": "Telefon beállításainak megnyitása",
+      "mic_text": "A NeoPBX-nek mikrofon kell a hívások indításához és fogadásához. Kapcsold be a NeoPBX Mikrofon engedélyét a telefon beállításaiban, majd térj vissza.",
+      "mic_title": "Mikrofon engedélyezése",
+      "move": "Hívás áthelyezése",
+      "move_back": "Vissza erre a telefonra",
+      "move_call": "Hívás áthelyezése",
+      "noise": "Zajszűrés",
+      "now_on": "Most itt: {device}",
+      "on_hold": "Tartásban {time}",
+      "on_line_from": "Itt: {line}, innen: {number}",
+      "reconnecting": "Újracsatlakozás, {seconds} mp",
+      "reply": "Válasz üzenettel",
+      "reply_busy": "Másik hívásban vagyok. Kérlek, hagyj üzenetet.",
+      "reply_chat": "Tudnál küldeni egy csevegőüzenetet?",
+      "reply_later": "Pár perc múlva visszahívlak.",
+      "reply_own": "Vagy írj sajátot",
+      "reply_send": "Küldés és elutasítás",
+      "reply_title": "Válasz neki: {name}",
+      "resume": "Folytatás",
+      "second_call": "Második hívás",
+      "send_now": "Átadás most",
+      "send_voicemail": "Küldés hangpostára",
+      "swap": "Váltás",
+      "tones_sent": "Elküldött hangok",
+      "transfer": "Átadás",
+      "transfer_title": "Átadás: {name}",
+      "video": "Videó",
+      "weak": "Gyenge kapcsolat",
+      "weak_note": "Gyenge kapcsolat: a hálózatod hangot veszít",
+      "with": "Hívás vele: {name}",
+      "you_called": "Hívtad: {number}"
+    },
+    "chat": {
+      "empty_text": "A kollégákkal folytatott csevegések és a kívülről érkező üzenetek itt jelennek meg.",
+      "empty_title": "Még nincsenek beszélgetések"
+    },
+    "common": {
+      "back": "Vissza",
+      "continue": "Tovább",
+      "done": "Kész",
+      "nobody_matches": "Senki sem egyezik."
+    },
+    "dial": {
+      "call_again": "{name} újrahívása, {number}",
+      "call_target": "{name} hívása",
+      "erase": "Utolsó karakter törlése",
+      "extension": "Mellék: {number}",
+      "fills_in": "Hívás, kitölti: {name}",
+      "hash": "Kettőskereszt",
+      "nothing_typed": "Nincs beírva semmi",
+      "placeholder": "Írj be egy nevet vagy számot",
+      "plus": "Pluszjel hozzáadása",
+      "star": "Csillag"
+    },
+    "recent": {
+      "empty_text": "Az eszközeiden indított és fogadott hívások itt jelennek meg.",
+      "empty_title": "Még nincsenek hívások",
+      "open_dial_pad": "Billentyűzet megnyitása"
+    },
+    "settings": {
+      "about": "Névjegy",
+      "appearance": "Megjelenés",
+      "close": "Beállítások bezárása",
+      "gallery": "Komponensgaléria",
+      "language": "Nyelv",
+      "licences": "Licencek",
+      "remove": "Eltávolítás erről a telefonról",
+      "remove_text": "Az alkalmazás kijelentkezik, és elfelejti ezt a telefonrendszert. Később újra hozzáadhatod.",
+      "remove_title": "Eltávolítod: {name}?",
+      "same_as_phone": "Mint a telefonon",
+      "sign_in_again": "Bejelentkezés újra",
+      "title": "Beállítások",
+      "version": "Verzió: {version}"
+    },
+    "sign_in": {
+      "code": "Kód",
+      "code_text": "Nyisd meg a hitelesítő alkalmazást, és írd be a hat számjegyet, amelyet ehhez a telefonrendszerhez mutat.",
+      "code_title": "Add meg a kódot",
+      "error_unknown": "Valami hiba történt. Próbáld újra.",
+      "must_enrol": "A telefonrendszered először második faktort kér. Állítsd be a webes konzolon, majd jelentkezz be itt.",
+      "other_address": "Másik cím használata",
+      "provider": "Bejelentkezés ezzel: {name}",
+      "provider_failed": "A bejelentkezés ezen keresztül nem fejeződött be: {name}.",
+      "provider_unsupported": "Ez a telefonrendszer még nem tudja beléptetni az alkalmazást ezen keresztül: {name}. Jelentkezz be a jelszavaddal, vagy kérdezd a rendszergazdát.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "Bejelentkezés: {name}",
+      "use_app_code": "Az alkalmazás kódjának használata",
+      "use_recovery": "Helyreállító kód használata"
+    },
+    "status": {
+      "available_detail": "A hívások minden eszközödön csengenek",
+      "away_detail": "A hívások továbbra is csengenek, a csapat látja, hogy távol vagy",
+      "change": "Állapotod: {status}. Állapot módosítása",
+      "dnd_detail": "A hívások a hangpostára mennek",
+      "title": "Állapotod"
+    },
+    "systems": {
+      "add": "Telefonrendszer hozzáadása",
+      "detail": "{name}, mellék: {number}",
+      "heading": "Telefonrendszerek",
+      "signed_out": "Kijelentkezve",
+      "title": "Telefonrendszer"
+    },
+    "tabs": {
+      "chat": "Csevegés",
+      "recent": "Legutóbbi",
+      "team": "Csapat",
+      "voicemail": "Hangposta"
+    },
+    "team": {
+      "empty_text": "A kollégáid és az állapotuk itt jelennek meg.",
+      "empty_title": "Nincs megjeleníthető kolléga"
+    },
+    "voicemail": {
+      "empty_text": "A neked szóló üzenetek és a meghallgatható postafiókok itt jelennek meg.",
+      "empty_title": "Nincsenek üzenetek"
+    }
+  },
   "mobile_nav": {
     "label": "Fő navigáció",
     "more": "Több"

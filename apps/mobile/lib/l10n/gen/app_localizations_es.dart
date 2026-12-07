@@ -1,0 +1,509 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Spanish Castilian (`es`).
+class AppLocalizationsEs extends AppLocalizations {
+  AppLocalizationsEs([String locale = 'es']) : super(locale);
+
+  @override
+  String get addAddress => 'Dirección';
+
+  @override
+  String get addChecking => 'Comprobando la dirección';
+
+  @override
+  String get addErrorCertificate =>
+      'El certificado de esta dirección no es válido, así que la app no se conecta.';
+
+  @override
+  String get addErrorEmpty => 'Escribe primero la dirección.';
+
+  @override
+  String get addErrorHttp => 'La app solo se conecta por https.';
+
+  @override
+  String get addErrorInvalid =>
+      'Esto no es una dirección. Escríbela como pbx.example.com.';
+
+  @override
+  String get addErrorNetwork =>
+      'No se puede acceder a la dirección. Revísala y revisa la conexión.';
+
+  @override
+  String get addErrorNotNeopbx => 'Ningún NeoPBX responde en esta dirección.';
+
+  @override
+  String get addText =>
+      'Escribe la dirección de tu centralita. Tu administrador puede decírtela.';
+
+  @override
+  String get answer => 'Contestar';
+
+  @override
+  String get askFirst => 'Preguntar antes';
+
+  @override
+  String get audio => 'Audio';
+
+  @override
+  String get backToCall => 'Volver a la llamada';
+
+  @override
+  String get barSettings => 'Ajustes';
+
+  @override
+  String barSystem(String name) {
+    return 'Centralita: $name. Cambiar';
+  }
+
+  @override
+  String get call => 'Llamar';
+
+  @override
+  String get callAddNow => 'Añadir a la llamada';
+
+  @override
+  String get callAddPerson => 'Añadir persona';
+
+  @override
+  String get callAddTitle => 'Añadir una persona a la llamada';
+
+  @override
+  String callCalledYou(String number) {
+    return 'Te llamó desde $number';
+  }
+
+  @override
+  String get callControls => 'Controles de la llamada';
+
+  @override
+  String get callFindColleague => 'Buscar un compañero';
+
+  @override
+  String get callGood => 'Buena conexión';
+
+  @override
+  String get callHangUp => 'Colgar';
+
+  @override
+  String callHeldRow(String name) {
+    return '$name, en espera. Cambiar a esta llamada';
+  }
+
+  @override
+  String get callHereNow => 'Esta llamada está aquí ahora';
+
+  @override
+  String get callHoldAnswer => 'Poner en espera y responder';
+
+  @override
+  String callIncomingFrom(String name) {
+    return 'Llamada entrante de $name';
+  }
+
+  @override
+  String callIncomingOn(String line) {
+    return 'Entrante en $line';
+  }
+
+  @override
+  String get callJoin => 'Unir';
+
+  @override
+  String get callMicOpen => 'Abrir los ajustes del teléfono';
+
+  @override
+  String get callMicText =>
+      'NeoPBX necesita el micrófono para hacer y recibir llamadas. Activa Micrófono para NeoPBX en los ajustes del teléfono y vuelve.';
+
+  @override
+  String get callMicTitle => 'Permitir el micrófono';
+
+  @override
+  String get callMove => 'Mover esta llamada';
+
+  @override
+  String get callMoveBack => 'Volver a este teléfono';
+
+  @override
+  String get callMoveCall => 'Mover llamada';
+
+  @override
+  String get callNoise => 'Supresión de ruido';
+
+  @override
+  String callNowOn(String device) {
+    return 'Ahora en $device';
+  }
+
+  @override
+  String callOnHold(String time) {
+    return 'En espera $time';
+  }
+
+  @override
+  String callOnLineFrom(String line, String number) {
+    return 'En $line desde $number';
+  }
+
+  @override
+  String callReconnecting(String seconds) {
+    return 'Reconectando, $seconds s';
+  }
+
+  @override
+  String get callReply => 'Responder con un mensaje';
+
+  @override
+  String get callReplyBusy =>
+      'Estoy en otra llamada. Deja un mensaje, por favor.';
+
+  @override
+  String get callReplyChat => '¿Me puedes enviar un mensaje de chat?';
+
+  @override
+  String get callReplyLater => 'Te llamo en unos minutos.';
+
+  @override
+  String get callReplyOwn => 'O escribe tu propio mensaje';
+
+  @override
+  String get callReplySend => 'Enviar y rechazar';
+
+  @override
+  String callReplyTitle(String name) {
+    return 'Responder a $name';
+  }
+
+  @override
+  String get callResume => 'Reanudar';
+
+  @override
+  String get callSecondCall => 'Segunda llamada';
+
+  @override
+  String get callSendNow => 'Transferir ahora';
+
+  @override
+  String get callSendVoicemail => 'Enviar al buzón de voz';
+
+  @override
+  String get callSwap => 'Alternar';
+
+  @override
+  String get callTonesSent => 'Tonos enviados';
+
+  @override
+  String get callTransfer => 'Transferir';
+
+  @override
+  String callTransferTitle(String name) {
+    return 'Transferir a $name';
+  }
+
+  @override
+  String get callVideo => 'Vídeo';
+
+  @override
+  String get callWeak => 'Conexión débil';
+
+  @override
+  String get callWeakNote => 'Conexión débil: tu red está perdiendo audio';
+
+  @override
+  String callWith(String name) {
+    return 'Llamada con $name';
+  }
+
+  @override
+  String callYouCalled(String number) {
+    return 'Llamaste a $number';
+  }
+
+  @override
+  String get cancel => 'Cancelar';
+
+  @override
+  String get chatEmptyText =>
+      'Aquí aparecen los chats con tus compañeros y los mensajes de fuera.';
+
+  @override
+  String get chatEmptyTitle => 'Aún no hay conversaciones';
+
+  @override
+  String get close => 'Cerrar';
+
+  @override
+  String get commonBack => 'Atrás';
+
+  @override
+  String get commonContinue => 'Continuar';
+
+  @override
+  String get commonDone => 'Listo';
+
+  @override
+  String get commonNobodyMatches => 'Nadie coincide.';
+
+  @override
+  String get decline => 'Rechazar';
+
+  @override
+  String dialCallAgain(String name, String number) {
+    return 'Volver a llamar a $name, $number';
+  }
+
+  @override
+  String dialCallTarget(String name) {
+    return 'Llamar a $name';
+  }
+
+  @override
+  String get dialErase => 'Borrar el último carácter';
+
+  @override
+  String dialExtension(String number) {
+    return 'Extensión $number';
+  }
+
+  @override
+  String dialFillsIn(String name) {
+    return 'Llamar, rellena $name';
+  }
+
+  @override
+  String get dialHash => 'Almohadilla';
+
+  @override
+  String get dialNothingTyped => 'Nada escrito';
+
+  @override
+  String get dialPad => 'Teclado de marcación';
+
+  @override
+  String get dialPlaceholder => 'Escribe un nombre o número';
+
+  @override
+  String get dialPlus => 'Añadir un signo más';
+
+  @override
+  String get dialStar => 'Asterisco';
+
+  @override
+  String get hold => 'Retener';
+
+  @override
+  String get keypad => 'Teclado';
+
+  @override
+  String get microphone => 'Micrófono';
+
+  @override
+  String get mute => 'Silenciar';
+
+  @override
+  String get password => 'Contraseña';
+
+  @override
+  String get recentEmptyText =>
+      'Aquí aparecen las llamadas que haces y recibes en cualquiera de tus dispositivos.';
+
+  @override
+  String get recentEmptyTitle => 'Aún no hay llamadas';
+
+  @override
+  String get recentOpenDialPad => 'Abrir el teclado';
+
+  @override
+  String get record => 'Grabar';
+
+  @override
+  String get recoveryCode => 'Código de recuperación';
+
+  @override
+  String get settingsAbout => 'Acerca de';
+
+  @override
+  String get settingsAppearance => 'Apariencia';
+
+  @override
+  String get settingsClose => 'Cerrar ajustes';
+
+  @override
+  String get settingsGallery => 'Galería de componentes';
+
+  @override
+  String get settingsLanguage => 'Idioma';
+
+  @override
+  String get settingsLicences => 'Licencias';
+
+  @override
+  String get settingsRemove => 'Quitar de este teléfono';
+
+  @override
+  String get settingsRemoveText =>
+      'La app cierra la sesión y olvida esta centralita. Puedes volver a añadirla más tarde.';
+
+  @override
+  String settingsRemoveTitle(String name) {
+    return '¿Quitar $name?';
+  }
+
+  @override
+  String get settingsSameAsPhone => 'Igual que el teléfono';
+
+  @override
+  String get settingsSignInAgain => 'Volver a iniciar sesión';
+
+  @override
+  String get settingsTitle => 'Ajustes';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Versión $version';
+  }
+
+  @override
+  String get signIn => 'Iniciar sesión';
+
+  @override
+  String get signInCode => 'Código';
+
+  @override
+  String get signInCodeText =>
+      'Abre tu app de autenticación y escribe los seis dígitos que muestra para esta centralita.';
+
+  @override
+  String get signInCodeTitle => 'Escribe el código';
+
+  @override
+  String get signInErrorUnknown => 'Algo salió mal. Inténtalo de nuevo.';
+
+  @override
+  String get signInMustEnrol =>
+      'Tu centralita pide primero un segundo factor. Configúralo en la consola web y luego inicia sesión aquí.';
+
+  @override
+  String get signInOtherAddress => 'Usar otra dirección';
+
+  @override
+  String signInProvider(String name) {
+    return 'Iniciar sesión con $name';
+  }
+
+  @override
+  String signInProviderFailed(String name) {
+    return 'El inicio de sesión con $name no terminó.';
+  }
+
+  @override
+  String signInProviderUnsupported(String name) {
+    return 'Esta centralita aún no puede iniciar la sesión de la app con $name. Inicia sesión con tu contraseña o pregunta a tu administrador.';
+  }
+
+  @override
+  String signInServer(String host, String version) {
+    return '$host, NeoPBX $version';
+  }
+
+  @override
+  String signInTitle(String name) {
+    return 'Iniciar sesión en $name';
+  }
+
+  @override
+  String get signInUseAppCode => 'Usar el código de la app';
+
+  @override
+  String get signInUseRecovery => 'Usar un código de recuperación';
+
+  @override
+  String get signOut => 'Cerrar sesión';
+
+  @override
+  String get speaker => 'Altavoz';
+
+  @override
+  String get statusAvailable => 'Disponible';
+
+  @override
+  String get statusAvailableDetail =>
+      'Las llamadas suenan en todos tus dispositivos';
+
+  @override
+  String get statusAway => 'Ausente';
+
+  @override
+  String get statusAwayDetail =>
+      'Las llamadas siguen sonando, el equipo ve que estás ausente';
+
+  @override
+  String statusChange(String status) {
+    return 'Tu estado: $status. Cambiar estado';
+  }
+
+  @override
+  String get statusDnd => 'No molestar';
+
+  @override
+  String get statusDndDetail => 'Las llamadas van al buzón de voz';
+
+  @override
+  String get statusTitle => 'Tu estado';
+
+  @override
+  String get systemsAdd => 'Añadir una centralita';
+
+  @override
+  String systemsDetail(String name, String number) {
+    return '$name, extensión $number';
+  }
+
+  @override
+  String get systemsHeading => 'Centralitas';
+
+  @override
+  String get systemsSignedOut => 'Sesión cerrada';
+
+  @override
+  String get systemsTitle => 'Centralita';
+
+  @override
+  String get tabsChat => 'Chat';
+
+  @override
+  String get tabsRecent => 'Recientes';
+
+  @override
+  String get tabsTeam => 'Equipo';
+
+  @override
+  String get tabsVoicemail => 'Buzón de voz';
+
+  @override
+  String get teamEmptyText => 'Aquí aparecen tus compañeros y su estado.';
+
+  @override
+  String get teamEmptyTitle => 'No hay compañeros que mostrar';
+
+  @override
+  String get themeDark => 'Oscuro';
+
+  @override
+  String get themeLight => 'Claro';
+
+  @override
+  String get username => 'Nombre de usuario';
+
+  @override
+  String get voicemailEmptyText =>
+      'Aquí aparecen los mensajes para ti y los buzones que puedes escuchar.';
+
+  @override
+  String get voicemailEmptyTitle => 'No hay mensajes';
+}

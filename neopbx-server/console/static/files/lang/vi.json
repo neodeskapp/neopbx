@@ -4792,6 +4792,154 @@
     "name": "Vietnamese",
     "native_name": "Tiếng Việt"
   },
+  "mobile": {
+    "add": {
+      "address": "Địa chỉ",
+      "checking": "Đang kiểm tra địa chỉ",
+      "error_certificate": "Chứng chỉ của địa chỉ này không hợp lệ nên ứng dụng không kết nối.",
+      "error_empty": "Hãy nhập địa chỉ trước.",
+      "error_http": "Ứng dụng chỉ kết nối qua https.",
+      "error_invalid": "Đây không phải địa chỉ. Hãy nhập như pbx.example.com.",
+      "error_network": "Không thể truy cập địa chỉ. Hãy kiểm tra địa chỉ và kết nối.",
+      "error_not_neopbx": "Không có NeoPBX nào trả lời tại địa chỉ này.",
+      "text": "Nhập địa chỉ hệ thống điện thoại của bạn. Quản trị viên có thể cho bạn biết."
+    },
+    "bar": {
+      "settings": "Cài đặt",
+      "system": "Hệ thống điện thoại: {name}. Chuyển"
+    },
+    "call": {
+      "add_now": "Thêm vào cuộc gọi",
+      "add_person": "Thêm người",
+      "add_title": "Thêm người vào cuộc gọi",
+      "called_you": "Đã gọi cho bạn từ {number}",
+      "find_colleague": "Tìm đồng nghiệp",
+      "good": "Kết nối tốt",
+      "hang_up": "Gác máy",
+      "held_row": "{name}, đang giữ. Chuyển sang cuộc gọi này",
+      "here_now": "Cuộc gọi này hiện ở đây",
+      "hold_answer": "Giữ và trả lời",
+      "incoming_from": "Cuộc gọi đến từ {name}",
+      "incoming_on": "Gọi đến trên {line}",
+      "join": "Gộp",
+      "mic_open": "Mở cài đặt điện thoại",
+      "mic_text": "NeoPBX cần micrô để gọi và nhận cuộc gọi. Hãy bật Micrô cho NeoPBX trong cài đặt của điện thoại rồi quay lại.",
+      "mic_title": "Cho phép micrô",
+      "move": "Chuyển cuộc gọi này",
+      "move_back": "Chuyển lại về điện thoại này",
+      "move_call": "Chuyển cuộc gọi",
+      "noise": "Khử tiếng ồn",
+      "now_on": "Hiện trên {device}",
+      "on_hold": "Đang giữ {time}",
+      "on_line_from": "Trên {line} từ {number}",
+      "reconnecting": "Đang kết nối lại, {seconds} giây",
+      "reply": "Trả lời bằng tin nhắn",
+      "reply_busy": "Tôi đang có cuộc gọi khác. Vui lòng để lại lời nhắn.",
+      "reply_chat": "Bạn có thể gửi tin nhắn trò chuyện cho tôi không?",
+      "reply_later": "Tôi sẽ gọi lại cho bạn sau vài phút.",
+      "reply_own": "Hoặc tự viết",
+      "reply_send": "Gửi và từ chối",
+      "reply_title": "Trả lời {name}",
+      "resume": "Tiếp tục",
+      "second_call": "Cuộc gọi thứ hai",
+      "send_now": "Chuyển ngay",
+      "send_voicemail": "Chuyển vào hộp thư thoại",
+      "swap": "Hoán đổi",
+      "tones_sent": "Âm đã gửi",
+      "transfer": "Chuyển tiếp",
+      "transfer_title": "Chuyển tiếp {name}",
+      "video": "Video",
+      "weak": "Kết nối yếu",
+      "weak_note": "Kết nối yếu: mạng của bạn đang mất âm thanh",
+      "with": "Cuộc gọi với {name}",
+      "you_called": "Bạn đã gọi {number}"
+    },
+    "chat": {
+      "empty_text": "Trò chuyện với đồng nghiệp và tin nhắn từ bên ngoài sẽ hiện ở đây.",
+      "empty_title": "Chưa có cuộc trò chuyện"
+    },
+    "common": {
+      "back": "Quay lại",
+      "continue": "Tiếp tục",
+      "done": "Xong",
+      "nobody_matches": "Không có ai khớp."
+    },
+    "dial": {
+      "call_again": "Gọi lại {name}, {number}",
+      "call_target": "Gọi {name}",
+      "erase": "Xóa ký tự cuối",
+      "extension": "Số máy lẻ {number}",
+      "fills_in": "Gọi, điền {name}",
+      "hash": "Dấu thăng",
+      "nothing_typed": "Chưa nhập gì",
+      "placeholder": "Nhập tên hoặc số",
+      "plus": "Thêm dấu cộng",
+      "star": "Dấu sao"
+    },
+    "recent": {
+      "empty_text": "Các cuộc gọi bạn thực hiện và nhận trên bất kỳ thiết bị nào sẽ hiện ở đây.",
+      "empty_title": "Chưa có cuộc gọi",
+      "open_dial_pad": "Mở bàn phím số"
+    },
+    "settings": {
+      "about": "Giới thiệu",
+      "appearance": "Giao diện",
+      "close": "Đóng cài đặt",
+      "gallery": "Thư viện thành phần",
+      "language": "Ngôn ngữ",
+      "licences": "Giấy phép",
+      "remove": "Gỡ khỏi điện thoại này",
+      "remove_text": "Ứng dụng sẽ đăng xuất và quên hệ thống điện thoại này. Bạn có thể thêm lại sau.",
+      "remove_title": "Gỡ {name}?",
+      "same_as_phone": "Giống điện thoại",
+      "sign_in_again": "Đăng nhập lại",
+      "title": "Cài đặt",
+      "version": "Phiên bản {version}"
+    },
+    "sign_in": {
+      "code": "Mã",
+      "code_text": "Mở ứng dụng xác thực và nhập sáu chữ số nó hiển thị cho hệ thống điện thoại này.",
+      "code_title": "Nhập mã",
+      "error_unknown": "Đã xảy ra lỗi. Hãy thử lại.",
+      "must_enrol": "Hệ thống điện thoại của bạn yêu cầu yếu tố thứ hai trước. Hãy thiết lập trong bảng điều khiển web rồi đăng nhập ở đây.",
+      "other_address": "Dùng địa chỉ khác",
+      "provider": "Đăng nhập bằng {name}",
+      "provider_failed": "Đăng nhập qua {name} chưa hoàn tất.",
+      "provider_unsupported": "Hệ thống điện thoại này chưa thể đăng nhập ứng dụng qua {name}. Hãy đăng nhập bằng mật khẩu hoặc hỏi quản trị viên.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "Đăng nhập vào {name}",
+      "use_app_code": "Dùng mã từ ứng dụng",
+      "use_recovery": "Dùng mã khôi phục"
+    },
+    "status": {
+      "available_detail": "Cuộc gọi đổ chuông trên mọi thiết bị của bạn",
+      "away_detail": "Cuộc gọi vẫn đổ chuông, nhóm thấy bạn đang vắng mặt",
+      "change": "Trạng thái của bạn: {status}. Đổi trạng thái",
+      "dnd_detail": "Cuộc gọi chuyển vào hộp thư thoại",
+      "title": "Trạng thái của bạn"
+    },
+    "systems": {
+      "add": "Thêm hệ thống điện thoại",
+      "detail": "{name}, số máy lẻ {number}",
+      "heading": "Hệ thống điện thoại",
+      "signed_out": "Đã đăng xuất",
+      "title": "Hệ thống điện thoại"
+    },
+    "tabs": {
+      "chat": "Trò chuyện",
+      "recent": "Gần đây",
+      "team": "Nhóm",
+      "voicemail": "Hộp thư thoại"
+    },
+    "team": {
+      "empty_text": "Đồng nghiệp và trạng thái của họ sẽ hiện ở đây.",
+      "empty_title": "Không có đồng nghiệp để hiển thị"
+    },
+    "voicemail": {
+      "empty_text": "Tin nhắn cho bạn và các hộp thư bạn được nghe sẽ hiện ở đây.",
+      "empty_title": "Không có tin nhắn"
+    }
+  },
   "mobile_nav": {
     "label": "Điều hướng chính",
     "more": "Thêm"

@@ -4792,6 +4792,154 @@
     "name": "Spanish",
     "native_name": "Español"
   },
+  "mobile": {
+    "add": {
+      "address": "Dirección",
+      "checking": "Comprobando la dirección",
+      "error_certificate": "El certificado de esta dirección no es válido, así que la app no se conecta.",
+      "error_empty": "Escribe primero la dirección.",
+      "error_http": "La app solo se conecta por https.",
+      "error_invalid": "Esto no es una dirección. Escríbela como pbx.example.com.",
+      "error_network": "No se puede acceder a la dirección. Revísala y revisa la conexión.",
+      "error_not_neopbx": "Ningún NeoPBX responde en esta dirección.",
+      "text": "Escribe la dirección de tu centralita. Tu administrador puede decírtela."
+    },
+    "bar": {
+      "settings": "Ajustes",
+      "system": "Centralita: {name}. Cambiar"
+    },
+    "call": {
+      "add_now": "Añadir a la llamada",
+      "add_person": "Añadir persona",
+      "add_title": "Añadir una persona a la llamada",
+      "called_you": "Te llamó desde {number}",
+      "find_colleague": "Buscar un compañero",
+      "good": "Buena conexión",
+      "hang_up": "Colgar",
+      "held_row": "{name}, en espera. Cambiar a esta llamada",
+      "here_now": "Esta llamada está aquí ahora",
+      "hold_answer": "Poner en espera y responder",
+      "incoming_from": "Llamada entrante de {name}",
+      "incoming_on": "Entrante en {line}",
+      "join": "Unir",
+      "mic_open": "Abrir los ajustes del teléfono",
+      "mic_text": "NeoPBX necesita el micrófono para hacer y recibir llamadas. Activa Micrófono para NeoPBX en los ajustes del teléfono y vuelve.",
+      "mic_title": "Permitir el micrófono",
+      "move": "Mover esta llamada",
+      "move_back": "Volver a este teléfono",
+      "move_call": "Mover llamada",
+      "noise": "Supresión de ruido",
+      "now_on": "Ahora en {device}",
+      "on_hold": "En espera {time}",
+      "on_line_from": "En {line} desde {number}",
+      "reconnecting": "Reconectando, {seconds} s",
+      "reply": "Responder con un mensaje",
+      "reply_busy": "Estoy en otra llamada. Deja un mensaje, por favor.",
+      "reply_chat": "¿Me puedes enviar un mensaje de chat?",
+      "reply_later": "Te llamo en unos minutos.",
+      "reply_own": "O escribe tu propio mensaje",
+      "reply_send": "Enviar y rechazar",
+      "reply_title": "Responder a {name}",
+      "resume": "Reanudar",
+      "second_call": "Segunda llamada",
+      "send_now": "Transferir ahora",
+      "send_voicemail": "Enviar al buzón de voz",
+      "swap": "Alternar",
+      "tones_sent": "Tonos enviados",
+      "transfer": "Transferir",
+      "transfer_title": "Transferir a {name}",
+      "video": "Vídeo",
+      "weak": "Conexión débil",
+      "weak_note": "Conexión débil: tu red está perdiendo audio",
+      "with": "Llamada con {name}",
+      "you_called": "Llamaste a {number}"
+    },
+    "chat": {
+      "empty_text": "Aquí aparecen los chats con tus compañeros y los mensajes de fuera.",
+      "empty_title": "Aún no hay conversaciones"
+    },
+    "common": {
+      "back": "Atrás",
+      "continue": "Continuar",
+      "done": "Listo",
+      "nobody_matches": "Nadie coincide."
+    },
+    "dial": {
+      "call_again": "Volver a llamar a {name}, {number}",
+      "call_target": "Llamar a {name}",
+      "erase": "Borrar el último carácter",
+      "extension": "Extensión {number}",
+      "fills_in": "Llamar, rellena {name}",
+      "hash": "Almohadilla",
+      "nothing_typed": "Nada escrito",
+      "placeholder": "Escribe un nombre o número",
+      "plus": "Añadir un signo más",
+      "star": "Asterisco"
+    },
+    "recent": {
+      "empty_text": "Aquí aparecen las llamadas que haces y recibes en cualquiera de tus dispositivos.",
+      "empty_title": "Aún no hay llamadas",
+      "open_dial_pad": "Abrir el teclado"
+    },
+    "settings": {
+      "about": "Acerca de",
+      "appearance": "Apariencia",
+      "close": "Cerrar ajustes",
+      "gallery": "Galería de componentes",
+      "language": "Idioma",
+      "licences": "Licencias",
+      "remove": "Quitar de este teléfono",
+      "remove_text": "La app cierra la sesión y olvida esta centralita. Puedes volver a añadirla más tarde.",
+      "remove_title": "¿Quitar {name}?",
+      "same_as_phone": "Igual que el teléfono",
+      "sign_in_again": "Volver a iniciar sesión",
+      "title": "Ajustes",
+      "version": "Versión {version}"
+    },
+    "sign_in": {
+      "code": "Código",
+      "code_text": "Abre tu app de autenticación y escribe los seis dígitos que muestra para esta centralita.",
+      "code_title": "Escribe el código",
+      "error_unknown": "Algo salió mal. Inténtalo de nuevo.",
+      "must_enrol": "Tu centralita pide primero un segundo factor. Configúralo en la consola web y luego inicia sesión aquí.",
+      "other_address": "Usar otra dirección",
+      "provider": "Iniciar sesión con {name}",
+      "provider_failed": "El inicio de sesión con {name} no terminó.",
+      "provider_unsupported": "Esta centralita aún no puede iniciar la sesión de la app con {name}. Inicia sesión con tu contraseña o pregunta a tu administrador.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "Iniciar sesión en {name}",
+      "use_app_code": "Usar el código de la app",
+      "use_recovery": "Usar un código de recuperación"
+    },
+    "status": {
+      "available_detail": "Las llamadas suenan en todos tus dispositivos",
+      "away_detail": "Las llamadas siguen sonando, el equipo ve que estás ausente",
+      "change": "Tu estado: {status}. Cambiar estado",
+      "dnd_detail": "Las llamadas van al buzón de voz",
+      "title": "Tu estado"
+    },
+    "systems": {
+      "add": "Añadir una centralita",
+      "detail": "{name}, extensión {number}",
+      "heading": "Centralitas",
+      "signed_out": "Sesión cerrada",
+      "title": "Centralita"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "recent": "Recientes",
+      "team": "Equipo",
+      "voicemail": "Buzón de voz"
+    },
+    "team": {
+      "empty_text": "Aquí aparecen tus compañeros y su estado.",
+      "empty_title": "No hay compañeros que mostrar"
+    },
+    "voicemail": {
+      "empty_text": "Aquí aparecen los mensajes para ti y los buzones que puedes escuchar.",
+      "empty_title": "No hay mensajes"
+    }
+  },
   "mobile_nav": {
     "label": "Navegación principal",
     "more": "Más"

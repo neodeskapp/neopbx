@@ -4792,6 +4792,154 @@
     "name": "Italian",
     "native_name": "Italiano"
   },
+  "mobile": {
+    "add": {
+      "address": "Indirizzo",
+      "checking": "Verifica dell’indirizzo",
+      "error_certificate": "Il certificato di questo indirizzo non è valido, quindi l’app non si collega.",
+      "error_empty": "Digita prima l’indirizzo.",
+      "error_http": "L’app si collega solo tramite https.",
+      "error_invalid": "Questo non è un indirizzo. Scrivilo come pbx.example.com.",
+      "error_network": "L’indirizzo non è raggiungibile. Controllalo e controlla la connessione.",
+      "error_not_neopbx": "Nessun NeoPBX risponde a questo indirizzo.",
+      "text": "Digita l’indirizzo del tuo centralino. Il tuo amministratore può dirtelo."
+    },
+    "bar": {
+      "settings": "Impostazioni",
+      "system": "Centralino: {name}. Cambia"
+    },
+    "call": {
+      "add_now": "Aggiungi alla chiamata",
+      "add_person": "Aggiungi persona",
+      "add_title": "Aggiungi una persona alla chiamata",
+      "called_you": "Ti ha chiamato da {number}",
+      "find_colleague": "Cerca un collega",
+      "good": "Buona connessione",
+      "hang_up": "Riaggancia",
+      "held_row": "{name}, in attesa. Passa a questa chiamata",
+      "here_now": "Questa chiamata ora è qui",
+      "hold_answer": "Metti in attesa e rispondi",
+      "incoming_from": "Chiamata in arrivo da {name}",
+      "incoming_on": "In arrivo su {line}",
+      "join": "Unisci",
+      "mic_open": "Apri le impostazioni del telefono",
+      "mic_text": "NeoPBX ha bisogno del microfono per fare e ricevere chiamate. Attiva Microfono per NeoPBX nelle impostazioni del telefono, poi torna qui.",
+      "mic_title": "Consenti il microfono",
+      "move": "Sposta questa chiamata",
+      "move_back": "Riporta su questo telefono",
+      "move_call": "Sposta la chiamata",
+      "noise": "Riduzione del rumore",
+      "now_on": "Ora su {device}",
+      "on_hold": "In attesa {time}",
+      "on_line_from": "Su {line} da {number}",
+      "reconnecting": "Riconnessione, {seconds} s",
+      "reply": "Rispondi con un messaggio",
+      "reply_busy": "Sono in un’altra chiamata. Lascia un messaggio, per favore.",
+      "reply_chat": "Puoi mandarmi un messaggio in chat?",
+      "reply_later": "Ti richiamo tra qualche minuto.",
+      "reply_own": "Oppure scrivi tu",
+      "reply_send": "Invia e rifiuta",
+      "reply_title": "Rispondi a {name}",
+      "resume": "Riprendi",
+      "second_call": "Seconda chiamata",
+      "send_now": "Trasferisci ora",
+      "send_voicemail": "Invia in segreteria",
+      "swap": "Alterna",
+      "tones_sent": "Toni inviati",
+      "transfer": "Trasferisci",
+      "transfer_title": "Trasferisci {name}",
+      "video": "Video",
+      "weak": "Connessione debole",
+      "weak_note": "Connessione debole: la tua rete sta perdendo audio",
+      "with": "Chiamata con {name}",
+      "you_called": "Hai chiamato {number}"
+    },
+    "chat": {
+      "empty_text": "Qui compaiono le chat con i colleghi e i messaggi dall’esterno.",
+      "empty_title": "Ancora nessuna conversazione"
+    },
+    "common": {
+      "back": "Indietro",
+      "continue": "Continua",
+      "done": "Fatto",
+      "nobody_matches": "Nessuno corrisponde."
+    },
+    "dial": {
+      "call_again": "Richiama {name}, {number}",
+      "call_target": "Chiama {name}",
+      "erase": "Cancella l’ultimo carattere",
+      "extension": "Interno {number}",
+      "fills_in": "Chiama, inserisce {name}",
+      "hash": "Cancelletto",
+      "nothing_typed": "Niente digitato",
+      "placeholder": "Digita un nome o un numero",
+      "plus": "Aggiungi un segno più",
+      "star": "Asterisco"
+    },
+    "recent": {
+      "empty_text": "Qui compaiono le chiamate che fai e ricevi su qualsiasi tuo dispositivo.",
+      "empty_title": "Ancora nessuna chiamata",
+      "open_dial_pad": "Apri il tastierino"
+    },
+    "settings": {
+      "about": "Informazioni",
+      "appearance": "Aspetto",
+      "close": "Chiudi le impostazioni",
+      "gallery": "Galleria dei componenti",
+      "language": "Lingua",
+      "licences": "Licenze",
+      "remove": "Rimuovi da questo telefono",
+      "remove_text": "L’app si disconnette e dimentica questo centralino. Puoi aggiungerlo di nuovo più tardi.",
+      "remove_title": "Rimuovere {name}?",
+      "same_as_phone": "Come il telefono",
+      "sign_in_again": "Accedi di nuovo",
+      "title": "Impostazioni",
+      "version": "Versione {version}"
+    },
+    "sign_in": {
+      "code": "Codice",
+      "code_text": "Apri l’app di autenticazione e inserisci le sei cifre che mostra per questo centralino.",
+      "code_title": "Inserisci il codice",
+      "error_unknown": "Qualcosa è andato storto. Riprova.",
+      "must_enrol": "Il tuo centralino chiede prima un secondo fattore. Configuralo nella console web, poi accedi qui.",
+      "other_address": "Usa un altro indirizzo",
+      "provider": "Accedi con {name}",
+      "provider_failed": "L’accesso tramite {name} non si è concluso.",
+      "provider_unsupported": "Questo centralino non può ancora far accedere l’app tramite {name}. Accedi con la password o chiedi al tuo amministratore.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "Accedi a {name}",
+      "use_app_code": "Usa il codice dell’app",
+      "use_recovery": "Usa un codice di recupero"
+    },
+    "status": {
+      "available_detail": "Le chiamate squillano su tutti i tuoi dispositivi",
+      "away_detail": "Le chiamate squillano ancora, il team vede che sei assente",
+      "change": "Il tuo stato: {status}. Cambia stato",
+      "dnd_detail": "Le chiamate vanno in segreteria",
+      "title": "Il tuo stato"
+    },
+    "systems": {
+      "add": "Aggiungi un centralino",
+      "detail": "{name}, interno {number}",
+      "heading": "Centralini",
+      "signed_out": "Disconnesso",
+      "title": "Centralino"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "recent": "Recenti",
+      "team": "Team",
+      "voicemail": "Segreteria"
+    },
+    "team": {
+      "empty_text": "Qui compaiono i tuoi colleghi e il loro stato.",
+      "empty_title": "Nessun collega da mostrare"
+    },
+    "voicemail": {
+      "empty_text": "Qui compaiono i messaggi per te e le caselle che puoi ascoltare.",
+      "empty_title": "Nessun messaggio"
+    }
+  },
   "mobile_nav": {
     "label": "Navigazione principale",
     "more": "Altro"

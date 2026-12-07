@@ -4792,6 +4792,154 @@
     "name": "Indonesian",
     "native_name": "Bahasa Indonesia"
   },
+  "mobile": {
+    "add": {
+      "address": "Alamat",
+      "checking": "Memeriksa alamat",
+      "error_certificate": "Sertifikat alamat ini tidak valid, jadi aplikasi tidak terhubung.",
+      "error_empty": "Ketik alamatnya dulu.",
+      "error_http": "Aplikasi hanya terhubung melalui https.",
+      "error_invalid": "Ini bukan alamat. Ketik seperti pbx.example.com.",
+      "error_network": "Alamat tidak dapat dijangkau. Periksa alamat dan koneksinya.",
+      "error_not_neopbx": "Tidak ada NeoPBX yang menjawab di alamat ini.",
+      "text": "Ketik alamat sistem telepon Anda. Administrator Anda dapat memberitahukannya."
+    },
+    "bar": {
+      "settings": "Pengaturan",
+      "system": "Sistem telepon: {name}. Ganti"
+    },
+    "call": {
+      "add_now": "Tambahkan ke panggilan",
+      "add_person": "Tambah orang",
+      "add_title": "Tambahkan orang ke panggilan",
+      "called_you": "Menelepon Anda dari {number}",
+      "find_colleague": "Cari rekan",
+      "good": "Koneksi baik",
+      "hang_up": "Tutup telepon",
+      "held_row": "{name}, ditahan. Beralih ke panggilan ini",
+      "here_now": "Panggilan ini sekarang di sini",
+      "hold_answer": "Tahan dan jawab",
+      "incoming_from": "Panggilan masuk dari {name}",
+      "incoming_on": "Masuk di {line}",
+      "join": "Gabungkan",
+      "mic_open": "Buka pengaturan telepon",
+      "mic_text": "NeoPBX memerlukan mikrofon untuk melakukan dan menerima panggilan. Aktifkan Mikrofon untuk NeoPBX di pengaturan telepon, lalu kembali.",
+      "mic_title": "Izinkan mikrofon",
+      "move": "Pindahkan panggilan ini",
+      "move_back": "Pindahkan kembali ke telepon ini",
+      "move_call": "Pindahkan panggilan",
+      "noise": "Peredam bising",
+      "now_on": "Sekarang di {device}",
+      "on_hold": "Ditahan {time}",
+      "on_line_from": "Di {line} dari {number}",
+      "reconnecting": "Menyambung ulang, {seconds} dtk",
+      "reply": "Balas dengan pesan",
+      "reply_busy": "Saya sedang dalam panggilan lain. Silakan tinggalkan pesan.",
+      "reply_chat": "Bisakah Anda mengirim pesan obrolan?",
+      "reply_later": "Saya akan menelepon balik dalam beberapa menit.",
+      "reply_own": "Atau tulis sendiri",
+      "reply_send": "Kirim dan tolak",
+      "reply_title": "Balas {name}",
+      "resume": "Lanjutkan",
+      "second_call": "Panggilan kedua",
+      "send_now": "Alihkan sekarang",
+      "send_voicemail": "Kirim ke pesan suara",
+      "swap": "Tukar",
+      "tones_sent": "Nada terkirim",
+      "transfer": "Alihkan",
+      "transfer_title": "Alihkan {name}",
+      "video": "Video",
+      "weak": "Koneksi lemah",
+      "weak_note": "Koneksi lemah: jaringan Anda kehilangan suara",
+      "with": "Panggilan dengan {name}",
+      "you_called": "Anda menelepon {number}"
+    },
+    "chat": {
+      "empty_text": "Obrolan dengan rekan dan pesan dari luar muncul di sini.",
+      "empty_title": "Belum ada percakapan"
+    },
+    "common": {
+      "back": "Kembali",
+      "continue": "Lanjutkan",
+      "done": "Selesai",
+      "nobody_matches": "Tidak ada yang cocok."
+    },
+    "dial": {
+      "call_again": "Panggil {name} lagi, {number}",
+      "call_target": "Panggil {name}",
+      "erase": "Hapus karakter terakhir",
+      "extension": "Ekstensi {number}",
+      "fills_in": "Panggil, mengisi {name}",
+      "hash": "Pagar",
+      "nothing_typed": "Belum ada yang diketik",
+      "placeholder": "Ketik nama atau nomor",
+      "plus": "Tambahkan tanda plus",
+      "star": "Bintang"
+    },
+    "recent": {
+      "empty_text": "Panggilan yang Anda lakukan dan terima di perangkat mana pun muncul di sini.",
+      "empty_title": "Belum ada panggilan",
+      "open_dial_pad": "Buka papan tombol"
+    },
+    "settings": {
+      "about": "Tentang",
+      "appearance": "Tampilan",
+      "close": "Tutup pengaturan",
+      "gallery": "Galeri komponen",
+      "language": "Bahasa",
+      "licences": "Lisensi",
+      "remove": "Hapus dari telepon ini",
+      "remove_text": "Aplikasi keluar dan melupakan sistem telepon ini. Anda dapat menambahkannya lagi nanti.",
+      "remove_title": "Hapus {name}?",
+      "same_as_phone": "Sama seperti telepon",
+      "sign_in_again": "Masuk lagi",
+      "title": "Pengaturan",
+      "version": "Versi {version}"
+    },
+    "sign_in": {
+      "code": "Kode",
+      "code_text": "Buka aplikasi autentikator dan masukkan enam angka yang ditampilkannya untuk sistem telepon ini.",
+      "code_title": "Masukkan kode",
+      "error_unknown": "Terjadi kesalahan. Coba lagi.",
+      "must_enrol": "Sistem telepon Anda meminta faktor kedua lebih dulu. Siapkan di konsol web, lalu masuk di sini.",
+      "other_address": "Gunakan alamat lain",
+      "provider": "Masuk dengan {name}",
+      "provider_failed": "Proses masuk melalui {name} tidak selesai.",
+      "provider_unsupported": "Sistem telepon ini belum dapat memasukkan aplikasi melalui {name}. Masuk dengan kata sandi Anda, atau tanyakan administrator.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "Masuk ke {name}",
+      "use_app_code": "Gunakan kode dari aplikasi",
+      "use_recovery": "Gunakan kode pemulihan"
+    },
+    "status": {
+      "available_detail": "Panggilan berdering di semua perangkat Anda",
+      "away_detail": "Panggilan tetap berdering, tim melihat Anda sedang pergi",
+      "change": "Status Anda: {status}. Ubah status",
+      "dnd_detail": "Panggilan masuk ke pesan suara",
+      "title": "Status Anda"
+    },
+    "systems": {
+      "add": "Tambahkan sistem telepon",
+      "detail": "{name}, ekstensi {number}",
+      "heading": "Sistem telepon",
+      "signed_out": "Sudah keluar",
+      "title": "Sistem telepon"
+    },
+    "tabs": {
+      "chat": "Obrolan",
+      "recent": "Terbaru",
+      "team": "Tim",
+      "voicemail": "Pesan suara"
+    },
+    "team": {
+      "empty_text": "Rekan Anda dan status mereka muncul di sini.",
+      "empty_title": "Tidak ada rekan untuk ditampilkan"
+    },
+    "voicemail": {
+      "empty_text": "Pesan untuk Anda dan kotak suara yang boleh Anda dengar muncul di sini.",
+      "empty_title": "Tidak ada pesan"
+    }
+  },
   "mobile_nav": {
     "label": "Navigasi utama",
     "more": "Lainnya"

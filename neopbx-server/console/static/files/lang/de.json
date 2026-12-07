@@ -4792,6 +4792,154 @@
     "name": "German",
     "native_name": "Deutsch"
   },
+  "mobile": {
+    "add": {
+      "address": "Adresse",
+      "checking": "Adresse wird geprüft",
+      "error_certificate": "Das Zertifikat dieser Adresse ist nicht gültig, deshalb verbindet sich die App nicht.",
+      "error_empty": "Gib zuerst die Adresse ein.",
+      "error_http": "Die App verbindet sich nur über https.",
+      "error_invalid": "Das ist keine Adresse. Gib sie so ein: pbx.example.com.",
+      "error_network": "Die Adresse ist nicht erreichbar. Prüfe sie und die Verbindung.",
+      "error_not_neopbx": "Unter dieser Adresse antwortet keine NeoPBX.",
+      "text": "Gib die Adresse deiner Telefonanlage ein. Dein Administrator kann sie dir sagen."
+    },
+    "bar": {
+      "settings": "Einstellungen",
+      "system": "Telefonanlage: {name}. Wechseln"
+    },
+    "call": {
+      "add_now": "Zum Anruf hinzufügen",
+      "add_person": "Person hinzufügen",
+      "add_title": "Eine Person zum Anruf hinzufügen",
+      "called_you": "Hat dich angerufen von {number}",
+      "find_colleague": "Kollegen suchen",
+      "good": "Gute Verbindung",
+      "hang_up": "Auflegen",
+      "held_row": "{name}, gehalten. Zu diesem Anruf wechseln",
+      "here_now": "Dieser Anruf ist jetzt hier",
+      "hold_answer": "Halten und annehmen",
+      "incoming_from": "Eingehender Anruf von {name}",
+      "incoming_on": "Eingehend auf {line}",
+      "join": "Zusammenlegen",
+      "mic_open": "Einstellungen des Telefons öffnen",
+      "mic_text": "NeoPBX braucht das Mikrofon, um Anrufe zu führen und anzunehmen. Schalte in den Einstellungen des Telefons Mikrofon für NeoPBX ein und komm dann zurück.",
+      "mic_title": "Mikrofon erlauben",
+      "move": "Anruf verschieben",
+      "move_back": "Zurück auf dieses Telefon",
+      "move_call": "Anruf verschieben",
+      "noise": "Rauschunterdrückung",
+      "now_on": "Jetzt auf {device}",
+      "on_hold": "Gehalten {time}",
+      "on_line_from": "Auf {line} von {number}",
+      "reconnecting": "Neu verbinden, {seconds} s",
+      "reply": "Mit Nachricht antworten",
+      "reply_busy": "Ich bin in einem anderen Gespräch. Bitte hinterlass eine Nachricht.",
+      "reply_chat": "Kannst du mir eine Chatnachricht schicken?",
+      "reply_later": "Ich rufe dich in ein paar Minuten zurück.",
+      "reply_own": "Oder schreib selbst etwas",
+      "reply_send": "Senden und ablehnen",
+      "reply_title": "{name} antworten",
+      "resume": "Fortsetzen",
+      "second_call": "Zweiter Anruf",
+      "send_now": "Jetzt weiterleiten",
+      "send_voicemail": "Auf die Mailbox",
+      "swap": "Wechseln",
+      "tones_sent": "Gesendete Töne",
+      "transfer": "Weiterleiten",
+      "transfer_title": "{name} weiterleiten",
+      "video": "Video",
+      "weak": "Schwache Verbindung",
+      "weak_note": "Schwache Verbindung: dein Netz verliert Ton",
+      "with": "Anruf mit {name}",
+      "you_called": "Du hast {number} angerufen"
+    },
+    "chat": {
+      "empty_text": "Chats mit deinen Kollegen und Nachrichten von außen erscheinen hier.",
+      "empty_title": "Noch keine Unterhaltungen"
+    },
+    "common": {
+      "back": "Zurück",
+      "continue": "Weiter",
+      "done": "Fertig",
+      "nobody_matches": "Niemand passt."
+    },
+    "dial": {
+      "call_again": "{name} noch einmal anrufen, {number}",
+      "call_target": "{name} anrufen",
+      "erase": "Letztes Zeichen löschen",
+      "extension": "Nebenstelle {number}",
+      "fills_in": "Anrufen, setzt {name} ein",
+      "hash": "Raute",
+      "nothing_typed": "Nichts eingegeben",
+      "placeholder": "Name oder Nummer eingeben",
+      "plus": "Pluszeichen einfügen",
+      "star": "Stern"
+    },
+    "recent": {
+      "empty_text": "Anrufe, die du auf einem deiner Geräte führst oder annimmst, erscheinen hier.",
+      "empty_title": "Noch keine Anrufe",
+      "open_dial_pad": "Wähltastatur öffnen"
+    },
+    "settings": {
+      "about": "Über die App",
+      "appearance": "Darstellung",
+      "close": "Einstellungen schließen",
+      "gallery": "Komponentengalerie",
+      "language": "Sprache",
+      "licences": "Lizenzen",
+      "remove": "Von diesem Telefon entfernen",
+      "remove_text": "Die App meldet sich ab und vergisst diese Telefonanlage. Du kannst sie später wieder hinzufügen.",
+      "remove_title": "{name} entfernen?",
+      "same_as_phone": "Wie das Telefon",
+      "sign_in_again": "Erneut anmelden",
+      "title": "Einstellungen",
+      "version": "Version {version}"
+    },
+    "sign_in": {
+      "code": "Code",
+      "code_text": "Öffne deine Authenticator-App und gib die sechs Ziffern ein, die sie für diese Telefonanlage zeigt.",
+      "code_title": "Code eingeben",
+      "error_unknown": "Etwas ist schiefgegangen. Versuch es noch einmal.",
+      "must_enrol": "Deine Telefonanlage verlangt zuerst einen zweiten Faktor. Richte ihn in der Webkonsole ein und melde dich dann hier an.",
+      "other_address": "Andere Adresse verwenden",
+      "provider": "Mit {name} anmelden",
+      "provider_failed": "Die Anmeldung über {name} wurde nicht abgeschlossen.",
+      "provider_unsupported": "Diese Telefonanlage kann die App noch nicht über {name} anmelden. Melde dich mit deinem Passwort an oder frag deinen Administrator.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "Bei {name} anmelden",
+      "use_app_code": "Code aus der App verwenden",
+      "use_recovery": "Wiederherstellungscode verwenden"
+    },
+    "status": {
+      "available_detail": "Anrufe klingeln auf all deinen Geräten",
+      "away_detail": "Anrufe klingeln weiter, das Team sieht, dass du abwesend bist",
+      "change": "Dein Status: {status}. Status ändern",
+      "dnd_detail": "Anrufe gehen auf die Mailbox",
+      "title": "Dein Status"
+    },
+    "systems": {
+      "add": "Telefonanlage hinzufügen",
+      "detail": "{name}, Nebenstelle {number}",
+      "heading": "Telefonanlagen",
+      "signed_out": "Abgemeldet",
+      "title": "Telefonanlage"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "recent": "Letzte",
+      "team": "Team",
+      "voicemail": "Mailbox"
+    },
+    "team": {
+      "empty_text": "Deine Kollegen und ihr Status erscheinen hier.",
+      "empty_title": "Keine Kollegen da"
+    },
+    "voicemail": {
+      "empty_text": "Nachrichten für dich und die Mailboxen, die du abhören darfst, erscheinen hier.",
+      "empty_title": "Keine Nachrichten"
+    }
+  },
   "mobile_nav": {
     "label": "Hauptnavigation",
     "more": "Mehr"

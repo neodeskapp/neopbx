@@ -4792,6 +4792,154 @@
     "name": "中文",
     "native_name": "中文"
   },
+  "mobile": {
+    "add": {
+      "address": "地址",
+      "checking": "正在检查地址",
+      "error_certificate": "此地址的证书无效，因此应用不会连接。",
+      "error_empty": "请先输入地址。",
+      "error_http": "应用只通过 https 连接。",
+      "error_invalid": "这不是地址。请按 pbx.example.com 的格式输入。",
+      "error_network": "无法访问该地址。请检查地址和网络连接。",
+      "error_not_neopbx": "此地址没有 NeoPBX 应答。",
+      "text": "输入你的电话系统的地址。你的管理员可以告诉你。"
+    },
+    "bar": {
+      "settings": "设置",
+      "system": "电话系统：{name}。切换"
+    },
+    "call": {
+      "add_now": "添加到通话",
+      "add_person": "添加人员",
+      "add_title": "向通话添加人员",
+      "called_you": "从 {number} 给你打了电话",
+      "find_colleague": "查找同事",
+      "good": "连接良好",
+      "hang_up": "挂断",
+      "held_row": "{name}，保持中。切换到此通话",
+      "here_now": "此通话现在在这里",
+      "hold_answer": "保持并接听",
+      "incoming_from": "{name} 的来电",
+      "incoming_on": "来自 {line} 的来电",
+      "join": "合并",
+      "mic_open": "打开手机设置",
+      "mic_text": "NeoPBX 需要麦克风来拨打和接听电话。请在手机设置中为 NeoPBX 打开麦克风，然后返回。",
+      "mic_title": "允许使用麦克风",
+      "move": "转移此通话",
+      "move_back": "移回这部手机",
+      "move_call": "转移通话",
+      "noise": "降噪",
+      "now_on": "现在在 {device}",
+      "on_hold": "保持中 {time}",
+      "on_line_from": "在 {line}，来自 {number}",
+      "reconnecting": "正在重新连接，{seconds} 秒",
+      "reply": "用消息回复",
+      "reply_busy": "我正在通话中。请留言。",
+      "reply_chat": "你能给我发聊天消息吗？",
+      "reply_later": "我几分钟后给你回电。",
+      "reply_own": "或自己写",
+      "reply_send": "发送并拒绝",
+      "reply_title": "回复 {name}",
+      "resume": "恢复",
+      "second_call": "第二个来电",
+      "send_now": "立即转接",
+      "send_voicemail": "转到语音信箱",
+      "swap": "切换",
+      "tones_sent": "已发送的音调",
+      "transfer": "转接",
+      "transfer_title": "转接 {name}",
+      "video": "视频",
+      "weak": "连接较弱",
+      "weak_note": "连接较弱：你的网络正在丢失音频",
+      "with": "与 {name} 通话",
+      "you_called": "你拨打了 {number}"
+    },
+    "chat": {
+      "empty_text": "与同事的聊天和来自外部的消息会显示在这里。",
+      "empty_title": "还没有会话"
+    },
+    "common": {
+      "back": "返回",
+      "continue": "继续",
+      "done": "完成",
+      "nobody_matches": "没有匹配的人。"
+    },
+    "dial": {
+      "call_again": "再次呼叫 {name}，{number}",
+      "call_target": "呼叫 {name}",
+      "erase": "删除最后一个字符",
+      "extension": "分机 {number}",
+      "fills_in": "呼叫，填入 {name}",
+      "hash": "井号",
+      "nothing_typed": "未输入内容",
+      "placeholder": "输入姓名或号码",
+      "plus": "添加加号",
+      "star": "星号"
+    },
+    "recent": {
+      "empty_text": "你在任何设备上拨打和接听的电话都会显示在这里。",
+      "empty_title": "还没有通话",
+      "open_dial_pad": "打开拨号盘"
+    },
+    "settings": {
+      "about": "关于",
+      "appearance": "外观",
+      "close": "关闭设置",
+      "gallery": "组件库",
+      "language": "语言",
+      "licences": "许可证",
+      "remove": "从此手机移除",
+      "remove_text": "应用会退出并忘记此电话系统。你以后可以再次添加。",
+      "remove_title": "移除 {name}？",
+      "same_as_phone": "与手机相同",
+      "sign_in_again": "重新登录",
+      "title": "设置",
+      "version": "版本 {version}"
+    },
+    "sign_in": {
+      "code": "验证码",
+      "code_text": "打开你的身份验证应用，输入它为此电话系统显示的六位数字。",
+      "code_title": "输入验证码",
+      "error_unknown": "出了点问题。请重试。",
+      "must_enrol": "你的电话系统要求先设置第二因素。请在网页控制台中设置，然后在这里登录。",
+      "other_address": "使用其他地址",
+      "provider": "使用 {name} 登录",
+      "provider_failed": "通过 {name} 的登录没有完成。",
+      "provider_unsupported": "此电话系统暂时无法通过 {name} 让应用登录。请使用密码登录，或询问你的管理员。",
+      "server": "{host}，NeoPBX {version}",
+      "title": "登录到 {name}",
+      "use_app_code": "使用应用中的验证码",
+      "use_recovery": "使用恢复码"
+    },
+    "status": {
+      "available_detail": "来电会在你的所有设备上响铃",
+      "away_detail": "来电仍会响铃，团队会看到你不在",
+      "change": "你的状态：{status}。更改状态",
+      "dnd_detail": "来电转到语音信箱",
+      "title": "你的状态"
+    },
+    "systems": {
+      "add": "添加电话系统",
+      "detail": "{name}，分机 {number}",
+      "heading": "电话系统",
+      "signed_out": "已退出",
+      "title": "电话系统"
+    },
+    "tabs": {
+      "chat": "聊天",
+      "recent": "最近",
+      "team": "团队",
+      "voicemail": "语音信箱"
+    },
+    "team": {
+      "empty_text": "你的同事及其状态会显示在这里。",
+      "empty_title": "没有可显示的同事"
+    },
+    "voicemail": {
+      "empty_text": "给你的留言和你可以收听的信箱会显示在这里。",
+      "empty_title": "没有留言"
+    }
+  },
   "mobile_nav": {
     "label": "主导航",
     "more": "更多"

@@ -1,0 +1,9 @@
+# The app's texts. The ARB files are written by tool/l10n.dart from the
+# product's language files; never edit them by hand (docs/mobile.md).
+arb-dir: lib/l10n/arb
+template-arb-file: app_en.arb
+output-dir: lib/l10n/gen
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+required-resource-attributes: false

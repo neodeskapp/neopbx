@@ -1,0 +1,721 @@
+{
+  "@@locale": "en",
+  "addAddress": "Address",
+  "@addAddress": {
+    "description": "Product key mobile.add.address"
+  },
+  "addChecking": "Checking the address",
+  "@addChecking": {
+    "description": "Product key mobile.add.checking"
+  },
+  "addErrorCertificate": "The certificate of this address is not valid, so the app does not connect.",
+  "@addErrorCertificate": {
+    "description": "Product key mobile.add.error_certificate"
+  },
+  "addErrorEmpty": "Type the address first.",
+  "@addErrorEmpty": {
+    "description": "Product key mobile.add.error_empty"
+  },
+  "addErrorHttp": "The app only connects over https.",
+  "@addErrorHttp": {
+    "description": "Product key mobile.add.error_http"
+  },
+  "addErrorInvalid": "This is not an address. Type it like pbx.example.com.",
+  "@addErrorInvalid": {
+    "description": "Product key mobile.add.error_invalid"
+  },
+  "addErrorNetwork": "The address cannot be reached. Check it and the connection.",
+  "@addErrorNetwork": {
+    "description": "Product key mobile.add.error_network"
+  },
+  "addErrorNotNeopbx": "No NeoPBX answers at this address.",
+  "@addErrorNotNeopbx": {
+    "description": "Product key mobile.add.error_not_neopbx"
+  },
+  "addText": "Type the address of your phone system. Your administrator can tell you what it is.",
+  "@addText": {
+    "description": "Product key mobile.add.text"
+  },
+  "answer": "Answer",
+  "@answer": {
+    "description": "Product key webcaller.incoming.answer"
+  },
+  "askFirst": "Ask first",
+  "@askFirst": {
+    "description": "Product key webcaller.transfer.ask_first"
+  },
+  "audio": "Audio",
+  "@audio": {
+    "description": "Product key webcaller.settings.audio"
+  },
+  "backToCall": "Back to the call",
+  "@backToCall": {
+    "description": "Product key webcaller.back_to_call"
+  },
+  "barSettings": "Settings",
+  "@barSettings": {
+    "description": "Product key mobile.bar.settings"
+  },
+  "barSystem": "Phone system: {name}. Switch",
+  "@barSystem": {
+    "description": "Product key mobile.bar.system",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "call": "Call",
+  "@call": {
+    "description": "Product key webcaller.call_button"
+  },
+  "callAddNow": "Add to call",
+  "@callAddNow": {
+    "description": "Product key mobile.call.add_now"
+  },
+  "callAddPerson": "Add person",
+  "@callAddPerson": {
+    "description": "Product key mobile.call.add_person"
+  },
+  "callAddTitle": "Add a person to the call",
+  "@callAddTitle": {
+    "description": "Product key mobile.call.add_title"
+  },
+  "callCalledYou": "Called you from {number}",
+  "@callCalledYou": {
+    "description": "Product key mobile.call.called_you",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "callControls": "Call controls",
+  "@callControls": {
+    "description": "Product key webcaller.call.controls"
+  },
+  "callFindColleague": "Find a colleague",
+  "@callFindColleague": {
+    "description": "Product key mobile.call.find_colleague"
+  },
+  "callGood": "Good connection",
+  "@callGood": {
+    "description": "Product key mobile.call.good"
+  },
+  "callHangUp": "Hang up",
+  "@callHangUp": {
+    "description": "Product key mobile.call.hang_up"
+  },
+  "callHeldRow": "{name}, on hold. Swap to this call",
+  "@callHeldRow": {
+    "description": "Product key mobile.call.held_row",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callHereNow": "This call is here now",
+  "@callHereNow": {
+    "description": "Product key mobile.call.here_now"
+  },
+  "callHoldAnswer": "Hold and answer",
+  "@callHoldAnswer": {
+    "description": "Product key mobile.call.hold_answer"
+  },
+  "callIncomingFrom": "Incoming call from {name}",
+  "@callIncomingFrom": {
+    "description": "Product key mobile.call.incoming_from",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callIncomingOn": "Incoming on {line}",
+  "@callIncomingOn": {
+    "description": "Product key mobile.call.incoming_on",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "callJoin": "Join",
+  "@callJoin": {
+    "description": "Product key mobile.call.join"
+  },
+  "callMicOpen": "Open phone settings",
+  "@callMicOpen": {
+    "description": "Product key mobile.call.mic_open"
+  },
+  "callMicText": "NeoPBX needs the microphone to make and take calls. Turn on Microphone for NeoPBX in the phone’s settings, then come back.",
+  "@callMicText": {
+    "description": "Product key mobile.call.mic_text"
+  },
+  "callMicTitle": "Allow the microphone",
+  "@callMicTitle": {
+    "description": "Product key mobile.call.mic_title"
+  },
+  "callMove": "Move this call",
+  "@callMove": {
+    "description": "Product key mobile.call.move"
+  },
+  "callMoveBack": "Move back to this phone",
+  "@callMoveBack": {
+    "description": "Product key mobile.call.move_back"
+  },
+  "callMoveCall": "Move call",
+  "@callMoveCall": {
+    "description": "Product key mobile.call.move_call"
+  },
+  "callNoise": "Noise suppression",
+  "@callNoise": {
+    "description": "Product key mobile.call.noise"
+  },
+  "callNowOn": "Now on {device}",
+  "@callNowOn": {
+    "description": "Product key mobile.call.now_on",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "callOnHold": "On hold {time}",
+  "@callOnHold": {
+    "description": "Product key mobile.call.on_hold",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "callOnLineFrom": "On {line} from {number}",
+  "@callOnLineFrom": {
+    "description": "Product key mobile.call.on_line_from",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "callReconnecting": "Reconnecting, {seconds} s",
+  "@callReconnecting": {
+    "description": "Product key mobile.call.reconnecting",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "callReply": "Reply with a message",
+  "@callReply": {
+    "description": "Product key mobile.call.reply"
+  },
+  "callReplyBusy": "I’m on another call. Please leave a message.",
+  "@callReplyBusy": {
+    "description": "Product key mobile.call.reply_busy"
+  },
+  "callReplyChat": "Can you send me a chat message?",
+  "@callReplyChat": {
+    "description": "Product key mobile.call.reply_chat"
+  },
+  "callReplyLater": "I’ll call you back in a few minutes.",
+  "@callReplyLater": {
+    "description": "Product key mobile.call.reply_later"
+  },
+  "callReplyOwn": "Or write your own",
+  "@callReplyOwn": {
+    "description": "Product key mobile.call.reply_own"
+  },
+  "callReplySend": "Send and decline",
+  "@callReplySend": {
+    "description": "Product key mobile.call.reply_send"
+  },
+  "callReplyTitle": "Reply to {name}",
+  "@callReplyTitle": {
+    "description": "Product key mobile.call.reply_title",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callResume": "Resume",
+  "@callResume": {
+    "description": "Product key mobile.call.resume"
+  },
+  "callSecondCall": "Second call",
+  "@callSecondCall": {
+    "description": "Product key mobile.call.second_call"
+  },
+  "callSendNow": "Send now",
+  "@callSendNow": {
+    "description": "Product key mobile.call.send_now"
+  },
+  "callSendVoicemail": "Send to voicemail",
+  "@callSendVoicemail": {
+    "description": "Product key mobile.call.send_voicemail"
+  },
+  "callSwap": "Swap",
+  "@callSwap": {
+    "description": "Product key mobile.call.swap"
+  },
+  "callTonesSent": "Tones sent",
+  "@callTonesSent": {
+    "description": "Product key mobile.call.tones_sent"
+  },
+  "callTransfer": "Transfer",
+  "@callTransfer": {
+    "description": "Product key mobile.call.transfer"
+  },
+  "callTransferTitle": "Transfer {name}",
+  "@callTransferTitle": {
+    "description": "Product key mobile.call.transfer_title",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callVideo": "Video",
+  "@callVideo": {
+    "description": "Product key mobile.call.video"
+  },
+  "callWeak": "Weak connection",
+  "@callWeak": {
+    "description": "Product key mobile.call.weak"
+  },
+  "callWeakNote": "Weak connection: your network is losing audio",
+  "@callWeakNote": {
+    "description": "Product key mobile.call.weak_note"
+  },
+  "callWith": "Call with {name}",
+  "@callWith": {
+    "description": "Product key mobile.call.with",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callYouCalled": "You called {number}",
+  "@callYouCalled": {
+    "description": "Product key mobile.call.you_called",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Product key common.cancel"
+  },
+  "chatEmptyText": "Chats with your colleagues and messages from outside show up here.",
+  "@chatEmptyText": {
+    "description": "Product key mobile.chat.empty_text"
+  },
+  "chatEmptyTitle": "No conversations yet",
+  "@chatEmptyTitle": {
+    "description": "Product key mobile.chat.empty_title"
+  },
+  "close": "Close",
+  "@close": {
+    "description": "Product key common.close"
+  },
+  "commonBack": "Back",
+  "@commonBack": {
+    "description": "Product key mobile.common.back"
+  },
+  "commonContinue": "Continue",
+  "@commonContinue": {
+    "description": "Product key mobile.common.continue"
+  },
+  "commonDone": "Done",
+  "@commonDone": {
+    "description": "Product key mobile.common.done"
+  },
+  "commonNobodyMatches": "Nobody matches.",
+  "@commonNobodyMatches": {
+    "description": "Product key mobile.common.nobody_matches"
+  },
+  "decline": "Decline",
+  "@decline": {
+    "description": "Product key webcaller.incoming.decline"
+  },
+  "dialCallAgain": "Call {name} again, {number}",
+  "@dialCallAgain": {
+    "description": "Product key mobile.dial.call_again",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "dialCallTarget": "Call {name}",
+  "@dialCallTarget": {
+    "description": "Product key mobile.dial.call_target",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dialErase": "Delete the last character",
+  "@dialErase": {
+    "description": "Product key mobile.dial.erase"
+  },
+  "dialExtension": "Extension {number}",
+  "@dialExtension": {
+    "description": "Product key mobile.dial.extension",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "dialFillsIn": "Call, fills in {name}",
+  "@dialFillsIn": {
+    "description": "Product key mobile.dial.fills_in",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dialHash": "Hash",
+  "@dialHash": {
+    "description": "Product key mobile.dial.hash"
+  },
+  "dialNothingTyped": "Nothing typed",
+  "@dialNothingTyped": {
+    "description": "Product key mobile.dial.nothing_typed"
+  },
+  "dialPad": "Dial pad",
+  "@dialPad": {
+    "description": "Product key webcaller.dial_pad"
+  },
+  "dialPlaceholder": "Type a name or number",
+  "@dialPlaceholder": {
+    "description": "Product key mobile.dial.placeholder"
+  },
+  "dialPlus": "Add a plus sign",
+  "@dialPlus": {
+    "description": "Product key mobile.dial.plus"
+  },
+  "dialStar": "Star",
+  "@dialStar": {
+    "description": "Product key mobile.dial.star"
+  },
+  "hold": "Hold",
+  "@hold": {
+    "description": "Product key webcaller.call.hold"
+  },
+  "keypad": "Keypad",
+  "@keypad": {
+    "description": "Product key webcaller.call.keypad"
+  },
+  "microphone": "Microphone",
+  "@microphone": {
+    "description": "Product key webcaller.settings.microphone"
+  },
+  "mute": "Mute",
+  "@mute": {
+    "description": "Product key webcaller.call.mute"
+  },
+  "password": "Password",
+  "@password": {
+    "description": "Product key auth.password"
+  },
+  "recentEmptyText": "Calls you make and take on any of your devices show up here.",
+  "@recentEmptyText": {
+    "description": "Product key mobile.recent.empty_text"
+  },
+  "recentEmptyTitle": "No calls yet",
+  "@recentEmptyTitle": {
+    "description": "Product key mobile.recent.empty_title"
+  },
+  "recentOpenDialPad": "Open the dial pad",
+  "@recentOpenDialPad": {
+    "description": "Product key mobile.recent.open_dial_pad"
+  },
+  "record": "Record",
+  "@record": {
+    "description": "Product key webcaller.call.record"
+  },
+  "recoveryCode": "Recovery code",
+  "@recoveryCode": {
+    "description": "Product key auth.recovery_code"
+  },
+  "settingsAbout": "About",
+  "@settingsAbout": {
+    "description": "Product key mobile.settings.about"
+  },
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "Product key mobile.settings.appearance"
+  },
+  "settingsClose": "Close settings",
+  "@settingsClose": {
+    "description": "Product key mobile.settings.close"
+  },
+  "settingsGallery": "Component gallery",
+  "@settingsGallery": {
+    "description": "Product key mobile.settings.gallery"
+  },
+  "settingsLanguage": "Language",
+  "@settingsLanguage": {
+    "description": "Product key mobile.settings.language"
+  },
+  "settingsLicences": "Licences",
+  "@settingsLicences": {
+    "description": "Product key mobile.settings.licences"
+  },
+  "settingsRemove": "Remove from this phone",
+  "@settingsRemove": {
+    "description": "Product key mobile.settings.remove"
+  },
+  "settingsRemoveText": "The app signs out and forgets this phone system. You can add it again later.",
+  "@settingsRemoveText": {
+    "description": "Product key mobile.settings.remove_text"
+  },
+  "settingsRemoveTitle": "Remove {name}?",
+  "@settingsRemoveTitle": {
+    "description": "Product key mobile.settings.remove_title",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSameAsPhone": "Same as the phone",
+  "@settingsSameAsPhone": {
+    "description": "Product key mobile.settings.same_as_phone"
+  },
+  "settingsSignInAgain": "Sign in again",
+  "@settingsSignInAgain": {
+    "description": "Product key mobile.settings.sign_in_again"
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Product key mobile.settings.title"
+  },
+  "settingsVersion": "Version {version}",
+  "@settingsVersion": {
+    "description": "Product key mobile.settings.version",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "signIn": "Sign in",
+  "@signIn": {
+    "description": "Product key auth.sign_in"
+  },
+  "signInCode": "Code",
+  "@signInCode": {
+    "description": "Product key mobile.sign_in.code"
+  },
+  "signInCodeText": "Open your authenticator app and enter the six digits it shows for this phone system.",
+  "@signInCodeText": {
+    "description": "Product key mobile.sign_in.code_text"
+  },
+  "signInCodeTitle": "Enter the code",
+  "@signInCodeTitle": {
+    "description": "Product key mobile.sign_in.code_title"
+  },
+  "signInErrorUnknown": "Something went wrong. Try again.",
+  "@signInErrorUnknown": {
+    "description": "Product key mobile.sign_in.error_unknown"
+  },
+  "signInMustEnrol": "Your phone system asks for a second factor first. Set one up in the web console, then sign in here.",
+  "@signInMustEnrol": {
+    "description": "Product key mobile.sign_in.must_enrol"
+  },
+  "signInOtherAddress": "Use another address",
+  "@signInOtherAddress": {
+    "description": "Product key mobile.sign_in.other_address"
+  },
+  "signInProvider": "Sign in with {name}",
+  "@signInProvider": {
+    "description": "Product key mobile.sign_in.provider",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signInProviderFailed": "The sign-in through {name} did not finish.",
+  "@signInProviderFailed": {
+    "description": "Product key mobile.sign_in.provider_failed",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signInProviderUnsupported": "This phone system cannot sign the app in through {name} yet. Sign in with your password, or ask your administrator.",
+  "@signInProviderUnsupported": {
+    "description": "Product key mobile.sign_in.provider_unsupported",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signInServer": "{host}, NeoPBX {version}",
+  "@signInServer": {
+    "description": "Product key mobile.sign_in.server",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "signInTitle": "Sign in to {name}",
+  "@signInTitle": {
+    "description": "Product key mobile.sign_in.title",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signInUseAppCode": "Use the code from the app",
+  "@signInUseAppCode": {
+    "description": "Product key mobile.sign_in.use_app_code"
+  },
+  "signInUseRecovery": "Use a recovery code",
+  "@signInUseRecovery": {
+    "description": "Product key mobile.sign_in.use_recovery"
+  },
+  "signOut": "Sign out",
+  "@signOut": {
+    "description": "Product key user_menu.sign_out"
+  },
+  "speaker": "Speaker",
+  "@speaker": {
+    "description": "Product key webcaller.settings.speaker"
+  },
+  "statusAvailable": "Available",
+  "@statusAvailable": {
+    "description": "Product key webcaller.status.available"
+  },
+  "statusAvailableDetail": "Calls ring on all your devices",
+  "@statusAvailableDetail": {
+    "description": "Product key mobile.status.available_detail"
+  },
+  "statusAway": "Away",
+  "@statusAway": {
+    "description": "Product key forwarding.status_away"
+  },
+  "statusAwayDetail": "Calls still ring, the team sees you are away",
+  "@statusAwayDetail": {
+    "description": "Product key mobile.status.away_detail"
+  },
+  "statusChange": "Your status: {status}. Change status",
+  "@statusChange": {
+    "description": "Product key mobile.status.change",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "statusDnd": "Do not disturb",
+  "@statusDnd": {
+    "description": "Product key forwarding.status_dnd"
+  },
+  "statusDndDetail": "Calls go to voicemail",
+  "@statusDndDetail": {
+    "description": "Product key mobile.status.dnd_detail"
+  },
+  "statusTitle": "Your status",
+  "@statusTitle": {
+    "description": "Product key mobile.status.title"
+  },
+  "systemsAdd": "Add a phone system",
+  "@systemsAdd": {
+    "description": "Product key mobile.systems.add"
+  },
+  "systemsDetail": "{name}, extension {number}",
+  "@systemsDetail": {
+    "description": "Product key mobile.systems.detail",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "systemsHeading": "Phone systems",
+  "@systemsHeading": {
+    "description": "Product key mobile.systems.heading"
+  },
+  "systemsSignedOut": "Signed out",
+  "@systemsSignedOut": {
+    "description": "Product key mobile.systems.signed_out"
+  },
+  "systemsTitle": "Phone system",
+  "@systemsTitle": {
+    "description": "Product key mobile.systems.title"
+  },
+  "tabsChat": "Chat",
+  "@tabsChat": {
+    "description": "Product key mobile.tabs.chat"
+  },
+  "tabsRecent": "Recent",
+  "@tabsRecent": {
+    "description": "Product key mobile.tabs.recent"
+  },
+  "tabsTeam": "Team",
+  "@tabsTeam": {
+    "description": "Product key mobile.tabs.team"
+  },
+  "tabsVoicemail": "Voicemail",
+  "@tabsVoicemail": {
+    "description": "Product key mobile.tabs.voicemail"
+  },
+  "teamEmptyText": "Your colleagues and their status show up here.",
+  "@teamEmptyText": {
+    "description": "Product key mobile.team.empty_text"
+  },
+  "teamEmptyTitle": "No colleagues to show",
+  "@teamEmptyTitle": {
+    "description": "Product key mobile.team.empty_title"
+  },
+  "themeDark": "Dark",
+  "@themeDark": {
+    "description": "Product key theme.dark"
+  },
+  "themeLight": "Light",
+  "@themeLight": {
+    "description": "Product key theme.light"
+  },
+  "username": "Username",
+  "@username": {
+    "description": "Product key auth.username"
+  },
+  "voicemailEmptyText": "Messages for you and the mailboxes you may hear show up here.",
+  "@voicemailEmptyText": {
+    "description": "Product key mobile.voicemail.empty_text"
+  },
+  "voicemailEmptyTitle": "No messages",
+  "@voicemailEmptyTitle": {
+    "description": "Product key mobile.voicemail.empty_title"
+  }
+}

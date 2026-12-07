@@ -1,0 +1,367 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../icons.dart';
+import '../theme.dart';
+import 'pressable.dart';
+
+/// A 1 px line in the line colour.
+class Hairline extends StatelessWidget {
+  const Hairline({super.key, this.strong = false});
+
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) => Container(height: 1, color: strong ? context.neo.lineStrong : context.neo.line);
+}
+
+/// A small label over a group of rows: "Today", "Favourites".
+class GroupLabel extends StatelessWidget {
+  const GroupLabel(this.text, {super.key, this.center = false});
+
+  final String text;
+  final bool center;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s1, NeoSpace.s4, NeoSpace.s1, NeoSpace.s2),
+      child: Text(
+        text,
+        textAlign: center ? TextAlign.center : TextAlign.start,
+        style: NeoText.caption.copyWith(color: context.neo.ink2, fontWeight: FontWeight.w500),
+      ),
+    ),
+  );
+}
+
+/// A list row, at least 56 high, with a hairline under it: a leading mark,
+/// a title and a second line, and something at the end (a time, a presence).
+class NeoRow extends StatelessWidget {
+  const NeoRow({
+    required this.title,
+    super.key,
+    this.subtitle,
+    this.subtitleWidget,
+    this.leading,
+    this.trailing,
+    this.onPressed,
+    this.selected = false,
+    this.emphasized = false,
+    this.semanticLabel,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? subtitleWidget;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback? onPressed;
+
+  /// The row whose detail shows next to the list (tablet).
+  final bool selected;
+
+  /// A missed call or a new message: the title in 600.
+  final bool emphasized;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.neo;
+    return NeoPressable(
+      onPressed: onPressed,
+      selected: selected ? true : null,
+      semanticLabel: semanticLabel,
+      builder: (context, state) => Container(
+        constraints: const BoxConstraints(minHeight: NeoSize.row),
+        padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s1, NeoSpace.s2, NeoSpace.s2, NeoSpace.s2),
+        decoration: BoxDecoration(
+          color: state.pressed ? c.pressed : (selected ? c.fill : null),
+          border: state.focused ? Border.all(color: c.focus, width: 2) : Border(bottom: BorderSide(color: c.line)),
+        ),
+        child: Row(
+          children: [
+            if (leading != null) ...[
+              SizedBox(
+                width: NeoSize.avatarRow,
+                child: Center(
+                  child: IconTheme.merge(
+                    data: IconThemeData(color: c.ink2, size: 20),
+                    child: leading!,
+                  ),
+                ),
+              ),
+              const SizedBox(width: NeoSpace.s3),
+            ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: NeoText.rowTitle.copyWith(
+                      color: c.ink,
+                      fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                  if (subtitleWidget != null)
+                    subtitleWidget!
+                  else if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: NeoText.body.copyWith(color: c.ink2),
+                    ),
+                ],
+              ),
+            ),
+            if (trailing != null) ...[
+              const SizedBox(width: NeoSpace.s3),
+              DefaultTextStyle.merge(
+                style: NeoText.caption.copyWith(color: c.ink2),
+                child: trailing!,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A 48 px row with an icon, a label and a chevron or a switch: "Move this
+/// call", "Noise suppression".
+class LineRow extends StatelessWidget {
+  const LineRow({required this.icon, required this.label, super.key, this.onPressed, this.switchValue});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  /// A switch at the end instead of the chevron.
+  final bool? switchValue;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.neo;
+    return NeoPressable(
+      onPressed: onPressed,
+      toggled: switchValue,
+      builder: (context, state) => Opacity(
+        opacity: state.enabled ? 1 : 0.38,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s1),
+          decoration: BoxDecoration(
+            color: state.pressed ? c.pressed : null,
+            border: state.focused ? Border.all(color: c.focus, width: 2) : Border(bottom: BorderSide(color: c.line)),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 24, color: c.ink2),
+              const SizedBox(width: NeoSpace.s3),
+              Expanded(
+                child: Text(label, style: NeoText.body.copyWith(color: c.ink)),
+              ),
+              if (switchValue != null)
+                NeoSwitch(value: switchValue!)
+              else
+                Icon(
+                  Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : NeoIcons.next,
+                  color: c.ink2,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The switch of the design: 40 by 24, a hairline track, the knob fills
+/// with ink when on. It only draws; the row around it takes the tap.
+class NeoSwitch extends StatelessWidget {
+  const NeoSwitch({required this.value, super.key});
+
+  final bool value;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.neo;
+    final duration = context.reduceMotion ? Duration.zero : NeoMotion.fill;
+    return ExcludeSemantics(
+      child: AnimatedContainer(
+        duration: duration,
+        width: 40,
+        height: 24,
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: value ? c.ink : Colors.transparent,
+          borderRadius: BorderRadius.circular(NeoRadius.round),
+          border: Border.all(color: value ? c.ink : c.lineStrong),
+        ),
+        child: AnimatedAlign(
+          duration: duration,
+          curve: NeoMotion.easeOut,
+          alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+          child: Container(
+            width: 18,
+            height: 18,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: value ? c.inverse : c.ink2),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A choice in a sheet or in settings: a title, a second line and a check
+/// when chosen. Read as a radio button.
+class OptionRow extends StatelessWidget {
+  const OptionRow({
+    required this.title,
+    required this.selected,
+    super.key,
+    this.subtitle,
+    this.subtitleWidget,
+    this.leading,
+    this.end,
+    this.onPressed,
+    this.disabled = false,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? subtitleWidget;
+  final Widget? leading;
+
+  /// Text before the check, such as an extension.
+  final String? end;
+  final bool selected;
+  final VoidCallback? onPressed;
+
+  /// Shown at 45 % and not choosable, such as a colleague on do not disturb.
+  final bool disabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.neo;
+    return NeoPressable(
+      onPressed: disabled ? null : onPressed,
+      checked: selected,
+      inMutuallyExclusiveGroup: true,
+      builder: (context, state) => Opacity(
+        opacity: disabled ? 0.45 : 1,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: NeoSize.row),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s1, vertical: NeoSpace.s2),
+          decoration: BoxDecoration(
+            color: state.pressed ? c.pressed : null,
+            border: state.focused ? Border.all(color: c.focus, width: 2) : Border(bottom: BorderSide(color: c.line)),
+          ),
+          child: Row(
+            children: [
+              if (leading != null) ...[
+                SizedBox(
+                  width: 32,
+                  child: Center(
+                    child: IconTheme.merge(
+                      data: IconThemeData(color: c.ink2, size: 24),
+                      child: leading!,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: NeoSpace.s3),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      overflow: TextOverflow.ellipsis,
+                      style: NeoText.rowTitle.copyWith(
+                        color: c.ink,
+                        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                    ),
+                    if (subtitleWidget != null)
+                      subtitleWidget!
+                    else if (subtitle != null)
+                      Text(subtitle!, style: NeoText.body.copyWith(color: c.ink2)),
+                  ],
+                ),
+              ),
+              if (end != null) ...[
+                const SizedBox(width: NeoSpace.s2),
+                Text(end!, style: NeoText.caption.copyWith(color: c.ink2)),
+              ],
+              const SizedBox(width: NeoSpace.s2),
+              SizedBox(width: 24, height: 24, child: selected ? Icon(NeoIcons.check, size: 24, color: c.ink) : null),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Filter chips over a list: "All", "Missed", "Incoming", "Outgoing".
+class FilterChips<T> extends StatelessWidget {
+  const FilterChips({
+    required this.values,
+    required this.selected,
+    required this.labelOf,
+    required this.onChanged,
+    super.key,
+  });
+
+  final List<T> values;
+  final T selected;
+  final String Function(T) labelOf;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.neo;
+    return Padding(
+      padding: const EdgeInsets.only(top: NeoSpace.s3, bottom: NeoSpace.s1),
+      child: Wrap(
+        spacing: NeoSpace.s1,
+        runSpacing: NeoSpace.s1,
+        children: [
+          for (final value in values)
+            NeoPressable(
+              onPressed: () => onChanged(value),
+              selected: value == selected,
+              builder: (context, state) {
+                final on = value == selected;
+                return Container(
+                  constraints: const BoxConstraints(minHeight: NeoSize.touch),
+                  alignment: Alignment.center,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 36),
+                    padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: on ? c.bg : (state.pressed ? c.pressed : null),
+                      borderRadius: BorderRadius.circular(NeoRadius.round),
+                      border: state.focused
+                          ? Border.all(color: c.focus, width: 2)
+                          : (on ? Border.all(color: c.lineStrong) : null),
+                    ),
+                    child: Text(labelOf(value), style: NeoText.bodyStrong.copyWith(color: on ? c.ink : c.ink2)),
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}

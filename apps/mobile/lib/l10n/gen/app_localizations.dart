@@ -1,0 +1,1125 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_ar.dart';
+import 'app_localizations_cs.dart';
+import 'app_localizations_da.dart';
+import 'app_localizations_de.dart';
+import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
+import 'app_localizations_fi.dart';
+import 'app_localizations_fr.dart';
+import 'app_localizations_hi.dart';
+import 'app_localizations_hu.dart';
+import 'app_localizations_id.dart';
+import 'app_localizations_it.dart';
+import 'app_localizations_ja.dart';
+import 'app_localizations_ko.dart';
+import 'app_localizations_nb.dart';
+import 'app_localizations_nl.dart';
+import 'app_localizations_pl.dart';
+import 'app_localizations_pt.dart';
+import 'app_localizations_ro.dart';
+import 'app_localizations_sv.dart';
+import 'app_localizations_th.dart';
+import 'app_localizations_tr.dart';
+import 'app_localizations_uk.dart';
+import 'app_localizations_vi.dart';
+import 'app_localizations_zh.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'gen/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('cs'),
+    Locale('da'),
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+    Locale('fi'),
+    Locale('fr'),
+    Locale('hi'),
+    Locale('hu'),
+    Locale('id'),
+    Locale('it'),
+    Locale('ja'),
+    Locale('ko'),
+    Locale('nb'),
+    Locale('nl'),
+    Locale('pl'),
+    Locale('pt'),
+    Locale('ro'),
+    Locale('sv'),
+    Locale('th'),
+    Locale('tr'),
+    Locale('uk'),
+    Locale('vi'),
+    Locale('zh'),
+    Locale('zh', 'TW'),
+  ];
+
+  /// Product key mobile.add.address
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get addAddress;
+
+  /// Product key mobile.add.checking
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the address'**
+  String get addChecking;
+
+  /// Product key mobile.add.error_certificate
+  ///
+  /// In en, this message translates to:
+  /// **'The certificate of this address is not valid, so the app does not connect.'**
+  String get addErrorCertificate;
+
+  /// Product key mobile.add.error_empty
+  ///
+  /// In en, this message translates to:
+  /// **'Type the address first.'**
+  String get addErrorEmpty;
+
+  /// Product key mobile.add.error_http
+  ///
+  /// In en, this message translates to:
+  /// **'The app only connects over https.'**
+  String get addErrorHttp;
+
+  /// Product key mobile.add.error_invalid
+  ///
+  /// In en, this message translates to:
+  /// **'This is not an address. Type it like pbx.example.com.'**
+  String get addErrorInvalid;
+
+  /// Product key mobile.add.error_network
+  ///
+  /// In en, this message translates to:
+  /// **'The address cannot be reached. Check it and the connection.'**
+  String get addErrorNetwork;
+
+  /// Product key mobile.add.error_not_neopbx
+  ///
+  /// In en, this message translates to:
+  /// **'No NeoPBX answers at this address.'**
+  String get addErrorNotNeopbx;
+
+  /// Product key mobile.add.text
+  ///
+  /// In en, this message translates to:
+  /// **'Type the address of your phone system. Your administrator can tell you what it is.'**
+  String get addText;
+
+  /// Product key webcaller.incoming.answer
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get answer;
+
+  /// Product key webcaller.transfer.ask_first
+  ///
+  /// In en, this message translates to:
+  /// **'Ask first'**
+  String get askFirst;
+
+  /// Product key webcaller.settings.audio
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get audio;
+
+  /// Product key webcaller.back_to_call
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the call'**
+  String get backToCall;
+
+  /// Product key mobile.bar.settings
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get barSettings;
+
+  /// Product key mobile.bar.system
+  ///
+  /// In en, this message translates to:
+  /// **'Phone system: {name}. Switch'**
+  String barSystem(String name);
+
+  /// Product key webcaller.call_button
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get call;
+
+  /// Product key mobile.call.add_now
+  ///
+  /// In en, this message translates to:
+  /// **'Add to call'**
+  String get callAddNow;
+
+  /// Product key mobile.call.add_person
+  ///
+  /// In en, this message translates to:
+  /// **'Add person'**
+  String get callAddPerson;
+
+  /// Product key mobile.call.add_title
+  ///
+  /// In en, this message translates to:
+  /// **'Add a person to the call'**
+  String get callAddTitle;
+
+  /// Product key mobile.call.called_you
+  ///
+  /// In en, this message translates to:
+  /// **'Called you from {number}'**
+  String callCalledYou(String number);
+
+  /// Product key webcaller.call.controls
+  ///
+  /// In en, this message translates to:
+  /// **'Call controls'**
+  String get callControls;
+
+  /// Product key mobile.call.find_colleague
+  ///
+  /// In en, this message translates to:
+  /// **'Find a colleague'**
+  String get callFindColleague;
+
+  /// Product key mobile.call.good
+  ///
+  /// In en, this message translates to:
+  /// **'Good connection'**
+  String get callGood;
+
+  /// Product key mobile.call.hang_up
+  ///
+  /// In en, this message translates to:
+  /// **'Hang up'**
+  String get callHangUp;
+
+  /// Product key mobile.call.held_row
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, on hold. Swap to this call'**
+  String callHeldRow(String name);
+
+  /// Product key mobile.call.here_now
+  ///
+  /// In en, this message translates to:
+  /// **'This call is here now'**
+  String get callHereNow;
+
+  /// Product key mobile.call.hold_answer
+  ///
+  /// In en, this message translates to:
+  /// **'Hold and answer'**
+  String get callHoldAnswer;
+
+  /// Product key mobile.call.incoming_from
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming call from {name}'**
+  String callIncomingFrom(String name);
+
+  /// Product key mobile.call.incoming_on
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming on {line}'**
+  String callIncomingOn(String line);
+
+  /// Product key mobile.call.join
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get callJoin;
+
+  /// Product key mobile.call.mic_open
+  ///
+  /// In en, this message translates to:
+  /// **'Open phone settings'**
+  String get callMicOpen;
+
+  /// Product key mobile.call.mic_text
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX needs the microphone to make and take calls. Turn on Microphone for NeoPBX in the phone’s settings, then come back.'**
+  String get callMicText;
+
+  /// Product key mobile.call.mic_title
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the microphone'**
+  String get callMicTitle;
+
+  /// Product key mobile.call.move
+  ///
+  /// In en, this message translates to:
+  /// **'Move this call'**
+  String get callMove;
+
+  /// Product key mobile.call.move_back
+  ///
+  /// In en, this message translates to:
+  /// **'Move back to this phone'**
+  String get callMoveBack;
+
+  /// Product key mobile.call.move_call
+  ///
+  /// In en, this message translates to:
+  /// **'Move call'**
+  String get callMoveCall;
+
+  /// Product key mobile.call.noise
+  ///
+  /// In en, this message translates to:
+  /// **'Noise suppression'**
+  String get callNoise;
+
+  /// Product key mobile.call.now_on
+  ///
+  /// In en, this message translates to:
+  /// **'Now on {device}'**
+  String callNowOn(String device);
+
+  /// Product key mobile.call.on_hold
+  ///
+  /// In en, this message translates to:
+  /// **'On hold {time}'**
+  String callOnHold(String time);
+
+  /// Product key mobile.call.on_line_from
+  ///
+  /// In en, this message translates to:
+  /// **'On {line} from {number}'**
+  String callOnLineFrom(String line, String number);
+
+  /// Product key mobile.call.reconnecting
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting, {seconds} s'**
+  String callReconnecting(String seconds);
+
+  /// Product key mobile.call.reply
+  ///
+  /// In en, this message translates to:
+  /// **'Reply with a message'**
+  String get callReply;
+
+  /// Product key mobile.call.reply_busy
+  ///
+  /// In en, this message translates to:
+  /// **'I’m on another call. Please leave a message.'**
+  String get callReplyBusy;
+
+  /// Product key mobile.call.reply_chat
+  ///
+  /// In en, this message translates to:
+  /// **'Can you send me a chat message?'**
+  String get callReplyChat;
+
+  /// Product key mobile.call.reply_later
+  ///
+  /// In en, this message translates to:
+  /// **'I’ll call you back in a few minutes.'**
+  String get callReplyLater;
+
+  /// Product key mobile.call.reply_own
+  ///
+  /// In en, this message translates to:
+  /// **'Or write your own'**
+  String get callReplyOwn;
+
+  /// Product key mobile.call.reply_send
+  ///
+  /// In en, this message translates to:
+  /// **'Send and decline'**
+  String get callReplySend;
+
+  /// Product key mobile.call.reply_title
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to {name}'**
+  String callReplyTitle(String name);
+
+  /// Product key mobile.call.resume
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get callResume;
+
+  /// Product key mobile.call.second_call
+  ///
+  /// In en, this message translates to:
+  /// **'Second call'**
+  String get callSecondCall;
+
+  /// Product key mobile.call.send_now
+  ///
+  /// In en, this message translates to:
+  /// **'Send now'**
+  String get callSendNow;
+
+  /// Product key mobile.call.send_voicemail
+  ///
+  /// In en, this message translates to:
+  /// **'Send to voicemail'**
+  String get callSendVoicemail;
+
+  /// Product key mobile.call.swap
+  ///
+  /// In en, this message translates to:
+  /// **'Swap'**
+  String get callSwap;
+
+  /// Product key mobile.call.tones_sent
+  ///
+  /// In en, this message translates to:
+  /// **'Tones sent'**
+  String get callTonesSent;
+
+  /// Product key mobile.call.transfer
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get callTransfer;
+
+  /// Product key mobile.call.transfer_title
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer {name}'**
+  String callTransferTitle(String name);
+
+  /// Product key mobile.call.video
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get callVideo;
+
+  /// Product key mobile.call.weak
+  ///
+  /// In en, this message translates to:
+  /// **'Weak connection'**
+  String get callWeak;
+
+  /// Product key mobile.call.weak_note
+  ///
+  /// In en, this message translates to:
+  /// **'Weak connection: your network is losing audio'**
+  String get callWeakNote;
+
+  /// Product key mobile.call.with
+  ///
+  /// In en, this message translates to:
+  /// **'Call with {name}'**
+  String callWith(String name);
+
+  /// Product key mobile.call.you_called
+  ///
+  /// In en, this message translates to:
+  /// **'You called {number}'**
+  String callYouCalled(String number);
+
+  /// Product key common.cancel
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// Product key mobile.chat.empty_text
+  ///
+  /// In en, this message translates to:
+  /// **'Chats with your colleagues and messages from outside show up here.'**
+  String get chatEmptyText;
+
+  /// Product key mobile.chat.empty_title
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations yet'**
+  String get chatEmptyTitle;
+
+  /// Product key common.close
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// Product key mobile.common.back
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get commonBack;
+
+  /// Product key mobile.common.continue
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get commonContinue;
+
+  /// Product key mobile.common.done
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get commonDone;
+
+  /// Product key mobile.common.nobody_matches
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody matches.'**
+  String get commonNobodyMatches;
+
+  /// Product key webcaller.incoming.decline
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get decline;
+
+  /// Product key mobile.dial.call_again
+  ///
+  /// In en, this message translates to:
+  /// **'Call {name} again, {number}'**
+  String dialCallAgain(String name, String number);
+
+  /// Product key mobile.dial.call_target
+  ///
+  /// In en, this message translates to:
+  /// **'Call {name}'**
+  String dialCallTarget(String name);
+
+  /// Product key mobile.dial.erase
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the last character'**
+  String get dialErase;
+
+  /// Product key mobile.dial.extension
+  ///
+  /// In en, this message translates to:
+  /// **'Extension {number}'**
+  String dialExtension(String number);
+
+  /// Product key mobile.dial.fills_in
+  ///
+  /// In en, this message translates to:
+  /// **'Call, fills in {name}'**
+  String dialFillsIn(String name);
+
+  /// Product key mobile.dial.hash
+  ///
+  /// In en, this message translates to:
+  /// **'Hash'**
+  String get dialHash;
+
+  /// Product key mobile.dial.nothing_typed
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing typed'**
+  String get dialNothingTyped;
+
+  /// Product key webcaller.dial_pad
+  ///
+  /// In en, this message translates to:
+  /// **'Dial pad'**
+  String get dialPad;
+
+  /// Product key mobile.dial.placeholder
+  ///
+  /// In en, this message translates to:
+  /// **'Type a name or number'**
+  String get dialPlaceholder;
+
+  /// Product key mobile.dial.plus
+  ///
+  /// In en, this message translates to:
+  /// **'Add a plus sign'**
+  String get dialPlus;
+
+  /// Product key mobile.dial.star
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get dialStar;
+
+  /// Product key webcaller.call.hold
+  ///
+  /// In en, this message translates to:
+  /// **'Hold'**
+  String get hold;
+
+  /// Product key webcaller.call.keypad
+  ///
+  /// In en, this message translates to:
+  /// **'Keypad'**
+  String get keypad;
+
+  /// Product key webcaller.settings.microphone
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone'**
+  String get microphone;
+
+  /// Product key webcaller.call.mute
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get mute;
+
+  /// Product key auth.password
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// Product key mobile.recent.empty_text
+  ///
+  /// In en, this message translates to:
+  /// **'Calls you make and take on any of your devices show up here.'**
+  String get recentEmptyText;
+
+  /// Product key mobile.recent.empty_title
+  ///
+  /// In en, this message translates to:
+  /// **'No calls yet'**
+  String get recentEmptyTitle;
+
+  /// Product key mobile.recent.open_dial_pad
+  ///
+  /// In en, this message translates to:
+  /// **'Open the dial pad'**
+  String get recentOpenDialPad;
+
+  /// Product key webcaller.call.record
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get record;
+
+  /// Product key auth.recovery_code
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery code'**
+  String get recoveryCode;
+
+  /// Product key mobile.settings.about
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// Product key mobile.settings.appearance
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// Product key mobile.settings.close
+  ///
+  /// In en, this message translates to:
+  /// **'Close settings'**
+  String get settingsClose;
+
+  /// Product key mobile.settings.gallery
+  ///
+  /// In en, this message translates to:
+  /// **'Component gallery'**
+  String get settingsGallery;
+
+  /// Product key mobile.settings.language
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// Product key mobile.settings.licences
+  ///
+  /// In en, this message translates to:
+  /// **'Licences'**
+  String get settingsLicences;
+
+  /// Product key mobile.settings.remove
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from this phone'**
+  String get settingsRemove;
+
+  /// Product key mobile.settings.remove_text
+  ///
+  /// In en, this message translates to:
+  /// **'The app signs out and forgets this phone system. You can add it again later.'**
+  String get settingsRemoveText;
+
+  /// Product key mobile.settings.remove_title
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String settingsRemoveTitle(String name);
+
+  /// Product key mobile.settings.same_as_phone
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the phone'**
+  String get settingsSameAsPhone;
+
+  /// Product key mobile.settings.sign_in_again
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get settingsSignInAgain;
+
+  /// Product key mobile.settings.title
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// Product key mobile.settings.version
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String settingsVersion(String version);
+
+  /// Product key auth.sign_in
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// Product key mobile.sign_in.code
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get signInCode;
+
+  /// Product key mobile.sign_in.code_text
+  ///
+  /// In en, this message translates to:
+  /// **'Open your authenticator app and enter the six digits it shows for this phone system.'**
+  String get signInCodeText;
+
+  /// Product key mobile.sign_in.code_title
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code'**
+  String get signInCodeTitle;
+
+  /// Product key mobile.sign_in.error_unknown
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get signInErrorUnknown;
+
+  /// Product key mobile.sign_in.must_enrol
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone system asks for a second factor first. Set one up in the web console, then sign in here.'**
+  String get signInMustEnrol;
+
+  /// Product key mobile.sign_in.other_address
+  ///
+  /// In en, this message translates to:
+  /// **'Use another address'**
+  String get signInOtherAddress;
+
+  /// Product key mobile.sign_in.provider
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with {name}'**
+  String signInProvider(String name);
+
+  /// Product key mobile.sign_in.provider_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in through {name} did not finish.'**
+  String signInProviderFailed(String name);
+
+  /// Product key mobile.sign_in.provider_unsupported
+  ///
+  /// In en, this message translates to:
+  /// **'This phone system cannot sign the app in through {name} yet. Sign in with your password, or ask your administrator.'**
+  String signInProviderUnsupported(String name);
+
+  /// Product key mobile.sign_in.server
+  ///
+  /// In en, this message translates to:
+  /// **'{host}, NeoPBX {version}'**
+  String signInServer(String host, String version);
+
+  /// Product key mobile.sign_in.title
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to {name}'**
+  String signInTitle(String name);
+
+  /// Product key mobile.sign_in.use_app_code
+  ///
+  /// In en, this message translates to:
+  /// **'Use the code from the app'**
+  String get signInUseAppCode;
+
+  /// Product key mobile.sign_in.use_recovery
+  ///
+  /// In en, this message translates to:
+  /// **'Use a recovery code'**
+  String get signInUseRecovery;
+
+  /// Product key user_menu.sign_out
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// Product key webcaller.settings.speaker
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get speaker;
+
+  /// Product key webcaller.status.available
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get statusAvailable;
+
+  /// Product key mobile.status.available_detail
+  ///
+  /// In en, this message translates to:
+  /// **'Calls ring on all your devices'**
+  String get statusAvailableDetail;
+
+  /// Product key forwarding.status_away
+  ///
+  /// In en, this message translates to:
+  /// **'Away'**
+  String get statusAway;
+
+  /// Product key mobile.status.away_detail
+  ///
+  /// In en, this message translates to:
+  /// **'Calls still ring, the team sees you are away'**
+  String get statusAwayDetail;
+
+  /// Product key mobile.status.change
+  ///
+  /// In en, this message translates to:
+  /// **'Your status: {status}. Change status'**
+  String statusChange(String status);
+
+  /// Product key forwarding.status_dnd
+  ///
+  /// In en, this message translates to:
+  /// **'Do not disturb'**
+  String get statusDnd;
+
+  /// Product key mobile.status.dnd_detail
+  ///
+  /// In en, this message translates to:
+  /// **'Calls go to voicemail'**
+  String get statusDndDetail;
+
+  /// Product key mobile.status.title
+  ///
+  /// In en, this message translates to:
+  /// **'Your status'**
+  String get statusTitle;
+
+  /// Product key mobile.systems.add
+  ///
+  /// In en, this message translates to:
+  /// **'Add a phone system'**
+  String get systemsAdd;
+
+  /// Product key mobile.systems.detail
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, extension {number}'**
+  String systemsDetail(String name, String number);
+
+  /// Product key mobile.systems.heading
+  ///
+  /// In en, this message translates to:
+  /// **'Phone systems'**
+  String get systemsHeading;
+
+  /// Product key mobile.systems.signed_out
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out'**
+  String get systemsSignedOut;
+
+  /// Product key mobile.systems.title
+  ///
+  /// In en, this message translates to:
+  /// **'Phone system'**
+  String get systemsTitle;
+
+  /// Product key mobile.tabs.chat
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get tabsChat;
+
+  /// Product key mobile.tabs.recent
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get tabsRecent;
+
+  /// Product key mobile.tabs.team
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get tabsTeam;
+
+  /// Product key mobile.tabs.voicemail
+  ///
+  /// In en, this message translates to:
+  /// **'Voicemail'**
+  String get tabsVoicemail;
+
+  /// Product key mobile.team.empty_text
+  ///
+  /// In en, this message translates to:
+  /// **'Your colleagues and their status show up here.'**
+  String get teamEmptyText;
+
+  /// Product key mobile.team.empty_title
+  ///
+  /// In en, this message translates to:
+  /// **'No colleagues to show'**
+  String get teamEmptyTitle;
+
+  /// Product key theme.dark
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// Product key theme.light
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// Product key auth.username
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get username;
+
+  /// Product key mobile.voicemail.empty_text
+  ///
+  /// In en, this message translates to:
+  /// **'Messages for you and the mailboxes you may hear show up here.'**
+  String get voicemailEmptyText;
+
+  /// Product key mobile.voicemail.empty_title
+  ///
+  /// In en, this message translates to:
+  /// **'No messages'**
+  String get voicemailEmptyTitle;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) => <String>[
+    'ar',
+    'cs',
+    'da',
+    'de',
+    'en',
+    'es',
+    'fi',
+    'fr',
+    'hi',
+    'hu',
+    'id',
+    'it',
+    'ja',
+    'ko',
+    'nb',
+    'nl',
+    'pl',
+    'pt',
+    'ro',
+    'sv',
+    'th',
+    'tr',
+    'uk',
+    'vi',
+    'zh',
+  ].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when language+country codes are specified.
+  switch (locale.languageCode) {
+    case 'zh':
+      {
+        switch (locale.countryCode) {
+          case 'TW':
+            return AppLocalizationsZhTw();
+        }
+        break;
+      }
+  }
+
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'ar':
+      return AppLocalizationsAr();
+    case 'cs':
+      return AppLocalizationsCs();
+    case 'da':
+      return AppLocalizationsDa();
+    case 'de':
+      return AppLocalizationsDe();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
+    case 'fi':
+      return AppLocalizationsFi();
+    case 'fr':
+      return AppLocalizationsFr();
+    case 'hi':
+      return AppLocalizationsHi();
+    case 'hu':
+      return AppLocalizationsHu();
+    case 'id':
+      return AppLocalizationsId();
+    case 'it':
+      return AppLocalizationsIt();
+    case 'ja':
+      return AppLocalizationsJa();
+    case 'ko':
+      return AppLocalizationsKo();
+    case 'nb':
+      return AppLocalizationsNb();
+    case 'nl':
+      return AppLocalizationsNl();
+    case 'pl':
+      return AppLocalizationsPl();
+    case 'pt':
+      return AppLocalizationsPt();
+    case 'ro':
+      return AppLocalizationsRo();
+    case 'sv':
+      return AppLocalizationsSv();
+    case 'th':
+      return AppLocalizationsTh();
+    case 'tr':
+      return AppLocalizationsTr();
+    case 'uk':
+      return AppLocalizationsUk();
+    case 'vi':
+      return AppLocalizationsVi();
+    case 'zh':
+      return AppLocalizationsZh();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

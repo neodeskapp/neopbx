@@ -4792,6 +4792,154 @@
     "name": "Romanian",
     "native_name": "Română"
   },
+  "mobile": {
+    "add": {
+      "address": "Adresă",
+      "checking": "Se verifică adresa",
+      "error_certificate": "Certificatul acestei adrese nu este valid, așa că aplicația nu se conectează.",
+      "error_empty": "Scrie mai întâi adresa.",
+      "error_http": "Aplicația se conectează doar prin https.",
+      "error_invalid": "Aceasta nu este o adresă. Scrie-o ca pbx.example.com.",
+      "error_network": "Adresa nu poate fi accesată. Verifică adresa și conexiunea.",
+      "error_not_neopbx": "Niciun NeoPBX nu răspunde la această adresă.",
+      "text": "Scrie adresa centralei tale telefonice. Administratorul ți-o poate spune."
+    },
+    "bar": {
+      "settings": "Setări",
+      "system": "Centrală telefonică: {name}. Schimbă"
+    },
+    "call": {
+      "add_now": "Adaugă la apel",
+      "add_person": "Adaugă o persoană",
+      "add_title": "Adaugă o persoană la apel",
+      "called_you": "Te-a sunat de la {number}",
+      "find_colleague": "Caută un coleg",
+      "good": "Conexiune bună",
+      "hang_up": "Închide",
+      "held_row": "{name}, în așteptare. Treci la acest apel",
+      "here_now": "Acest apel este acum aici",
+      "hold_answer": "Pune în așteptare și răspunde",
+      "incoming_from": "Apel de intrare de la {name}",
+      "incoming_on": "Intrare pe {line}",
+      "join": "Unește",
+      "mic_open": "Deschide setările telefonului",
+      "mic_text": "NeoPBX are nevoie de microfon ca să facă și să primească apeluri. Activează Microfon pentru NeoPBX în setările telefonului, apoi revino.",
+      "mic_title": "Permite microfonul",
+      "move": "Mută acest apel",
+      "move_back": "Mută înapoi pe acest telefon",
+      "move_call": "Mută apelul",
+      "noise": "Reducerea zgomotului",
+      "now_on": "Acum pe {device}",
+      "on_hold": "În așteptare {time}",
+      "on_line_from": "Pe {line} de la {number}",
+      "reconnecting": "Se reconectează, {seconds} s",
+      "reply": "Răspunde cu un mesaj",
+      "reply_busy": "Sunt în alt apel. Te rog lasă un mesaj.",
+      "reply_chat": "Îmi poți trimite un mesaj pe chat?",
+      "reply_later": "Te sun înapoi în câteva minute.",
+      "reply_own": "Sau scrie propriul mesaj",
+      "reply_send": "Trimite și respinge",
+      "reply_title": "Răspunde lui {name}",
+      "resume": "Reia",
+      "second_call": "Al doilea apel",
+      "send_now": "Transferă acum",
+      "send_voicemail": "Trimite la mesageria vocală",
+      "swap": "Comută",
+      "tones_sent": "Tonuri trimise",
+      "transfer": "Transferă",
+      "transfer_title": "Transferă pe {name}",
+      "video": "Video",
+      "weak": "Conexiune slabă",
+      "weak_note": "Conexiune slabă: rețeaua ta pierde sunet",
+      "with": "Apel cu {name}",
+      "you_called": "Ai sunat la {number}"
+    },
+    "chat": {
+      "empty_text": "Chaturile cu colegii și mesajele din afară apar aici.",
+      "empty_title": "Încă nu sunt conversații"
+    },
+    "common": {
+      "back": "Înapoi",
+      "continue": "Continuă",
+      "done": "Gata",
+      "nobody_matches": "Nu se potrivește nimeni."
+    },
+    "dial": {
+      "call_again": "Sună din nou pe {name}, {number}",
+      "call_target": "Sună pe {name}",
+      "erase": "Șterge ultimul caracter",
+      "extension": "Interior {number}",
+      "fills_in": "Sună, completează {name}",
+      "hash": "Diez",
+      "nothing_typed": "Nimic scris",
+      "placeholder": "Scrie un nume sau un număr",
+      "plus": "Adaugă semnul plus",
+      "star": "Stea"
+    },
+    "recent": {
+      "empty_text": "Apelurile pe care le faci și le primești pe oricare dintre dispozitivele tale apar aici.",
+      "empty_title": "Încă nu sunt apeluri",
+      "open_dial_pad": "Deschide tastatura"
+    },
+    "settings": {
+      "about": "Despre",
+      "appearance": "Aspect",
+      "close": "Închide setările",
+      "gallery": "Galeria de componente",
+      "language": "Limbă",
+      "licences": "Licențe",
+      "remove": "Elimină de pe acest telefon",
+      "remove_text": "Aplicația se deconectează și uită această centrală. O poți adăuga din nou mai târziu.",
+      "remove_title": "Elimini {name}?",
+      "same_as_phone": "La fel ca telefonul",
+      "sign_in_again": "Conectează-te din nou",
+      "title": "Setări",
+      "version": "Versiunea {version}"
+    },
+    "sign_in": {
+      "code": "Cod",
+      "code_text": "Deschide aplicația de autentificare și introdu cele șase cifre pe care le arată pentru această centrală.",
+      "code_title": "Introdu codul",
+      "error_unknown": "Ceva nu a mers. Încearcă din nou.",
+      "must_enrol": "Centrala ta cere mai întâi un al doilea factor. Configurează-l în consola web, apoi conectează-te aici.",
+      "other_address": "Folosește altă adresă",
+      "provider": "Conectează-te cu {name}",
+      "provider_failed": "Conectarea prin {name} nu s-a încheiat.",
+      "provider_unsupported": "Această centrală nu poate încă conecta aplicația prin {name}. Conectează-te cu parola sau întreabă administratorul.",
+      "server": "{host}, NeoPBX {version}",
+      "title": "Conectează-te la {name}",
+      "use_app_code": "Folosește codul din aplicație",
+      "use_recovery": "Folosește un cod de recuperare"
+    },
+    "status": {
+      "available_detail": "Apelurile sună pe toate dispozitivele tale",
+      "away_detail": "Apelurile încă sună, echipa vede că ești plecat",
+      "change": "Starea ta: {status}. Schimbă starea",
+      "dnd_detail": "Apelurile merg la mesageria vocală",
+      "title": "Starea ta"
+    },
+    "systems": {
+      "add": "Adaugă o centrală telefonică",
+      "detail": "{name}, interior {number}",
+      "heading": "Centrale telefonice",
+      "signed_out": "Deconectat",
+      "title": "Centrală telefonică"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "recent": "Recente",
+      "team": "Echipă",
+      "voicemail": "Mesagerie vocală"
+    },
+    "team": {
+      "empty_text": "Colegii tăi și starea lor apar aici.",
+      "empty_title": "Niciun coleg de afișat"
+    },
+    "voicemail": {
+      "empty_text": "Mesajele pentru tine și căsuțele pe care le poți asculta apar aici.",
+      "empty_title": "Niciun mesaj"
+    }
+  },
   "mobile_nav": {
     "label": "Navigare principală",
     "more": "Mai mult"
