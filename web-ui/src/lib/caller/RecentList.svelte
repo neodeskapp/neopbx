@@ -22,6 +22,7 @@
 	import StateScreen from './StateScreen.svelte';
 	import { ui } from './ui.svelte.ts';
 	import { viewport } from './viewport.svelte.ts';
+	import { inSentence } from './views.ts';
 	import { dayWord } from './when.ts';
 
 	type Filter = 'all' | HistoryKind;
@@ -102,7 +103,7 @@
 				{#each g.rows as r (r.id)}
 					<Row
 						title={r.name || number(r)}
-						detail={t(KIND_LINE[r.kind], { number: number(r) })}
+						detail={t(KIND_LINE[r.kind], { number: inSentence(number(r)) })}
 						strong={r.kind === 'missed'}
 						selected={viewport.layout === 'wide' && selected?.id === r.id}
 						onclick={() => open(r)}

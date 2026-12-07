@@ -4,7 +4,7 @@
  */
 
 import { formatPhone } from '#lib/i18n/format.ts';
-import { t } from '#lib/i18n/i18n.svelte.ts';
+import { i18n, t } from '#lib/i18n/i18n.svelte.ts';
 import { CALL_LABEL } from '#lib/softphone/labels.ts';
 import type { CallSnapshot } from '#lib/softphone/types.ts';
 import { qualityLevel, weakReason } from './quality.ts';
@@ -23,6 +23,15 @@ export interface ViewContext {
 const secondsSince = (now: number, at: number | undefined) =>
 	at === undefined ? null : Math.max(0, Math.floor((now - at) / 1000));
 
+/**
+ * A number inside a sentence of a right-to-left language keeps its own
+ * order ("+49 30 23125 417", not "417 23125 30 49+"): it is wrapped in a
+ * left-to-right isolate. Left-to-right languages get it as it is.
+ */
+export function inSentence(number: string): string {
+	return i18n.dir === 'rtl' && number ? `\u2066${number}\u2069` : number;
+}
+
 /** The number as people read it, or the hidden-number word */
 export function shownNumber(number: string): string {
 	return number ? formatPhone(number) : t('webcaller.history.hidden_number');
@@ -34,7 +43,9 @@ export function callView(c: CallSnapshot, x: ViewContext): CallView {
 	const held = c.state === 'held';
 	const talking = ['active', 'held', 'remote_held', 'recovering'].includes(c.state);
 	const meta = name
-		? t(c.direction === 'incoming' ? 'caller.call.called_you' : 'caller.call.you_called', { number })
+		? t(c.direction === 'incoming' ? 'caller.call.called_you' : 'caller.call.you_called', {
+				number: inSentence(number)
+			})
 		: t(c.direction === 'incoming' ? 'caller.call.incoming_call' : 'caller.call.outgoing_call');
 	const reason = weakReason(c.quality);
 	return {

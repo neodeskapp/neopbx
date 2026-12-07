@@ -16,6 +16,7 @@
 	import PresenceMark from './PresenceMark.svelte';
 	import { recent } from './recent.svelte.ts';
 	import { searchAll, type SearchHit } from './search.ts';
+	import { inSentence } from './views.ts';
 
 	interface Props {
 		element?: HTMLInputElement | null;
@@ -145,7 +146,7 @@
 					</span>
 					<span class="copy">
 						{#if h.group === 'numbers'}
-							<strong>{t('caller.search.call_number', { number: formatPhone(h.number) })}</strong>
+							<strong>{t('caller.search.call_number', { number: inSentence(formatPhone(h.number)) })}</strong>
 						{:else if h.group === 'people'}
 							<strong>{h.name}</strong>
 							<span

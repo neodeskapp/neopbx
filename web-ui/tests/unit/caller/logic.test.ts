@@ -17,7 +17,7 @@ import { qualityLevel, weakReason } from '../../../src/lib/caller/quality.ts';
 import { searchAll } from '../../../src/lib/caller/search.ts';
 import { tabOf } from '../../../src/lib/caller/tabs.ts';
 import { layoutFor } from '../../../src/lib/caller/viewport.svelte.ts';
-import { callView, ringingView, type ViewContext } from '../../../src/lib/caller/views.ts';
+import { callView, inSentence, ringingView, type ViewContext } from '../../../src/lib/caller/views.ts';
 import { formatClock, formatPhone } from '../../../src/lib/i18n/format.ts';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
 import type { CallSnapshot } from '../../../src/lib/softphone/types.ts';
@@ -364,5 +364,14 @@ describe('call views', () => {
 			line: 'Incoming call'
 		});
 		expect(ringingView(call({ remote: { number: '', name: '' } }), () => '').name).toBe('Hidden number');
+	});
+});
+
+describe('numbers in right-to-left sentences', () => {
+	test('keep their order inside an isolate, and stay plain in left-to-right languages', () => {
+		expect(inSentence('+49 30 23125 417')).toBe('+49 30 23125 417');
+		setStrings('ar', 'rtl', en as unknown as Strings);
+		expect(inSentence('+49 30 23125 417')).toBe('⁦+49 30 23125 417⁩');
+		expect(inSentence('')).toBe('');
 	});
 });

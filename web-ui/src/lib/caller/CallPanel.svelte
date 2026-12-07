@@ -266,7 +266,10 @@
 	.np-call {
 		display: flex;
 		flex-direction: column;
+		width: 100%;
+		max-width: 560px;
 		min-height: 100%;
+		margin-inline: auto;
 		padding: 0 var(--np-space-5) var(--np-space-4);
 	}
 	.column {

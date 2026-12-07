@@ -14,6 +14,7 @@
 	import PlayBar from './PlayBar.svelte';
 	import { ui, upCalls } from './ui.svelte.ts';
 	import { voicemail } from './voicemail.svelte.ts';
+	import { inSentence } from './views.ts';
 	import { whenText } from './when.ts';
 
 	interface Props {
