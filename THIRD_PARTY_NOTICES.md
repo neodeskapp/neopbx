@@ -131,6 +131,7 @@ files are renamed to the language code they stand for; the drawings are unchange
 | Component | Licence | Used for |
 |---|---|---|
 | Electron 45.4.1 | MIT | The app's runtime. It includes Chromium (BSD-3-Clause and the licences listed in `LICENSES.chromium.html`, which ships next to the app's binary) and Node.js (MIT) |
+| IBM Plex Sans (subsetted WOFF2 files copied from `web-ui/static/fonts/`), copyright IBM Corp. | SIL Open Font License 1.1 (`web-ui/static/fonts/IBMPlex-OFL.txt`) | Typography on the app's own setup, settings, alert and picker windows |
 
 Built with these tools, which do not ship in the installers: electron-builder (MIT), esbuild (MIT),
 TypeScript (Apache-2.0), Vitest (MIT), jsdom (MIT) and Playwright (Apache-2.0). The app's icons
@@ -142,6 +143,19 @@ The extension holds only NeoPBX's own code, the texts of the language files and 
 of `neopbx-server/numbering`. Built with esbuild (MIT) and TypeScript (Apache-2.0), tested with
 Vitest (MIT), jsdom (MIT) and Playwright (Apache-2.0), with the type definitions of
 @types/chrome (MIT); none of them ships in the extension.
+
+## Mobile call engine (apps/mobile/packages/call_engine)
+
+| Package | Licence | Used for |
+|---|---|---|
+| flutter_webrtc 1.7.0 (with dart_webrtc and webrtc_interface) | MIT | WebRTC peer connections, ICE, DTLS-SRTP and audio capture; links Google's libwebrtc (BSD-3-Clause) |
+| crypto 3.0.8 | BSD-3-Clause | MD5 and SHA-256 digests for SIP Digest authentication |
+| meta 1.19.0 | BSD-3-Clause | Immutability annotations on state models |
+
+Transitive runtime packages pulled by `flutter_webrtc` (including `path_provider`, `synchronized`,
+`logger`, `logging`, `jni`, `objective_c` and `ffi`) are under MIT or BSD-3-Clause. Checked and
+tested with `flutter_lints` (BSD-3-Clause) and `fake_async` (Apache-2.0), which do not ship in the
+package.
 
 ## Mobile telecom plugin (apps/mobile/packages/telecom)
 

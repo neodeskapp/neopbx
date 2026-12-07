@@ -85,6 +85,9 @@ type LegResult string
 const (
 	LegAnswered          LegResult = "answered"
 	LegAnsweredElsewhere LegResult = "answered_elsewhere"
+	// LegDeclinedElsewhere: another device of the same person declined the
+	// call, which declines it for all of them (docs/own-devices.md).
+	LegDeclinedElsewhere LegResult = "declined_elsewhere"
 	LegBusy              LegResult = "busy"
 	LegRejected          LegResult = "rejected"
 	LegNoAnswer          LegResult = "no_answer"

@@ -1,7 +1,8 @@
 <!--
   Settings of the web caller (/phone/settings), each applies right away:
   audio devices (microphone with a level meter, speaker and ringing
-  device with a test tone), the ring tone, notifications (the browser's
+  device with a test tone), the ring tone, Your devices (the browsers and
+  apps of the person, to rename and remove), notifications (the browser's
   permission, notifications in a hidden tab, push for incoming calls when
   no tab is open, the browsers that get them), installing the app, and
   for people with server.config the server's push settings.
@@ -39,6 +40,7 @@
 	import { caller, CALLER_PREF } from '#lib/webcaller/caller.svelte.ts';
 	import { install, promptInstall, registration } from '#lib/webcaller/install.svelte.ts';
 	import MicLevel from '#lib/webcaller/MicLevel.svelte';
+	import OwnDevices from '#lib/webcaller/OwnDevices.svelte';
 	import { NOTIFY_PREF } from '#lib/webcaller/notify.ts';
 	import { browserLabel, enablePush, pushSupport } from '#lib/webcaller/push.ts';
 
@@ -330,6 +332,11 @@
 			>
 		</div>
 	{/if}
+</section>
+
+<section class="section" aria-labelledby="devices-head">
+	<div class="section-head"><h2 id="devices-head">{t('own_devices.title')}</h2></div>
+	<OwnDevices thisDevice={snap?.device_id ?? null} onchange={() => void caller.loadMyDevices()} />
 </section>
 
 <section class="section" aria-labelledby="notify-head">
