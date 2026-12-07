@@ -299,17 +299,15 @@
 	});
 
 	// The profile names the extension: its status and its recent calls.
-	// untrack keeps recent.load's read of recent.calls from re-running this
-	// effect on every loaded page of calls.
-	const extId = $derived(caller.profile?.extension?.id ?? '');
-	const statusEnabled = $derived(!!caller.profile?.features.status);
+	// The loads run untracked: they read and write their own state, and an
+	// effect that followed that state would load again after every answer.
 	$effect(() => {
-		if (!extId) return;
-		const id = extId;
-		const loadStatus = statusEnabled;
+		const id = caller.profile?.extension?.id;
+		const withStatus = caller.profile?.features.status;
+		if (!id) return;
 		untrack(() => {
 			void recent.load(id);
-			if (loadStatus) void myStatus.load();
+			if (withStatus) void myStatus.load();
 		});
 	});
 
