@@ -2,15 +2,18 @@ package console
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	intclock "github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
 )
 
 // A person's own devices and their live calls on them
@@ -213,80 +216,154 @@ func TestOwnDevicesRoutes(t *testing.T) {
 
 func TestOwnCallVoicemailAndReplyRoutes(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
 		dir := t.TempDir()
-		src := &controlSource{dir: dir}
-		ast := fake.New(intclock.Real(), fake.Options{})
-		var divertedTo engine.Ref
-		dests := engine.NewDestinations(30 * time.Second)
-		dests.Register("voicemail", engine.ResolverFunc(func(c *engine.Call, ref engine.Ref) (engine.Application, error) {
-			divertedTo = ref
-			return &fakeVoicemailApp{}, nil
-		}))
-		svc, err := pbx.New(pbx.Options{ConfigDir: dir, Source: src, Control: &pbxControl{}, Link: controlLink{ast}, Destinations: dests})
+		callsStore, err := calling.New(db, "a-test-secret-of-length")
 		if err != nil {
 			t.Fatal(err)
 		}
-		svc.Start(context.Background())
+		rgStore := ringgroups.For(callsStore)
+		dests := engine.NewDestinations(30 * time.Second)
+		rgRuntime := &ringgroups.Runtime{Source: rgStore, Destinations: dests}
+		src := &controlSource{dir: dir}
+		ast := fake.New(intclock.Real(), fake.Options{})
+		var divertedMu sync.Mutex
+		var divertedTo engine.Ref
+		dests.Register("voicemail", engine.ResolverFunc(func(c *engine.Call, ref engine.Ref) (engine.Application, error) {
+			divertedMu.Lock()
+			divertedTo = ref
+			divertedMu.Unlock()
+			return &fakeVoicemailApp{}, nil
+		}))
+		rgRuntime.Register(dests)
+		svc, err := pbx.New(pbx.Options{
+			ConfigDir:    dir,
+			Source:       src,
+			Control:      &pbxControl{},
+			Link:         controlLink{ast},
+			Destinations: dests,
+			Directory:    rgRuntime.Directory(callsStore.Directory()),
+			Routing:      callsStore.Directory(),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		svc.Start(ctx)
 		t.Cleanup(svc.Stop)
-		s := newServerWith(t, db, nil, func(o *Options) { o.PBX = svc })
+		s := newServerWith(t, db, nil, func(o *Options) {
+			o.Calling = callsStore
+			o.PBX = svc
+		})
 		owner := s.setup()
 		main := defaultDepartment(t, owner)
-		uma := s.addUser(owner, "uma", main, "user")
+		sales := owner.do("POST", "/api/departments", map[string]any{"name": "Sales"}).want(t, 201, "sales dept").data()["id"].(string)
+		uma := s.addUser(owner, "uma", main, "manager")
 		bob := s.addUser(owner, "bob", main, "user")
+		carol := s.addUser(owner, "carol", main, "user")
+		dave := s.addUser(owner, "dave", sales, "user")
 		s.addUser(owner, "vic", main, "user")
 
-		ext := func(number, name, account string) string {
-			return owner.do("POST", "/api/extensions", map[string]any{"number": number, "name": name, "account_id": account}).
+		ext := func(number, name, account, dept string) string {
+			return owner.do("POST", "/api/extensions", map[string]any{"number": number, "name": name, "account_id": account, "department_id": dept}).
 				want(t, 201, "extension "+number).data()["id"].(string)
 		}
-		x201, x202 := ext("201", "Uma Example", uma), ext("202", "Bob Example", bob)
+		x201 := ext("201", "Uma Example", uma, main)
+		x202 := ext("202", "Bob Example", bob, main)
+		x203 := ext("203", "Carol Example", carol, main)
+		x204 := ext("204", "Dave Sales", dave, sales)
 		owner.stepUp(ownerPassword)
 		desk1 := owner.do("POST", "/api/devices", map[string]any{"extension_id": x201, "name": "Desk 1", "kind": "desk_phone"}).
 			want(t, 201, "desk 1").data()["id"].(string)
 		desk2 := owner.do("POST", "/api/devices", map[string]any{"extension_id": x202, "name": "Desk 2", "kind": "desk_phone"}).
 			want(t, 201, "desk 2").data()["id"].(string)
+		desk3 := owner.do("POST", "/api/devices", map[string]any{"extension_id": x203, "name": "Desk 3", "kind": "desk_phone"}).
+			want(t, 201, "desk 3").data()["id"].(string)
+		desk4 := owner.do("POST", "/api/devices", map[string]any{"extension_id": x204, "name": "Desk 4", "kind": "desk_phone"}).
+			want(t, 201, "desk 4").data()["id"].(string)
 
-		// Ensure Uma has an enabled voicemail box in the store.
-		if _, err := db.Exec(context.Background(), `INSERT INTO voicemail_boxes (department_id, kind, extension_id, name, enabled, delivery, pin_hash, created_at, updated_at)
-			VALUES (?, 'extension', ?, 'Uma Example', 1, 'keep', '', '2026-12-07T00:00:00.000Z', '2026-12-07T00:00:00.000Z')`, main, x201); err != nil {
+		// Enable voicemail boxes for Uma, Carol and Dave; leave Bob's voicemail off.
+		var umaBoxID string
+		for _, pair := range []struct{ id, dept, name string }{
+			{x201, main, "Uma Example"},
+			{x203, main, "Carol Example"},
+			{x204, sales, "Dave Sales"},
+		} {
+			if _, err := db.Exec(ctx, `INSERT INTO voicemail_boxes (department_id, kind, extension_id, name, enabled, delivery, pin_hash, created_at, updated_at)
+				VALUES (?, 'extension', ?, ?, 1, 'keep', '', '2026-12-07T00:00:00.000Z', '2026-12-07T00:00:00.000Z')`, pair.dept, pair.id, pair.name); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := db.QueryRow(ctx, `SELECT id FROM voicemail_boxes WHERE extension_id = ?`, x201).Scan(&umaBoxID); err != nil {
 			t.Fatal(err)
 		}
 
-		src.mu.Lock()
-		src.users = []engine.Extension{
-			{ID: x201, Number: "201", Name: "Uma Example", DepartmentID: main},
-			{ID: x202, Number: "202", Name: "Bob Example", DepartmentID: main},
-		}
-		src.devices = []engine.Device{{ID: desk1, ExtensionID: x201}, {ID: desk2, ExtensionID: x202}}
-		src.mu.Unlock()
-		if _, err := svc.Apply(context.Background()); err != nil {
-			t.Fatal(err)
-		}
+		// Ring group 600 rings Uma (201) and Carol (203) together.
+		owner.do("POST", "/api/ring-groups", map[string]any{
+			"name":          "Support",
+			"number":        "600",
+			"department_id": main,
+			"member_ids":    []string{x201, x203},
+		}).want(t, 201, "ring group")
+
+		// Trunk + DID +493023125005 routed to Uma (201), plus outbound barred international on Uma,
+		// and a blocked number +493023125999.
+		trunkID := owner.do("POST", "/api/trunks", map[string]any{
+			"name":        "Carrier",
+			"template_id": "generic",
+			"transport":   "udp",
+			"main_number": "+493023125005",
+			"numbers":     []string{"+493023125005"},
+			"settings":    map[string]any{"mode": "address", "host": "192.0.2.10", "caller_id_mode": "pai", "number_format": "e164"},
+		}).want(t, 201, "trunk").data()["id"].(string)
+		didID := owner.do("GET", "/api/dids?q=23125005", nil).want(t, 200, "did list").items()[0].(map[string]any)["id"].(string)
+		owner.do("PATCH", "/api/dids/"+didID, map[string]any{
+			"department_id": main,
+			"destination":   map[string]any{"kind": "extension", "id": x201},
+		}).want(t, 200, "route did")
+		owner.do("PATCH", "/api/extensions/"+x201, map[string]any{"outbound_calls": "national"}).want(t, 200, "bar intl")
+		owner.do("POST", "/api/blocked-numbers", map[string]any{"pattern": "+493023125999", "direction": "outbound"}).want(t, 201, "block")
+
 		p1 := ast.AddPhone("dev-"+desk1, asterisk.Party{Name: "Uma Example", Number: "201"}, fake.Behaviour{})
 		p2 := ast.AddPhone("dev-"+desk2, asterisk.Party{Name: "Bob Example", Number: "202"}, fake.Behaviour{})
+		p3 := ast.AddPhone("dev-"+desk3, asterisk.Party{Name: "Carol Example", Number: "203"}, fake.Behaviour{})
+		p4 := ast.AddPhone("dev-"+desk4, asterisk.Party{Name: "Dave Sales", Number: "204"}, fake.Behaviour{})
+		trunkPhone := ast.AddPhone("trk-"+trunkID, asterisk.Party{Number: "+493023125417"}, fake.Behaviour{})
+		_ = p4
 
 		u := s.login("uma", "uma-password", "192.0.2.185")
+		u2 := s.login("uma", "uma-password", "192.0.2.188")
 		v := s.login("vic", "vic-password", "192.0.2.186")
 		b := s.login("bob", "bob-password", "192.0.2.187")
+		c := s.login("carol", "carol-password", "192.0.2.189")
+		dv := s.login("dave", "dave-password", "192.0.2.190")
 
-		// Profile reports voicemail and reply enabled when PBX runs and Uma has an enabled box.
-		me := u.do("GET", "/api/webcaller/me", nil).want(t, 200, "me").data()
-		if f := me["features"].(map[string]any); f["voicemail"] != true || f["reply"] != true {
-			t.Fatalf("expected voicemail & reply true: %v", f)
+		// Profile reports features accurately: Uma has voicemail+reply, Bob has reply only, Vic has neither.
+		if f := u.do("GET", "/api/webcaller/me", nil).want(t, 200, "uma me").data()["features"].(map[string]any); f["voicemail"] != true || f["reply"] != true {
+			t.Fatalf("uma features: %v", f)
+		}
+		if f := b.do("GET", "/api/webcaller/me", nil).want(t, 200, "bob me").data()["features"].(map[string]any); f["voicemail"] != false || f["reply"] != true {
+			t.Fatalf("bob features: %v", f)
+		}
+		if f := v.do("GET", "/api/webcaller/me", nil).want(t, 200, "vic me").data()["features"].(map[string]any); f["voicemail"] != false || f["reply"] != false {
+			t.Fatalf("vic features: %v", f)
 		}
 
-		// No extension -> 409 no_extension.
+		// No extension -> 409 no_extension; Bob without box -> 409 voicemail_off; empty/overlong body -> 400.
 		if a := v.do("POST", "/api/me/calls/missing/voicemail", nil); a.status != 409 || a.code() != "no_extension" {
 			t.Errorf("vic voicemail: %d %s", a.status, a.raw)
 		}
 		if a := v.do("POST", "/api/me/calls/missing/reply", map[string]any{"body": "Busy"}); a.status != 409 || a.code() != "no_extension" {
 			t.Errorf("vic reply: %d %s", a.status, a.raw)
 		}
+		if a := b.do("POST", "/api/me/calls/missing/voicemail", nil); a.status != 409 || a.code() != "voicemail_off" {
+			t.Errorf("bob voicemail_off: %d %s", a.status, a.raw)
+		}
 		if a := u.do("POST", "/api/me/calls/missing/reply", map[string]any{"body": "   "}); a.status != 400 || a.code() != "reply_body_invalid" {
 			t.Errorf("empty reply body: %d %s", a.status, a.raw)
 		}
 
-		// 1) Bob calls Uma -> Uma sends the ringing call straight to voicemail.
+		// 1) Direct call to Uma: another person (Carol, same dept) and another department (Dave) get 404;
+		// the caller himself (Bob) gets 409 call_not_waiting; Uma diverts to her own mailbox + audit entry.
 		p2.Dial("201")
 		waitFor(t, func() bool { return p1.Ringing() })
 		calls := u.do("GET", "/api/me/calls", nil).want(t, 200, "ringing").items()
@@ -294,30 +371,182 @@ func TestOwnCallVoicemailAndReplyRoutes(t *testing.T) {
 			t.Fatalf("expected 1 ringing call, got %v", calls)
 		}
 		callID := calls[0].(map[string]any)["id"].(string)
-		// Bob cannot send Uma's call to voicemail.
-		if a := b.do("POST", "/api/me/calls/"+callID+"/voicemail", nil); a.status != 409 {
-			t.Errorf("bob voicemail on uma's call: %d %s", a.status, a.raw)
+		if a := c.do("POST", "/api/me/calls/"+callID+"/voicemail", nil); a.status != 404 || a.code() != "call_not_found" {
+			t.Errorf("carol (same dept) voicemail on uma's call: %d %s", a.status, a.raw)
+		}
+		if a := c.do("POST", "/api/me/calls/"+callID+"/reply", map[string]any{"body": "Not mine"}); a.status != 404 || a.code() != "call_not_found" {
+			t.Errorf("carol (same dept) reply on uma's call: %d %s", a.status, a.raw)
+		}
+		if a := dv.do("POST", "/api/me/calls/"+callID+"/voicemail", nil); a.status != 404 || a.code() != "call_not_found" {
+			t.Errorf("dave (other dept) voicemail on uma's call: %d %s", a.status, a.raw)
+		}
+		if a := dv.do("POST", "/api/me/calls/"+callID+"/reply", map[string]any{"body": "Not mine"}); a.status != 404 || a.code() != "call_not_found" {
+			t.Errorf("dave (other dept) reply on uma's call: %d %s", a.status, a.raw)
+		}
+		if a := b.do("POST", "/api/me/calls/"+callID+"/reply", map[string]any{"body": "Self"}); a.status != 409 || a.code() != "call_not_waiting" {
+			t.Errorf("bob (caller) reply on own outgoing call: %d %s", a.status, a.raw)
 		}
 		u.do("POST", "/api/me/calls/"+callID+"/voicemail", nil).want(t, 200, "send to voicemail")
-		waitFor(t, func() bool { return !p1.Ringing() && divertedTo.Kind == "voicemail" })
+		waitFor(t, func() bool {
+			divertedMu.Lock()
+			defer divertedMu.Unlock()
+			return !p1.Ringing() && divertedTo.Kind == "voicemail" && divertedTo.ID == umaBoxID
+		})
+		var vmAudits int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action = 'call.sent_to_voicemail' AND target_id = ?`, callID).Scan(&vmAudits); err != nil || vmAudits != 1 {
+			t.Fatalf("voicemail audit count = %d, err = %v", vmAudits, err)
+		}
 		p2.HangUp()
 		waitFor(t, func() bool { return len(u.do("GET", "/api/me/calls", nil).want(t, 200, "empty").items()) == 0 })
+		// Ended call -> 404 call_not_found.
+		if a := u.do("POST", "/api/me/calls/"+callID+"/voicemail", nil); a.status != 404 || a.code() != "call_not_found" {
+			t.Errorf("ended call voicemail: %d %s", a.status, a.raw)
+		}
+		if a := u.do("POST", "/api/me/calls/"+callID+"/reply", map[string]any{"body": "Late"}); a.status != 404 || a.code() != "call_not_found" {
+			t.Errorf("ended call reply: %d %s", a.status, a.raw)
+		}
 
-		// 2) Bob calls Uma again -> Uma replies with a chat message and declines.
+		// 2) Already answered call -> 409 call_not_waiting for both voicemail and reply.
 		p2.Dial("201")
 		waitFor(t, func() bool { return p1.Ringing() })
-		calls = u.do("GET", "/api/me/calls", nil).want(t, 200, "ringing 2").items()
-		callID2 := calls[0].(map[string]any)["id"].(string)
-		ans := u.do("POST", "/api/me/calls/"+callID2+"/reply", map[string]any{"body": "I'll call you back in a few minutes."}).
-			want(t, 200, "reply").data()
-		if ans["channel"] != "chat" || ans["conversation_id"] == "" {
-			t.Fatalf("reply answer %v", ans)
+		answeredID := u.do("GET", "/api/me/calls", nil).want(t, 200, "ringing answered").items()[0].(map[string]any)["id"].(string)
+		if !p1.Answer() {
+			t.Fatal("p1 could not answer")
+		}
+		waitFor(t, func() bool { return p1.TalksTo(p2) })
+		if a := u.do("POST", "/api/me/calls/"+answeredID+"/voicemail", nil); a.status != 409 || a.code() != "call_not_waiting" {
+			t.Errorf("answered call voicemail: %d %s", a.status, a.raw)
+		}
+		if a := u.do("POST", "/api/me/calls/"+answeredID+"/reply", map[string]any{"body": "Talking"}); a.status != 409 || a.code() != "call_not_waiting" {
+			t.Errorf("answered call reply: %d %s", a.status, a.raw)
+		}
+		p1.HangUp()
+		waitFor(t, func() bool {
+			return len(u.do("GET", "/api/me/calls", nil).want(t, 200, "empty after answer").items()) == 0
+		})
+
+		// 3) Two devices acting at once on a ringing call: only one reply is sent and audited.
+		p2.Dial("201")
+		waitFor(t, func() bool { return p1.Ringing() })
+		raceID := u.do("GET", "/api/me/calls", nil).want(t, 200, "ringing race").items()[0].(map[string]any)["id"].(string)
+		var wg sync.WaitGroup
+		var res1, res2 answer
+		wg.Add(2)
+		go func() {
+			defer wg.Done()
+			res1 = u.do("POST", "/api/me/calls/"+raceID+"/reply", map[string]any{"body": "I'll call you back in a few minutes."})
+		}()
+		go func() {
+			defer wg.Done()
+			res2 = u2.do("POST", "/api/me/calls/"+raceID+"/reply", map[string]any{"body": "I'll call you back in a few minutes."})
+		}()
+		wg.Wait()
+		okCount := 0
+		var convID string
+		for _, r := range []answer{res1, res2} {
+			if r.status == 200 {
+				okCount++
+				d := r.data()
+				if d["channel"] != "chat" {
+					t.Fatalf("expected chat channel, got %v", d)
+				}
+				convID = d["conversation_id"].(string)
+			} else if r.status != 404 && r.status != 409 {
+				t.Fatalf("unexpected losing race status: %d %s", r.status, r.raw)
+			}
+		}
+		if okCount != 1 {
+			t.Fatalf("expected exactly 1 winning reply across two devices, got %d (%d, %d)", okCount, res1.status, res2.status)
 		}
 		waitFor(t, func() bool { return !p1.Ringing() && p2.Calls() == 0 })
-		convID := ans["conversation_id"].(string)
 		msgs := b.do("GET", "/api/chat/conversations/"+convID+"/messages", nil).want(t, 200, "messages").items()
 		if len(msgs) != 1 || msgs[0].(map[string]any)["body"] != "I'll call you back in a few minutes." {
-			t.Fatalf("bob's chat messages: %v", msgs)
+			t.Fatalf("bob's chat messages after race: %v", msgs)
+		}
+		var replyAudits int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action = 'call.replied' AND target_id = ?`, raceID).Scan(&replyAudits); err != nil || replyAudits != 1 {
+			t.Fatalf("reply audit count = %d, err = %v", replyAudits, err)
+		}
+
+		// 4) Shared ring-group call ringing Uma (201) and Carol (203):
+		// Uma's "send to voicemail" is refused (409 transfer_refused) and does NOT take the call away from Carol;
+		// Uma's "reply" sends a chat message to Bob and stops Uma's phone while Carol keeps ringing and answers!
+		p2.Dial("600")
+		waitFor(t, func() bool { return p1.Ringing() && p3.Ringing() })
+		groupCallID := u.do("GET", "/api/me/calls", nil).want(t, 200, "group call").items()[0].(map[string]any)["id"].(string)
+		if a := u.do("POST", "/api/me/calls/"+groupCallID+"/voicemail", nil); a.status != 409 || a.code() != "transfer_refused" {
+			t.Fatalf("group call voicemail should be refused: %d %s", a.status, a.raw)
+		}
+		if !p1.Ringing() || !p3.Ringing() {
+			t.Fatal("refused group voicemail stopped ringing agents")
+		}
+		u.do("POST", "/api/me/calls/"+groupCallID+"/reply", map[string]any{"body": "Carol can help you."}).want(t, 200, "uma group reply")
+		waitFor(t, func() bool { return !p1.Ringing() })
+		if !p3.Ringing() {
+			t.Fatal("uma's reply stopped carol's ringing phone on the group call")
+		}
+		if !p3.Answer() {
+			t.Fatal("carol could not answer group call after uma replied")
+		}
+		waitFor(t, func() bool { return p3.TalksTo(p2) })
+		p3.HangUp()
+		waitFor(t, func() bool { return p2.Calls() == 0 })
+
+		// 5) Outside caller over trunk:
+		// First with an enabled SMS number in DB but NO SMS provider configured -> 409 reply_unavailable and zero orphan conversations.
+		if err := db.SetConfig(ctx, "devseed_test_stack", "1"); err != nil {
+			t.Fatal(err)
+		}
+		owner.stepUp(ownerPassword)
+		owner.do("POST", "/api/chat/sms/numbers", map[string]any{
+			"did_id":      didID,
+			"destination": map[string]any{"kind": "extension", "id": x201},
+		}).want(t, 201, "sms number")
+
+		var extConvsBefore int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM chat_conversations WHERE kind = 'external'`).Scan(&extConvsBefore); err != nil {
+			t.Fatal(err)
+		}
+		trunkPhone.CallIn("+493023125005", asterisk.Party{Name: "Nordlicht", Number: "+493023125417"}, nil)
+		waitFor(t, func() bool { return p1.Ringing() })
+		noRouteID := u.do("GET", "/api/me/calls", nil).want(t, 200, "trunk call no provider").items()[0].(map[string]any)["id"].(string)
+		if a := u.do("POST", "/api/me/calls/"+noRouteID+"/reply", map[string]any{"body": "Back soon"}); a.status != 409 || a.code() != "reply_unavailable" {
+			t.Fatalf("reply without SMS provider: %d %s", a.status, a.raw)
+		}
+		var extConvsAfter int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM chat_conversations WHERE kind = 'external'`).Scan(&extConvsAfter); err != nil || extConvsAfter != extConvsBefore {
+			t.Fatalf("orphan external conversation created without SMS provider: before=%d after=%d err=%v", extConvsBefore, extConvsAfter, err)
+		}
+		trunkPhone.HangUp()
+		waitFor(t, func() bool { return !p1.Ringing() })
+
+		// Enable the test SMS provider: national outside caller succeeds over SMS, while spoofed emergency,
+		// barred international, and blocked numbers are refused with 409 reply_unavailable.
+		owner.do("PATCH", "/api/chat/sms", map[string]any{"provider": "test"}).want(t, 200, "enable test sms")
+
+		for _, badFrom := range []string{"112", "+33612345678", "+493023125999"} {
+			trunkPhone.CallIn("+493023125005", asterisk.Party{Number: badFrom}, nil)
+			waitFor(t, func() bool { return p1.Ringing() })
+			badID := u.do("GET", "/api/me/calls", nil).want(t, 200, "spoofed "+badFrom).items()[0].(map[string]any)["id"].(string)
+			if a := u.do("POST", "/api/me/calls/"+badID+"/reply", map[string]any{"body": "No"}); a.status != 409 || a.code() != "reply_unavailable" {
+				t.Fatalf("spoofed caller %s was not refused: %d %s", badFrom, a.status, a.raw)
+			}
+			trunkPhone.HangUp()
+			waitFor(t, func() bool { return !p1.Ringing() })
+		}
+
+		trunkPhone.CallIn("+493023125005", asterisk.Party{Name: "Nordlicht", Number: "+493023125417"}, nil)
+		waitFor(t, func() bool { return p1.Ringing() })
+		smsCallID := u.do("GET", "/api/me/calls", nil).want(t, 200, "valid sms trunk call").items()[0].(map[string]any)["id"].(string)
+		smsAns := u.do("POST", "/api/me/calls/"+smsCallID+"/reply", map[string]any{"body": "Calling you back shortly."}).
+			want(t, 200, "sms reply").data()
+		if smsAns["channel"] != "sms" || smsAns["conversation_id"] == "" {
+			t.Fatalf("expected sms reply answer, got %v", smsAns)
+		}
+		waitFor(t, func() bool { return !p1.Ringing() })
+		smsConv := u.do("GET", "/api/chat/conversations/"+smsAns["conversation_id"].(string), nil).want(t, 200, "sms conv").data()
+		if contact := smsConv["contact"].(map[string]any); contact["address"] != "+493023125417" {
+			t.Fatalf("sms sent to wrong contact: %v", contact)
 		}
 	})
 }

@@ -80,6 +80,16 @@ A call for the person rings every device of the extension that their status and 
   or busy). The web caller's Decline sends 603. A device that is busy (486) or cannot be reached is
   not a decline: the others go on ringing. Desk phones decline with whatever code they are set to;
   set them to answer a rejected call with 603 for this to hold on them too.
+- **Sent to voicemail or answered with a message**: while a direct call rings at the person's
+  extension, `POST /api/me/calls/{id}/voicemail` stops the person's devices with cause 26, diverts
+  the caller straight to the person's own enabled voicemail box, and writes the audit entry
+  `call.sent_to_voicemail` (shared ring-group and queue calls are refused with `transfer_refused` so
+  one agent cannot take a group call away from the others). `POST /api/me/calls/{id}/reply` sends a
+  short message to the caller (a direct chat message to an internal colleague with an account, or an
+  SMS through an enabled SMS number after screening the caller's number against the person's
+  outbound rules and emergency numbers), declines the ringing call for the person's extension, and
+  writes `call.replied`. Both routes act on the signed-in person's own extension only and are
+  refused while an admin is signed in as someone else.
 
 ## Live calls on all devices
 

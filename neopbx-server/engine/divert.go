@@ -129,9 +129,35 @@ func (c *Call) divertTo(dest Destination, byExtensionID string) error {
 	if !c.waiting() {
 		return ErrNotWaiting
 	}
+	var ownLegs []*Leg
+	if byExtensionID != "" {
+		for _, l := range c.legs {
+			if !l.Gone && l.Role == RoleCallee && l.State != LegUp && l.Device.ExtensionID == byExtensionID {
+				ownLegs = append(ownLegs, l)
+			}
+		}
+		isDirect := c.app != nil && c.app.Name() == "ring_extension" &&
+			((c.dest.Kind == DestinationExtension && c.dest.Extension.ID == byExtensionID) ||
+				(len(ownLegs) > 0 && c.rec.To.ExtensionID == byExtensionID))
+		if len(ownLegs) == 0 && !isDirect {
+			return ErrNotParty
+		}
+		if c.app == nil || c.app.Name() != "ring_extension" {
+			return ErrTransferRefused
+		}
+		if c.state != CallRinging {
+			return ErrNotWaiting
+		}
+	}
 	app := c.e.cfg.Route(c, dest)
 	if app == nil {
 		return ErrTransferRefused
+	}
+	if len(ownLegs) > 0 {
+		DeclineElsewhere(c, ownLegs)
+	}
+	if byExtensionID != "" {
+		c.DeclineWake(byExtensionID)
 	}
 	c.closeSegment("diverted")
 	c.state = CallRouting
@@ -176,19 +202,27 @@ func (c *Call) declineRinging(extensionID string) error {
 	}
 	var ownLegs []*Leg
 	for _, l := range c.legs {
-		if !l.Gone && l.Device.ExtensionID == extensionID {
+		if !l.Gone && l.Role == RoleCallee && l.State != LegUp && l.Device.ExtensionID == extensionID {
 			ownLegs = append(ownLegs, l)
 		}
 	}
-	if c.rec.To.ExtensionID != extensionID && len(ownLegs) == 0 {
+	isDirect := c.app != nil && c.app.Name() == "ring_extension" &&
+		((c.dest.Kind == DestinationExtension && c.dest.Extension.ID == extensionID) ||
+			(len(ownLegs) > 0 && c.rec.To.ExtensionID == extensionID))
+	if len(ownLegs) == 0 && !isDirect {
 		return ErrNotParty
 	}
-	if c.rec.To.ExtensionID == extensionID {
+	if isDirect {
+		if len(ownLegs) > 0 {
+			DeclineElsewhere(c, ownLegs)
+		}
+		c.DeclineWake(extensionID)
 		c.End(OutcomeBusy, EndedByCallee, asterisk.CauseBusy)
 		return nil
 	}
 	for _, l := range ownLegs {
-		c.Hangup(l, asterisk.CauseBusy, LegRejected)
+		c.Hangup(l, asterisk.CauseAnsweredElsewhere, LegRejected)
 	}
+	c.DeclineWake(extensionID)
 	return nil
 }

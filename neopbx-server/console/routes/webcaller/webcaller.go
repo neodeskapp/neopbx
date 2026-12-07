@@ -167,7 +167,6 @@ func (h *handlers) me(w http.ResponseWriter, r *http.Request) {
 		Merge:      h.hasRoute(RouteMerge) && h.d.PBX != nil,
 		Transfer:   h.hasRoute(RouteTransfer) && h.d.PBX != nil,
 		Move:       h.hasRoute(RouteMove) && h.d.Moves != nil,
-		Reply:      h.hasRoute(RouteReply) && h.d.PBX != nil && h.d.Moves != nil,
 		PickupCode: presence.PickupCode,
 	}}
 	x, found, err := calling.ExtensionOfAccount(ctx, h.d.Store, accountOf(r))
@@ -176,6 +175,7 @@ func (h *handlers) me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if found {
+		ans.Features.Reply = h.hasRoute(RouteReply) && h.hasRoute("GET /api/chat/conversations") && h.d.PBX != nil && h.d.Moves != nil
 		if h.hasRoute(RouteVoicemail) && h.d.PBX != nil && h.d.Moves != nil {
 			if box, err := voicemail.BoxOfExtension(ctx, h.d.Store, x.ID); err == nil && box.Enabled {
 				ans.Features.Voicemail = true

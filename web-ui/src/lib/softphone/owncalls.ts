@@ -138,7 +138,11 @@ export class OwnCalls {
 	/** The engine's call for a call ringing at this device's softphone. */
 	ringingEngineCallOf(call: CallSnapshot): OwnCall | null {
 		const mine = this.deviceId();
-		const allRinging = this.calls.filter((c) => c.state === 'ringing' && c.device_id === '');
+		const allRinging = this.calls.filter(
+			(c) =>
+				c.device_id === '' &&
+				(c.state === 'ringing' || (c.state === 'routing' && c.ringing_device_ids.length > 0))
+		);
 		const here = mine
 			? allRinging.filter((c) => c.ringing_device_ids.length === 0 || c.ringing_device_ids.includes(mine))
 			: allRinging;
