@@ -455,7 +455,7 @@ func TestNavShowsWhatTheAccountMaySee(t *testing.T) {
 		if got := areaIDs(user); !slices.Equal(got, []string{"phone"}) {
 			t.Errorf("plain user areas: %v, want [phone]", got)
 		}
-		for _, want := range []string{"phone-caller", "phone-meetings", "phone-queues", "phone-status", "phone-voicemail", "phone-fax", "phone-recordings", "phone-transcripts", "phone-calls", "phone-click-to-call"} {
+		for _, want := range []string{"phone-caller", "phone-chat", "phone-meetings", "phone-queues", "phone-status", "phone-voicemail", "phone-fax", "phone-recordings", "phone-transcripts", "phone-calls", "phone-click-to-call"} {
 			if !slices.Contains(entryIDs(user, "phone"), want) {
 				t.Errorf("plain user lacks phone entry %s", want)
 			}

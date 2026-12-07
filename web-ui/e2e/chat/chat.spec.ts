@@ -21,8 +21,7 @@ test.use({
 		/status of 403|http 403: (PATCH .*\/api\/chat\/settings|POST .*\/auth\/step-up)|\/ws\/sip|WebSocket connection/
 });
 
-async function openChat(page: Page, path = '/phone/chat') {
-	await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+async function openChat(page: Page, path = '/chat') {
 	await page.goto(UI + path);
 	await expect(page.getByLabel('Search conversations')).toBeVisible();
 	await expect(

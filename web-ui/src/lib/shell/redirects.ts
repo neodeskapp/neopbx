@@ -52,7 +52,7 @@ export const LEGACY_EXACT_MAP: Readonly<Record<string, string>> = {
 	'/hot-desking': '/admin/devices/hot-desking',
 	'/paging-groups': '/admin/devices/paging',
 	'/conference-rooms': '/admin/devices/conferences',
-	'/chat': '/phone/chat',
+	'/chat': '/phone/chat/manage',
 	'/chat/settings': '/admin/messaging',
 	'/live-chat': '/admin/messaging/live-chat',
 	'/meetings': '/phone/meetings',

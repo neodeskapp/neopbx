@@ -138,6 +138,7 @@ var navigation = []navAreaDef{
 		id: "phone", icon: "phone", textKey: "server.nav.area_phone",
 		entries: []navEntryDef{
 			{id: "phone-caller", href: "/phone", textKey: "server.nav.area_phone", keywords: "dial pad caller softphone"},
+			{id: "phone-chat", href: "/phone/chat/manage", textKey: "server.nav.chat", keywords: "chat messages groups sms"},
 			{id: "phone-meetings", href: "/phone/meetings", textKey: "server.nav.meetings", keywords: "video room conference"},
 			{id: "phone-queues", href: "/phone/queues", textKey: "server.nav.my_queues", keywords: "agent break login"},
 			{id: "phone-status", href: "/phone/status", textKey: "server.nav.my_status", keywords: "forwarding rules dnd pin"},

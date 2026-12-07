@@ -10,6 +10,7 @@ Phone, Supervisor and Admin sit on a slim rail at the left edge so switching are
 Rail (hidden when the signed-in role has only one area)
 ├── Phone (/phone — Quiet web caller, plus personal console pages)
 │   ├── Phone (/phone — dial pad, recent, team, chat, voicemail, contacts, settings)
+│   ├── Chat (/phone/chat/manage — full console chat with group rename, members and read receipts)
 │   ├── Meetings (/phone/meetings)
 │   ├── My queues (/phone/queues)
 │   ├── Status and forwarding (/phone/status)
