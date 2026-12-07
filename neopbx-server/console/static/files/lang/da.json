@@ -566,6 +566,11 @@
     "members_invalid": "Et medlem er ikke et lokalnummer, du kan se, står der to gange eller hører til et andet firma.",
     "membership_not_found": "Denne konto er ikke medlem af afdelingen.",
     "method_not_allowed": "Denne adresse understøtter ikke den angivne metode.",
+    "mobile_push_credential_invalid": "Enhedens legitimationsoplysning er ugyldig eller udløbet.",
+    "mobile_push_device_not_found": "Denne enhed findes ikke.",
+    "mobile_push_input_invalid": "Kontroller push-registreringen eller væknings-id’et.",
+    "mobile_push_register_failed": "Kunne ikke registrere denne server hos relæet.",
+    "mobile_push_settings_invalid": "Kontroller tilstanden og relæets HTTPS-adresse.",
     "model_not_found": "Denne telefonmodel findes ikke.",
     "monitor_emergency": "Der kan aldrig lyttes med på nødopkald.",
     "monitor_mode_invalid": "Tilstanden skal være listen, whisper eller barge.",
@@ -5178,6 +5183,23 @@
   "mobile_nav": {
     "label": "Hovednavigation",
     "more": "Mere"
+  },
+  "mobile_push": {
+    "default": "NeoPBX-relæ",
+    "description": "Væk telefonappen ved opkald, beskeder og telefonsvarerbeskeder.",
+    "failed": "Mislykkede eller kasserede vækninger",
+    "key": "Registreringsnøgle (valgfri)",
+    "last_failure": "Seneste leveringsfejl",
+    "own": "Eget relæ",
+    "register": "Registrer denne server",
+    "registered": "Registreret",
+    "relay": "Push-relæ",
+    "save": "Gem mobilnotifikationer",
+    "saved": "Indstillinger for mobilnotifikationer er gemt.",
+    "sent": "Sendte vækninger",
+    "title": "Mobilnotifikationer",
+    "unregistered": "Afventer registrering",
+    "url": "Relæets adresse"
   },
   "music": {
     "action_failed": "Det lykkedes ikke. Prøv igen.",

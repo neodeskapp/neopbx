@@ -3,6 +3,10 @@
 *
 !web-ui/
 !neopbx-server/
+!relay/
+relay/*
+!relay/go.mod
+!relay/protocol/
 !docker/entrypoint.sh
 !docker/healthcheck.sh
 !docker/fetch-sounds.sh

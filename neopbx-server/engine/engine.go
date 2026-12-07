@@ -67,6 +67,9 @@ type Config struct {
 	Journal   Journal
 	// Sink receives live state. Nil drops it.
 	Sink Sink
+	// Wakeable reports whether an offline device may receive a mobile wake.
+	// It must never block the engine.
+	Wakeable func(deviceID string) bool
 	// Clock is the source of time. Nil means the real clock.
 	Clock clock.Clock
 	// Logger gets warnings and errors. Nil means slog.Default.

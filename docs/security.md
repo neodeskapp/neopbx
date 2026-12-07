@@ -249,6 +249,16 @@ the protection, the list with its filters, adding, changing the end and removing
 check of one address), Automatic blocks, Feeds, Events, Passwords (the rules and the flagged
 accounts) and Call limits (the server's limits and each department's own).
 
+## Mobile push privacy
+
+A mobile wake sends a push token, platform, wake kind and random handle to the configured relay.
+Caller details, messages and voicemail stay on the phone system. The phone signs in as its own
+device to read pending items. Changing relay settings needs `server.config` and a browser
+step-up. The relay credential and phone push tokens are sealed in NeoPBX's store. Because the relay keeps no
+device table, a registered server can address a push token it knows only with its own server id and
+within its rate limit, and the app ignores wakes for unknown server ids. A device's
+mobile registrations end when the device or its session is deleted. See [Mobile push relay](push-relay.md).
+
 ## Tests
 
 ```sh

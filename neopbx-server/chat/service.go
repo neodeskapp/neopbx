@@ -25,7 +25,7 @@ type Notifier interface {
 	Online(accountID int64) bool
 	// Push tells the accounts' browsers that a conversation has a new
 	// message. It names no sender and no text.
-	Push(ctx context.Context, accounts []int64, conversationID string, at time.Time)
+	Push(ctx context.Context, browser, mobile []int64, conversationID string, at time.Time)
 }
 
 // Options configure the Service.
