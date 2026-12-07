@@ -30,7 +30,7 @@ func TestTheWebCallersControlsAreRoutesOfTheServer(t *testing.T) {
 	for _, rt := range s.srv.Deps().Router.Routes() {
 		have[rt.Method+" "+rt.Path] = true
 	}
-	for _, route := range []string{webcaller.RouteStatus, webcaller.RouteRecord, webcaller.RouteMerge} {
+	for _, route := range []string{webcaller.RouteStatus, webcaller.RouteRecord, webcaller.RouteMerge, webcaller.RouteTransfer} {
 		if !have[route] {
 			t.Errorf("the web caller looks for %s, which the server does not have", route)
 		}
