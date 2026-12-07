@@ -94,9 +94,9 @@ export const WebCallerProfile = v.object({
 		/** A call can move to another device of the person, or be taken from one */
 		move: v.boolean(),
 		/** A ringing call can go straight to the person's enabled voicemail box */
-		voicemail: v.boolean(),
+		voicemail: v.optional(v.boolean(), false),
 		/** A ringing call can be answered with a short chat or SMS message and declined */
-		reply: v.boolean(),
+		reply: v.optional(v.boolean(), false),
 		pickup_code: v.string()
 	}),
 	push: WebCallerPush
