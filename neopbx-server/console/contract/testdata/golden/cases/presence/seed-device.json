@@ -41,6 +41,7 @@
      "data": {
       "items": [
        {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "{depext200}",
@@ -49,26 +50,14 @@
         "extension_id": "{ext202}",
         "id": "{dev202}",
         "kind": "desk_phone",
+        "last_seen_at": null,
         "name": "Desk phone",
         "sip_username": "dev-4",
         "transport": "udp",
         "updated_at": "<time>"
        },
        {
-        "created_at": "<time>",
-        "credential_expires_at": null,
-        "department_id": "{depext200}",
-        "emergency_caller_id": "",
-        "enabled": true,
-        "extension_id": "{ext202}",
-        "id": "{ext300}",
-        "kind": "web",
-        "name": "Web caller",
-        "sip_username": "dev-5",
-        "transport": "ws",
-        "updated_at": "<time>"
-       },
-       {
+        "client_kind": "",
         "created_at": "<time>",
         "credential_expires_at": null,
         "department_id": "{depext200}",
@@ -77,6 +66,7 @@
         "extension_id": "{ext202}",
         "id": "<id>",
         "kind": "app",
+        "last_seen_at": null,
         "name": "Phone app",
         "sip_username": "dev-6",
         "transport": "udp",
@@ -85,7 +75,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 3
+      "total": 2
      },
      "success": true
     }

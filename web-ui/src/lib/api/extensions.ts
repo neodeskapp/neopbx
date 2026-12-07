@@ -73,6 +73,10 @@ const deviceEntries = {
 	emergency_caller_id: v.string(),
 	enabled: v.boolean(),
 	credential_expires_at: v.nullable(v.string()),
+	/** web, desktop or mobile for a device a client of the person made; '' for one an admin made */
+	client_kind: v.picklist(['', 'web', 'desktop', 'mobile']),
+	/** When the device's client last asked for credentials or opened its socket */
+	last_seen_at: v.nullable(v.string()),
 	created_at: Time,
 	updated_at: Time
 };

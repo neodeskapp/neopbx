@@ -11,6 +11,7 @@
 <script lang="ts">
 	import { ApiError } from '#lib/api/client.ts';
 	import { liveCalls } from '#lib/api/calls.ts';
+	import type { MoveTarget } from '#lib/api/owndevices.ts';
 	import { listPhonebook, type PhonebookEntry } from '#lib/api/phonebook.ts';
 	import type { PresenceEntry } from '#lib/api/presence.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
@@ -113,6 +114,18 @@
 			await caller.pickup(c.number);
 		} catch (err) {
 			say(errorText(err), 'error');
+		}
+	}
+
+	/* Move to another device of the person (docs/own-devices.md) */
+
+	async function moveCall(c: CallSnapshot, target: MoveTarget) {
+		say('');
+		try {
+			await caller.moveCall(c, target);
+		} catch (err) {
+			if (err instanceof ApiError && err.message) say(err.message, 'error');
+			else say(t('webcaller.move.failed'), 'error');
 		}
 	}
 
@@ -248,6 +261,11 @@
 		oncompletetransfer={completeTransfer}
 		{message}
 		{messageTone}
+		moveTargets={caller.moveTargets.map((d) => ({ id: d.id, name: d.name }))}
+		canMoveToMobile={caller.hasMobile}
+		onmove={caller.profile?.features.move ? (c, target) => void moveCall(c, target) : undefined}
+		move={current ? caller.moveOf(current) : null}
+		deviceName={(id) => caller.deviceName(id)}
 	/>
 {:else}
 	<div class="page-head">

@@ -199,6 +199,21 @@ func (p *Proxy) Connected(deviceID string) bool {
 	return ok
 }
 
+// Drop closes the socket of a device at once, as when the device was
+// removed (4403). It does nothing when the device has none.
+func (p *Proxy) Drop(deviceID string) {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	l := p.open[deviceID]
+	p.mu.Unlock()
+	if l != nil {
+		l.setReason("device")
+		l.browser.Close(CloseDeviceGone, "the device was removed")
+	}
+}
+
 // Open is the number of open sockets.
 func (p *Proxy) Open() int {
 	p.mu.Lock()
@@ -241,6 +256,8 @@ func (p *Proxy) refusing() bool {
 
 type credentialsAnswer struct {
 	DeviceID    string     `json:"device_id"`
+	DeviceName  string     `json:"device_name"`
+	ClientKind  string     `json:"client_kind"`
 	Username    string     `json:"username"`
 	Password    string     `json:"password"`
 	Extension   string     `json:"extension"`
@@ -255,8 +272,20 @@ type credentialsAnswer struct {
 // handing out the current one again does not.
 func (p *Proxy) credentials(w http.ResponseWriter, r *http.Request) {
 	pr := authn.From(r)
-	c, err := p.devices.Issue(r.Context(), pr.Account.ID)
+	var in clientIn
+	if !kit.BindOptional(w, r, &in) {
+		return
+	}
+	client, ok := clientOf(r, in)
+	if !ok {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.client_invalid", "client_invalid")
+		return
+	}
+	c, err := p.devices.Issue(r.Context(), pr.Account.ID, client)
 	switch {
+	case errors.Is(err, ErrLimit):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.device_limit", "device_limit")
+		return
 	case errors.Is(err, ErrNoExtension):
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.webcaller_no_extension", "no_extension")
 		return
@@ -266,6 +295,15 @@ func (p *Proxy) credentials(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		routeutil.Internal(w, r, "web caller credentials", err)
 		return
+	}
+	if c.Created && client.ID != "" && p.d.Store != nil {
+		if err := auditlog.Write(r.Context(), p.d.Store, authn.Actor(r), auditlog.Entry{
+			Action: "device.client_added", TargetType: "device", TargetID: c.DeviceID,
+			Details: map[string]any{"name": c.DeviceName, "client_kind": c.ClientKind},
+		}); err != nil {
+			routeutil.Internal(w, r, "web caller credentials", err)
+			return
+		}
 	}
 	if c.Issued && p.d.Store != nil {
 		if err := auditlog.Write(r.Context(), p.d.Store, authn.Actor(r), auditlog.Entry{
@@ -285,7 +323,7 @@ func (p *Proxy) credentials(w http.ResponseWriter, r *http.Request) {
 		host = "localhost"
 	}
 	kit.OK(w, r, credentialsAnswer{
-		DeviceID: c.DeviceID, Username: c.Username, Password: c.Password, Extension: c.Extension,
+		DeviceID: c.DeviceID, DeviceName: c.DeviceName, ClientKind: c.ClientKind, Username: c.Username, Password: c.Password, Extension: c.Extension,
 		DisplayName: c.DisplayName, Domain: host, SocketPath: Path, ExpiresAt: httpx.TimeOf(c.ExpiresAt),
 	})
 }
@@ -377,6 +415,7 @@ func (p *Proxy) socket(u *ws.Upgrade) {
 	}
 	defer conn.Wait()
 	l := p.add(dev.ID, conn, ast)
+	p.devices.Seen(r.Context(), dev.ID)
 	p.metrics.Opened()
 	logging.Logf("sipws", "device %s: socket open", dev.ID)
 	p.run(l, ss, dev)
