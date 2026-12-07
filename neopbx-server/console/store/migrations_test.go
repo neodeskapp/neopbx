@@ -288,26 +288,33 @@ func TestConfigValues(t *testing.T) {
 	})
 }
 
-// Upgrading from 0040_mobile_push to 0041_app_sign_in preserves existing browser-session
-// mobile push rows and keeps foreign key cascades intact on both SQLite and PostgreSQL.
-func TestMigration0041PreservesMobilePushRows(t *testing.T) {
+// Upgrading into app_sign_in preserves existing browser-session mobile push
+// rows and keeps foreign key cascades intact on both SQLite and PostgreSQL.
+func TestAppSignInMigrationPreservesMobilePushRows(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		ctx := context.Background()
 		all, err := store.Migrations(db.Dialect())
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(all) < 41 {
-			t.Fatalf("expected at least 41 migrations, got %d", len(all))
+		idx := -1
+		for i, m := range all {
+			if m.Name == "app_sign_in" {
+				idx = i
+				break
+			}
 		}
-		if _, err := db.MigrateWith(ctx, all[:40]); err != nil {
-			t.Fatalf("migrate to 0040: %v", err)
+		if idx < 0 {
+			t.Fatal("app_sign_in migration not found")
+		}
+		if _, err := db.MigrateWith(ctx, all[:idx]); err != nil {
+			t.Fatalf("migrate before app_sign_in: %v", err)
 		}
 		now := store.TimeValue(time.Now().UTC())
 		later := store.TimeValue(time.Now().UTC().Add(time.Hour))
 		var deptID, accID, sessID, extID, devID int64
 		if err := db.InTx(ctx, func(tx *store.Tx) error {
-			if err := tx.QueryRow(ctx, `INSERT INTO departments (name, created_at, updated_at) VALUES ('Migration0041', ?, ?) RETURNING id`, now, now).Scan(&deptID); err != nil {
+			if err := tx.QueryRow(ctx, `INSERT INTO departments (name, created_at, updated_at) VALUES ('MigrationAppSignIn', ?, ?) RETURNING id`, now, now).Scan(&deptID); err != nil {
 				return err
 			}
 			if err := tx.QueryRow(ctx, `INSERT INTO accounts (username, created_at, updated_at) VALUES ('ada', ?, ?) RETURNING id`, now, now).Scan(&accID); err != nil {
@@ -334,9 +341,9 @@ func TestMigration0041PreservesMobilePushRows(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		// Upgrade through 0041_app_sign_in (and any later migrations).
+		// Upgrade through app_sign_in (and any later migrations).
 		if _, err := db.Migrate(ctx); err != nil {
-			t.Fatalf("migrate through 0041: %v", err)
+			t.Fatalf("migrate through app_sign_in: %v", err)
 		}
 		if db.Dialect() == store.SQLite {
 			rows, err := db.Query(ctx, `PRAGMA foreign_key_check`)
@@ -345,13 +352,13 @@ func TestMigration0041PreservesMobilePushRows(t *testing.T) {
 			}
 			defer rows.Close()
 			if rows.Next() {
-				t.Fatal("PRAGMA foreign_key_check reported broken foreign keys after 0041")
+				t.Fatal("PRAGMA foreign_key_check reported broken foreign keys after app_sign_in")
 			}
 		}
 		for _, table := range []string{"mobile_push_devices", "mobile_push_tokens", "mobile_push_pending"} {
 			var n int
 			if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM `+table+` WHERE device_id = ?`, devID).Scan(&n); err != nil || n != 1 {
-				t.Fatalf("%s after 0041: got %d (%v), want 1", table, n, err)
+				t.Fatalf("%s after app_sign_in: got %d (%v), want 1", table, n, err)
 			}
 		}
 		// Deleting the device still cascades through rebuilt SQLite and altered PostgreSQL tables.
@@ -362,6 +369,52 @@ func TestMigration0041PreservesMobilePushRows(t *testing.T) {
 			var n int
 			if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM `+table+` WHERE device_id = ?`, devID).Scan(&n); err != nil || n != 0 {
 				t.Fatalf("%s after device delete: got %d (%v), want 0", table, n, err)
+			}
+		}
+	})
+}
+
+func TestLookupSearchMigrationGrantsBuiltInRolesWithoutTouchingCustomRoles(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		all, err := store.Migrations(db.Dialect())
+		if err != nil {
+			t.Fatal(err)
+		}
+		idx := -1
+		for i, m := range all {
+			if m.Name == "lookup_search" {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			t.Fatal("lookup_search migration not found")
+		}
+		if _, err := db.MigrateWith(ctx, all[:idx]); err != nil {
+			t.Fatalf("migrate before lookup_search: %v", err)
+		}
+		// Existing custom role based on receptionist, and a revoked built-in override.
+		if _, err := db.Exec(ctx, `INSERT INTO custom_roles (key, name, description, base_role, created_at, updated_at)
+			VALUES ('front_desk', 'Front desk', '', 'receptionist', '2026-12-05T00:00:00.000Z', '2026-12-05T00:00:00.000Z')`); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(ctx, `INSERT INTO role_permissions (role, permission, granted) VALUES ('front_desk', 'phonebook.view', 1)`); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.MigrateWith(ctx, all[:idx+1]); err != nil {
+			t.Fatalf("migrate lookup_search: %v", err)
+		}
+		for _, role := range []string{"system_admin", "manager", "group_admin", "receptionist"} {
+			var granted int
+			if err := db.QueryRow(ctx, `SELECT granted FROM role_permissions WHERE role = ? AND permission = 'lookup.search'`, role).Scan(&granted); err != nil || granted != 1 {
+				t.Errorf("built-in role %s: granted=%d err=%v", role, granted, err)
+			}
+		}
+		for _, role := range []string{"user", "front_desk"} {
+			var count int
+			if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM role_permissions WHERE role = ? AND permission = 'lookup.search'`, role).Scan(&count); err != nil || count != 0 {
+				t.Errorf("role %s should not receive lookup.search: count=%d err=%v", role, count, err)
 			}
 		}
 	})

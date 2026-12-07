@@ -2,7 +2,7 @@
  * Lookup providers (docs/lookup.md) against a seeded server
  * (.github/test-stack/up.sh) and its fake NeoDesk: the seeded providers in
  * their order, the test of a number that finds a NeoDesk person with their
- * computers, the web caller's lookup that names a caller from NeoDesk, a
+ * computers, provider search and the web caller's lookups, a
  * provider added from the generic template after a step-up, moved, switched
  * off and deleted, and what a manager sees. The tests change the server's
  * data, so they run in order.
@@ -133,27 +133,39 @@ test.describe('Lookup providers', () => {
 test.describe('The web caller', () => {
 	test.use({ role: 'user' });
 
-	test('names a caller from NeoDesk with their computers', async ({ page }) => {
-		await page.goto('/');
-		const res = await page.request.get('/api/phonebook/lookup?number=%2B493023125700');
+	test('can name the other party of an own recent call', async ({ page }) => {
+		const res = await page.request.get('/api/phonebook/lookup?number=300');
 		expect(res.status()).toBe(200);
-		const { data } = (await res.json()) as {
-			data: {
-				source: string;
-				name: string;
-				contact: { provider_name: string; devices: { name: string; open_url: string }[] };
-			};
-		};
-		expect(data.source).toBe('provider');
-		expect(data.name).toBe('Nora Vogel');
-		expect(data.contact.provider_name).toBe('NeoDesk');
-		expect(data.contact.devices.map((d) => d.name)).toEqual(['VOGEL-LAPTOP', 'VOGEL-EMPFANG']);
-		expect(data.contact.devices[0]?.open_url).toMatch(/\/remote\/481516234$/);
+		expect((await res.json()).data).toMatchObject({ source: 'extension', name: 'Mira Novak' });
+	});
+
+	test('cannot look up an unrelated number or search for contacts', async ({ page }) => {
+		const number = await page.request.get('/api/phonebook/lookup?number=%2B493023125700');
+		expect(number.status()).toBe(404);
+		expect((await number.json()).code).toBe('call_not_found');
+		const search = await page.request.get('/api/lookup/search?q=vogel');
+		expect(search.status()).toBe(403);
+		expect((await search.json()).code).toBe('permission_denied');
 	});
 
 	test('cannot see or change the providers', async ({ page }) => {
 		const res = await page.request.get('/api/lookup/providers');
 		expect(res.status()).toBe(403);
+	});
+});
+
+test.describe('A receptionist', () => {
+	test.use({ role: 'receptionist' });
+
+	test('can search NeoDesk for contacts and their devices', async ({ page }) => {
+		const res = await page.request.get('/api/lookup/search?q=vogel');
+		expect(res.status()).toBe(200);
+		const { data } = await res.json();
+		const contact = data.items.find((item: { name: string }) => item.name === 'Nora Vogel');
+		expect(contact).toMatchObject({
+			provider_name: 'NeoDesk',
+			devices: [{ name: 'VOGEL-LAPTOP' }, { name: 'VOGEL-EMPFANG' }]
+		});
 	});
 });
 

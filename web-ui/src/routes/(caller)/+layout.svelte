@@ -134,7 +134,7 @@
 			if (demoName !== null) {
 				const { demoLine } = await import('#lib/caller/demo.ts');
 				const demo = demoLine('', session.raw?.user.display_name ?? '');
-				caller.start(demo.deps, { onIncoming });
+				caller.start(demo.deps, { onIncoming, skipLookup: true });
 				(window as unknown as { neopbxDemo?: unknown }).neopbxDemo = demo;
 				if (caller.phone) void demo.play(demoName, caller.phone.phone);
 			} else {

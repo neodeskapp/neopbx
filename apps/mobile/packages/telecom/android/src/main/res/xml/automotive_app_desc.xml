@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<automotiveApp>
+    <!-- Declares Android Auto call notification support. Browsing templates
+         (<uses name="template" />) are added in the mobile-car-video workstream. -->
+    <uses name="notification" />
+</automotiveApp>

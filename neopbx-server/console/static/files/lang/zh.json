@@ -5802,6 +5802,7 @@
     "ivr_edit": "更改语音导航",
     "ivr_view": "查看语音导航",
     "log_view": "阅读事件日志",
+    "lookup_search": "在查询服务中搜索并添加联系人",
     "meeting_edit": "更改会议设置",
     "meeting_view": "查看会议",
     "metrics_view": "读取服务器指标",

@@ -5802,6 +5802,7 @@
     "ivr_edit": "Change digital receptionists",
     "ivr_view": "See digital receptionists",
     "log_view": "Read the event logs",
+    "lookup_search": "Search lookup providers and add contacts",
     "meeting_edit": "Change meeting settings",
     "meeting_view": "See meetings",
     "metrics_view": "Read the server metrics",
