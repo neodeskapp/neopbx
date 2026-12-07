@@ -564,6 +564,22 @@ func TestAStrangerCannotUseAMessageIDToStopAFax(t *testing.T) {
 	})
 }
 
+func TestAMailWithMoreThanOneSenderIsRefused(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		m := newMailFixture(t, db)
+		m.add(msg{auth: []string{dkimPass}, from: "jana@example.com, mallory@attacker.example.org", atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		m.add(msg{auth: []string{dkimPass}, headers: []string{"From: mallory@attacker.example.org"}, from: "jana@example.com",
+			atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		m.poll()
+		if got := m.outcomes(); len(got) != 2 || got[0] != MailNoSender || got[1] != MailNoSender {
+			t.Fatalf("outcomes %v", got)
+		}
+		if len(m.faxesOut()) != 0 || len(refusals(m.sinkMails())) != 0 {
+			t.Fatal("a mail with two senders was sent or answered")
+		}
+	})
+}
+
 func TestAutomaticMailsAreNeverAnswered(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		m := newMailFixture(t, db)
