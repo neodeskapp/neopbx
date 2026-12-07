@@ -150,7 +150,7 @@ test('TURN over TLS: the ways to reach the relay and its TLS address save and st
 			await expect(page.getByText('Choose at least one way.')).toBeVisible();
 			await ways.getByRole('checkbox', { name: 'TLS (turns:)' }).check();
 			await ways.getByRole('checkbox', { name: 'UDP' }).check();
-			await page.getByRole('textbox', { name: 'TURN server' }).fill('turn.example.net:3478');
+			await page.getByRole('textbox', { name: 'TURN server', exact: true }).fill('turn.example.net:3478');
 			await page
 				.getByRole('textbox', { name: 'TLS address of the TURN server' })
 				.fill('turn.example.net:443');

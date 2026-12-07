@@ -435,3 +435,24 @@ export async function browserHeardKeys(page: Page, callId: string, keys: string)
 		)
 		.toContain(keys);
 }
+
+/**
+ * Screenshots for pull requests and docs: the page at 390, 768 and 1440 px,
+ * light and dark, into CALLS_SHOTS (the harness's -calls.shots). Without
+ * it nothing is taken.
+ */
+export async function shot(page: Page, name: string): Promise<void> {
+	const dir = process.env.CALLS_SHOTS;
+	if (!dir) return;
+	const size = page.viewportSize();
+	for (const theme of ['light', 'dark'] as const) {
+		await page.emulateMedia({ colorScheme: theme });
+		for (const width of [390, 768, 1440]) {
+			await page.setViewportSize({ width, height: 900 });
+			await page.waitForTimeout(150);
+			await page.screenshot({ path: `${dir}/${name}-${width}-${theme}.png` });
+		}
+	}
+	await page.emulateMedia({ colorScheme: null });
+	if (size) await page.setViewportSize(size);
+}

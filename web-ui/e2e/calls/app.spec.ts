@@ -9,6 +9,7 @@ import {
 	logConsole,
 	newestCallId,
 	phone,
+	shot,
 	signIn,
 	waitIdle,
 	type PhoneCall
@@ -220,13 +221,23 @@ test('the call screen shows how good the connection is, and how long a call has 
 	const quality = page.getByTestId('call-quality');
 	await expect(quality).toHaveAttribute('data-level', 'good', { timeout: 15_000 });
 	await expect(quality).toHaveText('Good connection');
+	await shot(page, 'phone-call-good');
 
-	expect(await cutSockets(6)).toBe(1);
+	// The far end's audio drops in bursts: the connection turns poor
+	await far.do('loss-start');
+	await expect(quality).toHaveAttribute('data-level', 'poor', { timeout: 15_000 });
+	await expect(quality).toHaveText('Poor connection: high packet loss');
+	await shot(page, 'phone-call-poor');
+	await far.do('loss-stop');
+	await expect(quality).toHaveAttribute('data-level', 'good', { timeout: 15_000 });
+
+	expect(await cutSockets(8)).toBe(1);
 	const recovering = page.getByTestId('call-recovering');
 	await expect(recovering).toHaveText(/^Trying again for 0:0\d$/);
 	await expect(page.getByText('Reconnecting', { exact: true }).first()).toBeVisible();
 	await expect(quality).toHaveCount(0);
 	await expectNoAxeViolations(page);
+	await shot(page, 'phone-call-recovering');
 
 	await expect(recovering).toHaveCount(0, { timeout: 20_000 });
 	await expectCallState(page, id, 'active');

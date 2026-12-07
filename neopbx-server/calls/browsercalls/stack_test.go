@@ -57,6 +57,10 @@ import (
 var (
 	grepFlag   = flag.String("calls.grep", "", "run only the browser call specs whose title matches")
 	repeatFlag = flag.Int("calls.repeat", 0, "run each browser call spec this many times")
+	// -calls.shots names a folder of the host where specs that take
+	// screenshots for pull requests and docs (shot() in harness.ts) save
+	// them; without it they take none.
+	shotsFlag = flag.String("calls.shots", "", "a folder of the host where the specs save their screenshots")
 )
 
 // webUI is the web app's folder, which the test container sees read-only:
@@ -356,6 +360,11 @@ func runPlaywright(t *testing.T, sb *sandbox.Sandbox, ui, network string, env ma
 	for k, v := range env {
 		vars = append(vars, k+"="+v)
 	}
+	binds := []string{ui + ":" + ui + ":ro"}
+	if *shotsFlag != "" {
+		binds = append(binds, *shotsFlag+":/tmp/calls-shots")
+		vars = append(vars, "CALLS_SHOTS=/tmp/calls-shots")
+	}
 	args := []string{"node_modules/@playwright/test/cli.js", "test", "--config", "e2e/calls/playwright.config.ts", "--pass-with-no-tests"}
 	for _, p := range projects {
 		args = append(args, "--project", p)
@@ -377,7 +386,7 @@ func runPlaywright(t *testing.T, sb *sandbox.Sandbox, ui, network string, env ma
 		WorkingDir: ui,
 		Labels:     map[string]string{sandbox.LabelRun: sb.Run, "io.neopbx.sandbox.role": "chromium"},
 		Network:    network,
-		Binds:      []string{ui + ":" + ui + ":ro"},
+		Binds:      binds,
 		// /tmp stays the container's own layer, so the tone file uploaded
 		// before the start is there; Chromium needs a larger /dev/shm.
 		Tmpfs: map[string]string{"/dev/shm": "rw,size=512m"},
