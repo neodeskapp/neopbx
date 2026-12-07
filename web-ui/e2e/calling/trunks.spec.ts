@@ -23,6 +23,9 @@ import {
 } from './actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+// One after the other: the Trunks page asks for the status of every trunk
+// it lists, and a test running beside it could delete one in between (#578)
+test.describe.configure({ mode: 'default' });
 
 test.describe('Trunks', () => {
 	test('lists the trunks with their state, and axe finds nothing', async ({ page }) => {
