@@ -7655,9 +7655,11 @@
         "subject": "Dein Fax an {to} konnte nicht gesendet werden"
       },
       "fax_footer": "Gesendet vom Faxserver deiner NeoPBX.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "Für ein Fax schreibst du an {address}, mit der Faxnummer statt <number>, und hängst das Dokument als PDF oder Bild an.",
         "how_subject": "Für ein Fax schreibst du an {address}, mit der Faxnummer als Betreff, und hängst das Dokument als PDF oder Bild an.",
+        "lead": "Deine Mail an das Faxpostfach wurde nicht als Fax gesendet.",
+        "lead_named": "Deine Mail „{subject}“ wurde nicht als Fax gesendet.",
         "reason": {
           "corrupt": "Ein Anhang konnte nicht gelesen werden.",
           "no_document": "Die Mail enthält nichts zum Senden. Häng ein PDF oder ein Bild an.",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "Deine Adresse gehört zu keinem Konto dieser Telefonanlage.",
           "unsupported": "Ein Anhang ist weder ein PDF noch ein Bild, das der Faxserver lesen kann."
         },
-        "refused_lead": "Deine Mail an das Faxpostfach wurde nicht als Fax gesendet.",
-        "refused_lead_subject": "Deine Mail „{subject}“ wurde nicht als Fax gesendet.",
-        "refused_subject": "Deine Mail wurde nicht als Fax gesendet"
+        "subject": "Deine Mail wurde nicht als Fax gesendet"
       },
       "fax_received": {
         "attached": "Das Fax hängt als PDF an.",

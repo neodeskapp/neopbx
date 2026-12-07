@@ -7656,9 +7656,11 @@
         "subject": "Faxul tău către {to} nu a putut fi trimis"
       },
       "fax_footer": "Trimis de serverul de fax al NeoPBX-ului tău.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "Ca să trimiți un fax, scrie la {address} cu numărul de fax în locul lui <number> și atașează documentul ca PDF sau imagine.",
         "how_subject": "Ca să trimiți un fax, scrie la {address} cu numărul de fax ca subiect și atașează documentul ca PDF sau imagine.",
+        "lead": "E-mailul tău către căsuța de fax nu a fost trimis ca fax.",
+        "lead_named": "E-mailul tău „{subject}” nu a fost trimis ca fax.",
         "reason": {
           "corrupt": "Un atașament nu a putut fi citit.",
           "no_document": "E-mailul nu are nimic de trimis. Atașează un PDF sau o imagine.",
@@ -7671,9 +7673,7 @@
           "unknown_sender": "Adresa ta nu aparține niciunui cont al acestei centrale telefonice.",
           "unsupported": "Un atașament nu este nici PDF, nici o imagine pe care serverul de fax o poate citi."
         },
-        "refused_lead": "E-mailul tău către căsuța de fax nu a fost trimis ca fax.",
-        "refused_lead_subject": "E-mailul tău „{subject}” nu a fost trimis ca fax.",
-        "refused_subject": "E-mailul tău nu a fost trimis ca fax"
+        "subject": "E-mailul tău nu a fost trimis ca fax"
       },
       "fax_received": {
         "attached": "Faxul este atașat ca PDF.",

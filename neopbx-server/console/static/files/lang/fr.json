@@ -7655,9 +7655,11 @@
         "subject": "Votre fax à {to} n'a pas pu être envoyé"
       },
       "fax_footer": "Envoyé par le serveur de fax de votre NeoPBX.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "Pour envoyer un fax, écrivez à {address} avec le numéro de fax à la place de <number> et joignez le document en PDF ou en image.",
         "how_subject": "Pour envoyer un fax, écrivez à {address} avec le numéro de fax comme objet et joignez le document en PDF ou en image.",
+        "lead": "Votre mail à la boîte de fax n'a pas été envoyé comme fax.",
+        "lead_named": "Votre mail « {subject} » n'a pas été envoyé comme fax.",
         "reason": {
           "corrupt": "Une pièce jointe n'a pas pu être lue.",
           "no_document": "Le mail n'a rien à envoyer. Joignez un PDF ou une image.",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "Votre adresse n'appartient à aucun compte de ce système téléphonique.",
           "unsupported": "Une pièce jointe n'est ni un PDF ni une image que le serveur de fax sait lire."
         },
-        "refused_lead": "Votre mail à la boîte de fax n'a pas été envoyé comme fax.",
-        "refused_lead_subject": "Votre mail « {subject} » n'a pas été envoyé comme fax.",
-        "refused_subject": "Votre mail n'a pas été envoyé comme fax"
+        "subject": "Votre mail n'a pas été envoyé comme fax"
       },
       "fax_received": {
         "attached": "Le fax est joint en PDF.",

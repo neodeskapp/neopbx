@@ -7655,9 +7655,11 @@
         "subject": "Your fax to {to} could not be sent"
       },
       "fax_footer": "Sent by the fax server of your NeoPBX.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "To send a fax, write to {address} with the fax number in place of <number> and attach the document as a PDF or an image.",
         "how_subject": "To send a fax, write to {address} with the fax number as the subject and attach the document as a PDF or an image.",
+        "lead": "Your mail to the fax mailbox was not sent as a fax.",
+        "lead_named": "Your mail \"{subject}\" was not sent as a fax.",
         "reason": {
           "corrupt": "An attachment could not be read.",
           "no_document": "The mail has nothing to send. Attach a PDF or an image.",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "Your address does not belong to an account of this phone system.",
           "unsupported": "An attachment is neither a PDF nor an image the fax server reads."
         },
-        "refused_lead": "Your mail to the fax mailbox was not sent as a fax.",
-        "refused_lead_subject": "Your mail \"{subject}\" was not sent as a fax.",
-        "refused_subject": "Your mail was not sent as a fax"
+        "subject": "Your mail was not sent as a fax"
       },
       "fax_received": {
         "attached": "The fax is attached as a PDF.",

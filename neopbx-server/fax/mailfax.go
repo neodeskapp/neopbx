@@ -44,7 +44,7 @@ type Checker interface {
 }
 
 // The outcomes of a mail: "queued", or why it was refused. The refusals
-// that may be answered have the text server.mail.fax_mail.reason.<code>
+// that may be answered have the text server.mail.fax_mail_refused.reason.<code>
 // or fax.error.<code>.
 const (
 	MailQueued        = "queued"
@@ -777,21 +777,21 @@ func MailReasonKey(code string) string {
 	switch code {
 	case MailUnknownSender, MailNotAllowed, MailTooMany, MailTooLarge, MailNumberMissing, MailNoDocument, MailUnsupported,
 		MailTooManyPages, MailCorrupt, MailPDFOff:
-		return "server.mail.fax_mail.reason." + code
+		return "server.mail.fax_mail_refused.reason." + code
 	}
 	return ErrorKey(code)
 }
 
 func (s *Service) refusalMail(set MailSettings, t taken) (mail.Mail, error) {
 	lang := s.language(t.account.language)
-	subject := s.t(lang, "server.mail.fax_mail.refused_subject", nil)
-	lead := s.t(lang, "server.mail.fax_mail.refused_lead", nil)
+	subject := s.t(lang, "server.mail.fax_mail_refused.subject", nil)
+	lead := s.t(lang, "server.mail.fax_mail_refused.lead", nil)
 	if t.subject != "" {
-		lead = s.t(lang, "server.mail.fax_mail.refused_lead_subject", i18n.Vars{"subject": cleanLine(t.subject, 120)})
+		lead = s.t(lang, "server.mail.fax_mail_refused.lead_named", i18n.Vars{"subject": cleanLine(t.subject, 120)})
 	}
-	how := s.t(lang, "server.mail.fax_mail.how_address", i18n.Vars{"address": PersonalAddress(set, "")})
+	how := s.t(lang, "server.mail.fax_mail_refused.how_address", i18n.Vars{"address": PersonalAddress(set, "")})
 	if set.NumberIn == NumberInSubject {
-		how = s.t(lang, "server.mail.fax_mail.how_subject", i18n.Vars{"address": PersonalAddress(set, "")})
+		how = s.t(lang, "server.mail.fax_mail_refused.how_subject", i18n.Vars{"address": PersonalAddress(set, "")})
 	}
 	reason := s.t(lang, MailReasonKey(t.outcome), nil)
 	c := brandmail.Content{Lang: lang, RTL: rtl(lang), Heading: subject, Paragraphs: []string{lead, reason, how}, Preheader: reason,

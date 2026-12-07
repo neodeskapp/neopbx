@@ -351,11 +351,11 @@ func TestRefusedMailsAreAnsweredWithTheReason(t *testing.T) {
 		outcome string
 		reason  string
 	}{
-		{name: "unknown sender", outcome: MailUnknownSender, reason: "server.mail.fax_mail.reason.unknown_sender",
+		{name: "unknown sender", outcome: MailUnknownSender, reason: "server.mail.fax_mail_refused.reason.unknown_sender",
 			mail: func(m *mailFixture) msg {
 				return msg{from: "ole@example.com", auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)}}}
 			}},
-		{name: "sender without a fax box", outcome: MailNotAllowed, reason: "server.mail.fax_mail.reason.not_allowed",
+		{name: "sender without a fax box", outcome: MailNotAllowed, reason: "server.mail.fax_mail_refused.reason.not_allowed",
 			setup: func(m *mailFixture) {
 				ole := m.account("ole", "ole@example.com", m.sales)
 				m.extension("301", m.sales, ole)
@@ -363,7 +363,7 @@ func TestRefusedMailsAreAnsweredWithTheReason(t *testing.T) {
 			mail: func(m *mailFixture) msg {
 				return msg{from: "ole@example.com", auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)}}}
 			}},
-		{name: "sender without an extension", outcome: MailNotAllowed, reason: "server.mail.fax_mail.reason.not_allowed",
+		{name: "sender without an extension", outcome: MailNotAllowed, reason: "server.mail.fax_mail_refused.reason.not_allowed",
 			setup: func(m *mailFixture) {
 				_ = m.account("ole", "ole@example.com", m.main) // reads the department's box, has no extension
 				m.box2(KindDepartment)
@@ -387,7 +387,7 @@ func TestRefusedMailsAreAnsweredWithTheReason(t *testing.T) {
 			mail: func(m *mailFixture) msg {
 				return msg{to: "fax+03023125999@fax.example.com", auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)}}}
 			}},
-		{name: "too many pages", outcome: MailTooManyPages, reason: "server.mail.fax_mail.reason.too_many_pages",
+		{name: "too many pages", outcome: MailTooManyPages, reason: "server.mail.fax_mail_refused.reason.too_many_pages",
 			setup: func(m *mailFixture) {
 				set := DefaultSettings()
 				set.MaxPages = 3
@@ -400,19 +400,19 @@ func TestRefusedMailsAreAnsweredWithTheReason(t *testing.T) {
 				// Two files of two pages each: four together.
 				return msg{auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(2)}, {"b.pdf", "application/pdf", fakePDFData(2)}}}
 			}},
-		{name: "attachment that is no PDF or image", outcome: MailUnsupported, reason: "server.mail.fax_mail.reason.unsupported",
+		{name: "attachment that is no PDF or image", outcome: MailUnsupported, reason: "server.mail.fax_mail_refused.reason.unsupported",
 			mail: func(m *mailFixture) msg {
 				return msg{auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)},
 					{"offer.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", []byte("PK\x03\x04 not a fax")}}}
 			}},
-		{name: "no number", outcome: MailNumberMissing, reason: "server.mail.fax_mail.reason.number_missing",
+		{name: "no number", outcome: MailNumberMissing, reason: "server.mail.fax_mail_refused.reason.number_missing",
 			mail: func(m *mailFixture) msg {
 				return msg{to: "fax@fax.example.com", auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)}}}
 			}},
-		{name: "nothing to send", outcome: MailNoDocument, reason: "server.mail.fax_mail.reason.no_document",
+		{name: "nothing to send", outcome: MailNoDocument, reason: "server.mail.fax_mail_refused.reason.no_document",
 			setup: func(m *mailFixture) { m.set.Cover = false; m.save() },
 			mail:  func(m *mailFixture) msg { return msg{auth: []string{dkimPass}, text: "only text"} }},
-		{name: "too large", outcome: MailTooLarge, reason: "server.mail.fax_mail.reason.too_large",
+		{name: "too large", outcome: MailTooLarge, reason: "server.mail.fax_mail_refused.reason.too_large",
 			setup: func(m *mailFixture) {
 				set := DefaultSettings()
 				set.MaxUploadBytes = 1_000_000

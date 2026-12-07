@@ -7655,9 +7655,11 @@
         "subject": "Je fax aan {to} kon niet worden verstuurd"
       },
       "fax_footer": "Verstuurd door de faxserver van je NeoPBX.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "Schrijf voor een fax naar {address} met het faxnummer in plaats van <number> en voeg het document toe als pdf of afbeelding.",
         "how_subject": "Schrijf voor een fax naar {address} met het faxnummer als onderwerp en voeg het document toe als pdf of afbeelding.",
+        "lead": "Je mail aan de faxmailbox is niet als fax verstuurd.",
+        "lead_named": "Je mail '{subject}' is niet als fax verstuurd.",
         "reason": {
           "corrupt": "Een bijlage kon niet worden gelezen.",
           "no_document": "De mail heeft niets om te versturen. Voeg een pdf of afbeelding toe.",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "Je adres hoort bij geen account van deze telefooncentrale.",
           "unsupported": "Een bijlage is geen pdf en geen afbeelding die de faxserver kan lezen."
         },
-        "refused_lead": "Je mail aan de faxmailbox is niet als fax verstuurd.",
-        "refused_lead_subject": "Je mail '{subject}' is niet als fax verstuurd.",
-        "refused_subject": "Je mail is niet als fax verstuurd"
+        "subject": "Je mail is niet als fax verstuurd"
       },
       "fax_received": {
         "attached": "De fax zit als pdf in de bijlage.",

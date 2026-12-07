@@ -7655,9 +7655,11 @@
         "subject": "Din fax til {to} kunne ikke sendes"
       },
       "fax_footer": "Sendt af faxserveren i din NeoPBX.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "Skriv til {address} for at sende en fax, med faxnummeret i stedet for <number>, og vedhæft dokumentet som PDF eller billede.",
         "how_subject": "Skriv til {address} for at sende en fax, med faxnummeret som emne, og vedhæft dokumentet som PDF eller billede.",
+        "lead": "Din mail til faxpostkassen blev ikke sendt som fax.",
+        "lead_named": "Din mail \"{subject}\" blev ikke sendt som fax.",
         "reason": {
           "corrupt": "En vedhæftning kunne ikke læses.",
           "no_document": "Mailen har intet at sende. Vedhæft en PDF eller et billede.",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "Din adresse hører ikke til en konto i dette telefonsystem.",
           "unsupported": "En vedhæftning er hverken en PDF eller et billede, som faxserveren kan læse."
         },
-        "refused_lead": "Din mail til faxpostkassen blev ikke sendt som fax.",
-        "refused_lead_subject": "Din mail \"{subject}\" blev ikke sendt som fax.",
-        "refused_subject": "Din mail blev ikke sendt som fax"
+        "subject": "Din mail blev ikke sendt som fax"
       },
       "fax_received": {
         "attached": "Faxen er vedhæftet som pdf.",

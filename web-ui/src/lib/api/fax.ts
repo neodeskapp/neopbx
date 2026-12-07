@@ -295,7 +295,7 @@ export function saveFaxMail(body: FaxMailChange): Promise<FaxMailSettings> {
 
 /** Signs in to the stored mailbox; a refusal throws with its code */
 export function checkFaxMailbox(): Promise<unknown> {
-	return api(wrapped(MailboxChecked), '/api/fax/mail-to-fax/check', { method: 'POST', body: {} });
+	return api(wrapped(MailboxChecked), '/api/fax/mail-to-fax/check', { method: 'POST' });
 }
 
 export function getMyFaxMail(signal?: AbortSignal): Promise<FaxMailMe> {
@@ -303,5 +303,5 @@ export function getMyFaxMail(signal?: AbortSignal): Promise<FaxMailMe> {
 }
 
 export function renewMyFaxMailSecret(): Promise<FaxMailMe> {
-	return api(wrapped(FaxMailMe), '/api/fax/mail-to-fax/me/secret', { method: 'POST', body: {} });
+	return api(wrapped(FaxMailMe), '/api/fax/mail-to-fax/me/secret', { method: 'POST' });
 }

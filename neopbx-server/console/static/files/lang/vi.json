@@ -7655,9 +7655,11 @@
         "subject": "Không gửi được fax của bạn tới {to}"
       },
       "fax_footer": "Được gửi bởi máy chủ fax của NeoPBX của bạn.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "Để gửi fax, hãy viết tới {address} với số fax thay cho <number> và đính kèm tài liệu dạng PDF hoặc hình ảnh.",
         "how_subject": "Để gửi fax, hãy viết tới {address} với số fax làm tiêu đề và đính kèm tài liệu dạng PDF hoặc hình ảnh.",
+        "lead": "Email bạn gửi tới hộp thư fax chưa được gửi dưới dạng fax.",
+        "lead_named": "Email \"{subject}\" của bạn chưa được gửi dưới dạng fax.",
         "reason": {
           "corrupt": "Không đọc được một tệp đính kèm.",
           "no_document": "Email không có gì để gửi. Hãy đính kèm PDF hoặc hình ảnh.",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "Địa chỉ của bạn không thuộc tài khoản nào của hệ thống điện thoại này.",
           "unsupported": "Một tệp đính kèm không phải PDF cũng không phải hình ảnh mà máy chủ fax đọc được."
         },
-        "refused_lead": "Email bạn gửi tới hộp thư fax chưa được gửi dưới dạng fax.",
-        "refused_lead_subject": "Email \"{subject}\" của bạn chưa được gửi dưới dạng fax.",
-        "refused_subject": "Email của bạn chưa được gửi dưới dạng fax"
+        "subject": "Email của bạn chưa được gửi dưới dạng fax"
       },
       "fax_received": {
         "attached": "Bản fax được đính kèm dạng PDF.",

@@ -7655,9 +7655,11 @@
         "subject": "Ditt fax till {to} kunde inte skickas"
       },
       "fax_footer": "Skickat av faxservern i din NeoPBX.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "Skicka ett fax genom att skriva till {address} med faxnumret i stället för <number> och bifoga dokumentet som PDF eller bild.",
         "how_subject": "Skicka ett fax genom att skriva till {address} med faxnumret som ämne och bifoga dokumentet som PDF eller bild.",
+        "lead": "Ditt mejl till faxbrevlådan skickades inte som fax.",
+        "lead_named": "Ditt mejl \"{subject}\" skickades inte som fax.",
         "reason": {
           "corrupt": "En bilaga kunde inte läsas.",
           "no_document": "Mejlet har inget att skicka. Bifoga en PDF eller en bild.",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "Din adress hör inte till något konto i det här telefonsystemet.",
           "unsupported": "En bilaga är varken en PDF eller en bild som faxservern kan läsa."
         },
-        "refused_lead": "Ditt mejl till faxbrevlådan skickades inte som fax.",
-        "refused_lead_subject": "Ditt mejl \"{subject}\" skickades inte som fax.",
-        "refused_subject": "Ditt mejl skickades inte som fax"
+        "subject": "Ditt mejl skickades inte som fax"
       },
       "fax_received": {
         "attached": "Faxet är bifogat som pdf.",

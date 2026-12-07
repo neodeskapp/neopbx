@@ -7655,9 +7655,11 @@
         "subject": "{to}(으)로 팩스를 보내지 못했습니다"
       },
       "fax_footer": "NeoPBX 팩스 서버에서 보냈습니다.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "팩스를 보내려면 <number> 자리에 팩스 번호를 넣어 {address}로 메일을 쓰고 문서를 PDF나 이미지로 첨부하세요.",
         "how_subject": "팩스를 보내려면 제목에 팩스 번호를 넣어 {address}로 메일을 쓰고 문서를 PDF나 이미지로 첨부하세요.",
+        "lead": "팩스 메일함으로 보낸 메일이 팩스로 전송되지 않았습니다.",
+        "lead_named": "\"{subject}\" 메일이 팩스로 전송되지 않았습니다.",
         "reason": {
           "corrupt": "첨부 파일을 읽을 수 없습니다.",
           "no_document": "메일에 보낼 내용이 없습니다. PDF나 이미지를 첨부하세요.",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "주소가 이 전화 시스템의 어떤 계정에도 속하지 않습니다.",
           "unsupported": "첨부 파일 중 PDF도 아니고 팩스 서버가 읽을 수 있는 이미지도 아닌 것이 있습니다."
         },
-        "refused_lead": "팩스 메일함으로 보낸 메일이 팩스로 전송되지 않았습니다.",
-        "refused_lead_subject": "\"{subject}\" 메일이 팩스로 전송되지 않았습니다.",
-        "refused_subject": "메일이 팩스로 전송되지 않았습니다"
+        "subject": "메일이 팩스로 전송되지 않았습니다"
       },
       "fax_received": {
         "attached": "팩스가 PDF로 첨부되어 있습니다.",

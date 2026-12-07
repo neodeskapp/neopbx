@@ -7655,9 +7655,11 @@
         "subject": "你发往 {to} 的传真未能发送"
       },
       "fax_footer": "由你的 NeoPBX 传真服务器发送。",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "要发送传真，请写信到 {address}，把 <number> 换成传真号码，并以 PDF 或图片附上文档。",
         "how_subject": "要发送传真，请写信到 {address}，以传真号码作为主题，并以 PDF 或图片附上文档。",
+        "lead": "你发送到传真邮箱的邮件未作为传真发送。",
+        "lead_named": "你的邮件“{subject}”未作为传真发送。",
         "reason": {
           "corrupt": "无法读取某个附件。",
           "no_document": "邮件中没有可发送的内容。请附上 PDF 或图片。",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "你的地址不属于此电话系统的任何账户。",
           "unsupported": "某个附件既不是 PDF，也不是传真服务器能读取的图片。"
         },
-        "refused_lead": "你发送到传真邮箱的邮件未作为传真发送。",
-        "refused_lead_subject": "你的邮件“{subject}”未作为传真发送。",
-        "refused_subject": "你的邮件未作为传真发送"
+        "subject": "你的邮件未作为传真发送"
       },
       "fax_received": {
         "attached": "传真以 PDF 附件形式附上。",

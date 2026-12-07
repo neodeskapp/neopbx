@@ -7655,9 +7655,11 @@
         "subject": "Faksiasi numeroon {to} ei voitu lähettää"
       },
       "fax_footer": "Lähettänyt NeoPBX:si faksipalvelin.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "Lähetä faksi kirjoittamalla osoitteeseen {address} niin, että faksinumero on kohdan <number> paikalla, ja liitä asiakirja PDF:nä tai kuvana.",
         "how_subject": "Lähetä faksi kirjoittamalla osoitteeseen {address} niin, että faksinumero on aiheena, ja liitä asiakirja PDF:nä tai kuvana.",
+        "lead": "Faksipostilaatikkoon lähettämääsi sähköpostia ei lähetetty faksina.",
+        "lead_named": "Sähköpostiasi \"{subject}\" ei lähetetty faksina.",
         "reason": {
           "corrupt": "Liitettä ei voitu lukea.",
           "no_document": "Sähköpostissa ei ole mitään lähetettävää. Liitä PDF tai kuva.",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "Osoitteesi ei kuulu mihinkään tämän puhelinjärjestelmän tiliin.",
           "unsupported": "Liite ei ole PDF eikä kuva, jota faksipalvelin osaa lukea."
         },
-        "refused_lead": "Faksipostilaatikkoon lähettämääsi sähköpostia ei lähetetty faksina.",
-        "refused_lead_subject": "Sähköpostiasi \"{subject}\" ei lähetetty faksina.",
-        "refused_subject": "Sähköpostiasi ei lähetetty faksina"
+        "subject": "Sähköpostiasi ei lähetetty faksina"
       },
       "fax_received": {
         "attached": "Faksi on liitteenä PDF-tiedostona.",

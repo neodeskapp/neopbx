@@ -7655,9 +7655,11 @@
         "subject": "{to} numarasına faksın gönderilemedi"
       },
       "fax_footer": "NeoPBX'inin faks sunucusu tarafından gönderildi.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "Faks göndermek için {address} adresine, <number> yerine faks numarasıyla yaz ve belgeyi PDF ya da görsel olarak ekle.",
         "how_subject": "Faks göndermek için {address} adresine, konu olarak faks numarasıyla yaz ve belgeyi PDF ya da görsel olarak ekle.",
+        "lead": "Faks posta kutusuna gönderdiğin e-posta faks olarak gönderilmedi.",
+        "lead_named": "\"{subject}\" konulu e-postan faks olarak gönderilmedi.",
         "reason": {
           "corrupt": "Bir ek okunamadı.",
           "no_document": "E-postada gönderilecek bir şey yok. Bir PDF ya da görsel ekle.",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "Adresin bu telefon sistemindeki hiçbir hesaba ait değil.",
           "unsupported": "Bir ek ne PDF ne de faks sunucusunun okuyabildiği bir görsel."
         },
-        "refused_lead": "Faks posta kutusuna gönderdiğin e-posta faks olarak gönderilmedi.",
-        "refused_lead_subject": "\"{subject}\" konulu e-postan faks olarak gönderilmedi.",
-        "refused_subject": "E-postan faks olarak gönderilmedi"
+        "subject": "E-postan faks olarak gönderilmedi"
       },
       "fax_received": {
         "attached": "Faks PDF olarak ekte.",

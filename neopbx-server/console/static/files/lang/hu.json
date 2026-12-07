@@ -7655,9 +7655,11 @@
         "subject": "A faxodat nem sikerült elküldeni ide: {to}"
       },
       "fax_footer": "A NeoPBX-ed faxszervere küldte.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "Fax küldéséhez írj a(z) {address} címre úgy, hogy a <number> helyén a faxszám áll, és csatold a dokumentumot PDF-ként vagy képként.",
         "how_subject": "Fax küldéséhez írj a(z) {address} címre a faxszámmal a tárgyban, és csatold a dokumentumot PDF-ként vagy képként.",
+        "lead": "A faxpostafióknak küldött leveled nem ment el faxként.",
+        "lead_named": "A(z) „{subject}” leveled nem ment el faxként.",
         "reason": {
           "corrupt": "Egy mellékletet nem sikerült beolvasni.",
           "no_document": "A levélben nincs mit elküldeni. Csatolj egy PDF-et vagy képet.",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "A címed nem tartozik a telefonrendszer egyik fiókjához sem.",
           "unsupported": "Egy melléklet se nem PDF, se nem olyan kép, amelyet a faxszerver olvasni tud."
         },
-        "refused_lead": "A faxpostafióknak küldött leveled nem ment el faxként.",
-        "refused_lead_subject": "A(z) „{subject}” leveled nem ment el faxként.",
-        "refused_subject": "A leveled nem ment el faxként"
+        "subject": "A leveled nem ment el faxként"
       },
       "fax_received": {
         "attached": "A fax PDF-mellékletként van csatolva.",

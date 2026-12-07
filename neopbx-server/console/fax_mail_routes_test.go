@@ -13,8 +13,8 @@ import (
 // Every text of mail to fax is in every language: the refusals of the
 // routes, and the answer to a refused mail with each reason.
 func TestEveryMailToFaxTextIsInEveryLanguage(t *testing.T) {
-	keys := []string{"server.mail.fax_mail.refused_subject", "server.mail.fax_mail.refused_lead", "server.mail.fax_mail.refused_lead_subject",
-		"server.mail.fax_mail.how_address", "server.mail.fax_mail.how_subject"}
+	keys := []string{"server.mail.fax_mail_refused.subject", "server.mail.fax_mail_refused.lead", "server.mail.fax_mail_refused.lead_named",
+		"server.mail.fax_mail_refused.how_address", "server.mail.fax_mail_refused.how_subject"}
 	for _, p := range fax.MailErrors {
 		keys = append(keys, "api_errors."+p.Code)
 	}

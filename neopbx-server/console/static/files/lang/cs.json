@@ -7656,9 +7656,11 @@
         "subject": "Tvůj fax na {to} se nepodařilo odeslat"
       },
       "fax_footer": "Odesláno faxovým serverem tvé NeoPBX.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "Fax odešlete tak, že napíšete na {address} s faxovým číslem místo <number> a přiložíte dokument jako PDF nebo obrázek.",
         "how_subject": "Fax odešlete tak, že napíšete na {address} s faxovým číslem jako předmětem a přiložíte dokument jako PDF nebo obrázek.",
+        "lead": "Váš e-mail do faxové schránky nebyl odeslán jako fax.",
+        "lead_named": "Váš e-mail „{subject}“ nebyl odeslán jako fax.",
         "reason": {
           "corrupt": "Přílohu se nepodařilo přečíst.",
           "no_document": "E-mail neobsahuje nic k odeslání. Přiložte PDF nebo obrázek.",
@@ -7671,9 +7673,7 @@
           "unknown_sender": "Vaše adresa nepatří k žádnému účtu této telefonní ústředny.",
           "unsupported": "Příloha není PDF ani obrázek, který faxový server umí přečíst."
         },
-        "refused_lead": "Váš e-mail do faxové schránky nebyl odeslán jako fax.",
-        "refused_lead_subject": "Váš e-mail „{subject}“ nebyl odeslán jako fax.",
-        "refused_subject": "Váš e-mail nebyl odeslán jako fax"
+        "subject": "Váš e-mail nebyl odeslán jako fax"
       },
       "fax_received": {
         "attached": "Fax je přiložen jako PDF.",

@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/live-chat/blocks",
+ "id": "GET /api/fax/mail-to-fax",
  "request": {
-  "method": "HEAD",
-  "path": "/api/live-chat/blocks"
+  "method": "GET",
+  "path": "/api/fax/mail-to-fax"
  },
  "answers": [
   {
@@ -27,13 +27,20 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist"
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -53,13 +60,16 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission server.config.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
@@ -81,7 +91,29 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "address": "",
+      "authserv_id": "",
+      "cover": true,
+      "delete": true,
+      "enabled": false,
+      "folder": "INBOX",
+      "host": "",
+      "last_error": "",
+      "last_poll_at": null,
+      "max_per_hour": 20,
+      "number_in": "address",
+      "password_set": false,
+      "poll_seconds": 60,
+      "port": 993,
+      "secrets": true,
+      "security": "tls",
+      "username": ""
+     },
+     "success": true
+    }
    }
   }
  ]

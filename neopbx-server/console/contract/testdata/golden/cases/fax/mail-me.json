@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/webhooks/{id}",
+ "id": "fax/mail-me",
  "request": {
-  "method": "HEAD",
-  "path": "/api/webhooks/999999999"
+  "method": "GET",
+  "path": "/api/fax/mail-to-fax/me"
  },
  "answers": [
   {
@@ -26,8 +26,16 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.personal_address"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -35,9 +43,10 @@
     "user",
     "receptionist",
     "group_admin",
-    "manager"
+    "manager",
+    "owner"
    ],
-   "status": 403,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -54,16 +63,30 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.personal_address"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "address": "",
+      "box_name": "",
+      "can_send": false,
+      "enabled": false,
+      "fax_number": "",
+      "number_in": "address",
+      "personal_address": "<volatile>"
+     },
+     "success": true
+    }
    }
   },
   {
    "roles": [
-    "system_admin",
-    "owner"
+    "system_admin"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -80,8 +103,23 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.personal_address"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "address": "fax@example.com",
+      "box_name": "Office fax",
+      "can_send": true,
+      "enabled": true,
+      "fax_number": "+493023125009",
+      "number_in": "address",
+      "personal_address": "<volatile>"
+     },
+     "success": true
+    }
    }
   }
  ]

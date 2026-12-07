@@ -7655,9 +7655,11 @@
         "subject": "Faksmu ke {to} tidak dapat dikirim"
       },
       "fax_footer": "Dikirim oleh server faks NeoPBX-mu.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "Untuk mengirim faks, tulis ke {address} dengan nomor faks menggantikan <number> dan lampirkan dokumen sebagai PDF atau gambar.",
         "how_subject": "Untuk mengirim faks, tulis ke {address} dengan nomor faks sebagai subjek dan lampirkan dokumen sebagai PDF atau gambar.",
+        "lead": "Email Anda ke kotak surat faks tidak dikirim sebagai faks.",
+        "lead_named": "Email Anda \"{subject}\" tidak dikirim sebagai faks.",
         "reason": {
           "corrupt": "Ada lampiran yang tidak dapat dibaca.",
           "no_document": "Email tidak berisi apa pun untuk dikirim. Lampirkan PDF atau gambar.",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "Alamat Anda bukan milik akun mana pun di sistem telepon ini.",
           "unsupported": "Ada lampiran yang bukan PDF dan bukan gambar yang dapat dibaca server faks."
         },
-        "refused_lead": "Email Anda ke kotak surat faks tidak dikirim sebagai faks.",
-        "refused_lead_subject": "Email Anda \"{subject}\" tidak dikirim sebagai faks.",
-        "refused_subject": "Email Anda tidak dikirim sebagai faks"
+        "subject": "Email Anda tidak dikirim sebagai faks"
       },
       "fax_received": {
         "attached": "Faks dilampirkan sebagai PDF.",

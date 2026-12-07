@@ -7657,9 +7657,11 @@
         "subject": "Nie udało się wysłać twojego faksu do {to}"
       },
       "fax_footer": "Wysłane przez serwer faksów twojego NeoPBX.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "Aby wysłać faks, napisz na {address} z numerem faksu w miejscu <number> i załącz dokument jako PDF lub obraz.",
         "how_subject": "Aby wysłać faks, napisz na {address} z numerem faksu jako tematem i załącz dokument jako PDF lub obraz.",
+        "lead": "Twój e-mail do skrzynki faksowej nie został wysłany jako faks.",
+        "lead_named": "Twój e-mail „{subject}” nie został wysłany jako faks.",
         "reason": {
           "corrupt": "Nie udało się odczytać załącznika.",
           "no_document": "E-mail nie zawiera nic do wysłania. Załącz PDF lub obraz.",
@@ -7672,9 +7674,7 @@
           "unknown_sender": "Twój adres nie należy do żadnego konta tej centrali.",
           "unsupported": "Załącznik nie jest ani plikiem PDF, ani obrazem, który serwer faksów potrafi odczytać."
         },
-        "refused_lead": "Twój e-mail do skrzynki faksowej nie został wysłany jako faks.",
-        "refused_lead_subject": "Twój e-mail „{subject}” nie został wysłany jako faks.",
-        "refused_subject": "Twój e-mail nie został wysłany jako faks"
+        "subject": "Twój e-mail nie został wysłany jako faks"
       },
       "fax_received": {
         "attached": "Faks jest w załączniku jako PDF.",

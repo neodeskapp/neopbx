@@ -7655,9 +7655,11 @@
         "subject": "Il tuo fax a {to} non è stato inviato"
       },
       "fax_footer": "Inviato dal server fax del tuo NeoPBX.",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "Per inviare un fax, scrivi a {address} con il numero di fax al posto di <number> e allega il documento come PDF o immagine.",
         "how_subject": "Per inviare un fax, scrivi a {address} con il numero di fax come oggetto e allega il documento come PDF o immagine.",
+        "lead": "La tua mail alla casella fax non è stata inviata come fax.",
+        "lead_named": "La tua mail «{subject}» non è stata inviata come fax.",
         "reason": {
           "corrupt": "Non è stato possibile leggere un allegato.",
           "no_document": "La mail non ha nulla da inviare. Allega un PDF o un'immagine.",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "Il tuo indirizzo non appartiene a nessun account di questo centralino.",
           "unsupported": "Un allegato non è né un PDF né un'immagine che il server fax sa leggere."
         },
-        "refused_lead": "La tua mail alla casella fax non è stata inviata come fax.",
-        "refused_lead_subject": "La tua mail «{subject}» non è stata inviata come fax.",
-        "refused_subject": "La tua mail non è stata inviata come fax"
+        "subject": "La tua mail non è stata inviata come fax"
       },
       "fax_received": {
         "attached": "Il fax è allegato come PDF.",

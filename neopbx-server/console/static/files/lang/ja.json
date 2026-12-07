@@ -7655,9 +7655,11 @@
         "subject": "{to} へのファクスを送信できませんでした"
       },
       "fax_footer": "NeoPBX のファクスサーバーから送信されました。",
-      "fax_mail": {
+      "fax_mail_refused": {
         "how_address": "FAXを送るには、<number> の部分をFAX番号にして {address} 宛てに書き、文書をPDFまたは画像で添付してください。",
         "how_subject": "FAXを送るには、件名をFAX番号にして {address} 宛てに書き、文書をPDFまたは画像で添付してください。",
+        "lead": "FAXメールボックスへのメールはFAXとして送信されませんでした。",
+        "lead_named": "メール「{subject}」はFAXとして送信されませんでした。",
         "reason": {
           "corrupt": "添付ファイルを読み取れませんでした。",
           "no_document": "メールに送るものがありません。PDFまたは画像を添付してください。",
@@ -7670,9 +7672,7 @@
           "unknown_sender": "あなたのアドレスは、この電話システムのどのアカウントにも属していません。",
           "unsupported": "添付ファイルに、PDFでもFAXサーバーが読める画像でもないものがあります。"
         },
-        "refused_lead": "FAXメールボックスへのメールはFAXとして送信されませんでした。",
-        "refused_lead_subject": "メール「{subject}」はFAXとして送信されませんでした。",
-        "refused_subject": "メールはFAXとして送信されませんでした"
+        "subject": "メールはFAXとして送信されませんでした"
       },
       "fax_received": {
         "attached": "ファクスを PDF で添付しています。",

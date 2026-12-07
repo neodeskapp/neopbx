@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/prompts/groups",
+ "id": "HEAD /api/ivr-menus/{id}/greetings/{language}/recording",
  "request": {
   "method": "HEAD",
-  "path": "/api/prompts/groups"
+  "path": "/api/ivr-menus/999999999/greetings/999999999/recording"
  },
  "answers": [
   {
@@ -63,7 +63,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
