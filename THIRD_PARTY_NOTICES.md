@@ -148,6 +148,38 @@ of `neopbx-server/numbering`. Built with esbuild (MIT) and TypeScript (Apache-2.
 Vitest (MIT), jsdom (MIT) and Playwright (Apache-2.0), with the type definitions of
 @types/chrome (MIT); none of them ships in the extension.
 
+## Phone app (apps/mobile)
+
+The app is built with the Flutter SDK (BSD-3-Clause, with its engine's notices) and these
+packages from pub.dev, pinned in `apps/mobile/pubspec.yaml` and `pubspec.lock`. The app's
+licence page lists every package's licence text, which Flutter collects at build time.
+
+| Package | Licence | Used for |
+|---|---|---|
+| material_ui, cupertino_ui | BSD-3-Clause | Flutter's Material and Cupertino widgets, which the design's widgets are built on |
+| flutter_riverpod, riverpod, state_notifier | MIT | State and dependency injection |
+| go_router | BSD-3-Clause | Navigation: the tabs and the pages over them |
+| flutter_secure_storage and its platform packages | BSD-3-Clause | The sessions in the iOS keychain and the Android keystore |
+| local_auth and its platform packages | BSD-3-Clause | App lock with fingerprint, face or the device's unlock prompt |
+| shared_preferences and its platform packages | BSD-3-Clause | Settings that are no secret: the phone systems, the theme, the language |
+| intl | BSD-3-Clause | The app's texts in 26 languages (with flutter_localizations from the SDK) |
+| crypto | BSD-3-Clause | SHA-256 for PKCE, SHA-1 for the websocket handshake |
+| just_audio, just_audio_platform_interface, just_audio_web, audio_session, synchronized | MIT | Voicemail and greeting playback, audio session and speed control |
+| record and its platform packages | BSD-3-Clause | Recording voicemail greetings on the phone with microphone level metering |
+| rxdart | Apache-2.0 | Reactive streams used by just_audio and audio_session |
+| material_color_utilities, clock, fake_async | Apache-2.0 | Parts of material_ui and the SDK |
+| uuid, yaml | MIT | Parts of the SDK's tools that come with the packages above |
+| collection, characters, meta, path, path_provider, plugin_platform_interface, platform, async, vector_math, web, win32, ffi, jni, objective_c, xdg_directories and the other parts of the packages above | BSD-3-Clause | Parts of the packages above |
+
+### Phone app fonts and images
+
+| What | Licence | Where |
+|---|---|---|
+| Funnel Display (variable) | SIL Open Font License 1.1 | `apps/mobile/assets/fonts/FunnelDisplay.ttf`, notice `OFL-FunnelDisplay.txt`; from neodeskapp/branding |
+| IBM Plex Sans Regular, Medium and SemiBold | SIL Open Font License 1.1 | `apps/mobile/assets/fonts/IBMPlexSans-*.ttf`, notice `OFL-IBMPlexSans.txt`; from IBM/plex |
+| Material icons | Apache-2.0 | The icon font of the Flutter SDK |
+| The NeoPBX logo and app icon | See [TRADEMARKS.md](TRADEMARKS.md) | `apps/mobile/assets/logo/`, the app icons; unchanged files from neodeskapp/branding |
+
 ## Mobile call engine (apps/mobile/packages/call_engine)
 
 | Package | Licence | Used for |

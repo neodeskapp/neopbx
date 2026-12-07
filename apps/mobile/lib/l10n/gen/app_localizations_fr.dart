@@ -1,0 +1,2614 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for French (`fr`).
+class AppLocalizationsFr extends AppLocalizations {
+  AppLocalizationsFr([String locale = 'fr']) : super(locale);
+
+  @override
+  String get addAddress => 'Adresse';
+
+  @override
+  String get addChecking => 'Vérification de l’adresse';
+
+  @override
+  String get addErrorCertificate =>
+      'Le certificat de cette adresse n’est pas valide, l’application ne se connecte donc pas.';
+
+  @override
+  String get addErrorEmpty => 'Saisissez d’abord l’adresse.';
+
+  @override
+  String get addErrorHttp => 'L’application se connecte uniquement en https.';
+
+  @override
+  String get addErrorInvalid => 'Ce n’est pas une adresse. Saisissez-la comme pbx.example.com.';
+
+  @override
+  String get addErrorNetwork => 'L’adresse est injoignable. Vérifiez-la ainsi que la connexion.';
+
+  @override
+  String get addErrorNotNeopbx => 'Aucun NeoPBX ne répond à cette adresse.';
+
+  @override
+  String get addText => 'Saisissez l’adresse de votre standard téléphonique. Votre administrateur peut vous la donner.';
+
+  @override
+  String get answer => 'Répondre';
+
+  @override
+  String get askFirst => 'Demander d\'abord';
+
+  @override
+  String get audio => 'Audio';
+
+  @override
+  String get backToCall => 'Retour à l\'appel';
+
+  @override
+  String get barSettings => 'Paramètres';
+
+  @override
+  String barSystem(String name) {
+    return 'Standard téléphonique : $name. Changer';
+  }
+
+  @override
+  String get call => 'Appeler';
+
+  @override
+  String get callAddNow => 'Ajouter à l’appel';
+
+  @override
+  String get callAddPerson => 'Ajouter une personne';
+
+  @override
+  String get callAddTitle => 'Ajouter une personne à l’appel';
+
+  @override
+  String callCalledYou(String number) {
+    return 'Vous a appelé depuis $number';
+  }
+
+  @override
+  String get callControls => 'Commandes de l’appel';
+
+  @override
+  String get callFindColleague => 'Chercher un collègue';
+
+  @override
+  String get callGood => 'Bonne connexion';
+
+  @override
+  String get callHangUp => 'Raccrocher';
+
+  @override
+  String callHeldRow(String name) {
+    return '$name, en attente. Passer à cet appel';
+  }
+
+  @override
+  String get callHereNow => 'Cet appel est ici maintenant';
+
+  @override
+  String get callHoldAnswer => 'Mettre en attente et répondre';
+
+  @override
+  String callIncomingFrom(String name) {
+    return 'Appel entrant de $name';
+  }
+
+  @override
+  String callIncomingOn(String line) {
+    return 'Entrant sur $line';
+  }
+
+  @override
+  String get callJoin => 'Réunir';
+
+  @override
+  String get callMicOpen => 'Ouvrir les réglages du téléphone';
+
+  @override
+  String get callMicText =>
+      'NeoPBX a besoin du microphone pour passer et recevoir des appels. Activez Microphone pour NeoPBX dans les réglages du téléphone, puis revenez.';
+
+  @override
+  String get callMicTitle => 'Autoriser le microphone';
+
+  @override
+  String get callMove => 'Déplacer cet appel';
+
+  @override
+  String get callMoveBack => 'Ramener sur ce téléphone';
+
+  @override
+  String get callMoveCall => 'Déplacer l’appel';
+
+  @override
+  String get callNoise => 'Réduction du bruit';
+
+  @override
+  String callNowOn(String device) {
+    return 'Maintenant sur $device';
+  }
+
+  @override
+  String callOnHold(String time) {
+    return 'En attente $time';
+  }
+
+  @override
+  String callOnLineFrom(String line, String number) {
+    return 'Sur $line depuis $number';
+  }
+
+  @override
+  String callReconnecting(String seconds) {
+    return 'Reconnexion, $seconds s';
+  }
+
+  @override
+  String get callReply => 'Répondre par un message';
+
+  @override
+  String get callReplyBusy => 'Je suis sur un autre appel. Merci de laisser un message.';
+
+  @override
+  String get callReplyChat => 'Pouvez-vous m’envoyer un message de chat ?';
+
+  @override
+  String get callReplyLater => 'Je vous rappelle dans quelques minutes.';
+
+  @override
+  String get callReplyOwn => 'Ou écrivez votre propre message';
+
+  @override
+  String get callReplySend => 'Envoyer et refuser';
+
+  @override
+  String callReplyTitle(String name) {
+    return 'Répondre à $name';
+  }
+
+  @override
+  String get callResume => 'Reprendre';
+
+  @override
+  String get callSecondCall => 'Deuxième appel';
+
+  @override
+  String get callSendNow => 'Transférer maintenant';
+
+  @override
+  String get callSendVoicemail => 'Vers la messagerie vocale';
+
+  @override
+  String get callSwap => 'Basculer';
+
+  @override
+  String get callTonesSent => 'Tonalités envoyées';
+
+  @override
+  String get callTransfer => 'Transférer';
+
+  @override
+  String callTransferTitle(String name) {
+    return 'Transférer $name';
+  }
+
+  @override
+  String get callVideo => 'Vidéo';
+
+  @override
+  String get callWeak => 'Connexion faible';
+
+  @override
+  String get callWeakDelay => 'Connexion faible : votre voix arrive en retard';
+
+  @override
+  String get callWeakNote => 'Connexion faible : votre réseau perd du son';
+
+  @override
+  String callWith(String name) {
+    return 'Appel avec $name';
+  }
+
+  @override
+  String callYouCalled(String number) {
+    return 'Vous avez appelé $number';
+  }
+
+  @override
+  String get cancel => 'Annuler';
+
+  @override
+  String get chatActionFailed => 'Cela n\'a pas fonctionné. Réessayez.';
+
+  @override
+  String get chatAddMember => 'Ajouter';
+
+  @override
+  String get chatAddPeople => 'Ajouter des personnes';
+
+  @override
+  String get chatAttach => 'Joindre des fichiers';
+
+  @override
+  String get chatAttachedFiles => 'Fichiers joints';
+
+  @override
+  String get chatBackToList => 'Retour aux conversations';
+
+  @override
+  String get chatCameraUnavailable => 'Aucune caméra disponible sur cet appareil.';
+
+  @override
+  String get chatCancelEdit => 'Arrêter la modification';
+
+  @override
+  String get chatCancelReply => 'Arrêter la réponse';
+
+  @override
+  String get chatChooseFile => 'Choisir un fichier';
+
+  @override
+  String get chatChooseMembers => 'Choisir les membres';
+
+  @override
+  String get chatChoosePerson => 'Choisir une personne';
+
+  @override
+  String get chatChoosePhoto => 'Choisir une photo';
+
+  @override
+  String get chatClose => 'Marquer comme traitée';
+
+  @override
+  String get chatCloseText =>
+      'Elle quitte les listes ouvertes. Un nouveau message de la personne ouvre une nouvelle conversation.';
+
+  @override
+  String chatCloseTitle(String title) {
+    return 'Marquer $title comme traitée ?';
+  }
+
+  @override
+  String get chatClosedDone => 'La conversation a été marquée comme traitée.';
+
+  @override
+  String get chatClosedNotice => 'Cette conversation a été traitée. Rouvrez-la pour répondre.';
+
+  @override
+  String get chatContactOptedOut => 'Ne souhaite plus de messages (STOP)';
+
+  @override
+  String get chatConversationActions => 'Actions de la conversation';
+
+  @override
+  String get chatConversations => 'Conversations';
+
+  @override
+  String get chatCopied => 'Copié dans le presse-papiers';
+
+  @override
+  String get chatCopy => 'Copier';
+
+  @override
+  String get chatDayToday => 'Aujourd\'hui';
+
+  @override
+  String get chatDayYesterday => 'Hier';
+
+  @override
+  String get chatDelete => 'Supprimer';
+
+  @override
+  String get chatDeleteMessage => 'Supprimer le message';
+
+  @override
+  String get chatDeleteMessageText =>
+      'Tout le monde dans la conversation voit qu\'un message a été supprimé. Son texte et ses fichiers sont effacés.';
+
+  @override
+  String get chatDeleteMessageTitle => 'Supprimer ce message ?';
+
+  @override
+  String get chatDeleteText => 'Tous les messages et fichiers de la conversation sont supprimés pour tout le monde.';
+
+  @override
+  String chatDeleteTitle(String title) {
+    return 'Supprimer $title ?';
+  }
+
+  @override
+  String get chatDeliveryDelivered => 'Distribué';
+
+  @override
+  String get chatDeliveryFailed => 'Non distribué';
+
+  @override
+  String get chatDeliveryQueued => 'En attente d\'envoi';
+
+  @override
+  String get chatDeliverySent => 'Envoyé';
+
+  @override
+  String get chatDepartment => 'Service';
+
+  @override
+  String get chatDepartmentConversation => 'Tout le monde dans le service';
+
+  @override
+  String chatDraftPrefix(String text) {
+    return 'Brouillon : $text';
+  }
+
+  @override
+  String get chatEdit => 'Modifier';
+
+  @override
+  String get chatEdited => 'modifié';
+
+  @override
+  String get chatEditing => 'Modification de votre message';
+
+  @override
+  String get chatEmptyText => 'Les chats avec vos collègues et les messages de l’extérieur apparaissent ici.';
+
+  @override
+  String get chatEmptyTitle => 'Pas encore de conversations';
+
+  @override
+  String get chatExtension => 'Poste';
+
+  @override
+  String get chatFileOpenFailed => 'Le fichier n\'a pas pu être ouvert.';
+
+  @override
+  String chatFileTooLarge(String max) {
+    return 'Le fichier dépasse $max.';
+  }
+
+  @override
+  String get chatFileTypeNotAllowed => 'Ce type de fichier n\'est pas autorisé.';
+
+  @override
+  String chatFilesCount(String count) {
+    return 'Fichiers : $count';
+  }
+
+  @override
+  String chatFilesLimit(String max) {
+    return 'Au plus $max fichiers par message.';
+  }
+
+  @override
+  String get chatForbidden => 'Vous n\'avez pas l\'autorisation pour cela.';
+
+  @override
+  String get chatGroupTitle => 'Nom du groupe';
+
+  @override
+  String get chatLeave => 'Quitter';
+
+  @override
+  String get chatLeaveText => 'Vous ne verrez plus le groupe ni ses messages.';
+
+  @override
+  String chatLeaveTitle(String title) {
+    return 'Quitter $title ?';
+  }
+
+  @override
+  String get chatLinkOpenFailed => 'Le lien n\'a pas pu être ouvert.';
+
+  @override
+  String get chatLoadFailed => 'Le chat n\'a pas pu être chargé.';
+
+  @override
+  String get chatLoadOlder => 'Charger les messages plus anciens';
+
+  @override
+  String get chatLoadingConversations => 'Chargement des conversations.';
+
+  @override
+  String get chatLoadingMembers => 'Chargement des membres.';
+
+  @override
+  String get chatLoadingMessages => 'Chargement des messages.';
+
+  @override
+  String get chatLoadingPeople => 'Chargement des personnes.';
+
+  @override
+  String chatLost(String title) {
+    return 'Vous ne voyez plus la conversation $title.';
+  }
+
+  @override
+  String get chatMakeAdmin => 'Nommer administrateur';
+
+  @override
+  String get chatMakeMember => 'Nommer membre';
+
+  @override
+  String get chatMakeOwner => 'Transférer le groupe';
+
+  @override
+  String chatMemberActions(String name) {
+    return 'Actions pour $name';
+  }
+
+  @override
+  String get chatMembers => 'Membres';
+
+  @override
+  String chatMembersCount(String count) {
+    return 'Membres : $count';
+  }
+
+  @override
+  String get chatMembersFailed => 'Les membres n\'ont pas pu être chargés.';
+
+  @override
+  String chatMembersTitle(String title) {
+    return 'Membres de $title';
+  }
+
+  @override
+  String get chatMessageActions => 'Actions du message';
+
+  @override
+  String get chatMessageDeleted => 'Ce message a été supprimé.';
+
+  @override
+  String chatMessageTo(String title) {
+    return 'Message à $title';
+  }
+
+  @override
+  String chatMessagesLabel(String title) {
+    return 'Messages avec $title';
+  }
+
+  @override
+  String get chatMessagesMatching => 'Messages';
+
+  @override
+  String get chatMute => 'Mettre en sourdine';
+
+  @override
+  String get chatMuted => 'En sourdine. Vous n\'êtes averti que lorsqu\'un message vous mentionne.';
+
+  @override
+  String get chatNew => 'Nouvelle conversation';
+
+  @override
+  String get chatNewDirect => 'Une personne';
+
+  @override
+  String get chatNewGroup => 'Un groupe';
+
+  @override
+  String get chatNewKind => 'Conversation avec';
+
+  @override
+  String get chatNewMessage => 'Nouveau message';
+
+  @override
+  String chatNewMessageFrom(String name) {
+    return 'Nouveau message de $name';
+  }
+
+  @override
+  String get chatNewSms => 'SMS';
+
+  @override
+  String get chatNewTitle => 'Nouvelle conversation';
+
+  @override
+  String get chatNoConversation => 'Aucune conversation ouverte';
+
+  @override
+  String get chatNoConversationsFiltered => 'Aucune conversation ne correspond.';
+
+  @override
+  String get chatNoMembers => 'Aucun membre.';
+
+  @override
+  String get chatNoMessages => 'Aucun message pour le moment. Écrivez le premier.';
+
+  @override
+  String get chatNoPeople => 'Il n\'y a encore personne avec qui discuter.';
+
+  @override
+  String get chatNoPeopleFound => 'Personne ne correspond.';
+
+  @override
+  String get chatNoPermission => 'Vous n’avez pas l’autorisation de faire ceci. Demandez à un administrateur.';
+
+  @override
+  String get chatNoSmsNumbers => 'Aucun de vos numéros ne reçoit encore de SMS.';
+
+  @override
+  String get chatNotificationChannel => 'Messages du chat';
+
+  @override
+  String get chatNotificationReply => 'Répondre';
+
+  @override
+  String get chatNotificationReplyHint => 'Écrire une réponse';
+
+  @override
+  String get chatNumbersFailed => 'Les numéros SMS n\'ont pas pu être chargés.';
+
+  @override
+  String get chatOffline => 'Hors ligne';
+
+  @override
+  String get chatOfflineQueued => 'En attente de connexion';
+
+  @override
+  String get chatOnline => 'En ligne';
+
+  @override
+  String get chatOpen => 'Ouvrir';
+
+  @override
+  String get chatOpenFile => 'Ouvrir le fichier';
+
+  @override
+  String get chatPeopleFailed => 'Les personnes n\'ont pas pu être chargées.';
+
+  @override
+  String chatPersonInfo(String name) {
+    return 'Détails de $name';
+  }
+
+  @override
+  String get chatPick => 'Choisissez une conversation dans la liste.';
+
+  @override
+  String chatPreviewBy(String name, String text) {
+    return '$name: $text';
+  }
+
+  @override
+  String get chatQuickReplies => 'Réponses rapides';
+
+  @override
+  String get chatReadOnlyNotice => 'Prenez la conversation pour répondre.';
+
+  @override
+  String chatRemoveFile(String name) {
+    return 'Retirer $name';
+  }
+
+  @override
+  String get chatRemoveMember => 'Retirer';
+
+  @override
+  String get chatRemoveMemberText => 'Cette personne ne verra plus le groupe ni ses messages.';
+
+  @override
+  String chatRemoveMemberTitle(String name) {
+    return 'Retirer $name ?';
+  }
+
+  @override
+  String get chatRename => 'Renommer';
+
+  @override
+  String get chatRenameTitle => 'Renommer le groupe';
+
+  @override
+  String get chatReopen => 'Rouvrir';
+
+  @override
+  String get chatReply => 'Répondre';
+
+  @override
+  String chatReplyingTo(String name) {
+    return 'Réponse à $name';
+  }
+
+  @override
+  String get chatRetry => 'Réessayer';
+
+  @override
+  String get chatRoleAdmin => 'Administrateur';
+
+  @override
+  String get chatRoleMember => 'Membre';
+
+  @override
+  String get chatRoleOwner => 'Propriétaire';
+
+  @override
+  String get chatSaveEdit => 'Enregistrer';
+
+  @override
+  String get chatSaveFile => 'Enregistrer le fichier';
+
+  @override
+  String get chatSearchConversations => 'Rechercher des conversations';
+
+  @override
+  String get chatSearchPeople => 'Rechercher des personnes';
+
+  @override
+  String get chatSeen => 'Vu';
+
+  @override
+  String get chatSend => 'Envoyer';
+
+  @override
+  String get chatSendFailed => 'Le message n\'a pas pu être envoyé.';
+
+  @override
+  String get chatSending => 'Envoi';
+
+  @override
+  String get chatShowAll => 'Toutes';
+
+  @override
+  String get chatShowClosed => 'Terminées';
+
+  @override
+  String get chatShowExternal => 'Clients';
+
+  @override
+  String get chatShowLabel => 'Afficher';
+
+  @override
+  String get chatShowMine => 'Les miennes';
+
+  @override
+  String get chatShowTeam => 'Équipe';
+
+  @override
+  String get chatShowWaiting => 'En attente';
+
+  @override
+  String get chatSignedOut => 'Reconnectez-vous pour lire et envoyer des messages.';
+
+  @override
+  String get chatSmsFirstMessage => 'Premier message';
+
+  @override
+  String get chatSmsFrom => 'Envoyer depuis';
+
+  @override
+  String get chatSmsTo => 'Vers le numéro';
+
+  @override
+  String get chatSmsToHint => 'Tel que vous le composez, par exemple 030 23125821.';
+
+  @override
+  String chatSmsVia(String number) {
+    return 'SMS vers $number';
+  }
+
+  @override
+  String get chatSomeone => 'Quelqu\'un';
+
+  @override
+  String get chatStart => 'Démarrer';
+
+  @override
+  String get chatStartFailed => 'La conversation n\'a pas pu être démarrée.';
+
+  @override
+  String get chatStateActive => 'Prise en charge';
+
+  @override
+  String get chatStateClosed => 'Terminée';
+
+  @override
+  String get chatStateWaiting => 'En attente';
+
+  @override
+  String chatSystemClosed(String name) {
+    return '$name a marqué la conversation comme traitée.';
+  }
+
+  @override
+  String chatSystemClosedIdle(String days) {
+    return 'Clôturée après $days jours sans message.';
+  }
+
+  @override
+  String chatSystemContactOptedIn(String name) {
+    return '$name souhaite de nouveau recevoir des messages.';
+  }
+
+  @override
+  String chatSystemContactOptedOut(String name) {
+    return '$name a demandé à ne plus recevoir de messages.';
+  }
+
+  @override
+  String chatSystemGroupCreated(String name, String title) {
+    return '$name a créé le groupe $title.';
+  }
+
+  @override
+  String chatSystemGroupRenamed(String name, String title) {
+    return '$name a renommé le groupe en $title.';
+  }
+
+  @override
+  String chatSystemMemberAdded(String member, String name) {
+    return '$name a ajouté $member.';
+  }
+
+  @override
+  String chatSystemMemberLeft(String name) {
+    return '$name a quitté le groupe.';
+  }
+
+  @override
+  String chatSystemMemberRemoved(String member, String name) {
+    return '$name a retiré $member.';
+  }
+
+  @override
+  String chatSystemMemberRoleAdmin(String member, String name) {
+    return '$name a nommé $member administrateur.';
+  }
+
+  @override
+  String chatSystemMemberRoleMember(String member, String name) {
+    return '$name a nommé $member membre.';
+  }
+
+  @override
+  String chatSystemMemberRoleOwner(String member, String name) {
+    return '$name a transféré le groupe à $member.';
+  }
+
+  @override
+  String chatSystemReopened(String name) {
+    return '$name a rouvert la conversation.';
+  }
+
+  @override
+  String chatSystemTaken(String name) {
+    return '$name a pris la conversation.';
+  }
+
+  @override
+  String chatSystemTransferredToDestination(String name, String to) {
+    return '$name a renvoyé la conversation vers $to.';
+  }
+
+  @override
+  String chatSystemTransferredToPerson(String name, String to) {
+    return '$name a transmis la conversation à $to.';
+  }
+
+  @override
+  String chatTabUnread(String count, String label) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get chatTake => 'Prendre';
+
+  @override
+  String get chatTakePhoto => 'Prendre une photo';
+
+  @override
+  String chatTakenBy(String name) {
+    return 'avec $name';
+  }
+
+  @override
+  String chatTooLong(String max) {
+    return 'Le message dépasse $max caractères.';
+  }
+
+  @override
+  String get chatTranscriptHint => 'Laissez vide pour ne pas envoyer de courriel.';
+
+  @override
+  String get chatTranscriptTo => 'Envoyer la transcription par courriel à';
+
+  @override
+  String get chatTransfer => 'Transmettre';
+
+  @override
+  String chatTransferBack(String name) {
+    return 'Retour vers $name, où le premier qui répond la prend';
+  }
+
+  @override
+  String get chatTransferFailed => 'La conversation n\'a pas pu être transmise.';
+
+  @override
+  String chatTransferTitle(String title) {
+    return 'Transmettre $title';
+  }
+
+  @override
+  String chatTypingMany(String count) {
+    return 'Personnes en train d\'écrire : $count';
+  }
+
+  @override
+  String chatTypingOne(String name) {
+    return '$name est en train d\'écrire.';
+  }
+
+  @override
+  String get chatUnmute => 'Réactiver les notifications';
+
+  @override
+  String get chatUploadFailed => 'Le fichier n\'a pas pu être envoyé.';
+
+  @override
+  String chatUploading(String percent) {
+    return 'Envoi, $percent %';
+  }
+
+  @override
+  String get chatWriteMessage => 'Écrire un message';
+
+  @override
+  String get chatYou => 'Vous';
+
+  @override
+  String chatYouNamed(String name) {
+    return '$name (vous)';
+  }
+
+  @override
+  String get close => 'Fermer';
+
+  @override
+  String get commonBack => 'Retour';
+
+  @override
+  String get commonContinue => 'Continuer';
+
+  @override
+  String get commonCopied => 'Copié dans le presse-papiers';
+
+  @override
+  String get commonDone => 'Terminé';
+
+  @override
+  String get commonLoading => 'Chargement...';
+
+  @override
+  String get commonNobodyMatches => 'Personne ne correspond.';
+
+  @override
+  String get commonNone => 'Aucun';
+
+  @override
+  String get commonOff => 'Désactivé';
+
+  @override
+  String get commonOn => 'Activé';
+
+  @override
+  String get commonReadOnlyPage => 'Vous pouvez consulter cette page, mais pas la modifier.';
+
+  @override
+  String get commonRefresh => 'Actualiser';
+
+  @override
+  String get commonRetry => 'Réessayer';
+
+  @override
+  String get commonToday => 'Aujourd\'hui';
+
+  @override
+  String get commonYesterday => 'Hier';
+
+  @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Domicile';
+
+  @override
+  String get contactKindMobile => 'Mobile';
+
+  @override
+  String get contactKindOther => 'Autre';
+
+  @override
+  String get contactKindWork => 'Travail';
+
+  @override
+  String get dayFriday => 'Vendredi';
+
+  @override
+  String get dayMonday => 'Lundi';
+
+  @override
+  String get daySaturday => 'Samedi';
+
+  @override
+  String get daySunday => 'Dimanche';
+
+  @override
+  String get dayThursday => 'Jeudi';
+
+  @override
+  String get dayTuesday => 'Mardi';
+
+  @override
+  String get dayWednesday => 'Mercredi';
+
+  @override
+  String get decline => 'Refuser';
+
+  @override
+  String get deleteLabel => 'Supprimer';
+
+  @override
+  String dialCallAgain(String name, String number) {
+    return 'Rappeler $name, $number';
+  }
+
+  @override
+  String dialCallTarget(String name) {
+    return 'Appeler $name';
+  }
+
+  @override
+  String get dialErase => 'Effacer le dernier caractère';
+
+  @override
+  String dialExtension(String number) {
+    return 'Poste $number';
+  }
+
+  @override
+  String dialFillsIn(String name) {
+    return 'Appeler, remplit $name';
+  }
+
+  @override
+  String get dialHash => 'Dièse';
+
+  @override
+  String get dialNothingTyped => 'Rien de saisi';
+
+  @override
+  String get dialPad => 'Clavier de numérotation';
+
+  @override
+  String get dialPlaceholder => 'Saisissez un nom ou un numéro';
+
+  @override
+  String get dialPlus => 'Ajouter un signe plus';
+
+  @override
+  String get dialStar => 'Étoile';
+
+  @override
+  String get errorNetwork => 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get errorNoPermission => 'Vous n’avez pas l’autorisation de faire ceci. Demandez à un administrateur.';
+
+  @override
+  String get errorTryAgain => 'Réessayer';
+
+  @override
+  String forwardingAllCallers(String when) {
+    return '$when : tous les appelants';
+  }
+
+  @override
+  String get forwardingAllCallersShort => 'Tous les appelants';
+
+  @override
+  String get forwardingBoxUnknown => 'Une messagerie que tu ne vois pas';
+
+  @override
+  String get forwardingBusyNow => 'Occupé';
+
+  @override
+  String get forwardingCallerPattern => 'Appelants';
+
+  @override
+  String get forwardingCallerPatternHint =>
+      'Un numéro, un poste, anonymous, ou des chiffres avec * au début ou à la fin. Vide pour tous les appelants.';
+
+  @override
+  String forwardingCallersLine(String pattern) {
+    return 'Appelants : $pattern';
+  }
+
+  @override
+  String get forwardingChooseBox => 'Choisir une messagerie';
+
+  @override
+  String get forwardingChooseExtension => 'Choisir un poste';
+
+  @override
+  String get forwardingColDays => 'Jours';
+
+  @override
+  String get forwardingDaysEvery => 'Tous les jours';
+
+  @override
+  String forwardingDaysHours(String days, String from, String to) {
+    return '$days, de $from à $to';
+  }
+
+  @override
+  String get forwardingDaysWeekdays => 'Du lundi au vendredi';
+
+  @override
+  String get forwardingDaysWeekend => 'Week-end';
+
+  @override
+  String get forwardingDid => 'Numéro appelé';
+
+  @override
+  String get forwardingDidHint => 'Seulement les appels vers ce numéro. Vide pour tous les appels.';
+
+  @override
+  String forwardingDidLine(String number) {
+    return 'Vers $number';
+  }
+
+  @override
+  String get forwardingDndNote =>
+      'Ne pas déranger ne fait sonner aucun appareil. Les appels vont là où les règles ci-dessous l\'indiquent, ou se terminent.';
+
+  @override
+  String get forwardingDuration => 'Pendant combien de temps';
+
+  @override
+  String get forwardingDurationHint => 'Ensuite, le statut revient au précédent.';
+
+  @override
+  String get forwardingDurationNone => 'Jusqu\'à ce que je le change';
+
+  @override
+  String get forwardingExceptionAdd => 'Ajouter une exception';
+
+  @override
+  String get forwardingExceptionAddTitle => 'Ajouter une exception';
+
+  @override
+  String get forwardingExceptionDelete => 'Supprimer';
+
+  @override
+  String forwardingExceptionDeleteConfirm(String name) {
+    return 'Supprimer l\'exception $name ? Ses appels suivent à nouveau les règles du statut.';
+  }
+
+  @override
+  String get forwardingExceptionDeleteTitle => 'Supprimer l\'exception';
+
+  @override
+  String get forwardingExceptionDeleted => 'Exception supprimée.';
+
+  @override
+  String get forwardingExceptionDestination => 'Où vont les appels';
+
+  @override
+  String get forwardingExceptionEdit => 'Modifier';
+
+  @override
+  String get forwardingExceptionEditTitle => 'Modifier l\'exception';
+
+  @override
+  String get forwardingExceptionName => 'Nom';
+
+  @override
+  String get forwardingExceptionNameHint => 'Pour la retrouver, par exemple Bureau de Hambourg.';
+
+  @override
+  String get forwardingExceptionSave => 'Enregistrer l\'exception';
+
+  @override
+  String get forwardingExceptionSaved => 'Exception enregistrée.';
+
+  @override
+  String get forwardingExceptionUnnamed => 'Sans nom';
+
+  @override
+  String get forwardingExceptionsEmpty => 'Aucune exception. Chaque appel suit les règles du statut.';
+
+  @override
+  String get forwardingExceptionsNote =>
+      'Les exceptions passent avant les règles du statut, dans cet ordre. La première qui correspond à l\'appelant, au numéro et à l\'heure prend l\'appel.';
+
+  @override
+  String get forwardingExceptionsTitle => 'Exceptions';
+
+  @override
+  String forwardingExtensionOption(String name, String number) {
+    return '$number $name';
+  }
+
+  @override
+  String forwardingExternalCallers(String when) {
+    return '$when : appelants externes';
+  }
+
+  @override
+  String get forwardingFrom => 'De';
+
+  @override
+  String get forwardingHoursInvalid => 'Saisissez les deux heures, ou aucune, et deux heures différentes.';
+
+  @override
+  String get forwardingHoursNote =>
+      'Sans jours, tous les jours comptent. Sans heures, toute la journée compte. Les heures sont dans le fuseau du service.';
+
+  @override
+  String get forwardingHoursTitle => 'Jours et heures';
+
+  @override
+  String get forwardingIgnoreRingGroups => 'Ne pas me faire sonner pour les groupes d\'appel';
+
+  @override
+  String forwardingInternalCallers(String when) {
+    return '$when : appelants de ce standard';
+  }
+
+  @override
+  String get forwardingLoadFailed => 'Le chargement a échoué.';
+
+  @override
+  String get forwardingMessage => 'Message';
+
+  @override
+  String get forwardingMessageHint => 'Les autres le voient à côté de votre statut, par exemple De retour à 14 h.';
+
+  @override
+  String get forwardingMobileConfirm => 'Accepter les appels sur le mobile avec 1';
+
+  @override
+  String get forwardingMobileConfirmHint =>
+      'Le mobile entend un signal et prend l\'appel avec 1. Un appel pris par la messagerie du mobile compte alors comme sans réponse.';
+
+  @override
+  String get forwardingMobileNumber => 'Numéro de mobile';
+
+  @override
+  String get forwardingMobileNumberHint =>
+      'Le numéro que Mon mobile appelle. L\'appel sort comme un appel que vous passez, avec votre restriction d\'appels.';
+
+  @override
+  String get forwardingMobileTitle => 'Mon mobile';
+
+  @override
+  String get forwardingMultipleCalls => 'Accepter d\'autres appels pendant une communication';
+
+  @override
+  String get forwardingMultipleCallsHint =>
+      'Désactivé : pendant une communication, les nouveaux appels suivent la règle d\'occupation.';
+
+  @override
+  String get forwardingNameCustom1 => 'Nom du premier statut personnel';
+
+  @override
+  String get forwardingNameCustom2 => 'Nom du second statut personnel';
+
+  @override
+  String get forwardingNamesNote => 'Vos noms pour les deux statuts personnels. Vide reprend le nom du standard.';
+
+  @override
+  String get forwardingNamesTitle => 'Noms des statuts';
+
+  @override
+  String get forwardingNoExtension =>
+      'Votre compte n\'a pas de poste, donc ni statut ni renvoi. Demandez-en un à un administrateur.';
+
+  @override
+  String get forwardingPush => 'Notifier les applications des appels entrants';
+
+  @override
+  String get forwardingQueues => 'Files d\'attente';
+
+  @override
+  String get forwardingQueuesHint => 'Ce que ce statut fait de vos connexions aux files d\'attente.';
+
+  @override
+  String get forwardingQueuesKeep => 'Ne rien changer';
+
+  @override
+  String get forwardingQueuesLogIn => 'Me connecter à mes files';
+
+  @override
+  String get forwardingQueuesLogOut => 'Me déconnecter de mes files';
+
+  @override
+  String get forwardingRingDevices => 'Faire sonner mes appareils';
+
+  @override
+  String get forwardingRingDevicesHint => 'Désactivé, chaque appel va tout de suite à la règle de non-réponse.';
+
+  @override
+  String get forwardingRingMobile => 'Faire sonner mon mobile en même temps';
+
+  @override
+  String get forwardingRingMobileHint => 'Nécessite un numéro de mobile ci-dessous.';
+
+  @override
+  String get forwardingRingSeconds => 'Durée de sonnerie en secondes';
+
+  @override
+  String get forwardingRingSecondsHint =>
+      'Combien de temps les appareils sonnent avant qu\'un appel compte comme sans réponse. 0 reprend la durée du poste.';
+
+  @override
+  String get forwardingRingSecondsInvalid => 'La durée de sonnerie est 0 ou de 5 à 600 secondes.';
+
+  @override
+  String get forwardingRulesNote =>
+      'Choisissez un statut, puis indiquez où vont ses appels. Les appelants de ce standard et les appelants externes peuvent aller à des endroits différents.';
+
+  @override
+  String get forwardingRulesTitle => 'Renvoi par statut';
+
+  @override
+  String get forwardingSameForAll => 'Identique pour tous les appelants';
+
+  @override
+  String get forwardingSave => 'Enregistrer le renvoi';
+
+  @override
+  String get forwardingSaveFailed => 'Le renvoi n\'a pas pu être enregistré.';
+
+  @override
+  String get forwardingSaved => 'Renvoi enregistré.';
+
+  @override
+  String get forwardingSendTo => 'Envoyer les appels vers';
+
+  @override
+  String get forwardingStatusCustom1 => 'Pause déjeuner';
+
+  @override
+  String get forwardingStatusCustom2 => 'Déplacement';
+
+  @override
+  String get forwardingTargetBusy => 'Tonalité occupée';
+
+  @override
+  String get forwardingTargetExtension => 'Un autre poste';
+
+  @override
+  String get forwardingTargetExternal => 'Numéro externe';
+
+  @override
+  String forwardingTargetIncomplete(String status) {
+    return 'Une règle de $status n\'a pas de poste ou de numéro.';
+  }
+
+  @override
+  String get forwardingTargetMissing => 'Choisissez un poste ou saisissez un numéro.';
+
+  @override
+  String get forwardingTargetMyMobile => 'Mon mobile';
+
+  @override
+  String get forwardingTargetNone => 'Nulle part, terminer l\'appel';
+
+  @override
+  String get forwardingTargetVoicemail => 'Messagerie vocale';
+
+  @override
+  String get forwardingTo => 'À';
+
+  @override
+  String forwardingUntilLine(String at, String status) {
+    return 'Jusqu\'au $at, puis $status';
+  }
+
+  @override
+  String get forwardingWhenBusy => 'Si occupé';
+
+  @override
+  String get forwardingWhenBusyHint => 'Quand vous ne prenez plus d\'appels ou en refusez un.';
+
+  @override
+  String get forwardingWhenNoAnswer => 'Si personne ne répond';
+
+  @override
+  String get forwardingWhenNoAnswerHint => 'Après la durée de sonnerie, ou tout de suite si aucun appareil ne sonne.';
+
+  @override
+  String get forwardingWhenUnregistered => 'Si aucun appareil n\'est connecté';
+
+  @override
+  String get forwardingWhenUnregisteredHint =>
+      'Quand aucun de vos téléphones, applications ou téléphones web n\'est connecté.';
+
+  @override
+  String get hold => 'Attente';
+
+  @override
+  String get keypad => 'Clavier';
+
+  @override
+  String get microphone => 'Microphone';
+
+  @override
+  String get mute => 'Muet';
+
+  @override
+  String get password => 'Mot de passe';
+
+  @override
+  String get queuesActionFailed => 'Cela n\'a pas fonctionné. Réessayez.';
+
+  @override
+  String get queuesEndBreak => 'Terminer la pause';
+
+  @override
+  String get queuesLogInAll => 'Tout connecter';
+
+  @override
+  String get queuesLogOutAll => 'Tout déconnecter';
+
+  @override
+  String get queuesLoggedIn => 'Connecté';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Connecté à $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Vos files n\'ont pas pu être chargées.';
+
+  @override
+  String get queuesOnBreakSince => 'En pause depuis';
+
+  @override
+  String get queuesStateAvailable => 'Libre';
+
+  @override
+  String get queuesStateBusy => 'En communication';
+
+  @override
+  String get queuesStateLoggedOut => 'Déconnecté';
+
+  @override
+  String get queuesStateOnBreak => 'En pause';
+
+  @override
+  String get queuesStateRinging => 'Sonne';
+
+  @override
+  String get queuesStateWrapUp => 'Post-traitement';
+
+  @override
+  String get queuesTakeBreak => 'Faire une pause';
+
+  @override
+  String get queuesTitle => 'Mes files d\'attente';
+
+  @override
+  String get readOnlyPage => 'Vous pouvez consulter cette page, mais pas la modifier.';
+
+  @override
+  String get recentAddContact => 'Ajouter aux contacts';
+
+  @override
+  String get recentAll => 'Tous';
+
+  @override
+  String get recentCallBack => 'Rappeler';
+
+  @override
+  String get recentContactsDenied =>
+      'Autorisez les contacts dans les réglages du téléphone pour enregistrer ce numéro.';
+
+  @override
+  String get recentCopyNumber => 'Copier le numéro';
+
+  @override
+  String get recentDetailFailed => 'Les détails de l\'appel n\'ont pas pu être chargés.';
+
+  @override
+  String get recentEarpiece => 'Écouteur';
+
+  @override
+  String get recentElsewhere => 'Pris par quelqu\'un d\'autre';
+
+  @override
+  String get recentEmptyIncoming => 'Aucun appel entrant.';
+
+  @override
+  String get recentEmptyMissed => 'Aucun appel manqué.';
+
+  @override
+  String get recentEmptyOutgoing => 'Aucun appel sortant.';
+
+  @override
+  String get recentEmptyText => 'Les appels que vous passez et recevez sur vos appareils apparaissent ici.';
+
+  @override
+  String get recentEmptyTitle => 'Pas encore d’appels';
+
+  @override
+  String get recentFactCall => 'Appel';
+
+  @override
+  String get recentFactDevice => 'Appareil';
+
+  @override
+  String get recentFactLength => 'Durée';
+
+  @override
+  String get recentFactLine => 'Ligne';
+
+  @override
+  String get recentFactQuality => 'Qualité';
+
+  @override
+  String get recentFactQueue => 'File d\'attente';
+
+  @override
+  String get recentFactWhen => 'Quand';
+
+  @override
+  String get recentHiddenNumber => 'Numéro masqué';
+
+  @override
+  String get recentIncoming => 'Entrant';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Entrant, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Entrant sur $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Manqué, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Sortant, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Les appels n\'ont pas pu être chargés.';
+
+  @override
+  String get recentLoadMore => 'Charger plus';
+
+  @override
+  String get recentMissed => 'Manqué';
+
+  @override
+  String get recentNoExtension => 'Votre compte n\'a pas encore de poste.';
+
+  @override
+  String get recentOpenDialPad => 'Ouvrir le clavier';
+
+  @override
+  String get recentOutgoing => 'Sortant';
+
+  @override
+  String get recentPause => 'Pause';
+
+  @override
+  String get recentPlay => 'Lire';
+
+  @override
+  String get recentPlayerFailed => 'Le son n\'a pas pu être lu.';
+
+  @override
+  String get recentPosition => 'Position';
+
+  @override
+  String get recentRecordingForbidden => 'Vous ne pouvez pas écouter les enregistrements sur ce serveur.';
+
+  @override
+  String get recentRecordingProcessing => 'L\'enregistrement est en cours de préparation.';
+
+  @override
+  String get recentRecordingTitle => 'Enregistrement';
+
+  @override
+  String get recentSavedContact => 'Enregistré dans les contacts';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Interlocuteur $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Résumé';
+
+  @override
+  String get recentTranscribe => 'Transcrire';
+
+  @override
+  String get recentTranscriptLoadFailed => 'La transcription n\'a pas pu être chargée.';
+
+  @override
+  String get recentTranscriptNone => 'Il n\'y a pas de transcription.';
+
+  @override
+  String get recentTranscriptPending => 'La transcription est en cours.';
+
+  @override
+  String get recentTranscriptSilent => 'Personne n\'y a parlé.';
+
+  @override
+  String get recentTranscriptTitle => 'Transcription';
+
+  @override
+  String get record => 'Enregistrer';
+
+  @override
+  String get recoveryCode => 'Code de récupération';
+
+  @override
+  String get refresh => 'Actualiser';
+
+  @override
+  String get retry => 'Réessayer';
+
+  @override
+  String get save => 'Enregistrer';
+
+  @override
+  String get sessionsEmpty => 'Aucune session.';
+
+  @override
+  String get sessionsEnd => 'Terminer';
+
+  @override
+  String get sessionsEndFailed => 'Impossible de terminer la session.';
+
+  @override
+  String sessionsLastSeen(String time) {
+    return 'Dernière activité : $time';
+  }
+
+  @override
+  String get sessionsLoadFailed => 'Impossible de charger les sessions.';
+
+  @override
+  String get sessionsOwnNote => 'Où votre compte est connecté en ce moment.';
+
+  @override
+  String get sessionsSignOutEverywhere => 'Se déconnecter partout…';
+
+  @override
+  String get sessionsSignOutEverywhereConfirm =>
+      'Chaque session de votre compte se termine, celle-ci aussi. Vous vous reconnectez ensuite.';
+
+  @override
+  String sessionsStartedAt(String date) {
+    return 'Connecté le $date';
+  }
+
+  @override
+  String sessionsStartedFrom(String date, String ip) {
+    return 'Connecté le $date depuis $ip';
+  }
+
+  @override
+  String get sessionsTitle => 'Sessions';
+
+  @override
+  String get sessionsUnknownDevice => 'Navigateur inconnu';
+
+  @override
+  String get settingsAbout => 'À propos';
+
+  @override
+  String get settingsAllowNotifications => 'Autoriser les notifications';
+
+  @override
+  String get settingsAppLock => 'Verrouillage de l’application';
+
+  @override
+  String get settingsAppLock15m => '15 minutes';
+
+  @override
+  String get settingsAppLock1m => '1 minute';
+
+  @override
+  String get settingsAppLock30m => '30 minutes';
+
+  @override
+  String get settingsAppLock5m => '5 minutes';
+
+  @override
+  String get settingsAppLockAfter => 'Verrouiller après';
+
+  @override
+  String get settingsAppLockHint =>
+      'Verrouille l’ouverture de l’application par empreinte digitale, reconnaissance faciale ou verrouillage d’écran du téléphone et masque le contenu dans le sélecteur d’applications. Les appels entrants et les notifications s’affichent toujours.';
+
+  @override
+  String get settingsAppLockImmediately => 'Immédiatement';
+
+  @override
+  String get settingsAppLockUnavailable =>
+      'Configurez d’abord l’empreinte digitale, la reconnaissance faciale ou un verrouillage d’écran dans les réglages du téléphone.';
+
+  @override
+  String get settingsAppLockedReason => 'Déverrouiller NeoPBX';
+
+  @override
+  String get settingsAppLockedTitle => 'NeoPBX est verrouillé';
+
+  @override
+  String get settingsAppUnlock => 'Déverrouiller';
+
+  @override
+  String get settingsAppearance => 'Apparence';
+
+  @override
+  String get settingsCallWaiting => 'Double appel';
+
+  @override
+  String get settingsCallWaitingHint => 'Autoriser un second appel à sonner pendant un appel en cours.';
+
+  @override
+  String get settingsCalls => 'Appels';
+
+  @override
+  String get settingsClose => 'Fermer les paramètres';
+
+  @override
+  String get settingsDefaultRoute => 'Sortie audio par défaut';
+
+  @override
+  String get settingsDeviceOffline => 'Hors ligne';
+
+  @override
+  String get settingsDeviceOnline => 'En ligne';
+
+  @override
+  String get settingsDevicesEmpty => 'Aucun appareil enregistré.';
+
+  @override
+  String get settingsDevicesHeading => 'Appareils enregistrés';
+
+  @override
+  String get settingsDevicesNoPermission => 'Seuls les administrateurs peuvent afficher les appareils de ce standard.';
+
+  @override
+  String get settingsDiagnostics => 'Enregistrer le diagnostic';
+
+  @override
+  String get settingsDiagnosticsFailed => 'Impossible d’enregistrer le fichier de diagnostic.';
+
+  @override
+  String get settingsDiagnosticsHint => 'Écrit un fichier sans jetons, numéros de téléphone ni noms.';
+
+  @override
+  String settingsDiagnosticsSaved(String path) {
+    return 'Diagnostic enregistré dans $path.';
+  }
+
+  @override
+  String get settingsForwarding => 'Renvoi d’appel';
+
+  @override
+  String get settingsForwardingTitle => 'Statut et renvoi';
+
+  @override
+  String get settingsGallery => 'Galerie de composants';
+
+  @override
+  String get settingsInputLevel => 'Niveau d’entrée';
+
+  @override
+  String get settingsLanguage => 'Langue';
+
+  @override
+  String get settingsLicences => 'Licences';
+
+  @override
+  String get settingsLicencesNotices => 'Mentions tierces';
+
+  @override
+  String get settingsLicencesPackages => 'Paquets';
+
+  @override
+  String get settingsMoveDown => 'Descendre';
+
+  @override
+  String get settingsMoveUp => 'Monter';
+
+  @override
+  String get settingsNoiseDefault => 'Réduction du bruit par défaut';
+
+  @override
+  String get settingsNotifications => 'Notifications';
+
+  @override
+  String get settingsNotifyCalls => 'Appels entrants';
+
+  @override
+  String get settingsNotifyCallsHint => 'Toujours activé pour ne manquer aucun appel.';
+
+  @override
+  String get settingsNotifyMessages => 'Messages';
+
+  @override
+  String get settingsNotifyMissed => 'Appels manqués';
+
+  @override
+  String get settingsNotifyPermissionOff => 'Les notifications sont désactivées dans les réglages du téléphone.';
+
+  @override
+  String get settingsNotifyVoicemail => 'Messagerie vocale';
+
+  @override
+  String get settingsOpenPhoneSettings => 'Ouvrir les réglages du téléphone';
+
+  @override
+  String get settingsPermissionDefault => 'Pas encore demandé';
+
+  @override
+  String get settingsPermissionDenied => 'Bloqué';
+
+  @override
+  String get settingsPermissionGranted => 'Autorisé';
+
+  @override
+  String get settingsPhoneCallList => 'Afficher les appels dans le journal du téléphone';
+
+  @override
+  String get settingsPhoneSystemActive => 'Le clavier appelle depuis ce standard';
+
+  @override
+  String get settingsPhoneSystemName => 'Nom sur ce téléphone';
+
+  @override
+  String get settingsPhoneSystemRename => 'Renommer';
+
+  @override
+  String get settingsPhoneSystemRenameTitle => 'Renommer le standard';
+
+  @override
+  String get settingsPlayTone => 'Écouter la sonnerie';
+
+  @override
+  String get settingsRemove => 'Retirer de ce téléphone';
+
+  @override
+  String get settingsRemoveText =>
+      'L’application se déconnecte et oublie ce standard. Vous pourrez l’ajouter de nouveau plus tard.';
+
+  @override
+  String settingsRemoveTitle(String name) {
+    return 'Retirer $name ?';
+  }
+
+  @override
+  String get settingsRingTone => 'Sonnerie';
+
+  @override
+  String get settingsRingToneSystem => 'Par défaut du téléphone';
+
+  @override
+  String get settingsRouteBluetooth => 'Bluetooth ou casque';
+
+  @override
+  String get settingsRouteEarpiece => 'Téléphone';
+
+  @override
+  String get settingsRouteSpeaker => 'Haut-parleur';
+
+  @override
+  String get settingsRunSetup => 'Relancer la configuration';
+
+  @override
+  String get settingsSameAsPhone => 'Comme le téléphone';
+
+  @override
+  String get settingsSecurity => 'Sécurité';
+
+  @override
+  String settingsServerVersion(String name, String version) {
+    return '$name : serveur $version';
+  }
+
+  @override
+  String settingsServerVersionUnknown(String name) {
+    return '$name : version indisponible';
+  }
+
+  @override
+  String get settingsSessionsAndDevices => 'Sessions et appareils';
+
+  @override
+  String get settingsSessionsThisPhone => 'Ce téléphone';
+
+  @override
+  String get settingsSignInAgain => 'Se reconnecter';
+
+  @override
+  String get settingsSignOutPhone => 'Se déconnecter de ce téléphone';
+
+  @override
+  String settingsSignOutPhoneConfirm(String name) {
+    return 'Vous ne recevrez plus d’appels de $name sur ce téléphone tant que vous ne vous reconnectez pas.';
+  }
+
+  @override
+  String get settingsStopTest => 'Arrêter';
+
+  @override
+  String get settingsTestMic => 'Tester le microphone';
+
+  @override
+  String get settingsTestSpeaker => 'Jouer un son de test';
+
+  @override
+  String get settingsTextSize => 'Taille du texte';
+
+  @override
+  String get settingsTextSizeHint => 'Suit le réglage de taille du texte du téléphone.';
+
+  @override
+  String get settingsTitle => 'Paramètres';
+
+  @override
+  String get settingsToneBright => 'Clair';
+
+  @override
+  String get settingsToneChord => 'Accord';
+
+  @override
+  String get settingsToneClassic => 'Classique';
+
+  @override
+  String get settingsToneSoft => 'Doux';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get settingsVibration => 'Vibration';
+
+  @override
+  String get setupAudioText => 'Dites quelque chose. La barre bouge quand le microphone vous entend.';
+
+  @override
+  String get setupAudioTitle => 'Testez votre audio';
+
+  @override
+  String get setupMicAllow => 'Autoriser le microphone';
+
+  @override
+  String get setupMicAllowed => 'Microphone autorisé.';
+
+  @override
+  String get setupMicText =>
+      'NeoPBX a besoin du microphone pour passer et recevoir des appels. L’audio n’est envoyé que pendant un appel.';
+
+  @override
+  String get setupNotificationsAllowed => 'Notifications autorisées.';
+
+  @override
+  String get setupNotificationsText =>
+      'NeoPBX utilise les notifications pour vous prévenir des appels entrants, messages et messages vocaux.';
+
+  @override
+  String get setupPlayTestSound => 'Lire un son de test';
+
+  @override
+  String get setupSkip => 'Ignorer';
+
+  @override
+  String get setupStart => 'Commencer';
+
+  @override
+  String setupStep(String current, String total) {
+    return 'Étape $current sur $total';
+  }
+
+  @override
+  String get setupSystemText =>
+      'Les appels du clavier passent par ce standard. Vous pourrez en ajouter un autre plus tard dans les Paramètres.';
+
+  @override
+  String get setupSystemTitle => 'Choisissez votre standard';
+
+  @override
+  String get signIn => 'Se connecter';
+
+  @override
+  String get signInCode => 'Code';
+
+  @override
+  String get signInCodeText =>
+      'Ouvrez votre application d’authentification et saisissez les six chiffres qu’elle affiche pour ce standard.';
+
+  @override
+  String get signInCodeTitle => 'Saisissez le code';
+
+  @override
+  String get signInErrorUnknown => 'Une erreur s’est produite. Réessayez.';
+
+  @override
+  String get signInMustEnrol =>
+      'Votre standard demande d’abord un second facteur. Configurez-le dans la console web, puis connectez-vous ici.';
+
+  @override
+  String get signInOtherAddress => 'Utiliser une autre adresse';
+
+  @override
+  String signInProvider(String name) {
+    return 'Se connecter avec $name';
+  }
+
+  @override
+  String signInProviderFailed(String name) {
+    return 'La connexion via $name n’est pas allée au bout.';
+  }
+
+  @override
+  String signInProviderUnsupported(String name) {
+    return 'Ce standard ne peut pas encore connecter l’application via $name. Connectez-vous avec votre mot de passe ou demandez à votre administrateur.';
+  }
+
+  @override
+  String signInServer(String host, String version) {
+    return '$host, NeoPBX $version';
+  }
+
+  @override
+  String signInTitle(String name) {
+    return 'Se connecter à $name';
+  }
+
+  @override
+  String get signInUseAppCode => 'Utiliser le code de l’application';
+
+  @override
+  String get signInUseRecovery => 'Utiliser un code de récupération';
+
+  @override
+  String get signOut => 'Se déconnecter';
+
+  @override
+  String get speaker => 'Haut-parleur';
+
+  @override
+  String get speechMakeTranscript => 'Transcrire';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Transcrire à nouveau';
+
+  @override
+  String get speechSummaryPending => 'Le résumé est en cours de rédaction.';
+
+  @override
+  String get speechSummaryTitle => 'Résumé';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Pas de transcription : $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'La transcription est en cours.';
+
+  @override
+  String get speechTranscriptSilent => 'Personne n\'y a parlé.';
+
+  @override
+  String get speechTranscriptTitle => 'Transcription';
+
+  @override
+  String get statusActive => 'Actif';
+
+  @override
+  String get statusAvailable => 'Disponible';
+
+  @override
+  String get statusAvailableDetail => 'Les appels sonnent sur tous vos appareils';
+
+  @override
+  String get statusAway => 'Absent';
+
+  @override
+  String get statusAwayDetail => 'Les appels sonnent toujours, l’équipe voit que vous êtes absent';
+
+  @override
+  String statusChange(String status) {
+    return 'Votre statut : $status. Changer de statut';
+  }
+
+  @override
+  String get statusClear => 'Effacer le statut';
+
+  @override
+  String get statusCustomTime => 'Choisir une heure';
+
+  @override
+  String get statusDnd => 'Ne pas déranger';
+
+  @override
+  String get statusDndDetail => 'Les appels vont sur la messagerie vocale';
+
+  @override
+  String get statusDuration1h => '1 heure';
+
+  @override
+  String get statusDuration2h => '2 heures';
+
+  @override
+  String get statusDuration30m => '30 minutes';
+
+  @override
+  String get statusDuration4h => '4 heures';
+
+  @override
+  String get statusDuration8h => '8 heures';
+
+  @override
+  String get statusNoRingDetail => 'Les appels ne sonnent pas sur vos appareils';
+
+  @override
+  String get statusRevertTo => 'Puis revenir à';
+
+  @override
+  String get statusSave => 'Enregistrer';
+
+  @override
+  String get statusTitle => 'Votre statut';
+
+  @override
+  String statusUntilShort(String time) {
+    return 'jusqu’à $time';
+  }
+
+  @override
+  String get stop => 'Arrêter';
+
+  @override
+  String get systemsAdd => 'Ajouter un standard téléphonique';
+
+  @override
+  String systemsDetail(String name, String number) {
+    return '$name, poste $number';
+  }
+
+  @override
+  String get systemsHeading => 'Standards téléphoniques';
+
+  @override
+  String get systemsSignedOut => 'Déconnecté';
+
+  @override
+  String get systemsTitle => 'Standard téléphonique';
+
+  @override
+  String get tabsChat => 'Chat';
+
+  @override
+  String get tabsRecent => 'Récents';
+
+  @override
+  String tabsRecentCount(String count) {
+    return 'Récents ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Récents, $count manqués';
+  }
+
+  @override
+  String get tabsTeam => 'Équipe';
+
+  @override
+  String get tabsVoicemail => 'Messagerie vocale';
+
+  @override
+  String get teamAllDepartments => 'Tous les services';
+
+  @override
+  String get teamChatAction => 'Chat';
+
+  @override
+  String get teamDepartment => 'Service';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, poste $number';
+  }
+
+  @override
+  String get teamEmptyText => 'Vos collègues et leur statut apparaissent ici.';
+
+  @override
+  String get teamEmptyTitle => 'Aucun collègue à afficher';
+
+  @override
+  String get teamEveryone => 'Tout le monde';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Poste $number';
+  }
+
+  @override
+  String get teamFavourite => 'Favori';
+
+  @override
+  String get teamFavouriteFailed => 'Impossible d\'enregistrer le favori. Réessayez.';
+
+  @override
+  String get teamFavourites => 'Favoris';
+
+  @override
+  String get teamFavouritesOnly => 'Afficher uniquement les favoris';
+
+  @override
+  String get teamLoadFailed => 'Les collègues n\'ont pas pu être chargés.';
+
+  @override
+  String get teamNobodyMatches => 'Personne dans l\'équipe ne correspond.';
+
+  @override
+  String get teamNumbers => 'Numéros';
+
+  @override
+  String get teamPresenceOffline => 'Hors ligne';
+
+  @override
+  String get teamPresenceOnCall => 'En ligne';
+
+  @override
+  String get teamPresenceOnHold => 'En attente';
+
+  @override
+  String get teamPresenceRinging => 'Sonne';
+
+  @override
+  String get teamQueueBreak => 'En pause';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, personne en attente';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count en attente';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active sur $total actives';
+  }
+
+  @override
+  String get teamSearch => 'Rechercher dans l\'équipe';
+
+  @override
+  String get teamStatusCustom1 => 'Déjeuner';
+
+  @override
+  String get teamStatusCustom2 => 'Déplacement';
+
+  @override
+  String get teamStatusNote => 'Statut';
+
+  @override
+  String get themeDark => 'Sombre';
+
+  @override
+  String get themeLight => 'Clair';
+
+  @override
+  String get today => 'Aujourd\'hui';
+
+  @override
+  String get undo => 'Annuler';
+
+  @override
+  String get username => 'Nom d\'utilisateur';
+
+  @override
+  String get voicemailAccessDenied => 'Vous ne pouvez pas consulter ou modifier cette messagerie.';
+
+  @override
+  String get voicemailActionFailed => 'Cela n\'a pas fonctionné. Réessaie.';
+
+  @override
+  String get voicemailActiveGreeting => 'Annonce active';
+
+  @override
+  String get voicemailAudioFailed => 'Impossible de lire l’enregistrement. Réessayez.';
+
+  @override
+  String get voicemailAudioOutput => 'Sortie audio';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Sortie audio : $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Désactivée : les appelants ne peuvent pas laisser de message';
+
+  @override
+  String get voicemailBoxPicker => 'Messagerie';
+
+  @override
+  String get voicemailCallBack => 'Rappeler';
+
+  @override
+  String get voicemailChatUnavailable => 'Impossible d’ouvrir la discussion avec ce collègue.';
+
+  @override
+  String get voicemailColCaller => 'Appelant';
+
+  @override
+  String get voicemailColLength => 'Durée';
+
+  @override
+  String get voicemailColReceived => 'Reçu';
+
+  @override
+  String get voicemailDelete => 'Supprimer le message';
+
+  @override
+  String get voicemailDeletedDone => 'Le message a été supprimé.';
+
+  @override
+  String get voicemailDeliveryAttach => 'Un e-mail avec l\'enregistrement';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'Un e-mail avec l\'enregistrement, puis suppression';
+
+  @override
+  String get voicemailDeliveryNone => 'Pas d\'e-mail';
+
+  @override
+  String get voicemailDeliveryNotify => 'Un e-mail avec un lien';
+
+  @override
+  String get voicemailEarpiece => 'Écouteur';
+
+  @override
+  String get voicemailEmptyFiltered => 'Aucun message ne correspond au filtre.';
+
+  @override
+  String get voicemailEmptyText =>
+      'Les messages pour vous et les boîtes vocales que vous pouvez écouter apparaissent ici.';
+
+  @override
+  String get voicemailEmptyTitle => 'Aucun message';
+
+  @override
+  String get voicemailFilterAll => 'Tous';
+
+  @override
+  String get voicemailFilterHeard => 'Écoutés';
+
+  @override
+  String get voicemailFilterNew => 'Nouveaux';
+
+  @override
+  String get voicemailForward => 'Transférer';
+
+  @override
+  String get voicemailForwardHint => 'La messagerie reçoit une copie ; celle-ci garde le message.';
+
+  @override
+  String get voicemailForwardPick => 'Choisis une messagerie';
+
+  @override
+  String get voicemailForwardTitle => 'Transférer le message';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'Une copie a été envoyée à $box.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'En communication';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Diffusée pendant que tu es déjà en ligne.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Enregistrée par téléphone';
+
+  @override
+  String get voicemailGreetingDefault => 'Annonce par défaut';
+
+  @override
+  String get voicemailGreetingDelete => 'Supprimer l\'annonce';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return 'Supprimer l\'annonce $greeting ? L\'annonce par défaut sera de nouveau diffusée.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'Supprimer cette annonce ?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'L\'annonce $greeting a été supprimée.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'Ton nom';
+
+  @override
+  String get voicemailGreetingNameHint => 'Dit dans l\'annonce par défaut à la place du numéro.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Temporaire';
+
+  @override
+  String get voicemailGreetingTemporaryHint =>
+      'Diffusée à la place des autres tant qu\'elle est activée, par exemple pendant les vacances.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'Indisponible';
+
+  @override
+  String get voicemailGreetingUnavailableHint =>
+      'Diffusée quand personne ne répond ou qu\'aucun téléphone n\'est en ligne.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'L\'annonce $greeting a été enregistrée.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Téléversée';
+
+  @override
+  String get voicemailGreetingsFailed => 'Les annonces n\'ont pas pu être chargées.';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'Les appelants entendent une annonce avant le bip. Sans annonce personnelle, l\'annonce par défaut est diffusée.';
+
+  @override
+  String get voicemailGroupAdmin => 'Messagerie';
+
+  @override
+  String get voicemailGroupMenu => 'Menu d\'accès';
+
+  @override
+  String get voicemailGroupMenuDesc =>
+      'Compose *97 sur un téléphone, ou appelle de l\'extérieur et saisis la messagerie et son code PIN.';
+
+  @override
+  String get voicemailGroupTemporary => 'Annonce temporaire';
+
+  @override
+  String get voicemailHeadphones => 'Casque';
+
+  @override
+  String get voicemailLanguageDe => 'Allemand';
+
+  @override
+  String get voicemailLanguageDefault => 'Comme le service';
+
+  @override
+  String get voicemailLanguageEn => 'Anglais';
+
+  @override
+  String get voicemailListFailed => 'Les messages n\'ont pas pu être chargés.';
+
+  @override
+  String get voicemailListen => 'Écouter';
+
+  @override
+  String get voicemailLoadFailed => 'Tes messageries n\'ont pas pu être chargées.';
+
+  @override
+  String get voicemailLoadMore => 'Afficher plus';
+
+  @override
+  String get voicemailLockedUntil => 'Bloquée après des codes PIN erronés jusqu\'à';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Saisissez une adresse e-mail valide ou laissez le champ vide.';
+
+  @override
+  String get voicemailMarkHeard => 'Marquer comme écouté';
+
+  @override
+  String get voicemailMarkNew => 'Marquer comme nouveau';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'NeoPBX a besoin du microphone pour enregistrer une annonce. Activez le microphone pour NeoPBX dans les réglages du téléphone, puis réessayez.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count nouveaux';
+  }
+
+  @override
+  String get voicemailNoBox => 'Ton compte n\'a pas de poste, il n\'a donc pas de messagerie.';
+
+  @override
+  String get voicemailNoForwardTargets => 'Aucune autre messagerie n’est disponible pour transférer.';
+
+  @override
+  String get voicemailPause => 'Pause';
+
+  @override
+  String get voicemailPinAgain => 'Le même code PIN encore une fois';
+
+  @override
+  String get voicemailPinChange => 'Changer le code PIN…';
+
+  @override
+  String get voicemailPinChoose => 'Choisir un code PIN…';
+
+  @override
+  String get voicemailPinInvalid => 'Saisissez entre 4 et 12 chiffres.';
+
+  @override
+  String get voicemailPinMismatch => 'Les deux codes PIN ne sont pas identiques.';
+
+  @override
+  String get voicemailPinNew => 'Nouveau code PIN';
+
+  @override
+  String get voicemailPinRules =>
+      'Uniquement des chiffres, au moins quatre. Les chiffres répétés, les suites comme 1234 et le numéro du poste sont refusés.';
+
+  @override
+  String get voicemailPinSave => 'Enregistrer le code PIN';
+
+  @override
+  String get voicemailPinSaved => 'Le code PIN a été enregistré.';
+
+  @override
+  String get voicemailPinSetHelp => 'La messagerie a un code PIN.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'Sans code PIN, la messagerie ne s\'ouvre que depuis ses propres téléphones.';
+
+  @override
+  String get voicemailPlay => 'Lire';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Vitesse de lecture : $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Enregistrer à nouveau';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return 'Enregistrer $greeting';
+  }
+
+  @override
+  String get voicemailRecording => 'Enregistrement';
+
+  @override
+  String get voicemailScrubPosition => 'Position dans le message';
+
+  @override
+  String get voicemailSelectMessage => 'Sélectionnez un message pour l’écouter et lire sa transcription.';
+
+  @override
+  String get voicemailSetDelivery => 'E-mail pour les nouveaux messages';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Envoyé à l\'adresse ci-dessous, sinon à l\'adresse du compte.';
+
+  @override
+  String get voicemailSetEnabled => 'Les appelants peuvent laisser des messages';
+
+  @override
+  String get voicemailSetEnabledHelp =>
+      'Désactivé : personne n\'atteint la messagerie et le voyant de message reste éteint.';
+
+  @override
+  String get voicemailSetLanguage => 'Langue des annonces';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Ce qu\'entendent les appelants et le menu d\'accès.';
+
+  @override
+  String get voicemailSetLocked => 'Blocage';
+
+  @override
+  String get voicemailSetMailAddress => 'Adresse e-mail';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Vide : l\'adresse de ton compte.';
+
+  @override
+  String get voicemailSetPin => 'Code PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Dire qui a appelé avant un message';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Dire quand un message est arrivé';
+
+  @override
+  String get voicemailSetSkipPin => 'Pas de code PIN depuis mes propres téléphones';
+
+  @override
+  String get voicemailSetSkipPinHelp => '*97 sur l\'un de tes appareils ouvre la messagerie tout de suite.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'Prendre les appels sans réponse';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'Quand aucune règle de renvoi ne prend un appel sans réponse, occupé ou sans téléphone, il arrive ici.';
+
+  @override
+  String get voicemailSetTemporary => 'Diffuser l\'annonce temporaire';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'Les appelants l\'entendent à la place des autres annonces.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Enregistre ou téléverse d\'abord une annonce temporaire.';
+
+  @override
+  String get voicemailSettingsSaved => 'Paramètres de la messagerie enregistrés.';
+
+  @override
+  String get voicemailStateHeard => 'Écouté';
+
+  @override
+  String get voicemailStateNew => 'Nouveau';
+
+  @override
+  String get voicemailTabGreetings => 'Annonces';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Messagerie vocale, $count nouveaux';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Paramètres';
+
+  @override
+  String get voicemailUnknownCaller => 'Appelant inconnu';
+
+  @override
+  String get voicemailUnlock => 'Lever le blocage';
+
+  @override
+  String get voicemailUnlocked => 'Le blocage a été levé.';
+
+  @override
+  String get yesterday => 'Hier';
+}

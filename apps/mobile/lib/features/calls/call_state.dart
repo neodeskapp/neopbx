@@ -1,0 +1,267 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Who is on the other end of a call, as the call screens show it.
+@immutable
+class CallParty {
+  const CallParty({required this.name, this.number = '', this.detail});
+
+  /// "Nordlicht Bäckerei", or the number when nobody is known.
+  final String name;
+
+  /// "+49 30 23125 417" or an extension "202", formatted for people.
+  final String number;
+
+  /// A second line such as the contact person ("Greta Hansen").
+  final String? detail;
+}
+
+/// Where a call is.
+enum CallPhase {
+  /// Ringing here, not answered yet.
+  incoming,
+
+  /// Placed from here, ringing there.
+  outgoing,
+
+  /// Talking.
+  active,
+
+  /// On hold from this side.
+  held,
+
+  /// The network dropped; the call is trying to come back. Hang up stays.
+  reconnecting,
+
+  /// Moved to another of the person's devices.
+  moved,
+}
+
+/// The call quality the bars show. Amber appears only for [weak].
+enum CallQuality { good, weak }
+
+/// A device a call can move to.
+@immutable
+class CallDevice {
+  const CallDevice({
+    required this.id,
+    required this.name,
+    required this.detail,
+    required this.kind,
+    this.current = false,
+  });
+
+  final String id;
+
+  /// "Desktop app".
+  final String name;
+
+  /// "NeoPBX on your computer".
+  final String detail;
+  final CallDeviceKind kind;
+
+  /// The call is on this device now.
+  final bool current;
+}
+
+enum CallDeviceKind { deskPhone, mobile, desktop, web }
+
+/// Everything the call screens show, as one plain object. The call engine
+/// (apps/mobile/packages/call_engine) makes a new one on every change and
+/// hands it to the shell through [CallStateSource]; the screens never ask
+/// the engine anything. Times are durations the engine counts, so a screen
+/// is the same picture for the same object (the golden tests rely on it).
+@immutable
+class CallViewState {
+  const CallViewState({
+    required this.party,
+    required this.phase,
+    this.line,
+    this.elapsed = Duration.zero,
+    this.heldFor = Duration.zero,
+    this.reconnectingFor = Duration.zero,
+    this.muted = false,
+    this.recording = false,
+    this.recordingFor = Duration.zero,
+    this.video = false,
+    this.videoAllowed = true,
+    this.recordAllowed = true,
+    this.noiseSuppression = true,
+    this.quality = CallQuality.good,
+    this.onHoldCall,
+    this.onHoldFor = Duration.zero,
+    this.waiting,
+    this.waitingLine,
+    this.consulting = false,
+    this.movedTo,
+    this.outgoing = false,
+    this.devices = const [],
+    this.audioRoutes = const [],
+    this.audioRoute,
+  });
+
+  final CallParty party;
+  final CallPhase phase;
+
+  /// The line it came in on, such as "the Support line"; null for a call to
+  /// the person's own extension.
+  final String? line;
+
+  /// Talking time.
+  final Duration elapsed;
+
+  /// Time on hold from this side ([CallPhase.held]).
+  final Duration heldFor;
+
+  /// Time since the network dropped ([CallPhase.reconnecting]).
+  final Duration reconnectingFor;
+  final bool muted;
+  final bool recording;
+  final Duration recordingFor;
+  final bool video;
+
+  /// Video only between people of the phone system.
+  final bool videoAllowed;
+
+  /// Recording only where the server allows it.
+  final bool recordAllowed;
+  final bool noiseSuppression;
+  final CallQuality quality;
+
+  /// A second call that waits on hold while this one is up (two calls).
+  final CallParty? onHoldCall;
+  final Duration onHoldFor;
+
+  /// A second call ringing during this one.
+  final CallParty? waiting;
+  final String? waitingLine;
+
+  /// The held call is a consultation for a transfer (Ask first): the pair
+  /// bar offers Transfer.
+  final bool consulting;
+
+  /// The device the call moved to ([CallPhase.moved]).
+  final String? movedTo;
+
+  /// Placed from here ("You called ..."), rather than taken.
+  final bool outgoing;
+
+  /// The person's devices the call can move to (own-devices on the server).
+  final List<CallDevice> devices;
+
+  /// Where the sound goes: "Phone", "Speaker", "Bluetooth headset".
+  final List<String> audioRoutes;
+  final String? audioRoute;
+}
+
+/// What the call screens can ask for. The call engine implements it; the
+/// gallery and the tests use [CallActions.none] or their own.
+abstract interface class CallActions {
+  /// Does nothing: for the gallery and pictures of the screens.
+  static const CallActions none = _NoActions();
+
+  void answer();
+  void decline();
+  void sendToVoicemail();
+  void reply(String message);
+  void hangUp();
+  void setMuted(bool muted);
+  void setHeld(bool held);
+  void sendTone(String key);
+  void setRecording(bool recording);
+  void setVideo(bool video);
+  void setNoiseSuppression(bool on);
+  void setAudioRoute(String route);
+
+  /// Send now ([askFirst] false) or ask first.
+  void transfer(String target, {required bool askFirst});
+  void completeTransfer();
+  void addPerson(String target);
+  void moveTo(String deviceId);
+  void moveBack();
+  void swap();
+  void join();
+  void holdAndAnswer();
+
+  /// The phone's settings page of the app, for the microphone permission.
+  void openMicrophoneSettings();
+}
+
+class _NoActions implements CallActions {
+  const _NoActions();
+
+  @override
+  void answer() {}
+  @override
+  void decline() {}
+  @override
+  void sendToVoicemail() {}
+  @override
+  void reply(String message) {}
+  @override
+  void hangUp() {}
+  @override
+  void setMuted(bool muted) {}
+  @override
+  void setHeld(bool held) {}
+  @override
+  void sendTone(String key) {}
+  @override
+  void setRecording(bool recording) {}
+  @override
+  void setVideo(bool video) {}
+  @override
+  void setNoiseSuppression(bool on) {}
+  @override
+  void setAudioRoute(String route) {}
+  @override
+  void transfer(String target, {required bool askFirst}) {}
+  @override
+  void completeTransfer() {}
+  @override
+  void addPerson(String target) {}
+  @override
+  void moveTo(String deviceId) {}
+  @override
+  void moveBack() {}
+  @override
+  void swap() {}
+  @override
+  void join() {}
+  @override
+  void holdAndAnswer() {}
+  @override
+  void openMicrophoneSettings() {}
+}
+
+/// The one place the shell reads calls from. The call engine fills it; until
+/// it is connected, [NoCallsSource] says there is no call.
+abstract interface class CallStateSource {
+  /// The call the screens show, null without one.
+  CallViewState? get current;
+
+  /// Every change of [current].
+  Stream<CallViewState?> get changes;
+
+  CallActions get actions;
+
+  /// Whether the app may use the microphone; false shows "Allow the
+  /// microphone" when a call is placed or taken.
+  bool get microphoneAllowed;
+}
+
+/// [CallStateSource] without calls.
+class NoCallsSource implements CallStateSource {
+  const NoCallsSource();
+
+  @override
+  CallViewState? get current => null;
+
+  @override
+  Stream<CallViewState?> get changes => const Stream.empty();
+
+  @override
+  CallActions get actions => CallActions.none;
+
+  @override
+  bool get microphoneAllowed => true;
+}

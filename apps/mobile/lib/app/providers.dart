@@ -1,0 +1,386 @@
+/// The app's dependency injection: every service a screen uses comes from a
+/// provider here or in its feature's `providers.dart`. `main.dart` overrides
+/// the platform ones; tests override whatever they fake.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/api/cookie_jar.dart';
+import '../core/api/server_address.dart';
+import '../core/events/live_events.dart';
+import '../core/phone_systems/connection.dart';
+import '../core/phone_systems/phone_system.dart';
+import '../core/phone_systems/phone_systems_repository.dart';
+import '../core/platform/browser_sign_in.dart';
+import '../core/platform/device_contacts.dart';
+import '../core/platform/recording_audio.dart';
+import '../core/storage/stores.dart';
+import '../features/chat/chat_providers.dart';
+import '../features/voicemail/voicemail_providers.dart';
+
+/// Settings fixed at build time.
+@immutable
+class AppConfig {
+  const AppConfig({this.allowPlainHttp = false, this.showGallery = false});
+
+  /// From the build: `--dart-define=NEOPBX_ALLOW_HTTP=true` in a debug build
+  /// lets the app talk plain http, for the test stack on an emulator
+  /// (`http://10.0.2.2:PORT`). A release build never does, whatever is set.
+  factory AppConfig.fromEnvironment() =>
+      const AppConfig(allowPlainHttp: kDebugMode && bool.fromEnvironment('NEOPBX_ALLOW_HTTP'), showGallery: kDebugMode);
+
+  final bool allowPlainHttp;
+
+  /// The component gallery is reachable from Settings.
+  final bool showGallery;
+}
+
+final appConfigProvider = Provider<AppConfig>((ref) => AppConfig.fromEnvironment());
+
+/// Must be overridden: `main.dart` gives [PlatformSecretStore], tests a
+/// [MemorySecretStore].
+final secretStoreProvider = Provider<SecretStore>((ref) => throw UnimplementedError('override secretStoreProvider'));
+
+/// Must be overridden like [secretStoreProvider].
+final preferencesProvider = Provider<PreferencesStore>(
+  (ref) => throw UnimplementedError('override preferencesProvider'),
+);
+
+final connectionFactoryProvider = Provider<ConnectionFactory>((ref) => HttpConnectionFactory());
+
+/// The system browser for an identity provider's sign-in.
+final browserSignInProvider = Provider<BrowserSignIn>((ref) => const PlatformBrowserSignIn());
+
+/// The phone's own address book, read on the device only with permission.
+final deviceContactsProvider = Provider<DeviceContacts>((ref) => const PlatformDeviceContacts());
+
+/// Plays call recordings through the earpiece or speaker with scrubbing.
+final recordingAudioPlayerProvider = Provider<RecordingAudioPlayer>((ref) {
+  final player = PlatformRecordingAudioPlayer();
+  ref.listen(activeSystemProvider.select((s) => (s?.id, s?.signedIn, s?.username)), (prev, next) {
+    if (prev != null && prev != next) {
+      unawaited(player.stop());
+    }
+  });
+  ref.onDispose(player.dispose);
+  return player;
+});
+
+/// Live messages from the active phone system's `/ws/console-events` socket.
+/// Emits a synthetic [LiveMessage.resync] whenever a lost socket reconnects.
+final liveEventMessagesProvider = StreamProvider<LiveMessage>((ref) {
+  final system = ref.watch(activeSystemProvider);
+  final connection = (system == null || !system.signedIn) ? null : ref.watch(connectionProvider(system.id)).value;
+  if (system == null || connection == null) return const Stream<LiveMessage>.empty();
+  final controller = StreamController<LiveMessage>();
+  final socket = connection.liveEvents();
+  var openedOnce = false;
+  final msgSub = socket.messages.listen((msg) {
+    if (!controller.isClosed) controller.add(msg);
+  });
+  final stateSub = socket.states.listen((conn) {
+    if (conn.status == LiveStatus.open) {
+      if (openedOnce && !controller.isClosed) {
+        controller.add(LiveMessage(LiveMessage.resync, DateTime.now().toUtc(), const {'type': LiveMessage.resync}));
+      }
+      openedOnce = true;
+    } else if (conn.status == LiveStatus.signedOut) {
+      unawaited(ref.read(phoneSystemsProvider.notifier).markSignedOut(system.id));
+    }
+  });
+  socket.start();
+  ref.onDispose(() {
+    unawaited(msgSub.cancel());
+    unawaited(stateSub.cancel());
+    unawaited(socket.dispose());
+    unawaited(controller.close());
+  });
+  return controller.stream;
+});
+
+/// Per-phone-system cleanup callback invoked when a phone system is removed.
+typedef SystemDataCleaner = Future<void> Function(String systemId);
+
+/// Cleanup hooks run by [PhoneSystemsController.remove] to wipe feature-owned
+/// caches, notifications and in-memory audio buffers for the removed system.
+final systemDataCleanersProvider = Provider<List<SystemDataCleaner>>(
+  (ref) => [
+    (id) async {
+      try {
+        await ref.read(chatCacheStoreProvider).clearSystem(id);
+      } on Object {
+        // Best-effort when no platform binding exists in bare unit tests.
+      }
+    },
+    (id) async {
+      try {
+        await ref.read(chatLocalNotifierProvider).cancelSystem(id);
+      } on Object {
+        // Best-effort when no platform binding exists in bare unit tests.
+      }
+    },
+  ],
+);
+
+final phoneSystemsRepositoryProvider = Provider<PhoneSystemsRepository>(
+  (ref) => PhoneSystemsRepository(
+    preferences: ref.watch(preferencesProvider),
+    secrets: ref.watch(secretStoreProvider),
+    allowPlainHttp: ref.watch(appConfigProvider).allowPlainHttp,
+  ),
+);
+
+/// The phone systems on this phone and the active one.
+final phoneSystemsProvider = AsyncNotifierProvider<PhoneSystemsController, PhoneSystems>(PhoneSystemsController.new);
+
+/// Adds, switches, signs out and removes phone systems.
+class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
+  PhoneSystemsRepository get _repo => ref.read(phoneSystemsRepositoryProvider);
+
+  @override
+  Future<PhoneSystems> build() => _repo.load();
+
+  Future<PhoneSystems> _current() async => state.value ?? await future;
+
+  Future<void> _set(PhoneSystems value) async {
+    state = AsyncData(value);
+    await _repo.save(value);
+  }
+
+  /// Adds [system] signed in with [cookies], or replaces the one with its
+  /// id or address (signing in again), and makes it the active one.
+  Future<void> add(PhoneSystem system, CookieJar cookies) async {
+    final now = await _current();
+    final same = now.systems.where((s) => s.id == system.id || s.address == system.address).firstOrNull;
+    final stored = same == null ? system : system.withId(same.id);
+    if (same != null && same.username != stored.username) {
+      await _wipeSystemData(stored.id, clearPrefsAndSecrets: true, stopActiveMedia: now.activeId == stored.id);
+    }
+    await _repo.saveSession(stored, cookies);
+    final list = [
+      for (final s in now.systems)
+        if (s.id == stored.id) stored else s,
+      if (same == null) stored,
+    ];
+    if (now.systems.isEmpty) {
+      final prefs = ref.read(preferencesProvider);
+      if (await prefs.getString('first_run_done') != 'true') {
+        await prefs.setString('first_run_pending', 'true');
+      }
+    }
+    await _set(PhoneSystems(List.unmodifiable(list), stored.id));
+  }
+
+  /// Changes what the app knows about [system] (its name, the person's
+  /// extension), not its session.
+  Future<void> updateSystem(PhoneSystem system) async {
+    final now = await _current();
+    await _set(PhoneSystems([for (final s in now.systems) s.id == system.id ? system : s], now.activeId));
+  }
+
+  /// Renames one phone system on this phone only.
+  Future<void> rename(String id, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    final now = await _current();
+    final system = now.byId(id);
+    if (system == null) return;
+    await updateSystem(system.copyWith(name: trimmed));
+  }
+
+  /// Moves the phone system at [oldIndex] to [newIndex].
+  Future<void> reorder(int oldIndex, int newIndex) async {
+    final now = await _current();
+    if (oldIndex < 0 || oldIndex >= now.systems.length) return;
+    if (newIndex < 0 || newIndex >= now.systems.length || oldIndex == newIndex) return;
+    final list = [...now.systems];
+    final moved = list.removeAt(oldIndex);
+    list.insert(newIndex, moved);
+    await _set(PhoneSystems(List.unmodifiable(list), now.activeId));
+  }
+
+  /// Records a preference key belonging to [systemId] so [remove] clears it.
+  static Future<void> registerSystemKey(PreferencesStore prefs, String systemId, String key) =>
+      _registerIndexKey(prefs, 'system_keys.$systemId', key);
+
+  /// Records a [SecretStore] key belonging to [systemId] (such as per-system
+  /// SIP credentials) so [remove] deletes it from the keychain or keystore.
+  static Future<void> registerSystemSecretKey(PreferencesStore prefs, String systemId, String key) =>
+      _registerIndexKey(prefs, 'system_secret_keys.$systemId', key);
+
+  static Future<void> _registerIndexKey(PreferencesStore prefs, String indexKey, String key) async {
+    final raw = await prefs.getString(indexKey);
+    final keys = <String>{};
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) keys.addAll(decoded.whereType<String>());
+      } on FormatException {
+        // Replace corrupt index cleanly.
+      }
+    }
+    if (keys.add(key)) {
+      await prefs.setString(indexKey, jsonEncode(keys.toList()));
+    }
+  }
+
+  static Future<List<String>> _readAndClearIndex(PreferencesStore prefs, String indexKey) async {
+    final raw = await prefs.getString(indexKey);
+    final keys = <String>[];
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) keys.addAll(decoded.whereType<String>());
+      } on FormatException {
+        // Ignore corrupt index and still remove it.
+      }
+    }
+    await prefs.remove(indexKey);
+    return keys;
+  }
+
+  Future<void> setActive(String id) async {
+    final now = await _current();
+    if (now.byId(id) == null) return;
+    await _set(PhoneSystems(now.systems, id));
+  }
+
+  Future<void> _signOutOnServer(PhoneSystem system) async {
+    try {
+      // Its own connection: the shared one depends on this controller.
+      final cookies = await _repo.session(system);
+      if (cookies.hasSession) {
+        final temp = ref.read(connectionFactoryProvider).connect(system.address, cookies);
+        try {
+          await temp.api.signOut();
+        } finally {
+          temp.cookies.clear();
+          temp.close();
+        }
+      }
+    } on Object {
+      // Signed out here anyway: the session is forgotten below.
+    }
+  }
+
+  /// Signs out on the server (when it answers) and forgets the session.
+  /// The phone system stays in the list, signed out.
+  Future<void> signOut(String id) async {
+    final now = await _current();
+    final system = now.byId(id);
+    if (system == null) return;
+    await _signOutOnServer(system);
+    await markSignedOut(id);
+  }
+
+  /// The server ended the session: forget it here.
+  Future<void> markSignedOut(String id) async {
+    final now = await _current();
+    final system = now.byId(id);
+    if (system == null) return;
+    await _repo.forgetSession(system);
+    await _wipeSystemData(id, clearPrefsAndSecrets: false, stopActiveMedia: now.activeId == id);
+    if (!system.signedIn) return;
+    await _set(PhoneSystems([for (final s in now.systems) s.id == id ? s.copyWith(signedIn: false) : s], now.activeId));
+  }
+
+  /// Signs out, clears per-system data on this phone, and removes the system.
+  Future<void> remove(String id) async {
+    final before = await _current();
+    final system = before.byId(id);
+    final wasActive = before.activeId == id;
+    if (system != null) {
+      await _signOutOnServer(system);
+      await _repo.forgetSession(system);
+    }
+    await _wipeSystemData(id, clearPrefsAndSecrets: true, stopActiveMedia: wasActive);
+    await ref.read(secretStoreProvider).delete('session.$id');
+    final now = await _current();
+    final rest = now.systems.where((s) => s.id != id).toList();
+    final active = now.activeId == id ? rest.firstOrNull?.id : now.activeId;
+    await _set(PhoneSystems(List.unmodifiable(rest), active));
+  }
+
+  Future<void> _wipeSystemData(String id, {required bool clearPrefsAndSecrets, required bool stopActiveMedia}) async {
+    if (clearPrefsAndSecrets) {
+      final prefs = ref.read(preferencesProvider);
+      final secrets = ref.read(secretStoreProvider);
+      for (final key in await _readAndClearIndex(prefs, 'system_keys.$id')) {
+        await prefs.remove(key);
+      }
+      await prefs.remove('recent_seen:$id');
+      await prefs.remove('favourites:$id');
+      for (final secretKey in await _readAndClearIndex(prefs, 'system_secret_keys.$id')) {
+        await secrets.delete(secretKey);
+      }
+    }
+    for (final cleaner in ref.read(systemDataCleanersProvider)) {
+      await cleaner(id);
+    }
+    if (stopActiveMedia) {
+      try {
+        await ref.read(chatPlatformProvider).clearTemporaryFiles();
+      } on Object {
+        // Best-effort when no platform binding exists in bare unit tests.
+      }
+      try {
+        await ref.read(voicemailPlayerProvider).stop();
+      } on Object {
+        // Best-effort when no platform binding exists in bare unit tests.
+      }
+      try {
+        await ref.read(recordingAudioPlayerProvider).stop();
+      } on Object {
+        // Best-effort when no platform binding exists in bare unit tests.
+      }
+    }
+  }
+}
+
+/// The connection to a signed-in phone system, null while it is signed out.
+/// It is made again only when the system's address, sign-in or user changes.
+final connectionProvider = FutureProvider.family<ServerConnection?, String>((ref, id) async {
+  final key = await ref.watch(
+    phoneSystemsProvider.selectAsync((v) {
+      final s = v.byId(id);
+      return s == null ? null : (s.address.origin, s.signedIn, s.username);
+    }),
+  );
+  if (key == null || !key.$2) return null;
+  final systems = await ref.read(phoneSystemsProvider.future);
+  final system = systems.byId(id)!;
+  final repo = ref.read(phoneSystemsRepositoryProvider);
+  final cookies = await repo.session(system);
+  if (!cookies.hasSession) return null;
+  final connection = ref
+      .read(connectionFactoryProvider)
+      .connect(
+        system.address,
+        cookies,
+        onCookiesChanged: () => repo.saveSession(system, cookies),
+        onSignedOut: (_) => ref.read(phoneSystemsProvider.notifier).markSignedOut(id),
+      );
+  ref.onDispose(() {
+    connection.cookies.clear();
+    connection.close();
+  });
+  return connection;
+});
+
+/// The phone system the app shows.
+final activeSystemProvider = Provider<PhoneSystem?>((ref) => ref.watch(phoneSystemsProvider).value?.active);
+
+/// The connection of [activeSystemProvider].
+final activeConnectionProvider = FutureProvider<ServerConnection?>((ref) async {
+  final id = ref.watch(activeSystemProvider.select((s) => s?.id));
+  if (id == null) return null;
+  return ref.watch(connectionProvider(id).future);
+});
+
+/// Reads a typed address with the build's http rule.
+(ServerAddress?, AddressProblem?) parseAddress(Ref ref, String input) =>
+    ServerAddress.parse(input, allowPlainHttp: ref.read(appConfigProvider).allowPlainHttp);
