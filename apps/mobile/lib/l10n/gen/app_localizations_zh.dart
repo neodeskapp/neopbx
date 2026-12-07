@@ -1003,10 +1003,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dialStar => '星号';
 
   @override
+  String get errorAddressBlocked => '来自你的地址的请求已被阻止。';
+
+  @override
   String get errorNetwork => '无法连接到服务器。请检查网络连接后重试。';
 
   @override
   String get errorNoPermission => '您没有执行此操作的权限。请联系管理员。';
+
+  @override
+  String get errorRateLimited => '请求过多。请稍候再试。';
+
+  @override
+  String get errorServer => '服务器出错。请重试。';
 
   @override
   String get errorTryAgain => '重试';
@@ -1941,6 +1950,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get signIn => '登录';
+
+  @override
+  String get signInAddressNotAllowed => '无法从您当前的地址访问此电话系统。';
 
   @override
   String get signInCode => '验证码';
@@ -3666,10 +3678,19 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get dialStar => '星號';
 
   @override
+  String get errorAddressBlocked => '來自你的位址的請求已被封鎖。';
+
+  @override
   String get errorNetwork => '無法連線到伺服器。請檢查網路連線後再試一次。';
 
   @override
   String get errorNoPermission => '您沒有執行此操作的權限。請聯絡管理員。';
+
+  @override
+  String get errorRateLimited => '請求過多。請稍候再試。';
+
+  @override
+  String get errorServer => '伺服器發生錯誤。請再試一次。';
 
   @override
   String get errorTryAgain => '重試';
@@ -4604,6 +4625,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get signIn => '登入';
+
+  @override
+  String get signInAddressNotAllowed => '無法從您目前的位址連線到這個電話系統。';
 
   @override
   String get signInCode => '驗證碼';

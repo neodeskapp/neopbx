@@ -5490,6 +5490,7 @@
       "system_title": "Choose your phone system"
     },
     "sign_in": {
+      "address_not_allowed": "This phone system cannot be reached from your address.",
       "code": "Code",
       "code_text": "Open your authenticator app and enter the six digits it shows for this phone system.",
       "code_title": "Enter the code",

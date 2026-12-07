@@ -5490,6 +5490,7 @@
       "system_title": "Wybierz swoją centralę telefoniczną"
     },
     "sign_in": {
+      "address_not_allowed": "Ta centrala nie jest dostępna z twojego adresu.",
       "code": "Kod",
       "code_text": "Otwórz aplikację uwierzytelniającą i wpisz sześć cyfr, które pokazuje dla tej centrali.",
       "code_title": "Wpisz kod",

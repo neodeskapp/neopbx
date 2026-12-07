@@ -1004,10 +1004,19 @@ class AppLocalizationsUk extends AppLocalizations {
   String get dialStar => 'Зірочка';
 
   @override
+  String get errorAddressBlocked => 'Запити з вашої адреси заблоковано.';
+
+  @override
   String get errorNetwork => 'Не вдалося зв\'язатися із сервером. Перевірте з\'єднання й спробуйте ще раз.';
 
   @override
   String get errorNoPermission => 'У вас немає дозволу на цю дію. Зверніться до адміністратора.';
+
+  @override
+  String get errorRateLimited => 'Забагато запитів. Зачекайте трохи й спробуйте ще раз.';
+
+  @override
+  String get errorServer => 'На сервері сталася помилка. Спробуйте ще раз.';
 
   @override
   String get errorTryAgain => 'Спробувати ще раз';
@@ -1957,6 +1966,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get signIn => 'Увійти';
+
+  @override
+  String get signInAddressNotAllowed => 'Ця телефонна система недоступна з вашої адреси.';
 
   @override
   String get signInCode => 'Код';

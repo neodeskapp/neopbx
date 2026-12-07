@@ -5490,6 +5490,7 @@
       "system_title": "选择你的电话系统"
     },
     "sign_in": {
+      "address_not_allowed": "无法从您当前的地址访问此电话系统。",
       "code": "验证码",
       "code_text": "打开你的身份验证应用，输入它为此电话系统显示的六位数字。",
       "code_title": "输入验证码",

@@ -100,6 +100,39 @@ class PendingEnrolmentLink extends Notifier<String?> {
   }
 }
 
+/// Tracks non-revoking reachability blocks (`403 address_not_allowed`, `429`,
+/// `5xx`) per signed-in phone system so the shell can show a clear sentence
+/// while keeping the install key and tokens intact.
+final systemReachabilityProvider = NotifierProvider<SystemReachabilityController, Map<String, AppReachabilityBlock>>(
+  SystemReachabilityController.new,
+);
+
+class SystemReachabilityController extends Notifier<Map<String, AppReachabilityBlock>> {
+  @override
+  Map<String, AppReachabilityBlock> build() => const {};
+
+  void setBlock(String systemId, AppReachabilityBlock? block) {
+    if (block == null) {
+      if (!state.containsKey(systemId)) return;
+      state = {
+        for (final entry in state.entries)
+          if (entry.key != systemId) entry.key: entry.value,
+      };
+      return;
+    }
+    if (state[systemId] == block) return;
+    state = {...state, systemId: block};
+  }
+}
+
+/// Current reachability block for [activeSystemProvider], or null when
+/// reachable or signed out.
+final activeReachabilityBlockProvider = Provider<AppReachabilityBlock?>((ref) {
+  final active = ref.watch(activeSystemProvider);
+  if (active == null || !active.signedIn) return null;
+  return ref.watch(systemReachabilityProvider.select((blocks) => blocks[active.id]));
+});
+
 /// The phone's own address book, read on the device only with permission.
 final deviceContactsProvider = Provider<DeviceContacts>((ref) => const PlatformDeviceContacts());
 
@@ -198,6 +231,17 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
           system.copyWith(signedIn: false, installKeyId: '', signedOutReason: AppSignOutReason.sessionMigrated),
         );
         changed = true;
+      } else if (system.signedIn && await _repo.appSession(system) == null) {
+        // Preferences survived without device-only Keychain/Keystore credentials
+        // (for example after an iOS device backup restore): sign out cleanly.
+        await _repo.forgetSession(system);
+        if (system.installKeyId.isNotEmpty) {
+          await _deleteInstallKey(system.installKeyId);
+        }
+        migrated.add(
+          system.copyWith(signedIn: false, installKeyId: '', signedOutReason: AppSignOutReason.refreshRefused),
+        );
+        changed = true;
       } else {
         migrated.add(system);
       }
@@ -230,6 +274,7 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
       await _wipeSystemData(stored.id, clearPrefsAndSecrets: true, stopActiveMedia: now.activeId == stored.id);
     }
     await _repo.saveAppSession(stored, session);
+    ref.read(systemReachabilityProvider.notifier).setBlock(stored.id, null);
     if (oldKeyId.isNotEmpty && oldKeyId != session.keyId) {
       await _deleteInstallKey(oldKeyId);
     }
@@ -419,6 +464,7 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
     await _wipeSystemData(id, clearPrefsAndSecrets: true, stopActiveMedia: now.activeId == id);
     if (!ref.mounted) return;
     final latest = await _current();
+    ref.read(systemReachabilityProvider.notifier).setBlock(id, null);
     final currentSystem = latest.byId(id);
     if (currentSystem == null) return;
     if (!currentSystem.signedIn && currentSystem.signedOutReason == reason && currentSystem.installKeyId.isEmpty) {
@@ -451,6 +497,7 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
     }
     await _wipeSystemData(id, clearPrefsAndSecrets: true, stopActiveMedia: wasActive);
     await ref.read(secretStoreProvider).delete('session.$id');
+    ref.read(systemReachabilityProvider.notifier).setBlock(id, null);
     final now = await _current();
     final rest = now.systems.where((s) => s.id != id).toList();
     final active = now.activeId == id ? rest.firstOrNull?.id : now.activeId;
@@ -521,6 +568,10 @@ final connectionProvider = FutureProvider.family<ServerConnection?, String>((ref
     onRevoked: (reason, _) async {
       if (!ref.mounted) return;
       await ref.read(phoneSystemsProvider.notifier).markSignedOut(id, reason: reason);
+    },
+    onReachabilityChanged: (block) {
+      if (!ref.mounted) return;
+      ref.read(systemReachabilityProvider.notifier).setBlock(id, block);
     },
     lock: ref.read(sessionRefreshLockProvider),
     refreshGate: ref.read(refreshGateProvider),

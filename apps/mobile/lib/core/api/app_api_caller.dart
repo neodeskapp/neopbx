@@ -10,7 +10,7 @@ import 'http_api_caller.dart';
 import 'server_address.dart';
 
 /// [ApiCaller] over HTTPS (or loopback HTTP in debug builds) using DPoP
-/// access tokens and rotating refresh tokens — never cookies or CSRF tokens.
+/// access tokens and rotating refresh tokens, never cookies or CSRF tokens.
 class AppApiCaller implements ApiCaller {
   AppApiCaller({
     required this.address,
@@ -60,8 +60,9 @@ class AppApiCaller implements ApiCaller {
       includeAppVersion: includeVersion,
     );
     var response = await _sendOnce(method, path, query, body, headers: authHeaders, maxBytes: maxBytes);
+    var env = readEnvelope(response);
 
-    if (response.status == 401) {
+    if (response.status == 401 && _isTokenAuth401(env)) {
       // First check whether a skewed phone clock made the server reject `iat`.
       if (sessionManager.adjustClockIfSkewed(response.headers['date'], sentAt)) {
         final (retryHeaders, _, _) = await sessionManager.buildAuthHeadersFor(
@@ -71,8 +72,9 @@ class AppApiCaller implements ApiCaller {
           includeAppVersion: includeVersion,
         );
         response = await _sendOnce(method, path, query, body, headers: retryHeaders, maxBytes: maxBytes);
+        env = readEnvelope(response);
       }
-      if (response.status == 401) {
+      if (response.status == 401 && _isTokenAuth401(env)) {
         final refreshed = await sessionManager.refresh(failedAccessToken: creds.accessToken);
         final (retryHeaders, _, _) = await sessionManager.buildAuthHeadersFor(
           method,
@@ -81,17 +83,43 @@ class AppApiCaller implements ApiCaller {
           includeAppVersion: includeVersion,
         );
         response = await _sendOnce(method, path, query, body, headers: retryHeaders, maxBytes: maxBytes);
+        env = readEnvelope(response);
       }
     }
 
-    sessionManager.observeServerDate(response.headers['date']);
+    if (response.ok || env?.failure == ApiFailure.refused) {
+      sessionManager.observeServerDate(response.headers['date']);
+    }
+    if (response.ok && env == null) {
+      sessionManager.clearReachabilityBlock();
+    } else if (env != null) {
+      final block = AppReachabilityBlock.fromAuthError(env);
+      if (block != null) {
+        sessionManager.recordReachabilityBlock(block);
+      }
+    }
     return response;
+  }
+
+  static bool _isTokenAuth401(ApiException? env) {
+    if (env == null || env.failure != ApiFailure.refused) return false;
+    final code = env.code;
+    return code == 'token_invalid' ||
+        code == 'sign_in_required' ||
+        code == 'signed_out' ||
+        code == 'unauthorized' ||
+        code.startsWith('session_');
   }
 
   /// Sends one unauthenticated/custom-header HTTP request (used by
   /// [AppSessionManager] for `POST /api/app/refresh`).
-  Future<ApiResponse> sendRaw(String method, String path, {Map<String, String>? headers, ApiBody? body}) =>
-      _sendOnce(method, path, null, body, headers: headers ?? const {}, maxBytes: maxJsonBytes);
+  Future<ApiResponse> sendRaw(
+    String method,
+    String path, {
+    Map<String, String>? headers,
+    ApiBody? body,
+    Duration? timeout,
+  }) => _sendOnce(method, path, null, body, headers: headers ?? const {}, maxBytes: maxJsonBytes, timeout: timeout);
 
   Future<ApiResponse> _sendOnce(
     String method,
@@ -100,6 +128,7 @@ class AppApiCaller implements ApiCaller {
     ApiBody? body, {
     required Map<String, String> headers,
     required int maxBytes,
+    Duration? timeout,
   }) => sendHttpRequest(
     client: _client,
     address: address,
@@ -109,7 +138,7 @@ class AppApiCaller implements ApiCaller {
     body: body,
     headers: headers,
     language: language,
-    timeout: timeout,
+    timeout: timeout ?? this.timeout,
     maxBytes: maxBytes,
   );
 
@@ -187,7 +216,12 @@ class PublicAppApiCaller implements ApiCaller {
       maxBytes: maxBytes,
     );
 
-    if (sign && response.status == 401 && _adjustClockIfSkewed(response.headers['date'], sentAt)) {
+    var env = readEnvelope(response);
+    if (sign &&
+        response.status == 401 &&
+        env?.failure == ApiFailure.refused &&
+        env?.code == 'token_invalid' &&
+        _adjustClockIfSkewed(response.headers['date'], sentAt)) {
       sentAt = _serverNow;
       headers = await _headersFor(method, path, sign: true, now: sentAt);
       response = await sendHttpRequest(
@@ -202,9 +236,12 @@ class PublicAppApiCaller implements ApiCaller {
         timeout: timeout,
         maxBytes: maxBytes,
       );
+      env = readEnvelope(response);
     }
 
-    _observeDate(response.headers['date']);
+    if (response.ok || env?.failure == ApiFailure.refused) {
+      _observeDate(response.headers['date']);
+    }
     return response;
   }
 

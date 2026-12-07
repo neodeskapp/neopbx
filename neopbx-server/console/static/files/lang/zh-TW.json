@@ -5490,6 +5490,7 @@
       "system_title": "選擇你的電話系統"
     },
     "sign_in": {
+      "address_not_allowed": "無法從您目前的位址連線到這個電話系統。",
       "code": "驗證碼",
       "code_text": "開啟你的驗證器 App，輸入它為這個電話系統顯示的六位數字。",
       "code_title": "輸入驗證碼",

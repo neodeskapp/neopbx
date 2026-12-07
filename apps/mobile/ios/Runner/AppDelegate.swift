@@ -1417,6 +1417,7 @@ class InstallKeyPlugin: NSObject, FlutterPlugin {
       kSecAttrSynchronizable as String: false,
       kSecPrivateKeyAttrs as String: [
         kSecAttrIsPermanent as String: true,
+        kSecAttrIsExtractable as String: false,
         kSecAttrApplicationTag as String: tag,
         kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
       ],

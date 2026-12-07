@@ -1005,10 +1005,19 @@ class AppLocalizationsDa extends AppLocalizations {
   String get dialStar => 'Stjerne';
 
   @override
+  String get errorAddressBlocked => 'Forespørgsler fra din adresse er blokeret.';
+
+  @override
   String get errorNetwork => 'Serveren kunne ikke nås. Tjek din forbindelse, og prøv igen.';
 
   @override
   String get errorNoPermission => 'Du har ikke tilladelse til dette. Spørg en administrator.';
+
+  @override
+  String get errorRateLimited => 'For mange forespørgsler. Vent lidt, og prøv igen.';
+
+  @override
+  String get errorServer => 'Der opstod en fejl på serveren. Prøv igen.';
 
   @override
   String get errorTryAgain => 'Prøv igen';
@@ -1959,6 +1968,9 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get signIn => 'Log ind';
+
+  @override
+  String get signInAddressNotAllowed => 'Telefonsystemet kan ikke nås fra din adresse.';
 
   @override
   String get signInCode => 'Kode';

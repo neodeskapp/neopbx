@@ -1005,10 +1005,19 @@ class AppLocalizationsCs extends AppLocalizations {
   String get dialStar => 'Hvězdička';
 
   @override
+  String get errorAddressBlocked => 'Požadavky z vaší adresy jsou blokovány.';
+
+  @override
   String get errorNetwork => 'Server není dostupný. Zkontrolujte připojení a zkuste to znovu.';
 
   @override
   String get errorNoPermission => 'K této akci nemáte oprávnění. Obraťte se na správce.';
+
+  @override
+  String get errorRateLimited => 'Příliš mnoho požadavků. Chvíli počkejte a zkuste to znovu.';
+
+  @override
+  String get errorServer => 'Na serveru došlo k chybě. Zkuste to znovu.';
 
   @override
   String get errorTryAgain => 'Zkusit znovu';
@@ -1956,6 +1965,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get signIn => 'Přihlásit se';
+
+  @override
+  String get signInAddressNotAllowed => 'Tahle ústředna není z vaší adresy dostupná.';
 
   @override
   String get signInCode => 'Kód';

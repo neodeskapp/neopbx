@@ -1006,10 +1006,19 @@ class AppLocalizationsHi extends AppLocalizations {
   String get dialStar => 'स्टार';
 
   @override
+  String get errorAddressBlocked => 'आपके पते से आने वाले अनुरोध ब्लॉक हैं।';
+
+  @override
   String get errorNetwork => 'सर्वर तक नहीं पहुँच सके। अपना कनेक्शन जाँचें और फिर से कोशिश करें।';
 
   @override
   String get errorNoPermission => 'आपको यह करने की अनुमति नहीं है। किसी व्यवस्थापक से पूछें।';
+
+  @override
+  String get errorRateLimited => 'बहुत सारे अनुरोध। थोड़ा रुकें और फिर कोशिश करें।';
+
+  @override
+  String get errorServer => 'सर्वर में कोई गड़बड़ी हुई। फिर से कोशिश करें।';
 
   @override
   String get errorTryAgain => 'फिर से कोशिश करें';
@@ -1960,6 +1969,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get signIn => 'साइन इन करें';
+
+  @override
+  String get signInAddressNotAllowed => 'इस फ़ोन सिस्टम तक आपके पते से नहीं पहुँचा जा सकता।';
 
   @override
   String get signInCode => 'कोड';

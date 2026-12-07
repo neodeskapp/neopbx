@@ -5490,6 +5490,7 @@
       "system_title": "Escolhe o teu sistema telefónico"
     },
     "sign_in": {
+      "address_not_allowed": "Não é possível aceder a esta central a partir do seu endereço.",
       "code": "Código",
       "code_text": "Abre a tua app de autenticação e introduz os seis dígitos que ela mostra para esta central.",
       "code_title": "Introduz o código",

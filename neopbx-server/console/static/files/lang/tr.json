@@ -5490,6 +5490,7 @@
       "system_title": "Telefon sistemini seç"
     },
     "sign_in": {
+      "address_not_allowed": "Bu telefon sistemine adresinden ulaşılamıyor.",
       "code": "Kod",
       "code_text": "Kimlik doğrulama uygulamanı aç ve bu telefon sistemi için gösterdiği altı haneyi gir.",
       "code_title": "Kodu gir",

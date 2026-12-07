@@ -5490,6 +5490,7 @@
       "system_title": "Vyberte svou telefonní ústřednu"
     },
     "sign_in": {
+      "address_not_allowed": "Tahle ústředna není z vaší adresy dostupná.",
       "code": "Kód",
       "code_text": "Otevři ověřovací aplikaci a zadej šest číslic, které ukazuje pro tuto ústřednu.",
       "code_title": "Zadej kód",

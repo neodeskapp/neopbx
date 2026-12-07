@@ -5490,6 +5490,7 @@
       "system_title": "Válaszd ki a telefonrendszered"
     },
     "sign_in": {
+      "address_not_allowed": "Ez a telefonrendszer nem érhető el a címedről.",
       "code": "Kód",
       "code_text": "Nyisd meg a hitelesítő alkalmazást, és írd be a hat számjegyet, amelyet ehhez a telefonrendszerhez mutat.",
       "code_title": "Add meg a kódot",

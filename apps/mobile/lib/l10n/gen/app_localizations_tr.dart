@@ -1005,10 +1005,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String get dialStar => 'Yıldız';
 
   @override
+  String get errorAddressBlocked => 'Adresinizden gelen istekler engellendi.';
+
+  @override
   String get errorNetwork => 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.';
 
   @override
   String get errorNoPermission => 'Bunu yapma izniniz yok. Bir yöneticiye başvurun.';
+
+  @override
+  String get errorRateLimited => 'Çok fazla istek. Biraz bekleyip tekrar deneyin.';
+
+  @override
+  String get errorServer => 'Sunucuda bir hata oluştu. Tekrar dene.';
 
   @override
   String get errorTryAgain => 'Tekrar dene';
@@ -1961,6 +1970,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get signIn => 'Oturum aç';
+
+  @override
+  String get signInAddressNotAllowed => 'Bu telefon sistemine adresinden ulaşılamıyor.';
 
   @override
   String get signInCode => 'Kod';

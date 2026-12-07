@@ -1007,10 +1007,19 @@ class AppLocalizationsPl extends AppLocalizations {
   String get dialStar => 'Gwiazdka';
 
   @override
+  String get errorAddressBlocked => 'Żądania z Twojego adresu są zablokowane.';
+
+  @override
   String get errorNetwork => 'Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.';
 
   @override
   String get errorNoPermission => 'Nie masz uprawnień do tej czynności. Poproś administratora.';
+
+  @override
+  String get errorRateLimited => 'Za dużo żądań. Odczekaj chwilę i spróbuj ponownie.';
+
+  @override
+  String get errorServer => 'Wystąpił błąd serwera. Spróbuj ponownie.';
 
   @override
   String get errorTryAgain => 'Spróbuj ponownie';
@@ -1962,6 +1971,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get signIn => 'Zaloguj się';
+
+  @override
+  String get signInAddressNotAllowed => 'Ta centrala nie jest dostępna z twojego adresu.';
 
   @override
   String get signInCode => 'Kod';

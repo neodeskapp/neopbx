@@ -1004,10 +1004,19 @@ class AppLocalizationsTh extends AppLocalizations {
   String get dialStar => 'ดอกจัน';
 
   @override
+  String get errorAddressBlocked => 'คำขอจากที่อยู่ของคุณถูกบล็อก';
+
+  @override
   String get errorNetwork => 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
 
   @override
   String get errorNoPermission => 'คุณไม่มีสิทธิ์ทำสิ่งนี้ โปรดติดต่อผู้ดูแลระบบ';
+
+  @override
+  String get errorRateLimited => 'คำขอมากเกินไป รอสักครู่แล้วลองอีกครั้ง';
+
+  @override
+  String get errorServer => 'เกิดข้อผิดพลาดบนเซิร์ฟเวอร์ ลองอีกครั้ง';
 
   @override
   String get errorTryAgain => 'ลองอีกครั้ง';
@@ -1952,6 +1961,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get signIn => 'เข้าสู่ระบบ';
+
+  @override
+  String get signInAddressNotAllowed => 'ไม่สามารถเข้าถึงระบบโทรศัพท์นี้จากที่อยู่ของคุณได้';
 
   @override
   String get signInCode => 'รหัส';

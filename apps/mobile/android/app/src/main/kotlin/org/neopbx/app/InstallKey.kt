@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
 import io.flutter.plugin.common.BinaryMessenger
@@ -19,6 +20,7 @@ import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.Signature
+import java.security.UnrecoverableKeyException
 import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 import java.util.concurrent.Executors
@@ -101,6 +103,10 @@ class InstallKey(private val context: Context) {
                 mainHandler.post { result.success(value) }
             } catch (e: KeyMissingException) {
                 mainHandler.post { result.error("key_not_found", e.message, null) }
+            } catch (e: KeyPermanentlyInvalidatedException) {
+                mainHandler.post { result.error("key_not_found", e.message ?: "install key invalidated", null) }
+            } catch (e: UnrecoverableKeyException) {
+                mainHandler.post { result.error("key_not_found", e.message ?: "install key unrecoverable", null) }
             } catch (e: Exception) {
                 mainHandler.post { result.error("keystore_error", e.message ?: "keystore failure", null) }
             }

@@ -1003,10 +1003,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dialStar => 'スター';
 
   @override
+  String get errorAddressBlocked => 'お使いのアドレスからのリクエストはブロックされています。';
+
+  @override
   String get errorNetwork => 'サーバーに接続できませんでした。接続を確認して、もう一度お試しください。';
 
   @override
   String get errorNoPermission => 'この操作を行う権限がありません。管理者に依頼してください。';
+
+  @override
+  String get errorRateLimited => 'リクエストが多すぎます。少し待ってからもう一度お試しください。';
+
+  @override
+  String get errorServer => 'サーバーでエラーが発生しました。もう一度お試しください。';
 
   @override
   String get errorTryAgain => '再試行';
@@ -1941,6 +1950,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get signIn => 'サインイン';
+
+  @override
+  String get signInAddressNotAllowed => 'お使いのアドレスからはこの電話システムに接続できません。';
 
   @override
   String get signInCode => 'コード';

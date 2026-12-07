@@ -5490,6 +5490,7 @@
       "system_title": "Wähle deine Telefonanlage"
     },
     "sign_in": {
+      "address_not_allowed": "Diese Telefonanlage ist von deiner Adresse aus nicht erreichbar.",
       "code": "Code",
       "code_text": "Öffne deine Authenticator-App und gib die sechs Ziffern ein, die sie für diese Telefonanlage zeigt.",
       "code_title": "Code eingeben",

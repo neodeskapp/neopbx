@@ -5490,6 +5490,7 @@
       "system_title": "Välj ditt telefonsystem"
     },
     "sign_in": {
+      "address_not_allowed": "Telefonsystemet kan inte nås från din adress.",
       "code": "Kod",
       "code_text": "Öppna din autentiseringsapp och ange de sex siffror den visar för det här telefonsystemet.",
       "code_title": "Ange koden",

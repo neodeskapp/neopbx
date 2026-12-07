@@ -5490,6 +5490,7 @@
       "system_title": "Valitse puhelinjärjestelmäsi"
     },
     "sign_in": {
+      "address_not_allowed": "Tähän puhelinjärjestelmään ei saa yhteyttä osoitteestasi.",
       "code": "Koodi",
       "code_text": "Avaa todennussovellus ja anna kuusi numeroa, jotka se näyttää tälle puhelinjärjestelmälle.",
       "code_title": "Anna koodi",

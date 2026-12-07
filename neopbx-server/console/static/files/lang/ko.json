@@ -5490,6 +5490,7 @@
       "system_title": "전화 시스템 선택"
     },
     "sign_in": {
+      "address_not_allowed": "현재 주소에서는 이 전화 시스템에 연결할 수 없습니다.",
       "code": "코드",
       "code_text": "인증 앱을 열고 이 전화 시스템에 표시되는 여섯 자리를 입력하세요.",
       "code_title": "코드 입력",

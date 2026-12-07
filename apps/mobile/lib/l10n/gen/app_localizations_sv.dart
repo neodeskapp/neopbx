@@ -1007,10 +1007,19 @@ class AppLocalizationsSv extends AppLocalizations {
   String get dialStar => 'Stjärna';
 
   @override
+  String get errorAddressBlocked => 'Förfrågningar från din adress är blockerade.';
+
+  @override
   String get errorNetwork => 'Det gick inte att nå servern. Kontrollera anslutningen och försök igen.';
 
   @override
   String get errorNoPermission => 'Du har inte behörighet att göra detta. Fråga en administratör.';
+
+  @override
+  String get errorRateLimited => 'För många förfrågningar. Vänta en stund och försök igen.';
+
+  @override
+  String get errorServer => 'Något gick fel på servern. Försök igen.';
 
   @override
   String get errorTryAgain => 'Försök igen';
@@ -1962,6 +1971,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get signIn => 'Logga in';
+
+  @override
+  String get signInAddressNotAllowed => 'Telefonsystemet kan inte nås från din adress.';
 
   @override
   String get signInCode => 'Kod';

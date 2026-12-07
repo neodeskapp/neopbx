@@ -1006,10 +1006,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get dialStar => 'Bintang';
 
   @override
+  String get errorAddressBlocked => 'Permintaan dari alamat Anda diblokir.';
+
+  @override
   String get errorNetwork => 'Tidak dapat menjangkau server. Periksa koneksi Anda dan coba lagi.';
 
   @override
   String get errorNoPermission => 'Anda tidak punya izin untuk melakukan ini. Minta bantuan administrator.';
+
+  @override
+  String get errorRateLimited => 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.';
+
+  @override
+  String get errorServer => 'Terjadi kesalahan pada server. Coba lagi.';
 
   @override
   String get errorTryAgain => 'Coba lagi';
@@ -1963,6 +1972,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get signIn => 'Masuk';
+
+  @override
+  String get signInAddressNotAllowed => 'Sistem telepon ini tidak dapat dijangkau dari alamat Anda.';
 
   @override
   String get signInCode => 'Kode';

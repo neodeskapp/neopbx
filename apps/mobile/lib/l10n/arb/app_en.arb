@@ -1510,6 +1510,10 @@
   "@dialStar": {
     "description": "Product key mobile.dial.star"
   },
+  "errorAddressBlocked": "Requests from your address are blocked.",
+  "@errorAddressBlocked": {
+    "description": "Product key api_errors.address_blocked"
+  },
   "errorNetwork": "Could not reach the server. Check your connection and try again.",
   "@errorNetwork": {
     "description": "Product key errors.network"
@@ -1517,6 +1521,14 @@
   "errorNoPermission": "You don't have permission to do this. Ask an administrator.",
   "@errorNoPermission": {
     "description": "Product key errors.no_permission"
+  },
+  "errorRateLimited": "Too many requests. Wait a moment and try again.",
+  "@errorRateLimited": {
+    "description": "Product key api_errors.widget_rate_limited"
+  },
+  "errorServer": "Something went wrong on the server. Try again.",
+  "@errorServer": {
+    "description": "Product key api_errors.internal"
   },
   "errorTryAgain": "Try again",
   "@errorTryAgain": {
@@ -2844,6 +2856,10 @@
   "signIn": "Sign in",
   "@signIn": {
     "description": "Product key auth.sign_in"
+  },
+  "signInAddressNotAllowed": "This phone system cannot be reached from your address.",
+  "@signInAddressNotAllowed": {
+    "description": "Product key mobile.sign_in.address_not_allowed"
   },
   "signInCode": "Code",
   "@signInCode": {

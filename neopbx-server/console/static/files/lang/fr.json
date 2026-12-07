@@ -5490,6 +5490,7 @@
       "system_title": "Choisissez votre standard"
     },
     "sign_in": {
+      "address_not_allowed": "Ce standard ne peut pas être joint depuis votre adresse.",
       "code": "Code",
       "code_text": "Ouvrez votre application d’authentification et saisissez les six chiffres qu’elle affiche pour ce standard.",
       "code_title": "Saisissez le code",

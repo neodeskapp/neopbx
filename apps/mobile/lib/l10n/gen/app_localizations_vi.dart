@@ -1006,10 +1006,19 @@ class AppLocalizationsVi extends AppLocalizations {
   String get dialStar => 'Dấu sao';
 
   @override
+  String get errorAddressBlocked => 'Yêu cầu từ địa chỉ của bạn bị chặn.';
+
+  @override
   String get errorNetwork => 'Không kết nối được máy chủ. Hãy kiểm tra kết nối rồi thử lại.';
 
   @override
   String get errorNoPermission => 'Bạn không có quyền làm việc này. Hãy hỏi quản trị viên.';
+
+  @override
+  String get errorRateLimited => 'Quá nhiều yêu cầu. Hãy đợi một chút rồi thử lại.';
+
+  @override
+  String get errorServer => 'Máy chủ gặp lỗi. Hãy thử lại.';
 
   @override
   String get errorTryAgain => 'Thử lại';
@@ -1961,6 +1970,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get signIn => 'Đăng nhập';
+
+  @override
+  String get signInAddressNotAllowed => 'Không thể kết nối tới hệ thống điện thoại này từ địa chỉ của bạn.';
 
   @override
   String get signInCode => 'Mã';

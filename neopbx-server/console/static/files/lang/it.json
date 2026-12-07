@@ -5490,6 +5490,7 @@
       "system_title": "Scegli il tuo centralino"
     },
     "sign_in": {
+      "address_not_allowed": "Questo centralino non è raggiungibile dal tuo indirizzo.",
       "code": "Codice",
       "code_text": "Apri l’app di autenticazione e inserisci le sei cifre che mostra per questo centralino.",
       "code_title": "Inserisci il codice",

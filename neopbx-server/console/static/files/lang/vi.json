@@ -5490,6 +5490,7 @@
       "system_title": "Chọn hệ thống điện thoại của bạn"
     },
     "sign_in": {
+      "address_not_allowed": "Không thể kết nối tới hệ thống điện thoại này từ địa chỉ của bạn.",
       "code": "Mã",
       "code_text": "Mở ứng dụng xác thực và nhập sáu chữ số nó hiển thị cho hệ thống điện thoại này.",
       "code_title": "Nhập mã",

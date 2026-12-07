@@ -1008,10 +1008,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dialStar => 'Ster';
 
   @override
+  String get errorAddressBlocked => 'Verzoeken vanaf je adres zijn geblokkeerd.';
+
+  @override
   String get errorNetwork => 'De server is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.';
 
   @override
   String get errorNoPermission => 'U hebt geen toestemming om dit te doen. Vraag het een beheerder.';
+
+  @override
+  String get errorRateLimited => 'Te veel verzoeken. Wacht even en probeer het opnieuw.';
+
+  @override
+  String get errorServer => 'Er is iets misgegaan op de server. Probeer het opnieuw.';
 
   @override
   String get errorTryAgain => 'Opnieuw proberen';
@@ -1964,6 +1973,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get signIn => 'Inloggen';
+
+  @override
+  String get signInAddressNotAllowed => 'Deze telefooncentrale is niet bereikbaar vanaf je adres.';
 
   @override
   String get signInCode => 'Code';

@@ -1007,10 +1007,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get dialStar => 'Asterisco';
 
   @override
+  String get errorAddressBlocked => 'Le richieste dal tuo indirizzo sono bloccate.';
+
+  @override
   String get errorNetwork => 'Impossibile raggiungere il server. Controlla la connessione e riprova.';
 
   @override
   String get errorNoPermission => 'Non hai i permessi per farlo. Chiedi a un amministratore.';
+
+  @override
+  String get errorRateLimited => 'Troppe richieste. Attendi un momento e riprova.';
+
+  @override
+  String get errorServer => 'Si è verificato un errore sul server. Riprova.';
 
   @override
   String get errorTryAgain => 'Riprova';
@@ -1965,6 +1974,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get signIn => 'Accedi';
+
+  @override
+  String get signInAddressNotAllowed => 'Questo centralino non è raggiungibile dal tuo indirizzo.';
 
   @override
   String get signInCode => 'Codice';

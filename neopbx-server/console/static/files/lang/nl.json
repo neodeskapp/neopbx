@@ -5490,6 +5490,7 @@
       "system_title": "Kies je telefooncentrale"
     },
     "sign_in": {
+      "address_not_allowed": "Deze telefooncentrale is niet bereikbaar vanaf je adres.",
       "code": "Code",
       "code_text": "Open je authenticator-app en voer de zes cijfers in die hij voor deze telefooncentrale toont.",
       "code_title": "Voer de code in",

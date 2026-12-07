@@ -137,6 +137,10 @@ class HomeShell extends ConsumerWidget {
     }
 
     final activeSystem = ref.watch(activeSystemProvider);
+    final reachabilityBlock = ref.watch(activeReachabilityBlockProvider);
+    final reachabilityBannerText = activeSystem != null && activeSystem.signedIn && reachabilityBlock != null
+        ? phoneSystemReachabilityText(l10n, reachabilityBlock)
+        : null;
     final signedOutBannerText =
         activeSystem != null && !activeSystem.signedIn && activeSystem.signedOutReason != AppSignOutReason.none
         ? phoneSystemSignedOutReason(l10n, activeSystem.signedOutReason)
@@ -150,6 +154,11 @@ class HomeShell extends ConsumerWidget {
           child: Column(
             children: [
               const AppTopBar(),
+              if (reachabilityBannerText != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(NeoSpace.s4, NeoSpace.s2, NeoSpace.s4, NeoSpace.s2),
+                  child: NoticeBox(text: reachabilityBannerText, icon: NeoIcons.problem),
+                ),
               if (signedOutBannerText != null && activeSystem != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(NeoSpace.s4, NeoSpace.s2, NeoSpace.s4, NeoSpace.s2),
@@ -250,6 +259,15 @@ class AppTopBar extends ConsumerWidget {
     );
   }
 }
+
+/// One sentence explaining why a signed-in phone system temporarily cannot be
+/// reached from here while keeping its install key and tokens intact.
+String phoneSystemReachabilityText(AppLocalizations l10n, AppReachabilityBlock block) => switch (block.kind) {
+  AppReachabilityKind.addressNotAllowed => l10n.signInAddressNotAllowed,
+  AppReachabilityKind.addressBlocked => l10n.errorAddressBlocked,
+  AppReachabilityKind.rateLimited => l10n.errorRateLimited,
+  AppReachabilityKind.serverError => l10n.errorServer,
+};
 
 /// One sentence explaining why a phone system was signed out, or null when
 /// signed out deliberately by the person.

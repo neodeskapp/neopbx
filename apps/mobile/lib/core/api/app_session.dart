@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../platform/install_key.dart';
 import 'api_caller.dart';
@@ -39,6 +40,132 @@ enum AppSignOutReason {
     }
     return AppSignOutReason.none;
   }
+}
+
+/// Why a signed-in phone system temporarily cannot be reached from here while
+/// keeping its install key and stored tokens intact.
+enum AppReachabilityKind {
+  /// HTTP 403 `address_not_allowed` (outside the console's allowed networks).
+  addressNotAllowed,
+
+  /// HTTP 403 `address_blocked` (blocked by the server's address list).
+  addressBlocked,
+
+  /// HTTP 429 rate limit.
+  rateLimited,
+
+  /// HTTP 5xx (or unexpected non-revocation server/gateway failure).
+  serverError,
+}
+
+/// Non-revoking reachability block recorded when the server refuses a refresh
+/// or request because of the client's network address, rate limits or a server
+/// error. Credentials and the install key remain intact.
+@immutable
+class AppReachabilityBlock {
+  const AppReachabilityBlock({
+    required this.kind,
+    this.status,
+    this.code = '',
+    this.serverMessage = '',
+    this.retryAfter,
+  });
+
+  final AppReachabilityKind kind;
+  final int? status;
+  final String code;
+  final String serverMessage;
+  final Duration? retryAfter;
+
+  /// Classifies a non-revoking error on `POST /api/app/refresh`.
+  static AppReachabilityBlock? fromRefreshError(ApiException error) {
+    final status = error.status;
+    if (error.code == 'address_blocked') {
+      return AppReachabilityBlock(
+        kind: AppReachabilityKind.addressBlocked,
+        status: status,
+        code: error.code,
+        serverMessage: error.message,
+      );
+    }
+    if (error.code == 'address_not_allowed' || status == 403) {
+      return AppReachabilityBlock(
+        kind: AppReachabilityKind.addressNotAllowed,
+        status: status,
+        code: error.code,
+        serverMessage: error.message,
+      );
+    }
+    if (status == 429) {
+      return AppReachabilityBlock(
+        kind: AppReachabilityKind.rateLimited,
+        status: status,
+        code: error.code,
+        serverMessage: error.message,
+        retryAfter: error.retryAfter,
+      );
+    }
+    if ((status >= 500 && status < 600) || (status == 401 && error.code != 'token_invalid')) {
+      return AppReachabilityBlock(
+        kind: AppReachabilityKind.serverError,
+        status: status,
+        code: error.code,
+        serverMessage: error.message,
+      );
+    }
+    return null;
+  }
+
+  /// Classifies an app-wide reachability refusal on an authenticated API call.
+  static AppReachabilityBlock? fromAuthError(ApiException error) {
+    final status = error.status;
+    if (error.code == 'address_blocked') {
+      return AppReachabilityBlock(
+        kind: AppReachabilityKind.addressBlocked,
+        status: status,
+        code: error.code,
+        serverMessage: error.message,
+      );
+    }
+    if (error.code == 'address_not_allowed') {
+      return AppReachabilityBlock(
+        kind: AppReachabilityKind.addressNotAllowed,
+        status: status,
+        code: error.code,
+        serverMessage: error.message,
+      );
+    }
+    if (status == 429 && (error.code.isEmpty || error.code == 'rate_limited')) {
+      return AppReachabilityBlock(
+        kind: AppReachabilityKind.rateLimited,
+        status: status,
+        code: error.code,
+        serverMessage: error.message,
+        retryAfter: error.retryAfter,
+      );
+    }
+    if (error.code == 'permission_service_unavailable' || status == 502 || status == 503 || status == 504) {
+      return AppReachabilityBlock(
+        kind: AppReachabilityKind.serverError,
+        status: status,
+        code: error.code,
+        serverMessage: error.message,
+      );
+    }
+    return null;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppReachabilityBlock &&
+      other.kind == kind &&
+      other.status == status &&
+      other.code == code &&
+      other.serverMessage == serverMessage &&
+      other.retryAfter == retryAfter;
+
+  @override
+  int get hashCode => Object.hash(kind, status, code, serverMessage, retryAfter);
 }
 
 /// Thrown when app lock is active and refresh token use requires biometrics or
@@ -243,8 +370,7 @@ class FileSessionRefreshLock implements SessionRefreshLock {
       try {
         await lockFile.create(exclusive: true);
         acquired = true;
-        final expiresAtMs = _clock().toUtc().add(leaseDuration).millisecondsSinceEpoch;
-        await lockFile.writeAsString(jsonEncode({'owner': _ownerId, 'expires_ms': expiresAtMs}), flush: true);
+        await _writeLease(lockFile);
       } on PathExistsException {
         if (await _isStale(lockFile)) {
           try {
@@ -265,16 +391,72 @@ class FileSessionRefreshLock implements SessionRefreshLock {
       }
     }
 
+    // Keep the lease alive while this isolate runs awake (for example waiting
+    // on an interactive biometric prompt). OS suspension pauses Dart timers so
+    // a suspended holder's lease still expires after [leaseDuration].
+    final renewEvery = Duration(milliseconds: max(50, leaseDuration.inMilliseconds ~/ 3));
+    var renewing = false;
+    final heartbeat = Timer.periodic(renewEvery, (_) {
+      if (renewing) return;
+      renewing = true;
+      unawaited(
+        _renewLeaseIfOwned(lockFile).whenComplete(() {
+          renewing = false;
+        }),
+      );
+    });
+
     try {
       return await action();
     } finally {
+      heartbeat.cancel();
       try {
-        if (lockFile.existsSync()) {
+        if (lockFile.existsSync() && await _ownedBySelfOrEmpty(lockFile)) {
           await lockFile.delete();
         }
       } on FileSystemException {
         // Best-effort cleanup.
       }
+    }
+  }
+
+  Future<void> _writeLease(File lockFile) async {
+    final expiresAtMs = _clock().toUtc().add(leaseDuration).millisecondsSinceEpoch;
+    await lockFile.writeAsString(jsonEncode({'owner': _ownerId, 'expires_ms': expiresAtMs}), flush: true);
+  }
+
+  Future<void> _renewLeaseIfOwned(File lockFile) async {
+    try {
+      if (!lockFile.existsSync()) return;
+      if (await _ownedBySelf(lockFile)) {
+        await _writeLease(lockFile);
+      }
+    } on Object {
+      // Best-effort renewal.
+    }
+  }
+
+  Future<bool> _ownedBySelf(File lockFile) async {
+    try {
+      final content = await lockFile.readAsString();
+      if (content.isEmpty) return false;
+      final decoded = jsonDecode(content);
+      return decoded is Map<String, Object?> && decoded['owner'] == _ownerId;
+    } on Object {
+      return false;
+    }
+  }
+
+  Future<bool> _ownedBySelfOrEmpty(File lockFile) async {
+    try {
+      final content = await lockFile.readAsString();
+      if (content.isEmpty) return true;
+      final decoded = jsonDecode(content);
+      return decoded is Map<String, Object?> && decoded['owner'] == _ownerId;
+    } on FormatException {
+      return false;
+    } on Object {
+      return false;
     }
   }
 
@@ -285,12 +467,16 @@ class FileSessionRefreshLock implements SessionRefreshLock {
       if (stat.type == FileSystemEntityType.notFound) return false;
       final content = await lockFile.readAsString();
       if (content.isNotEmpty) {
-        final decoded = jsonDecode(content);
-        if (decoded is Map<String, Object?> && decoded['expires_ms'] is int) {
-          return nowMs > (decoded['expires_ms']! as int);
+        try {
+          final decoded = jsonDecode(content);
+          if (decoded is Map<String, Object?> && decoded['expires_ms'] is int) {
+            return nowMs > (decoded['expires_ms']! as int);
+          }
+        } on FormatException {
+          // Truncated or corrupt lock payload after a crash: fall back to mtime.
         }
       }
-      // File created without payload yet: only stale after full lease duration.
+      // File created without valid payload: stale after full lease duration.
       return nowMs - stat.modified.toUtc().millisecondsSinceEpoch > leaseDuration.inMilliseconds;
     } on Object {
       return false;
@@ -327,13 +513,14 @@ typedef RawTransport = Future<ApiResponse> Function(
   String path, {
   Map<String, String>? headers,
   ApiBody? body,
+  Duration? timeout,
 });
 
 /// Manages one phone system's DPoP app session: proof signing, clock-skew
 /// calibration, serialized token rotation (in-isolate and across isolates),
 /// persisting each new token pair before use, single lost-answer retry inside
 /// the server's 20-second grace window, app-lock gating of refresh token use,
-/// and credential wipe on refusal.
+/// and credential wipe only on explicit token invalidation or required update.
 class AppSessionManager {
   AppSessionManager({
     required this.systemId,
@@ -344,6 +531,7 @@ class AppSessionManager {
     required this.writeStored,
     required this.onRevoked,
     required this._sendRaw,
+    this.onReachabilityChanged,
     SessionRefreshLock? lock,
     this.refreshGate,
     DateTime Function()? clock,
@@ -361,6 +549,7 @@ class AppSessionManager {
   final Future<AppSessionCredentials?> Function() readStored;
   final Future<void> Function(AppSessionCredentials session) writeStored;
   final Future<void> Function(AppSignOutReason reason, ApiException? error) onRevoked;
+  final void Function(AppReachabilityBlock? block)? onReachabilityChanged;
   final RawTransport _sendRaw;
   final SessionRefreshLock _lock;
   final RefreshGate? refreshGate;
@@ -373,11 +562,25 @@ class AppSessionManager {
   Duration _clockOffset = Duration.zero;
   Future<AppSessionCredentials>? _inFlight;
   bool _revoked = false;
+  AppReachabilityBlock? _reachabilityBlock;
 
   String get sessionId => _session.sessionId;
   String get keyId => _session.keyId;
   bool get isRevoked => _revoked;
   Duration get clockOffset => _clockOffset;
+  AppReachabilityBlock? get reachabilityBlock => _reachabilityBlock;
+
+  void recordReachabilityBlock(AppReachabilityBlock block) {
+    if (_revoked || _reachabilityBlock == block) return;
+    _reachabilityBlock = block;
+    onReachabilityChanged?.call(block);
+  }
+
+  void clearReachabilityBlock() {
+    if (_reachabilityBlock == null) return;
+    _reachabilityBlock = null;
+    onReachabilityChanged?.call(null);
+  }
 
   /// Current UTC time calibrated against the server's `Date` header when the
   /// phone clock is skewed beyond 15 seconds.
@@ -433,19 +636,32 @@ class AppSessionManager {
     bool includeAppVersion = false,
   }) async {
     final sentAt = serverNow;
-    final proof = await _proofBuilder.build(
-      method: method,
-      address: address,
-      path: path,
-      token: creds.accessToken,
-      now: sentAt,
-    );
+    final proof = await _buildProofOrRevoke(method: method, path: path, token: creds.accessToken, now: sentAt);
     final headers = <String, String>{
       HttpHeaders.authorizationHeader: 'DPoP ${creds.accessToken}',
       'DPoP': proof,
       if (includeAppVersion) 'X-NeoPBX-App-Version': '$appSignInProtocolVersion',
     };
     return (headers, creds, sentAt);
+  }
+
+  Future<String> _buildProofOrRevoke({
+    required String method,
+    required String path,
+    required String token,
+    required DateTime now,
+  }) async {
+    try {
+      return await _proofBuilder.build(method: method, address: address, path: path, token: token, now: now);
+    } on PlatformException catch (e) {
+      if (e.code == 'key_not_found') {
+        const err = ApiException(ApiFailure.refused, status: 401, code: 'token_invalid');
+        clearReachabilityBlock();
+        await _triggerRevoked(AppSignOutReason.refreshRefused, err);
+        throw err;
+      }
+      rethrow;
+    }
   }
 
   /// Rotates the token pair via `POST /api/app/refresh`.
@@ -486,18 +702,20 @@ class AppSessionManager {
 
     // Re-read secure storage inside the cross-isolate lock: another isolate
     // may have already rotated while we waited.
-    final stored = await readStored();
+    var stored = await readStored();
     if (stored == null) {
+      clearReachabilityBlock();
       await _triggerRevoked(AppSignOutReason.refreshRefused, null);
       throw const ApiException(ApiFailure.refused, status: 401, code: 'token_invalid');
     }
-    final rotatedElsewhere = stored.refreshToken != _session.refreshToken;
-    _session = stored;
-    if (rotatedElsewhere &&
+    if (stored.refreshToken != _session.refreshToken &&
         (failedAccessToken == null || stored.accessToken != failedAccessToken) &&
         serverNow.isBefore(stored.accessExpiresAt.subtract(proactiveRefreshMargin))) {
+      _session = stored;
+      clearReachabilityBlock();
       return stored;
     }
+    _session = stored;
 
     // App lock guards the refresh token's use after the configured timeout.
     final gate = refreshGate;
@@ -505,16 +723,48 @@ class AppSessionManager {
       throw const AppLockRequiredException();
     }
 
+    // Re-check storage after the app-lock prompt in case another isolate
+    // rotated while the unlock dialog was open.
+    stored = await readStored();
+    if (stored == null) {
+      clearReachabilityBlock();
+      await _triggerRevoked(AppSignOutReason.refreshRefused, null);
+      throw const ApiException(ApiFailure.refused, status: 401, code: 'token_invalid');
+    }
+    if (stored.refreshToken != _session.refreshToken &&
+        (failedAccessToken == null || stored.accessToken != failedAccessToken) &&
+        serverNow.isBefore(stored.accessExpiresAt.subtract(proactiveRefreshMargin))) {
+      _session = stored;
+      clearReachabilityBlock();
+      return stored;
+    }
+    _session = stored;
+
     final oldRefreshToken = _session.refreshToken;
     final firstAttemptWall = _clock().toUtc();
+    final attemptTimeout = Duration(milliseconds: (graceWindow.inMilliseconds * 2 ~/ 5).clamp(1000, 8000));
     var lostAnswerRetried = false;
     var clockSkewRetried = false;
 
     while (true) {
+      // If this isolate was suspended across the lock lease and another isolate
+      // rotated the refresh token in storage, adopt that rotation rather than
+      // replaying the spent token.
+      final latest = await readStored();
+      if (latest == null) {
+        clearReachabilityBlock();
+        await _triggerRevoked(AppSignOutReason.refreshRefused, null);
+        throw const ApiException(ApiFailure.refused, status: 401, code: 'token_invalid');
+      }
+      if (latest.refreshToken != oldRefreshToken) {
+        _session = latest;
+        clearReachabilityBlock();
+        return latest;
+      }
+
       final sentAt = serverNow;
-      final proof = await _proofBuilder.build(
+      final proof = await _buildProofOrRevoke(
         method: 'POST',
-        address: address,
         path: '/api/app/refresh',
         token: oldRefreshToken,
         now: sentAt,
@@ -528,7 +778,7 @@ class AppSessionManager {
 
       ApiResponse response;
       try {
-        response = await _sendRaw('POST', '/api/app/refresh', headers: headers, body: body);
+        response = await _sendRaw('POST', '/api/app/refresh', headers: headers, body: body, timeout: attemptTimeout);
       } on ApiException catch (e) {
         final isLostAnswer = e.failure == ApiFailure.network || e.failure == ApiFailure.badAnswer;
         final withinGrace = _clock().toUtc().difference(firstAttemptWall) < graceWindow;
@@ -556,22 +806,33 @@ class AppSessionManager {
         // Save both new tokens atomically BEFORE using or exposing them.
         await writeStored(next);
         _session = next;
+        clearReachabilityBlock();
         return next;
       }
 
-      // Incomplete or non-JSON body on a broken connection counts as a lost answer.
+      // Incomplete or non-JSON body on a broken connection or gateway error:
+      // retry once inside the grace window, never trust Date headers, and
+      // classify 403/429/5xx gateway responses without wiping credentials.
       if (error.failure == ApiFailure.badAnswer) {
         final withinGrace = _clock().toUtc().difference(firstAttemptWall) < graceWindow;
         if (!lostAnswerRetried && withinGrace) {
           lostAnswerRetried = true;
           continue;
         }
+        final block = AppReachabilityBlock.fromRefreshError(error);
+        if (block != null) {
+          recordReachabilityBlock(block);
+        }
         throw error;
       }
 
       // Clock skew on proof iat: the server checks DPoP before touching spent
-      // state, so adjusting clock offset and retrying once is safe.
-      if (error.status == 401 && !clockSkewRetried && adjustClockIfSkewed(response.headers['date'], sentAt)) {
+      // state and answers 401 token_invalid, so adjusting clock offset and
+      // retrying once is safe.
+      if (error.status == 401 &&
+          error.code == 'token_invalid' &&
+          !clockSkewRetried &&
+          adjustClockIfSkewed(response.headers['date'], sentAt)) {
         clockSkewRetried = true;
         continue;
       }
@@ -579,16 +840,24 @@ class AppSessionManager {
       observeServerDate(response.headers['date']);
 
       if (error.status == 400 && error.code == 'app_update_required') {
+        clearReachabilityBlock();
         await _triggerRevoked(AppSignOutReason.updateRequired, error);
         throw error;
       }
 
-      if (error.status == 401 || error.status == 403) {
+      // Wipe credentials ONLY on the server's explicit invalid/reused/expired
+      // token answer (401 token_invalid). Never wipe on 403 address_not_allowed,
+      // 403 address_blocked, 429 rate limits, or 5xx server errors.
+      if (error.status == 401 && error.code == 'token_invalid') {
+        clearReachabilityBlock();
         await _triggerRevoked(AppSignOutReason.refreshRefused, error);
         throw error;
       }
 
-      // 5xx or 429: transient server error; keep local credentials intact.
+      final block = AppReachabilityBlock.fromRefreshError(error);
+      if (block != null) {
+        recordReachabilityBlock(block);
+      }
       throw error;
     }
   }
@@ -596,6 +865,7 @@ class AppSessionManager {
   Future<void> _triggerRevoked(AppSignOutReason reason, ApiException? error) async {
     if (_revoked) return;
     _revoked = true;
+    _reachabilityBlock = null;
     _proofBuilder.clearCache();
     await onRevoked(reason, error);
   }

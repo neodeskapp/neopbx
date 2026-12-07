@@ -42,6 +42,8 @@ class ServerConnection {
     required this.openLive,
     this.onClose,
     this.onSignedOut,
+    this.onLiveRefused,
+    this.onLiveOpened,
     this.liveBackoff,
     this.liveReplacedBackoff,
     this.appSessionId,
@@ -56,6 +58,8 @@ class ServerConnection {
   final NeoPbxApi api;
   final void Function({bool force})? onClose;
   final void Function(ApiException error)? onSignedOut;
+  final void Function()? onLiveRefused;
+  final void Function()? onLiveOpened;
   final Duration Function(int attempt)? liveBackoff;
   final Duration Function(int attempt)? liveReplacedBackoff;
 
@@ -94,6 +98,10 @@ class ServerConnection {
       _liveStateSub = socket.states.listen((conn) {
         if (conn.status == LiveStatus.signedOut) {
           onSignedOut?.call(const ApiException(ApiFailure.refused, status: 401, code: 'session_ended'));
+        } else if (conn.status == LiveStatus.refused) {
+          onLiveRefused?.call();
+        } else if (conn.status == LiveStatus.open) {
+          onLiveOpened?.call();
         }
       });
       _liveSocket = socket;
@@ -243,6 +251,7 @@ class HttpConnectionFactory implements ConnectionFactory {
     required Future<AppSessionCredentials?> Function() readStored,
     required Future<void> Function(AppSessionCredentials next) writeStored,
     required Future<void> Function(AppSignOutReason reason, ApiException? error) onRevoked,
+    void Function(AppReachabilityBlock? block)? onReachabilityChanged,
     SessionRefreshLock? lock,
     RefreshGate? refreshGate,
     DateTime Function()? clock,
@@ -258,7 +267,9 @@ class HttpConnectionFactory implements ConnectionFactory {
       readStored: readStored,
       writeStored: writeStored,
       onRevoked: onRevoked,
-      sendRaw: (method, path, {headers, body}) => caller.sendRaw(method, path, headers: headers, body: body),
+      onReachabilityChanged: onReachabilityChanged,
+      sendRaw: (method, path, {headers, body, timeout}) =>
+          caller.sendRaw(method, path, headers: headers, body: body, timeout: timeout),
       lock: lock,
       refreshGate: refreshGate,
       clock: clock,
@@ -279,8 +290,8 @@ class HttpConnectionFactory implements ConnectionFactory {
         return true;
       } on AppLockRequiredException {
         rethrow;
-      } on ApiException catch (e) {
-        if (manager.isRevoked || e.status == 401 || e.status == 403 || e.code == 'app_update_required') {
+      } on ApiException {
+        if (manager.isRevoked) {
           return false;
         }
         rethrow;
@@ -318,6 +329,18 @@ class HttpConnectionFactory implements ConnectionFactory {
           unawaited(onRevoked(AppSignOutReason.refreshRefused, error));
         }
       },
+      onLiveRefused: () {
+        if (!manager.isRevoked && manager.reachabilityBlock == null) {
+          manager.recordReachabilityBlock(
+            const AppReachabilityBlock(
+              kind: AppReachabilityKind.addressNotAllowed,
+              status: 403,
+              code: 'address_not_allowed',
+            ),
+          );
+        }
+      },
+      onLiveOpened: manager.clearReachabilityBlock,
       liveBackoff: liveBackoff,
       liveReplacedBackoff: liveReplacedBackoff,
       openSip: openSip,

@@ -1004,10 +1004,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dialStar => 'نجمة';
 
   @override
+  String get errorAddressBlocked => 'الطلبات من عنوانك محظورة.';
+
+  @override
   String get errorNetwork => 'تعذّر الوصول إلى الخادم. تحقّق من اتصالك وحاول مرة أخرى.';
 
   @override
   String get errorNoPermission => 'ليست لديك صلاحية للقيام بذلك. اطلب ذلك من مسؤول.';
+
+  @override
+  String get errorRateLimited => 'طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.';
+
+  @override
+  String get errorServer => 'حدث خطأ في الخادم. حاول مرة أخرى.';
 
   @override
   String get errorTryAgain => 'حاول مرة أخرى';
@@ -1954,6 +1963,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signIn => 'تسجيل الدخول';
+
+  @override
+  String get signInAddressNotAllowed => 'لا يمكن الوصول إلى نظام الهاتف هذا من عنوانك الحالي.';
 
   @override
   String get signInCode => 'الرمز';

@@ -1873,6 +1873,12 @@ abstract class AppLocalizations {
   /// **'Star'**
   String get dialStar;
 
+  /// Product key api_errors.address_blocked
+  ///
+  /// In en, this message translates to:
+  /// **'Requests from your address are blocked.'**
+  String get errorAddressBlocked;
+
   /// Product key errors.network
   ///
   /// In en, this message translates to:
@@ -1884,6 +1890,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You don\'t have permission to do this. Ask an administrator.'**
   String get errorNoPermission;
+
+  /// Product key api_errors.widget_rate_limited
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait a moment and try again.'**
+  String get errorRateLimited;
+
+  /// Product key api_errors.internal
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on the server. Try again.'**
+  String get errorServer;
 
   /// Product key errors.try_again
   ///
@@ -3648,6 +3666,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in'**
   String get signIn;
+
+  /// Product key mobile.sign_in.address_not_allowed
+  ///
+  /// In en, this message translates to:
+  /// **'This phone system cannot be reached from your address.'**
+  String get signInAddressNotAllowed;
 
   /// Product key mobile.sign_in.code
   ///

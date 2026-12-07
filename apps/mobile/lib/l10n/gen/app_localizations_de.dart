@@ -1009,10 +1009,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dialStar => 'Stern';
 
   @override
+  String get errorAddressBlocked => 'Anfragen von deiner Adresse sind gesperrt.';
+
+  @override
   String get errorNetwork => 'Der Server ist nicht erreichbar. Prüf deine Verbindung und versuch es noch einmal.';
 
   @override
   String get errorNoPermission => 'Du hast keine Berechtigung dafür. Wende dich an einen Administrator.';
+
+  @override
+  String get errorRateLimited => 'Zu viele Anfragen. Warte kurz und versuch es noch einmal.';
+
+  @override
+  String get errorServer => 'Auf dem Server ist etwas schiefgegangen. Versuche es erneut.';
 
   @override
   String get errorTryAgain => 'Erneut versuchen';
@@ -1965,6 +1974,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get signIn => 'Anmelden';
+
+  @override
+  String get signInAddressNotAllowed => 'Diese Telefonanlage ist von deiner Adresse aus nicht erreichbar.';
 
   @override
   String get signInCode => 'Code';

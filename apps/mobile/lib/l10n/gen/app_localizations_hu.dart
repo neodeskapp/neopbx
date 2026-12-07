@@ -1007,10 +1007,19 @@ class AppLocalizationsHu extends AppLocalizations {
   String get dialStar => 'Csillag';
 
   @override
+  String get errorAddressBlocked => 'Az Ön címéről érkező kérések le vannak tiltva.';
+
+  @override
   String get errorNetwork => 'A szerver nem érhető el. Ellenőrizze a kapcsolatot, és próbálja újra.';
 
   @override
   String get errorNoPermission => 'Ehhez nincs jogosultsága. Forduljon egy rendszergazdához.';
+
+  @override
+  String get errorRateLimited => 'Túl sok kérés. Várjon egy kicsit, és próbálja újra.';
+
+  @override
+  String get errorServer => 'Hiba történt a kiszolgálón. Próbáld újra.';
 
   @override
   String get errorTryAgain => 'Újrapróbálás';
@@ -1962,6 +1971,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get signIn => 'Bejelentkezés';
+
+  @override
+  String get signInAddressNotAllowed => 'Ez a telefonrendszer nem érhető el a címedről.';
 
   @override
   String get signInCode => 'Kód';

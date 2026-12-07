@@ -1006,10 +1006,19 @@ class AppLocalizationsFi extends AppLocalizations {
   String get dialStar => 'Tähti';
 
   @override
+  String get errorAddressBlocked => 'Osoitteestasi tulevat pyynnöt on estetty.';
+
+  @override
   String get errorNetwork => 'Palvelimeen ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen.';
 
   @override
   String get errorNoPermission => 'Sinulla ei ole oikeutta tähän. Pyydä ylläpitäjää.';
+
+  @override
+  String get errorRateLimited => 'Liikaa pyyntöjä. Odota hetki ja yritä uudelleen.';
+
+  @override
+  String get errorServer => 'Palvelimella tapahtui virhe. Yritä uudelleen.';
 
   @override
   String get errorTryAgain => 'Yritä uudelleen';
@@ -1962,6 +1971,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get signIn => 'Kirjaudu sisään';
+
+  @override
+  String get signInAddressNotAllowed => 'Tähän puhelinjärjestelmään ei saa yhteyttä osoitteestasi.';
 
   @override
   String get signInCode => 'Koodi';

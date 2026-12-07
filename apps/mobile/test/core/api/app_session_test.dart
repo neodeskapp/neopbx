@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/core/api/api_caller.dart';
+import 'package:neopbx/core/api/app_api_caller.dart';
 import 'package:neopbx/core/api/app_session.dart';
 import 'package:neopbx/core/api/dpop.dart';
 import 'package:neopbx/core/api/server_address.dart';
@@ -40,6 +42,7 @@ class _AppSessionServer {
   int refreshHits = 0;
   int dropNextRefreshResponses = 0;
   int apiHits = 0;
+  int stepUpHits = 0;
   int socketUpgrades = 0;
   bool sawCookie = false;
   bool sawCsrf = false;
@@ -47,6 +50,9 @@ class _AppSessionServer {
   bool sawOriginOnWs = false;
   String? lastSipProtocol;
   String? lastSipDeviceQuery;
+  void Function(HttpRequest r, DateTime now)? refreshOverride;
+  void Function(HttpRequest r, DateTime now)? meOverride;
+  int? wsRefuseStatus;
   final List<WebSocket> sockets = [];
   final List<String> accessTokensSeen = [];
   int _seq = 1;
@@ -83,6 +89,11 @@ class _AppSessionServer {
 
     if (path == '/ws/console-events' || path == '/ws/sip') {
       if (r.headers.value('Origin') != null) sawOriginOnWs = true;
+      if (wsRefuseStatus != null) {
+        r.response.statusCode = wsRefuseStatus!;
+        r.response.headers.set(HttpHeaders.dateHeader, HttpDate.format(now));
+        return r.response.close();
+      }
       final auth = r.headers.value(HttpHeaders.authorizationHeader) ?? '';
       if (!auth.startsWith('DPoP ')) {
         r.response.statusCode = 401;
@@ -125,6 +136,12 @@ class _AppSessionServer {
 
     if (r.method == 'POST' && path == '/api/app/refresh') {
       refreshHits++;
+      final override = refreshOverride;
+      if (override != null) {
+        await r.drain<void>();
+        override(r, now);
+        return;
+      }
       final text = await utf8.decoder.bind(r).join();
       final body = jsonDecode(text) as Map<String, Object?>;
       final token = body['refresh_token'] as String? ?? '';
@@ -193,6 +210,11 @@ class _AppSessionServer {
     if (r.method == 'GET' && path == '/api/me') {
       await r.drain<void>();
       apiHits++;
+      final override = meOverride;
+      if (override != null) {
+        override(r, now);
+        return;
+      }
       final auth = r.headers.value(HttpHeaders.authorizationHeader) ?? '';
       if (!auth.startsWith('DPoP ')) {
         return _reply(r, 401, {'success': false, 'code': 'token_invalid', 'error': 'Missing DPoP.'}, now);
@@ -217,6 +239,12 @@ class _AppSessionServer {
         'success': true,
         'data': {'id': '1', 'username': 'e2e_owner'},
       }, now);
+    }
+
+    if (r.method == 'POST' && path == '/api/app/step-up') {
+      await r.drain<void>();
+      stepUpHits++;
+      return _reply(r, 401, {'success': false, 'code': 'invalid_credentials', 'error': 'Wrong password.'}, now);
     }
 
     await r.drain<void>();
@@ -750,5 +778,361 @@ void main() {
     final text = creds.toString();
     expect(text, isNot(contains('npa_super_secret')));
     expect(text, isNot(contains('npr_super_secret')));
+  });
+
+  test('403 address_not_allowed, 403 address_blocked, 429 rate limits and 5xx server errors on refresh keep key and tokens intact and report reachability', () async {
+    var now = DateTime.utc(2026, 12, 7, 15, 0);
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
+
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    var stored = server.initialCredentials();
+    final initialRefresh = stored.refreshToken;
+    var revoked = false;
+    AppReachabilityBlock? currentBlock;
+
+    final factory = HttpConnectionFactory(client: HttpClient.new, liveBackoff: (_) => const Duration(milliseconds: 20));
+    final conn = factory.connectApp(
+      systemId: 'sys-1',
+      address: server.address,
+      session: stored,
+      keyStore: keys,
+      readStored: () async => stored,
+      writeStored: (next) async => stored = next,
+      onRevoked: (_, _) async => revoked = true,
+      onReachabilityChanged: (block) => currentBlock = block,
+      lock: MemorySessionRefreshLock(),
+      clock: () => now,
+    );
+    addTearDown(() => conn.close(force: true));
+
+    // Expire the access token so every attempt hits POST /api/app/refresh.
+    now = now.add(const Duration(minutes: 11));
+
+    // 1. 403 address_not_allowed (outside the console's IP allow list).
+    server.refreshOverride = (r, at) => server._reply(r, 403, {
+      'success': false,
+      'code': 'address_not_allowed',
+      'error': 'The console does not take requests from your address.',
+    }, at);
+    await expectLater(
+      conn.caller.json('GET', '/api/me'),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'address_not_allowed')),
+    );
+    expect(revoked, isFalse, reason: '403 address_not_allowed must not wipe session');
+    expect(await keys.hasKey('key-1'), isTrue);
+    expect(stored.refreshToken, initialRefresh);
+    expect(currentBlock?.kind, AppReachabilityKind.addressNotAllowed);
+
+    // Live socket 1008 refresh during 403 address_not_allowed also retries without signing out!
+    final lease = conn.acquireLiveEvents();
+    addTearDown(lease.release);
+    server.wsRefuseStatus = 401;
+    await lease.socket.states.firstWhere((s) => s.status == LiveStatus.waiting);
+    expect(lease.socket.state.status, isNot(LiveStatus.signedOut));
+    expect(revoked, isFalse);
+    await lease.release();
+    await lease.socket.stop();
+    server.wsRefuseStatus = null;
+
+    // 2. 403 address_blocked.
+    server.refreshOverride = (r, at) => server._reply(r, 403, {
+      'success': false,
+      'code': 'address_blocked',
+      'error': 'Requests from your address are blocked.',
+    }, at);
+    await expectLater(
+      conn.caller.json('GET', '/api/me'),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'address_blocked')),
+    );
+    expect(revoked, isFalse);
+    expect(await keys.hasKey('key-1'), isTrue);
+    expect(stored.refreshToken, initialRefresh);
+    expect(currentBlock?.kind, AppReachabilityKind.addressBlocked);
+
+    // 3. 429 rate_limited.
+    server.refreshOverride = (r, at) {
+      r.response.headers.set('Retry-After', '60');
+      server._reply(r, 429, {
+        'success': false,
+        'code': 'rate_limited',
+        'error': 'Too many requests. Wait a moment and try again.',
+      }, at);
+    };
+    await expectLater(
+      conn.caller.json('GET', '/api/me'),
+      throwsA(isA<ApiException>().having((e) => e.status, 'status', 429)),
+    );
+    expect(revoked, isFalse);
+    expect(await keys.hasKey('key-1'), isTrue);
+    expect(stored.refreshToken, initialRefresh);
+    expect(currentBlock?.kind, AppReachabilityKind.rateLimited);
+    expect(currentBlock?.retryAfter, const Duration(seconds: 60));
+
+    // 4. 503 internal server error (JSON envelope).
+    server.refreshOverride = (r, at) => server._reply(r, 503, {
+      'success': false,
+      'code': 'internal',
+      'error': 'Something went wrong on the server. Try again.',
+    }, at);
+    await expectLater(
+      conn.caller.json('GET', '/api/me'),
+      throwsA(isA<ApiException>().having((e) => e.status, 'status', 503)),
+    );
+    expect(revoked, isFalse);
+    expect(await keys.hasKey('key-1'), isTrue);
+    expect(stored.refreshToken, initialRefresh);
+    expect(currentBlock?.kind, AppReachabilityKind.serverError);
+
+    // 5. 502 HTML gateway error with a wildly skewed proxy Date header:
+    // must keep credentials, classify as serverError, and NOT poison clockOffset!
+    final manager = (conn.caller as AppApiCaller).sessionManager;
+    expect(manager.clockOffset, Duration.zero);
+    server.refreshOverride = (r, _) {
+      r.response
+        ..statusCode = 502
+        ..headers.contentType = ContentType.html
+        ..headers.set(HttpHeaders.dateHeader, HttpDate.format(now.add(const Duration(hours: 6))))
+        ..write('<html><body>502 Bad Gateway</body></html>');
+      unawaited(r.response.close());
+    };
+    await expectLater(
+      conn.caller.json('GET', '/api/me'),
+      throwsA(isA<ApiException>().having((e) => e.status, 'status', 502)),
+    );
+    expect(revoked, isFalse);
+    expect(manager.clockOffset, Duration.zero, reason: 'non-JSON proxy HTML error must not poison clock offset');
+    expect(currentBlock?.kind, AppReachabilityKind.serverError);
+
+    // 6. Non-token 401 (e.g. proxy or impersonation_ended) does NOT wipe credentials.
+    server.refreshOverride = (r, at) =>
+        server._reply(r, 401, {'success': false, 'code': 'impersonation_ended', 'error': 'Viewing ended.'}, at);
+    await expectLater(
+      conn.caller.json('GET', '/api/me'),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'impersonation_ended')),
+    );
+    expect(revoked, isFalse);
+    expect(await keys.hasKey('key-1'), isTrue);
+    expect(stored.refreshToken, initialRefresh);
+
+    // 7. Returning to an allowed network succeeds with the preserved refresh token and clears reachabilityBlock!
+    server.refreshOverride = null;
+    final data = await conn.caller.json('GET', '/api/me');
+    expect(data, {'id': '1', 'username': 'e2e_owner'});
+    expect(revoked, isFalse);
+    expect(currentBlock, isNull, reason: 'successful refresh clears reachability block');
+    expect(stored.refreshToken, isNot(initialRefresh));
+    expect(stored.refreshToken, server.currentRefresh);
+  });
+
+  test('400 app_update_required on refresh revokes with updateRequired reason', () async {
+    var now = DateTime.utc(2026, 12, 7, 15, 0);
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
+
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    var stored = server.initialCredentials();
+    AppSignOutReason? revokedReason;
+
+    final factory = HttpConnectionFactory(client: HttpClient.new);
+    final conn = factory.connectApp(
+      systemId: 'sys-1',
+      address: server.address,
+      session: stored,
+      keyStore: keys,
+      readStored: () async => stored,
+      writeStored: (next) async => stored = next,
+      onRevoked: (reason, _) async => revokedReason = reason,
+      lock: MemorySessionRefreshLock(),
+      clock: () => now,
+    );
+    addTearDown(() => conn.close(force: true));
+
+    now = now.add(const Duration(minutes: 11));
+    server.refreshOverride = (r, at) =>
+        server._reply(r, 400, {'success': false, 'code': 'app_update_required', 'error': 'Update the app.'}, at);
+
+    await expectLater(
+      conn.caller.json('GET', '/api/me'),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'app_update_required')),
+    );
+    expect(revokedReason, AppSignOutReason.updateRequired);
+  });
+
+  test('application-level 401 invalid_credentials on step-up does not trigger token refresh or retry', () async {
+    final now = DateTime.utc(2026, 12, 7, 15, 0);
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
+
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    var stored = server.initialCredentials();
+    var revoked = false;
+
+    final factory = HttpConnectionFactory(client: HttpClient.new);
+    final conn = factory.connectApp(
+      systemId: 'sys-1',
+      address: server.address,
+      session: stored,
+      keyStore: keys,
+      readStored: () async => stored,
+      writeStored: (next) async => stored = next,
+      onRevoked: (_, _) async => revoked = true,
+      lock: MemorySessionRefreshLock(),
+      clock: () => now,
+    );
+    addTearDown(() => conn.close(force: true));
+
+    await expectLater(
+      conn.caller.json('POST', '/api/app/step-up', body: {'password': 'wrong'}),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'invalid_credentials')),
+    );
+    expect(server.stepUpHits, 1, reason: 'wrong step-up password must not be retried');
+    expect(server.refreshHits, 0, reason: 'invalid_credentials must not trigger refresh');
+    expect(revoked, isFalse);
+  });
+
+  test('FileSessionRefreshLock recovers from corrupt lock file and suspended lease expiry adopts rotated tokens without deleting new lock or replaying spent token', () async {
+    final tempDir = await Directory.systemTemp.createTemp('neopbx_stale_lock_');
+    addTearDown(() async {
+      if (tempDir.existsSync()) await tempDir.delete(recursive: true);
+    });
+
+    var now = DateTime.utc(2026, 12, 7, 15, 0);
+    final hash = sha256.convert(utf8.encode('sys-corrupt')).toString().substring(0, 24);
+    final corruptFile = File('${tempDir.path}${Platform.pathSeparator}refresh_$hash.lock');
+    corruptFile.writeAsStringSync('{"owner":"crashed-mid-write', flush: true);
+
+    // Advance clock past the 30s lease so the corrupt file's mtime is stale.
+    now = corruptFile.statSync().modified.toUtc().add(const Duration(seconds: 35));
+    final lock = FileSessionRefreshLock(
+      () async => tempDir.path,
+      leaseDuration: const Duration(seconds: 30),
+      acquireTimeout: const Duration(seconds: 2),
+      pollInterval: const Duration(milliseconds: 5),
+      clock: () => now,
+    );
+    final ran = await lock.runExclusive('sys-corrupt', () async => 'recovered');
+    expect(ran, 'recovered');
+    expect(corruptFile.existsSync(), isFalse);
+
+    // Simulate Isolate A suspending inside refreshGate across lease expiry while
+    // Isolate B acquires the expired lock, rotates the session, and uses the new access token.
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    var sharedStore = server.initialCredentials();
+    var revokedA = false;
+    var revokedB = false;
+
+    final gateEnteredA = Completer<void>();
+    final resumeGateA = Completer<bool>();
+
+    final lockA = FileSessionRefreshLock(
+      () async => tempDir.path,
+      leaseDuration: const Duration(seconds: 30),
+      acquireTimeout: const Duration(seconds: 5),
+      pollInterval: const Duration(milliseconds: 5),
+      clock: () => now,
+    );
+    final lockB = FileSessionRefreshLock(
+      () async => tempDir.path,
+      leaseDuration: const Duration(seconds: 30),
+      acquireTimeout: const Duration(seconds: 5),
+      pollInterval: const Duration(milliseconds: 5),
+      clock: () => now,
+    );
+
+    final factory = HttpConnectionFactory(client: HttpClient.new);
+    final connA = factory.connectApp(
+      systemId: 'sys-suspend',
+      address: server.address,
+      session: sharedStore,
+      keyStore: keys,
+      readStored: () async => sharedStore,
+      writeStored: (next) async => sharedStore = next,
+      onRevoked: (_, _) async => revokedA = true,
+      lock: lockA,
+      refreshGate: () {
+        gateEnteredA.complete();
+        return resumeGateA.future;
+      },
+      clock: () => now,
+    );
+    final connB = factory.connectApp(
+      systemId: 'sys-suspend',
+      address: server.address,
+      session: sharedStore,
+      keyStore: keys,
+      readStored: () async => sharedStore,
+      writeStored: (next) async => sharedStore = next,
+      onRevoked: (_, _) async => revokedB = true,
+      lock: lockB,
+      clock: () => now,
+    );
+    addTearDown(() {
+      connA.close(force: true);
+      connB.close(force: true);
+    });
+
+    now = now.add(const Duration(minutes: 11));
+    final callA = connA.caller.json('GET', '/api/me');
+    await gateEnteredA.future;
+
+    // OS suspends Isolate A for 40 seconds (> 30s leaseDuration). Isolate B wakes up,
+    // steals the expired lock, rotates the token pair, and uses the new access token!
+    now = now.add(const Duration(seconds: 40));
+    final resB = await connB.caller.json('GET', '/api/me');
+    expect(resB, {'id': '1', 'username': 'e2e_owner'});
+    expect(server.refreshHits, 1);
+    expect(server.accessUsed, isTrue);
+
+    // Isolate A now resumes from suspend: it must adopt sharedStore instead of
+    // replaying its stale oldRefreshToken (which would trigger reuse revocation!).
+    resumeGateA.complete(true);
+    final resA = await callA;
+    expect(resA, {'id': '1', 'username': 'e2e_owner'});
+    expect(server.refreshHits, 1, reason: 'resumed isolate must adopt rotated storage instead of replaying old token');
+    expect(server.revoked, isFalse);
+    expect(revokedA, isFalse);
+    expect(revokedB, isFalse);
+  });
+
+  test('permanent OS install key loss (key_not_found) triggers clean session revocation', () async {
+    final now = DateTime.utc(2026, 12, 7, 15, 0);
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
+
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    var stored = server.initialCredentials();
+    AppSignOutReason? revokedReason;
+
+    final factory = HttpConnectionFactory(client: HttpClient.new);
+    final conn = factory.connectApp(
+      systemId: 'sys-1',
+      address: server.address,
+      session: stored,
+      keyStore: keys,
+      readStored: () async => stored,
+      writeStored: (next) async => stored = next,
+      onRevoked: (reason, _) async => revokedReason = reason,
+      lock: MemorySessionRefreshLock(),
+      clock: () => now,
+    );
+    addTearDown(() => conn.close(force: true));
+
+    // Prime cached public key, then simulate OS keystore invalidating/deleting the key.
+    await conn.caller.json('GET', '/api/me');
+    await keys.deleteKey('key-1');
+
+    await expectLater(
+      conn.caller.json('GET', '/api/me'),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'token_invalid')),
+    );
+    expect(revokedReason, AppSignOutReason.refreshRefused);
   });
 }

@@ -5490,6 +5490,7 @@
       "system_title": "Alege sistemul tău telefonic"
     },
     "sign_in": {
+      "address_not_allowed": "Această centrală nu poate fi accesată de la adresa ta.",
       "code": "Cod",
       "code_text": "Deschide aplicația de autentificare și introdu cele șase cifre pe care le arată pentru această centrală.",
       "code_title": "Introdu codul",

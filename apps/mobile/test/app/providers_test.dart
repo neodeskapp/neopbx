@@ -1,12 +1,16 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/api_caller.dart';
 import 'package:neopbx/core/api/app_api_caller.dart';
 import 'package:neopbx/core/api/app_session.dart';
 import 'package:neopbx/core/api/server_address.dart';
+import 'package:neopbx/core/phone_systems/connection.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/platform/recording_audio.dart';
 import 'package:neopbx/features/chat/chat_cache.dart';
@@ -14,6 +18,7 @@ import 'package:neopbx/features/chat/chat_models.dart';
 import 'package:neopbx/features/chat/chat_notifications.dart';
 import 'package:neopbx/features/chat/chat_platform.dart';
 import 'package:neopbx/features/chat/chat_providers.dart';
+import 'package:neopbx/features/shell/home_shell.dart';
 import 'package:neopbx/features/voicemail/voicemail_audio_platform.dart';
 import 'package:neopbx/features/voicemail/voicemail_player.dart';
 import 'package:neopbx/features/voicemail/voicemail_providers.dart';
@@ -316,4 +321,193 @@ void main() {
     expect(await prefs.getString('favourites:fernhill'), isNull);
     expect(await secrets.read('sip.fernhill'), isNull);
   });
+
+  test('preferences restored without device-only secret store entry mark the system signed out cleanly', () async {
+    final (prefs, secrets) = storesWith([fernhill()]);
+    await secrets.delete(fernhill().sessionKey);
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-fernhill');
+
+    final c = ProviderContainer(
+      overrides: [
+        preferencesProvider.overrideWithValue(prefs),
+        secretStoreProvider.overrideWithValue(secrets),
+        installKeyStoreProvider.overrideWithValue(keys),
+        sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
+      ],
+    );
+    addTearDown(c.dispose);
+
+    final loaded = (await c.read(phoneSystemsProvider.future)).byId('fernhill')!;
+    expect(loaded.signedIn, isFalse);
+    expect(loaded.signedOutReason, AppSignOutReason.refreshRefused);
+    expect(await keys.hasKey('key-fernhill'), isFalse);
+    expect(await c.read(connectionProvider('fernhill').future), isNull);
+  });
+
+  testWidgets(
+    'HomeShell shows reachability sentence without wiping on 403/429/5xx, and 401 token_invalid wipes only the refused phone system',
+    (tester) async {
+      HttpOverrides.global = null;
+      var refreshStatus = 403;
+      var refreshCode = 'address_not_allowed';
+      var refreshMessage = 'The console does not take requests from your address.';
+
+      final httpServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => httpServer.close(force: true));
+      unawaited(
+        httpServer.forEach((req) async {
+          await req.drain<void>();
+          if (req.uri.path == '/api/app/refresh') {
+            if (refreshStatus == 200) {
+              req.response
+                ..statusCode = 200
+                ..headers.contentType = ContentType.json
+                ..write(
+                  jsonEncode({
+                    'success': true,
+                    'data': {
+                      'session_id': 'sess-kanzlei',
+                      'token_type': 'DPoP',
+                      'access_token': 'npa_fresh_kanzlei',
+                      'refresh_token': 'npr_fresh_kanzlei',
+                      'access_expires_at': DateTime.now().toUtc().add(const Duration(minutes: 10)).toIso8601String(),
+                      'refresh_expires_at': DateTime.now().toUtc().add(const Duration(days: 90)).toIso8601String(),
+                    },
+                  }),
+                );
+            } else {
+              req.response
+                ..statusCode = refreshStatus
+                ..headers.contentType = ContentType.json
+                ..write(jsonEncode({'success': false, 'code': refreshCode, 'error': refreshMessage}));
+            }
+          } else {
+            req.response
+              ..statusCode = 200
+              ..headers.contentType = ContentType.json
+              ..write(jsonEncode({'success': true, 'data': <String, Object?>{}}));
+          }
+          await req.response.close();
+        }),
+      );
+
+      final kanzleiAddr = ServerAddress.parse('http://127.0.0.1:${httpServer.port}', allowPlainHttp: true).$1!;
+      final kanzlei = PhoneSystem(
+        id: 'kanzlei',
+        address: kanzleiAddr,
+        name: 'Kanzlei',
+        version: '0.1.5',
+        username: 'clara',
+        signedIn: true,
+        installKeyId: 'key-kanzlei',
+      );
+      final (prefs, secrets) = storesWith([kanzlei, fernhill()]);
+      // Expire kanzlei's access token so any API call triggers POST /api/app/refresh.
+      await secrets.write(
+        kanzlei.sessionKey,
+        AppSessionCredentials(
+          sessionId: 'sess-kanzlei',
+          keyId: 'key-kanzlei',
+          accessToken: 'npa_expired_kanzlei',
+          refreshToken: 'npr_valid_kanzlei',
+          accessExpiresAt: DateTime.now().toUtc().subtract(const Duration(minutes: 2)),
+          refreshExpiresAt: DateTime.now().toUtc().add(const Duration(days: 90)),
+        ).encode(),
+      );
+
+      final keys = MemoryInstallKeyStore();
+      await keys.ensureKey('key-kanzlei');
+      await keys.ensureKey('key-fernhill');
+      final cache = MemoryChatCacheStore();
+      await cache.writeDraft('kanzlei', 'c1', 'Kanzlei draft');
+      await cache.writeDraft('fernhill', 'c1', 'Fernhill draft');
+
+      await pumpApp(
+        tester,
+        overrides: [
+          appConfigProvider.overrideWithValue(const AppConfig(allowPlainHttp: true)),
+          preferencesProvider.overrideWithValue(prefs),
+          secretStoreProvider.overrideWithValue(secrets),
+          installKeyStoreProvider.overrideWithValue(keys),
+          sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
+          chatCacheStoreProvider.overrideWithValue(cache),
+          connectionFactoryProvider.overrideWithValue(HttpConnectionFactory(client: HttpClient.new)),
+        ],
+      );
+
+      final container = ProviderScope.containerOf(tester.element(find.byType(HomeShell)));
+      final conn = (await container.read(connectionProvider('kanzlei').future))!;
+
+      // 1. 403 address_not_allowed shows reachability sentence without wiping key, tokens or drafts.
+      await expectLater(conn.caller.json('GET', '/api/me'), throwsA(isA<ApiException>()));
+      await tester.pump();
+      expect(find.text('This phone system cannot be reached from your address.'), findsOneWidget);
+      expect(find.text('Sign in again'), findsNothing);
+      expect(container.read(phoneSystemsProvider).value!.byId('kanzlei')!.signedIn, isTrue);
+      expect(await keys.hasKey('key-kanzlei'), isTrue);
+      expect(await secrets.read(kanzlei.sessionKey), isNotNull);
+      expect(await cache.readDrafts('kanzlei'), {'c1': 'Kanzlei draft'});
+
+      // 2. 429 rate limit shows rate-limit sentence and keeps key & tokens.
+      refreshStatus = 429;
+      refreshCode = 'rate_limited';
+      refreshMessage = 'Too many requests.';
+      await expectLater(conn.caller.json('GET', '/api/me'), throwsA(isA<ApiException>()));
+      await tester.pump();
+      expect(find.text('Too many requests. Wait a moment and try again.'), findsOneWidget);
+      expect(find.text('Sign in again'), findsNothing);
+      expect(await keys.hasKey('key-kanzlei'), isTrue);
+
+      // 3. 503 server error shows server-error sentence and keeps key & tokens.
+      refreshStatus = 503;
+      refreshCode = 'internal';
+      refreshMessage = 'Internal error.';
+      await expectLater(conn.caller.json('GET', '/api/me'), throwsA(isA<ApiException>()));
+      await tester.pump();
+      expect(find.text('Something went wrong on the server. Try again.'), findsOneWidget);
+      expect(find.text('Sign in again'), findsNothing);
+      expect(await keys.hasKey('key-kanzlei'), isTrue);
+
+      // 4. Returning to 200 rotates tokens and clears the banner.
+      refreshStatus = 200;
+      await conn.caller.json('GET', '/api/me');
+      await tester.pump();
+      expect(find.text('Something went wrong on the server. Try again.'), findsNothing);
+      expect(find.text('This phone system cannot be reached from your address.'), findsNothing);
+
+      // 5. 401 token_invalid wipes ONLY kanzlei and leaves fernhill's key, tokens and drafts intact!
+      await secrets.write(
+        kanzlei.sessionKey,
+        AppSessionCredentials(
+          sessionId: 'sess-kanzlei',
+          keyId: 'key-kanzlei',
+          accessToken: 'npa_expired_2',
+          refreshToken: 'npr_revoked_2',
+          accessExpiresAt: DateTime.now().toUtc().subtract(const Duration(minutes: 2)),
+          refreshExpiresAt: DateTime.now().toUtc().add(const Duration(days: 90)),
+        ).encode(),
+      );
+      container.invalidate(connectionProvider('kanzlei'));
+      final conn2 = (await container.read(connectionProvider('kanzlei').future))!;
+      refreshStatus = 401;
+      refreshCode = 'token_invalid';
+      refreshMessage = 'The API token is unknown, revoked or expired.';
+      await expectLater(conn2.caller.json('GET', '/api/me'), throwsA(isA<ApiException>()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Your session ended on the server, so you need to sign in again.'), findsOneWidget);
+      expect(find.text('Sign in again'), findsOneWidget);
+      expect(container.read(phoneSystemsProvider).value!.byId('kanzlei')!.signedIn, isFalse);
+      expect(await keys.hasKey('key-kanzlei'), isFalse);
+      expect(await secrets.read(kanzlei.sessionKey), isNull);
+      expect(await cache.readDrafts('kanzlei'), isEmpty);
+
+      // Second phone system (fernhill) is completely untouched.
+      expect(container.read(phoneSystemsProvider).value!.byId('fernhill')!.signedIn, isTrue);
+      expect(await keys.hasKey('key-fernhill'), isTrue);
+      expect(await secrets.read(fernhill().sessionKey), isNotNull);
+      expect(await cache.readDrafts('fernhill'), {'c1': 'Fernhill draft'});
+    },
+  );
 }

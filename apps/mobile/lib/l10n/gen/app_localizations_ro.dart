@@ -1007,10 +1007,19 @@ class AppLocalizationsRo extends AppLocalizations {
   String get dialStar => 'Stea';
 
   @override
+  String get errorAddressBlocked => 'Cererile de la adresa ta sunt blocate.';
+
+  @override
   String get errorNetwork => 'Serverul nu poate fi accesat. Verifică conexiunea și încearcă din nou.';
 
   @override
   String get errorNoPermission => 'Nu aveți permisiunea să faceți acest lucru. Cereți-o unui administrator.';
+
+  @override
+  String get errorRateLimited => 'Prea multe cereri. Așteptați puțin și încercați din nou.';
+
+  @override
+  String get errorServer => 'A apărut o eroare pe server. Încearcă din nou.';
 
   @override
   String get errorTryAgain => 'Încercați din nou';
@@ -1965,6 +1974,9 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get signIn => 'Conectare';
+
+  @override
+  String get signInAddressNotAllowed => 'Această centrală nu poate fi accesată de la adresa ta.';
 
   @override
   String get signInCode => 'Cod';

@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:neopbx/core/platform/install_key.dart';
 
 import '../../tool/src/ecdsa_p256.dart';
@@ -35,7 +34,7 @@ class MemoryInstallKeyStore implements InstallKeyStore {
   Future<Uint8List> sign(String keyId, Uint8List message) async {
     final id = validateInstallKeyId(keyId);
     final pair = _keys[id];
-    if (pair == null) throw StateError('install key missing: $id');
+    if (pair == null) throw PlatformException(code: 'key_not_found', message: 'install key missing: $id');
     signCalls++;
     return pair.signRaw64(message);
   }

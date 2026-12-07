@@ -1003,10 +1003,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dialStar => '별표';
 
   @override
+  String get errorAddressBlocked => '사용자 주소에서 온 요청이 차단되었습니다.';
+
+  @override
   String get errorNetwork => '서버에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.';
 
   @override
   String get errorNoPermission => '이 작업을 할 권한이 없습니다. 관리자에게 문의하세요.';
+
+  @override
+  String get errorRateLimited => '요청이 너무 많습니다. 잠시 기다린 후 다시 시도하세요.';
+
+  @override
+  String get errorServer => '서버에서 오류가 발생했습니다. 다시 시도하세요.';
 
   @override
   String get errorTryAgain => '다시 시도';
@@ -1941,6 +1950,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get signIn => '로그인';
+
+  @override
+  String get signInAddressNotAllowed => '현재 주소에서는 이 전화 시스템에 연결할 수 없습니다.';
 
   @override
   String get signInCode => '코드';

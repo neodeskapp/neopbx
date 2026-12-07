@@ -1009,10 +1009,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get dialStar => 'Étoile';
 
   @override
+  String get errorAddressBlocked => 'Les requêtes depuis votre adresse sont bloquées.';
+
+  @override
   String get errorNetwork => 'Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.';
 
   @override
   String get errorNoPermission => 'Vous n’avez pas l’autorisation de faire ceci. Demandez à un administrateur.';
+
+  @override
+  String get errorRateLimited => 'Trop de demandes. Patientez un instant et réessayez.';
+
+  @override
+  String get errorServer => 'Une erreur est survenue sur le serveur. Réessayez.';
 
   @override
   String get errorTryAgain => 'Réessayer';
@@ -1968,6 +1977,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get signIn => 'Se connecter';
+
+  @override
+  String get signInAddressNotAllowed => 'Ce standard ne peut pas être joint depuis votre adresse.';
 
   @override
   String get signInCode => 'Code';
