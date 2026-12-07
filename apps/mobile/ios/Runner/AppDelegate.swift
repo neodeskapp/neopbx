@@ -4,10 +4,12 @@ import Contacts
 import ContactsUI
 import Flutter
 import ImageIO
+import Network
 import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
+import telecom
 
 /// Shared flag read by SceneDelegate to cover app content in the app switcher
 /// whenever a phone system is signed in, a sign-in step is open, or app lock is
@@ -24,35 +26,45 @@ final class AppSecurityState {
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    TelecomRuntime.shared.configureBackgroundEngine { registry in
+      Self.registerPlugins(with: registry)
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
-    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    Self.registerPlugins(with: engineBridge.pluginRegistry)
+  }
+
+  private static func registerPlugins(with registry: FlutterPluginRegistry) {
+    GeneratedPluginRegistrant.register(with: registry)
     // The app's own platform channels (docs/mobile.md, "How to add a platform channel").
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "BrowserSignIn") {
+    if let registrar = registry.registrar(forPlugin: "BrowserSignIn") {
       BrowserSignIn.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AppPermissionsPlugin") {
+    if let registrar = registry.registrar(forPlugin: "AppPermissionsPlugin") {
       AppPermissionsPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AppSecurityPlugin") {
+    if let registrar = registry.registrar(forPlugin: "AppSecurityPlugin") {
       AppSecurityPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "DiagnosticsPlugin") {
+    if let registrar = registry.registrar(forPlugin: "DiagnosticsPlugin") {
       DiagnosticsPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "DeviceContacts") {
+    if let registrar = registry.registrar(forPlugin: "DeviceContacts") {
       DeviceContactsPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RecordingAudio") {
+    if let registrar = registry.registrar(forPlugin: "RecordingAudio") {
       RecordingAudioPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ChatPlatform") {
+    if let registrar = registry.registrar(forPlugin: "ChatPlatform") {
       ChatPlatformPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ChatNotifications") {
+    if let registrar = registry.registrar(forPlugin: "ChatNotifications") {
       ChatNotificationsPlugin.register(with: registrar)
+    }
+    if let registrar = registry.registrar(forPlugin: "PhonePlatform") {
+      PhonePlatformPlugin.register(with: registrar)
     }
   }
 }
@@ -1147,6 +1159,10 @@ class AppPermissionsPlugin: NSObject, FlutterPlugin {
           result(granted ? "granted" : "denied")
         }
       }
+    case "bluetoothStatus", "requestBluetooth":
+      // iOS routes call audio to paired Bluetooth headsets via AVAudioSession /
+      // CallKit without requiring NSBluetoothAlwaysUsageDescription.
+      result("granted")
     case "openAppSettings":
       guard let url = URL(string: UIApplication.openSettingsURLString) else {
         result(false)
@@ -1255,5 +1271,89 @@ class DiagnosticsPlugin: NSObject, FlutterPlugin {
     } catch {
       result(FlutterError(code: "export_failed", message: error.localizedDescription, details: nil))
     }
+  }
+}
+
+/// Channels `org.neopbx.app/phone` and `org.neopbx.app/connectivity`:
+/// emergency dialer handoff, country ISO code, device model and NWPathMonitor
+/// network updates for SIP/ICE recovery.
+class PhonePlatformPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
+  private var monitor: NWPathMonitor?
+  private let queue = DispatchQueue(label: "org.neopbx.app.connectivity")
+  private var eventSink: FlutterEventSink?
+  private var latestStatus = "unknown"
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let instance = PhonePlatformPlugin()
+    let method = FlutterMethodChannel(name: "org.neopbx.app/phone", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(instance, channel: method)
+    let events = FlutterEventChannel(name: "org.neopbx.app/connectivity", binaryMessenger: registrar.messenger())
+    events.setStreamHandler(instance)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "openDialer":
+      guard let args = call.arguments as? [String: Any],
+            let raw = args["number"] as? String
+      else {
+        result(false)
+        return
+      }
+      let cleaned = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+      let allowed = CharacterSet(charactersIn: "+0123456789*#")
+      let encoded = cleaned.addingPercentEncoding(withAllowedCharacters: allowed) ?? cleaned
+      guard !encoded.isEmpty, let url = URL(string: "tel:\(encoded)") else {
+        result(false)
+        return
+      }
+      DispatchQueue.main.async {
+        UIApplication.shared.open(url, options: [:]) { ok in
+          result(ok)
+        }
+      }
+    case "countryIso":
+      if #available(iOS 16.0, *) {
+        result(Locale.current.region?.identifier.uppercased())
+      } else {
+        result(Locale.current.regionCode?.uppercased())
+      }
+    case "deviceModel":
+      result(UIDevice.current.model)
+    case "networkStatus":
+      result(latestStatus)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    eventSink = events
+    let pathMonitor = NWPathMonitor()
+    pathMonitor.pathUpdateHandler = { [weak self] path in
+      let status = Self.classify(path: path)
+      self?.latestStatus = status
+      DispatchQueue.main.async {
+        self?.eventSink?(status)
+      }
+    }
+    pathMonitor.start(queue: queue)
+    monitor = pathMonitor
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    monitor?.cancel()
+    monitor = nil
+    eventSink = nil
+    return nil
+  }
+
+  private static func classify(path: NWPath) -> String {
+    guard path.status == .satisfied else { return "none" }
+    if path.usesInterfaceType(.wifi) { return "wifi" }
+    if path.usesInterfaceType(.cellular) { return "cellular" }
+    if path.usesInterfaceType(.wiredEthernet) { return "ethernet" }
+    return "unknown"
   }
 }

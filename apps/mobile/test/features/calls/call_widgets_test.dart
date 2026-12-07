@@ -1,0 +1,243 @@
+import 'dart:async';
+
+import 'package:call_engine/call_engine.dart' as ce;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/core/platform/app_permissions.dart';
+import 'package:neopbx/core/platform/phone_platform.dart';
+import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/design/design.dart';
+import 'package:neopbx/features/calls/call_overlay.dart';
+import 'package:neopbx/features/calls/call_providers.dart';
+import 'package:neopbx/features/calls/call_quality.dart';
+import 'package:neopbx/features/calls/call_screens.dart';
+import 'package:neopbx/features/calls/call_service.dart';
+import 'package:neopbx/features/calls/call_sheets.dart';
+import 'package:neopbx/features/calls/call_state.dart';
+import 'package:neopbx/features/calls/call_tones.dart';
+import 'package:telecom/telecom.dart' as tc;
+
+import '../../support/golden_frame.dart';
+
+class _SpyActions implements CallActions {
+  String? selectedAudioRoute;
+  String? transferredTarget;
+  bool? transferredAskFirst;
+
+  @override
+  void setAudioRoute(String route) => selectedAudioRoute = route;
+
+  @override
+  void transfer(String target, {required bool askFirst}) {
+    transferredTarget = target;
+    transferredAskFirst = askFirst;
+  }
+
+  @override
+  void answer() {}
+  @override
+  void decline() {}
+  @override
+  void sendToVoicemail() {}
+  @override
+  void reply(String message) {}
+  @override
+  void hangUp() {}
+  @override
+  void setMuted(bool muted) {}
+  @override
+  void setHeld(bool held) {}
+  @override
+  void sendTone(String key) {}
+  @override
+  void setRecording(bool recording) {}
+  @override
+  void setVideo(bool video) {}
+  @override
+  void setNoiseSuppression(bool on) {}
+  @override
+  void completeTransfer() {}
+  @override
+  void addPerson(String target) {}
+  @override
+  void moveTo(String deviceId) {}
+  @override
+  void moveBack() {}
+  @override
+  void swap() {}
+  @override
+  void join() {}
+  @override
+  void holdAndAnswer() {}
+  @override
+  void openMicrophoneSettings() {}
+}
+
+void main() {
+  testWidgets('ActiveCallScreen shows outgoing state, remote hold and localized quality reasons', (tester) async {
+    const party = CallParty(name: 'Jonas Weber', number: '201');
+
+    // Outgoing dialing & ringing states.
+    await pumpLook(
+      tester,
+      const CallView(
+        state: CallViewState(party: party, phase: CallPhase.outgoing, outgoing: true, ringingOut: false),
+        actions: CallActions.none,
+      ),
+      look: Look.light,
+      height: 780,
+    );
+    expect(find.text('Calling'), findsOneWidget);
+
+    await pumpLook(
+      tester,
+      const CallView(
+        state: CallViewState(party: party, phase: CallPhase.outgoing, outgoing: true, ringingOut: true),
+        actions: CallActions.none,
+      ),
+      look: Look.light,
+      height: 780,
+    );
+    expect(find.text('Ringing'), findsOneWidget);
+
+    // Remote hold + poor quality reason in words.
+    await pumpLook(
+      tester,
+      const CallView(
+        state: CallViewState(
+          party: party,
+          phase: CallPhase.active,
+          elapsed: Duration(seconds: 42),
+          remoteHeld: true,
+          quality: CallQuality.weak,
+          qualityLevel: QualityLevel.poor,
+          qualityReason: QualityReason.packetLoss,
+        ),
+        actions: CallActions.none,
+      ),
+      look: Look.light,
+      height: 780,
+    );
+    expect(find.text('Held by the other side'), findsOneWidget);
+    expect(find.text('Poor connection: high packet loss'), findsOneWidget);
+  });
+
+  testWidgets('Audio sheet lists earpiece, speaker, wired, Bluetooth and car routes from telecom and selects by id', (
+    tester,
+  ) async {
+    final actions = _SpyActions();
+    const state = CallViewState(
+      party: CallParty(name: 'Jonas Weber', number: '201'),
+      phase: CallPhase.active,
+      audioRouteItems: [
+        CallAudioRouteItem(id: 'earpiece', name: '', kind: CallAudioRouteKind.earpiece, active: true),
+        CallAudioRouteItem(id: 'speaker', name: '', kind: CallAudioRouteKind.speaker, active: false),
+        CallAudioRouteItem(id: 'wired-1', name: '', kind: CallAudioRouteKind.wired, active: false),
+        CallAudioRouteItem(id: 'bt-airpods', name: 'AirPods Pro', kind: CallAudioRouteKind.bluetooth, active: false),
+        CallAudioRouteItem(id: 'car-1', name: '', kind: CallAudioRouteKind.car, active: false),
+      ],
+    );
+
+    await pumpLook(
+      tester,
+      Builder(
+        builder: (ctx) => Center(
+          child: TextButton(
+            onPressed: () => unawaited(showAudioSheet(ctx, state: state, actions: actions)),
+            child: const Text('Open Audio'),
+          ),
+        ),
+      ),
+      look: Look.light,
+      height: 780,
+    );
+
+    await tester.tap(find.text('Open Audio'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(OptionRow, 'Phone'), findsOneWidget);
+    expect(find.widgetWithText(OptionRow, 'Speaker'), findsOneWidget);
+    expect(find.widgetWithText(OptionRow, 'Wired headset'), findsOneWidget);
+    expect(find.widgetWithText(OptionRow, 'AirPods Pro'), findsOneWidget);
+    expect(find.widgetWithText(OptionRow, 'Car audio'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(OptionRow, 'AirPods Pro'));
+    await tester.pumpAndSettle();
+    expect(actions.selectedAudioRoute, 'bt-airpods');
+  });
+
+  testWidgets('CallSessionHost shows emergency dialer sheet and one-sentence permission rationale', (tester) async {
+    final dialer = FakePhoneDialer(countryIsoValue: 'DE', modelName: 'Pixel 8');
+    final permissions = FakeAppPermissions(
+      microphone: PermissionState.notDetermined,
+      requestMicrophoneResult: PermissionState.granted,
+    );
+    final telecom = tc.FakeTelecom();
+    final service = MobileCallService(
+      telecom: telecom,
+      permissions: permissions,
+      phoneDialer: dialer,
+      preferences: MemoryPreferencesStore(),
+      connectivity: ce.StaticConnectivityMonitor(),
+      tonePlayer: FakeCallTonePlayer(),
+      tickInterval: const Duration(hours: 1),
+    );
+    addTearDown(() async {
+      await service.dispose();
+      await telecom.dispose();
+    });
+
+    await pumpLook(
+      tester,
+      ProviderScope(
+        overrides: [
+          phoneDialerProvider.overrideWithValue(dialer),
+          callStateSourceProvider.overrideWithValue(service),
+          callNoticesProvider.overrideWith((ref) => service.notices),
+        ],
+        child: const CallSessionHost(child: Center(child: Text('Body'))),
+      ),
+      look: Look.light,
+      height: 780,
+    );
+
+    // 1. Dialing 112 opens the phone dialer and shows the emergency explanation sheet.
+    await service.call('112');
+    await tester.pumpAndSettle();
+    expect(dialer.openedNumbers, ['112']);
+    expect(find.text('Emergency call'), findsOneWidget);
+    expect(find.text('Open phone dialer'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    // 2. Dialing a normal number with undetermined mic shows 1-sentence rationale sheet first.
+    final callFuture = service.call('201');
+    await tester.pumpAndSettle();
+    expect(find.text('Microphone'), findsOneWidget);
+    expect(find.text('Allow'), findsOneWidget);
+    expect(permissions.requestedMicrophoneCount, 0);
+    await tester.tap(find.text('Allow'));
+    await tester.pumpAndSettle();
+    await callFuture;
+    expect(permissions.requestedMicrophoneCount, 1);
+  });
+
+  testWidgets('ElsewhereCallStrip shows device name and triggers Take it here', (tester) async {
+    var took = false;
+    await pumpLook(
+      tester,
+      ElsewhereCallStrip(
+        call: const ElsewhereCall(id: 'c-1', systemId: 'fernhill', deviceName: 'Desktop app', remoteName: 'Nordlicht'),
+        onTake: () => took = true,
+      ),
+      look: Look.light,
+      height: 120,
+    );
+
+    expect(find.text('In a call on your Desktop app'), findsOneWidget);
+    expect(find.text('Take it here'), findsOneWidget);
+    await tester.tap(find.text('Take it here'));
+    expect(took, isTrue);
+  });
+}

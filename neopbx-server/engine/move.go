@@ -652,9 +652,19 @@ func (e *Engine) OwnCalls(ctx context.Context, extensionID string) ([]OwnCall, e
 				oc.DeviceID = c.caller.Device.ID
 			}
 			if c.state != CallTalking {
+				seen := map[string]bool{}
 				for _, l := range c.legs {
 					if l.Role == RoleCallee && !l.Gone && l.State != LegUp && l.Device.ExtensionID == extensionID {
-						oc.RingingDeviceIDs = append(oc.RingingDeviceIDs, l.Device.ID)
+						if !seen[l.Device.ID] {
+							seen[l.Device.ID] = true
+							oc.RingingDeviceIDs = append(oc.RingingDeviceIDs, l.Device.ID)
+						}
+					}
+				}
+				for _, id := range c.wakeSnapshot() {
+					if dev, ok := c.wakeDevices[id]; ok && dev.ExtensionID == extensionID && !seen[id] {
+						seen[id] = true
+						oc.RingingDeviceIDs = append(oc.RingingDeviceIDs, id)
 					}
 				}
 			}

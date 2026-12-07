@@ -13,11 +13,17 @@ class NeopbxSessionClient implements CredentialProvider {
     required this.serverUrl,
     required this.username,
     required this.password,
+    this.clientKind = '',
+    this.clientId = '',
+    this.clientName = '',
   });
 
   final Uri serverUrl;
   final String username;
   final String password;
+  final String clientKind;
+  final String clientId;
+  final String clientName;
 
   final HttpClient _http = HttpClient();
   final Map<String, String> _cookies = <String, String>{};
@@ -61,11 +67,16 @@ class NeopbxSessionClient implements CredentialProvider {
     if (!_signedIn) {
       await signIn();
     }
-    var resp = await _postJson('/api/webcaller/credentials', <String, Object?>{});
+    final credBody = <String, Object?>{
+      if (clientKind.isNotEmpty) 'client_kind': clientKind,
+      if (clientId.isNotEmpty) 'client_id': clientId,
+      if (clientName.isNotEmpty) 'client_name': clientName,
+    };
+    var resp = await _postJson('/api/webcaller/credentials', credBody);
     if (resp.statusCode == HttpStatus.unauthorized) {
       _signedIn = false;
       await signIn();
-      resp = await _postJson('/api/webcaller/credentials', <String, Object?>{});
+      resp = await _postJson('/api/webcaller/credentials', credBody);
     }
     if (resp.statusCode != HttpStatus.ok) {
       throw _mapCredentialError(resp);

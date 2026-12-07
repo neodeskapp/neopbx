@@ -79,6 +79,8 @@ func (f *fakeAsterisk) received() []string {
 // fakeSessions knows one session per cookie value "account-<n>".
 type fakeSessions struct {
 	ended atomic.Bool
+	// afterRead runs once, after the next check read the session
+	afterRead atomic.Pointer[func()]
 }
 
 func (s *fakeSessions) SessionOfSocket(r *http.Request) (authn.SocketSession, string, bool) {
@@ -98,7 +100,11 @@ func (s *fakeSessions) SessionOfSocket(r *http.Request) (authn.SocketSession, st
 }
 
 func (s *fakeSessions) SocketSessionActive(context.Context, authn.SocketSession) bool {
-	return !s.ended.Load()
+	active := !s.ended.Load()
+	if f := s.afterRead.Swap(nil); f != nil {
+		(*f)()
+	}
+	return active
 }
 
 type rig struct {
@@ -370,6 +376,25 @@ func TestRemovingTheDeviceClosesTheSocket(t *testing.T) {
 	}
 }
 
+// Removing an app session removes its device in the same transaction. A
+// check that read the session just before and the device just after sees
+// only the device gone; the socket still closes as signed out (#786).
+func TestASessionEndingWithItsDeviceClosesAsSignedOut(t *testing.T) {
+	r := newRig(t)
+	c, _ := r.dial("account-1", "web1")
+	waitFor(t, func() bool { return r.proxy.Open() == 1 })
+	end := func() {
+		r.devices.mu.Lock()
+		delete(r.devices.accounts, 1)
+		r.devices.mu.Unlock()
+		r.sessions.ended.Store(true)
+	}
+	r.sessions.afterRead.Store(&end)
+	if code := closeCode(t, c); code != CloseSignedOut {
+		t.Fatalf("close %d, want %d", code, CloseSignedOut)
+	}
+}
+
 func TestExpiringCredentialsKeepAnOpenSocket(t *testing.T) {
 	r := newRig(t)
 	c, _ := r.dial("account-1", "web1")
@@ -417,7 +442,9 @@ func TestDropAllEndsEverySocketWithoutAHandshake(t *testing.T) {
 func TestRefuseForDropsEverySocketAndRefusesNewOnesForAWhile(t *testing.T) {
 	r := newRig(t)
 	now := time.Now()
-	r.proxy.now = func() time.Time { return now }
+	// The sockets' goroutines read the clock while the test moves it.
+	var mu sync.Mutex
+	r.proxy.now = func() time.Time { mu.Lock(); defer mu.Unlock(); return now }
 	c, _ := r.dial("account-1", "web1")
 	// The proxy counts the socket once its link to Asterisk is up.
 	waitFor(t, func() bool { return r.proxy.Open() == 1 })
@@ -430,7 +457,9 @@ func TestRefuseForDropsEverySocketAndRefusesNewOnesForAWhile(t *testing.T) {
 	if _, status := r.dial("account-1", "web1"); status != 503 {
 		t.Fatalf("during the cut: %d", status)
 	}
+	mu.Lock()
 	now = now.Add(10 * time.Second)
+	mu.Unlock()
 	if _, status := r.dial("account-1", "web1"); status != 101 {
 		t.Fatalf("after the cut: %d", status)
 	}
@@ -525,4 +554,20 @@ func TestTwoBrowsersOfOnePersonStayConnected(t *testing.T) {
 	if _, status := r.dial("account-1", "unknown-device"); status != 404 {
 		t.Fatalf("own account dialing unknown device got HTTP %d, want 404", status)
 	}
+}
+
+func TestCheckNowClosesADisabledDevicesSocketAtOnce(t *testing.T) {
+	r := newRig(t)
+	r.proxy.every = time.Hour
+	c, status := r.dial("account-1", "web1")
+	if status != 101 {
+		t.Fatalf("status %d", status)
+	}
+	waitFor(t, func() bool { return r.proxy.Open() == 1 })
+	r.devices.SetDisabled(1, true)
+	r.proxy.CheckNow()
+	if code := closeCode(t, c); code != CloseDeviceGone {
+		t.Fatalf("close %d, want %d", code, CloseDeviceGone)
+	}
+	waitFor(t, func() bool { return r.proxy.Open() == 0 })
 }

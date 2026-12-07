@@ -187,6 +187,7 @@ void main() {
         4000: CallEngineErrorCode.replaced,
         4401: CallEngineErrorCode.signedOut,
         4403: CallEngineErrorCode.deviceDisabled,
+        4404: CallEngineErrorCode.deviceRemoved,
         1008: CallEngineErrorCode.server,
         1009: CallEngineErrorCode.server,
       };

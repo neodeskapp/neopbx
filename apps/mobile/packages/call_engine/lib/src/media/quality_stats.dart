@@ -61,6 +61,24 @@ CallStatistics parseCallStatistics(
   final jitterSeconds = _asDouble(inbound?.values['jitter']);
   final packetsLost = _asInt(inbound?.values['packetsLost']);
   final packetsReceived = _asInt(inbound?.values['packetsReceived']);
+  final concealedSamples = _asInt(inbound?.values['concealedSamples']);
+  final totalSamplesReceived = _asInt(inbound?.values['totalSamplesReceived']);
+  final bytesReceived = _asInt(inbound?.values['bytesReceived']);
+
+  bool? relayed;
+  if (pair != null) {
+    final localId = pair.values['localCandidateId']?.toString();
+    final remoteId = pair.values['remoteCandidateId']?.toString();
+    final localType = localId == null
+        ? null
+        : byId[localId]?.values['candidateType']?.toString().toLowerCase();
+    final remoteType = remoteId == null
+        ? null
+        : byId[remoteId]?.values['candidateType']?.toString().toLowerCase();
+    if (localType != null || remoteType != null) {
+      relayed = localType == 'relay' || remoteType == 'relay';
+    }
+  }
 
   double? lossPercent;
   if (packetsLost != null &&
@@ -90,6 +108,10 @@ CallStatistics parseCallStatistics(
     codec: codec,
     packetsReceived: packetsReceived,
     packetsLost: packetsLost,
+    concealedSamples: concealedSamples,
+    totalSamplesReceived: totalSamplesReceived,
+    bytesReceived: bytesReceived,
+    relayed: relayed,
   );
 }
 

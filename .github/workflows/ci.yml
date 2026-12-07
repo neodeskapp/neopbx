@@ -65,9 +65,17 @@ jobs:
         run: go run ./cmd/repotool parity --check
 
   go:
-    name: go vet and test
+    name: go vet and test (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The packages' tests with the race detector take 40 to 50 minutes of
+    # a runner's four cores together. They run in five parts on their own
+    # runners: the server's main package and devseed, the longest two, in
+    # one each; every other package in turn in the other three
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [main, devseed, rest-1, rest-2, rest-3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -79,6 +87,7 @@ jobs:
           cache-dependency-path: neopbx-server/go.mod
 
       - name: gofmt
+        if: matrix.part == 'rest-1'
         working-directory: neopbx-server
         run: |
           files=$(gofmt -l .)
@@ -89,6 +98,7 @@ jobs:
           fi
 
       - name: go vet
+        if: matrix.part == 'rest-1'
         working-directory: neopbx-server
         run: go vet ./...
 
@@ -97,7 +107,26 @@ jobs:
       # ten minute limit here
       - name: go test
         working-directory: neopbx-server
-        run: go test -race -count=1 $(go list ./... | grep -v '/neopbx-server/console$')
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          main=github.com/neodeskapp/neopbx/neopbx-server
+          devseed=github.com/neodeskapp/neopbx/neopbx-server/cmd/devseed
+          case "$PART" in
+            main) pkgs=$main ;;
+            devseed) pkgs=$devseed ;;
+            *)
+              n=${PART#rest-}
+              pkgs=$(go list ./... | grep -v '/neopbx-server/console$' | grep -vxF -e "$main" -e "$devseed" |
+                awk -v n="$n" 'NR % 3 == n % 3')
+              ;;
+          esac
+          if [ -z "$pkgs" ]; then
+            echo "No packages for $PART"
+            exit 1
+          fi
+          # shellcheck disable=SC2086
+          go test -race -count=1 $pkgs
 
   phonefarm:
     name: phone farm
@@ -1740,7 +1769,7 @@ jobs:
         id: changed
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/telecom; then
+            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/telecom .github/emulator; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "apps/mobile/packages/telecom is unchanged; skipping."
           else
@@ -1817,7 +1846,8 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: cd apps/mobile/packages/telecom/example/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon
+          # Bounded: a hang ends the step after ten minutes, not the job (#787)
+          script: cd apps/mobile/packages/telecom/example/android && ../../../../../../.github/emulator/bounded.sh 600 ./gradlew :app:connectedDebugAndroidTest --no-daemon
 
   # Mobile telecom plugin on iOS (docs/mobile-telecom.md): unsigned simulator
   # build of the example app and Swift unit tests on the iOS simulator.
@@ -1926,7 +1956,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
             git diff --quiet HEAD^1 HEAD -- apps/mobile design/quiet neopbx-server/openapi/openapi.json \
               neopbx-server/console/static/files/lang neopbx-server/console/contract/testdata/golden/cases \
-              .github/workflows/ci.yml .github/test-stack; then
+              .github/workflows/ci.yml .github/test-stack .github/emulator; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "Nothing the phone app reads changed."
           else
@@ -2065,7 +2095,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           working-directory: apps/mobile
+          # Bounded: a hang ends the step after ten minutes, not the job, and
+          # a driver that does not return after passed tests is stopped (#787)
           script: >-
+            ../../.github/emulator/bounded.sh 600
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/sign_in_test.dart
             --dart-define=NEOPBX_ALLOW_HTTP=true --dart-define=NEOPBX_TEST_URL=$NEOPBX_TEST_URL
             --dart-define=NEOPBX_TEST_PASSWORD=$NEOPBX_TEST_PASSWORD --dart-define=NEOPBX_TEST_TOTP_SECRET=$NEOPBX_TEST_TOTP_SECRET
@@ -2088,8 +2121,299 @@ jobs:
         working-directory: apps/mobile
         run: flutter build ios --simulator --debug --no-codesign
 
+  # Phone app calling integration test on an Android emulator against a seeded
+  # NeoPBX server, Asterisk 24 and phonefarm: checks two-way audio by frequency,
+  # hold, resume, DTMF, hang up and an incoming call from a farm phone.
+  mobile-calling-android:
+    name: mobile calling (Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: Did the phone app or calling stack change?
+        id: changed
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- \
+              apps/mobile \
+              .github/workflows/ci.yml \
+              .github/test-stack \
+              .github/emulator \
+              docker/asterisk \
+              neopbx-server/calling \
+              neopbx-server/console/sipws \
+              neopbx-server/console/handlers \
+              neopbx-server/asterisk/astconf \
+              neopbx-server/phonefarm; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "The phone app and calling stack are unchanged; skipping."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: ShellCheck calling integration script
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
+            koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+            -x apps/mobile/tool/ci_android_calling.sh
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: apps/mobile/pubspec.yaml
+          cache: true
+          pub-cache: true
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Packages
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile
+        run: flutter pub get --enforce-lockfile
+
+      - name: Gradle's caches
+        if: steps.changed.outputs.run == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Install PulseAudio and Xvfb tools
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pulseaudio pulseaudio-utils libpulse0 \
+            xvfb libxcb-cursor0 libxkbcommon-x11-0 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+            libxcb-xinerama0 libxcb-xkb1
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull the Asterisk image
+        if: steps.changed.outputs.run == 'true'
+        id: pull
+        run: |
+          . docker/asterisk/versions.env
+          image=$(docker/asterisk/ref.sh --image)
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "ref=$(docker/asterisk/ref.sh)" >> "$GITHUB_OUTPUT"
+          echo "version=$ASTERISK_VERSION" >> "$GITHUB_OUTPUT"
+          if docker pull --quiet "$image"; then
+            echo "pulled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pulled=false" >> "$GITHUB_OUTPUT"
+            echo "The registry has no $image yet; building it."
+          fi
+
+      - if: steps.changed.outputs.run == 'true' && steps.pull.outputs.pulled != 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - name: Build the Asterisk image
+        if: steps.changed.outputs.run == 'true' && steps.pull.outputs.pulled != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: image
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.pull.outputs.image }}
+          build-args: |
+            RECIPE_REF=${{ steps.pull.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.pull.outputs.version }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
+
+      - name: Tag the Asterisk image
+        if: steps.changed.outputs.run == 'true'
+        run: docker/asterisk/get.sh
+
+      - name: Build neopbx-server and devseed
+        if: steps.changed.outputs.run == 'true'
+        working-directory: neopbx-server
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" .
+          CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
+
+      - name: Start isolated PulseAudio and Xvfb for the emulator
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          pulse_dir="$RUNNER_TEMP/pulse-mobile-calling"
+          mkdir -p "$pulse_dir"
+          chmod 700 "$pulse_dir"
+          export XDG_RUNTIME_DIR="$pulse_dir"
+          export PULSE_RUNTIME_PATH="$pulse_dir/pulse"
+          pulseaudio --daemonize=yes --exit-idle-time=-1 --disallow-exit -n \
+            --load="module-native-protocol-unix" \
+            --load="module-null-sink sink_name=mic_sink rate=48000 channels=1 sink_properties=device.description=MobileCallingMic" \
+            --load="module-remap-source master=mic_sink.monitor source_name=virt_mic rate=48000 channels=1 source_properties=device.description=VirtualMic" \
+            --load="module-null-sink sink_name=spk_sink rate=48000 channels=1 sink_properties=device.description=MobileCallingSpeaker"
+          for _ in $(seq 1 30); do
+            if pactl info >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.2
+          done
+          pactl set-default-source virt_mic
+          pactl set-default-sink spk_sink
+          Xvfb :99 -screen 0 1280x1024x24 -ac -nolisten tcp >/dev/null 2>&1 &
+          for _ in $(seq 1 30); do
+            if [ -S /tmp/.X11-unix/X99 ]; then
+              break
+            fi
+            sleep 0.1
+          done
+          {
+            echo "DISPLAY=:99"
+            echo "XDG_RUNTIME_DIR=$pulse_dir"
+            echo "PULSE_RUNTIME_PATH=$pulse_dir/pulse"
+            echo "PULSE_SERVER=unix:$pulse_dir/pulse/native"
+            echo "PULSE_SOURCE=virt_mic"
+            echo "PULSE_SINK=spk_sink"
+            echo "QEMU_AUDIO_DRV=pa"
+            echo "QEMU_PA_SERVER=unix:$pulse_dir/pulse/native"
+            echo "QEMU_PA_SOURCE=virt_mic"
+            echo "QEMU_PA_SINK=spk_sink"
+          } >> "$GITHUB_ENV"
+
+      - name: Start seeded NeoPBX server and Asterisk 24
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          stack_name="mobile-calling"
+          ast_dir="/tmp/neopbx-asterisk-${stack_name}"
+          ast_container="neopbx-${stack_name}-asterisk"
+          if ! getent group neopbx-asterisk >/dev/null 2>&1; then
+            sudo groupadd --system --gid 5060 neopbx-asterisk
+          fi
+          sudo usermod -aG neopbx-asterisk "$USER"
+          sudo rm -rf "$ast_dir"
+          mkdir -p "$ast_dir"
+          chmod 0755 "$ast_dir"
+          sudo install -d -m 2750 -o "$USER" -g 5060 "$ast_dir/etc" "$ast_dir/media"
+          sudo install -d -m 0750 -o 5060 -g 5060 "$ast_dir/spool" "$ast_dir/spool/recording" "$ast_dir/lib" "$ast_dir/run"
+          sudo install -d -m 2770 -o 5060 -g 5060 "$ast_dir/spool/fax"
+          sg neopbx-asterisk -c "cd '$PWD' && STACK_SESSION_LIMIT=off .github/test-stack/up.sh start '$stack_name' '$RUNNER_TEMP/bin' \
+            NEOPBX_ASTERISK=on \
+            NEOPBX_ASTERISK_CONFIG_DIR='$ast_dir/etc' \
+            NEOPBX_ASTERISK_SPOOL_DIR='$ast_dir/spool' \
+            NEOPBX_ASTERISK_CONTROL='$ast_dir/run/asterisk.ctl' \
+            NEOPBX_MEDIA_DIR='$ast_dir/media' \
+            NEOPBX_EXTERNAL_ADDRESS=192.0.2.10 \
+            NEOPBX_LOCAL_NETWORKS=127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+          for _ in $(seq 1 60); do
+            [ -f "$ast_dir/etc/pjsip_transports.conf" ] && break
+            sleep 0.5
+          done
+          chmod -R g+rX "$ast_dir/media"
+          ast_image="$(docker/asterisk/get.sh)"
+          docker rm -f "$ast_container" >/dev/null 2>&1 || true
+          docker run -d --name "$ast_container" --network host --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -v "$ast_dir/etc:/etc/asterisk:ro" \
+            -v "$ast_dir/etc:$ast_dir/etc:ro" \
+            -v "$ast_dir/media:$ast_dir/media:ro" \
+            -v "$ast_dir/spool:$ast_dir/spool" \
+            -v "$ast_dir/run:$ast_dir/run" \
+            -v "$ast_dir/lib:/var/lib/asterisk" \
+            "$ast_image" >/dev/null
+          server_url="$(.github/test-stack/up.sh url "$stack_name")"
+          secrets_dir="$(.github/test-stack/up.sh secrets "$stack_name")"
+          connected=0
+          for _ in $(seq 1 90); do
+            health="$(curl -sf "$server_url/api/health" 2>/dev/null || true)"
+            if grep -q '"asterisk":"connected"' <<<"$health"; then
+              connected=1
+              break
+            fi
+            sleep 0.5
+          done
+          if [ "$connected" -ne 1 ]; then
+            echo "NeoPBX server did not report asterisk connected (last health: ${health:-none})" >&2
+            exit 1
+          fi
+          port="${server_url##*:}"
+          pw="$(cat "$secrets_dir/e2e_password")"
+          echo "::add-mask::$pw"
+          {
+            echo "NEOPBX_URL=$server_url"
+            echo "NEOPBX_PORT=$port"
+            echo "NEOPBX_PASSWORD=$pw"
+            echo "NEOPBX_SIP_ADDR=127.0.0.1:5060"
+          } >> "$GITHUB_ENV"
+
+      - name: Let the emulator use KVM
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Calling integration test on an Android emulator
+        if: steps.changed.outputs.run == 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          emulator-options: -gpu swiftshader_indirect -no-boot-anim -no-snapshot -no-metrics -qemu -allow-host-audio
+          # Bounded: a hang ends the step after 25 minutes, before the job's
+          # limit, and a driver that does not return after passed tests is
+          # stopped (#787)
+          script: .github/emulator/bounded.sh 1500 bash apps/mobile/tool/ci_android_calling.sh
+
+      - name: Keep calling screenshots
+        if: always() && steps.changed.outputs.run == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: mobile-calling-screenshots
+          path: apps/mobile/build/screenshots/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Logs and cleanup
+        if: always() && steps.changed.outputs.run == 'true'
+        run: |
+          if [ "${{ job.status }}" = "failure" ]; then
+            echo "=== NeoPBX server log (tail 80) ==="
+            .github/test-stack/up.sh logs mobile-calling | grep -v '^\[seed\]' | tail -n 80 || true
+            echo "=== Asterisk container log (tail 120) ==="
+            docker logs --tail 120 neopbx-mobile-calling-asterisk || true
+          fi
+          docker rm -f neopbx-mobile-calling-asterisk >/dev/null 2>&1 || true
+          .github/test-stack/up.sh stop mobile-calling >/dev/null 2>&1 || true
+          pulseaudio --kill >/dev/null 2>&1 || true
+          pkill -f "Xvfb :99" >/dev/null 2>&1 || true
+
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest
