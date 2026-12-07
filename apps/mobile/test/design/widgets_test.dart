@@ -1,0 +1,75 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/design/design.dart';
+
+void main() {
+  testWidgets('FilterChips lays chips side by side inside a bounded Column and meets tap target guidelines', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      String? picked;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: neoTheme(neoLight),
+          home: Scaffold(
+            body: SizedBox(
+              width: 390,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FilterChips<String>(
+                    values: const ['all', 'missed', 'incoming', 'outgoing'],
+                    selected: 'all',
+                    labelOf: (v) => switch (v) {
+                      'all' => 'All',
+                      'missed' => 'Missed',
+                      'incoming' => 'Incoming',
+                      _ => 'Outgoing',
+                    },
+                    onChanged: (v) => picked = v,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final allRect = tester.getRect(find.text('All'));
+      final missedRect = tester.getRect(find.text('Missed'));
+      final incomingRect = tester.getRect(find.text('Incoming'));
+      expect(allRect.top, closeTo(missedRect.top, 2), reason: 'All and Missed must sit on the same row');
+      expect(missedRect.top, closeTo(incomingRect.top, 2), reason: 'Missed and Incoming must sit on the same row');
+      expect(allRect.right, lessThan(missedRect.left));
+
+      final allChip = tester.getRect(find.bySemanticsLabel('All'));
+      expect(allChip.width, lessThan(120), reason: 'chip must not stretch to full column width');
+
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+
+      await tester.tap(find.bySemanticsLabel('Missed'));
+      expect(picked, 'missed');
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  testWidgets('NeoTextField disables keyboard suggestions for visiblePassword fields such as recovery codes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: neoTheme(neoLight),
+        home: const Scaffold(
+          body: NeoTextField(label: 'Recovery code', keyboardType: TextInputType.visiblePassword),
+        ),
+      ),
+    );
+    final textField = tester.widget<TextField>(find.byType(TextField));
+    expect(textField.enableSuggestions, isFalse);
+    expect(textField.autocorrect, isFalse);
+  });
+}

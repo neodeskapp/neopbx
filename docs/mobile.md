@@ -1,5 +1,463 @@
-# Mobile app development
+# The phone app
+
+`apps/mobile` is NeoPBX's phone app for iOS and Android: one Flutter app with the app id
+`org.neopbx.app` and the name NeoPBX. It talks to the person's own phone systems and to nothing
+else. This page is for people who work on it: how it is built, where things are and how to add a
+screen, a feature, a text or a platform channel. Each part of the app adds its section here.
+
+The app opens on the dial pad. Recent calls, team, chat and voicemail are tabs next to it, and
+settings are behind the gear in the top bar. A tablet shows two columns: the dial pad on the
+start side and the tabs on the end side.
+
+## Versions and requirements
+
+| What | Version | Why |
+|---|---|---|
+| Flutter | 3.50.2 (Dart 3.14.2), pinned in `pubspec.yaml` (`environment.flutter`) | The stable release at the start; CI reads it from there |
+| iOS | 16.0 and later, iPhone and iPad | CallKit with PushKit (iOS 13 and later), passkeys through `ASAuthorizationPlatformPublicKeyCredentialProvider` (16 and later), `ASWebAuthenticationSession` with ephemeral sessions |
+| Android | 9 (API 28) and later, phones and tablets | A self-managed `ConnectionService` (8.0 and later) and passkeys through the Credential Manager (9 and later) |
+
+Material lives in the package `material_ui` since Flutter 3.47; the app imports
+`package:material_ui/material_ui.dart`, never `package:flutter/material.dart`.
+
+## Folder map
+
+```
+apps/mobile/
+  lib/
+    main.dart              starts the app with the platform's stores
+    app/                   the app, the router (router.dart) and the DI root (providers.dart)
+    core/                  everything that talks to the server or the platform, no widgets
+      api/                 the HTTP client, the envelope, cookies and CSRF, the address rules
+        generated/         the typed client from openapi.json (tool/gen_api.dart), never edited
+      events/              the live event socket with its reconnect
+      net/                 websocket handshakes with the session (/ws/console-events, /ws/sip)
+      phone_systems/       the phone systems on this phone, their sessions, ServerConnection
+      platform/            interfaces to native code and their channel implementations
+      storage/             SecretStore (keychain, keystore) and PreferencesStore
+    design/                the design system "Quiet": tokens.g.dart, theme, icons, layout, widgets/
+    features/<name>/       one folder per feature: screens, its providers, its repository interfaces
+    l10n/                  arb/ (written by tool/l10n.dart), gen/ (by flutter gen-l10n), l10n.dart
+  packages/                call_engine, telecom and car: packages of their own (their workstreams)
+  test/                    unit, widget and golden tests; test/support has the harness
+  integration_test/        flows on an emulator or simulator against a real server
+  tool/                    generators (tokens, API, languages) and the fake server
+  l10n/keys.json           the product's text keys the app uses, with their names in the app
+```
+
+`lib/features/` holds `dialpad`, `recent`, `team`, `chat`, `voicemail`, `settings`, `status`,
+`sign_in`, `calls`, `shell` and `gallery`. A feature imports `core/`, `design/` and `l10n/`, and
+other features only through their providers.
+
+## State, data and navigation
+
+**State and dependency injection: Riverpod 3** (`flutter_riverpod`, no code generation). Every
+service is a provider: `lib/app/providers.dart` holds the app-wide ones (stores, the phone
+systems, the connection to the active one), and each feature declares its own next to its code.
+`main.dart` overrides the platform ones; a test overrides whatever it fakes with
+`ProviderScope(overrides: [...])`, as `test/support/harness.dart` does.
+
+**How a feature gets its data.** Everything that touches the server or the platform is behind an
+interface (`abstract interface class`) with a fake next to it, and a provider that returns the
+fake until the real one exists:
+
+| Interface | Provider | Fake | What it gives |
+|---|---|---|---|
+| `DialContactsRepository` | `dialContactsProvider` | `FakeDialContacts` | People the dial pad matches, and the redial row |
+| `StatusRepository` | `statusRepositoryProvider` | `FakeStatusRepository` | The person's status, text, temporary timer and custom names (`ServerStatusRepository`) |
+| `ForwardingRepository` | `forwardingRepositoryProvider` | `FakeForwardingRepository` | Own extension forwarding rules, ring time, mobile number and exceptions (`ServerForwardingRepository`) |
+| `AccountSecurityRepository` | `accountSecurityRepositoryProvider` | `FakeAccountSecurityRepository` | Own signed-in sessions and registered devices (`ServerAccountSecurityRepository`) |
+| `CallAudioService` | `callAudioServiceProvider` | `FakeCallAudioService` | Ring tone preview, audio routes, microphone level meter and test tone |
+| `AppPermissions`, `BiometricAuthenticator`, `AppSwitcherShield`, `DiagnosticsExporter` | `appPermissionsProvider`, `biometricAuthenticatorProvider`, `appSwitcherShieldProvider`, `diagnosticsExporterProvider` | `FakeAppPermissions`, `FakeBiometricAuthenticator`, `FakeAppSwitcherShield`, `FakeDiagnosticsExporter` | Microphone and notification permissions, app lock, app switcher cover and redacted diagnostics export |
+| `CallStateSource` | `callStateSourceProvider` | `NoCallsSource` | The one `CallViewState` the call screens show, and `CallActions` |
+| `CallStarter` | `callStarterProvider` | `NoCallStarter` | Places a call from the dial pad and rows |
+| `ConnectionFactory` | `connectionFactoryProvider` | the fake server in tests | `ServerConnection`: the API and the live event socket of one phone system |
+| `BrowserSignIn` | `browserSignInProvider` | test fakes | The system browser for an identity provider |
+| `ChatRepository` | `chatSystemRepositoryProvider` | `FakeChatRepository` | Conversations, messages, files, search and live chat events for one phone system |
+| `ChatCacheStore` | `chatCacheStoreProvider` | `MemoryChatCacheStore` | Per-phone-system local cache for conversations, last messages, drafts, outbox and files |
+| `ChatPlatform` | `chatPlatformProvider` | `FakeChatPlatform` | System browser links, file and photo pickers, camera, open/save and cache folder |
+| `ChatLocalNotifier` | `chatLocalNotifierProvider` | `FakeChatLocalNotifier` | Local OS notifications with inline reply and tap-to-open |
+| `ChatNotificationHandler` | `chatNotificationHandlerProvider` | `DefaultChatNotificationHandler` | Entry point for push wakes and background live chat notifications |
+| `SecretStore`, `PreferencesStore` | `secretStoreProvider`, `preferencesProvider` | `MemorySecretStore`, `MemoryPreferencesStore` | Storage |
+| `VoicemailRepository` | `voicemailRepositoryProvider` | `FakeVoicemailRepository` | Mailboxes, messages, transcripts, greetings, settings and live refreshes |
+| `VoicemailAudioPlatform` | `voicemailAudioPlatformProvider` | `FakeVoicemailAudioPlatform` | Output route switching, proximity sensor monitoring and screen-off keep-alive |
+| `VoicemailAudioPlayer` | `voicemailPlayerProvider` | `FakeVoicemailAudioPlayer` | In-memory WAV playback with scrub, speed and route control |
+| `VoicemailGreetingRecorder` | `voicemailRecorderProvider` | `FakeVoicemailGreetingRecorder` | Microphone recording to in-memory 16 kHz mono PCM WAV with live level meter |
+
+A real repository reads the server through `ref.watch(activeConnectionProvider)`, which is the
+`ServerConnection` of the active phone system (null while it is signed out), and its `api` (the
+generated `NeoPbxApi`) or `liveEvents()`. Replace the fake by overriding the provider's body in
+the feature; screens do not change.
+
+**Calls.** The call screens never ask anything: they draw one plain, immutable `CallViewState`
+(`lib/features/calls/call_state.dart`) and call `CallActions`. The call engine
+(`packages/call_engine`) implements `CallStateSource`, makes a new `CallViewState` on every
+change (with the durations it counts) and is connected by overriding `callStateSourceProvider`
+and `callStarterProvider`. The shell shows the call over the tabs while one is up, and the
+"Back to the call" strip while the person looks at a tab.
+
+**Navigation: go_router.** `lib/app/router.dart` has every route. The tabs are a
+`StatefulShellRoute.indexedStack`, one branch per tab (`/dial`, `/recent`, `/team`, `/chat`,
+`/voicemail`), each with its own stack; `/setup` (first run after first sign-in), `/no-microphone`
+(blocked state when microphone permission is off), `/settings` (and `/settings/forwarding`,
+`/settings/sessions`, `/settings/licences`), `/add` (add a phone system or sign in again with
+`?system=<id>`) and `/gallery` (debug builds) lie over the shell. Without a phone system every
+route leads to `/add`. Sheets are not routes: `showNeoSheet` opens them.
+
+## How to add a screen
+
+1. Make the widget in `lib/features/<feature>/<name>_screen.dart`. Build it only from
+   `design/` widgets and `context.neo` colours; read data through providers.
+2. A page of its own: add a `GoRoute` in `router.dart`, under the branch of its tab when it
+   belongs to one (`/recent/:id`), so Back and the tab's stack work. On a tablet a detail opens
+   in the end column; check `NeoLayout.of(context).isTablet`.
+3. Give every control a label a screen reader can say (the design widgets take one), and check
+   it at 200 % text, in dark and from right to left: `test/support/harness.dart` pumps the whole
+   app with a size, a text scale and a locale.
+4. Add a widget test, and a golden test when it is a new look.
+
+## How to add a feature
+
+1. A folder `lib/features/<name>/`.
+2. The data: an interface `<Name>Repository`, a fake with the sample company Fernhill IT, the
+   real one on `activeConnectionProvider`, and a provider that returns the real one. Tests and
+   the gallery override it with the fake.
+3. State: a `Notifier` or `AsyncNotifier` in `<name>_providers.dart` when screens share it,
+   else widget state.
+4. Screens as above, texts as below.
+
+## How to add a text
+
+The app's texts are the product's: one set of language files for the console, the web caller
+and the apps (`neopbx-server/console/static/files/lang`, 26 languages). No text is written
+in an ARB file by hand.
+
+1. Add the key under `mobile` in `en.json` and `de.json` (German says du), and a translation in
+   each of the other 24 files. Keys are sorted, two spaces. A key the console has already may be
+   used instead when it means the same.
+2. Add the app's name for it to `apps/mobile/l10n/keys.json` (`"callHangUp": "mobile.call.hang_up"`).
+   This file is also how the console's `lang-files.test.ts` knows the key is used.
+3. In `apps/mobile`: `dart run tool/l10n.dart` (writes `lib/l10n/arb/`), then
+   `flutter gen-l10n` (writes `lib/l10n/gen/`).
+4. Use it as `context.l10n.callHangUp`, with placeholders as arguments.
+
+`test/l10n/l10n_test.dart` fails when a language lacks a key, when a placeholder differs from the
+English one, or when the ARB files are older than the language files. `meta.direction` `rtl`
+(Arabic) turns the whole app around; numbers, the dial pad's keys and addresses stay left to right.
+
+## How to add a platform channel
+
+The app's own channels are named `org.neopbx.app/<name>`. The browser sign-in is the example:
+
+1. Dart: an interface in `lib/core/platform/<name>.dart` with a `Platform<Name>` class that
+   calls the `MethodChannel`, and a provider in `providers.dart`. Tests give a fake.
+2. iOS: a class that implements `FlutterPlugin` in `ios/Runner/AppDelegate.swift` (no new file,
+   so `project.pbxproj` stays untouched), registered in `didInitializeImplicitFlutterEngine`.
+3. Android: a class in `android/app/src/main/kotlin/org/neopbx/app/`, attached in
+   `MainActivity.configureFlutterEngine`.
+4. Native code that grows past a screenful belongs in a package under `packages/` with its own
+   tests (the telecom and car packages work that way).
+
+## The server connection
+
+`ServerConnection` (`lib/core/phone_systems/connection.dart`) is everything the app says to one
+phone system. `connectionProvider(id)` makes it for a signed-in phone system and
+`activeConnectionProvider` for the one the app shows; it is null while the system is signed out.
+
+- **The API client** is generated: `dart run tool/gen_api.dart` writes
+  `lib/core/api/generated/neopbx_api.g.dart` from `neopbx-server/openapi/openapi.json`, one class
+  per schema and one method per operation on `NeoPbxApi`, which answers the `data` of the
+  envelope. Its first line is the SHA-256 of the file it was made from;
+  `test/core/api/generated_api_test.dart` fails when `openapi.json` changed and the client was
+  not made again. Never edit it; a route the description lacks is a gap in the description.
+  In CI a pull request that changes the app must bring the client (and the ARB files) up to
+  date; a server pull request that changes only `openapi.json` or the language files is tested
+  against freshly made ones and is not held up.
+- **HTTP** (`HttpApiCaller`) signs in as the web caller does: the server's cookies
+  (`neopbx.sid`, `neopbx_csrf`) are kept per phone system in a `CookieJar`, the CSRF token comes
+  from `GET /api/auth/state` and goes with every write in `X-CSRF-Token`, a refused token is read
+  again once, and every request names the server's own `Origin`. Errors are `ApiException`:
+  `refused` with the envelope's `code` and the server's sentence (in the person's language),
+  `network`, `certificate`, `badAnswer` or `plainHttp`. An answer that says the session ended
+  marks the phone system signed out.
+- **Certificates**: only what the platform trusts. There is no switch to accept another
+  certificate. Plain `http` works only in a debug build made with
+  `--dart-define=NEOPBX_ALLOW_HTTP=true`, for the test stack on an emulator
+  (`http://10.0.2.2:<port>`); the debug manifest allows cleartext to 10.0.2.2 and localhost only.
+- **Live events**: `connection.liveEvents()` is a `LiveEventSocket` on `/ws/console-events`
+  (docs/live-events.md). It splits batches, passes `resync` on as a message of that type, and
+  reconnects after 1, 2, 4, 8, 16, then 30 seconds, each 20 % shorter or longer at random. A
+  close with 1008 or a 401 at the handshake means the session ended, a 403 that the server
+  refuses for good; then it stops. `openServerSocket` makes the handshake by hand so a refusal
+  tells its status; the SIP socket (`/ws/sip`, protocol `sip`) opens the same way.
+
+## Sign-in and phone systems
+
+`lib/features/sign_in/` is the flow, `SignInFlow`:
+
+1. The address: `ServerAddress.parse` (https without a scheme, host and port only), then
+   `GET /api/health` must answer `product` `neopbx`, and `GET /api/auth/sign-in-options` lists
+   the identity providers.
+2. The password with `remember` (the session lasts 30 days), then the second factor when the
+   server asks: the authenticator code or a recovery code. An account that must enrol a factor
+   first is told to do it in the web console.
+3. An identity provider: the system browser (`BrowserSignIn`, channel
+   `org.neopbx.app/browser_sign_in`) with PKCE (`Pkce`, S256). The server's side is issue #673;
+   until a server answers `app_sign_in: true`, the app says it cannot sign in this way yet.
+4. `GET /api/console/bootstrap` names the phone system and the person, `GET /api/webcaller/me`
+   the extension, and `PhoneSystemsController.add` stores it with its session.
+
+Each phone system has one account. The list and the active one are in the preferences, each
+session in the secret store under `session.<id>` (iOS keychain, this device only, after the first
+unlock; Android keystore). Signing out calls `POST /api/auth/logout` and forgets the session; the
+phone system stays, signed out, until it is removed. Android backups leave the app out, because a
+session cannot be read on another phone.
+
+The mobile-sign-in workstream adds passkeys, the QR code and the link from the web caller, and
+the app lock: a step in `SignInFlow` and buttons on the password step, where a comment marks the
+place.
+
+## Status, forwarding, settings and first run
+
+- **Status** (`lib/features/status/`): `ServerStatusRepository` reads `GET /api/me/status` and
+  `GET /api/extensions/{id}/forwarding` (for the server's status definitions and custom names),
+  updates and clears status via `PUT /api/extensions/{id}/status` (with text up to 120 characters
+  and optional `duration_seconds` or `until` + `revert_to`), and refreshes on live events over
+  `/ws/console-events` and when a timed status ends. The picker sits in the dial pad top bar and
+  in Settings.
+- **Forwarding** (`lib/features/settings/forwarding_repository.dart`, `forwarding_screen.dart`):
+  `ServerForwardingRepository` reads the person's own extension via `GET /api/me/status`, reads
+  and updates rules via `GET`/`PATCH /api/extensions/{id}/forwarding`, reads server status names
+  via `GET /api/status-settings`, lists colleague targets via `GET /api/statuses` (excluding self)
+  and voicemail boxes via `GET /api/voicemail/my-boxes`, and manages exceptions via
+  `GET`/`POST /api/extensions/{id}/forwarding/exceptions` and
+  `PATCH`/`DELETE /api/extensions/{id}/forwarding/exceptions/{exception_id}`. Server validation
+  messages are shown at the field that failed.
+- **Settings** (`lib/features/settings/`): one screen (two columns on a tablet) with Phone systems
+  (active system for the dial pad, add, sign in again, rename on this phone, reorder and remove
+  with confirmation clearing the session and per-system keys), Appearance and language (system,
+  light or dark, the phone's language or any of the 26 product languages, system text size),
+  Status and forwarding, Calls (ring tone with preview, vibration, default audio route, call
+  waiting, phone call list, noise suppression default, audio test with live microphone level meter
+  and test tone, and Run setup again), Notifications (permission state with a link to phone
+  settings when off; calls stay on; toggles for messages, voicemail and missed calls), Security
+  (biometric app lock through `local_auth` with configurable timeout and app switcher privacy
+  cover, Sessions and devices via `GET /api/me/sessions`, `DELETE /api/me/sessions/{id}`,
+  `POST /api/auth/logout-everywhere`, and `GET /api/me/devices`, and sign out of this phone), and About (app version, server version per phone
+  system from `GET /api/health`, open-source licences and Save diagnostics).
+- **First run and microphone state** (`lib/features/settings/first_run_screen.dart`,
+  `no_microphone_view.dart`): after the first sign-in, `/setup` walks through confirming the phone
+  system, microphone permission with a plain reason, notification permission and the audio test.
+  Any step can be skipped and opened again from Settings. When microphone permission is denied,
+  the dial pad, setup microphone and audio steps, and Settings audio test show the blocked state
+  with one button to open the phone's settings.
+- **Open-source licences**: `dart run tool/gen_licences.dart` generates `lib/core/licences.g.dart`
+  from `pubspec.lock` and `THIRD_PARTY_NOTICES.md`. `test/core/licences_test.dart` fails when the
+  generated file is out of date.
+- **Redacted diagnostics**: `diagnostics_builder.dart` collects app and server versions,
+  non-sensitive settings, permission states and system counts without tokens, addresses, phone
+  numbers or personal names, then writes and shares a text file through
+  `org.neopbx.app/diagnostics`.
+- **Platform channels** added by settings: `org.neopbx.app/permissions` (`Permissions.kt`,
+  `AppPermissionsPlugin` in `AppDelegate.swift`), `org.neopbx.app/app_security` (`AppSecurity.kt`
+  for `FLAG_SECURE`, `AppSecurityPlugin` + privacy cover in `SceneDelegate.swift`) and
+  `org.neopbx.app/diagnostics` (`Diagnostics.kt` with `FileProvider`, `DiagnosticsPlugin` in
+  `AppDelegate.swift`).
+
+## Chat
+
+`lib/features/chat/` holds team chat and external SMS conversations (direct, group, department and
+SMS where the server and permissions allow it).
+
+- **Screens and layout.** `ChatScreen` shows the conversation list, search across conversations
+  and messages, filters when external SMS conversations exist, and a new-conversation sheet. When
+  the tab is at least 600 px wide (tablet landscape), the list and the open `ChatConversationView`
+  sit side by side. On narrower screens tapping a row pushes `/chat/:id`. Messages use alignment
+  and monochrome surfaces (`fill` for own messages, `bg` with a hairline border for others), never
+  coloured bubbles.
+- **Calls and person sheet.** The conversation header dials a colleague's extension or an external
+  SMS phone number through `callStarterProvider`, disabled while another call is up. Tapping the
+  header opens the person sheet (or members sheet for a group or department).
+- **Offline queue and drafts.** Unsent text is kept per conversation. Messages written offline
+  enter a per-system ordered outbox (`OutboxMessage`) with visible state, Cancel and Retry, and
+  flush in order when the live socket reconnects, checking recent messages and incoming live events
+  by `client_id` so interrupted sends do not post twice.
+- **Local cache.** `FileChatCacheStore` writes atomic JSON files (temp file plus rename) and
+  downloaded attachments inside one directory per phone system under the app's cache folder
+  (`<cache>/neopbx_chat/<encodedSystemId>/`). Files were chosen over an embedded database so chat
+  adds no native dependency or licence notice, and signing out or removing a phone system removes
+  all of its cached conversations, last 100 messages per thread, drafts, outbox items and
+  downloaded files in one recursive delete without leftover database pages. Two phone systems
+  never share a folder.
+- **Notifications and push handoff.** The push workstream calls `ChatNotificationHandler`
+  (`chatNotificationHandlerProvider`): `handleIncomingWake(systemId:, conversationId:, messageId:)`
+  fetches the conversation and newest messages from that phone system, updates its cache and shows
+  a local notification with inline reply unless the person is already looking at that conversation
+  in the foreground. When the app is backgrounded while still connected to `/ws/console-events`,
+  incoming `chat.message` events call `handleBackgroundLiveMessage`. Inline replies send directly
+  when online or enter that phone system's outbox when offline.
+- **Platform channels.** `org.neopbx.app/chat_platform` handles system browser links, file and
+  photo pickers, camera capture, opening or saving received files, and the cache folder.
+  `org.neopbx.app/chat_notifications` shows and cancels local notifications and returns tap and
+  inline-reply actions. Both live in `ios/Runner/AppDelegate.swift` and
+  `android/app/src/main/kotlin/org/neopbx/app/{ChatPlatform,ChatNotifications}.kt`.
+
+## Voicemail
+
+`lib/features/voicemail/` implements the Voicemail tab (`/voicemail`), greeting management and
+recording (`/voicemail/greetings`) and mailbox settings (`/voicemail/settings`), all nested under
+the voicemail tab branch in `router.dart`.
+
+- **Mailboxes and messages**: `ServerVoicemailRepository` loads the person's own and shared
+  mailboxes from `GET /api/voicemail/my-boxes` and permissions from `GET /api/console/bootstrap`.
+  When the person has more than one mailbox, a switcher chooses the active box and the tab bar
+  shows the total new count across every reachable mailbox. Messages list in pages from
+  `GET /api/voicemail/boxes/{id}/messages`, filter by all, new or heard, and expand inline on a
+  phone or open in the end column on a tablet. Swipe actions (call back, delete with a 5 second
+  undo bar) have matching buttons in the detail view for screen readers and keyboards. Starting a
+  call back goes through `callStarterProvider`; opening a chat with a colleague uses
+  `GET /api/chat/people` and `POST /api/chat/conversations`.
+- **Private audio in memory only**: voicemail recordings (`GET /api/voicemail/messages/{id}/audio`)
+  are private and the server marks them `Cache-Control: private, no-store`.
+  `JustAudioVoicemailPlayer` keeps downloaded WAV bytes in RAM only and serves them to `just_audio`
+  through a `StreamAudioSource` over its in-process loopback proxy; it never writes recordings to
+  storage. The byte buffer is zero-filled on stop, when switching messages or phone systems, on
+  sign-out and on dispose. `android/app/src/main/res/xml/network_security_config.xml` leaves
+  cleartext off globally and permits only `127.0.0.1` for that loopback stream.
+- **Audio routing, proximity and background playback**: playback starts through the earpiece and
+  lets the person switch to the speaker or a connected Bluetooth headset, change speed (1, 1.5, 2)
+  and scrub. `VoicemailAudioPlatform` is the seam for output routes, phone-call proximity behaviour
+  (active only while playing through the earpiece) and screen-off playback (`UIBackgroundModes`
+  `audio` on iOS, `WAKE_LOCK` and audio session on Android). `AudioSessionVoicemailPlatform`
+  handles OS output routing through `audio_session`; override `voicemailAudioPlatformProvider` with
+  an adapter over `packages/telecom` once the calling workstream connects it. Playback pauses when
+  a phone call starts.
+- **Transcripts, greetings and settings**: full selectable transcripts load from
+  `GET /api/speech/voicemail/{id}` with retry through `POST /api/speech/voicemail/{id}/transcribe`.
+  Greeting recording captures 16 kHz mono 16-bit PCM into memory with a live level meter, encodes a
+  RIFF/WAVE buffer (`wav_encoder.dart`) for preview before saving, uploads it as multipart `file`
+  to `PUT /api/voicemail/boxes/{id}/greetings/{kind}` and wipes the buffer afterwards. Temporary
+  greeting toggling, email delivery and PIN changes use `PATCH /api/voicemail/boxes/{id}`,
+  `PUT /api/voicemail/boxes/{id}/pin` and `POST /api/voicemail/boxes/{id}/unlock` when the account
+  is allowed to edit the selected mailbox.
+- **Live updates**: `ServerVoicemailRepository` listens on `/ws/console-events` and refreshes
+  mailboxes and messages on `voicemail.*` events, `call.ended` with `outcome` `"voicemail"` and
+  `resync`.
+
+## Recent calls, team, queues and dial pad matches
+
+- **Dial pad matches** (`lib/features/dialpad/real_dial_contacts.dart`, `matching.dart`):
+  `RealDialContactsRepository` merges colleagues (`GET /api/presence`), personal and company
+  phonebooks (`GET /api/phonebook`), the person's recent calls (`GET /api/calls`) and the phone's
+  own contacts (`DeviceContacts`, read only after permission is granted and never uploaded). Entries
+  are deduplicated by canonical number (colleague, phonebook, device, recent) and indexed in
+  `ContactSearchIndex` so every key press searches digits, T9 names and letters without regex work
+  in the inner loop. All phone numbers shown in the app go through `formatNumber` in
+  `lib/features/dialpad/number_format.dart`.
+- **Recent calls** (`lib/features/recent/`): `ServerRecentRepository` loads the person's own calls
+  page by page (`GET /api/calls?extension_id=...`), classifies them from the person's extension as
+  missed, incoming or outgoing, groups rows by day and refreshes on `call.ended` and `resync` live
+  events. Unseen missed calls are counted on the Recent tab using a per-system timestamp in
+  `PreferencesStore`. The call detail (`/recent/:id` on phones and narrow panes, split view on wide
+  tablet panes) reads `GET /api/calls/{id}` (including `legs[].quality` when the server sends it),
+  resolves device, line and queue names from `/api/overview`, `/api/calls/filters` and
+  `/api/me/queues`, and loads recordings (`/api/recordings`, `/api/recordings/{id}/audio`) and
+  transcripts (`/api/speech/recordings/{id}`, `POST /api/speech/recordings/{id}/transcribe`). Call
+  back always goes through `callStarterProvider`; Chat navigates to `/chat`.
+- **Team and queues** (`lib/features/team/`): `ServerTeamRepository` loads colleagues and their
+  presence (`GET /api/presence`, `GET /api/status-settings`) and keeps line states live over
+  `extension.presence` events. Only departments present on visible colleagues are shown; when
+  `GET /api/departments` returns 403 for plain users, names fall back to `GET /api/chat/people`.
+  Favourites are stored on the server in `GET`/`PUT /api/devices/{web_device_id}/keys` (kind `blf`,
+  preserving other keys) when the account has an editable web device, and fall back to
+  `PreferencesStore` on the phone when it does not. A colleague's sheet (`showPersonSheet` on phones
+  or split view on wide tablet panes) offers Call (`callStarterProvider`), Chat (`/chat`), Video
+  (`videoCallStarterProvider`, delegating to `callStarterProvider`), formatted numbers and the
+  favourite switch. When the person is an agent of one or more queues, My queues (`GET /api/me/queues`,
+  `PATCH /api/me/queues/{id}`, `GET`/`PATCH /api/me/agent`) shows waiting counts, per-queue login,
+  log in/out of all and taking or ending a break.
+- **Native channels**: `org.neopbx.app/contacts` (`lib/core/platform/device_contacts.dart`,
+  `DeviceContacts.kt`, `AppDelegate.swift`) checks permission, reads on-device contacts and saves a
+  new contact locally. `org.neopbx.app/recording_audio` (`lib/core/platform/recording_audio.dart`,
+  `RecordingAudio.kt`, `AppDelegate.swift`) plays recording WAV bytes with seeking and earpiece or
+  speaker routing.
+
+## The fake server
+
+`tool/src/fake_server.dart` is a NeoPBX for tests, in plain Dart. It answers the routes the app
+uses with the real server's recorded answers (the contract goldens in
+`neopbx-server/console/contract/testdata/golden/cases`) and keeps sessions, the CSRF token,
+second-factor challenges, the provider sign-in for apps and the live event socket. Tests start it
+in the test (`test/features/sign_in/sign_in_flow_test.dart`); `dart run tool/fake_server.dart`
+runs it alone for an emulator. A route the app starts to use gets an answer here from its golden
+case.
+
+## Tests and CI
+
+- `test/` holds unit, widget and golden tests; `test/support/harness.dart` pumps the whole app
+  with memory stores and any overrides, at a size, text scale, theme and locale.
+- Golden pictures (`test/**/goldens/`) show every component and screen in light, dark and at
+  200 % text. They are made and compared on Linux only; elsewhere these tests mark themselves
+  skipped. After a deliberate change of a look, run `flutter test --update-goldens --tags golden`
+  on Linux and check the pictures before committing them.
+- `integration_test/sign_in_test.dart` signs in to a seeded server of the test stack with a
+  password and with a second factor, on an emulator, and takes the screenshots.
+- `tool/format.sh` formats everything but the generated files; `--check` is what CI runs.
+- The CI job `mobile` (in `.github/workflows/ci.yml`) runs when the app or a file it reads
+  changed: `checks` (format, analyze, the generated files, `flutter test`), `android` (a debug
+  APK, the server and the sign-in on an emulator, the screenshots as the artifact
+  `mobile-screenshots`) and `ios` (a simulator build without signing).
+
+## The design system
+
+The design is "Quiet" (`design/quiet/tokens.json` at the top of the repository, shared with the
+web caller). `dart run tool/gen_tokens.dart` writes `lib/design/tokens.g.dart` from it, and
+`test/design/tokens_test.dart` fails when the two differ.
+
+- Colours come from `context.neo` (`NeoColors`, light and dark). Ink on the background by
+  default; lime only on the one button that starts or picks up a call; red only on what ends
+  one; amber only for a call in trouble.
+- Type: `NeoText`. Funnel Display for the typed number, names on call screens and page titles;
+  IBM Plex Sans with tabular figures for everything else. Sizes 12, 14, 16, 24, 32, 44 only.
+- Sizes, spacing, radii and motion: `NeoSize`, `NeoSpace`, `NeoRadius`, `NeoMotion`. With the
+  system's reduced motion every animation is instant (`context.reduceMotion`).
+- Components (`lib/design/widgets/`): `DialKey`, `DialPad`, `TypedNumber` (44, 32, 24 px),
+  `CallControl` with its on-state, `CallButton`, `HangUpButton`, `RoundCallAction`,
+  `CallPillButton`, `NeoButton`, `NeoRow`, `LineRow`, `OptionRow`, `NeoSwitch`, `FilterChips`,
+  `NeoSheet` and `showNeoSheet` (bottom sheet on a phone, popover on a tablet), `NeoTopBar`,
+  `NeoTabBar`, `NeoListTabs`, `StatusPicker`, `PhoneSystemPicker`, `QualityBars`, `Avatar`,
+  `PresenceMark`, `EmptyState`, `NeoTextField`. Every tappable thing is a `NeoPressable`.
+- The gallery (Settings, Component gallery, debug builds) shows all of them and every call
+  screen. The golden tests in `test/design/` and `test/calls/` draw the same in light, dark and
+  at 200 % text.
+
+The fonts are under the SIL Open Font License 1.1; their notices are in `assets/fonts/` and on
+the app's licence page. The icons are Flutter's Material icons (Apache-2.0).
+
+## Accounts and keys
+
+There are no Apple, Google or signing accounts for NeoPBX yet (decision P60). The app builds and
+runs without any: debug builds, an unsigned release APK, and the iOS simulator. Keys come from
+files that are never in the repository: `android/key.properties` for the release signing, and the
+iOS team is set in Xcode by whoever has the account. No `google-services.json`, provisioning
+profile or team id goes into the repository.
+
+## Building and testing
+
+```sh
+cd apps/mobile
+flutter pub get
+flutter analyze --fatal-infos
+flutter test                          # unit and widget tests; goldens compare on Linux only
+flutter test --update-goldens         # on Linux, after a deliberate change of a look
+flutter run --dart-define=NEOPBX_ALLOW_HTTP=true   # debug build that may use the test stack's http
+```
+
+Golden pictures are made and compared on Linux, because text is drawn slightly differently on
+each system; on other systems those tests mark themselves skipped.
+
+## Push notifications
 
 The phone app uses the server for sign-in, calls and pending items. It registers tokens against
-its app device. [Mobile push relay](push-relay.md) describes the device API, wake payloads, and
+its app device. [Mobile push relay](push-relay.md) describes the device API, wake payloads and
 how to run delivery against local push services for testing.

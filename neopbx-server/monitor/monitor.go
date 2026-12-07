@@ -21,7 +21,6 @@ package monitor
 import (
 	"context"
 	"errors"
-	"fmt"
 	"sort"
 	"time"
 
@@ -284,6 +283,7 @@ type app struct {
 
 	target   engine.Target
 	snoop    *engine.Leg
+	bridged  bool
 	active   bool
 	refused  bool
 	playback asterisk.PlaybackID
@@ -382,7 +382,9 @@ func (a *app) record(c *engine.Call, ch Change) {
 	a.s.o.Record(ch)
 }
 
-// connect makes the snoop channel and bridges it with the supervisor.
+// connect makes the snoop channel; bridging waits for its StasisStart
+// because Asterisk answers POST /channels/{id}/snoop before the snoop
+// channel enters the application.
 func (a *app) connect(c *engine.Call) {
 	spy, whisper := a.mode.Directions()
 	leg, err := c.Snoop(a.target, spy, whisper)
@@ -398,22 +400,42 @@ func (a *app) connect(c *engine.Call) {
 		return
 	}
 	a.snoop = leg
-	if err := c.BridgeLeg(c.Caller()); err != nil {
-		a.refuse(c, ReasonFailed)
+	a.bridged = false
+}
+
+// attachSnoop bridges the snoop channel once it has entered Stasis. For
+// the initial snoop it also bridges the supervisor and starts the session.
+func (a *app) attachSnoop(c *engine.Call, leg *engine.Leg) {
+	if !a.active {
+		if err := c.BridgeLeg(c.Caller()); err != nil {
+			a.snoop = nil
+			c.Hangup(leg, asterisk.CauseNormal, engine.LegFailed)
+			a.refuse(c, ReasonFailed)
+			return
+		}
+		if err := c.BridgeLeg(leg); err != nil {
+			a.snoop = nil
+			c.Hangup(leg, asterisk.CauseNormal, engine.LegFailed)
+			a.refuse(c, ReasonFailed)
+			return
+		}
+		a.bridged = true
+		a.active = true
+		a.started = c.Now()
+		c.MarkAnswered(c.Caller(), string(a.mode))
+		c.SetSegmentTarget(engine.Ref{Kind: "call", ID: a.target.CallID}, a.target.Party.ExtensionID)
+		if a.s.o.Tone != nil && a.s.o.Tone() {
+			a.tone(c)
+		}
+		a.record(c, Change{Kind: "started"})
 		return
 	}
 	if err := c.BridgeLeg(leg); err != nil {
-		a.refuse(c, ReasonFailed)
+		c.Logger().Warn("could not bridge the monitoring snoop", "err", err)
+		c.End(engine.OutcomeAnswered, engine.EndedBySystem, asterisk.CauseNormal)
 		return
 	}
-	a.active = true
-	a.started = c.Now()
-	c.MarkAnswered(c.Caller(), string(a.mode))
-	c.SetSegmentTarget(engine.Ref{Kind: "call", ID: a.target.CallID}, a.target.Party.ExtensionID)
-	if a.s.o.Tone != nil && a.s.o.Tone() {
-		a.tone(c)
-	}
-	a.record(c, Change{Kind: "started"})
+	a.bridged = true
 }
 
 // tone plays the monitoring tone into the target call.
@@ -448,12 +470,14 @@ func (a *app) setMode(c *engine.Call, mode Mode) error {
 }
 
 // resnoop replaces the snoop channel with one in mode on the target
-// party's current leg; the old one ends with result. When that fails the
+// party's current leg; the old one ends with result. Bridging waits for
+// the new snoop channel's StasisStart. When starting the snoop fails the
 // session ends.
 func (a *app) resnoop(c *engine.Call, mode Mode, result string) error {
 	spy, whisper := mode.Directions()
 	old := a.snoop
 	a.snoop = nil
+	a.bridged = false
 	if old != nil {
 		c.Hangup(old, asterisk.CauseNormal, engine.LegResult(result))
 	}
@@ -463,15 +487,16 @@ func (a *app) resnoop(c *engine.Call, mode Mode, result string) error {
 		return err
 	}
 	a.snoop = leg
-	if err := c.BridgeLeg(leg); err != nil {
-		c.End(engine.OutcomeAnswered, engine.EndedBySystem, asterisk.CauseNormal)
-		return fmt.Errorf("monitor: %w", err)
-	}
 	return nil
 }
 
 func (a *app) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
 	switch ev := ev.(type) {
+	case asterisk.StasisStart:
+		if leg != nil && leg == a.snoop && !a.bridged {
+			a.attachSnoop(c, leg)
+		}
+		return
 	case asterisk.PlaybackFinished:
 		if a.refused && ev.Playback.ID == a.playback {
 			c.End(engine.OutcomeFeature, engine.EndedBySystem, asterisk.CauseRejected)
@@ -487,10 +512,15 @@ func (a *app) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
 		}
 		return
 	}
-	if a.active && leg != nil && leg == a.snoop && leg.Gone {
-		// The party's channel went away: the call listened to ended or
-		// the agent left it.
-		c.End(engine.OutcomeAnswered, engine.EndedByCallee, asterisk.CauseNormal)
+	if leg != nil && leg == a.snoop && leg.Gone {
+		if a.active {
+			// The party's channel went away: the call listened to ended or
+			// the agent left it.
+			c.End(engine.OutcomeAnswered, engine.EndedByCallee, asterisk.CauseNormal)
+		} else if !a.refused {
+			a.snoop = nil
+			a.refuse(c, ReasonNoCall)
+		}
 	}
 }
 

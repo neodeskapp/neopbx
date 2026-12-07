@@ -285,6 +285,9 @@ type Service struct {
 	firstDirty time.Time
 	lastDirty  time.Time
 
+	// regMu serializes registration queries so an older background poll
+	// cannot overwrite a fresher on-demand status check.
+	regMu sync.Mutex
 	// regs holds the outbound registrations' states, by endpoint name.
 	regs atomic.Pointer[map[string]string]
 

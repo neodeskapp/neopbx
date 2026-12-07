@@ -1,0 +1,2604 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Vietnamese (`vi`).
+class AppLocalizationsVi extends AppLocalizations {
+  AppLocalizationsVi([String locale = 'vi']) : super(locale);
+
+  @override
+  String get addAddress => 'Địa chỉ';
+
+  @override
+  String get addChecking => 'Đang kiểm tra địa chỉ';
+
+  @override
+  String get addErrorCertificate => 'Chứng chỉ của địa chỉ này không hợp lệ nên ứng dụng không kết nối.';
+
+  @override
+  String get addErrorEmpty => 'Hãy nhập địa chỉ trước.';
+
+  @override
+  String get addErrorHttp => 'Ứng dụng chỉ kết nối qua https.';
+
+  @override
+  String get addErrorInvalid => 'Đây không phải địa chỉ. Hãy nhập như pbx.example.com.';
+
+  @override
+  String get addErrorNetwork => 'Không thể truy cập địa chỉ. Hãy kiểm tra địa chỉ và kết nối.';
+
+  @override
+  String get addErrorNotNeopbx => 'Không có NeoPBX nào trả lời tại địa chỉ này.';
+
+  @override
+  String get addText => 'Nhập địa chỉ hệ thống điện thoại của bạn. Quản trị viên có thể cho bạn biết.';
+
+  @override
+  String get answer => 'Nghe máy';
+
+  @override
+  String get askFirst => 'Hỏi trước';
+
+  @override
+  String get audio => 'Âm thanh';
+
+  @override
+  String get backToCall => 'Quay lại cuộc gọi';
+
+  @override
+  String get barSettings => 'Cài đặt';
+
+  @override
+  String barSystem(String name) {
+    return 'Hệ thống điện thoại: $name. Chuyển';
+  }
+
+  @override
+  String get call => 'Gọi';
+
+  @override
+  String get callAddNow => 'Thêm vào cuộc gọi';
+
+  @override
+  String get callAddPerson => 'Thêm người';
+
+  @override
+  String get callAddTitle => 'Thêm người vào cuộc gọi';
+
+  @override
+  String callCalledYou(String number) {
+    return 'Đã gọi cho bạn từ $number';
+  }
+
+  @override
+  String get callControls => 'Điều khiển cuộc gọi';
+
+  @override
+  String get callFindColleague => 'Tìm đồng nghiệp';
+
+  @override
+  String get callGood => 'Kết nối tốt';
+
+  @override
+  String get callHangUp => 'Gác máy';
+
+  @override
+  String callHeldRow(String name) {
+    return '$name, đang giữ. Chuyển sang cuộc gọi này';
+  }
+
+  @override
+  String get callHereNow => 'Cuộc gọi này hiện ở đây';
+
+  @override
+  String get callHoldAnswer => 'Giữ và trả lời';
+
+  @override
+  String callIncomingFrom(String name) {
+    return 'Cuộc gọi đến từ $name';
+  }
+
+  @override
+  String callIncomingOn(String line) {
+    return 'Gọi đến trên $line';
+  }
+
+  @override
+  String get callJoin => 'Gộp';
+
+  @override
+  String get callMicOpen => 'Mở cài đặt điện thoại';
+
+  @override
+  String get callMicText =>
+      'NeoPBX cần micrô để gọi và nhận cuộc gọi. Hãy bật Micrô cho NeoPBX trong cài đặt của điện thoại rồi quay lại.';
+
+  @override
+  String get callMicTitle => 'Cho phép micrô';
+
+  @override
+  String get callMove => 'Chuyển cuộc gọi này';
+
+  @override
+  String get callMoveBack => 'Chuyển lại về điện thoại này';
+
+  @override
+  String get callMoveCall => 'Chuyển cuộc gọi';
+
+  @override
+  String get callNoise => 'Khử tiếng ồn';
+
+  @override
+  String callNowOn(String device) {
+    return 'Hiện trên $device';
+  }
+
+  @override
+  String callOnHold(String time) {
+    return 'Đang giữ $time';
+  }
+
+  @override
+  String callOnLineFrom(String line, String number) {
+    return 'Trên $line từ $number';
+  }
+
+  @override
+  String callReconnecting(String seconds) {
+    return 'Đang kết nối lại, $seconds giây';
+  }
+
+  @override
+  String get callReply => 'Trả lời bằng tin nhắn';
+
+  @override
+  String get callReplyBusy => 'Tôi đang có cuộc gọi khác. Vui lòng để lại lời nhắn.';
+
+  @override
+  String get callReplyChat => 'Bạn có thể gửi tin nhắn trò chuyện cho tôi không?';
+
+  @override
+  String get callReplyLater => 'Tôi sẽ gọi lại cho bạn sau vài phút.';
+
+  @override
+  String get callReplyOwn => 'Hoặc tự viết';
+
+  @override
+  String get callReplySend => 'Gửi và từ chối';
+
+  @override
+  String callReplyTitle(String name) {
+    return 'Trả lời $name';
+  }
+
+  @override
+  String get callResume => 'Tiếp tục';
+
+  @override
+  String get callSecondCall => 'Cuộc gọi thứ hai';
+
+  @override
+  String get callSendNow => 'Chuyển ngay';
+
+  @override
+  String get callSendVoicemail => 'Chuyển vào hộp thư thoại';
+
+  @override
+  String get callSwap => 'Hoán đổi';
+
+  @override
+  String get callTonesSent => 'Âm đã gửi';
+
+  @override
+  String get callTransfer => 'Chuyển tiếp';
+
+  @override
+  String callTransferTitle(String name) {
+    return 'Chuyển tiếp $name';
+  }
+
+  @override
+  String get callVideo => 'Video';
+
+  @override
+  String get callWeak => 'Kết nối yếu';
+
+  @override
+  String get callWeakDelay => 'Kết nối yếu: giọng bạn đến chậm';
+
+  @override
+  String get callWeakNote => 'Kết nối yếu: mạng của bạn đang mất âm thanh';
+
+  @override
+  String callWith(String name) {
+    return 'Cuộc gọi với $name';
+  }
+
+  @override
+  String callYouCalled(String number) {
+    return 'Bạn đã gọi $number';
+  }
+
+  @override
+  String get cancel => 'Hủy bỏ';
+
+  @override
+  String get chatActionFailed => 'Không thực hiện được. Thử lại.';
+
+  @override
+  String get chatAddMember => 'Thêm';
+
+  @override
+  String get chatAddPeople => 'Thêm người';
+
+  @override
+  String get chatAttach => 'Đính kèm tệp';
+
+  @override
+  String get chatAttachedFiles => 'Tệp đính kèm';
+
+  @override
+  String get chatBackToList => 'Quay lại danh sách cuộc trò chuyện';
+
+  @override
+  String get chatCameraUnavailable => 'Thiết bị này không có máy ảnh.';
+
+  @override
+  String get chatCancelEdit => 'Dừng sửa';
+
+  @override
+  String get chatCancelReply => 'Hủy trả lời';
+
+  @override
+  String get chatChooseFile => 'Chọn tệp';
+
+  @override
+  String get chatChooseMembers => 'Chọn thành viên';
+
+  @override
+  String get chatChoosePerson => 'Chọn một người';
+
+  @override
+  String get chatChoosePhoto => 'Chọn ảnh';
+
+  @override
+  String get chatClose => 'Đánh dấu đã xử lý';
+
+  @override
+  String get chatCloseText =>
+      'Cuộc trò chuyện sẽ rời khỏi danh sách đang mở. Tin nhắn mới từ người đó sẽ bắt đầu cuộc trò chuyện mới.';
+
+  @override
+  String chatCloseTitle(String title) {
+    return 'Đánh dấu $title đã xử lý?';
+  }
+
+  @override
+  String get chatClosedDone => 'Đã đánh dấu cuộc trò chuyện là đã xử lý.';
+
+  @override
+  String get chatClosedNotice => 'Cuộc trò chuyện này đã được xử lý. Mở lại để trả lời.';
+
+  @override
+  String get chatContactOptedOut => 'Không muốn nhận tin nhắn (STOP)';
+
+  @override
+  String get chatConversationActions => 'Thao tác cuộc trò chuyện';
+
+  @override
+  String get chatConversations => 'Cuộc trò chuyện';
+
+  @override
+  String get chatCopied => 'Đã sao chép vào bảng nhớ tạm';
+
+  @override
+  String get chatCopy => 'Sao chép';
+
+  @override
+  String get chatDayToday => 'Hôm nay';
+
+  @override
+  String get chatDayYesterday => 'Hôm qua';
+
+  @override
+  String get chatDelete => 'Xóa';
+
+  @override
+  String get chatDeleteMessage => 'Xóa tin nhắn';
+
+  @override
+  String get chatDeleteMessageText =>
+      'Mọi người trong cuộc trò chuyện sẽ thấy có tin nhắn bị xóa. Nội dung và tệp của nó sẽ mất.';
+
+  @override
+  String get chatDeleteMessageTitle => 'Xóa tin nhắn này?';
+
+  @override
+  String get chatDeleteText => 'Toàn bộ tin nhắn và tệp của cuộc trò chuyện sẽ bị xóa với mọi người.';
+
+  @override
+  String chatDeleteTitle(String title) {
+    return 'Xóa $title?';
+  }
+
+  @override
+  String get chatDeliveryDelivered => 'Đã giao';
+
+  @override
+  String get chatDeliveryFailed => 'Chưa giao';
+
+  @override
+  String get chatDeliveryQueued => 'Đang chờ gửi';
+
+  @override
+  String get chatDeliverySent => 'Đã gửi';
+
+  @override
+  String get chatDepartment => 'Phòng ban';
+
+  @override
+  String get chatDepartmentConversation => 'Mọi người trong phòng ban';
+
+  @override
+  String chatDraftPrefix(String text) {
+    return 'Bản nháp: $text';
+  }
+
+  @override
+  String get chatEdit => 'Sửa';
+
+  @override
+  String get chatEdited => 'đã sửa';
+
+  @override
+  String get chatEditing => 'Đang sửa tin nhắn của bạn';
+
+  @override
+  String get chatEmptyText => 'Trò chuyện với đồng nghiệp và tin nhắn từ bên ngoài sẽ hiện ở đây.';
+
+  @override
+  String get chatEmptyTitle => 'Chưa có cuộc trò chuyện';
+
+  @override
+  String get chatExtension => 'Số máy lẻ';
+
+  @override
+  String get chatFileOpenFailed => 'Không thể mở tệp.';
+
+  @override
+  String chatFileTooLarge(String max) {
+    return 'Tệp lớn hơn $max.';
+  }
+
+  @override
+  String get chatFileTypeNotAllowed => 'Không cho phép loại tệp này.';
+
+  @override
+  String chatFilesCount(String count) {
+    return 'Tệp: $count';
+  }
+
+  @override
+  String chatFilesLimit(String max) {
+    return 'Tối đa $max tệp cho mỗi tin nhắn.';
+  }
+
+  @override
+  String get chatForbidden => 'Bạn không có quyền thực hiện việc này.';
+
+  @override
+  String get chatGroupTitle => 'Tên nhóm';
+
+  @override
+  String get chatLeave => 'Rời nhóm';
+
+  @override
+  String get chatLeaveText => 'Bạn sẽ không còn thấy nhóm này và tin nhắn của nó.';
+
+  @override
+  String chatLeaveTitle(String title) {
+    return 'Rời khỏi $title?';
+  }
+
+  @override
+  String get chatLinkOpenFailed => 'Không thể mở liên kết.';
+
+  @override
+  String get chatLoadFailed => 'Không thể tải trò chuyện.';
+
+  @override
+  String get chatLoadOlder => 'Tải tin nhắn cũ hơn';
+
+  @override
+  String get chatLoadingConversations => 'Đang tải cuộc trò chuyện.';
+
+  @override
+  String get chatLoadingMembers => 'Đang tải thành viên.';
+
+  @override
+  String get chatLoadingMessages => 'Đang tải tin nhắn.';
+
+  @override
+  String get chatLoadingPeople => 'Đang tải danh sách người.';
+
+  @override
+  String chatLost(String title) {
+    return 'Bạn không còn thấy cuộc trò chuyện $title.';
+  }
+
+  @override
+  String get chatMakeAdmin => 'Đặt làm quản trị viên';
+
+  @override
+  String get chatMakeMember => 'Đặt làm thành viên';
+
+  @override
+  String get chatMakeOwner => 'Chuyển quyền chủ nhóm';
+
+  @override
+  String chatMemberActions(String name) {
+    return 'Thao tác cho $name';
+  }
+
+  @override
+  String get chatMembers => 'Thành viên';
+
+  @override
+  String chatMembersCount(String count) {
+    return 'Thành viên: $count';
+  }
+
+  @override
+  String get chatMembersFailed => 'Không thể tải danh sách thành viên.';
+
+  @override
+  String chatMembersTitle(String title) {
+    return 'Thành viên của $title';
+  }
+
+  @override
+  String get chatMessageActions => 'Thao tác tin nhắn';
+
+  @override
+  String get chatMessageDeleted => 'Tin nhắn này đã bị xóa.';
+
+  @override
+  String chatMessageTo(String title) {
+    return 'Tin nhắn gửi $title';
+  }
+
+  @override
+  String chatMessagesLabel(String title) {
+    return 'Tin nhắn với $title';
+  }
+
+  @override
+  String get chatMessagesMatching => 'Tin nhắn';
+
+  @override
+  String get chatMute => 'Tắt tiếng';
+
+  @override
+  String get chatMuted => 'Đã tắt tiếng. Bạn chỉ nhận thông báo khi có tin nhắn nhắc đến bạn.';
+
+  @override
+  String get chatNew => 'Cuộc trò chuyện mới';
+
+  @override
+  String get chatNewDirect => 'Một người';
+
+  @override
+  String get chatNewGroup => 'Một nhóm';
+
+  @override
+  String get chatNewKind => 'Trò chuyện với';
+
+  @override
+  String get chatNewMessage => 'Tin nhắn mới';
+
+  @override
+  String chatNewMessageFrom(String name) {
+    return 'Tin nhắn mới từ $name';
+  }
+
+  @override
+  String get chatNewSms => 'SMS';
+
+  @override
+  String get chatNewTitle => 'Cuộc trò chuyện mới';
+
+  @override
+  String get chatNoConversation => 'Chưa mở cuộc trò chuyện nào';
+
+  @override
+  String get chatNoConversationsFiltered => 'Không có cuộc trò chuyện phù hợp.';
+
+  @override
+  String get chatNoMembers => 'Không có thành viên.';
+
+  @override
+  String get chatNoMessages => 'Chưa có tin nhắn nào. Hãy viết tin nhắn đầu tiên.';
+
+  @override
+  String get chatNoPeople => 'Chưa có ai để bạn trò chuyện.';
+
+  @override
+  String get chatNoPeopleFound => 'Không tìm thấy ai phù hợp.';
+
+  @override
+  String get chatNoPermission => 'Bạn không có quyền làm việc này. Hãy hỏi quản trị viên.';
+
+  @override
+  String get chatNoSmsNumbers => 'Chưa có số nào của bạn nhận SMS.';
+
+  @override
+  String get chatNotificationChannel => 'Tin nhắn trò chuyện';
+
+  @override
+  String get chatNotificationReply => 'Trả lời';
+
+  @override
+  String get chatNotificationReplyHint => 'Viết câu trả lời';
+
+  @override
+  String get chatNumbersFailed => 'Không thể tải các số SMS.';
+
+  @override
+  String get chatOffline => 'Ngoại tuyến';
+
+  @override
+  String get chatOfflineQueued => 'Đang chờ kết nối';
+
+  @override
+  String get chatOnline => 'Trực tuyến';
+
+  @override
+  String get chatOpen => 'Mở';
+
+  @override
+  String get chatOpenFile => 'Mở tệp';
+
+  @override
+  String get chatPeopleFailed => 'Không thể tải danh sách người.';
+
+  @override
+  String chatPersonInfo(String name) {
+    return 'Chi tiết về $name';
+  }
+
+  @override
+  String get chatPick => 'Chọn một cuộc trò chuyện trong danh sách.';
+
+  @override
+  String chatPreviewBy(String name, String text) {
+    return '$name: $text';
+  }
+
+  @override
+  String get chatQuickReplies => 'Trả lời nhanh';
+
+  @override
+  String get chatReadOnlyNotice => 'Nhận cuộc trò chuyện để trả lời.';
+
+  @override
+  String chatRemoveFile(String name) {
+    return 'Gỡ $name';
+  }
+
+  @override
+  String get chatRemoveMember => 'Gỡ';
+
+  @override
+  String get chatRemoveMemberText => 'Họ sẽ không còn thấy nhóm này và các tin nhắn của nhóm.';
+
+  @override
+  String chatRemoveMemberTitle(String name) {
+    return 'Gỡ $name?';
+  }
+
+  @override
+  String get chatRename => 'Đổi tên';
+
+  @override
+  String get chatRenameTitle => 'Đổi tên nhóm';
+
+  @override
+  String get chatReopen => 'Mở lại';
+
+  @override
+  String get chatReply => 'Trả lời';
+
+  @override
+  String chatReplyingTo(String name) {
+    return 'Đang trả lời $name';
+  }
+
+  @override
+  String get chatRetry => 'Thử lại';
+
+  @override
+  String get chatRoleAdmin => 'Quản trị viên';
+
+  @override
+  String get chatRoleMember => 'Thành viên';
+
+  @override
+  String get chatRoleOwner => 'Chủ nhóm';
+
+  @override
+  String get chatSaveEdit => 'Lưu';
+
+  @override
+  String get chatSaveFile => 'Lưu tệp';
+
+  @override
+  String get chatSearchConversations => 'Tìm cuộc trò chuyện';
+
+  @override
+  String get chatSearchPeople => 'Tìm người';
+
+  @override
+  String get chatSeen => 'Đã xem';
+
+  @override
+  String get chatSend => 'Gửi';
+
+  @override
+  String get chatSendFailed => 'Không thể gửi tin nhắn.';
+
+  @override
+  String get chatSending => 'Đang gửi';
+
+  @override
+  String get chatShowAll => 'Tất cả';
+
+  @override
+  String get chatShowClosed => 'Đã xong';
+
+  @override
+  String get chatShowExternal => 'Khách hàng';
+
+  @override
+  String get chatShowLabel => 'Hiển thị';
+
+  @override
+  String get chatShowMine => 'Của tôi';
+
+  @override
+  String get chatShowTeam => 'Nhóm';
+
+  @override
+  String get chatShowWaiting => 'Đang chờ';
+
+  @override
+  String get chatSignedOut => 'Đăng nhập lại để đọc và gửi tin nhắn.';
+
+  @override
+  String get chatSmsFirstMessage => 'Tin nhắn đầu tiên';
+
+  @override
+  String get chatSmsFrom => 'Gửi từ';
+
+  @override
+  String get chatSmsTo => 'Đến số';
+
+  @override
+  String get chatSmsToHint => 'Như cách bạn bấm gọi, ví dụ 030 23125821.';
+
+  @override
+  String chatSmsVia(String number) {
+    return 'SMS tới $number';
+  }
+
+  @override
+  String get chatSomeone => 'Ai đó';
+
+  @override
+  String get chatStart => 'Bắt đầu';
+
+  @override
+  String get chatStartFailed => 'Không thể bắt đầu cuộc trò chuyện.';
+
+  @override
+  String get chatStateActive => 'Đã nhận';
+
+  @override
+  String get chatStateClosed => 'Đã xong';
+
+  @override
+  String get chatStateWaiting => 'Đang chờ';
+
+  @override
+  String chatSystemClosed(String name) {
+    return '$name đã đánh dấu cuộc trò chuyện là đã xử lý.';
+  }
+
+  @override
+  String chatSystemClosedIdle(String days) {
+    return 'Đã đóng sau $days ngày không có tin nhắn.';
+  }
+
+  @override
+  String chatSystemContactOptedIn(String name) {
+    return '$name muốn nhận tin nhắn trở lại.';
+  }
+
+  @override
+  String chatSystemContactOptedOut(String name) {
+    return '$name đã yêu cầu ngừng nhận tin nhắn.';
+  }
+
+  @override
+  String chatSystemGroupCreated(String name, String title) {
+    return '$name đã tạo nhóm $title.';
+  }
+
+  @override
+  String chatSystemGroupRenamed(String name, String title) {
+    return '$name đã đổi tên nhóm thành $title.';
+  }
+
+  @override
+  String chatSystemMemberAdded(String member, String name) {
+    return '$name đã thêm $member.';
+  }
+
+  @override
+  String chatSystemMemberLeft(String name) {
+    return '$name đã rời nhóm.';
+  }
+
+  @override
+  String chatSystemMemberRemoved(String member, String name) {
+    return '$name đã gỡ $member.';
+  }
+
+  @override
+  String chatSystemMemberRoleAdmin(String member, String name) {
+    return '$name đã đặt $member làm quản trị viên.';
+  }
+
+  @override
+  String chatSystemMemberRoleMember(String member, String name) {
+    return '$name đã đặt $member làm thành viên.';
+  }
+
+  @override
+  String chatSystemMemberRoleOwner(String member, String name) {
+    return '$name đã chuyển quyền chủ nhóm cho $member.';
+  }
+
+  @override
+  String chatSystemReopened(String name) {
+    return '$name đã mở lại cuộc trò chuyện.';
+  }
+
+  @override
+  String chatSystemTaken(String name) {
+    return '$name đã nhận cuộc trò chuyện.';
+  }
+
+  @override
+  String chatSystemTransferredToDestination(String name, String to) {
+    return '$name đã chuyển cuộc trò chuyện về lại $to.';
+  }
+
+  @override
+  String chatSystemTransferredToPerson(String name, String to) {
+    return '$name đã chuyển cuộc trò chuyện cho $to.';
+  }
+
+  @override
+  String chatTabUnread(String count, String label) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get chatTake => 'Nhận';
+
+  @override
+  String get chatTakePhoto => 'Chụp ảnh';
+
+  @override
+  String chatTakenBy(String name) {
+    return 'do $name phụ trách';
+  }
+
+  @override
+  String chatTooLong(String max) {
+    return 'Tin nhắn dài hơn $max ký tự.';
+  }
+
+  @override
+  String get chatTranscriptHint => 'Để trống nếu không muốn gửi email.';
+
+  @override
+  String get chatTranscriptTo => 'Gửi bản ghi cuộc trò chuyện qua email tới';
+
+  @override
+  String get chatTransfer => 'Chuyển tiếp';
+
+  @override
+  String chatTransferBack(String name) {
+    return 'Trả về $name, nơi người trả lời đầu tiên sẽ tiếp nhận';
+  }
+
+  @override
+  String get chatTransferFailed => 'Không thể chuyển tiếp cuộc trò chuyện.';
+
+  @override
+  String chatTransferTitle(String title) {
+    return 'Chuyển tiếp $title';
+  }
+
+  @override
+  String chatTypingMany(String count) {
+    return 'Số người đang nhập: $count';
+  }
+
+  @override
+  String chatTypingOne(String name) {
+    return '$name đang nhập.';
+  }
+
+  @override
+  String get chatUnmute => 'Bật tiếng';
+
+  @override
+  String get chatUploadFailed => 'Không thể tải tệp lên.';
+
+  @override
+  String chatUploading(String percent) {
+    return 'Đang tải lên, $percent%';
+  }
+
+  @override
+  String get chatWriteMessage => 'Viết tin nhắn';
+
+  @override
+  String get chatYou => 'Bạn';
+
+  @override
+  String chatYouNamed(String name) {
+    return '$name (bạn)';
+  }
+
+  @override
+  String get close => 'Đóng';
+
+  @override
+  String get commonBack => 'Quay lại';
+
+  @override
+  String get commonContinue => 'Tiếp tục';
+
+  @override
+  String get commonCopied => 'Đã sao chép vào bảng nhớ tạm';
+
+  @override
+  String get commonDone => 'Xong';
+
+  @override
+  String get commonLoading => 'Đang tải...';
+
+  @override
+  String get commonNobodyMatches => 'Không có ai khớp.';
+
+  @override
+  String get commonNone => 'Không có';
+
+  @override
+  String get commonOff => 'Tắt';
+
+  @override
+  String get commonOn => 'Bật';
+
+  @override
+  String get commonReadOnlyPage => 'Bạn có thể xem trang này nhưng không thể thay đổi.';
+
+  @override
+  String get commonRefresh => 'Làm mới';
+
+  @override
+  String get commonRetry => 'Thử lại';
+
+  @override
+  String get commonToday => 'Hôm nay';
+
+  @override
+  String get commonYesterday => 'Hôm qua';
+
+  @override
+  String get contactKindFax => 'Fax';
+
+  @override
+  String get contactKindHome => 'Nhà';
+
+  @override
+  String get contactKindMobile => 'Di động';
+
+  @override
+  String get contactKindOther => 'Khác';
+
+  @override
+  String get contactKindWork => 'Cơ quan';
+
+  @override
+  String get dayFriday => 'Thứ Sáu';
+
+  @override
+  String get dayMonday => 'Thứ Hai';
+
+  @override
+  String get daySaturday => 'Thứ Bảy';
+
+  @override
+  String get daySunday => 'Chủ Nhật';
+
+  @override
+  String get dayThursday => 'Thứ Năm';
+
+  @override
+  String get dayTuesday => 'Thứ Ba';
+
+  @override
+  String get dayWednesday => 'Thứ Tư';
+
+  @override
+  String get decline => 'Từ chối';
+
+  @override
+  String get deleteLabel => 'Xóa';
+
+  @override
+  String dialCallAgain(String name, String number) {
+    return 'Gọi lại $name, $number';
+  }
+
+  @override
+  String dialCallTarget(String name) {
+    return 'Gọi $name';
+  }
+
+  @override
+  String get dialErase => 'Xóa ký tự cuối';
+
+  @override
+  String dialExtension(String number) {
+    return 'Số máy lẻ $number';
+  }
+
+  @override
+  String dialFillsIn(String name) {
+    return 'Gọi, điền $name';
+  }
+
+  @override
+  String get dialHash => 'Dấu thăng';
+
+  @override
+  String get dialNothingTyped => 'Chưa nhập gì';
+
+  @override
+  String get dialPad => 'Bàn phím quay số';
+
+  @override
+  String get dialPlaceholder => 'Nhập tên hoặc số';
+
+  @override
+  String get dialPlus => 'Thêm dấu cộng';
+
+  @override
+  String get dialStar => 'Dấu sao';
+
+  @override
+  String get errorNetwork => 'Không kết nối được máy chủ. Hãy kiểm tra kết nối rồi thử lại.';
+
+  @override
+  String get errorNoPermission => 'Bạn không có quyền làm việc này. Hãy hỏi quản trị viên.';
+
+  @override
+  String get errorTryAgain => 'Thử lại';
+
+  @override
+  String forwardingAllCallers(String when) {
+    return '$when: tất cả người gọi';
+  }
+
+  @override
+  String get forwardingAllCallersShort => 'Tất cả người gọi';
+
+  @override
+  String get forwardingBoxUnknown => 'Một hộp thư bạn không xem được';
+
+  @override
+  String get forwardingBusyNow => 'Bận';
+
+  @override
+  String get forwardingCallerPattern => 'Người gọi';
+
+  @override
+  String get forwardingCallerPatternHint =>
+      'Một số, một máy nhánh, anonymous, hoặc chữ số có * ở đầu hoặc cuối. Để trống cho tất cả người gọi.';
+
+  @override
+  String forwardingCallersLine(String pattern) {
+    return 'Người gọi: $pattern';
+  }
+
+  @override
+  String get forwardingChooseBox => 'Chọn hộp thư';
+
+  @override
+  String get forwardingChooseExtension => 'Chọn máy nhánh';
+
+  @override
+  String get forwardingColDays => 'Ngày';
+
+  @override
+  String get forwardingDaysEvery => 'Mỗi ngày';
+
+  @override
+  String forwardingDaysHours(String days, String from, String to) {
+    return '$days, từ $from đến $to';
+  }
+
+  @override
+  String get forwardingDaysWeekdays => 'Thứ Hai đến thứ Sáu';
+
+  @override
+  String get forwardingDaysWeekend => 'Cuối tuần';
+
+  @override
+  String get forwardingDid => 'Số được gọi';
+
+  @override
+  String get forwardingDidHint => 'Chỉ các cuộc gọi đến số này. Để trống cho mọi cuộc gọi.';
+
+  @override
+  String forwardingDidLine(String number) {
+    return 'Đến $number';
+  }
+
+  @override
+  String get forwardingDndNote =>
+      'Không làm phiền không đổ chuông thiết bị nào. Cuộc gọi đi đến nơi các quy tắc bên dưới chỉ định, hoặc kết thúc.';
+
+  @override
+  String get forwardingDuration => 'Trong bao lâu';
+
+  @override
+  String get forwardingDurationHint => 'Sau thời gian này trạng thái trở lại trạng thái trước.';
+
+  @override
+  String get forwardingDurationNone => 'Đến khi tôi đổi';
+
+  @override
+  String get forwardingExceptionAdd => 'Thêm ngoại lệ';
+
+  @override
+  String get forwardingExceptionAddTitle => 'Thêm ngoại lệ';
+
+  @override
+  String get forwardingExceptionDelete => 'Xóa';
+
+  @override
+  String forwardingExceptionDeleteConfirm(String name) {
+    return 'Xóa ngoại lệ $name? Các cuộc gọi của nó lại theo quy tắc trạng thái.';
+  }
+
+  @override
+  String get forwardingExceptionDeleteTitle => 'Xóa ngoại lệ';
+
+  @override
+  String get forwardingExceptionDeleted => 'Đã xóa ngoại lệ.';
+
+  @override
+  String get forwardingExceptionDestination => 'Cuộc gọi đi đâu';
+
+  @override
+  String get forwardingExceptionEdit => 'Sửa';
+
+  @override
+  String get forwardingExceptionEditTitle => 'Sửa ngoại lệ';
+
+  @override
+  String get forwardingExceptionName => 'Tên';
+
+  @override
+  String get forwardingExceptionNameHint => 'Để tìm lại dễ dàng, ví dụ Văn phòng Hamburg.';
+
+  @override
+  String get forwardingExceptionSave => 'Lưu ngoại lệ';
+
+  @override
+  String get forwardingExceptionSaved => 'Đã lưu ngoại lệ.';
+
+  @override
+  String get forwardingExceptionUnnamed => 'Không có tên';
+
+  @override
+  String get forwardingExceptionsEmpty => 'Không có ngoại lệ. Mọi cuộc gọi theo quy tắc trạng thái.';
+
+  @override
+  String get forwardingExceptionsNote =>
+      'Ngoại lệ được áp dụng trước quy tắc trạng thái, theo thứ tự này. Ngoại lệ đầu tiên khớp với người gọi, số và giờ sẽ nhận cuộc gọi.';
+
+  @override
+  String get forwardingExceptionsTitle => 'Ngoại lệ';
+
+  @override
+  String forwardingExtensionOption(String name, String number) {
+    return '$number $name';
+  }
+
+  @override
+  String forwardingExternalCallers(String when) {
+    return '$when: người gọi từ bên ngoài';
+  }
+
+  @override
+  String get forwardingFrom => 'Từ';
+
+  @override
+  String get forwardingHoursInvalid => 'Nhập cả hai giờ hoặc không nhập giờ nào, và hai giờ phải khác nhau.';
+
+  @override
+  String get forwardingHoursNote =>
+      'Không chọn ngày nghĩa là mọi ngày. Không nhập giờ nghĩa là cả ngày. Giờ tính theo múi giờ của phòng ban.';
+
+  @override
+  String get forwardingHoursTitle => 'Ngày và giờ';
+
+  @override
+  String get forwardingIgnoreRingGroups => 'Không đổ chuông tôi trong cuộc gọi nhóm đổ chuông';
+
+  @override
+  String forwardingInternalCallers(String when) {
+    return '$when: người gọi trong tổng đài này';
+  }
+
+  @override
+  String get forwardingLoadFailed => 'Không tải được.';
+
+  @override
+  String get forwardingMessage => 'Tin nhắn';
+
+  @override
+  String get forwardingMessageHint => 'Người khác thấy nó cạnh trạng thái của bạn, ví dụ Quay lại lúc 14 giờ.';
+
+  @override
+  String get forwardingMobileConfirm => 'Nhận cuộc gọi trên di động bằng phím 1';
+
+  @override
+  String get forwardingMobileConfirmHint =>
+      'Di động nghe một âm báo và nhận cuộc gọi bằng phím 1. Nếu hộp thư thoại của di động trả lời, cuộc gọi được tính là không trả lời.';
+
+  @override
+  String get forwardingMobileNumber => 'Số di động';
+
+  @override
+  String get forwardingMobileNumberHint =>
+      'Số mà Di động của tôi gọi đến. Cuộc gọi đi ra như cuộc gọi bạn tự gọi, theo chặn cuộc gọi của bạn.';
+
+  @override
+  String get forwardingMobileTitle => 'Di động của tôi';
+
+  @override
+  String get forwardingMultipleCalls => 'Nhận thêm cuộc gọi khi đang gọi';
+
+  @override
+  String get forwardingMultipleCallsHint => 'Tắt: khi bạn đang gọi, cuộc gọi mới theo quy tắc khi bận.';
+
+  @override
+  String get forwardingNameCustom1 => 'Tên trạng thái riêng thứ nhất';
+
+  @override
+  String get forwardingNameCustom2 => 'Tên trạng thái riêng thứ hai';
+
+  @override
+  String get forwardingNamesNote => 'Tên của bạn cho hai trạng thái riêng. Để trống thì dùng tên của tổng đài.';
+
+  @override
+  String get forwardingNamesTitle => 'Tên trạng thái';
+
+  @override
+  String get forwardingNoExtension =>
+      'Tài khoản của bạn không có máy nhánh nên không có trạng thái hay chuyển tiếp. Hãy xin quản trị viên một máy nhánh.';
+
+  @override
+  String get forwardingPush => 'Báo cho ứng dụng về cuộc gọi đến';
+
+  @override
+  String get forwardingQueues => 'Hàng đợi';
+
+  @override
+  String get forwardingQueuesHint => 'Trạng thái này làm gì với việc đăng nhập hàng đợi của bạn.';
+
+  @override
+  String get forwardingQueuesKeep => 'Giữ nguyên';
+
+  @override
+  String get forwardingQueuesLogIn => 'Đăng nhập vào hàng đợi của tôi';
+
+  @override
+  String get forwardingQueuesLogOut => 'Đăng xuất khỏi hàng đợi của tôi';
+
+  @override
+  String get forwardingRingDevices => 'Đổ chuông thiết bị của tôi';
+
+  @override
+  String get forwardingRingDevicesHint => 'Tắt thì mọi cuộc gọi đi ngay đến quy tắc không trả lời.';
+
+  @override
+  String get forwardingRingMobile => 'Đổ chuông di động của tôi cùng lúc';
+
+  @override
+  String get forwardingRingMobileHint => 'Cần một số di động bên dưới.';
+
+  @override
+  String get forwardingRingSeconds => 'Thời gian đổ chuông (giây)';
+
+  @override
+  String get forwardingRingSecondsHint =>
+      'Thiết bị đổ chuông bao lâu trước khi cuộc gọi được tính là không trả lời. 0 dùng thời gian của máy nhánh.';
+
+  @override
+  String get forwardingRingSecondsInvalid => 'Thời gian đổ chuông là 0 hoặc từ 5 đến 600 giây.';
+
+  @override
+  String get forwardingRulesNote =>
+      'Chọn một trạng thái rồi cho biết cuộc gọi đi đâu. Người gọi trong tổng đài này và người gọi từ bên ngoài có thể đi đến nơi khác nhau.';
+
+  @override
+  String get forwardingRulesTitle => 'Chuyển tiếp theo trạng thái';
+
+  @override
+  String get forwardingSameForAll => 'Giống nhau cho mọi người gọi';
+
+  @override
+  String get forwardingSave => 'Lưu chuyển tiếp';
+
+  @override
+  String get forwardingSaveFailed => 'Không lưu được chuyển tiếp.';
+
+  @override
+  String get forwardingSaved => 'Đã lưu chuyển tiếp.';
+
+  @override
+  String get forwardingSendTo => 'Gửi cuộc gọi đến';
+
+  @override
+  String get forwardingStatusCustom1 => 'Nghỉ trưa';
+
+  @override
+  String get forwardingStatusCustom2 => 'Công tác';
+
+  @override
+  String get forwardingTargetBusy => 'Tín hiệu bận';
+
+  @override
+  String get forwardingTargetExtension => 'Máy nhánh khác';
+
+  @override
+  String get forwardingTargetExternal => 'Số bên ngoài';
+
+  @override
+  String forwardingTargetIncomplete(String status) {
+    return 'Một quy tắc của $status thiếu máy nhánh hoặc số.';
+  }
+
+  @override
+  String get forwardingTargetMissing => 'Chọn máy nhánh hoặc nhập số.';
+
+  @override
+  String get forwardingTargetMyMobile => 'Di động của tôi';
+
+  @override
+  String get forwardingTargetNone => 'Không chuyển, kết thúc cuộc gọi';
+
+  @override
+  String get forwardingTargetVoicemail => 'Hộp thư thoại';
+
+  @override
+  String get forwardingTo => 'Đến';
+
+  @override
+  String forwardingUntilLine(String at, String status) {
+    return 'Đến $at, sau đó $status';
+  }
+
+  @override
+  String get forwardingWhenBusy => 'Khi bận';
+
+  @override
+  String get forwardingWhenBusyHint => 'Khi bạn không nhận thêm cuộc gọi hoặc từ chối một cuộc gọi.';
+
+  @override
+  String get forwardingWhenNoAnswer => 'Khi không ai trả lời';
+
+  @override
+  String get forwardingWhenNoAnswerHint =>
+      'Sau thời gian đổ chuông, hoặc ngay lập tức nếu không thiết bị nào đổ chuông.';
+
+  @override
+  String get forwardingWhenUnregistered => 'Khi không có thiết bị nào trực tuyến';
+
+  @override
+  String get forwardingWhenUnregisteredHint =>
+      'Khi không có điện thoại, ứng dụng hay điện thoại web nào của bạn đăng nhập.';
+
+  @override
+  String get hold => 'Giữ máy';
+
+  @override
+  String get keypad => 'Bàn phím';
+
+  @override
+  String get microphone => 'Micrô';
+
+  @override
+  String get mute => 'Tắt tiếng';
+
+  @override
+  String get password => 'Mật khẩu';
+
+  @override
+  String get queuesActionFailed => 'Không thành công. Hãy thử lại.';
+
+  @override
+  String get queuesEndBreak => 'Kết thúc nghỉ';
+
+  @override
+  String get queuesLogInAll => 'Đăng nhập tất cả';
+
+  @override
+  String get queuesLogOutAll => 'Đăng xuất tất cả';
+
+  @override
+  String get queuesLoggedIn => 'Đã đăng nhập';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return 'Đã đăng nhập vào $name';
+  }
+
+  @override
+  String get queuesMineFailed => 'Không tải được hàng đợi của bạn.';
+
+  @override
+  String get queuesOnBreakSince => 'Nghỉ từ';
+
+  @override
+  String get queuesStateAvailable => 'Rảnh';
+
+  @override
+  String get queuesStateBusy => 'Đang gọi';
+
+  @override
+  String get queuesStateLoggedOut => 'Đã đăng xuất';
+
+  @override
+  String get queuesStateOnBreak => 'Đang nghỉ';
+
+  @override
+  String get queuesStateRinging => 'Đang đổ chuông';
+
+  @override
+  String get queuesStateWrapUp => 'Xử lý sau cuộc gọi';
+
+  @override
+  String get queuesTakeBreak => 'Nghỉ một lát';
+
+  @override
+  String get queuesTitle => 'Hàng đợi của tôi';
+
+  @override
+  String get readOnlyPage => 'Bạn có thể xem trang này nhưng không thể thay đổi.';
+
+  @override
+  String get recentAddContact => 'Thêm vào danh bạ';
+
+  @override
+  String get recentAll => 'Tất cả';
+
+  @override
+  String get recentCallBack => 'Gọi lại';
+
+  @override
+  String get recentContactsDenied => 'Hãy cấp quyền danh bạ trong cài đặt điện thoại để lưu số này.';
+
+  @override
+  String get recentCopyNumber => 'Sao chép số';
+
+  @override
+  String get recentDetailFailed => 'Không tải được chi tiết cuộc gọi.';
+
+  @override
+  String get recentEarpiece => 'Loa trong';
+
+  @override
+  String get recentElsewhere => 'Người khác đã nghe máy';
+
+  @override
+  String get recentEmptyIncoming => 'Không có cuộc gọi đến.';
+
+  @override
+  String get recentEmptyMissed => 'Không có cuộc gọi nhỡ.';
+
+  @override
+  String get recentEmptyOutgoing => 'Không có cuộc gọi đi.';
+
+  @override
+  String get recentEmptyText => 'Các cuộc gọi bạn thực hiện và nhận trên bất kỳ thiết bị nào sẽ hiện ở đây.';
+
+  @override
+  String get recentEmptyTitle => 'Chưa có cuộc gọi';
+
+  @override
+  String get recentFactCall => 'Cuộc gọi';
+
+  @override
+  String get recentFactDevice => 'Thiết bị';
+
+  @override
+  String get recentFactLength => 'Thời lượng';
+
+  @override
+  String get recentFactLine => 'Đường dây';
+
+  @override
+  String get recentFactQuality => 'Chất lượng';
+
+  @override
+  String get recentFactQueue => 'Hàng đợi';
+
+  @override
+  String get recentFactWhen => 'Khi nào';
+
+  @override
+  String get recentHiddenNumber => 'Số ẩn';
+
+  @override
+  String get recentIncoming => 'Gọi đến';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Gọi đến, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return 'Gọi đến qua $line';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Gọi nhỡ, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Gọi đi, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Không thể tải cuộc gọi.';
+
+  @override
+  String get recentLoadMore => 'Tải thêm';
+
+  @override
+  String get recentMissed => 'Gọi nhỡ';
+
+  @override
+  String get recentNoExtension => 'Tài khoản của bạn chưa có số máy lẻ.';
+
+  @override
+  String get recentOpenDialPad => 'Mở bàn phím số';
+
+  @override
+  String get recentOutgoing => 'Gọi đi';
+
+  @override
+  String get recentPause => 'Tạm dừng';
+
+  @override
+  String get recentPlay => 'Phát';
+
+  @override
+  String get recentPlayerFailed => 'Không phát được âm thanh.';
+
+  @override
+  String get recentPosition => 'Vị trí';
+
+  @override
+  String get recentRecordingForbidden => 'Bạn không thể nghe bản ghi trên máy chủ này.';
+
+  @override
+  String get recentRecordingProcessing => 'Đang chuẩn bị bản ghi.';
+
+  @override
+  String get recentRecordingTitle => 'Bản ghi âm';
+
+  @override
+  String get recentSavedContact => 'Đã lưu vào danh bạ';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Người nói $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Tóm tắt';
+
+  @override
+  String get recentTranscribe => 'Chép lời';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Không tải được bản chép lời.';
+
+  @override
+  String get recentTranscriptNone => 'Chưa có bản chép lời.';
+
+  @override
+  String get recentTranscriptPending => 'Đang làm bản chép lời.';
+
+  @override
+  String get recentTranscriptSilent => 'Không ai nói gì.';
+
+  @override
+  String get recentTranscriptTitle => 'Bản chép lời';
+
+  @override
+  String get record => 'Ghi âm';
+
+  @override
+  String get recoveryCode => 'Mã khôi phục';
+
+  @override
+  String get refresh => 'Làm mới';
+
+  @override
+  String get retry => 'Thử lại';
+
+  @override
+  String get save => 'Lưu';
+
+  @override
+  String get sessionsEmpty => 'Không có phiên.';
+
+  @override
+  String get sessionsEnd => 'Kết thúc';
+
+  @override
+  String get sessionsEndFailed => 'Không kết thúc được phiên.';
+
+  @override
+  String sessionsLastSeen(String time) {
+    return 'Hoạt động lần cuối: $time';
+  }
+
+  @override
+  String get sessionsLoadFailed => 'Không tải được các phiên.';
+
+  @override
+  String get sessionsOwnNote => 'Nơi tài khoản của bạn đang đăng nhập.';
+
+  @override
+  String get sessionsSignOutEverywhere => 'Đăng xuất ở mọi nơi…';
+
+  @override
+  String get sessionsSignOutEverywhereConfirm =>
+      'Mọi phiên của tài khoản bạn sẽ kết thúc, kể cả phiên này. Sau đó bạn đăng nhập lại.';
+
+  @override
+  String sessionsStartedAt(String date) {
+    return 'Đăng nhập $date';
+  }
+
+  @override
+  String sessionsStartedFrom(String date, String ip) {
+    return 'Đăng nhập $date từ $ip';
+  }
+
+  @override
+  String get sessionsTitle => 'Phiên';
+
+  @override
+  String get sessionsUnknownDevice => 'Trình duyệt không rõ';
+
+  @override
+  String get settingsAbout => 'Giới thiệu';
+
+  @override
+  String get settingsAllowNotifications => 'Cho phép thông báo';
+
+  @override
+  String get settingsAppLock => 'Khóa ứng dụng';
+
+  @override
+  String get settingsAppLock15m => '15 phút';
+
+  @override
+  String get settingsAppLock1m => '1 phút';
+
+  @override
+  String get settingsAppLock30m => '30 phút';
+
+  @override
+  String get settingsAppLock5m => '5 phút';
+
+  @override
+  String get settingsAppLockAfter => 'Khóa sau';
+
+  @override
+  String get settingsAppLockHint =>
+      'Khóa việc mở ứng dụng bằng vân tay, khuôn mặt hoặc khóa màn hình điện thoại và ẩn nội dung trong trình chuyển đổi ứng dụng. Cuộc gọi đến và thông báo vẫn hiển thị.';
+
+  @override
+  String get settingsAppLockImmediately => 'Ngay lập tức';
+
+  @override
+  String get settingsAppLockUnavailable =>
+      'Hãy thiết lập vân tay, khuôn mặt hoặc khóa màn hình trong cài đặt điện thoại trước.';
+
+  @override
+  String get settingsAppLockedReason => 'Mở khóa NeoPBX';
+
+  @override
+  String get settingsAppLockedTitle => 'NeoPBX đang bị khóa';
+
+  @override
+  String get settingsAppUnlock => 'Mở khóa';
+
+  @override
+  String get settingsAppearance => 'Giao diện';
+
+  @override
+  String get settingsCallWaiting => 'Cuộc gọi chờ';
+
+  @override
+  String get settingsCallWaitingHint => 'Cho phép cuộc gọi thứ hai đổ chuông khi bạn đang gọi.';
+
+  @override
+  String get settingsCalls => 'Cuộc gọi';
+
+  @override
+  String get settingsClose => 'Đóng cài đặt';
+
+  @override
+  String get settingsDefaultRoute => 'Đường âm thanh mặc định';
+
+  @override
+  String get settingsDeviceOffline => 'Ngoại tuyến';
+
+  @override
+  String get settingsDeviceOnline => 'Trực tuyến';
+
+  @override
+  String get settingsDevicesEmpty => 'Không có thiết bị đã đăng ký.';
+
+  @override
+  String get settingsDevicesHeading => 'Thiết bị đã đăng ký';
+
+  @override
+  String get settingsDevicesNoPermission =>
+      'Chỉ quản trị viên mới có thể xem danh sách thiết bị trên hệ thống điện thoại này.';
+
+  @override
+  String get settingsDiagnostics => 'Lưu chẩn đoán';
+
+  @override
+  String get settingsDiagnosticsFailed => 'Không thể lưu tệp chẩn đoán.';
+
+  @override
+  String get settingsDiagnosticsHint => 'Ghi tệp không chứa mã thông báo, số điện thoại hay tên.';
+
+  @override
+  String settingsDiagnosticsSaved(String path) {
+    return 'Đã lưu chẩn đoán vào $path.';
+  }
+
+  @override
+  String get settingsForwarding => 'Chuyển tiếp cuộc gọi';
+
+  @override
+  String get settingsForwardingTitle => 'Trạng thái và chuyển tiếp';
+
+  @override
+  String get settingsGallery => 'Thư viện thành phần';
+
+  @override
+  String get settingsInputLevel => 'Mức đầu vào';
+
+  @override
+  String get settingsLanguage => 'Ngôn ngữ';
+
+  @override
+  String get settingsLicences => 'Giấy phép';
+
+  @override
+  String get settingsLicencesNotices => 'Thông báo của bên thứ ba';
+
+  @override
+  String get settingsLicencesPackages => 'Gói';
+
+  @override
+  String get settingsMoveDown => 'Di chuyển xuống';
+
+  @override
+  String get settingsMoveUp => 'Di chuyển lên';
+
+  @override
+  String get settingsNoiseDefault => 'Giảm tiếng ồn mặc định';
+
+  @override
+  String get settingsNotifications => 'Thông báo';
+
+  @override
+  String get settingsNotifyCalls => 'Cuộc gọi đến';
+
+  @override
+  String get settingsNotifyCallsHint => 'Luôn bật để bạn không bỏ lỡ cuộc gọi nào.';
+
+  @override
+  String get settingsNotifyMessages => 'Tin nhắn';
+
+  @override
+  String get settingsNotifyMissed => 'Cuộc gọi nhỡ';
+
+  @override
+  String get settingsNotifyPermissionOff => 'Thông báo đang tắt trong cài đặt điện thoại.';
+
+  @override
+  String get settingsNotifyVoicemail => 'Thư thoại';
+
+  @override
+  String get settingsOpenPhoneSettings => 'Mở cài đặt điện thoại';
+
+  @override
+  String get settingsPermissionDefault => 'Chưa hỏi';
+
+  @override
+  String get settingsPermissionDenied => 'Bị chặn';
+
+  @override
+  String get settingsPermissionGranted => 'Đã cho phép';
+
+  @override
+  String get settingsPhoneCallList => 'Hiển thị cuộc gọi trong danh sách cuộc gọi của điện thoại';
+
+  @override
+  String get settingsPhoneSystemActive => 'Bàn phím gọi từ đây';
+
+  @override
+  String get settingsPhoneSystemName => 'Tên trên điện thoại này';
+
+  @override
+  String get settingsPhoneSystemRename => 'Đổi tên';
+
+  @override
+  String get settingsPhoneSystemRenameTitle => 'Đổi tên hệ thống điện thoại';
+
+  @override
+  String get settingsPlayTone => 'Phát nhạc chuông';
+
+  @override
+  String get settingsRemove => 'Gỡ khỏi điện thoại này';
+
+  @override
+  String get settingsRemoveText => 'Ứng dụng sẽ đăng xuất và quên hệ thống điện thoại này. Bạn có thể thêm lại sau.';
+
+  @override
+  String settingsRemoveTitle(String name) {
+    return 'Gỡ $name?';
+  }
+
+  @override
+  String get settingsRingTone => 'Nhạc chuông';
+
+  @override
+  String get settingsRingToneSystem => 'Mặc định của điện thoại';
+
+  @override
+  String get settingsRouteBluetooth => 'Bluetooth hoặc tai nghe';
+
+  @override
+  String get settingsRouteEarpiece => 'Điện thoại';
+
+  @override
+  String get settingsRouteSpeaker => 'Loa ngoài';
+
+  @override
+  String get settingsRunSetup => 'Chạy lại thiết lập';
+
+  @override
+  String get settingsSameAsPhone => 'Giống điện thoại';
+
+  @override
+  String get settingsSecurity => 'Bảo mật';
+
+  @override
+  String settingsServerVersion(String name, String version) {
+    return '$name: máy chủ $version';
+  }
+
+  @override
+  String settingsServerVersionUnknown(String name) {
+    return '$name: không có thông tin phiên bản';
+  }
+
+  @override
+  String get settingsSessionsAndDevices => 'Phiên và thiết bị';
+
+  @override
+  String get settingsSessionsThisPhone => 'Điện thoại này';
+
+  @override
+  String get settingsSignInAgain => 'Đăng nhập lại';
+
+  @override
+  String get settingsSignOutPhone => 'Đăng xuất khỏi điện thoại này';
+
+  @override
+  String settingsSignOutPhoneConfirm(String name) {
+    return 'Bạn sẽ không nhận được cuộc gọi từ $name trên điện thoại này cho đến khi đăng nhập lại.';
+  }
+
+  @override
+  String get settingsStopTest => 'Dừng';
+
+  @override
+  String get settingsTestMic => 'Thử micrô';
+
+  @override
+  String get settingsTestSpeaker => 'Phát âm thử';
+
+  @override
+  String get settingsTextSize => 'Cỡ chữ';
+
+  @override
+  String get settingsTextSizeHint => 'Theo cài đặt cỡ chữ của điện thoại.';
+
+  @override
+  String get settingsTitle => 'Cài đặt';
+
+  @override
+  String get settingsToneBright => 'Trong trẻo';
+
+  @override
+  String get settingsToneChord => 'Hợp âm';
+
+  @override
+  String get settingsToneClassic => 'Cổ điển';
+
+  @override
+  String get settingsToneSoft => 'Êm dịu';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Phiên bản $version';
+  }
+
+  @override
+  String get settingsVibration => 'Rung';
+
+  @override
+  String get setupAudioText => 'Hãy nói gì đó. Thanh mức sẽ di chuyển khi micrô nghe thấy bạn.';
+
+  @override
+  String get setupAudioTitle => 'Kiểm tra âm thanh';
+
+  @override
+  String get setupMicAllow => 'Cho phép micrô';
+
+  @override
+  String get setupMicAllowed => 'Đã cho phép micrô.';
+
+  @override
+  String get setupMicText => 'NeoPBX cần micrô để thực hiện và nhận cuộc gọi. Âm thanh chỉ được gửi khi đang gọi.';
+
+  @override
+  String get setupNotificationsAllowed => 'Đã cho phép thông báo.';
+
+  @override
+  String get setupNotificationsText => 'NeoPBX dùng thông báo để báo cuộc gọi đến, tin nhắn và thư thoại.';
+
+  @override
+  String get setupPlayTestSound => 'Phát âm thanh kiểm tra';
+
+  @override
+  String get setupSkip => 'Bỏ qua';
+
+  @override
+  String get setupStart => 'Bắt đầu';
+
+  @override
+  String setupStep(String current, String total) {
+    return 'Bước $current / $total';
+  }
+
+  @override
+  String get setupSystemText =>
+      'Cuộc gọi từ bàn phím sẽ đi qua hệ thống điện thoại này. Bạn có thể thêm hệ thống khác sau trong Cài đặt.';
+
+  @override
+  String get setupSystemTitle => 'Chọn hệ thống điện thoại của bạn';
+
+  @override
+  String get signIn => 'Đăng nhập';
+
+  @override
+  String get signInCode => 'Mã';
+
+  @override
+  String get signInCodeText => 'Mở ứng dụng xác thực và nhập sáu chữ số nó hiển thị cho hệ thống điện thoại này.';
+
+  @override
+  String get signInCodeTitle => 'Nhập mã';
+
+  @override
+  String get signInErrorUnknown => 'Đã xảy ra lỗi. Hãy thử lại.';
+
+  @override
+  String get signInMustEnrol =>
+      'Hệ thống điện thoại của bạn yêu cầu yếu tố thứ hai trước. Hãy thiết lập trong bảng điều khiển web rồi đăng nhập ở đây.';
+
+  @override
+  String get signInOtherAddress => 'Dùng địa chỉ khác';
+
+  @override
+  String signInProvider(String name) {
+    return 'Đăng nhập bằng $name';
+  }
+
+  @override
+  String signInProviderFailed(String name) {
+    return 'Đăng nhập qua $name chưa hoàn tất.';
+  }
+
+  @override
+  String signInProviderUnsupported(String name) {
+    return 'Hệ thống điện thoại này chưa thể đăng nhập ứng dụng qua $name. Hãy đăng nhập bằng mật khẩu hoặc hỏi quản trị viên.';
+  }
+
+  @override
+  String signInServer(String host, String version) {
+    return '$host, NeoPBX $version';
+  }
+
+  @override
+  String signInTitle(String name) {
+    return 'Đăng nhập vào $name';
+  }
+
+  @override
+  String get signInUseAppCode => 'Dùng mã từ ứng dụng';
+
+  @override
+  String get signInUseRecovery => 'Dùng mã khôi phục';
+
+  @override
+  String get signOut => 'Đăng xuất';
+
+  @override
+  String get speaker => 'Loa';
+
+  @override
+  String get speechMakeTranscript => 'Chép lời';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Chép lời lại';
+
+  @override
+  String get speechSummaryPending => 'Đang viết bản tóm tắt.';
+
+  @override
+  String get speechSummaryTitle => 'Tóm tắt';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Không có bản chép lời: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'Đang làm bản chép lời.';
+
+  @override
+  String get speechTranscriptSilent => 'Không ai nói gì.';
+
+  @override
+  String get speechTranscriptTitle => 'Bản chép lời';
+
+  @override
+  String get statusActive => 'Đang hoạt động';
+
+  @override
+  String get statusAvailable => 'Sẵn sàng';
+
+  @override
+  String get statusAvailableDetail => 'Cuộc gọi đổ chuông trên mọi thiết bị của bạn';
+
+  @override
+  String get statusAway => 'Vắng mặt';
+
+  @override
+  String get statusAwayDetail => 'Cuộc gọi vẫn đổ chuông, nhóm thấy bạn đang vắng mặt';
+
+  @override
+  String statusChange(String status) {
+    return 'Trạng thái của bạn: $status. Đổi trạng thái';
+  }
+
+  @override
+  String get statusClear => 'Xóa trạng thái';
+
+  @override
+  String get statusCustomTime => 'Chọn thời gian';
+
+  @override
+  String get statusDnd => 'Không làm phiền';
+
+  @override
+  String get statusDndDetail => 'Cuộc gọi chuyển vào hộp thư thoại';
+
+  @override
+  String get statusDuration1h => '1 giờ';
+
+  @override
+  String get statusDuration2h => '2 giờ';
+
+  @override
+  String get statusDuration30m => '30 phút';
+
+  @override
+  String get statusDuration4h => '4 giờ';
+
+  @override
+  String get statusDuration8h => '8 giờ';
+
+  @override
+  String get statusNoRingDetail => 'Cuộc gọi không đổ chuông trên thiết bị của bạn';
+
+  @override
+  String get statusRevertTo => 'Sau đó chuyển lại sang';
+
+  @override
+  String get statusSave => 'Lưu';
+
+  @override
+  String get statusTitle => 'Trạng thái của bạn';
+
+  @override
+  String statusUntilShort(String time) {
+    return 'đến $time';
+  }
+
+  @override
+  String get stop => 'Dừng';
+
+  @override
+  String get systemsAdd => 'Thêm hệ thống điện thoại';
+
+  @override
+  String systemsDetail(String name, String number) {
+    return '$name, số máy lẻ $number';
+  }
+
+  @override
+  String get systemsHeading => 'Hệ thống điện thoại';
+
+  @override
+  String get systemsSignedOut => 'Đã đăng xuất';
+
+  @override
+  String get systemsTitle => 'Hệ thống điện thoại';
+
+  @override
+  String get tabsChat => 'Trò chuyện';
+
+  @override
+  String get tabsRecent => 'Gần đây';
+
+  @override
+  String tabsRecentCount(String count) {
+    return 'Gần đây ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Gần đây, $count cuộc gọi nhỡ';
+  }
+
+  @override
+  String get tabsTeam => 'Nhóm';
+
+  @override
+  String get tabsVoicemail => 'Hộp thư thoại';
+
+  @override
+  String get teamAllDepartments => 'Tất cả phòng ban';
+
+  @override
+  String get teamChatAction => 'Trò chuyện';
+
+  @override
+  String get teamDepartment => 'Phòng ban';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, máy lẻ $number';
+  }
+
+  @override
+  String get teamEmptyText => 'Đồng nghiệp và trạng thái của họ sẽ hiện ở đây.';
+
+  @override
+  String get teamEmptyTitle => 'Không có đồng nghiệp để hiển thị';
+
+  @override
+  String get teamEveryone => 'Mọi người';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Máy lẻ $number';
+  }
+
+  @override
+  String get teamFavourite => 'Yêu thích';
+
+  @override
+  String get teamFavouriteFailed => 'Không thể lưu mục yêu thích. Hãy thử lại.';
+
+  @override
+  String get teamFavourites => 'Yêu thích';
+
+  @override
+  String get teamFavouritesOnly => 'Chỉ hiện mục yêu thích';
+
+  @override
+  String get teamLoadFailed => 'Không thể tải danh sách đồng nghiệp.';
+
+  @override
+  String get teamNobodyMatches => 'Không có ai trong nhóm khớp.';
+
+  @override
+  String get teamNumbers => 'Số điện thoại';
+
+  @override
+  String get teamPresenceOffline => 'Ngoại tuyến';
+
+  @override
+  String get teamPresenceOnCall => 'Đang gọi';
+
+  @override
+  String get teamPresenceOnHold => 'Đang giữ máy';
+
+  @override
+  String get teamPresenceRinging => 'Đang đổ chuông';
+
+  @override
+  String get teamQueueBreak => 'Đang nghỉ';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, không có ai đang chờ';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count đang chờ';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$active / $total đang hoạt động';
+  }
+
+  @override
+  String get teamSearch => 'Tìm trong nhóm';
+
+  @override
+  String get teamStatusCustom1 => 'Ăn trưa';
+
+  @override
+  String get teamStatusCustom2 => 'Đi công tác';
+
+  @override
+  String get teamStatusNote => 'Trạng thái';
+
+  @override
+  String get themeDark => 'Tối';
+
+  @override
+  String get themeLight => 'Sáng';
+
+  @override
+  String get today => 'Hôm nay';
+
+  @override
+  String get undo => 'Hoàn tác';
+
+  @override
+  String get username => 'Tên người dùng';
+
+  @override
+  String get voicemailAccessDenied => 'Bạn không có quyền xem hoặc thay đổi hộp thư thoại này.';
+
+  @override
+  String get voicemailActionFailed => 'Không thành công. Hãy thử lại.';
+
+  @override
+  String get voicemailActiveGreeting => 'Lời chào đang dùng';
+
+  @override
+  String get voicemailAudioFailed => 'Không thể phát bản ghi âm. Hãy thử lại.';
+
+  @override
+  String get voicemailAudioOutput => 'Đầu ra âm thanh';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Đầu ra âm thanh: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Tắt: người gọi không thể để lại tin nhắn';
+
+  @override
+  String get voicemailBoxPicker => 'Hộp thư';
+
+  @override
+  String get voicemailCallBack => 'Gọi lại';
+
+  @override
+  String get voicemailChatUnavailable => 'Không thể mở cuộc trò chuyện với đồng nghiệp này.';
+
+  @override
+  String get voicemailColCaller => 'Người gọi';
+
+  @override
+  String get voicemailColLength => 'Thời lượng';
+
+  @override
+  String get voicemailColReceived => 'Đã nhận';
+
+  @override
+  String get voicemailDelete => 'Xóa tin nhắn';
+
+  @override
+  String get voicemailDeletedDone => 'Đã xóa tin nhắn.';
+
+  @override
+  String get voicemailDeliveryAttach => 'Email kèm bản ghi';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'Email kèm bản ghi, sau đó xóa bản ghi';
+
+  @override
+  String get voicemailDeliveryNone => 'Không gửi email';
+
+  @override
+  String get voicemailDeliveryNotify => 'Email kèm liên kết';
+
+  @override
+  String get voicemailEarpiece => 'Loa trong';
+
+  @override
+  String get voicemailEmptyFiltered => 'Không có tin nhắn nào khớp với bộ lọc.';
+
+  @override
+  String get voicemailEmptyText => 'Tin nhắn cho bạn và các hộp thư bạn được nghe sẽ hiện ở đây.';
+
+  @override
+  String get voicemailEmptyTitle => 'Không có tin nhắn';
+
+  @override
+  String get voicemailFilterAll => 'Tất cả';
+
+  @override
+  String get voicemailFilterHeard => 'Đã nghe';
+
+  @override
+  String get voicemailFilterNew => 'Mới';
+
+  @override
+  String get voicemailForward => 'Chuyển tiếp';
+
+  @override
+  String get voicemailForwardHint => 'Hộp thư kia nhận một bản sao; hộp này vẫn giữ tin nhắn.';
+
+  @override
+  String get voicemailForwardPick => 'Chọn hộp thư';
+
+  @override
+  String get voicemailForwardTitle => 'Chuyển tiếp tin nhắn';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'Đã gửi một bản sao đến $box.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'Đang gọi';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Phát khi bạn đang ở cuộc gọi khác.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Ghi âm qua điện thoại';
+
+  @override
+  String get voicemailGreetingDefault => 'Lời nhắc mặc định';
+
+  @override
+  String get voicemailGreetingDelete => 'Xóa lời chào';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return 'Xóa lời chào $greeting? Lời nhắc mặc định sẽ phát lại.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'Xóa lời chào này?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return 'Đã xóa lời chào $greeting.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'Tên của bạn';
+
+  @override
+  String get voicemailGreetingNameHint => 'Được đọc trong lời nhắc mặc định thay cho số.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Tạm thời';
+
+  @override
+  String get voicemailGreetingTemporaryHint => 'Phát thay cho các lời chào khác khi được bật, ví dụ trong kỳ nghỉ.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'Không có mặt';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'Phát khi không ai nghe máy hoặc không có điện thoại nào trực tuyến.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return 'Đã lưu lời chào $greeting.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Đã tải lên';
+
+  @override
+  String get voicemailGreetingsFailed => 'Không tải được các lời chào.';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'Người gọi nghe một lời chào trước tiếng bíp. Nếu bạn không có lời chào riêng, lời nhắc mặc định sẽ phát.';
+
+  @override
+  String get voicemailGroupAdmin => 'Hộp thư';
+
+  @override
+  String get voicemailGroupMenu => 'Menu truy cập';
+
+  @override
+  String get voicemailGroupMenuDesc =>
+      'Bấm *97 trên điện thoại, hoặc gọi từ bên ngoài rồi nhập hộp thư và mã PIN của nó.';
+
+  @override
+  String get voicemailGroupTemporary => 'Lời chào tạm thời';
+
+  @override
+  String get voicemailHeadphones => 'Tai nghe';
+
+  @override
+  String get voicemailLanguageDe => 'Tiếng Đức';
+
+  @override
+  String get voicemailLanguageDefault => 'Giống phòng ban';
+
+  @override
+  String get voicemailLanguageEn => 'Tiếng Anh';
+
+  @override
+  String get voicemailListFailed => 'Không tải được tin nhắn.';
+
+  @override
+  String get voicemailListen => 'Nghe';
+
+  @override
+  String get voicemailLoadFailed => 'Không tải được hộp thư của bạn.';
+
+  @override
+  String get voicemailLoadMore => 'Xem thêm';
+
+  @override
+  String get voicemailLockedUntil => 'Bị khóa do nhập sai PIN đến';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Nhập địa chỉ email hợp lệ hoặc để trống.';
+
+  @override
+  String get voicemailMarkHeard => 'Đánh dấu đã nghe';
+
+  @override
+  String get voicemailMarkNew => 'Đánh dấu là mới';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'NeoPBX cần micro để ghi âm lời chào. Bật Micro cho NeoPBX trong cài đặt điện thoại rồi thử lại.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count mới';
+  }
+
+  @override
+  String get voicemailNoBox => 'Tài khoản của bạn không có số nội bộ nên không có hộp thư.';
+
+  @override
+  String get voicemailNoForwardTargets => 'Không có hộp thư thoại nào khác để chuyển tiếp.';
+
+  @override
+  String get voicemailPause => 'Tạm dừng';
+
+  @override
+  String get voicemailPinAgain => 'Nhập lại cùng mã PIN';
+
+  @override
+  String get voicemailPinChange => 'Đổi mã PIN…';
+
+  @override
+  String get voicemailPinChoose => 'Chọn mã PIN…';
+
+  @override
+  String get voicemailPinInvalid => 'Nhập từ 4 đến 12 chữ số.';
+
+  @override
+  String get voicemailPinMismatch => 'Hai mã PIN không giống nhau.';
+
+  @override
+  String get voicemailPinNew => 'Mã PIN mới';
+
+  @override
+  String get voicemailPinRules => 'Chỉ chữ số, ít nhất bốn. Chữ số lặp lại, dãy như 1234 và số nội bộ sẽ bị từ chối.';
+
+  @override
+  String get voicemailPinSave => 'Lưu mã PIN';
+
+  @override
+  String get voicemailPinSaved => 'Đã lưu mã PIN.';
+
+  @override
+  String get voicemailPinSetHelp => 'Hộp thư có mã PIN.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'Không có mã PIN, hộp thư chỉ mở được từ điện thoại của chính nó.';
+
+  @override
+  String get voicemailPlay => 'Phát';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Tốc độ phát: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Ghi lại';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return 'Ghi âm $greeting';
+  }
+
+  @override
+  String get voicemailRecording => 'Đang ghi âm';
+
+  @override
+  String get voicemailScrubPosition => 'Vị trí trong tin nhắn';
+
+  @override
+  String get voicemailSelectMessage => 'Chọn một tin nhắn để nghe và đọc bản chép lời.';
+
+  @override
+  String get voicemailSetDelivery => 'Email về tin nhắn mới';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Gửi đến địa chỉ bên dưới, nếu không thì đến địa chỉ của tài khoản.';
+
+  @override
+  String get voicemailSetEnabled => 'Người gọi có thể để lại tin nhắn';
+
+  @override
+  String get voicemailSetEnabledHelp => 'Tắt: không ai vào được hộp thư và đèn báo tin nhắn luôn tắt.';
+
+  @override
+  String get voicemailSetLanguage => 'Ngôn ngữ của lời nhắc';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Những gì người gọi và menu truy cập nghe thấy.';
+
+  @override
+  String get voicemailSetLocked => 'Khóa';
+
+  @override
+  String get voicemailSetMailAddress => 'Địa chỉ email';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Để trống: địa chỉ tài khoản của bạn.';
+
+  @override
+  String get voicemailSetPin => 'Mã PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Đọc người gọi trước mỗi tin nhắn';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Đọc thời điểm tin nhắn đến';
+
+  @override
+  String get voicemailSetSkipPin => 'Không cần PIN từ điện thoại của tôi';
+
+  @override
+  String get voicemailSetSkipPinHelp => '*97 trên một thiết bị của bạn mở hộp thư ngay.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'Nhận cuộc gọi không ai trả lời';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'Khi không có quy tắc chuyển tiếp nào nhận cuộc gọi không được trả lời, bận hoặc không tìm thấy điện thoại, cuộc gọi kết thúc ở đây.';
+
+  @override
+  String get voicemailSetTemporary => 'Phát lời chào tạm thời';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'Người gọi nghe lời chào này thay cho các lời chào khác.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Hãy ghi âm hoặc tải lên lời chào tạm thời trước.';
+
+  @override
+  String get voicemailSettingsSaved => 'Đã lưu cài đặt hộp thư thoại.';
+
+  @override
+  String get voicemailStateHeard => 'Đã nghe';
+
+  @override
+  String get voicemailStateNew => 'Mới';
+
+  @override
+  String get voicemailTabGreetings => 'Lời chào';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Hộp thư thoại, $count mới';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Cài đặt';
+
+  @override
+  String get voicemailUnknownCaller => 'Người gọi không xác định';
+
+  @override
+  String get voicemailUnlock => 'Mở khóa';
+
+  @override
+  String get voicemailUnlocked => 'Đã mở khóa.';
+
+  @override
+  String get yesterday => 'Hôm qua';
+}

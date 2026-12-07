@@ -58,7 +58,7 @@ func TestARefusedCallPlaysItsPromptAsEarlyMedia(t *testing.T) {
 		got = append(got, l.RMS)
 	}
 	corr, at := bestMatch(expected(enc, "ulaw"), envelope(got))
-	t.Logf("the early media matches the file's envelope with %.3f from block %d of %d", corr, at, len(got))
+	t.Logf("the early media matches the file's envelope with %.3f at offset %d of %d", corr, at, len(got))
 	if corr < 0.85 {
 		t.Errorf("what the phone heard before the refusal does not follow the prompt (correlation %.3f)", corr)
 	}
