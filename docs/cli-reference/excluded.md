@@ -55,6 +55,10 @@ Lists configured break reasons for the signed-in agent's own department in the c
 
 - `GET /api/me/agent/break-reasons`
 
+Lists enabled voicemail boxes a user without voicemail.view can forward messages to in the caller apps; admins list boxes with neopbx voicemail boxes.
+
+- `GET /api/voicemail/forward-targets`
+
 Making API tokens needs a browser session: a token never makes another token. Make one in the console under Your account, API tokens.
 
 - `POST /api/tokens`

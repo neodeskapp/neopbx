@@ -182,6 +182,7 @@ in the message's sheet.
 | Route | Who |
 |---|---|
 | `GET /api/voicemail/my-boxes` | any signed-in account: its own box and the shared boxes its extension is a member of |
+| `GET /api/voicemail/forward-targets` | any signed-in account with voicemail access (an extension, or `voicemail.view`/`voicemail.edit`): enabled mailboxes (`id`, `number`, `name`, `kind`) in its visible directory (own departments, `presence.view`, `voicemail.view`/`voicemail.edit`, own/shared box departments, and published departments outside multi-company mode); accounts without voicemail access receive an empty list |
 | `GET /api/voicemail/boxes`, `POST` | voicemail.view (list), voicemail.edit (a shared box) |
 | `GET`, `PATCH /api/voicemail/boxes/{id}`, `PUT .../pin`, `POST .../unlock` | the owner; members read; voicemail.view reads, voicemail.edit changes; name, number, operator, size and members need voicemail.edit |
 | `DELETE /api/voicemail/boxes/{id}` | voicemail.edit, shared boxes only |

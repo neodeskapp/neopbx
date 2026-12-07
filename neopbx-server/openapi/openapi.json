@@ -27197,6 +27197,87 @@
         }
       }
     },
+    "/api/voicemail/forward-targets": {
+      "get": {
+        "operationId": "listVoicemailForwardTargets",
+        "tags": [
+          "voicemail"
+        ],
+        "summary": "List voicemail boxes a message may be forwarded to",
+        "description": "Enabled mailboxes (id, number, name, kind) in the caller's visible directory (own departments, presence.view, voicemail.view or voicemail.edit departments, own or shared box departments, and published departments outside multi-company mode). Requires voicemail access (an extension or voicemail.view/edit); accounts without it receive an empty list.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Match the mailbox number or name."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/VoicemailForwardTargetPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/voicemail/boxes": {
       "get": {
         "operationId": "listVoicemailBoxes",
@@ -71227,6 +71308,51 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/VoicemailMyBox"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "VoicemailForwardTarget": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name",
+          "kind"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "extension",
+              "shared"
+            ]
+          }
+        }
+      },
+      "VoicemailForwardTargetPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VoicemailForwardTarget"
             }
           }
         },

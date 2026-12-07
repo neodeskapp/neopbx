@@ -27923,11 +27923,15 @@
     {
       "route": "GET /api/me/agent/break-reasons",
       "reason": "Lists configured break reasons for the signed-in agent's own department in the caller apps; admins manage break reasons with neopbx queues break-reasons."
+    },
+    {
+      "route": "GET /api/voicemail/forward-targets",
+      "reason": "Lists enabled voicemail boxes a user without voicemail.view can forward messages to in the caller apps; admins list boxes with neopbx voicemail boxes."
     }
   ],
   "counts": {
     "commands": 650,
-    "excluded": 102,
+    "excluded": 103,
     "groups": 74
   }
 }

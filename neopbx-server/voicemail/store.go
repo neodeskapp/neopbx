@@ -253,6 +253,71 @@ func ListBoxes(ctx context.Context, q store.Querier, scope access.Scope, f BoxFi
 	return out, total, fillBoxes(ctx, q, out)
 }
 
+// ForwardTarget is a minimal view of an enabled mailbox that a caller may
+// forward a voicemail message to without needing voicemail.view.
+type ForwardTarget struct {
+	ID     int64  `json:"id,string"`
+	Number string `json:"number"`
+	Name   string `json:"name"`
+	Kind   string `json:"kind"`
+}
+
+// MemberBoxDepartments returns the distinct department ids of mailboxes
+// owned by extensionID or where extensionID is a shared-box member.
+func MemberBoxDepartments(ctx context.Context, q store.Querier, extensionID int64) ([]int64, error) {
+	rows, err := q.Query(ctx,
+		`SELECT DISTINCT b.department_id FROM voicemail_boxes b
+		WHERE b.extension_id = ?
+		   OR EXISTS (SELECT 1 FROM voicemail_box_members m WHERE m.box_id = b.id AND m.extension_id = ?)`,
+		extensionID, extensionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []int64
+	for rows.Next() {
+		var d int64
+		if err := rows.Scan(&d); err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+
+// ListForwardTargets lists enabled mailboxes within scope, ordered by number.
+func ListForwardTargets(ctx context.Context, q store.Querier, scope access.Scope, search string, limit, offset int) ([]ForwardTarget, int, error) {
+	scoped, args := scope.SQL("b.department_id")
+	cond := "b.enabled = 1 AND (b.extension_id IS NOT NULL OR b.kind = 'shared') AND " + scoped
+	if search != "" {
+		like := "%" + store.EscapeLike(strings.ToLower(search)) + "%"
+		cond += ` AND (COALESCE(e.number, n.number, '') LIKE ? ESCAPE '\' OR lower(CASE WHEN b.kind = 'extension' THEN COALESCE(e.name, '') ELSE b.name END) LIKE ? ESCAPE '\')`
+		args = append(args, like, like)
+	}
+	var total int
+	if err := q.QueryRow(ctx, `SELECT COUNT(*)`+boxFrom+` WHERE `+cond, args...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("count forward targets: %w", err)
+	}
+	rows, err := q.Query(ctx,
+		`SELECT b.id, COALESCE(e.number, n.number, ''), CASE WHEN b.kind = 'extension' THEN COALESCE(e.name, '') ELSE b.name END, b.kind`+
+			boxFrom+` WHERE `+cond+`
+		ORDER BY length(COALESCE(e.number, n.number, '')), COALESCE(e.number, n.number, ''), b.id LIMIT ? OFFSET ?`,
+		append(args, limit, offset)...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list forward targets: %w", err)
+	}
+	defer rows.Close()
+	out := []ForwardTarget{}
+	for rows.Next() {
+		var t ForwardTarget
+		if err := rows.Scan(&t.ID, &t.Number, &t.Name, &t.Kind); err != nil {
+			return nil, 0, err
+		}
+		out = append(out, t)
+	}
+	return out, total, rows.Err()
+}
+
 // GetBox reads one box.
 func GetBox(ctx context.Context, q store.Querier, id int64) (Box, error) {
 	b, err := scanBox(q.QueryRow(ctx, `SELECT `+boxColumns+boxFrom+` WHERE b.id = ?`, id))

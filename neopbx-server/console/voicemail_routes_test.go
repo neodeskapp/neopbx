@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/audio"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
@@ -490,5 +491,122 @@ func TestVoicemailLiveEventsAudienceAndLifecycle(t *testing.T) {
 			t.Fatal("mira did not get deleted voicemail.box_updated")
 		}
 		assertNoLiveEvent(t, noahSock, 400*time.Millisecond, isVM(live.TypeVoicemailBoxUpdated, sharedBox), "noah on shared delete")
+	})
+}
+
+// GET /api/voicemail/forward-targets returns enabled mailboxes in the caller's
+// visible directory to accounts with voicemail access without requiring
+// voicemail.view, hides disabled boxes and unpublished departments, returns an
+// empty list to accounts without voicemail access, and isolates companies in
+// multi-company mode.
+func TestVoicemailForwardTargetsWithoutVoicemailView(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		support := s.department(owner, "Support")
+		sales := s.department(owner, "Sales")
+
+		aliceID := s.addUser(owner, "alice", support, "user")
+		carolID := s.addUser(owner, "carol", support, "user")
+		bobID := s.addUser(owner, "bob", sales, "user")
+		s.addUser(owner, "noext", support, "user")
+
+		aliceExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Alice Meier", "department_id": support, "account_id": aliceID}).want(t, 201, "alice ext").data()["id"].(string)
+		carolExt := owner.do("POST", "/api/extensions", map[string]any{"number": "202", "name": "Carol Brandt", "department_id": support, "account_id": carolID}).want(t, 201, "carol ext").data()["id"].(string)
+		owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Bob Richter", "department_id": sales, "account_id": bobID}).want(t, 201, "bob ext")
+		disabledExt := owner.do("POST", "/api/extensions", map[string]any{"number": "203", "name": "Disabled Ext", "department_id": support}).want(t, 201, "disabled ext").data()["id"].(string)
+
+		// Shared box in Support and shared box in Sales.
+		owner.do("POST", "/api/voicemail/boxes", map[string]any{"number": "650", "name": "Support Inbox", "department_id": support, "members": []string{aliceExt}}).want(t, 201, "sup shared")
+		owner.do("POST", "/api/voicemail/boxes", map[string]any{"number": "660", "name": "Sales Inbox", "department_id": sales}).want(t, 201, "sales shared")
+
+		// Ensure boxes exist and disable 203's box.
+		owner.do("GET", "/api/voicemail/boxes", nil).want(t, 200, "ensure boxes")
+		boxes := owner.do("GET", "/api/voicemail/boxes?search=203", nil).want(t, 200, "find 203").items()
+		if len(boxes) != 1 {
+			t.Fatalf("expected 1 box for 203, got %v", boxes)
+		}
+		disabledBoxID := boxes[0].(map[string]any)["id"].(string)
+		owner.do("PATCH", "/api/voicemail/boxes/"+disabledBoxID, map[string]any{"enabled": false}).want(t, 200, "disable 203")
+		_ = carolExt
+		_ = disabledExt
+
+		alice := s.login("alice", "alice-password", "192.0.2.51")
+		bob := s.login("bob", "bob-password", "192.0.2.52")
+		noext := s.login("noext", "noext-password", "192.0.2.53")
+
+		// Confirm Alice really lacks voicemail.view (GET /api/voicemail/boxes -> 403).
+		if a := alice.do("GET", "/api/voicemail/boxes", nil); a.status != 403 {
+			t.Fatalf("alice got %d on /api/voicemail/boxes, want 403", a.status)
+		}
+
+		// Account without extension or voicemail permission gets an empty list.
+		if items := noext.do("GET", "/api/voicemail/forward-targets", nil).want(t, 200, "noext targets").items(); len(items) != 0 {
+			t.Fatalf("noext saw forward targets without voicemail access: %v", items)
+		}
+
+		targetNums := func(a answer) map[string]map[string]any {
+			out := map[string]map[string]any{}
+			for _, it := range a.items() {
+				m := it.(map[string]any)
+				out[m["number"].(string)] = m
+			}
+			return out
+		}
+
+		// With Sales unpublished, Alice sees enabled Support boxes (201, 202, 650),
+		// never disabled 203 and never Sales' boxes (301, 660).
+		got := targetNums(alice.do("GET", "/api/voicemail/forward-targets", nil).want(t, 200, "alice targets"))
+		for _, want := range []string{"201", "202", "650"} {
+			m, ok := got[want]
+			if !ok {
+				t.Fatalf("alice missing Support target %s: %v", want, got)
+			}
+			// Minimal payload: only id, number, name, kind.
+			if len(m) != 4 {
+				t.Errorf("target %s has extra fields: %v", want, m)
+			}
+		}
+		for _, hidden := range []string{"203", "301", "660"} {
+			if _, leaked := got[hidden]; leaked {
+				t.Errorf("alice saw forbidden/disabled target %s: %v", hidden, got[hidden])
+			}
+		}
+		if got["650"]["kind"] != "shared" || got["202"]["kind"] != "extension" {
+			t.Errorf("unexpected target kinds: 650=%v 202=%v", got["650"], got["202"])
+		}
+
+		// Search filter works for colleague name.
+		searchGot := targetNums(alice.do("GET", "/api/voicemail/forward-targets?search=carol", nil).want(t, 200, "search carol"))
+		if len(searchGot) != 1 || searchGot["202"] == nil {
+			t.Fatalf("search carol = %v, want only 202", searchGot)
+		}
+
+		// Publish Sales: outside multi-company mode, Alice now sees Sales' enabled targets (301, 660).
+		owner.do("PATCH", "/api/departments/"+sales, map[string]any{"published": true}).want(t, 200, "publish sales")
+		gotPub := targetNums(alice.do("GET", "/api/voicemail/forward-targets", nil).want(t, 200, "alice published"))
+		if gotPub["301"] == nil || gotPub["660"] == nil {
+			t.Fatalf("alice missing published Sales targets: %v", gotPub)
+		}
+
+		// Enable multi-company mode: even with Sales published, Alice must not see Sales' targets,
+		// and Bob must not see Support's targets.
+		if err := db.SetConfig(context.Background(), access.MultiCompanyKey, "1"); err != nil {
+			t.Fatal(err)
+		}
+		gotMulti := targetNums(alice.do("GET", "/api/voicemail/forward-targets", nil).want(t, 200, "alice multi-company"))
+		if gotMulti["301"] != nil || gotMulti["660"] != nil {
+			t.Fatalf("alice saw Sales targets in multi-company mode: %v", gotMulti)
+		}
+		if gotMulti["202"] == nil {
+			t.Fatalf("alice lost colleague target 202 in multi-company mode: %v", gotMulti)
+		}
+		bobMulti := targetNums(bob.do("GET", "/api/voicemail/forward-targets", nil).want(t, 200, "bob multi-company"))
+		if bobMulti["201"] != nil || bobMulti["202"] != nil || bobMulti["650"] != nil {
+			t.Fatalf("bob saw Support targets in multi-company mode: %v", bobMulti)
+		}
+		if bobMulti["301"] == nil || bobMulti["660"] == nil {
+			t.Fatalf("bob missing own Sales targets in multi-company mode: %v", bobMulti)
+		}
 	})
 }
