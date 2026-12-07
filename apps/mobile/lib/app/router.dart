@@ -7,6 +7,7 @@ import '../features/chat/chat_screen.dart';
 import '../features/dialpad/dial_screen.dart';
 import '../features/gallery/gallery_screen.dart';
 import '../features/recent/recent_screen.dart';
+import '../features/settings/forwarding_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/home_shell.dart';
 import '../features/sign_in/sign_in_screen.dart';
@@ -48,6 +49,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => SignInScreen(systemId: state.uri.queryParameters['system']),
       ),
       GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
+      GoRoute(path: '/settings/forwarding', builder: (context, state) => const ForwardingScreen()),
       GoRoute(path: '/gallery', builder: (context, state) => const GalleryScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => HomeShell(shell: shell),

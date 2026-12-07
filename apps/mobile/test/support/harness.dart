@@ -10,6 +10,7 @@ import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/phone_systems/phone_systems_repository.dart';
 import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/settings/forwarding_repository.dart';
 import 'package:neopbx/features/status/status_repository.dart';
 import 'package:neopbx/l10n/l10n.dart';
 
@@ -47,6 +48,7 @@ Future<ProviderContainer> pumpApp(
   Size size = const Size(390, 844),
   List<Override> overrides = const [],
   StatusRepository? statusRepository,
+  ForwardingRepository? forwardingRepository,
   double textScale = 1,
   Locale? locale,
   double pixelRatio = 3,
@@ -73,6 +75,7 @@ Future<ProviderContainer> pumpApp(
         ref.onDispose(repo.dispose);
         return repo;
       }),
+      forwardingRepositoryProvider.overrideWithValue(forwardingRepository ?? FakeForwardingRepository()),
       ...overrides,
     ],
   );
