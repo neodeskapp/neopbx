@@ -138,11 +138,12 @@ type Proxy struct {
 	refuseUntil time.Time
 }
 
-// link is one browser socket and its connection to Asterisk.
+// link is one client socket and its connection to Asterisk.
 type link struct {
 	n       int64
 	browser *ws.Conn
 	ast     *websocket.Conn
+	recheck chan struct{}
 	// reason is why the link ended, for the metrics; the first one set wins.
 	once   sync.Once
 	reason string
@@ -216,6 +217,27 @@ func (p *Proxy) Drop(deviceID string) {
 	if l != nil {
 		l.setReason("device")
 		l.browser.Close(CloseDeviceRemoved, "the device was removed")
+	}
+}
+
+// CheckNow asks every open socket to check its session and device at once,
+// so a device that was switched off or removed closes without waiting for
+// the periodic check.
+func (p *Proxy) CheckNow() {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	links := make([]*link, 0, len(p.open))
+	for _, l := range p.open {
+		links = append(links, l)
+	}
+	p.mu.Unlock()
+	for _, l := range links {
+		select {
+		case l.recheck <- struct{}{}:
+		default:
+		}
 	}
 }
 
@@ -486,7 +508,7 @@ func (p *Proxy) refuse(u *ws.Upgrade, status int, reason string) {
 func (p *Proxy) add(deviceID string, browser *ws.Conn, ast *websocket.Conn) *link {
 	p.mu.Lock()
 	p.nextN++
-	l := &link{n: p.nextN, browser: browser, ast: ast}
+	l := &link{n: p.nextN, browser: browser, ast: ast, recheck: make(chan struct{}, 1)}
 	old := p.open[deviceID]
 	p.open[deviceID] = l
 	p.mu.Unlock()
@@ -541,35 +563,45 @@ func (p *Proxy) run(l *link, ss authn.SocketSession, dev Device) {
 		defer wg.Done()
 		t := time.NewTicker(p.every)
 		defer t.Stop()
+		check := func() bool {
+			if !p.sessions.SocketSessionActive(ctx, ss) {
+				if ctx.Err() != nil {
+					return false
+				}
+				l.setReason("signed_out")
+				l.browser.Close(CloseSignedOut, "signed out")
+				return false
+			}
+			if _, err := p.socketDevice(ctx, ss, dev.ID); errors.Is(err, ErrDisabled) {
+				l.setReason("device")
+				l.browser.Close(CloseDeviceGone, "the device was disabled")
+				return false
+			} else if errors.Is(err, ErrNotYours) {
+				// An app session's device goes with the session. When the
+				// session ended after the check above, the device is gone
+				// because of it: that is a sign-out, which the apps take as
+				// final (#786)
+				if !p.sessions.SocketSessionActive(ctx, ss) && ctx.Err() == nil {
+					l.setReason("signed_out")
+					l.browser.Close(CloseSignedOut, "signed out")
+					return false
+				}
+				l.setReason("device")
+				l.browser.Close(CloseDeviceRemoved, "the device was removed")
+				return false
+			}
+			return true
+		}
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case <-t.C:
-				if !p.sessions.SocketSessionActive(ctx, ss) {
-					if ctx.Err() != nil {
-						return
-					}
-					l.setReason("signed_out")
-					l.browser.Close(CloseSignedOut, "signed out")
+				if !check() {
 					return
 				}
-				if _, err := p.socketDevice(ctx, ss, dev.ID); errors.Is(err, ErrDisabled) {
-					l.setReason("device")
-					l.browser.Close(CloseDeviceGone, "the device was disabled")
-					return
-				} else if errors.Is(err, ErrNotYours) {
-					// An app session's device goes with the session. When the
-					// session ended after the check above, the device is gone
-					// because of it: that is a sign-out, which the apps take
-					// as final (#786)
-					if !p.sessions.SocketSessionActive(ctx, ss) && ctx.Err() == nil {
-						l.setReason("signed_out")
-						l.browser.Close(CloseSignedOut, "signed out")
-						return
-					}
-					l.setReason("device")
-					l.browser.Close(CloseDeviceRemoved, "the device was removed")
+			case <-l.recheck:
+				if !check() {
 					return
 				}
 			}

@@ -2,6 +2,30 @@
 
 Your live calls on all your devices, and moving one to another device of yours.
 
+### neopbx my-calls answer
+
+Answer one of your ringing calls on a device of yours that answers by itself.
+
+The engine rings only that device, with a mark the phone app answers by itself, and cancels the other ringing legs once it connects.
+
+```sh
+neopbx my-calls answer <id> --device DEVICE [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the call's id, from neopbx my-calls list |
+
+| Flag | What it is |
+|---|---|
+| `--device DEVICE` | the device that answers the call (required) |
+
+Needs a signed-in account; changes something, so the token needs read and write access; runs something on the server or a phone. Calls `POST /api/me/calls/{id}/answer`.
+
+```sh
+neopbx my-calls answer 8b77f6ec61610162 --device 14
+```
+
 ### neopbx my-calls list
 
 List your live calls with the device each is on.

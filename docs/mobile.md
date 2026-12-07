@@ -67,10 +67,11 @@ fake until the real one exists:
 | `StatusRepository` | `statusRepositoryProvider` | `FakeStatusRepository` | The person's status, text, temporary timer and custom names (`ServerStatusRepository`) |
 | `ForwardingRepository` | `forwardingRepositoryProvider` | `FakeForwardingRepository` | Own extension forwarding rules, ring time, mobile number and exceptions (`ServerForwardingRepository`) |
 | `AccountSecurityRepository` | `accountSecurityRepositoryProvider` | `FakeAccountSecurityRepository` | Own signed-in sessions and registered devices (`ServerAccountSecurityRepository`) |
-| `CallAudioService` | `callAudioServiceProvider` | `FakeCallAudioService` | Ring tone preview, audio routes, microphone level meter and test tone |
-| `AppPermissions`, `BiometricAuthenticator`, `AppSwitcherShield`, `DiagnosticsExporter` | `appPermissionsProvider`, `biometricAuthenticatorProvider`, `appSwitcherShieldProvider`, `diagnosticsExporterProvider` | `FakeAppPermissions`, `FakeBiometricAuthenticator`, `FakeAppSwitcherShield`, `FakeDiagnosticsExporter` | Microphone and notification permissions, app lock, app switcher cover and redacted diagnostics export |
-| `CallStateSource` | `callStateSourceProvider` | `NoCallsSource` | The one `CallViewState` the call screens show, and `CallActions` |
-| `CallStarter` | `callStarterProvider` | `NoCallStarter` | Places a call from the dial pad and rows |
+| `CallAudioService` | `callAudioServiceProvider` | `FakeCallAudioService` | Ring tone preview, audio routes, microphone level meter and test tone (`TelecomCallAudioService`) |
+| `AppPermissions`, `BiometricAuthenticator`, `AppSwitcherShield`, `DiagnosticsExporter` | `appPermissionsProvider`, `biometricAuthenticatorProvider`, `appSwitcherShieldProvider`, `diagnosticsExporterProvider` | `FakeAppPermissions`, `FakeBiometricAuthenticator`, `FakeAppSwitcherShield`, `FakeDiagnosticsExporter` | Microphone, notification and Bluetooth route permissions, app lock, app switcher cover and redacted diagnostics export |
+| `PhoneDialer` | `phoneDialerProvider` | `FakePhoneDialer` | Emergency handoff to the phone's own dialer, country ISO code and device model (`org.neopbx.app/phone`) |
+| `CallStateSource` | `callStateSourceProvider` | `NoCallsSource` | The one `CallViewState` the call screens show, and `CallActions` (`MobileCallService`) |
+| `CallStarter` | `callStarterProvider` | `NoCallStarter` | Places a call from the dial pad and rows (`MobileCallService`) |
 | `ConnectionFactory` | `connectionFactoryProvider` | the fake server in tests | `ServerConnection`: the API and the live event socket of one phone system |
 | `BrowserSignIn` | `browserSignInProvider` | test fakes | The system browser for an identity provider |
 | `ChatRepository` | `chatSystemRepositoryProvider` | `FakeChatRepository` | Conversations, messages, files, search and live chat events for one phone system |
@@ -80,7 +81,7 @@ fake until the real one exists:
 | `ChatNotificationHandler` | `chatNotificationHandlerProvider` | `DefaultChatNotificationHandler` | Entry point for push wakes and background live chat notifications |
 | `SecretStore`, `PreferencesStore` | `secretStoreProvider`, `preferencesProvider` | `MemorySecretStore`, `MemoryPreferencesStore` | Storage |
 | `VoicemailRepository` | `voicemailRepositoryProvider` | `FakeVoicemailRepository` | Mailboxes, messages, transcripts, greetings, settings and live refreshes |
-| `VoicemailAudioPlatform` | `voicemailAudioPlatformProvider` | `FakeVoicemailAudioPlatform` | Output route switching, proximity sensor monitoring and screen-off keep-alive |
+| `VoicemailAudioPlatform` | `voicemailAudioPlatformProvider` | `FakeVoicemailAudioPlatform` | Output route switching, proximity sensor monitoring and screen-off keep-alive (`TelecomVoicemailAudioPlatform`) |
 | `VoicemailAudioPlayer` | `voicemailPlayerProvider` | `FakeVoicemailAudioPlayer` | In-memory WAV playback with scrub, speed and route control |
 | `VoicemailGreetingRecorder` | `voicemailRecorderProvider` | `FakeVoicemailGreetingRecorder` | Microphone recording to in-memory 16 kHz mono PCM WAV with live level meter |
 
@@ -90,11 +91,12 @@ generated `NeoPbxApi`) or `liveEvents()`. Replace the fake by overriding the pro
 the feature; screens do not change.
 
 **Calls.** The call screens never ask anything: they draw one plain, immutable `CallViewState`
-(`lib/features/calls/call_state.dart`) and call `CallActions`. The call engine
-(`packages/call_engine`) implements `CallStateSource`, makes a new `CallViewState` on every
-change (with the durations it counts) and is connected by overriding `callStateSourceProvider`
-and `callStarterProvider`. The shell shows the call over the tabs while one is up, and the
-"Back to the call" strip while the person looks at a tab.
+(`lib/features/calls/call_state.dart`) and call `CallActions`. `MobileCallService`
+(`lib/features/calls/call_service.dart`) coordinates `packages/call_engine` and
+`packages/telecom`, implements `CallStateSource`, `CallActions` and `CallStarter`, and overrides
+`callStateSourceProvider` and `callStarterProvider`. The shell shows the call over the tabs while
+one is up, the "Back to the call" strip while the person looks at a tab, and `ElsewhereCallStrip`
+when the person is in a call on another own device.
 
 **Navigation: go_router.** `lib/app/router.dart` has every route. The tabs are a
 `StatefulShellRoute.indexedStack`, one branch per tab (`/dial`, `/recent`, `/team`, `/chat`,
@@ -348,12 +350,11 @@ the voicemail tab branch in `router.dart`.
   cleartext off globally and permits only `127.0.0.1` for that loopback stream.
 - **Audio routing, proximity and background playback**: playback starts through the earpiece and
   lets the person switch to the speaker or a connected Bluetooth headset, change speed (1, 1.5, 2)
-  and scrub. `VoicemailAudioPlatform` is the seam for output routes, phone-call proximity behaviour
-  (active only while playing through the earpiece) and screen-off playback (`UIBackgroundModes`
-  `audio` on iOS, `WAKE_LOCK` and audio session on Android). `AudioSessionVoicemailPlatform`
-  handles OS output routing through `audio_session`; override `voicemailAudioPlatformProvider` with
-  an adapter over `packages/telecom` once the calling workstream connects it. Playback pauses when
-  a phone call starts.
+  and scrub. `TelecomVoicemailAudioPlatform` (`lib/features/calls/telecom_audio_adapters.dart`)
+  implements `VoicemailAudioPlatform` on top of `packages/telecom` so voicemail shares the native
+  output routes and phone-call proximity sensor (active only while playing through the earpiece)
+  alongside screen-off playback (`UIBackgroundModes` `audio` on iOS, `WAKE_LOCK` and audio session
+  on Android). Playback pauses when a phone call starts.
 - **Transcripts, greetings and settings**: full selectable transcripts load from
   `GET /api/speech/voicemail/{id}` with retry through `POST /api/speech/voicemail/{id}/transcribe`.
   Greeting recording captures 16 kHz mono 16-bit PCM into memory with a live level meter, encodes a
@@ -406,6 +407,62 @@ the voicemail tab branch in `router.dart`.
   `org.neopbx.app/recording_audio` (`lib/core/platform/recording_audio.dart`, `RecordingAudio.kt`,
   `AppDelegate.swift`) plays recording WAV bytes with seeking and earpiece or speaker routing.
 
+## Real calls
+
+`lib/features/calls/` connects the call screens, dial pad, settings and voicemail audio to
+`packages/call_engine` (SIP over WebSocket and WebRTC) and `packages/telecom` (iOS CallKit /
+PushKit and Android self-managed `ConnectionService`).
+
+- **Registration across phone systems**: `MobileCallService` (`call_service.dart`, exposed by
+  `mobileCallServiceProvider`) keeps one `CallEngine` running for every signed-in phone system.
+  Each system obtains short-lived SIP credentials from `POST /api/webcaller/credentials` using a
+  persistent 32-character `client_id` (`client_kind` `"mobile"`, `client_name` set to the phone
+  model) and ICE servers from `GET /api/media/ice-servers`, then registers over `/ws/sip`. Outgoing
+  calls use the active system; incoming calls ring on every signed-in system, signing out or
+  removing a system unregisters and ends its calls, and `/ws/sip` close codes `4401` (signed out),
+  `4403` (device disabled) and `4404` (device removed, clearing cached credentials) stop reconnect
+  loops at once.
+- **Emergency numbers**: `EmergencyNumbers` (`emergency_numbers.dart`) matches universal (`110`,
+  `112`, `911`), country-specific and server-configured (`GET /api/emergency`) emergency numbers
+  across plain digits, spaces, international prefixes (`+49 112`, `0049 112`), outside-line `0`
+  (`0112`), service prefixes (`#31#`), `tel:`/`sip:` URIs and post-dial pause suffixes. Every
+  outgoing call, transfer, add-person and system/car outgoing call passes through this check first,
+  opens the phone's own dialer over `org.neopbx.app/phone` and shows an explanatory sheet without
+  sending a SIP `INVITE` or `REFER`.
+- **System call integration and audio**: incoming and outgoing calls report to CallKit on iOS and
+  the self-managed `ConnectionService` foreground service on Android without placing SIP usernames,
+  tokens or passwords in handles or logs. On iOS, CallKit owns `AVAudioSession` activation and
+  bridges `didActivate`/`didDeactivate` to WebRTC's `RTCAudioSession`; ringback tones play without
+  activating `AVAudioSession` on their own. On Android, `Telecom` owns `AudioManager` focus and
+  `setCommunicationDevice` while `FlutterWebRTC`'s internal `AudioSwitch` is disabled.
+  `TelecomAudioRouteBridge` maps earpiece, speaker, wired, Bluetooth and car routes and enables the
+  proximity sensor only on the earpiece during an active call. `TelecomCallAudioService` powers
+  Settings -> Calls (synthesized ring tones and test chime in `call_tones.dart`, route list and
+  live PCM16 microphone meter).
+- **In-call controls, move, take and push wakes**: `MobileCallService` drives mute, hold/resume,
+  two-call swap, conference merge (`POST /api/calls/{id}/merge`), blind and attended transfer
+  (`POST /api/calls/{id}/transfer` with SIP `REFER` fallback), RFC 4733 / SIP `INFO` DTMF, noise
+  suppression, server call recording (`POST /api/calls/{id}/recording`), sending an incoming call
+  straight to voicemail (`POST /api/me/calls/{id}/voicemail`), replying with a short chat or SMS
+  message (`POST /api/me/calls/{id}/reply`), moving a live call to another registered device or
+  mobile number (`POST /api/me/calls/{id}/move` with `call.move` live events received through a
+  `ServerConnection.acquireLiveEvents()` lease on the shared `/ws/console-events` socket), and
+  taking a call active on another own device (`ElsewhereCallStrip`, `POST /api/me/calls/{id}/take`).
+  When woken by a push for a pending incoming call, `handleWake` brings up SIP registration, arms
+  the expected `X-NeoPBX-Take` call id, calls `POST /api/me/calls/{id}/answer` and auto-answers
+  only the matching SIP `INVITE`.
+- **Call quality**: `CallQualityTracker` (`call_quality.dart`) scores 2-second WebRTC RTP stretches
+  with the ITU-T G.107 E-model, shows localized weak-connection causes (`packet_loss`, `jitter`,
+  `latency`, `no_audio`) in the call screen and posts the end-of-call summary (`direction`
+  `"incoming"` or `"outgoing"`) to `POST /api/webcaller/quality`, retrying `404` up to three times
+  while the server writes the call journal.
+- **Platform channels**: `org.neopbx.app/phone` (`PhonePlatform.kt`, `PhonePlatformPlugin` in
+  `AppDelegate.swift`) opens the native dialer, reads the SIM or locale country ISO code and reads
+  the device model; `org.neopbx.app/connectivity` streams network transitions (`ConnectivityManager`
+  on Android, `NWPathMonitor` on iOS) so `CallEngine` re-registers and runs ICE restarts on network
+  switches. `org.neopbx.app/permissions` also checks and requests Android 12+ `BLUETOOTH_CONNECT`
+  when the person picks a Bluetooth route.
+
 ## The fake server
 
 `tool/src/fake_server.dart` is a NeoPBX for tests, in plain Dart. It answers the routes the app
@@ -426,6 +483,11 @@ case.
   on Linux and check the pictures before committing them.
 - `integration_test/sign_in_test.dart` signs in to a seeded server of the test stack with a
   password and with a second factor, on an emulator, and takes the screenshots.
+- `integration_test/calling_test.dart` runs in the `mobile-calling-android` CI job
+  (`tool/ci_android_calling.sh` and `packages/call_engine/tool/asterisk_test`) on an Android
+  emulator wired to PulseAudio virtual microphone and speaker sinks against a seeded NeoPBX server,
+  Asterisk 24 and `phonefarm`, verifying mobile device registration, outgoing and incoming calls,
+  two-way audio by Goertzel tone frequency, hold/resume, DTMF and hang-up.
 - `tool/format.sh` formats everything but the generated files; `--check` is what CI runs.
 - The CI job `mobile` (in `.github/workflows/ci.yml`) runs when the app or a file it reads
   changed: `checks` (format, analyze, the generated files, `flutter test`), `android` (a debug

@@ -220,23 +220,24 @@ type Call struct {
 	// ID is the call's id.
 	ID string
 
-	e            *Engine
-	state        CallState
-	wakeDevices  map[string]Device
-	declinedWake map[string]bool
-	caller       *Leg
-	legs         []*Leg
-	bridge       asterisk.BridgeID
-	bridgeAlive  bool
-	app          Application
-	timers       map[string]*timer
-	ended        bool
-	dirty        bool
-	seq          int
-	rec          CallRecord
-	segment      int // index of the open segment, or -1
-	dest         Destination
-	endCause     asterisk.Cause
+	e              *Engine
+	state          CallState
+	wakeDevices    map[string]Device
+	declinedWake   map[string]bool
+	pendingAnswers map[*Leg]*pendingAnswer
+	caller         *Leg
+	legs           []*Leg
+	bridge         asterisk.BridgeID
+	bridgeAlive    bool
+	app            Application
+	timers         map[string]*timer
+	ended          bool
+	dirty          bool
+	seq            int
+	rec            CallRecord
+	segment        int // index of the open segment, or -1
+	dest           Destination
+	endCause       asterisk.Cause
 	// shownNumber is the caller's number as devices show it, for calls
 	// from the outside world (the national form of the country).
 	shownNumber string
@@ -800,6 +801,7 @@ func (c *Call) Enter(app Application) {
 		c.app = nil
 		old.Leave(c)
 	}
+	c.abortPendingAnswers(nil, false)
 	c.cancelTimers()
 	c.clearWake()
 	c.app = app
@@ -853,6 +855,7 @@ func (c *Call) Connect(leg *Leg) {
 		c.app = nil
 		old.Leave(c)
 	}
+	c.abortPendingAnswers(leg, true)
 	pickedUp := c.pickedUp
 	c.pickedUp = false
 	c.cancelTimers()
@@ -993,6 +996,7 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 		old.Leave(c)
 	}
 	c.abortMove()
+	c.abortPendingAnswers(nil, false)
 	c.endCompanions()
 	c.ended = true
 	c.cancelTimers()

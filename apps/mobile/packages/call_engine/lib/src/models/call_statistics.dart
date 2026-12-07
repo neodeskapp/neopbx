@@ -15,6 +15,10 @@ class CallStatistics {
     this.codec,
     this.packetsReceived,
     this.packetsLost,
+    this.concealedSamples,
+    this.totalSamplesReceived,
+    this.bytesReceived,
+    this.relayed,
   });
 
   /// Round-trip time to Asterisk in milliseconds, or null until known.
@@ -35,6 +39,18 @@ class CallStatistics {
   /// Total audio packets lost on the active inbound stream.
   final int? packetsLost;
 
+  /// Concealed audio samples synthesized to mask missing audio.
+  final int? concealedSamples;
+
+  /// Total audio samples received on the active inbound stream.
+  final int? totalSamplesReceived;
+
+  /// Total audio payload bytes received on the active inbound stream.
+  final int? bytesReceived;
+
+  /// Whether the selected candidate pair uses a TURN relay.
+  final bool? relayed;
+
   /// UTC timestamp when this sample was taken.
   final DateTime sampledAt;
 
@@ -50,6 +66,10 @@ class CallStatistics {
         other.codec == codec &&
         other.packetsReceived == packetsReceived &&
         other.packetsLost == packetsLost &&
+        other.concealedSamples == concealedSamples &&
+        other.totalSamplesReceived == totalSamplesReceived &&
+        other.bytesReceived == bytesReceived &&
+        other.relayed == relayed &&
         other.sampledAt == sampledAt;
   }
 
@@ -61,6 +81,10 @@ class CallStatistics {
         codec,
         packetsReceived,
         packetsLost,
+        concealedSamples,
+        totalSamplesReceived,
+        bytesReceived,
+        relayed,
         sampledAt,
       );
 

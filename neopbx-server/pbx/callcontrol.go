@@ -71,3 +71,12 @@ func (s *Service) OwnCalls(ctx context.Context, extensionID string) ([]engine.Ow
 	}
 	return s.eng.OwnCalls(ctx, extensionID)
 }
+
+// AnswerPending dials one device of an extension so it takes the exact
+// pending ringing call (engine.AnswerPending).
+func (s *Service) AnswerPending(ctx context.Context, req engine.AnswerPendingRequest) (engine.AnswerPendingState, error) {
+	if s == nil {
+		return engine.AnswerPendingState{}, ErrOff
+	}
+	return s.eng.AnswerPending(ctx, req)
+}

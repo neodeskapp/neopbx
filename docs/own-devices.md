@@ -1,7 +1,7 @@
 # A person's own devices
 
 A person usually has several devices at once: a desk phone, the web caller in one or more
-browsers, the desktop app, and soon the phone apps. This page describes how NeoPBX treats them as
+browsers, the desktop app, and the phone apps. This page describes how NeoPBX treats them as
 one person: each is a device of its own, a call rings all of them, answering or declining on one
 settles the others, and a live call moves from one device to another without the other party
 noticing more than a short gap.
@@ -47,9 +47,11 @@ POST /api/webcaller/credentials
   (`SELECT ... FOR UPDATE` on PostgreSQL; SQLite has one writer) and the unique index holds the rest,
   so they make one device and hand out one password that works (#328).
 
-Each device has its own socket (`/ws/sip?device=`), so two browsers of one person register at once.
-A newer socket of the same device still closes the older one (4000): the same browser in a reload.
-Two tabs of one browser share its device; the tab lock decides which one rings.
+Each device has its own socket (`/ws/sip?device=`), so a browser, a desktop app and a phone app
+of one person stay registered at once without closing one another's sockets. A newer socket of the
+same device still closes the older one (4000): the same browser in a reload. Two tabs of one browser
+share its device; the tab lock decides which one rings. Disabling a device, switching its transport
+away from `ws` or removing it closes its open socket at once (4403).
 
 ## Your devices
 
@@ -109,8 +111,17 @@ mobile number of their forwarding settings:
   (`POST /api/me/calls/{id}/move` with `{"device_id": "14"}` or `{"to": "mobile"}`).
 - **Take**: every other device learns "you are in a call on Desk phone" and offers "Take it here"
   (`POST /api/me/calls/{id}/take` with its own device). The engine rings only that device, with the
-  SIP header `X-NeoPBX-Take: <call id>`; the web caller answers such a call by itself when it asked
-  for exactly that call, and rings as usual for any other.
+  SIP header `X-NeoPBX-Take: <call id>`; the web caller and phone app answer such a call by
+  themselves when they asked for exactly that call, and ring as usual for any other.
+- **Answer a pending ringing call**: a waking phone app calls `POST /api/me/calls/{id}/answer` with
+  its `device_id` to take the exact ringing call it showed from push. The engine checks that the
+  device belongs to the signed-in person's extension and that the call is ringing that extension or
+  woke that device, then rings only that device with `X-NeoPBX-Take: <call id>`. When the app
+  answers, the engine connects it to that call and cancels the other ringing legs of that call while
+  leaving any second ringing call untouched. Refusals: `call_not_ringing` (409) when the call is no
+  longer ringing, `answer_in_progress` (409) when that device already has an answer leg ringing,
+  `device_offline` (409), `call_not_found` (404), `device_not_found` (404). Desk phones and the web
+  caller keep directed pickup as before.
 
 ### The engine's steps
 
@@ -189,8 +200,8 @@ journal has the outcome.
 | Where | What |
 |---|---|
 | `calling/owndevices_test.go` | a device per client, the limit, requests at once on SQLite and PostgreSQL, the old web device, rename and remove |
-| `console/sipws/proxy_test.go` | two browsers of one person stay connected; removing one closes its socket |
-| `engine/move_test.go` | moves of callee and caller, take, failures, refusals, hold, decline and answer elsewhere, own calls, trunk calls and the mobile, the mobile's confirmation, conference rooms |
+| `console/sipws/proxy_test.go`, `console/webcaller_test.go` | two browsers or a web caller and a phone app stay connected; disabling or removing a device closes its socket at once |
+| `engine/move_test.go`, `engine/wake_test.go` | moves of callee and caller, take, answering a specific pending ringing call among two ringing calls, failures, refusals, hold, decline and answer elsewhere, own calls, trunk calls and the mobile, the mobile's confirmation, conference rooms |
 | `forwarding/engine_test.go` | a decline on one device stops the others and the mobile, and the busy rule takes the call |
 | `recording/move_test.go`, `monitor/monitor_test.go`, `queues/move_test.go` | one recording in stereo and mixed, the pause kept, listening follows, the queue's numbers |
 | `console/own_devices_routes_test.go` | the routes through the whole server with the engine on the fake Asterisk |
@@ -200,5 +211,4 @@ journal has the outcome.
 
 ## Not built yet
 
-- The phone apps send `client_kind: mobile`; until they exist only the routes are ready for them.
 - A take from a desk phone (a dial code) is not built; desk phones can be the target of a move.
