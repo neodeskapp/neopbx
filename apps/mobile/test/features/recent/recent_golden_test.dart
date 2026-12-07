@@ -24,7 +24,7 @@ void main() {
           recentNowProvider.overrideWithValue(() => fixedNow),
         ],
       );
-      await tester.tap(find.text('Recent (2)'));
+      await tester.tap(find.text('Recent'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/recent-list-${e.key}.png'));
     });
@@ -40,7 +40,7 @@ void main() {
           recentNowProvider.overrideWithValue(() => fixedNow),
         ],
       );
-      await tester.tap(find.text('Recent (2)'));
+      await tester.tap(find.text('Recent'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Nordlicht Bäckerei'));
       await tester.pumpAndSettle();

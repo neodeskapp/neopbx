@@ -244,7 +244,7 @@ class _RecentDetailViewState extends ConsumerState<RecentDetailView> {
         const Hairline(),
         if (call.canCallBack) ...[
           LineRow(
-            icon: Icons.copy_outlined,
+            icon: NeoIcons.copy,
             label: l10n.recentCopyNumber,
             onPressed: () => unawaited(_copyNumber(call.callbackNumber)),
           ),

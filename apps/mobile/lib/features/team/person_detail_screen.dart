@@ -415,7 +415,7 @@ class _NumberRow extends StatelessWidget {
               ),
             ),
           ),
-          NeoIconButton(icon: Icons.copy_outlined, label: copyLabel, color: c.ink2, onPressed: onCopy),
+          NeoIconButton(icon: NeoIcons.copy, label: copyLabel, color: c.ink2, onPressed: onCopy),
         ],
       ),
     );

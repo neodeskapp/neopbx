@@ -12,7 +12,6 @@ import '../calls/call_providers.dart';
 import 'voicemail_message_detail.dart';
 import 'voicemail_models.dart';
 import 'voicemail_providers.dart';
-import 'voicemail_tab_badge.dart';
 
 /// Voicemail tab: mailbox switcher (when the person may hear more than one
 /// mailbox), live unread counts, All/New/Heard filter, message list with
@@ -310,7 +309,7 @@ class _VoicemailHeader extends StatelessWidget {
                             label: box.displayLabel,
                             semanticLabel: '${l10n.voicemailBoxPicker}: ${box.displayLabel}',
                             maxLabelWidth: 240,
-                            leading: box.newMessages > 0 ? VoicemailCountPill(count: box.newMessages) : null,
+                            leading: box.newMessages > 0 ? NeoCountPill(count: box.newMessages) : null,
                             onPressed: () => onPickBox(anchor),
                           ),
                         )

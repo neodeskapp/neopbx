@@ -26,7 +26,7 @@ void main() {
         chatRepositoryFor: (_) => repo,
         overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
       );
-      await tester.tap(find.text('Chat (4)'));
+      await tester.tap(find.text('Chat'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/chat-list-${e.key}.png'));
     });
@@ -42,7 +42,7 @@ void main() {
         chatRepositoryFor: (_) => repo,
         overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
       );
-      await tester.tap(find.text('Chat (4)'));
+      await tester.tap(find.text('Chat'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Jonas Weber'));
       await tester.pumpAndSettle();
@@ -62,7 +62,7 @@ void main() {
         chatRepositoryFor: (_) => repo,
         overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
       );
-      await tester.tap(find.text('Chat (4)'));
+      await tester.tap(find.text('Chat'));
       await tester.pumpAndSettle();
       await expectLater(
         find.byType(MaterialApp),

@@ -100,14 +100,14 @@ void main() {
       ],
     );
 
-    // Two unseen missed calls appear on the Recent tab before opening it.
-    expect(find.text('Recent (2)'), findsOneWidget);
+    // Two unseen missed calls appear on the Recent tab badge before opening it.
+    expect(find.descendant(of: find.byKey(const Key('recent_tab_badge')), matching: find.text('2')), findsOneWidget);
 
     // Opening Recent clears the unseen missed count.
-    await tester.tap(find.text('Recent (2)'));
+    await tester.tap(find.text('Recent'));
     await tester.pumpAndSettle();
     expect(find.text('Recent'), findsOneWidget);
-    expect(find.text('Recent (2)'), findsNothing);
+    expect(find.byKey(const Key('recent_tab_badge')), findsNothing);
 
     // Day groups and formatted numbers appear.
     expect(find.text('Today'), findsOneWidget);
@@ -185,7 +185,7 @@ void main() {
       ],
     );
 
-    await tester.tap(find.text('Recent (2)'));
+    await tester.tap(find.text('Recent'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Nordlicht Bäckerei'));
     await tester.pumpAndSettle();
@@ -261,7 +261,7 @@ void main() {
         recentNowProvider.overrideWithValue(() => fixedNow),
       ],
     );
-    await tester.tap(find.text('Recent (2)'));
+    await tester.tap(find.text('Recent'));
     await tester.pumpAndSettle();
 
     // Good call: no Quality row, no QualityBars, no acronyms.
@@ -389,7 +389,7 @@ void main() {
         deviceContactsProvider.overrideWithValue(contacts),
       ],
     );
-    await tester.tap(find.text('Recent (2)'));
+    await tester.tap(find.text('Recent'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Praxis Dr. Albrecht'));
     await tester.pumpAndSettle();
@@ -456,7 +456,7 @@ void main() {
         recentNowProvider.overrideWithValue(() => fixedNow),
       ],
     );
-    await tester.tap(find.text('Recent (2)'));
+    await tester.tap(find.text('Recent'));
     await tester.pumpAndSettle();
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));

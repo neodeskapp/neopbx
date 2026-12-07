@@ -661,7 +661,11 @@ void main() {
         includeVoicemailDefaults: false,
         overrides: _vmOverrides(repo: repo),
       );
-      await tester.tap(find.text('Voicemail (3)'));
+      expect(
+        find.descendant(of: find.byKey(const Key('voicemail_tab_badge')), matching: find.text('3')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Voicemail'));
       await tester.pumpAndSettle();
 
       // List and detail pane are visible at the same time.
@@ -695,9 +699,7 @@ void main() {
           includeVoicemailDefaults: false,
           overrides: _vmOverrides(repo: repo),
         );
-        final tabText = locale.languageCode == 'ar'
-            ? (size.shortestSide >= 600 ? 'البريد الصوتي (3)' : 'البريد الصوتي')
-            : (size.shortestSide >= 600 ? 'Voicemail (3)' : 'Voicemail');
+        final tabText = locale.languageCode == 'ar' ? 'البريد الصوتي' : 'Voicemail';
         await tester.tap(find.text(tabText).first);
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('voicemail_row_v1')));

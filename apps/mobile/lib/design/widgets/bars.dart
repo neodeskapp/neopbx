@@ -145,13 +145,62 @@ class NeoTopBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
+/// Numeric unread or missed count pill styled in Quiet's ink on inverse.
+class NeoCountPill extends StatelessWidget {
+  const NeoCountPill({required this.count, super.key, this.semanticLabel});
+
+  final int count;
+  final String? semanticLabel;
+
+  static String formatCount(int count) => count > 99 ? '99+' : '$count';
+
+  @override
+  Widget build(BuildContext context) {
+    if (count <= 0) return const SizedBox.shrink();
+    final c = context.neo;
+    final text = formatCount(count);
+    return Semantics(
+      label: semanticLabel,
+      excludeSemantics: semanticLabel != null,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(NeoRadius.round)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Text(
+                text,
+                maxLines: 1,
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.25),
+                style: NeoText.caption.copyWith(color: c.inverse, fontWeight: FontWeight.w600, height: 1.2),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// One place of the tab bar.
 @immutable
 class NeoTab {
-  const NeoTab({required this.icon, required this.label});
+  const NeoTab({required this.icon, required this.label, this.badgeCount = 0, this.badgeKey, this.semanticLabel});
 
   final IconData icon;
   final String label;
+
+  /// Count drawn as a compact pill on the icon when greater than zero.
+  final int badgeCount;
+
+  /// Optional key placed on the rendered [NeoCountPill] when [badgeCount] > 0.
+  final Key? badgeKey;
+
+  /// Screen reader label for the tab button; defaults to [label].
+  final String? semanticLabel;
 }
 
 /// The tab bar at the bottom of the phone: five places, the current one in
@@ -188,9 +237,10 @@ class NeoTabBar extends StatelessWidget {
                 child: NeoPressable(
                   onPressed: () => onSelected(i),
                   selected: i == current,
-                  semanticLabel: tabs[i].label,
+                  semanticLabel: tabs[i].semanticLabel ?? tabs[i].label,
                   builder: (context, state) {
                     final on = i == current;
+                    final tab = tabs[i];
                     return Container(
                       constraints: const BoxConstraints(minHeight: 59),
                       decoration: BoxDecoration(border: focusRing(context, state)),
@@ -211,10 +261,21 @@ class NeoTabBar extends StatelessWidget {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(tabs[i].icon, size: 24, color: on ? c.ink : c.ink2),
+                                Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Icon(tab.icon, size: 24, color: on ? c.ink : c.ink2),
+                                    if (tab.badgeCount > 0)
+                                      PositionedDirectional(
+                                        top: -4,
+                                        end: -14,
+                                        child: NeoCountPill(key: tab.badgeKey, count: tab.badgeCount),
+                                      ),
+                                  ],
+                                ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  tabs[i].label,
+                                  tab.label,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   // Tab labels grow to 150 %; more would push
@@ -243,11 +304,22 @@ class NeoTabBar extends StatelessWidget {
 
 /// The tabs over the list column on a tablet: Recent, Team, Chat, Voicemail.
 class NeoListTabs extends StatelessWidget {
-  const NeoListTabs({required this.tabs, required this.current, required this.onSelected, super.key});
+  const NeoListTabs({
+    required this.tabs,
+    required this.current,
+    required this.onSelected,
+    super.key,
+    this.badges = const [],
+    this.badgeKeys = const [],
+    this.semanticLabels = const [],
+  });
 
   final List<String> tabs;
   final int current;
   final ValueChanged<int> onSelected;
+  final List<int> badges;
+  final List<Key?> badgeKeys;
+  final List<String?> semanticLabels;
 
   @override
   Widget build(BuildContext context) {
@@ -263,26 +335,43 @@ class NeoListTabs extends StatelessWidget {
         child: Row(
           children: [
             for (var i = 0; i < tabs.length; i++)
-              NeoPressable(
-                onPressed: () => onSelected(i),
-                selected: i == current,
-                builder: (context, state) => Container(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    border: state.focused
-                        ? Border.all(color: c.focus, width: 2)
-                        : Border(bottom: BorderSide(color: i == current ? c.ink : Colors.transparent, width: 2)),
-                  ),
-                  child: Text(
-                    tabs[i],
-                    style: NeoText.bodyStrong.copyWith(
-                      color: i == current ? c.ink : c.ink2,
-                      fontWeight: i == current ? FontWeight.w600 : FontWeight.w500,
+              Builder(
+                builder: (context) {
+                  final badge = i < badges.length ? badges[i] : 0;
+                  final badgeKey = i < badgeKeys.length ? badgeKeys[i] : null;
+                  final sem = (i < semanticLabels.length ? semanticLabels[i] : null) ?? tabs[i];
+                  return NeoPressable(
+                    onPressed: () => onSelected(i),
+                    selected: i == current,
+                    semanticLabel: sem,
+                    builder: (context, state) => Container(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        border: state.focused
+                            ? Border.all(color: c.focus, width: 2)
+                            : Border(bottom: BorderSide(color: i == current ? c.ink : Colors.transparent, width: 2)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            tabs[i],
+                            style: NeoText.bodyStrong.copyWith(
+                              color: i == current ? c.ink : c.ink2,
+                              fontWeight: i == current ? FontWeight.w600 : FontWeight.w500,
+                            ),
+                          ),
+                          if (badge > 0) ...[
+                            const SizedBox(width: NeoSpace.s2),
+                            NeoCountPill(key: badgeKey, count: badge),
+                          ],
+                        ],
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
           ],
         ),

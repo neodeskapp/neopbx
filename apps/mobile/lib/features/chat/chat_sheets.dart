@@ -23,7 +23,6 @@ abstract final class ChatIcons {
   static const more = Icons.more_vert;
   static const reply = Icons.reply;
   static const edit = Icons.edit_outlined;
-  static const copy = Icons.content_copy_outlined;
   static const muted = Icons.notifications_off_outlined;
   static const quickReply = Icons.bolt_outlined;
   static const download = Icons.download_outlined;
@@ -944,7 +943,7 @@ Future<void> showMessageActionsSheet({
           children: [
             if (allowCopy)
               LineRow(
-                icon: ChatIcons.copy,
+                icon: NeoIcons.copy,
                 label: l10n.chatCopy,
                 onPressed: () async {
                   Navigator.of(sheetContext).pop();

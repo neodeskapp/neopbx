@@ -57,4 +57,5 @@ abstract final class NeoIcons {
   static const problem = Icons.error_outline;
   static const offline = Icons.wifi_off;
   static const notifications = Icons.notifications_none;
+  static const copy = Icons.copy_outlined;
 }

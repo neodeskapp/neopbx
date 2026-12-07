@@ -71,10 +71,10 @@ void main() {
       overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
     );
 
-    // Tab bar shows the total unread count (1 + 2 + 1 = 4).
-    expect(find.text('Chat (4)'), findsOneWidget);
+    // Tab bar badge shows the total unread count (1 + 2 + 1 = 4).
+    expect(find.descendant(of: find.byKey(const Key('chat_tab_badge')), matching: find.text('4')), findsOneWidget);
 
-    await tester.tap(find.text('Chat (4)'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
 
     // Direct, group, department and external SMS conversations are all visible.
@@ -109,7 +109,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Chat (5)'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('chat_tab_badge')), matching: find.text('5')), findsOneWidget);
     expect(find.textContaining('Deliveries arrived at the front door.'), findsOneWidget);
   });
 
@@ -123,7 +123,7 @@ void main() {
       overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
     );
 
-    await tester.tap(find.text('Chat (4)'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
 
     // Filter to Waiting shows only the waiting external SMS conversation.
@@ -210,7 +210,7 @@ void main() {
         overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
       );
 
-      await tester.tap(find.text('Chat (4)'));
+      await tester.tap(find.text('Chat'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Jonas Weber'));
       await tester.pumpAndSettle();
@@ -281,7 +281,7 @@ void main() {
       overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
     );
 
-    await tester.tap(find.text('Chat (4)'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jonas Weber'));
     await tester.pumpAndSettle();
@@ -348,7 +348,7 @@ void main() {
       overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
     );
 
-    await tester.tap(find.text('Chat (4)'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jonas Weber'));
     await tester.pumpAndSettle();
@@ -416,7 +416,7 @@ void main() {
       ],
     );
 
-    await tester.tap(find.text('Chat (4)'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jonas Weber'));
     await tester.pumpAndSettle();
@@ -459,7 +459,7 @@ void main() {
     container.read(callBrowsingProvider.notifier).set(true);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Chat (4)'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jonas Weber'));
     await tester.pumpAndSettle();
@@ -481,7 +481,7 @@ void main() {
       overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
     );
 
-    await tester.tap(find.text('Chat (4)'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jonas Weber'));
     await tester.pumpAndSettle();
@@ -585,7 +585,7 @@ void main() {
       overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
     );
 
-    await tester.tap(find.text('Chat (4)'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     expect(find.text('Jonas Weber'), findsOneWidget);
     expect(find.text('Hannah Vogt'), findsNothing);
@@ -630,7 +630,7 @@ void main() {
       overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
     );
 
-    await tester.tap(find.text('Chat (4)'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jonas Weber'));
     await tester.pumpAndSettle();
@@ -745,7 +745,7 @@ void main() {
       overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
     );
 
-    await tester.tap(find.text('Chat (4)'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
 
     // Both the conversation list and the open conversation's messages are visible simultaneously.
@@ -779,7 +779,7 @@ void main() {
       overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
     );
 
-    await tester.tap(find.text('Chat (4)'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jonas Weber'));
     await tester.pumpAndSettle();
@@ -827,7 +827,7 @@ void main() {
       overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
     );
 
-    await tester.tap(find.text('Chat (4)'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
 
     // Take external SMS thread -> composer shows quick replies and hides Attach files.
@@ -911,7 +911,7 @@ void main() {
       overrides: [chatClockProvider.overrideWithValue(() => fixedNow)],
     );
 
-    await tester.tap(find.text('Chat (4)'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Jonas Weber'));
     await tester.pumpAndSettle();

@@ -1,4 +1,4 @@
-import 'dart:ui' show Tristate;
+import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,7 +9,12 @@ import 'package:neopbx/design/design.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/calls/call_samples.dart';
 import 'package:neopbx/features/calls/call_state.dart';
+import 'package:neopbx/features/chat/chat_repository.dart';
 import 'package:neopbx/features/dialpad/dial_screen.dart';
+import 'package:neopbx/features/recent/recent_providers.dart';
+import 'package:neopbx/features/recent/recent_repository.dart';
+import 'package:neopbx/features/voicemail/voicemail_providers.dart';
+import 'package:neopbx/features/voicemail/voicemail_repository.dart';
 
 import '../support/harness.dart';
 
@@ -121,5 +126,63 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(DialScreen), findsNothing);
     expect(find.text('Add a phone system'), findsWidgets);
+  });
+
+  testWidgets('tab badges for missed calls, unread chats and voicemail merge into tab button semantics', (
+    tester,
+  ) async {
+    final fixedNow = DateTime.utc(2026, 12, 7, 9, 45);
+    final semantics = tester.ensureSemantics();
+    try {
+      for (final size in [const Size(390, 844), const Size(1180, 820)]) {
+        final chatRepo = FakeChatRepository.fernhill(referenceNow: fixedNow);
+        final vmRepo = FakeVoicemailRepository.fernhill(now: fixedNow);
+        addTearDown(() async {
+          await chatRepo.dispose();
+          await vmRepo.dispose();
+        });
+        await pumpApp(
+          tester,
+          size: size,
+          pixelRatio: 1,
+          chatRepositoryFor: (_) => chatRepo,
+          overrides: [
+            recentRepositoryProvider.overrideWithValue(FakeRecentRepository.sample(now: fixedNow)),
+            voicemailRepositoryProvider.overrideWithValue(vmRepo),
+          ],
+        );
+
+        // On tablet, landing redirects straight to Recent and marks missed calls seen,
+        // so check Recent badge on phone and Chat + Voicemail badges on both sizes.
+        expect(find.text('Chat (4)'), findsNothing, reason: 'count must sit in the badge slot, not the label');
+        expect(find.text('Voicemail (3)'), findsNothing, reason: 'count must sit in the badge slot, not the label');
+        expect(find.descendant(of: find.byKey(const Key('chat_tab_badge')), matching: find.text('4')), findsOneWidget);
+        expect(
+          find.descendant(of: find.byKey(const Key('voicemail_tab_badge')), matching: find.text('3')),
+          findsOneWidget,
+        );
+
+        final vmSem = tester.getSemantics(find.bySemanticsLabel('Voicemail, 3 new'));
+        expect(vmSem.flagsCollection.isButton, isTrue, reason: 'badge count must merge into the tab button (#717)');
+        expect(vmSem.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+
+        final chatSem = tester.getSemantics(find.bySemanticsLabel('Chat (4)'));
+        expect(chatSem.flagsCollection.isButton, isTrue);
+        expect(chatSem.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+
+        if (size.width < 600) {
+          expect(find.text('Recent (2)'), findsNothing, reason: 'count must sit in the badge slot, not the label');
+          expect(
+            find.descendant(of: find.byKey(const Key('recent_tab_badge')), matching: find.text('2')),
+            findsOneWidget,
+          );
+          final recentSem = tester.getSemantics(find.bySemanticsLabel('Recent (2)'));
+          expect(recentSem.flagsCollection.isButton, isTrue);
+          expect(recentSem.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        }
+      }
+    } finally {
+      semantics.dispose();
+    }
   });
 }

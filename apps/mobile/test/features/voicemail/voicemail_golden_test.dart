@@ -71,7 +71,7 @@ void main() {
         includeVoicemailDefaults: false,
         overrides: _goldenOverrides(),
       );
-      await tester.tap(find.text('Voicemail (3)'));
+      await tester.tap(find.text('Voicemail'));
       await tester.pumpAndSettle();
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/voicemail-tablet-$tone.png'));
     });
