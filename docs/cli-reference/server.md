@@ -2,6 +2,34 @@
 
 The server itself: whether it runs, its version, its API description, its languages and its metrics.
 
+### neopbx server app-settings
+
+Show the app sign-in settings.
+
+```sh
+neopbx server app-settings [flags]
+```
+
+Needs the permission server.config; only reads. Calls `GET /api/settings/apps`.
+
+### neopbx server app-settings-set
+
+Change the app sign-in settings.
+
+```sh
+neopbx server app-settings-set [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--ios-bundle-id IOS_BUNDLE_ID` | the iOS bundle ID |
+| `--ios-team-id IOS_TEAM_ID` | the Apple team ID |
+| `--android-package-name ANDROID_PACKAGE_NAME` | the Android package name |
+| `--android-sha256-fingerprints A,B` | the SHA-256 fingerprints of the Android signing certificates |
+| `--return-urls A,B` | the registered app return URLs |
+
+Needs the permission server.config; changes something, so the token needs read and write access; changes who may do what. Calls `PATCH /api/settings/apps`.
+
 ### neopbx server health
 
 Check that the server and its database answer.

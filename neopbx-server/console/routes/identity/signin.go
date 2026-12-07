@@ -5,6 +5,8 @@
 package identity
 
 import (
+	"context"
+	"crypto/subtle"
 	"errors"
 	"net/http"
 	"net/url"
@@ -20,25 +22,25 @@ import (
 )
 
 type handlers struct {
-	d  *kit.Deps
-	a  *authn.Service
-	id *identity.Service
+	d           *kit.Deps
+	a           *authn.Service
+	id          *identity.Service
+	appComplete func(http.ResponseWriter, *http.Request, identity.Finished, error)
 }
 
 // Register adds the group's routes and plugs the directory and the
 // provider's sign-out into the sign-in service.
-func Register(d *kit.Deps, a *authn.Service) {
-	id := identity.New(a)
+func Register(d *kit.Deps, a *authn.Service, id *identity.Service, appComplete func(http.ResponseWriter, *http.Request, identity.Finished, error)) {
 	if d.Housekeeping != nil {
 		id.Housekeeping(d.Housekeeping)
 	}
-	h := &handlers{d: d, a: a, id: id}
+	h := &handlers{d: d, a: a, id: id, appComplete: appComplete}
 	a.SetProviderSignOut(h.signOutURL)
 	login := d.Limits.Login.Middleware
 	d.Router.Get("/api/auth/sign-in-options", h.options)
 	d.Router.Get("/api/auth/oidc/{id}/icon", h.getIcon(true))
 	d.Router.Get("/api/auth/oidc/{id}/start", h.start, login)
-	d.Router.Get("/api/auth/oidc/callback", h.callback, login)
+	d.Router.Get("/api/auth/oidc/callback", h.callback)
 	d.Router.Get("/api/auth/oidc/step-up", h.stepUp, d.RequireAuth, a.SessionOnly)
 
 	view, edit := d.RequirePermission("integration.view"), d.RequirePermission("integration.edit")
@@ -65,7 +67,7 @@ const (
 	CallbackPath = "/api/auth/oidc/callback"
 )
 
-func (h *handlers) setCookie(w http.ResponseWriter, r *http.Request, state string) {
+func SetSignInCookie(w http.ResponseWriter, r *http.Request, state string) {
 	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: state, Path: cookiePath, HttpOnly: true, Secure: kit.Secure(r),
 		SameSite: http.SameSiteLaxMode, MaxAge: int(identity.SignInLifetime / time.Second)})
 }
@@ -76,7 +78,7 @@ func (h *handlers) clearCookie(w http.ResponseWriter, r *http.Request) {
 }
 
 // redirectURL is the callback address on the host the browser used.
-func redirectURL(r *http.Request) string {
+func RedirectURL(r *http.Request) string {
 	scheme := "http"
 	if kit.Secure(r) {
 		scheme = "https"
@@ -93,7 +95,7 @@ func (h *handlers) registeredRedirectURL(r *http.Request) string {
 	if set, err := h.a.Settings(r.Context()); err == nil && set.PublicURL != "" {
 		return strings.TrimSuffix(set.PublicURL, "/") + CallbackPath
 	}
-	return redirectURL(r)
+	return RedirectURL(r)
 }
 
 // SafeReturn is a path on this server to send the browser to after the
@@ -111,14 +113,14 @@ func SafeReturn(raw string) string {
 	return raw
 }
 
-type providerChoice struct {
+type ProviderChoice struct {
 	ID      string `json:"id"`
 	Name    string `json:"name"`
 	IconURL string `json:"icon_url"`
 }
 
 type signInOptions struct {
-	Providers []providerChoice `json:"providers"`
+	Providers []ProviderChoice `json:"providers"`
 	Directory bool             `json:"directory"`
 }
 
@@ -126,18 +128,12 @@ type signInOptions struct {
 // enabled providers in their order, and whether the directory signs in.
 func (h *handlers) options(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	list, _, err := identity.ListProviders(ctx, h.d.Store, 100, 0)
+	providers, err := ProviderChoices(ctx, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "providers", err)
 		return
 	}
-	out := signInOptions{Providers: []providerChoice{}}
-	for _, p := range list {
-		if p.Enabled {
-			out.Providers = append(out.Providers, providerChoice{ID: routeutil.IDText(p.ID), Name: p.Name,
-				IconURL: iconURL("/api/auth/oidc/", p.ID, p.IconSHA256)})
-		}
-	}
+	out := signInOptions{Providers: providers}
 	dir, err := identity.LoadDirectory(ctx, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "directory", err)
@@ -145,6 +141,22 @@ func (h *handlers) options(w http.ResponseWriter, r *http.Request) {
 	}
 	out.Directory = dir.Enabled
 	kit.OK(w, r, out)
+}
+
+// ProviderChoices gives both sign-in screens the same enabled providers.
+func ProviderChoices(ctx context.Context, db store.Querier) ([]ProviderChoice, error) {
+	list, _, err := identity.ListProviders(ctx, db, 100, 0)
+	if err != nil {
+		return nil, err
+	}
+	out := []ProviderChoice{}
+	for _, p := range list {
+		if p.Enabled {
+			out = append(out, ProviderChoice{ID: routeutil.IDText(p.ID), Name: p.Name,
+				IconURL: iconURL("/api/auth/oidc/", p.ID, p.IconSHA256)})
+		}
+	}
+	return out, nil
 }
 
 // failPage sends the browser to the sign-in page with the reason.
@@ -163,7 +175,7 @@ func (h *handlers) start(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	target, state, err := h.id.Start(r.Context(), identity.StartRequest{
 		ProviderID: id, Purpose: identity.PurposeSignIn, ReturnTo: SafeReturn(q.Get("return_to")),
-		RedirectURL: redirectURL(r), Remember: q.Get("remember") == "1",
+		RedirectURL: RedirectURL(r), Remember: q.Get("remember") == "1",
 	})
 	if err != nil {
 		if !errors.Is(err, identity.ErrProviderOff) {
@@ -173,7 +185,7 @@ func (h *handlers) start(w http.ResponseWriter, r *http.Request) {
 		failPage(w, r, identity.ErrProviderOff.Error())
 		return
 	}
-	h.setCookie(w, r, state)
+	SetSignInCookie(w, r, state)
 	http.Redirect(w, r, target, http.StatusFound)
 }
 
@@ -188,7 +200,7 @@ func (h *handlers) stepUp(w http.ResponseWriter, r *http.Request) {
 	}
 	target, state, err := h.id.Start(r.Context(), identity.StartRequest{
 		ProviderID: p.Account.IdentityProviderID, Purpose: identity.PurposeStepUp, SessionID: p.Session.ID,
-		ReturnTo: returnTo, RedirectURL: redirectURL(r),
+		ReturnTo: returnTo, RedirectURL: RedirectURL(r),
 	})
 	if errors.Is(err, identity.ErrProviderOff) {
 		routeutil.Fail(w, r, http.StatusServiceUnavailable, "api_errors.provider_unavailable", "provider_unavailable")
@@ -198,7 +210,7 @@ func (h *handlers) stepUp(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "step-up", err)
 		return
 	}
-	h.setCookie(w, r, state)
+	SetSignInCookie(w, r, state)
 	http.Redirect(w, r, target, http.StatusFound)
 }
 
@@ -225,17 +237,27 @@ func (h *handlers) callback(w http.ResponseWriter, r *http.Request) {
 			TargetID: idOrEmpty(providerID), Details: map[string]any{"reason": code}})
 		failPage(w, r, code)
 	}
-	if state == "" || held == nil || held.Value != state {
+	if state == "" || held == nil || subtle.ConstantTimeCompare([]byte(held.Value), []byte(state)) != 1 {
 		refuse(identity.ErrSignInEnded.Error(), 0)
 		return
 	}
 	if q.Get("error") != "" || q.Get("code") == "" {
 		// The provider said no; the stored sign-in is used up all the same
-		h.id.Drop(ctx, state)
+		if f, ok := h.id.Drop(ctx, state); ok && f.Purpose == identity.PurposeAppSignIn && h.appComplete != nil {
+			h.appComplete(w, r, f, identity.ErrRefused)
+			return
+		}
 		refuse(identity.ErrRefused.Error(), 0)
 		return
 	}
 	f, err := h.id.Finish(ctx, state, q.Get("code"), kit.ClientIP(r))
+	if f.Outcome.Linked && h.d.Calling != nil {
+		h.d.Calling.Changed()
+	}
+	if f.Purpose == identity.PurposeAppSignIn && h.appComplete != nil {
+		h.appComplete(w, r, f, err)
+		return
+	}
 	if f.Purpose == identity.PurposeStepUp {
 		h.finishStepUp(w, r, f, err)
 		return

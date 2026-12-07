@@ -1,10 +1,13 @@
 package calling
 
 import (
+	"database/sql"
+	"errors"
 	"net/http"
 	"strconv"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
@@ -480,9 +483,43 @@ func (h *handlers) deleteDevice(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	ctx := r.Context()
+	if sid := dev.AppSessionID(); sid != "" {
+		// Removing a device linked to an app session ends that session too,
+		// so require the same account.sessions rank rule unless the caller is
+		// removing their own install directly.
+		var accountID int64
+		err := h.d.Store.QueryRow(ctx, `SELECT account_id FROM app_sessions WHERE id = ?`, sid).Scan(&accountID)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			routeutil.Internal(w, r, "read app session", err)
+			return
+		}
+		if err == nil {
+			pr := authn.From(r)
+			ownDirect := pr != nil && pr.Impersonator == nil && pr.Account.ID == accountID &&
+				(pr.Token == nil || pr.Token.Full || authn.Grants(r).Has("account.sessions"))
+			if !ownDirect {
+				target, err := access.Load(ctx, h.d.Store, accountID)
+				if err != nil {
+					routeutil.Internal(w, r, "account grants", err)
+					return
+				}
+				if !authn.Grants(r).CanManage(target, "account.sessions") {
+					routeutil.Fail(w, r, http.StatusForbidden, "api_errors.cannot_manage_account", "permission_denied")
+					return
+				}
+			}
+		}
+	}
 	if !h.write(w, r, "delete", func(tx *store.Tx) error {
-		if err := h.s.DeleteDevice(r.Context(), tx, dev.ID); err != nil {
+		if err := h.s.DeleteDevice(ctx, tx, dev.ID); err != nil {
 			return err
+		}
+		if sid := dev.AppSessionID(); sid != "" {
+			if err := audit(r, tx, auditlog.Entry{Action: "app_session.removed", TargetType: "app_session", TargetID: sid,
+				DepartmentID: dev.DepartmentID, Details: map[string]any{"reason": "device_deleted"}}); err != nil {
+				return err
+			}
 		}
 		return audit(r, tx, auditlog.Entry{Action: "device.deleted", TargetType: "device", TargetID: idText(dev.ID),
 			DepartmentID: dev.DepartmentID, Details: map[string]any{"name": dev.Name}})
@@ -516,8 +553,8 @@ func (h *handlers) regenerateDevicePassword(w http.ResponseWriter, r *http.Reque
 	kit.OK(w, r, h.secret(r, dev, password))
 }
 
-// revealDevicePassword shows a device's SIP password again. A browser
-// session must have proven the password within the last minutes (the
+// revealDevicePassword shows a device's SIP password again. A browser or
+// app session must have proven the password within the last minutes (the
 // step-up, as for an immediate restart, decision P26); an API token made
 // for automation may read it without.
 func (h *handlers) revealDevicePassword(w http.ResponseWriter, r *http.Request) {
@@ -525,8 +562,7 @@ func (h *handlers) revealDevicePassword(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
-	if p := authn.From(r); p != nil && p.Session != nil &&
-		(p.Session.StepUpAt.IsZero() || h.a.Now().Sub(p.Session.StepUpAt) > authn.StepUpWindow) {
+	if p := authn.From(r); p != nil && (p.Session != nil || p.App != nil) && !h.a.SessionSteppedUp(r) {
 		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_required", "step_up_required")
 		return
 	}

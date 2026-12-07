@@ -7,6 +7,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"net/url"
 	"regexp"
 	"sort"
 	"strings"
@@ -48,9 +49,10 @@ type computeFunc struct {
 }
 
 var computeFunctions = map[string]computeFunc{
-	"totp":      {run: totpNow},
-	"totp_next": {waits: true, run: totpNext},
-	"fragment":  {secret: true, run: fragment},
+	"totp":         {run: totpNow},
+	"totp_next":    {waits: true, run: totpNext},
+	"fragment":     {secret: true, run: fragment},
+	"enrol_secret": {secret: true, run: enrolSecret},
 }
 
 // fragment is the part of an address after its "#".
@@ -64,6 +66,19 @@ func fragment(tn *turn, arg computeArg) (string, error) {
 		return "", fmt.Errorf("the value of %s has no part after #", arg)
 	}
 	return after, nil
+}
+
+// enrolSecret reads the enrolment secret in a setup link.
+func enrolSecret(tn *turn, arg computeArg) (string, error) {
+	data, err := fragment(tn, arg)
+	if err != nil {
+		return "", err
+	}
+	params, err := url.ParseQuery(data)
+	if err != nil || len(params.Get("secret")) != 64 {
+		return "", errors.New("invalid app enrolment link")
+	}
+	return params.Get("secret"), nil
 }
 
 // computeArg is the argument of a function: a variable, or a secret when

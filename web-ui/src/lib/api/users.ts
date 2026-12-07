@@ -93,6 +93,19 @@ export type Session = v.InferOutput<typeof Session>;
 
 export const SessionPage = pageOf(Session);
 
+export const AppSession = v.object({
+	id: v.string(),
+	name: v.string(),
+	kind: v.picklist(['mobile', 'desktop']),
+	created_at: Time,
+	last_used_at: Time,
+	expires_at: Time,
+	device_id: v.optional(v.string())
+});
+export type AppSession = v.InferOutput<typeof AppSession>;
+
+export const AppSessionPage = pageOf(AppSession);
+
 export const Ended = v.object({ ended: v.number() });
 
 export const LEVELS = ['none', 'read', 'write'] as const;

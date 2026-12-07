@@ -11,9 +11,10 @@ import (
 // Each says that something changed; the pages load the details from their
 // routes, which check the permissions of the record.
 const (
-	TypeParking    = "parking.changed"
-	TypeConference = "conference.changed"
-	TypeHotDesk    = "hotdesk.changed"
+	TypeParking              = "parking.changed"
+	TypeConference           = "conference.changed"
+	TypeHotDesk              = "hotdesk.changed"
+	TypeAppEnrolmentRedeemed = "app_enrolment.redeemed"
 )
 
 // ParkSlot is a parking slot after a call was parked on it or left it.
@@ -46,6 +47,14 @@ type HotDesk struct {
 	By string `json:"by"`
 }
 
+// AppEnrolment is a one-time phone app setup link after the app redeemed it.
+// It carries no secret or token.
+type AppEnrolment struct {
+	SessionID string `json:"session_id"`
+	Name      string `json:"name"`
+	Kind      string `json:"kind"`
+}
+
 // PublishParking puts a slot's change on the bus for the console's
 // sockets: people with parking.view in the slot's department get it.
 func PublishParking(bus *events.Bus, slot ParkSlot) {
@@ -74,6 +83,16 @@ func PublishHotDesk(bus *events.Bus, desk HotDesk) {
 	}
 	publish(bus, &Message{Type: TypeHotDesk, HotDesk: &desk,
 		Audience: Audience{Permission: "device.view", Department: parseID(desk.DepartmentID), Extensions: exts}})
+}
+
+// PublishAppEnrolmentRedeemed tells only the account's own open sockets
+// that its pending app setup code was redeemed.
+func PublishAppEnrolmentRedeemed(bus *events.Bus, accountID int64, enrolment AppEnrolment) {
+	if accountID <= 0 {
+		return
+	}
+	publish(bus, &Message{Type: TypeAppEnrolmentRedeemed, Enrolment: &enrolment,
+		Audience: Audience{Accounts: []int64{accountID}, OwnOnly: true}})
 }
 
 func publish(bus *events.Bus, m *Message) {

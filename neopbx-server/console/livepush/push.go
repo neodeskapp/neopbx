@@ -26,6 +26,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strconv"
 	"sync"
 	"time"
 
@@ -142,7 +143,8 @@ func Sees(a live.Audience, g *access.Grants, extension string) bool {
 
 // client is one open socket.
 type client struct {
-	send func(text []byte)
+	send          func(text []byte)
+	impersonating bool
 
 	mu        sync.Mutex
 	grants    *access.Grants
@@ -166,6 +168,9 @@ func (c *client) set(g *access.Grants, extension string) {
 
 // queue keeps the newest message per key until the next flush.
 func (c *client) queue(m *live.Message) {
+	if m.Audience.OwnOnly && c.impersonating {
+		return
+	}
 	g, ext := c.who()
 	if !Sees(m.Audience, g, ext) {
 		return
@@ -242,12 +247,12 @@ func (s *Service) serve(u *ws.Upgrade) {
 		u.Refuse(http.StatusServiceUnavailable)
 		return
 	}
-	conn, ok := u.Accept(ws.AcceptOptions{Kind: "console-events"})
+	conn, ok := u.Accept(ws.AcceptOptions{Kind: "console-events", Subject: "account:" + strconv.FormatInt(cs.AccountID, 10)})
 	if !ok {
 		return
 	}
 	defer conn.Wait()
-	c := &client{send: func(b []byte) { conn.SendText(string(b)) }, grants: g, extension: ext}
+	c := &client{send: func(b []byte) { conn.SendText(string(b)) }, impersonating: cs.Impersonating(), grants: g, extension: ext}
 	s.add(c)
 	defer s.remove(c)
 	stop := s.watch(conn, c, cs)

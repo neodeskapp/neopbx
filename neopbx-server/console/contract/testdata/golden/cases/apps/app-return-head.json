@@ -1,0 +1,30 @@
+{
+ "id": "apps/app-return-head",
+ "request": {
+  "method": "HEAD",
+  "path": "/app/return"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; img-src data:; script-src 'sha256-3cXUpIC2Jy3+Cx5o/KT5t2pwjgAIffeY4oWCYnFhGkw='; style-src 'sha256-vwlDK1x+V1SOOGodWNP0FFD9IJIYPWrESEX3fI6FN/c='; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "content-type": "text/html; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "referrer-policy": "no-referrer",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "empty"
+   }
+  }
+ ]
+}

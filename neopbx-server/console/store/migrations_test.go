@@ -8,6 +8,7 @@ import (
 	"sync"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
@@ -283,6 +284,92 @@ func TestConfigValues(t *testing.T) {
 		}
 		if _, ok, _ := db.GetConfig(ctx, "a.b"); ok {
 			t.Error("the deleted key is still there")
+		}
+	})
+}
+
+// Upgrading into app_sign_in preserves existing browser-session mobile push
+// rows and keeps foreign key cascades intact on both SQLite and PostgreSQL.
+func TestAppSignInMigrationPreservesMobilePushRows(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		all, err := store.Migrations(db.Dialect())
+		if err != nil {
+			t.Fatal(err)
+		}
+		idx := -1
+		for i, m := range all {
+			if m.Name == "app_sign_in" {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			t.Fatal("app_sign_in migration not found")
+		}
+		if _, err := db.MigrateWith(ctx, all[:idx]); err != nil {
+			t.Fatalf("migrate before app_sign_in: %v", err)
+		}
+		now := store.TimeValue(time.Now().UTC())
+		later := store.TimeValue(time.Now().UTC().Add(time.Hour))
+		var deptID, accID, sessID, extID, devID int64
+		if err := db.InTx(ctx, func(tx *store.Tx) error {
+			if err := tx.QueryRow(ctx, `INSERT INTO departments (name, created_at, updated_at) VALUES ('MigrationAppSignIn', ?, ?) RETURNING id`, now, now).Scan(&deptID); err != nil {
+				return err
+			}
+			if err := tx.QueryRow(ctx, `INSERT INTO accounts (username, created_at, updated_at) VALUES ('ada', ?, ?) RETURNING id`, now, now).Scan(&accID); err != nil {
+				return err
+			}
+			if err := tx.QueryRow(ctx, `INSERT INTO sessions (token_hash, account_id, created_at, last_seen_at, expires_at) VALUES ('tok', ?, ?, ?, ?) RETURNING id`, accID, now, now, later).Scan(&sessID); err != nil {
+				return err
+			}
+			if err := tx.QueryRow(ctx, `INSERT INTO extensions (number, department_id, account_id, name, created_at, updated_at) VALUES ('201', ?, ?, 'Ada', ?, ?) RETURNING id`, deptID, accID, now, now).Scan(&extID); err != nil {
+				return err
+			}
+			if err := tx.QueryRow(ctx, `INSERT INTO devices (extension_id, name, kind, sip_password, created_at, updated_at) VALUES (?, 'Phone', 'app', 'sealed', ?, ?) RETURNING id`, extID, now, now).Scan(&devID); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO mobile_push_devices (device_id, session_id, credential_hash) VALUES (?, ?, 'credhash')`, devID, sessID); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO mobile_push_tokens (device_id, platform, kind, app_version, app_id, sealed_token, token_hash) VALUES (?, 'android', 'alert', '1.0', 'org.neopbx.app', 'sealed', 'tokhash')`, devID); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx, `INSERT INTO mobile_push_pending (handle, device_id, session_id, kind, item_id, state, boot_id, created_at) VALUES ('h1', ?, ?, 'message', '1', 'new', 'b1', ?)`, devID, sessID, now)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		// Upgrade through app_sign_in (and any later migrations).
+		if _, err := db.Migrate(ctx); err != nil {
+			t.Fatalf("migrate through app_sign_in: %v", err)
+		}
+		if db.Dialect() == store.SQLite {
+			rows, err := db.Query(ctx, `PRAGMA foreign_key_check`)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer rows.Close()
+			if rows.Next() {
+				t.Fatal("PRAGMA foreign_key_check reported broken foreign keys after app_sign_in")
+			}
+		}
+		for _, table := range []string{"mobile_push_devices", "mobile_push_tokens", "mobile_push_pending"} {
+			var n int
+			if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM `+table+` WHERE device_id = ?`, devID).Scan(&n); err != nil || n != 1 {
+				t.Fatalf("%s after app_sign_in: got %d (%v), want 1", table, n, err)
+			}
+		}
+		// Deleting the device still cascades through rebuilt SQLite and altered PostgreSQL tables.
+		if _, err := db.Exec(ctx, `DELETE FROM devices WHERE id = ?`, devID); err != nil {
+			t.Fatal(err)
+		}
+		for _, table := range []string{"mobile_push_devices", "mobile_push_tokens", "mobile_push_pending"} {
+			var n int
+			if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM `+table+` WHERE device_id = ?`, devID).Scan(&n); err != nil || n != 0 {
+				t.Fatalf("%s after device delete: got %d (%v), want 0", table, n, err)
+			}
 		}
 	})
 }

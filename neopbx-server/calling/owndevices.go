@@ -38,8 +38,11 @@ type Client struct {
 var clientIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{16,64}$`)
 
 // ValidClientID reports whether id may name a client: 16 to 64 letters,
-// digits, dashes and underscores.
-func ValidClientID(id string) bool { return clientIDPattern.MatchString(id) }
+// digits, dashes and underscores, without the app_ prefix reserved for
+// calling devices linked to app sessions.
+func ValidClientID(id string) bool {
+	return clientIDPattern.MatchString(id) && !strings.HasPrefix(id, "app_")
+}
 
 // ValidClientKind reports whether kind is a kind of client.
 func ValidClientKind(kind string) bool {
@@ -124,8 +127,8 @@ func OwnDevice(ctx context.Context, q store.Querier, accountID, deviceID int64) 
 }
 
 // IsOwn reports whether the person manages the device themself: one of
-// their clients made it.
-func (d Device) IsOwn() bool { return d.clientID != "" }
+// their clients or app sessions made it.
+func (d Device) IsOwn() bool { return d.clientID != "" || d.appSessionID != "" }
 
 // RenameOwnDevice gives a device of the account's own clients a new name.
 // A device an admin made is refused (ErrDeviceNotOwn).
@@ -142,6 +145,11 @@ func (s *Store) RenameOwnDevice(ctx context.Context, tx *store.Tx, accountID, de
 	}
 	if _, err := tx.Exec(ctx, `UPDATE devices SET name = ?, updated_at = ? WHERE id = ?`, name, store.TimeValue(s.now()), d.ID); err != nil {
 		return d, err
+	}
+	if d.appSessionID != "" {
+		if _, err := tx.Exec(ctx, `UPDATE app_sessions SET name = ? WHERE id = ?`, name, d.appSessionID); err != nil {
+			return d, err
+		}
 	}
 	return GetDevice(ctx, tx, d.ID)
 }
