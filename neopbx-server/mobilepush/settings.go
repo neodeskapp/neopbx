@@ -6,11 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/ssrfguard"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/relay/protocol"
 )
@@ -85,7 +85,7 @@ func normalizeURL(raw string) (string, error) {
 	if len(raw) > 1024 {
 		return "", ErrSettings
 	}
-	u, err := url.Parse(strings.TrimSpace(raw))
+	u, err := ssrfguard.CheckURL(raw, false)
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.ForceQuery || u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") || u.RawPath != "" {
 		return "", ErrSettings
 	}
@@ -211,6 +211,8 @@ func clientWithNoRedirect(src *http.Client) *http.Client {
 	var client http.Client
 	if src != nil {
 		client = *src
+	} else {
+		client = *ssrfguard.Policy{}.HTTPClient(5 * time.Second)
 	}
 	client.Timeout = 5 * time.Second
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -344,6 +345,11 @@ func TestMobilePushPendingAuthSettingsValidationAndDeviceRemoval(t *testing.T) {
 		if a := bearer.do("GET", pendingPath, nil).want(t, 401, "bearer scheme rejected"); a.code() != "mobile_push_credential_invalid" {
 			t.Fatalf("bearer code %q", a.code())
 		}
+		bare := s.client("192.0.2.30")
+		bare.headers["Authorization"] = cred
+		if a := bare.do("GET", pendingPath, nil).want(t, 401, "missing Device scheme rejected"); a.code() != "mobile_push_credential_invalid" {
+			t.Fatalf("bare credential code %q", a.code())
+		}
 
 		device := s.client("192.0.2.31")
 		device.headers["Authorization"] = "Device " + cred
@@ -357,6 +363,43 @@ func TestMobilePushPendingAuthSettingsValidationAndDeviceRemoval(t *testing.T) {
 		var rows int
 		if err := db.QueryRow(t.Context(), `SELECT COUNT(*) FROM mobile_push_tokens WHERE device_id = ?`, id).Scan(&rows); err != nil || rows != 0 {
 			t.Fatalf("tokens left after device delete: %d (%v)", rows, err)
+		}
+	})
+}
+
+func TestMobilePushDefaultClientGuardsRelayConnectionsWithSSRFGuard(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = ln.Close() })
+		var hit atomic.Bool
+		go func() {
+			for {
+				conn, err := ln.Accept()
+				if err != nil {
+					return
+				}
+				hit.Store(true)
+				_ = conn.Close()
+			}
+		}()
+
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+
+		// Without an overridden test HTTP client, the server's default relay client must go
+		// through console/ssrfguard and refuse loopback, private and metadata addresses before connect.
+		for _, blockedURL := range []string{"https://" + ln.Addr().String(), "https://169.254.169.254"} {
+			a := owner.do("PATCH", pushSettingsPath, map[string]any{"mode": "own", "url": blockedURL, "register": true}).want(t, 502, "ssrfguard blocks private/metadata relay")
+			if a.code() != "mobile_push_register_failed" {
+				t.Fatalf("unexpected error code for %s: %q", blockedURL, a.code())
+			}
+		}
+		if hit.Load() {
+			t.Fatal("default push relay client connected to a loopback address past ssrfguard")
 		}
 	})
 }

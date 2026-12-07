@@ -284,13 +284,17 @@ func (s *Service) Pending(ctx context.Context, device int64, credential, handle 
 	}
 	err = s.db.InSnapshot(ctx, func(q *store.Tx) error {
 		var session int64
-		err := q.QueryRow(ctx, `SELECT p.session_id`+deviceJoins+`WHERE `+deviceActive+` AND p.device_id = ? AND p.credential_hash = ?`,
-			store.TimeValue(s.now()), device, digest(credential)).Scan(&session)
+		var storedHash string
+		err := q.QueryRow(ctx, `SELECT p.session_id, p.credential_hash`+deviceJoins+`WHERE `+deviceActive+` AND p.device_id = ?`,
+			store.TimeValue(s.now()), device).Scan(&session, &storedHash)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrCredential
 		}
 		if err != nil {
 			return err
+		}
+		if subtle.ConstantTimeCompare([]byte(storedHash), []byte(digest(credential))) != 1 {
+			return ErrCredential
 		}
 		cond := ` FROM mobile_push_pending WHERE device_id = ? AND session_id = ? AND created_at >= ? AND (state IN ('new', 'missed') OR (state = 'ringing' AND boot_id = ?))`
 		args := []any{device, session, store.TimeValue(s.now().Add(-retention)), s.bootID}

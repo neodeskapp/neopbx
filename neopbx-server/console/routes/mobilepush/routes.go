@@ -129,7 +129,10 @@ func (h *handlers) pending(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	credential, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Device ")
+	credential, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Device ")
+	if !ok {
+		credential = ""
+	}
 	items, total, err := h.s.Pending(r.Context(), id, credential, r.URL.Query().Get("handle"), limit, offset)
 	if err != nil {
 		h.fail(w, r, err)
