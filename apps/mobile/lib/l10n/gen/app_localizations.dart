@@ -277,6 +277,162 @@ abstract class AppLocalizations {
   /// **'Call controls'**
   String get callControls;
 
+  /// Product key caller.move.on_device
+  ///
+  /// In en, this message translates to:
+  /// **'In a call on your {device}'**
+  String callElsewhereOnDevice(String device);
+
+  /// Product key webcaller.elsewhere.take_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The call could not be taken. It stays on {device}.'**
+  String callElsewhereTakeFailed(String device);
+
+  /// Product key caller.move.take_here
+  ///
+  /// In en, this message translates to:
+  /// **'Take it here'**
+  String get callElsewhereTakeHere;
+
+  /// Product key webcaller.elsewhere.taking
+  ///
+  /// In en, this message translates to:
+  /// **'Taking the call…'**
+  String get callElsewhereTaking;
+
+  /// Product key mobile.call.emergency_open
+  ///
+  /// In en, this message translates to:
+  /// **'Open phone dialer'**
+  String get callEmergencyOpen;
+
+  /// Product key mobile.call.emergency_text
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency numbers go through your phone\'s own dialer, never through NeoPBX.'**
+  String get callEmergencyText;
+
+  /// Product key mobile.call.emergency_title
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency call'**
+  String get callEmergencyTitle;
+
+  /// Product key softphone.end.answered_elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'Answered on another device.'**
+  String get callEndAnsweredElsewhere;
+
+  /// Product key softphone.end.busy
+  ///
+  /// In en, this message translates to:
+  /// **'The line was busy.'**
+  String get callEndBusy;
+
+  /// Product key softphone.end.declined
+  ///
+  /// In en, this message translates to:
+  /// **'The call was declined.'**
+  String get callEndDeclined;
+
+  /// Product key softphone.end.failed
+  ///
+  /// In en, this message translates to:
+  /// **'The call failed.'**
+  String get callEndFailed;
+
+  /// Product key softphone.end.local
+  ///
+  /// In en, this message translates to:
+  /// **'You ended the call.'**
+  String get callEndLocal;
+
+  /// Product key softphone.end.microphone
+  ///
+  /// In en, this message translates to:
+  /// **'The call needs a microphone.'**
+  String get callEndMicrophone;
+
+  /// Product key softphone.end.moved
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to another device'**
+  String get callEndMoved;
+
+  /// Product key softphone.end.network
+  ///
+  /// In en, this message translates to:
+  /// **'The connection was lost.'**
+  String get callEndNetwork;
+
+  /// Product key softphone.end.no_answer
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody answered.'**
+  String get callEndNoAnswer;
+
+  /// Product key softphone.end.not_found
+  ///
+  /// In en, this message translates to:
+  /// **'This number does not exist.'**
+  String get callEndNotFound;
+
+  /// Product key softphone.end.remote
+  ///
+  /// In en, this message translates to:
+  /// **'The other side hung up.'**
+  String get callEndRemote;
+
+  /// Product key softphone.end.transferred
+  ///
+  /// In en, this message translates to:
+  /// **'The call was transferred.'**
+  String get callEndTransferred;
+
+  /// Product key softphone.end.unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody could be reached.'**
+  String get callEndUnavailable;
+
+  /// Product key softphone.error.device_disabled
+  ///
+  /// In en, this message translates to:
+  /// **'Your web caller is switched off. Ask an administrator to switch it on.'**
+  String get callErrorDeviceDisabled;
+
+  /// Product key softphone.error.device_limit
+  ///
+  /// In en, this message translates to:
+  /// **'You already use as many devices as you may. Remove one under Your devices in the settings.'**
+  String get callErrorDeviceLimit;
+
+  /// Product key softphone.error.network
+  ///
+  /// In en, this message translates to:
+  /// **'The server cannot be reached.'**
+  String get callErrorNetwork;
+
+  /// Product key softphone.error.no_extension
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has no extension yet. Ask an administrator for one.'**
+  String get callErrorNoExtension;
+
+  /// Product key softphone.error.registration_refused
+  ///
+  /// In en, this message translates to:
+  /// **'The phone system refused the sign-in.'**
+  String get callErrorRegistrationRefused;
+
+  /// Product key softphone.error.signed_out
+  ///
+  /// In en, this message translates to:
+  /// **'You were signed out. Sign in again to take calls.'**
+  String get callErrorSignedOut;
+
   /// Product key mobile.call.find_colleague
   ///
   /// In en, this message translates to:
@@ -367,6 +523,66 @@ abstract class AppLocalizations {
   /// **'Move call'**
   String get callMoveCall;
 
+  /// Product key webcaller.move.done
+  ///
+  /// In en, this message translates to:
+  /// **'The call moved to {device}.'**
+  String callMoveDone(String device);
+
+  /// Product key webcaller.move.failed
+  ///
+  /// In en, this message translates to:
+  /// **'The call could not move. It stays here.'**
+  String get callMoveFailed;
+
+  /// Product key webcaller.move.failed_busy
+  ///
+  /// In en, this message translates to:
+  /// **'{device} is busy. The call stays here.'**
+  String callMoveFailedBusy(String device);
+
+  /// Product key webcaller.move.failed_declined
+  ///
+  /// In en, this message translates to:
+  /// **'{device} declined. The call stays here.'**
+  String callMoveFailedDeclined(String device);
+
+  /// Product key webcaller.move.failed_no_answer
+  ///
+  /// In en, this message translates to:
+  /// **'{device} did not answer. The call stays here.'**
+  String callMoveFailedNoAnswer(String device);
+
+  /// Product key webcaller.move.failed_not_confirmed
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody pressed 1 on {device}. The call stays here.'**
+  String callMoveFailedNotConfirmed(String device);
+
+  /// Product key webcaller.move.failed_unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'{device} cannot be reached. The call stays here.'**
+  String callMoveFailedUnavailable(String device);
+
+  /// Product key webcaller.move.mobile
+  ///
+  /// In en, this message translates to:
+  /// **'My mobile'**
+  String get callMoveMobile;
+
+  /// Product key webcaller.move.none
+  ///
+  /// In en, this message translates to:
+  /// **'None of your other devices is connected.'**
+  String get callMoveNone;
+
+  /// Product key webcaller.move.ringing
+  ///
+  /// In en, this message translates to:
+  /// **'Ringing on {device}…'**
+  String callMoveRinging(String device);
+
   /// Product key mobile.call.noise
   ///
   /// In en, this message translates to:
@@ -390,6 +606,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On {line} from {number}'**
   String callOnLineFrom(String line, String number);
+
+  /// Product key mobile.call.perm_allow
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get callPermAllow;
+
+  /// Product key mobile.call.perm_bluetooth_reason
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX needs Bluetooth access to route calls to your headset.'**
+  String get callPermBluetoothReason;
+
+  /// Product key mobile.call.perm_mic_reason
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX needs the microphone so the other person can hear you.'**
+  String get callPermMicReason;
+
+  /// Product key mobile.call.perm_notifications_reason
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX needs notifications so you see incoming calls when the screen is locked.'**
+  String get callPermNotificationsReason;
+
+  /// Product key softphone.quality.fair
+  ///
+  /// In en, this message translates to:
+  /// **'Fair connection'**
+  String get callQualityFair;
+
+  /// Product key softphone.quality.line
+  ///
+  /// In en, this message translates to:
+  /// **'{level}: {reason}'**
+  String callQualityLine(String level, String reason);
+
+  /// Product key softphone.quality.poor
+  ///
+  /// In en, this message translates to:
+  /// **'Poor connection'**
+  String get callQualityPoor;
+
+  /// Product key softphone.quality_reason.jitter
+  ///
+  /// In en, this message translates to:
+  /// **'uneven delay (jitter)'**
+  String get callQualityReasonJitter;
+
+  /// Product key softphone.quality_reason.latency
+  ///
+  /// In en, this message translates to:
+  /// **'long delay'**
+  String get callQualityReasonLatency;
+
+  /// Product key softphone.quality_reason.no_audio
+  ///
+  /// In en, this message translates to:
+  /// **'no audio arrives'**
+  String get callQualityReasonNoAudio;
+
+  /// Product key softphone.quality_reason.packet_loss
+  ///
+  /// In en, this message translates to:
+  /// **'high packet loss'**
+  String get callQualityReasonPacketLoss;
 
   /// Product key mobile.call.reconnecting
   ///
@@ -445,6 +727,18 @@ abstract class AppLocalizations {
   /// **'Resume'**
   String get callResume;
 
+  /// Product key mobile.call.route_car
+  ///
+  /// In en, this message translates to:
+  /// **'Car audio'**
+  String get callRouteCar;
+
+  /// Product key mobile.call.route_wired
+  ///
+  /// In en, this message translates to:
+  /// **'Wired headset'**
+  String get callRouteWired;
+
   /// Product key mobile.call.second_call
   ///
   /// In en, this message translates to:
@@ -463,6 +757,30 @@ abstract class AppLocalizations {
   /// **'Send to voicemail'**
   String get callSendVoicemail;
 
+  /// Product key softphone.call.connecting
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get callStateConnecting;
+
+  /// Product key softphone.call.dialing
+  ///
+  /// In en, this message translates to:
+  /// **'Calling'**
+  String get callStateDialing;
+
+  /// Product key softphone.call.remote_held
+  ///
+  /// In en, this message translates to:
+  /// **'Held by the other side'**
+  String get callStateRemoteHeld;
+
+  /// Product key softphone.call.ringing_out
+  ///
+  /// In en, this message translates to:
+  /// **'Ringing'**
+  String get callStateRingingOut;
+
   /// Product key mobile.call.swap
   ///
   /// In en, this message translates to:
@@ -480,6 +798,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Transfer'**
   String get callTransfer;
+
+  /// Product key caller.transfer.done
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is now with {target}'**
+  String callTransferDone(String name, String target);
+
+  /// Product key caller.transfer.sent
+  ///
+  /// In en, this message translates to:
+  /// **'Sending {name} to {target}'**
+  String callTransferSent(String name, String target);
 
   /// Product key mobile.call.transfer_title
   ///

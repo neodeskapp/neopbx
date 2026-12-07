@@ -85,6 +85,91 @@ class AppLocalizationsPl extends AppLocalizations {
   String get callControls => 'Przyciski rozmowy';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return 'W rozmowie na urządzeniu: $device';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'Nie udało się przejąć połączenia. Zostaje na $device.';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'Przejmij tutaj';
+
+  @override
+  String get callElsewhereTaking => 'Przejmowanie połączenia…';
+
+  @override
+  String get callEmergencyOpen => 'Otwórz aplikację Telefon';
+
+  @override
+  String get callEmergencyText => 'Numery alarmowe są zawsze wybierane przez aplikację Telefon, nigdy przez NeoPBX.';
+
+  @override
+  String get callEmergencyTitle => 'Połączenie alarmowe';
+
+  @override
+  String get callEndAnsweredElsewhere => 'Odebrano na innym urządzeniu.';
+
+  @override
+  String get callEndBusy => 'Linia była zajęta.';
+
+  @override
+  String get callEndDeclined => 'Połączenie zostało odrzucone.';
+
+  @override
+  String get callEndFailed => 'Połączenie nie powiodło się.';
+
+  @override
+  String get callEndLocal => 'Zakończyłeś połączenie.';
+
+  @override
+  String get callEndMicrophone => 'Połączenie wymaga mikrofonu.';
+
+  @override
+  String get callEndMoved => 'Przeniesione na inne urządzenie';
+
+  @override
+  String get callEndNetwork => 'Połączenie zostało utracone.';
+
+  @override
+  String get callEndNoAnswer => 'Nikt nie odebrał.';
+
+  @override
+  String get callEndNotFound => 'Ten numer nie istnieje.';
+
+  @override
+  String get callEndRemote => 'Druga strona się rozłączyła.';
+
+  @override
+  String get callEndTransferred => 'Połączenie zostało przekazane.';
+
+  @override
+  String get callEndUnavailable => 'Nie udało się nikogo osiągnąć.';
+
+  @override
+  String get callErrorDeviceDisabled =>
+      'Twój telefon w przeglądarce jest wyłączony. Poproś administratora o jego włączenie.';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'Używasz już tylu urządzeń, ile możesz. Usuń jedno w sekcji Twoje urządzenia w ustawieniach.';
+
+  @override
+  String get callErrorNetwork => 'Nie można połączyć się z serwerem.';
+
+  @override
+  String get callErrorNoExtension =>
+      'Twoje konto nie ma jeszcze numeru wewnętrznego. Poproś administratora o jego przydzielenie.';
+
+  @override
+  String get callErrorRegistrationRefused => 'Centrala odrzuciła logowanie.';
+
+  @override
+  String get callErrorSignedOut => 'Zostałeś wylogowany. Zaloguj się ponownie, aby odbierać połączenia.';
+
+  @override
   String get callFindColleague => 'Znajdź współpracownika';
 
   @override
@@ -137,6 +222,50 @@ class AppLocalizationsPl extends AppLocalizations {
   String get callMoveCall => 'Przenieś połączenie';
 
   @override
+  String callMoveDone(String device) {
+    return 'Połączenie przeszło na $device.';
+  }
+
+  @override
+  String get callMoveFailed => 'Nie udało się przenieść połączenia. Zostaje tutaj.';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device jest zajęte. Połączenie zostaje tutaj.';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device odrzuciło. Połączenie zostaje tutaj.';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device nie odebrało. Połączenie zostaje tutaj.';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return 'Nikt nie nacisnął 1 na $device. Połączenie zostaje tutaj.';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '$device jest nieosiągalne. Połączenie zostaje tutaj.';
+  }
+
+  @override
+  String get callMoveMobile => 'Moja komórka';
+
+  @override
+  String get callMoveNone => 'Żadne z twoich innych urządzeń nie jest połączone.';
+
+  @override
+  String callMoveRinging(String device) {
+    return 'Dzwoni na $device…';
+  }
+
+  @override
   String get callNoise => 'Tłumienie szumów';
 
   @override
@@ -153,6 +282,43 @@ class AppLocalizationsPl extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return 'Na $line z $number';
   }
+
+  @override
+  String get callPermAllow => 'Zezwól';
+
+  @override
+  String get callPermBluetoothReason =>
+      'NeoPBX potrzebuje dostępu do Bluetooth, aby kierować połączenia na zestaw słuchawkowy.';
+
+  @override
+  String get callPermMicReason => 'NeoPBX potrzebuje mikrofonu, aby rozmówca mógł cię słyszeć.';
+
+  @override
+  String get callPermNotificationsReason =>
+      'NeoPBX potrzebuje powiadomień, aby pokazywać połączenia przychodzące na zablokowanym ekranie.';
+
+  @override
+  String get callQualityFair => 'Przeciętne połączenie';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'Słabe połączenie';
+
+  @override
+  String get callQualityReasonJitter => 'nierówne opóźnienie (jitter)';
+
+  @override
+  String get callQualityReasonLatency => 'duże opóźnienie';
+
+  @override
+  String get callQualityReasonNoAudio => 'nie dociera dźwięk';
+
+  @override
+  String get callQualityReasonPacketLoss => 'duża utrata pakietów';
 
   @override
   String callReconnecting(String seconds) {
@@ -186,6 +352,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get callResume => 'Wznów';
 
   @override
+  String get callRouteCar => 'Audio w aucie';
+
+  @override
+  String get callRouteWired => 'Słuchawki przewodowe';
+
+  @override
   String get callSecondCall => 'Drugie połączenie';
 
   @override
@@ -195,6 +367,18 @@ class AppLocalizationsPl extends AppLocalizations {
   String get callSendVoicemail => 'Wyślij na pocztę głosową';
 
   @override
+  String get callStateConnecting => 'Łączenie';
+
+  @override
+  String get callStateDialing => 'Dzwonienie';
+
+  @override
+  String get callStateRemoteHeld => 'Zawieszone przez drugą stronę';
+
+  @override
+  String get callStateRingingOut => 'Dzwoni';
+
+  @override
   String get callSwap => 'Przełącz';
 
   @override
@@ -202,6 +386,16 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get callTransfer => 'Przekaż';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name rozmawia teraz z $target';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return 'Przekazywanie $name do $target';
+  }
 
   @override
   String callTransferTitle(String name) {

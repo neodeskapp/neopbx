@@ -102,6 +102,120 @@
   "@callControls": {
     "description": "Product key caller.call.controls"
   },
+  "callElsewhereOnDevice": "In a call on your {device}",
+  "@callElsewhereOnDevice": {
+    "description": "Product key caller.move.on_device",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "callElsewhereTakeFailed": "The call could not be taken. It stays on {device}.",
+  "@callElsewhereTakeFailed": {
+    "description": "Product key webcaller.elsewhere.take_failed",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "callElsewhereTakeHere": "Take it here",
+  "@callElsewhereTakeHere": {
+    "description": "Product key caller.move.take_here"
+  },
+  "callElsewhereTaking": "Taking the call…",
+  "@callElsewhereTaking": {
+    "description": "Product key webcaller.elsewhere.taking"
+  },
+  "callEmergencyOpen": "Open phone dialer",
+  "@callEmergencyOpen": {
+    "description": "Product key mobile.call.emergency_open"
+  },
+  "callEmergencyText": "Emergency numbers go through your phone's own dialer, never through NeoPBX.",
+  "@callEmergencyText": {
+    "description": "Product key mobile.call.emergency_text"
+  },
+  "callEmergencyTitle": "Emergency call",
+  "@callEmergencyTitle": {
+    "description": "Product key mobile.call.emergency_title"
+  },
+  "callEndAnsweredElsewhere": "Answered on another device.",
+  "@callEndAnsweredElsewhere": {
+    "description": "Product key softphone.end.answered_elsewhere"
+  },
+  "callEndBusy": "The line was busy.",
+  "@callEndBusy": {
+    "description": "Product key softphone.end.busy"
+  },
+  "callEndDeclined": "The call was declined.",
+  "@callEndDeclined": {
+    "description": "Product key softphone.end.declined"
+  },
+  "callEndFailed": "The call failed.",
+  "@callEndFailed": {
+    "description": "Product key softphone.end.failed"
+  },
+  "callEndLocal": "You ended the call.",
+  "@callEndLocal": {
+    "description": "Product key softphone.end.local"
+  },
+  "callEndMicrophone": "The call needs a microphone.",
+  "@callEndMicrophone": {
+    "description": "Product key softphone.end.microphone"
+  },
+  "callEndMoved": "Moved to another device",
+  "@callEndMoved": {
+    "description": "Product key softphone.end.moved"
+  },
+  "callEndNetwork": "The connection was lost.",
+  "@callEndNetwork": {
+    "description": "Product key softphone.end.network"
+  },
+  "callEndNoAnswer": "Nobody answered.",
+  "@callEndNoAnswer": {
+    "description": "Product key softphone.end.no_answer"
+  },
+  "callEndNotFound": "This number does not exist.",
+  "@callEndNotFound": {
+    "description": "Product key softphone.end.not_found"
+  },
+  "callEndRemote": "The other side hung up.",
+  "@callEndRemote": {
+    "description": "Product key softphone.end.remote"
+  },
+  "callEndTransferred": "The call was transferred.",
+  "@callEndTransferred": {
+    "description": "Product key softphone.end.transferred"
+  },
+  "callEndUnavailable": "Nobody could be reached.",
+  "@callEndUnavailable": {
+    "description": "Product key softphone.end.unavailable"
+  },
+  "callErrorDeviceDisabled": "Your web caller is switched off. Ask an administrator to switch it on.",
+  "@callErrorDeviceDisabled": {
+    "description": "Product key softphone.error.device_disabled"
+  },
+  "callErrorDeviceLimit": "You already use as many devices as you may. Remove one under Your devices in the settings.",
+  "@callErrorDeviceLimit": {
+    "description": "Product key softphone.error.device_limit"
+  },
+  "callErrorNetwork": "The server cannot be reached.",
+  "@callErrorNetwork": {
+    "description": "Product key softphone.error.network"
+  },
+  "callErrorNoExtension": "Your account has no extension yet. Ask an administrator for one.",
+  "@callErrorNoExtension": {
+    "description": "Product key softphone.error.no_extension"
+  },
+  "callErrorRegistrationRefused": "The phone system refused the sign-in.",
+  "@callErrorRegistrationRefused": {
+    "description": "Product key softphone.error.registration_refused"
+  },
+  "callErrorSignedOut": "You were signed out. Sign in again to take calls.",
+  "@callErrorSignedOut": {
+    "description": "Product key softphone.error.signed_out"
+  },
   "callFindColleague": "Find a colleague",
   "@callFindColleague": {
     "description": "Product key mobile.call.find_colleague"
@@ -177,6 +291,81 @@
   "@callMoveCall": {
     "description": "Product key mobile.call.move_call"
   },
+  "callMoveDone": "The call moved to {device}.",
+  "@callMoveDone": {
+    "description": "Product key webcaller.move.done",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "callMoveFailed": "The call could not move. It stays here.",
+  "@callMoveFailed": {
+    "description": "Product key webcaller.move.failed"
+  },
+  "callMoveFailedBusy": "{device} is busy. The call stays here.",
+  "@callMoveFailedBusy": {
+    "description": "Product key webcaller.move.failed_busy",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "callMoveFailedDeclined": "{device} declined. The call stays here.",
+  "@callMoveFailedDeclined": {
+    "description": "Product key webcaller.move.failed_declined",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "callMoveFailedNoAnswer": "{device} did not answer. The call stays here.",
+  "@callMoveFailedNoAnswer": {
+    "description": "Product key webcaller.move.failed_no_answer",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "callMoveFailedNotConfirmed": "Nobody pressed 1 on {device}. The call stays here.",
+  "@callMoveFailedNotConfirmed": {
+    "description": "Product key webcaller.move.failed_not_confirmed",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "callMoveFailedUnavailable": "{device} cannot be reached. The call stays here.",
+  "@callMoveFailedUnavailable": {
+    "description": "Product key webcaller.move.failed_unavailable",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "callMoveMobile": "My mobile",
+  "@callMoveMobile": {
+    "description": "Product key webcaller.move.mobile"
+  },
+  "callMoveNone": "None of your other devices is connected.",
+  "@callMoveNone": {
+    "description": "Product key webcaller.move.none"
+  },
+  "callMoveRinging": "Ringing on {device}…",
+  "@callMoveRinging": {
+    "description": "Product key webcaller.move.ringing",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
   "callNoise": "Noise suppression",
   "@callNoise": {
     "description": "Product key mobile.call.noise"
@@ -210,6 +399,58 @@
         "type": "String"
       }
     }
+  },
+  "callPermAllow": "Allow",
+  "@callPermAllow": {
+    "description": "Product key mobile.call.perm_allow"
+  },
+  "callPermBluetoothReason": "NeoPBX needs Bluetooth access to route calls to your headset.",
+  "@callPermBluetoothReason": {
+    "description": "Product key mobile.call.perm_bluetooth_reason"
+  },
+  "callPermMicReason": "NeoPBX needs the microphone so the other person can hear you.",
+  "@callPermMicReason": {
+    "description": "Product key mobile.call.perm_mic_reason"
+  },
+  "callPermNotificationsReason": "NeoPBX needs notifications so you see incoming calls when the screen is locked.",
+  "@callPermNotificationsReason": {
+    "description": "Product key mobile.call.perm_notifications_reason"
+  },
+  "callQualityFair": "Fair connection",
+  "@callQualityFair": {
+    "description": "Product key softphone.quality.fair"
+  },
+  "callQualityLine": "{level}: {reason}",
+  "@callQualityLine": {
+    "description": "Product key softphone.quality.line",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "callQualityPoor": "Poor connection",
+  "@callQualityPoor": {
+    "description": "Product key softphone.quality.poor"
+  },
+  "callQualityReasonJitter": "uneven delay (jitter)",
+  "@callQualityReasonJitter": {
+    "description": "Product key softphone.quality_reason.jitter"
+  },
+  "callQualityReasonLatency": "long delay",
+  "@callQualityReasonLatency": {
+    "description": "Product key softphone.quality_reason.latency"
+  },
+  "callQualityReasonNoAudio": "no audio arrives",
+  "@callQualityReasonNoAudio": {
+    "description": "Product key softphone.quality_reason.no_audio"
+  },
+  "callQualityReasonPacketLoss": "high packet loss",
+  "@callQualityReasonPacketLoss": {
+    "description": "Product key softphone.quality_reason.packet_loss"
   },
   "callReconnecting": "Reconnecting, {seconds} s",
   "@callReconnecting": {
@@ -257,6 +498,14 @@
   "@callResume": {
     "description": "Product key mobile.call.resume"
   },
+  "callRouteCar": "Car audio",
+  "@callRouteCar": {
+    "description": "Product key mobile.call.route_car"
+  },
+  "callRouteWired": "Wired headset",
+  "@callRouteWired": {
+    "description": "Product key mobile.call.route_wired"
+  },
   "callSecondCall": "Second call",
   "@callSecondCall": {
     "description": "Product key mobile.call.second_call"
@@ -269,6 +518,22 @@
   "@callSendVoicemail": {
     "description": "Product key mobile.call.send_voicemail"
   },
+  "callStateConnecting": "Connecting",
+  "@callStateConnecting": {
+    "description": "Product key softphone.call.connecting"
+  },
+  "callStateDialing": "Calling",
+  "@callStateDialing": {
+    "description": "Product key softphone.call.dialing"
+  },
+  "callStateRemoteHeld": "Held by the other side",
+  "@callStateRemoteHeld": {
+    "description": "Product key softphone.call.remote_held"
+  },
+  "callStateRingingOut": "Ringing",
+  "@callStateRingingOut": {
+    "description": "Product key softphone.call.ringing_out"
+  },
   "callSwap": "Swap",
   "@callSwap": {
     "description": "Product key mobile.call.swap"
@@ -280,6 +545,30 @@
   "callTransfer": "Transfer",
   "@callTransfer": {
     "description": "Product key mobile.call.transfer"
+  },
+  "callTransferDone": "{name} is now with {target}",
+  "@callTransferDone": {
+    "description": "Product key caller.transfer.done",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "callTransferSent": "Sending {name} to {target}",
+  "@callTransferSent": {
+    "description": "Product key caller.transfer.sent",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
   },
   "callTransferTitle": "Transfer {name}",
   "@callTransferTitle": {

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import 'call_quality.dart';
 import 'call_sheets.dart';
 import 'call_state.dart';
 
@@ -177,6 +178,7 @@ class ActiveCallScreen extends StatelessWidget {
       meta = state.outgoing ? l10n.callYouCalled(number) : l10n.callCalledYou(number);
     }
 
+    final outgoingPhase = state.phase == CallPhase.outgoing;
     final Widget timeLine;
     if (reconnecting) {
       timeLine = Text(
@@ -185,6 +187,11 @@ class ActiveCallScreen extends StatelessWidget {
       );
     } else if (held) {
       timeLine = Text(l10n.callOnHold(formatClock(state.heldFor)), style: NeoText.timer.copyWith(color: c.ink));
+    } else if (outgoingPhase) {
+      timeLine = Text(
+        state.ringingOut ? l10n.callStateRingingOut : l10n.callStateDialing,
+        style: NeoText.timer.copyWith(color: c.ink2),
+      );
     } else {
       timeLine = Row(
         mainAxisSize: MainAxisSize.min,
@@ -198,6 +205,8 @@ class ActiveCallScreen extends StatelessWidget {
         ],
       );
     }
+
+    final weakText = _weakQualityText(l10n, state);
 
     return _CallFrame(
       label: l10n.callWith(party.name),
@@ -232,12 +241,28 @@ class ActiveCallScreen extends StatelessWidget {
               ],
               const SizedBox(height: NeoSpace.s3),
               Semantics(liveRegion: reconnecting, child: timeLine),
-              if (state.quality == CallQuality.weak && !reconnecting && !held) ...[
+              if (state.remoteHeld && !reconnecting && !held && !outgoingPhase) ...[
                 const SizedBox(height: NeoSpace.s1),
                 Text(
-                  l10n.callWeakNote,
+                  l10n.callStateRemoteHeld,
+                  textAlign: TextAlign.center,
+                  style: NeoText.body.copyWith(color: c.ink2),
+                ),
+              ],
+              if (state.quality == CallQuality.weak && !reconnecting && !held && !outgoingPhase) ...[
+                const SizedBox(height: NeoSpace.s1),
+                Text(
+                  weakText,
                   textAlign: TextAlign.center,
                   style: NeoText.body.copyWith(color: c.amber),
+                ),
+              ],
+              if (state.notice != null && state.notice!.isNotEmpty) ...[
+                const SizedBox(height: NeoSpace.s2),
+                Text(
+                  state.notice!,
+                  textAlign: TextAlign.center,
+                  style: NeoText.body.copyWith(color: c.ink2),
                 ),
               ],
             ],
@@ -276,7 +301,7 @@ class ActiveCallScreen extends StatelessWidget {
             builder: (anchor) => LineRow(
               icon: NeoIcons.move,
               label: l10n.callMove,
-              onPressed: reconnecting || state.devices.isEmpty
+              onPressed: reconnecting || !state.moveAllowed || state.devices.isEmpty
                   ? null
                   : () => showMoveSheet(context, state: state, actions: actions, anchor: anchor),
             ),
@@ -322,7 +347,7 @@ class _Controls extends StatelessWidget {
         builder: (anchor) => CallControl(
           icon: NeoIcons.audio,
           label: l10n.audio,
-          onPressed: state.audioRoutes.isEmpty
+          onPressed: state.audioRouteItems.isEmpty && state.audioRoutes.isEmpty
               ? null
               : on(() => showAudioSheet(context, state: state, actions: actions, anchor: anchor)),
         ),
@@ -331,7 +356,9 @@ class _Controls extends StatelessWidget {
         builder: (anchor) => CallControl(
           icon: NeoIcons.transfer,
           label: l10n.callTransfer,
-          onPressed: on(() => showTransferSheet(context, name: state.party.name, actions: actions, anchor: anchor)),
+          onPressed: state.transferAllowed
+              ? on(() => showTransferSheet(context, name: state.party.name, actions: actions, anchor: anchor))
+              : null,
         ),
       ),
       Builder(
@@ -528,7 +555,7 @@ class _PairBar extends StatelessWidget {
         runSpacing: NeoSpace.s2,
         children: [
           pair(l10n.callSwap, NeoIcons.swap, actions.swap),
-          pair(l10n.callJoin, NeoIcons.join, actions.join),
+          if (state.joinAllowed) pair(l10n.callJoin, NeoIcons.join, actions.join),
           if (state.consulting) pair(l10n.callTransfer, NeoIcons.transfer, actions.completeTransfer),
         ],
       ),
@@ -571,6 +598,22 @@ class _Moved extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Formats the call quality level and reason in words when a real quality
+/// stretch is available, falling back to [AppLocalizations.callWeakNote] for
+/// static samples.
+String _weakQualityText(AppLocalizations l10n, CallViewState state) {
+  final reason = state.qualityReason;
+  if (reason == null) return l10n.callWeakNote;
+  final levelText = state.qualityLevel == QualityLevel.fair ? l10n.callQualityFair : l10n.callQualityPoor;
+  final reasonText = switch (reason) {
+    QualityReason.packetLoss => l10n.callQualityReasonPacketLoss,
+    QualityReason.latency => l10n.callQualityReasonLatency,
+    QualityReason.jitter => l10n.callQualityReasonJitter,
+    QualityReason.noAudio => l10n.callQualityReasonNoAudio,
+  };
+  return l10n.callQualityLine(levelText, reasonText);
 }
 
 /// "Allow the microphone": shown when a call is placed or taken while the

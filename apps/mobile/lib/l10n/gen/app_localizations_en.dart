@@ -83,6 +83,89 @@ class AppLocalizationsEn extends AppLocalizations {
   String get callControls => 'Call controls';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return 'In a call on your $device';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'The call could not be taken. It stays on $device.';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'Take it here';
+
+  @override
+  String get callElsewhereTaking => 'Taking the call…';
+
+  @override
+  String get callEmergencyOpen => 'Open phone dialer';
+
+  @override
+  String get callEmergencyText => 'Emergency numbers go through your phone\'s own dialer, never through NeoPBX.';
+
+  @override
+  String get callEmergencyTitle => 'Emergency call';
+
+  @override
+  String get callEndAnsweredElsewhere => 'Answered on another device.';
+
+  @override
+  String get callEndBusy => 'The line was busy.';
+
+  @override
+  String get callEndDeclined => 'The call was declined.';
+
+  @override
+  String get callEndFailed => 'The call failed.';
+
+  @override
+  String get callEndLocal => 'You ended the call.';
+
+  @override
+  String get callEndMicrophone => 'The call needs a microphone.';
+
+  @override
+  String get callEndMoved => 'Moved to another device';
+
+  @override
+  String get callEndNetwork => 'The connection was lost.';
+
+  @override
+  String get callEndNoAnswer => 'Nobody answered.';
+
+  @override
+  String get callEndNotFound => 'This number does not exist.';
+
+  @override
+  String get callEndRemote => 'The other side hung up.';
+
+  @override
+  String get callEndTransferred => 'The call was transferred.';
+
+  @override
+  String get callEndUnavailable => 'Nobody could be reached.';
+
+  @override
+  String get callErrorDeviceDisabled => 'Your web caller is switched off. Ask an administrator to switch it on.';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'You already use as many devices as you may. Remove one under Your devices in the settings.';
+
+  @override
+  String get callErrorNetwork => 'The server cannot be reached.';
+
+  @override
+  String get callErrorNoExtension => 'Your account has no extension yet. Ask an administrator for one.';
+
+  @override
+  String get callErrorRegistrationRefused => 'The phone system refused the sign-in.';
+
+  @override
+  String get callErrorSignedOut => 'You were signed out. Sign in again to take calls.';
+
+  @override
   String get callFindColleague => 'Find a colleague';
 
   @override
@@ -135,6 +218,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get callMoveCall => 'Move call';
 
   @override
+  String callMoveDone(String device) {
+    return 'The call moved to $device.';
+  }
+
+  @override
+  String get callMoveFailed => 'The call could not move. It stays here.';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device is busy. The call stays here.';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device declined. The call stays here.';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device did not answer. The call stays here.';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return 'Nobody pressed 1 on $device. The call stays here.';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '$device cannot be reached. The call stays here.';
+  }
+
+  @override
+  String get callMoveMobile => 'My mobile';
+
+  @override
+  String get callMoveNone => 'None of your other devices is connected.';
+
+  @override
+  String callMoveRinging(String device) {
+    return 'Ringing on $device…';
+  }
+
+  @override
   String get callNoise => 'Noise suppression';
 
   @override
@@ -151,6 +278,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return 'On $line from $number';
   }
+
+  @override
+  String get callPermAllow => 'Allow';
+
+  @override
+  String get callPermBluetoothReason => 'NeoPBX needs Bluetooth access to route calls to your headset.';
+
+  @override
+  String get callPermMicReason => 'NeoPBX needs the microphone so the other person can hear you.';
+
+  @override
+  String get callPermNotificationsReason =>
+      'NeoPBX needs notifications so you see incoming calls when the screen is locked.';
+
+  @override
+  String get callQualityFair => 'Fair connection';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'Poor connection';
+
+  @override
+  String get callQualityReasonJitter => 'uneven delay (jitter)';
+
+  @override
+  String get callQualityReasonLatency => 'long delay';
+
+  @override
+  String get callQualityReasonNoAudio => 'no audio arrives';
+
+  @override
+  String get callQualityReasonPacketLoss => 'high packet loss';
 
   @override
   String callReconnecting(String seconds) {
@@ -184,6 +347,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get callResume => 'Resume';
 
   @override
+  String get callRouteCar => 'Car audio';
+
+  @override
+  String get callRouteWired => 'Wired headset';
+
+  @override
   String get callSecondCall => 'Second call';
 
   @override
@@ -193,6 +362,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get callSendVoicemail => 'Send to voicemail';
 
   @override
+  String get callStateConnecting => 'Connecting';
+
+  @override
+  String get callStateDialing => 'Calling';
+
+  @override
+  String get callStateRemoteHeld => 'Held by the other side';
+
+  @override
+  String get callStateRingingOut => 'Ringing';
+
+  @override
   String get callSwap => 'Swap';
 
   @override
@@ -200,6 +381,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get callTransfer => 'Transfer';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name is now with $target';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return 'Sending $name to $target';
+  }
 
   @override
   String callTransferTitle(String name) {

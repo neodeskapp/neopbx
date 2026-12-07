@@ -39,14 +39,19 @@ func run() error {
 	password := os.Getenv("NEOPBX_PASSWORD")
 	sipAddr := os.Getenv("NEOPBX_SIP_ADDR")
 	appBin := os.Getenv("CALL_ENGINE_APP_BIN")
-	if serverURL == "" || password == "" || appBin == "" {
-		return errors.New("NEOPBX_URL, NEOPBX_PASSWORD and CALL_ENGINE_APP_BIN are required")
+	driverCmd := os.Getenv("CALL_ENGINE_DRIVER_CMD")
+	controlListen := os.Getenv("CALL_ENGINE_CONTROL_LISTEN")
+	if serverURL == "" || password == "" || (appBin == "" && driverCmd == "") {
+		return errors.New("NEOPBX_URL, NEOPBX_PASSWORD and either CALL_ENGINE_APP_BIN or CALL_ENGINE_DRIVER_CMD are required")
 	}
 	if sipAddr == "" {
 		sipAddr = "127.0.0.1:5060"
 	}
+	if controlListen == "" {
+		controlListen = "127.0.0.1:0"
+	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 	defer cancel()
 
 	api, err := newAdminClient(serverURL)
@@ -55,6 +60,11 @@ func run() error {
 	}
 	if err := api.signInAndStepUp("e2e_owner", password); err != nil {
 		return fmt.Errorf("admin sign-in: %w", err)
+	}
+	if driverCmd != "" {
+		if err := api.configureEmulatorICECandidates(); err != nil {
+			return fmt.Errorf("configure emulator ICE candidates: %w", err)
+		}
 	}
 
 	devB, err := api.revealDeskPhone("201")
@@ -109,6 +119,21 @@ func run() error {
 	}
 	fmt.Printf("asterisk_test: phone B (201/%s) and phone C (203/%s) online\n", devB.Username, devC.Username)
 
+	// Keep desk phone SIP registrations alive across long emulator runs.
+	go func() {
+		ticker := time.NewTicker(90 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				_ = phoneB.Register(ctx)
+				_ = phoneC.Register(ctx)
+			}
+		}
+	}()
+
 	// Start PulseAudio 2700 Hz virtual mic stream and speaker analyser.
 	audioCtx, stopAudio := context.WithCancel(ctx)
 	defer stopAudio()
@@ -118,37 +143,58 @@ func run() error {
 		return fmt.Errorf("pulseaudio streams: %w", err)
 	}
 
+	proxy, err := startSipProxy(serverURL)
+	if err != nil {
+		return fmt.Errorf("sip proxy: %w", err)
+	}
+	defer proxy.Close()
+
 	ctl := &controlServer{
+		runCtx:  ctx,
 		api:     api,
+		proxy:   proxy,
 		phoneB:  phoneB,
 		phoneC:  phoneC,
 		speaker: speaker,
 	}
-	ctlURL, closeCtl, err := ctl.start()
+	ctlURL, ctlPort, closeCtl, err := ctl.start(controlListen)
 	if err != nil {
 		return fmt.Errorf("control server: %w", err)
 	}
 	defer closeCtl()
 
-	fmt.Printf("asterisk_test: launching %s against %s (control %s)\n", appBin, serverURL, ctlURL)
-	cmd := exec.CommandContext(ctx, "xvfb-run", "-a", appBin)
-	cmd.Env = append(os.Environ(),
-		"CALL_ENGINE_SCENARIO=ci",
-		"CALL_ENGINE_SERVER_URL="+serverURL,
-		"CALL_ENGINE_CONTROL_URL="+ctlURL,
-		"CALL_ENGINE_USERNAME=e2e_owner",
-		"CALL_ENGINE_PASSWORD="+password,
-		"CALL_ENGINE_TARGET=201",
-		"CALL_ENGINE_TRANSFER_TARGET=203",
-		"CALL_ENGINE_DISABLE_AUDIO_PROCESSING=1",
-	)
+	var cmd *exec.Cmd
+	if driverCmd != "" {
+		fmt.Printf("asterisk_test: running external driver (control %s, port %d)\n", ctlURL, ctlPort)
+		cmd = exec.CommandContext(ctx, "bash", "-c", driverCmd)
+		cmd.Env = append(os.Environ(),
+			fmt.Sprintf("NEOPBX_CONTROL_PORT=%d", ctlPort),
+			fmt.Sprintf("NEOPBX_CONTROL_URL=http://10.0.2.2:%d", ctlPort),
+			"NEOPBX_HOST_CONTROL_URL="+ctlURL,
+		)
+	} else {
+		fmt.Printf("asterisk_test: launching %s via proxy %s -> %s (control %s)\n", appBin, proxy.URL(), serverURL, ctlURL)
+		cmd = exec.CommandContext(ctx, "xvfb-run", "-a", appBin)
+		cmd.Env = append(os.Environ(),
+			"CALL_ENGINE_SCENARIO=ci",
+			"CALL_ENGINE_SERVER_URL="+proxy.URL(),
+			"CALL_ENGINE_CONTROL_URL="+ctlURL,
+			"CALL_ENGINE_USERNAME=e2e_owner",
+			"CALL_ENGINE_PASSWORD="+password,
+			"CALL_ENGINE_TARGET=201",
+			"CALL_ENGINE_TRANSFER_TARGET=203",
+			"CALL_ENGINE_SELF_EXTENSION=200",
+			"CALL_ENGINE_CLIENT_KIND=mobile",
+			"CALL_ENGINE_DISABLE_AUDIO_PROCESSING=1",
+		)
+	}
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
 	if err := cmd.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "\n--- phone B SIP log ---\n%s\n", phoneB.Log())
 		fmt.Fprintf(os.Stderr, "\n--- phone C SIP log ---\n%s\n", phoneC.Log())
-		return fmt.Errorf("example app exited with error: %w", err)
+		return fmt.Errorf("driver exited with error: %w", err)
 	}
 	return nil
 }
@@ -202,32 +248,40 @@ func startPulseAudioStreams(ctx context.Context, speaker *speakerAnalyser) error
 }
 
 type controlServer struct {
+	runCtx  context.Context
 	api     *adminClient
+	proxy   *sipProxy
 	phoneB  *phonefarm.Phone
 	phoneC  *phonefarm.Phone
 	speaker *speakerAnalyser
 
-	mu          sync.Mutex
-	activeCallB *phonefarm.Call
+	mu              sync.Mutex
+	activeCallB     *phonefarm.Call
+	pendingDialDone <-chan error
 }
 
-func (c *controlServer) start() (string, func(), error) {
+func (c *controlServer) start(listenAddr string) (string, int, func(), error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /verify/registered", c.verifyRegistered)
 	mux.HandleFunc("POST /step/answer-b", c.answerB)
+	mux.HandleFunc("POST /step/call-from-b", c.callFromB)
+	mux.HandleFunc("POST /step/wait-b-answered", c.waitBAnswered)
+	mux.HandleFunc("POST /step/drop-sip-socket", c.dropSipSocket)
+	mux.HandleFunc("POST /step/hangup-b", c.hangupB)
 	mux.HandleFunc("POST /step/verify-two-way", c.verifyTwoWay)
 	mux.HandleFunc("POST /step/verify-held", c.verifyHeld)
 	mux.HandleFunc("POST /step/verify-dtmf", c.verifyDTMF)
 	mux.HandleFunc("POST /step/verify-transfer", c.verifyTransfer)
 	mux.HandleFunc("POST /step/verify-b-ended", c.verifyBEnded)
 
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ln, err := net.Listen("tcp", listenAddr)
 	if err != nil {
-		return "", nil, err
+		return "", 0, nil, err
 	}
+	port := ln.Addr().(*net.TCPAddr).Port
 	hs := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = hs.Serve(ln) }()
-	return "http://" + ln.Addr().String(), func() { _ = hs.Close() }, nil
+	return fmt.Sprintf("http://127.0.0.1:%d", port), port, func() { _ = hs.Close() }, nil
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -274,6 +328,95 @@ func (c *controlServer) getCallB() *phonefarm.Call {
 	return c.activeCallB
 }
 
+func (c *controlServer) callFromB(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Target string `json:"target"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&in)
+	if in.Target == "" {
+		in.Target = "200"
+	}
+
+	done := make(chan error, 1)
+	c.mu.Lock()
+	c.activeCallB = nil
+	c.pendingDialDone = done
+	c.mu.Unlock()
+
+	go func() {
+		dialCtx, cancel := context.WithTimeout(c.runCtx, stepTimeout)
+		defer cancel()
+		call, err := c.phoneB.Dial(dialCtx, in.Target)
+		if err == nil {
+			c.mu.Lock()
+			c.activeCallB = call
+			c.mu.Unlock()
+		}
+		done <- err
+		close(done)
+	}()
+
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (c *controlServer) waitBAnswered(w http.ResponseWriter, r *http.Request) {
+	c.mu.Lock()
+	done := c.pendingDialDone
+	c.mu.Unlock()
+	if done == nil {
+		if c.getCallB() != nil {
+			writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+			return
+		}
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "no outgoing call from phone B in flight"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
+	defer cancel()
+	select {
+	case err := <-done:
+		c.mu.Lock()
+		if c.pendingDialDone == done {
+			c.pendingDialDone = nil
+		}
+		c.mu.Unlock()
+		if err != nil {
+			writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B dial failed: %v", err)})
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	case <-ctx.Done():
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B dial wait timed out: %v", ctx.Err())})
+	}
+}
+
+func (c *controlServer) dropSipSocket(w http.ResponseWriter, r *http.Request) {
+	dropped := c.proxy.DropSipSockets()
+	if dropped == 0 {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "no active /ws/sip socket to drop"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"dropped": dropped})
+}
+
+func (c *controlServer) hangupB(w http.ResponseWriter, r *http.Request) {
+	callB := c.getCallB()
+	if callB == nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "no active phone B call"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
+	defer cancel()
+	if err := callB.Hangup(ctx); err != nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B hangup: %v", err)})
+		return
+	}
+	c.mu.Lock()
+	c.activeCallB = nil
+	c.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
 func (c *controlServer) verifyTwoWay(w http.ResponseWriter, r *http.Request) {
 	callB := c.getCallB()
 	if callB == nil {
@@ -306,7 +449,9 @@ func (c *controlServer) verifyTwoWay(w http.ResponseWriter, r *http.Request) {
 		errs = append(errs, err.Error())
 	}
 	if len(errs) > 0 {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": strings.Join(errs, "; ")})
+		msg := strings.Join(errs, "; ")
+		fmt.Fprintf(os.Stderr, "asterisk_test: verify-two-way failed: %s\n", msg)
+		writeJSON(w, http.StatusConflict, map[string]string{"error": msg})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
@@ -346,6 +491,13 @@ func (c *controlServer) verifyDTMF(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	if err := callB.WaitDTMF(ctx, in.Keys); err != nil {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B DTMF %q: %v", in.Keys, err)})
+		return
+	}
+	// WaitDTMF returns on the first RFC 4733 packet of the final digit; wait
+	// for normal engine audio to resume so the DTMF end packet has cleared
+	// Asterisk's RTP bridge before a subsequent transfer or hangup runs.
+	if err := callB.HearsOnly(ctx, engineToneHz); err != nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B audio after DTMF %q: %v", in.Keys, err)})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
@@ -464,6 +616,48 @@ func (a *adminClient) signInAndStepUp(username, password string) error {
 	}, nil)
 }
 
+func (a *adminClient) configureEmulatorICECandidates() error {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	var candidates []map[string]any
+	addCandidate := func(local string) {
+		if seen[local] || len(candidates) >= 16 {
+			return
+		}
+		seen[local] = true
+		candidates = append(candidates, map[string]any{
+			"local":      local,
+			"public":     "10.0.2.2",
+			"keep_local": false,
+		})
+	}
+	for _, addr := range addrs {
+		ipNet, ok := addr.(*net.IPNet)
+		if !ok || ipNet.IP == nil {
+			continue
+		}
+		ip4 := ipNet.IP.To4()
+		if ip4 == nil || ip4.IsLoopback() || ip4.IsUnspecified() {
+			continue
+		}
+		addCandidate(ip4.String())
+	}
+	if len(candidates) == 0 {
+		addCandidate("127.0.0.1")
+	}
+	if err := a.doJSON(http.MethodPatch, "/api/media/settings", map[string]any{
+		"ice_host_candidates": candidates,
+	}, nil); err != nil {
+		return err
+	}
+	fmt.Printf("asterisk_test: configured %d ICE host candidate mapping(s) -> 10.0.2.2\n", len(candidates))
+	time.Sleep(500 * time.Millisecond)
+	return nil
+}
+
 func (a *adminClient) revealDeskPhone(extNumber string) (revealedDevice, error) {
 	var exts struct {
 		Data struct {
@@ -577,11 +771,15 @@ func (a *adminClient) getJSON(path string, out any) error {
 }
 
 func (a *adminClient) postJSON(path string, payload any, out any) error {
+	return a.doJSON(http.MethodPost, path, payload, out)
+}
+
+func (a *adminClient) doJSON(method, path string, payload any, out any) error {
 	raw, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequest(http.MethodPost, a.base+path, bytes.NewReader(raw))
+	req, err := http.NewRequest(method, a.base+path, bytes.NewReader(raw))
 	if err != nil {
 		return err
 	}
@@ -596,7 +794,7 @@ func (a *adminClient) postJSON(path string, payload any, out any) error {
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("POST %s -> %d: %s", path, resp.StatusCode, string(body))
+		return fmt.Errorf("%s %s -> %d: %s", method, path, resp.StatusCode, string(body))
 	}
 	if out != nil {
 		return json.Unmarshal(body, out)

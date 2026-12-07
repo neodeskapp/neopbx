@@ -84,6 +84,89 @@ class AppLocalizationsSv extends AppLocalizations {
   String get callControls => 'Samtalsknappar';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return 'I ett samtal på din $device';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'Samtalet kunde inte tas över. Det stannar på $device.';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'Ta det här';
+
+  @override
+  String get callElsewhereTaking => 'Tar över samtalet…';
+
+  @override
+  String get callEmergencyOpen => 'Öppna telefonappen';
+
+  @override
+  String get callEmergencyText => 'Nödnummer rings alltid via telefonens egen uppringare, aldrig via NeoPBX.';
+
+  @override
+  String get callEmergencyTitle => 'Nödsamtal';
+
+  @override
+  String get callEndAnsweredElsewhere => 'Besvarat på en annan enhet.';
+
+  @override
+  String get callEndBusy => 'Linjen var upptagen.';
+
+  @override
+  String get callEndDeclined => 'Samtalet avvisades.';
+
+  @override
+  String get callEndFailed => 'Samtalet misslyckades.';
+
+  @override
+  String get callEndLocal => 'Du avslutade samtalet.';
+
+  @override
+  String get callEndMicrophone => 'Samtalet behöver en mikrofon.';
+
+  @override
+  String get callEndMoved => 'Flyttat till en annan enhet';
+
+  @override
+  String get callEndNetwork => 'Anslutningen bröts.';
+
+  @override
+  String get callEndNoAnswer => 'Ingen svarade.';
+
+  @override
+  String get callEndNotFound => 'Det här numret finns inte.';
+
+  @override
+  String get callEndRemote => 'Andra parten lade på.';
+
+  @override
+  String get callEndTransferred => 'Samtalet kopplades vidare.';
+
+  @override
+  String get callEndUnavailable => 'Ingen kunde nås.';
+
+  @override
+  String get callErrorDeviceDisabled => 'Din webbtelefon är avstängd. Be en administratör att slå på den.';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'Du använder redan så många enheter som du får. Ta bort en under Dina enheter i inställningarna.';
+
+  @override
+  String get callErrorNetwork => 'Servern kan inte nås.';
+
+  @override
+  String get callErrorNoExtension => 'Ditt konto har inget anknytningsnummer än. Be en administratör om ett.';
+
+  @override
+  String get callErrorRegistrationRefused => 'Telefonväxeln nekade inloggningen.';
+
+  @override
+  String get callErrorSignedOut => 'Du har loggats ut. Logga in igen för att ta emot samtal.';
+
+  @override
   String get callFindColleague => 'Hitta en kollega';
 
   @override
@@ -136,6 +219,50 @@ class AppLocalizationsSv extends AppLocalizations {
   String get callMoveCall => 'Flytta samtalet';
 
   @override
+  String callMoveDone(String device) {
+    return 'Samtalet flyttade till $device.';
+  }
+
+  @override
+  String get callMoveFailed => 'Samtalet kunde inte flytta. Det stannar här.';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device är upptagen. Samtalet stannar här.';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device avvisade. Samtalet stannar här.';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device svarade inte. Samtalet stannar här.';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return 'Ingen tryckte 1 på $device. Samtalet stannar här.';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '$device går inte att nå. Samtalet stannar här.';
+  }
+
+  @override
+  String get callMoveMobile => 'Min mobil';
+
+  @override
+  String get callMoveNone => 'Ingen av dina andra enheter är ansluten.';
+
+  @override
+  String callMoveRinging(String device) {
+    return 'Ringer på $device…';
+  }
+
+  @override
   String get callNoise => 'Brusreducering';
 
   @override
@@ -152,6 +279,42 @@ class AppLocalizationsSv extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return 'På $line från $number';
   }
+
+  @override
+  String get callPermAllow => 'Tillåt';
+
+  @override
+  String get callPermBluetoothReason => 'NeoPBX behöver Bluetooth-åtkomst för att skicka samtal till ditt headset.';
+
+  @override
+  String get callPermMicReason => 'NeoPBX behöver mikrofonen så att den andra personen hör dig.';
+
+  @override
+  String get callPermNotificationsReason =>
+      'NeoPBX behöver aviseringar för att visa inkommande samtal när skärmen är låst.';
+
+  @override
+  String get callQualityFair => 'Godtagbar anslutning';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'Dålig anslutning';
+
+  @override
+  String get callQualityReasonJitter => 'ojämn fördröjning (jitter)';
+
+  @override
+  String get callQualityReasonLatency => 'lång fördröjning';
+
+  @override
+  String get callQualityReasonNoAudio => 'inget ljud kommer fram';
+
+  @override
+  String get callQualityReasonPacketLoss => 'hög paketförlust';
 
   @override
   String callReconnecting(String seconds) {
@@ -185,6 +348,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String get callResume => 'Återuppta';
 
   @override
+  String get callRouteCar => 'Billjud';
+
+  @override
+  String get callRouteWired => 'Trådbundet headset';
+
+  @override
   String get callSecondCall => 'Andra samtalet';
 
   @override
@@ -194,6 +363,18 @@ class AppLocalizationsSv extends AppLocalizations {
   String get callSendVoicemail => 'Skicka till röstbrevlådan';
 
   @override
+  String get callStateConnecting => 'Ansluter';
+
+  @override
+  String get callStateDialing => 'Ringer upp';
+
+  @override
+  String get callStateRemoteHeld => 'Parkerat av andra parten';
+
+  @override
+  String get callStateRingingOut => 'Ringer';
+
+  @override
   String get callSwap => 'Växla';
 
   @override
@@ -201,6 +382,16 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get callTransfer => 'Koppla vidare';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name är nu hos $target';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return 'Kopplar $name till $target';
+  }
 
   @override
   String callTransferTitle(String name) {

@@ -83,6 +83,90 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callControls => 'Điều khiển cuộc gọi';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return 'Đang gọi trên $device của bạn';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'Không nhận được cuộc gọi. Cuộc gọi vẫn ở $device.';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'Nhận ở đây';
+
+  @override
+  String get callElsewhereTaking => 'Đang nhận cuộc gọi…';
+
+  @override
+  String get callEmergencyOpen => 'Mở trình gọi điện';
+
+  @override
+  String get callEmergencyText =>
+      'Số khẩn cấp luôn được gọi bằng ứng dụng điện thoại của thiết bị, không bao giờ qua NeoPBX.';
+
+  @override
+  String get callEmergencyTitle => 'Cuộc gọi khẩn cấp';
+
+  @override
+  String get callEndAnsweredElsewhere => 'Đã nghe trên thiết bị khác.';
+
+  @override
+  String get callEndBusy => 'Đường dây bận.';
+
+  @override
+  String get callEndDeclined => 'Cuộc gọi bị từ chối.';
+
+  @override
+  String get callEndFailed => 'Cuộc gọi thất bại.';
+
+  @override
+  String get callEndLocal => 'Bạn đã kết thúc cuộc gọi.';
+
+  @override
+  String get callEndMicrophone => 'Cuộc gọi cần micrô.';
+
+  @override
+  String get callEndMoved => 'Đã chuyển sang thiết bị khác';
+
+  @override
+  String get callEndNetwork => 'Mất kết nối.';
+
+  @override
+  String get callEndNoAnswer => 'Không ai trả lời.';
+
+  @override
+  String get callEndNotFound => 'Số này không tồn tại.';
+
+  @override
+  String get callEndRemote => 'Bên kia đã gác máy.';
+
+  @override
+  String get callEndTransferred => 'Cuộc gọi đã được chuyển.';
+
+  @override
+  String get callEndUnavailable => 'Không liên lạc được với ai.';
+
+  @override
+  String get callErrorDeviceDisabled => 'Điện thoại web của bạn đang tắt. Hãy nhờ quản trị viên bật lên.';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'Bạn đã dùng số thiết bị tối đa được phép. Hãy gỡ một thiết bị trong Thiết bị của bạn ở phần cài đặt.';
+
+  @override
+  String get callErrorNetwork => 'Không thể kết nối tới máy chủ.';
+
+  @override
+  String get callErrorNoExtension => 'Tài khoản của bạn chưa có số máy lẻ. Hãy xin quản trị viên một số.';
+
+  @override
+  String get callErrorRegistrationRefused => 'Tổng đài đã từ chối đăng nhập.';
+
+  @override
+  String get callErrorSignedOut => 'Bạn đã bị đăng xuất. Hãy đăng nhập lại để nhận cuộc gọi.';
+
+  @override
   String get callFindColleague => 'Tìm đồng nghiệp';
 
   @override
@@ -135,6 +219,50 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callMoveCall => 'Chuyển cuộc gọi';
 
   @override
+  String callMoveDone(String device) {
+    return 'Cuộc gọi đã chuyển sang $device.';
+  }
+
+  @override
+  String get callMoveFailed => 'Không chuyển được cuộc gọi. Cuộc gọi vẫn ở đây.';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device đang bận. Cuộc gọi vẫn ở đây.';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device đã từ chối. Cuộc gọi vẫn ở đây.';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device không trả lời. Cuộc gọi vẫn ở đây.';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return 'Không ai bấm 1 trên $device. Cuộc gọi vẫn ở đây.';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return 'Không liên lạc được $device. Cuộc gọi vẫn ở đây.';
+  }
+
+  @override
+  String get callMoveMobile => 'Di động của tôi';
+
+  @override
+  String get callMoveNone => 'Không có thiết bị nào khác của bạn đang kết nối.';
+
+  @override
+  String callMoveRinging(String device) {
+    return 'Đang đổ chuông trên $device…';
+  }
+
+  @override
   String get callNoise => 'Khử tiếng ồn';
 
   @override
@@ -151,6 +279,41 @@ class AppLocalizationsVi extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return 'Trên $line từ $number';
   }
+
+  @override
+  String get callPermAllow => 'Cho phép';
+
+  @override
+  String get callPermBluetoothReason => 'NeoPBX cần quyền Bluetooth để chuyển âm thanh cuộc gọi sang tai nghe.';
+
+  @override
+  String get callPermMicReason => 'NeoPBX cần micrô để người bên kia có thể nghe thấy bạn.';
+
+  @override
+  String get callPermNotificationsReason => 'NeoPBX cần thông báo để hiển thị cuộc gọi đến khi màn hình đang khóa.';
+
+  @override
+  String get callQualityFair => 'Kết nối tạm được';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'Kết nối kém';
+
+  @override
+  String get callQualityReasonJitter => 'độ trễ không đều (jitter)';
+
+  @override
+  String get callQualityReasonLatency => 'độ trễ lớn';
+
+  @override
+  String get callQualityReasonNoAudio => 'không có âm thanh tới';
+
+  @override
+  String get callQualityReasonPacketLoss => 'mất gói nhiều';
 
   @override
   String callReconnecting(String seconds) {
@@ -184,6 +347,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callResume => 'Tiếp tục';
 
   @override
+  String get callRouteCar => 'Âm thanh ô tô';
+
+  @override
+  String get callRouteWired => 'Tai nghe có dây';
+
+  @override
   String get callSecondCall => 'Cuộc gọi thứ hai';
 
   @override
@@ -193,6 +362,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callSendVoicemail => 'Chuyển vào hộp thư thoại';
 
   @override
+  String get callStateConnecting => 'Đang kết nối';
+
+  @override
+  String get callStateDialing => 'Đang gọi';
+
+  @override
+  String get callStateRemoteHeld => 'Bên kia đang giữ máy';
+
+  @override
+  String get callStateRingingOut => 'Đang đổ chuông';
+
+  @override
   String get callSwap => 'Hoán đổi';
 
   @override
@@ -200,6 +381,16 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get callTransfer => 'Chuyển tiếp';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name đang nói chuyện với $target';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return 'Đang chuyển $name tới $target';
+  }
 
   @override
   String callTransferTitle(String name) {

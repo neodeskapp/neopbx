@@ -550,6 +550,13 @@ func (e *Engine) dispatch(leg *Leg, ev asterisk.Event) {
 		}
 		return
 	}
+	if pa := c.pendingAnswers[leg]; pa != nil {
+		c.pendingAnswerEvent(pa, ev)
+		if !c.ended && c.dirty {
+			c.save()
+		}
+		return
+	}
 	if c.app != nil {
 		c.app.Event(c, leg, ev)
 	}

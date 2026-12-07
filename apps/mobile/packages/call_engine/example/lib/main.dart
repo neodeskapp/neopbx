@@ -82,6 +82,8 @@ Future<void> _runCiScenario(void Function(String msg) log) async {
   final password = env['CALL_ENGINE_PASSWORD']!;
   final target = env['CALL_ENGINE_TARGET'] ?? '201';
   final transferTarget = env['CALL_ENGINE_TRANSFER_TARGET'] ?? '203';
+  final selfExtension = env['CALL_ENGINE_SELF_EXTENSION'] ?? '200';
+  final clientKind = env['CALL_ENGINE_CLIENT_KIND'] ?? '';
   final disableProcessing =
       env['CALL_ENGINE_DISABLE_AUDIO_PROCESSING'] == '1';
 
@@ -89,6 +91,9 @@ Future<void> _runCiScenario(void Function(String msg) log) async {
     serverUrl: serverUrl,
     username: username,
     password: password,
+    clientKind: clientKind,
+    clientId: clientKind == 'mobile' ? 'callengineci00000000000000000001' : '',
+    clientName: clientKind == 'mobile' ? 'CallEngine Linux' : '',
   );
   final control = _ControlClient(controlUrl);
   final engine = CallEngine(
@@ -107,7 +112,7 @@ Future<void> _runCiScenario(void Function(String msg) log) async {
 
   try {
     // 1. Register as seeded device and confirm Asterisk sees it online.
-    log('1/8 Starting engine and registering against $serverUrl');
+    log('1/10 Starting engine and registering against $serverUrl');
     await engine.start();
     final regState = await _waitForState(
       engine,
@@ -122,7 +127,7 @@ Future<void> _runCiScenario(void Function(String msg) log) async {
     });
 
     // 2. Call phone B and answer on phone B.
-    log('2/8 Dialling $target');
+    log('2/10 Dialling $target');
     final answerFuture = control.post('/step/answer-b', <String, Object?>{});
     final call1 = await engine.dial(target);
     await answerFuture;
@@ -135,7 +140,7 @@ Future<void> _runCiScenario(void Function(String msg) log) async {
     );
 
     // 3. Check two-way audio by frequency and Opus codec in stats.
-    log('3/8 Verifying two-way audio by frequency and Opus statistics');
+    log('3/10 Verifying two-way audio by frequency and Opus statistics');
     await control.post('/step/verify-two-way', <String, Object?>{});
     final withStats = await _waitForCall(
       engine,
@@ -155,7 +160,7 @@ Future<void> _runCiScenario(void Function(String msg) log) async {
     );
 
     // 4. Hold (phone B hears MOH, engine speaker silent) and resume.
-    log('4/8 Holding call $call1');
+    log('4/10 Holding call $call1');
     await engine.hold(call1);
     await _waitForCall(
       engine,
@@ -166,7 +171,7 @@ Future<void> _runCiScenario(void Function(String msg) log) async {
     );
     await control.post('/step/verify-held', <String, Object?>{});
 
-    log('4b/8 Resuming call $call1');
+    log('4b/10 Resuming call $call1');
     await engine.resume(call1);
     await _waitForCall(
       engine,
@@ -178,7 +183,7 @@ Future<void> _runCiScenario(void Function(String msg) log) async {
     await control.post('/step/verify-two-way', <String, Object?>{});
 
     // 5. Send DTMF tones and confirm phone B receives them.
-    log('5/8 Sending DTMF 159#');
+    log('5/10 Sending DTMF 159#');
     final dtmfWait = control.post('/step/verify-dtmf', <String, Object?>{
       'keys': '159#',
     });
@@ -186,7 +191,7 @@ Future<void> _runCiScenario(void Function(String msg) log) async {
     await dtmfWait;
 
     // 6. Blind transfer call1 to phone C and verify B <-> C audio.
-    log('6/8 Blind transferring call $call1 to $transferTarget');
+    log('6/10 Blind transferring call $call1 to $transferTarget');
     final transferCheck =
         control.post('/step/verify-transfer', <String, Object?>{});
     await engine.blindTransfer(call1, transferTarget);
@@ -202,7 +207,7 @@ Future<void> _runCiScenario(void Function(String msg) log) async {
     await transferCheck;
 
     // 7. Place a second call, verify audio, then hang up cleanly.
-    log('7/8 Placing second call to $target and testing hangup');
+    log('7/10 Placing second call to $target and testing hangup');
     final answer2 = control.post('/step/answer-b', <String, Object?>{});
     final call2 = await engine.dial(target);
     await answer2;
@@ -226,8 +231,104 @@ Future<void> _runCiScenario(void Function(String msg) log) async {
     );
     await control.post('/step/verify-b-ended', <String, Object?>{});
 
-    // 8. Unregister and stop cleanly.
-    log('8/8 Stopping engine and unregistering');
+    // 8. Incoming call from phone B -> answer, verify two-way audio, hang up.
+    log('8/10 Receiving incoming call from phone B to $selfExtension');
+    final incomingFuture = _waitForState(
+      engine,
+      (s) => s.calls.any(
+        (c) =>
+            c.direction == CallDirection.incoming &&
+            c.state == CallState.ringingIn,
+      ),
+      timeout: const Duration(seconds: 25),
+      label: 'incoming call ringing',
+    );
+    await control.post('/step/call-from-b', <String, Object?>{
+      'target': selfExtension,
+    });
+    final incomingState = await incomingFuture;
+    final incoming = incomingState.calls.firstWhere(
+      (c) =>
+          c.direction == CallDirection.incoming &&
+          c.state == CallState.ringingIn,
+    );
+    log('Answering incoming call ${incoming.id} from ${incoming.remote.number}');
+    await engine.answer(incoming.id);
+    await _waitForCall(
+      engine,
+      incoming.id,
+      (c) => c.state == CallState.answered,
+      timeout: const Duration(seconds: 25),
+      label: 'incoming call answered',
+    );
+    await control.post('/step/wait-b-answered', <String, Object?>{});
+    await control.post('/step/verify-two-way', <String, Object?>{});
+    await engine.hangup(incoming.id);
+    await _waitForCall(
+      engine,
+      incoming.id,
+      (c) =>
+          c.state == CallState.ended &&
+          c.endReason == CallEndReason.localHangup,
+      timeout: const Duration(seconds: 10),
+      label: 'incoming call hung up',
+    );
+    await control.post('/step/verify-b-ended', <String, Object?>{});
+
+    // 9. Mid-call /ws/sip socket drop -> reconnect, ICE restart, audio survives,
+    //    and remote hangup delivers BYE over the new socket.
+    log('9/10 Placing call to $target for mid-call socket-drop recovery');
+    final answer3 = control.post('/step/answer-b', <String, Object?>{});
+    final call3 = await engine.dial(target);
+    await answer3;
+    await _waitForCall(
+      engine,
+      call3,
+      (c) => c.state == CallState.answered,
+      timeout: const Duration(seconds: 25),
+      label: 'call3 answered',
+    );
+    await control.post('/step/verify-two-way', <String, Object?>{});
+
+    log('9b/10 Dropping /ws/sip socket mid-call and verifying recovery');
+    final reconnectingFuture = _waitForCall(
+      engine,
+      call3,
+      (c) => c.state == CallState.reconnecting,
+      timeout: const Duration(seconds: 15),
+      label: 'call3 reconnecting after socket drop',
+    );
+    await control.post('/step/drop-sip-socket', <String, Object?>{});
+    await reconnectingFuture;
+
+    await _waitForState(
+      engine,
+      (s) {
+        final c = s.callById(call3);
+        return s.registration == RegistrationState.registered &&
+            c != null &&
+            c.state == CallState.answered;
+      },
+      timeout: const Duration(seconds: 30),
+      label: 'call3 recovered after socket drop',
+    );
+    await control.post('/step/verify-two-way', <String, Object?>{});
+
+    log('9c/10 Hanging up from phone B to verify BYE over recovered socket');
+    final remoteEndFuture = _waitForCall(
+      engine,
+      call3,
+      (c) =>
+          c.state == CallState.ended &&
+          c.endReason == CallEndReason.remoteHangup,
+      timeout: const Duration(seconds: 15),
+      label: 'call3 remote hangup after recovery',
+    );
+    await control.post('/step/hangup-b', <String, Object?>{});
+    await remoteEndFuture;
+
+    // 10. Unregister and stop cleanly.
+    log('10/10 Stopping engine and unregistering');
     await engine.stop();
     if (engine.state.registration != RegistrationState.off) {
       throw StateError(

@@ -17,8 +17,12 @@ class MainActivity : FlutterFragmentActivity() {
     private val deviceContacts = DeviceContacts(this)
     private val recordingAudio by lazy { RecordingAudio(applicationContext) }
     private val installKey by lazy { InstallKey(applicationContext) }
+    private val phonePlatform by lazy { PhonePlatform(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Telecom owns Android audio focus, mode and communication device routing;
+        // disable FlutterWebRTC's internal AudioSwitch so it never steals focus.
+        com.cloudwebrtc.webrtc.audio.AudioSwitchManager.setAudioSessionManagementEnabled(false)
         super.onCreate(savedInstanceState)
         // Fail closed for app-switcher snapshots before Flutter renders frame 1.
         appSecurity.applyProtection(enabled = true, blockScreenshots = false)
@@ -46,6 +50,7 @@ class MainActivity : FlutterFragmentActivity() {
         deviceContacts.attach(messenger)
         recordingAudio.attach(messenger)
         installKey.attach(messenger)
+        phonePlatform.attach(messenger)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -98,6 +103,7 @@ class MainActivity : FlutterFragmentActivity() {
         recordingAudio.releasePlayer()
         deviceContacts.dispose()
         installKey.dispose()
+        phonePlatform.detach()
         super.onDestroy()
     }
 }

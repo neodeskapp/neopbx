@@ -1,19 +1,65 @@
 final _nonDialChars = RegExp(r'[^\d+*#]');
 final _hasDigit = RegExp(r'\d');
+final _bidiControls = RegExp(r'[\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]');
+final _leadingServiceCode = RegExp(r'^(?:#31#|\*31#|\*67|\*82)+');
 final _trunkPrefix = RegExp(r'^(\+\d{1,3})\s*\(0\)');
+final _pastedUriScheme = RegExp(r'^(tel|callto|sip|sips):(?://)?', caseSensitive: false);
+final _pastedPostDial = RegExp(r'[,;]|(?<=\d)\s*(?:[pPwWxX]|ext\.?(?:\s|$))');
 final _nonPhoneDisplayChars = RegExp(r'[^\d\s+()\-/.]');
 final _nonNumberChars = RegExp(r'[^\d+]');
 final _plainNumber = RegExp(r'^\+?\d+$');
 
-/// The characters a dial string keeps: digits, plus, star and hash.
-String dialDigits(String value) => value.replaceAll(_nonDialChars, '');
+/// The characters a dial string keeps: digits, a leading plus (or plus right
+/// after a service prefix such as `#31#`), star and hash.
+String dialDigits(String value) {
+  final raw = value.replaceAll(_nonDialChars, '');
+  if (!raw.contains('+')) return raw;
+  final serviceMatch = _leadingServiceCode.firstMatch(raw);
+  if (serviceMatch != null) {
+    final prefix = raw.substring(0, serviceMatch.end);
+    final rest = raw.substring(serviceMatch.end);
+    final restPlus = rest.startsWith('+');
+    final restWithoutPlus = rest.replaceAll('+', '');
+    return restPlus ? '$prefix+$restWithoutPlus' : '$prefix$restWithoutPlus';
+  }
+  final leadingPlus = raw.startsWith('+');
+  final withoutPlus = raw.replaceAll('+', '');
+  return leadingPlus ? '+$withoutPlus' : withoutPlus;
+}
 
 /// A pasted or shared number as the dial pad takes it: "+49 (0)30 231 25-000"
-/// becomes "+493023125000". Letters stay when there are no digits, so a
-/// pasted name still searches.
+/// becomes "+493023125000". URI wrappers (`tel:`, `sip:`) and post-dial pause
+/// or parameter suffixes are stripped first so a pasted link never merges
+/// parameters or pause digits into the called number. Letters stay when there
+/// are no digits, so a pasted name still searches.
 String normalizePastedNumber(String value) {
-  final text = value.trim();
+  var text = value.replaceAll(_bidiControls, '').trim();
+  final schemeMatch = _pastedUriScheme.firstMatch(text);
+  if (schemeMatch != null) {
+    final scheme = schemeMatch.group(1)!.toLowerCase();
+    text = text.substring(schemeMatch.end);
+    final queryIdx = text.indexOf('?');
+    if (queryIdx >= 0) text = text.substring(0, queryIdx);
+    final semiIdx = text.indexOf(';');
+    if (semiIdx >= 0) text = text.substring(0, semiIdx);
+    if (scheme == 'sip' || scheme == 'sips') {
+      final atIdx = text.indexOf('@');
+      if (atIdx >= 0) text = text.substring(0, atIdx);
+    }
+    if (text.contains('%')) {
+      try {
+        text = Uri.decodeComponent(text);
+      } on ArgumentError {
+        // Keep undecoded text when percent escapes are malformed.
+      }
+    }
+    text = text.replaceAll(_bidiControls, '').trim();
+  }
   if (!_hasDigit.hasMatch(text)) return text;
+  final pauseMatch = _pastedPostDial.firstMatch(text);
+  if (pauseMatch != null) {
+    text = text.substring(0, pauseMatch.start).trim();
+  }
   // The national trunk prefix in brackets after a country code is not dialled.
   final withoutTrunk = text.replaceFirstMapped(_trunkPrefix, (m) => m[1]!);
   return dialDigits(withoutTrunk.startsWith('00') ? '+${withoutTrunk.substring(2)}' : withoutTrunk);

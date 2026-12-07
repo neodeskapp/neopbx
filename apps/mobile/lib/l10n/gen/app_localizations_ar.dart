@@ -83,6 +83,89 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callControls => 'عناصر التحكم في المكالمة';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return 'في مكالمة على $device';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'تعذّر تولّي المكالمة. تبقى على $device.';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'استلامها هنا';
+
+  @override
+  String get callElsewhereTaking => 'جارٍ تولّي المكالمة…';
+
+  @override
+  String get callEmergencyOpen => 'فتح تطبيق الاتصال';
+
+  @override
+  String get callEmergencyText => 'تُجرى مكالمات الطوارئ عبر تطبيق الاتصال في الهاتف وليس عبر NeoPBX.';
+
+  @override
+  String get callEmergencyTitle => 'مكالمة طوارئ';
+
+  @override
+  String get callEndAnsweredElsewhere => 'تم الرد على جهاز آخر.';
+
+  @override
+  String get callEndBusy => 'كان الخط مشغولًا.';
+
+  @override
+  String get callEndDeclined => 'رُفضت المكالمة.';
+
+  @override
+  String get callEndFailed => 'فشلت المكالمة.';
+
+  @override
+  String get callEndLocal => 'أنهيت المكالمة.';
+
+  @override
+  String get callEndMicrophone => 'تحتاج المكالمة إلى ميكروفون.';
+
+  @override
+  String get callEndMoved => 'نُقلت إلى جهاز آخر';
+
+  @override
+  String get callEndNetwork => 'انقطع الاتصال.';
+
+  @override
+  String get callEndNoAnswer => 'لم يرد أحد.';
+
+  @override
+  String get callEndNotFound => 'هذا الرقم غير موجود.';
+
+  @override
+  String get callEndRemote => 'أغلق الطرف الآخر الخط.';
+
+  @override
+  String get callEndTransferred => 'حُوّلت المكالمة.';
+
+  @override
+  String get callEndUnavailable => 'تعذّر الوصول إلى أي أحد.';
+
+  @override
+  String get callErrorDeviceDisabled => 'هاتف الويب الخاص بك متوقف. اطلب من المسؤول تشغيله.';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'أنت تستخدم بالفعل أقصى عدد مسموح من الأجهزة. أزِل جهازًا من «أجهزتك» في الإعدادات.';
+
+  @override
+  String get callErrorNetwork => 'لا يمكن الوصول إلى الخادم.';
+
+  @override
+  String get callErrorNoExtension => 'لا يملك حسابك رقمًا داخليًا بعد. اطلب واحدًا من المسؤول.';
+
+  @override
+  String get callErrorRegistrationRefused => 'رفض نظام الهاتف تسجيل الدخول.';
+
+  @override
+  String get callErrorSignedOut => 'تم تسجيل خروجك. سجّل الدخول مرة أخرى لاستقبال المكالمات.';
+
+  @override
   String get callFindColleague => 'البحث عن زميل';
 
   @override
@@ -135,6 +218,50 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callMoveCall => 'نقل المكالمة';
 
   @override
+  String callMoveDone(String device) {
+    return 'انتقلت المكالمة إلى $device.';
+  }
+
+  @override
+  String get callMoveFailed => 'تعذّر نقل المكالمة. تبقى هنا.';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device مشغول. تبقى المكالمة هنا.';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return 'رفض $device. تبقى المكالمة هنا.';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return 'لم يرد $device. تبقى المكالمة هنا.';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return 'لم يضغط أحد 1 على $device. تبقى المكالمة هنا.';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return 'لا يمكن الوصول إلى $device. تبقى المكالمة هنا.';
+  }
+
+  @override
+  String get callMoveMobile => 'جوالي';
+
+  @override
+  String get callMoveNone => 'لا يوجد أي من أجهزتك الأخرى متصلًا.';
+
+  @override
+  String callMoveRinging(String device) {
+    return 'يرن على $device…';
+  }
+
+  @override
   String get callNoise => 'كتم الضوضاء';
 
   @override
@@ -151,6 +278,42 @@ class AppLocalizationsAr extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return 'على $line من $number';
   }
+
+  @override
+  String get callPermAllow => 'سماح';
+
+  @override
+  String get callPermBluetoothReason => 'يحتاج NeoPBX إلى البلوتوث لتوجيه المكالمات إلى سماعتك.';
+
+  @override
+  String get callPermMicReason => 'يحتاج NeoPBX إلى الميكروفون حتى يسمعك الطرف الآخر.';
+
+  @override
+  String get callPermNotificationsReason =>
+      'يحتاج NeoPBX إلى الإشعارات لعرض المكالمات الواردة عندما تكون الشاشة مقفلة.';
+
+  @override
+  String get callQualityFair => 'اتصال مقبول';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'اتصال ضعيف';
+
+  @override
+  String get callQualityReasonJitter => 'تأخير غير منتظم (تذبذب)';
+
+  @override
+  String get callQualityReasonLatency => 'تأخير طويل';
+
+  @override
+  String get callQualityReasonNoAudio => 'لا يصل أي صوت';
+
+  @override
+  String get callQualityReasonPacketLoss => 'فقدان كبير في الحزم';
 
   @override
   String callReconnecting(String seconds) {
@@ -184,6 +347,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callResume => 'استئناف';
 
   @override
+  String get callRouteCar => 'صوت السيارة';
+
+  @override
+  String get callRouteWired => 'سماعة سلكية';
+
+  @override
   String get callSecondCall => 'مكالمة ثانية';
 
   @override
@@ -193,6 +362,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callSendVoicemail => 'إرسال إلى البريد الصوتي';
 
   @override
+  String get callStateConnecting => 'جارٍ الاتصال';
+
+  @override
+  String get callStateDialing => 'جارٍ الاتصال بالرقم';
+
+  @override
+  String get callStateRemoteHeld => 'وضعه الطرف الآخر قيد الانتظار';
+
+  @override
+  String get callStateRingingOut => 'يرن';
+
+  @override
   String get callSwap => 'تبديل';
 
   @override
@@ -200,6 +381,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get callTransfer => 'تحويل';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name مع $target الآن';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return 'جارٍ تحويل $name إلى $target';
+  }
 
   @override
   String callTransferTitle(String name) {

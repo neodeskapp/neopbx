@@ -98,8 +98,13 @@ class _ColleagueSheetState extends ConsumerState<ColleagueSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final q = _query.trim().toLowerCase();
+    final trimmedQuery = _query.trim();
+    final q = trimmedQuery.toLowerCase();
     final found = _all.where((c) => '${c.name} ${c.extension ?? ''}'.toLowerCase().contains(q)).toList();
+    final dialableNumber =
+        found.isEmpty && trimmedQuery.isNotEmpty && RegExp(r'^[+\d*#][\d\s\-()./*#]*$').hasMatch(trimmedQuery)
+        ? DialContact(id: 'typed:$trimmedQuery', name: trimmedQuery, number: trimmedQuery, source: DialSource.recent)
+        : null;
     return NeoSheet(
       title: widget.title,
       bottom: widget.bottom,
@@ -126,7 +131,14 @@ class _ColleagueSheetState extends ConsumerState<ColleagueSheet> {
               disabled: c.presence == PresenceKind.doNotDisturb,
               onPressed: () => setState(() => _picked = c),
             ),
-          if (found.isEmpty)
+          if (dialableNumber != null)
+            OptionRow(
+              leading: Avatar(name: dialableNumber.name, size: AvatarSize.small),
+              title: dialableNumber.name,
+              selected: _picked?.id == dialableNumber.id,
+              onPressed: () => setState(() => _picked = dialableNumber),
+            ),
+          if (found.isEmpty && dialableNumber == null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: NeoSpace.s4),
               child: Text(l10n.commonNobodyMatches, style: NeoText.body.copyWith(color: context.neo.ink2)),
@@ -194,7 +206,7 @@ class _MoveSheetState extends State<MoveSheet> {
           for (final d in widget.state.devices)
             OptionRow(
               leading: Icon(_icon(d.kind)),
-              title: d.name,
+              title: d.id == 'mobile' && d.name.isEmpty ? l10n.callMoveMobile : d.name,
               subtitle: d.current ? l10n.callHereNow : d.detail,
               selected: _picked == d.id,
               disabled: d.current,
@@ -241,25 +253,55 @@ class _AudioRoutes extends StatefulWidget {
 }
 
 class _AudioRoutesState extends State<_AudioRoutes> {
-  late String? _route = widget.state.audioRoute;
+  late String? _route = widget.state.audioRouteItems.isNotEmpty
+      ? widget.state.audioRouteItems.where((r) => r.active).firstOrNull?.id
+      : widget.state.audioRoute;
+
+  static String _labelForItem(AppLocalizations l10n, CallAudioRouteItem item) {
+    if (item.name.isNotEmpty && (item.kind == CallAudioRouteKind.bluetooth || item.kind == CallAudioRouteKind.car)) {
+      return item.name;
+    }
+    return switch (item.kind) {
+      CallAudioRouteKind.earpiece => l10n.settingsRouteEarpiece,
+      CallAudioRouteKind.speaker => l10n.settingsRouteSpeaker,
+      CallAudioRouteKind.bluetooth => item.name.isNotEmpty ? item.name : l10n.settingsRouteBluetooth,
+      CallAudioRouteKind.wired => l10n.callRouteWired,
+      CallAudioRouteKind.car => item.name.isNotEmpty ? item.name : l10n.callRouteCar,
+    };
+  }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      GroupLabel(context.l10n.speaker),
-      const Hairline(),
-      for (final r in widget.state.audioRoutes)
-        OptionRow(
-          title: r,
-          selected: r == _route,
-          onPressed: () {
-            setState(() => _route = r);
-            widget.actions.setAudioRoute(r);
-          },
-        ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final items = widget.state.audioRouteItems;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GroupLabel(l10n.speaker),
+        const Hairline(),
+        if (items.isNotEmpty)
+          for (final item in items)
+            OptionRow(
+              title: _labelForItem(l10n, item),
+              selected: item.id == _route,
+              onPressed: () {
+                setState(() => _route = item.id);
+                widget.actions.setAudioRoute(item.id);
+              },
+            )
+        else
+          for (final r in widget.state.audioRoutes)
+            OptionRow(
+              title: r,
+              selected: r == _route,
+              onPressed: () {
+                setState(() => _route = r);
+                widget.actions.setAudioRoute(r);
+              },
+            ),
+      ],
+    );
+  }
 }
 
 /// The keypad during a call: its keys send tones.

@@ -9,8 +9,10 @@ import '../../core/api/app_session.dart';
 import '../../core/phone_systems/phone_system.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import '../calls/call_overlay.dart';
 import '../calls/call_providers.dart';
 import '../calls/call_screens.dart';
+import '../calls/call_service.dart';
 import '../chat/chat_providers.dart';
 import '../chat/chat_screen.dart';
 import '../dialpad/dial_screen.dart';
@@ -60,6 +62,7 @@ class HomeShell extends ConsumerWidget {
     final l10n = context.l10n;
     final layout = NeoLayout.of(context);
     final call = ref.watch(currentCallProvider).value;
+    final elsewhere = ref.watch(elsewhereCallProvider).value;
     final browsing = ref.watch(callBrowsingProvider);
     final source = ref.watch(callStateSourceProvider);
     final showCall = call != null && !browsing;
@@ -85,6 +88,11 @@ class HomeShell extends ConsumerWidget {
         time: formatClock(call.elapsed),
         label: l10n.backToCall,
         onPressed: () => ref.read(callBrowsingProvider.notifier).set(false),
+      );
+    } else if (call == null && elsewhere != null) {
+      strip = ElsewhereCallStrip(
+        call: elsewhere,
+        onTake: source is MobileCallService ? () => unawaited(source.takeElsewhereCall(elsewhere)) : null,
       );
     }
     final callView = call == null ? null : CallView(state: call, actions: source.actions);
@@ -146,69 +154,71 @@ class HomeShell extends ConsumerWidget {
         ? phoneSystemSignedOutReason(l10n, activeSystem.signedOutReason)
         : null;
 
-    return ChatLifecycleObserver(
-      child: Scaffold(
-        backgroundColor: context.neo.bg,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              const AppTopBar(),
-              if (reachabilityBannerText != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(NeoSpace.s4, NeoSpace.s2, NeoSpace.s4, NeoSpace.s2),
-                  child: NoticeBox(text: reachabilityBannerText, icon: NeoIcons.problem),
-                ),
-              if (signedOutBannerText != null && activeSystem != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(NeoSpace.s4, NeoSpace.s2, NeoSpace.s4, NeoSpace.s2),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      NoticeBox(text: signedOutBannerText, icon: NeoIcons.problem),
-                      const SizedBox(height: NeoSpace.s2),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: NeoButton(
-                          label: l10n.settingsSignInAgain,
-                          onPressed: () => context.push('/add?system=${Uri.encodeComponent(activeSystem.id)}'),
+    return CallSessionHost(
+      child: ChatLifecycleObserver(
+        child: Scaffold(
+          backgroundColor: context.neo.bg,
+          body: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                const AppTopBar(),
+                if (reachabilityBannerText != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(NeoSpace.s4, NeoSpace.s2, NeoSpace.s4, NeoSpace.s2),
+                    child: NoticeBox(text: reachabilityBannerText, icon: NeoIcons.problem),
+                  ),
+                if (signedOutBannerText != null && activeSystem != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(NeoSpace.s4, NeoSpace.s2, NeoSpace.s4, NeoSpace.s2),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        NoticeBox(text: signedOutBannerText, icon: NeoIcons.problem),
+                        const SizedBox(height: NeoSpace.s2),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: NeoButton(
+                            label: l10n.settingsSignInAgain,
+                            onPressed: () => context.push('/add?system=${Uri.encodeComponent(activeSystem.id)}'),
+                          ),
                         ),
+                      ],
+                    ),
+                  ),
+                Expanded(child: body),
+                if (!layout.isTablet)
+                  NeoTabBar(
+                    current: showCall ? null : shell.currentIndex,
+                    onSelected: goTab,
+                    tabs: [
+                      NeoTab(icon: NeoIcons.dialPad, label: l10n.dialPad),
+                      NeoTab(
+                        icon: NeoIcons.recent,
+                        label: l10n.tabsRecent,
+                        badgeCount: missedCount,
+                        badgeKey: const Key('recent_tab_badge'),
+                        semanticLabel: recentSemantic,
+                      ),
+                      NeoTab(icon: NeoIcons.team, label: l10n.tabsTeam),
+                      NeoTab(
+                        icon: NeoIcons.chat,
+                        label: l10n.tabsChat,
+                        badgeCount: chatUnread,
+                        badgeKey: const Key('chat_tab_badge'),
+                        semanticLabel: chatSemantic,
+                      ),
+                      NeoTab(
+                        icon: NeoIcons.voicemail,
+                        label: l10n.tabsVoicemail,
+                        badgeCount: voicemailUnread,
+                        badgeKey: const Key('voicemail_tab_badge'),
+                        semanticLabel: voicemailSemantic,
                       ),
                     ],
                   ),
-                ),
-              Expanded(child: body),
-              if (!layout.isTablet)
-                NeoTabBar(
-                  current: showCall ? null : shell.currentIndex,
-                  onSelected: goTab,
-                  tabs: [
-                    NeoTab(icon: NeoIcons.dialPad, label: l10n.dialPad),
-                    NeoTab(
-                      icon: NeoIcons.recent,
-                      label: l10n.tabsRecent,
-                      badgeCount: missedCount,
-                      badgeKey: const Key('recent_tab_badge'),
-                      semanticLabel: recentSemantic,
-                    ),
-                    NeoTab(icon: NeoIcons.team, label: l10n.tabsTeam),
-                    NeoTab(
-                      icon: NeoIcons.chat,
-                      label: l10n.tabsChat,
-                      badgeCount: chatUnread,
-                      badgeKey: const Key('chat_tab_badge'),
-                      semanticLabel: chatSemantic,
-                    ),
-                    NeoTab(
-                      icon: NeoIcons.voicemail,
-                      label: l10n.tabsVoicemail,
-                      badgeCount: voicemailUnread,
-                      badgeKey: const Key('voicemail_tab_badge'),
-                      semanticLabel: voicemailSemantic,
-                    ),
-                  ],
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

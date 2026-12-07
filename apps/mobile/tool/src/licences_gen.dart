@@ -53,7 +53,7 @@ const _unbundledPackages = {
 };
 
 bool _isBundledOnMobile(LockedPackage p) {
-  if (p.dependency == 'direct dev' || p.source == 'sdk') return false;
+  if (p.dependency == 'direct dev' || p.source == 'sdk' || p.source == 'path') return false;
   if (_unbundledPackages.contains(p.name)) return false;
   if (p.name.endsWith('_linux') || p.name.endsWith('_windows') || p.name.endsWith('_web')) return false;
   return true;

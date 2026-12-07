@@ -84,6 +84,90 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callControls => 'Puhelun painikkeet';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return 'Puhelu laitteessa $device';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'Puhelua ei voitu ottaa. Se jää laitteeseen $device.';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'Ota tähän';
+
+  @override
+  String get callElsewhereTaking => 'Otetaan puhelua…';
+
+  @override
+  String get callEmergencyOpen => 'Avaa puhelinsovellus';
+
+  @override
+  String get callEmergencyText =>
+      'Hätänumerot soitetaan aina puhelimen omalla puhelinsovelluksella, ei koskaan NeoPBX:n kautta.';
+
+  @override
+  String get callEmergencyTitle => 'Hätäpuhelu';
+
+  @override
+  String get callEndAnsweredElsewhere => 'Vastattu toisella laitteella.';
+
+  @override
+  String get callEndBusy => 'Linja oli varattu.';
+
+  @override
+  String get callEndDeclined => 'Puhelu hylättiin.';
+
+  @override
+  String get callEndFailed => 'Puhelu epäonnistui.';
+
+  @override
+  String get callEndLocal => 'Lopetit puhelun.';
+
+  @override
+  String get callEndMicrophone => 'Puheluun tarvitaan mikrofoni.';
+
+  @override
+  String get callEndMoved => 'Siirretty toiseen laitteeseen';
+
+  @override
+  String get callEndNetwork => 'Yhteys katkesi.';
+
+  @override
+  String get callEndNoAnswer => 'Kukaan ei vastannut.';
+
+  @override
+  String get callEndNotFound => 'Tätä numeroa ei ole.';
+
+  @override
+  String get callEndRemote => 'Toinen osapuoli katkaisi puhelun.';
+
+  @override
+  String get callEndTransferred => 'Puhelu siirrettiin.';
+
+  @override
+  String get callEndUnavailable => 'Ketään ei tavoitettu.';
+
+  @override
+  String get callErrorDeviceDisabled => 'Selainpuhelimesi on pois päältä. Pyydä ylläpitäjää kytkemään se päälle.';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'Käytät jo niin monta laitetta kuin saat. Poista yksi asetusten kohdassa Omat laitteet.';
+
+  @override
+  String get callErrorNetwork => 'Palvelimeen ei saada yhteyttä.';
+
+  @override
+  String get callErrorNoExtension => 'Tililläsi ei ole vielä alanumeroa. Pyydä sellainen ylläpitäjältä.';
+
+  @override
+  String get callErrorRegistrationRefused => 'Puhelinvaihde hylkäsi kirjautumisen.';
+
+  @override
+  String get callErrorSignedOut => 'Sinut kirjattiin ulos. Kirjaudu uudelleen vastaanottaaksesi puheluita.';
+
+  @override
   String get callFindColleague => 'Etsi kollega';
 
   @override
@@ -136,6 +220,50 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callMoveCall => 'Siirrä puhelu';
 
   @override
+  String callMoveDone(String device) {
+    return 'Puhelu siirtyi laitteeseen $device.';
+  }
+
+  @override
+  String get callMoveFailed => 'Puhelu ei voinut siirtyä. Se jää tähän.';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device on varattu. Puhelu jää tähän.';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device hylkäsi. Puhelu jää tähän.';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device ei vastannut. Puhelu jää tähän.';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return 'Kukaan ei painanut 1 laitteessa $device. Puhelu jää tähän.';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '$device ei ole tavoitettavissa. Puhelu jää tähän.';
+  }
+
+  @override
+  String get callMoveMobile => 'Oma matkapuhelin';
+
+  @override
+  String get callMoveNone => 'Mikään muista laitteistasi ei ole yhteydessä.';
+
+  @override
+  String callMoveRinging(String device) {
+    return 'Soi laitteessa $device…';
+  }
+
+  @override
   String get callNoise => 'Kohinanvaimennus';
 
   @override
@@ -152,6 +280,42 @@ class AppLocalizationsFi extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return 'Linjalla $line numerosta $number';
   }
+
+  @override
+  String get callPermAllow => 'Salli';
+
+  @override
+  String get callPermBluetoothReason => 'NeoPBX tarvitsee Bluetooth-oikeuden ohjatakseen puhelut kuulokkeisiin.';
+
+  @override
+  String get callPermMicReason => 'NeoPBX tarvitsee mikrofonin, jotta toinen osapuoli kuulee sinut.';
+
+  @override
+  String get callPermNotificationsReason =>
+      'NeoPBX tarvitsee ilmoitukset, jotta näet saapuvat puhelut lukitulla näytöllä.';
+
+  @override
+  String get callQualityFair => 'Kohtalainen yhteys';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'Huono yhteys';
+
+  @override
+  String get callQualityReasonJitter => 'vaihteleva viive (jitter)';
+
+  @override
+  String get callQualityReasonLatency => 'pitkä viive';
+
+  @override
+  String get callQualityReasonNoAudio => 'ääntä ei tule';
+
+  @override
+  String get callQualityReasonPacketLoss => 'paljon pakettihäviötä';
 
   @override
   String callReconnecting(String seconds) {
@@ -185,6 +349,12 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callResume => 'Jatka';
 
   @override
+  String get callRouteCar => 'Auton ääni';
+
+  @override
+  String get callRouteWired => 'Langalliset kuulokkeet';
+
+  @override
   String get callSecondCall => 'Toinen puhelu';
 
   @override
@@ -194,6 +364,18 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callSendVoicemail => 'Lähetä vastaajaan';
 
   @override
+  String get callStateConnecting => 'Yhdistetään';
+
+  @override
+  String get callStateDialing => 'Soitetaan';
+
+  @override
+  String get callStateRemoteHeld => 'Toinen osapuoli asetti pitoon';
+
+  @override
+  String get callStateRingingOut => 'Hälyttää';
+
+  @override
   String get callSwap => 'Vaihda';
 
   @override
@@ -201,6 +383,16 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get callTransfer => 'Siirrä';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name on nyt yhteydessä: $target';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return 'Siirretään $name → $target';
+  }
 
   @override
   String callTransferTitle(String name) {

@@ -85,6 +85,89 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callControls => 'Gespreksknoppen';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return 'In gesprek op je $device';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'Het gesprek kon niet worden overgenomen. Het blijft op $device.';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'Hier overnemen';
+
+  @override
+  String get callElsewhereTaking => 'Gesprek wordt overgenomen…';
+
+  @override
+  String get callEmergencyOpen => 'Telefoon-app openen';
+
+  @override
+  String get callEmergencyText => 'Noodnummers gaan altijd via de eigen telefoon-app van je toestel, nooit via NeoPBX.';
+
+  @override
+  String get callEmergencyTitle => 'Noodoproep';
+
+  @override
+  String get callEndAnsweredElsewhere => 'Op een ander apparaat aangenomen.';
+
+  @override
+  String get callEndBusy => 'De lijn was bezet.';
+
+  @override
+  String get callEndDeclined => 'Het gesprek is geweigerd.';
+
+  @override
+  String get callEndFailed => 'Het gesprek is mislukt.';
+
+  @override
+  String get callEndLocal => 'Je hebt het gesprek beëindigd.';
+
+  @override
+  String get callEndMicrophone => 'Voor het gesprek is een microfoon nodig.';
+
+  @override
+  String get callEndMoved => 'Naar een ander apparaat verplaatst';
+
+  @override
+  String get callEndNetwork => 'De verbinding is verbroken.';
+
+  @override
+  String get callEndNoAnswer => 'Niemand nam op.';
+
+  @override
+  String get callEndNotFound => 'Dit nummer bestaat niet.';
+
+  @override
+  String get callEndRemote => 'De andere kant heeft opgehangen.';
+
+  @override
+  String get callEndTransferred => 'Het gesprek is doorverbonden.';
+
+  @override
+  String get callEndUnavailable => 'Niemand was bereikbaar.';
+
+  @override
+  String get callErrorDeviceDisabled => 'Je webtelefoon staat uit. Vraag een beheerder om hem aan te zetten.';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'Je gebruikt al zoveel apparaten als mag. Verwijder er een onder Jouw apparaten in de instellingen.';
+
+  @override
+  String get callErrorNetwork => 'De server is niet bereikbaar.';
+
+  @override
+  String get callErrorNoExtension => 'Je account heeft nog geen toestel. Vraag een beheerder om er een.';
+
+  @override
+  String get callErrorRegistrationRefused => 'De telefooncentrale heeft de aanmelding geweigerd.';
+
+  @override
+  String get callErrorSignedOut => 'Je bent afgemeld. Meld je opnieuw aan om gesprekken aan te nemen.';
+
+  @override
   String get callFindColleague => 'Collega zoeken';
 
   @override
@@ -137,6 +220,50 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callMoveCall => 'Gesprek verplaatsen';
 
   @override
+  String callMoveDone(String device) {
+    return 'Het gesprek is verplaatst naar $device.';
+  }
+
+  @override
+  String get callMoveFailed => 'Het gesprek kon niet verplaatsen. Het blijft hier.';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device is in gesprek. Het gesprek blijft hier.';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device heeft geweigerd. Het gesprek blijft hier.';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device nam niet op. Het gesprek blijft hier.';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return 'Niemand drukte op 1 op $device. Het gesprek blijft hier.';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '$device is niet bereikbaar. Het gesprek blijft hier.';
+  }
+
+  @override
+  String get callMoveMobile => 'Mijn mobiel';
+
+  @override
+  String get callMoveNone => 'Geen van je andere apparaten is verbonden.';
+
+  @override
+  String callMoveRinging(String device) {
+    return 'Gaat over op $device…';
+  }
+
+  @override
   String get callNoise => 'Ruisonderdrukking';
 
   @override
@@ -153,6 +280,42 @@ class AppLocalizationsNl extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return 'Op $line van $number';
   }
+
+  @override
+  String get callPermAllow => 'Toestaan';
+
+  @override
+  String get callPermBluetoothReason => 'NeoPBX heeft Bluetooth nodig om gesprekken naar je headset te sturen.';
+
+  @override
+  String get callPermMicReason => 'NeoPBX heeft de microfoon nodig zodat de ander je kan horen.';
+
+  @override
+  String get callPermNotificationsReason =>
+      'NeoPBX heeft meldingen nodig om inkomende gesprekken te tonen bij een vergrendeld scherm.';
+
+  @override
+  String get callQualityFair => 'Matige verbinding';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'Slechte verbinding';
+
+  @override
+  String get callQualityReasonJitter => 'wisselende vertraging (jitter)';
+
+  @override
+  String get callQualityReasonLatency => 'lange vertraging';
+
+  @override
+  String get callQualityReasonNoAudio => 'er komt geen geluid aan';
+
+  @override
+  String get callQualityReasonPacketLoss => 'veel pakketverlies';
 
   @override
   String callReconnecting(String seconds) {
@@ -186,6 +349,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callResume => 'Hervatten';
 
   @override
+  String get callRouteCar => 'Auto-audio';
+
+  @override
+  String get callRouteWired => 'Bedrade headset';
+
+  @override
   String get callSecondCall => 'Tweede gesprek';
 
   @override
@@ -195,6 +364,18 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callSendVoicemail => 'Naar voicemail';
 
   @override
+  String get callStateConnecting => 'Verbinden';
+
+  @override
+  String get callStateDialing => 'Bellen';
+
+  @override
+  String get callStateRemoteHeld => 'In de wacht gezet door de andere kant';
+
+  @override
+  String get callStateRingingOut => 'Gaat over';
+
+  @override
   String get callSwap => 'Wisselen';
 
   @override
@@ -202,6 +383,16 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get callTransfer => 'Doorverbinden';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name is nu bij $target';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return '$name wordt doorverbonden met $target';
+  }
 
   @override
   String callTransferTitle(String name) {
