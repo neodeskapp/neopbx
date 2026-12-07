@@ -1044,6 +1044,11 @@
     "tokens_link": "Een API-token maken"
   },
   "app_sign_in": {
+    "confirm_approve": "Aanmelden",
+    "confirm_body": "Je meldt je aan als {username} op {server}. Ga alleen verder als je deze aanmelding zelf op dat apparaat hebt gestart.",
+    "confirm_cancel": "Annuleren",
+    "confirm_ended": "Deze aanmelding is beëindigd. Start hem opnieuw in de app.",
+    "confirm_title": "NeoPBX aanmelden op {name}?",
     "copy": "Link kopiëren",
     "done": "Telefoon ingesteld als {name}.",
     "expired": "De instellink is verlopen.",

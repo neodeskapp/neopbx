@@ -1044,6 +1044,11 @@
     "tokens_link": "Crea un token API"
   },
   "app_sign_in": {
+    "confirm_approve": "Accedi",
+    "confirm_body": "Stai accedendo come {username} su {server}. Continua solo se hai avviato tu stesso questo accesso su quel dispositivo.",
+    "confirm_cancel": "Annulla",
+    "confirm_ended": "Questo accesso è terminato. Avvialo di nuovo nell'app.",
+    "confirm_title": "Accedere a NeoPBX su {name}?",
     "copy": "Copia link",
     "done": "Telefono configurato come {name}.",
     "expired": "Il link di configurazione è scaduto.",

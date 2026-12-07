@@ -1044,6 +1044,11 @@
     "tokens_link": "API トークンを作成"
   },
   "app_sign_in": {
+    "confirm_approve": "サインイン",
+    "confirm_body": "{server} に {username} としてサインインしようとしています。このサインインをその端末で自分で開始した場合にのみ続行してください。",
+    "confirm_cancel": "キャンセル",
+    "confirm_ended": "このサインインは終了しました。アプリでもう一度始めてください。",
+    "confirm_title": "{name} で NeoPBX にサインインしますか?",
     "copy": "リンクをコピー",
     "done": "電話が {name} として設定されました。",
     "expired": "設定リンクの有効期限が切れました。",

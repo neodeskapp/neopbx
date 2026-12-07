@@ -1044,6 +1044,11 @@
     "tokens_link": "API anahtarı oluştur"
   },
   "app_sign_in": {
+    "confirm_approve": "Oturum aç",
+    "confirm_body": "{server} sunucusunda {username} olarak oturum açıyorsun. Yalnızca bu oturum açmayı o cihazda kendin başlattıysan devam et.",
+    "confirm_cancel": "İptal",
+    "confirm_ended": "Bu oturum açma sona erdi. Uygulamada yeniden başlat.",
+    "confirm_title": "{name} üzerinde NeoPBX'te oturum açılsın mı?",
     "copy": "Bağlantıyı kopyala",
     "done": "Telefon {name} olarak kuruldu.",
     "expired": "Kurulum bağlantısının süresi doldu.",

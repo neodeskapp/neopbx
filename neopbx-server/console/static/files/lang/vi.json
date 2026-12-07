@@ -1044,6 +1044,11 @@
     "tokens_link": "Tạo token API"
   },
   "app_sign_in": {
+    "confirm_approve": "Đăng nhập",
+    "confirm_body": "Bạn đang đăng nhập với tên {username} trên {server}. Chỉ tiếp tục nếu chính bạn đã bắt đầu lần đăng nhập này trên thiết bị đó.",
+    "confirm_cancel": "Hủy",
+    "confirm_ended": "Lần đăng nhập này đã kết thúc. Hãy bắt đầu lại trong ứng dụng.",
+    "confirm_title": "Đăng nhập NeoPBX trên {name}?",
     "copy": "Sao chép liên kết",
     "done": "Đã thiết lập điện thoại là {name}.",
     "expired": "Liên kết thiết lập đã hết hạn.",

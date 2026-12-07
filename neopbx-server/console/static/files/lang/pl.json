@@ -1044,6 +1044,11 @@
     "tokens_link": "Utwórz token API"
   },
   "app_sign_in": {
+    "confirm_approve": "Zaloguj",
+    "confirm_body": "Logujesz się jako {username} na {server}. Kontynuuj tylko wtedy, gdy to Ty rozpocząłeś to logowanie na tym urządzeniu.",
+    "confirm_cancel": "Anuluj",
+    "confirm_ended": "To logowanie się zakończyło. Rozpocznij je ponownie w aplikacji.",
+    "confirm_title": "Zalogować NeoPBX na urządzeniu {name}?",
     "copy": "Skopiuj link",
     "done": "Telefon skonfigurowano jako {name}.",
     "expired": "Link konfiguracyjny wygasł.",

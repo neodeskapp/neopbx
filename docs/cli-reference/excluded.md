@@ -156,6 +156,10 @@ The browser lands on this page after identity provider sign-in when an app uses 
 
 - `GET /app/return`
 
+The confirmation page in the system browser sends it during app sign-in.
+
+- `POST /api/app/sign-in/provider/confirm`
+
 The console's colours and icon, which every page of the web console loads in the browser.
 
 - `GET /branding/favicon.svg`

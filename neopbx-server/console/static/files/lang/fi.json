@@ -1044,6 +1044,11 @@
     "tokens_link": "Luo API-tunnus"
   },
   "app_sign_in": {
+    "confirm_approve": "Kirjaudu",
+    "confirm_body": "Kirjaudut käyttäjänä {username} palvelimelle {server}. Jatka vain, jos aloitit tämän kirjautumisen itse kyseisellä laitteella.",
+    "confirm_cancel": "Peruuta",
+    "confirm_ended": "Tämä kirjautuminen on päättynyt. Aloita se uudelleen sovelluksessa.",
+    "confirm_title": "Kirjaudutaanko NeoPBX:ään laitteella {name}?",
     "copy": "Kopioi linkki",
     "done": "Puhelin on otettu käyttöön nimellä {name}.",
     "expired": "Käyttöönottolinkki on vanhentunut.",

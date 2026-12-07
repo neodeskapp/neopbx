@@ -1044,6 +1044,11 @@
     "tokens_link": "Crear un token de API"
   },
   "app_sign_in": {
+    "confirm_approve": "Iniciar sesión",
+    "confirm_body": "Vas a iniciar sesión como {username} en {server}. Continúa solo si has iniciado tú mismo este inicio de sesión en ese dispositivo.",
+    "confirm_cancel": "Cancelar",
+    "confirm_ended": "Este inicio de sesión ha terminado. Vuelve a empezarlo en la app.",
+    "confirm_title": "¿Iniciar sesión en NeoPBX en {name}?",
     "copy": "Copiar enlace",
     "done": "Teléfono configurado como {name}.",
     "expired": "El enlace de configuración ha caducado.",

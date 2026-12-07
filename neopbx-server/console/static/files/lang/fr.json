@@ -1044,6 +1044,11 @@
     "tokens_link": "Créer un jeton d'API"
   },
   "app_sign_in": {
+    "confirm_approve": "Se connecter",
+    "confirm_body": "Tu te connectes en tant que {username} sur {server}. Continue uniquement si tu as lancé cette connexion toi-même sur cet appareil.",
+    "confirm_cancel": "Annuler",
+    "confirm_ended": "Cette connexion est terminée. Relance-la dans l'application.",
+    "confirm_title": "Connecter NeoPBX sur {name} ?",
     "copy": "Copier le lien",
     "done": "Téléphone configuré en tant que {name}.",
     "expired": "Le lien de configuration a expiré.",

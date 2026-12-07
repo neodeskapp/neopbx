@@ -1044,6 +1044,11 @@
     "tokens_link": "Buat token API"
   },
   "app_sign_in": {
+    "confirm_approve": "Masuk",
+    "confirm_body": "Kamu masuk sebagai {username} di {server}. Lanjutkan hanya jika kamu sendiri yang memulai proses masuk ini di perangkat itu.",
+    "confirm_cancel": "Batal",
+    "confirm_ended": "Proses masuk ini sudah berakhir. Mulai lagi di aplikasi.",
+    "confirm_title": "Masuk ke NeoPBX di {name}?",
     "copy": "Salin tautan",
     "done": "Ponsel disiapkan sebagai {name}.",
     "expired": "Tautan penyiapan telah kedaluwarsa.",

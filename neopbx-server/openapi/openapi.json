@@ -756,7 +756,7 @@
           "apps"
         ],
         "summary": "Open the provider in the browser",
-        "description": "Uses the launch ticket and redirects the system browser to the configured provider.",
+        "description": "Uses the launch ticket and redirects the system browser to the configured provider, which is asked for a fresh sign-in (prompt=login). The ticket works once and lasts two minutes.",
         "security": [],
         "parameters": [
           {
@@ -785,6 +785,89 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/sign-in/provider/confirm": {
+      "post": {
+        "operationId": "confirmAppProviderSignIn",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Confirm an app sign-in in the browser",
+        "description": "The page that the provider's answer shows in the browser sends this when the person picks Sign in or Cancel. The ticket is in that page, works once and lasts five minutes. Sign in answers the app's return address with a one-minute code and the state in the fragment; Cancel answers it with error=sign_in_cancelled. Needs the CSRF token of the page.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "ticket": {
+                    "type": "string",
+                    "description": "The ticket of the confirmation page."
+                  },
+                  "approve": {
+                    "type": "boolean",
+                    "description": "true for Sign in, false for Cancel."
+                  }
+                },
+                "required": [
+                  "ticket",
+                  "approve"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where the browser goes next.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "location": {
+                          "type": "string",
+                          "description": "The app's registered return address with code and state, or error and state, after #."
+                        }
+                      },
+                      "required": [
+                        "location"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -11831,7 +11914,7 @@
         "operationId": "finishProviderSignIn",
         "tags": ["identity"],
         "summary": "The provider's answer",
-        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done or step_up=failed.",
+        "description": "Works once, and only in the browser whose cookie holds the state. Checks the ID token (signature by the provider's keys, issuer, audience, expiry, nonce) and the userinfo answer, finds, links or makes the account and starts a session. A refusal sends the browser to /login?error=<code>: sign_in_ended, provider_unavailable, provider_refused, no_account, account_disabled, account_signs_in_otherwise or external_name_invalid. A step-up comes back to its path with step_up=done or step_up=failed. An app sign-in answers a page that names the install and the account and asks the person to confirm (confirmAppProviderSignIn).",
         "security": [],
         "parameters": [
           {
@@ -11854,6 +11937,16 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "The confirmation page of an app sign-in.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
           "302": {
             "description": "A redirect: to the provider, or back to the console.",
             "headers": {

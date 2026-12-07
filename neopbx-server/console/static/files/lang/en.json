@@ -1044,6 +1044,11 @@
     "tokens_link": "Make an API token"
   },
   "app_sign_in": {
+    "confirm_approve": "Sign in",
+    "confirm_body": "You are signing in as {username} on {server}. Continue only if you started this sign-in yourself on that device.",
+    "confirm_cancel": "Cancel",
+    "confirm_ended": "This sign-in has ended. Start it again in the app.",
+    "confirm_title": "Sign in to NeoPBX on {name}?",
     "copy": "Copy link",
     "done": "Phone set up as {name}.",
     "expired": "The setup link has expired.",

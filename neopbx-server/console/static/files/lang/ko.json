@@ -1044,6 +1044,11 @@
     "tokens_link": "API 토큰 만들기"
   },
   "app_sign_in": {
+    "confirm_approve": "로그인",
+    "confirm_body": "{server}에 {username}(으)로 로그인합니다. 이 로그인을 그 기기에서 직접 시작한 경우에만 계속하세요.",
+    "confirm_cancel": "취소",
+    "confirm_ended": "이 로그인은 종료되었습니다. 앱에서 다시 시작하세요.",
+    "confirm_title": "{name}에서 NeoPBX에 로그인할까요?",
     "copy": "링크 복사",
     "done": "전화기가 {name}(으)로 설정되었습니다.",
     "expired": "설정 링크가 만료되었습니다.",

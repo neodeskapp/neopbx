@@ -1044,6 +1044,11 @@
     "tokens_link": "Skapa en API-token"
   },
   "app_sign_in": {
+    "confirm_approve": "Logga in",
+    "confirm_body": "Du loggar in som {username} på {server}. Fortsätt bara om du själv har startat den här inloggningen på den enheten.",
+    "confirm_cancel": "Avbryt",
+    "confirm_ended": "Den här inloggningen har avslutats. Starta den igen i appen.",
+    "confirm_title": "Logga in i NeoPBX på {name}?",
     "copy": "Kopiera länk",
     "done": "Telefonen har konfigurerats som {name}.",
     "expired": "Konfigurationslänken har upphört att gälla.",

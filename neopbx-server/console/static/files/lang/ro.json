@@ -1044,6 +1044,11 @@
     "tokens_link": "Creează un token API"
   },
   "app_sign_in": {
+    "confirm_approve": "Conectează-te",
+    "confirm_body": "Te conectezi ca {username} la {server}. Continuă doar dacă tu ai pornit această conectare pe acel dispozitiv.",
+    "confirm_cancel": "Anulează",
+    "confirm_ended": "Această conectare s-a încheiat. Pornește-o din nou în aplicație.",
+    "confirm_title": "Te conectezi la NeoPBX pe {name}?",
     "copy": "Copiază linkul",
     "done": "Telefonul a fost configurat ca {name}.",
     "expired": "Linkul de configurare a expirat.",

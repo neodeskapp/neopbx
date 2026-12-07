@@ -1044,6 +1044,11 @@
     "tokens_link": "API-Token erstellen"
   },
   "app_sign_in": {
+    "confirm_approve": "Anmelden",
+    "confirm_body": "Du meldest dich als {username} bei {server} an. Fahre nur fort, wenn du diese Anmeldung selbst auf diesem Gerät gestartet hast.",
+    "confirm_cancel": "Abbrechen",
+    "confirm_ended": "Diese Anmeldung ist beendet. Starte sie in der App neu.",
+    "confirm_title": "NeoPBX auf {name} anmelden?",
     "copy": "Link kopieren",
     "done": "Handy als {name} eingerichtet.",
     "expired": "Der Einrichtungslink ist abgelaufen.",

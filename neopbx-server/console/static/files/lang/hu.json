@@ -1044,6 +1044,11 @@
     "tokens_link": "API-token létrehozása"
   },
   "app_sign_in": {
+    "confirm_approve": "Bejelentkezés",
+    "confirm_body": "{username} néven jelentkezel be ide: {server}. Csak akkor folytasd, ha ezt a bejelentkezést te magad indítottad azon az eszközön.",
+    "confirm_cancel": "Mégse",
+    "confirm_ended": "Ez a bejelentkezés véget ért. Indítsd újra az alkalmazásban.",
+    "confirm_title": "Bejelentkezel a NeoPBX-be ezen: {name}?",
     "copy": "Hivatkozás másolása",
     "done": "A telefon beállítva ezen a néven: {name}.",
     "expired": "A beállítási hivatkozás lejárt.",
