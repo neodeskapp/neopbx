@@ -15841,7 +15841,7 @@
         {
           "name": "phonebook lookup",
           "action": "lookup",
-          "summary": "Show whose number this is, as an incoming call would.",
+          "summary": "Look up a number from one of your live or recent calls.",
           "usage": "neopbx phonebook lookup --number NUMBER [flags]",
           "method": "GET",
           "path": "/api/phonebook/lookup",
@@ -25755,7 +25755,7 @@
               "help": "the e-mail address"
             }
           ],
-          "permission": "a signed-in account",
+          "permission": "lookup.search",
           "public": false,
           "list": false,
           "read_only": false,
@@ -25900,7 +25900,7 @@
               "field": "limit"
             }
           ],
-          "permission": "a signed-in account",
+          "permission": "lookup.search",
           "public": false,
           "list": false,
           "read_only": true,

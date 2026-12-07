@@ -5797,6 +5797,7 @@
     "ivr_edit": "自動受付の変更",
     "ivr_view": "自動受付の表示",
     "log_view": "イベントログの閲覧",
+    "lookup_search": "照会プロバイダーで検索し、連絡先を追加する",
     "meeting_edit": "会議の設定の変更",
     "meeting_view": "会議の表示",
     "metrics_view": "サーバーのメトリクスの閲覧",

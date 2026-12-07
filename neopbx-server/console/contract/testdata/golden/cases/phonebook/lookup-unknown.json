@@ -2,12 +2,12 @@
  "id": "phonebook/lookup-unknown",
  "request": {
   "method": "GET",
-  "path": "/api/phonebook/lookup?number=030+23125999"
+  "path": "/api/phonebook/lookup?number=030+23125990"
  },
  "answers": [
   {
    "roles": [
-    "owner"
+    "receptionist"
    ],
    "status": 200,
    "headers": {
@@ -36,7 +36,7 @@
       "extension_id": null,
       "kind": "",
       "name": "",
-      "number": "+493023125999",
+      "number": "+493023125990",
       "source": ""
      },
      "success": true

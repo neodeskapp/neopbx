@@ -942,7 +942,8 @@
           "lookup"
         ],
         "summary": "Search the lookup providers for contacts",
-        "description": "Asks the providers of the person's departments that can search. Every signed-in person may. 400 `lookup_query_invalid` for fewer than two characters.",
+        "description": "Searches providers that serve a department where the account holds lookup.search. 400 `lookup_query_invalid` for fewer than two characters.",
+        "x-permission": "lookup.search",
         "security": [
           {
             "session": []
@@ -1003,6 +1004,9 @@
           "401": {
             "$ref": "#/components/responses/SignInRequired"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           }
@@ -1016,7 +1020,8 @@
           "lookup"
         ],
         "summary": "Make a contact at a lookup provider",
-        "description": "For a caller nobody knows. The provider must serve one of the person's departments (else 404) and its mapping must have a create request (409 `lookup_no_create`). A first name, last name or company is required (400 `lookup_contact_name_required`). A provider that fails answers 502 `lookup_provider_failed`.",
+        "description": "For a caller nobody knows. The provider must serve a department where the account holds lookup.search (else 404) and its mapping must have a create request (409 `lookup_no_create`). A first name, last name or company is required (400 `lookup_contact_name_required`). A provider that fails answers 502 `lookup_provider_failed`.",
+        "x-permission": "lookup.search",
         "security": [
           {
             "session": []
@@ -31485,7 +31490,7 @@
           "phonebook"
         ],
         "summary": "Look up who a number belongs to",
-        "description": "What the web caller shows for an incoming call. An internal number names its extension when the account sees the extension's department in directories. Any other number is read as people dial it, turned into E.164 and looked up in the account's own book first, then in the company book, then at the lookup providers of the account's departments (they have four seconds; `providers=off` skips them). Nothing found answers with an empty source. 400 `phonebook_number_invalid`.",
+        "description": "The other party must match one of the account's live calls or a call that ended in the last 24 hours. An unrelated number answers 404 call_not_found. An internal number names its extension when the account sees the extension's department in directories. Any other number is read as people dial it, turned into E.164 and looked up in the account's own book first, then in the company book, then at the lookup providers of the account's extension department (they have four seconds; `providers=off` skips them). Nothing found answers with an empty source. 400 `phonebook_number_invalid`.",
         "security": [
           {
             "session": []
@@ -31541,6 +31546,9 @@
           },
           "401": {
             "$ref": "#/components/responses/SignInRequired"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
