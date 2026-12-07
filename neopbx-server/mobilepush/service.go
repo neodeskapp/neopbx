@@ -110,7 +110,21 @@ func digest(value string) string {
 	return hex.EncodeToString(hash[:])
 }
 
-func verifyDevice(ctx context.Context, q store.Querier, calls *calling.Store, account, device int64, password string, now time.Time) error {
+// Owner names the browser session or native app session that installed a
+// mobile push registration. Exactly one of the two fields is set.
+type Owner struct {
+	SessionID    int64
+	AppSessionID string
+}
+
+func (o Owner) valid() bool {
+	return (o.SessionID != 0) != (o.AppSessionID != "")
+}
+
+func verifyDevice(ctx context.Context, q store.Querier, calls *calling.Store, account int64, owner Owner, device int64, password string, now time.Time) error {
+	if !owner.valid() {
+		return ErrCredential
+	}
 	d, err := calling.GetDevice(ctx, q, device)
 	if errors.Is(err, calling.ErrDeviceNotFound) {
 		return ErrDevice
@@ -123,6 +137,15 @@ func verifyDevice(ctx context.Context, q store.Querier, calls *calling.Store, ac
 		return err
 	}
 	if !found || x.ID != d.ExtensionID || !x.Enabled || !d.Enabled || d.Kind != calling.DeviceApp {
+		return ErrDevice
+	}
+	// An app install manages push only for its own calling device, and a
+	// browser session cannot take over an app install's device.
+	if owner.AppSessionID != "" {
+		if d.AppSessionID() != owner.AppSessionID {
+			return ErrDevice
+		}
+	} else if d.AppSessionID() != "" {
 		return ErrDevice
 	}
 	if d.CredentialExpiresAt != nil && !d.CredentialExpiresAt.Time.After(now) {
@@ -141,9 +164,12 @@ func verifyDevice(ctx context.Context, q store.Querier, calls *calling.Store, ac
 // Register checks the existing device's SIP credential and ties the new
 // push credential to the sign-in that installed it. The app supplies the
 // same random push credential for both iOS registrations.
-func (s *Service) Register(ctx context.Context, calls *calling.Store, account, session, device int64, sipPassword string, in Registration, audit func(*store.Tx) error) error {
+func (s *Service) Register(ctx context.Context, calls *calling.Store, account int64, owner Owner, device int64, sipPassword string, in Registration, audit func(*store.Tx) error) error {
 	if !in.valid() {
 		return ErrToken
+	}
+	if !owner.valid() {
+		return ErrCredential
 	}
 	if in.Platform != protocol.Android {
 		in.Token = strings.ToLower(in.Token)
@@ -154,16 +180,28 @@ func (s *Service) Register(ctx context.Context, calls *calling.Store, account, s
 		return err
 	}
 	err = s.db.InTx(ctx, func(tx *store.Tx) error {
-		if err := verifyDevice(ctx, tx, calls, account, device, sipPassword, s.now()); err != nil {
+		if err := verifyDevice(ctx, tx, calls, account, owner, device, sipPassword, s.now()); err != nil {
 			return err
 		}
 		// A new sign-in must never inherit the previous sign-in's pending items.
-		if _, err := tx.Exec(ctx, `DELETE FROM mobile_push_devices WHERE device_id = ? AND session_id <> ?`, device, session); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO mobile_push_devices (device_id, session_id, credential_hash) VALUES (?, ?, ?)
-			ON CONFLICT (device_id) DO UPDATE SET session_id = excluded.session_id, credential_hash = excluded.credential_hash`, device, session, digest(in.DeviceCredential)); err != nil {
-			return err
+		if owner.AppSessionID != "" {
+			if _, err := tx.Exec(ctx, `DELETE FROM mobile_push_devices WHERE device_id = ? AND (app_session_id IS NULL OR app_session_id <> ?)`, device, owner.AppSessionID); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO mobile_push_devices (device_id, session_id, app_session_id, credential_hash) VALUES (?, NULL, ?, ?)
+				ON CONFLICT (device_id) DO UPDATE SET session_id = NULL, app_session_id = excluded.app_session_id, credential_hash = excluded.credential_hash`,
+				device, owner.AppSessionID, digest(in.DeviceCredential)); err != nil {
+				return err
+			}
+		} else {
+			if _, err := tx.Exec(ctx, `DELETE FROM mobile_push_devices WHERE device_id = ? AND (session_id IS NULL OR session_id <> ?)`, device, owner.SessionID); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO mobile_push_devices (device_id, session_id, app_session_id, credential_hash) VALUES (?, ?, NULL, ?)
+				ON CONFLICT (device_id) DO UPDATE SET session_id = excluded.session_id, app_session_id = NULL, credential_hash = excluded.credential_hash`,
+				device, owner.SessionID, digest(in.DeviceCredential)); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM mobile_push_tokens WHERE platform = ? AND token_hash = ? AND device_id <> ?`, in.Platform, tokenHash, device); err != nil {
 			return err
@@ -185,9 +223,9 @@ func (s *Service) Register(ctx context.Context, calls *calling.Store, account, s
 	return s.Refresh(ctx)
 }
 
-func (s *Service) Remove(ctx context.Context, calls *calling.Store, account, device int64, sipPassword string, audit func(*store.Tx) error) error {
+func (s *Service) Remove(ctx context.Context, calls *calling.Store, account int64, owner Owner, device int64, sipPassword string, audit func(*store.Tx) error) error {
 	err := s.db.InTx(ctx, func(tx *store.Tx) error {
-		if err := verifyDevice(ctx, tx, calls, account, device, sipPassword, s.now()); err != nil {
+		if err := verifyDevice(ctx, tx, calls, account, owner, device, sipPassword, s.now()); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM mobile_push_devices WHERE device_id = ?`, device); err != nil {
@@ -208,9 +246,11 @@ const deviceJoins = ` FROM mobile_push_devices p
 	JOIN devices d ON d.id = p.device_id
 	JOIN extensions e ON e.id = d.extension_id
 	JOIN accounts a ON a.id = e.account_id
-	JOIN sessions s ON s.id = p.session_id AND s.account_id = a.id `
+	LEFT JOIN sessions s ON s.id = p.session_id AND s.account_id = a.id
+	LEFT JOIN app_sessions ap ON ap.id = p.app_session_id AND ap.account_id = a.id `
 const deviceActive = ` d.kind = 'app' AND d.enabled = 1 AND e.enabled = 1 AND a.status = 'active'
-	AND s.must_enrol = 0 AND s.impersonating_id IS NULL AND s.expires_at > ? `
+	AND ((s.id IS NOT NULL AND s.must_enrol = 0 AND s.impersonating_id IS NULL AND s.expires_at > ?)
+	OR (ap.id IS NOT NULL AND ap.expires_at > ?)) `
 
 // Refresh synchronizes the engine's eligibility snapshot without letting the
 // engine wait for the store or the network.
@@ -223,8 +263,9 @@ func (s *Service) Refresh(ctx context.Context) error {
 	}
 	devices := make(map[string]bool)
 	if st.Mode != Off && st.ServerID != "" {
+		now := store.TimeValue(s.now())
 		rows, err := s.db.Query(ctx, `SELECT p.device_id`+deviceJoins+`JOIN mobile_push_tokens t ON t.device_id = p.device_id
-			WHERE `+deviceActive+` AND t.platform IN ('ios_voip', 'android')`, store.TimeValue(s.now()))
+			WHERE `+deviceActive+` AND t.platform IN ('ios_voip', 'android')`, now, now)
 		if err != nil {
 			return err
 		}
@@ -283,10 +324,12 @@ func (s *Service) Pending(ctx context.Context, device int64, credential, handle 
 		return nil, 0, ErrToken
 	}
 	err = s.db.InSnapshot(ctx, func(q *store.Tx) error {
-		var session int64
+		var session sql.NullInt64
+		var appSession sql.NullString
 		var storedHash string
-		err := q.QueryRow(ctx, `SELECT p.session_id, p.credential_hash`+deviceJoins+`WHERE `+deviceActive+` AND p.device_id = ?`,
-			store.TimeValue(s.now()), device).Scan(&session, &storedHash)
+		now := store.TimeValue(s.now())
+		err := q.QueryRow(ctx, `SELECT p.session_id, p.app_session_id, p.credential_hash`+deviceJoins+`WHERE `+deviceActive+` AND p.device_id = ?`,
+			now, now, device).Scan(&session, &appSession, &storedHash)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrCredential
 		}
@@ -296,8 +339,15 @@ func (s *Service) Pending(ctx context.Context, device int64, credential, handle 
 		if subtle.ConstantTimeCompare([]byte(storedHash), []byte(digest(credential))) != 1 {
 			return ErrCredential
 		}
-		cond := ` FROM mobile_push_pending WHERE device_id = ? AND session_id = ? AND created_at >= ? AND (state IN ('new', 'missed') OR (state = 'ringing' AND boot_id = ?))`
-		args := []any{device, session, store.TimeValue(s.now().Add(-retention)), s.bootID}
+		var cond string
+		var args []any
+		if appSession.Valid {
+			cond = ` FROM mobile_push_pending WHERE device_id = ? AND app_session_id = ? AND created_at >= ? AND (state IN ('new', 'missed') OR (state = 'ringing' AND boot_id = ?))`
+			args = []any{device, appSession.String, store.TimeValue(s.now().Add(-retention)), s.bootID}
+		} else {
+			cond = ` FROM mobile_push_pending WHERE device_id = ? AND session_id = ? AND created_at >= ? AND (state IN ('new', 'missed') OR (state = 'ringing' AND boot_id = ?))`
+			args = []any{device, session.Int64, store.TimeValue(s.now().Add(-retention)), s.bootID}
+		}
 		if handle != "" {
 			cond += ` AND handle = ?`
 			args = append(args, handle)
@@ -324,11 +374,12 @@ func (s *Service) Pending(ctx context.Context, device int64, credential, handle 
 }
 
 type token struct {
-	device   int64
-	session  int64
-	platform protocol.Platform
-	sealed   string
-	hash     string
+	device     int64
+	session    sql.NullInt64
+	appSession sql.NullString
+	platform   protocol.Platform
+	sealed     string
+	hash       string
 }
 
 func (s *Service) tokens(ctx context.Context, column string, ids []any, kind protocol.Kind) ([]token, error) {
@@ -339,9 +390,10 @@ func (s *Service) tokens(ctx context.Context, column string, ids []any, kind pro
 	if kind == protocol.IncomingCall {
 		cond = ` t.platform IN ('ios_voip', 'android')`
 	}
-	query := `SELECT p.device_id, p.session_id, t.platform, t.sealed_token, t.token_hash` + deviceJoins + `JOIN mobile_push_tokens t ON t.device_id = p.device_id WHERE ` + deviceActive +
+	now := store.TimeValue(s.now())
+	query := `SELECT p.device_id, p.session_id, p.app_session_id, t.platform, t.sealed_token, t.token_hash` + deviceJoins + `JOIN mobile_push_tokens t ON t.device_id = p.device_id WHERE ` + deviceActive +
 		` AND ` + cond + ` AND ` + column + ` IN (` + strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",") + `) ORDER BY p.device_id, t.platform`
-	rows, err := s.db.Query(ctx, query, append([]any{store.TimeValue(s.now())}, ids...)...)
+	rows, err := s.db.Query(ctx, query, append([]any{now, now}, ids...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -349,7 +401,7 @@ func (s *Service) tokens(ctx context.Context, column string, ids []any, kind pro
 	var out []token
 	for rows.Next() {
 		var t token
-		if err := rows.Scan(&t.device, &t.session, &t.platform, &t.sealed, &t.hash); err != nil {
+		if err := rows.Scan(&t.device, &t.session, &t.appSession, &t.platform, &t.sealed, &t.hash); err != nil {
 			return nil, err
 		}
 		out = append(out, t)

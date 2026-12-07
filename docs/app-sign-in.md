@@ -1,0 +1,292 @@
+# App sign-in
+
+NeoPBX apps use the same accounts and permissions as the console. They keep a separate
+session for each install. Open **Your account › Sessions** to see app names, last use and the
+option to end a session. Administrators with `account.sessions` can do the same from the
+account's Sessions section, within the same department and rank rules as browser sessions.
+
+## Discovery
+
+1. Ask the person for their server address or read it from a setup link. Show the address
+   before accepting a credential. Use HTTPS with normal certificate and host verification.
+2. Call `GET /api/app/discovery` without cookies or credentials. Successful API answers use
+   `{"success": true, "data": ...}`, and failures use
+   `{"success": false, "error": "...", "code": "..."}` (with `retry_after_seconds` on
+   `423 account_locked`). Check that `product` is `NeoPBX` and that the app supports at least
+   `minimum_app_version`. `version` carries the server release. The current sign-in protocol
+   version is 1. Send it in `X-NeoPBX-App-Version` on app sign-in, refresh and step-up requests.
+3. Offer the enabled methods. `password` and `passkey` report whether password and passkey
+   sign-in are available, `passkey_platforms` lists the supported platforms at the requested
+   origin, `providers` lists enabled providers by `id`, `name` and `icon_url`, and
+   `return_urls` lists the registered return addresses for provider sign-in. Resolve icon paths
+   on the same origin. Do not follow redirects to a different origin.
+
+## Install key and session tokens
+
+Create one P-256 signing key per server and local account profile. Generate it in the iOS
+Secure Enclave or Android Keystore when available. Keep the private key non-exportable.
+Desktop builds should use the operating system's key store. Keep the token pair in secure
+storage, separate from ordinary settings, logs, crash reports, browser cookies and backups.
+
+Send a DPoP proof as defined by RFC 9449 in the `DPoP` header. Use a compact ES256 JWT
+with `typ: dpop+jwt` and the public P-256 JWK in its header. Encode the signature as
+64 bytes of `r || s` in base64url without padding. Include a fresh random `jti` of 16 to 100
+characters (at least 128 bits of entropy), the request method in `htm`, the absolute HTTP
+request URL in `htu` without the query or fragment, and the current Unix time in seconds in
+`iat`. Use the HTTPS URL for a WSS upgrade. The server checks the signature, time within 60
+seconds and replay of the proof ID. The first proof carries the public key for the install,
+and later proofs must use that same key. Every request with an access or refresh token also
+puts the unpadded base64url SHA-256 of that token in `ath`. Public sign-in requests omit
+`ath`.
+
+The server issues a token pair object with `session_id`, `token_type` (`DPoP`),
+`access_token`, `refresh_token`, `access_expires_at` and `refresh_expires_at`.
+`POST /api/app/sign-in/password` returns the pair in `data.session`; the other sign-in routes
+and `POST /api/app/refresh` return the pair directly in `data`. The `npa_` access token lasts
+ten minutes.
+Send `Authorization: DPoP <access-token>` and a fresh proof on API requests and the
+`/ws/console-events` and `/ws/sip` upgrades, and omit `Origin` on native WebSocket handshakes.
+Read `device_id`, `device_name`, `client_kind`, `username`, `password`, `extension`,
+`display_name`, `domain`, `socket_path` and `expires_at` from `POST /api/app/sip-credentials`
+when you need the install's SIP login, and offer `Sec-WebSocket-Protocol: sip` on the SIP
+upgrade. The install's calling device is also registered as one of the
+person's own devices ([own-devices.md](own-devices.md)), so it appears in
+`GET /api/me/devices` with `client_kind` (`mobile` or `desktop`) alongside browsers and
+desk phones; renaming it via `PATCH /api/me/devices/{id}` renames the app session too,
+and removing it from either `/api/me/devices/{id}` or `/api/me/app-sessions/{session_id}`
+removes both together. The returned `device_id` goes in the `device` query member of the
+SIP upgrade. Reconnect live events with a new access token when the socket closes at
+access expiry. An accepted SIP socket can stay open through token rotation so an ongoing
+call can continue.
+
+The `npr_` refresh token remains usable for 90 days since the last rotation, up to 365
+days after sign-in. Send it in the JSON body of `POST /api/app/refresh` as `refresh_token`.
+Use the token's digest in the proof's `ath`. The server rotates both tokens on every
+successful refresh. It stores only the token digests and the install key's thumbprint,
+keeps spent refresh digests until the session ends, and records when a refresh token was
+first spent, which refresh token it produced, and whether the current pair has been used
+(on an API call, a socket upgrade or a refresh).
+
+A stolen refresh token string alone cannot authenticate or end a session because the
+server checks the DPoP proof and the install key before inspecting spent state. When the
+immediately previous refresh token arrives again with a valid proof from the same install
+key within 20 seconds of its first spend, and the pair it produced has never been used,
+the server replaces that unused pair with a fresh pair and keeps the session. The replaced
+unused tokens stop working without ending the session, and retries inside the window do
+not extend the 20 seconds. In every other case (the produced pair was already used, the
+20-second window has elapsed, or an older ancestor refresh token comes back), state has
+diverged: the server deletes the app session with its calling device and push registration
+and writes `app_session.refresh_reused`.
+
+The database serializes concurrent refreshes for the same install so two requests cannot
+both leave active pairs or invalidate each other in a loop. On SQLite, all writes share
+one connection opened with `BEGIN IMMEDIATE` in WAL mode, so refresh transactions run one
+after the other without read-to-write lock upgrades. On PostgreSQL (`READ COMMITTED`),
+`POST /api/app/refresh` locks the session row with `SELECT ... FROM app_sessions WHERE id = ? FOR UPDATE`
+before reading `access_used` or `app_refresh_tokens`; a concurrent refresh waits on that
+row lock and then sees the committed `spent`, `spent_at`, `replaced_by` and `access_used`
+values. The first API call or socket upgrade with a new access token marks the pair used
+via `UPDATE app_sessions SET access_used = 1 WHERE id = ? AND access_hash = ?`, which
+waits on the same row lock and fails with `401` if a grace-window retry already replaced
+`access_hash`. Any number of simultaneous refreshes of the same token therefore finish
+with a live session and one usable pair.
+
+Refresh shortly before access expiry or when resuming the app with an expired token.
+Serialise refresh calls for the same install across foreground and background wakes, and
+save both new tokens atomically before using them. If the connection drops before you can
+store the response, retry once with the old refresh token; if the server still refuses
+renewal, wipe local credentials and sign in again.
+
+Up to ten installs per account can stay signed in. An additional sign-in evicts the
+least recently used install. A new sign-in using an existing install key replaces
+that install's tokens. Disable, account removal, password change and signing out
+everywhere end the app sessions. Changing a password in the browser still keeps the
+browser that made the change. Remove the app's own session with
+`DELETE /api/me/app-sessions/{session_id}` when signing out. Wipe the token pair,
+install key, any pending handoffs, the SIP credential and cached account data.
+Also wipe them if the server refuses renewal.
+
+## Password and second factor
+
+1. Send a proof and `username`, `password` and `install` to
+   `POST /api/app/sign-in/password`. An install has `kind` (`mobile` or `desktop`) and an
+   optional `name` of up to 64 characters without control characters or `" < > \ ;`, for
+   example `NeoPBX on Pixel 9`. The server uses the same password and LDAP checks, login
+   limits and lockout as the console.
+2. If `second_factor_required` is false, store the pair in `session`. Otherwise send
+   `challenge`, `code` and the same `install` to `POST /api/app/sign-in/second-factor`
+   with a fresh proof. Use a method listed in `methods` (`totp` or `recovery_code`).
+   The challenge works only with the key that gave the password and expires in five
+   minutes or after five attempts.
+3. Take the pair from the second response if a code was required. If the server requires
+   a second factor and the account needs to set one up, finish the account setup in the
+   browser before trying again.
+
+## Passkey
+
+1. With the install proof, send `install` to `POST /api/app/sign-in/passkey/options`.
+2. Ask the system authenticator for a discoverable assertion using `options.publicKey`.
+   Use the relying party ID supplied in the options. The server uses the host of the
+   console address as its relying party ID when one is configured, and the request's
+   host otherwise. Native apps require a DNS name and HTTPS with verified domain
+   association. A desktop WebAuthn client uses the console origin.
+3. Send `ceremony`, `credential` and the same `install` with a fresh proof to
+   `POST /api/app/sign-in/passkey`. User verification is required. Store the returned pair.
+
+A sign-in does not confirm sensitive settings. Use `POST /api/app/step-up` with the
+password and second-factor code if required. To use a passkey for that step, obtain the
+options from `POST /api/app/step-up/passkey/options` and send `passkey` with `ceremony`
+and `credential` to the step-up route. The passkey must have verified the person. Accounts
+that sign in only through an identity provider have no local password and need a passkey to
+step up in the app. The step-up expires in five minutes and answers `step_up_until`.
+Browser-only actions such as changing the account password stay in the console.
+
+### Domain association for custom builds
+
+`GET /api/settings/apps` shows the settings, and `PATCH /api/settings/apps` changes the
+supplied fields. Use `neopbx server app-settings` and `neopbx server app-settings-set` or
+the API with `server.config`. Browser and app sessions require step-up to write them.
+The package and bundle IDs default to `org.neopbx.app`. The Apple team ID and Android
+certificate fingerprints start empty, so a new server makes no claim to a released build.
+
+- iOS. Set `ios_bundle_id` and `ios_team_id`. The server publishes the ID in
+  `/.well-known/apple-app-site-association`. The build needs `webcredentials:<host>`
+  for passkeys and for iOS 17.4+ HTTPS callbacks in `ASWebAuthenticationSession`, and
+  `applinks:<host>` when opening `/app/return` as a Universal Link from another domain.
+- Android. Set `android_package_name` and `android_sha256_fingerprints` to the package and
+  SHA-256 fingerprints of the signing certificates installed on the phones. The server
+  includes them in `/.well-known/assetlinks.json`. WebAuthn checks the matching
+  `android:apk-key-hash:` origin. For a registered HTTPS callback, the app declares
+  an Android App Link limited to `/app/return` on that host or uses Chrome Auth Tab.
+- Return addresses. Register each exact `https://<server>/app/return` or
+  `<reverse-domain-scheme>:/sign-in` (or `/oauth/callback`) in `return_urls`. The default
+  for both iOS and Android is the custom scheme `org.neopbx.app:/sign-in`. HTTPS addresses
+  claimed by a native app need association files from the host that serves them.
+
+## Identity provider
+
+1. Make a random `state` (16 to 128 characters of `A-Z`, `a-z`, `0-9` and `._~-`) and PKCE
+   `code_verifier` (43 to 128 characters of the same set). Compute the unpadded base64url
+   S256 `code_challenge`. Send `provider_id` (as a string), `return_url`, `state`,
+   `code_challenge` and `install` with a proof to `POST /api/app/sign-in/provider/start`.
+   Choose a return address from `return_urls` that the app handles. Use the custom scheme
+   (`org.neopbx.app:/sign-in` by default) on both iOS and Android unless the build claims
+   the server's HTTPS host and runs on an OS version that intercepts HTTPS callbacks.
+2. Open the returned `browser_url` in the system browser. The browser runs the server's
+   existing OIDC flow, including its own state cookie, nonce, S256 PKCE and provider
+   checks. The browser launch ticket works once. The browser receives a redirect to
+   the registered app address with a fragment containing `code` and `state`, or `error`
+   and `state` when the provider or server refuses sign-in.
+3. Check the returned address and compare state against the pending sign-in before acting
+   on it. Send `code`, `state`, `code_verifier` and the original `return_url` with a fresh
+   proof to `POST /api/app/sign-in/provider/exchange`. The one-time code expires after one
+   minute. Store the pair and discard the state, verifier and code.
+
+The custom scheme is the default for both platforms because an HTTPS redirect on the
+server's own host does not open the app on every supported device:
+
+- On iOS, Universal Links do not open an app on a same-domain redirect in Safari (Apple:
+  "Allowing apps and websites to link to your content", "TN3155: Debugging universal links").
+  Starting with iOS 17.4 and macOS 14.4, `ASWebAuthenticationSession.Callback.https(host:path:)`
+  intercepts HTTPS callbacks directly when the app declares `webcredentials:<host>` in
+  Associated Domains and the server hosts `/.well-known/apple-app-site-association` (Apple:
+  "Authenticating a user through a web service", `ASWebAuthenticationSession.Callback.https(host:path:)`).
+  Because the NeoPBX iOS app supports iOS 16, it defaults to the custom scheme and can opt
+  into the HTTPS callback on iOS 17.4 and later when the server lists its host and Apple
+  team ID.
+- On Android, an HTTPS callback needs a verified Android App Link with
+  `delegate_permission/common.handle_all_urls` in `/.well-known/assetlinks.json` (Google:
+  "Verify Android App Links") or Chrome Auth Tab (`AuthTabIntent`), which verifies the host
+  via Digital Asset Links and falls back to Custom Tabs on older browsers (Google:
+  "Simplify authentication using Auth Tab").
+
+`GET /app/return` serves a small static HTML landing page in the person's language for any
+HTTPS return that the system browser does not intercept (for example an unverified host,
+an older browser, or a person who does not have the app installed). It sends
+`Referrer-Policy: no-referrer`, `Cache-Control: no-store`, and a hash-locked
+`Content-Security-Policy` with no external resources and no network requests of its own, so
+the one-time code in the URL fragment stays in the browser. Tapping **Open NeoPBX** passes
+the same fragment to the server's registered custom scheme.
+
+## QR, link and setup file
+
+1. In the web caller, desktop caller or **Your account**, open **Set up the phone app**.
+   The signed-in person's request to `POST /api/me/app-enrolments` returns the link
+   and expiry. The account comes from the authenticated request. The optional `name`
+   overrides the name supplied by the phone. The latest link replaces any previous
+   link from that account immediately (**Replace** issues a new one; **Hide** clears it
+   from the page and calls `DELETE /api/me/app-enrolments` so the code stops working
+   at once).
+2. Scan the QR code in the app, open the link, or import the `.enrolment` file.
+   All three carry the same URI. The file is the URI as one UTF-8 line.
+3. Confirm the server address and send the `secret` and `install` with a fresh proof
+   to `POST /api/app/sign-in/enrolment`. The server signs the app into the account that
+   created the link. The grant works once and expires in five minutes. When redeemed,
+   the server publishes `app_enrolment.redeemed` over `/ws/console-events` to that
+   person's own browsers ([live-events.md](live-events.md)), which clears the shown code
+   at once, confirms the setup with the device's name and reloads the app sessions list.
+
+The format is
+`neopbx://enrol#v=1&server=https%3A%2F%2Fpbx.example.com&secret=<one-time-secret>`.
+Treat the fragment as URL-encoded fields and reject other versions, duplicate fields and
+invalid addresses. The secret never goes in the URL of an HTTP request.
+
+Admins cannot enrol another person's app. Otherwise an admin with account management
+permission could turn a link into a long-lived session with that person's rights. On the
+command line, `neopbx account enrol-app --password-stdin` uses a full, writable API token
+and confirms the account password and any second factor. Use `--code-fd` or `--code-stdin`
+when needed. The command prints the link and draws a QR code when output is a terminal.
+`neopbx account cancel-app-enrolment` cancels a pending setup link.
+`neopbx account app-sessions` and `neopbx account remove-app-session` manage installs.
+
+## Threats
+
+- **Stolen phone.** The operating system protects the key and token storage. A thief who
+  can use the unlocked app can act as the person until the install is removed. Revoke
+  it in the console. New API requests and socket upgrades fail immediately. Open sockets
+  check the session again and close when it is gone.
+- **Stolen refresh token.** The private key is also needed, and a request without a valid
+  proof from the install key fails before spent tokens are checked and never ends the
+  session. A valid proof with a spent token revokes the family and records reuse whenever
+  the produced pair has been used, the 20-second retry window has passed or an older
+  ancestor is presented. Serialise refresh calls and store each new pair before using it.
+- **Photographed QR code.** The first person to use the code can sign in. The short expiry,
+  single use and ability to replace the link limit that window. Show the code only while
+  setting up a phone and remove an unexpected install from Sessions.
+- **Malicious app claiming a return link.** Both iOS and Android default to the custom
+  scheme so provider sign-in works on every supported OS version. Builds that claim the
+  server's host can use `https://<server>/app/return` on iOS 17.4+ via
+  `ASWebAuthenticationSession.Callback.https(host:path:)` and on Android via a verified
+  App Link or Chrome Auth Tab. A different app that intercepts a custom scheme link still
+  needs the original install's key and PKCE verifier to redeem the code, and a mismatched
+  state or return address is rejected.
+- **Hostile server address.** A hostile server can call itself NeoPBX. HTTPS authenticates
+  the address. It does not show who runs the phone system. Ask the person to verify the
+  address before giving credentials or opening a provider, and keep credentials scoped to
+  the confirmed HTTPS origin. Loopback HTTP is allowed for development.
+
+## Calling device integration
+
+The unique nullable `devices.app_session_id` joins `devices` to `app_sessions.id`. The
+first `POST /api/app/sip-credentials` request creates a linked calling device when the
+person has an extension, registering it as one of their own devices (`client_id` set to
+`app_<session_id>`, `client_kind` set to `mobile` or `desktop`, `devices.kind` set to
+`app` for mobile and `web` for desktop) under `NEOPBX_OWN_DEVICES_MAX`. Browser cookie
+sessions cannot open `/ws/sip` for a device linked to an app session.
+
+Renaming the device via `PATCH /api/me/devices/{id}` or `PATCH /api/devices/{id}` updates
+`app_sessions.name` in the same transaction. Removing the app session cascades to its
+device, and removing the device via `DELETE /api/me/devices/{id}` or
+`DELETE /api/devices/{id}` ends the linked app session and writes `app_session.removed`.
+An administrator deleting another person's app-linked device via `DELETE /api/devices/{id}`
+needs the same `account.sessions` permission and rank check as ending that person's
+sessions.
+
+A phone app's mobile push registration (`PUT /api/me/devices/{id}/push`, see
+[push-relay.md](push-relay.md)) belongs to that install's calling device and app session;
+other app installs and browser sessions cannot overwrite or remove it. Removing the app
+session or its device (or ending the session through refresh reuse, eviction, password
+change, disable, deletion or sign-out everywhere) also removes its push registration,
+tokens and pending wake items and stops wakes for that device immediately. Signing in again
+on an existing install key clears any previous push registration and pending wake items for
+that install before the new sign-in registers fresh tokens.

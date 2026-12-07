@@ -346,8 +346,16 @@ func afterRestore(ctx context.Context, cfg *config.Config, db *store.DB) *backup
 	if res == nil {
 		return nil
 	}
-	if _, err := db.Exec(ctx, `DELETE FROM sessions`); err != nil {
-		log.Printf("ERROR: end the sessions after the restore: %v", err)
+	for _, stmt := range []string{
+		`DELETE FROM sessions`,
+		`DELETE FROM app_sessions`,
+		`DELETE FROM app_grants`,
+		`DELETE FROM app_proofs`,
+		`UPDATE accounts SET app_auth_version = app_auth_version + 1`,
+	} {
+		if _, err := db.Exec(ctx, stmt); err != nil {
+			log.Printf("ERROR: end the sessions after the restore: %v", err)
+		}
 	}
 	actor := auditlog.Actor{ID: res.RequestedByID, Name: res.RequestedBy, Via: auditlog.ViaSystem}
 	if err := auditlog.Write(ctx, db, actor, auditlog.Entry{Action: "backup.restored", TargetType: "backup", TargetID: res.Backup.ID,

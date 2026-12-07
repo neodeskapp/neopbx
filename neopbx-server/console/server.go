@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/certs"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/brandmail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
@@ -589,6 +590,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			w.WriteHeader(http.StatusForbidden)
 			_, _ = w.Write([]byte("Forbidden\n"))
+			return
+		}
+		if _, app := appsession.AccessToken(r); app {
+			s.deps.Limits.API.Middleware(s.sockets).ServeHTTP(w, r)
 			return
 		}
 		s.sockets.ServeHTTP(w, r)

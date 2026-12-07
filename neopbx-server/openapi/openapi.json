@@ -20,6 +20,7 @@
     }
   ],
   "tags": [
+    {"name": "apps", "x-displayName": "Apps", "description": "Native app sign-in, sessions and device setup."},
     {"name": "lookup", "x-displayName": "Lookup providers", "description": "Other systems the server asks who a number belongs to, NeoDesk first: contacts, their devices, search, new contacts and the call journal."},
     {"name": "parking", "x-displayName": "Call parking", "description": "Shared parking slots: park calls by transfer, by code or through the API, retrieve them by dialling the slot, and the calls that wait on each slot."},
     {"name": "conferences", "x-displayName": "Conference rooms", "description": "Audio conference rooms with PINs, moderators, live participants and the moderator's actions."},
@@ -195,6 +196,1782 @@
     {"name": "system", "x-displayName": "System", "description": "The server's own administration: updates, storage and retention, system notifications, the texts of the mails, the advanced settings and the standby server."}
   ],
   "paths": {
+    "/api/app/discovery": {
+      "get": {
+        "operationId": "discoverAppSignIn",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Discover app sign-in",
+        "description": "Lists the server version, sign-in choices and minimum app protocol version.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppDiscovery"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/sign-in/password": {
+      "post": {
+        "operationId": "signInAppWithPassword",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Sign in to an app with a password",
+        "description": "Checks the password and returns a challenge when a second factor is required. The session, when present, belongs to the install that signed the proof.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "DPoP",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An RFC 9449 ES256 proof from this install."
+          },
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string",
+                    "writeOnly": true
+                  },
+                  "install": {
+                    "$ref": "#/components/schemas/AppInstall"
+                  }
+                },
+                "required": [
+                  "username",
+                  "password",
+                  "install"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppPasswordAnswer"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/sign-in/second-factor": {
+      "post": {
+        "operationId": "finishAppSecondFactor",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Finish app sign-in with a code",
+        "description": "Use a TOTP or recovery code with the password challenge and the original install.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "DPoP",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An RFC 9449 ES256 proof from this install."
+          },
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "challenge": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "install": {
+                    "$ref": "#/components/schemas/AppInstall"
+                  }
+                },
+                "required": [
+                  "challenge",
+                  "code",
+                  "install"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppTokenPair"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/sign-in/passkey/options": {
+      "post": {
+        "operationId": "getAppPasskeyOptions",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Start app passkey sign-in",
+        "description": "Returns a discoverable WebAuthn assertion request bound to the install.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "DPoP",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An RFC 9449 ES256 proof from this install."
+          },
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "install": {
+                    "$ref": "#/components/schemas/AppInstall"
+                  }
+                },
+                "required": [
+                  "install"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PasskeyOptions"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/sign-in/passkey": {
+      "post": {
+        "operationId": "signInAppWithPasskey",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Sign in to an app with a passkey",
+        "description": "The assertion needs user verification and the install must match the one that requested its options.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "DPoP",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An RFC 9449 ES256 proof from this install."
+          },
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "install": {
+                    "$ref": "#/components/schemas/AppInstall"
+                  },
+                  "ceremony": {
+                    "type": "string"
+                  },
+                  "credential": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "install",
+                  "ceremony",
+                  "credential"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppTokenPair"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/sign-in/provider/start": {
+      "post": {
+        "operationId": "startAppProviderSignIn",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Start app provider sign-in",
+        "description": "Returns a URL for the system browser. The return URL must be registered. The app supplies an S256 PKCE challenge and random state.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "DPoP",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An RFC 9449 ES256 proof from this install."
+          },
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "provider_id": {
+                    "type": "string"
+                  },
+                  "return_url": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "code_challenge": {
+                    "type": "string"
+                  },
+                  "install": {
+                    "$ref": "#/components/schemas/AppInstall"
+                  }
+                },
+                "required": [
+                  "provider_id",
+                  "return_url",
+                  "state",
+                  "code_challenge",
+                  "install"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "browser_url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "browser_url"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/sign-in/provider/browser": {
+      "get": {
+        "operationId": "openAppProviderSignIn",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Open the provider in the browser",
+        "description": "Uses the launch ticket and redirects the system browser to the configured provider.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "ticket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The one-time launch ticket in the browser URL."
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the provider or the local sign-in page.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/sign-in/provider/exchange": {
+      "post": {
+        "operationId": "exchangeAppProviderSignIn",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Exchange the app provider code",
+        "description": "The code works once with the install key, the PKCE verifier, state and the registered return address.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "DPoP",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An RFC 9449 ES256 proof from this install."
+          },
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "code_verifier": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "return_url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "code_verifier",
+                  "state",
+                  "return_url"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppTokenPair"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/sign-in/enrolment": {
+      "post": {
+        "operationId": "redeemAppEnrolment",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Redeem an app enrolment",
+        "description": "The enrolment works once for the account that created it.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "DPoP",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An RFC 9449 ES256 proof from this install."
+          },
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  },
+                  "install": {
+                    "$ref": "#/components/schemas/AppInstall"
+                  }
+                },
+                "required": [
+                  "secret",
+                  "install"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppTokenPair"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/refresh": {
+      "post": {
+        "operationId": "refreshAppSession",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Rotate the app tokens",
+        "description": "Send the refresh token in the body and its SHA-256 digest in the DPoP proof ath claim. A fresh proof with a spent token ends the install.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "DPoP",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An RFC 9449 ES256 proof from this install."
+          },
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "refresh_token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "refresh_token"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppTokenPair"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/step-up": {
+      "post": {
+        "operationId": "stepUpAppSession",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Confirm an app session",
+        "description": "Use a password with the account’s second factor, or a passkey that verified the person. The proof lasts five minutes.",
+        "security": [
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "passkey": {
+                    "$ref": "#/components/schemas/AppPasskeyProof"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "step_up_until": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "step_up_until"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/step-up/passkey/options": {
+      "post": {
+        "operationId": "getAppStepUpPasskeyOptions",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Start app confirmation with a passkey",
+        "description": "Returns a WebAuthn assertion request for the app session’s account.",
+        "security": [
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PasskeyOptions"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/sip-credentials": {
+      "post": {
+        "operationId": "issueAppSIPCredentials",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Get the install’s SIP credentials",
+        "description": "The credential belongs to the calling device linked to this app install and needs no permission for the person’s own extension.",
+        "security": [
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/WebCallerCredentials"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/me/app-enrolments": {
+      "post": {
+        "operationId": "createAppEnrolment",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Create an app enrolment for yourself",
+        "description": "The link works for five minutes and replaces any previous unused link. An app session needs a step-up. A full, writable API token needs the password and the account’s second factor.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          },
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppEnrolment"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "cancelAppEnrolment",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Cancel your pending app enrolment",
+        "description": "Cancels any unused setup code or link for your account so it stops working immediately.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          },
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/me/app-sessions": {
+      "get": {
+        "operationId": "listMyAppSessions",
+        "tags": [
+          "apps"
+        ],
+        "summary": "List your own app sessions",
+        "description": "Lists app installs, the last use of each install and its calling device when it has one.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          },
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppSessionPage"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/me/app-sessions/{session_id}": {
+      "delete": {
+        "operationId": "removeMyAppSession",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Remove one of your own app sessions",
+        "description": "Ends the install’s access and refresh tokens and removes its linked calling device.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          },
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/users/{id}/app-sessions": {
+      "get": {
+        "operationId": "listUserAppSessions",
+        "tags": [
+          "apps"
+        ],
+        "summary": "List an account’s app sessions",
+        "description": "Lists app installs, the last use of each install and its calling device when it has one.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          },
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "x-permission": "account.sessions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppSessionPage"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/users/{id}/app-sessions/{session_id}": {
+      "delete": {
+        "operationId": "removeUserAppSession",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Remove one of an account’s app sessions",
+        "description": "Ends the install’s access and refresh tokens and removes its linked calling device.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          },
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "x-permission": "account.sessions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "success"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/settings/apps": {
+      "get": {
+        "operationId": "getAppSettings",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Show the app sign-in settings",
+        "description": "Shows the identifiers for builds and the registered provider return addresses.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          },
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "x-permission": "server.config",
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppSettings"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateAppSettings",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Change the app sign-in settings",
+        "description": "Registers the builds and their exact provider return addresses. Browser and app sessions need a recent step-up.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          },
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "x-permission": "server.config",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "ios_bundle_id": {
+                    "type": "string"
+                  },
+                  "ios_team_id": {
+                    "type": "string"
+                  },
+                  "android_package_name": {
+                    "type": "string"
+                  },
+                  "android_sha256_fingerprints": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "return_urls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppSettings"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "data"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/.well-known/apple-app-site-association": {
+      "get": {
+        "operationId": "appleAppAssociation",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Read the app association file",
+        "description": "The platform reads this file to verify the app’s relationship to the server.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The app association document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppleAppAssociation"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/.well-known/assetlinks.json": {
+      "get": {
+        "operationId": "androidAppAssociation",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Read the app association file",
+        "description": "The platform reads this file to verify the app’s relationship to the server.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The app association document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AndroidAppAssociation"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/app/return": {
+      "get": {
+        "operationId": "appSignInReturn",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Show the app sign-in return page",
+        "description": "Static HTML landing page for native apps that use an HTTPS return address after identity provider sign-in. Makes no network requests and hands the URL fragment to the app's custom scheme when tapped.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The sign-in return page.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/lookup/templates": {
       "get": {
         "operationId": "listLookupTemplates",
@@ -54632,6 +56409,17 @@
   },
   "components": {
     "securitySchemes": {
+      "appAccess": {
+        "type": "http",
+        "scheme": "DPoP",
+        "description": "The npa_ access token in the Authorization header."
+      },
+      "appProof": {
+        "type": "apiKey",
+        "name": "DPoP",
+        "in": "header",
+        "description": "The ES256 proof signed by the install key."
+      },
       "session": {
         "type": "apiKey",
         "in": "cookie",
@@ -54750,6 +56538,396 @@
       }
     },
     "schemas": {
+      "AppInstall": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mobile",
+              "desktop"
+            ]
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "AppTokenPair": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "type": "string"
+          },
+          "token_type": {
+            "const": "DPoP"
+          },
+          "access_token": {
+            "type": "string"
+          },
+          "refresh_token": {
+            "type": "string"
+          },
+          "access_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refresh_expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "session_id",
+          "token_type",
+          "access_token",
+          "refresh_token",
+          "access_expires_at",
+          "refresh_expires_at"
+        ]
+      },
+      "AppSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mobile",
+              "desktop"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "device_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "created_at",
+          "last_used_at",
+          "expires_at"
+        ]
+      },
+      "AppSessionPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AppSession"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "AppEnrolment": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "link": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "link",
+          "expires_at"
+        ]
+      },
+      "AppDiscovery": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "product": {
+            "const": "NeoPBX"
+          },
+          "version": {
+            "type": "string"
+          },
+          "minimum_app_version": {
+            "type": "integer"
+          },
+          "password": {
+            "type": "boolean"
+          },
+          "passkey": {
+            "type": "boolean"
+          },
+          "passkey_platforms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "desktop",
+                "ios",
+                "android"
+              ]
+            }
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "icon_url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "icon_url"
+              ]
+            }
+          },
+          "return_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "product",
+          "version",
+          "minimum_app_version",
+          "password",
+          "passkey",
+          "passkey_platforms",
+          "providers",
+          "return_urls"
+        ]
+      },
+      "AppSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ios_bundle_id": {
+            "type": "string"
+          },
+          "ios_team_id": {
+            "type": "string"
+          },
+          "android_package_name": {
+            "type": "string"
+          },
+          "android_sha256_fingerprints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "return_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "ios_bundle_id",
+          "ios_team_id",
+          "android_package_name",
+          "android_sha256_fingerprints",
+          "return_urls"
+        ]
+      },
+      "AppPasswordAnswer": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "second_factor_required": {
+            "type": "boolean"
+          },
+          "challenge": {
+            "type": "string"
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "totp",
+                "recovery_code"
+              ]
+            }
+          },
+          "session": {
+            "$ref": "#/components/schemas/AppTokenPair"
+          }
+        },
+        "required": [
+          "second_factor_required",
+          "challenge",
+          "methods"
+        ]
+      },
+      "AppPasskeyProof": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ceremony": {
+            "type": "string"
+          },
+          "credential": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "ceremony",
+          "credential"
+        ]
+      },
+      "AppleAppAssociation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "webcredentials": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "apps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "apps"
+            ]
+          },
+          "applinks": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "details": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "appIDs": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "components": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "/": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "/"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "appIDs",
+                    "components"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "details"
+            ]
+          }
+        },
+        "required": [
+          "webcredentials",
+          "applinks"
+        ]
+      },
+      "AndroidAppAssociation": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "relation": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "target": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "namespace": {
+                  "const": "android_app"
+                },
+                "package_name": {
+                  "type": "string"
+                },
+                "sha256_cert_fingerprints": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "namespace",
+                "package_name",
+                "sha256_cert_fingerprints"
+              ]
+            }
+          },
+          "required": [
+            "relation",
+            "target"
+          ]
+        }
+      },
       "LookupRequest": {
         "description": "One request to the provider.",
         "type": "object",
@@ -56563,7 +58741,7 @@
           "actor_name": { "type": "string" },
           "impersonator_id": { "type": ["string", "null"] },
           "impersonator_name": { "type": "string" },
-          "via": { "enum": ["session", "token", "local", "system"] },
+          "via": { "enum": ["session", "app", "token", "local", "system"] },
           "ip": { "type": "string" },
           "action": { "type": "string" },
           "target_type": { "type": "string" },

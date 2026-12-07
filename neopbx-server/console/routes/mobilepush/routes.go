@@ -30,8 +30,8 @@ func Register(d *kit.Deps, a *authn.Service, s *mobilepush.Service) {
 	settings := d.RequirePermission("server.config")
 	d.Router.Get(settingsPath, h.settings, settings)
 	d.Router.Patch(settingsPath, h.save, settings, a.StepUpForSessions)
-	d.Router.Put(devicePath, h.register, d.RequireAuth, a.SessionOnly, ownOnly)
-	d.Router.Delete(devicePath, h.remove, d.RequireAuth, a.SessionOnly, ownOnly)
+	d.Router.Put(devicePath, h.register, d.RequireAuth, ownSessionOrApp)
+	d.Router.Delete(devicePath, h.remove, d.RequireAuth, ownSessionOrApp)
 	d.Router.Get(devicePath+"/pending", h.pending)
 	if d.Housekeeping != nil {
 		d.Housekeeping.Add(housekeeping.Rule{Name: "mobile push pending items", Table: "mobile_push_pending", Column: "created_at", Key: "handle",
@@ -39,14 +39,30 @@ func Register(d *kit.Deps, a *authn.Service, s *mobilepush.Service) {
 	}
 }
 
-func ownOnly(next http.Handler) http.Handler {
+func ownSessionOrApp(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if p := authn.From(r); p != nil && p.Impersonator != nil {
+		p := authn.From(r)
+		if p == nil {
+			kit.SignInRequired(w, r)
+			return
+		}
+		if p.Session == nil && p.App == nil {
+			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.token_not_allowed", "token_not_allowed")
+			return
+		}
+		if p.Impersonator != nil {
 			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.not_while_impersonating", "not_while_impersonating")
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func pushOwner(p *authn.Principal) mobilepush.Owner {
+	if p.App != nil {
+		return mobilepush.Owner{AppSessionID: p.App.ID}
+	}
+	return mobilepush.Owner{SessionID: p.Session.ID}
 }
 
 type report struct {
@@ -96,7 +112,7 @@ func (h *handlers) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := authn.From(r)
-	err := h.s.Register(r.Context(), h.d.Calling, p.Account.ID, p.Session.ID, id, r.Header.Get("X-Neopbx-Sip-Password"), in, func(tx *store.Tx) error {
+	err := h.s.Register(r.Context(), h.d.Calling, p.Account.ID, pushOwner(p), id, r.Header.Get("X-Neopbx-Sip-Password"), in, func(tx *store.Tx) error {
 		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "mobile_push.registered", TargetType: "device", TargetID: r.PathValue("id"),
 			Details: map[string]any{"platform": in.Platform}})
 	})
@@ -120,7 +136,7 @@ func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := authn.From(r)
-	err := h.s.Remove(r.Context(), h.d.Calling, p.Account.ID, id, r.Header.Get("X-Neopbx-Sip-Password"), func(tx *store.Tx) error {
+	err := h.s.Remove(r.Context(), h.d.Calling, p.Account.ID, pushOwner(p), id, r.Header.Get("X-Neopbx-Sip-Password"), func(tx *store.Tx) error {
 		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "mobile_push.removed", TargetType: "device", TargetID: r.PathValue("id")})
 	})
 	if err != nil {

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/csrf"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/middleware"
@@ -57,7 +58,7 @@ func (s *Server) steps(o Options, protector *csrf.Protector) []step {
 		{"address list", secroutes.Middleware(s.security)},
 		{"CORS", middleware.CORS(cfg.CORSOrigins)},
 		{"sign-in", seam(o.Seams.Identify)},
-		{"CSRF token", protector.Provider},
+		{"CSRF token", s.csrfProvider(protector)},
 		{"access", seam(o.Seams.Access)},
 		{"rate limits", s.deps.Limits.AppLevel},
 		{"request language", s.language},
@@ -73,13 +74,27 @@ func (s *Server) steps(o Options, protector *csrf.Protector) []step {
 	}
 }
 
+func (s *Server) csrfProvider(protector *csrf.Protector) kit.Middleware {
+	return func(next http.Handler) http.Handler {
+		provided := protector.Provider(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if p := authn.From(r); p != nil && p.App != nil {
+				next.ServeHTTP(w, r)
+				return
+			}
+			provided.ServeHTTP(w, r)
+		})
+	}
+}
+
 // csrfGate is the CSRF gate, which lets a write without cookies to a
 // route another server calls (kit.MachineCall) through.
 func (s *Server) csrfGate(protector *csrf.Protector) kit.Middleware {
 	return func(next http.Handler) http.Handler {
 		gated := protector.Gate(next)
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if len(r.Cookies()) == 0 && s.deps.Router.MachineCallOf(r) {
+			p := authn.From(r)
+			if p != nil && p.App != nil || len(r.Cookies()) == 0 && s.deps.Router.MachineCallOf(r) {
 				next.ServeHTTP(w, r)
 				return
 			}

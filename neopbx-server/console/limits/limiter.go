@@ -156,6 +156,98 @@ func countOnce(r *http.Request) *http.Request {
 	return r.WithContext(context.WithValue(r.Context(), countedKey{}, &countedBy{}))
 }
 
+// peek returns the current count and window end for key without counting
+// a new hit. ok is false when key has no active window.
+func (l *Limiter) peek(key string, now int64) (hits, reset int64, ok bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.rotate(now)
+	c, found := l.current[key]
+	if !found {
+		c, found = l.previous[key]
+	}
+	if !found || c.reset <= now {
+		return 0, 0, false
+	}
+	return c.hits, c.reset, true
+}
+
+func (l *Limiter) writeHeaders(w http.ResponseWriter, now, hits, reset int64) int64 {
+	limit := l.cfg.Max
+	remaining := limit - hits
+	if remaining < 0 {
+		remaining = 0
+	}
+	resetSeconds := ceilSeconds(reset - now)
+	if resetSeconds < 0 {
+		resetSeconds = 0
+	}
+	h := w.Header()
+	h.Set("RateLimit-Policy", strconv.FormatInt(limit, 10)+";w="+strconv.FormatInt(ceilSeconds(l.cfg.WindowMs), 10))
+	h.Set("RateLimit-Limit", strconv.FormatInt(limit, 10))
+	h.Set("RateLimit-Remaining", strconv.FormatInt(remaining, 10))
+	if resetSeconds != 0 {
+		h.Set("RateLimit-Reset", strconv.FormatInt(resetSeconds, 10))
+	}
+	return resetSeconds
+}
+
+func (l *Limiter) writeRefusal(w http.ResponseWriter, r *http.Request, resetSeconds int64) {
+	w.Header().Set("Retry-After", strconv.FormatInt(resetSeconds, 10))
+	message := l.cfg.Message
+	if l.cfg.MessageFor != nil {
+		message = l.cfg.MessageFor(r)
+	}
+	if message == nil {
+		message = refusal{Error: "Too many requests. Wait a moment and try again.", Code: "rate_limited"}
+	}
+	httpx.WriteJSON(w, r, http.StatusTooManyRequests, message)
+}
+
+// Allow counts one request against the limiter, sets the RateLimit headers,
+// and writes 429 and returns false when the key is over its maximum.
+func (l *Limiter) Allow(w http.ResponseWriter, r *http.Request) bool {
+	return l.allow(w, r)
+}
+
+// Count records one request against the limiter without writing headers or
+// a response. Use it after an error response was already written.
+func (l *Limiter) Count(r *http.Request) {
+	if l.cfg.Skip != nil && l.cfg.Skip(r) {
+		return
+	}
+	if by, ok := r.Context().Value(countedKey{}).(*countedBy); ok {
+		if slices.Contains(by.limiters, l) {
+			return
+		}
+		by.limiters = append(by.limiters, l)
+	}
+	hits, _ := l.hit(l.cfg.Key(r), l.nowMs())
+	if l.counted != nil {
+		l.counted(r, l.cfg.Name, hits, l.cfg.Max, hits > l.cfg.Max)
+	}
+}
+
+// Refused reports whether the key is already over its maximum in the active
+// window without counting another hit. When true, it sets the RateLimit and
+// Retry-After headers and writes the 429 answer.
+func (l *Limiter) Refused(w http.ResponseWriter, r *http.Request) bool {
+	if l.cfg.Skip != nil && l.cfg.Skip(r) {
+		return false
+	}
+	now := l.nowMs()
+	hits, reset, ok := l.peek(l.cfg.Key(r), now)
+	if !ok || hits <= l.cfg.Max {
+		return false
+	}
+	resetSeconds := l.writeHeaders(w, now, hits, reset)
+	if l.counted != nil {
+		l.counted(r, l.cfg.Name, hits, l.cfg.Max, true)
+	}
+	l.writeRefusal(w, r, resetSeconds)
+	return true
+}
+
 // allow counts the request and sets the RateLimit headers. When the
 // request is over the limit it writes the 429 answer and returns false. A
 // request this limiter counted before passes uncounted.
@@ -173,21 +265,7 @@ func (l *Limiter) allow(w http.ResponseWriter, r *http.Request) bool {
 	hits, reset := l.hit(l.cfg.Key(r), now)
 
 	limit := l.cfg.Max
-	remaining := limit - hits
-	if remaining < 0 {
-		remaining = 0
-	}
-	resetSeconds := ceilSeconds(reset - now)
-	if resetSeconds < 0 {
-		resetSeconds = 0
-	}
-	h := w.Header()
-	h.Set("RateLimit-Policy", strconv.FormatInt(limit, 10)+";w="+strconv.FormatInt(ceilSeconds(l.cfg.WindowMs), 10))
-	h.Set("RateLimit-Limit", strconv.FormatInt(limit, 10))
-	h.Set("RateLimit-Remaining", strconv.FormatInt(remaining, 10))
-	if resetSeconds != 0 {
-		h.Set("RateLimit-Reset", strconv.FormatInt(resetSeconds, 10))
-	}
+	resetSeconds := l.writeHeaders(w, now, hits, reset)
 	refused := hits > limit
 	if l.counted != nil {
 		l.counted(r, l.cfg.Name, hits, limit, refused)
@@ -195,15 +273,7 @@ func (l *Limiter) allow(w http.ResponseWriter, r *http.Request) bool {
 	if !refused {
 		return true
 	}
-	h.Set("Retry-After", strconv.FormatInt(resetSeconds, 10))
-	message := l.cfg.Message
-	if l.cfg.MessageFor != nil {
-		message = l.cfg.MessageFor(r)
-	}
-	if message == nil {
-		message = refusal{Error: "Too many requests. Wait a moment and try again.", Code: "rate_limited"}
-	}
-	httpx.WriteJSON(w, r, http.StatusTooManyRequests, message)
+	l.writeRefusal(w, r, resetSeconds)
 	return false
 }
 

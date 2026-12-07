@@ -273,6 +273,47 @@ func TestAppLevelCountsEachRequestAgainstOneLimiter(t *testing.T) {
 	}
 }
 
+func TestLimiterRefusedAllowAndCount(t *testing.T) {
+	c := &clock{}
+	l := New(Config{
+		Name: "login", WindowMs: 60_000, Max: 2,
+		Key:     func(r *http.Request) string { return httpx.SocketIP(r) },
+		Message: refusal{Error: "Too many attempts.", Code: "login_rate_limited"},
+		Now:     c.now,
+	})
+	req := func() *http.Request { return request("POST", "/api/app/sign-in/provider/exchange", "198.51.100.50") }
+
+	// Before any hits and up to Max hits, Refused does not reject or increment.
+	rec := httptest.NewRecorder()
+	if l.Refused(rec, req()) {
+		t.Fatal("Refused returned true with 0 hits")
+	}
+	if !l.Allow(httptest.NewRecorder(), req()) {
+		t.Fatal("hit 1 should be allowed")
+	}
+	l.Count(req())
+	// At hits == Max (2 == 2), Refused still lets an already-started exchange finish.
+	rec = httptest.NewRecorder()
+	if l.Refused(rec, req()) {
+		t.Fatal("Refused returned true at hits == Max")
+	}
+	// One more failure pushes hits above Max (3 > 2) and writes 429.
+	rec = httptest.NewRecorder()
+	if l.Allow(rec, req()) || rec.Code != 429 || !strings.Contains(rec.Body.String(), "login_rate_limited") {
+		t.Fatalf("hit 3 = %d %s, want 429 login_rate_limited", rec.Code, rec.Body)
+	}
+	// Once over Max, Refused rejects without needing another failure.
+	rec = httptest.NewRecorder()
+	if !l.Refused(rec, req()) || rec.Code != 429 || rec.Header().Get("Retry-After") == "" {
+		t.Fatalf("Refused while over limit = %d %s", rec.Code, rec.Body)
+	}
+	// After the window expires, Refused returns false again.
+	c.ms += 60_000
+	if l.Refused(httptest.NewRecorder(), req()) {
+		t.Fatal("Refused returned true after window reset")
+	}
+}
+
 // An IPv6 client holds a whole /64 and can pick a new source address for
 // every request, so the address limiters count per /64. IPv4 counts per
 // address, and an IPv4-mapped IPv6 address as its IPv4 address.

@@ -1,0 +1,34 @@
+{
+ "id": "apps/app-return",
+ "request": {
+  "method": "GET",
+  "path": "/app/return"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; img-src data:; script-src 'sha256-3cXUpIC2Jy3+Cx5o/KT5t2pwjgAIffeY4oWCYnFhGkw='; style-src 'sha256-vwlDK1x+V1SOOGodWNP0FFD9IJIYPWrESEX3fI6FN/c='; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "content-type": "text/html; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "referrer-policy": "no-referrer",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "bytes",
+    "type": "text/html",
+    "length": 1647,
+    "sha256": "1bfcce6eac82acedc0b50c2dbe1c4e763ae6d6924aab0a8dc8f68b75f4facb8b",
+    "head": "<!doctype html>\n<html lang=\"en\" dir=\"ltr\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"referrer\" content=\"no-referrer\">\n<link rel=\"icon\" href=\"data:,\">\n<title>Sign-in complete</title>\n<style>:root{color-scheme:light dark}*{box-sizing"
+   }
+  }
+ ]
+}

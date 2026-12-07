@@ -17,10 +17,18 @@ var matrixSkips = []Exclusion{
 // matrixHeadInCases lists routes with a HEAD case that checks the binary
 // response headers. They leave the matrix's HEAD sample unchanged.
 var matrixHeadInCases = map[string]bool{
-	"GET /api/me/devices/{id}/push/pending":      true,
-	"GET /api/settings/push-relay":               true,
-	"GET /api/auth/oidc/{id}/icon":               true,
-	"GET /api/settings/oidc/providers/{id}/icon": true,
+	"GET /api/auth/oidc/{id}/icon":                true,
+	"GET /api/settings/oidc/providers/{id}/icon":  true,
+	"GET /api/app/discovery":                      true,
+	"GET /api/app/sign-in/provider/browser":       true,
+	"GET /api/me/app-sessions":                    true,
+	"GET /api/users/{id}/app-sessions":            true,
+	"GET /api/settings/apps":                      true,
+	"GET /.well-known/apple-app-site-association": true,
+	"GET /.well-known/assetlinks.json":            true,
+	"GET /app/return":                             true,
+	"GET /api/me/devices/{id}/push/pending":       true,
+	"GET /api/settings/push-relay":                true,
 }
 
 // caseExclusions are the routes no case covers, each with its reason. The
@@ -37,6 +45,9 @@ var matrixQueries = map[string]string{}
 // matrixVolatile are marks set by hand for a matrix route (jsonpath.go),
 // each with its reason.
 var matrixVolatile = map[string][]string{
+	// The link is a one-time credential. Its expiry depends on the run.
+	"POST /api/me/app-enrolments": {"?data.link", "?data.expires_at"},
+	"GET /api/app/discovery":      {"data.version"},
 	// The server lists addresses from the runner's network namespace.
 	"GET /api/settings/network":   {"data.automatic_local_networks"},
 	"PATCH /api/settings/network": {"data.settings.automatic_local_networks"},

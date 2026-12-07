@@ -57,10 +57,11 @@ type Message struct {
 	Extension *Presence  `json:"extension,omitempty"`
 	Link      *LinkState `json:"link,omitempty"`
 	Chat      *Chat      `json:"chat,omitempty"`
-	// Parking, Conference and HotDesk are the messages of features.go.
+	// Parking, Conference, HotDesk and Enrolment are the messages of features.go.
 	Parking    *ParkSlot       `json:"slot,omitempty"`
 	Conference *ConferenceRoom `json:"room,omitempty"`
 	HotDesk    *HotDesk        `json:"desk,omitempty"`
+	Enrolment  *AppEnrolment   `json:"enrolment,omitempty"`
 	Queue      *Queue          `json:"queue,omitempty"`
 	Move       *Move           `json:"move,omitempty"`
 	Audience   Audience        `json:"-"`
@@ -90,6 +91,8 @@ func (m *Message) Key() string {
 		return "room:" + m.Conference.ID
 	case m.HotDesk != nil:
 		return "desk:" + m.HotDesk.DeviceID
+	case m.Enrolment != nil:
+		return "app_enrolment:" + m.Enrolment.SessionID
 	}
 	return m.Type
 }
@@ -108,6 +111,9 @@ type Audience struct {
 	Departments []int64
 	Extensions  []string
 	Accounts    []int64
+	// OwnOnly excludes sockets where an admin is viewing the account via
+	// "sign in as".
+	OwnOnly bool
 }
 
 // Chat is a change in a conversation. A message carries the whole message

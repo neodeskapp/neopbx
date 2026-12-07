@@ -35,7 +35,7 @@ with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bu
 | github.com/go-webauthn/webauthn, github.com/go-webauthn/x | BSD-3-Clause | Passkeys and security keys (WebAuthn) |
 | github.com/fxamacker/cbor/v2, github.com/x448/float16, github.com/go-viper/mapstructure/v2, github.com/golang-jwt/jwt/v5, github.com/tinylib/msgp, github.com/philhofer/fwd | MIT | Parts of go-webauthn |
 | github.com/google/go-tpm | Apache-2.0 | Part of go-webauthn (TPM attestation) |
-| rsc.io/qr | BSD-3-Clause | The QR code of a desk phone's provisioning URL |
+| rsc.io/qr | BSD-3-Clause | The QR codes for desk phone provisioning and app enrolment in the CLI |
 | github.com/hajimehoshi/go-mp3 | Apache-2.0 | Reading MP3 files admins upload as prompts or music on hold |
 | github.com/go-text/typesetting | BSD-3-Clause (or the Unlicense) | Shapes and wraps the text of report PDFs (`neopbx-server/pdfdoc`) in every script of the console's languages |
 | golang.org/x/image | BSD-3-Clause | Fax: reading uploaded WebP, BMP and colour TIFF images, and the Go fonts (also BSD-3-Clause, by Bigelow & Holmes) the cover page is set in; also part of go-text/typesetting |

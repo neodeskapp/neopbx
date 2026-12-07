@@ -59,6 +59,8 @@ type RP struct {
 	ID string
 	// Origin is scheme, host and port of the console page.
 	Origin string
+	// AppOrigins adds the verified app origins for a native assertion.
+	AppOrigins []string
 	// Name is what the browser shows as the site's name.
 	Name string
 }
@@ -98,7 +100,7 @@ func (rp RP) webauthn(uv protocol.UserVerificationRequirement) (*webauthn.WebAut
 	return webauthn.New(&webauthn.Config{
 		RPID:          rp.ID,
 		RPDisplayName: rp.Name,
-		RPOrigins:     []string{rp.Origin},
+		RPOrigins:     append([]string{rp.Origin}, rp.AppOrigins...),
 		// The console never runs in a frame of another site
 		RPAllowCrossOrigin:    false,
 		AttestationPreference: protocol.PreferNoAttestation,
@@ -411,6 +413,9 @@ func (s *Store) Take(ctx context.Context, token, binding string) (Ceremony, erro
 	if err != nil {
 		return Ceremony{}, err
 	}
+	if bound != binding {
+		return Ceremony{}, fmt.Errorf("%w: the ceremony is bound to something else", ErrCeremony)
+	}
 	res, err := s.db.Exec(ctx, `DELETE FROM passkey_ceremonies WHERE id = ?`, id)
 	if err != nil {
 		return Ceremony{}, err
@@ -420,9 +425,6 @@ func (s *Store) Take(ctx context.Context, token, binding string) (Ceremony, erro
 	}
 	if !s.now().Before(expires.Time) {
 		return Ceremony{}, fmt.Errorf("%w: the ceremony expired", ErrCeremony)
-	}
-	if bound != binding {
-		return Ceremony{}, fmt.Errorf("%w: the ceremony is bound to something else", ErrCeremony)
 	}
 	if err := json.Unmarshal([]byte(data), &c.Session); err != nil {
 		return Ceremony{}, err
