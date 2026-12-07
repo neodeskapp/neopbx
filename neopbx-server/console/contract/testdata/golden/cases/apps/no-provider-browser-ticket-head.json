@@ -17,7 +17,7 @@
     "cross-origin-resource-policy": "same-origin",
     "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
     "ratelimit-limit": "1000000",
-    "ratelimit-policy": "1000000;w=900",
+    "ratelimit-policy": "1000000;w=60",
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "no-referrer",
