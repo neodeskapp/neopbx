@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 
 import '../models/errors.dart';
@@ -8,27 +9,47 @@ import 'media_engine.dart';
 import 'quality_stats.dart';
 import 'sdp.dart';
 
+/// Sets `track.enabled` inside a guarded zone so `flutter_webrtc`'s unawaited
+/// `mediaStreamTrackSetEnable` channel call cannot surface an uncaught async
+/// [PlatformException] when native WebRTC disposes a track wrapper during a
+/// Unified Plan direction change (such as hold/resume) or teardown.
+void _setTrackEnabled(rtc.MediaStreamTrack? track, bool enabled) {
+  if (track == null) {
+    return;
+  }
+  runZonedGuarded(
+    () {
+      track.enabled = enabled;
+    },
+    (Object error, StackTrace stackTrace) {
+      // Ignore native track-disposed races on the fire-and-forget setter.
+    },
+  );
+}
+
 /// [LocalAudioTrack] backed by a `flutter_webrtc` audio stream and track.
 class FlutterWebRtcLocalAudioTrack implements LocalAudioTrack {
   FlutterWebRtcLocalAudioTrack({
     required this.nativeStream,
     required this.nativeTrack,
-  });
+  }) : _enabled = nativeTrack.enabled;
 
   final rtc.MediaStream nativeStream;
   final rtc.MediaStreamTrack nativeTrack;
+  bool _enabled;
   bool _disposed = false;
 
   @override
   String get id => nativeTrack.id ?? '';
 
   @override
-  bool get enabled => nativeTrack.enabled;
+  bool get enabled => _enabled;
 
   @override
   set enabled(bool value) {
     if (!_disposed) {
-      nativeTrack.enabled = value;
+      _enabled = value;
+      _setTrackEnabled(nativeTrack, value);
     }
   }
 
@@ -57,9 +78,9 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
     required rtc.RTCPeerConnection peerConnection,
     required bool hasIceServers,
     required Duration iceGatheringTimeout,
-  })  : _pc = peerConnection,
-        _hasIceServers = hasIceServers,
-        _iceGatheringTimeout = iceGatheringTimeout {
+  }) : _pc = peerConnection,
+       _hasIceServers = hasIceServers,
+       _iceGatheringTimeout = iceGatheringTimeout {
     _pc.onIceConnectionState = (rtc.RTCIceConnectionState state) {
       _iceState = _mapIceState(state);
       if (!_iceStateChanges.isClosed) {
@@ -67,9 +88,13 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
       }
     };
     _pc.onTrack = (rtc.RTCTrackEvent event) {
+      if (_closed) {
+        return;
+      }
       if (event.track.kind == 'audio') {
+        _remoteAudioTracks.removeWhere((t) => t.id == event.track.id);
         _remoteAudioTracks.add(event.track);
-        event.track.enabled = _remoteAudioEnabled;
+        _setTrackEnabled(event.track, _remoteAudioEnabled);
       }
     };
   }
@@ -84,6 +109,8 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
       <rtc.MediaStreamTrack>[];
 
   bool _hasAudioTransceiver = false;
+  bool _receivingRemoteAudio = true;
+  String _lastRemoteSdp = '';
   PeerIceState _iceState = PeerIceState.newState;
   bool _remoteAudioEnabled = false;
   bool _closed = false;
@@ -125,7 +152,8 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
       ),
     );
     _hasAudioTransceiver = true;
-    transceiver.receiver.track?.enabled = _remoteAudioEnabled;
+    _receivingRemoteAudio = true;
+    _setTrackEnabled(transceiver.receiver.track, _remoteAudioEnabled);
   }
 
   @override
@@ -156,7 +184,8 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
     if (iceRestart) {
       await _pc.restartIce();
     }
-    final receiveAudio = direction == null ||
+    final receiveAudio =
+        direction == null ||
         direction == SdpDirection.sendrecv ||
         direction == SdpDirection.recvonly;
     final offer = await _pc.createOffer(<String, Object?>{
@@ -172,14 +201,37 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
 
   @override
   Future<void> setRemoteOffer(String sdp) async {
+    _lastRemoteSdp = sdp;
     await _pc.setRemoteDescription(rtc.RTCSessionDescription(sdp, 'offer'));
+    await _reconcileRemoteTracksAfterRemoteSdp(sdp);
   }
 
   @override
   Future<void> setRemoteAnswer(String sdp, {bool provisional = false}) async {
+    _lastRemoteSdp = sdp;
     await _pc.setRemoteDescription(
       rtc.RTCSessionDescription(sdp, provisional ? 'pranswer' : 'answer'),
     );
+    await _reconcileRemoteTracksAfterRemoteSdp(sdp);
+  }
+
+  Future<void> _reconcileRemoteTracksAfterRemoteSdp(String sdp) async {
+    if (_closed) {
+      return;
+    }
+    final remoteDir = readAudioDirection(sdp);
+    final remoteSends =
+        remoteDir == SdpDirection.sendrecv ||
+        remoteDir == SdpDirection.sendonly;
+    if (!remoteSends) {
+      // Unified Plan removes and disposes the remote receiver track when the
+      // far side stops sending audio (e.g. answers a hold offer with recvonly).
+      _remoteAudioTracks.clear();
+      return;
+    }
+    if (_receivingRemoteAudio && _remoteAudioTracks.isEmpty) {
+      await setRemoteAudioEnabled(enabled: _remoteAudioEnabled);
+    }
   }
 
   @override
@@ -187,7 +239,8 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
     if (direction != null) {
       await _setAudioTransceiverDirection(direction);
     }
-    final receiveAudio = direction == null ||
+    final receiveAudio =
+        direction == null ||
         direction == SdpDirection.sendrecv ||
         direction == SdpDirection.recvonly;
     final answer = await _pc.createAnswer(<String, Object?>{
@@ -215,17 +268,20 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
   @override
   Future<void> setRemoteAudioEnabled({required bool enabled}) async {
     _remoteAudioEnabled = enabled;
-    for (final track in _remoteAudioTracks) {
-      track.enabled = enabled;
+    if (_closed) {
+      return;
     }
-    if (_remoteAudioTracks.isNotEmpty) {
+    for (final track in List<rtc.MediaStreamTrack>.of(_remoteAudioTracks)) {
+      _setTrackEnabled(track, enabled);
+    }
+    if (_remoteAudioTracks.isNotEmpty || !_receivingRemoteAudio) {
       return;
     }
     final receivers = await _pc.getReceivers();
     for (final receiver in receivers) {
       final track = receiver.track;
       if (track != null && track.kind == 'audio') {
-        track.enabled = enabled;
+        _setTrackEnabled(track, enabled);
       }
     }
   }
@@ -240,13 +296,30 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
       return false;
     }
     final sender = await _findAudioSender();
-    if (sender == null) {
+    if (sender == null || sender.track == null) {
+      return false;
+    }
+    var remoteSdp = _lastRemoteSdp;
+    if (remoteSdp.isEmpty) {
+      try {
+        remoteSdp = (await _pc.getRemoteDescription())?.sdp ?? '';
+      } catch (_) {
+        remoteSdp = '';
+      }
+    }
+    if (remoteSdp.isNotEmpty &&
+        !remoteSdp.toLowerCase().contains('telephone-event')) {
       return false;
     }
     try {
-      final canInsert = await sender.dtmfSender.canInsertDtmf();
-      if (!canInsert) {
-        return false;
+      try {
+        final canInsert = await sender.dtmfSender.canInsertDtmf();
+        if (!canInsert) {
+          return false;
+        }
+      } on MissingPluginException {
+        // flutter_webrtc on Android and iOS implements sendDtmf (insertDTMF)
+        // without implementing canInsertDtmf.
       }
       await sender.dtmfSender.insertDTMF(
         tones,
@@ -264,7 +337,12 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
     if (_closed) {
       return const <RtcStatEntry>[];
     }
-    final reports = await _pc.getStats();
+    final List<rtc.StatsReport> reports;
+    try {
+      reports = await _pc.getStats();
+    } catch (_) {
+      return const <RtcStatEntry>[];
+    }
     return <RtcStatEntry>[
       for (final report in reports)
         RtcStatEntry(
@@ -284,20 +362,21 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
       return;
     }
     _closed = true;
+    _remoteAudioTracks.clear();
     _iceState = PeerIceState.closed;
     _pc.onIceCandidate = null;
     _pc.onIceGatheringState = null;
     _pc.onIceConnectionState = null;
     _pc.onTrack = null;
     try {
-      await _pc.dispose();
-    } catch (_) {
-      // Ignore errors when disposing an already-disposed peer connection.
-    }
-    try {
       await _pc.close();
     } catch (_) {
       // Ignore errors when closing an already-closed peer connection.
+    }
+    try {
+      await _pc.dispose();
+    } catch (_) {
+      // Ignore errors when disposing an already-disposed peer connection.
     }
     if (!_iceStateChanges.isClosed) {
       await _iceStateChanges.close();
@@ -313,8 +392,8 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
     }
     final transceivers = await _pc.getTransceivers();
     for (final transceiver in transceivers) {
-      final kind = transceiver.sender.track?.kind ??
-          transceiver.receiver.track?.kind;
+      final kind =
+          transceiver.sender.track?.kind ?? transceiver.receiver.track?.kind;
       if (kind == 'audio') {
         return transceiver.sender;
       }
@@ -323,6 +402,12 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
   }
 
   Future<void> _setAudioTransceiverDirection(SdpDirection direction) async {
+    _receivingRemoteAudio =
+        direction == SdpDirection.sendrecv ||
+        direction == SdpDirection.recvonly;
+    if (!_receivingRemoteAudio) {
+      _remoteAudioTracks.clear();
+    }
     final transceivers = await _pc.getTransceivers();
     rtc.RTCRtpTransceiver? transceiver;
     for (final item in transceivers) {
@@ -433,9 +518,7 @@ class FlutterWebRtcMediaEngine implements MediaEngine {
     }
     try {
       await rtc.WebRTC.initialize(
-        options: <String, dynamic>{
-          'androidUseHardwareAudioProcessing': false,
-        },
+        options: <String, dynamic>{'androidUseHardwareAudioProcessing': false},
       );
     } catch (_) {
       // Safe fallback on platforms that do not expose initialize options.
@@ -445,34 +528,32 @@ class FlutterWebRtcMediaEngine implements MediaEngine {
   @override
   Future<LocalAudioTrack> openMicrophone(AudioCaptureConfig config) async {
     await _ensureInitialized(
-      disableHardware: disableHardwareAudioProcessing ||
+      disableHardware:
+          disableHardwareAudioProcessing ||
           (!config.echoCancellation &&
               !config.noiseSuppression &&
               !config.autoGainControl),
     );
     try {
-      final stream = await rtc.navigator.mediaDevices.getUserMedia(
-        <String, Object?>{
-          'audio': <String, Object?>{
-            'echoCancellation': config.echoCancellation,
-            'noiseSuppression': config.noiseSuppression,
-            'autoGainControl': config.autoGainControl,
-            'optional': <Map<String, Object?>>[
-              <String, Object?>{'echoCancellation': config.echoCancellation},
-              <String, Object?>{
-                'googEchoCancellation': config.echoCancellation,
-              },
-              <String, Object?>{'noiseSuppression': config.noiseSuppression},
-              <String, Object?>{
-                'googNoiseSuppression': config.noiseSuppression,
-              },
-              <String, Object?>{'autoGainControl': config.autoGainControl},
-              <String, Object?>{'googAutoGainControl': config.autoGainControl},
-            ],
-          },
-          'video': false,
+      final stream = await rtc.navigator.mediaDevices.getUserMedia(<
+        String,
+        Object?
+      >{
+        'audio': <String, Object?>{
+          'echoCancellation': config.echoCancellation,
+          'noiseSuppression': config.noiseSuppression,
+          'autoGainControl': config.autoGainControl,
+          'optional': <Map<String, Object?>>[
+            <String, Object?>{'echoCancellation': config.echoCancellation},
+            <String, Object?>{'googEchoCancellation': config.echoCancellation},
+            <String, Object?>{'noiseSuppression': config.noiseSuppression},
+            <String, Object?>{'googNoiseSuppression': config.noiseSuppression},
+            <String, Object?>{'autoGainControl': config.autoGainControl},
+            <String, Object?>{'googAutoGainControl': config.autoGainControl},
+          ],
         },
-      );
+        'video': false,
+      });
       final tracks = stream.getAudioTracks();
       if (tracks.isEmpty) {
         await stream.dispose();

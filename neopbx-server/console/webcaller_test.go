@@ -413,8 +413,8 @@ func TestAppDeviceUsesWebSocketNextToWebCaller(t *testing.T) {
 			t.Fatalf("reopened app socket %d", st)
 		}
 		owner.do("DELETE", "/api/me/devices/"+appDev, nil).want(t, 200, "remove app device")
-		if code := closeStatus(t, appConn2); code != sipws.CloseDeviceGone {
-			t.Fatalf("removed app device close %d, want %d", code, sipws.CloseDeviceGone)
+		if code := closeStatus(t, appConn2); code != sipws.CloseDeviceRemoved {
+			t.Fatalf("removed app device close %d, want %d", code, sipws.CloseDeviceRemoved)
 		}
 		sendAndCheck(webConn, webDev)
 	})

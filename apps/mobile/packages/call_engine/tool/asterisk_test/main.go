@@ -493,6 +493,13 @@ func (c *controlServer) verifyDTMF(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B DTMF %q: %v", in.Keys, err)})
 		return
 	}
+	// WaitDTMF returns on the first RFC 4733 packet of the final digit; wait
+	// for normal engine audio to resume so the DTMF end packet has cleared
+	// Asterisk's RTP bridge before a subsequent transfer or hangup runs.
+	if err := callB.HearsOnly(ctx, engineToneHz); err != nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B audio after DTMF %q: %v", in.Keys, err)})
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
