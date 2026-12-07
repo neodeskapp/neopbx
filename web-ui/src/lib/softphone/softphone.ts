@@ -16,7 +16,8 @@
 import { dialTarget, type CreateUA, type SessionEnd, type SipSession, type SipUA } from './sip.ts';
 import { microphoneState, type AudioOutput, type Media } from './media.ts';
 import type { OwnerState, TabOwner } from './owner.ts';
-import { qualityOf } from './quality.ts';
+import { QualityTracker, sampleOf, transportOf } from './quality.ts';
+import { connectionInfo } from './diagnostics.ts';
 import {
 	SoftphoneError,
 	type AudioDevice,
@@ -25,6 +26,7 @@ import {
 	type EndReason,
 	type ErrorCode,
 	type MicrophoneState,
+	type QualitySummary,
 	type RegistrationState,
 	type Snapshot
 } from './types.ts';
@@ -64,10 +66,22 @@ export interface SoftphoneDeps {
 	/** Pauses between reconnects, seconds. */
 	reconnectMinSeconds?: number;
 	reconnectMaxSeconds?: number;
-	/** How long a call may wait for its signalling to recover. */
+	/** How long a call may take to recover before it ends as network. */
 	recoverMs?: number;
-	/** How often quality is read during a call. */
+	/** How often a call's statistics are read. */
+	statsEveryMs?: number;
+	/** How often a call's quality is worked out from them. */
 	qualityEveryMs?: number;
+	/** How long an answered call's selected pair may go with no STUN consent responses and no received bytes before it recovers. */
+	stallMs?: number;
+	/** How often a call that waits for the socket tries to connect. */
+	retryEveryMs?: number;
+	/** Whether a TURN relay is there to fall back on. */
+	relayAvailable?: () => boolean;
+	/** Diagnostics for the browser's console: recoveries, ICE and DTLS states. */
+	log?: (event: string, detail: Record<string, unknown>) => void;
+	/** Sends a call's quality summary when it ends (an answered call only). */
+	reportQuality?: (call: CallSnapshot, summary: QualitySummary, deviceId: string) => void;
 	now?: () => number;
 }
 
@@ -76,6 +90,22 @@ export const ENDED_KEEP_MS = 5000;
 
 /** How many failed connects in a row make the softphone ask for credentials again. */
 const REFETCH_AFTER_FAILURES = 2;
+
+/** After this many rounds of recovery without a working transport, a call tries the TURN relay only. */
+const RELAY_AFTER_STALLS = 2;
+
+/**
+ * Default limit for no STUN consent responses and no received bytes on the
+ * selected candidate pair before starting recovery. Longer than Chromium's
+ * 4 to 6 s RFC 7675 consent interval so healthy silent calls are left alone.
+ */
+const DEFAULT_STALL_MS = 10_000;
+
+/**
+ * Where a call's recovery is: waiting for the socket and the registration,
+ * waiting for the answer to its re-INVITE, or waiting for audio after it.
+ */
+type RecoveryPhase = 'signalling' | 'renegotiating' | 'media';
 
 interface Call {
 	id: string;
@@ -92,8 +122,22 @@ interface Call {
 	transferredOk: boolean;
 	/** The consultation call of an attended transfer. */
 	partner: string | null;
-	recovering: boolean;
+	/** Null while the call does not recover. */
+	recovery: RecoveryPhase | null;
+	recoveringSince: number | null;
 	recoverTimer: ReturnType<typeof setTimeout> | null;
+	/** Rounds of recovery because the transport stalled or ICE dropped, since it last showed life. */
+	stalls: number;
+	/** The recovery started because the transport stalled or ICE dropped: it ends only when the transport shows life again. */
+	mediaLost: boolean;
+	relayOnly: boolean;
+	/** Selected candidate pair id and counters at the last reading, and when the transport last showed life. */
+	pairId: string | null;
+	pairResponses: number | null;
+	pairBytes: number | null;
+	transportAt: number;
+	qualityAt: number | null;
+	tracker: QualityTracker;
 	output: AudioOutput;
 	tone: { stop(): void } | null;
 	quality: CallSnapshot['quality'];
@@ -105,7 +149,9 @@ const ERROR_OF_CLOSE: Record<number, ErrorCode> = {
 	4000: 'replaced',
 	4401: 'signed_out',
 	4403: 'device_disabled',
-	1008: 'server'
+	1008: 'server',
+	// A message over the socket's size limit: the next try would send it again (#272)
+	1009: 'server'
 };
 
 /** Maps how a session ended to the reason the UI shows. */
@@ -148,7 +194,9 @@ export class Softphone {
 	private listeners = new Set<(s: Snapshot) => void>();
 	private failures = 0;
 	private refreshTimer: ReturnType<typeof setTimeout> | null = null;
-	private qualityTimer: ReturnType<typeof setInterval> | null = null;
+	private statsTimer: ReturnType<typeof setInterval> | null = null;
+	private retryTimer: ReturnType<typeof setInterval> | null = null;
+	private reconnectingSince: number | null = null;
 	private wanted = false;
 	private everConnected = false;
 	private refetching = false;
@@ -181,6 +229,7 @@ export class Softphone {
 	snapshot(): Snapshot {
 		return {
 			registration: this.registration,
+			reconnecting_since: this.reconnectingSince,
 			error: this.error,
 			microphone: this.microphone,
 			muted: this.muted,
@@ -213,7 +262,8 @@ export class Softphone {
 			end: c.end,
 			remote_hold: c.remoteHold,
 			transferring: c.transferring,
-			quality: c.quality
+			quality: c.quality,
+			recovering_since: c.recoveringSince
 		};
 	}
 
@@ -225,7 +275,15 @@ export class Softphone {
 	private setRegistration(state: RegistrationState, error: ErrorCode | null = this.error) {
 		this.registration = state;
 		this.error = error;
+		if (state === 'reconnecting') this.reconnectingSince ??= this.now();
+		else if (state !== 'connecting' && state !== 'registering' && state !== 'fetching_credentials')
+			this.reconnectingSince = null;
+		if (state !== 'reconnecting' && state !== 'connecting' && state !== 'registering') this.stopRetry();
 		this.emit();
+	}
+
+	private log(event: string, detail: Record<string, unknown> = {}) {
+		this.deps.log?.(event, detail);
 	}
 
 	// ---- Registration ---------------------------------------------------
@@ -289,7 +347,8 @@ export class Softphone {
 		}
 		if (this.refreshTimer) clearTimeout(this.refreshTimer);
 		this.refreshTimer = null;
-		this.stopQuality();
+		this.stopStats();
+		this.stopRetry();
 		const ua = this.ua;
 		this.ua = null;
 		ua?.stop();
@@ -401,18 +460,11 @@ export class Softphone {
 			}
 			return;
 		}
-		for (const c of this.calls.values()) {
-			if (
-				c.state === 'active' ||
-				c.state === 'held' ||
-				c.state === 'remote_held' ||
-				c.state === 'connecting'
-			) {
-				this.markRecovering(c);
-			}
-		}
+		this.log('socket_lost', { code });
+		this.markCallsRecovering();
 		this.failures++;
 		this.setRegistration('reconnecting', 'network');
+		this.startRetry();
 		// The library reconnects by itself. A socket that keeps failing may
 		// mean the session or the password ended: the server refuses the
 		// upgrade, which the browser only reports as a broken socket.
@@ -463,9 +515,38 @@ export class Softphone {
 
 	private networkChanged() {
 		if (!this.ua || !this.everConnected) return;
-		// A socket over the old network may look open for a long time.
-		// Start a new one; calls recover over it.
-		if (this.liveCalls().length > 0 || this.registration !== 'registered') this.ua.reconnect();
+		// A socket over the old network may look open for a long time, and
+		// the audio's path is gone: start a new socket at once, and the
+		// calls restart ICE over it.
+		if (this.liveCalls().length === 0 && this.registration === 'registered') return;
+		this.log('network_changed');
+		this.forceReconnect();
+	}
+
+	/** Drops the socket and connects again now; answered calls recover over the new one. */
+	private forceReconnect() {
+		if (!this.ua) return;
+		this.markCallsRecovering();
+		this.setRegistration('reconnecting', 'network');
+		this.ua.reconnect();
+		this.startRetry();
+	}
+
+	/** While calls wait for the socket, a connect attempt every few seconds, so they come back soon after the network. */
+	private startRetry() {
+		if (this.retryTimer || !this.liveCalls().some((c) => c.recovery === 'signalling')) return;
+		this.retryTimer = setInterval(() => {
+			if (!this.ua || this.registration === 'registered' || !this.liveCalls().some((c) => c.recovery)) {
+				this.stopRetry();
+				return;
+			}
+			this.ua.connectNow();
+		}, this.deps.retryEveryMs ?? 2000);
+	}
+
+	private stopRetry() {
+		if (this.retryTimer) clearInterval(this.retryTimer);
+		this.retryTimer = null;
 	}
 
 	// ---- Microphone and devices -----------------------------------------
@@ -589,8 +670,18 @@ export class Softphone {
 			transferring: false,
 			transferredOk: false,
 			partner: null,
-			recovering: false,
+			recovery: null,
+			recoveringSince: null,
 			recoverTimer: null,
+			stalls: 0,
+			mediaLost: false,
+			relayOnly: false,
+			pairId: null,
+			pairResponses: null,
+			pairBytes: null,
+			transportAt: 0,
+			qualityAt: null,
+			tracker: new QualityTracker(),
 			output,
 			tone: null,
 			quality: null,
@@ -615,8 +706,12 @@ export class Softphone {
 			this.stopTone(c);
 			if (c.state === 'ended') return;
 			c.answeredAt ??= this.now();
-			c.state = this.talkingState(c);
-			this.startQuality();
+			c.transportAt = this.now();
+			c.pairId = null;
+			c.pairResponses = null;
+			c.pairBytes = null;
+			if (!c.recovery) c.state = this.talkingState(c);
+			this.startStats();
 			this.emit();
 		});
 		session.on('ended', (e) => this.finish(c, endReason(e, c)));
@@ -625,14 +720,11 @@ export class Softphone {
 			if (c.state !== 'ended' && c.state !== 'recovering') c.state = this.talkingState(c);
 			this.emit();
 		});
-		session.on('renegotiated', (ok) => {
-			if (!c.recovering) return;
-			if (ok) {
-				this.recovered(c);
-			} else {
-				c.session.hangup();
-				this.finish(c, 'network');
-			}
+		session.on('renegotiated', (ok) => this.renegotiated(c, ok));
+		session.on('connectionState', (st) => {
+			this.log('connection_state', { call: c.id, ...st });
+			if ((st.ice === 'failed' || st.ice === 'disconnected') && c.answeredAt !== null && c.state !== 'ended')
+				void this.checkCall(c, st.ice);
 		});
 		session.on('transferResult', (ok) => {
 			c.transferring = false;
@@ -666,19 +758,24 @@ export class Softphone {
 		if (c.state === 'ended') return;
 		this.stopTone(c);
 		if (c.recoverTimer) clearTimeout(c.recoverTimer);
+		c.recoverTimer = null;
+		c.recovery = null;
+		c.recoveringSince = null;
 		c.state = 'ended';
 		// The engine hangs up the old device once another one took the call.
 		const moved = c.moving && reason !== 'local' && reason !== 'microphone';
 		c.end = c.transferredOk ? 'transferred' : moved ? 'moved' : reason;
 		c.endedAt = this.now();
 		c.output.stop();
+		this.sendSummary(c);
 		if (this.current === c.id) {
 			const next = this.liveCalls().find((o) => o.state === 'held' || o.state === 'active');
 			this.current = next?.id ?? null;
 		}
 		if (this.liveCalls().length === 0) {
 			this.releaseMicrophone();
-			this.stopQuality();
+			this.stopStats();
+			this.stopRetry();
 		}
 		this.emit();
 		setTimeout(() => {
@@ -693,6 +790,7 @@ export class Softphone {
 		for (const o of this.liveCalls()) {
 			if (o.id === except || o.localHold) continue;
 			if (o.state === 'active' || o.state === 'remote_held') {
+				o.tracker.restart(null);
 				o.localHold = true;
 				o.session.hold();
 				o.state = 'held';
@@ -790,6 +888,7 @@ export class Softphone {
 	hold(id: string): void {
 		const c = this.get(id);
 		if (c.localHold || !['active', 'remote_held'].includes(c.state)) return;
+		c.tracker.restart(null);
 		c.localHold = true;
 		c.session.hold();
 		c.state = 'held';
@@ -801,8 +900,10 @@ export class Softphone {
 		if (!c.localHold) return;
 		this.holdOthers(c.id);
 		c.localHold = false;
+		// Transport gets a fresh window after local hold ends.
+		c.transportAt = this.now();
 		c.session.unhold();
-		c.state = this.talkingState(c);
+		if (!c.recovery) c.state = this.talkingState(c);
 		this.current = c.id;
 		this.emit();
 	}
@@ -851,57 +952,262 @@ export class Softphone {
 		return this.calls.get(id)?.session.peerConnection() ?? null;
 	}
 
-	// ---- Recovery after a lost socket -----------------------------------
+	// ---- Recovery --------------------------------------------------------
 
-	private markRecovering(c: Call) {
-		if (c.recovering) return;
-		c.recovering = true;
+	/** Calls that are answered and in a state that can recover. */
+	private answered(): Call[] {
+		return this.liveCalls().filter(
+			(c) =>
+				c.answeredAt !== null &&
+				['active', 'held', 'remote_held', 'connecting', 'recovering'].includes(c.state)
+		);
+	}
+
+	/** Every answered call waits for the socket: its signalling has to move to the new one. */
+	private markCallsRecovering() {
+		for (const c of this.answered()) this.startRecovery(c, 'signalling');
+	}
+
+	private startRecovery(c: Call, phase: RecoveryPhase) {
+		c.recovery = phase;
 		c.state = 'recovering';
-		c.recoverTimer = setTimeout(() => {
+		if (c.recoveringSince === null) {
+			c.recoveringSince = this.now();
+			this.log('call_recovering', { call: c.id, phase });
+		}
+		c.recoverTimer ??= setTimeout(() => {
+			c.recoverTimer = null;
 			if (c.state === 'ended') return;
+			this.log('call_lost', { call: c.id, after_ms: this.now() - (c.recoveringSince ?? this.now()) });
 			c.session.hangup();
 			this.finish(c, 'network');
 		}, this.deps.recoverMs ?? 30_000);
+		this.emit();
 	}
 
+	/** Once registered again: every call waiting for its signalling sends a re-INVITE with an ICE restart. */
 	private recoverCalls() {
 		for (const c of this.calls.values()) {
-			if (c.recovering && c.state !== 'ended') c.session.renegotiate();
+			if (c.recovery === 'signalling' && c.state !== 'ended') this.renegotiate(c);
 		}
 	}
 
+	private renegotiate(c: Call) {
+		if (c.state === 'ended' || c.recovery === null) return;
+		if (!c.session.renegotiate()) {
+			// Another re-INVITE is under way (a hold, the far end's): try again soon.
+			c.recovery = 'signalling';
+			setTimeout(() => {
+				if (c.recovery === 'signalling' && this.registration === 'registered') this.renegotiate(c);
+			}, 1000);
+			return;
+		}
+		c.recovery = 'renegotiating';
+		this.log('call_renegotiating', { call: c.id, relay_only: c.relayOnly });
+	}
+
+	private renegotiated(c: Call, ok: boolean) {
+		if (c.recovery === null || c.state === 'ended') return;
+		if (!ok) {
+			c.session.hangup();
+			this.finish(c, 'network');
+			return;
+		}
+		// The transport may have stayed healthy all along (only the socket
+		// broke); otherwise it has stallMs from now to show life.
+		const ice = c.session.peerConnection()?.iceConnectionState;
+		const iceHealthy = ice !== 'disconnected' && ice !== 'failed';
+		if (
+			c.localHold ||
+			(!c.mediaLost && iceHealthy && this.now() - c.transportAt < (this.deps.stallMs ?? DEFAULT_STALL_MS))
+		) {
+			this.recovered(c);
+			return;
+		}
+		c.recovery = 'media';
+		c.transportAt = this.now();
+		this.emit();
+	}
+
 	private recovered(c: Call) {
-		c.recovering = false;
+		this.log('call_recovered', { call: c.id, after_ms: this.now() - (c.recoveringSince ?? this.now()) });
+		c.recovery = null;
+		c.recoveringSince = null;
+		c.stalls = 0;
+		c.mediaLost = false;
 		if (c.recoverTimer) clearTimeout(c.recoverTimer);
 		c.recoverTimer = null;
 		c.state = this.talkingState(c);
 		this.emit();
 	}
 
-	// ---- Quality --------------------------------------------------------
-
-	private startQuality() {
-		if (this.qualityTimer) return;
-		this.qualityTimer = setInterval(() => void this.readQuality(), this.deps.qualityEveryMs ?? 2000);
+	/** Whether no call would lose a transaction under way when the socket is dropped on purpose. */
+	private safeToDropSocket(): boolean {
+		return !this.liveCalls().some(
+			(c) =>
+				c.transferring || ['dialing', 'ringing_out', 'ringing_in'].includes(c.state) || c.answeredAt === null
+		);
 	}
 
-	private stopQuality() {
-		if (this.qualityTimer) clearInterval(this.qualityTimer);
-		this.qualityTimer = null;
+	/**
+	 * The transport of an answered call is in trouble (ICE disconnected or
+	 * failed, or the selected candidate pair saw neither STUN consent
+	 * responses nor any received bytes for stallMs): log what the connection
+	 * looks like, then restart ICE. The socket is renewed too when no other
+	 * call would lose a transaction by it, because a network that dropped the
+	 * transport usually dropped the socket as well, and a re-INVITE sent on a
+	 * dead socket ends the call. After RELAY_AFTER_STALLS rounds the call
+	 * tries the TURN relay only.
+	 */
+	private stalled(
+		c: Call,
+		why: 'transport_stalled' | 'ice_disconnected' | 'ice_failed',
+		info: Record<string, unknown>
+	) {
+		c.stalls++;
+		c.mediaLost = true;
+		c.tracker.recoveries++;
+		this.log('call_stalled', { call: c.id, why, round: c.stalls, ...info });
+		if (c.stalls >= RELAY_AFTER_STALLS && !c.relayOnly && this.deps.relayAvailable?.()) {
+			c.relayOnly = true;
+			c.session.setRelayOnly();
+			this.log('call_relay_only', { call: c.id });
+		}
+		c.transportAt = this.now();
+		if (this.registration === 'registered' && this.ua && this.safeToDropSocket()) {
+			this.forceReconnect();
+			return;
+		}
+		this.startRecovery(c, 'signalling');
+		if (this.registration === 'registered') this.renegotiate(c);
+		else this.startRetry();
 	}
 
-	private async readQuality() {
+	// ---- Statistics: quality and the stall check ------------------------
+
+	private startStats() {
+		if (this.statsTimer) return;
+		this.statsTimer = setInterval(() => void this.readStats(), this.deps.statsEveryMs ?? 1000);
+	}
+
+	private stopStats() {
+		if (this.statsTimer) clearInterval(this.statsTimer);
+		this.statsTimer = null;
+	}
+
+	private async readStats() {
 		let changed = false;
 		for (const c of this.liveCalls()) {
-			const pc = c.session.peerConnection();
-			if (!pc || c.answeredAt === null) continue;
-			try {
-				c.quality = qualityOf((await pc.getStats()) as unknown as Map<string, never>);
-				changed = true;
-			} catch {
-				// a closed connection has no statistics
-			}
+			if (await this.checkCall(c, null)) changed = true;
 		}
 		if (changed) this.emit();
+	}
+
+	/**
+	 * Reads one call's statistics: its quality every qualityEveryMs, and
+	 * whether its transport is in trouble. iceEvent checks at once after the
+	 * browser said ICE disconnected or failed. Answers whether the snapshot
+	 * changed.
+	 */
+	private async checkCall(c: Call, iceEvent: 'disconnected' | 'failed' | null): Promise<boolean> {
+		const pc = c.session.peerConnection();
+		if (!pc || c.answeredAt === null || c.state === 'ended') return false;
+		let report: Map<string, never>;
+		try {
+			report = (await pc.getStats()) as unknown as Map<string, never>;
+		} catch {
+			// a closed connection has no statistics
+			return false;
+		}
+		// The call may have ended while the browser read the statistics.
+		if ((c.state as CallState) === 'ended') return false;
+		const now = this.now();
+		const sample = sampleOf(report, now);
+		const tr = transportOf(report);
+		let changed = false;
+		const pcIce = (pc as RTCPeerConnection).iceConnectionState;
+		const ice =
+			pcIce === 'failed' || iceEvent === 'failed'
+				? 'failed'
+				: pcIce === 'disconnected' || iceEvent === 'disconnected'
+					? 'disconnected'
+					: pcIce;
+		let transportAlive = false;
+		if (tr.pair_id !== null) {
+			const switched = c.pairId !== null && tr.pair_id !== c.pairId;
+			const respGrew =
+				tr.responses_received !== null &&
+				(switched || c.pairResponses === null
+					? tr.responses_received > 0
+					: tr.responses_received > c.pairResponses);
+			const bytesGrew =
+				tr.bytes_received !== null &&
+				(switched || c.pairBytes === null ? tr.bytes_received > 0 : tr.bytes_received > c.pairBytes);
+			if (switched) {
+				transportAlive = respGrew || bytesGrew;
+			} else if (c.pairId === null) {
+				// First reading on this call: only received bytes advance transportAt,
+				// so a call whose initial ICE check succeeded at answer but never
+				// received consent responses or packets (#266) still recovers.
+				transportAlive = bytesGrew;
+			} else {
+				transportAlive = respGrew || bytesGrew;
+			}
+			c.pairId = tr.pair_id;
+			c.pairResponses = tr.responses_received;
+			c.pairBytes = tr.bytes_received;
+		}
+		if (transportAlive) {
+			c.transportAt = now;
+			if (c.recovery === 'media' && ice !== 'disconnected' && ice !== 'failed') {
+				this.recovered(c);
+				changed = true;
+			}
+		}
+		// The stall check: answered, not on hold here, not waiting for the
+		// socket or a re-INVITE. Starts recovery only when the transport is
+		// in trouble, never on missing audio packets alone.
+		const watching =
+			!c.localHold &&
+			(c.recovery === null || c.recovery === 'media') &&
+			['active', 'remote_held', 'recovering'].includes(c.state);
+		const limit = this.deps.stallMs ?? DEFAULT_STALL_MS;
+		const iceTrouble = ice === 'failed' || (ice === 'disconnected' && c.recovery === null);
+		const transportTimedOut = now - c.transportAt >= limit;
+		if (watching && (iceTrouble || transportTimedOut)) {
+			let info: Record<string, unknown> = {};
+			try {
+				info = { ...connectionInfo(pc, report) };
+			} catch {
+				// a fake connection in tests has fewer fields
+			}
+			const why =
+				ice === 'failed' ? 'ice_failed' : ice === 'disconnected' ? 'ice_disconnected' : 'transport_stalled';
+			this.stalled(c, why, info);
+			changed = true;
+		}
+		if (c.localHold) return changed;
+		const every = this.deps.qualityEveryMs ?? 2000;
+		const step = this.deps.statsEveryMs ?? 1000;
+		if (c.qualityAt === null || now - c.qualityAt >= every - step / 2) {
+			c.qualityAt = now;
+			const q = c.tracker.add(sample);
+			if (q) {
+				c.quality = q;
+				changed = true;
+			}
+		}
+		return changed;
+	}
+
+	private sendSummary(c: Call) {
+		if (c.answeredAt === null || !this.deps.reportQuality || !this.creds) return;
+		const summary = c.tracker.summary((c.endedAt ?? this.now()) - c.answeredAt);
+		if (!summary) return;
+		try {
+			this.deps.reportQuality(this.callSnapshot(c), summary, this.creds.device_id);
+		} catch {
+			// a summary that cannot be sent is no reason to break the call's end
+		}
 	}
 }

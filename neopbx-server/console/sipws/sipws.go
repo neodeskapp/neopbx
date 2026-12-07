@@ -8,7 +8,8 @@
 //
 // The route POST /api/webcaller/credentials hands a signed-in person the
 // SIP user and password of their own web device, which expire
-// (CredentialTTL). Devices is where they come from; core calling's store
+// (CredentialTTL); POST /api/webcaller/quality takes the quality summary
+// of a call from the person's own web or app device (quality.go). Devices is where they come from; core calling's store
 // provides it, MemoryDevices stands in for tests.
 //
 // What the socket enforces:
@@ -129,6 +130,8 @@ type Proxy struct {
 	mu    sync.Mutex
 	open  map[string]*link
 	nextN int64
+	// refuseUntil: until then every upgrade is refused (RefuseFor).
+	refuseUntil time.Time
 }
 
 // link is one browser socket and its connection to Asterisk.
@@ -172,6 +175,10 @@ func Register(d *kit.Deps, a *authn.Service, o Options) *Proxy {
 	}
 	if a != nil {
 		d.Router.Post("/api/webcaller/credentials", p.credentials, d.RequireAuth, a.SessionOnly)
+		// Sessions and API tokens: the phone apps send theirs too.
+		if d.Store != nil {
+			d.Router.Post(QualityPath, p.quality, d.RequireAuth)
+		}
 	}
 	if d.Sockets != nil {
 		d.Sockets.Handle(Path, p.socket)
@@ -227,6 +234,24 @@ func (p *Proxy) DropAll() {
 		l.setReason("server")
 		l.browser.CloseNow()
 	}
+}
+
+// RefuseFor ends every socket at once and refuses new ones for d, as a
+// network that is gone for a while. For the browser call tests: the web
+// caller must keep its call and come back when the time is over.
+func (p *Proxy) RefuseFor(d time.Duration) int {
+	p.mu.Lock()
+	p.refuseUntil = p.now().Add(d)
+	p.mu.Unlock()
+	n := p.Open()
+	p.DropAll()
+	return n
+}
+
+func (p *Proxy) refusing() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.now().Before(p.refuseUntil)
 }
 
 type credentialsAnswer struct {
@@ -317,6 +342,10 @@ func offersSIP(r *http.Request) bool {
 
 func (p *Proxy) socket(u *ws.Upgrade) {
 	if !u.CheckOrigin() {
+		return
+	}
+	if p.refusing() {
+		p.refuse(u, http.StatusServiceUnavailable, "unavailable")
 		return
 	}
 	r := u.R

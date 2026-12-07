@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ENDED_KEEP_MS, Softphone, endReason } from '#lib/softphone/softphone.ts';
 import { SoftphoneError } from '#lib/softphone/types.ts';
-import { CREDS, rig, type Rig } from './fakes.ts';
+import { CREDS, FakePC, rig, type Rig } from './fakes.ts';
 
 /** Lets the softphone's promises run. */
 async function settle() {
@@ -81,7 +81,8 @@ describe('registration', () => {
 		[4401, 'signed_out'],
 		[4403, 'device_disabled'],
 		[4000, 'replaced'],
-		[1008, 'server']
+		[1008, 'server'],
+		[1009, 'server']
 	])('the socket closed with %i stops with %s', async (code, error) => {
 		await registered();
 		r.ua().emit('disconnected', code);
@@ -416,46 +417,29 @@ describe('calls', () => {
 		expect(phone.snapshot().speaker_id).toBe('spk-2');
 	});
 
-	test('quality numbers come from the call statistics', async () => {
+	test('quality numbers come from the call statistics every two seconds', async () => {
 		vi.useFakeTimers();
+		let now = Date.parse('2026-12-05T09:00:00.000Z');
+		r.deps.now = () => now;
 		await registered();
 		await phone.call('202');
 		const s = r.ua().sessions[0]!;
-		s.pc = {
-			getStats: async () =>
-				new Map<string, Record<string, unknown>>([
-					[
-						'in',
-						{
-							id: 'in',
-							type: 'inbound-rtp',
-							kind: 'audio',
-							jitter: 0.004,
-							packetsLost: 1,
-							packetsReceived: 99,
-							codecId: 'c'
-						}
-					],
-					['c', { id: 'c', type: 'codec', mimeType: 'audio/opus' }],
-					[
-						'p',
-						{
-							id: 'p',
-							type: 'candidate-pair',
-							nominated: true,
-							state: 'succeeded',
-							currentRoundTripTime: 0.021
-						}
-					]
-				])
-		};
+		const pc = new FakePC();
+		s.pc = pc;
+		pc.receive(50);
 		s.emit('confirmed');
-		await vi.advanceTimersByTimeAsync(2000);
-		expect(phone.snapshot().calls[0]!.quality).toEqual({
-			rtt_ms: 21,
-			jitter_ms: 4,
-			packets_lost_percent: 1,
-			codec: 'opus'
+		// The first reading is the base; the quality is that of the two seconds after it.
+		for (let i = 0; i < 3; i++) {
+			pc.receive(49, 1);
+			now += 1000;
+			await vi.advanceTimersByTimeAsync(1000);
+		}
+		expect(phone.snapshot().calls[0]!.quality).toMatchObject({
+			rtt_ms: 20,
+			packets_lost_percent: 2,
+			codec: 'opus',
+			level: 'good',
+			reason: null
 		});
 	});
 });

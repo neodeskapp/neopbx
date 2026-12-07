@@ -41,8 +41,17 @@ export interface SipUA {
 	register(): void;
 	/** Takes a new password for the next REGISTER and challenge. */
 	setPassword(password: string): void;
-	/** Closes the socket so the library reconnects at once. */
+	/**
+	 * Drops the socket (or the attempt under way) and connects again at
+	 * once, without a disconnected event: the softphone asked for it.
+	 */
 	reconnect(): void;
+	/**
+	 * Connects now unless the socket is up or an attempt younger than a few
+	 * seconds is under way; an older attempt is dropped first. For the
+	 * retries while a call waits for its signalling.
+	 */
+	connectNow(): void;
 	call(target: string, stream: MediaStream): SipSession;
 	on<K extends keyof UAEvents>(event: K, fn: UAEvents[K]): void;
 }
@@ -71,6 +80,8 @@ export interface SessionEvents {
 	track(stream: MediaStream): void;
 	/** A re-INVITE we sent failed or succeeded. */
 	renegotiated(ok: boolean): void;
+	/** The connection's ICE or overall state changed. */
+	connectionState(state: { ice: string; connection: string }): void;
 	/** The far end's answer to our REFER: accepted (2xx NOTIFY) or failed. */
 	transferResult(ok: boolean): void;
 }
@@ -96,8 +107,14 @@ export interface SipSession {
 	sendDTMF(tones: string): void;
 	/** REFER, with Replaces of `replaces` for an attended transfer. */
 	refer(target: string, replaces?: SipSession): void;
-	/** A re-INVITE with an ICE restart, after the network changed or the socket came back. */
-	renegotiate(): void;
+	/**
+	 * A re-INVITE with an ICE restart, after the network changed, the
+	 * socket came back or the audio stopped. False when the library cannot
+	 * send one now (another re-INVITE is under way); try again later.
+	 */
+	renegotiate(): boolean;
+	/** From the next ICE restart on, only TURN relay candidates. */
+	setRelayOnly(): void;
 	/** Swaps the microphone track without a re-INVITE. */
 	replaceTrack(track: MediaStreamTrack): Promise<void>;
 	peerConnection(): RTCPeerConnection | null;

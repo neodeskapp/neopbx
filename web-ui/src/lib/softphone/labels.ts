@@ -4,7 +4,15 @@
  * language check finds them.
  */
 
-import type { CallState, EndReason, ErrorCode, MicrophoneState, RegistrationState } from './types.ts';
+import type {
+	CallState,
+	EndReason,
+	ErrorCode,
+	MicrophoneState,
+	QualityLevel,
+	QualityReason,
+	RegistrationState
+} from './types.ts';
 
 type Tone = 'good' | 'waiting' | 'neutral' | 'warning' | 'danger';
 
@@ -68,3 +76,25 @@ export const END_KEY: Record<EndReason, string> = {
 	microphone: 'softphone.end.microphone',
 	failed: 'softphone.end.failed'
 };
+
+export const QUALITY_LABEL: Record<QualityLevel, string> = {
+	good: 'softphone.quality.good',
+	fair: 'softphone.quality.fair',
+	poor: 'softphone.quality.poor'
+};
+
+export const QUALITY_REASON_KEY: Record<QualityReason, string> = {
+	packet_loss: 'softphone.quality_reason.packet_loss',
+	latency: 'softphone.quality_reason.latency',
+	jitter: 'softphone.quality_reason.jitter',
+	no_audio: 'softphone.quality_reason.no_audio'
+};
+
+/** "Poor connection: high packet loss", or the level alone when there is no reason. */
+export function qualityLine(
+	q: { level: QualityLevel; reason: QualityReason | null },
+	t: (key: string, vars?: Record<string, string>) => string
+): string {
+	const level = t(QUALITY_LABEL[q.level]);
+	return q.reason ? t('softphone.quality.line', { level, reason: t(QUALITY_REASON_KEY[q.reason]) }) : level;
+}

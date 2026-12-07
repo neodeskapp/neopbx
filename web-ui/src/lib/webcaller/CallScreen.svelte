@@ -24,6 +24,7 @@
 	import ContactPanel from './ContactPanel.svelte';
 	import { hasDetails } from './contact.ts';
 	import DialPad from './DialPad.svelte';
+	import QualityBars from './QualityBars.svelte';
 
 	let {
 		phone,
@@ -91,6 +92,9 @@
 		return () => clearInterval(timer);
 	});
 	const seconds = $derived(call?.answered_at ? Math.max(0, Math.floor((now - call.answered_at) / 1000)) : 0);
+	const recoveringFor = $derived(
+		call?.recovering_since ? Math.max(0, Math.floor((now - call.recovering_since) / 1000)) : null
+	);
 
 	function toggleHold() {
 		if (!call) return;
@@ -146,6 +150,13 @@
 						>{formatClock(seconds)}</span
 					>{/if}
 			</p>
+			{#if recoveringFor !== null}
+				<p class="recovering" role="timer" data-testid="call-recovering">
+					{t('webcaller.call.recovering_for', { time: formatClock(recoveringFor) })}
+				</p>
+			{:else if call.state !== 'held'}
+				<QualityBars quality={call.quality} />
+			{/if}
 		</div>
 
 		<div class="controls" role="group" aria-label={t('webcaller.call.controls')}>
@@ -269,8 +280,12 @@
 		gap: var(--space-3);
 		align-items: baseline;
 	}
-	.timer {
+	.timer,
+	.recovering {
 		font-variant-numeric: tabular-nums;
+	}
+	.recovering {
+		color: var(--text-muted);
 	}
 	.controls {
 		display: grid;

@@ -21,7 +21,7 @@ migration, a setting or an environment variable.
 | `console/csrf` | The CSRF token and gate |
 | `console/limits` | Rate limiters |
 | `console/ws` | Websockets: registry, origin check, accepted sockets |
-| `console/sipws` | The web caller's SIP socket to Asterisk and its credentials route ([web-caller.md](web-caller.md)) |
+| `console/sipws` | The web caller's SIP socket to Asterisk, its credentials route and the call quality summaries of web and app devices ([web-caller.md](web-caller.md), [call-quality.md](call-quality.md)) |
 | `console/routes/owndevices` | A person's own devices and live calls on them, moving and taking a call ([own-devices.md](own-devices.md)) |
 | `console/i18n` | Language files, the request language, plural forms |
 | `console/static` | The console's own files in the binary (`files/lang`, `files/themes`) |

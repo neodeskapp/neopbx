@@ -29,8 +29,8 @@ const DefaultSocket = "/var/run/docker.sock"
 type Client struct {
 	socket string
 	http   *http.Client
-	// only, when set, is the one network containers may join.
-	only string
+	// only, when set, are the networks containers may join.
+	only []string
 }
 
 // OnlyNetwork returns a client for the same daemon that refuses to make a
@@ -38,7 +38,26 @@ type Client struct {
 // would be Docker's default bridge, with a way out). The call test sandbox
 // hands its tests only such a client.
 func (c *Client) OnlyNetwork(name string) *Client {
-	return &Client{socket: c.socket, http: c.http, only: name}
+	return &Client{socket: c.socket, http: c.http, only: []string{name}}
+}
+
+// AlsoNetwork returns a client like c that may also use the network named.
+// The sandbox adds its other internal networks this way.
+func (c *Client) AlsoNetwork(name string) *Client {
+	return &Client{socket: c.socket, http: c.http, only: append(append([]string{}, c.only...), name)}
+}
+
+// allowed reports whether a container may join the network.
+func (c *Client) allowed(network string) bool {
+	if len(c.only) == 0 {
+		return true
+	}
+	for _, n := range c.only {
+		if n == network {
+			return true
+		}
+	}
+	return false
 }
 
 // SocketPath returns the daemon's Unix socket: DOCKER_HOST when it names
@@ -252,8 +271,8 @@ type ContainerSpec struct {
 
 // CreateContainer makes a container without starting it and returns its id.
 func (c *Client) CreateContainer(ctx context.Context, s ContainerSpec) (string, error) {
-	if c.only != "" && s.Network != c.only {
-		return "", fmt.Errorf("docker: container %s on network %q refused: this client makes containers only on %s", s.Name, s.Network, c.only)
+	if !c.allowed(s.Network) {
+		return "", fmt.Errorf("docker: container %s on network %q refused: this client makes containers only on %s", s.Name, s.Network, strings.Join(c.only, ", "))
 	}
 	host := map[string]any{
 		"NetworkMode": s.Network,
@@ -288,6 +307,32 @@ func (c *Client) CreateContainer(ctx context.Context, s ContainerSpec) (string, 
 	}
 	err := c.call(ctx, "create container "+s.Name, http.MethodPost, "/containers/create", url.Values{"name": {s.Name}}, body, &out)
 	return out.ID, err
+}
+
+// ConnectNetwork joins a container, running or only created, to another
+// network, with a fixed IPv4 address there unless ip is empty. The client
+// must be allowed to use the network.
+func (c *Client) ConnectNetwork(ctx context.Context, network, container, ip string) error {
+	if !c.allowed(network) {
+		return fmt.Errorf("docker: joining network %q refused: this client uses only %s", network, strings.Join(c.only, ", "))
+	}
+	endpoint := map[string]any{}
+	if ip != "" {
+		endpoint["IPAMConfig"] = map[string]any{"IPv4Address": ip}
+	}
+	return c.call(ctx, "connect to network", http.MethodPost, "/networks/"+url.PathEscape(network)+"/connect", nil,
+		map[string]any{"Container": container, "EndpointConfig": endpoint}, nil)
+}
+
+// PauseContainer freezes every process of a container; UnpauseContainer
+// lets them run again. A paused container keeps its sockets but answers
+// nothing, as a network path that went away.
+func (c *Client) PauseContainer(ctx context.Context, id string) error {
+	return c.call(ctx, "pause container", http.MethodPost, "/containers/"+url.PathEscape(id)+"/pause", nil, nil, nil)
+}
+
+func (c *Client) UnpauseContainer(ctx context.Context, id string) error {
+	return c.call(ctx, "unpause container", http.MethodPost, "/containers/"+url.PathEscape(id)+"/unpause", nil, nil, nil)
 }
 
 // StartContainer starts a container.

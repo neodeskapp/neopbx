@@ -62,6 +62,14 @@ export const HELD_KEY: Readonly<Record<string, string>> = {
 /** The values the settings draft edits: one field per target and setting, and the rest. */
 export type MediaValues = Record<string, string | string[] | boolean>;
 
+/** The ways web callers and apps can reach the TURN server. */
+export const TURN_TRANSPORTS = ['udp', 'tcp', 'tls'] as const;
+export const TURN_TRANSPORT_KEY: Readonly<Record<(typeof TURN_TRANSPORTS)[number], string>> = {
+	udp: 'media.turn_udp',
+	tcp: 'media.turn_tcp',
+	tls: 'media.turn_tls'
+};
+
 export const FIELDS = ['codecs', 'srtp', 'tls', 'dtmf', 'nat'] as const;
 export type ProfileField = (typeof FIELDS)[number];
 
@@ -101,6 +109,8 @@ export function mediaValues(s: MediaSettings | null): MediaValues {
 	v.turn_username = s?.turn_username ?? '';
 	v.turn_password = '';
 	v.turn_secret = '';
+	v.turn_transports = [...(s?.turn_transports ?? ['udp', 'tcp'])];
+	v.turn_tls_server = s?.turn_tls_server ?? '';
 	v.ice_hosts = (s?.ice_host_candidates ?? []).map(iceEntry);
 	v.ice_keep_local = (s?.ice_host_candidates ?? []).some((c) => c.keep_local);
 	v.tone_zone = s?.tone_zone ?? '';
@@ -128,8 +138,13 @@ export function mediaChange(v: MediaValues, changed: readonly string[]): MediaSe
 	for (const t of TARGETS) {
 		if (FIELDS.some((f) => changed.includes(field(t, f)))) (out.kinds ??= {})[t] = profileOf(v, t);
 	}
-	for (const k of ['stun_server', 'turn_server', 'turn_username', 'tone_zone'] as const) {
+	for (const k of ['stun_server', 'turn_server', 'turn_username', 'turn_tls_server', 'tone_zone'] as const) {
 		if (changed.includes(k)) out[k] = String(v[k]).trim();
+	}
+	if (changed.includes('turn_transports')) {
+		// In the order of TURN_TRANSPORTS, whatever order they were ticked in
+		const on = v.turn_transports as string[];
+		out.turn_transports = TURN_TRANSPORTS.filter((x) => on.includes(x));
 	}
 	for (const k of ['turn_password', 'turn_secret'] as const) {
 		if (changed.includes(k) && v[k] !== '') out[k] = String(v[k]);

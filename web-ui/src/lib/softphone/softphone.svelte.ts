@@ -13,6 +13,7 @@ import type { Snapshot } from './types.ts';
 
 export const EMPTY_SNAPSHOT: Snapshot = {
 	registration: 'off',
+	reconnecting_since: null,
 	error: null,
 	microphone: 'unknown',
 	muted: false,

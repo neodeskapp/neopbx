@@ -33,7 +33,8 @@ function sipCall(id: string, number: string): CallSnapshot {
 		end: null,
 		remote_hold: false,
 		transferring: false,
-		quality: null
+		quality: null,
+		recovering_since: null
 	};
 }
 

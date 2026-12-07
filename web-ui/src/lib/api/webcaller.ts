@@ -3,11 +3,14 @@
  * openapi.json (WebCallerCredentials).
  *
  *   POST /api/webcaller/credentials   the SIP login of your own web device
+ *   POST /api/webcaller/quality       a call's quality summary from your device (CallQualityReport)
  */
 
 import * as v from 'valibot';
 import { api, Ok, wrapped } from './client.ts';
 import { pageOf } from './users.ts';
+import { CallQuality } from './calls.ts';
+import type { QualitySummary } from '#lib/softphone/types.ts';
 
 export const WebCallerCredentials = v.object({
 	device_id: v.string(),
@@ -37,6 +40,17 @@ export interface CredentialsClient {
 
 export function issueWebCallerCredentials(client?: CredentialsClient): Promise<WebCallerCredentials> {
 	return api(wrapped(WebCallerCredentials), '/api/webcaller/credentials', { method: 'POST', body: client });
+}
+
+/** The body of POST /api/webcaller/quality. */
+export type CallQualityReport = QualitySummary & {
+	device_id: string;
+	direction: 'incoming' | 'outgoing';
+};
+
+/** Stores a call's quality summary on the device's leg; 404 while the server has no answered call of the device that fits. */
+export function reportCallQuality(report: CallQualityReport): Promise<CallQuality> {
+	return api(wrapped(CallQuality), '/api/webcaller/quality', { method: 'POST', body: report });
 }
 
 /*
