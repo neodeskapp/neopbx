@@ -39,14 +39,19 @@ func run() error {
 	password := os.Getenv("NEOPBX_PASSWORD")
 	sipAddr := os.Getenv("NEOPBX_SIP_ADDR")
 	appBin := os.Getenv("CALL_ENGINE_APP_BIN")
-	if serverURL == "" || password == "" || appBin == "" {
-		return errors.New("NEOPBX_URL, NEOPBX_PASSWORD and CALL_ENGINE_APP_BIN are required")
+	driverCmd := os.Getenv("CALL_ENGINE_DRIVER_CMD")
+	controlListen := os.Getenv("CALL_ENGINE_CONTROL_LISTEN")
+	if serverURL == "" || password == "" || (appBin == "" && driverCmd == "") {
+		return errors.New("NEOPBX_URL, NEOPBX_PASSWORD and either CALL_ENGINE_APP_BIN or CALL_ENGINE_DRIVER_CMD are required")
 	}
 	if sipAddr == "" {
 		sipAddr = "127.0.0.1:5060"
 	}
+	if controlListen == "" {
+		controlListen = "127.0.0.1:0"
+	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 	defer cancel()
 
 	api, err := newAdminClient(serverURL)
@@ -132,33 +137,44 @@ func run() error {
 		phoneC:  phoneC,
 		speaker: speaker,
 	}
-	ctlURL, closeCtl, err := ctl.start()
+	ctlURL, ctlPort, closeCtl, err := ctl.start(controlListen)
 	if err != nil {
 		return fmt.Errorf("control server: %w", err)
 	}
 	defer closeCtl()
 
-	fmt.Printf("asterisk_test: launching %s via proxy %s -> %s (control %s)\n", appBin, proxy.URL(), serverURL, ctlURL)
-	cmd := exec.CommandContext(ctx, "xvfb-run", "-a", appBin)
-	cmd.Env = append(os.Environ(),
-		"CALL_ENGINE_SCENARIO=ci",
-		"CALL_ENGINE_SERVER_URL="+proxy.URL(),
-		"CALL_ENGINE_CONTROL_URL="+ctlURL,
-		"CALL_ENGINE_USERNAME=e2e_owner",
-		"CALL_ENGINE_PASSWORD="+password,
-		"CALL_ENGINE_TARGET=201",
-		"CALL_ENGINE_TRANSFER_TARGET=203",
-		"CALL_ENGINE_SELF_EXTENSION=200",
-		"CALL_ENGINE_CLIENT_KIND=mobile",
-		"CALL_ENGINE_DISABLE_AUDIO_PROCESSING=1",
-	)
+	var cmd *exec.Cmd
+	if driverCmd != "" {
+		fmt.Printf("asterisk_test: running external driver (control %s, port %d)\n", ctlURL, ctlPort)
+		cmd = exec.CommandContext(ctx, "bash", "-c", driverCmd)
+		cmd.Env = append(os.Environ(),
+			fmt.Sprintf("NEOPBX_CONTROL_PORT=%d", ctlPort),
+			fmt.Sprintf("NEOPBX_CONTROL_URL=http://10.0.2.2:%d", ctlPort),
+			"NEOPBX_HOST_CONTROL_URL="+ctlURL,
+		)
+	} else {
+		fmt.Printf("asterisk_test: launching %s via proxy %s -> %s (control %s)\n", appBin, proxy.URL(), serverURL, ctlURL)
+		cmd = exec.CommandContext(ctx, "xvfb-run", "-a", appBin)
+		cmd.Env = append(os.Environ(),
+			"CALL_ENGINE_SCENARIO=ci",
+			"CALL_ENGINE_SERVER_URL="+proxy.URL(),
+			"CALL_ENGINE_CONTROL_URL="+ctlURL,
+			"CALL_ENGINE_USERNAME=e2e_owner",
+			"CALL_ENGINE_PASSWORD="+password,
+			"CALL_ENGINE_TARGET=201",
+			"CALL_ENGINE_TRANSFER_TARGET=203",
+			"CALL_ENGINE_SELF_EXTENSION=200",
+			"CALL_ENGINE_CLIENT_KIND=mobile",
+			"CALL_ENGINE_DISABLE_AUDIO_PROCESSING=1",
+		)
+	}
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
 	if err := cmd.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "\n--- phone B SIP log ---\n%s\n", phoneB.Log())
 		fmt.Fprintf(os.Stderr, "\n--- phone C SIP log ---\n%s\n", phoneC.Log())
-		return fmt.Errorf("example app exited with error: %w", err)
+		return fmt.Errorf("driver exited with error: %w", err)
 	}
 	return nil
 }
@@ -224,7 +240,7 @@ type controlServer struct {
 	pendingDialDone <-chan error
 }
 
-func (c *controlServer) start() (string, func(), error) {
+func (c *controlServer) start(listenAddr string) (string, int, func(), error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /verify/registered", c.verifyRegistered)
 	mux.HandleFunc("POST /step/answer-b", c.answerB)
@@ -238,13 +254,14 @@ func (c *controlServer) start() (string, func(), error) {
 	mux.HandleFunc("POST /step/verify-transfer", c.verifyTransfer)
 	mux.HandleFunc("POST /step/verify-b-ended", c.verifyBEnded)
 
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ln, err := net.Listen("tcp", listenAddr)
 	if err != nil {
-		return "", nil, err
+		return "", 0, nil, err
 	}
+	port := ln.Addr().(*net.TCPAddr).Port
 	hs := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = hs.Serve(ln) }()
-	return "http://" + ln.Addr().String(), func() { _ = hs.Close() }, nil
+	return fmt.Sprintf("http://127.0.0.1:%d", port), port, func() { _ = hs.Close() }, nil
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

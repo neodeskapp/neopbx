@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:call_engine/call_engine.dart' as ce;
 import 'package:call_engine/flutter_webrtc.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:telecom/telecom.dart' as tc;
 
 import '../../core/api/api_caller.dart';
@@ -76,6 +77,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
 
   static const clientIdPrefKey = 'call_client_id';
   static const _clientIdAlphabet = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  static const bool _testPureTones = kDebugMode && bool.fromEnvironment('NEOPBX_TEST_PURE_TONES');
 
   final tc.Telecom _telecom;
   final AppPermissions _permissions;
@@ -246,7 +248,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
         previous.ringTone != settings.ringTone) {
       await _configureTelecom();
     }
-    if (previous.noiseSuppressionDefault != settings.noiseSuppressionDefault) {
+    if (!_testPureTones && previous.noiseSuppressionDefault != settings.noiseSuppressionDefault) {
       for (final slot in _slots.values) {
         if (slot.engine.state.calls.every((c) => c.isEnded)) {
           try {
@@ -452,8 +454,11 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       iceServerProvider: ce.CallbackIceServerProvider(() => _fetchIceServers(slot)),
       connectivityMonitor: _connectivity,
       audioRouteController: _audioBridge,
+      audioCaptureConfig: _testPureTones
+          ? const ce.AudioCaptureConfig(echoCancellation: false, noiseSuppression: false, autoGainControl: false)
+          : const ce.AudioCaptureConfig(),
       noiseSuppressionController: ce.DefaultNoiseSuppressionController(
-        initialEnabled: _settings.noiseSuppressionDefault,
+        initialEnabled: _testPureTones ? false : _settings.noiseSuppressionDefault,
       ),
       mergeDelegate: ce.CallbackCallMergeDelegate(
         ({required first, required second, required deviceId}) => _mergeCallsOnServer(slot, first, second, deviceId),
