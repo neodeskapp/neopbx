@@ -306,6 +306,22 @@ func sendingBox(ctx context.Context, q store.Querier, accountID int64) (Box, boo
 	return b, err == nil, err
 }
 
+// MailSender is the box a person's faxes by mail go out from, and
+// whether they may send by mail at all: they read a fax box and have an
+// extension, as for sending from the console.
+func MailSender(ctx context.Context, q store.Querier, accountID int64) (Box, bool, error) {
+	b, ok, err := sendingBox(ctx, q, accountID)
+	if err != nil || !ok {
+		return b, false, err
+	}
+	if _, err := senderExtension(ctx, q, accountID); errors.Is(err, ErrNoExtension) {
+		return b, false, nil
+	} else if err != nil {
+		return b, false, err
+	}
+	return b, true, nil
+}
+
 // address is what the address a mail went to says: the number in the
 // address form, and a person's secret.
 type address struct {
@@ -539,17 +555,17 @@ func (s *Service) TakeMail(ctx context.Context, set MailSettings, raw []byte, he
 		t.outcome = MailUnknownSender
 		return s.refuse(ctx, set, t)
 	}
-	box, ok, err := sendingBox(ctx, s.o.DB, acc.id)
+	box, ok, err := MailSender(ctx, s.o.DB, acc.id)
 	if err != nil {
 		return err
 	}
-	ext, extErr := senderExtension(ctx, s.o.DB, acc.id)
-	if !ok || extErr != nil {
-		if extErr != nil && !errors.Is(extErr, ErrNoExtension) {
-			return extErr
-		}
+	if !ok {
 		t.outcome = MailNotAllowed
 		return s.refuse(ctx, set, t)
+	}
+	ext, err := senderExtension(ctx, s.o.DB, acc.id)
+	if err != nil {
+		return err
 	}
 	if err := s.o.DB.QueryRow(ctx, `SELECT COUNT(*) FROM fax_mail_messages WHERE account_id = ? AND outcome = ? AND received_at > ?`,
 		acc.id, MailQueued, store.TimeValue(s.now().Add(-time.Hour))).Scan(&n); err != nil {
