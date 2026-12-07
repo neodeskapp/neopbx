@@ -55,7 +55,12 @@ const DYNAMIC: readonly RegExp[] = [
 ];
 
 /** Texts the server writes into its own answers (api_errors.*, server.* for navigation and role names, app_sign_in.return_* for the static /app/return page and app_sign_in.confirm_* for the app sign-in confirmation page); the server's i18n check covers them */
-const SERVER: readonly RegExp[] = [/^api_errors\./, /^server\./, /^app_sign_in\.return_/, /^app_sign_in\.confirm_/];
+const SERVER: readonly RegExp[] = [
+	/^api_errors\./,
+	/^server\./,
+	/^app_sign_in\.return_/,
+	/^app_sign_in\.confirm_/
+];
 
 function sources(): { file: string; code: string }[] {
 	const out: { file: string; code: string }[] = [];
