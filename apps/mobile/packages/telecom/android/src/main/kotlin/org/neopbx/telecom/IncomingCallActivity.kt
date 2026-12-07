@@ -4,27 +4,57 @@ import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.Gravity
-import android.widget.Button
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import java.util.UUID
 
 /**
  * Full-screen incoming call activity shown over the lock screen when a call rings.
  *
- * Provides Answer and Decline controls directly on a locked phone without waiting for the Flutter
- * UI to render, then launches the host app on Answer.
+ * Styled with the NeoPBX Quiet (round two) tokens in light and dark themes: 32 sp caller name,
+ * 16 sp tabular-numeral handle, 14 sp caption, and 72 dp round Answer (lime fill, dark on-lime
+ * glyph) and Decline (red fill, white glyph) controls with 12 sp labels underneath.
+ *
+ * Observes [TelecomCoordinator] so delayed caller names update live on the lock screen and the
+ * activity dismisses itself as soon as the call ends or is answered elsewhere.
  */
 class IncomingCallActivity : Activity() {
 
     private var callId: String? = null
+    private var listenerId: UUID? = null
+    private var nameView: TextView? = null
+    private var handleView: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setShowWhenLocked(true)
         setTurnScreenOn(true)
+
+        val coordinator = TelecomRuntime.getCoordinator(applicationContext)
+        listenerId = coordinator.addCallStateListener { changedId, snapshot ->
+            if (changedId != callId) return@addCallStateListener
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (snapshot == null || snapshot.isConnected) {
+                    finish()
+                } else {
+                    val fallback = coordinator.currentConfig().provisionalCallerName
+                    val updatedName = snapshot.resolvedDisplayName(fallback)
+                    nameView?.text = updatedName
+                    updateHandleVisibility(snapshot.handle, updatedName)
+                }
+            }
+        }
+
         renderFromIntent(intent)
     }
 
@@ -36,6 +66,14 @@ class IncomingCallActivity : Activity() {
         }
     }
 
+    override fun onDestroy() {
+        listenerId?.let { id ->
+            TelecomRuntime.getCoordinator(applicationContext).removeCallStateListener(id)
+        }
+        listenerId = null
+        super.onDestroy()
+    }
+
     private fun renderFromIntent(intent: Intent) {
         val incomingCallId = intent.getStringExtra(EXTRA_CALL_ID)
         if (incomingCallId.isNullOrEmpty()) {
@@ -43,86 +81,183 @@ class IncomingCallActivity : Activity() {
             return
         }
         callId = incomingCallId
-        val callerName = intent.getStringExtra(EXTRA_CALLER_NAME) ?: "Incoming call"
-        val handle = intent.getStringExtra(EXTRA_HANDLE) ?: ""
-        val hasVideo = intent.getBooleanExtra(EXTRA_HAS_VIDEO, false)
+
+        val coordinator = TelecomRuntime.getCoordinator(applicationContext)
+        val liveCall = coordinator.getCall(incomingCallId)
+        if (liveCall != null && liveCall.isConnected) {
+            finish()
+            return
+        }
+
+        val fallback = coordinator.currentConfig().provisionalCallerName
+        val callerName = liveCall?.resolvedDisplayName(fallback)
+            ?: intent.getStringExtra(EXTRA_CALLER_NAME)
+            ?: fallback
+        val handle = liveCall?.handle ?: intent.getStringExtra(EXTRA_HANDLE) ?: ""
+        val hasVideo = liveCall?.hasVideo ?: intent.getBooleanExtra(EXTRA_HAS_VIDEO, false)
+
+        val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        val bgColor = Color.parseColor(if (isDark) "#141616" else "#FFFFFF")
+        val inkColor = Color.parseColor(if (isDark) "#E4E7E7" else "#1B1E1F")
+        val ink2Color = Color.parseColor(if (isDark) "#A3ABAA" else "#59615D")
+        val limeColor = Color.parseColor(if (isDark) "#A3E635" else "#4D8F06")
+        val onLimeColor = Color.parseColor("#141616")
+        val redColor = Color.parseColor(if (isDark) "#D93036" else "#C0272D")
+        val onRedColor = Color.parseColor("#FFFFFF")
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#111315"))
-            setPadding(48, 96, 48, 96)
+            setBackgroundColor(bgColor)
+            setPadding(dp(24), dp(48), dp(24), dp(48))
         }
 
         val labelView = TextView(this).apply {
             text = if (hasVideo) "Incoming video call" else "Incoming call"
-            textSize = 16f
-            setTextColor(Color.parseColor("#B0B7BF"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTextColor(ink2Color)
             gravity = Gravity.CENTER
         }
 
-        val nameView = TextView(this).apply {
+        val callerNameView = TextView(this).apply {
             text = callerName
-            textSize = 28f
-            setTextColor(Color.WHITE)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f)
+            setTextColor(inkColor)
             gravity = Gravity.CENTER
-            setPadding(0, 16, 0, 8)
+            setPadding(0, dp(12), 0, dp(8))
         }
+        nameView = callerNameView
 
-        val handleView = TextView(this).apply {
+        val callerHandleView = TextView(this).apply {
             text = handle
-            textSize = 16f
-            setTextColor(Color.parseColor("#9BA3AC"))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            fontFeatureSettings = "tnum"
+            setTextColor(ink2Color)
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 64)
+            setPadding(0, 0, 0, dp(48))
         }
+        handleView = callerHandleView
+        updateHandleVisibility(handle, callerName)
 
         val buttonRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
 
-        val declineButton = Button(this).apply {
-            text = "Decline"
-            setBackgroundColor(Color.parseColor("#C62828"))
-            setTextColor(Color.WHITE)
-            setOnClickListener {
-                dispatchAction(CallActionReceiver.ACTION_DECLINE)
-                finish()
-            }
+        val declineControl = buildRoundCallControl(
+            label = "Decline",
+            fillColor = redColor,
+            glyphColor = onRedColor,
+            labelColor = ink2Color,
+            rotateGlyphDegrees = 135f,
+        ) {
+            dispatchAction(CallActionReceiver.ACTION_DECLINE)
+            finish()
         }
 
-        val answerButton = Button(this).apply {
-            text = "Answer"
-            setBackgroundColor(Color.parseColor("#2E7D32"))
-            setTextColor(Color.WHITE)
-            setOnClickListener {
-                val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
-                keyguard?.requestDismissKeyguard(this@IncomingCallActivity, null)
-                dispatchAction(CallActionReceiver.ACTION_ANSWER)
-                packageManager.getLaunchIntentForPackage(packageName)?.let { launchIntent ->
-                    launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    startActivity(launchIntent)
-                }
-                finish()
+        val answerControl = buildRoundCallControl(
+            label = "Answer",
+            fillColor = limeColor,
+            glyphColor = onLimeColor,
+            labelColor = ink2Color,
+            rotateGlyphDegrees = 0f,
+        ) {
+            val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+            keyguard?.requestDismissKeyguard(this@IncomingCallActivity, null)
+            dispatchAction(CallActionReceiver.ACTION_ANSWER)
+            packageManager.getLaunchIntentForPackage(packageName)?.let { launchIntent ->
+                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                startActivity(launchIntent)
             }
+            finish()
         }
 
         val declineParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT,
-        ).apply { marginEnd = 32 }
+        ).apply { marginEnd = dp(48) }
 
-        buttonRow.addView(declineButton, declineParams)
-        buttonRow.addView(answerButton)
+        buttonRow.addView(declineControl, declineParams)
+        buttonRow.addView(answerControl)
 
         root.addView(labelView)
-        root.addView(nameView)
-        if (handle.isNotBlank() && handle != callerName) {
-            root.addView(handleView)
-        }
+        root.addView(callerNameView)
+        root.addView(callerHandleView)
         root.addView(buttonRow)
         setContentView(root)
+    }
+
+    private fun updateHandleVisibility(handle: String, callerName: String) {
+        val view = handleView ?: return
+        view.text = handle
+        view.visibility = if (handle.isNotBlank() && handle != callerName) {
+            View.VISIBLE
+        } else {
+            View.INVISIBLE
+        }
+    }
+
+    private fun buildRoundCallControl(
+        label: String,
+        fillColor: Int,
+        glyphColor: Int,
+        labelColor: Int,
+        rotateGlyphDegrees: Float,
+        onClick: () -> Unit,
+    ): View {
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            contentDescription = label
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onClick() }
+        }
+
+        val circleSize = dp(72)
+        val circle = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(fillColor)
+            }
+        }
+        val icon = ImageView(this).apply {
+            setImageResource(android.R.drawable.sym_action_call)
+            setColorFilter(glyphColor)
+            rotation = rotateGlyphDegrees
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        val iconSize = dp(28)
+        val iconParams = FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER)
+        circle.addView(icon, iconParams)
+
+        val caption = TextView(this).apply {
+            text = label
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextColor(labelColor)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, 0)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+
+        column.addView(circle, LinearLayout.LayoutParams(circleSize, circleSize))
+        column.addView(
+            caption,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        return column
+    }
+
+    private fun dp(value: Int): Int {
+        return TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            value.toFloat(),
+            resources.displayMetrics,
+        ).toInt()
     }
 
     private fun dispatchAction(action: String) {

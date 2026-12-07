@@ -8,6 +8,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -284,18 +286,30 @@ class TelecomInstrumentedTest {
         assertNotNull(waitForNotification(notificationId))
         assertTrue(events.any { it is TelecomEvent.PushWakeReceived && it.provisionalCallId == "inst-push-1" })
 
-        coordinator.simulatePush(
-            WirePushWakePayload(
-                handle = "opaque-inst-9",
-                serverId = "pbx.example.org",
-                kind = WirePushWakeKind.CALL_ENDED_ELSEWHERE,
-                callId = null,
-                alreadyEnded = false,
-                hasVideo = false,
-            ),
-        )
-        assertTrue(events.contains(TelecomEvent.CallEnded("inst-push-1", WireEndReason.ANSWERED_ELSEWHERE)))
-        assertTrue(waitForNotificationGone(notificationId))
+        val activityIntent = Intent(context, IncomingCallActivity::class.java).apply {
+            putExtra(IncomingCallActivity.EXTRA_CALL_ID, "inst-push-1")
+            putExtra(IncomingCallActivity.EXTRA_CALLER_NAME, "Incoming call")
+            putExtra(IncomingCallActivity.EXTRA_HANDLE, "opaque-inst-9")
+        }
+        ActivityScenario.launch<IncomingCallActivity>(activityIntent).use { scenario ->
+            coordinator.simulatePush(
+                WirePushWakePayload(
+                    handle = "opaque-inst-9",
+                    serverId = "pbx.example.org",
+                    kind = WirePushWakeKind.CALL_ENDED_ELSEWHERE,
+                    callId = null,
+                    alreadyEnded = false,
+                    hasVideo = false,
+                ),
+            )
+            assertTrue(events.contains(TelecomEvent.CallEnded("inst-push-1", WireEndReason.ANSWERED_ELSEWHERE)))
+            assertTrue(waitForNotificationGone(notificationId))
+            val deadline = System.currentTimeMillis() + 3000L
+            while (scenario.state != Lifecycle.State.DESTROYED && System.currentTimeMillis() < deadline) {
+                Thread.sleep(50)
+            }
+            assertEquals(Lifecycle.State.DESTROYED, scenario.state)
+        }
     }
 
     private fun waitForNotification(notificationId: Int, timeoutMs: Long = 3000L): Notification? {
