@@ -236,6 +236,9 @@ go eng.Run(ctx)
   segment closes with the same word, the call keeps its outcome (`answered`) and is ended by the
   side that transferred. The `;2` half of a blind transfer enters as a call from an unknown device
   and ends with `failed`.
+- A party moves its call to another of its devices (`Engine.MoveCall`, `move.go`): the new device
+  rings as a leg of the same call and takes the old leg's place once it answers
+  ([own-devices.md](own-devices.md)).
 - An answered call has its **parties**: the legs that talk, two or three. A transfer changes them,
   a merge makes three, and the caller's place (`Caller`) goes to whoever stays when the caller
   leaves. Hold, blind and attended transfers and calls of three are in [transfers.md](transfers.md).
@@ -260,7 +263,9 @@ How a phase 0 call goes:
    offline until it answered the first OPTIONS, and dials it all the same; a device with no
    registration fails the dial at once and is left out of the record. The caller gets ringing. No
    device that can be dialled: cause 20, outcome `unavailable`.
-4. The first device to answer wins. The others are hung up with cause 26 (answered elsewhere). The
+4. The first device to answer wins. The others are hung up with cause 26 (answered elsewhere). A
+   device that declines (603, cause 21) declines for all: the others stop the same way and the call
+   gives up as busy ([own-devices.md](own-devices.md)). The
    engine makes the call's mixing bridge and adds the answering device, then answers the caller and
    adds it, and the call enters `Talk`. The caller is answered only once someone is in the bridge,
    so a failure on the way ends a call that was never answered.

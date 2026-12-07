@@ -1,0 +1,280 @@
+{
+ "id": "GET /api/me/devices",
+ "request": {
+  "method": "GET",
+  "path": "/api/me/devices"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "client_kind": "",
+        "created_at": "<time>",
+        "enabled": true,
+        "id": "<id>",
+        "kind": "desk_phone",
+        "last_seen_at": null,
+        "name": "Desk phone",
+        "own": false,
+        "registered": null
+       },
+       {
+        "client_kind": "web",
+        "created_at": "<time>",
+        "enabled": true,
+        "id": "<id>",
+        "kind": "web",
+        "last_seen_at": "<time>",
+        "name": "Firefox on Linux",
+        "own": true,
+        "registered": null
+       },
+       {
+        "client_kind": "desktop",
+        "created_at": "<time>",
+        "enabled": true,
+        "id": "<id>",
+        "kind": "web",
+        "last_seen_at": "<time>",
+        "name": "Desktop app on fernhill-ben",
+        "own": true,
+        "registered": null
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 3
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "client_kind": "",
+        "created_at": "<time>",
+        "enabled": true,
+        "id": "<id>",
+        "kind": "desk_phone",
+        "last_seen_at": null,
+        "name": "Desk phone",
+        "own": false,
+        "registered": null
+       },
+       {
+        "client_kind": "",
+        "created_at": "<time>",
+        "enabled": true,
+        "id": "<id>",
+        "kind": "web",
+        "last_seen_at": null,
+        "name": "Web caller",
+        "own": false,
+        "registered": null
+       },
+       {
+        "client_kind": "",
+        "created_at": "<time>",
+        "enabled": true,
+        "id": "<id>",
+        "kind": "app",
+        "last_seen_at": null,
+        "name": "Phone app",
+        "own": false,
+        "registered": null
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 3
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin",
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "client_kind": "",
+        "created_at": "<time>",
+        "enabled": true,
+        "id": "<id>",
+        "kind": "desk_phone",
+        "last_seen_at": null,
+        "name": "Desk phone",
+        "own": false,
+        "registered": null
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "client_kind": "",
+        "created_at": "<time>",
+        "enabled": true,
+        "id": "<id>",
+        "kind": "desk_phone",
+        "last_seen_at": null,
+        "name": "Desk phone",
+        "own": false,
+        "registered": null
+       },
+       {
+        "client_kind": "",
+        "created_at": "<time>",
+        "enabled": true,
+        "id": "<id>",
+        "kind": "web",
+        "last_seen_at": null,
+        "name": "Web caller",
+        "own": false,
+        "registered": null
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 2
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

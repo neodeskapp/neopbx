@@ -4,7 +4,8 @@
   softphone (lib/webcaller/caller.svelte.ts), and draws the bar with the
   connection's state, the app's five places (Phone, History, Contacts,
   Chat, Settings: tabs at the bottom on a phone, a column on the side from
-  900 px) and a calls that rings, above every page. An incoming call is
+  900 px) and a calls that rings, above every page, with a line for each
+  call of the person on another device and Take it here. An incoming call is
   announced to screen readers and, while the tab is hidden, shown as a
   notification when the person allowed them.
 -->
@@ -33,6 +34,7 @@
 	import ToastHost from '#lib/ui/ToastHost.svelte';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import IncomingCall from '#lib/webcaller/IncomingCall.svelte';
+	import ElsewhereBanner from '#lib/webcaller/ElsewhereBanner.svelte';
 	import { closeIncoming, notifyIncoming } from '#lib/webcaller/notify.ts';
 	import { cleanNumber } from '#lib/webcaller/dial.ts';
 	import { connectDesktop, desktopBridge } from '#lib/desktop/bridge.ts';
@@ -220,6 +222,19 @@
 				/>
 			{/each}
 			{#if answerError}<Notice tone="danger" message={answerError} />{/if}
+			{#if caller.profile?.features.move}
+				{#each caller.own.elsewhere as oc (oc.id)}
+					<ElsewhereBanner
+						call={oc}
+						name={caller.nameOf(oc.remote.extension || oc.remote.number, oc.remote.name) ||
+							oc.remote.extension ||
+							oc.remote.number}
+						move={caller.own.moves[oc.id] ?? null}
+						canTake={snap?.registration === 'registered'}
+						ontake={() => caller.takeHere(oc.id)}
+					/>
+				{/each}
+			{/if}
 			{@render children()}
 		</main>
 	</div>

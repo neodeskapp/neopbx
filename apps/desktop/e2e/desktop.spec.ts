@@ -1,13 +1,14 @@
 /**
  * The desktop app in Electron against a seeded server (docs/test-stack.md):
  * the first start checks the address, the web caller opens and signs Ben
- * Schulz in, a tel: link reaches the dial field through the bridge, the
- * incoming call window answers through the bridge, other sites open in
- * the browser, the microphone is granted while the camera is not, and a
- * ringing call opens the page set for incoming calls.
+ * Schulz in, a tel: link confirms and reaches the dial field through the
+ * bridge, the incoming call window answers through the bridge, other sites
+ * open in the browser, microphone and camera are granted while other
+ * permissions are denied, and a ringing call opens the page set for incoming
+ * calls.
  *
  *   node build.ts
- *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> xvfb-run -a npx playwright test
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> xvfb-run -a npx playwright test e2e/desktop.spec.ts
  */
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import fs from 'node:fs';
@@ -42,8 +43,7 @@ test.beforeAll(async () => {
 	});
 	await new Promise<void>((r) => other.listen(0, '127.0.0.1', r));
 	otherURL = `http://127.0.0.1:${(other.address() as AddressInfo).port}`;
-	// A profile with a page for incoming calls set and no shortcut, which
-	// the first start keeps
+	// A v1 profile with a page for incoming calls set and no shortcut, migrated on load
 	profile = fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-desktop-'));
 	fs.writeFileSync(
 		path.join(profile, 'settings.json'),
@@ -57,9 +57,15 @@ test.beforeAll(async () => {
 			callPage: CRM
 		})
 	);
+	const cleanEnv: Record<string, string> = {};
+	for (const [k, v] of Object.entries(process.env)) {
+		if (v !== undefined && k !== 'ELECTRON_RUN_AS_NODE') cleanEnv[k] = v;
+	}
+	cleanEnv.LANG = 'en_US.UTF-8';
+	cleanEnv.LANGUAGE = 'en';
 	app = await electron.launch({
 		args: [appDir, `--profile=${profile}`, '--use-fake-device-for-media-stream', '--lang=en-US'],
-		env: { ...process.env, LANG: 'en_US.UTF-8', LANGUAGE: 'en' }
+		env: cleanEnv
 	});
 	// Links to other sites go to the default browser: record them instead
 	await app.evaluate(({ shell }) => {
@@ -111,9 +117,13 @@ test('the first start checks the address and opens the server’s web caller', a
 });
 
 test('a tel: link puts its number into the dial field', async () => {
+	const confirmPromise = app.waitForEvent('window');
 	await app.evaluate(({ app: a }) => {
 		a.emit('open-url', { preventDefault() {} }, 'tel:+49-30-23125000');
 	});
+	const confirmWin = await confirmPromise;
+	await expect(confirmWin.getByRole('heading', { level: 1, name: 'Call from phone link' })).toBeVisible();
+	await confirmWin.getByRole('button', { name: 'Put in dial pad' }).click();
 	await expect(phone.locator('#dial-number')).toHaveValue('+493023125000');
 });
 
@@ -126,20 +136,24 @@ test('other sites open in the browser, never in the app', async () => {
 	expect(new URL(phone.url()).origin).toBe(server);
 });
 
-test('the server gets the microphone and not the camera', async () => {
+test('the server gets the microphone and camera while other permissions are denied', async () => {
 	const audio = await phone.evaluate(async () => {
 		const s = await navigator.mediaDevices.getUserMedia({ audio: true });
 		s.getTracks().forEach((t) => t.stop());
 		return s.getAudioTracks().length;
 	});
 	expect(audio).toBe(1);
-	const video = await phone.evaluate(() =>
-		navigator.mediaDevices.getUserMedia({ video: true }).then(
-			() => 'granted',
-			(e: Error) => e.name
-		)
-	);
-	expect(video).toBe('NotAllowedError');
+	const video = await phone.evaluate(async () => {
+		const s = await navigator.mediaDevices.getUserMedia({ video: true });
+		s.getTracks().forEach((t) => t.stop());
+		return s.getVideoTracks().length;
+	});
+	expect(video).toBe(1);
+	const geo = await phone.evaluate(async () => {
+		const st = await navigator.permissions.query({ name: 'geolocation' });
+		return st.state;
+	});
+	expect(geo).toBe('denied');
 });
 
 test('the incoming call window answers through the bridge', async () => {

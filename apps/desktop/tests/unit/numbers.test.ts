@@ -1,18 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { cleanNumber, linkInArgs, numberInText, numberOfLink } from '../../src/numbers.ts';
+import {
+	cleanNumber,
+	formatDisplayNumber,
+	isEmergencyNumber,
+	linkInArgs,
+	numberInText,
+	numberOfLink,
+	schemeOfLink
+} from '../../src/numbers.ts';
 
 describe('numbers from outside', () => {
-	it('read tel: and callto: links', () => {
+	it('read tel:, callto: and sip: links', () => {
 		expect(numberOfLink('tel:+49-30-23125000')).toBe('+493023125000');
 		expect(numberOfLink('tel:%2B49%2030%2023125000')).toBe('+493023125000');
 		expect(numberOfLink('callto://202')).toBe('202');
 		expect(numberOfLink('tel:202;phone-context=example.com')).toBe('202');
-		expect(numberOfLink('sip:202@example.com')).toBeNull();
+		expect(numberOfLink('sip:202@example.com')).toBe('202');
+		expect(numberOfLink('sip:+49-30-23125000@pbx.example.com;user=phone')).toBe('+493023125000');
+		expect(numberOfLink('sip://+49%2030%2023125417@example.org?subject=call')).toBe('+493023125417');
+		expect(numberOfLink('sip:clara@example.com')).toBeNull();
+		expect(numberOfLink('mailto:clara@example.com')).toBeNull();
 		expect(numberOfLink('tel:call-me')).toBeNull();
+		expect(schemeOfLink('SIP:202@example.com')).toBe('sip');
+		expect(schemeOfLink('TEL:202')).toBe('tel');
+		expect(schemeOfLink('callto:202')).toBe('callto');
+		expect(schemeOfLink('https://example.com')).toBeNull();
 	});
 
 	it('find the link among the start arguments', () => {
 		expect(linkInArgs(['/opt/NeoPBX/neopbx-desktop', '--hidden', 'tel:202'])).toBe('tel:202');
+		expect(linkInArgs(['/opt/NeoPBX/neopbx-desktop', 'sip:202@example.com'])).toBe('sip:202@example.com');
 		expect(linkInArgs(['/opt/NeoPBX/neopbx-desktop'])).toBeNull();
 	});
 
@@ -21,8 +38,17 @@ describe('numbers from outside', () => {
 		expect(numberInText('+49 (0)30 23125-000')).toBe('+493023125000');
 		expect(numberInText('Call Lena at 030 23125210 today')).toBe('03023125210');
 		expect(numberInText('tel:202')).toBe('202');
+		expect(numberInText('sip:202@example.com')).toBe('202');
 		expect(numberInText('no number here')).toBeNull();
 		expect(numberInText('page 12')).toBeNull();
 		expect(cleanNumber('*20*202')).toBe('*20*202');
+	});
+
+	it('recognise emergency numbers and format numbers cleanly', () => {
+		for (const n of ['112', '110', '911', '999', '+112', '112 ', '144']) expect(isEmergencyNumber(n)).toBe(true);
+		for (const n of ['202', '+493023125112', '03023125000', '1120']) expect(isEmergencyNumber(n)).toBe(false);
+		expect(formatDisplayNumber('+493023125417')).toBe('+49 30 23125 417');
+		expect(formatDisplayNumber('03023125234')).toBe('030 23125 234');
+		expect(formatDisplayNumber('202')).toBe('202');
 	});
 });

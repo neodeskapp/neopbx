@@ -1,36 +1,106 @@
 /**
- * Numbers that come from outside the web caller: a tel: or callto: link
- * the system hands the app, and the text of the selection or the
- * clipboard when the shortcut is pressed.
+ * Numbers that come from outside the web caller: tel:, callto: and sip:
+ * links the system hands the app, and the text of the selection or the
+ * clipboard when the dial shortcut is pressed.
  */
 
 const NUMBER = /^\+?[0-9*#]{1,32}$/;
+const LINK_SCHEME = /^(tel|callto|sip):/i;
+
+export type LinkScheme = 'tel' | 'callto' | 'sip';
+
+/**
+ * Common emergency numbers across Europe, North America, Australia and
+ * international standards. Links targeting these always ask for confirmation.
+ */
+const EMERGENCY_NUMBERS = new Set([
+	'112',
+	'110',
+	'911',
+	'999',
+	'000',
+	'111',
+	'117',
+	'118',
+	'122',
+	'133',
+	'144',
+	'100',
+	'101',
+	'102',
+	'103',
+	'15',
+	'17',
+	'18',
+	'190',
+	'191',
+	'192',
+	'193',
+	'199',
+	'995',
+	'997',
+	'998',
+	'10111'
+]);
 
 /** What people write numbers with goes; null when what is left is no number. */
 export function cleanNumber(text: string): string | null {
 	let t = text.trim();
 	// "+49 (0)30 ...": the national prefix in parentheses is not dialled
 	t = t.replace(/^(\+\d{1,3})\s*\(0\)/, '$1');
-	t = t.replace(/[\s ()./-]/g, '');
+	t = t.replace(/[\s\u00a0()./-]/g, '');
 	return NUMBER.test(t) ? t : null;
 }
 
-/** The number of a tel: or callto: link ("tel:+49-30-23125000", "callto://202"), or null. */
-export function numberOfLink(link: string): string | null {
-	const m = /^(tel|callto):(?:\/\/)?([^?;#]*)/i.exec(link.trim());
+/** Returns the supported phone link scheme, or null. */
+export function schemeOfLink(link: string): LinkScheme | null {
+	const m = LINK_SCHEME.exec(link.trim());
 	if (!m) return null;
+	return m[1]!.toLowerCase() as LinkScheme;
+}
+
+/**
+ * The normalised number of a tel:, callto: or sip: link, or null.
+ * Examples: "tel:+49-30-23125000", "callto://202", "sip:202@pbx.example.com".
+ */
+export function numberOfLink(link: string): string | null {
+	const m = /^(tel|callto|sip):(?:\/\/)?([^?;#]*)/i.exec(link.trim());
+	if (!m) return null;
+	const scheme = m[1]!.toLowerCase();
+	let target = m[2]!;
+	if (scheme === 'sip') {
+		const at = target.indexOf('@');
+		if (at >= 0) target = target.slice(0, at);
+	}
 	let raw: string;
 	try {
-		raw = decodeURIComponent(m[2]!);
+		raw = decodeURIComponent(target);
 	} catch {
 		return null;
 	}
 	return cleanNumber(raw);
 }
 
+/** Whether a cleaned or raw number is a known emergency number. */
+export function isEmergencyNumber(input: string): boolean {
+	const cleaned = cleanNumber(input);
+	if (!cleaned) return false;
+	const bare = cleaned.startsWith('+') ? cleaned.slice(1) : cleaned;
+	return EMERGENCY_NUMBERS.has(bare);
+}
+
+/** Formats a dialable number for display with single spaces (Quiet rules). */
+export function formatDisplayNumber(raw: string): string {
+	if (/^030\d{5,}$/.test(raw)) return [raw.slice(0, 3), raw.slice(3, 8), raw.slice(8)].filter(Boolean).join(' ');
+	if (/^\+4930\d{5,}$/.test(raw))
+		return [raw.slice(0, 3), raw.slice(3, 5), raw.slice(5, 10), raw.slice(10)].filter(Boolean).join(' ');
+	if (/^\+49\d+$/.test(raw)) return [raw.slice(0, 3), raw.slice(3)].filter(Boolean).join(' ');
+	return raw;
+}
+
 /** The phone link among the arguments the system started the app with, or null. */
 export function linkInArgs(argv: readonly string[]): string | null {
-	return argv.find((a) => /^(tel|callto):/i.test(a)) ?? null;
+	return argv.find((a) => LINK_SCHEME.test(a)) ?? null;
 }
 
 /**
@@ -40,9 +110,9 @@ export function linkInArgs(argv: readonly string[]): string | null {
 export function numberInText(text: string): string | null {
 	const t = text.trim();
 	if (!t || t.length > 200) return null;
-	const whole = /^(tel|callto):/i.test(t) ? numberOfLink(t) : cleanNumber(t);
+	const whole = LINK_SCHEME.test(t) ? numberOfLink(t) : cleanNumber(t);
 	if (whole) return whole;
-	for (const m of t.matchAll(/\+?\(?\d[\d\s ()./-]{1,30}\d/g)) {
+	for (const m of t.matchAll(/\+?\(?\d[\d\s\u00a0()./-]{1,30}\d/g)) {
 		const n = cleanNumber(m[0]);
 		if (n && n.replace(/\D/g, '').length >= 3) return n;
 	}

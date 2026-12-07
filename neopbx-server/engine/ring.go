@@ -19,6 +19,9 @@ type RingExtension struct {
 
 	legs   []*Leg
 	winner *Leg
+	// declined is set when one device declined the call: the others stop
+	// as declined elsewhere.
+	declined bool
 	// leaveResult is what the legs that still ring get when the
 	// application leaves without a winner.
 	leaveResult LegResult
@@ -154,11 +157,29 @@ func (r *RingExtension) Event(c *Call, leg *Leg, ev asterisk.Event) {
 		c.Hangup(leg, asterisk.CauseNormal, resultFor(leg))
 	}
 	if leg.Gone {
+		if leg.Result == LegRejected && r.winner == nil && !r.declined {
+			// The person declined on one device: declined for all of them.
+			r.declined = true
+			DeclineElsewhere(c, r.legs)
+		}
 		r.check(c)
 		return
 	}
 	if _, ok := ev.(asterisk.ChannelStateChange); ok && leg.State == LegRinging {
 		c.SetRinging(r.Extension.ID)
+	}
+}
+
+// DeclineElsewhere stops the legs that still ring after one device of the
+// same person declined the call. They end as answered elsewhere (cause
+// 26), which Asterisk sends as a CANCEL with "Reason: SIP;cause=200", so
+// the phones show no missed call; the journal marks them declined
+// elsewhere.
+func DeclineElsewhere(c *Call, legs []*Leg) {
+	for _, l := range legs {
+		if !l.Gone && l.State != LegUp {
+			c.Hangup(l, asterisk.CauseAnsweredElsewhere, LegDeclinedElsewhere)
+		}
 	}
 }
 

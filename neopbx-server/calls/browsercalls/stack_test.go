@@ -76,6 +76,13 @@ const (
 	browserUser     = "ada"
 	browserPassword = "test-only-browser-password"
 	browserDevice   = "web1"
+	// secondDevice is Ada's second browser (docs/own-devices.md): a page
+	// whose client id is secondClient gets it.
+	secondDevice = "web2"
+	secondClient = "second-browser-000001"
+	// deskDevice is a desk phone of Ada's, registered only while a spec
+	// moves a call to it.
+	deskDevice = "a2"
 )
 
 // browserTone is what Chromium's fake microphone plays: a tone of the
@@ -85,7 +92,8 @@ const browserTone = 2700
 func setup() calls.Setup {
 	return calls.Setup{
 		Extensions: []calls.Extension{
-			{ID: "ada", Number: "201", Name: "Ada Lang", Devices: []calls.Device{{ID: browserDevice, WebRTC: true}}},
+			{ID: "ada", Number: "201", Name: "Ada Lang", Devices: []calls.Device{{ID: browserDevice, WebRTC: true},
+				{ID: secondDevice, WebRTC: true}, {ID: deskDevice, Offline: true}}},
 			{ID: "ben", Number: "202", Name: "Ben Kohl", Devices: []calls.Device{{ID: "b1"}}},
 			{ID: "cleo", Number: "203", Name: "Cleo Brandt", Devices: []calls.Device{{ID: "c1"}}},
 		},
@@ -217,6 +225,7 @@ func startConsole(t *testing.T, sb *sandbox.Sandbox, pbx *calls.PBX, ui string, 
 	base, pool := serveTLS(t, srv, sb.IP)
 	id := setupOwner(t, base, pool)
 	devices.Add(id, browserDevice, "201", "Ada Lang", pbx.DevicePassword(browserDevice))
+	devices.AddClient(id, secondClient, secondDevice, "201", "Ada Lang", pbx.DevicePassword(secondDevice))
 	return consoleServer{url: base, proxy: srv.WebCaller(), handler: srv, ip: sb.IP}
 }
 

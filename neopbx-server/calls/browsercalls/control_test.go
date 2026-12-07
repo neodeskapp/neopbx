@@ -19,6 +19,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
 )
 
@@ -35,6 +36,9 @@ type control struct {
 	mu    sync.Mutex
 	calls map[string]*phonefarm.Call
 	n     int
+	// joined holds the offline devices a spec registered; idle registers
+	// only these of them again.
+	joined map[string]bool
 	// lossy stops the loss a phone's call makes (loss-start), by call.
 	lossy map[string]func()
 	// relay is the TURN relay's container once the relay run starts.
@@ -52,7 +56,15 @@ const stepTimeout = 20 * time.Second
 
 func startControl(t *testing.T, sb *sandbox.Sandbox, pbx *calls.PBX, proxy *sipws.Proxy, db *store.DB) controlServer {
 	t.Helper()
-	c := &control{pbx: pbx, proxy: proxy, db: db, sb: sb, calls: map[string]*phonefarm.Call{}, lossy: map[string]func(){}}
+	c := &control{
+		pbx:    pbx,
+		proxy:  proxy,
+		db:     db,
+		sb:     sb,
+		calls:  map[string]*phonefarm.Call{},
+		joined: map[string]bool{},
+		lossy:  map[string]func(){},
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /phones/{dev}/tone", c.tone)
 	mux.HandleFunc("POST /phones/{dev}/dial", c.dial)
@@ -65,6 +77,10 @@ func startControl(t *testing.T, sb *sandbox.Sandbox, pbx *calls.PBX, proxy *sipw
 	mux.HandleFunc("GET /devices/{dev}/state", c.deviceState)
 	mux.HandleFunc("POST /idle", c.idle)
 	mux.HandleFunc("POST /asterisk", c.cli)
+	mux.HandleFunc("POST /phones/{dev}/register", c.register)
+	mux.HandleFunc("POST /phones/{dev}/unregister", c.unregister)
+	mux.HandleFunc("GET /own-calls/{ext}", c.ownCalls)
+	mux.HandleFunc("POST /own-calls/{ext}/move", c.move)
 	return controlServer{url: serveHTTP(t, mux, sb.IP), c: c, mux: mux}
 }
 
@@ -86,6 +102,7 @@ type stepBody struct {
 	Keys    string  `json:"keys"`
 	Hz      float64 `json:"hz"`
 	Held    bool    `json:"held"`
+	Take    bool    `json:"take"`
 	Seconds float64 `json:"seconds"`
 }
 
@@ -108,12 +125,101 @@ func body(r *http.Request) stepBody {
 
 func (c *control) phone(dev string) (*phonefarm.Phone, error) {
 	for _, d := range c.pbx.Devices() {
-		// The browser's device has no phone of the farm
-		if d == dev && d != browserDevice {
+		// The browsers' devices have no phone of the farm
+		if d == dev && d != browserDevice && d != secondDevice {
 			return c.pbx.Phone(dev), nil
 		}
 	}
 	return nil, fmt.Errorf("no phone %q", dev)
+}
+
+// register registers an offline phone of the farm, unregister takes it
+// away again, so it rings only in the spec that wants it.
+func (c *control) register(w http.ResponseWriter, r *http.Request) {
+	dev := r.PathValue("dev")
+	ph, err := c.phone(dev)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
+	defer cancel()
+	if err := ph.Register(ctx); err != nil {
+		fail(w, err)
+		return
+	}
+	if err := c.pbx.WaitOnline(ctx, dev); err != nil {
+		fail(w, err)
+		return
+	}
+	c.mu.Lock()
+	c.joined[dev] = true
+	c.mu.Unlock()
+	answer(w, map[string]bool{"ok": true})
+}
+
+func (c *control) unregister(w http.ResponseWriter, r *http.Request) {
+	dev := r.PathValue("dev")
+	ph, err := c.phone(dev)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
+	defer cancel()
+	if err := ph.Unregister(ctx); err != nil {
+		fail(w, err)
+		return
+	}
+	c.mu.Lock()
+	delete(c.joined, dev)
+	c.mu.Unlock()
+	answer(w, map[string]bool{"ok": true})
+}
+
+// ownCalls answers the engine's live calls of an extension with the
+// device each is on, as GET /api/me/calls has them (docs/own-devices.md).
+func (c *control) ownCalls(w http.ResponseWriter, r *http.Request) {
+	list, err := c.pbx.Engine().OwnCalls(r.Context(), r.PathValue("ext"))
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	type row struct {
+		ID       string `json:"id"`
+		State    string `json:"state"`
+		DeviceID string `json:"device_id"`
+	}
+	out := []row{}
+	for _, oc := range list {
+		out = append(out, row{ID: oc.Call.ID, State: string(oc.Call.State), DeviceID: oc.DeviceID})
+	}
+	answer(w, map[string]any{"calls": out})
+}
+
+// move moves the extension's answered call to a device, as POST
+// /api/me/calls/{id}/move does.
+func (c *control) move(w http.ResponseWriter, r *http.Request) {
+	ext := r.PathValue("ext")
+	list, err := c.pbx.Engine().OwnCalls(r.Context(), ext)
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	for _, oc := range list {
+		if !oc.Movable {
+			continue
+		}
+		b := body(r)
+		st, err := c.pbx.Engine().MoveCall(r.Context(), engine.MoveRequest{CallID: oc.Call.ID, ExtensionID: ext, DeviceID: b.Target, Take: b.Take})
+		if err != nil {
+			fail(w, err)
+			return
+		}
+		answer(w, map[string]any{"call_id": st.CallID, "from_device_id": st.FromDeviceID, "to_device_id": st.ToDeviceID, "state": st.State, "take": st.Take})
+		return
+	}
+	fail(w, errors.New("no call of the extension may move"))
 }
 
 func (c *control) keep(call *phonefarm.Call) string {
@@ -397,8 +503,14 @@ func (c *control) idle(w http.ResponseWriter, r *http.Request) {
 	}
 	// The phones of the farm do not refresh their registrations (#8), and
 	// a long run outlives the 300 seconds they ask for: register again.
+	c.mu.Lock()
+	joined := map[string]bool{}
+	for d := range c.joined {
+		joined[d] = true
+	}
+	c.mu.Unlock()
 	for _, dev := range c.pbx.Devices() {
-		if dev == browserDevice {
+		if dev == browserDevice || dev == secondDevice || (dev == deskDevice && !joined[dev]) {
 			continue
 		}
 		ph, err := c.phone(dev)
