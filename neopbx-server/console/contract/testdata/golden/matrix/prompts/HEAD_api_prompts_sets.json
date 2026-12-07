@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/provisioning/settings",
+ "id": "HEAD /api/prompts/sets",
  "request": {
   "method": "HEAD",
-  "path": "/api/provisioning/settings"
+  "path": "/api/prompts/sets"
  },
  "answers": [
   {
@@ -33,9 +33,7 @@
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -60,6 +58,8 @@
   },
   {
    "roles": [
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
