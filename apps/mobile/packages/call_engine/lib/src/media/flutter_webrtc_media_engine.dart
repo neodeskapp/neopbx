@@ -83,7 +83,7 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
   final List<rtc.MediaStreamTrack> _remoteAudioTracks =
       <rtc.MediaStreamTrack>[];
 
-  rtc.RTCRtpTransceiver? _audioTransceiver;
+  bool _hasAudioTransceiver = false;
   PeerIceState _iceState = PeerIceState.newState;
   bool _remoteAudioEnabled = false;
   bool _closed = false;
@@ -115,16 +115,17 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
 
   @override
   Future<void> addAudioTransceiver() async {
-    if (_audioTransceiver != null) {
+    if (_hasAudioTransceiver) {
       return;
     }
-    _audioTransceiver = await _pc.addTransceiver(
+    final transceiver = await _pc.addTransceiver(
       kind: rtc.RTCRtpMediaType.RTCRtpMediaTypeAudio,
       init: rtc.RTCRtpTransceiverInit(
         direction: rtc.TransceiverDirection.SendRecv,
       ),
     );
-    _audioTransceiver?.receiver.track?.enabled = _remoteAudioEnabled;
+    _hasAudioTransceiver = true;
+    transceiver.receiver.track?.enabled = _remoteAudioEnabled;
   }
 
   @override
@@ -144,17 +145,29 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
   }
 
   @override
-  Future<String> createOffer({bool iceRestart = false}) async {
+  Future<String> createOffer({bool iceRestart = false}) {
+    return _createOfferWithDirection(iceRestart: iceRestart);
+  }
+
+  Future<String> _createOfferWithDirection({
+    SdpDirection? direction,
+    bool iceRestart = false,
+  }) async {
     if (iceRestart) {
       await _pc.restartIce();
     }
+    final receiveAudio = direction == null ||
+        direction == SdpDirection.sendrecv ||
+        direction == SdpDirection.recvonly;
     final offer = await _pc.createOffer(<String, Object?>{
       'iceRestart': iceRestart,
-      'offerToReceiveAudio': true,
+      'offerToReceiveAudio': receiveAudio,
       'offerToReceiveVideo': false,
     });
     final preferred = prioritizeAudioCodecs(offer.sdp ?? '');
-    return _setLocalAndGatherIce(rtc.RTCSessionDescription(preferred, offer.type));
+    return _setLocalAndGatherIce(
+      rtc.RTCSessionDescription(preferred, offer.type),
+    );
   }
 
   @override
@@ -174,8 +187,11 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
     if (direction != null) {
       await _setAudioTransceiverDirection(direction);
     }
+    final receiveAudio = direction == null ||
+        direction == SdpDirection.sendrecv ||
+        direction == SdpDirection.recvonly;
     final answer = await _pc.createAnswer(<String, Object?>{
-      'offerToReceiveAudio': true,
+      'offerToReceiveAudio': receiveAudio,
       'offerToReceiveVideo': false,
     });
     final preferred = prioritizeAudioCodecs(answer.sdp ?? '');
@@ -190,7 +206,10 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
     bool iceRestart = false,
   }) async {
     await _setAudioTransceiverDirection(direction);
-    return createOffer(iceRestart: iceRestart);
+    return _createOfferWithDirection(
+      direction: direction,
+      iceRestart: iceRestart,
+    );
   }
 
   @override
@@ -198,6 +217,9 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
     _remoteAudioEnabled = enabled;
     for (final track in _remoteAudioTracks) {
       track.enabled = enabled;
+    }
+    if (_remoteAudioTracks.isNotEmpty) {
+      return;
     }
     final receivers = await _pc.getReceivers();
     for (final receiver in receivers) {
@@ -283,10 +305,6 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
   }
 
   Future<rtc.RTCRtpSender?> _findAudioSender() async {
-    final transceiverSender = _audioTransceiver?.sender;
-    if (transceiverSender != null) {
-      return transceiverSender;
-    }
     final senders = await _pc.getSenders();
     for (final sender in senders) {
       if (sender.track?.kind == 'audio') {
@@ -298,7 +316,6 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
       final kind = transceiver.sender.track?.kind ??
           transceiver.receiver.track?.kind;
       if (kind == 'audio') {
-        _audioTransceiver = transceiver;
         return transceiver.sender;
       }
     }
@@ -306,23 +323,16 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
   }
 
   Future<void> _setAudioTransceiverDirection(SdpDirection direction) async {
-    var transceiver = _audioTransceiver;
-    if (transceiver == null) {
-      final transceivers = await _pc.getTransceivers();
-      for (final item in transceivers) {
-        final kind =
-            item.sender.track?.kind ?? item.receiver.track?.kind;
-        if (kind == 'audio') {
-          transceiver = item;
-          _audioTransceiver = item;
-          break;
-        }
-      }
-      if (transceiver == null && transceivers.isNotEmpty) {
-        transceiver = transceivers.first;
-        _audioTransceiver = transceiver;
+    final transceivers = await _pc.getTransceivers();
+    rtc.RTCRtpTransceiver? transceiver;
+    for (final item in transceivers) {
+      final kind = item.sender.track?.kind ?? item.receiver.track?.kind;
+      if (kind == 'audio') {
+        transceiver = item;
+        break;
       }
     }
+    transceiver ??= transceivers.isNotEmpty ? transceivers.first : null;
     if (transceiver == null) {
       return;
     }
