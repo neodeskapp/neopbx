@@ -11,6 +11,7 @@
   (types.ts); the component keeps no call state.
 -->
 <script lang="ts">
+	import type { LookupContact } from '#lib/api/lookup.ts';
 	import { formatClock, formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Avatar from './Avatar.svelte';
@@ -21,6 +22,8 @@
 	import LineRow from './LineRow.svelte';
 	import Pill from './Pill.svelte';
 	import QualityBars from './QualityBars.svelte';
+	import ContactPanel from '#lib/webcaller/ContactPanel.svelte';
+	import { hasDetails } from '#lib/webcaller/contact.ts';
 	import type { CallFeatures, CallView, ParkedView, RingingView } from './types.ts';
 
 	interface Props {
@@ -34,6 +37,8 @@
 		column?: boolean;
 		/** Where you are: "phone" or "computer", for Move back */
 		here?: 'phone' | 'computer';
+		/** What a lookup provider knows about the other side, such as a NeoDesk contact with their computers (docs/lookup.md) */
+		contact?: LookupContact | null;
 		on: {
 			mute: () => void;
 			hold: () => void;
@@ -63,6 +68,7 @@
 		waiting = null,
 		column = false,
 		here = 'computer',
+		contact = null,
 		on
 	}: Props = $props();
 
@@ -243,6 +249,10 @@
 		{/if}
 	{/if}
 
+	{#if contact && hasDetails(contact) && !call.movedTo}
+		<div class="contact"><ContactPanel {contact} /></div>
+	{/if}
+
 	<div class="end">
 		<Hangup
 			label={t('caller.call.hangup')}
@@ -369,6 +379,9 @@
 		border-top: 1px solid var(--np-line);
 	}
 	.column .rows {
+		margin-top: var(--np-space-4);
+	}
+	.contact {
 		margin-top: var(--np-space-4);
 	}
 	.end {

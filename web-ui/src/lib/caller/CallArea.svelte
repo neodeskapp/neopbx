@@ -8,6 +8,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
+	import { contactOf } from '#lib/webcaller/contact.ts';
 	import CallPanel from './CallPanel.svelte';
 	import IncomingPanel from './IncomingPanel.svelte';
 	import { mini } from './mini.svelte.ts';
@@ -66,6 +67,7 @@
 		here={viewport.layout === 'phone' ? 'phone' : 'computer'}
 		parked={other ? parkedView(other, ctx) : null}
 		{transferring}
+		contact={contactOf(caller.names[current.remote.number])}
 		waiting={waitingCall ? ringingView(waitingCall, nameOf) : null}
 		on={{
 			mute: () => ui.toggleMute(),

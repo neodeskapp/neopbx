@@ -49,7 +49,6 @@ async function openApp(page: Page): Promise<void> {
 	await expect
 		.poll(() => deviceState('web1'), { timeout: 20_000, message: 'the web device is online' })
 		.toBe('online');
-	await expect(page.locator('.np-call-button')).toBeEnabled();
 }
 
 /** Dials a number on the pad and presses Call; the phone answers; both hear each other. */

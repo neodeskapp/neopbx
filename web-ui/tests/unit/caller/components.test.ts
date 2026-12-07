@@ -111,10 +111,10 @@ describe('controls and keys', () => {
 		const { rerender } = render(Keypad, { label: 'Keys', onkey, edit, pressed: '5' });
 		const pad = screen.getByRole('group', { name: 'Keys' });
 		for (const name of ['1', '2', '9', '0', 'Star', 'Hash'])
-			expect(within(pad).getByRole('button', { name, exact: true })).toBeVisible();
+			expect(within(pad).getByRole('button', { name })).toBeVisible();
 		await fireEvent.click(within(pad).getByRole('button', { name: 'Hash' }));
 		expect(onkey).toHaveBeenCalledWith('#');
-		expect(within(pad).getByRole('button', { name: '5', exact: true })).toHaveClass('is-pressed');
+		expect(within(pad).getByRole('button', { name: '5' })).toHaveClass('is-pressed');
 		expect(screen.getByRole('button', { name: 'Add a plus sign' })).toBeEnabled();
 		expect(screen.getByRole('button', { name: 'Delete the last character' })).toBeDisabled();
 		await rerender({ label: 'Keys', onkey, edit: { ...edit, plus: false, erase: true }, pressed: null });

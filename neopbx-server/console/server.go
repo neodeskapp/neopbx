@@ -38,6 +38,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/lookup"
 	"github.com/neodeskapp/neopbx/neopbx-server/meetings"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
@@ -132,6 +133,10 @@ type Options struct {
 	// Speech makes transcripts and summaries; nil with a store makes one
 	// with its folder in the data folder (docs/speech.md).
 	Speech *transcripts.Service
+
+	// Lookup is the lookup providers (package lookup); nil with a store
+	// makes one.
+	Lookup *lookup.Service
 
 	// MailTransport sends the mails; nil is SMTP, or the sink when
 	// NEOPBX_MAIL_SINK_DIR is set. Tests set their own.
@@ -386,6 +391,13 @@ func New(o Options) (*Server, error) {
 		speechService.CleanTemp()
 		o.Jobs.Add("speech", speechService.Run)
 	}
+	lookups := o.Lookup
+	if lookups == nil && o.Store != nil {
+		if lookups, err = lookup.New(lookup.Options{DB: o.Store, Secret: o.Secret}); err != nil {
+			return nil, err
+		}
+		o.Jobs.Add("lookup journal", lookups.Run)
+	}
 	d := &kit.Deps{
 		Router:       kit.NewRouter(),
 		Config:       cfg,
@@ -415,6 +427,7 @@ func New(o Options) (*Server, error) {
 		Sites:        o.Sites,
 		Widgets:      o.Widgets,
 		Speech:       speechService,
+		Lookup:       lookups,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,
