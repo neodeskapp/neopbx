@@ -21,6 +21,8 @@ adb shell cmd audio set-ringer-mode SILENT >/dev/null 2>&1 || true
 for _ in $(seq 1 15); do
   adb shell cmd media_session volume --stream 0 --adj raise >/dev/null 2>&1 || true
   adb shell cmd media_session volume --stream 3 --adj raise >/dev/null 2>&1 || true
+  # The ring (stream 2) is heard once a step sets the ringer to normal.
+  adb shell cmd media_session volume --stream 2 --adj raise >/dev/null 2>&1 || true
 done
 
 echo "=== PulseAudio state ==="
@@ -39,7 +41,9 @@ cleanup() {
     pactl list short sink-inputs >&2 || true
     pactl list short source-outputs >&2 || true
     echo "=== Android logcat (filtered calling/audio + tail) ===" >&2
-    adb logcat -d | grep -E "flutter|WebRTC|AudioRecord|AudioTrack|Telecom|neopbx" | tail -n 120 >&2 || true
+    adb logcat -d | grep -E "flutter|WebRTC|AudioRecord|AudioTrack|Telecom|neopbx|ActivityManager.*(Foreground|neopbx)|AppOps" | tail -n 200 >&2 || true
+    echo "=== dumpsys audio (communication) ===" >&2
+    adb shell dumpsys audio | grep -iE "communication|mode owner|setMode|focus" | tail -n 40 >&2 || true
     echo "=== Android logcat (raw tail 60) ===" >&2
     adb logcat -d -t 60 >&2 || true
   fi
@@ -64,6 +68,11 @@ adb install -r -g build/app/outputs/flutter-apk/app-debug.apk
 adb shell pm grant org.neopbx.app android.permission.RECORD_AUDIO || true
 adb shell pm grant org.neopbx.app android.permission.POST_NOTIFICATIONS || true
 adb shell pm grant org.neopbx.app android.permission.BLUETOOTH_CONNECT || true
+# A side-loaded app on Android 14 may lose the full-screen incoming call
+# screen; a phone app from the store has it (docs/mobile-telecom.md).
+adb shell appops set org.neopbx.app USE_FULL_SCREEN_INTENT allow || true
+# The emulator's lock screen is a swipe; it shows when the screen goes off.
+adb shell locksettings set-disabled false >/dev/null 2>&1 || true
 
 cat >"$driver_script" <<'DRIVER'
 #!/usr/bin/env bash

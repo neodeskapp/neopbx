@@ -41,3 +41,53 @@ func TestSpeakerAnalyserToneAndSilence(t *testing.T) {
 		t.Fatalf("expected silence: %v", err)
 	}
 }
+
+func TestSpeakerAnalyserToneBurstAndAudio(t *testing.T) {
+	a := newSpeakerAnalyser()
+	before := time.Now().Add(-time.Second)
+	// Old frames of the ring-back frequency must not count.
+	for range 20 {
+		a.push(synthBlock(425, toneAmp), before)
+	}
+	since := time.Now()
+	shortCtx, shortCancel := context.WithTimeout(context.Background(), 60*time.Millisecond)
+	defer shortCancel()
+	if err := a.HearsToneBurst(shortCtx, since, 425, 15); err == nil {
+		t.Fatal("frames from before since counted as ring-back")
+	}
+
+	// A run that is too short, then silence, is no ring-back either.
+	for range 10 {
+		a.push(synthBlock(425, toneAmp), time.Now())
+	}
+	for range 5 {
+		a.push(make([]int16, blockSamples), time.Now())
+	}
+	shortCtx2, shortCancel2 := context.WithTimeout(context.Background(), 60*time.Millisecond)
+	defer shortCancel2()
+	if err := a.HearsToneBurst(shortCtx2, since, 425, 15); err == nil {
+		t.Fatal("a 200 ms burst counted as a 300 ms one")
+	}
+
+	// Another frequency is not ring-back but is audio.
+	for range 20 {
+		a.push(synthBlock(1550, toneAmp), time.Now())
+	}
+	shortCtx3, shortCancel3 := context.WithTimeout(context.Background(), 60*time.Millisecond)
+	defer shortCancel3()
+	if err := a.HearsToneBurst(shortCtx3, since, 425, 15); err == nil {
+		t.Fatal("1550 Hz counted as 425 Hz ring-back")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if err := a.HearsAudio(ctx, since, 15); err != nil {
+		t.Fatalf("expected audio: %v", err)
+	}
+
+	for range 16 {
+		a.push(synthBlock(425, toneAmp), time.Now())
+	}
+	if err := a.HearsToneBurst(ctx, since, 425, 15); err != nil {
+		t.Fatalf("expected a ring-back burst: %v", err)
+	}
+}

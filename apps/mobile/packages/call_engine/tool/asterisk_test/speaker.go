@@ -22,6 +22,7 @@ const (
 	keepFrames   = 250
 	stableBlocks = 10 // 200 ms continuous stability
 	toneAmp      = 8000.0
+	burstShare   = 0.6
 )
 
 type pcmFrame struct {
@@ -234,4 +235,52 @@ func blockRMS(samples []int16) float64 {
 		return 0
 	}
 	return math.Sqrt(blockEnergy(samples) / float64(len(samples)))
+}
+
+// HearsToneBurst waits until, among the frames captured since since, there
+// is a run of at least minBlocks frames that are loud enough and carry at
+// least toneShareMin of their energy at freqHz. Ring-back has a cadence of
+// 1 s on and 4 s off, so a run of 15 blocks (300 ms) proves it plays.
+func (a *speakerAnalyser) HearsToneBurst(ctx context.Context, since time.Time, freqHz float64, minBlocks int) error {
+	what := fmt.Sprintf("speaker hears a burst of %.0f Hz", freqHz)
+	return a.wait(ctx, what, func(frames []pcmFrame) bool {
+		run := 0
+		for _, f := range frames {
+			if f.at.Before(since) {
+				continue
+			}
+			if f.level >= silenceRMS && toneShare(f.samples, a.rate, freqHz) >= burstShare {
+				run++
+				if run >= minBlocks {
+					return true
+				}
+			} else {
+				run = 0
+			}
+		}
+		return false
+	})
+}
+
+// HearsAudio waits until, among the frames captured since since, there is a
+// run of at least minBlocks frames above the silence level, whatever their
+// frequency: a ring tone the phone picks has no frequency to check.
+func (a *speakerAnalyser) HearsAudio(ctx context.Context, since time.Time, minBlocks int) error {
+	return a.wait(ctx, "speaker hears audio", func(frames []pcmFrame) bool {
+		run := 0
+		for _, f := range frames {
+			if f.at.Before(since) {
+				continue
+			}
+			if f.level >= silenceRMS {
+				run++
+				if run >= minBlocks {
+					return true
+				}
+			} else {
+				run = 0
+			}
+		}
+		return false
+	})
 }
