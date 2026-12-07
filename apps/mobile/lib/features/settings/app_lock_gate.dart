@@ -6,11 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/platform/app_security.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import 'app_lock_guard.dart';
 import 'settings_providers.dart';
 
 /// Wraps the whole app: covers app content while inactive/backgrounded when
-/// app lock is turned on, and locks behind the system biometric prompt on cold
-/// launch or after the configured timeout.
+/// app lock is turned on, and locks behind the system biometric/passcode prompt
+/// on cold launch or after the configured timeout. Shares its lock state with
+/// [AppLockGuard] so refresh token use is guarded by the same timeout.
 class AppLockGate extends ConsumerStatefulWidget {
   const AppLockGate({required this.child, super.key});
 
@@ -22,13 +24,8 @@ class AppLockGate extends ConsumerStatefulWidget {
 
 class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingObserver {
   bool _initialChecked = false;
-  bool _locked = false;
-  bool _covered = false;
-  bool _prompting = false;
-  DateTime? _backgroundedWall;
-  Duration? _backgroundedMono;
-  int? _backgroundedBootMs;
   int _bgGeneration = 0;
+  AppLockGuard? _guard;
 
   @override
   void initState() {
@@ -37,25 +34,40 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final guard = ref.read(appLockGuardProvider);
+    if (!identical(_guard, guard)) {
+      _guard?.removeListener(_onGuardChanged);
+      _guard = guard;
+      guard.addListener(_onGuardChanged);
+    }
+    guard.setLocalizedReason(context.l10n.settingsAppLockedReason);
+  }
+
+  void _onGuardChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _guard?.removeListener(_onGuardChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
-  Future<bool> didPopRoute() async => !_initialChecked || _locked || _covered;
+  Future<bool> didPopRoute() async {
+    final guard = ref.read(appLockGuardProvider);
+    return !_initialChecked || guard.isLocked || guard.isCovered;
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    final guard = ref.read(appLockGuardProvider);
     final settings = ref.read(appLockSettingsProvider).value;
     if (settings == null || !settings.enabled) {
-      if (_covered || _locked) {
-        setState(() {
-          _covered = false;
-          _locked = false;
-          _clearBackgroundTimestamps();
-        });
-      }
+      guard.markDisabled();
       return;
     }
 
@@ -67,51 +79,40 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
       case AppLifecycleState.inactive:
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
-        if (_prompting || inSettingsAuth) {
-          if (state != AppLifecycleState.inactive && !_covered) {
-            setState(() => _covered = true);
+        if (guard.isPrompting || inSettingsAuth) {
+          if (state != AppLifecycleState.inactive) {
+            guard.setCovered(true);
           }
           return;
         }
         FocusManager.instance.primaryFocus?.unfocus();
-        final firstBg = _backgroundedWall == null;
-        _backgroundedWall ??= wallNow;
-        _backgroundedMono ??= monoNow;
+        final firstBg = guard.markBackgrounded(wallNow: wallNow, monoNow: monoNow);
         if (firstBg) {
           final token = ++_bgGeneration;
           unawaited(
             ref.read(appSwitcherShieldProvider).elapsedRealtimeMs().then((ms) {
-              if (mounted && _bgGeneration == token && _backgroundedWall != null) {
-                _backgroundedBootMs ??= ms;
+              if (mounted && _bgGeneration == token) {
+                guard.updateBackgroundBootMs(ms);
               }
             }),
           );
         }
-        if (!_covered) setState(() => _covered = true);
       case AppLifecycleState.detached:
         break;
       case AppLifecycleState.resumed:
         final token = ++_bgGeneration;
-        final bgWall = _backgroundedWall;
-        final bgMono = _backgroundedMono;
-        final bgBoot = _backgroundedBootMs;
-        _clearBackgroundTimestamps();
+        final bgWall = guard.backgroundedWall;
+        final bgMono = guard.backgroundedMono;
+        final bgBoot = guard.backgroundedBootMs;
+        guard.clearBackgroundTimestamps();
 
-        final timeout = Duration(seconds: settings.timeoutSeconds);
-        final wallElapsed = bgWall == null ? null : wallNow.difference(bgWall);
-        final monoElapsed = bgMono == null ? null : monoNow - bgMono;
-        // Rewinding the system clock makes wallElapsed negative -> lock at once.
         final immediateLock =
-            _locked ||
-            (wallElapsed != null && (wallElapsed.isNegative || wallElapsed >= timeout)) ||
-            (monoElapsed != null && (monoElapsed.isNegative || monoElapsed >= timeout));
+            guard.isLocked ||
+            guard.hasTimedOut(settings: settings, wallNow: wallNow, monoNow: monoNow, bgWall: bgWall, bgMono: bgMono);
 
         if (immediateLock || bgBoot == null) {
           if (immediateLock) FocusManager.instance.primaryFocus?.unfocus();
-          setState(() {
-            _covered = false;
-            _locked = immediateLock;
-          });
+          guard.setLockState(locked: immediateLock, covered: false);
           if (immediateLock) {
             unawaited(_authenticate());
           }
@@ -120,80 +121,61 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
 
         // Verify monotonic boot uptime (which ticks across deep sleep) before
         // uncovering the screen when wall time appears within the timeout.
-        unawaited(_verifyBootElapsedAndUncover(token: token, bgBootMs: bgBoot, timeout: timeout));
+        unawaited(_verifyBootElapsedAndUncover(token: token, bgBootMs: bgBoot, settings: settings));
     }
-  }
-
-  void _clearBackgroundTimestamps() {
-    _backgroundedWall = null;
-    _backgroundedMono = null;
-    _backgroundedBootMs = null;
   }
 
   Future<void> _verifyBootElapsedAndUncover({
     required int token,
     required int bgBootMs,
-    required Duration timeout,
+    required AppLockSettings settings,
   }) async {
+    final guard = ref.read(appLockGuardProvider);
     final bootNow = await ref.read(appSwitcherShieldProvider).elapsedRealtimeMs();
     if (!mounted || _bgGeneration != token) return;
+    final timeout = Duration(seconds: settings.timeoutSeconds);
     final bootLock = bootNow == null || bootNow < bgBootMs || Duration(milliseconds: bootNow - bgBootMs) >= timeout;
-    final shouldLock = _locked || bootLock;
+    final shouldLock = guard.isLocked || bootLock;
     if (shouldLock) FocusManager.instance.primaryFocus?.unfocus();
-    setState(() {
-      _covered = false;
-      _locked = shouldLock;
-    });
+    guard.setLockState(locked: shouldLock, covered: false);
     if (shouldLock) {
       unawaited(_authenticate());
     }
   }
 
   Future<void> _authenticate() async {
-    if (_prompting || !mounted) return;
-    final reason = context.l10n.settingsAppLockedReason;
-    _prompting = true;
-    try {
-      final ok = await ref.read(biometricAuthenticatorProvider).authenticate(localizedReason: reason);
-      if (!mounted) return;
-      if (ok) {
-        setState(() {
-          _locked = false;
-          _covered = false;
-        });
-      }
-    } finally {
-      _prompting = false;
-    }
+    if (!mounted) return;
+    final guard = ref.read(appLockGuardProvider);
+    if (guard.isPrompting) return;
+    await guard.authenticate(localizedReason: context.l10n.settingsAppLockedReason);
   }
 
   @override
   Widget build(BuildContext context) {
+    final guard = ref.read(appLockGuardProvider);
     final asyncSettings = ref.watch(appLockSettingsProvider);
     final settings = asyncSettings.value;
     if (!_initialChecked) {
       if (settings != null) {
         _initialChecked = true;
+        guard.markInitialChecked(enabled: settings.enabled, hasError: false);
         if (settings.enabled) {
-          _locked = true;
           FocusManager.instance.primaryFocus?.unfocus();
           WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_authenticate()));
         }
       } else if (asyncSettings.hasError) {
         // Fail closed if preferences cannot be read.
         _initialChecked = true;
-        _locked = true;
+        guard.markInitialChecked(enabled: false, hasError: true);
         FocusManager.instance.primaryFocus?.unfocus();
         WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_authenticate()));
       }
-    } else if (settings != null && !settings.enabled && (_locked || _covered)) {
-      _locked = false;
-      _covered = false;
-      _clearBackgroundTimestamps();
+    } else if (settings != null && !settings.enabled && (guard.isLocked || guard.isCovered)) {
+      guard.markDisabled(notify: false);
     }
 
-    final showCover = !_initialChecked || _covered;
-    final blocked = showCover || _locked;
+    final showCover = !_initialChecked || guard.isCovered;
+    final blocked = showCover || guard.isLocked;
 
     return Stack(
       children: [
@@ -205,7 +187,7 @@ class _AppLockGateState extends ConsumerState<AppLockGate> with WidgetsBindingOb
           ),
         ),
         if (showCover) const Positioned.fill(child: _AppSwitcherCover()),
-        if (_locked && !showCover) Positioned.fill(child: _LockedOverlay(onUnlock: _authenticate)),
+        if (guard.isLocked && !showCover) Positioned.fill(child: _LockedOverlay(onUnlock: _authenticate)),
       ],
     );
   }

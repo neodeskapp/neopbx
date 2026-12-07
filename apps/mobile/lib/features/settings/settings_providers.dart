@@ -12,6 +12,7 @@ import '../../core/api/http_api_caller.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/platform/app_permissions.dart';
 import '../../core/platform/app_security.dart';
+import 'app_lock_guard.dart';
 import 'call_audio_service.dart';
 
 /// Injectable wall clock for diagnostics timestamps and tests.
@@ -309,6 +310,11 @@ class AppLockSettingsController extends AsyncNotifier<AppLockSettings> {
     state = AsyncData(next);
     await ref.read(preferencesProvider).setString(key, jsonEncode(next.toJson()));
     await ref.read(appSwitcherShieldProvider).setProtected(enabled);
+    if (enabled) {
+      ref.read(appLockGuardProvider).markEnabledFromSettings();
+    } else {
+      ref.read(appLockGuardProvider).markDisabled();
+    }
   }
 
   Future<void> setTimeoutSeconds(int seconds) async {

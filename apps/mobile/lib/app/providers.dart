@@ -24,6 +24,7 @@ import '../core/platform/passkey_sign_in.dart';
 import '../core/platform/recording_audio.dart';
 import '../core/storage/stores.dart';
 import '../features/chat/chat_providers.dart';
+import '../features/settings/app_lock_guard.dart';
 import '../features/voicemail/voicemail_providers.dart';
 
 /// Settings fixed at build time.
@@ -65,8 +66,8 @@ final sessionRefreshLockProvider = Provider<SessionRefreshLock>(
   (ref) => FileSessionRefreshLock(() => ref.read(installKeyStoreProvider).lockDirectory()),
 );
 
-/// Optional app-lock gate consulted before using a refresh token.
-final refreshGateProvider = Provider<RefreshGate?>((ref) => null);
+/// App-lock gate consulted before using a refresh token.
+final refreshGateProvider = Provider<RefreshGate?>((ref) => ref.read(appLockGuardProvider).authorizeRefresh);
 
 /// The system browser for an identity provider's sign-in.
 final browserSignInProvider = Provider<BrowserSignIn>((ref) => const PlatformBrowserSignIn());
