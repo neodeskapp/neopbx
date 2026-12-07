@@ -31,8 +31,9 @@ test.describe('Your devices', () => {
 
 	test('lists the devices, renames one and removes this browser', async ({ page }) => {
 		await open(page, '/phone/settings', 'Settings');
+		// Other workers' browsers signed in as Ben add devices of their own
+		// meanwhile, so the test looks for its devices instead of counting
 		const list = page.getByRole('list', { name: 'Your devices' });
-		await expect(list.getByRole('listitem')).toHaveCount(4);
 		const desk = list.getByRole('listitem').filter({ hasText: 'Desk phone' });
 		await expect(desk).toContainText('Set up by an administrator');
 		await expect(desk.getByRole('button', { name: /^Actions for/ })).toHaveCount(0);
@@ -65,9 +66,14 @@ test.describe('Your devices', () => {
 		await page.getByRole('menuitem', { name: 'Remove…' }).click();
 		const removed = nextRequest(page, 'DELETE', /^\/api\/me\/devices\/\d+$/);
 		await confirm(page, `Remove ${hereName}?`, 'Remove');
-		await removed;
+		const id = new URL((await removed).url()).pathname.split('/').pop();
 		await expect(page.getByText(`${hereName} was removed.`)).toBeVisible();
-		await expect(list.getByRole('listitem')).toHaveCount(3);
+		await expect(list.getByRole('listitem').filter({ hasText: 'This device' })).toHaveCount(0);
+		await expect(desk).toHaveCount(1);
+		const left = (await (await page.request.get('/api/me/devices?limit=200')).json()) as {
+			data: { items: { id: string }[] };
+		};
+		expect(left.data.items.map((d) => d.id)).not.toContain(id);
 	});
 });
 
