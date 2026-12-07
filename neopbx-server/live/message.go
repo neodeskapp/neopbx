@@ -49,6 +49,9 @@ const (
 	TypeVoicemailMessageUpdated = "voicemail.message_updated"
 	TypeVoicemailMessageDeleted = "voicemail.message_deleted"
 	TypeVoicemailBoxUpdated     = "voicemail.box_updated"
+	// TypeCallsMissedSeen notifies an account's other devices when missed
+	// calls are marked seen.
+	TypeCallsMissedSeen = "calls.missed_seen"
 )
 
 // Message is one change of the live state, as the browsers get it. Only
@@ -67,9 +70,10 @@ type Message struct {
 	Conference *ConferenceRoom `json:"room,omitempty"`
 	HotDesk    *HotDesk        `json:"desk,omitempty"`
 	Queue      *Queue          `json:"queue,omitempty"`
-	Move       *Move           `json:"move,omitempty"`
-	Voicemail  *Voicemail      `json:"voicemail,omitempty"`
-	Audience   Audience        `json:"-"`
+	Move        *Move           `json:"move,omitempty"`
+	Voicemail   *Voicemail      `json:"voicemail,omitempty"`
+	MissedCalls *MissedCalls    `json:"missed_calls,omitempty"`
+	Audience    Audience        `json:"-"`
 	// For, when set, shapes the message for one socket: full is true when
 	// the socket matched Audience, and extension is its own extension id.
 	// Returning nil skips the socket.
@@ -102,6 +106,8 @@ func (m *Message) Key() string {
 		return "desk:" + m.HotDesk.DeviceID
 	case m.Voicemail != nil:
 		return m.Type + ":" + m.Voicemail.BoxID + ":" + m.Voicemail.MessageID
+	case m.MissedCalls != nil:
+		return missedCallsKey(m)
 	}
 	return m.Type
 }

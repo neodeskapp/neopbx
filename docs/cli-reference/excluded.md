@@ -39,6 +39,10 @@ Changing the sign-in settings needs a step-up in the browser; API tokens cannot 
 
 - `PATCH /api/settings/accounts`
 
+Clears the unseen missed-call badge across a person's caller devices; only the caller apps track read state.
+
+- `POST /api/me/missed-calls/seen`
+
 Denying a pairing is part of the approval page of a browser session; a pairing nobody approves ends after ten minutes.
 
 - `POST /api/clicktocall/pairings/deny`
@@ -202,6 +206,10 @@ The search box of the web console, whose answers link to console pages; the list
 The sign-in page's state and its CSRF token, for a browser before it signs in.
 
 - `GET /api/auth/state`
+
+The unseen missed-call badge count of the caller apps; neopbx calls list shows the journal on the command line.
+
+- `GET /api/me/missed-calls`
 
 The web caller's own SIP login, for browser sessions only: the socket that uses it needs the session cookie, and an API token is refused.
 

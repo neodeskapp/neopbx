@@ -20676,6 +20676,14 @@
     {
       "route": "POST /api/chat/sms/webhook/{token}",
       "reason": "The SMS provider calls it with incoming messages and delivery reports; nobody calls it by hand."
+    },
+    {
+      "route": "GET /api/me/missed-calls",
+      "reason": "The unseen missed-call badge count of the caller apps; neopbx calls list shows the journal on the command line."
+    },
+    {
+      "route": "POST /api/me/missed-calls/seen",
+      "reason": "Clears the unseen missed-call badge across a person's caller devices; only the caller apps track read state."
     }
   ]
 }

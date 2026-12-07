@@ -5197,6 +5197,138 @@
         }
       }
     },
+    "/api/me/missed-calls": {
+      "get": {
+        "operationId": "getMyMissedCalls",
+        "tags": [
+          "me"
+        ],
+        "summary": "Count unseen missed calls",
+        "description": "Counts ended unanswered calls directed to the signed-in account's own extension after its seen_at watermark. Returns unseen 0 without an extension. Needs no permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MissedCallsSummary"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/me/missed-calls/seen": {
+      "post": {
+        "operationId": "markMyMissedCallsSeen",
+        "tags": [
+          "me"
+        ],
+        "summary": "Mark missed calls seen",
+        "description": "Advances the signed-in account's missed-call seen watermark up to a timestamp, a call of the account's own extension, or now when omitted, and notifies the account's other devices via calls.missed_seen on /ws/console-events. Needs no permission.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "seen_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Mark missed calls ended at or before this time seen."
+                  },
+                  "call_id": {
+                    "type": "string",
+                    "description": "Mark missed calls up to this call of the signed-in person's own extension seen."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MissedCallsSummary"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/me/calls": {
       "get": {
         "operationId": "listMyLiveCalls",
@@ -78687,6 +78819,27 @@
           }
         },
         "description": "The standby server's settings and state."
+      },
+      "MissedCallsSummary": {
+        "type": "object",
+        "required": [
+          "unseen",
+          "seen_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "unseen": {
+            "type": "integer"
+          },
+          "seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "description": "Unseen missed calls count and seen watermark for the signed-in person's extension."
       }
     }
   }

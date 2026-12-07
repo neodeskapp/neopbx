@@ -76,6 +76,7 @@ is about.
 | `conference.changed` | `room` | `conference.view` in the room's department, and the people of its moderator extensions |
 | `hotdesk.changed` | `desk` | `device.view` in the phone's department, and the person logged in |
 | `voicemail.message_created`, `voicemail.message_updated`, `voicemail.message_deleted`, `voicemail.box_updated` | `voicemail` | the box's owner extension, the member extensions of a shared box, and `voicemail.view` or `voicemail.edit` in the box's department |
+| `calls.missed_seen` | `missed_calls` | only the signed-in account whose missed calls were marked seen |
 
 A call in which a supervisor listens to another call goes, instead of the call audience, to
 `call.listen` in the department of the call listened to and to the supervisor.
@@ -233,6 +234,14 @@ Sent when a voicemail message arrives, changes (heard state or transcript status
 - `message_id`, `heard` and `transcript_status` are omitted on `voicemail.box_updated` and when empty; `deleted` is true on `voicemail.box_updated` when a box was deleted.
 - Moving a message between boxes publishes `voicemail.message_deleted` for the source box (to its audience) and `voicemail.message_created` for the destination box (to its audience).
 - Delivered only to accounts that may open the box over HTTP: the box's owner extension, shared box members, and accounts with `voicemail.view` or `voicemail.edit` in the box's department.
+
+### missed_calls
+
+Sent when one of a person's devices marks missed calls seen (`POST /api/me/missed-calls/seen`). Delivered only to that signed-in account's open sockets.
+
+```json
+{"type": "calls.missed_seen", "at": "…", "missed_calls": {"unseen": 0, "seen_at": "2026-12-07T10:00:05.120Z"}}
+```
 
 ## For the parts that build on it
 
