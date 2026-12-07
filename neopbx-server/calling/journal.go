@@ -353,6 +353,9 @@ type CallLeg struct {
 	EndedAt     *httpx.Time `json:"ended_at"`
 	Result      string      `json:"result"`
 	Cause       int         `json:"cause"`
+	// Quality is what a web or app device measured on this leg and sent
+	// when the call ended; nil for other legs.
+	Quality *CallQuality `json:"quality"`
 }
 
 // CallSegment is one stretch of a call.
@@ -513,6 +516,13 @@ func GetCall(ctx context.Context, q store.Querier, id string) (Call, bool, error
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return c, false, err
+	}
+	quality, err := qualityOfLegs(ctx, q, id)
+	if err != nil {
+		return c, false, err
+	}
+	for i := range c.Legs {
+		c.Legs[i].Quality = quality[c.Legs[i].ChannelID]
 	}
 	rows, err = q.Query(ctx, `SELECT kind, extension_id, device_id, trunk_id, target_kind, target_id, started_at, ended_at,
 		duration_ms, result, detail, recording_id FROM call_segments WHERE call_id = ? ORDER BY position`, id)
