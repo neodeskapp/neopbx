@@ -1948,7 +1948,49 @@ class AppLocalizationsVi extends AppLocalizations {
   String get signInCodeTitle => 'Nhập mã';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Tài khoản: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Hãy chắc chắn rằng bạn tin cậy hệ thống điện thoại này trước khi tiếp tục. Điện thoại này sẽ đăng nhập vào tài khoản đã tạo mã.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Cho phép truy cập máy ảnh trong cài đặt điện thoại để quét mã QR, hoặc nhập tệp thiết lập thay thế.';
+
+  @override
+  String get signInEnrolCameraUnavailable => 'Thiết bị này không có máy ảnh. Hãy nhập tệp thiết lập thay thế.';
+
+  @override
+  String get signInEnrolConfirm => 'Đăng nhập vào hệ thống điện thoại này';
+
+  @override
+  String get signInEnrolExpired =>
+      'Mã thiết lập này đã hết hạn hoặc đã được dùng. Hãy tạo mã mới trong bảng điều khiển web rồi thử lại.';
+
+  @override
+  String get signInEnrolInvalid => 'Mã hoặc tệp thiết lập đó không hợp lệ.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Điện thoại này đã có $account trên hệ thống điện thoại này. Tiếp tục sẽ thay thế lần đăng nhập đó.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Hệ thống điện thoại: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Xác nhận thiết lập';
+
+  @override
   String get signInErrorUnknown => 'Đã xảy ra lỗi. Hãy thử lại.';
+
+  @override
+  String get signInImportFile => 'Nhập tệp thiết lập';
 
   @override
   String get signInMustEnrol =>
@@ -1983,6 +2025,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Hệ thống điện thoại này chưa thể đăng nhập ứng dụng qua $name. Hãy đăng nhập bằng mật khẩu hoặc hỏi quản trị viên.';
   }
+
+  @override
+  String get signInScanQr => 'Quét mã QR';
 
   @override
   String signInServer(String host, String version) {

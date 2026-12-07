@@ -1929,7 +1929,46 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signInCodeTitle => 'コードを入力';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'アカウント: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote => '続行する前に、この電話システムを信頼できるか確認してください。コードを作成したアカウントでこの端末にサインインします。';
+
+  @override
+  String get signInEnrolCameraDenied => 'QR コードをスキャンするには端末の設定でカメラへのアクセスを許可するか、代わりに設定ファイルを読み込んでください。';
+
+  @override
+  String get signInEnrolCameraUnavailable => 'この端末ではカメラを利用できません。代わりに設定ファイルを読み込んでください。';
+
+  @override
+  String get signInEnrolConfirm => 'この電話システムにサインイン';
+
+  @override
+  String get signInEnrolExpired => 'この設定コードは期限切れか、すでに使用されています。ウェブコンソールで新しく作成してからやり直してください。';
+
+  @override
+  String get signInEnrolInvalid => 'その設定コードまたはファイルは無効です。';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'この端末にはこの電話システムの $account がすでに登録されています。続行するとそのサインインを置き換えます。';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return '電話システム: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => '設定の確認';
+
+  @override
   String get signInErrorUnknown => '問題が発生しました。もう一度お試しください。';
+
+  @override
+  String get signInImportFile => '設定ファイルを読み込む';
 
   @override
   String get signInMustEnrol => '電話システムは先に第 2 要素を求めています。ウェブコンソールで設定してから、ここでサインインしてください。';
@@ -1963,6 +2002,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'この電話システムは、まだ $name でアプリにサインインできません。パスワードでサインインするか、管理者に問い合わせてください。';
   }
+
+  @override
+  String get signInScanQr => 'QR コードをスキャン';
 
   @override
   String signInServer(String host, String version) {

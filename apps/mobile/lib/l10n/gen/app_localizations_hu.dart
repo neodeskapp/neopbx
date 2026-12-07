@@ -1950,7 +1950,50 @@ class AppLocalizationsHu extends AppLocalizations {
   String get signInCodeTitle => 'Add meg a kódot';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Fiók: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Folytatás előtt győződj meg róla, hogy megbízol ebben a telefonrendszerben. A telefon abba a fiókba jelentkezik be, amely a kódot létrehozta.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Engedélyezd a kamera hozzáférését a telefon beállításaiban a QR-kód beolvasásához, vagy importálj inkább beállítási fájlt.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Ezen az eszközön nincs elérhető kamera. Importálj inkább beállítási fájlt.';
+
+  @override
+  String get signInEnrolConfirm => 'Bejelentkezés ebbe a telefonrendszerbe';
+
+  @override
+  String get signInEnrolExpired =>
+      'Ez a beállítási kód lejárt vagy már felhasználták. Készíts újat a webes konzolon, és próbáld újra.';
+
+  @override
+  String get signInEnrolInvalid => 'Ez a beállítási kód vagy fájl érvénytelen.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Ezen a telefonon már be van jelentkezve $account ezen a telefonrendszeren. A folytatás lecseréli azt a bejelentkezést.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Telefonrendszer: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Beállítás megerősítése';
+
+  @override
   String get signInErrorUnknown => 'Valami hiba történt. Próbáld újra.';
+
+  @override
+  String get signInImportFile => 'Beállítási fájl importálása';
 
   @override
   String get signInMustEnrol =>
@@ -1985,6 +2028,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Ez a telefonrendszer még nem tudja beléptetni az alkalmazást ezen keresztül: $name. Jelentkezz be a jelszavaddal, vagy kérdezd a rendszergazdát.';
   }
+
+  @override
+  String get signInScanQr => 'QR-kód beolvasása';
 
   @override
   String signInServer(String host, String version) {

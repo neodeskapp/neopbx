@@ -1945,7 +1945,50 @@ class AppLocalizationsUk extends AppLocalizations {
   String get signInCodeTitle => 'Введи код';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Обліковий запис: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Перш ніж продовжити, переконайся, що довіряєш цій телефонній системі. Телефон увійде в обліковий запис, який створив код.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Дозволь доступ до камери в налаштуваннях телефону, щоб сканувати QR-код, або імпортуй файл налаштування.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'На цьому пристрої немає доступної камери. Імпортуй натомість файл налаштування.';
+
+  @override
+  String get signInEnrolConfirm => 'Увійти в цю телефонну систему';
+
+  @override
+  String get signInEnrolExpired =>
+      'Термін дії цього коду налаштування минув або його вже використано. Створи новий у вебконсолі та спробуй ще раз.';
+
+  @override
+  String get signInEnrolInvalid => 'Цей код або файл налаштування недійсний.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'На цьому телефоні вже є $account у цій телефонній системі. Продовження замінить цей вхід.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Телефонна система: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Підтвердити налаштування';
+
+  @override
   String get signInErrorUnknown => 'Щось пішло не так. Спробуй ще раз.';
+
+  @override
+  String get signInImportFile => 'Імпортувати файл налаштування';
 
   @override
   String get signInMustEnrol =>
@@ -1980,6 +2023,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Ця телефонна система ще не може впустити застосунок через $name. Увійди з паролем або звернися до адміністратора.';
   }
+
+  @override
+  String get signInScanQr => 'Сканувати QR-код';
 
   @override
   String signInServer(String host, String version) {

@@ -16,6 +16,7 @@ import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/app_security.dart';
 import 'package:neopbx/core/platform/device_contacts.dart';
 import 'package:neopbx/core/platform/diagnostics_exporter.dart';
+import 'package:neopbx/core/platform/enrolment_platform.dart';
 import 'package:neopbx/core/platform/install_key.dart';
 import 'package:neopbx/core/platform/recording_audio.dart';
 import 'package:neopbx/core/storage/stores.dart';
@@ -42,6 +43,48 @@ import 'package:neopbx/features/voicemail/voicemail_repository.dart';
 import 'package:neopbx/l10n/l10n.dart';
 
 import 'memory_install_key.dart';
+
+/// In-memory [EnrolmentPlatform] for tests.
+class FakeEnrolmentPlatform implements EnrolmentPlatform {
+  FakeEnrolmentPlatform({this.initialLink, this.qrResult, this.fileResult, this.qrError, this.fileError});
+
+  String? initialLink;
+  String? qrResult;
+  String? fileResult;
+  EnrolmentPlatformFailure? qrError;
+  EnrolmentPlatformFailure? fileError;
+  int scanCalls = 0;
+  int pickFileCalls = 0;
+  final _links = StreamController<String>.broadcast();
+
+  void emitLink(String raw) => _links.add(raw);
+
+  @override
+  Future<String?> scanQrCode() async {
+    scanCalls++;
+    if (qrError != null) throw EnrolmentPlatformException(qrError!);
+    return qrResult;
+  }
+
+  @override
+  Future<String?> pickSetupFile() async {
+    pickFileCalls++;
+    if (fileError != null) throw EnrolmentPlatformException(fileError!);
+    return fileResult;
+  }
+
+  @override
+  Future<String?> takeInitialLink() async {
+    final link = initialLink;
+    initialLink = null;
+    return link;
+  }
+
+  @override
+  Stream<String> get incomingLinks => _links.stream;
+
+  Future<void> dispose() => _links.close();
+}
 
 /// Builds test [AppSessionCredentials] for [systemId].
 AppSessionCredentials testAppSession({
@@ -111,6 +154,7 @@ Future<ProviderContainer> pumpApp(
   DiagnosticsExporter? diagnosticsExporter,
   CallAudioService? callAudioService,
   InstallKeyStore? installKeyStore,
+  EnrolmentPlatform? enrolmentPlatform,
   Map<String, String> extraPrefs = const {},
   bool includeVoicemailDefaults = true,
   double textScale = 1,
@@ -138,10 +182,12 @@ Future<ProviderContainer> pumpApp(
   final resolvedNotifier = chatNotifier ?? FakeChatLocalNotifier();
   final resolvedPlatform = chatPlatform ?? FakeChatPlatform();
   final resolvedInstallKeys = installKeyStore ?? MemoryInstallKeyStore();
+  final defaultEnrolment = enrolmentPlatform == null ? FakeEnrolmentPlatform() : null;
   final defaults = <Override>[
     preferencesProvider.overrideWithValue(prefs),
     secretStoreProvider.overrideWithValue(secrets),
     installKeyStoreProvider.overrideWithValue(resolvedInstallKeys),
+    enrolmentPlatformProvider.overrideWithValue(enrolmentPlatform ?? defaultEnrolment!),
     sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
     deviceContactsProvider.overrideWithValue(FakeDeviceContacts()),
     recordingAudioPlayerProvider.overrideWithValue(FakeRecordingAudioPlayer()),
@@ -213,6 +259,9 @@ Future<ProviderContainer> pumpApp(
     }
     if (chatNotifier == null) {
       await resolvedNotifier.dispose();
+    }
+    if (defaultEnrolment != null) {
+      await defaultEnrolment.dispose();
     }
   });
   addTearDown(container.dispose);

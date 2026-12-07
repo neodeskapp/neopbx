@@ -1947,7 +1947,50 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signInCodeTitle => 'Kodu gir';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Hesap: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Devam etmeden önce bu telefon sistemine güvendiğinden emin ol. Bu telefon, kodu oluşturan hesapta oturum açar.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'QR kod taramak için telefon ayarlarından kamera izni ver veya bunun yerine bir kurulum dosyası içe aktar.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Bu cihazda kullanılabilir kamera yok. Bunun yerine bir kurulum dosyası içe aktar.';
+
+  @override
+  String get signInEnrolConfirm => 'Bu telefon sisteminde oturum aç';
+
+  @override
+  String get signInEnrolExpired =>
+      'Bu kurulum kodunun süresi doldu veya zaten kullanıldı. Web konsolunda yenisini oluştur ve tekrar dene.';
+
+  @override
+  String get signInEnrolInvalid => 'Bu kurulum kodu veya dosyası geçerli değil.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Bu telefonda bu telefon sistemi için zaten $account var. Devam etmek o oturumu değiştirir.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Telefon sistemi: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Kurulumu onayla';
+
+  @override
   String get signInErrorUnknown => 'Bir şeyler ters gitti. Yeniden dene.';
+
+  @override
+  String get signInImportFile => 'Kurulum dosyası içe aktar';
 
   @override
   String get signInMustEnrol =>
@@ -1982,6 +2025,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Bu telefon sistemi uygulamada henüz $name ile oturum açamıyor. Parolanla oturum aç veya yöneticine sor.';
   }
+
+  @override
+  String get signInScanQr => 'QR kodu tara';
 
   @override
   String signInServer(String host, String version) {

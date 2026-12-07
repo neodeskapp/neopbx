@@ -1953,7 +1953,50 @@ class AppLocalizationsEs extends AppLocalizations {
   String get signInCodeTitle => 'Escribe el código';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Cuenta: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Asegúrate de confiar en esta centralita antes de continuar. Este teléfono iniciará sesión en la cuenta que creó el código.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Permite el acceso a la cámara en los ajustes del teléfono para escanear un código QR o importa un archivo de configuración.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'No hay ninguna cámara disponible en este dispositivo. Importa un archivo de configuración en su lugar.';
+
+  @override
+  String get signInEnrolConfirm => 'Iniciar sesión en esta centralita';
+
+  @override
+  String get signInEnrolExpired =>
+      'Este código de configuración caducó o ya se usó. Crea uno nuevo en la consola web e inténtalo de nuevo.';
+
+  @override
+  String get signInEnrolInvalid => 'Ese código o archivo de configuración no es válido.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Este teléfono ya tiene a $account en esta centralita. Continuar reemplaza ese inicio de sesión.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Centralita: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Confirmar configuración';
+
+  @override
   String get signInErrorUnknown => 'Algo salió mal. Inténtalo de nuevo.';
+
+  @override
+  String get signInImportFile => 'Importar archivo de configuración';
 
   @override
   String get signInMustEnrol =>
@@ -1988,6 +2031,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Esta centralita aún no puede iniciar la sesión de la app con $name. Inicia sesión con tu contraseña o pregunta a tu administrador.';
   }
+
+  @override
+  String get signInScanQr => 'Escanear código QR';
 
   @override
   String signInServer(String host, String version) {

@@ -2824,9 +2824,68 @@
   "@signInCodeTitle": {
     "description": "Product key mobile.sign_in.code_title"
   },
+  "signInEnrolAccount": "Account: {account}",
+  "@signInEnrolAccount": {
+    "description": "Product key mobile.sign_in.enrol_account",
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "signInEnrolAccountNote": "Make sure you trust this phone system before continuing. It will sign this phone into the account that created the code.",
+  "@signInEnrolAccountNote": {
+    "description": "Product key mobile.sign_in.enrol_account_note"
+  },
+  "signInEnrolCameraDenied": "Allow camera access in your phone settings to scan a QR code, or import a setup file instead.",
+  "@signInEnrolCameraDenied": {
+    "description": "Product key mobile.sign_in.enrol_camera_denied"
+  },
+  "signInEnrolCameraUnavailable": "No camera is available on this device. Import a setup file instead.",
+  "@signInEnrolCameraUnavailable": {
+    "description": "Product key mobile.sign_in.enrol_camera_unavailable"
+  },
+  "signInEnrolConfirm": "Sign in to this phone system",
+  "@signInEnrolConfirm": {
+    "description": "Product key mobile.sign_in.enrol_confirm"
+  },
+  "signInEnrolExpired": "This setup code has expired or was already used. Make a new one in the web console and try again.",
+  "@signInEnrolExpired": {
+    "description": "Product key mobile.sign_in.enrol_expired"
+  },
+  "signInEnrolInvalid": "That setup code or file is not valid.",
+  "@signInEnrolInvalid": {
+    "description": "Product key mobile.sign_in.enrol_invalid"
+  },
+  "signInEnrolReplaceNote": "This phone already has {account} on this phone system. Continuing replaces that sign-in.",
+  "@signInEnrolReplaceNote": {
+    "description": "Product key mobile.sign_in.enrol_replace_note",
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "signInEnrolServer": "Phone system: {host}",
+  "@signInEnrolServer": {
+    "description": "Product key mobile.sign_in.enrol_server",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "signInEnrolTitle": "Confirm setup",
+  "@signInEnrolTitle": {
+    "description": "Product key mobile.sign_in.enrol_title"
+  },
   "signInErrorUnknown": "Something went wrong. Try again.",
   "@signInErrorUnknown": {
     "description": "Product key mobile.sign_in.error_unknown"
+  },
+  "signInImportFile": "Import setup file",
+  "@signInImportFile": {
+    "description": "Product key mobile.sign_in.import_file"
   },
   "signInMustEnrol": "Your phone system asks for a second factor first. Set one up in the web console, then sign in here.",
   "@signInMustEnrol": {
@@ -2878,6 +2937,10 @@
         "type": "String"
       }
     }
+  },
+  "signInScanQr": "Scan QR code",
+  "@signInScanQr": {
+    "description": "Product key mobile.sign_in.scan_qr"
   },
   "signInServer": "{host}, NeoPBX {version}",
   "@signInServer": {

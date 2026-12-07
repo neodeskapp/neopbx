@@ -1943,7 +1943,50 @@ class AppLocalizationsCs extends AppLocalizations {
   String get signInCodeTitle => 'Zadej kód';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Účet: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Než budeš pokračovat, ujisti se, že téhle ústředně důvěřuješ. Telefon se přihlásí k účtu, který kód vytvořil.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Povol v nastavení telefonu přístup ke kameře pro skenování QR kódu, nebo místo toho importuj soubor nastavení.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'V tomhle zařízení není dostupná kamera. Importuj místo toho soubor nastavení.';
+
+  @override
+  String get signInEnrolConfirm => 'Přihlásit se k téhle ústředně';
+
+  @override
+  String get signInEnrolExpired =>
+      'Tenhle nastavovací kód vypršel nebo už byl použit. Vytvoř nový ve webové konzoli a zkus to znovu.';
+
+  @override
+  String get signInEnrolInvalid => 'Tenhle nastavovací kód nebo soubor není platný.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'V tomhle telefonu už je na téhle ústředně účet $account. Pokračováním to přihlášení nahradíš.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Ústředna: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Potvrdit nastavení';
+
+  @override
   String get signInErrorUnknown => 'Něco se pokazilo. Zkus to znovu.';
+
+  @override
+  String get signInImportFile => 'Importovat soubor nastavení';
 
   @override
   String get signInMustEnrol =>
@@ -1978,6 +2021,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Tato ústředna zatím nemůže přihlásit aplikaci přes $name. Přihlas se heslem nebo se zeptej správce.';
   }
+
+  @override
+  String get signInScanQr => 'Naskenovat QR kód';
 
   @override
   String signInServer(String host, String version) {

@@ -22,12 +22,26 @@
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>org.neopbx.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>org.neopbx.app</string>
+				<string>neopbx</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a photo to send in a conversation.</string>
+	<string>Scan a NeoPBX setup QR code or take a photo to send in a conversation.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>NeoPBX reads your contacts on this phone to match names as you dial and saves a number when you ask. Contacts are never uploaded.</string>
 	<key>NSFaceIDUsageDescription</key>

@@ -21,6 +21,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/app/router.dart';
+import 'package:neopbx/core/api/generated/neopbx_api.g.dart';
 import 'package:neopbx/core/platform/install_key.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/dialpad/dial_screen.dart';
@@ -109,6 +110,14 @@ void main() {
     final sessions = await restartedConn!.api.listMyAppSessions();
     expect(sessions.items.any((item) => item.id == restartedConn.appSessionId), isTrue);
 
+    // Mint a real one-time QR/link enrolment on the seeded server via step-up
+    // + POST /api/me/app-enrolments so we can verify real QR enrolment below.
+    await restartedConn.api.stepUpAppSession(body: const StepUpAppSessionBody(password: password));
+    final enrolment = await restartedConn.api.createAppEnrolment(
+      body: const CreateAppEnrolmentBody(name: 'Emulator QR'),
+    );
+    expect(enrolment.link, startsWith('neopbx://enrol#'));
+
     await shot(tester, 'dial-pad-light');
     for (final d in ['2', '0']) {
       await tester.tap(find.bySemanticsLabel(d));
@@ -149,5 +158,22 @@ void main() {
     expect(find.text('Sign in again'), findsOneWidget);
     await shot(tester, 'settings-signed-out-dark');
     expect(find.textContaining('Signed out'), findsWidgets);
+
+    // Redeem the real server's one-time QR/enrolment link: confirm server first,
+    // redeem over POST /api/app/sign-in/enrolment, then verify reuse is rejected.
+    restartedContainer.read(pendingEnrolmentLinkProvider.notifier).offer(enrolment.link);
+    unawaited(router.push('/add'));
+    await waitFor(tester, find.text('Confirm setup'));
+    expect(find.textContaining('127.0.0.1'), findsWidgets);
+    await tester.tap(find.text('Sign in to this phone system'));
+    await waitFor(tester, find.byType(DialScreen));
+    await waitFor(tester, find.text('Extension 200'));
+
+    // Offering the spent link again gives the plain expired/used sentence.
+    restartedContainer.read(pendingEnrolmentLinkProvider.notifier).offer(enrolment.link);
+    unawaited(router.push('/add'));
+    await waitFor(tester, find.text('Confirm setup'));
+    await tester.tap(find.text('Sign in to this phone system'));
+    await waitFor(tester, find.textContaining('expired or was already used'));
   });
 }

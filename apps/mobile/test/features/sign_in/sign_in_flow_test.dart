@@ -5,12 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/app_session.dart';
 import 'package:neopbx/core/platform/browser_sign_in.dart';
+import 'package:neopbx/core/platform/enrolment_platform.dart';
 import 'package:neopbx/core/platform/passkey_sign_in.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/sign_in/sign_in_controller.dart';
 
 import '../../../tool/src/fake_server.dart';
 import '../../../tool/src/paths.dart';
+import '../../support/harness.dart';
 import '../../support/memory_install_key.dart';
 
 /// Plays the system browser by following the fake server's redirect to the
@@ -72,6 +74,7 @@ void main() {
   late MemoryInstallKeyStore keys;
   late _FakeBrowser browser;
   late _FakePasskey passkey;
+  late FakeEnrolmentPlatform enrolment;
 
   setUp(() async {
     HttpOverrides.global = null;
@@ -81,6 +84,7 @@ void main() {
     keys = MemoryInstallKeyStore();
     browser = _FakeBrowser();
     passkey = _FakePasskey();
+    enrolment = FakeEnrolmentPlatform();
     container = ProviderContainer(
       retry: (_, _) => null,
       overrides: [
@@ -91,11 +95,13 @@ void main() {
         sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
         browserSignInProvider.overrideWithValue(browser),
         passkeySignInProvider.overrideWithValue(passkey),
+        enrolmentPlatformProvider.overrideWithValue(enrolment),
       ],
     );
     container.listen(signInProvider, (_, _) {});
   });
   tearDown(() async {
+    await enrolment.dispose();
     container.dispose();
     await server.close();
   });
@@ -398,5 +404,77 @@ void main() {
       isNull,
     );
     expect(extractPublicKeyRequestOptions({'rpId': '', 'challenge': 'abc'}), isNull);
+  });
+
+  test('QR code enrolment confirms server before any network request or key creation, then redeems via DPoP', () async {
+    final link = server.mintEnrolmentLink(accountParam: 'Clara Fernhill');
+    enrolment.qrResult = link;
+    await flow().scanQrCode();
+    expect(state().step, SignInStep.enrolConfirm);
+    expect(state().pendingEnrolment?.server.origin, url);
+    expect(state().pendingEnrolment?.account, 'Clara Fernhill');
+    expect(server.requests, isEmpty, reason: 'must confirm server before sending anything');
+    expect(keys.keyIds, isEmpty, reason: 'install key created only on confirm');
+
+    await flow().confirmEnrolment();
+    expect(state().step, SignInStep.done);
+    expect(state().pendingEnrolment, isNull, reason: 'secret cleared from state after redemption');
+    expect(server.requests, contains('POST /api/app/sign-in/enrolment'));
+    expect(server.sawCookieOnAppRequest, isFalse);
+
+    final active = container.read(phoneSystemsProvider).value!.active!;
+    expect(active.signedIn, isTrue);
+    expect(active.displayName, 'Clara Fernhill');
+    expect(active.version, '0.0.0-fake');
+    expect(AppSessionCredentials.decode(await secrets.read(active.sessionKey)), isNotNull);
+  });
+
+  test('cancelling enrolment confirmation sends nothing and clears the secret', () async {
+    final link = server.mintEnrolmentLink();
+    await flow().offerEnrolmentLink(link);
+    expect(state().step, SignInStep.enrolConfirm);
+    flow().cancelEnrolment();
+    expect(state().step, SignInStep.address);
+    expect(state().pendingEnrolment, isNull);
+    expect(server.requests, isEmpty);
+    expect(keys.keyIds, isEmpty);
+  });
+
+  test('setup file import redeems cleanly and expired or reused codes report enrolExpired with key cleanup', () async {
+    final link = server.mintEnrolmentLink();
+    enrolment.fileResult = '$link\n';
+    await flow().importSetupFile();
+    expect(state().step, SignInStep.enrolConfirm);
+    await flow().confirmEnrolment();
+    expect(state().step, SignInStep.done);
+
+    // Reusing the same spent link gets enrolExpired and cleans up its pending key.
+    container.invalidate(signInProvider);
+    container.listen(signInProvider, (_, _) {});
+    final keysBefore = Set<String>.from(keys.keyIds);
+    await flow().offerEnrolmentLink(link);
+    expect(state().existingEnrolAccount, 'Clara Fernhill');
+    await flow().confirmEnrolment();
+    expect(state().step, SignInStep.address);
+    expect(state().problem, SignInProblem.enrolExpired);
+    expect(state().pendingEnrolment, isNull);
+    expect(keys.keyIds, keysBefore, reason: 'failed enrolment cleans up its unused install key');
+
+    // Expired link also reports enrolExpired.
+    final expired = server.mintEnrolmentLink(expired: true);
+    await flow().offerEnrolmentLink(expired);
+    await flow().confirmEnrolment();
+    expect(state().problem, SignInProblem.enrolExpired);
+  });
+
+  test('camera permission denial and unavailable camera report plain problems without crashing', () async {
+    enrolment.qrError = EnrolmentPlatformFailure.cameraDenied;
+    await flow().scanQrCode();
+    expect(state().problem, SignInProblem.cameraDenied);
+    expect(server.requests, isEmpty);
+
+    enrolment.qrError = EnrolmentPlatformFailure.cameraUnavailable;
+    await flow().scanQrCode();
+    expect(state().problem, SignInProblem.cameraUnavailable);
   });
 }

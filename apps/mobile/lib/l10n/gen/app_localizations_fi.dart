@@ -1950,7 +1950,49 @@ class AppLocalizationsFi extends AppLocalizations {
   String get signInCodeTitle => 'Anna koodi';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Tili: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Varmista ennen jatkamista, että luotat tähän puhelinjärjestelmään. Puhelin kirjautuu tilille, joka loi koodin.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Salli kameran käyttö puhelimen asetuksissa skannataksesi QR-koodin, tai tuo asetustiedosto sen sijaan.';
+
+  @override
+  String get signInEnrolCameraUnavailable => 'Tässä laitteessa ei ole kameraa. Tuo asetustiedosto sen sijaan.';
+
+  @override
+  String get signInEnrolConfirm => 'Kirjaudu tähän puhelinjärjestelmään';
+
+  @override
+  String get signInEnrolExpired =>
+      'Tämä käyttöönottokoodi on vanhentunut tai jo käytetty. Luo uusi verkkokonsolissa ja yritä uudelleen.';
+
+  @override
+  String get signInEnrolInvalid => 'Käyttöönottokoodi tai tiedosto ei kelpaa.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Tässä puhelimessa on jo tili $account tässä puhelinjärjestelmässä. Jatkaminen korvaa sen kirjautumisen.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Puhelinjärjestelmä: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Vahvista käyttöönotto';
+
+  @override
   String get signInErrorUnknown => 'Jokin meni pieleen. Yritä uudelleen.';
+
+  @override
+  String get signInImportFile => 'Tuo asetustiedosto';
 
   @override
   String get signInMustEnrol =>
@@ -1985,6 +2027,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Tämä puhelinjärjestelmä ei vielä voi kirjata sovellusta sisään palvelun $name kautta. Kirjaudu salasanallasi tai kysy ylläpitäjältäsi.';
   }
+
+  @override
+  String get signInScanQr => 'Skannaa QR-koodi';
 
   @override
   String signInServer(String host, String version) {

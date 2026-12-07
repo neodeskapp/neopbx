@@ -1929,7 +1929,46 @@ class AppLocalizationsKo extends AppLocalizations {
   String get signInCodeTitle => '코드 입력';
 
   @override
+  String signInEnrolAccount(String account) {
+    return '계정: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote => '계속하기 전에 이 전화 시스템을 신뢰할 수 있는지 확인하세요. 코드를 만든 계정으로 이 휴대폰에 로그인합니다.';
+
+  @override
+  String get signInEnrolCameraDenied => 'QR 코드를 스캔하려면 휴대폰 설정에서 카메라 접근을 허용하거나 대신 설정 파일을 가져오세요.';
+
+  @override
+  String get signInEnrolCameraUnavailable => '이 기기에서는 카메라를 사용할 수 없습니다. 대신 설정 파일을 가져오세요.';
+
+  @override
+  String get signInEnrolConfirm => '이 전화 시스템에 로그인';
+
+  @override
+  String get signInEnrolExpired => '이 설정 코드는 만료되었거나 이미 사용되었습니다. 웹 콘솔에서 새 코드를 만든 뒤 다시 시도하세요.';
+
+  @override
+  String get signInEnrolInvalid => '해당 설정 코드 또는 파일이 올바르지 않습니다.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return '이 휴대폰에는 이미 이 전화 시스템의 $account 계정이 있습니다. 계속하면 해당 로그인을 대체합니다.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return '전화 시스템: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => '설정 확인';
+
+  @override
   String get signInErrorUnknown => '문제가 발생했습니다. 다시 시도하세요.';
+
+  @override
+  String get signInImportFile => '설정 파일 가져오기';
 
   @override
   String get signInMustEnrol => '전화 시스템이 먼저 2단계 인증을 요구합니다. 웹 콘솔에서 설정한 뒤 여기서 로그인하세요.';
@@ -1963,6 +2002,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return '이 전화 시스템은 아직 $name을(를) 통해 앱에 로그인할 수 없습니다. 비밀번호로 로그인하거나 관리자에게 문의하세요.';
   }
+
+  @override
+  String get signInScanQr => 'QR 코드 스캔';
 
   @override
   String signInServer(String host, String version) {

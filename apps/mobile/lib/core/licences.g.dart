@@ -106,6 +106,8 @@ const appThirdPartyNotices = <ThirdPartyNotice>[
   ThirdPartyNotice(name: 'collection, characters, meta, path, path_provider, plugin_platform_interface, platform, async, vector_math, web, win32, ffi, jni, objective_c, xdg_directories and the other parts of the packages above', licence: 'BSD-3-Clause', detail: 'Parts of the packages above'),
   ThirdPartyNotice(name: 'androidx.browser:browser 1.9.0', licence: 'Apache-2.0', detail: 'Android Auth Tab and Custom Tabs for identity provider sign-in'),
   ThirdPartyNotice(name: 'androidx.credentials:credentials, androidx.credentials:credentials-play-services-auth 1.5.0', licence: 'Apache-2.0', detail: 'Android Credential Manager for passkey sign-in'),
+  ThirdPartyNotice(name: 'androidx.camera:camera-core, camera-camera2, camera-lifecycle, camera-view 1.4.2', licence: 'Apache-2.0', detail: 'Android camera preview and analysis for QR code setup scanning'),
+  ThirdPartyNotice(name: 'com.google.zxing:core 3.5.3', licence: 'Apache-2.0', detail: 'Android QR code decoding for one-time phone setup'),
   ThirdPartyNotice(name: 'Funnel Display (variable)', licence: 'SIL Open Font License 1.1', detail: '`apps/mobile/assets/fonts/FunnelDisplay.ttf`, notice `OFL-FunnelDisplay.txt`; from neodeskapp/branding'),
   ThirdPartyNotice(name: 'IBM Plex Sans Regular, Medium and SemiBold', licence: 'SIL Open Font License 1.1', detail: '`apps/mobile/assets/fonts/IBMPlexSans-*.ttf`, notice `OFL-IBMPlexSans.txt`; from IBM/plex'),
   ThirdPartyNotice(name: 'Material icons', licence: 'Apache-2.0', detail: 'The icon font of the Flutter SDK'),

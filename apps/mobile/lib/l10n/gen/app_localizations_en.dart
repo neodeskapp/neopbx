@@ -1945,7 +1945,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInCodeTitle => 'Enter the code';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Account: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Make sure you trust this phone system before continuing. It will sign this phone into the account that created the code.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Allow camera access in your phone settings to scan a QR code, or import a setup file instead.';
+
+  @override
+  String get signInEnrolCameraUnavailable => 'No camera is available on this device. Import a setup file instead.';
+
+  @override
+  String get signInEnrolConfirm => 'Sign in to this phone system';
+
+  @override
+  String get signInEnrolExpired =>
+      'This setup code has expired or was already used. Make a new one in the web console and try again.';
+
+  @override
+  String get signInEnrolInvalid => 'That setup code or file is not valid.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'This phone already has $account on this phone system. Continuing replaces that sign-in.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Phone system: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Confirm setup';
+
+  @override
   String get signInErrorUnknown => 'Something went wrong. Try again.';
+
+  @override
+  String get signInImportFile => 'Import setup file';
 
   @override
   String get signInMustEnrol =>
@@ -1980,6 +2022,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'This phone system cannot sign the app in through $name yet. Sign in with your password, or ask your administrator.';
   }
+
+  @override
+  String get signInScanQr => 'Scan QR code';
 
   @override
   String signInServer(String host, String version) {

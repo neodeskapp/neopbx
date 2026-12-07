@@ -1939,7 +1939,48 @@ class AppLocalizationsTh extends AppLocalizations {
   String get signInCodeTitle => 'ป้อนรหัส';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'บัญชี: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'ตรวจสอบให้แน่ใจว่าคุณเชื่อถือระบบโทรศัพท์นี้ก่อนดำเนินการต่อ โทรศัพท์นี้จะเข้าสู่ระบบด้วยบัญชีที่สร้างโค้ดนี้';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'อนุญาตการเข้าถึงกล้องในการตั้งค่าโทรศัพท์เพื่อสแกนคิวอาร์โค้ด หรือนำเข้าไฟล์ตั้งค่าแทน';
+
+  @override
+  String get signInEnrolCameraUnavailable => 'ไม่มีกล้องบนอุปกรณ์นี้ นำเข้าไฟล์ตั้งค่าแทน';
+
+  @override
+  String get signInEnrolConfirm => 'เข้าสู่ระบบโทรศัพท์นี้';
+
+  @override
+  String get signInEnrolExpired => 'โค้ดตั้งค่านี้หมดอายุหรือถูกใช้งานไปแล้ว สร้างใหม่ในเว็บคอนโซลแล้วลองอีกครั้ง';
+
+  @override
+  String get signInEnrolInvalid => 'โค้ดหรือไฟล์ตั้งค่านั้นไม่ถูกต้อง';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'โทรศัพท์นี้มีบัญชี $account บนระบบโทรศัพท์นี้อยู่แล้ว การดำเนินการต่อจะแทนที่การเข้าสู่ระบบนั้น';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'ระบบโทรศัพท์: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'ยืนยันการตั้งค่า';
+
+  @override
   String get signInErrorUnknown => 'เกิดข้อผิดพลาด ลองอีกครั้ง';
+
+  @override
+  String get signInImportFile => 'นำเข้าไฟล์ตั้งค่า';
 
   @override
   String get signInMustEnrol => 'ระบบโทรศัพท์ของคุณต้องการปัจจัยที่สองก่อน ตั้งค่าในเว็บคอนโซลแล้วเข้าสู่ระบบที่นี่';
@@ -1973,6 +2014,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'ระบบโทรศัพท์นี้ยังให้แอปเข้าสู่ระบบผ่าน $name ไม่ได้ เข้าสู่ระบบด้วยรหัสผ่าน หรือสอบถามผู้ดูแลระบบ';
   }
+
+  @override
+  String get signInScanQr => 'สแกนคิวอาร์โค้ด';
 
   @override
   String signInServer(String host, String version) {

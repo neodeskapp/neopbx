@@ -69,6 +69,14 @@ class _PasskeyCeremony {
   final String challenge;
 }
 
+class _EnrolmentGrant {
+  _EnrolmentGrant({required this.account, required this.expiresAt, this.name = ''});
+
+  final FakeAccount account;
+  final DateTime expiresAt;
+  final String name;
+}
+
 class _FakeAppSession {
   _FakeAppSession({
     required this.id,
@@ -204,6 +212,7 @@ class FakeNeoPbx {
   final _providerTickets = <String, _ProviderFlow>{};
   final _providerCodes = <String, _ProviderFlow>{};
   final _passkeyCeremonies = <String, _PasskeyCeremony>{};
+  final _enrolments = <String, _EnrolmentGrant>{};
   final _appCodes = <String, String>{};
   final _sockets = <WebSocket>[];
   final _cases = <String, Map<String, Object?>>{};
@@ -248,6 +257,31 @@ class FakeNeoPbx {
 
   /// Active app session IDs for tests to inspect.
   List<String> get activeAppSessionIds => _appSessions.keys.toList();
+
+  /// Mints a one-time `neopbx://enrol#...` setup link for [account] (default
+  /// owner) valid for [lifetime] (or already expired when [expired] is true).
+  String mintEnrolmentLink({
+    FakeAccount? account,
+    Duration lifetime = const Duration(minutes: 5),
+    bool expired = false,
+    String? accountParam,
+    String name = '',
+  }) {
+    final secret = _token(24);
+    final now = _clock().toUtc();
+    _enrolments[secret] = _EnrolmentGrant(
+      account: account ?? accounts.first,
+      expiresAt: expired ? now.subtract(const Duration(seconds: 1)) : now.add(lifetime),
+      name: name,
+    );
+    final parts = [
+      'v=1',
+      'server=${Uri.encodeQueryComponent(address.origin)}',
+      'secret=${Uri.encodeQueryComponent(secret)}',
+      if (accountParam != null && accountParam.isNotEmpty) 'account=${Uri.encodeQueryComponent(accountParam)}',
+    ];
+    return 'neopbx://enrol#${parts.join('&')}';
+  }
 
   String _token([int bytes = 32]) =>
       List<int>.generate(bytes, (_) => _random.nextInt(256)).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
@@ -660,6 +694,36 @@ class FakeNeoPbx {
           return _fail(r, 401, 'invalid_credentials', 'The passkey was not accepted.');
         }
         final created = _createAppSession(accounts.first, thumbprint, install.$1, install.$2);
+        return _send(r, 200, {'success': true, 'data': created.toPairJson()});
+      case ('POST', '/api/me/app-enrolments'):
+        final body = await _jsonBody(r);
+        if (who == null) return _fail(r, 401, 'unauthorized', 'Sign in first.');
+        final name = body is Map<String, Object?> && body['name'] is String ? (body['name']! as String).trim() : '';
+        final expiresAt = _clock().toUtc().add(const Duration(minutes: 5));
+        final link = mintEnrolmentLink(account: who, name: name);
+        return _send(r, 201, {
+          'success': true,
+          'data': {'link': link, 'expires_at': expiresAt.toIso8601String()},
+        });
+      case ('POST', '/api/app/sign-in/enrolment'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        final thumbprint = _verifyPublicProof(r);
+        if (thumbprint == null) return;
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final install = _parseInstall(body['install']);
+        if (install == null) return _fail(r, 400, 'app_install_invalid', 'Invalid install.');
+        final secret = body['secret'];
+        final grant = secret is String ? _enrolments.remove(secret) : null;
+        if (grant == null || !_clock().toUtc().isBefore(grant.expiresAt)) {
+          return _fail(r, 401, 'invalid_credentials', 'The setup link is invalid or has expired.');
+        }
+        final created = _createAppSession(
+          grant.account,
+          thumbprint,
+          grant.name.isNotEmpty ? grant.name : install.$1,
+          install.$2,
+        );
         return _send(r, 200, {'success': true, 'data': created.toPairJson()});
       case ('POST', '/api/app/refresh'):
         final body = await _jsonBody(r);

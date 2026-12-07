@@ -1953,7 +1953,50 @@ class AppLocalizationsRo extends AppLocalizations {
   String get signInCodeTitle => 'Introdu codul';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Cont: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Asigură-te că ai încredere în această centrală înainte de a continua. Telefonul se va conecta la contul care a creat codul.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Permite accesul la cameră în setările telefonului pentru a scana un cod QR sau importă un fișier de configurare.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Nu există nicio cameră disponibilă pe acest dispozitiv. Importă în schimb un fișier de configurare.';
+
+  @override
+  String get signInEnrolConfirm => 'Conectează-te la această centrală';
+
+  @override
+  String get signInEnrolExpired =>
+      'Acest cod de configurare a expirat sau a fost deja folosit. Creează unul nou în consola web și încearcă din nou.';
+
+  @override
+  String get signInEnrolInvalid => 'Acel cod sau fișier de configurare nu este valid.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Acest telefon are deja contul $account pe această centrală. Continuarea înlocuiește acea conectare.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Centrală: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Confirmă configurarea';
+
+  @override
   String get signInErrorUnknown => 'Ceva nu a mers. Încearcă din nou.';
+
+  @override
+  String get signInImportFile => 'Importă fișierul de configurare';
 
   @override
   String get signInMustEnrol =>
@@ -1988,6 +2031,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Această centrală nu poate încă conecta aplicația prin $name. Conectează-te cu parola sau întreabă administratorul.';
   }
+
+  @override
+  String get signInScanQr => 'Scanează codul QR';
 
   @override
   String signInServer(String host, String version) {

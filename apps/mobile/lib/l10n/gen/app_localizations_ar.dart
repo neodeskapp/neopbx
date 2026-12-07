@@ -1941,7 +1941,49 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInCodeTitle => 'أدخل الرمز';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'الحساب: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'تأكّد من أنك تثق بنظام الهاتف هذا قبل المتابعة. سيُسجّل دخول هذا الهاتف إلى الحساب الذي أنشأ الرمز.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'اسمح بالوصول إلى الكاميرا في إعدادات الهاتف لمسح رمز QR، أو استورد ملف إعداد بدلًا من ذلك.';
+
+  @override
+  String get signInEnrolCameraUnavailable => 'لا تتوفر كاميرا على هذا الجهاز. استورد ملف إعداد بدلًا من ذلك.';
+
+  @override
+  String get signInEnrolConfirm => 'تسجيل الدخول إلى نظام الهاتف هذا';
+
+  @override
+  String get signInEnrolExpired =>
+      'انتهت صلاحية رمز الإعداد هذا أو استُخدم مسبقًا. أنشئ رمزًا جديدًا في وحدة التحكم على الويب وحاول مجددًا.';
+
+  @override
+  String get signInEnrolInvalid => 'رمز الإعداد أو الملف هذا غير صالح.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'يحتوي هذا الهاتف بالفعل على $account في نظام الهاتف هذا. المتابعة تستبدل تسجيل الدخول هذا.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'نظام الهاتف: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'تأكيد الإعداد';
+
+  @override
   String get signInErrorUnknown => 'حدث خطأ ما. حاول مرة أخرى.';
+
+  @override
+  String get signInImportFile => 'استيراد ملف الإعداد';
 
   @override
   String get signInMustEnrol =>
@@ -1976,6 +2018,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'لا يستطيع نظام الهاتف هذا بعد تسجيل دخول التطبيق عبر $name. سجّل الدخول بكلمة المرور أو اسأل مسؤولك.';
   }
+
+  @override
+  String get signInScanQr => 'مسح رمز QR';
 
   @override
   String signInServer(String host, String version) {

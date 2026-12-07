@@ -1951,7 +1951,50 @@ class AppLocalizationsPl extends AppLocalizations {
   String get signInCodeTitle => 'Wpisz kod';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Konto: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Zanim przejdziesz dalej, upewnij się, że ufasz tej centrali. Telefon zostanie zalogowany na konto, które utworzyło kod.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Zezwól na dostęp do aparatu w ustawieniach telefonu, aby zeskanować kod QR, lub zaimportuj plik konfiguracji.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Na tym urządzeniu nie ma dostępnego aparatu. Zamiast tego zaimportuj plik konfiguracji.';
+
+  @override
+  String get signInEnrolConfirm => 'Zaloguj się do tej centrali';
+
+  @override
+  String get signInEnrolExpired =>
+      'Ten kod konfiguracji wygasł lub został już użyty. Utwórz nowy w konsoli internetowej i spróbuj ponownie.';
+
+  @override
+  String get signInEnrolInvalid => 'Ten kod lub plik konfiguracji jest nieprawidłowy.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Ten telefon ma już konto $account w tej centrali. Kontynuacja zastąpi to logowanie.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Centrala: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Potwierdź konfigurację';
+
+  @override
   String get signInErrorUnknown => 'Coś poszło nie tak. Spróbuj ponownie.';
+
+  @override
+  String get signInImportFile => 'Importuj plik konfiguracji';
 
   @override
   String get signInMustEnrol =>
@@ -1986,6 +2029,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Ta centrala nie może jeszcze zalogować aplikacji przez $name. Zaloguj się hasłem albo zapytaj administratora.';
   }
+
+  @override
+  String get signInScanQr => 'Zeskanuj kod QR';
 
   @override
   String signInServer(String host, String version) {

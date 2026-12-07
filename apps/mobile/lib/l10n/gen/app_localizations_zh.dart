@@ -1929,7 +1929,46 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInCodeTitle => '输入验证码';
 
   @override
+  String signInEnrolAccount(String account) {
+    return '账号：$account';
+  }
+
+  @override
+  String get signInEnrolAccountNote => '继续前请确认你信任此电话系统。此手机将登录到创建该代码的账号。';
+
+  @override
+  String get signInEnrolCameraDenied => '请在手机设置中允许访问相机以扫描二维码，或改用导入设置文件。';
+
+  @override
+  String get signInEnrolCameraUnavailable => '此设备没有可用相机。请改用导入设置文件。';
+
+  @override
+  String get signInEnrolConfirm => '登录到此电话系统';
+
+  @override
+  String get signInEnrolExpired => '此设置代码已过期或已使用。请在网页控制台中重新生成后再试。';
+
+  @override
+  String get signInEnrolInvalid => '该设置代码或文件无效。';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return '此手机上已有此电话系统的 $account。继续将替换该登录。';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return '电话系统：$host';
+  }
+
+  @override
+  String get signInEnrolTitle => '确认设置';
+
+  @override
   String get signInErrorUnknown => '出了点问题。请重试。';
+
+  @override
+  String get signInImportFile => '导入设置文件';
 
   @override
   String get signInMustEnrol => '你的电话系统要求先设置第二因素。请在网页控制台中设置，然后在这里登录。';
@@ -1963,6 +2002,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return '此电话系统暂时无法通过 $name 让应用登录。请使用密码登录，或询问你的管理员。';
   }
+
+  @override
+  String get signInScanQr => '扫描二维码';
 
   @override
   String signInServer(String host, String version) {
@@ -4527,7 +4569,46 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get signInCodeTitle => '輸入驗證碼';
 
   @override
+  String signInEnrolAccount(String account) {
+    return '帳號：$account';
+  }
+
+  @override
+  String get signInEnrolAccountNote => '繼續前請確認你信任這個電話系統。這支手機會登入建立該代碼的帳號。';
+
+  @override
+  String get signInEnrolCameraDenied => '請在手機設定中允許相機權限以掃描 QR 碼，或改為匯入設定檔。';
+
+  @override
+  String get signInEnrolCameraUnavailable => '這個裝置沒有可用的相機。請改為匯入設定檔。';
+
+  @override
+  String get signInEnrolConfirm => '登入這個電話系統';
+
+  @override
+  String get signInEnrolExpired => '這個設定代碼已過期或已使用。請在網頁主控台重新建立後再試一次。';
+
+  @override
+  String get signInEnrolInvalid => '該設定代碼或檔案無效。';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return '這支手機上已有這個電話系統的 $account。繼續會取代該登入。';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return '電話系統：$host';
+  }
+
+  @override
+  String get signInEnrolTitle => '確認設定';
+
+  @override
   String get signInErrorUnknown => '發生錯誤。請再試一次。';
+
+  @override
+  String get signInImportFile => '匯入設定檔';
 
   @override
   String get signInMustEnrol => '你的電話系統要求先設定第二因素。請在網頁主控台設定，然後在這裡登入。';
@@ -4561,6 +4642,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String signInProviderUnsupported(String name) {
     return '這個電話系統目前無法透過 $name 讓 App 登入。請用密碼登入，或詢問你的管理員。';
   }
+
+  @override
+  String get signInScanQr => '掃描 QR 碼';
 
   @override
   String signInServer(String host, String version) {

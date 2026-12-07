@@ -13,8 +13,10 @@ import '../../core/api/generated/neopbx_api.g.dart';
 import '../../core/api/server_address.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/phone_systems/phone_system.dart';
+import '../../core/platform/enrolment_platform.dart';
 import '../../core/platform/install_key.dart';
 import '../../core/platform/passkey_sign_in.dart';
+import 'enrolment_uri.dart';
 import 'provider_sign_in.dart';
 
 /// Return URL schemes this app handles for browser-based identity provider
@@ -41,6 +43,10 @@ enum SignInStep {
 
   /// The code of the authenticator app or a recovery code.
   secondFactor,
+
+  /// Confirming the server (and account, when present) from a QR code, deep
+  /// link, or `.enrolment` file before sending anything over the network.
+  enrolConfirm,
 
   /// Signed in; the screen leaves.
   done,
@@ -70,6 +76,10 @@ enum SignInProblem {
   passkeyFailed,
   providerUnsupported,
   providerFailed,
+  enrolInvalid,
+  enrolExpired,
+  cameraDenied,
+  cameraUnavailable,
   unknown,
 }
 
@@ -100,6 +110,8 @@ class SignInState {
     this.problemProvider = '',
     this.username = '',
     this.signedOutReason = AppSignOutReason.none,
+    this.pendingEnrolment,
+    this.existingEnrolAccount = '',
   });
 
   final SignInStep step;
@@ -131,6 +143,12 @@ class SignInState {
   /// Why a resumed phone system was signed out, when applicable.
   final AppSignOutReason signedOutReason;
 
+  /// Parsed one-time setup link awaiting confirmation before any network call.
+  final EnrolmentLink? pendingEnrolment;
+
+  /// Existing account label on this phone for [pendingEnrolment]'s server, if any.
+  final String existingEnrolAccount;
+
   /// Whether discovery offered at least one sign-in method this app can use.
   bool get hasAnyMethod => passwordEnabled || passkeyEnabled || providers.isNotEmpty;
 
@@ -151,6 +169,9 @@ class SignInState {
     String? problemProvider,
     String? username,
     AppSignOutReason? signedOutReason,
+    EnrolmentLink? pendingEnrolment,
+    bool clearPendingEnrolment = false,
+    String? existingEnrolAccount,
   }) => SignInState(
     step: step ?? this.step,
     address: address ?? this.address,
@@ -167,6 +188,8 @@ class SignInState {
     problemProvider: clearProblem ? '' : (problemProvider ?? this.problemProvider),
     username: username ?? this.username,
     signedOutReason: signedOutReason ?? this.signedOutReason,
+    pendingEnrolment: clearPendingEnrolment ? null : (pendingEnrolment ?? this.pendingEnrolment),
+    existingEnrolAccount: clearPendingEnrolment ? '' : (existingEnrolAccount ?? this.existingEnrolAccount),
   );
 }
 
@@ -540,6 +563,174 @@ class SignInFlow extends Notifier<SignInState> {
     }
   }
 
+  /// Scans a QR code (requesting camera permission only on first use) and
+  /// opens the confirmation step without sending any network request yet.
+  Future<void> scanQrCode() async {
+    state = state.copyWith(busy: true, clearProblem: true);
+    try {
+      final raw = await ref.read(enrolmentPlatformProvider).scanQrCode();
+      if (!ref.mounted) return;
+      if (raw == null || raw.trim().isEmpty) {
+        state = state.copyWith(busy: false);
+        return;
+      }
+      await offerEnrolmentLink(raw);
+    } on EnrolmentPlatformException catch (e) {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        busy: false,
+        problem: switch (e.failure) {
+          EnrolmentPlatformFailure.cameraDenied => SignInProblem.cameraDenied,
+          EnrolmentPlatformFailure.cameraUnavailable => SignInProblem.cameraUnavailable,
+          EnrolmentPlatformFailure.fileReadFailed => SignInProblem.enrolInvalid,
+        },
+      );
+    } on Object {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.enrolInvalid);
+    }
+  }
+
+  /// Picks a `.enrolment` setup file and opens the confirmation step without
+  /// sending any network request yet.
+  Future<void> importSetupFile() async {
+    state = state.copyWith(busy: true, clearProblem: true);
+    try {
+      final content = await ref.read(enrolmentPlatformProvider).pickSetupFile();
+      if (!ref.mounted) return;
+      if (content == null || content.trim().isEmpty) {
+        state = state.copyWith(busy: false);
+        return;
+      }
+      await offerEnrolmentFile(content);
+    } on EnrolmentPlatformException {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.enrolInvalid);
+    } on Object {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.enrolInvalid);
+    }
+  }
+
+  /// Validates a `neopbx://enrol#...` URI locally and shows the confirmation
+  /// step before any network call or install key creation.
+  Future<void> offerEnrolmentLink(String raw) async {
+    final allowHttp = ref.read(appConfigProvider).allowPlainHttp;
+    final (link, problem) = parseEnrolmentUri(raw, allowPlainHttp: allowHttp);
+    await _presentParsedEnrolment(link, problem);
+  }
+
+  /// Validates a `.enrolment` setup file locally and shows the confirmation
+  /// step before any network call or install key creation.
+  Future<void> offerEnrolmentFile(String content) async {
+    final allowHttp = ref.read(appConfigProvider).allowPlainHttp;
+    final (link, problem) = parseEnrolmentFile(content, allowPlainHttp: allowHttp);
+    await _presentParsedEnrolment(link, problem);
+  }
+
+  Future<void> _presentParsedEnrolment(EnrolmentLink? link, EnrolmentParseProblem? problem) async {
+    if (link == null) {
+      state = state.copyWith(
+        step: SignInStep.address,
+        busy: false,
+        clearPendingEnrolment: true,
+        problem: switch (problem) {
+          EnrolmentParseProblem.plainHttp => SignInProblem.plainHttp,
+          EnrolmentParseProblem.unsupportedVersion => SignInProblem.appTooOld,
+          EnrolmentParseProblem.invalidFormat || null => SignInProblem.enrolInvalid,
+        },
+      );
+      return;
+    }
+    String existingAccount = '';
+    try {
+      final systems = await ref.read(phoneSystemsProvider.future);
+      final same = systems.byAddress(link.server);
+      if (same != null) {
+        existingAccount = same.displayName.isNotEmpty ? same.displayName : same.username;
+      }
+    } on Object {
+      // Ignore lookup failures before confirmation.
+    }
+    if (!ref.mounted) return;
+    _closeConnection();
+    await _discardPendingKey();
+    if (!ref.mounted) return;
+    state = state.copyWith(
+      step: SignInStep.enrolConfirm,
+      address: link.server,
+      pendingEnrolment: link,
+      existingEnrolAccount: existingAccount,
+      busy: false,
+      clearProblem: true,
+    );
+  }
+
+  /// Cancels an unconfirmed enrolment and discards the secret from memory.
+  void cancelEnrolment() {
+    _closeConnection();
+    unawaited(_discardPendingKey());
+    state = const SignInState();
+  }
+
+  /// Redeems the confirmed one-time enrolment code via
+  /// `POST /api/app/sign-in/enrolment`.
+  Future<void> confirmEnrolment() async {
+    final enrol = state.pendingEnrolment;
+    if (enrol == null) return;
+    state = state.copyWith(busy: true, clearProblem: true, address: enrol.server);
+    _closeConnection();
+    final connection = _factory.connectPublic(address: enrol.server);
+    _publicConnection = connection;
+    try {
+      final (_, install) = await _ensureSigningReady(connection);
+      final pair = await connection.api.redeemAppEnrolment(
+        body: RedeemAppEnrolmentBody(secret: enrol.secret, install: install),
+      );
+      if (!ref.mounted) return;
+      state = state.copyWith(clearPendingEnrolment: true);
+      await _finish(pair, username: enrol.account ?? '');
+    } on ApiException catch (e) {
+      if (!ref.mounted) return;
+      if (e.status == 404 || e.status == 405 || e.status == 501) {
+        final isOldNeoPbx = await _isOldNeoPbxServer(connection);
+        _closeConnection();
+        await _discardPendingKey();
+        if (!ref.mounted) return;
+        state = state.copyWith(
+          step: SignInStep.address,
+          busy: false,
+          clearPendingEnrolment: true,
+          problem: isOldNeoPbx ? SignInProblem.serverTooOld : SignInProblem.notNeoPbx,
+        );
+        return;
+      }
+      _closeConnection();
+      await _discardPendingKey();
+      if (!ref.mounted) return;
+      if (e.status == 401 && (e.code == 'invalid_credentials' || e.code == 'token_invalid')) {
+        state = state.copyWith(
+          step: SignInStep.address,
+          busy: false,
+          clearPendingEnrolment: true,
+          problem: SignInProblem.enrolExpired,
+        );
+        return;
+      }
+      state = _failed(e).copyWith(step: SignInStep.address, clearPendingEnrolment: true);
+    } on Object {
+      _closeConnection();
+      await _discardPendingKey();
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        step: SignInStep.address,
+        busy: false,
+        clearPendingEnrolment: true,
+        problem: SignInProblem.unknown,
+      );
+    }
+  }
+
   /// Learns the server's name, the person's name and extension using the new
   /// DPoP app session, and stores the phone system and token pair.
   Future<void> _finish(AppTokenPair pair, {required String username}) async {
@@ -563,6 +754,7 @@ class SignInFlow extends Notifier<SignInState> {
     var displayName = '';
     var user = username;
     var extension = '';
+    var version = state.version;
     try {
       try {
         final boot = await temp.api.getBootstrap();
@@ -571,6 +763,13 @@ class SignInFlow extends Notifier<SignInState> {
         user = boot.user.username;
       } on Object {
         // The name stays the host; the switcher shows it.
+      }
+      if (version.isEmpty) {
+        try {
+          version = (await temp.api.getHealth()).version;
+        } on Object {
+          // Version stays empty when offline.
+        }
       }
       try {
         extension = (await temp.api.getWebCallerProfile()).extension?.number ?? '';
@@ -588,7 +787,7 @@ class SignInFlow extends Notifier<SignInState> {
             id: id,
             address: address,
             name: name,
-            version: state.version,
+            version: version,
             username: user,
             displayName: displayName,
             extension: extension,

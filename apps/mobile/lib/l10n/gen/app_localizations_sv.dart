@@ -1950,7 +1950,50 @@ class AppLocalizationsSv extends AppLocalizations {
   String get signInCodeTitle => 'Ange koden';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Konto: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Se till att du litar på det här telefonsystemet innan du fortsätter. Telefonen loggas in på kontot som skapade koden.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Tillåt kameraåtkomst i telefonens inställningar för att skanna en QR-kod, eller importera en inställningsfil i stället.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Ingen kamera finns tillgänglig på den här enheten. Importera en inställningsfil i stället.';
+
+  @override
+  String get signInEnrolConfirm => 'Logga in på det här telefonsystemet';
+
+  @override
+  String get signInEnrolExpired =>
+      'Den här inställningskoden har gått ut eller redan använts. Skapa en ny i webbkonsolen och försök igen.';
+
+  @override
+  String get signInEnrolInvalid => 'Den koden eller inställningsfilen är inte giltig.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Den här telefonen har redan $account på det här telefonsystemet. Om du fortsätter ersätts den inloggningen.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Telefonsystem: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Bekräfta inställning';
+
+  @override
   String get signInErrorUnknown => 'Något gick fel. Försök igen.';
+
+  @override
+  String get signInImportFile => 'Importera inställningsfil';
 
   @override
   String get signInMustEnrol =>
@@ -1985,6 +2028,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Det här telefonsystemet kan ännu inte logga in appen via $name. Logga in med ditt lösenord eller fråga din administratör.';
   }
+
+  @override
+  String get signInScanQr => 'Skanna QR-kod';
 
   @override
   String signInServer(String host, String version) {

@@ -1947,7 +1947,50 @@ class AppLocalizationsHi extends AppLocalizations {
   String get signInCodeTitle => 'कोड डालें';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'खाता: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'आगे बढ़ने से पहले पक्का करें कि आप इस फ़ोन सिस्टम पर भरोसा करते हैं. यह फ़ोन उस खाते में साइन इन होगा जिसने कोड बनाया था.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'QR कोड स्कैन करने के लिए फ़ोन की सेटिंग्स में कैमरा अनुमति दें, या इसके बजाय सेटअप फ़ाइल इम्पोर्ट करें.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'इस डिवाइस पर कोई कैमरा उपलब्ध नहीं है. इसके बजाय सेटअप फ़ाइल इम्पोर्ट करें.';
+
+  @override
+  String get signInEnrolConfirm => 'इस फ़ोन सिस्टम में साइन इन करें';
+
+  @override
+  String get signInEnrolExpired =>
+      'यह सेटअप कोड समाप्त हो गया है या पहले ही उपयोग हो चुका है. वेब कंसोल में नया कोड बनाएँ और फिर कोशिश करें.';
+
+  @override
+  String get signInEnrolInvalid => 'वह सेटअप कोड या फ़ाइल मान्य नहीं है.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'इस फ़ोन पर इस फ़ोन सिस्टम के लिए $account पहले से है. आगे बढ़ने पर वह साइन-इन बदल जाएगा.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'फ़ोन सिस्टम: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'सेटअप की पुष्टि करें';
+
+  @override
   String get signInErrorUnknown => 'कुछ गड़बड़ हो गई. फिर से कोशिश करें.';
+
+  @override
+  String get signInImportFile => 'सेटअप फ़ाइल इम्पोर्ट करें';
 
   @override
   String get signInMustEnrol =>
@@ -1982,6 +2025,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'यह फ़ोन सिस्टम अभी $name से ऐप में साइन इन नहीं करा सकता. अपने पासवर्ड से साइन इन करें या अपने व्यवस्थापक से पूछें.';
   }
+
+  @override
+  String get signInScanQr => 'QR कोड स्कैन करें';
 
   @override
   String signInServer(String host, String version) {

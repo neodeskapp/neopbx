@@ -1953,7 +1953,50 @@ class AppLocalizationsPt extends AppLocalizations {
   String get signInCodeTitle => 'Introduz o código';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Conta: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Certifica-te de que confias nesta central antes de continuar. Este telefone vai iniciar sessão na conta que criou o código.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Permite o acesso à câmara nas definições do telefone para ler um código QR ou importa um ficheiro de configuração.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Não há câmara disponível neste dispositivo. Importa um ficheiro de configuração.';
+
+  @override
+  String get signInEnrolConfirm => 'Iniciar sessão nesta central';
+
+  @override
+  String get signInEnrolExpired =>
+      'Este código de configuração expirou ou já foi usado. Cria um novo na consola web e tenta novamente.';
+
+  @override
+  String get signInEnrolInvalid => 'Esse código ou ficheiro de configuração não é válido.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Este telefone já tem $account nesta central. Continuar substitui esse início de sessão.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Central: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Confirmar configuração';
+
+  @override
   String get signInErrorUnknown => 'Algo correu mal. Tenta de novo.';
+
+  @override
+  String get signInImportFile => 'Importar ficheiro de configuração';
 
   @override
   String get signInMustEnrol =>
@@ -1988,6 +2031,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Esta central ainda não consegue iniciar a sessão da app através de $name. Inicia sessão com a tua palavra-passe ou fala com o teu administrador.';
   }
+
+  @override
+  String get signInScanQr => 'Ler código QR';
 
   @override
   String signInServer(String host, String version) {

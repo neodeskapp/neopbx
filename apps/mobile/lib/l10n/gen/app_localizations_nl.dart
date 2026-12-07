@@ -1952,7 +1952,50 @@ class AppLocalizationsNl extends AppLocalizations {
   String get signInCodeTitle => 'Voer de code in';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Account: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Controleer of je deze telefooncentrale vertrouwt voordat je doorgaat. Deze telefoon wordt aangemeld bij het account dat de code maakte.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Geef toegang tot de camera in de telefooninstellingen om een QR-code te scannen, of importeer een installatiebestand.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Er is geen camera beschikbaar op dit apparaat. Importeer in plaats daarvan een installatiebestand.';
+
+  @override
+  String get signInEnrolConfirm => 'Aanmelden bij deze telefooncentrale';
+
+  @override
+  String get signInEnrolExpired =>
+      'Deze instelcode is verlopen of al gebruikt. Maak een nieuwe in de webconsole en probeer het opnieuw.';
+
+  @override
+  String get signInEnrolInvalid => 'Die instelcode of dat bestand is niet geldig.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Op deze telefoon staat al $account voor deze telefooncentrale. Doorgaan vervangt die aanmelding.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Telefooncentrale: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Instellen bevestigen';
+
+  @override
   String get signInErrorUnknown => 'Er ging iets mis. Probeer het opnieuw.';
+
+  @override
+  String get signInImportFile => 'Installatiebestand importeren';
 
   @override
   String get signInMustEnrol =>
@@ -1987,6 +2030,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Deze telefooncentrale kan de app nog niet aanmelden via $name. Meld je aan met je wachtwoord of vraag het je beheerder.';
   }
+
+  @override
+  String get signInScanQr => 'QR-code scannen';
 
   @override
   String signInServer(String host, String version) {

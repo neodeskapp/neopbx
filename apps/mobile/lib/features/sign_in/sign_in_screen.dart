@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +12,8 @@ import '../shell/home_shell.dart';
 import 'sign_in_controller.dart';
 
 /// Adding a phone system and signing in to it: discovery first, then only the
-/// methods the phone system offers.
+/// methods the phone system offers, plus QR code, deep link, and setup file
+/// enrolment.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key, this.systemId});
 
@@ -30,8 +33,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   @override
   void initState() {
     super.initState();
-    final id = widget.systemId;
-    if (id != null) Future.microtask(() => ref.read(signInProvider.notifier).resume(id));
+    Future.microtask(() {
+      if (!mounted) return;
+      final pendingLink = ref.read(pendingEnrolmentLinkProvider.notifier).take();
+      if (pendingLink != null) {
+        unawaited(ref.read(signInProvider.notifier).offerEnrolmentLink(pendingLink));
+        return;
+      }
+      final id = widget.systemId;
+      if (id != null) unawaited(ref.read(signInProvider.notifier).resume(id));
+    });
   }
 
   @override
@@ -59,7 +70,19 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     SignInProblem.passkeyFailed => l10n.signInPasskeyFailed,
     SignInProblem.providerUnsupported => l10n.signInProviderUnsupported(s.problemProvider),
     SignInProblem.providerFailed => l10n.signInProviderFailed(s.problemProvider),
+    SignInProblem.enrolInvalid => l10n.signInEnrolInvalid,
+    SignInProblem.enrolExpired => l10n.signInEnrolExpired,
+    SignInProblem.cameraDenied => l10n.signInEnrolCameraDenied,
+    SignInProblem.cameraUnavailable => l10n.signInEnrolCameraUnavailable,
     SignInProblem.unknown => l10n.signInErrorUnknown,
+  };
+
+  bool _isEnrolNotice(SignInProblem? problem) => switch (problem) {
+    SignInProblem.enrolInvalid ||
+    SignInProblem.enrolExpired ||
+    SignInProblem.cameraDenied ||
+    SignInProblem.cameraUnavailable => true,
+    _ => false,
   };
 
   @override
@@ -68,6 +91,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final s = ref.watch(signInProvider);
     final flow = ref.read(signInProvider.notifier);
     final hasSystems = (ref.watch(phoneSystemsProvider).value?.systems ?? const []).isNotEmpty;
+    ref.listen(pendingEnrolmentLinkProvider, (_, next) {
+      if (next != null) {
+        final taken = ref.read(pendingEnrolmentLinkProvider.notifier).take();
+        if (taken != null) unawaited(flow.offerEnrolmentLink(taken));
+      }
+    });
     ref.listen(signInProvider.select((s) => s.step), (prev, step) {
       if (prev == SignInStep.password && step != SignInStep.password) _password.clear();
       if (prev == SignInStep.secondFactor && step != SignInStep.secondFactor) _code.clear();
@@ -85,6 +114,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final List<Widget> body;
     switch (s.step) {
       case SignInStep.address || SignInStep.done:
+        final showEnrolBox = problem != null && _isEnrolNotice(s.problem);
         body = [
           PageTitle(l10n.systemsAdd),
           const SizedBox(height: NeoSpace.s3),
@@ -101,7 +131,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             textDirection: TextDirection.ltr,
             autofillHints: const [AutofillHints.url],
             enabled: !s.busy,
-            errorText: problem,
+            errorText: showEnrolBox ? null : problem,
             onSubmitted: flow.checkAddress,
           ),
           const SizedBox(height: NeoSpace.s5),
@@ -111,6 +141,55 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             expand: true,
             height: 48,
             onPressed: s.busy ? null : () => flow.checkAddress(_address.text),
+          ),
+          if (showEnrolBox) ...[const SizedBox(height: NeoSpace.s4), NoticeBox(text: problem, icon: NeoIcons.problem)],
+          const SizedBox(height: NeoSpace.s3),
+          NeoButton(
+            label: l10n.signInScanQr,
+            icon: NeoIcons.qrCode,
+            expand: true,
+            height: 48,
+            onPressed: s.busy ? null : flow.scanQrCode,
+          ),
+          const SizedBox(height: NeoSpace.s2),
+          NeoButton(
+            label: l10n.signInImportFile,
+            expand: true,
+            height: 48,
+            onPressed: s.busy ? null : flow.importSetupFile,
+          ),
+        ];
+      case SignInStep.enrolConfirm:
+        final enrol = s.pendingEnrolment!;
+        body = [
+          PageTitle(l10n.signInEnrolTitle),
+          const SizedBox(height: NeoSpace.s4),
+          NoticeBox(text: l10n.signInEnrolServer(enrol.server.display), icon: NeoIcons.system),
+          if (enrol.account != null) ...[
+            const SizedBox(height: NeoSpace.s3),
+            NoticeBox(text: l10n.signInEnrolAccount(enrol.account!), icon: NeoIcons.person),
+          ],
+          if (s.existingEnrolAccount.isNotEmpty) ...[
+            const SizedBox(height: NeoSpace.s3),
+            NoticeBox(text: l10n.signInEnrolReplaceNote(s.existingEnrolAccount), icon: NeoIcons.about),
+          ],
+          const SizedBox(height: NeoSpace.s3),
+          Text(l10n.signInEnrolAccountNote, style: NeoText.body.copyWith(color: context.neo.ink2)),
+          if (problem != null) ...[
+            const SizedBox(height: NeoSpace.s3),
+            NoticeBox(text: problem, icon: NeoIcons.problem),
+          ],
+          const SizedBox(height: NeoSpace.s5),
+          NeoButton(
+            label: l10n.signInEnrolConfirm,
+            kind: NeoButtonKind.primary,
+            expand: true,
+            height: 48,
+            onPressed: s.busy ? null : flow.confirmEnrolment,
+          ),
+          const SizedBox(height: NeoSpace.s2),
+          Center(
+            child: NeoTextButton(label: l10n.cancel, onPressed: s.busy ? null : flow.cancelEnrolment),
           ),
         ];
       case SignInStep.password:

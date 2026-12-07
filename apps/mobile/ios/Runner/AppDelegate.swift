@@ -57,6 +57,9 @@ final class AppSecurityState {
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PasskeySignIn") {
       PasskeySignInPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "Enrolment") {
+      EnrolmentPlugin.register(with: registrar)
+    }
   }
 }
 
@@ -1312,5 +1315,260 @@ class PasskeySignInPlugin: NSObject, FlutterPlugin, ASAuthorizationControllerDel
       return nil
     }
     return Data(base64Encoded: base64)
+  }
+}
+
+/// The channel org.neopbx.app/enrolment: QR code scanning via AVFoundation
+/// (asking camera permission only on first use), `.enrolment` file picking,
+/// and incoming `neopbx://enrol#...` deep links.
+class EnrolmentPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate {
+  private static var sharedChannel: FlutterMethodChannel?
+  private static var pendingInitialLink: String?
+  private static let maxSetupFileBytes = 8192
+
+  private var pendingFileResult: FlutterResult?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "org.neopbx.app/enrolment", binaryMessenger: registrar.messenger())
+    sharedChannel = channel
+    registrar.addMethodCallDelegate(EnrolmentPlugin(), channel: channel)
+  }
+
+  @discardableResult
+  static func deliver(url: URL) -> Bool {
+    guard url.scheme?.lowercased() == "neopbx", url.host?.lowercased() == "enrol" else {
+      return false
+    }
+    let raw = url.absoluteString
+    if let channel = sharedChannel {
+      DispatchQueue.main.async {
+        channel.invokeMethod("onLink", arguments: raw)
+      }
+    } else {
+      pendingInitialLink = raw
+    }
+    return true
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "scanQrCode":
+      scanQrCode(result: result)
+    case "pickSetupFile":
+      pickSetupFile(result: result)
+    case "takeInitialLink":
+      let link = Self.pendingInitialLink
+      Self.pendingInitialLink = nil
+      result(link)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func topViewController() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    var top = scenes.flatMap { $0.windows }.first { $0.isKeyWindow }?.rootViewController
+    while let presented = top?.presentedViewController {
+      top = presented
+    }
+    return top
+  }
+
+  private func scanQrCode(result: @escaping FlutterResult) {
+    guard AVCaptureDevice.default(for: .video) != nil else {
+      result(FlutterError(code: "camera_unavailable", message: nil, details: nil))
+      return
+    }
+    switch AVCaptureDevice.authorizationStatus(for: .video) {
+    case .authorized:
+      presentScanner(result: result)
+    case .notDetermined:
+      AVCaptureDevice.requestAccess(for: .video) { granted in
+        DispatchQueue.main.async {
+          if granted {
+            self.presentScanner(result: result)
+          } else {
+            result(FlutterError(code: "camera_denied", message: nil, details: nil))
+          }
+        }
+      }
+    case .denied, .restricted:
+      result(FlutterError(code: "camera_denied", message: nil, details: nil))
+    @unknown default:
+      result(FlutterError(code: "camera_denied", message: nil, details: nil))
+    }
+  }
+
+  private func presentScanner(result: @escaping FlutterResult) {
+    guard let presenter = topViewController() else {
+      result(FlutterError(code: "camera_unavailable", message: nil, details: nil))
+      return
+    }
+    let scanner = QrScannerViewController { scanned in
+      result(scanned)
+    }
+    scanner.modalPresentationStyle = .fullScreen
+    presenter.present(scanner, animated: true)
+  }
+
+  private func pickSetupFile(result: @escaping FlutterResult) {
+    guard let presenter = topViewController() else {
+      result(FlutterError(code: "file_read_failed", message: "No presenter available.", details: nil))
+      return
+    }
+    pendingFileResult?(nil)
+    pendingFileResult = result
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.item], asCopy: true)
+    picker.delegate = self
+    picker.allowsMultipleSelection = false
+    presenter.present(picker, animated: true)
+  }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    let callback = pendingFileResult
+    pendingFileResult = nil
+    guard let url = urls.first else {
+      callback?(nil)
+      return
+    }
+    DispatchQueue.global(qos: .userInitiated).async {
+      defer { try? FileManager.default.removeItem(at: url) }
+      do {
+        let attrs = try FileManager.default.attributesOfItem(atPath: url.path)
+        if let size = attrs[.size] as? NSNumber, size.intValue > Self.maxSetupFileBytes {
+          DispatchQueue.main.async {
+            callback?(FlutterError(code: "file_too_large", message: "Setup file is too large.", details: nil))
+          }
+          return
+        }
+        let data = try Data(contentsOf: url)
+        guard data.count <= Self.maxSetupFileBytes, let text = String(data: data, encoding: .utf8) else {
+          DispatchQueue.main.async {
+            callback?(FlutterError(code: "file_read_failed", message: "Setup file is not valid UTF-8.", details: nil))
+          }
+          return
+        }
+        DispatchQueue.main.async { callback?(text) }
+      } catch {
+        DispatchQueue.main.async {
+          callback?(FlutterError(code: "file_read_failed", message: error.localizedDescription, details: nil))
+        }
+      }
+    }
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    let callback = pendingFileResult
+    pendingFileResult = nil
+    callback?(nil)
+  }
+}
+
+private final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
+  private let completion: (String?) -> Void
+  private let session = AVCaptureSession()
+  private var previewLayer: AVCaptureVideoPreviewLayer?
+  private var finished = false
+
+  init(completion: @escaping (String?) -> Void) {
+    self.completion = completion
+    super.init(nibName: nil, bundle: nil)
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    view.backgroundColor = .black
+
+    guard let device = AVCaptureDevice.default(for: .video),
+          let input = try? AVCaptureDeviceInput(device: device),
+          session.canAddInput(input)
+    else {
+      finish(with: nil)
+      return
+    }
+    session.addInput(input)
+
+    let output = AVCaptureMetadataOutput()
+    guard session.canAddOutput(output) else {
+      finish(with: nil)
+      return
+    }
+    session.addOutput(output)
+    output.setMetadataObjectsDelegate(self, queue: DispatchQueue.main)
+    output.metadataObjectTypes = [.qr]
+
+    let layer = AVCaptureVideoPreviewLayer(session: session)
+    layer.videoGravity = .resizeAspectFill
+    layer.frame = view.bounds
+    view.layer.addSublayer(layer)
+    previewLayer = layer
+
+    let cancelButton = UIButton(type: .system)
+    cancelButton.setTitle(NSLocalizedString("Cancel", comment: ""), for: .normal)
+    cancelButton.setTitleColor(.white, for: .normal)
+    cancelButton.backgroundColor = UIColor.black.withAlphaComponent(0.6)
+    cancelButton.layer.cornerRadius = 8
+    cancelButton.contentEdgeInsets = UIEdgeInsets(top: 8, left: 14, bottom: 8, right: 14)
+    cancelButton.translatesAutoresizingMaskIntoConstraints = false
+    cancelButton.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
+    view.addSubview(cancelButton)
+    NSLayoutConstraint.activate([
+      cancelButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 16),
+      cancelButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -16),
+    ])
+
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      self?.session.startRunning()
+    }
+  }
+
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    previewLayer?.frame = view.bounds
+  }
+
+  override func viewWillDisappear(_ animated: Bool) {
+    super.viewWillDisappear(animated)
+    if session.isRunning {
+      DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        self?.session.stopRunning()
+      }
+    }
+  }
+
+  @objc private func cancelTapped() {
+    finish(with: nil)
+  }
+
+  func metadataOutput(
+    _ output: AVCaptureMetadataOutput,
+    didOutput metadataObjects: [AVMetadataObject],
+    from connection: AVCaptureConnection
+  ) {
+    guard let readable = metadataObjects.first as? AVMetadataMachineReadableCodeObject,
+          let value = readable.stringValue,
+          !value.isEmpty
+    else {
+      return
+    }
+    finish(with: value)
+  }
+
+  private func finish(with value: String?) {
+    guard !finished else { return }
+    finished = true
+    if session.isRunning {
+      DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        self?.session.stopRunning()
+      }
+    }
+    dismiss(animated: true) { [completion] in
+      completion(value)
+    }
   }
 }

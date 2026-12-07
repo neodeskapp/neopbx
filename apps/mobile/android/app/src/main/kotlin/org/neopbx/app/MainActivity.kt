@@ -8,6 +8,7 @@ import io.flutter.embedding.engine.FlutterEngine
 class MainActivity : FlutterFragmentActivity() {
     private val browserSignIn = BrowserSignIn(this)
     private val passkeySignIn = PasskeySignIn(this)
+    private val enrolment = Enrolment(this)
     private val permissions = Permissions(this)
     private val appSecurity = AppSecurity(this)
     private val diagnostics = Diagnostics(this)
@@ -20,7 +21,10 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         browserSignIn.registerLauncher()
-        chatNotifications.handleIntent(intent)
+        enrolment.registerLaunchers()
+        if (!enrolment.handleIntent(intent)) {
+            chatNotifications.handleIntent(intent)
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -29,6 +33,7 @@ class MainActivity : FlutterFragmentActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         browserSignIn.attach(messenger)
         passkeySignIn.attach(messenger)
+        enrolment.attach(messenger)
         permissions.attach(messenger)
         appSecurity.attach(messenger)
         diagnostics.attach(messenger)
@@ -41,7 +46,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (!browserSignIn.handleRedirect(intent)) {
+        if (!browserSignIn.handleRedirect(intent) && !enrolment.handleIntent(intent)) {
             chatNotifications.handleIntent(intent)
         }
     }
@@ -76,6 +81,7 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onDestroy() {
         browserSignIn.detach()
         passkeySignIn.detach()
+        enrolment.detach()
         chatNotifications.detach()
         recordingAudio.releasePlayer()
         deviceContacts.dispose()

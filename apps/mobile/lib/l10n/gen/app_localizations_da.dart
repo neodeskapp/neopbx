@@ -1946,7 +1946,49 @@ class AppLocalizationsDa extends AppLocalizations {
   String get signInCodeTitle => 'Indtast koden';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Konto: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Sørg for, at du stoler på dette telefonsystem, før du fortsætter. Telefonen logges ind på den konto, der oprettede koden.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Giv adgang til kameraet i telefonens indstillinger for at scanne en QR-kode, eller importer en opsætningsfil i stedet.';
+
+  @override
+  String get signInEnrolCameraUnavailable => 'Der er intet kamera på denne enhed. Importer en opsætningsfil i stedet.';
+
+  @override
+  String get signInEnrolConfirm => 'Log ind på dette telefonsystem';
+
+  @override
+  String get signInEnrolExpired =>
+      'Denne opsætningskode er udløbet eller allerede brugt. Lav en ny i webkonsollen og prøv igen.';
+
+  @override
+  String get signInEnrolInvalid => 'Den opsætningskode eller fil er ikke gyldig.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Denne telefon har allerede $account på dette telefonsystem. Hvis du fortsætter, erstattes det login.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Telefonsystem: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Bekræft opsætning';
+
+  @override
   String get signInErrorUnknown => 'Noget gik galt. Prøv igen.';
+
+  @override
+  String get signInImportFile => 'Importer opsætningsfil';
 
   @override
   String get signInMustEnrol =>
@@ -1981,6 +2023,9 @@ class AppLocalizationsDa extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Dette telefonsystem kan endnu ikke logge appen ind via $name. Log ind med din adgangskode, eller spørg din administrator.';
   }
+
+  @override
+  String get signInScanQr => 'Scan QR-kode';
 
   @override
   String signInServer(String host, String version) {

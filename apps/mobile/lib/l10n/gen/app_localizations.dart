@@ -3625,11 +3625,77 @@ abstract class AppLocalizations {
   /// **'Enter the code'**
   String get signInCodeTitle;
 
+  /// Product key mobile.sign_in.enrol_account
+  ///
+  /// In en, this message translates to:
+  /// **'Account: {account}'**
+  String signInEnrolAccount(String account);
+
+  /// Product key mobile.sign_in.enrol_account_note
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure you trust this phone system before continuing. It will sign this phone into the account that created the code.'**
+  String get signInEnrolAccountNote;
+
+  /// Product key mobile.sign_in.enrol_camera_denied
+  ///
+  /// In en, this message translates to:
+  /// **'Allow camera access in your phone settings to scan a QR code, or import a setup file instead.'**
+  String get signInEnrolCameraDenied;
+
+  /// Product key mobile.sign_in.enrol_camera_unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'No camera is available on this device. Import a setup file instead.'**
+  String get signInEnrolCameraUnavailable;
+
+  /// Product key mobile.sign_in.enrol_confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to this phone system'**
+  String get signInEnrolConfirm;
+
+  /// Product key mobile.sign_in.enrol_expired
+  ///
+  /// In en, this message translates to:
+  /// **'This setup code has expired or was already used. Make a new one in the web console and try again.'**
+  String get signInEnrolExpired;
+
+  /// Product key mobile.sign_in.enrol_invalid
+  ///
+  /// In en, this message translates to:
+  /// **'That setup code or file is not valid.'**
+  String get signInEnrolInvalid;
+
+  /// Product key mobile.sign_in.enrol_replace_note
+  ///
+  /// In en, this message translates to:
+  /// **'This phone already has {account} on this phone system. Continuing replaces that sign-in.'**
+  String signInEnrolReplaceNote(String account);
+
+  /// Product key mobile.sign_in.enrol_server
+  ///
+  /// In en, this message translates to:
+  /// **'Phone system: {host}'**
+  String signInEnrolServer(String host);
+
+  /// Product key mobile.sign_in.enrol_title
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm setup'**
+  String get signInEnrolTitle;
+
   /// Product key mobile.sign_in.error_unknown
   ///
   /// In en, this message translates to:
   /// **'Something went wrong. Try again.'**
   String get signInErrorUnknown;
+
+  /// Product key mobile.sign_in.import_file
+  ///
+  /// In en, this message translates to:
+  /// **'Import setup file'**
+  String get signInImportFile;
 
   /// Product key mobile.sign_in.must_enrol
   ///
@@ -3684,6 +3750,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This phone system cannot sign the app in through {name} yet. Sign in with your password, or ask your administrator.'**
   String signInProviderUnsupported(String name);
+
+  /// Product key mobile.sign_in.scan_qr
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get signInScanQr;
 
   /// Product key mobile.sign_in.server
   ///

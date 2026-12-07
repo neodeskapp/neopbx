@@ -1953,7 +1953,50 @@ class AppLocalizationsDe extends AppLocalizations {
   String get signInCodeTitle => 'Code eingeben';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Konto: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Prüfe vor dem Fortfahren, ob du dieser Telefonanlage vertraust. Dieses Telefon wird bei dem Konto angemeldet, das den Code erstellt hat.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Erlaube den Kamerazugriff in den Telefoneinstellungen, um einen QR-Code zu scannen, oder importiere stattdessen eine Einrichtungsdatei.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Auf diesem Gerät ist keine Kamera verfügbar. Importiere stattdessen eine Einrichtungsdatei.';
+
+  @override
+  String get signInEnrolConfirm => 'Bei dieser Telefonanlage anmelden';
+
+  @override
+  String get signInEnrolExpired =>
+      'Dieser Einrichtungscode ist abgelaufen oder wurde bereits verwendet. Erstelle in der Webkonsole einen neuen und versuche es erneut.';
+
+  @override
+  String get signInEnrolInvalid => 'Dieser Einrichtungscode oder diese Datei ist ungültig.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Auf diesem Telefon ist bereits $account an dieser Telefonanlage angemeldet. Wenn du fortfährst, wird diese Anmeldung ersetzt.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Telefonanlage: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Einrichtung bestätigen';
+
+  @override
   String get signInErrorUnknown => 'Etwas ist schiefgegangen. Versuch es noch einmal.';
+
+  @override
+  String get signInImportFile => 'Einrichtungsdatei importieren';
 
   @override
   String get signInMustEnrol =>
@@ -1988,6 +2031,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Diese Telefonanlage kann die App noch nicht über $name anmelden. Melde dich mit deinem Passwort an oder frag deinen Administrator.';
   }
+
+  @override
+  String get signInScanQr => 'QR-Code scannen';
 
   @override
   String signInServer(String host, String version) {

@@ -1951,7 +1951,50 @@ class AppLocalizationsId extends AppLocalizations {
   String get signInCodeTitle => 'Masukkan kode';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Akun: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Pastikan Anda memercayai sistem telepon ini sebelum melanjutkan. Ponsel ini akan masuk ke akun yang membuat kode tersebut.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Izinkan akses kamera di pengaturan ponsel untuk memindai kode QR, atau impor file pengaturan sebagai gantinya.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Tidak ada kamera di perangkat ini. Impor file pengaturan sebagai gantinya.';
+
+  @override
+  String get signInEnrolConfirm => 'Masuk ke sistem telepon ini';
+
+  @override
+  String get signInEnrolExpired =>
+      'Kode pengaturan ini telah kedaluwarsa atau sudah digunakan. Buat yang baru di konsol web lalu coba lagi.';
+
+  @override
+  String get signInEnrolInvalid => 'Kode atau file pengaturan tersebut tidak valid.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Ponsel ini sudah memiliki $account pada sistem telepon ini. Melanjutkan akan menggantikan sesi masuk itu.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Sistem telepon: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Konfirmasi pengaturan';
+
+  @override
   String get signInErrorUnknown => 'Terjadi kesalahan. Coba lagi.';
+
+  @override
+  String get signInImportFile => 'Impor file pengaturan';
 
   @override
   String get signInMustEnrol =>
@@ -1986,6 +2029,9 @@ class AppLocalizationsId extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Sistem telepon ini belum dapat memasukkan aplikasi melalui $name. Masuk dengan kata sandi Anda, atau tanyakan administrator.';
   }
+
+  @override
+  String get signInScanQr => 'Pindai kode QR';
 
   @override
   String signInServer(String host, String version) {

@@ -18,6 +18,7 @@ import '../core/phone_systems/phone_system.dart';
 import '../core/phone_systems/phone_systems_repository.dart';
 import '../core/platform/browser_sign_in.dart';
 import '../core/platform/device_contacts.dart';
+import '../core/platform/enrolment_platform.dart';
 import '../core/platform/install_key.dart';
 import '../core/platform/passkey_sign_in.dart';
 import '../core/platform/recording_audio.dart';
@@ -73,6 +74,30 @@ final browserSignInProvider = Provider<BrowserSignIn>((ref) => const PlatformBro
 /// Native passkey assertions through iOS AuthenticationServices or Android
 /// Credential Manager.
 final passkeySignInProvider = Provider<PasskeySignIn>((ref) => const PlatformPasskeySignIn());
+
+/// Platform QR scanner, `.enrolment` file picker and `neopbx://enrol#...` deep links.
+final enrolmentPlatformProvider = Provider<EnrolmentPlatform>((ref) {
+  final platform = PlatformEnrolmentPlatform();
+  ref.onDispose(platform.dispose);
+  return platform;
+});
+
+/// Holds an incoming `neopbx://enrol#...` deep link in memory until
+/// [SignInScreen] consumes it, keeping the one-time secret out of router URLs.
+final pendingEnrolmentLinkProvider = NotifierProvider<PendingEnrolmentLink, String?>(PendingEnrolmentLink.new);
+
+class PendingEnrolmentLink extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void offer(String link) => state = link;
+
+  String? take() {
+    final current = state;
+    if (current != null) state = null;
+    return current;
+  }
+}
 
 /// The phone's own address book, read on the device only with permission.
 final deviceContactsProvider = Provider<DeviceContacts>((ref) => const PlatformDeviceContacts());

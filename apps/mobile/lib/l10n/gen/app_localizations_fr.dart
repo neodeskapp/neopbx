@@ -1955,7 +1955,50 @@ class AppLocalizationsFr extends AppLocalizations {
   String get signInCodeTitle => 'Saisissez le code';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Compte : $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Vérifiez que vous faites confiance à ce standard avant de continuer. Ce téléphone sera connecté au compte ayant créé le code.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Autorisez l’accès à l’appareil photo dans les réglages du téléphone pour scanner un code QR, ou importez un fichier de configuration.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Aucun appareil photo n’est disponible sur cet appareil. Importez un fichier de configuration à la place.';
+
+  @override
+  String get signInEnrolConfirm => 'Se connecter à ce standard';
+
+  @override
+  String get signInEnrolExpired =>
+      'Ce code de configuration a expiré ou a déjà été utilisé. Créez-en un nouveau dans la console web puis réessayez.';
+
+  @override
+  String get signInEnrolInvalid => 'Ce code ou ce fichier de configuration n’est pas valide.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Ce téléphone possède déjà $account sur ce standard. Continuer remplace cette connexion.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Standard : $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Confirmer la configuration';
+
+  @override
   String get signInErrorUnknown => 'Une erreur s’est produite. Réessayez.';
+
+  @override
+  String get signInImportFile => 'Importer un fichier de configuration';
 
   @override
   String get signInMustEnrol =>
@@ -1990,6 +2033,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String signInProviderUnsupported(String name) {
     return 'Ce standard ne peut pas encore connecter l’application via $name. Connectez-vous avec votre mot de passe ou demandez à votre administrateur.';
   }
+
+  @override
+  String get signInScanQr => 'Scanner le code QR';
 
   @override
   String signInServer(String host, String version) {
