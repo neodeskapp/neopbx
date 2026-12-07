@@ -1046,6 +1046,11 @@
     "tokens_link": "Créer un jeton d'API"
   },
   "app_sign_in": {
+    "confirm_approve": "Se connecter",
+    "confirm_body": "Tu te connectes en tant que {username} sur {server}. Continue uniquement si tu as lancé cette connexion toi-même sur cet appareil.",
+    "confirm_cancel": "Annuler",
+    "confirm_ended": "Cette connexion est terminée. Relance-la dans l'application.",
+    "confirm_title": "Connecter NeoPBX sur {name} ?",
     "copy": "Copier le lien",
     "done": "Téléphone configuré en tant que {name}.",
     "expired": "Le lien de configuration a expiré.",
@@ -3378,6 +3383,12 @@
     "try_again": "Réessayer"
   },
   "extension": {
+    "ask_cancel": "Annuler",
+    "ask_emergency": "C'est un numéro d'urgence. Appelle-le uniquement en cas d'urgence.",
+    "ask_ended": "Cette demande est terminée. Clique à nouveau sur le numéro dans la page.",
+    "ask_from": "Depuis {site}",
+    "ask_title": "Appeler ce numéro ?",
+    "ask_title_emergency": "Appeler un numéro d'urgence ?",
     "call_failed": "L'appel n'a pas démarré.",
     "calling": "Votre téléphone sonne. Décrochez pour appeler le {number}.",
     "description": "Cliquez sur les numéros des pages web pour les appeler depuis votre poste NeoPBX.",

@@ -1046,6 +1046,11 @@
     "tokens_link": "建立 API 權杖"
   },
   "app_sign_in": {
+    "confirm_approve": "登入",
+    "confirm_body": "你正以 {username} 的身分登入 {server}。只有在你本人於該裝置上發起此次登入時才繼續。",
+    "confirm_cancel": "取消",
+    "confirm_ended": "此次登入已結束。請在應用程式中重新開始。",
+    "confirm_title": "要在 {name} 上登入 NeoPBX 嗎?",
     "copy": "複製連結",
     "done": "手機已設定為 {name}。",
     "expired": "設定連結已失效。",
@@ -3378,6 +3383,12 @@
     "try_again": "重試"
   },
   "extension": {
+    "ask_cancel": "取消",
+    "ask_emergency": "這是緊急電話號碼。僅在緊急情況下撥打。",
+    "ask_ended": "此請求已結束。請再次點擊頁面上的號碼。",
+    "ask_from": "來自 {site}",
+    "ask_title": "撥打這個號碼嗎?",
+    "ask_title_emergency": "撥打緊急電話號碼嗎?",
     "call_failed": "通話沒有開始。",
     "calling": "你的電話正在響鈴。接聽後即可撥打 {number}。",
     "description": "點擊網頁上的電話號碼，從你的 NeoPBX 分機撥打。",

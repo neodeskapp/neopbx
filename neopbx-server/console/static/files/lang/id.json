@@ -1046,6 +1046,11 @@
     "tokens_link": "Buat token API"
   },
   "app_sign_in": {
+    "confirm_approve": "Masuk",
+    "confirm_body": "Kamu masuk sebagai {username} di {server}. Lanjutkan hanya jika kamu sendiri yang memulai proses masuk ini di perangkat itu.",
+    "confirm_cancel": "Batal",
+    "confirm_ended": "Proses masuk ini sudah berakhir. Mulai lagi di aplikasi.",
+    "confirm_title": "Masuk ke NeoPBX di {name}?",
     "copy": "Salin tautan",
     "done": "Ponsel disiapkan sebagai {name}.",
     "expired": "Tautan penyiapan telah kedaluwarsa.",
@@ -3378,6 +3383,12 @@
     "try_again": "Coba lagi"
   },
   "extension": {
+    "ask_cancel": "Batal",
+    "ask_emergency": "Ini nomor darurat. Telepon hanya dalam keadaan darurat.",
+    "ask_ended": "Permintaan ini sudah berakhir. Klik nomor di halaman sekali lagi.",
+    "ask_from": "Dari {site}",
+    "ask_title": "Telepon nomor ini?",
+    "ask_title_emergency": "Telepon nomor darurat?",
     "call_failed": "Panggilan tidak dimulai.",
     "calling": "Telepon Anda berdering. Jawab untuk menelepon {number}.",
     "description": "Klik nomor telepon di halaman web untuk meneleponnya dari ekstensi NeoPBX Anda.",

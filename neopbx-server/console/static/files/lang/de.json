@@ -1046,6 +1046,11 @@
     "tokens_link": "API-Token erstellen"
   },
   "app_sign_in": {
+    "confirm_approve": "Anmelden",
+    "confirm_body": "Du meldest dich als {username} bei {server} an. Fahre nur fort, wenn du diese Anmeldung selbst auf diesem Gerät gestartet hast.",
+    "confirm_cancel": "Abbrechen",
+    "confirm_ended": "Diese Anmeldung ist beendet. Starte sie in der App neu.",
+    "confirm_title": "NeoPBX auf {name} anmelden?",
     "copy": "Link kopieren",
     "done": "Handy als {name} eingerichtet.",
     "expired": "Der Einrichtungslink ist abgelaufen.",
@@ -3378,6 +3383,12 @@
     "try_again": "Erneut versuchen"
   },
   "extension": {
+    "ask_cancel": "Abbrechen",
+    "ask_emergency": "Das ist eine Notrufnummer. Ruf sie nur im Notfall an.",
+    "ask_ended": "Diese Anfrage ist beendet. Klicke die Nummer auf der Seite noch einmal an.",
+    "ask_from": "Von {site}",
+    "ask_title": "Diese Nummer anrufen?",
+    "ask_title_emergency": "Eine Notrufnummer anrufen?",
     "call_failed": "Der Anruf wurde nicht gestartet.",
     "calling": "Dein Telefon klingelt. Nimm ab, um {number} anzurufen.",
     "description": "Klicke auf Telefonnummern auf Webseiten, um sie von deiner NeoPBX-Nebenstelle aus anzurufen.",

@@ -1046,6 +1046,11 @@
     "tokens_link": "Utwórz token API"
   },
   "app_sign_in": {
+    "confirm_approve": "Zaloguj",
+    "confirm_body": "Logujesz się jako {username} na {server}. Kontynuuj tylko wtedy, gdy to Ty rozpocząłeś to logowanie na tym urządzeniu.",
+    "confirm_cancel": "Anuluj",
+    "confirm_ended": "To logowanie się zakończyło. Rozpocznij je ponownie w aplikacji.",
+    "confirm_title": "Zalogować NeoPBX na urządzeniu {name}?",
     "copy": "Skopiuj link",
     "done": "Telefon skonfigurowano jako {name}.",
     "expired": "Link konfiguracyjny wygasł.",
@@ -3378,6 +3383,12 @@
     "try_again": "Spróbuj ponownie"
   },
   "extension": {
+    "ask_cancel": "Anuluj",
+    "ask_emergency": "To jest numer alarmowy. Dzwoń pod niego tylko w nagłym wypadku.",
+    "ask_ended": "Ta prośba się zakończyła. Kliknij numer na stronie jeszcze raz.",
+    "ask_from": "Z {site}",
+    "ask_title": "Zadzwonić pod ten numer?",
+    "ask_title_emergency": "Zadzwonić pod numer alarmowy?",
     "call_failed": "Połączenie się nie rozpoczęło.",
     "calling": "Twój telefon dzwoni. Odbierz, aby zadzwonić pod {number}.",
     "description": "Klikaj numery telefonów na stronach, aby dzwonić pod nie z numeru wewnętrznego NeoPBX.",

@@ -22,8 +22,8 @@ UUID and a generic caller label. It then reads the pending call from its own ser
 label, and signs in to SIP. The wake handle has no call id or caller information in it. The app
 uses the server id to find its saved account. A handle and server id grant no access by themselves.
 Because the relay keeps no list of which device belongs to which server, any registered server can
-send an opaque wake carrying its own server id to a push token it knows, up to its per-server rate
-limit. NeoPBX seals push tokens in its database and never returns them through the API, and the app
+send an opaque wake carrying its own server id to a push token it knows, within the limits in
+[Limits](#limits). NeoPBX seals push tokens in its database and never returns them through the API, and the app
 ignores wakes whose server id does not match a saved account.
 
 After an answer on another device or when the caller hangs up, the relay sends Android an
@@ -130,10 +130,7 @@ POST
 Kinds are `incoming_call`, `ended_elsewhere`, `message` and `voicemail`. `ios_voip` takes
 `incoming_call`. `ios_alert` takes the other three. `android` takes all four. An authenticated
 wake admits a timestamp up to 30 seconds old and 5 seconds ahead. Nonces are single use within
-that window. A server gets 30 wakes per second with a burst of 120. The relay also limits total
-traffic and concurrent deliveries. Registration allows one attempt per minute per source address with a burst of five. Configure
-the reverse proxy as trusted so people behind it get separate limits. The relay walks
-`X-Forwarded-For` from the last hop until it reaches an address outside the trusted networks.
+that window. The limits are in [Limits](#limits).
 
 `rate_limited` is HTTP 429. `platform_off` and `provider_unavailable` are 503. `provider_refused`
 is 502. An invalid signature is 401 and an already-used nonce is 409. `invalid_request` is 400.
@@ -142,6 +139,52 @@ invalid device token. A topic mismatch, credential failure or quota error leaves
 place. Delivery has a four-second budget. The relay honours `Retry-After` when it falls within
 that budget and retries only statuses the provider allows in that time. A failing provider's
 circuit opens after five failures and gives it at least 30 seconds before a probe.
+
+## Limits
+
+Anyone can register with an open relay, and a server id costs nothing. The limits therefore
+hold for the address a request comes from as well as for the server id, so a party cannot
+take the share of other phone systems by registering more ids.
+
+The source address is an IPv4 address or the IPv6 /64 it is in. Behind a reverse proxy, list
+the proxy's networks in `NEOPBX_RELAY_TRUSTED_PROXIES`. The relay then walks `X-Forwarded-For`
+from the last hop until it reaches an address outside the trusted networks, and uses that one.
+Without it, every phone system behind the proxy shares one source.
+
+| Limit | Default | Setting |
+|---|---|---|
+| Wakes of the whole relay | 300 a second, burst 600 | `NEOPBX_RELAY_WAKES_PER_SECOND` |
+| Wakes from one source address | 60 a second, burst 240 | `NEOPBX_RELAY_SOURCE_WAKES_PER_SECOND` |
+| Wakes of one server id | 30 a second, burst 120 | `NEOPBX_RELAY_SERVER_WAKES_PER_SECOND` |
+| Registrations from one source address | 60 an hour, burst 5 | `NEOPBX_RELAY_SOURCE_REGISTRATIONS_PER_HOUR` |
+| Registrations of the whole relay | 1 a second, burst 60 | fixed |
+| Deliveries in progress | 128, of which chat and voicemail may use 96 | fixed |
+
+A wake is admitted only when its source, its server id and the whole relay all have room. The
+bursts are four seconds' worth of the rate for a source and a server, and two seconds' worth for
+the whole relay. Calls (`incoming_call` and `ended_elsewhere`) can use every bucket to the end.
+Chat and voicemail wakes leave a quarter of a source's or server's bucket and half of the whole
+relay's bucket to calls.
+
+When the whole relay's bucket falls below half, the relay is short and sheds load fairly. It
+admits only calls, and only from networks whose use over the last few seconds is below an equal
+share of half the relay's rate. A network is an IPv4 /24 or an IPv6 /48. The other half refills
+the bucket, so a phone system that sends few wakes keeps getting through while others send as
+fast as they can. When the relay has room, anyone can use it.
+
+A wake that the provider refuses or reports gone costs its source and server four more wakes.
+The relay's memory stays bounded whatever is sent: it keeps at most 16384 sources, server ids
+and networks each, and drops idle entries first when a list is full. Nonces are kept for the
+timestamp window only.
+
+Raise the whole relay's rate when your Apple and Google quotas and the machine allow more. Raise
+the per-source rate when several phone systems send from one address. Lower the registration
+rate or close registration with `NEOPBX_RELAY_REGISTRATION_KEY` for a relay that only your own
+servers use. Restart the relay after a change.
+
+These limits do not stop a party that holds addresses in many networks, such as a botnet: each
+of its networks gets a share while the relay is short. A closed relay is the defence for that.
+The relay keeps no accounts and nothing about callers.
 
 ## Run your own relay
 
@@ -171,7 +214,8 @@ operator's network. Avoid logging sensitive headers or request bodies in the pro
 |---|---|
 | `NEOPBX_RELAY_LISTEN` | Listen address, `127.0.0.1:3379` by default. The image listens on port 3379 on its container network. |
 | `NEOPBX_RELAY_MASTER_KEY_FILE` | A file containing 32 raw random bytes, used for server credentials. With no file, credentials last for one process only. |
-| `NEOPBX_RELAY_TRUSTED_PROXIES` | Comma-separated CIDR networks of your reverse proxies. Unset means use the connection address for registration limits. |
+| `NEOPBX_RELAY_TRUSTED_PROXIES` | Comma-separated CIDR networks of your reverse proxies. Unset means use the connection address for limits. |
+| `NEOPBX_RELAY_WAKES_PER_SECOND`, `NEOPBX_RELAY_SOURCE_WAKES_PER_SECOND`, `NEOPBX_RELAY_SERVER_WAKES_PER_SECOND`, `NEOPBX_RELAY_SOURCE_REGISTRATIONS_PER_HOUR` | Limits, see [Limits](#limits). Unset keeps the default. |
 | `NEOPBX_RELAY_REGISTRATION_KEY` | Shared secret for closed registration. An unset value allows open registration. |
 | `NEOPBX_RELAY_TLS_CERT_FILE`, `NEOPBX_RELAY_TLS_KEY_FILE` | HTTPS certificate chain and private key. Set both for direct HTTPS. |
 | `NEOPBX_RELAY_APNS_KEY_FILE` | Apple `.p8` file. Leave unset to turn off Apple delivery. |
@@ -209,7 +253,9 @@ rate-limit state. Run one active instance per relay origin.
 
 ### Tests
 
-`cd relay && go test -race ./...` runs local APNs and FCM fakes. The console tests
+`cd relay && go test -race ./...` runs local APNs and FCM fakes. `TestFloodingPartyCannotTakeHonestCallWakes`
+runs a party with many server ids in twelve networks next to an honest phone system and checks
+that every one of the honest system's call wakes arrives. The console tests
 `TestMobilePushThroughConsoleRelayAndProviders` and `TestMobilePushNotifierDiscardsOnlyGoneTokensAndReportsErrors`
 check a fake Asterisk, a real relay and local providers, plus a separate fake relay. Set
 `NEOPBX_TEST_POSTGRES_DSN` to run the same server tests on PostgreSQL as well as SQLite.

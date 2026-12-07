@@ -1046,6 +1046,11 @@
     "tokens_link": "API anahtarı oluştur"
   },
   "app_sign_in": {
+    "confirm_approve": "Oturum aç",
+    "confirm_body": "{server} sunucusunda {username} olarak oturum açıyorsun. Yalnızca bu oturum açmayı o cihazda kendin başlattıysan devam et.",
+    "confirm_cancel": "İptal",
+    "confirm_ended": "Bu oturum açma sona erdi. Uygulamada yeniden başlat.",
+    "confirm_title": "{name} üzerinde NeoPBX'te oturum açılsın mı?",
     "copy": "Bağlantıyı kopyala",
     "done": "Telefon {name} olarak kuruldu.",
     "expired": "Kurulum bağlantısının süresi doldu.",
@@ -3378,6 +3383,12 @@
     "try_again": "Tekrar dene"
   },
   "extension": {
+    "ask_cancel": "İptal",
+    "ask_emergency": "Bu bir acil durum numarası. Yalnızca acil bir durumda ara.",
+    "ask_ended": "Bu istek sona erdi. Sayfadaki numaraya yeniden tıkla.",
+    "ask_from": "Kaynak: {site}",
+    "ask_title": "Bu numara aransın mı?",
+    "ask_title_emergency": "Bir acil durum numarası aransın mı?",
     "call_failed": "Arama başlamadı.",
     "calling": "Telefonun çalıyor. {number} numarasını aramak için aç.",
     "description": "Web sayfalarındaki telefon numaralarına tıklayarak onları NeoPBX dahilinden ara.",
