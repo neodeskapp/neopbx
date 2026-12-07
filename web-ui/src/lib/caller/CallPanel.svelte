@@ -434,13 +434,25 @@
 	.waiting-who span {
 		color: var(--np-ink-2);
 	}
+	/*
+	 * Decline and Hold and answer side by side as 1 to 1.6 (the column: as
+	 * wide as their words); long labels (German) put the second pill under
+	 * the first instead of past the card
+	 */
 	.waiting-actions {
-		display: grid;
-		grid-template-columns: 1fr 1.6fr;
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--np-space-2);
 	}
-	.column .waiting-actions {
-		grid-template-columns: auto 1fr;
+	.waiting-actions > :global(.np-pill) {
+		flex: 1 1 0;
+		min-width: max-content;
+	}
+	.waiting-actions > :global(.np-pill.lime) {
+		flex-grow: 1.6;
+	}
+	.column .waiting-actions > :global(.np-pill) {
+		flex: 1 1 auto;
 	}
 	.parked {
 		display: grid;

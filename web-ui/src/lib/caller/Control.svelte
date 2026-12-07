@@ -104,7 +104,10 @@
 		color: var(--np-ink-2);
 		font-size: var(--np-size-1);
 		line-height: var(--np-line-1);
-		white-space: nowrap;
+		/* Long labels (German) wrap under the circle instead of running into the next one */
+		max-width: 100%;
+		text-align: center;
+		hyphens: auto;
 	}
 	.np-control[aria-pressed='true'] .label,
 	.label.rec {
