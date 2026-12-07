@@ -279,6 +279,10 @@
          "section": "trunks"
         },
         {
+         "prefix": "/sites",
+         "section": "trunks"
+        },
+        {
          "prefix": "/numbers",
          "section": "numbers"
         },
@@ -1149,6 +1153,10 @@
         },
         {
          "prefix": "/bridges",
+         "section": "trunks"
+        },
+        {
+         "prefix": "/sites",
          "section": "trunks"
         },
         {
@@ -2145,6 +2153,10 @@
          "section": "trunks"
         },
         {
+         "prefix": "/sites",
+         "section": "trunks"
+        },
+        {
          "prefix": "/numbers",
          "section": "numbers"
         },
@@ -2714,6 +2726,17 @@
           "keywords": "",
           "page": "bridges",
           "text": "Bridges"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/sites",
+          "icon": "business",
+          "keywords": "",
+          "page": "sites",
+          "text": "Remote sites"
          },
          {
           "bottom": false,
@@ -3363,6 +3386,10 @@
          "section": "trunks"
         },
         {
+         "prefix": "/sites",
+         "section": "trunks"
+        },
+        {
          "prefix": "/numbers",
          "section": "numbers"
         },
@@ -3932,6 +3959,17 @@
           "keywords": "",
           "page": "bridges",
           "text": "Bridges"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/sites",
+          "icon": "business",
+          "keywords": "",
+          "page": "sites",
+          "text": "Remote sites"
          },
          {
           "bottom": false,
@@ -4624,6 +4662,10 @@
          "section": "trunks"
         },
         {
+         "prefix": "/sites",
+         "section": "trunks"
+        },
+        {
          "prefix": "/numbers",
          "section": "numbers"
         },
@@ -5193,6 +5235,17 @@
           "keywords": "",
           "page": "bridges",
           "text": "Bridges"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/sites",
+          "icon": "business",
+          "keywords": "",
+          "page": "sites",
+          "text": "Remote sites"
          },
          {
           "bottom": false,
@@ -6178,6 +6231,17 @@
           "keywords": "",
           "page": "bridges",
           "text": "Bridges"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/sites",
+          "icon": "business",
+          "keywords": "",
+          "page": "sites",
+          "text": "Remote sites"
          },
          {
           "bottom": false,

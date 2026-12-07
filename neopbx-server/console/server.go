@@ -50,6 +50,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
+	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/webhooks"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
@@ -116,6 +117,9 @@ type Options struct {
 	// Recording records calls; nil with a store makes one over the media
 	// folder.
 	Recording *recording.Service
+	// Sites is the end of the remote site gateways' tunnels; nil makes
+	// one without QUIC or provisioning.
+	Sites *sites.Service
 
 	// MailTransport sends the mails; nil is SMTP, or the sink when
 	// NEOPBX_MAIL_SINK_DIR is set. Tests set their own.
@@ -387,6 +391,7 @@ func New(o Options) (*Server, error) {
 		Media:        mediaFolder,
 		Secret:       o.Secret,
 		Recording:    rec,
+		Sites:        o.Sites,
 		Version:      o.Version,
 		Commit:       o.Commit,
 		BuildDate:    o.BuildDate,

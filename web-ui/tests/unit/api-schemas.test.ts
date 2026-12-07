@@ -267,6 +267,20 @@ import {
 	TrunkStatus
 } from '../../src/lib/api/trunks.ts';
 import {
+	Site,
+	SiteCode,
+	SiteDevice,
+	SiteDevicePage,
+	SiteDiscovered,
+	SiteDiscoveredPage,
+	SitePage,
+	SitePhone,
+	SitePhonePage,
+	SiteRefusal,
+	SiteSettings,
+	SiteStatus
+} from '../../src/lib/api/sites.ts';
+import {
 	KioskLink,
 	MonitorAgent,
 	MonitorCaller,
@@ -452,6 +466,18 @@ const PAIRS: [string, unknown, string][] = [
 	['IVROption', IVROption, 'IVROption'],
 	['IVRGreeting', IVRGreeting, 'IVRGreeting'],
 	['IVRLanguageRule', IVRLanguageRule, 'IVRLanguageRule'],
+	['Site', Site, 'Site'],
+	['SitePage', SitePage, 'SitePage'],
+	['SiteSettings', SiteSettings, 'SiteSettings'],
+	['SiteCode', SiteCode, 'SiteCode'],
+	['SiteStatus', SiteStatus, 'SiteStatus'],
+	['SiteRefusal', SiteRefusal, 'SiteRefusal'],
+	['SiteDevice', SiteDevice, 'SiteDevice'],
+	['SiteDevicePage', SiteDevicePage, 'SiteDevicePage'],
+	['SitePhone', SitePhone, 'SitePhone'],
+	['SitePhonePage', SitePhonePage, 'SitePhonePage'],
+	['SiteDiscovered', SiteDiscovered, 'SiteDiscovered'],
+	['SiteDiscoveredPage', SiteDiscoveredPage, 'SiteDiscoveredPage'],
 	['AccountSettings', AccountSettings, 'AccountSettings'],
 	['AuditEntry', AuditEntry, 'AuditEntry'],
 	['AuditPage', AuditPage, 'AuditPage'],

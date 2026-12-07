@@ -1081,8 +1081,64 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # The remote site gateway (docs/sbc.md): built for amd64, arm64 and
+  # armv7 as artifacts, its install script checked with ShellCheck and run
+  # on systems that boot systemd (install/sbc/test.sh), on x86 and on ARM
+  sbc:
+    name: gateway on ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+            systems: debian:12 debian:13 ubuntu:22.04 ubuntu:24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            systems: debian:12 debian:13
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Build the gateway for amd64, arm64 and armv7
+        id: build
+        run: |
+          install/sbc/build.sh dist
+          echo "version=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
+          ls -l dist
+
+      - if: matrix.arch == 'amd64'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: neopbx-sbc-${{ steps.build.outputs.version }}-linux
+          path: dist/*
+          if-no-files-found: error
+
+      - name: ShellCheck
+        if: matrix.arch == 'amd64'
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
+            koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+            -x install/sbc/*.sh
+
+      - name: Install, pair, run, uninstall
+        env:
+          SYSTEMS: ${{ matrix.systems }}
+        run: |
+          for system in $SYSTEMS; do
+            install/sbc/test.sh "$system" dist
+          done
+
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

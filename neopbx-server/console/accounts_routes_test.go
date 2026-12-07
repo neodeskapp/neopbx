@@ -48,6 +48,8 @@ var publicRoutes = map[string]bool{
 	// certificate, not a sign-in (docs/provisioning.md)
 	"GET /provisioning/{id}/{token}/{file}": true,
 	"GET /provisioning/mac/{file}":          true,
+	// A remote site's gateway redeems its one-time code (docs/sbc.md)
+	"POST /api/sites/pair": true,
 	// The browser extension starts and polls its pairing with its own
 	// poll secret before it has a token (docs/apps.md)
 	"POST /api/clicktocall/pairings":            true,
