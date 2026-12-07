@@ -32,9 +32,10 @@ final Provider<VideoCallStarter> videoCallStarterProvider = Provider<VideoCallSt
 
 /// Repository loading colleagues, departments, favourites and agent queues.
 final Provider<TeamRepository> teamRepositoryProvider = Provider<TeamRepository>((ref) {
-  final connection = ref.watch(activeConnectionProvider).value;
+  final system = ref.watch(activeSystemProvider);
+  final connection = (system == null || !system.signedIn) ? null : ref.watch(connectionProvider(system.id)).value;
   final prefs = ref.watch(preferencesProvider);
-  final systemId = ref.watch(activeSystemProvider.select((s) => s?.id)) ?? 'default';
+  final systemId = system?.id ?? 'default';
   return ServerTeamRepository(connection: connection, preferences: prefs, systemId: systemId);
 });
 

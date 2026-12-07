@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/api_caller.dart';
 import 'package:neopbx/core/events/live_events.dart';
 import 'package:neopbx/core/platform/device_contacts.dart';
 import 'package:neopbx/core/platform/recording_audio.dart';
@@ -58,6 +59,16 @@ void main() {
     await tester.tap(find.text('Recent'));
     await tester.pumpAndSettle();
     expect(find.text('Your account has no extension yet.'), findsOneWidget);
+
+    // 403 renders lock notice without a Retry button.
+    final forbiddenRepo = FakeRecentRepository.empty()
+      ..loadError = const ApiException(ApiFailure.refused, status: 403, message: 'You may not view calls.');
+    await pumpApp(tester, overrides: [recentRepositoryProvider.overrideWithValue(forbiddenRepo)]);
+    await tester.tap(find.text('Recent'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(NeoIcons.lock), findsOneWidget);
+    expect(find.text('You may not view calls.'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
   });
 
   testWidgets('recent groups by day, filters, paginates, updates live and clears missed tab count', (tester) async {
@@ -226,12 +237,68 @@ void main() {
     await tester.pumpAndSettle();
     expect(player.state.position, const Duration(milliseconds: 10200));
 
-    // Chat navigates to the shell's /chat route.
+    // Chat navigates to the shell's /chat route and leaving call detail stops recording playback.
     final chatBtn = find.widgetWithText(NeoButton, 'Chat');
     await tester.scrollUntilVisible(chatBtn, -400, scrollable: find.byType(Scrollable).first);
     await tester.tap(chatBtn);
     await tester.pumpAndSettle();
     expect(find.text('No conversations yet'), findsOneWidget);
+    expect(player.state.isPlaying, isFalse);
+    expect(player.state.recordingId, isNull);
+  });
+
+  testWidgets('call detail handles 403 on recording audio and transcription without retry controls', (tester) async {
+    final c = RecentCallItem(
+      id: 'call-rec',
+      kind: RecentCallKind.incoming,
+      name: 'Nordlicht Bäckerei',
+      number: '+493023125417',
+      callbackNumber: '+493023125417',
+      startedAt: fixedNow,
+      talkDuration: const Duration(minutes: 1),
+      hasRecording: true,
+    );
+    final repo = FakeRecentRepository(
+      items: [c],
+      details: {
+        c.id: RecentCallDetail(
+          call: c,
+          recordings: const [
+            CallRecordingItem(
+              id: 'rec-forbidden',
+              state: 'ready',
+              duration: Duration(minutes: 1),
+              transcript: RecordingTranscript(state: 'none'),
+            ),
+          ],
+        ),
+      },
+      audioError: const ApiException(ApiFailure.refused, status: 403, message: 'Recording access denied.'),
+    )..transcribeError = const ApiException(ApiFailure.refused, status: 403, message: 'Transcription denied.');
+
+    await pumpApp(
+      tester,
+      overrides: [
+        recentRepositoryProvider.overrideWithValue(repo),
+        recentNowProvider.overrideWithValue(() => fixedNow),
+      ],
+    );
+    await tester.tap(find.text('Recent'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nordlicht Bäckerei'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.bySemanticsLabel('Play'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.bySemanticsLabel('Play'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recording access denied.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Play'), findsNothing);
+
+    await tester.scrollUntilVisible(find.text('Transcribe'), 300, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Transcribe'));
+    await tester.pumpAndSettle();
+    expect(find.text('Transcription denied.'), findsOneWidget);
+    expect(find.text('Transcribe'), findsNothing);
   });
 
   testWidgets('add to contacts explains when permission is denied', (tester) async {

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/api_caller.dart';
 import 'package:neopbx/core/events/live_events.dart';
 import 'package:neopbx/design/design.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
@@ -44,6 +45,15 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Jonas Weber'), findsOneWidget);
+
+    final forbidden = FakeTeamRepository.empty()
+      ..loadError = const ApiException(ApiFailure.refused, status: 403, message: 'Presence is disabled.');
+    await pumpApp(tester, overrides: [teamRepositoryProvider.overrideWithValue(forbidden)]);
+    await tester.tap(find.text('Team'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(NeoIcons.lock), findsOneWidget);
+    expect(find.text('Presence is disabled.'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
   });
 
   testWidgets('team filters by search, department, favourites, updates presence and queues live', (tester) async {

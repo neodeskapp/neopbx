@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neopbx/core/api/api_caller.dart';
 import 'package:neopbx/core/api/cookie_jar.dart';
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/phone_systems/connection.dart';
@@ -15,6 +16,7 @@ class _FakeTeamServer {
   bool departmentsForbidden = false;
   bool hasWebDevice = true;
   bool queueNoExtension = false;
+  int maxKeys = 12;
   List<Map<String, Object?>> deviceKeys = [
     {
       'position': 1,
@@ -189,7 +191,7 @@ class _FakeTeamServer {
           'extension_number': '200',
           'extension_name': 'Clara Fernhill',
           'can_edit': true,
-          'max_keys': 12,
+          'max_keys': maxKeys,
           'keys': deviceKeys,
         },
       });
@@ -221,7 +223,7 @@ class _FakeTeamServer {
           'extension_number': '200',
           'extension_name': 'Clara Fernhill',
           'can_edit': true,
-          'max_keys': 12,
+          'max_keys': maxKeys,
           'keys': deviceKeys,
         },
       });
@@ -242,8 +244,9 @@ class _FakeTeamServer {
                     'email': '',
                     'numbers': [
                       {'kind': 'mobile', 'number': '+49 30 23125 201'},
+                      {'kind': 'fax', 'number': '+49 30 23125 209'},
                     ],
-                    'display_name': 'Jonas Weber',
+                    'display_name': '',
                     'can_edit': false,
                     'created_at': '2026-12-01T00:00:00Z',
                     'updated_at': '2026-12-01T00:00:00Z',
@@ -410,6 +413,20 @@ void main() {
       // A fresh repository instance reads the stored device favourite back.
       final reloaded = await ServerTeamRepository(connection: conn, preferences: prefs, systemId: 'fernhill').load();
       expect(reloaded.favouriteIds, {'ext-201'});
+      // Another phone system has its own isolated favourites key.
+      final otherSystem = await ServerTeamRepository(connection: conn, preferences: prefs, systemId: 'other').load();
+      expect(otherSystem.favouriteIds, isEmpty);
     },
   );
+
+  test('refuses adding a server favourite when max_keys is already reached', () async {
+    final server = _FakeTeamServer()..maxKeys = 2;
+    final conn = await server.start();
+    addTearDown(server.close);
+
+    final repo = ServerTeamRepository(connection: conn, preferences: MemoryPreferencesStore(), systemId: 'fernhill');
+    final snap = await repo.load();
+    final mira = snap.colleagues.firstWhere((c) => c.extensionId == 'ext-300');
+    await expectLater(repo.setFavourite(mira, favourite: true), throwsA(isA<ApiException>()));
+  });
 }

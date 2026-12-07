@@ -13,9 +13,9 @@ final Provider<DateTime Function()> recentNowProvider = Provider<DateTime Functi
 
 /// Repository providing recent calls, details, recordings and transcripts.
 final Provider<RecentRepository> recentRepositoryProvider = Provider<RecentRepository>((ref) {
-  final connection = ref.watch(activeConnectionProvider).value;
-  final ownExtension = ref.watch(activeSystemProvider.select((s) => s?.extension));
-  return ServerRecentRepository(connection: connection, ownExtensionNumber: ownExtension);
+  final system = ref.watch(activeSystemProvider);
+  final connection = (system == null || !system.signedIn) ? null : ref.watch(connectionProvider(system.id)).value;
+  return ServerRecentRepository(connection: connection, ownExtensionNumber: system?.extension);
 });
 
 /// Loaded state of the Recent calls list.
@@ -95,7 +95,15 @@ class RecentListController extends AsyncNotifier<RecentListState> {
     });
 
     final page = await repo.listCalls(limit: pageSize);
-    return RecentListState(items: page.items, total: page.total, noExtension: page.noExtension);
+    return RecentListState(items: _dedup(page.items), total: page.total, noExtension: page.noExtension);
+  }
+
+  static List<RecentCallItem> _dedup(List<RecentCallItem> items) {
+    final seen = <String>{};
+    return [
+      for (final item in items)
+        if (seen.add(item.id)) item,
+    ];
   }
 
   /// Switches the active filter chip, loading up to two more pages if needed
@@ -146,7 +154,7 @@ class RecentListController extends AsyncNotifier<RecentListState> {
       final page = await repo.listCalls(limit: targetLimit);
       state = AsyncData(
         RecentListState(
-          items: page.items,
+          items: _dedup(page.items),
           total: page.total,
           filter: previous?.filter ?? RecentFilter.all,
           noExtension: page.noExtension,

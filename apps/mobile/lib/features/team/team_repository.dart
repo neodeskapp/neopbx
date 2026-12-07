@@ -113,12 +113,16 @@ class ServerTeamRepository implements TeamRepository {
 
   Future<List<PresenceEntry>> _loadAllPresence(NeoPbxApi api) async {
     final out = <PresenceEntry>[];
+    final seen = <String>{};
     var offset = 0;
     while (out.length < 2000) {
       final page = await api.listPresence(limit: pageSize, offset: offset);
-      out.addAll(page.items);
-      if (page.items.isEmpty || out.length >= page.total) break;
+      if (page.items.isEmpty) break;
+      for (final item in page.items) {
+        if (seen.add(item.extensionId)) out.add(item);
+      }
       offset += page.items.length;
+      if (offset >= page.total) break;
     }
     return out;
   }
@@ -230,7 +234,10 @@ class ServerTeamRepository implements TeamRepository {
               line: k.line,
             ),
       ];
-      if (favourite && (current.maxKeys <= 0 || kept.length < current.maxKeys)) {
+      if (favourite) {
+        if (current.maxKeys > 0 && kept.length >= current.maxKeys) {
+          throw const ApiException(ApiFailure.refused, status: 422, code: 'device_keys_full');
+        }
         kept.add(
           SetDeviceKeysBodyKeysItem(
             kind: 'blf',
@@ -268,10 +275,13 @@ class ServerTeamRepository implements TeamRepository {
       try {
         final page = await api.listPhonebook(scope: scope, limit: pageSize);
         for (final entry in page.items) {
-          final key = entry.displayName.trim().toLowerCase();
+          final full = '${entry.firstName} ${entry.lastName}'.trim();
+          final name = entry.displayName.trim().isNotEmpty ? entry.displayName.trim() : full;
+          final key = name.toLowerCase();
           if (key.isEmpty || entry.numbers.isEmpty) continue;
           final list = byName.putIfAbsent(key, () => []);
           for (final n in entry.numbers) {
+            if (n.kind == 'fax') continue;
             final dialable = normalizePastedNumber(n.number);
             if (dialable.isEmpty) continue;
             if (!list.any((existing) => sameNumber(existing.number, dialable))) {

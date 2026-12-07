@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../core/api/api_caller.dart';
@@ -34,15 +35,10 @@ class ServerRecentRepository implements RecentRepository {
 
   Future<String> _resolveOwnExtensionId(NeoPbxApi api) async {
     if (_profileLoaded) return _ownExtId ?? '';
+    final profile = await api.getWebCallerProfile();
+    _ownExtId = profile.extension?.id ?? '';
     _profileLoaded = true;
-    try {
-      final profile = await api.getWebCallerProfile();
-      _ownExtId = profile.extension?.id ?? '';
-    } on ApiException catch (e) {
-      if (e.signedOut) rethrow;
-      _ownExtId = '';
-    }
-    return _ownExtId ?? '';
+    return _ownExtId!;
   }
 
   Future<void> _ensureLookupTables(NeoPbxApi api) async {
@@ -106,11 +102,11 @@ class ServerRecentRepository implements RecentRepository {
     if (conn == null) return const RecentCallsPage(items: [], total: 0, offset: 0);
     final api = conn.api;
     final ownExtId = await _resolveOwnExtensionId(api);
-    if (ownExtId.isEmpty && (ownExtensionNumber == null || ownExtensionNumber!.isEmpty)) {
+    if (ownExtId.isEmpty) {
       return const RecentCallsPage(items: [], total: 0, offset: 0, noExtension: true);
     }
     await _ensureLookupTables(api);
-    final page = await api.listCalls(extensionId: ownExtId.isEmpty ? null : ownExtId, limit: limit, offset: offset);
+    final page = await api.listCalls(extensionId: ownExtId, limit: limit, offset: offset);
     return RecentCallsPage(
       items: [for (final c in page.items) _mapCall(c, ownExtId)],
       total: page.total,
@@ -262,7 +258,16 @@ class ServerRecentRepository implements RecentRepository {
     }
     final response = await conn.api.playRecording(id: recordingId);
     if (!response.ok) {
-      throw ApiException(ApiFailure.refused, status: response.status);
+      var msg = '';
+      try {
+        final decoded = jsonDecode(utf8.decode(response.body));
+        if (decoded is Map<String, Object?> && decoded['error'] is String) {
+          msg = decoded['error']! as String;
+        }
+      } on Object {
+        // Non-JSON error body.
+      }
+      throw ApiException(ApiFailure.refused, status: response.status, message: msg);
     }
     final mime = response.headers['content-type'] ?? 'audio/wav';
     return RecordingAudioData(bytes: response.body, mimeType: mime);
@@ -486,6 +491,7 @@ class FakeRecentRepository implements RecentRepository {
   Object? loadError;
   Object? detailError;
   Object? audioError;
+  Object? transcribeError;
   bool noExtension;
   final List<String> fetchedAudioIds = [];
   final List<String> transcribedIds = [];
@@ -517,6 +523,7 @@ class FakeRecentRepository implements RecentRepository {
 
   @override
   Future<RecordingTranscript> requestTranscription(String recordingId) async {
+    if (transcribeError != null) throw transcribeError!;
     transcribedIds.add(recordingId);
     return const RecordingTranscript(state: 'pending');
   }

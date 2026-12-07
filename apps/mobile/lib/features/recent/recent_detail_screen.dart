@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../core/api/api_caller.dart';
 import '../../core/platform/device_contacts.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
@@ -48,6 +49,7 @@ class RecentDetailView extends ConsumerStatefulWidget {
 
 class _RecentDetailViewState extends ConsumerState<RecentDetailView> {
   final Map<String, RecordingTranscript> _transcriptOverrides = {};
+  final Map<String, String> _forbiddenTranscriptMessages = {};
   final Set<String> _transcribingIds = {};
   String? _notice;
 
@@ -57,6 +59,7 @@ class _RecentDetailViewState extends ConsumerState<RecentDetailView> {
     if (oldWidget.callId != widget.callId) {
       _notice = null;
       _transcriptOverrides.clear();
+      _forbiddenTranscriptMessages.clear();
       _transcribingIds.clear();
     }
   }
@@ -67,6 +70,13 @@ class _RecentDetailViewState extends ConsumerState<RecentDetailView> {
       try {
         final data = await ref.read(recentRepositoryProvider).fetchRecordingAudio(rec.id);
         await player.load(rec.id, data.bytes, knownDuration: rec.duration);
+      } on ApiException catch (e) {
+        if (mounted && e.status == 403) {
+          setState(
+            () => _notice = e.message.trim().isNotEmpty ? e.message.trim() : context.l10n.recentRecordingForbidden,
+          );
+        }
+        return;
       } on Object {
         return;
       }
@@ -113,6 +123,16 @@ class _RecentDetailViewState extends ConsumerState<RecentDetailView> {
         _transcriptOverrides[recordingId] = result;
         _transcribingIds.remove(recordingId);
       });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _transcribingIds.remove(recordingId);
+        if (e.status == 403) {
+          _forbiddenTranscriptMessages[recordingId] = e.message.trim();
+        } else {
+          _transcriptOverrides[recordingId] = const RecordingTranscript(state: 'failed');
+        }
+      });
     } on Object {
       if (!mounted) return;
       setState(() {
@@ -135,25 +155,31 @@ class _RecentDetailViewState extends ConsumerState<RecentDetailView> {
           const Expanded(child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
         ],
       ),
-      error: (_, _) => Column(
-        children: [
-          _HeaderBar(embedded: widget.embedded, onBack: widget.onBack, onClose: widget.onClose),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s5),
-              child: EmptyState(
-                icon: NeoIcons.problem,
-                title: l10n.recentDetailFailed,
-                text: l10n.signInErrorUnknown,
-                action: NeoButton(
-                  label: l10n.commonRetry,
-                  onPressed: () => ref.invalidate(recentDetailProvider(widget.callId)),
+      error: (err, _) {
+        final forbidden = err is ApiException && err.status == 403;
+        final detail = err is ApiException && err.message.trim().isNotEmpty ? err.message.trim() : null;
+        return Column(
+          children: [
+            _HeaderBar(embedded: widget.embedded, onBack: widget.onBack, onClose: widget.onClose),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s5),
+                child: EmptyState(
+                  icon: forbidden ? NeoIcons.lock : NeoIcons.problem,
+                  title: l10n.recentDetailFailed,
+                  text: forbidden ? (detail ?? '') : (detail ?? l10n.signInErrorUnknown),
+                  action: forbidden
+                      ? null
+                      : NeoButton(
+                          label: l10n.commonRetry,
+                          onPressed: () => ref.invalidate(recentDetailProvider(widget.callId)),
+                        ),
                 ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
       data: (detail) => _buildContent(context, detail, now),
     );
   }
@@ -250,6 +276,16 @@ class _RecentDetailViewState extends ConsumerState<RecentDetailView> {
 
   Widget _buildTranscript(BuildContext context, CallRecordingItem rec, NeoColors c) {
     final l10n = context.l10n;
+    final forbiddenMsg = _forbiddenTranscriptMessages[rec.id];
+    if (forbiddenMsg != null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: NeoSpace.s3),
+        child: NoticeBox(
+          icon: NeoIcons.lock,
+          text: forbiddenMsg.isNotEmpty ? forbiddenMsg : l10n.recentRecordingForbidden,
+        ),
+      );
+    }
     final transcript = _transcriptOverrides[rec.id] ?? rec.transcript;
     if (transcript == null) return const SizedBox.shrink();
 

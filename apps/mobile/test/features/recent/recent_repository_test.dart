@@ -12,6 +12,7 @@ import 'package:neopbx/features/recent/recent_repository.dart';
 class _FakeRecentServer {
   late HttpServer _server;
   bool noExtension = false;
+  bool profileFail = false;
   bool recordingsForbidden = false;
   final requests = <({String method, String path, Map<String, String> query})>[];
 
@@ -44,6 +45,9 @@ class _FakeRecentServer {
     }
 
     if (path == '/api/webcaller/me') {
+      if (profileFail) {
+        return _json(r, 503, {'success': false, 'error': 'Unavailable.', 'code': 'unavailable'});
+      }
       return _json(r, 200, {
         'success': true,
         'data': {
@@ -483,14 +487,28 @@ void main() {
     expect(detail.recordingsForbidden, isTrue);
   });
 
-  test('reports noExtension when /api/webcaller/me returns no extension', () async {
-    final server = _FakeRecentServer()..noExtension = true;
-    final conn = await server.start();
-    addTearDown(server.close);
+  test(
+    'reports noExtension when /api/webcaller/me returns no extension and retries after transient profile error',
+    () async {
+      final server = _FakeRecentServer()
+        ..noExtension = true
+        ..profileFail = true;
+      final conn = await server.start();
+      addTearDown(server.close);
 
-    final repo = ServerRecentRepository(connection: conn);
-    final page = await repo.listCalls();
-    expect(page.noExtension, isTrue);
-    expect(page.items, isEmpty);
-  });
+      // Even if a stored extension number exists, listCalls must not query /api/calls without extension_id.
+      final repo = ServerRecentRepository(connection: conn, ownExtensionNumber: '200');
+      await expectLater(repo.listCalls(), throwsA(isA<Object>()));
+
+      server.profileFail = false;
+      final page = await repo.listCalls();
+      expect(page.noExtension, isTrue);
+      expect(page.items, isEmpty);
+      expect(server.requests.where((r) => r.path == '/api/calls'), isEmpty);
+
+      server.noExtension = false;
+      final recovered = ServerRecentRepository(connection: conn);
+      expect((await recovered.listCalls()).items, isNotEmpty);
+    },
+  );
 }

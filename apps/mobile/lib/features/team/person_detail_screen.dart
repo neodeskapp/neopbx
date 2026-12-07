@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/api/api_caller.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../calls/call_providers.dart';
@@ -80,12 +81,18 @@ class PersonDetailScreen extends ConsumerWidget {
       color: context.neo.bg,
       child: teamAsync.when(
         loading: () => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-        error: (_, _) => EmptyState(
-          icon: NeoIcons.problem,
-          title: l10n.teamLoadFailed,
-          text: l10n.signInErrorUnknown,
-          action: NeoButton(label: l10n.commonRetry, onPressed: () => ref.invalidate(teamProvider)),
-        ),
+        error: (err, _) {
+          final forbidden = err is ApiException && err.status == 403;
+          final detail = err is ApiException && err.message.trim().isNotEmpty ? err.message.trim() : null;
+          return EmptyState(
+            icon: forbidden ? NeoIcons.lock : NeoIcons.problem,
+            title: l10n.teamLoadFailed,
+            text: forbidden ? (detail ?? '') : (detail ?? l10n.signInErrorUnknown),
+            action: forbidden
+                ? null
+                : NeoButton(label: l10n.commonRetry, onPressed: () => ref.invalidate(teamProvider)),
+          );
+        },
         data: (team) {
           final person = team.byId(extensionId);
           if (person == null) {
