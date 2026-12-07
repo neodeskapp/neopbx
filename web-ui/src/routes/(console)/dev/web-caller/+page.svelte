@@ -31,6 +31,7 @@
 	import Select, { type SelectOption } from '#lib/ui/Select.svelte';
 	import States from '#lib/ui/States.svelte';
 	import Status from '#lib/ui/Status.svelte';
+	import QualityBars from '#lib/webcaller/QualityBars.svelte';
 
 	const sp = new SoftphoneState(browserSoftphoneDeps());
 	const s = $derived(sp.snapshot);
@@ -141,7 +142,12 @@
 
 	<section class="section" aria-labelledby="connection-title">
 		<h2 id="connection-title">{t('web_caller_dev.connection_title')}</h2>
-		<p class="line" data-testid="registration" data-state={s.registration}>
+		<p
+			class="line"
+			data-testid="registration"
+			data-state={s.registration}
+			data-since={s.reconnecting_since ?? ''}
+		>
 			<Status tone={reg.tone} label={t(reg.key)} />
 			{#if s.extension}<span class="muted"
 					>{t('web_caller_dev.extension', { extension: s.extension, name: s.display_name ?? '' })}</span
@@ -258,7 +264,10 @@
 							<Status tone={label.tone} label={t(label.key)} />
 						</p>
 						{#if c.end}<p class="note" data-testid="call-end" data-end={c.end}>{t(END_KEY[c.end])}</p>{/if}
-						{#if talking(c)}<p class="note muted" data-testid="quality">{quality(c)}</p>{/if}
+						{#if talking(c)}
+							<QualityBars quality={c.quality} />
+							<p class="note muted" data-testid="quality">{quality(c)}</p>
+						{/if}
 						{#if live(c)}
 							<div class="actions">
 								{#if c.state === 'ringing_in'}

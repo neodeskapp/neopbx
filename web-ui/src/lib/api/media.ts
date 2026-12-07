@@ -90,6 +90,8 @@ export const MediaSettings = v.object({
 	turn_username: v.string(),
 	has_turn_password: v.boolean(),
 	has_turn_secret: v.boolean(),
+	turn_transports: v.array(v.picklist(['udp', 'tcp', 'tls'])),
+	turn_tls_server: v.string(),
 	ice_host_candidates: v.array(ICEHostCandidate),
 	tone_zone: v.string(),
 	tone_zone_in_use: v.string(),
@@ -106,6 +108,8 @@ export interface MediaSettingsIn {
 	turn_username?: string;
 	turn_password?: string;
 	turn_secret?: string;
+	turn_transports?: ('udp' | 'tcp' | 'tls')[];
+	turn_tls_server?: string;
 	ice_host_candidates?: ICEHostCandidate[];
 	tone_zone?: string;
 }
@@ -133,7 +137,9 @@ export const ICEServers = v.object({
 			username: v.optional(v.string()),
 			credential: v.optional(v.string())
 		})
-	)
+	),
+	/** When the TURN credentials end; null without TURN */
+	expires_at: v.nullable(v.string())
 });
 export type ICEServers = v.InferOutput<typeof ICEServers>;
 

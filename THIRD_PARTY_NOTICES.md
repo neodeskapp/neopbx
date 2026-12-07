@@ -143,6 +143,19 @@ of `neopbx-server/numbering`. Built with esbuild (MIT) and TypeScript (Apache-2.
 Vitest (MIT), jsdom (MIT) and Playwright (Apache-2.0), with the type definitions of
 @types/chrome (MIT); none of them ships in the extension.
 
+## Mobile call engine (apps/mobile/packages/call_engine)
+
+| Package | Licence | Used for |
+|---|---|---|
+| flutter_webrtc 1.7.0 (with dart_webrtc and webrtc_interface) | MIT | WebRTC peer connections, ICE, DTLS-SRTP and audio capture; links Google's libwebrtc (BSD-3-Clause) |
+| crypto 3.0.8 | BSD-3-Clause | MD5 and SHA-256 digests for SIP Digest authentication |
+| meta 1.19.0 | BSD-3-Clause | Immutability annotations on state models |
+
+Transitive runtime packages pulled by `flutter_webrtc` (including `path_provider`, `synchronized`,
+`logger`, `logging`, `jni`, `objective_c` and `ffi`) are under MIT or BSD-3-Clause. Checked and
+tested with `flutter_lints` (BSD-3-Clause) and `fake_async` (Apache-2.0), which do not ship in the
+package.
+
 ## Mobile car plugin (apps/mobile/packages/car)
 
 | Component | Licence | Used for |

@@ -41,7 +41,8 @@
 				"answered_at": null,
 				"ended_at": "2026-12-04T17:57:15.000Z",
 				"result": "failed",
-				"cause": 34
+				"cause": 34,
+				"quality": null
 			},
 			{
 				"channel_id": "log0045-2",
@@ -55,7 +56,8 @@
 				"answered_at": null,
 				"ended_at": "2026-12-04T17:57:15.000Z",
 				"result": "failed",
-				"cause": 34
+				"cause": 34,
+				"quality": null
 			}
 		],
 		"segments": [

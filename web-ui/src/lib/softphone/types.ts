@@ -42,7 +42,7 @@ export const CALL_STATES = [
 	'held',
 	/** Only the far end put the call on hold. */
 	'remote_held',
-	/** The socket broke during the call; audio may still flow, signalling recovers. */
+	/** The socket broke or the audio stopped during the call; it reconnects and restarts ICE. */
 	'recovering',
 	/** Over; `end` says why. */
 	'ended'
@@ -129,16 +129,80 @@ export interface Party {
 	name: string;
 }
 
-/** Call quality numbers from the browser's statistics. */
+/** How a call sounds, in three steps (docs/call-quality.md). */
+export const QUALITY_LEVELS = ['good', 'fair', 'poor'] as const;
+export type QualityLevel = (typeof QUALITY_LEVELS)[number];
+
+/** The main reason a call is fair or poor. */
+export const QUALITY_REASONS = [
+	/** Audio packets get lost, or the browser has to fill gaps. */
+	'packet_loss',
+	/** The round trip takes long. */
+	'latency',
+	/** Packets arrive unevenly. */
+	'jitter',
+	/** No audio packet arrived at all. */
+	'no_audio'
+] as const;
+export type QualityReason = (typeof QUALITY_REASONS)[number];
+
+/** Call quality of the last stretch (two seconds), from the browser's statistics. */
 export interface Quality {
 	/** Round trip time to Asterisk, null until known. */
 	rtt_ms: number | null;
 	/** Jitter of the audio we receive. */
 	jitter_ms: number | null;
-	/** Share of the audio packets that did not arrive, since the call started. */
+	/** Share of the audio packets of the stretch that did not arrive. */
 	packets_lost_percent: number | null;
+	/** Share of the audio the browser had to make up (concealment). */
+	concealed_percent: number | null;
+	/** Bitrate of the audio we receive. */
+	bitrate_kbps: number | null;
 	/** The codec of the audio we receive, "opus". */
 	codec: string | null;
+	/** The audio runs through a TURN relay. */
+	relayed: boolean;
+	/** Score on the MOS scale, 1 to 4.5. */
+	mos: number;
+	level: QualityLevel;
+	/** Why it is fair or poor; null when good. */
+	reason: QualityReason | null;
+}
+
+/** What a device sends about a call when it ends: no audio and no addresses. */
+export interface QualitySummary {
+	/** The time the call was answered on this device. */
+	duration_ms: number;
+	/** How many stretches were measured. */
+	samples: number;
+	codec: string | null;
+	/** Mean MOS of the call, and its level and main reason. */
+	mos: number;
+	level: QualityLevel;
+	reason: QualityReason | null;
+	average: {
+		packets_lost_percent: number | null;
+		jitter_ms: number | null;
+		rtt_ms: number | null;
+		bitrate_kbps: number | null;
+		concealed_percent: number | null;
+	};
+	/** The worst ten seconds: where they start in the call, how long, how they were. */
+	worst: {
+		offset_ms: number;
+		duration_ms: number;
+		mos: number;
+		reason: QualityReason | null;
+		packets_lost_percent: number | null;
+		jitter_ms: number | null;
+		rtt_ms: number | null;
+	};
+	/** Share of the stretches at each level. */
+	levels_percent: { good: number; fair: number; poor: number };
+	/** How often media or signalling had to recover. */
+	recoveries: number;
+	/** The audio ran through a TURN relay at some point. */
+	relayed: boolean;
 }
 
 export interface CallSnapshot {
@@ -156,6 +220,8 @@ export interface CallSnapshot {
 	/** A transfer is under way. */
 	transferring: boolean;
 	quality: Quality | null;
+	/** Since when the call recovers (ms since the epoch), null while it does not. */
+	recovering_since: number | null;
 }
 
 export interface AudioDevice {
@@ -165,6 +231,8 @@ export interface AudioDevice {
 
 export interface Snapshot {
 	registration: RegistrationState;
+	/** Since when the softphone reconnects (ms since the epoch), null while it does not. */
+	reconnecting_since: number | null;
 	/** Why the registration failed or is reconnecting. */
 	error: ErrorCode | null;
 	microphone: MicrophoneState;
