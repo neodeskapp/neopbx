@@ -525,6 +525,11 @@
        }
       ],
       "turn_server": "",
+      "turn_tls_server": "",
+      "turn_transports": [
+       "udp",
+       "tcp"
+      ],
       "turn_username": "",
       "warnings": []
      },

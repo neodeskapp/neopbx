@@ -48,7 +48,7 @@ neopbx media device-set 9 --codecs alaw,ulaw --dtmf info
 
 ### neopbx media ice-servers
 
-Show the STUN and TURN servers a web caller of your account gets.
+Show the STUN and TURN servers, with TURN credentials of your account and when they end, as a web caller or an app gets them.
 
 ```sh
 neopbx media ice-servers [flags]
@@ -101,7 +101,9 @@ neopbx media set [flags]
 | `--turn-password TURN_PASSWORD` | its password; empty removes it |
 | `--turn-secret-stdin` | read the turn secret from standard input (its first line), so it stays out of the command line |
 | `--turn-secret-fd N` | read the turn secret from the open file descriptor N, 3 or higher (its first line) |
-| `--turn-secret TURN_SECRET` | the TURN server's shared secret for web callers; empty removes it |
+| `--turn-secret TURN_SECRET` | the TURN server's shared secret for web callers and apps; empty removes it |
+| `--turn-transports A,B` | how web callers and apps reach the TURN server: udp, tcp, tls (comma-separated) |
+| `--turn-tls-server TURN_TLS_SERVER` | host:port of the TURN server's TLS listener; empty for its host on port 5349 |
 | `--ice-host-candidates JSON` | local and public addresses as JSON: [{"local":"192.168.1.10","public":"203.0.113.10","keep_local":true}] |
 | `--tone-zone TONE_ZONE` | a tone zone (de, at, uk); empty follows the server's country |
 
@@ -109,6 +111,7 @@ Needs the permission server.config; changes something, so the token needs read a
 
 ```sh
 neopbx media set --tone-zone at
+neopbx media set --turn-server turn.example.net:3478 --turn-secret "$TURN_SECRET" --turn-transports udp,tcp,tls
 neopbx media set --kinds '{"desk_phone":{"codecs":["g722","alaw","ulaw"],"srtp":"optional","tls":"optional","dtmf":"rfc4733","nat":"auto"}}'
 ```
 

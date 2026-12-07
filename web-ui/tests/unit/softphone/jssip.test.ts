@@ -54,13 +54,41 @@ class FakeRTC extends EventEmitter {
 	}
 }
 
+/** JsSIP's Transport: disconnect() tells the UA, as the real one does. */
+class FakeTransport {
+	ua: FakeJsUA;
+	status: 'connected' | 'connecting' | 'disconnected' = 'connected';
+	did: string[] = [];
+	constructor(ua: FakeJsUA) {
+		this.ua = ua;
+	}
+	connect() {
+		this.did.push('connect');
+		this.status = 'connecting';
+		this.ua.emit('connecting', {});
+	}
+	disconnect() {
+		this.did.push('disconnect');
+		this.status = 'disconnected';
+		this.ua.emit('disconnected', { error: false });
+	}
+	isConnected() {
+		return this.status === 'connected';
+	}
+	isConnecting() {
+		return this.status === 'connecting';
+	}
+}
+
 class FakeJsUA extends EventEmitter {
 	config: Record<string, unknown>;
 	set_: [string, unknown][] = [];
 	started = false;
+	transport: FakeTransport;
 	constructor(config: Record<string, unknown>) {
 		super();
 		this.config = config;
+		this.transport = new FakeTransport(this);
 		made.ua.push(this);
 	}
 	start() {
@@ -80,7 +108,8 @@ class FakeJsUA extends EventEmitter {
 
 vi.mock('jssip', () => ({ UA: FakeJsUA, WebSocketInterface: FakeSocket }));
 
-const { createJsSIPUA } = await import('#lib/softphone/jssip.ts');
+const { createJsSIPUA, hasRelay, pcConfig, setICEServers, setRelayOnly } =
+	await import('#lib/softphone/jssip.ts');
 
 const config = {
 	socketUrl: 'wss://pbx.example.com/ws/sip?device=web1',
@@ -114,8 +143,87 @@ describe('the JsSIP adapter', () => {
 		});
 		ua.setPassword('pw-2');
 		expect(js.set_).toEqual([['password', 'pw-2']]);
+	});
+
+	test('reconnects at once without telling the softphone the socket broke', () => {
+		const ua = createJsSIPUA(config);
+		const js = made.ua[0]!;
+		const seen: number[] = [];
+		ua.on('disconnected', (code) => seen.push(code));
 		ua.reconnect();
-		expect(made.sockets[0]!.disconnected).toBe(1);
+		expect(js.transport.did).toEqual(['disconnect', 'connect']);
+		expect(seen).toEqual([]);
+		// A socket that breaks by itself is still reported
+		js.emit('disconnected', { code: 1006 });
+		expect(seen).toEqual([1006]);
+	});
+
+	test('connects now only when no fresh attempt is under way', () => {
+		vi.useFakeTimers();
+		try {
+			const ua = createJsSIPUA(config);
+			const t = made.ua[0]!.transport;
+			ua.connectNow();
+			expect(t.did).toEqual([]);
+			t.status = 'disconnected';
+			ua.connectNow();
+			expect(t.did).toEqual(['disconnect', 'connect']);
+			// Connecting since a moment: left alone
+			vi.advanceTimersByTime(1000);
+			ua.connectNow();
+			expect(t.did).toHaveLength(2);
+			// An attempt that hangs is dropped and started again
+			vi.advanceTimersByTime(4000);
+			ua.connectNow();
+			expect(t.did).toEqual(['disconnect', 'connect', 'disconnect', 'connect']);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	test('knows a TURN relay among the ICE servers and can go relay only', () => {
+		setICEServers([{ urls: ['stun:stun.example.net:3478'] }]);
+		expect(hasRelay()).toBe(false);
+		expect(pcConfig().iceTransportPolicy).toBe('all');
+		setICEServers([
+			{ urls: 'stun:stun.example.net:3478' },
+			{ urls: ['turns:turn.example.net:5349?transport=tcp'], username: 'u', credential: 'p' }
+		]);
+		expect(hasRelay()).toBe(true);
+		setRelayOnly(true);
+		expect(pcConfig().iceTransportPolicy).toBe('relay');
+		setRelayOnly(false);
+		const ua = createJsSIPUA(config);
+		const s = ua.call('202', {} as MediaStream);
+		const rtc = (s as unknown as { rtc: FakeRTC }).rtc;
+		const configs: RTCConfiguration[] = [];
+		const pc = Object.assign(new EventTarget(), {
+			iceConnectionState: 'failed',
+			connectionState: 'failed',
+			getConfiguration: () => ({ iceServers: [], iceTransportPolicy: 'all' as const }),
+			setConfiguration: (c: RTCConfiguration) => configs.push(c)
+		});
+		rtc.connection = pc;
+		s.setRelayOnly();
+		expect(configs).toEqual([{ iceServers: [], iceTransportPolicy: 'relay' }]);
+		setICEServers([]);
+	});
+
+	test('passes on the connection state of a call', () => {
+		const ua = createJsSIPUA(config);
+		const s = ua.call('202', {} as MediaStream);
+		const rtc = (s as unknown as { rtc: FakeRTC }).rtc;
+		const pc = Object.assign(new EventTarget(), {
+			iceConnectionState: 'checking',
+			connectionState: 'connecting'
+		});
+		const seen: unknown[] = [];
+		s.on('connectionState', (st) => seen.push(st));
+		rtc.emit('peerconnection', { peerconnection: pc });
+		pc.iceConnectionState = 'failed';
+		pc.connectionState = 'failed';
+		pc.dispatchEvent(new Event('iceconnectionstatechange'));
+		expect(seen).toEqual([{ ice: 'failed', connection: 'failed' }]);
 	});
 
 	test('passes on the socket and registration events with their codes', () => {
@@ -198,7 +306,7 @@ describe('the JsSIP adapter', () => {
 		const rb = (b as unknown as { rtc: FakeRTC }).rtc;
 		a.sendDTMF('12#');
 		a.refer('203', b);
-		a.renegotiate();
+		expect(a.renegotiate()).toBe(true);
 		expect(ra.calls.find(([m]) => m === 'sendDTMF')![1]).toEqual([
 			'12#',
 			{ transportType: 'RFC2833', duration: 100, interToneGap: 70 }
