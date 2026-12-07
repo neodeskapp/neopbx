@@ -45,6 +45,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
 	siteroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/supervision"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/sysadmin"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/system"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/tokens"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/users"
@@ -106,6 +107,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	speechroutes.Register(d, a)
 	reportroutes.Register(d, a)
 	logs.Register(d, a)
+	sysadmin.Register(d, a)
 	return chatroutes.Register(d, a, push)
 }
 

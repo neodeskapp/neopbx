@@ -98,6 +98,12 @@ var matrixVolatile = map[string][]string{
 	"GET /api/recordings/settings":   {"data.storage.free_bytes"},
 	"PATCH /api/recordings/settings": {"data.storage.free_bytes"},
 	"GET /api/recordings":            {"data.items[*].sha256"},
+	// The disks of the machine and what the instance's data takes
+	"GET /api/system/storage":          {"data.measured_at", "data.disks", "data.areas"},
+	"POST /api/system/storage/measure": {"data.measured_at", "data.disks", "data.areas"},
+	// The instance's port and folders, and the database's address on
+	// PostgreSQL
+	"GET /api/system/parameters": {"data.items[*].value", "data.items[*].set", "data.items[*].source"},
 }
 
 // certificateVolatile are the parts of a certificate status that differ

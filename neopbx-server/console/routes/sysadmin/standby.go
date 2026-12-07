@@ -1,0 +1,251 @@
+package sysadmin
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/backup"
+	"github.com/neodeskapp/neopbx/neopbx-server/backup/target"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/failover"
+)
+
+// Standby is GET /api/system/standby: the settings and what the standby
+// knows.
+type Standby struct {
+	Role               string `json:"role"`
+	ActiveURL          string `json:"active_url"`
+	TargetID           string `json:"target_id"`
+	SyncMinutes        int    `json:"sync_minutes"`
+	ProbeSeconds       int    `json:"probe_seconds"`
+	FailuresToTakeOver int    `json:"failures_to_take_over"`
+	AutoTakeOver       bool   `json:"auto_take_over"`
+	Hook               string `json:"hook"`
+	PassphraseSet      bool   `json:"passphrase_set"`
+	// Running says whether this start runs as a standby (without
+	// Asterisk); a role saved since applies at the next start.
+	Running bool         `json:"running"`
+	State   StandbyState `json:"state"`
+}
+
+// StandbyState is what the standby knows now.
+type StandbyState struct {
+	BackupID        string      `json:"backup_id"`
+	BackupCreatedAt *httpx.Time `json:"backup_created_at"`
+	BackupVersion   string      `json:"backup_version"`
+	SyncedAt        *httpx.Time `json:"synced_at"`
+	SyncError       string      `json:"sync_error"`
+	Active          string      `json:"active"`
+	Failures        int         `json:"failures"`
+	ProbedAt        *httpx.Time `json:"probed_at"`
+	TookOverAt      *httpx.Time `json:"took_over_at"`
+}
+
+func newStandby(d *kit.Deps, a *authn.Service) *failover.Service {
+	backups := backup.NewService(backup.Options{Env: backup.Env{Config: d.Config, Store: d.Store, Version: d.Version}, Sealer: a.Sealer()})
+	return failover.New(context.Background(), failover.Options{Config: d.Config, DB: d.Store, Version: d.Version,
+		Target: func(ctx context.Context, id int64) (target.Settings, error) {
+			row, err := backups.Target(ctx, id)
+			return row.Settings, err
+		},
+		Passphrase: func(ctx context.Context) (string, error) {
+			sealed, ok, err := d.Store.GetConfig(ctx, failover.PassphraseKey)
+			if err != nil || !ok || sealed == "" {
+				return "", err
+			}
+			return a.Sealer().Open(sealed)
+		},
+		Restart: d.Restart})
+}
+
+func (h *handlers) standbyAnswer(ctx context.Context) (Standby, error) {
+	s, err := failover.Read(ctx, h.d.Store)
+	if err != nil {
+		return Standby{}, err
+	}
+	out := Standby{Role: s.Role, ActiveURL: s.ActiveURL, SyncMinutes: s.SyncMinutes, ProbeSeconds: s.ProbeSeconds,
+		FailuresToTakeOver: s.FailuresToTakeOver, AutoTakeOver: s.AutoTakeOver, Hook: s.Hook, Running: h.standbyRunning}
+	if s.TargetID > 0 {
+		out.TargetID = routeutil.IDText(s.TargetID)
+	}
+	if v, ok, err := h.d.Store.GetConfig(ctx, failover.PassphraseKey); err == nil && ok && v != "" {
+		out.PassphraseSet = true
+	}
+	st := h.standby.State()
+	out.State = StandbyState{BackupID: st.BackupID, BackupVersion: st.BackupVersion, SyncError: st.SyncError, Active: st.Active,
+		Failures: st.Failures, BackupCreatedAt: routeutil.TimeOrNil(st.BackupCreatedAt), SyncedAt: routeutil.TimeOrNil(st.SyncedAt),
+		ProbedAt: routeutil.TimeOrNil(st.ProbedAt), TookOverAt: routeutil.TimeOrNil(st.TookOverAt)}
+	return out, nil
+}
+
+func (h *handlers) getStandby(w http.ResponseWriter, r *http.Request) {
+	a, err := h.standbyAnswer(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "standby", err)
+		return
+	}
+	kit.OK(w, r, a)
+}
+
+func (h *handlers) saveStandby(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Role               *string `json:"role"`
+		ActiveURL          *string `json:"active_url"`
+		TargetID           *string `json:"target_id"`
+		SyncMinutes        *int    `json:"sync_minutes"`
+		ProbeSeconds       *int    `json:"probe_seconds"`
+		FailuresToTakeOver *int    `json:"failures_to_take_over"`
+		AutoTakeOver       *bool   `json:"auto_take_over"`
+		Hook               *string `json:"hook"`
+		Passphrase         *string `json:"passphrase"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	s, err := failover.Read(ctx, h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "standby", err)
+		return
+	}
+	set := func(p *string, to *string) {
+		if p != nil {
+			*to = *p
+		}
+	}
+	set(in.Role, &s.Role)
+	set(in.ActiveURL, &s.ActiveURL)
+	set(in.Hook, &s.Hook)
+	if in.TargetID != nil {
+		id, ok := routeutil.ParseID(*in.TargetID)
+		if !ok {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.standby_target_id_invalid", "standby_target_id_invalid")
+			return
+		}
+		s.TargetID = id
+	}
+	for _, f := range []struct {
+		p  *int
+		to *int
+	}{{in.SyncMinutes, &s.SyncMinutes}, {in.ProbeSeconds, &s.ProbeSeconds}, {in.FailuresToTakeOver, &s.FailuresToTakeOver}} {
+		if f.p != nil {
+			*f.to = *f.p
+		}
+	}
+	if in.AutoTakeOver != nil {
+		s.AutoTakeOver = *in.AutoTakeOver
+	}
+	if err := s.Check(); err != nil {
+		var bad *failover.ErrSettings
+		field := "role"
+		if errors.As(err, &bad) {
+			field = bad.Field
+		}
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.standby_"+field+"_invalid", "standby_"+field+"_invalid")
+		return
+	}
+	if s.Role == failover.RoleStandby {
+		if _, err := h.standbyTargets(ctx, s.TargetID); err != nil {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.standby_target_id_invalid", "standby_target_id_invalid")
+			return
+		}
+	}
+	var sealed *string
+	if in.Passphrase != nil {
+		v := ""
+		if *in.Passphrase != "" {
+			if v, err = h.sealer().Seal(*in.Passphrase); err != nil {
+				routeutil.Internal(w, r, "standby", err)
+				return
+			}
+		}
+		sealed = &v
+	}
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if err := failover.Save(ctx, tx, s, time.Now()); err != nil {
+			return err
+		}
+		if sealed != nil {
+			if err := setConfig(ctx, tx, failover.PassphraseKey, *sealed); err != nil {
+				return err
+			}
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "standby.changed", TargetType: "settings",
+			Details: map[string]any{"role": s.Role, "active_url": s.ActiveURL, "auto_take_over": s.AutoTakeOver,
+				"passphrase_changed": sealed != nil}})
+	})
+	if err != nil {
+		routeutil.Internal(w, r, "standby", err)
+		return
+	}
+	h.getStandby(w, r)
+}
+
+// standbyTargets checks that a backup target of this server exists.
+func (h *handlers) standbyTargets(ctx context.Context, id int64) (bool, error) {
+	var n int
+	if err := h.d.Store.QueryRow(ctx, `SELECT COUNT(*) FROM backup_targets WHERE id = ?`, id).Scan(&n); err != nil {
+		return false, err
+	}
+	if n == 0 {
+		return false, backup.ErrTargetNotFound
+	}
+	return true, nil
+}
+
+func (h *handlers) standbyFail(w http.ResponseWriter, r *http.Request, err error) {
+	switch {
+	case errors.Is(err, failover.ErrNotStandby):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.standby_not_standby", "standby_not_standby")
+	case errors.Is(err, failover.ErrNoBackup):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.standby_no_backup", "standby_no_backup")
+	case errors.Is(err, failover.ErrBusy):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.standby_busy", "standby_busy")
+	case errors.Is(err, failover.ErrNoneFound):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.standby_none_found", "standby_none_found")
+	default:
+		kit.FailCode(w, r, http.StatusBadGateway, kit.T(r, "api_errors.standby_failed", kit.Vars{"error": err.Error()}), "standby_failed")
+	}
+}
+
+func (h *handlers) syncStandby(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Minute)
+	defer cancel()
+	if err := h.standby.Sync(ctx); err != nil {
+		h.standbyFail(w, r, err)
+		return
+	}
+	h.getStandby(w, r)
+}
+
+func (h *handlers) takeOver(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	st := h.standby.State()
+	// The audit entry goes first: the takeover ends with a restart that
+	// replaces this database.
+	if err := auditlog.Write(ctx, h.d.Store, authn.Actor(r), auditlog.Entry{Action: "standby.take_over", TargetType: "server",
+		Details: map[string]any{"backup_id": st.BackupID}}); err != nil {
+		routeutil.Internal(w, r, "audit", err)
+		return
+	}
+	if err := h.standby.TakeOver(ctx, "manual"); err != nil {
+		h.standbyFail(w, r, err)
+		return
+	}
+	a, err := h.standbyAnswer(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "standby", err)
+		return
+	}
+	kit.JSON(w, r, http.StatusAccepted, struct {
+		Success bool    `json:"success"`
+		Data    Standby `json:"data"`
+	}{true, a})
+}

@@ -77,6 +77,11 @@ ASTERISK_UNIT=neopbx-asterisk.service
 # realnet-timer on
 REALNET_SERVICE=neopbx-realnet.service
 REALNET_TIMER=neopbx-realnet.timer
+# An update the console asks for (docs/updates.md): the server writes
+# DATA/updates/request.json, the path unit starts the root service, which
+# installs the signed release and restarts the server
+UPDATE_PATH=neopbx-update.path
+UPDATE_SERVICE=neopbx-update.service
 SERVER_USER=neopbx
 ASTERISK_USER=asterisk
 # The ids the images use, taken when they are free, so a Docker install's
@@ -897,6 +902,7 @@ User=$SERVER_USER
 Group=$SERVER_USER
 SupplementaryGroups=$ASTERISK_USER
 Environment=NEOPBX_ENV_FILE=$ENV_FILE
+Environment=NEOPBX_INSTALL_KIND=native
 ExecStart=$OPT/bin/neopbx-server
 WorkingDirectory=$DATA
 # Exit status 3 is a restart the server asked for
@@ -1060,6 +1066,43 @@ WantedBy=timers.target
 EOF
 }
 
+# update_path_unit prints neopbx-update.path: it starts the update service
+# when the server writes a request
+update_path_unit() {
+	cat <<EOF
+# Written by neopbx.sh $VERSION; an update writes it again.
+[Unit]
+Description=Install a NeoPBX release the console asked for
+Documentation=https://github.com/neodeskapp/neopbx/blob/main/docs/updates.md
+
+[Path]
+PathExists=$DATA/updates/request.json
+Unit=$UPDATE_SERVICE
+
+[Install]
+WantedBy=multi-user.target
+EOF
+}
+
+# update_service_unit prints neopbx-update.service: as root, the installed
+# binary checks the release's signature itself, swaps the binary, restarts
+# the server and puts the old binary back when the new one does not answer
+update_service_unit() {
+	cat <<EOF
+# Written by neopbx.sh $VERSION; an update writes it again.
+[Unit]
+Description=Install a NeoPBX release the console asked for
+Documentation=https://github.com/neodeskapp/neopbx/blob/main/docs/updates.md
+
+[Service]
+Type=oneshot
+Environment=NEOPBX_ENV_FILE=$ENV_FILE
+Environment=NEOPBX_INSTALL_KIND=native
+ExecStart=$OPT/bin/neopbx-server update install --request --systemd-unit $SERVER_UNIT
+TimeoutStartSec=20min
+EOF
+}
+
 # cli_wrapper prints the command neopbx on the PATH: the server binary as
 # the command line. "neopbx local ..." runs the server's own commands with
 # its settings file, as the server's user, so the files they write keep
@@ -1191,9 +1234,12 @@ write_system_files() {
 	logrotate_conf | write_file "$LOGROTATE" 0644
 	logrotate_service_unit | write_file "$UNIT_DIR/$LOGROTATE_SERVICE" 0644
 	logrotate_timer_unit | write_file "$UNIT_DIR/$LOGROTATE_TIMER" 0644
+	update_path_unit | write_file "$UNIT_DIR/$UPDATE_PATH" 0644
+	update_service_unit | write_file "$UNIT_DIR/$UPDATE_SERVICE" 0644
 	cli_wrapper | write_file "$CLI" 0755
 	systemctl daemon-reload
 	systemctl enable --now "$LOGROTATE_TIMER" >/dev/null 2>&1 || warn "Could not start $LOGROTATE_TIMER."
+	systemctl enable --now "$UPDATE_PATH" >/dev/null 2>&1 || warn "Could not start $UPDATE_PATH."
 	ok "Wrote $UNIT_DIR/$SERVER_UNIT, $UNIT_DIR/$ASTERISK_UNIT, $LOGROTATE with its timer, and $CLI"
 }
 
@@ -1910,7 +1956,7 @@ cmd_uninstall() {
 			die "Nothing removed."
 	fi
 	local unit
-	for unit in "$REALNET_TIMER" "$REALNET_SERVICE" "$LOGROTATE_TIMER" "$LOGROTATE_SERVICE" "$SERVER_UNIT" "$ASTERISK_UNIT"; do
+	for unit in "$UPDATE_PATH" "$UPDATE_SERVICE" "$REALNET_TIMER" "$REALNET_SERVICE" "$LOGROTATE_TIMER" "$LOGROTATE_SERVICE" "$SERVER_UNIT" "$ASTERISK_UNIT"; do
 		systemctl disable --now "$unit" >/dev/null 2>&1 || true
 		rm -f "$(at "$UNIT_DIR/$unit")"
 		systemctl reset-failed "$unit" >/dev/null 2>&1 || true

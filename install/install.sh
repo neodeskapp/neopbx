@@ -13,9 +13,10 @@
 #   sudo bash install/install.sh --native --download the build of main neopbx.sh pins
 #   sudo bash install/install.sh --help
 #
-# NeoPBX has no release yet, so there is nothing to download and check here:
-# the script refuses to install a release until one exists with a signature
-# it can check (#121).
+# A release (--release VERSION) is downloaded from GitHub and checked: the
+# signature of its SHA256SUMS with the public key below, then each file it
+# uses against SHA256SUMS (docs/updates.md). NeoPBX has no release key yet,
+# so until one is set below the script refuses to install a release.
 
 if [ -z "${BASH_VERSION:-}" ]; then
 	echo "Run this script with bash: sudo bash $0" >&2
@@ -27,6 +28,11 @@ set -Eeuo pipefail
 VERSION="0.0.90"
 # The script's folder; the current one when it comes through a pipe
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd) || SCRIPT_DIR=$PWD
+
+# The public key releases are signed with (ed25519, PEM), the same as
+# neopbx-server/updater/release-key.pub; empty until the owner makes it
+RELEASE_KEY=""
+RELEASES_URL=${RELEASES_URL:-https://github.com/neodeskapp/neopbx/releases/download}
 
 # The fingerprint of Docker's repository key (docs.docker.com/engine/install)
 DOCKER_KEY_FINGERPRINT=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
@@ -171,22 +177,70 @@ check_os() {
 		"To try anyway: --any-os"
 }
 
-# install_release would download a release and check it. There is no
-# release and no signing key yet, so it refuses.
-install_release() {
-	# OPEN (#121): once a release and the release signing key exist, download
-	# the release's SHA256SUMS and SHA256SUMS.sig, check the signature with
-	# the public key in this script, check every downloaded file against
-	# SHA256SUMS, and pull the images or download the binaries by the
-	# digests the release names.
-	if [ "$NATIVE" = true ]; then
-		die "NeoPBX has no release yet, and no signing key to check one with, so this script cannot install ${RELEASE:-a release}." \
-			"To try NeoPBX now, install the build of main that neopbx.sh pins: --native --download," \
-			"or a server binary and an Asterisk tarball you have: --native --from DIR"
+# verify_sums DIR KEYFILE: DIR/SHA256SUMS is signed (DIR/SHA256SUMS.sig, the
+# 64 raw bytes of an ed25519 signature) with the key in KEYFILE
+verify_sums() {
+	local dir=$1 key=$2
+	command -v openssl >/dev/null 2>&1 || die "openssl is missing; the installer needs it to check the release's signature."
+	openssl pkeyutl -verify -pubin -inkey "$key" -rawin -in "$dir/SHA256SUMS" -sigfile "$dir/SHA256SUMS.sig" >/dev/null 2>&1
+}
+
+# check_sum DIR NAME: DIR/NAME has the SHA-256 that DIR/SHA256SUMS names
+check_sum() {
+	local dir=$1 name=$2 want got
+	want=$(awk -v n="$name" '$2 == n {print $1}' "$dir/SHA256SUMS")
+	[ -n "$want" ] || return 1
+	got=$(sha256sum "$dir/$name" | cut -d' ' -f1)
+	[ "$want" = "$got" ]
+}
+
+# fetch_release VERSION DIR NAME...: SHA256SUMS and its signature, checked
+# with RELEASE_KEY, then each NAME, checked against it, into DIR
+fetch_release() {
+	local version=$1 dir=$2 name base
+	shift 2
+	[ -n "$RELEASE_KEY" ] || return 2
+	base="$RELEASES_URL/v$version"
+	printf '%s\n' "$RELEASE_KEY" >"$dir/release-key.pub"
+	if ! curl -fsSL --proto '=https' --tlsv1.2 -o "$dir/SHA256SUMS" "$base/SHA256SUMS" ||
+		! curl -fsSL --proto '=https' --tlsv1.2 -o "$dir/SHA256SUMS.sig" "$base/SHA256SUMS.sig"; then
+		die "The release $version could not be downloaded from $base."
 	fi
-	die "NeoPBX has no release yet, and no signing key to check one with, so this script cannot install ${RELEASE:-a release}." \
-		"To try NeoPBX now, use images you have: --images-from DIR (tarballs made by docker save)," \
-		"or pull the builds of main from the registry: --pull"
+	verify_sums "$dir" "$dir/release-key.pub" ||
+		die "The signature of the release $version does not check. Nothing was installed." \
+			"Someone may have changed its files; report it at github.com/neodeskapp/neopbx/issues."
+	for name in "$@"; do
+		curl -fsSL --proto '=https' --tlsv1.2 -o "$dir/$name" "$base/$name" || die "$name of the release $version could not be downloaded."
+		check_sum "$dir" "$name" || die "$name of the release $version does not match its signed checksum. Nothing was installed."
+	done
+	ok "Release $version: signature and checksums check"
+}
+
+# install_release downloads the release's install files, checks them and
+# runs the release's manager, which installs the builds that release pins
+install_release() {
+	if [ -z "$RELEASE_KEY" ]; then
+		if [ "$NATIVE" = true ]; then
+			die "This installer has no release key yet to check a release with, so it cannot install ${RELEASE:-a release}." \
+				"To try NeoPBX now, install the build of main that neopbx.sh pins: --native --download," \
+				"or a server binary and an Asterisk tarball you have: --native --from DIR"
+		fi
+		die "This installer has no release key yet to check a release with, so it cannot install ${RELEASE:-a release}." \
+			"To try NeoPBX now, use images you have: --images-from DIR (tarballs made by docker save)," \
+			"or pull the builds of main from the registry: --pull"
+	fi
+	[ -n "$RELEASE" ] || die "Name the release to install: --release VERSION"
+	local dir
+	dir=$(mktemp -d)
+	if [ "$NATIVE" = true ]; then
+		fetch_release "$RELEASE" "$dir" neopbx.sh
+		SCRIPT_DIR=$dir
+		PASS+=(--download)
+	else
+		fetch_release "$RELEASE" "$dir" neopbx-docker.sh compose.yml
+		SCRIPT_DIR=$dir
+		PASS+=(--pull)
+	fi
 }
 
 apt_install() {
@@ -263,12 +317,15 @@ check_native() {
 main() {
 	parse_args "$@"
 	say "${BOLD}NeoPBX installer $VERSION${NC}"
-	if [ "$MODE" = release ]; then
+	if [ "$MODE" = release ] && [ -z "$RELEASE_KEY" ]; then
 		install_release
 	fi
 	[ "$(id -u)" = 0 ] || die "Run the installer as root: sudo bash $0 $*"
 	check_os /etc/os-release
 	check_curl
+	if [ "$MODE" = release ]; then
+		install_release
+	fi
 	if [ "$NATIVE" = true ]; then
 		[ -f "$SCRIPT_DIR/neopbx.sh" ] || die "neopbx.sh is not next to this script." \
 			"Run it from a checkout of github.com/neodeskapp/neopbx: sudo bash install/install.sh --native ..."

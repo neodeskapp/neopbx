@@ -134,6 +134,18 @@ case "$cmd" in
             if grep -q '^#\? *NEOPBX_PUBLIC_URL=' <<<"$template"; then
                 echo "NEOPBX_PUBLIC_URL=http://127.0.0.1:$port"
             fi
+            # Updates: a release source on a closed port, so a check fails the
+            # same way every time and never leaves the machine; no daily look
+            if grep -q '^#\? *NEOPBX_UPDATE_SOURCE=' <<<"$template"; then
+                echo "NEOPBX_UPDATE_SOURCE=http://127.0.0.1:9/repos/neodeskapp/neopbx"
+                echo "NEOPBX_UPDATE_CHECK=off"
+                echo "NEOPBX_INSTALL_KIND=native"
+            fi
+            # The disk is shared, so its fill level would decide which
+            # events the event log holds
+            if grep -q '^#\? *NEOPBX_DISK_EVENTS=' <<<"$template"; then
+                echo "NEOPBX_DISK_EVENTS=off"
+            fi
             # No sound packs: every stack hears the same, whatever the
             # machine has installed
             if grep -q '^#\? *NEOPBX_SOUND_PACKS_DIR=' <<<"$template"; then

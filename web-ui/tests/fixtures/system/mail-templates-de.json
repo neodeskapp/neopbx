@@ -1,0 +1,124 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"name": "common",
+				"subject": "",
+				"keys": 16,
+				"changed": 0
+			},
+			{
+				"name": "backup_failed",
+				"subject": "Eine Sicherung hat nicht geklappt",
+				"keys": 6,
+				"changed": 0
+			},
+			{
+				"name": "fax_failed",
+				"subject": "Dein Fax an {to} konnte nicht gesendet werden",
+				"keys": 2,
+				"changed": 0
+			},
+			{
+				"name": "fax_received",
+				"subject": "Fax von {from}",
+				"keys": 4,
+				"changed": 0
+			},
+			{
+				"name": "fax_sent",
+				"subject": "Dein Fax an {to} wurde gesendet",
+				"keys": 2,
+				"changed": 0
+			},
+			{
+				"name": "new_sign_in",
+				"subject": "Neue Anmeldung bei deinem Konto",
+				"keys": 2,
+				"changed": 0
+			},
+			{
+				"name": "password_changed",
+				"subject": "Dein Passwort wurde geändert",
+				"keys": 3,
+				"changed": 0
+			},
+			{
+				"name": "password_link",
+				"subject": "Wähle ein neues Passwort",
+				"keys": 3,
+				"changed": 0
+			},
+			{
+				"name": "password_reset",
+				"subject": "Setze dein Passwort zurück",
+				"keys": 4,
+				"changed": 0
+			},
+			{
+				"name": "recording_storage",
+				"subject": "Gespräche werden nicht mehr aufgezeichnet",
+				"keys": 8,
+				"changed": 0
+			},
+			{
+				"name": "second_factor_added",
+				"subject": "Deinem Konto wurde ein zweiter Faktor hinzugefügt",
+				"keys": 3,
+				"changed": 0
+			},
+			{
+				"name": "second_factor_removed",
+				"subject": "Ein zweiter Faktor wurde von deinem Konto entfernt",
+				"keys": 4,
+				"changed": 0
+			},
+			{
+				"name": "security_blocked",
+				"subject": "Gesperrte Adressen: {count}",
+				"keys": 7,
+				"changed": 0
+			},
+			{
+				"name": "system_alert",
+				"subject": "NeoPBX: {event}",
+				"keys": 8,
+				"changed": 1
+			},
+			{
+				"name": "test",
+				"subject": "Testmail von NeoPBX",
+				"keys": 2,
+				"changed": 0
+			},
+			{
+				"name": "token_created",
+				"subject": "Ein neues API-Token für dein Konto",
+				"keys": 3,
+				"changed": 0
+			},
+			{
+				"name": "voicemail",
+				"subject": "Neue Sprachnachricht von {caller}",
+				"keys": 10,
+				"changed": 0
+			},
+			{
+				"name": "voicemail_quota",
+				"subject": "Die Mailbox-Ablage ist zu {percent} % voll",
+				"keys": 3,
+				"changed": 0
+			},
+			{
+				"name": "welcome",
+				"subject": "Dein Konto bei NeoPBX",
+				"keys": 3,
+				"changed": 0
+			}
+		],
+		"total": 19,
+		"limit": 100,
+		"offset": 0
+	}
+}

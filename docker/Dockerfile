@@ -107,6 +107,7 @@ LABEL org.opencontainers.image.title="neopbx" \
 # In a container the server listens on every address of its network; with
 # the compose file that is the host's network. The data folder is a volume.
 ENV NEOPBX_HOST=0.0.0.0 \
+	NEOPBX_INSTALL_KIND=docker \
 	NEOPBX_DATA_DIR=/var/lib/neopbx
 WORKDIR /var/lib/neopbx
 EXPOSE 3376/tcp 443/tcp 80/tcp
