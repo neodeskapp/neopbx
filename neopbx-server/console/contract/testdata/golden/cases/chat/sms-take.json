@@ -95,6 +95,8 @@
     "json": {
      "data": {
       "assignee": {
+       "extension": "300",
+       "extension_id": "{contact}",
        "id": "<id>",
        "name": "Mira Novak",
        "username": "e2e_manager"
@@ -189,6 +191,8 @@
     "json": {
      "data": {
       "assignee": {
+       "extension": "201",
+       "extension_id": "<id>",
        "id": "<id>",
        "name": "Jonas Weber",
        "username": "e2e_system_admin"
@@ -283,6 +287,8 @@
     "json": {
      "data": {
       "assignee": {
+       "extension": "200",
+       "extension_id": "{number}",
        "id": "{number}",
        "name": "Clara Fernhill",
        "username": "e2e_owner"

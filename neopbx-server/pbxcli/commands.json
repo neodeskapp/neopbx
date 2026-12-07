@@ -7660,11 +7660,121 @@
           "type": "bool",
           "help": "true logs into every queue, false out of every one",
           "field": "logged_in"
+        },
+        {
+          "name": "reason",
+          "in": "body",
+          "type": "string",
+          "help": "free-text break reason",
+          "field": "reason"
+        },
+        {
+          "name": "reason-id",
+          "in": "body",
+          "type": "string",
+          "help": "configured break reason id",
+          "field": "reason_id"
         }
       ],
       "examples": [
-        "neopbx queues set-agent-state --on-break=true"
+        "neopbx queues set-agent-state --on-break=true --reason Lunch"
       ]
+    },
+    {
+      "name": "queues break-reasons",
+      "summary": "List configured queue break reasons.",
+      "route": "GET /api/queues/break-reasons",
+      "permission": "queue.view",
+      "list": true,
+      "columns": [
+        "id",
+        "department_id",
+        "name",
+        "position"
+      ],
+      "flags": [
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "only break reasons of this department id",
+          "field": "department_id"
+        }
+      ]
+    },
+    {
+      "name": "queues create-break-reason",
+      "summary": "Add a configured queue break reason.",
+      "route": "POST /api/queues/break-reasons",
+      "permission": "queue.edit",
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "display name of the break reason",
+          "field": "name",
+          "required": true
+        },
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "department id; omit for a server-wide break reason",
+          "field": "department_id"
+        },
+        {
+          "name": "position",
+          "in": "body",
+          "type": "int",
+          "help": "sort position (0 to 1000)",
+          "field": "position"
+        }
+      ],
+      "examples": [
+        "neopbx queues create-break-reason --name Lunch --position 1"
+      ]
+    },
+    {
+      "name": "queues update-break-reason",
+      "summary": "Change a configured queue break reason.",
+      "route": "PATCH /api/queues/break-reasons/{id}",
+      "permission": "queue.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the break reason's id, from neopbx queues break-reasons"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "new display name",
+          "field": "name"
+        },
+        {
+          "name": "position",
+          "in": "body",
+          "type": "int",
+          "help": "new sort position (0 to 1000)",
+          "field": "position"
+        }
+      ]
+    },
+    {
+      "name": "queues delete-break-reason",
+      "summary": "Delete a configured queue break reason.",
+      "route": "DELETE /api/queues/break-reasons/{id}",
+      "permission": "queue.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the break reason's id, from neopbx queues break-reasons"
+        }
+      ],
+      "destructive": true
     },
     {
       "name": "ring-groups list",
@@ -20930,6 +21040,30 @@
     {
       "route": "POST /api/chat/sms/webhook/{token}",
       "reason": "The SMS provider calls it with incoming messages and delivery reports; nobody calls it by hand."
+    },
+    {
+      "route": "GET /api/me/missed-calls",
+      "reason": "The unseen missed-call badge count of the caller apps; neopbx calls list shows the journal on the command line."
+    },
+    {
+      "route": "POST /api/me/missed-calls/seen",
+      "reason": "Clears the unseen missed-call badge across a person's caller devices; only the caller apps track read state."
+    },
+    {
+      "route": "GET /api/me/favourites",
+      "reason": "The personal favourites list of the caller apps; admins edit a device's keys with neopbx devices keys."
+    },
+    {
+      "route": "PUT /api/me/favourites",
+      "reason": "Saves the signed-in person's favourites from the caller apps; admins edit a device's keys with neopbx devices set-keys."
+    },
+    {
+      "route": "GET /api/me/agent/break-reasons",
+      "reason": "Lists configured break reasons for the signed-in agent's own department in the caller apps; admins manage break reasons with neopbx queues break-reasons."
+    },
+    {
+      "route": "GET /api/voicemail/forward-targets",
+      "reason": "Lists enabled voicemail boxes a user without voicemail.view can forward messages to in the caller apps; admins list boxes with neopbx voicemail boxes."
     }
   ]
 }

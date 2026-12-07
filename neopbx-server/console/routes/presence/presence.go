@@ -39,6 +39,8 @@ func Register(d *kit.Deps, a *authn.Service) {
 	h := &handlers{d: d, s: d.Presence}
 	d.Router.Get("/api/presence", h.list, d.RequireAuth)
 	d.Router.Get("/api/presence/{extension_id}", h.get, d.RequireAuth)
+	d.Router.Get("/api/me/favourites", h.favourites, d.RequireAuth)
+	d.Router.Put("/api/me/favourites", h.setFavourites, d.RequireAuth)
 	d.Router.Get("/api/devices/{id}/keys", h.keys, d.RequireAuth)
 	d.Router.Put("/api/devices/{id}/keys", h.setKeys, d.RequireAuth)
 	d.Router.Get("/api/devices/{id}/keys/targets", h.targets, d.RequireAuth)
@@ -58,6 +60,14 @@ func fail(w http.ResponseWriter, r *http.Request, where string, err error) {
 	routeutil.Internal(w, r, where, err)
 }
 
+// list serves GET /api/presence. Any signed-in account may call it and
+// sees only extensions in departments of its presence directory (own
+// departments, presence.view, and outside multi-company mode published
+// departments and presence_shares). Each entry includes department_name
+// and extra numbers the caller may already see: direct DIDs of visible
+// departments, forwarding mobile_number only for own extension or
+// status.edit/extension.view/extension.edit, and phonebook numbers from
+// the caller's own personal book or company books under phonebook.view.
 func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 	limit, offset, ok := kit.PageParams(w, r, 100, 500)
 	if !ok {
@@ -82,6 +92,9 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, kit.Page[presence.Entry]{Items: items, Total: total, Limit: limit, Offset: offset})
 }
 
+// get serves GET /api/presence/{extension_id} with the same visibility
+// and extra-number rules as GET /api/presence. Extensions outside the
+// caller's presence directory answer 404.
 func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 	id, ok := routeutil.ID(w, r, "extension_id", "api_errors.extension_not_found", "extension_not_found")
 	if !ok {
@@ -240,6 +253,13 @@ func (h *handlers) setKeys(w http.ResponseWriter, r *http.Request) {
 	if err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
 		if err := presence.SetKeys(r.Context(), tx, dev.ID, checked); err != nil {
 			return err
+		}
+		if dev.Kind == calling.DeviceWeb {
+			if ext, err := calling.GetExtension(r.Context(), tx, dev.ExtensionID); err == nil && ext.AccountID != nil {
+				if err := presence.SyncFavouritesFromKeys(r.Context(), tx, *ext.AccountID, checked); err != nil {
+					return err
+				}
+			}
 		}
 		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "device.keys_updated", TargetType: "device",
 			TargetID: routeutil.IDText(dev.ID), DepartmentID: dev.DepartmentID, Details: map[string]any{"entries": len(checked)}})

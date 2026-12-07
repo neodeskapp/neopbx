@@ -132,6 +132,15 @@ func (s *Store) IssueWebCredential(ctx context.Context, accountID int64, client 
 		if !d.Enabled {
 			return ErrWebDeviceDisabled
 		}
+		if created && d.Kind == DeviceWeb {
+			if _, err := tx.Exec(ctx, `INSERT INTO device_keys (device_id, position, kind, label, extension_id, value, line)
+				SELECT ?, position, 'blf', label, extension_id, '', 1
+				FROM account_favourites
+				WHERE account_id = ?
+				ORDER BY position`, d.ID, accountID); err != nil {
+				return err
+			}
+		}
 		c, err = s.issueCredential(ctx, tx, x, d, created, client.ID != "", audit)
 		return err
 	})

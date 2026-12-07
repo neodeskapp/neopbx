@@ -150,7 +150,8 @@
       "to_extension_id": "<id>",
       "to_name": "Lea Brandt",
       "to_number": "+493023125000",
-      "trunk_id": "{ext200}"
+      "trunk_id": "{ext200}",
+      "trunk_name": "Plusnet main line"
      },
      "success": true
     }
@@ -239,7 +240,8 @@
       "to_extension_id": "{blocked}",
       "to_name": "Lea Brandt",
       "to_number": "+493023125000",
-      "trunk_id": "{ext200}"
+      "trunk_id": "{ext200}",
+      "trunk_name": "Plusnet main line"
      },
      "success": true
     }
@@ -328,7 +330,8 @@
       "to_extension_id": "{inbound}",
       "to_name": "Lea Brandt",
       "to_number": "+493023125000",
-      "trunk_id": "{ext200}"
+      "trunk_id": "{ext200}",
+      "trunk_name": "Plusnet main line"
      },
      "success": true
     }

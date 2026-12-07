@@ -185,7 +185,9 @@ export const MyAgent = v.object({
 	queues: v.number(),
 	logged_in_queues: v.number(),
 	on_break: v.boolean(),
-	break_started_at: v.nullable(v.string())
+	break_started_at: v.nullable(v.string()),
+	break_reason: v.optional(v.string()),
+	break_reason_id: v.optional(v.nullable(v.string()))
 });
 export type MyAgent = v.InferOutput<typeof MyAgent>;
 

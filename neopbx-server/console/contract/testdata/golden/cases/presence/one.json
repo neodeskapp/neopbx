@@ -67,11 +67,13 @@
      "data": {
       "changed_at": "<time>",
       "department_id": "{depext200}",
+      "department_name": "Fernhill IT",
       "devices_online": 0,
       "extension_id": "{ext202}",
       "line": "offline",
       "name": "Lea Brandt",
       "number": "202",
+      "numbers": [],
       "ringing": false,
       "status": "away",
       "status_message": ""

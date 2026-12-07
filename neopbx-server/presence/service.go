@@ -68,12 +68,14 @@ const TypeChanged events.Type = "presence_changed"
 
 // Entry is the presence of one extension.
 type Entry struct {
-	ExtensionID   int64  `json:"extension_id,string"`
-	Number        string `json:"number"`
-	Name          string `json:"name"`
-	DepartmentID  int64  `json:"department_id,string"`
-	Status        string `json:"status"`
-	StatusMessage string `json:"status_message"`
+	ExtensionID    int64    `json:"extension_id,string"`
+	Number         string   `json:"number"`
+	Name           string   `json:"name"`
+	DepartmentID   int64    `json:"department_id,string"`
+	DepartmentName string   `json:"department_name"`
+	Numbers        []Number `json:"numbers"`
+	Status         string   `json:"status"`
+	StatusMessage  string   `json:"status_message"`
 	// Line is what the extension's devices do: LineOffline (no device
 	// registered), LineIdle, LineRinging (a call rings there),
 	// LineCalling (its own call rings elsewhere), LineInCall or
@@ -543,6 +545,7 @@ func entries(w *World, statuses map[int64]Status, calls []engine.CallSnapshot, o
 			continue
 		}
 		e := Entry{ExtensionID: id, Number: x.Number, Name: x.Name, DepartmentID: x.DepartmentID,
+			DepartmentName: w.DepartmentNames[x.DepartmentID], Numbers: []Number{},
 			Status: StatusAvailable, DevicesOnline: devicesOnline[id], Line: LineIdle, ChangedAt: changedAt[id]}
 		if st, ok := statuses[id]; ok && st.State != "" {
 			e.Status, e.StatusMessage = st.State, st.Message
@@ -605,6 +608,9 @@ func (s *Service) List(ctx context.Context, g *access.Grants, f Filter, limit, o
 	}
 	end := min(offset+limit, total)
 	page := append([]Entry{}, items[offset:end]...)
+	if err := s.fillNumbers(ctx, g, w, seen, page); err != nil {
+		return nil, 0, err
+	}
 	return page, total, nil
 }
 
@@ -621,7 +627,11 @@ func (s *Service) Get(ctx context.Context, g *access.Grants, extensionID int64) 
 	seen := w.SeenBy(g)
 	for _, e := range all {
 		if e.ExtensionID == extensionID && seen.Contains(e.DepartmentID) {
-			return e, true, nil
+			one := []Entry{e}
+			if err := s.fillNumbers(ctx, g, w, seen, one); err != nil {
+				return Entry{}, false, err
+			}
+			return one[0], true, nil
 		}
 	}
 	return Entry{}, false, nil

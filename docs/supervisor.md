@@ -144,10 +144,13 @@ Emergency calls are never diverted. `call.diverted` is written.
 ## Live events
 
 The queue engine publishes `queue_changed` on the bus after every change; `supervisor.PushQueues`
-turns it into the live message `queue.changed` with the member `queue` (`id`, `department_id`,
-`waiting`, `longest_waiting_since`, `agents` by state) for queue.view in the queue's department
-and the queue's supervisors. The counters of the day are not in it: a page that shows them loads
-its route again when the message comes.
+turns it into the live message `queue.changed` with the member `queue`. Accounts with `queue.view`
+in the queue's department and the queue's supervisors receive the full numbers (`id`,
+`department_id`, `waiting`, `longest_waiting_since`, `agents` by state). The queue's own agent
+extensions also receive `queue.changed`, narrowed to the fields an agent may read on
+`GET /api/me/queues` (`id`, `waiting`, `logged_in` and their own `state`). Accounts that hold
+both roles receive the full numbers plus their own `logged_in` and `state`. The counters of the day
+are not in it: a page that shows them loads its route again when the message comes.
 
 ## The command line
 

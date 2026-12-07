@@ -121,6 +121,9 @@ func (s *Service) RequestTranscript(ctx context.Context, source, id string) erro
 		if !ok {
 			return ErrQueueFull
 		}
+		if s.o.Voicemail != nil {
+			s.o.Voicemail.PublishMessageUpdated(ctx, b.ID, n)
+		}
 		return nil
 	case SourceRecording:
 		row, err := recording.Get(ctx, s.o.Store, id)
