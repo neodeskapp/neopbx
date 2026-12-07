@@ -53,12 +53,28 @@ describe('the tray', () => {
 });
 
 describe('the texts', () => {
-	it('come from the server’s 26 language files, every key in every language', () => {
+	it('come from all 26 language files, every key in every language, in the product voice', () => {
 		const all = strings();
 		expect(Object.keys(all)).toHaveLength(26);
-		const keys = Object.keys(all.en!).sort();
+		const en = all.en!;
+		const keys = Object.keys(en).sort();
 		expect(keys).toContain('desktop.incoming_answer');
+		expect(keys).toContain('desktop.settings_systems_title');
+		expect(keys).toContain('desktop.link_emergency');
+		expect(keys).toContain('desktop.screen_share');
 		expect(keys).toContain('apps.err_not_neopbx');
-		for (const [lang, texts] of Object.entries(all)) expect(Object.keys(texts).sort(), lang).toEqual(keys);
+
+		const placeholders = (text: string) => [...text.matchAll(/\{[a-z0-9_]+\}/gi)].map((m) => m[0]).sort();
+
+		for (const [lang, texts] of Object.entries(all)) {
+			expect(Object.keys(texts).sort(), lang).toEqual(keys);
+			for (const [key, value] of Object.entries(texts)) {
+				expect(value.trim(), `${lang}:${key}`).not.toBe('');
+				expect(value, `${lang}:${key} exclamation`).not.toContain('!');
+				expect(value, `${lang}:${key} middot`).not.toContain('·');
+				expect(value, `${lang}:${key} em dash`).not.toContain('—');
+				expect(placeholders(value), `${lang}:${key} placeholders`).toEqual(placeholders(en[key]!));
+			}
+		}
 	});
 });

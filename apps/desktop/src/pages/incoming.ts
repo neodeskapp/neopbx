@@ -1,28 +1,40 @@
 /**
- * The incoming call window: who calls, Answer and Decline. It shows the
- * newest call that rings; the web caller in the main window takes the
- * call, so this window only passes the button on.
+ * Incoming call alert window: shows the newest ringing call across all
+ * configured phone systems, names which system it is on when several exist,
+ * and passes Answer or Decline back to the main process.
  */
 
-import { appApi, setUpTexts, type RingingCall } from './app-api.ts';
+import { appApi, setUpTexts, type IncomingAlertItem } from './app-api.ts';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
 
 async function main(): Promise<void> {
 	const t = await setUpTexts();
-	let current: RingingCall | null = null;
+	let current: IncomingAlertItem | null = null;
 	appApi.onRinging((calls) => {
 		current = calls[calls.length - 1] ?? null;
 		if (!current) return;
+		const title = current.multi_system
+			? t('desktop.incoming_on_system', { system: current.system_name })
+			: t('desktop.incoming_title');
+		$('what').textContent = title;
 		$('who').textContent = current.name || current.number || t('desktop.incoming_unknown');
 		$('number').textContent = current.name ? current.number : '';
-		document.title = t('desktop.incoming_title');
+		$('second-note').hidden = !current.other_call_active;
+		document.title = title;
 		$('answer').focus();
 	});
-	$('answer').onclick = () => current && appApi.callAction({ action: 'answer', call_id: current.call_id });
-	$('decline').onclick = () => current && appApi.callAction({ action: 'decline', call_id: current.call_id });
+	$('answer').onclick = () =>
+		current &&
+		appApi.callAction({ action: 'answer', call_id: current.call_id, system_id: current.system_id });
+	$('decline').onclick = () =>
+		current &&
+		appApi.callAction({ action: 'decline', call_id: current.call_id, system_id: current.system_id });
 	document.addEventListener('keydown', (e) => {
-		if (e.key === 'Escape' && current) appApi.callAction({ action: 'decline', call_id: current.call_id });
+		if (e.key === 'Escape' && current)
+			appApi.callAction({ action: 'decline', call_id: current.call_id, system_id: current.system_id });
+		if (e.key === 'Enter' && current)
+			appApi.callAction({ action: 'answer', call_id: current.call_id, system_id: current.system_id });
 	});
 }
 
