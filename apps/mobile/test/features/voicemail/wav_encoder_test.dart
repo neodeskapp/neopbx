@@ -16,7 +16,7 @@ void main() {
       for (var i = 0; i < pcm.length; i++) {
         pcm[i] = i & 0xff;
       }
-      final wav = encodePcm16Wav(pcm, sampleRate: 16000, channels: 1);
+      final wav = encodePcm16Wav(pcm);
       expect(wav.length, 44 + pcm.length);
       expect(ascii.decode(wav.sublist(0, 4)), 'RIFF');
       expect(ascii.decode(wav.sublist(8, 12)), 'WAVE');

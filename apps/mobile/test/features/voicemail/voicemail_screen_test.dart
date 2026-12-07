@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +32,19 @@ class _DelayedVoicemailRepository extends FakeVoicemailRepository {
 
   @override
   Future<List<VoicemailBox>> listMyBoxes() => completer.future;
+}
+
+class _TrackingAudioRepository extends FakeVoicemailRepository {
+  _TrackingAudioRepository({required super.boxes, super.messagesByBox});
+
+  Uint8List? lastDownloadedBuffer;
+
+  @override
+  Future<Uint8List> downloadMessageAudio(String messageId) async {
+    final buf = await super.downloadMessageAudio(messageId);
+    lastDownloadedBuffer = buf;
+    return buf;
+  }
 }
 
 final _fixedNow = DateTime(2026, 12, 7, 10, 0);
@@ -117,6 +131,24 @@ void main() {
 
       expect(find.text('You do not have permission to view or change this mailbox.'), findsOneWidget);
       expect(find.byIcon(NeoIcons.lock), findsOneWidget);
+    });
+
+    testWidgets('clears previous system voicemails and unread badge when refresh hits 403', (tester) async {
+      final repo = FakeVoicemailRepository.fernhill(now: _fixedNow);
+      final container = await pumpApp(tester, includeVoicemailDefaults: false, overrides: _vmOverrides(repo: repo));
+      await _openVoicemailTab(tester);
+
+      expect(find.text('Praxis Dr. Albrecht'), findsOneWidget);
+      expect(find.byKey(const Key('voicemail_tab_badge')), findsOneWidget);
+
+      // Simulate switching/rebuilding into a phone system that refuses voicemail access with 403.
+      repo.loadBoxesError = const ApiException(ApiFailure.refused, status: 403, code: 'forbidden');
+      container.invalidate(voicemailControllerProvider);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Praxis Dr. Albrecht'), findsNothing);
+      expect(find.byKey(const Key('voicemail_tab_badge')), findsNothing);
+      expect(find.text('You do not have permission to view or change this mailbox.'), findsOneWidget);
     });
   });
 
@@ -306,6 +338,62 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
       expect(repo.deletedMessageIds, ['v1']);
+    });
+
+    testWidgets('commits pending delete once on second swipe or mailbox switch and stops playback on collapse', (
+      tester,
+    ) async {
+      final seed = FakeVoicemailRepository.fernhill(now: _fixedNow);
+      final boxes = await seed.listMyBoxes();
+      final msg200 = (await seed.listMessages('box-200')).items;
+      final msg700 = (await seed.listMessages('box-700')).items;
+      final repo = _TrackingAudioRepository(boxes: boxes, messagesByBox: {'box-200': msg200, 'box-700': msg700});
+      final platform = FakeVoicemailAudioPlatform();
+      final player = FakeVoicemailAudioPlayer(platform);
+      await pumpApp(
+        tester,
+        includeVoicemailDefaults: false,
+        overrides: _vmOverrides(
+          repo: repo,
+          platform: platform,
+          player: player,
+          undoDuration: const Duration(seconds: 5),
+        ),
+      );
+      await _openVoicemailTab(tester);
+
+      // Expand v1, play it, verify caller download buffer was zeroed after loadBytes, then collapse row.
+      await tester.tap(find.byKey(const Key('voicemail_row_v1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('voicemail_play_msg:v1')));
+      await tester.pumpAndSettle();
+      expect(player.current.isPlaying, isTrue);
+      expect(repo.lastDownloadedBuffer, isNotNull);
+      expect(repo.lastDownloadedBuffer!.every((b) => b == 0), isTrue);
+
+      await tester.tap(find.byKey(const Key('voicemail_row_v1')));
+      await tester.pumpAndSettle();
+      expect(player.current.isPlaying, isFalse);
+      expect(platform.proximityEnabled, isFalse);
+
+      // Swipe v1, then immediately swipe v2 within the 5-second undo window.
+      await tester.drag(find.byKey(const Key('voicemail_row_v1')), const Offset(-320, 0));
+      await tester.pumpAndSettle();
+      expect(repo.deletedMessageIds, isEmpty);
+
+      await tester.drag(find.byKey(const Key('voicemail_row_v2')), const Offset(-320, 0));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(repo.deletedMessageIds, ['v1']);
+      expect(find.byKey(const Key('voicemail_undo_delete')), findsOneWidget);
+
+      // Switching mailbox while v2's undo timer is active commits v2 once and clears the Undo bar.
+      await tester.tap(find.byKey(const Key('voicemail_box_switcher')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('voicemail_box_option_box-700')));
+      await tester.pumpAndSettle();
+      expect(repo.deletedMessageIds, ['v1', 'v2']);
+      expect(find.byKey(const Key('voicemail_undo_delete')), findsNothing);
     });
 
     testWidgets('forwards a message to another mailbox and opens chat with a colleague', (tester) async {
