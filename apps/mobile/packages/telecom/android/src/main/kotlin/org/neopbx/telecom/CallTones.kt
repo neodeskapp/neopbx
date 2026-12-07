@@ -40,12 +40,13 @@ enum class CallTone {
 
     companion object {
         const val FREQUENCY_HZ = 425.0
-        const val SAMPLE_RATE = 16000
+        // 48 kHz: the output rate of phones and the emulator, so no resampling bends the tone.
+        const val SAMPLE_RATE = 48000
 
         fun fromName(name: String): CallTone? = values().firstOrNull { it.name.equals(name, ignoreCase = true) }
 
         /** One period of [tone] as 16-bit mono PCM at [SAMPLE_RATE]. */
-        fun pcm(tone: CallTone, amplitude: Double = 0.3): ShortArray {
+        fun pcm(tone: CallTone, amplitude: Double = 0.2): ShortArray {
             val cadence = tone.cadenceMs
             val total = cadence.sum() * SAMPLE_RATE / 1000
             val out = ShortArray(total)

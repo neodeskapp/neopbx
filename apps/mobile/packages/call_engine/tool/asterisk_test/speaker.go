@@ -168,7 +168,7 @@ func (a *speakerAnalyser) describe(frames []pcmFrame) string {
 		}
 	}
 	if len(parts) == 0 {
-		return fmt.Sprintf("frames=%d last_rms=%.1f (no table tone)", len(frames), last.level)
+		return fmt.Sprintf("frames=%d last_rms=%.1f (no table tone; 425Hz=%.2f)", len(frames), last.level, toneShare(last.samples, a.rate, 425))
 	}
 	return fmt.Sprintf("frames=%d last_rms=%.1f tones=[%s]", len(frames), last.level, strings.Join(parts, " "))
 }
