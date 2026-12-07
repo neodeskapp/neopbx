@@ -50,7 +50,7 @@
       "expires_at": "<time>",
       "id": "{pairing}",
       "interval_seconds": 3,
-      "verification_path": "/click-to-call"
+      "verification_path": "/phone/click-to-call"
      },
      "success": true
     }
