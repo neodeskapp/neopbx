@@ -1,0 +1,1673 @@
+import 'dart:async';
+import 'dart:math';
+
+import '../models/call_snapshot.dart';
+import '../models/call_state.dart';
+import 'digest_auth.dart';
+import 'sip_message.dart';
+import 'sip_socket.dart';
+import 'sip_ua.dart';
+import 'sip_uri.dart';
+
+/// Fatal WebSocket close codes from NeoPBX `/ws/sip` that must not reconnect.
+const Set<int> _fatalCloseCodes = <int>{4000, 4401, 4403, 1008, 1009};
+
+const String _allowMethods =
+    'INVITE, ACK, CANCEL, BYE, UPDATE, REFER, NOTIFY, INFO, OPTIONS';
+
+/// Pure-Dart SIP over WebSocket (RFC 3261 + RFC 7118) implementation of [SipUserAgent].
+class SipClient implements SipUserAgent {
+  SipClient({
+    required SipUaConfig config,
+    required SipSocketConnector connectSocket,
+    Random? random,
+  })  : _config = config,
+        _connectSocket = connectSocket,
+        _random = random ?? Random.secure(),
+        _digest = DigestAuth(random: random) {
+    _instanceHost = '${_randomToken(12)}.invalid';
+    _registerCallId = _randomToken(20);
+    _registerFromTag = _randomToken(10);
+    _viaTransport =
+        _config.socketUri.scheme.toLowerCase() == 'wss' ? 'WSS' : 'WS';
+    _password = _config.password;
+    _socketHeaders = Map<String, String>.from(_config.socketHeaders);
+  }
+
+  final SipUaConfig _config;
+  final SipSocketConnector _connectSocket;
+  final Random _random;
+  final DigestAuth _digest;
+
+  late final String _instanceHost;
+  late final String _registerCallId;
+  late final String _registerFromTag;
+  late final String _viaTransport;
+
+  String _password = '';
+  Map<String, String> _socketHeaders = <String, String>{};
+  int _registerCSeq = 0;
+
+  SipSocket? _socket;
+  StreamSubscription<String>? _messageSub;
+  Timer? _keepAliveTimer;
+  Timer? _registerRefreshTimer;
+  Timer? _reconnectTimer;
+
+  bool _started = false;
+  bool _stopped = false;
+  bool _connecting = false;
+  bool _registered = false;
+  int _reconnectAttempt = 0;
+  int _registerRetryAttempt = 0;
+  int _connectGeneration = 0;
+
+  final Map<String, _ClientTransaction> _transactions =
+      <String, _ClientTransaction>{};
+  final Map<String, _SipClientSession> _sessionsByCallId =
+      <String, _SipClientSession>{};
+
+  @override
+  void Function()? onConnected;
+
+  @override
+  void Function(int code, String reason)? onDisconnected;
+
+  @override
+  void Function()? onRegistered;
+
+  @override
+  void Function()? onUnregistered;
+
+  @override
+  void Function(int statusCode)? onRegistrationFailed;
+
+  @override
+  void Function(SipCallSession session)? onIncomingCall;
+
+  String get _contactUri =>
+      'sip:${_config.username}@$_instanceHost;transport=ws;ob';
+
+  String get _localAor => 'sip:${_config.username}@${_config.domain}';
+
+  String _formatLocalFrom(String tag) {
+    final addr = SipNameAddr(
+      displayName: _config.displayName,
+      uri: SipUri(
+        scheme: 'sip',
+        user: _config.username,
+        host: _config.domain,
+      ),
+      parameters: <String, String?>{'tag': tag},
+    );
+    return addr.format();
+  }
+
+  @override
+  void start() {
+    if (_started) {
+      return;
+    }
+    _started = true;
+    _stopped = false;
+    unawaited(_openSocket());
+  }
+
+  @override
+  Future<void> stop() async {
+    if (_stopped) {
+      return;
+    }
+    _stopped = true;
+    _started = false;
+    _connectGeneration++;
+    _cancelTimers();
+
+    // Terminate any open call sessions cleanly before closing the socket.
+    final sessions = _sessionsByCallId.values.toList();
+    for (final session in sessions) {
+      if (!session._ended) {
+        try {
+          await session.hangup();
+        } catch (_) {
+          // Best-effort hangup during shutdown.
+        }
+      }
+    }
+
+    if (_socket != null && _socket!.isOpen && _registered) {
+      try {
+        await _sendRegister(expiresSeconds: 0)
+            .timeout(const Duration(seconds: 2));
+      } catch (_) {
+        // Best-effort unregister on shutdown.
+      }
+    }
+
+    _registered = false;
+    _failAllTransactions('UA stopped');
+    await _closeCurrentSocket(1000, 'stopped');
+  }
+
+  @override
+  void register() {
+    if (_stopped) {
+      return;
+    }
+    if (_socket == null || !_socket!.isOpen) {
+      if (!_connecting) {
+        _reconnectTimer?.cancel();
+        _reconnectTimer = null;
+        unawaited(_openSocket());
+      }
+      return;
+    }
+    unawaited(_performRegister());
+  }
+
+  @override
+  void updateCredentials({
+    required String password,
+    Map<String, String>? socketHeaders,
+  }) {
+    _password = password;
+    if (socketHeaders != null) {
+      _socketHeaders = Map<String, String>.from(socketHeaders);
+    }
+  }
+
+  @override
+  void reconnectNow() {
+    if (_stopped || !_started) {
+      return;
+    }
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _reconnectAttempt = 0;
+    _connecting = false;
+    _connectGeneration++;
+    unawaited(_reconnectSequence(_connectGeneration));
+  }
+
+  Future<void> _reconnectSequence(int generation) async {
+    final hadSocket = _socket != null;
+    await _closeCurrentSocket(1000, 'network changed');
+    if (_stopped || generation != _connectGeneration) {
+      return;
+    }
+    if (hadSocket) {
+      _registered = false;
+      onDisconnected?.call(1006, 'network changed');
+    }
+    if (_stopped || generation != _connectGeneration) {
+      return;
+    }
+    await _openSocket();
+  }
+
+  @override
+  Future<SipCallSession> invite(
+    String target,
+    String localSdpOffer, {
+    void Function(SipCallSession session)? onCreated,
+  }) async {
+    if (_stopped || _socket == null || !_socket!.isOpen) {
+      throw const SipTransactionException('SIP WebSocket is not connected');
+    }
+    final callId = _randomToken(20);
+    final localTag = _randomToken(10);
+    final targetUri = 'sip:$target@${_config.domain}';
+    final session = _SipClientSession(
+      client: this,
+      callId: callId,
+      direction: CallDirection.outgoing,
+      remote: CallParty(number: target),
+      localTag: localTag,
+      localFrom: _formatLocalFrom(localTag),
+      remoteToUri: SipNameAddr(
+        uri: SipUri(scheme: 'sip', user: target, host: _config.domain),
+      ),
+      remoteTarget: targetUri,
+    );
+    _sessionsByCallId[callId] = session;
+    onCreated?.call(session);
+    session._sendInitialInvite(localSdpOffer);
+    return session;
+  }
+
+  Future<void> _openSocket() async {
+    if (_stopped || _connecting) {
+      return;
+    }
+    _connecting = true;
+    final generation = ++_connectGeneration;
+    try {
+      final socket = await _connectSocket(
+        _config.socketUri,
+        headers: _socketHeaders,
+      );
+      if (_stopped || generation != _connectGeneration) {
+        await socket.close(1000, 'superseded');
+        return;
+      }
+      _socket = socket;
+      _connecting = false;
+      _reconnectAttempt = 0;
+      _messageSub = socket.messages.listen(_handleRawFrame);
+      _startKeepAlive();
+      onConnected?.call();
+      unawaited(_performRegister());
+
+      unawaited(
+        socket.done.then((closeEvent) {
+          if (identical(_socket, socket)) {
+            _handleSocketClosed(closeEvent);
+          }
+        }),
+      );
+    } on SipSocketConnectException catch (e) {
+      if (generation == _connectGeneration) {
+        _connecting = false;
+      }
+      if (_stopped || generation != _connectGeneration) {
+        return;
+      }
+      final reason = e.httpStatus != null
+          ? 'HTTP ${e.httpStatus}: ${e.message}'
+          : e.message;
+      _handleSocketClosed(SipSocketCloseEvent(code: 1006, reason: reason));
+    } catch (e) {
+      if (generation == _connectGeneration) {
+        _connecting = false;
+      }
+      if (_stopped || generation != _connectGeneration) {
+        return;
+      }
+      _handleSocketClosed(SipSocketCloseEvent(code: 1006, reason: '$e'));
+    }
+  }
+
+  void _handleSocketClosed(SipSocketCloseEvent event) {
+    _cancelSocketTimers();
+    if (_messageSub != null) {
+      unawaited(_messageSub!.cancel());
+      _messageSub = null;
+    }
+    _socket = null;
+    final wasRegistered = _registered;
+    _registered = false;
+    _failAllTransactions('WebSocket closed (${event.code})');
+
+    if (_stopped) {
+      return;
+    }
+    if (wasRegistered) {
+      onUnregistered?.call();
+    }
+    onDisconnected?.call(event.code, event.reason);
+
+    if (_stopped || _fatalCloseCodes.contains(event.code)) {
+      return;
+    }
+    _scheduleReconnect();
+  }
+
+  void _scheduleReconnect() {
+    _reconnectTimer?.cancel();
+    final minMs = _config.reconnectMin.inMilliseconds;
+    final maxMs = _config.reconnectMax.inMilliseconds;
+    final exponent = min(_reconnectAttempt, 10);
+    final delayMs = min(minMs * (1 << exponent), maxMs);
+    _reconnectAttempt++;
+    _reconnectTimer = Timer(Duration(milliseconds: delayMs), () {
+      if (!_stopped && _started) {
+        unawaited(_openSocket());
+      }
+    });
+  }
+
+  Future<void> _closeCurrentSocket(int code, String reason) async {
+    _cancelSocketTimers();
+    if (_messageSub != null) {
+      unawaited(_messageSub!.cancel());
+      _messageSub = null;
+    }
+    final socket = _socket;
+    _socket = null;
+    if (socket != null) {
+      await socket.close(code, reason);
+    }
+  }
+
+  void _startKeepAlive() {
+    _keepAliveTimer?.cancel();
+    if (_config.keepAliveInterval <= Duration.zero) {
+      return;
+    }
+    _keepAliveTimer = Timer.periodic(_config.keepAliveInterval, (_) {
+      if (_socket != null && _socket!.isOpen) {
+        try {
+          _socket!.send('\r\n\r\n');
+        } catch (_) {
+          // Socket close listener handles dropped connections.
+        }
+      }
+    });
+  }
+
+  void _cancelSocketTimers() {
+    _keepAliveTimer?.cancel();
+    _keepAliveTimer = null;
+    _registerRefreshTimer?.cancel();
+    _registerRefreshTimer = null;
+  }
+
+  void _cancelTimers() {
+    _cancelSocketTimers();
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+  }
+
+  Future<void> _performRegister() async {
+    try {
+      final response = await _sendRegister(
+        expiresSeconds: _config.registerExpires.inSeconds,
+      );
+      if (_stopped) {
+        return;
+      }
+      if (response.isSuccess) {
+        _registered = true;
+        _registerRetryAttempt = 0;
+        final granted = _parseRegisterExpires(
+          response,
+          fallbackSeconds: _config.registerExpires.inSeconds,
+        );
+        _scheduleRegisterRefresh(granted);
+        onRegistered?.call();
+      } else {
+        _registered = false;
+        if (response.statusCode == 408 ||
+            response.statusCode == 480 ||
+            response.statusCode >= 500) {
+          _scheduleRegisterRetry();
+        }
+        onRegistrationFailed?.call(response.statusCode);
+      }
+    } catch (_) {
+      if (!_stopped) {
+        _registered = false;
+        _scheduleRegisterRetry();
+        onRegistrationFailed?.call(0);
+      }
+    }
+  }
+
+  void _scheduleRegisterRetry() {
+    if (_stopped || _socket == null || !_socket!.isOpen) {
+      return;
+    }
+    _registerRefreshTimer?.cancel();
+    final minMs = _config.reconnectMin.inMilliseconds;
+    final maxMs = _config.reconnectMax.inMilliseconds;
+    final exponent = min(_registerRetryAttempt, 10);
+    final delayMs = min(minMs * (1 << exponent), maxMs);
+    _registerRetryAttempt++;
+    _registerRefreshTimer = Timer(Duration(milliseconds: delayMs), () {
+      if (!_stopped && _socket != null && _socket!.isOpen) {
+        unawaited(_performRegister());
+      }
+    });
+  }
+
+  Future<SipResponse> _sendRegister({required int expiresSeconds}) async {
+    final registrarUri = 'sip:${_config.domain}';
+    final aor = '<$_localAor>';
+    return _sendRequestWithAuth(
+      method: 'REGISTER',
+      requestUri: registrarUri,
+      buildRequest: (String branch, String? authHeaderName, String? authValue) {
+        _registerCSeq++;
+        final headers = <SipHeader>[
+          SipHeader(
+            'Via',
+            'SIP/2.0/$_viaTransport $_instanceHost;branch=$branch;rport',
+          ),
+          const SipHeader('Max-Forwards', '70'),
+          SipHeader('To', aor),
+          SipHeader('From', _formatLocalFrom(_registerFromTag)),
+          SipHeader('Call-ID', _registerCallId),
+          SipHeader('CSeq', '$_registerCSeq REGISTER'),
+          SipHeader('Contact', '<$_contactUri>;expires=$expiresSeconds'),
+          SipHeader('Expires', '$expiresSeconds'),
+          const SipHeader('Allow', _allowMethods),
+          const SipHeader('Supported', 'replaces, outbound'),
+          SipHeader('User-Agent', _config.userAgent),
+          if (authHeaderName != null && authValue != null)
+            SipHeader(authHeaderName, authValue),
+        ];
+        return SipRequest(
+          method: 'REGISTER',
+          requestUri: registrarUri,
+          headers: headers,
+        );
+      },
+    );
+  }
+
+  int _parseRegisterExpires(
+    SipResponse response, {
+    required int fallbackSeconds,
+  }) {
+    for (final contact in response.allHeaders('Contact')) {
+      final match =
+          RegExp(r';\s*expires=(\d+)', caseSensitive: false).firstMatch(contact);
+      if (match != null) {
+        final parsed = int.tryParse(match.group(1)!);
+        if (parsed != null && parsed > 0) {
+          return parsed;
+        }
+      }
+    }
+    final expiresHeader = response.header('Expires');
+    if (expiresHeader != null) {
+      final parsed = int.tryParse(expiresHeader.trim());
+      if (parsed != null && parsed > 0) {
+        return parsed;
+      }
+    }
+    return fallbackSeconds;
+  }
+
+  void _scheduleRegisterRefresh(int grantedSeconds) {
+    _registerRefreshTimer?.cancel();
+    final refreshSeconds = max(15, (grantedSeconds * 0.8).round());
+    _registerRefreshTimer = Timer(Duration(seconds: refreshSeconds), () {
+      if (!_stopped && _socket != null && _socket!.isOpen) {
+        unawaited(_performRegister());
+      }
+    });
+  }
+
+  Future<SipResponse> _sendRequestWithAuth({
+    required String method,
+    required String requestUri,
+    required SipRequest Function(
+      String branch,
+      String? authHeaderName,
+      String? authValue,
+    ) buildRequest,
+    void Function(SipResponse response)? onProvisional,
+    bool sendAckOnFailure = false,
+  }) async {
+    var attempts = 0;
+    String? authHeaderName;
+    String? authHeaderValue;
+
+    while (true) {
+      final branch = _newBranch();
+      final request = buildRequest(branch, authHeaderName, authHeaderValue);
+      final response = await _sendTransaction(
+        branch: branch,
+        request: request,
+        onProvisional: onProvisional,
+      );
+
+      if ((response.statusCode == 401 || response.statusCode == 407) &&
+          attempts < 2) {
+        if (sendAckOnFailure) {
+          _sendNon2xxAck(request, response);
+        }
+        final isProxy = response.statusCode == 407;
+        final challengeHeaders = response.allHeaders(
+          isProxy ? 'Proxy-Authenticate' : 'WWW-Authenticate',
+        );
+        final challenge = _selectChallenge(challengeHeaders);
+        if (challenge == null) {
+          return response;
+        }
+        if (attempts > 0 && !challenge.stale) {
+          return response;
+        }
+        final builtAuth = _digest.tryBuildAuthorization(
+          challenge: challenge,
+          username: _config.username,
+          password: _password,
+          method: method,
+          uri: requestUri,
+        );
+        if (builtAuth == null) {
+          return response;
+        }
+        attempts++;
+        authHeaderName = isProxy ? 'Proxy-Authorization' : 'Authorization';
+        authHeaderValue = builtAuth;
+        continue;
+      }
+
+      if (sendAckOnFailure && response.isFailure) {
+        _sendNon2xxAck(request, response);
+      }
+      return response;
+    }
+  }
+
+  Future<SipResponse> _sendTransaction({
+    required String branch,
+    required SipRequest request,
+    void Function(SipResponse response)? onProvisional,
+  }) {
+    if (_socket == null || !_socket!.isOpen) {
+      return Future<SipResponse>.error(
+        const SipTransactionException('SIP WebSocket is not open'),
+      );
+    }
+    final completer = Completer<SipResponse>();
+    final tx = _ClientTransaction(
+      branch: branch,
+      method: request.method,
+      completer: completer,
+      onProvisional: onProvisional,
+    );
+    _transactions[branch] = tx;
+    tx.timer = Timer(_config.transactionTimeout, () {
+      if (_transactions.remove(branch) != null && !completer.isCompleted) {
+        completer.completeError(
+          const SipTransactionException(
+            'SIP transaction timed out',
+            reasonPhrase: 'Request Timeout',
+          ),
+        );
+      }
+    });
+    _sendRaw(request.serialize());
+    return completer.future;
+  }
+
+  void _sendNon2xxAck(SipRequest original, SipResponse failure) {
+    final headers = <SipHeader>[
+      for (final via in original.allHeaders('Via')) SipHeader('Via', via),
+      const SipHeader('Max-Forwards', '70'),
+      for (final route in original.allHeaders('Route'))
+        SipHeader('Route', route),
+      if (failure.header('To') != null)
+        SipHeader('To', failure.header('To')!)
+      else if (original.header('To') != null)
+        SipHeader('To', original.header('To')!),
+      if (original.header('From') != null)
+        SipHeader('From', original.header('From')!),
+      if (original.header('Call-ID') != null)
+        SipHeader('Call-ID', original.header('Call-ID')!),
+      if (original.cseq != null)
+        SipHeader('CSeq', '${original.cseq!.sequence} ACK'),
+      SipHeader('User-Agent', _config.userAgent),
+    ];
+    _sendRaw(
+      SipRequest(
+        method: 'ACK',
+        requestUri: original.requestUri,
+        headers: headers,
+      ).serialize(),
+    );
+  }
+
+  void _sendRaw(String frame) {
+    final socket = _socket;
+    if (socket == null || !socket.isOpen) {
+      return;
+    }
+    try {
+      socket.send(frame);
+    } catch (_) {
+      // Closed socket triggers disconnect callback.
+    }
+  }
+
+  void _failAllTransactions(String reason) {
+    final pending = _transactions.values.toList();
+    _transactions.clear();
+    for (final tx in pending) {
+      tx.timer?.cancel();
+      if (!tx.completer.isCompleted) {
+        tx.completer.completeError(SipTransactionException(reason));
+      }
+    }
+  }
+
+  DigestChallenge? _selectChallenge(List<String> headers) {
+    DigestChallenge? fallbackMd5;
+    for (final raw in headers) {
+      final parsed = DigestChallenge.tryParse(raw);
+      if (parsed == null || !parsed.isSupported) {
+        continue;
+      }
+      if (parsed.canonicalAlgorithm == 'SHA-256') {
+        return parsed;
+      }
+      fallbackMd5 ??= parsed;
+    }
+    return fallbackMd5;
+  }
+
+  void _handleRawFrame(String raw) {
+    // RFC 5626 keep-alive: Asterisk sends double CRLF; client replies single CRLF.
+    if (raw == '\r\n\r\n') {
+      _sendRaw('\r\n');
+      return;
+    }
+    if (raw == '\r\n' || raw.trim().isEmpty) {
+      return;
+    }
+
+    try {
+      final message = SipMessage.tryParse(raw);
+      if (message == null) {
+        return;
+      }
+
+      switch (message) {
+        case SipResponse():
+          _handleResponse(message);
+        case SipRequest():
+          _handleRequest(message);
+      }
+    } catch (_) {
+      // Drop unexpected malformed frames from the socket without crashing.
+    }
+  }
+
+  void _handleResponse(SipResponse response) {
+    final branch = response.topViaBranch;
+    if (branch != null) {
+      final tx = _transactions[branch];
+      if (tx != null) {
+        if (response.isProvisional) {
+          // Reset transaction timer while provisional responses keep arriving
+          // (for example ringing an outgoing INVITE longer than 32s).
+          if (tx.method == 'INVITE') {
+            tx.timer?.cancel();
+            tx.timer = null;
+          }
+          tx.onProvisional?.call(response);
+          return;
+        }
+        _transactions.remove(branch);
+        tx.timer?.cancel();
+        if (!tx.completer.isCompleted) {
+          tx.completer.complete(response);
+        }
+        return;
+      }
+    }
+
+    // Handle retransmitted 2xx for an established INVITE dialog by resending ACK.
+    if (response.isSuccess && response.cseq?.method == 'INVITE') {
+      final callId = response.callId;
+      if (callId != null) {
+        _sessionsByCallId[callId]?._handleRetransmitted2xx(response);
+      }
+    }
+  }
+
+  void _handleRequest(SipRequest request) {
+    switch (request.method) {
+      case 'OPTIONS':
+        _replySimple(request, 200, 'OK', includeAllow: true);
+        return;
+      case 'INVITE':
+        _handleIncomingInvite(request);
+        return;
+      case 'CANCEL':
+        _handleIncomingCancel(request);
+        return;
+      case 'ACK':
+        final callId = request.callId;
+        if (callId != null) {
+          _sessionsByCallId[callId]?._handleIncomingAck(request);
+        }
+        return;
+      case 'BYE':
+        final callId = request.callId;
+        final session = callId == null ? null : _sessionsByCallId[callId];
+        if (session == null) {
+          _replySimple(request, 481, 'Call/Transaction Does Not Exist');
+          return;
+        }
+        _replySimple(request, 200, 'OK');
+        session._handleIncomingBye(request);
+        return;
+      case 'UPDATE':
+        final callId = request.callId;
+        final session = callId == null ? null : _sessionsByCallId[callId];
+        if (session == null) {
+          _replySimple(request, 481, 'Call/Transaction Does Not Exist');
+          return;
+        }
+        unawaited(session._handleIncomingUpdate(request));
+        return;
+      case 'NOTIFY':
+        final callId = request.callId;
+        final session = callId == null ? null : _sessionsByCallId[callId];
+        if (session == null) {
+          _replySimple(request, 200, 'OK');
+          return;
+        }
+        _replySimple(request, 200, 'OK');
+        session._handleIncomingNotify(request);
+        return;
+      case 'INFO':
+        _replySimple(request, 200, 'OK');
+        return;
+      default:
+        _replySimple(request, 405, 'Method Not Allowed', includeAllow: true);
+        return;
+    }
+  }
+
+  void _handleIncomingInvite(SipRequest request) {
+    final callId = request.callId;
+    if (callId == null || callId.isEmpty) {
+      _replySimple(request, 400, 'Bad Request');
+      return;
+    }
+    final to = request.to;
+    final hasToTag = to?.tag != null && to!.tag!.isNotEmpty;
+
+    if (hasToTag) {
+      final session = _sessionsByCallId[callId];
+      if (session == null) {
+        _replySimple(request, 481, 'Call/Transaction Does Not Exist');
+        return;
+      }
+      unawaited(session._handleIncomingReInvite(request));
+      return;
+    }
+
+    // Ignore duplicate initial INVITE retransmissions for an existing session.
+    if (_sessionsByCallId.containsKey(callId)) {
+      return;
+    }
+
+    final from = request.from;
+    if (from == null || from.tag == null) {
+      _replySimple(request, 400, 'Bad Request');
+      return;
+    }
+
+    final localTag = _randomToken(10);
+    final party = _extractRemoteParty(request);
+    final remoteTarget =
+        request.contact?.uri.toUriString() ?? from.uri.toUriString();
+    final routeSet = request.allHeaders('Record-Route');
+
+    final localToWithTag = (to ??
+            SipNameAddr(
+              uri: SipUri(
+                scheme: 'sip',
+                user: _config.username,
+                host: _config.domain,
+              ),
+            ))
+        .withTag(localTag);
+
+    final session = _SipClientSession(
+      client: this,
+      callId: callId,
+      direction: CallDirection.incoming,
+      remote: party,
+      localTag: localTag,
+      localFrom: localToWithTag.format(),
+      remoteToUri: from,
+      remoteTarget: remoteTarget,
+      remoteTag: from.tag,
+      routeSet: routeSet,
+      initialInvite: request,
+      initialRemoteSdp: request.body.isEmpty ? null : request.body,
+    );
+    _sessionsByCallId[callId] = session;
+
+    _replyToRequest(request, 100, 'Trying');
+    _replyToRequest(
+      request,
+      180,
+      'Ringing',
+      localTag: localTag,
+      includeContact: true,
+    );
+
+    onIncomingCall?.call(session);
+  }
+
+  void _handleIncomingCancel(SipRequest request) {
+    final callId = request.callId;
+    final session = callId == null ? null : _sessionsByCallId[callId];
+    if (session == null || session.direction != CallDirection.incoming) {
+      _replySimple(request, 481, 'Call/Transaction Does Not Exist');
+      return;
+    }
+    _replyToRequest(request, 200, 'OK', localTag: session._localTag);
+    session._handleIncomingCancel(request);
+  }
+
+  CallParty _extractRemoteParty(SipRequest request) {
+    final pai = request.pAssertedIdentity;
+    if (pai != null && (pai.uri.user ?? '').isNotEmpty) {
+      return CallParty(
+        number: pai.uri.user!,
+        displayName: pai.displayName,
+      );
+    }
+    final from = request.from;
+    return CallParty(
+      number: from?.uri.user ?? '',
+      displayName: from?.displayName ?? '',
+    );
+  }
+
+  void _replySimple(
+    SipRequest request,
+    int statusCode,
+    String reasonPhrase, {
+    bool includeAllow = false,
+  }) {
+    _replyToRequest(
+      request,
+      statusCode,
+      reasonPhrase,
+      localTag: request.to?.tag ?? _randomToken(8),
+      includeAllow: includeAllow,
+    );
+  }
+
+  void _replyToRequest(
+    SipRequest request,
+    int statusCode,
+    String reasonPhrase, {
+    String? localTag,
+    bool includeContact = false,
+    bool includeAllow = false,
+    String? contentType,
+    String body = '',
+  }) {
+    var toValue = request.header('To') ?? '';
+    if (localTag != null && statusCode > 100) {
+      final parsedTo = SipNameAddr.tryParse(toValue);
+      if (parsedTo != null && (parsedTo.tag == null || parsedTo.tag!.isEmpty)) {
+        toValue = parsedTo.withTag(localTag).format();
+      }
+    }
+
+    final headers = <SipHeader>[
+      for (final via in request.allHeaders('Via')) SipHeader('Via', via),
+      for (final rr in request.allHeaders('Record-Route'))
+        SipHeader('Record-Route', rr),
+      if (request.header('From') != null)
+        SipHeader('From', request.header('From')!),
+      SipHeader('To', toValue),
+      if (request.header('Call-ID') != null)
+        SipHeader('Call-ID', request.header('Call-ID')!),
+      if (request.header('CSeq') != null)
+        SipHeader('CSeq', request.header('CSeq')!),
+      if (includeContact) SipHeader('Contact', '<$_contactUri>'),
+      if (includeAllow) const SipHeader('Allow', _allowMethods),
+      if (includeAllow || includeContact)
+        const SipHeader('Supported', 'replaces'),
+      SipHeader('User-Agent', _config.userAgent),
+      if (contentType != null) SipHeader('Content-Type', contentType),
+    ];
+
+    _sendRaw(
+      SipResponse(
+        statusCode: statusCode,
+        reasonPhrase: reasonPhrase,
+        headers: headers,
+        body: body,
+      ).serialize(),
+    );
+  }
+
+  void _removeSession(String callId) {
+    _sessionsByCallId.remove(callId);
+  }
+
+  String _newBranch() => 'z9hG4bK${_randomToken(14)}';
+
+  String _randomToken(int length) {
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    final buf = StringBuffer();
+    for (var i = 0; i < length; i++) {
+      buf.write(chars[_random.nextInt(chars.length)]);
+    }
+    return buf.toString();
+  }
+}
+
+class _ClientTransaction {
+  _ClientTransaction({
+    required this.branch,
+    required this.method,
+    required this.completer,
+    this.onProvisional,
+  });
+
+  final String branch;
+  final String method;
+  final Completer<SipResponse> completer;
+  final void Function(SipResponse response)? onProvisional;
+  Timer? timer;
+}
+
+class _SipClientSession implements SipCallSession {
+  _SipClientSession({
+    required SipClient client,
+    required String callId,
+    required this.direction,
+    required CallParty remote,
+    required String localTag,
+    required String localFrom,
+    required SipNameAddr remoteToUri,
+    required String remoteTarget,
+    String? remoteTag,
+    List<String> routeSet = const <String>[],
+    SipRequest? initialInvite,
+    this.initialRemoteSdp,
+  })  : _client = client,
+        _callId = callId,
+        _remote = remote,
+        _localTag = localTag,
+        _localFrom = localFrom,
+        _remoteToUri = remoteToUri,
+        _remoteTarget = remoteTarget,
+        _remoteTag = remoteTag,
+        _routeSet = List<String>.from(routeSet),
+        _initialInvite = initialInvite;
+
+  final SipClient _client;
+  final String _callId;
+  @override
+  final CallDirection direction;
+  CallParty _remote;
+  final String _localTag;
+  final String _localFrom;
+  final SipNameAddr _remoteToUri;
+  String _remoteTarget;
+  String? _remoteTag;
+  List<String> _routeSet;
+  final SipRequest? _initialInvite;
+  @override
+  final String? initialRemoteSdp;
+
+  int _cseq = 0;
+  SipRequest? _activeInitialInvite;
+  bool _confirmed = false;
+  bool _answered = false;
+  bool _ended = false;
+  bool _provisionalSeen = false;
+  bool _cancelPending = false;
+  bool _cancelSent = false;
+  bool _awaitingAckAnswer = false;
+  int? _last2xxCSeq;
+
+  @override
+  String get id => _callId;
+
+  @override
+  CallParty get remote => _remote;
+
+  @override
+  SipReplacesTarget? get replacesTarget {
+    if (_remoteTag == null || _remoteTag!.isEmpty) {
+      return null;
+    }
+    return SipReplacesTarget(
+      callId: _callId,
+      remoteTag: _remoteTag!,
+      localTag: _localTag,
+    );
+  }
+
+  @override
+  void Function(int statusCode, String? remoteSdp)? onProgress;
+
+  @override
+  FutureOr<void> Function(String remoteSdp)? onAccepted;
+
+  @override
+  void Function()? onConfirmed;
+
+  @override
+  void Function(SipSessionEnd end)? onEnded;
+
+  @override
+  Future<String> Function(String? remoteSdp, CallParty? updatedParty)?
+      onRemoteReInvite;
+
+  @override
+  FutureOr<void> Function(String remoteSdp)? onRemoteAckAnswer;
+
+  @override
+  void Function(CallParty party)? onRemoteIdentityUpdate;
+
+  @override
+  void Function(bool ok, int? statusCode)? onTransferResult;
+
+  String get _remoteToFormatted {
+    if (_remoteTag != null && _remoteTag!.isNotEmpty) {
+      return _remoteToUri.withTag(_remoteTag!).format();
+    }
+    return _remoteToUri.format();
+  }
+
+  void _sendInitialInvite(String localSdpOffer) {
+    unawaited(_runInitialInvite(localSdpOffer));
+  }
+
+  Future<void> _runInitialInvite(String localSdpOffer) async {
+    try {
+      final response = await _client._sendRequestWithAuth(
+        method: 'INVITE',
+        requestUri: _remoteTarget,
+        sendAckOnFailure: true,
+        buildRequest:
+            (String branch, String? authHeaderName, String? authValue) {
+          _cseq++;
+          final req = SipRequest(
+            method: 'INVITE',
+            requestUri: _remoteTarget,
+            headers: <SipHeader>[
+              SipHeader(
+                'Via',
+                'SIP/2.0/${_client._viaTransport} ${_client._instanceHost};'
+                    'branch=$branch;rport',
+              ),
+              const SipHeader('Max-Forwards', '70'),
+              SipHeader('To', _remoteToFormatted),
+              SipHeader('From', _localFrom),
+              SipHeader('Call-ID', _callId),
+              SipHeader('CSeq', '$_cseq INVITE'),
+              SipHeader('Contact', '<${_client._contactUri}>'),
+              const SipHeader('Allow', _allowMethods),
+              const SipHeader('Supported', 'replaces'),
+              SipHeader('User-Agent', _client._config.userAgent),
+              const SipHeader('Content-Type', 'application/sdp'),
+              if (authHeaderName != null && authValue != null)
+                SipHeader(authHeaderName, authValue),
+            ],
+            body: localSdpOffer,
+          );
+          _activeInitialInvite = req;
+          return req;
+        },
+        onProvisional: (SipResponse resp) {
+          _provisionalSeen = true;
+          _updateDialogFromResponse(resp);
+          if (_cancelPending && !_cancelSent) {
+            _sendCancel();
+            return;
+          }
+          if (_ended) {
+            return;
+          }
+          if (resp.statusCode == 180 || resp.statusCode == 183) {
+            final sdp = resp.statusCode == 183 && resp.body.isNotEmpty
+                ? resp.body
+                : null;
+            onProgress?.call(resp.statusCode, sdp);
+          }
+        },
+      );
+
+      if (_ended) {
+        if (response.isSuccess) {
+          _updateDialogFromResponse(response);
+          _send2xxAck(response);
+          unawaited(_sendBye());
+        }
+        return;
+      }
+
+      if (response.isSuccess) {
+        _updateDialogFromResponse(response);
+        _answered = true;
+        _last2xxCSeq = response.cseq?.sequence;
+        _send2xxAck(response);
+        await onAccepted?.call(response.body);
+        if (_ended) {
+          return;
+        }
+        _confirmed = true;
+        if (_cancelPending) {
+          unawaited(hangup());
+          return;
+        }
+        onConfirmed?.call();
+      } else {
+        _finish(
+          SipSessionEnd(
+            originator: SipEndOriginator.remote,
+            statusCode: response.statusCode,
+            reasonPhrase: response.reasonPhrase,
+            cause: _causeFromStatus(response.statusCode),
+            answeredElsewhere:
+                isAnsweredElsewhereReason(response.header('Reason')),
+          ),
+        );
+      }
+    } on SipTransactionException catch (e) {
+      if (!_ended) {
+        final isLocalTimeout =
+            e.statusCode == 0 && e.reasonPhrase == 'Request Timeout';
+        _finish(
+          SipSessionEnd(
+            originator: SipEndOriginator.system,
+            statusCode: e.statusCode,
+            reasonPhrase: e.reasonPhrase,
+            cause: isLocalTimeout
+                ? 'request_timeout'
+                : (e.statusCode == 408 ? 'no_answer' : 'connection_error'),
+          ),
+        );
+      }
+    } catch (_) {
+      if (!_ended) {
+        _finish(
+          const SipSessionEnd(
+            originator: SipEndOriginator.system,
+            cause: 'connection_error',
+          ),
+        );
+      }
+    }
+  }
+
+  void _updateDialogFromResponse(SipResponse response) {
+    final toTag = response.to?.tag;
+    if (toTag != null && toTag.isNotEmpty) {
+      _remoteTag = toTag;
+    }
+    final contactUri = response.contact?.uri.toUriString();
+    if (contactUri != null && contactUri.isNotEmpty) {
+      _remoteTarget = contactUri;
+    }
+    final recordRoutes = response.allHeaders('Record-Route');
+    if (recordRoutes.isNotEmpty) {
+      _routeSet = recordRoutes.reversed.toList();
+    }
+    final pai = response.pAssertedIdentity;
+    if (pai != null && (pai.uri.user ?? '').isNotEmpty) {
+      final nextParty = CallParty(
+        number: pai.uri.user!,
+        displayName: pai.displayName,
+      );
+      if (nextParty != _remote) {
+        _remote = nextParty;
+        onRemoteIdentityUpdate?.call(nextParty);
+      }
+    }
+  }
+
+  void _send2xxAck(SipResponse response) {
+    final seq = response.cseq?.sequence ?? _cseq;
+    final branch = _client._newBranch();
+    final headers = <SipHeader>[
+      SipHeader(
+        'Via',
+        'SIP/2.0/${_client._viaTransport} ${_client._instanceHost};'
+            'branch=$branch;rport',
+      ),
+      const SipHeader('Max-Forwards', '70'),
+      for (final route in _routeSet) SipHeader('Route', route),
+      SipHeader('To', _remoteToFormatted),
+      SipHeader('From', _localFrom),
+      SipHeader('Call-ID', _callId),
+      SipHeader('CSeq', '$seq ACK'),
+      SipHeader('User-Agent', _client._config.userAgent),
+    ];
+    _client._sendRaw(
+      SipRequest(
+        method: 'ACK',
+        requestUri: _remoteTarget,
+        headers: headers,
+      ).serialize(),
+    );
+  }
+
+  void _handleRetransmitted2xx(SipResponse response) {
+    if (_last2xxCSeq != null && response.cseq?.sequence == _last2xxCSeq) {
+      _send2xxAck(response);
+    }
+  }
+
+  void _sendCancel() {
+    if (_cancelSent) {
+      return;
+    }
+    final invite = _activeInitialInvite;
+    if (invite == null) {
+      return;
+    }
+    final via = invite.header('Via');
+    final seq = invite.cseq?.sequence;
+    if (via == null || seq == null) {
+      return;
+    }
+    _cancelSent = true;
+    final cancelReq = SipRequest(
+      method: 'CANCEL',
+      requestUri: invite.requestUri,
+      headers: <SipHeader>[
+        SipHeader('Via', via),
+        const SipHeader('Max-Forwards', '70'),
+        if (invite.header('To') != null) SipHeader('To', invite.header('To')!),
+        SipHeader('From', _localFrom),
+        SipHeader('Call-ID', _callId),
+        SipHeader('CSeq', '$seq CANCEL'),
+        SipHeader('User-Agent', _client._config.userAgent),
+      ],
+    );
+    _client._sendRaw(cancelReq.serialize());
+  }
+
+  @override
+  Future<void> answer(String localSdpAnswer) async {
+    if (_ended || direction != CallDirection.incoming) {
+      return;
+    }
+    final invite = _initialInvite;
+    if (invite == null) {
+      return;
+    }
+    _answered = true;
+    _client._replyToRequest(
+      invite,
+      200,
+      'OK',
+      localTag: _localTag,
+      includeContact: true,
+      includeAllow: true,
+      contentType: 'application/sdp',
+      body: localSdpAnswer,
+    );
+  }
+
+  @override
+  Future<void> hangup({
+    int rejectStatusCode = 603,
+    String? rejectReason,
+  }) async {
+    if (_ended) {
+      return;
+    }
+
+    if (direction == CallDirection.incoming && !_answered) {
+      final invite = _initialInvite;
+      if (invite != null) {
+        _client._replyToRequest(
+          invite,
+          rejectStatusCode,
+          rejectReason ?? (rejectStatusCode == 603 ? 'Decline' : 'Busy Here'),
+          localTag: _localTag,
+        );
+      }
+      _finish(
+        SipSessionEnd(
+          originator: SipEndOriginator.local,
+          statusCode: rejectStatusCode,
+          cause: rejectStatusCode == 603 ? 'declined' : 'terminated',
+        ),
+      );
+      return;
+    }
+
+    if (direction == CallDirection.outgoing && !_answered) {
+      _cancelPending = true;
+      if (_provisionalSeen) {
+        _sendCancel();
+      } else {
+        Timer(const Duration(milliseconds: 200), () {
+          if (_cancelPending && !_cancelSent && !_answered) {
+            _sendCancel();
+          }
+        });
+      }
+      _finish(
+        const SipSessionEnd(
+          originator: SipEndOriginator.local,
+          cause: 'canceled',
+        ),
+      );
+      return;
+    }
+
+    _finish(
+      const SipSessionEnd(
+        originator: SipEndOriginator.local,
+        cause: 'terminated',
+      ),
+    );
+    await _sendBye();
+  }
+
+  Future<void> _sendBye() async {
+    if (_remoteTag == null || _remoteTag!.isEmpty) {
+      return;
+    }
+    try {
+      await _sendInDialogRequest(method: 'BYE');
+    } catch (_) {
+      // Best-effort BYE.
+    }
+  }
+
+  @override
+  Future<String> sendReInvite(String localSdpOffer) async {
+    if (_ended) {
+      throw const SipTransactionException('Session already ended');
+    }
+    final response = await _sendInDialogRequest(
+      method: 'INVITE',
+      contentType: 'application/sdp',
+      body: localSdpOffer,
+      sendAckOnFailure: true,
+    );
+    if (!response.isSuccess) {
+      throw SipTransactionException(
+        're-INVITE rejected',
+        statusCode: response.statusCode,
+        reasonPhrase: response.reasonPhrase,
+      );
+    }
+    _updateDialogFromResponse(response);
+    _last2xxCSeq = response.cseq?.sequence;
+    _send2xxAck(response);
+    return response.body;
+  }
+
+  @override
+  Future<void> sendDtmfInfo(String tone, {int durationMs = 100}) async {
+    if (_ended) {
+      return;
+    }
+    final response = await _sendInDialogRequest(
+      method: 'INFO',
+      contentType: 'application/dtmf-relay',
+      body: 'Signal=$tone\r\nDuration=$durationMs\r\n',
+    );
+    if (!response.isSuccess) {
+      throw SipTransactionException(
+        'SIP INFO DTMF rejected',
+        statusCode: response.statusCode,
+        reasonPhrase: response.reasonPhrase,
+      );
+    }
+  }
+
+  @override
+  Future<void> refer(String target, {SipReplacesTarget? replaces}) async {
+    if (_ended) {
+      throw const SipTransactionException('Session already ended');
+    }
+    if (target.isEmpty ||
+        RegExp(r'[\x00-\x20\x7f<>";?]').hasMatch(target)) {
+      throw ArgumentError.value(target, 'target', 'Invalid SIP REFER target');
+    }
+    final targetUri = target.startsWith('sip:') || target.startsWith('sips:')
+        ? target
+        : 'sip:$target@${_client._config.domain}';
+    final referTo = replaces != null
+        ? '<$targetUri?Replaces=${Uri.encodeComponent(replaces.toHeaderValue())}>'
+        : '<$targetUri>';
+    final referredBy = '<${_client._localAor}>';
+
+    try {
+      final response = await _sendInDialogRequest(
+        method: 'REFER',
+        extraHeaders: <SipHeader>[
+          SipHeader('Refer-To', referTo),
+          SipHeader('Referred-By', referredBy),
+        ],
+      );
+      if (!response.isSuccess) {
+        onTransferResult?.call(false, response.statusCode);
+      }
+    } catch (_) {
+      onTransferResult?.call(false, null);
+    }
+  }
+
+  Future<SipResponse> _sendInDialogRequest({
+    required String method,
+    List<SipHeader> extraHeaders = const <SipHeader>[],
+    String? contentType,
+    String body = '',
+    bool sendAckOnFailure = false,
+  }) {
+    return _client._sendRequestWithAuth(
+      method: method,
+      requestUri: _remoteTarget,
+      sendAckOnFailure: sendAckOnFailure,
+      buildRequest:
+          (String branch, String? authHeaderName, String? authValue) {
+        _cseq++;
+        return SipRequest(
+          method: method,
+          requestUri: _remoteTarget,
+          headers: <SipHeader>[
+            SipHeader(
+              'Via',
+              'SIP/2.0/${_client._viaTransport} ${_client._instanceHost};'
+                  'branch=$branch;rport',
+            ),
+            const SipHeader('Max-Forwards', '70'),
+            for (final route in _routeSet) SipHeader('Route', route),
+            SipHeader('To', _remoteToFormatted),
+            SipHeader('From', _localFrom),
+            SipHeader('Call-ID', _callId),
+            SipHeader('CSeq', '$_cseq $method'),
+            SipHeader('Contact', '<${_client._contactUri}>'),
+            const SipHeader('Allow', _allowMethods),
+            const SipHeader('Supported', 'replaces'),
+            SipHeader('User-Agent', _client._config.userAgent),
+            ...extraHeaders,
+            if (contentType != null) SipHeader('Content-Type', contentType),
+            if (authHeaderName != null && authValue != null)
+              SipHeader(authHeaderName, authValue),
+          ],
+          body: body,
+        );
+      },
+    );
+  }
+
+  void _handleIncomingAck(SipRequest request) {
+    if (_ended) {
+      return;
+    }
+    if (!_confirmed && _answered) {
+      _confirmed = true;
+      onConfirmed?.call();
+    }
+    if (_awaitingAckAnswer) {
+      _awaitingAckAnswer = false;
+      if (request.body.isNotEmpty) {
+        final handler = onRemoteAckAnswer;
+        if (handler != null) {
+          final result = handler(request.body);
+          if (result is Future<void>) {
+            unawaited(result);
+          }
+        }
+      }
+    }
+  }
+
+  void _handleIncomingCancel(SipRequest cancelRequest) {
+    if (_ended || _answered || direction != CallDirection.incoming) {
+      return;
+    }
+    final invite = _initialInvite;
+    if (invite != null) {
+      _client._replyToRequest(
+        invite,
+        487,
+        'Request Terminated',
+        localTag: _localTag,
+      );
+    }
+    final elsewhere =
+        isAnsweredElsewhereReason(cancelRequest.header('Reason'));
+    _finish(
+      SipSessionEnd(
+        originator: SipEndOriginator.remote,
+        statusCode: 487,
+        cause: elsewhere ? 'answered_elsewhere' : 'canceled',
+        answeredElsewhere: elsewhere,
+      ),
+    );
+  }
+
+  void _handleIncomingBye(SipRequest request) {
+    if (_ended) {
+      return;
+    }
+    final elsewhere = isAnsweredElsewhereReason(request.header('Reason'));
+    _finish(
+      SipSessionEnd(
+        originator: SipEndOriginator.remote,
+        cause: elsewhere ? 'answered_elsewhere' : 'bye',
+        answeredElsewhere: elsewhere,
+      ),
+    );
+  }
+
+  Future<void> _handleIncomingReInvite(SipRequest request) async {
+    if (_ended) {
+      _client._replyToRequest(request, 481, 'Call/Transaction Does Not Exist');
+      return;
+    }
+    final contactUri = request.contact?.uri.toUriString();
+    if (contactUri != null && contactUri.isNotEmpty) {
+      _remoteTarget = contactUri;
+    }
+    CallParty? updatedParty;
+    final pai = request.pAssertedIdentity;
+    if (pai != null && (pai.uri.user ?? '').isNotEmpty) {
+      final nextParty = CallParty(
+        number: pai.uri.user!,
+        displayName: pai.displayName,
+      );
+      if (nextParty != _remote) {
+        _remote = nextParty;
+        updatedParty = nextParty;
+      }
+    }
+
+    final handler = onRemoteReInvite;
+    if (handler == null) {
+      _client._replyToRequest(request, 488, 'Not Acceptable Here');
+      return;
+    }
+    try {
+      final remoteSdp = request.body.isEmpty ? null : request.body;
+      final answerSdp = await handler(remoteSdp, updatedParty);
+      if (_ended) {
+        return;
+      }
+      _awaitingAckAnswer = remoteSdp == null;
+      _client._replyToRequest(
+        request,
+        200,
+        'OK',
+        localTag: _localTag,
+        includeContact: true,
+        contentType: 'application/sdp',
+        body: answerSdp,
+      );
+    } catch (_) {
+      _awaitingAckAnswer = false;
+      _client._replyToRequest(request, 500, 'Server Internal Error');
+    }
+  }
+
+  Future<void> _handleIncomingUpdate(SipRequest request) async {
+    if (_ended) {
+      _client._replyToRequest(request, 481, 'Call/Transaction Does Not Exist');
+      return;
+    }
+    final pai = request.pAssertedIdentity;
+    if (pai != null && (pai.uri.user ?? '').isNotEmpty) {
+      final nextParty = CallParty(
+        number: pai.uri.user!,
+        displayName: pai.displayName,
+      );
+      if (nextParty != _remote) {
+        _remote = nextParty;
+        onRemoteIdentityUpdate?.call(nextParty);
+      }
+    }
+    if (request.body.isEmpty) {
+      _client._replyToRequest(
+        request,
+        200,
+        'OK',
+        localTag: _localTag,
+        includeContact: true,
+      );
+      return;
+    }
+    final handler = onRemoteReInvite;
+    if (handler == null) {
+      _client._replyToRequest(request, 488, 'Not Acceptable Here');
+      return;
+    }
+    try {
+      final answerSdp = await handler(request.body, null);
+      if (_ended) {
+        return;
+      }
+      _client._replyToRequest(
+        request,
+        200,
+        'OK',
+        localTag: _localTag,
+        includeContact: true,
+        contentType: 'application/sdp',
+        body: answerSdp,
+      );
+    } catch (_) {
+      _client._replyToRequest(request, 500, 'Server Internal Error');
+    }
+  }
+
+  void _handleIncomingNotify(SipRequest request) {
+    final event = (request.header('Event') ?? '').toLowerCase();
+    if (!event.startsWith('refer')) {
+      return;
+    }
+    final status = parseSipFragStatus(request.body);
+    if (status == null || status < 200) {
+      return;
+    }
+    onTransferResult?.call(status >= 200 && status < 300, status);
+  }
+
+  void _finish(SipSessionEnd end) {
+    if (_ended) {
+      return;
+    }
+    _ended = true;
+    _client._removeSession(_callId);
+    onEnded?.call(end);
+  }
+
+  static String _causeFromStatus(int status) {
+    return switch (status) {
+      486 || 600 => 'busy',
+      603 => 'rejected',
+      404 || 484 || 604 => 'not_found',
+      408 || 487 => 'no_answer',
+      410 || 480 || 503 => 'unavailable',
+      _ => 'sip_failure_code',
+    };
+  }
+}

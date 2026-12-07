@@ -1,0 +1,1204 @@
+import 'dart:async';
+
+import 'package:call_engine/call_engine.dart';
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fakes.dart';
+
+class _TestHarness {
+  _TestHarness({
+    required this.clock,
+    String digestAlgorithm = 'MD5',
+    List<IceServer> initialIceServers = const <IceServer>[],
+    IceServerProvider? iceServerProvider,
+    CallMergeDelegate? mergeDelegate,
+    Duration endedCallRetention = const Duration(seconds: 5),
+    Duration recoveryTimeout = const Duration(seconds: 30),
+    int maxIceRestartAttempts = 3,
+  })  : server = FakeSipServer(digestAlgorithm: digestAlgorithm),
+        media = FakeMediaEngine(),
+        connectivity = FakeConnectivityMonitor(),
+        audioRoute = FakeAudioRouteController(),
+        noiseSuppression = FakeNoiseSuppressionController(),
+        credentials = FakeCredentialProvider(clock: clock) {
+    engine = CallEngine(
+      CallEngineConfig(
+        socketBase: Uri.parse('wss://pbx.example.com'),
+        credentialProvider: credentials,
+        mediaEngine: media,
+        socketConnector: server.connect,
+        iceServers: initialIceServers,
+        iceServerProvider: iceServerProvider,
+        connectivityMonitor: connectivity,
+        audioRouteController: audioRoute,
+        noiseSuppressionController: noiseSuppression,
+        mergeDelegate: mergeDelegate,
+        endedCallRetention: endedCallRetention,
+        recoveryTimeout: recoveryTimeout,
+        maxIceRestartAttempts: maxIceRestartAttempts,
+        clock: clock,
+      ),
+    );
+  }
+
+  final DateTime Function() clock;
+  final FakeSipServer server;
+  final FakeMediaEngine media;
+  final FakeConnectivityMonitor connectivity;
+  final FakeAudioRouteController audioRoute;
+  final FakeNoiseSuppressionController noiseSuppression;
+  final FakeCredentialProvider credentials;
+  late final CallEngine engine;
+
+  Future<void> dispose() async {
+    await engine.dispose();
+    await connectivity.dispose();
+    await audioRoute.dispose();
+  }
+}
+
+void main() {
+  group('Registration, credentials, keep-alive and reconnect', () {
+    test('registers with Digest auth, re-registers, renews 12h credentials and unregisters',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+          digestAlgorithm: 'SHA-256',
+          iceServerProvider: CallbackIceServerProvider(
+            () async => <IceServer>[
+              IceServer(urls: const <String>['stun:stun.example.com:3478']),
+            ],
+          ),
+        );
+
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.engine.state.deviceId, 'dev-web-1');
+        expect(h.engine.state.extension, '200');
+        expect(h.server.registerSuccessCount, 1);
+        expect(h.credentials.fetchCount, 1);
+
+        // Keep-alive sent after 25 seconds.
+        async.elapse(const Duration(seconds: 25));
+        expect(h.server.keepAliveCount, 1);
+
+        // Incoming OPTIONS receives 200 OK.
+        final optFuture = h.server.sendOptions();
+        async.flushMicrotasks();
+        expect(h.server.optionsOkCount, 1);
+        unawaited(optFuture);
+
+        // Re-REGISTER fires before 300s expiry (at 240s = 80%).
+        async.elapse(const Duration(seconds: 220));
+        expect(h.server.registerSuccessCount, greaterThanOrEqualTo(2));
+
+        // Rotate password on server + provider before 60% of 12h (7h 12m).
+        h.server.password = 'secret-2';
+        h.credentials.password = 'secret-2';
+
+        final regBeforeRenewal = h.server.registerSuccessCount;
+        async.elapse(const Duration(hours: 7, minutes: 15));
+        expect(h.credentials.fetchCount, 2);
+        expect(h.server.registerSuccessCount, greaterThan(regBeforeRenewal));
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        // Clean stop sends REGISTER Expires: 0.
+        unawaited(h.engine.stop());
+        async.flushMicrotasks();
+        expect(h.server.unregisterCount, 1);
+        expect(h.engine.state.registration, RegistrationState.off);
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('refetches credentials on 401 refusal and fails if password unchanged', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        // Server expects a different password than initial credentials.
+        h.server.password = 'rotated-secret';
+
+        // First refusal triggers refetch: supply the new password -> recovers.
+        h.credentials.password = 'stale-secret';
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        // Wait: refetch happened automatically with the same password, so it failed.
+        expect(h.engine.state.registration, RegistrationState.failed);
+        expect(h.engine.state.error, CallEngineErrorCode.registrationRefused);
+        expect(h.credentials.fetchCount, 2);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('recovers from 401 refusal when credential provider returns rotated password',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        h.server.password = 'new-secret';
+        var calls = 0;
+        final rotating = CallbackCredentialProvider(() async {
+          calls++;
+          return SipCredentials(
+            deviceId: 'dev-web-1',
+            username: 'dev-web-1',
+            password: calls == 1 ? 'old-secret' : 'new-secret',
+            domain: 'pbx.example.com',
+            extension: '200',
+            displayName: 'Clara Fernhill',
+            expiresAt: DateTime.utc(2026, 12, 7, 22, 0),
+          );
+        });
+        final engine = CallEngine(
+          CallEngineConfig(
+            socketBase: Uri.parse('wss://pbx.example.com'),
+            credentialProvider: rotating,
+            mediaEngine: h.media,
+            socketConnector: h.server.connect,
+            clock: h.clock,
+          ),
+        );
+
+        unawaited(engine.start());
+        async.flushMicrotasks();
+        expect(calls, 2);
+        expect(engine.state.registration, RegistrationState.registered);
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(engine.dispose());
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('stops permanently on fatal WebSocket close codes', () {
+      const cases = <int, CallEngineErrorCode>{
+        4000: CallEngineErrorCode.replaced,
+        4401: CallEngineErrorCode.signedOut,
+        4403: CallEngineErrorCode.deviceDisabled,
+        1008: CallEngineErrorCode.server,
+        1009: CallEngineErrorCode.server,
+      };
+      for (final entry in cases.entries) {
+        fakeAsync((async) {
+          final h = _TestHarness(
+            clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+          );
+          unawaited(h.engine.start());
+          async.flushMicrotasks();
+          expect(h.engine.state.registration, RegistrationState.registered);
+
+          final connectsBefore = h.server.connectCount;
+          h.server.activeSocket!.closeFromServer(entry.key, 'fatal');
+          async.elapse(const Duration(seconds: 60));
+
+          expect(h.engine.state.registration, RegistrationState.failed);
+          expect(h.engine.state.error, entry.value);
+          expect(h.server.connectCount, connectsBefore);
+
+          unawaited(h.dispose());
+          async.flushMicrotasks();
+        });
+      }
+    });
+
+    test('reconnects with exponential backoff and refetches credentials after 2 failures',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.server.connectCount, 1);
+
+        // Next 2 reconnect attempts fail, 3rd succeeds.
+        h.server.failNextConnects = 2;
+        h.server.activeSocket!.closeFromServer(1006, 'dropped');
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.reconnecting);
+
+        // 1st retry after 1s -> fails (failure count = 2 -> triggers credential refetch).
+        async.elapse(const Duration(seconds: 1));
+        expect(h.server.connectCount, 2);
+        expect(h.credentials.fetchCount, 2);
+
+        // 2nd retry after 2s -> fails.
+        async.elapse(const Duration(seconds: 2));
+        expect(h.server.connectCount, 3);
+
+        // 3rd retry after 4s -> succeeds and re-registers.
+        async.elapse(const Duration(seconds: 4));
+        expect(h.server.connectCount, 4);
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('refreshes expired 12h credential on HTTP 401 socket upgrade and allows start() after fatal failure',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        // Simulate waking from background after 12h SIP credential expired:
+        // /ws/sip returns HTTP 401 on upgrade while session is still valid.
+        h.server.password = 'renewed-secret';
+        h.credentials.password = 'renewed-secret';
+        h.server.nextConnectError = const SipSocketConnectException(
+          'was not upgraded to websocket, HTTP status code: 401',
+          httpStatus: 401,
+        );
+        h.server.activeSocket!.closeFromServer(1006, 'asleep');
+        async.flushMicrotasks();
+
+        // Credential refresh runs immediately and reconnects with renewed-secret.
+        async.elapse(const Duration(seconds: 2));
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.credentials.fetchCount, 2);
+
+        // Now session truly signs out: /ws/sip HTTP 401 + credential provider signedOut -> failed.
+        h.credentials.nextError = const CallEngineException(
+          CallEngineErrorCode.signedOut,
+          'Session expired',
+          401,
+        );
+        h.server.nextConnectError = const SipSocketConnectException(
+          'was not upgraded to websocket, HTTP status code: 401',
+          httpStatus: 401,
+        );
+        h.server.activeSocket!.closeFromServer(1006, 'signed out');
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 2));
+
+        expect(h.engine.state.registration, RegistrationState.failed);
+        expect(h.engine.state.error, CallEngineErrorCode.signedOut);
+
+        // Calling start() again after signing back in must recover cleanly.
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.engine.state.error, isNull);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+  });
+
+  group('Outgoing, early media and incoming calls + audio gating', () {
+    test('outgoing call goes dialing -> ringingOut -> answered and delays audio start',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+          initialIceServers: <IceServer>[
+            IceServer(
+              urls: const <String>['turn:turn.example.com:3478'],
+              username: 'u',
+              credential: 'p',
+            ),
+          ],
+        );
+        h.server.autoAnswerOutgoing = false;
+
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        late String callId;
+        unawaited(h.engine.dial('+49 30 23125 201').then((id) => callId = id));
+        async.flushMicrotasks();
+
+        expect(h.engine.state.callById(callId)?.state, CallState.dialing);
+        // Audio and microphone must NOT start while dialling.
+        expect(h.audioRoute.activatedCount, 0);
+        expect(h.media.openedTracks, isEmpty);
+        expect(h.media.createdPeers.single.iceServers, hasLength(1));
+
+        // 180 Ringing activates call audio for ringback but still does not open mic.
+        h.server.respondToOutgoingInvite(
+          callId,
+          statusCode: 180,
+          reasonPhrase: 'Ringing',
+        );
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.ringingOut);
+        expect(h.audioRoute.activatedCount, 1);
+        expect(h.media.openedTracks, isEmpty);
+
+        // 200 OK opens mic, applies PAI, attaches track and transitions to answered.
+        h.server.respondToOutgoingInvite(
+          callId,
+          statusCode: 200,
+          reasonPhrase: 'OK',
+          sdp: buildTestSdp(),
+          paiHeader: '"Jonas Weber" <sip:201@pbx.example.com>',
+        );
+        async.flushMicrotasks();
+
+        final answered = h.engine.state.callById(callId)!;
+        expect(answered.state, CallState.answered);
+        expect(answered.remote.displayName, 'Jonas Weber');
+        expect(answered.remote.number, '201');
+        expect(h.media.openedTracks, hasLength(1));
+        expect(h.media.createdPeers.single.attachedTrack, isNotNull);
+
+        // Hangup sends BYE, closes peer, disposes mic and deactivates audio.
+        unawaited(h.engine.hangup(callId));
+        async.flushMicrotasks();
+        expect(h.server.byeCount, 1);
+        expect(h.engine.state.callById(callId)?.state, CallState.ended);
+        expect(
+          h.engine.state.callById(callId)?.endReason,
+          CallEndReason.localHangup,
+        );
+        expect(h.media.createdPeers.single.closed, isTrue);
+        expect(h.media.openedTracks.single.disposed, isTrue);
+        expect(h.audioRoute.deactivatedCount, 1);
+        expect(h.server.sipwsViolations, isEmpty);
+
+        // Ended snapshot is pruned after retention period.
+        async.elapse(const Duration(seconds: 5));
+        expect(h.engine.state.calls, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('handles 183 early media SDP and 407 Proxy-Authenticate on INVITE', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        h.server.autoAnswerOutgoing = false;
+        h.server.challengeInviteWith407 = true;
+
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        late String callId;
+        unawaited(h.engine.dial('201').then((id) => callId = id));
+        async.flushMicrotasks();
+
+        h.server.respondToOutgoingInvite(
+          callId,
+          statusCode: 183,
+          reasonPhrase: 'Session Progress',
+          sdp: buildTestSdp(),
+        );
+        async.flushMicrotasks();
+
+        expect(h.engine.state.callById(callId)?.state, CallState.earlyMedia);
+        expect(h.media.createdPeers.single.remoteAnswers, hasLength(1));
+        expect(
+          h.media.createdPeers.single.remoteAnswerTypes,
+          <String>['pranswer'],
+        );
+        expect(
+          h.media.createdPeers.single.signalingState,
+          'have-remote-pranswer',
+        );
+        expect(h.media.createdPeers.single.remoteAudioEnabled, isTrue);
+        expect(h.audioRoute.activatedCount, 1);
+        expect(h.media.openedTracks, isEmpty);
+
+        h.server.respondToOutgoingInvite(
+          callId,
+          statusCode: 200,
+          reasonPhrase: 'OK',
+          sdp: buildTestSdp(),
+        );
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.answered);
+        expect(
+          h.media.createdPeers.single.remoteAnswerTypes,
+          <String>['pranswer', 'answer'],
+        );
+        expect(h.media.createdPeers.single.signalingState, 'stable');
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('incoming call stays silent while ringingIn and sends sendrecv answer on answer()',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        final callId = h.server.sendIncomingInvite(
+          fromNumber: '201',
+          fromName: 'Jonas Weber',
+        );
+        async.flushMicrotasks();
+
+        final ringing = h.engine.state.callById(callId)!;
+        expect(ringing.state, CallState.ringingIn);
+        expect(ringing.direction, CallDirection.incoming);
+        expect(ringing.remote.displayName, 'Jonas Weber');
+        // No peer connection, no microphone, no audio session while ringing in.
+        expect(h.media.createdPeers, isEmpty);
+        expect(h.media.openedTracks, isEmpty);
+        expect(h.audioRoute.activatedCount, 0);
+
+        unawaited(h.engine.answer(callId));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.connecting);
+        expect(
+          h.media.createdPeers.single.answerDirections,
+          <SdpDirection?>[SdpDirection.sendrecv],
+        );
+
+        h.server.sendAckForIncoming(callId);
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.answered);
+
+        // Server sends UPDATE with P-Asserted-Identity -> updates remote party.
+        final updFuture = h.server.sendRemoteUpdate(
+          callId,
+          paiNumber: '203',
+          paiName: 'Lukas Meyer',
+        );
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.remote.number, '203');
+        expect(h.engine.state.callById(callId)?.remote.displayName, 'Lukas Meyer');
+        unawaited(updFuture);
+
+        expect(h.server.sipwsViolations, isEmpty);
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('incoming CANCEL while answer() awaits ICE gathering does not resurrect call or leak audio',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        final gate = Completer<void>();
+        h.media.nextPeerAnswerGate = gate;
+
+        final callId = h.server.sendIncomingInvite(callId: 'in-race-cancel');
+        async.flushMicrotasks();
+
+        unawaited(h.engine.answer(callId));
+        async.flushMicrotasks();
+        expect(h.media.createdPeers, hasLength(1));
+
+        // Another device answers first while createAnswer() is gathering ICE.
+        h.server.sendCancelForIncoming(
+          callId,
+          reasonHeader: 'SIP;cause=200;text="Call completed elsewhere"',
+        );
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.ended);
+        expect(
+          h.engine.state.callById(callId)?.endReason,
+          CallEndReason.answeredElsewhere,
+        );
+
+        // Complete createAnswer() after CANCEL: call must stay ended and release mic/audio.
+        gate.complete();
+        async.flushMicrotasks();
+
+        expect(h.engine.state.callById(callId)?.state, CallState.ended);
+        expect(
+          h.engine.state.callById(callId)?.endReason,
+          CallEndReason.answeredElsewhere,
+        );
+        expect(h.engine.state.activeCallId, isNull);
+        expect(h.media.createdPeers.single.closed, isTrue);
+        expect(h.media.openedTracks.single.disposed, isTrue);
+        expect(h.audioRoute.deactivatedCount, 1);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+  });
+
+  group('Hold, resume, remote hold and multiple calls', () {
+    test('local hold/resume uses re-INVITE (never UPDATE) and remote hold keeps MOH audio',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        late String callId;
+        unawaited(h.engine.dial('201').then((id) => callId = id));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.answered);
+
+        // Local hold -> re-INVITE sendonly, silences remote audio, detaches mic.
+        unawaited(h.engine.hold(callId));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.heldByMe);
+        expect(h.engine.state.callById(callId)?.localHold, isTrue);
+        expect(h.server.clientUpdates, isEmpty);
+        expect(h.server.clientReInvites.last.direction, SdpDirection.sendonly);
+        expect(h.media.createdPeers.single.remoteAudioEnabled, isFalse);
+        expect(h.media.createdPeers.single.attachedTrack, isNull);
+
+        // Resume -> re-INVITE sendrecv, re-enables remote audio, reattaches mic.
+        unawaited(h.engine.resume(callId));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.answered);
+        expect(h.server.clientReInvites.last.direction, SdpDirection.sendrecv);
+        expect(h.media.createdPeers.single.remoteAudioEnabled, isTrue);
+        expect(h.media.createdPeers.single.attachedTrack, isNotNull);
+
+        // Remote puts us on hold (sendonly) -> heldByRemote, answers recvonly, keeps remote audio ON for MOH.
+        SipResponse? reInviteResp;
+        unawaited(
+          h.server
+              .sendRemoteReInvite(
+                callId,
+                direction: SdpDirection.sendonly,
+                paiNumber: '201',
+                paiName: 'Jonas Weber',
+              )
+              .then((r) => reInviteResp = r),
+        );
+        async.flushMicrotasks();
+        expect(reInviteResp?.statusCode, 200);
+        expect(readAudioDirection(reInviteResp!.body), SdpDirection.recvonly);
+        expect(h.engine.state.callById(callId)?.state, CallState.heldByRemote);
+        expect(h.engine.state.callById(callId)?.remoteHold, isTrue);
+        expect(h.media.createdPeers.single.remoteAudioEnabled, isTrue);
+
+        // Local hold while remotely held -> heldByMe wins, offers inactive, silences audio.
+        unawaited(h.engine.hold(callId));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.heldByMe);
+        expect(h.server.clientReInvites.last.direction, SdpDirection.inactive);
+        expect(h.media.createdPeers.single.remoteAudioEnabled, isFalse);
+
+        // Resume while still remotely held -> returns to heldByRemote, offers recvonly.
+        unawaited(h.engine.resume(callId));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.heldByRemote);
+        expect(h.server.clientReInvites.last.direction, SdpDirection.recvonly);
+        expect(h.media.createdPeers.single.remoteAudioEnabled, isTrue);
+
+        // Remote unholds -> answered.
+        unawaited(
+          h.server.sendRemoteReInvite(callId, direction: SdpDirection.sendrecv),
+        );
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.answered);
+
+        // Offerless remote re-INVITE puts offer in 200 OK and applies answer from ACK,
+        // returning signalingState to stable so subsequent hold() works.
+        SipResponse? offerlessResp;
+        unawaited(
+          h.server
+              .sendOfferlessRemoteReInvite(callId)
+              .then((r) => offerlessResp = r),
+        );
+        async.flushMicrotasks();
+        expect(offerlessResp?.statusCode, 200);
+        expect(offerlessResp?.body, isNotEmpty);
+        expect(h.media.createdPeers.single.signalingState, 'have-local-offer');
+
+        h.server.sendAckWithSdp(
+          callId,
+          cseq: offerlessResp!.cseq!.sequence,
+          sdp: buildTestSdp(direction: SdpDirection.sendonly),
+        );
+        async.flushMicrotasks();
+        expect(h.media.createdPeers.single.signalingState, 'stable');
+        expect(h.engine.state.callById(callId)?.state, CallState.heldByRemote);
+
+        // Subsequent local hold works without signalingState error.
+        unawaited(h.engine.hold(callId));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.heldByMe);
+        expect(h.media.createdPeers.single.signalingState, 'stable');
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('two calls at once hold the first call and swap switches active leg', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        late String call1;
+        late String call2;
+        unawaited(h.engine.dial('201').then((id) => call1 = id));
+        async.flushMicrotasks();
+
+        // Dialling second call automatically puts call1 on hold.
+        unawaited(h.engine.dial('203').then((id) => call2 = id));
+        async.flushMicrotasks();
+
+        expect(h.engine.state.callById(call1)?.state, CallState.heldByMe);
+        expect(h.engine.state.callById(call2)?.state, CallState.answered);
+        expect(h.engine.state.activeCallId, call2);
+
+        // Swap makes call1 active and holds call2.
+        unawaited(h.engine.swap());
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(call1)?.state, CallState.answered);
+        expect(h.engine.state.callById(call2)?.state, CallState.heldByMe);
+        expect(h.engine.state.activeCallId, call1);
+
+        // Hanging up active call shifts activeCallId to remaining call2.
+        unawaited(h.engine.hangup(call1));
+        async.flushMicrotasks();
+        expect(h.engine.state.activeCallId, call2);
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+  });
+
+  group('Transfers, three-way merge and DTMF', () {
+    test('blind transfer succeeds on NOTIFY 200 and keeps call alive on NOTIFY 603',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        late String callId;
+        unawaited(h.engine.dial('201').then((id) => callId = id));
+        async.flushMicrotasks();
+
+        // First attempt rejected by NOTIFY 603 -> call stays answered.
+        unawaited(h.engine.blindTransfer(callId, '203'));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.transferring, isTrue);
+        expect(h.server.refers.last.referTo, '<sip:203@pbx.example.com>');
+
+        unawaited(h.server.sendReferNotify(callId, 100, 'Trying'));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.transferring, isTrue);
+
+        unawaited(h.server.sendReferNotify(callId, 603, 'Declined'));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.transferring, isFalse);
+        expect(h.engine.state.callById(callId)?.state, CallState.answered);
+
+        // Second attempt succeeds with NOTIFY 200 -> ends with transferred.
+        unawaited(h.engine.blindTransfer(callId, '203'));
+        async.flushMicrotasks();
+        unawaited(h.server.sendReferNotify(callId, 200, 'OK'));
+        async.flushMicrotasks();
+
+        final ended = h.engine.state.callById(callId)!;
+        expect(ended.state, CallState.ended);
+        expect(ended.endReason, CallEndReason.transferred);
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('attended transfer sends REFER with RFC 3891 Replaces and ends both legs',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        late String call1;
+        late String call2;
+        unawaited(h.engine.dial('201').then((id) => call1 = id));
+        async.flushMicrotasks();
+        unawaited(h.engine.dial('203').then((id) => call2 = id));
+        async.flushMicrotasks();
+
+        unawaited(h.engine.attendedTransfer(call1, call2));
+        async.flushMicrotasks();
+
+        final referTo = h.server.refers.last.referTo;
+        expect(referTo, startsWith('<sip:203@pbx.example.com?Replaces='));
+        final decoded = Uri.decodeComponent(referTo);
+        expect(decoded, contains(call2));
+        expect(decoded, contains(';to-tag='));
+        expect(decoded, contains(';from-tag='));
+
+        unawaited(h.server.sendReferNotify(call1, 200, 'OK'));
+        async.flushMicrotasks();
+
+        expect(h.engine.state.callById(call1)?.endReason, CallEndReason.transferred);
+        expect(h.engine.state.callById(call2)?.endReason, CallEndReason.transferred);
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('three-way merge invokes merge delegate, marks merged and resumes first leg',
+        () {
+      fakeAsync((async) {
+        final merger = FakeCallMergeDelegate();
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+          mergeDelegate: merger,
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        late String call1;
+        late String call2;
+        unawaited(h.engine.dial('201').then((id) => call1 = id));
+        async.flushMicrotasks();
+        unawaited(h.engine.dial('203').then((id) => call2 = id));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(call1)?.state, CallState.heldByMe);
+
+        unawaited(h.engine.mergeCalls(call1, call2));
+        async.flushMicrotasks();
+
+        expect(merger.calls, hasLength(1));
+        expect(merger.calls.single.deviceId, 'dev-web-1');
+        expect(merger.calls.single.first.id, call1);
+        expect(merger.calls.single.second.id, call2);
+        expect(h.engine.state.callById(call1)?.merged, isTrue);
+        expect(h.engine.state.callById(call1)?.state, CallState.answered);
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('DTMF uses RFC 4733 first and falls back to SIP INFO when unavailable', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        late String callId;
+        unawaited(h.engine.dial('201').then((id) => callId = id));
+        async.flushMicrotasks();
+
+        // RFC 4733 path succeeds -> no SIP INFO sent.
+        unawaited(h.engine.sendDtmf(callId, '159#'));
+        async.flushMicrotasks();
+        expect(h.media.createdPeers.single.rtpDtmfSent, <String>['159#']);
+        expect(h.server.dtmfInfos, isEmpty);
+
+        // Disable RTP DTMF -> falls back to SIP INFO application/dtmf-relay.
+        h.media.createdPeers.single.canSendRtpDtmf = false;
+        unawaited(h.engine.sendDtmf(callId, '4*'));
+        async.elapse(const Duration(milliseconds: 250));
+        expect(h.server.dtmfInfos.map((d) => d.signal).toList(), <String>['4', '*']);
+        expect(h.server.dtmfInfos.first.durationMs, 100);
+
+        // Invalid tones throw ArgumentError.
+        expect(
+          () => h.engine.sendDtmf(callId, 'XYZ'),
+          throwsA(isA<ArgumentError>()),
+        );
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+  });
+
+  group('All end reasons', () {
+    test('maps answeredElsewhere, declined, busy, notFound, unavailable, noAnswer, failed, remoteHangup, microphoneError',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        // 1. Answered elsewhere on incoming CANCEL.
+        final in1 = h.server.sendIncomingInvite(callId: 'in-elsewhere');
+        async.flushMicrotasks();
+        h.server.sendCancelForIncoming(
+          in1,
+          reasonHeader: 'SIP;cause=200;text="Call completed elsewhere"',
+        );
+        async.flushMicrotasks();
+        expect(
+          h.engine.state.callById(in1)?.endReason,
+          CallEndReason.answeredElsewhere,
+        );
+
+        // 2. Local decline -> 603 Decline.
+        final in2 = h.server.sendIncomingInvite(callId: 'in-decline');
+        async.flushMicrotasks();
+        unawaited(h.engine.decline(in2));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(in2)?.endReason, CallEndReason.declined);
+        expect(h.engine.state.callById(in2)?.sipStatusCode, 603);
+
+        // 3. Outgoing failure codes: busy, declined, notFound, unavailable, noAnswer, failed(500).
+        const failureCases = <({int code, String reason, CallEndReason expected})>[
+          (code: 486, reason: 'Busy Here', expected: CallEndReason.busy),
+          (code: 603, reason: 'Decline', expected: CallEndReason.declined),
+          (code: 404, reason: 'Not Found', expected: CallEndReason.notFound),
+          (
+            code: 480,
+            reason: 'Temporarily Unavailable',
+            expected: CallEndReason.unavailable,
+          ),
+          (code: 408, reason: 'Request Timeout', expected: CallEndReason.noAnswer),
+          (
+            code: 500,
+            reason: 'Server Internal Error',
+            expected: CallEndReason.failed,
+          ),
+        ];
+
+        for (final c in failureCases) {
+          h.server.outgoingInviteStatus = c.code;
+          h.server.outgoingInviteReason = c.reason;
+          late String id;
+          unawaited(h.engine.dial('201').then((v) => id = v));
+          async.flushMicrotasks();
+          final snap = h.engine.state.callById(id)!;
+          expect(snap.state, CallState.ended);
+          expect(snap.endReason, c.expected);
+          expect(snap.sipStatusCode, c.code);
+        }
+
+        // 4. Remote hangup (BYE).
+        h.server.outgoingInviteStatus = 200;
+        h.server.outgoingInviteReason = 'OK';
+        late String remoteByeId;
+        unawaited(h.engine.dial('201').then((v) => remoteByeId = v));
+        async.flushMicrotasks();
+        unawaited(h.server.sendRemoteBye(remoteByeId));
+        async.flushMicrotasks();
+        expect(
+          h.engine.state.callById(remoteByeId)?.endReason,
+          CallEndReason.remoteHangup,
+        );
+
+        // 5. Microphone error on answer() and on outgoing 200 OK.
+        h.media.failMicrophone = true;
+        final inMic = h.server.sendIncomingInvite(callId: 'in-mic-fail');
+        async.flushMicrotasks();
+        Object? answerErr;
+        unawaited(h.engine.answer(inMic).catchError((Object e) => answerErr = e));
+        async.flushMicrotasks();
+        expect(answerErr, isA<CallEngineException>());
+        expect(
+          h.engine.state.callById(inMic)?.endReason,
+          CallEndReason.microphoneError,
+        );
+
+        late String outMicId;
+        unawaited(h.engine.dial('201').then((v) => outMicId = v));
+        async.flushMicrotasks();
+        expect(
+          h.engine.state.callById(outMicId)?.endReason,
+          CallEndReason.microphoneError,
+        );
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+  });
+
+  group('Network switches, ICE restart and clean give-up', () {
+    test('Wi-Fi to mobile switch reconnects SIP and sends ICE restart re-INVITE',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        late String callId;
+        unawaited(h.engine.dial('201').then((id) => callId = id));
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.answered);
+
+        final states = <CallState>[];
+        final sub = h.engine.states.listen((s) {
+          final c = s.callById(callId);
+          if (c != null && (states.isEmpty || states.last != c.state)) {
+            states.add(c.state);
+          }
+        });
+
+        final connectsBefore = h.server.connectCount;
+        // Switch from Wi-Fi to mobile data.
+        h.connectivity.setStatus(
+          const NetworkStatus(connected: true, type: NetworkType.mobile),
+        );
+        async.flushMicrotasks();
+
+        expect(h.server.connectCount, connectsBefore + 1);
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.engine.state.callById(callId)?.state, CallState.answered);
+        expect(states, contains(CallState.reconnecting));
+        expect(h.media.createdPeers.single.reInviteOffers.last.iceRestart, isTrue);
+        expect(h.server.clientReInvites.last.iceUfrag, 'ufrag2');
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(sub.cancel());
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('brief offline recovers when network returns; prolonged offline ends as lostNetwork',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+          recoveryTimeout: const Duration(seconds: 30),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        late String callId;
+        unawaited(h.engine.dial('201').then((id) => callId = id));
+        async.flushMicrotasks();
+
+        // Go offline for 5s, then come back online -> recovers.
+        h.connectivity.setStatus(const NetworkStatus.offline());
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.reconnecting);
+
+        async.elapse(const Duration(seconds: 5));
+        h.connectivity.setStatus(
+          const NetworkStatus(connected: true, type: NetworkType.wifi),
+        );
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.answered);
+
+        // Now go offline past the 30s limit -> ends cleanly with lostNetwork.
+        h.connectivity.setStatus(const NetworkStatus.offline());
+        async.flushMicrotasks();
+        expect(h.engine.state.callById(callId)?.state, CallState.reconnecting);
+
+        async.elapse(const Duration(seconds: 30));
+        final ended = h.engine.state.callById(callId)!;
+        expect(ended.state, CallState.ended);
+        expect(ended.endReason, CallEndReason.lostNetwork);
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('ICE failure gives up cleanly when re-INVITE returns 481', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        late String callId;
+        unawaited(h.engine.dial('201').then((id) => callId = id));
+        async.flushMicrotasks();
+
+        h.server.nextReInviteErrorStatuses.add(481);
+        h.media.createdPeers.single.emitIceState(PeerIceState.failed);
+        async.flushMicrotasks();
+
+        final ended = h.engine.state.callById(callId)!;
+        expect(ended.state, CallState.ended);
+        expect(ended.endReason, CallEndReason.lostNetwork);
+        expect(ended.sipStatusCode, 481);
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test('caps repeated ICE failures at maxIceRestartAttempts even when SIP re-INVITE succeeds',
+        () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+          maxIceRestartAttempts: 3,
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        late String callId;
+        unawaited(h.engine.dial('201').then((id) => callId = id));
+        async.flushMicrotasks();
+        final pc = h.media.createdPeers.single;
+
+        // Emit 3 ICE failures where SIP re-INVITE returns 200 OK over WSS,
+        // without ICE ever reaching connected/completed.
+        for (var i = 1; i <= 3; i++) {
+          pc.emitIceState(PeerIceState.failed);
+          async.flushMicrotasks();
+          expect(pc.reInviteOffers, hasLength(i));
+          expect(h.engine.state.callById(callId)?.state, CallState.answered);
+        }
+
+        // 4th failure exceeds maxIceRestartAttempts (3) -> terminates cleanly as lostNetwork.
+        pc.emitIceState(PeerIceState.failed);
+        async.flushMicrotasks();
+        expect(pc.reInviteOffers, hasLength(3));
+        expect(h.engine.state.callById(callId)?.state, CallState.ended);
+        expect(
+          h.engine.state.callById(callId)?.endReason,
+          CallEndReason.lostNetwork,
+        );
+        expect(h.server.byeCount, 1);
+
+        // Also verify dead-socket local INVITE timeout maps to lostNetwork (status null).
+        h.server.dropOutgoingInvites = true;
+        late String deadId;
+        unawaited(h.engine.dial('203').then((id) => deadId = id));
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 33));
+        final timedOut = h.engine.state.callById(deadId)!;
+        expect(timedOut.state, CallState.ended);
+        expect(timedOut.endReason, CallEndReason.lostNetwork);
+        expect(timedOut.sipStatusCode, isNull);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+  });
+
+  group('Audio controls and 2-second call statistics', () {
+    test('mute, audio route, noise suppression and 2s statistics polling', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+
+        // Pre-mute applies when mic opens.
+        unawaited(h.engine.setMuted(muted: true));
+        async.flushMicrotasks();
+        expect(h.engine.state.muted, isTrue);
+
+        late String callId;
+        unawaited(h.engine.dial('201').then((id) => callId = id));
+        async.flushMicrotasks();
+        expect(h.media.openedTracks.single.enabled, isFalse);
+
+        unawaited(h.engine.setMuted(muted: false));
+        async.flushMicrotasks();
+        expect(h.media.openedTracks.single.enabled, isTrue);
+
+        // Audio route changes via API and external OS event.
+        unawaited(h.engine.setAudioRoute(AudioRoute.speaker));
+        async.flushMicrotasks();
+        expect(h.engine.state.audioRoute, AudioRoute.speaker);
+        expect(h.audioRoute.requestedRoutes, <AudioRoute>[AudioRoute.speaker]);
+
+        h.audioRoute.simulateExternalRouteChange(AudioRoute.bluetooth);
+        async.flushMicrotasks();
+        expect(h.engine.state.audioRoute, AudioRoute.bluetooth);
+
+        // Noise suppression toggle reopens mic with new flag and replaces track.
+        unawaited(h.engine.setNoiseSuppression(enabled: false));
+        async.flushMicrotasks();
+        expect(h.engine.state.noiseSuppressionEnabled, isFalse);
+        expect(h.noiseSuppression.setEnabledCalls, <bool>[false]);
+        expect(h.media.openedTracks, hasLength(2));
+        expect(h.media.openedTracks[0].disposed, isTrue);
+        expect(h.media.openedTracks[1].captureConfig.noiseSuppression, isFalse);
+        expect(h.media.createdPeers.single.attachedTrack, h.media.openedTracks[1]);
+
+        // 2-second statistics polling updates CallSnapshot.statistics.
+        h.media.createdPeers.single.nextStats = <RtcStatEntry>[
+          RtcStatEntry(
+            id: 'c1',
+            type: 'codec',
+            values: <String, Object?>{'mimeType': 'audio/opus'},
+          ),
+          RtcStatEntry(
+            id: 'in1',
+            type: 'inbound-rtp',
+            values: <String, Object?>{
+              'kind': 'audio',
+              'codecId': 'c1',
+              'jitter': 0.008,
+              'packetsReceived': 99,
+              'packetsLost': 1,
+            },
+          ),
+          RtcStatEntry(
+            id: 'cp1',
+            type: 'candidate-pair',
+            values: <String, Object?>{
+              'state': 'succeeded',
+              'nominated': true,
+              'currentRoundTripTime': 0.031,
+            },
+          ),
+        ];
+
+        async.elapse(const Duration(seconds: 2));
+        final stats = h.engine.state.callById(callId)?.statistics;
+        expect(stats, isNotNull);
+        expect(stats!.codec, 'opus');
+        expect(stats.rttMs, closeTo(31.0, 0.001));
+        expect(stats.jitterMs, closeTo(8.0, 0.001));
+        expect(stats.packetsLostPercent, closeTo(1.0, 0.001));
+        expect(h.server.sipwsViolations, isEmpty);
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+  });
+}
