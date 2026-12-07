@@ -86,10 +86,15 @@ class PlatformCarBridge implements CarBridge {
   CarDataSource? _source;
   CarStringsResolver? _stringsResolver;
   CarStrings? _explicitStrings;
+  String? _explicitStringsLanguage;
+  String? _lastLanguageCode;
   StreamSubscription<void>? _sourceSubscription;
   CarDrivingState _currentDrivingState = CarDrivingState.disconnected;
   bool _hasPushedInitialSnapshot = false;
+  bool _lastPushedSignedIn = true;
+  bool _lastPushedLocked = false;
   bool _pendingDeferredSync = false;
+  int _syncGeneration = 0;
   bool _flutterApiRegistered = false;
   bool _disposed = false;
 
@@ -117,6 +122,7 @@ class PlatformCarBridge implements CarBridge {
     _stringsResolver = stringsResolver;
     _hasPushedInitialSnapshot = false;
     _pendingDeferredSync = false;
+    _syncGeneration = 0;
 
     if (_registerFlutterApi && !_flutterApiRegistered) {
       CarFlutterApi.setUp(
@@ -154,64 +160,74 @@ class PlatformCarBridge implements CarBridge {
       return;
     }
 
+    final generation = ++_syncGeneration;
+    final rawSnapshot = await source.loadSnapshot();
+    if (_disposed || generation != _syncGeneration) {
+      return;
+    }
+
+    final securityStateChanged =
+        rawSnapshot.signedIn != _lastPushedSignedIn ||
+        rawSnapshot.locked != _lastPushedLocked;
+
     if (_hasPushedInitialSnapshot &&
         _currentDrivingState.connected &&
         _currentDrivingState.driving &&
-        !allowWhileDriving) {
+        !allowWhileDriving &&
+        !securityStateChanged &&
+        rawSnapshot.signedIn &&
+        !rawSnapshot.locked) {
       _pendingDeferredSync = true;
       return;
     }
 
-    final rawSnapshot = await source.loadSnapshot();
     final maxItems = CarDistractionLimits.clampListLimit(
       _currentDrivingState.maxListItems,
     );
     final sanitized = sanitizeCarSnapshot(rawSnapshot, maxListItems: maxItems);
-    final strings = _resolveStrings(sanitized.languageCode);
+    if (_lastLanguageCode != null &&
+        _lastLanguageCode != sanitized.languageCode &&
+        _explicitStringsLanguage != sanitized.languageCode) {
+      _explicitStrings = null;
+      _explicitStringsLanguage = null;
+    }
+    _lastLanguageCode = sanitized.languageCode;
+    final strings = sanitizeCarStrings(
+      _resolveStrings(sanitized.languageCode),
+    );
 
     await _hostApi.updateSnapshot(toWireSnapshot(sanitized, strings));
+    if (_disposed || generation != _syncGeneration) {
+      return;
+    }
     _hasPushedInitialSnapshot = true;
+    _lastPushedSignedIn = sanitized.signedIn;
+    _lastPushedLocked = sanitized.locked;
     _pendingDeferredSync = false;
 
-    if (sanitized.signedIn) {
-      final toDonate = rawSnapshot.favourites
-          .take(CarDistractionLimits.maxDonatedContacts)
-          .toList(growable: false);
-      await donateContacts(toDonate);
+    if (sanitized.signedIn && !sanitized.locked) {
+      final toDonate = sanitizeDonatedContacts(rawSnapshot.favourites);
+      await _hostApi.donateContacts(
+        toDonate.map(toWireFavourite).toList(growable: false),
+      );
     } else {
-      await donateContacts(const <CarFavourite>[]);
+      await _hostApi.donateContacts(const <WireFavourite>[]);
     }
   }
 
   @override
   Future<void> updateStrings(CarStrings strings) async {
     _ensureNotDisposed();
-    _explicitStrings = strings;
-    await _hostApi.updateStrings(toWireStrings(strings));
+    final sanitized = sanitizeCarStrings(strings);
+    _explicitStrings = sanitized;
+    _explicitStringsLanguage = _lastLanguageCode;
+    await _hostApi.updateStrings(toWireStrings(sanitized));
   }
 
   @override
   Future<void> donateContacts(List<CarFavourite> contacts) async {
     _ensureNotDisposed();
-    final sanitized = contacts
-        .take(CarDistractionLimits.maxDonatedContacts)
-        .map(
-          (item) => CarFavourite(
-            id: sanitizeCarText(item.id, maxLength: 64),
-            name: sanitizeCarText(item.name),
-            number: sanitizeCarText(item.number, maxLength: 32),
-            additionalNumbers: item.additionalNumbers,
-            phoneSystemId: sanitizeCarText(item.phoneSystemId, maxLength: 64),
-            phoneSystemName: sanitizeCarText(
-              item.phoneSystemName,
-              maxLength: 48,
-            ),
-            subtitle: item.subtitle == null
-                ? null
-                : sanitizeCarText(item.subtitle!),
-          ),
-        )
-        .where((item) => item.id.isNotEmpty && item.name.isNotEmpty)
+    final sanitized = sanitizeDonatedContacts(contacts)
         .map(toWireFavourite)
         .toList(growable: false);
     await _hostApi.donateContacts(sanitized);

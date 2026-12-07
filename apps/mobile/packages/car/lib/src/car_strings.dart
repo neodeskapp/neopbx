@@ -11,6 +11,8 @@ abstract final class CarStringKeys {
   static const String emptyVoicemail = 'car.empty.voicemail';
   static const String signInRequiredTitle = 'car.sign_in.title';
   static const String signInRequiredBody = 'car.sign_in.body';
+  static const String lockedTitle = 'car.locked.title';
+  static const String lockedBody = 'car.locked.body';
   static const String missedLabel = 'car.call.missed';
   static const String incomingLabel = 'car.call.incoming';
   static const String outgoingLabel = 'car.call.outgoing';
@@ -35,6 +37,8 @@ class CarStrings {
     required this.emptyVoicemail,
     required this.signInRequiredTitle,
     required this.signInRequiredBody,
+    this.lockedTitle = 'NeoPBX is locked',
+    this.lockedBody = 'Open NeoPBX on your phone when parked to unlock.',
     required this.missedLabel,
     required this.incomingLabel,
     required this.outgoingLabel,
@@ -83,6 +87,8 @@ class CarStrings {
         CarStringKeys.signInRequiredBody,
         fallback.signInRequiredBody,
       ),
+      lockedTitle: pick(CarStringKeys.lockedTitle, fallback.lockedTitle),
+      lockedBody: pick(CarStringKeys.lockedBody, fallback.lockedBody),
       missedLabel: pick(CarStringKeys.missedLabel, fallback.missedLabel),
       incomingLabel: pick(CarStringKeys.incomingLabel, fallback.incomingLabel),
       outgoingLabel: pick(CarStringKeys.outgoingLabel, fallback.outgoingLabel),
@@ -114,6 +120,8 @@ class CarStrings {
   final String emptyVoicemail;
   final String signInRequiredTitle;
   final String signInRequiredBody;
+  final String lockedTitle;
+  final String lockedBody;
   final String missedLabel;
   final String incomingLabel;
   final String outgoingLabel;
@@ -132,6 +140,8 @@ class CarStrings {
     CarStringKeys.emptyVoicemail: emptyVoicemail,
     CarStringKeys.signInRequiredTitle: signInRequiredTitle,
     CarStringKeys.signInRequiredBody: signInRequiredBody,
+    CarStringKeys.lockedTitle: lockedTitle,
+    CarStringKeys.lockedBody: lockedBody,
     CarStringKeys.missedLabel: missedLabel,
     CarStringKeys.incomingLabel: incomingLabel,
     CarStringKeys.outgoingLabel: outgoingLabel,
@@ -154,6 +164,8 @@ class CarStrings {
             other.emptyVoicemail == emptyVoicemail &&
             other.signInRequiredTitle == signInRequiredTitle &&
             other.signInRequiredBody == signInRequiredBody &&
+            other.lockedTitle == lockedTitle &&
+            other.lockedBody == lockedBody &&
             other.missedLabel == missedLabel &&
             other.incomingLabel == incomingLabel &&
             other.outgoingLabel == outgoingLabel &&
@@ -174,6 +186,8 @@ class CarStrings {
     emptyVoicemail,
     signInRequiredTitle,
     signInRequiredBody,
+    lockedTitle,
+    lockedBody,
     missedLabel,
     incomingLabel,
     outgoingLabel,
@@ -231,6 +245,8 @@ abstract final class CarStringsTable {
     emptyVoicemail: 'No voicemail',
     signInRequiredTitle: 'Sign in on your phone',
     signInRequiredBody: 'Open NeoPBX on your phone to sign in.',
+    lockedTitle: 'NeoPBX is locked',
+    lockedBody: 'Open NeoPBX on your phone when parked to unlock.',
     missedLabel: 'Missed',
     incomingLabel: 'Incoming',
     outgoingLabel: 'Outgoing',
@@ -250,6 +266,8 @@ abstract final class CarStringsTable {
     emptyVoicemail: 'Keine Nachrichten',
     signInRequiredTitle: 'Auf dem Telefon anmelden',
     signInRequiredBody: 'Öffne NeoPBX auf deinem Telefon, um dich anzumelden.',
+    lockedTitle: 'NeoPBX ist gesperrt',
+    lockedBody: 'Öffne NeoPBX im Stehen auf deinem Telefon, um zu entsperren.',
     missedLabel: 'Verpasst',
     incomingLabel: 'Eingehend',
     outgoingLabel: 'Ausgehend',

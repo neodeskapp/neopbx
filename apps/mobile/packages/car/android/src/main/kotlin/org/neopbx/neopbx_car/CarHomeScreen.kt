@@ -84,6 +84,17 @@ class CarHomeScreen(
         val snapshot = store.currentSnapshot()
         val strings = snapshot.strings
 
+        if (!CarFormatting.isUserUnlocked(carContext) || snapshot.locked) {
+            return MessageTemplate.Builder(strings.lockedBody)
+                .setHeader(
+                    Header.Builder()
+                        .setTitle(strings.lockedTitle)
+                        .setStartHeaderAction(Action.APP_ICON)
+                        .build(),
+                )
+                .build()
+        }
+
         if (!snapshot.signedIn) {
             return MessageTemplate.Builder(strings.signInRequiredBody)
                 .setHeader(
@@ -208,12 +219,12 @@ class CarHomeScreen(
                         )
                     } else {
                         screenManager.push(
-                            CarContactScreen(
-                                carContext = carContext,
-                                favourite = favourite,
-                                strings = strings,
-                                store = store,
-                            ),
+                                CarContactScreen(
+                                    carContext = carContext,
+                                    favourite = favourite,
+                                    strings = strings,
+                                    store = store,
+                                ),
                         )
                     }
                 }

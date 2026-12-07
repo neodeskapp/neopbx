@@ -431,6 +431,8 @@ class WireCarStrings {
     required this.emptyVoicemail,
     required this.signInRequiredTitle,
     required this.signInRequiredBody,
+    required this.lockedTitle,
+    required this.lockedBody,
     required this.missedLabel,
     required this.incomingLabel,
     required this.outgoingLabel,
@@ -456,6 +458,10 @@ class WireCarStrings {
   String signInRequiredTitle;
 
   String signInRequiredBody;
+
+  String lockedTitle;
+
+  String lockedBody;
 
   String missedLabel;
 
@@ -483,6 +489,8 @@ class WireCarStrings {
       emptyVoicemail,
       signInRequiredTitle,
       signInRequiredBody,
+      lockedTitle,
+      lockedBody,
       missedLabel,
       incomingLabel,
       outgoingLabel,
@@ -508,14 +516,16 @@ class WireCarStrings {
       emptyVoicemail: result[5]! as String,
       signInRequiredTitle: result[6]! as String,
       signInRequiredBody: result[7]! as String,
-      missedLabel: result[8]! as String,
-      incomingLabel: result[9]! as String,
-      outgoingLabel: result[10]! as String,
-      callAction: result[11]! as String,
-      playVoicemailAction: result[12]! as String,
-      newVoicemailLabel: result[13]! as String,
-      numbersSection: result[14]! as String,
-      voiceCallPrompt: result[15]! as String,
+      lockedTitle: result[8]! as String,
+      lockedBody: result[9]! as String,
+      missedLabel: result[10]! as String,
+      incomingLabel: result[11]! as String,
+      outgoingLabel: result[12]! as String,
+      callAction: result[13]! as String,
+      playVoicemailAction: result[14]! as String,
+      newVoicemailLabel: result[15]! as String,
+      numbersSection: result[16]! as String,
+      voiceCallPrompt: result[17]! as String,
     );
   }
 
@@ -528,7 +538,7 @@ class WireCarStrings {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(favouritesTab, other.favouritesTab) && _deepEquals(recentCallsTab, other.recentCallsTab) && _deepEquals(voicemailTab, other.voicemailTab) && _deepEquals(emptyFavourites, other.emptyFavourites) && _deepEquals(emptyRecentCalls, other.emptyRecentCalls) && _deepEquals(emptyVoicemail, other.emptyVoicemail) && _deepEquals(signInRequiredTitle, other.signInRequiredTitle) && _deepEquals(signInRequiredBody, other.signInRequiredBody) && _deepEquals(missedLabel, other.missedLabel) && _deepEquals(incomingLabel, other.incomingLabel) && _deepEquals(outgoingLabel, other.outgoingLabel) && _deepEquals(callAction, other.callAction) && _deepEquals(playVoicemailAction, other.playVoicemailAction) && _deepEquals(newVoicemailLabel, other.newVoicemailLabel) && _deepEquals(numbersSection, other.numbersSection) && _deepEquals(voiceCallPrompt, other.voiceCallPrompt);
+    return _deepEquals(favouritesTab, other.favouritesTab) && _deepEquals(recentCallsTab, other.recentCallsTab) && _deepEquals(voicemailTab, other.voicemailTab) && _deepEquals(emptyFavourites, other.emptyFavourites) && _deepEquals(emptyRecentCalls, other.emptyRecentCalls) && _deepEquals(emptyVoicemail, other.emptyVoicemail) && _deepEquals(signInRequiredTitle, other.signInRequiredTitle) && _deepEquals(signInRequiredBody, other.signInRequiredBody) && _deepEquals(lockedTitle, other.lockedTitle) && _deepEquals(lockedBody, other.lockedBody) && _deepEquals(missedLabel, other.missedLabel) && _deepEquals(incomingLabel, other.incomingLabel) && _deepEquals(outgoingLabel, other.outgoingLabel) && _deepEquals(callAction, other.callAction) && _deepEquals(playVoicemailAction, other.playVoicemailAction) && _deepEquals(newVoicemailLabel, other.newVoicemailLabel) && _deepEquals(numbersSection, other.numbersSection) && _deepEquals(voiceCallPrompt, other.voiceCallPrompt);
   }
 
   @override
@@ -537,7 +547,7 @@ class WireCarStrings {
 
   @override
   String toString() {
-    return 'WireCarStrings(favouritesTab: $favouritesTab, recentCallsTab: $recentCallsTab, voicemailTab: $voicemailTab, emptyFavourites: $emptyFavourites, emptyRecentCalls: $emptyRecentCalls, emptyVoicemail: $emptyVoicemail, signInRequiredTitle: $signInRequiredTitle, signInRequiredBody: $signInRequiredBody, missedLabel: $missedLabel, incomingLabel: $incomingLabel, outgoingLabel: $outgoingLabel, callAction: $callAction, playVoicemailAction: $playVoicemailAction, newVoicemailLabel: $newVoicemailLabel, numbersSection: $numbersSection, voiceCallPrompt: $voiceCallPrompt)';
+    return 'WireCarStrings(favouritesTab: $favouritesTab, recentCallsTab: $recentCallsTab, voicemailTab: $voicemailTab, emptyFavourites: $emptyFavourites, emptyRecentCalls: $emptyRecentCalls, emptyVoicemail: $emptyVoicemail, signInRequiredTitle: $signInRequiredTitle, signInRequiredBody: $signInRequiredBody, lockedTitle: $lockedTitle, lockedBody: $lockedBody, missedLabel: $missedLabel, incomingLabel: $incomingLabel, outgoingLabel: $outgoingLabel, callAction: $callAction, playVoicemailAction: $playVoicemailAction, newVoicemailLabel: $newVoicemailLabel, numbersSection: $numbersSection, voiceCallPrompt: $voiceCallPrompt)';
   }
 }
 
@@ -548,6 +558,7 @@ class WireCarSnapshot {
     required this.voicemails,
     required this.languageCode,
     required this.signedIn,
+    required this.locked,
     required this.strings,
   });
 
@@ -561,6 +572,8 @@ class WireCarSnapshot {
 
   bool signedIn;
 
+  bool locked;
+
   WireCarStrings strings;
 
   List<Object?> _toList() {
@@ -570,6 +583,7 @@ class WireCarSnapshot {
       voicemails,
       languageCode,
       signedIn,
+      locked,
       strings,
     ];
   }
@@ -585,7 +599,8 @@ class WireCarSnapshot {
       voicemails: (result[2]! as List<Object?>).cast<WireVoicemail>(),
       languageCode: result[3]! as String,
       signedIn: result[4]! as bool,
-      strings: result[5]! as WireCarStrings,
+      locked: result[5]! as bool,
+      strings: result[6]! as WireCarStrings,
     );
   }
 
@@ -598,7 +613,7 @@ class WireCarSnapshot {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(favourites, other.favourites) && _deepEquals(recentCalls, other.recentCalls) && _deepEquals(voicemails, other.voicemails) && _deepEquals(languageCode, other.languageCode) && _deepEquals(signedIn, other.signedIn) && _deepEquals(strings, other.strings);
+    return _deepEquals(favourites, other.favourites) && _deepEquals(recentCalls, other.recentCalls) && _deepEquals(voicemails, other.voicemails) && _deepEquals(languageCode, other.languageCode) && _deepEquals(signedIn, other.signedIn) && _deepEquals(locked, other.locked) && _deepEquals(strings, other.strings);
   }
 
   @override
@@ -607,7 +622,7 @@ class WireCarSnapshot {
 
   @override
   String toString() {
-    return 'WireCarSnapshot(favourites: $favourites, recentCalls: $recentCalls, voicemails: $voicemails, languageCode: $languageCode, signedIn: $signedIn, strings: $strings)';
+    return 'WireCarSnapshot(favourites: $favourites, recentCalls: $recentCalls, voicemails: $voicemails, languageCode: $languageCode, signedIn: $signedIn, locked: $locked, strings: $strings)';
   }
 }
 
@@ -736,6 +751,7 @@ class WireDrivingState {
     required this.connected,
     required this.platform,
     required this.driving,
+    required this.phoneLocked,
     required this.maxListItems,
   });
 
@@ -745,6 +761,8 @@ class WireDrivingState {
 
   bool driving;
 
+  bool phoneLocked;
+
   int maxListItems;
 
   List<Object?> _toList() {
@@ -752,6 +770,7 @@ class WireDrivingState {
       connected,
       platform,
       driving,
+      phoneLocked,
       maxListItems,
     ];
   }
@@ -765,7 +784,8 @@ class WireDrivingState {
       connected: result[0]! as bool,
       platform: result[1]! as WireCarPlatform,
       driving: result[2]! as bool,
-      maxListItems: result[3]! as int,
+      phoneLocked: result[3]! as bool,
+      maxListItems: result[4]! as int,
     );
   }
 
@@ -778,7 +798,7 @@ class WireDrivingState {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(connected, other.connected) && _deepEquals(platform, other.platform) && _deepEquals(driving, other.driving) && _deepEquals(maxListItems, other.maxListItems);
+    return _deepEquals(connected, other.connected) && _deepEquals(platform, other.platform) && _deepEquals(driving, other.driving) && _deepEquals(phoneLocked, other.phoneLocked) && _deepEquals(maxListItems, other.maxListItems);
   }
 
   @override
@@ -787,7 +807,7 @@ class WireDrivingState {
 
   @override
   String toString() {
-    return 'WireDrivingState(connected: $connected, platform: $platform, driving: $driving, maxListItems: $maxListItems)';
+    return 'WireDrivingState(connected: $connected, platform: $platform, driving: $driving, phoneLocked: $phoneLocked, maxListItems: $maxListItems)';
   }
 }
 

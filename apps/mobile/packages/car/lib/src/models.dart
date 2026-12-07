@@ -236,6 +236,7 @@ class CarSnapshot {
     this.voicemails = const <CarVoicemail>[],
     this.languageCode = 'en',
     this.signedIn = true,
+    this.locked = false,
   });
 
   final List<CarFavourite> favourites;
@@ -243,6 +244,7 @@ class CarSnapshot {
   final List<CarVoicemail> voicemails;
   final String languageCode;
   final bool signedIn;
+  final bool locked;
 
   CarSnapshot copyWith({
     List<CarFavourite>? favourites,
@@ -250,6 +252,7 @@ class CarSnapshot {
     List<CarVoicemail>? voicemails,
     String? languageCode,
     bool? signedIn,
+    bool? locked,
   }) {
     return CarSnapshot(
       favourites: favourites ?? this.favourites,
@@ -257,6 +260,7 @@ class CarSnapshot {
       voicemails: voicemails ?? this.voicemails,
       languageCode: languageCode ?? this.languageCode,
       signedIn: signedIn ?? this.signedIn,
+      locked: locked ?? this.locked,
     );
   }
 
@@ -268,7 +272,8 @@ class CarSnapshot {
             listEquals(other.recentCalls, recentCalls) &&
             listEquals(other.voicemails, voicemails) &&
             other.languageCode == languageCode &&
-            other.signedIn == signedIn);
+            other.signedIn == signedIn &&
+            other.locked == locked);
   }
 
   @override
@@ -278,6 +283,7 @@ class CarSnapshot {
     Object.hashAll(voicemails),
     languageCode,
     signedIn,
+    locked,
   );
 }
 
@@ -362,6 +368,7 @@ class CarDrivingState {
     required this.connected,
     required this.platform,
     required this.driving,
+    this.phoneLocked = false,
     required this.maxListItems,
   });
 
@@ -369,12 +376,14 @@ class CarDrivingState {
     connected: false,
     platform: CarPlatform.none,
     driving: false,
+    phoneLocked: false,
     maxListItems: 12,
   );
 
   final bool connected;
   final CarPlatform platform;
   final bool driving;
+  final bool phoneLocked;
   final int maxListItems;
 
   @override
@@ -384,11 +393,13 @@ class CarDrivingState {
             other.connected == connected &&
             other.platform == platform &&
             other.driving == driving &&
+            other.phoneLocked == phoneLocked &&
             other.maxListItems == maxListItems);
   }
 
   @override
-  int get hashCode => Object.hash(connected, platform, driving, maxListItems);
+  int get hashCode =>
+      Object.hash(connected, platform, driving, phoneLocked, maxListItems);
 }
 
 /// Static capabilities of the active build and platform.

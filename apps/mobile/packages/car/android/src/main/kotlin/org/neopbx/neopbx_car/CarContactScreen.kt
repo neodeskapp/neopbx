@@ -2,6 +2,7 @@ package org.neopbx.neopbx_car
 
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
+import androidx.car.app.constraints.ConstraintManager
 import androidx.car.app.model.Action
 import androidx.car.app.model.CarIcon
 import androidx.car.app.model.Header
@@ -24,7 +25,21 @@ class CarContactScreen(
     private val favourite: WireFavourite,
     private val strings: WireCarStrings,
     private val store: CarDataStore = CarDataStore.shared,
+    private val hostPaneLimitProvider: (() -> Int)? = null,
 ) : Screen(carContext) {
+
+    fun resolveHostPaneRowLimit(): Int {
+        val rawHostLimit = hostPaneLimitProvider?.invoke()
+            ?: if (carContext.carAppApiLevel >= 2) {
+                runCatching {
+                    val manager = carContext.getCarService(ConstraintManager::class.java)
+                    manager.getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_PANE)
+                }.getOrDefault(CarFormatting.DEFAULT_MAX_PANE_ROWS)
+            } else {
+                CarFormatting.DEFAULT_MAX_PANE_ROWS
+            }
+        return CarFormatting.clampPaneRowLimit(rawHostLimit)
+    }
 
     override fun onGetTemplate(): Template {
         val numbers = CarFormatting.allNumbersForFavourite(favourite, strings)
@@ -48,23 +63,16 @@ class CarContactScreen(
             IconCompat.createWithResource(carContext, R.drawable.ic_neopbx_car_call),
         ).build()
 
+        val paneRowLimit = resolveHostPaneRowLimit()
         val paneBuilder = Pane.Builder()
-        if (favourite.phoneSystemName.isNotBlank()) {
-            val systemRow = Row.Builder()
-                .setTitle(favourite.phoneSystemName)
-                .apply {
-                    favourite.subtitle?.takeIf { it.isNotBlank() }?.let { addText(it) }
-                }
-                .build()
-            paneBuilder.addRow(systemRow)
-        }
+        val rows = mutableListOf<Row>()
 
         for (entry in numbers) {
             val row = Row.Builder()
                 .setTitle(entry.number)
                 .addText(entry.label)
                 .build()
-            paneBuilder.addRow(row)
+            rows.add(row)
 
             val buttonTitle = if (numbers.size == 1) {
                 strings.callAction
@@ -77,6 +85,20 @@ class CarContactScreen(
                 .setOnClickListener { placeCall(entry.number) }
                 .build()
             paneBuilder.addAction(action)
+        }
+
+        if (favourite.phoneSystemName.isNotBlank() && rows.size < paneRowLimit) {
+            val systemRow = Row.Builder()
+                .setTitle(favourite.phoneSystemName)
+                .apply {
+                    favourite.subtitle?.takeIf { it.isNotBlank() }?.let { addText(it) }
+                }
+                .build()
+            rows.add(0, systemRow)
+        }
+
+        for (row in rows.take(paneRowLimit)) {
+            paneBuilder.addRow(row)
         }
 
         return PaneTemplate.Builder(paneBuilder.build())

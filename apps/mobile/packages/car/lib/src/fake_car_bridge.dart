@@ -40,9 +40,14 @@ class FakeCarBridge implements CarBridge {
   CarDataSource? _source;
   CarStringsResolver? _stringsResolver;
   CarStrings? _explicitStrings;
+  String? _explicitStringsLanguage;
+  String? _lastLanguageCode;
   StreamSubscription<void>? _sourceSubscription;
   bool _hasPushedInitialSnapshot = false;
+  bool _lastPushedSignedIn = true;
+  bool _lastPushedLocked = false;
   bool _pendingDeferredSync = false;
+  int _syncGeneration = 0;
   bool _disposed = false;
 
   /// Every sanitized snapshot pushed since creation, oldest first.
@@ -132,6 +137,7 @@ class FakeCarBridge implements CarBridge {
     _stringsResolver = stringsResolver;
     _hasPushedInitialSnapshot = false;
     _pendingDeferredSync = false;
+    _syncGeneration = 0;
 
     await syncNow(allowWhileDriving: true);
     _sourceSubscription = source.onChanged.listen((_) {
@@ -147,33 +153,52 @@ class FakeCarBridge implements CarBridge {
       return;
     }
 
+    final generation = ++_syncGeneration;
+    final raw = await source.loadSnapshot();
+    if (_disposed || generation != _syncGeneration) {
+      return;
+    }
+
+    final securityStateChanged =
+        raw.signedIn != _lastPushedSignedIn || raw.locked != _lastPushedLocked;
+
     if (_hasPushedInitialSnapshot &&
         _drivingState.connected &&
         _drivingState.driving &&
-        !allowWhileDriving) {
+        !allowWhileDriving &&
+        !securityStateChanged &&
+        raw.signedIn &&
+        !raw.locked) {
       _pendingDeferredSync = true;
       return;
     }
 
-    final raw = await source.loadSnapshot();
     final limit = CarDistractionLimits.clampListLimit(
       _drivingState.maxListItems,
     );
     final sanitized = sanitizeCarSnapshot(raw, maxListItems: limit);
-    final strings =
-        _stringsResolver?.call(sanitized.languageCode) ??
-        _explicitStrings ??
-        CarStringsTable.resolve(sanitized.languageCode);
+    if (_lastLanguageCode != null &&
+        _lastLanguageCode != sanitized.languageCode &&
+        _explicitStringsLanguage != sanitized.languageCode) {
+      _explicitStrings = null;
+      _explicitStringsLanguage = null;
+    }
+    _lastLanguageCode = sanitized.languageCode;
+    final strings = sanitizeCarStrings(
+      _stringsResolver?.call(sanitized.languageCode) ??
+          _explicitStrings ??
+          CarStringsTable.resolve(sanitized.languageCode),
+    );
 
     _syncedSnapshots.add(sanitized);
     _syncedStrings.add(strings);
     _hasPushedInitialSnapshot = true;
+    _lastPushedSignedIn = sanitized.signedIn;
+    _lastPushedLocked = sanitized.locked;
     _pendingDeferredSync = false;
 
-    if (sanitized.signedIn) {
-      _donatedContacts = List<CarFavourite>.unmodifiable(
-        raw.favourites.take(CarDistractionLimits.maxDonatedContacts),
-      );
+    if (sanitized.signedIn && !sanitized.locked) {
+      _donatedContacts = sanitizeDonatedContacts(raw.favourites);
     } else {
       _donatedContacts = const <CarFavourite>[];
     }
@@ -182,16 +207,16 @@ class FakeCarBridge implements CarBridge {
   @override
   Future<void> updateStrings(CarStrings strings) async {
     _ensureNotDisposed();
-    _explicitStrings = strings;
-    _syncedStrings.add(strings);
+    final sanitized = sanitizeCarStrings(strings);
+    _explicitStrings = sanitized;
+    _explicitStringsLanguage = _lastLanguageCode;
+    _syncedStrings.add(sanitized);
   }
 
   @override
   Future<void> donateContacts(List<CarFavourite> contacts) async {
     _ensureNotDisposed();
-    _donatedContacts = List<CarFavourite>.unmodifiable(
-      contacts.take(CarDistractionLimits.maxDonatedContacts),
-    );
+    _donatedContacts = sanitizeDonatedContacts(contacts);
   }
 
   @override

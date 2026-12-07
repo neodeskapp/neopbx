@@ -9,10 +9,19 @@ CarPlay communication templates, Siri call intents and contact donation for NeoP
   s.license          = { :file => '../LICENSE' }
   s.author           = { 'NeoPBX' => 'support@neode.sk' }
   s.source           = { :path => '.' }
-  s.source_files     = 'neopbx_car/Sources/neopbx_car/**/*'
   s.dependency 'Flutter'
   s.platform         = :ios, '15.0'
-  s.weak_frameworks  = 'CarPlay', 'Intents'
+  s.default_subspec  = 'Core'
+
+  s.subspec 'Core' do |core|
+    core.source_files = 'neopbx_car/Sources/neopbx_car/**/*'
+  end
+
+  s.subspec 'CarPlay' do |cp|
+    cp.dependency 'neopbx_car/Core'
+    cp.source_files = 'neopbx_car/Sources/neopbx_car_carplay/**/*'
+    cp.weak_frameworks = 'CarPlay', 'Intents'
+  end
 
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386' }
   s.swift_version = '5.9'

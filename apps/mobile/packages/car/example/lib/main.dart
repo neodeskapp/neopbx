@@ -31,6 +31,7 @@ class _NeoPbxCarExampleAppState extends State<NeoPbxCarExampleApp> {
 
   String _languageCode = 'en';
   bool _signedIn = true;
+  bool _locked = false;
   bool _includeSecondSystem = false;
   CarCapabilities? _capabilities;
   CarDrivingState _drivingState = CarDrivingState.disconnected;
@@ -45,6 +46,7 @@ class _NeoPbxCarExampleAppState extends State<NeoPbxCarExampleApp> {
       buildFernhillSampleSnapshot(
         languageCode: _languageCode,
         signedIn: _signedIn,
+        locked: _locked,
         includeSecondSystem: _includeSecondSystem,
       ),
     );
@@ -110,6 +112,7 @@ class _NeoPbxCarExampleAppState extends State<NeoPbxCarExampleApp> {
       buildFernhillSampleSnapshot(
         languageCode: _languageCode,
         signedIn: _signedIn,
+        locked: _locked,
         includeSecondSystem: _includeSecondSystem,
       ),
     );
@@ -172,6 +175,15 @@ class _NeoPbxCarExampleAppState extends State<NeoPbxCarExampleApp> {
                     _pushSnapshot();
                   },
                   child: Text(_signedIn ? 'Signed in' : 'Signed out'),
+                ),
+                OutlinedButton(
+                  onPressed: () {
+                    setState(() {
+                      _locked = !_locked;
+                    });
+                    _pushSnapshot();
+                  },
+                  child: Text(_locked ? 'App locked' : 'App unlocked'),
                 ),
                 OutlinedButton(
                   onPressed: () {

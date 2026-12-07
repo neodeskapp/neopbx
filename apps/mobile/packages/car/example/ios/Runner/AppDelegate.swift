@@ -1,7 +1,11 @@
 import Flutter
-import Intents
 import UIKit
 import neopbx_car
+
+#if NEOPBX_CARPLAY_ENABLED
+import Intents
+import neopbx_car_carplay
+#endif
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -9,6 +13,9 @@ import neopbx_car
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    #if NEOPBX_CARPLAY_ENABLED
+    NeoPbxCarPlayIntegration.install()
+    #endif
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -16,8 +23,9 @@ import neopbx_car
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
   }
 
+  #if NEOPBX_CARPLAY_ENABLED
   override func application(_ application: UIApplication, handlerFor intent: INIntent) -> Any? {
-    if let handler = NeopbxCarPlugin.handler(for: intent) {
+    if let handler = NeoPbxCarPlayIntegration.handler(for: intent) {
       return handler
     }
     return super.application(application, handlerFor: intent)
@@ -28,7 +36,7 @@ import neopbx_car
     continue userActivity: NSUserActivity,
     restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void
   ) -> Bool {
-    if NeopbxCarPlugin.handleUserActivity(userActivity) {
+    if NeoPbxCarPlayIntegration.handleUserActivity(userActivity) {
       return true
     }
     return super.application(
@@ -37,4 +45,5 @@ import neopbx_car
       restorationHandler: restorationHandler
     )
   }
+  #endif
 }

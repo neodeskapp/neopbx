@@ -24,10 +24,15 @@ class NeopbxCarPlugin(
     PluginRegistry.NewIntentListener,
     CarHostApi {
 
+    companion object {
+        const val EXTRA_INTENT_CONSUMED = "org.neopbx.car.EXTRA_INTENT_CONSUMED"
+    }
+
     private var applicationContext: Context? = null
     private var flutterApi: CarFlutterApi? = null
     private var activityBinding: ActivityPluginBinding? = null
     private var scope: CoroutineScope? = null
+    private var engineDispatcher: CarActionDispatcher? = null
 
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         applicationContext = flutterPluginBinding.applicationContext
@@ -37,31 +42,32 @@ class NeopbxCarPlugin(
         scope = mainScope
 
         CarHostApi.setUp(flutterPluginBinding.binaryMessenger, this)
-        store.setDispatcher(
-            object : CarActionDispatcher {
-                override fun dispatchCallRequest(request: WireCallRequest) {
-                    mainScope.launch {
-                        runCatching { api.onCallRequested(request) }
-                    }
+        val dispatcher = object : CarActionDispatcher {
+            override fun dispatchCallRequest(request: WireCallRequest) {
+                mainScope.launch {
+                    runCatching { api.onCallRequested(request) }
                 }
+            }
 
-                override fun dispatchVoicemailRequest(request: WireVoicemailRequest) {
-                    mainScope.launch {
-                        runCatching { api.onVoicemailRequested(request) }
-                    }
+            override fun dispatchVoicemailRequest(request: WireVoicemailRequest) {
+                mainScope.launch {
+                    runCatching { api.onVoicemailRequested(request) }
                 }
+            }
 
-                override fun dispatchDrivingState(state: WireDrivingState) {
-                    mainScope.launch {
-                        runCatching { api.onDrivingStateChanged(state) }
-                    }
+            override fun dispatchDrivingState(state: WireDrivingState) {
+                mainScope.launch {
+                    runCatching { api.onDrivingStateChanged(state) }
                 }
-            },
-        )
+            }
+        }
+        engineDispatcher = dispatcher
+        store.setDispatcher(dispatcher)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        store.setDispatcher(null)
+        engineDispatcher?.let { store.clearDispatcher(it) }
+        engineDispatcher = null
         CarHostApi.setUp(binding.binaryMessenger, null)
         scope?.cancel()
         scope = null
@@ -72,7 +78,7 @@ class NeopbxCarPlugin(
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activityBinding = binding
         binding.addOnNewIntentListener(this)
-        handleActivityIntent(binding.activity.intent)
+        handleActivityIntent(binding.activity.intent, binding.activity)
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
@@ -91,14 +97,35 @@ class NeopbxCarPlugin(
     }
 
     override fun onNewIntent(intent: Intent): Boolean {
-        return handleActivityIntent(intent)
+        val context = activityBinding?.activity ?: applicationContext
+        return handleActivityIntent(intent, context)
     }
 
-    private fun handleActivityIntent(intent: Intent?): Boolean {
+    internal fun handleActivityIntent(intent: Intent?, context: Context? = applicationContext): Boolean {
+        if (intent == null) {
+            return false
+        }
+        if ((intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            return false
+        }
+        if (intent.getBooleanExtra(EXTRA_INTENT_CONSUMED, false)) {
+            return false
+        }
+        if (context != null && CarFormatting.isPhoneLocked(context)) {
+            return false
+        }
+        if (!store.isCallAllowedBySnapshot()) {
+            return false
+        }
         val known = store.currentDonatedContacts().ifEmpty {
             store.currentSnapshot().favourites
         }
-        val request = CarVoiceIntentParser.parse(intent, known) ?: return false
+        val request = CarVoiceIntentParser.parse(
+            intent = intent,
+            knownContacts = known,
+            allowRawTelIntent = false,
+        ) ?: return false
+        intent.putExtra(EXTRA_INTENT_CONSUMED, true)
         store.enqueueOrDispatchCall(request)
         return true
     }
@@ -132,7 +159,14 @@ class NeopbxCarPlugin(
     }
 
     override fun getDrivingState(): WireDrivingState {
-        return store.currentDrivingState()
+        val current = store.currentDrivingState()
+        val ctx = applicationContext ?: return current
+        val locked = CarFormatting.isPhoneLocked(ctx)
+        return if (current.phoneLocked == locked) {
+            current
+        } else {
+            current.copy(phoneLocked = locked)
+        }
     }
 
     override fun takePendingCallRequests(): List<WireCallRequest> {

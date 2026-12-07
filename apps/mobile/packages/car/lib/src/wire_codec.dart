@@ -95,6 +95,8 @@ WireCarStrings toWireStrings(CarStrings strings) {
     emptyVoicemail: strings.emptyVoicemail,
     signInRequiredTitle: strings.signInRequiredTitle,
     signInRequiredBody: strings.signInRequiredBody,
+    lockedTitle: strings.lockedTitle,
+    lockedBody: strings.lockedBody,
     missedLabel: strings.missedLabel,
     incomingLabel: strings.incomingLabel,
     outgoingLabel: strings.outgoingLabel,
@@ -119,6 +121,7 @@ WireCarSnapshot toWireSnapshot(CarSnapshot snapshot, CarStrings strings) {
         .toList(growable: false),
     languageCode: snapshot.languageCode,
     signedIn: snapshot.signedIn,
+    locked: snapshot.locked,
     strings: toWireStrings(strings),
   );
 }
@@ -146,6 +149,7 @@ CarDrivingState fromWireDrivingState(WireDrivingState state) {
     connected: state.connected,
     platform: fromWirePlatform(state.platform),
     driving: state.driving,
+    phoneLocked: state.phoneLocked,
     maxListItems: state.maxListItems,
   );
 }

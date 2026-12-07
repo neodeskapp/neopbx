@@ -1,28 +1,28 @@
 import Foundation
 
 /// Pure formatting and driver-distraction clamping helpers for CarPlay.
-enum CarFormatting {
-    static let minListItems = 1
-    static let hardMaxListItems = 12
-    static let maxContactNumbers = 4
-    static let maxTemplateDepth = 5
-    static let defaultTabCount = 3
+public enum CarFormatting {
+    public static let minListItems = 1
+    public static let hardMaxListItems = 12
+    public static let maxContactNumbers = 4
+    public static let maxTemplateDepth = 5
+    public static let defaultTabCount = 3
 
-    static func clampListLimit(_ hostLimit: Int) -> Int {
+    public static func clampListLimit(_ hostLimit: Int) -> Int {
         if hostLimit <= 0 {
             return hardMaxListItems
         }
         return max(minListItems, min(hostLimit, hardMaxListItems))
     }
 
-    static func clampTabCount(_ hostTabLimit: Int) -> Int {
+    public static func clampTabCount(_ hostTabLimit: Int) -> Int {
         if hostTabLimit <= 0 {
             return defaultTabCount
         }
         return max(1, min(hostTabLimit, defaultTabCount))
     }
 
-    static func hasMultiplePhoneSystems(_ snapshot: WireCarSnapshot) -> Bool {
+    public static func hasMultiplePhoneSystems(_ snapshot: CarSnapshotItem) -> Bool {
         var ids = Set<String>()
         for item in snapshot.favourites where !item.phoneSystemId.isEmpty {
             ids.insert(item.phoneSystemId)
@@ -36,15 +36,15 @@ enum CarFormatting {
         return ids.count > 1
     }
 
-    static func joinAttributes(_ parts: [String?]) -> String {
+    public static func joinAttributes(_ parts: [String?]) -> String {
         return parts
             .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
             .joined(separator: ", ")
     }
 
-    static func favouriteSubtitle(
-        _ favourite: WireFavourite,
+    public static func favouriteSubtitle(
+        _ favourite: CarFavouriteItem,
         showPhoneSystem: Bool
     ) -> String {
         return joinAttributes([
@@ -54,9 +54,9 @@ enum CarFormatting {
         ])
     }
 
-    static func directionLabel(
-        _ direction: WireCallDirection,
-        strings: WireCarStrings
+    public static func directionLabel(
+        _ direction: CarCallDirectionKind,
+        strings: CarStringsItem
     ) -> String {
         switch direction {
         case .incoming:
@@ -68,9 +68,9 @@ enum CarFormatting {
         }
     }
 
-    static func recentCallSubtitle(
-        _ call: WireRecentCall,
-        strings: WireCarStrings,
+    public static func recentCallSubtitle(
+        _ call: CarRecentCallItem,
+        strings: CarStringsItem,
         showPhoneSystem: Bool
     ) -> String {
         return joinAttributes([
@@ -81,9 +81,9 @@ enum CarFormatting {
         ])
     }
 
-    static func voicemailSubtitle(
-        _ voicemail: WireVoicemail,
-        strings: WireCarStrings,
+    public static func voicemailSubtitle(
+        _ voicemail: CarVoicemailItem,
+        strings: CarStringsItem,
         showPhoneSystem: Bool
     ) -> String {
         return joinAttributes([
@@ -94,12 +94,12 @@ enum CarFormatting {
         ])
     }
 
-    static func allNumbers(
-        for favourite: WireFavourite,
-        strings: WireCarStrings
-    ) -> [WirePhoneNumber] {
-        var result: [WirePhoneNumber] = [
-            WirePhoneNumber(label: strings.callAction, number: favourite.number)
+    public static func allNumbers(
+        for favourite: CarFavouriteItem,
+        strings: CarStringsItem
+    ) -> [CarPhoneNumberItem] {
+        var result: [CarPhoneNumberItem] = [
+            CarPhoneNumberItem(label: strings.callAction, number: favourite.number)
         ]
         for extra in favourite.additionalNumbers {
             if result.count >= maxContactNumbers {

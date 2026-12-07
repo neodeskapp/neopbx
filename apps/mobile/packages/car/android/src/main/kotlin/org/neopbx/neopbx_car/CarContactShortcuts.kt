@@ -27,7 +27,6 @@ object CarContactShortcuts {
             .authority(CarVoiceIntentParser.HOST_CALL)
             .appendQueryParameter("contactId", favourite.id)
             .appendQueryParameter("name", favourite.name)
-            .appendQueryParameter("number", favourite.number)
             .appendQueryParameter("phoneSystemId", favourite.phoneSystemId)
             .build()
 

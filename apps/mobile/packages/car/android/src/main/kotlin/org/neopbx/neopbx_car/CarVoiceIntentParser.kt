@@ -8,13 +8,11 @@ import android.net.Uri
  * intents into typed [WireCallRequest] objects.
  */
 object CarVoiceIntentParser {
-    const val ACTION_VOICE_CALL = "org.neopbx.car.ACTION_VOICE_CALL"
     const val ACTION_TELECOM_CALL_BACK = "android.telecom.action.CALL_BACK"
     const val MIME_TYPE_CONTACT_CALL = "vnd.android.cursor.item/vnd.org.neopbx.app.call"
     const val SCHEME_NEOPBX = "neopbx"
     const val HOST_CALL = "call"
 
-    const val EXTRA_NUMBER = "number"
     const val EXTRA_PERSON_NAME = "person_name"
     const val EXTRA_CONTACT_ID = "contact_id"
     const val EXTRA_PHONE_SYSTEM_ID = "phone_system_id"
@@ -22,38 +20,39 @@ object CarVoiceIntentParser {
     fun parse(
         intent: Intent?,
         knownContacts: List<WireFavourite> = emptyList(),
+        allowRawTelIntent: Boolean = true,
     ): WireCallRequest? {
         if (intent == null) {
             return null
         }
 
         val rawRequest = when {
-            intent.action == ACTION_VOICE_CALL -> parseExplicitExtras(intent)
             intent.data?.scheme == SCHEME_NEOPBX && intent.data?.host == HOST_CALL ->
                 parseDeepLink(intent.data!!)
-            intent.action == Intent.ACTION_CALL ||
-                intent.action == ACTION_TELECOM_CALL_BACK ->
+            allowRawTelIntent && (
+                intent.action == Intent.ACTION_CALL ||
+                    intent.action == ACTION_TELECOM_CALL_BACK
+                ) ->
                 parseTelIntent(intent)
             intent.action == Intent.ACTION_VIEW && intent.type == MIME_TYPE_CONTACT_CALL ->
-                parseExplicitExtras(intent)
+                parseContactCallIntent(intent)
             else -> null
         } ?: return null
 
         return resolveAgainstContacts(rawRequest, knownContacts)
     }
 
-    private fun parseExplicitExtras(intent: Intent): WireCallRequest? {
-        val number = intent.getStringExtra(EXTRA_NUMBER)?.trim()?.takeIf { it.isNotEmpty() }
+    private fun parseContactCallIntent(intent: Intent): WireCallRequest? {
         val personName = intent.getStringExtra(EXTRA_PERSON_NAME)?.trim()?.takeIf { it.isNotEmpty() }
         val contactId = intent.getStringExtra(EXTRA_CONTACT_ID)?.trim()?.takeIf { it.isNotEmpty() }
         val phoneSystemId = intent.getStringExtra(EXTRA_PHONE_SYSTEM_ID)?.trim()?.takeIf { it.isNotEmpty() }
 
-        if (number == null && personName == null && contactId == null) {
+        if (personName == null && contactId == null) {
             return null
         }
 
         return WireCallRequest(
-            number = number,
+            number = null,
             personName = personName,
             contactId = contactId,
             phoneSystemId = phoneSystemId,
@@ -61,18 +60,24 @@ object CarVoiceIntentParser {
         )
     }
 
+    /**
+     * Parses `neopbx://call` App Action / shortcut URIs.
+     *
+     * Never accepts a raw `number` query parameter: only `contactId` and `name`
+     * are accepted and resolved against NeoPBX's known contacts so an external
+     * caller cannot dial arbitrary numbers.
+     */
     private fun parseDeepLink(uri: Uri): WireCallRequest? {
-        val number = uri.getQueryParameter("number")?.trim()?.takeIf { it.isNotEmpty() }
         val personName = uri.getQueryParameter("name")?.trim()?.takeIf { it.isNotEmpty() }
         val contactId = uri.getQueryParameter("contactId")?.trim()?.takeIf { it.isNotEmpty() }
         val phoneSystemId = uri.getQueryParameter("phoneSystemId")?.trim()?.takeIf { it.isNotEmpty() }
 
-        if (number == null && personName == null && contactId == null) {
+        if (personName == null && contactId == null) {
             return null
         }
 
         return WireCallRequest(
-            number = number,
+            number = null,
             personName = personName,
             contactId = contactId,
             phoneSystemId = phoneSystemId,

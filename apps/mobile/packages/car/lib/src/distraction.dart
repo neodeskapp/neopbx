@@ -86,7 +86,7 @@ String formatAttributeLine(
   return sanitizeCarText(cleaned.join(', '), maxLength: maxLength);
 }
 
-List<CarPhoneNumber> _sanitizeAdditionalNumbers(List<CarPhoneNumber> numbers) {
+List<CarPhoneNumber> sanitizeAdditionalNumbers(List<CarPhoneNumber> numbers) {
   final result = <CarPhoneNumber>[];
   for (final entry in numbers) {
     if (result.length >= CarDistractionLimits.maxAdditionalNumbers) {
@@ -102,12 +102,93 @@ List<CarPhoneNumber> _sanitizeAdditionalNumbers(List<CarPhoneNumber> numbers) {
   return List<CarPhoneNumber>.unmodifiable(result);
 }
 
+/// Sanitizes donated contacts for Siri and Android Shortcuts.
+List<CarFavourite> sanitizeDonatedContacts(List<CarFavourite> contacts) {
+  final sanitized = contacts
+      .take(CarDistractionLimits.maxDonatedContacts)
+      .map(
+        (item) => CarFavourite(
+          id: sanitizeCarText(item.id, maxLength: 64),
+          name: sanitizeCarText(item.name),
+          number: sanitizeCarText(item.number, maxLength: 32),
+          additionalNumbers: sanitizeAdditionalNumbers(item.additionalNumbers),
+          phoneSystemId: sanitizeCarText(item.phoneSystemId, maxLength: 64),
+          phoneSystemName: sanitizeCarText(
+            item.phoneSystemName,
+            maxLength: 48,
+          ),
+          subtitle: item.subtitle == null
+              ? null
+              : sanitizeCarText(item.subtitle!),
+        ),
+      )
+      .where(
+        (item) =>
+            item.id.isNotEmpty &&
+            item.name.isNotEmpty &&
+            item.number.isNotEmpty,
+      )
+      .toList(growable: false);
+  return List<CarFavourite>.unmodifiable(sanitized);
+}
+
+/// Sanitizes localized [CarStrings] before sending them to the car host.
+CarStrings sanitizeCarStrings(CarStrings strings) {
+  return CarStrings(
+    favouritesTab: sanitizeCarText(strings.favouritesTab, maxLength: 32),
+    recentCallsTab: sanitizeCarText(strings.recentCallsTab, maxLength: 32),
+    voicemailTab: sanitizeCarText(strings.voicemailTab, maxLength: 32),
+    emptyFavourites: sanitizeCarText(strings.emptyFavourites),
+    emptyRecentCalls: sanitizeCarText(strings.emptyRecentCalls),
+    emptyVoicemail: sanitizeCarText(strings.emptyVoicemail),
+    signInRequiredTitle: sanitizeCarText(strings.signInRequiredTitle),
+    signInRequiredBody: sanitizeCarText(
+      strings.signInRequiredBody,
+      maxLength: 120,
+    ),
+    lockedTitle: sanitizeCarText(strings.lockedTitle),
+    lockedBody: sanitizeCarText(strings.lockedBody, maxLength: 120),
+    missedLabel: sanitizeCarText(strings.missedLabel, maxLength: 32),
+    incomingLabel: sanitizeCarText(strings.incomingLabel, maxLength: 32),
+    outgoingLabel: sanitizeCarText(strings.outgoingLabel, maxLength: 32),
+    callAction: sanitizeCarText(strings.callAction, maxLength: 32),
+    playVoicemailAction: sanitizeCarText(
+      strings.playVoicemailAction,
+      maxLength: 32,
+    ),
+    newVoicemailLabel: sanitizeCarText(
+      strings.newVoicemailLabel,
+      maxLength: 24,
+    ),
+    numbersSection: sanitizeCarText(strings.numbersSection, maxLength: 32),
+    voiceCallPrompt: sanitizeCarText(strings.voiceCallPrompt),
+  );
+}
+
 /// Returns a bounded, sanitized copy of [snapshot] safe for CarPlay and
 /// Android Auto templates.
+///
+/// When [snapshot.signedIn] is false or [snapshot.locked] is true, all lists
+/// are stripped so private call history, favourites and voicemails never cross
+/// the platform channel into native memory.
 CarSnapshot sanitizeCarSnapshot(
   CarSnapshot snapshot, {
   int maxListItems = CarDistractionLimits.defaultMaxListItems,
 }) {
+  final normalizedLang = CarStringsTable.normalizeLanguageCode(
+    snapshot.languageCode,
+  );
+  if (!snapshot.signedIn || snapshot.locked) {
+    return CarSnapshot(
+      favourites: const <CarFavourite>[],
+      recentCalls: const <CarRecentCall>[],
+      voicemails: const <CarVoicemail>[],
+      languageCode: normalizedLang,
+      signedIn: snapshot.signedIn,
+      locked: snapshot.locked,
+    );
+  }
+
   final limit = CarDistractionLimits.clampListLimit(maxListItems);
 
   final favourites = snapshot.favourites
@@ -117,7 +198,7 @@ CarSnapshot sanitizeCarSnapshot(
           id: sanitizeCarText(item.id, maxLength: 64),
           name: sanitizeCarText(item.name),
           number: sanitizeCarText(item.number, maxLength: 32),
-          additionalNumbers: _sanitizeAdditionalNumbers(item.additionalNumbers),
+          additionalNumbers: sanitizeAdditionalNumbers(item.additionalNumbers),
           phoneSystemId: sanitizeCarText(item.phoneSystemId, maxLength: 64),
           phoneSystemName: sanitizeCarText(item.phoneSystemName, maxLength: 48),
           subtitle: item.subtitle == null
@@ -145,7 +226,7 @@ CarSnapshot sanitizeCarSnapshot(
           contactId: item.contactId == null
               ? null
               : sanitizeCarText(item.contactId!, maxLength: 64),
-          additionalNumbers: _sanitizeAdditionalNumbers(item.additionalNumbers),
+          additionalNumbers: sanitizeAdditionalNumbers(item.additionalNumbers),
         ),
       )
       .where((item) => item.id.isNotEmpty && item.number.isNotEmpty)
@@ -172,7 +253,8 @@ CarSnapshot sanitizeCarSnapshot(
     favourites: List<CarFavourite>.unmodifiable(favourites),
     recentCalls: List<CarRecentCall>.unmodifiable(recentCalls),
     voicemails: List<CarVoicemail>.unmodifiable(voicemails),
-    languageCode: CarStringsTable.normalizeLanguageCode(snapshot.languageCode),
+    languageCode: normalizedLang,
     signedIn: snapshot.signedIn,
+    locked: snapshot.locked,
   );
 }

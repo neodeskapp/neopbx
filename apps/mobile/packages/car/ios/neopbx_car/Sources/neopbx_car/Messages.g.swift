@@ -472,6 +472,8 @@ struct WireCarStrings: Hashable, CustomStringConvertible {
   var emptyVoicemail: String
   var signInRequiredTitle: String
   var signInRequiredBody: String
+  var lockedTitle: String
+  var lockedBody: String
   var missedLabel: String
   var incomingLabel: String
   var outgoingLabel: String
@@ -492,14 +494,16 @@ struct WireCarStrings: Hashable, CustomStringConvertible {
     let emptyVoicemail = pigeonVar_list[5] as! String
     let signInRequiredTitle = pigeonVar_list[6] as! String
     let signInRequiredBody = pigeonVar_list[7] as! String
-    let missedLabel = pigeonVar_list[8] as! String
-    let incomingLabel = pigeonVar_list[9] as! String
-    let outgoingLabel = pigeonVar_list[10] as! String
-    let callAction = pigeonVar_list[11] as! String
-    let playVoicemailAction = pigeonVar_list[12] as! String
-    let newVoicemailLabel = pigeonVar_list[13] as! String
-    let numbersSection = pigeonVar_list[14] as! String
-    let voiceCallPrompt = pigeonVar_list[15] as! String
+    let lockedTitle = pigeonVar_list[8] as! String
+    let lockedBody = pigeonVar_list[9] as! String
+    let missedLabel = pigeonVar_list[10] as! String
+    let incomingLabel = pigeonVar_list[11] as! String
+    let outgoingLabel = pigeonVar_list[12] as! String
+    let callAction = pigeonVar_list[13] as! String
+    let playVoicemailAction = pigeonVar_list[14] as! String
+    let newVoicemailLabel = pigeonVar_list[15] as! String
+    let numbersSection = pigeonVar_list[16] as! String
+    let voiceCallPrompt = pigeonVar_list[17] as! String
 
     return WireCarStrings(
       favouritesTab: favouritesTab,
@@ -510,6 +514,8 @@ struct WireCarStrings: Hashable, CustomStringConvertible {
       emptyVoicemail: emptyVoicemail,
       signInRequiredTitle: signInRequiredTitle,
       signInRequiredBody: signInRequiredBody,
+      lockedTitle: lockedTitle,
+      lockedBody: lockedBody,
       missedLabel: missedLabel,
       incomingLabel: incomingLabel,
       outgoingLabel: outgoingLabel,
@@ -530,6 +536,8 @@ struct WireCarStrings: Hashable, CustomStringConvertible {
       emptyVoicemail,
       signInRequiredTitle,
       signInRequiredBody,
+      lockedTitle,
+      lockedBody,
       missedLabel,
       incomingLabel,
       outgoingLabel,
@@ -544,7 +552,7 @@ struct WireCarStrings: Hashable, CustomStringConvertible {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.favouritesTab, rhs.favouritesTab) && MessagesPigeonInternal.deepEquals(lhs.recentCallsTab, rhs.recentCallsTab) && MessagesPigeonInternal.deepEquals(lhs.voicemailTab, rhs.voicemailTab) && MessagesPigeonInternal.deepEquals(lhs.emptyFavourites, rhs.emptyFavourites) && MessagesPigeonInternal.deepEquals(lhs.emptyRecentCalls, rhs.emptyRecentCalls) && MessagesPigeonInternal.deepEquals(lhs.emptyVoicemail, rhs.emptyVoicemail) && MessagesPigeonInternal.deepEquals(lhs.signInRequiredTitle, rhs.signInRequiredTitle) && MessagesPigeonInternal.deepEquals(lhs.signInRequiredBody, rhs.signInRequiredBody) && MessagesPigeonInternal.deepEquals(lhs.missedLabel, rhs.missedLabel) && MessagesPigeonInternal.deepEquals(lhs.incomingLabel, rhs.incomingLabel) && MessagesPigeonInternal.deepEquals(lhs.outgoingLabel, rhs.outgoingLabel) && MessagesPigeonInternal.deepEquals(lhs.callAction, rhs.callAction) && MessagesPigeonInternal.deepEquals(lhs.playVoicemailAction, rhs.playVoicemailAction) && MessagesPigeonInternal.deepEquals(lhs.newVoicemailLabel, rhs.newVoicemailLabel) && MessagesPigeonInternal.deepEquals(lhs.numbersSection, rhs.numbersSection) && MessagesPigeonInternal.deepEquals(lhs.voiceCallPrompt, rhs.voiceCallPrompt)
+    return MessagesPigeonInternal.deepEquals(lhs.favouritesTab, rhs.favouritesTab) && MessagesPigeonInternal.deepEquals(lhs.recentCallsTab, rhs.recentCallsTab) && MessagesPigeonInternal.deepEquals(lhs.voicemailTab, rhs.voicemailTab) && MessagesPigeonInternal.deepEquals(lhs.emptyFavourites, rhs.emptyFavourites) && MessagesPigeonInternal.deepEquals(lhs.emptyRecentCalls, rhs.emptyRecentCalls) && MessagesPigeonInternal.deepEquals(lhs.emptyVoicemail, rhs.emptyVoicemail) && MessagesPigeonInternal.deepEquals(lhs.signInRequiredTitle, rhs.signInRequiredTitle) && MessagesPigeonInternal.deepEquals(lhs.signInRequiredBody, rhs.signInRequiredBody) && MessagesPigeonInternal.deepEquals(lhs.lockedTitle, rhs.lockedTitle) && MessagesPigeonInternal.deepEquals(lhs.lockedBody, rhs.lockedBody) && MessagesPigeonInternal.deepEquals(lhs.missedLabel, rhs.missedLabel) && MessagesPigeonInternal.deepEquals(lhs.incomingLabel, rhs.incomingLabel) && MessagesPigeonInternal.deepEquals(lhs.outgoingLabel, rhs.outgoingLabel) && MessagesPigeonInternal.deepEquals(lhs.callAction, rhs.callAction) && MessagesPigeonInternal.deepEquals(lhs.playVoicemailAction, rhs.playVoicemailAction) && MessagesPigeonInternal.deepEquals(lhs.newVoicemailLabel, rhs.newVoicemailLabel) && MessagesPigeonInternal.deepEquals(lhs.numbersSection, rhs.numbersSection) && MessagesPigeonInternal.deepEquals(lhs.voiceCallPrompt, rhs.voiceCallPrompt)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -557,6 +565,8 @@ struct WireCarStrings: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: emptyVoicemail, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: signInRequiredTitle, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: signInRequiredBody, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: lockedTitle, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: lockedBody, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: missedLabel, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: incomingLabel, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: outgoingLabel, hasher: &hasher)
@@ -568,7 +578,7 @@ struct WireCarStrings: Hashable, CustomStringConvertible {
   }
 
   public var description: String {
-    return "WireCarStrings(favouritesTab: \(String(describing: favouritesTab)), recentCallsTab: \(String(describing: recentCallsTab)), voicemailTab: \(String(describing: voicemailTab)), emptyFavourites: \(String(describing: emptyFavourites)), emptyRecentCalls: \(String(describing: emptyRecentCalls)), emptyVoicemail: \(String(describing: emptyVoicemail)), signInRequiredTitle: \(String(describing: signInRequiredTitle)), signInRequiredBody: \(String(describing: signInRequiredBody)), missedLabel: \(String(describing: missedLabel)), incomingLabel: \(String(describing: incomingLabel)), outgoingLabel: \(String(describing: outgoingLabel)), callAction: \(String(describing: callAction)), playVoicemailAction: \(String(describing: playVoicemailAction)), newVoicemailLabel: \(String(describing: newVoicemailLabel)), numbersSection: \(String(describing: numbersSection)), voiceCallPrompt: \(String(describing: voiceCallPrompt)))"
+    return "WireCarStrings(favouritesTab: \(String(describing: favouritesTab)), recentCallsTab: \(String(describing: recentCallsTab)), voicemailTab: \(String(describing: voicemailTab)), emptyFavourites: \(String(describing: emptyFavourites)), emptyRecentCalls: \(String(describing: emptyRecentCalls)), emptyVoicemail: \(String(describing: emptyVoicemail)), signInRequiredTitle: \(String(describing: signInRequiredTitle)), signInRequiredBody: \(String(describing: signInRequiredBody)), lockedTitle: \(String(describing: lockedTitle)), lockedBody: \(String(describing: lockedBody)), missedLabel: \(String(describing: missedLabel)), incomingLabel: \(String(describing: incomingLabel)), outgoingLabel: \(String(describing: outgoingLabel)), callAction: \(String(describing: callAction)), playVoicemailAction: \(String(describing: playVoicemailAction)), newVoicemailLabel: \(String(describing: newVoicemailLabel)), numbersSection: \(String(describing: numbersSection)), voiceCallPrompt: \(String(describing: voiceCallPrompt)))"
   }
 }
 
@@ -579,6 +589,7 @@ struct WireCarSnapshot: Hashable, CustomStringConvertible {
   var voicemails: [WireVoicemail]
   var languageCode: String
   var signedIn: Bool
+  var locked: Bool
   var strings: WireCarStrings
 
 
@@ -589,7 +600,8 @@ struct WireCarSnapshot: Hashable, CustomStringConvertible {
     let voicemails = pigeonVar_list[2] as! [WireVoicemail]
     let languageCode = pigeonVar_list[3] as! String
     let signedIn = pigeonVar_list[4] as! Bool
-    let strings = pigeonVar_list[5] as! WireCarStrings
+    let locked = pigeonVar_list[5] as! Bool
+    let strings = pigeonVar_list[6] as! WireCarStrings
 
     return WireCarSnapshot(
       favourites: favourites,
@@ -597,6 +609,7 @@ struct WireCarSnapshot: Hashable, CustomStringConvertible {
       voicemails: voicemails,
       languageCode: languageCode,
       signedIn: signedIn,
+      locked: locked,
       strings: strings
     )
   }
@@ -607,6 +620,7 @@ struct WireCarSnapshot: Hashable, CustomStringConvertible {
       voicemails,
       languageCode,
       signedIn,
+      locked,
       strings,
     ]
   }
@@ -614,7 +628,7 @@ struct WireCarSnapshot: Hashable, CustomStringConvertible {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.favourites, rhs.favourites) && MessagesPigeonInternal.deepEquals(lhs.recentCalls, rhs.recentCalls) && MessagesPigeonInternal.deepEquals(lhs.voicemails, rhs.voicemails) && MessagesPigeonInternal.deepEquals(lhs.languageCode, rhs.languageCode) && MessagesPigeonInternal.deepEquals(lhs.signedIn, rhs.signedIn) && MessagesPigeonInternal.deepEquals(lhs.strings, rhs.strings)
+    return MessagesPigeonInternal.deepEquals(lhs.favourites, rhs.favourites) && MessagesPigeonInternal.deepEquals(lhs.recentCalls, rhs.recentCalls) && MessagesPigeonInternal.deepEquals(lhs.voicemails, rhs.voicemails) && MessagesPigeonInternal.deepEquals(lhs.languageCode, rhs.languageCode) && MessagesPigeonInternal.deepEquals(lhs.signedIn, rhs.signedIn) && MessagesPigeonInternal.deepEquals(lhs.locked, rhs.locked) && MessagesPigeonInternal.deepEquals(lhs.strings, rhs.strings)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -624,11 +638,12 @@ struct WireCarSnapshot: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: voicemails, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: languageCode, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: signedIn, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: locked, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: strings, hasher: &hasher)
   }
 
   public var description: String {
-    return "WireCarSnapshot(favourites: \(String(describing: favourites)), recentCalls: \(String(describing: recentCalls)), voicemails: \(String(describing: voicemails)), languageCode: \(String(describing: languageCode)), signedIn: \(String(describing: signedIn)), strings: \(String(describing: strings)))"
+    return "WireCarSnapshot(favourites: \(String(describing: favourites)), recentCalls: \(String(describing: recentCalls)), voicemails: \(String(describing: voicemails)), languageCode: \(String(describing: languageCode)), signedIn: \(String(describing: signedIn)), locked: \(String(describing: locked)), strings: \(String(describing: strings)))"
   }
 }
 
@@ -737,6 +752,7 @@ struct WireDrivingState: Hashable, CustomStringConvertible {
   var connected: Bool
   var platform: WireCarPlatform
   var driving: Bool
+  var phoneLocked: Bool
   var maxListItems: Int64
 
 
@@ -745,12 +761,14 @@ struct WireDrivingState: Hashable, CustomStringConvertible {
     let connected = pigeonVar_list[0] as! Bool
     let platform = pigeonVar_list[1] as! WireCarPlatform
     let driving = pigeonVar_list[2] as! Bool
-    let maxListItems = pigeonVar_list[3] as! Int64
+    let phoneLocked = pigeonVar_list[3] as! Bool
+    let maxListItems = pigeonVar_list[4] as! Int64
 
     return WireDrivingState(
       connected: connected,
       platform: platform,
       driving: driving,
+      phoneLocked: phoneLocked,
       maxListItems: maxListItems
     )
   }
@@ -759,6 +777,7 @@ struct WireDrivingState: Hashable, CustomStringConvertible {
       connected,
       platform,
       driving,
+      phoneLocked,
       maxListItems,
     ]
   }
@@ -766,7 +785,7 @@ struct WireDrivingState: Hashable, CustomStringConvertible {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.connected, rhs.connected) && MessagesPigeonInternal.deepEquals(lhs.platform, rhs.platform) && MessagesPigeonInternal.deepEquals(lhs.driving, rhs.driving) && MessagesPigeonInternal.deepEquals(lhs.maxListItems, rhs.maxListItems)
+    return MessagesPigeonInternal.deepEquals(lhs.connected, rhs.connected) && MessagesPigeonInternal.deepEquals(lhs.platform, rhs.platform) && MessagesPigeonInternal.deepEquals(lhs.driving, rhs.driving) && MessagesPigeonInternal.deepEquals(lhs.phoneLocked, rhs.phoneLocked) && MessagesPigeonInternal.deepEquals(lhs.maxListItems, rhs.maxListItems)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -774,11 +793,12 @@ struct WireDrivingState: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: connected, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: platform, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: driving, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: phoneLocked, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: maxListItems, hasher: &hasher)
   }
 
   public var description: String {
-    return "WireDrivingState(connected: \(String(describing: connected)), platform: \(String(describing: platform)), driving: \(String(describing: driving)), maxListItems: \(String(describing: maxListItems)))"
+    return "WireDrivingState(connected: \(String(describing: connected)), platform: \(String(describing: platform)), driving: \(String(describing: driving)), phoneLocked: \(String(describing: phoneLocked)), maxListItems: \(String(describing: maxListItems)))"
   }
 }
 

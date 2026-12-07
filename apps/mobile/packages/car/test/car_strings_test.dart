@@ -26,6 +26,7 @@ void main() {
       expect(de.recentCallsTab, 'Anrufliste');
       expect(de.voicemailTab, 'Voicemail');
       expect(de.signInRequiredBody, contains('deinem'));
+      expect(de.lockedBody, contains('deinem'));
 
       final fr = CarStringsTable.resolve('fr');
       expect(fr, equals(CarStringsTable.english));

@@ -51,6 +51,7 @@ class CarHomeScreenTest {
         languageCode: String = "en",
         strings: WireCarStrings = CarDataStore.defaultEnglishStrings(),
         signedIn: Boolean = true,
+        locked: Boolean = false,
         extraPhoneSystem: Boolean = false,
     ): WireCarSnapshot {
         val secondSystemId = if (extraPhoneSystem) "branch-hamburg" else "fernhill"
@@ -119,6 +120,7 @@ class CarHomeScreenTest {
             ),
             languageCode = languageCode,
             signedIn = signedIn,
+            locked = locked,
             strings = strings,
         )
     }
@@ -137,6 +139,54 @@ class CarHomeScreenTest {
             "Open NeoPBX on your phone to sign in.",
             message.message.toString(),
         )
+    }
+
+    @Test
+    fun lockedSnapshotShowsLockedMessageTemplateAndHidesAllLists() {
+        store.updateSnapshot(sampleSnapshot(locked = true))
+        val screen = CarHomeScreen(carContext, store)
+        val controller = ScreenController(screen)
+        controller.moveToState(Lifecycle.State.RESUMED)
+
+        val template = screen.onGetTemplate()
+        assertTrue(template is MessageTemplate)
+        val message = template as MessageTemplate
+        assertEquals("NeoPBX is locked", message.header?.title.toString())
+        assertEquals(
+            "Open NeoPBX on your phone when parked to unlock.",
+            message.message.toString(),
+        )
+    }
+
+    @Test
+    fun emptyListsShowPlainEmptyMessagesOnAllThreeTabs() {
+        store.updateSnapshot(
+            sampleSnapshot().copy(
+                favourites = emptyList(),
+                recentCalls = emptyList(),
+                voicemails = emptyList(),
+            ),
+        )
+        val screen = CarHomeScreen(carContext, store)
+        val controller = ScreenController(screen)
+        controller.moveToState(Lifecycle.State.RESUMED)
+
+        val favTab = screen.onGetTemplate() as TabTemplate
+        val favList = (favTab.tabContents.template as ListTemplate).singleList!!
+        assertEquals(0, favList.items.size)
+        assertEquals("No favourites", favList.noItemsMessage.toString())
+
+        screen.selectTab(CarHomeScreen.TAB_RECENT_CALLS)
+        val recentTab = screen.onGetTemplate() as TabTemplate
+        val recentList = (recentTab.tabContents.template as ListTemplate).singleList!!
+        assertEquals(0, recentList.items.size)
+        assertEquals("No recent calls", recentList.noItemsMessage.toString())
+
+        screen.selectTab(CarHomeScreen.TAB_VOICEMAIL)
+        val vmTab = screen.onGetTemplate() as TabTemplate
+        val vmList = (vmTab.tabContents.template as ListTemplate).singleList!!
+        assertEquals(0, vmList.items.size)
+        assertEquals("No voicemail", vmList.noItemsMessage.toString())
     }
 
     @Test
@@ -207,6 +257,38 @@ class CarHomeScreenTest {
         assertEquals("204", extRow.title.toString())
         extRow.onClickDelegate!!.sendClick(noopDone)
         assertEquals("204", store.takePendingCallRequests().single().number)
+
+        // PaneTemplate respects CONTENT_LIMIT_TYPE_PANE row cap and contact screen caps numbers at 4.
+        val tightPaneScreen = CarContactScreen(
+            carContext = carContext,
+            favourite = sampleSnapshot().favourites[1],
+            strings = CarDataStore.defaultEnglishStrings(),
+            store = store,
+            hostPaneLimitProvider = { 2 },
+        )
+        val tightPane = tightPaneScreen.onGetTemplate() as PaneTemplate
+        assertEquals(2, tightPane.pane.rows.size)
+        assertEquals(2, tightPane.pane.actions.size)
+
+        val sixNumberContact = WireFavourite(
+            id = "fav-many",
+            name = "Mira Lindner",
+            number = "+49 30 23125 210",
+            additionalNumbers = (1..5).map { idx ->
+                WirePhoneNumber(label = "Line $idx", number = "+49 30 23125 ${210 + idx}")
+            },
+            phoneSystemId = "fernhill",
+            phoneSystemName = "Fernhill IT",
+            subtitle = null,
+        )
+        val cappedNumbersScreen = CarContactScreen(
+            carContext = carContext,
+            favourite = sixNumberContact,
+            strings = CarDataStore.defaultEnglishStrings(),
+            store = store,
+        )
+        val cappedNumbersList = cappedNumbersScreen.onGetTemplate() as ListTemplate
+        assertEquals(4, cappedNumbersList.singleList!!.items.size)
     }
 
     @Test
@@ -257,19 +339,67 @@ class CarHomeScreenTest {
                 subtitle = null,
             )
         }
-        store.updateSnapshot(sampleSnapshot().copy(favourites = manyFavourites))
+        val manyCalls = (1..20).map { i ->
+            WireRecentCall(
+                id = "rc-$i",
+                name = "Caller $i",
+                number = "030 23125 ${300 + i}",
+                time = "09:10",
+                duration = null,
+                direction = WireCallDirection.INCOMING,
+                phoneSystemId = "fernhill",
+                phoneSystemName = "Fernhill IT",
+                contactId = null,
+                additionalNumbers = emptyList(),
+            )
+        }
+        val manyVoicemails = (1..20).map { i ->
+            WireVoicemail(
+                id = "vm-$i",
+                name = "Sender $i",
+                number = "+49 30 23125 ${400 + i}",
+                time = "10:00",
+                duration = "00:30",
+                phoneSystemId = "fernhill",
+                phoneSystemName = "Fernhill IT",
+                heard = true,
+            )
+        }
+        store.updateSnapshot(
+            sampleSnapshot().copy(
+                favourites = manyFavourites,
+                recentCalls = manyCalls,
+                voicemails = manyVoicemails,
+            ),
+        )
 
-        // Default TestCarContext ConstraintManager caps list items to 6.
+        // Default TestCarContext ConstraintManager caps list items to 6 on every tab.
         val defaultScreen = CarHomeScreen(carContext, store)
         val defaultTab = defaultScreen.onGetTemplate() as TabTemplate
         val defaultList = defaultTab.tabContents.template as ListTemplate
         assertEquals(6, defaultList.singleList!!.items.size)
 
-        // Even if a host reports 30 items allowed, NeoPBX clamps to 12.
+        defaultScreen.selectTab(CarHomeScreen.TAB_RECENT_CALLS)
+        val recentList6 = ((defaultScreen.onGetTemplate() as TabTemplate).tabContents.template as ListTemplate)
+        assertEquals(6, recentList6.singleList!!.items.size)
+
+        defaultScreen.selectTab(CarHomeScreen.TAB_VOICEMAIL)
+        val vmList6 = ((defaultScreen.onGetTemplate() as TabTemplate).tabContents.template as ListTemplate)
+        assertEquals(6, vmList6.singleList!!.items.size)
+
+        // Even if a host reports 30 items allowed, NeoPBX clamps all three tabs to 12.
         val wideScreen = CarHomeScreen(carContext, store, hostListLimitProvider = { 30 })
         val wideTab = wideScreen.onGetTemplate() as TabTemplate
         val wideList = wideTab.tabContents.template as ListTemplate
         assertEquals(12, wideList.singleList!!.items.size)
+
+        wideScreen.selectTab(CarHomeScreen.TAB_RECENT_CALLS)
+        val wideRecent = ((wideScreen.onGetTemplate() as TabTemplate).tabContents.template as ListTemplate)
+        assertEquals(12, wideRecent.singleList!!.items.size)
+
+        wideScreen.selectTab(CarHomeScreen.TAB_VOICEMAIL)
+        val wideVm = ((wideScreen.onGetTemplate() as TabTemplate).tabContents.template as ListTemplate)
+        assertEquals(12, wideVm.singleList!!.items.size)
     }
 
     @Test

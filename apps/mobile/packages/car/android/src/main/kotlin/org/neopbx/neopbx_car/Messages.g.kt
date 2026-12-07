@@ -494,6 +494,8 @@ data class WireCarStrings (
   val emptyVoicemail: String,
   val signInRequiredTitle: String,
   val signInRequiredBody: String,
+  val lockedTitle: String,
+  val lockedBody: String,
   val missedLabel: String,
   val incomingLabel: String,
   val outgoingLabel: String,
@@ -514,15 +516,17 @@ data class WireCarStrings (
       val emptyVoicemail = pigeonVar_list[5] as String
       val signInRequiredTitle = pigeonVar_list[6] as String
       val signInRequiredBody = pigeonVar_list[7] as String
-      val missedLabel = pigeonVar_list[8] as String
-      val incomingLabel = pigeonVar_list[9] as String
-      val outgoingLabel = pigeonVar_list[10] as String
-      val callAction = pigeonVar_list[11] as String
-      val playVoicemailAction = pigeonVar_list[12] as String
-      val newVoicemailLabel = pigeonVar_list[13] as String
-      val numbersSection = pigeonVar_list[14] as String
-      val voiceCallPrompt = pigeonVar_list[15] as String
-      return WireCarStrings(favouritesTab, recentCallsTab, voicemailTab, emptyFavourites, emptyRecentCalls, emptyVoicemail, signInRequiredTitle, signInRequiredBody, missedLabel, incomingLabel, outgoingLabel, callAction, playVoicemailAction, newVoicemailLabel, numbersSection, voiceCallPrompt)
+      val lockedTitle = pigeonVar_list[8] as String
+      val lockedBody = pigeonVar_list[9] as String
+      val missedLabel = pigeonVar_list[10] as String
+      val incomingLabel = pigeonVar_list[11] as String
+      val outgoingLabel = pigeonVar_list[12] as String
+      val callAction = pigeonVar_list[13] as String
+      val playVoicemailAction = pigeonVar_list[14] as String
+      val newVoicemailLabel = pigeonVar_list[15] as String
+      val numbersSection = pigeonVar_list[16] as String
+      val voiceCallPrompt = pigeonVar_list[17] as String
+      return WireCarStrings(favouritesTab, recentCallsTab, voicemailTab, emptyFavourites, emptyRecentCalls, emptyVoicemail, signInRequiredTitle, signInRequiredBody, lockedTitle, lockedBody, missedLabel, incomingLabel, outgoingLabel, callAction, playVoicemailAction, newVoicemailLabel, numbersSection, voiceCallPrompt)
     }
   }
   fun toList(): List<Any?> {
@@ -535,6 +539,8 @@ data class WireCarStrings (
       emptyVoicemail,
       signInRequiredTitle,
       signInRequiredBody,
+      lockedTitle,
+      lockedBody,
       missedLabel,
       incomingLabel,
       outgoingLabel,
@@ -553,7 +559,7 @@ data class WireCarStrings (
       return true
     }
     val other = other as WireCarStrings
-    return MessagesPigeonUtils.deepEquals(this.favouritesTab, other.favouritesTab) && MessagesPigeonUtils.deepEquals(this.recentCallsTab, other.recentCallsTab) && MessagesPigeonUtils.deepEquals(this.voicemailTab, other.voicemailTab) && MessagesPigeonUtils.deepEquals(this.emptyFavourites, other.emptyFavourites) && MessagesPigeonUtils.deepEquals(this.emptyRecentCalls, other.emptyRecentCalls) && MessagesPigeonUtils.deepEquals(this.emptyVoicemail, other.emptyVoicemail) && MessagesPigeonUtils.deepEquals(this.signInRequiredTitle, other.signInRequiredTitle) && MessagesPigeonUtils.deepEquals(this.signInRequiredBody, other.signInRequiredBody) && MessagesPigeonUtils.deepEquals(this.missedLabel, other.missedLabel) && MessagesPigeonUtils.deepEquals(this.incomingLabel, other.incomingLabel) && MessagesPigeonUtils.deepEquals(this.outgoingLabel, other.outgoingLabel) && MessagesPigeonUtils.deepEquals(this.callAction, other.callAction) && MessagesPigeonUtils.deepEquals(this.playVoicemailAction, other.playVoicemailAction) && MessagesPigeonUtils.deepEquals(this.newVoicemailLabel, other.newVoicemailLabel) && MessagesPigeonUtils.deepEquals(this.numbersSection, other.numbersSection) && MessagesPigeonUtils.deepEquals(this.voiceCallPrompt, other.voiceCallPrompt)
+    return MessagesPigeonUtils.deepEquals(this.favouritesTab, other.favouritesTab) && MessagesPigeonUtils.deepEquals(this.recentCallsTab, other.recentCallsTab) && MessagesPigeonUtils.deepEquals(this.voicemailTab, other.voicemailTab) && MessagesPigeonUtils.deepEquals(this.emptyFavourites, other.emptyFavourites) && MessagesPigeonUtils.deepEquals(this.emptyRecentCalls, other.emptyRecentCalls) && MessagesPigeonUtils.deepEquals(this.emptyVoicemail, other.emptyVoicemail) && MessagesPigeonUtils.deepEquals(this.signInRequiredTitle, other.signInRequiredTitle) && MessagesPigeonUtils.deepEquals(this.signInRequiredBody, other.signInRequiredBody) && MessagesPigeonUtils.deepEquals(this.lockedTitle, other.lockedTitle) && MessagesPigeonUtils.deepEquals(this.lockedBody, other.lockedBody) && MessagesPigeonUtils.deepEquals(this.missedLabel, other.missedLabel) && MessagesPigeonUtils.deepEquals(this.incomingLabel, other.incomingLabel) && MessagesPigeonUtils.deepEquals(this.outgoingLabel, other.outgoingLabel) && MessagesPigeonUtils.deepEquals(this.callAction, other.callAction) && MessagesPigeonUtils.deepEquals(this.playVoicemailAction, other.playVoicemailAction) && MessagesPigeonUtils.deepEquals(this.newVoicemailLabel, other.newVoicemailLabel) && MessagesPigeonUtils.deepEquals(this.numbersSection, other.numbersSection) && MessagesPigeonUtils.deepEquals(this.voiceCallPrompt, other.voiceCallPrompt)
   }
 
   override fun hashCode(): Int {
@@ -566,6 +572,8 @@ data class WireCarStrings (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.emptyVoicemail)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.signInRequiredTitle)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.signInRequiredBody)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.lockedTitle)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.lockedBody)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.missedLabel)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.incomingLabel)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.outgoingLabel)
@@ -577,7 +585,7 @@ data class WireCarStrings (
     return result
   }
   override fun toString(): String {
-    return "WireCarStrings(favouritesTab=$favouritesTab, recentCallsTab=$recentCallsTab, voicemailTab=$voicemailTab, emptyFavourites=$emptyFavourites, emptyRecentCalls=$emptyRecentCalls, emptyVoicemail=$emptyVoicemail, signInRequiredTitle=$signInRequiredTitle, signInRequiredBody=$signInRequiredBody, missedLabel=$missedLabel, incomingLabel=$incomingLabel, outgoingLabel=$outgoingLabel, callAction=$callAction, playVoicemailAction=$playVoicemailAction, newVoicemailLabel=$newVoicemailLabel, numbersSection=$numbersSection, voiceCallPrompt=$voiceCallPrompt)"
+    return "WireCarStrings(favouritesTab=$favouritesTab, recentCallsTab=$recentCallsTab, voicemailTab=$voicemailTab, emptyFavourites=$emptyFavourites, emptyRecentCalls=$emptyRecentCalls, emptyVoicemail=$emptyVoicemail, signInRequiredTitle=$signInRequiredTitle, signInRequiredBody=$signInRequiredBody, lockedTitle=$lockedTitle, lockedBody=$lockedBody, missedLabel=$missedLabel, incomingLabel=$incomingLabel, outgoingLabel=$outgoingLabel, callAction=$callAction, playVoicemailAction=$playVoicemailAction, newVoicemailLabel=$newVoicemailLabel, numbersSection=$numbersSection, voiceCallPrompt=$voiceCallPrompt)"
   }
 }
 
@@ -588,6 +596,7 @@ data class WireCarSnapshot (
   val voicemails: List<WireVoicemail>,
   val languageCode: String,
   val signedIn: Boolean,
+  val locked: Boolean,
   val strings: WireCarStrings
 )
  {
@@ -598,8 +607,9 @@ data class WireCarSnapshot (
       val voicemails = pigeonVar_list[2] as List<WireVoicemail>
       val languageCode = pigeonVar_list[3] as String
       val signedIn = pigeonVar_list[4] as Boolean
-      val strings = pigeonVar_list[5] as WireCarStrings
-      return WireCarSnapshot(favourites, recentCalls, voicemails, languageCode, signedIn, strings)
+      val locked = pigeonVar_list[5] as Boolean
+      val strings = pigeonVar_list[6] as WireCarStrings
+      return WireCarSnapshot(favourites, recentCalls, voicemails, languageCode, signedIn, locked, strings)
     }
   }
   fun toList(): List<Any?> {
@@ -609,6 +619,7 @@ data class WireCarSnapshot (
       voicemails,
       languageCode,
       signedIn,
+      locked,
       strings,
     )
   }
@@ -620,7 +631,7 @@ data class WireCarSnapshot (
       return true
     }
     val other = other as WireCarSnapshot
-    return MessagesPigeonUtils.deepEquals(this.favourites, other.favourites) && MessagesPigeonUtils.deepEquals(this.recentCalls, other.recentCalls) && MessagesPigeonUtils.deepEquals(this.voicemails, other.voicemails) && MessagesPigeonUtils.deepEquals(this.languageCode, other.languageCode) && MessagesPigeonUtils.deepEquals(this.signedIn, other.signedIn) && MessagesPigeonUtils.deepEquals(this.strings, other.strings)
+    return MessagesPigeonUtils.deepEquals(this.favourites, other.favourites) && MessagesPigeonUtils.deepEquals(this.recentCalls, other.recentCalls) && MessagesPigeonUtils.deepEquals(this.voicemails, other.voicemails) && MessagesPigeonUtils.deepEquals(this.languageCode, other.languageCode) && MessagesPigeonUtils.deepEquals(this.signedIn, other.signedIn) && MessagesPigeonUtils.deepEquals(this.locked, other.locked) && MessagesPigeonUtils.deepEquals(this.strings, other.strings)
   }
 
   override fun hashCode(): Int {
@@ -630,11 +641,12 @@ data class WireCarSnapshot (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.voicemails)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.languageCode)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.signedIn)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.locked)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.strings)
     return result
   }
   override fun toString(): String {
-    return "WireCarSnapshot(favourites=$favourites, recentCalls=$recentCalls, voicemails=$voicemails, languageCode=$languageCode, signedIn=$signedIn, strings=$strings)"
+    return "WireCarSnapshot(favourites=$favourites, recentCalls=$recentCalls, voicemails=$voicemails, languageCode=$languageCode, signedIn=$signedIn, locked=$locked, strings=$strings)"
   }
 }
 
@@ -741,6 +753,7 @@ data class WireDrivingState (
   val connected: Boolean,
   val platform: WireCarPlatform,
   val driving: Boolean,
+  val phoneLocked: Boolean,
   val maxListItems: Long
 )
  {
@@ -749,8 +762,9 @@ data class WireDrivingState (
       val connected = pigeonVar_list[0] as Boolean
       val platform = pigeonVar_list[1] as WireCarPlatform
       val driving = pigeonVar_list[2] as Boolean
-      val maxListItems = pigeonVar_list[3] as Long
-      return WireDrivingState(connected, platform, driving, maxListItems)
+      val phoneLocked = pigeonVar_list[3] as Boolean
+      val maxListItems = pigeonVar_list[4] as Long
+      return WireDrivingState(connected, platform, driving, phoneLocked, maxListItems)
     }
   }
   fun toList(): List<Any?> {
@@ -758,6 +772,7 @@ data class WireDrivingState (
       connected,
       platform,
       driving,
+      phoneLocked,
       maxListItems,
     )
   }
@@ -769,7 +784,7 @@ data class WireDrivingState (
       return true
     }
     val other = other as WireDrivingState
-    return MessagesPigeonUtils.deepEquals(this.connected, other.connected) && MessagesPigeonUtils.deepEquals(this.platform, other.platform) && MessagesPigeonUtils.deepEquals(this.driving, other.driving) && MessagesPigeonUtils.deepEquals(this.maxListItems, other.maxListItems)
+    return MessagesPigeonUtils.deepEquals(this.connected, other.connected) && MessagesPigeonUtils.deepEquals(this.platform, other.platform) && MessagesPigeonUtils.deepEquals(this.driving, other.driving) && MessagesPigeonUtils.deepEquals(this.phoneLocked, other.phoneLocked) && MessagesPigeonUtils.deepEquals(this.maxListItems, other.maxListItems)
   }
 
   override fun hashCode(): Int {
@@ -777,11 +792,12 @@ data class WireDrivingState (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.connected)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.platform)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.driving)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.phoneLocked)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.maxListItems)
     return result
   }
   override fun toString(): String {
-    return "WireDrivingState(connected=$connected, platform=$platform, driving=$driving, maxListItems=$maxListItems)"
+    return "WireDrivingState(connected=$connected, platform=$platform, driving=$driving, phoneLocked=$phoneLocked, maxListItems=$maxListItems)"
   }
 }
 

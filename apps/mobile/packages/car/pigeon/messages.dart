@@ -122,6 +122,8 @@ class WireCarStrings {
     required this.emptyVoicemail,
     required this.signInRequiredTitle,
     required this.signInRequiredBody,
+    required this.lockedTitle,
+    required this.lockedBody,
     required this.missedLabel,
     required this.incomingLabel,
     required this.outgoingLabel,
@@ -140,6 +142,8 @@ class WireCarStrings {
   String emptyVoicemail;
   String signInRequiredTitle;
   String signInRequiredBody;
+  String lockedTitle;
+  String lockedBody;
   String missedLabel;
   String incomingLabel;
   String outgoingLabel;
@@ -157,6 +161,7 @@ class WireCarSnapshot {
     required this.voicemails,
     required this.languageCode,
     required this.signedIn,
+    required this.locked,
     required this.strings,
   });
 
@@ -165,6 +170,7 @@ class WireCarSnapshot {
   List<WireVoicemail> voicemails;
   String languageCode;
   bool signedIn;
+  bool locked;
   WireCarStrings strings;
 }
 
@@ -201,12 +207,14 @@ class WireDrivingState {
     required this.connected,
     required this.platform,
     required this.driving,
+    required this.phoneLocked,
     required this.maxListItems,
   });
 
   bool connected;
   WireCarPlatform platform;
   bool driving;
+  bool phoneLocked;
   int maxListItems;
 }
 

@@ -1,5 +1,7 @@
 package org.neopbx.neopbx_car
 
+import android.app.KeyguardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
@@ -11,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -89,16 +92,78 @@ class CarVoiceAndPluginTest {
     }
 
     @Test
-    fun buildsAssistantShortcutWithCallDeepLink() {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+    fun buildsAssistantShortcutWithCallDeepLinkWithoutLeakingRawNumber() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
         val shortcut = CarContactShortcuts.buildShortcut(context, contacts.first())
 
         assertEquals("neopbx_call_fav-lea", shortcut.id)
         assertEquals("Lea Brandt", shortcut.shortLabel.toString())
         assertEquals(
-            "neopbx://call?contactId=fav-lea&name=Lea%20Brandt&number=%2B49%2030%2023125%20202&phoneSystemId=fernhill",
+            "neopbx://call?contactId=fav-lea&name=Lea%20Brandt&phoneSystemId=fernhill",
             shortcut.intent.dataString,
         )
+        assertFalse(shortcut.intent.dataString!!.contains("23125"))
+
+        val parsed = CarVoiceIntentParser.parse(shortcut.intent, contacts)
+        assertNotNull(parsed)
+        assertEquals("+49 30 23125 202", parsed!!.number)
+        assertEquals("fav-lea", parsed.contactId)
+    }
+
+    @Test
+    fun rejectsArbitraryNumberInjectionInDeepLink() {
+        val injectedOnlyNumber = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("neopbx://call?number=%2B49900666666"),
+        )
+        assertNull(CarVoiceIntentParser.parse(injectedOnlyNumber, contacts))
+
+        val injectedWithUnknownName = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("neopbx://call?name=Attacker&number=%2B49900666666"),
+        )
+        val parsed = CarVoiceIntentParser.parse(injectedWithUnknownName, contacts)
+        assertNotNull(parsed)
+        assertNull(parsed!!.number)
+        assertEquals("Attacker", parsed.personName)
+    }
+
+    @Test
+    fun activityIntentGuardBlocksLockedPhoneHistoryReplayAndDuplicateDispatch() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val keyguard = context.getSystemService(KeyguardManager::class.java)!!
+        val store = CarDataStore()
+        store.updateDonatedContacts(contacts)
+        val plugin = NeopbxCarPlugin(store)
+
+        // Locked phone blocks phone-side activity intents.
+        shadowOf(keyguard).setIsDeviceLocked(true)
+        val lockedIntent = Intent(Intent.ACTION_VIEW, Uri.parse("neopbx://call?name=Lea"))
+        assertFalse(plugin.handleActivityIntent(lockedIntent, context))
+        assertTrue(store.takePendingCallRequests().isEmpty())
+
+        // Unlocked phone rejects intents replayed from Recent Apps history.
+        shadowOf(keyguard).setIsDeviceLocked(false)
+        val historyIntent = Intent(Intent.ACTION_VIEW, Uri.parse("neopbx://call?name=Lea")).apply {
+            addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        }
+        assertFalse(plugin.handleActivityIntent(historyIntent, context))
+        assertTrue(store.takePendingCallRequests().isEmpty())
+
+        // Fresh unlocked voice intent dispatches once and is marked consumed against rotation replay.
+        val validIntent = Intent(Intent.ACTION_VIEW, Uri.parse("neopbx://call?name=Lea"))
+        assertTrue(plugin.handleActivityIntent(validIntent, context))
+        assertEquals(1, store.takePendingCallRequests().size)
+        assertFalse(plugin.handleActivityIntent(validIntent, context))
+        assertTrue(store.takePendingCallRequests().isEmpty())
+
+        // App-locked snapshot also blocks phone-side activity intents.
+        store.updateSnapshot(
+            CarDataStore.defaultSnapshot().copy(signedIn = true, locked = true),
+        )
+        val appLockedIntent = Intent(Intent.ACTION_VIEW, Uri.parse("neopbx://call?name=Lea"))
+        assertFalse(plugin.handleActivityIntent(appLockedIntent, context))
+        assertTrue(store.takePendingCallRequests().isEmpty())
     }
 
     @Test

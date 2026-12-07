@@ -8,7 +8,7 @@ let package = Package(
         .iOS("15.0")
     ],
     products: [
-        .library(name: "neopbx-car", targets: ["neopbx_car"])
+        .library(name: "neopbx-car", targets: ["neopbx_car", "neopbx_car_carplay"])
     ],
     dependencies: [
         .package(name: "FlutterFramework", path: "../FlutterFramework")
@@ -21,10 +21,13 @@ let package = Package(
             ],
             resources: [
                 .process("PrivacyInfo.xcprivacy")
-            ],
-            linkerSettings: [
-                .linkedFramework("CarPlay", .when(platforms: [.iOS])),
-                .linkedFramework("Intents", .when(platforms: [.iOS]))
+            ]
+        ),
+        .target(
+            name: "neopbx_car_carplay",
+            dependencies: ["neopbx_car"],
+            swiftSettings: [
+                .define("NEOPBX_CAR_SWIFTPM_SPLIT")
             ]
         )
     ]

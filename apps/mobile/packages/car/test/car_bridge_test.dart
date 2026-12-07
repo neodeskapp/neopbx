@@ -13,6 +13,7 @@ class _RecordingHostApi extends CarHostApi {
     connected: false,
     platform: WireCarPlatform.none,
     driving: false,
+    phoneLocked: false,
     maxListItems: 12,
   );
 
@@ -64,10 +65,15 @@ class _RecordingHostApi extends CarHostApi {
   }
 }
 
-CarSnapshot _sampleSnapshot({String languageCode = 'en', bool signedIn = true}) {
+CarSnapshot _sampleSnapshot({
+  String languageCode = 'en',
+  bool signedIn = true,
+  bool locked = false,
+}) {
   return CarSnapshot(
     languageCode: languageCode,
     signedIn: signedIn,
+    locked: locked,
     favourites: const <CarFavourite>[
       CarFavourite(
         id: 'lea',
@@ -198,6 +204,7 @@ void main() {
           connected: true,
           platform: WireCarPlatform.androidAuto,
           driving: true,
+          phoneLocked: false,
           maxListItems: 6,
         ),
       );
@@ -225,6 +232,7 @@ void main() {
           connected: true,
           platform: WireCarPlatform.androidAuto,
           driving: false,
+          phoneLocked: false,
           maxListItems: 6,
         ),
       );
@@ -302,6 +310,55 @@ void main() {
 
       expect(calls.length, 1);
       expect(calls.single.number, '+49 30 23125 202');
+
+      await bridge.dispose();
+      await source.dispose();
+    });
+
+    test('strips lists and clears donated contacts immediately when locked, even while driving', () async {
+      final hostApi = _RecordingHostApi();
+      final source = MemoryCarDataSource(_sampleSnapshot());
+      final bridge = PlatformCarBridge(
+        hostApi: hostApi,
+        registerFlutterApi: false,
+      );
+
+      await bridge.bind(source);
+      expect(hostApi.snapshots.single.favourites, isNotEmpty);
+      expect(hostApi.donations.last, isNotEmpty);
+
+      bridge.handleWireDrivingState(
+        WireDrivingState(
+          connected: true,
+          platform: WireCarPlatform.carPlay,
+          driving: true,
+          phoneLocked: true,
+          maxListItems: 6,
+        ),
+      );
+      expect(bridge.currentDrivingState.phoneLocked, isTrue);
+
+      // Locking the app must push an empty, locked snapshot immediately even while driving.
+      source.update(_sampleSnapshot(locked: true));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(hostApi.snapshots.length, 2);
+      final lockedSnapshot = hostApi.snapshots.last;
+      expect(lockedSnapshot.locked, isTrue);
+      expect(lockedSnapshot.signedIn, isTrue);
+      expect(lockedSnapshot.favourites, isEmpty);
+      expect(lockedSnapshot.recentCalls, isEmpty);
+      expect(lockedSnapshot.voicemails, isEmpty);
+      expect(hostApi.donations.last, isEmpty);
+
+      // Unlocking restores the lists and re-donates contacts.
+      source.update(_sampleSnapshot(locked: false));
+      await Future<void>.delayed(Duration.zero);
+
+      expect(hostApi.snapshots.length, 3);
+      expect(hostApi.snapshots.last.locked, isFalse);
+      expect(hostApi.snapshots.last.favourites.single.name, 'Lea Brandt');
+      expect(hostApi.donations.last.single.name, 'Lea Brandt');
 
       await bridge.dispose();
       await source.dispose();

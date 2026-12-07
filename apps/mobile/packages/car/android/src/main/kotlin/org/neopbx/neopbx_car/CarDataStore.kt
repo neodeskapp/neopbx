@@ -32,6 +32,8 @@ class CarDataStore {
             emptyVoicemail = "No voicemail",
             signInRequiredTitle = "Sign in on your phone",
             signInRequiredBody = "Open NeoPBX on your phone to sign in.",
+            lockedTitle = "NeoPBX is locked",
+            lockedBody = "Open NeoPBX on your phone when parked to unlock.",
             missedLabel = "Missed",
             incomingLabel = "Incoming",
             outgoingLabel = "Outgoing",
@@ -48,6 +50,7 @@ class CarDataStore {
             voicemails = emptyList(),
             languageCode = "en",
             signedIn = false,
+            locked = false,
             strings = defaultEnglishStrings(),
         )
 
@@ -55,6 +58,7 @@ class CarDataStore {
             connected = false,
             platform = WireCarPlatform.NONE,
             driving = false,
+            phoneLocked = false,
             maxListItems = DEFAULT_MAX_LIST_ITEMS.toLong(),
         )
     }
@@ -63,6 +67,7 @@ class CarDataStore {
     private val listeners = CopyOnWriteArraySet<() -> Unit>()
 
     private var snapshot: WireCarSnapshot = defaultSnapshot()
+    private var hasSnapshotFromDart: Boolean = false
     private var donatedContacts: List<WireFavourite> = emptyList()
     private var drivingState: WireDrivingState = defaultDrivingState()
     private val pendingCallRequests = ArrayDeque<WireCallRequest>()
@@ -70,6 +75,16 @@ class CarDataStore {
     private var dispatcher: CarActionDispatcher? = null
 
     fun currentSnapshot(): WireCarSnapshot = synchronized(lock) { snapshot }
+
+    fun hasReceivedSnapshot(): Boolean = synchronized(lock) { hasSnapshotFromDart }
+
+    fun isCallAllowedBySnapshot(): Boolean = synchronized(lock) {
+        if (!hasSnapshotFromDart) {
+            true
+        } else {
+            snapshot.signedIn && !snapshot.locked
+        }
+    }
 
     fun currentStrings(): WireCarStrings = synchronized(lock) { snapshot.strings }
 
@@ -80,6 +95,7 @@ class CarDataStore {
     fun updateSnapshot(next: WireCarSnapshot) {
         synchronized(lock) {
             snapshot = next
+            hasSnapshotFromDart = true
         }
         notifyListeners()
     }
@@ -112,6 +128,14 @@ class CarDataStore {
     fun setDispatcher(next: CarActionDispatcher?) {
         synchronized(lock) {
             dispatcher = next
+        }
+    }
+
+    fun clearDispatcher(expected: CarActionDispatcher) {
+        synchronized(lock) {
+            if (dispatcher === expected) {
+                dispatcher = null
+            }
         }
     }
 
@@ -166,6 +190,7 @@ class CarDataStore {
     fun resetForTesting() {
         synchronized(lock) {
             snapshot = defaultSnapshot()
+            hasSnapshotFromDart = false
             donatedContacts = emptyList()
             drivingState = defaultDrivingState()
             pendingCallRequests.clear()

@@ -101,5 +101,53 @@ void main() {
       final sanitized = sanitizeCarSnapshot(snapshot);
       expect(sanitized.favourites.map((f) => f.id), <String>['fav-ok']);
     });
+
+    test('strips all private lists when snapshot is locked or signed out', () {
+      final base = CarSnapshot(
+        favourites: const <CarFavourite>[
+          CarFavourite(
+            id: 'fav-ok',
+            name: 'Lea Brandt',
+            number: '202',
+            phoneSystemId: 'fernhill',
+            phoneSystemName: 'Fernhill IT',
+          ),
+        ],
+        recentCalls: const <CarRecentCall>[
+          CarRecentCall(
+            id: 'rc-1',
+            name: 'Jonas Weber',
+            number: '030 23125 234',
+            time: '09:42',
+            direction: CarCallDirection.missed,
+            phoneSystemId: 'fernhill',
+            phoneSystemName: 'Fernhill IT',
+          ),
+        ],
+        voicemails: const <CarVoicemail>[
+          CarVoicemail(
+            id: 'vm-1',
+            name: 'Klara Hoffmann',
+            number: '+49 30 23125 417',
+            time: '08:15',
+            duration: '00:48',
+            phoneSystemId: 'fernhill',
+            phoneSystemName: 'Fernhill IT',
+          ),
+        ],
+      );
+
+      final locked = sanitizeCarSnapshot(base.copyWith(locked: true));
+      expect(locked.locked, isTrue);
+      expect(locked.favourites, isEmpty);
+      expect(locked.recentCalls, isEmpty);
+      expect(locked.voicemails, isEmpty);
+
+      final signedOut = sanitizeCarSnapshot(base.copyWith(signedIn: false));
+      expect(signedOut.signedIn, isFalse);
+      expect(signedOut.favourites, isEmpty);
+      expect(signedOut.recentCalls, isEmpty);
+      expect(signedOut.voicemails, isEmpty);
+    });
   });
 }

@@ -25,12 +25,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="neopbx" android:host="call" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="org.neopbx.car.ACTION_VOICE_CALL" />
-                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
         <meta-data

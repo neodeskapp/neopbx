@@ -1,8 +1,10 @@
+import CarPlay
 import Foundation
 import UIKit
 
-#if canImport(CarPlay)
-import CarPlay
+#if NEOPBX_CAR_SWIFTPM_SPLIT
+import neopbx_car
+#endif
 
 /// Builds CarPlay templates permitted for the Communication category:
 /// `CPTabBarTemplate`, `CPListTemplate` and `CPContactTemplate`.
@@ -11,12 +13,12 @@ import CarPlay
 /// calls from Favourites, Recent calls, a contact screen or Siri.
 enum CarPlayTemplateBuilder {
     static func buildRootTemplate(
-        snapshot: WireCarSnapshot,
+        snapshot: CarSnapshotItem,
         maxItems: Int = CarPlayTemplateBuilder.defaultHostListLimit(),
         maxTabs: Int = CarPlayTemplateBuilder.defaultHostTabLimit(),
-        onSelectCall: @escaping (WireCallRequest) -> Void,
-        onOpenContact: @escaping (WireFavourite) -> Void,
-        onSelectVoicemail: @escaping (WireVoicemailRequest) -> Void
+        onSelectCall: @escaping (CarCallRequestItem) -> Void,
+        onOpenContact: @escaping (CarFavouriteItem) -> Void,
+        onSelectVoicemail: @escaping (CarVoicemailRequestItem) -> Void
     ) -> CPTemplate {
         let strings = snapshot.strings
         if !snapshot.signedIn {
@@ -25,7 +27,33 @@ enum CarPlayTemplateBuilder {
             signedOut.emptyViewSubtitleVariants = [strings.signInRequiredBody]
             return signedOut
         }
+        if snapshot.locked {
+            let lockedList = CPListTemplate(title: strings.lockedTitle, sections: [])
+            lockedList.emptyViewTitleVariants = [strings.lockedTitle]
+            lockedList.emptyViewSubtitleVariants = [strings.lockedBody]
+            return lockedList
+        }
 
+        let tabs = buildTabTemplates(
+            snapshot: snapshot,
+            maxItems: maxItems,
+            maxTabs: maxTabs,
+            onSelectCall: onSelectCall,
+            onOpenContact: onOpenContact,
+            onSelectVoicemail: onSelectVoicemail
+        )
+        return CPTabBarTemplate(templates: tabs)
+    }
+
+    static func buildTabTemplates(
+        snapshot: CarSnapshotItem,
+        maxItems: Int = CarPlayTemplateBuilder.defaultHostListLimit(),
+        maxTabs: Int = CarPlayTemplateBuilder.defaultHostTabLimit(),
+        onSelectCall: @escaping (CarCallRequestItem) -> Void,
+        onOpenContact: @escaping (CarFavouriteItem) -> Void,
+        onSelectVoicemail: @escaping (CarVoicemailRequestItem) -> Void
+    ) -> [CPTemplate] {
+        let strings = snapshot.strings
         let itemLimit = CarFormatting.clampListLimit(maxItems)
         let tabLimit = CarFormatting.clampTabCount(maxTabs)
         let showPhoneSystem = CarFormatting.hasMultiplePhoneSystems(snapshot)
@@ -53,15 +81,15 @@ enum CarPlayTemplateBuilder {
         )
 
         let allTabs: [CPTemplate] = [favouritesTab, recentCallsTab, voicemailTab]
-        return CPTabBarTemplate(templates: Array(allTabs.prefix(tabLimit)))
+        return Array(allTabs.prefix(tabLimit))
     }
 
     static func buildFavouritesTemplate(
-        favourites: [WireFavourite],
-        strings: WireCarStrings,
+        favourites: [CarFavouriteItem],
+        strings: CarStringsItem,
         showPhoneSystem: Bool,
-        onSelectCall: @escaping (WireCallRequest) -> Void,
-        onOpenContact: @escaping (WireFavourite) -> Void
+        onSelectCall: @escaping (CarCallRequestItem) -> Void,
+        onOpenContact: @escaping (CarFavouriteItem) -> Void
     ) -> CPListTemplate {
         let items: [CPListItem] = favourites.map { favourite in
             let item = CPListItem(
@@ -75,7 +103,7 @@ enum CarPlayTemplateBuilder {
             item.handler = { _, completion in
                 if favourite.additionalNumbers.isEmpty {
                     onSelectCall(
-                        WireCallRequest(
+                        CarCallRequestItem(
                             number: favourite.number,
                             personName: favourite.name,
                             contactId: favourite.id,
@@ -100,10 +128,10 @@ enum CarPlayTemplateBuilder {
     }
 
     static func buildRecentCallsTemplate(
-        calls: [WireRecentCall],
-        strings: WireCarStrings,
+        calls: [CarRecentCallItem],
+        strings: CarStringsItem,
         showPhoneSystem: Bool,
-        onSelectCall: @escaping (WireCallRequest) -> Void
+        onSelectCall: @escaping (CarCallRequestItem) -> Void
     ) -> CPListTemplate {
         let items: [CPListItem] = calls.map { call in
             let item = CPListItem(
@@ -117,7 +145,7 @@ enum CarPlayTemplateBuilder {
             )
             item.handler = { _, completion in
                 onSelectCall(
-                    WireCallRequest(
+                    CarCallRequestItem(
                         number: call.number,
                         personName: call.name,
                         contactId: call.contactId,
@@ -139,10 +167,10 @@ enum CarPlayTemplateBuilder {
     }
 
     static func buildVoicemailTemplate(
-        voicemails: [WireVoicemail],
-        strings: WireCarStrings,
+        voicemails: [CarVoicemailItem],
+        strings: CarStringsItem,
         showPhoneSystem: Bool,
-        onSelectVoicemail: @escaping (WireVoicemailRequest) -> Void
+        onSelectVoicemail: @escaping (CarVoicemailRequestItem) -> Void
     ) -> CPListTemplate {
         let items: [CPListItem] = voicemails.map { voicemail in
             let item = CPListItem(
@@ -156,7 +184,7 @@ enum CarPlayTemplateBuilder {
             )
             item.handler = { _, completion in
                 onSelectVoicemail(
-                    WireVoicemailRequest(
+                    CarVoicemailRequestItem(
                         voicemailId: voicemail.id,
                         phoneSystemId: voicemail.phoneSystemId,
                         origin: .carPlay
@@ -176,10 +204,10 @@ enum CarPlayTemplateBuilder {
     }
 
     static func buildContactTemplate(
-        favourite: WireFavourite,
-        strings: WireCarStrings,
-        onSelectCall: @escaping (WireCallRequest) -> Void,
-        onShowAllNumbers: @escaping (WireFavourite) -> Void
+        favourite: CarFavouriteItem,
+        strings: CarStringsItem,
+        onSelectCall: @escaping (CarCallRequestItem) -> Void,
+        onShowAllNumbers: @escaping (CarFavouriteItem) -> Void
     ) -> CPContactTemplate {
         let avatar = symbolImage("person.crop.circle.fill")
         let contact = CPContact(name: favourite.name, image: avatar)
@@ -201,7 +229,7 @@ enum CarPlayTemplateBuilder {
         var actions: [CPButton] = [
             CPContactCallButton { _ in
                 onSelectCall(
-                    WireCallRequest(
+                    CarCallRequestItem(
                         number: favourite.number,
                         personName: favourite.name,
                         contactId: favourite.id,
@@ -224,9 +252,9 @@ enum CarPlayTemplateBuilder {
     }
 
     static func buildNumbersListTemplate(
-        favourite: WireFavourite,
-        strings: WireCarStrings,
-        onSelectCall: @escaping (WireCallRequest) -> Void
+        favourite: CarFavouriteItem,
+        strings: CarStringsItem,
+        onSelectCall: @escaping (CarCallRequestItem) -> Void
     ) -> CPListTemplate {
         let numbers = CarFormatting.allNumbers(for: favourite, strings: strings)
         let items: [CPListItem] = numbers.map { entry in
@@ -240,7 +268,7 @@ enum CarPlayTemplateBuilder {
             )
             item.handler = { _, completion in
                 onSelectCall(
-                    WireCallRequest(
+                    CarCallRequestItem(
                         number: entry.number,
                         personName: favourite.name,
                         contactId: favourite.id,
@@ -269,7 +297,7 @@ enum CarPlayTemplateBuilder {
         return CarFormatting.clampTabCount(CPTabBarTemplate.maximumTabCount)
     }
 
-    private static func iconName(for direction: WireCallDirection) -> String {
+    private static func iconName(for direction: CarCallDirectionKind) -> String {
         switch direction {
         case .incoming:
             return "phone.arrow.down.left.fill"
@@ -284,4 +312,3 @@ enum CarPlayTemplateBuilder {
         return UIImage(systemName: name) ?? UIImage()
     }
 }
-#endif

@@ -7,6 +7,7 @@ import 'package:neopbx_car/neopbx_car.dart';
 CarSnapshot buildFernhillSampleSnapshot({
   required String languageCode,
   required bool signedIn,
+  bool locked = false,
   bool includeSecondSystem = false,
 }) {
   final isGerman = CarStringsTable.normalizeLanguageCode(languageCode) == 'de';
@@ -125,5 +126,6 @@ CarSnapshot buildFernhillSampleSnapshot({
     voicemails: voicemails,
     languageCode: languageCode,
     signedIn: signedIn,
+    locked: locked,
   );
 }
