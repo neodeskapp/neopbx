@@ -58,14 +58,18 @@ public final class TelecomRuntime {
 public final class TelecomPlugin: NSObject, FlutterPlugin, TelecomHostApi, @unchecked Sendable {
   private let manager: TelecomCallManager
   private let flutterApi: TelecomFlutterApi
+  private var sinkId: UUID?
+  private var outgoingQueue: [TelecomManagerEvent] = []
+  private var isDrainingQueue = false
+  private var isDetached = false
 
   @MainActor
   init(manager: TelecomCallManager, flutterApi: TelecomFlutterApi) {
     self.manager = manager
     self.flutterApi = flutterApi
     super.init()
-    self.manager.attachEventSink { [weak self] event in
-      self?.forwardEvent(event)
+    self.sinkId = self.manager.attachEventSink { [weak self] event in
+      self?.enqueueEvent(event)
     }
   }
 
@@ -80,7 +84,15 @@ public final class TelecomPlugin: NSObject, FlutterPlugin, TelecomHostApi, @unch
 
   public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
     runOnMainActor {
-      self.manager.detachEventSink()
+      self.isDetached = true
+      if !self.outgoingQueue.isEmpty {
+        self.manager.rebufferEventsAtFront(self.outgoingQueue)
+        self.outgoingQueue.removeAll()
+      }
+      if let sinkId = self.sinkId {
+        self.manager.detachEventSink(id: sinkId)
+        self.sinkId = nil
+      }
       TelecomHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: nil)
     }
   }
@@ -239,48 +251,89 @@ public final class TelecomPlugin: NSObject, FlutterPlugin, TelecomHostApi, @unch
   // MARK: - Event Forwarding
 
   @MainActor
-  private func forwardEvent(_ event: TelecomManagerEvent) {
-    let api = flutterApi
-    Task { @MainActor in
-      do {
-        switch event {
-        case .callAnswered(let callId):
-          try await api.onCallAnswered(callId: callId)
-        case .callEnded(let callId, let reason):
-          try await api.onCallEnded(callId: callId, reason: reason)
-        case .callHeld(let callId, let held):
-          try await api.onCallHeld(callId: callId, held: held)
-        case .callMuted(let callId, let muted):
-          try await api.onCallMuted(callId: callId, muted: muted)
-        case .callDtmf(let callId, let digits):
-          try await api.onCallDtmf(callId: callId, digits: digits)
-        case .callsGrouped(let callId, let groupWithCallId):
-          try await api.onCallsGrouped(callId: callId, groupWithCallId: groupWithCallId)
-        case .callsSwapped(let activeCallId, let heldCallId):
-          try await api.onCallsSwapped(activeCallId: activeCallId, heldCallId: heldCallId)
-        case .outgoingCallStarted(let callId, let handle, let hasVideo):
-          try await api.onOutgoingCallStarted(
-            callId: callId,
-            handle: handle,
-            hasVideo: hasVideo
-          )
-        case .audioSessionStateChanged(let active):
-          try await api.onAudioSessionStateChanged(active: active)
-        case .audioRoutesChanged(let routes, let current):
-          try await api.onAudioRoutesChanged(routes: routes, current: current)
-        case .proximityChanged(let isNear):
-          try await api.onProximityChanged(isNear: isNear)
-        case .pushTokensChanged(let tokens):
-          try await api.onPushTokensChanged(tokens: tokens)
-        case .pushWakeReceived(let payload, let provisionalCallId):
-          try await api.onPushWakeReceived(
-            payload: payload,
-            provisionalCallId: provisionalCallId
-          )
+  private func enqueueEvent(_ event: TelecomManagerEvent) {
+    guard !isDetached else {
+      manager.rebufferEventsAtFront([event])
+      return
+    }
+    outgoingQueue.append(event)
+    drainOutgoingQueue()
+  }
+
+  @MainActor
+  private func drainOutgoingQueue() {
+    guard !isDrainingQueue, !isDetached, !outgoingQueue.isEmpty else {
+      return
+    }
+    isDrainingQueue = true
+    Task { @MainActor [weak self] in
+      guard let self else { return }
+      defer { self.isDrainingQueue = false }
+      var channelNotReadyAttempts = 0
+      while !self.isDetached, let next = self.outgoingQueue.first {
+        do {
+          try await self.sendEvent(next)
+          if !self.outgoingQueue.isEmpty {
+            self.outgoingQueue.removeFirst()
+          }
+          channelNotReadyAttempts = 0
+        } catch let error as PigeonError where error.code == "channel-error" {
+          // Dart may still be booting its isolate after a cold-start VoIP push wake.
+          channelNotReadyAttempts += 1
+          if channelNotReadyAttempts > 100 {
+            if !self.outgoingQueue.isEmpty {
+              self.outgoingQueue.removeFirst()
+            }
+            channelNotReadyAttempts = 0
+            continue
+          }
+          try? await Task.sleep(nanoseconds: 50_000_000)
+        } catch {
+          if !self.outgoingQueue.isEmpty {
+            self.outgoingQueue.removeFirst()
+          }
+          channelNotReadyAttempts = 0
         }
-      } catch {
-        // Dart listener may not be ready during detach; ignore channel delivery error.
       }
+    }
+  }
+
+  @MainActor
+  private func sendEvent(_ event: TelecomManagerEvent) async throws {
+    switch event {
+    case .callAnswered(let callId):
+      try await flutterApi.onCallAnswered(callId: callId)
+    case .callEnded(let callId, let reason):
+      try await flutterApi.onCallEnded(callId: callId, reason: reason)
+    case .callHeld(let callId, let held):
+      try await flutterApi.onCallHeld(callId: callId, held: held)
+    case .callMuted(let callId, let muted):
+      try await flutterApi.onCallMuted(callId: callId, muted: muted)
+    case .callDtmf(let callId, let digits):
+      try await flutterApi.onCallDtmf(callId: callId, digits: digits)
+    case .callsGrouped(let callId, let groupWithCallId):
+      try await flutterApi.onCallsGrouped(callId: callId, groupWithCallId: groupWithCallId)
+    case .callsSwapped(let activeCallId, let heldCallId):
+      try await flutterApi.onCallsSwapped(activeCallId: activeCallId, heldCallId: heldCallId)
+    case .outgoingCallStarted(let callId, let handle, let hasVideo):
+      try await flutterApi.onOutgoingCallStarted(
+        callId: callId,
+        handle: handle,
+        hasVideo: hasVideo
+      )
+    case .audioSessionStateChanged(let active):
+      try await flutterApi.onAudioSessionStateChanged(active: active)
+    case .audioRoutesChanged(let routes, let current):
+      try await flutterApi.onAudioRoutesChanged(routes: routes, current: current)
+    case .proximityChanged(let isNear):
+      try await flutterApi.onProximityChanged(isNear: isNear)
+    case .pushTokensChanged(let tokens):
+      try await flutterApi.onPushTokensChanged(tokens: tokens)
+    case .pushWakeReceived(let payload, let provisionalCallId):
+      try await flutterApi.onPushWakeReceived(
+        payload: payload,
+        provisionalCallId: provisionalCallId
+      )
     }
   }
 }

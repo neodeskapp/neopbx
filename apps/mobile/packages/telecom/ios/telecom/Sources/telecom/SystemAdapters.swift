@@ -219,6 +219,11 @@ final class SystemAudioSession: AudioSessionProtocol {
     )
   }
 
+  func resetVoiceChatOverrides() {
+    try? session.overrideOutputAudioPort(.none)
+    try? session.setPreferredInput(nil)
+  }
+
   func availableRoutes() -> [WireAudioRoute] {
     let activeOutput = session.currentRoute.outputs.first
     let activeOutputType = activeOutput.map { Self.mapPortType($0.portType) }
@@ -457,8 +462,8 @@ final class SystemPushRegistry: NSObject, PushRegistryProtocol, PKPushRegistryDe
       completion()
       return
     }
-    // Runs synchronously on main because PKPushRegistry uses queue .main.
-    runOnMainActor {
+    // Must run synchronously before returning so reportNewIncomingCall executes in this callback.
+    runSynchronouslyOnMainActor {
       let parsed =
         PushPayloadParser.parse(payload.dictionaryPayload)
         ?? WirePushWakePayload(

@@ -55,6 +55,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
   private var recentlyHeldCallId: String?
 
   private var eventSink: ((TelecomManagerEvent) -> Void)?
+  private var activeSinkId: UUID?
   private var bufferedEvents: [TelecomManagerEvent] = []
   private(set) var isAudioSessionActive = false
 
@@ -82,10 +83,27 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
     self.proximityMonitor.onProximityChanged = { [weak self] isNear in
       self?.emit(.proximityChanged(isNear: isNear))
     }
+    // Start PushKit VoIP registration at launch so cold-start VoIP pushes report to CallKit
+    // synchronously before Flutter boots or calls registerForPush().
+    self.pushRegistry.startVoipRegistration(
+      onTokenChanged: { [weak self] _ in
+        self?.emitPushTokens()
+      },
+      onVoipPushReceived: { [weak self] payload, completion in
+        guard let self else {
+          completion()
+          return
+        }
+        self.handlePushPayload(payload, channel: .voip, completion: completion)
+      }
+    )
   }
 
   /// Attaches the Flutter event sink and flushes events queued while the engine booted.
-  func attachEventSink(_ sink: @escaping (TelecomManagerEvent) -> Void) {
+  @discardableResult
+  func attachEventSink(_ sink: @escaping (TelecomManagerEvent) -> Void) -> UUID {
+    let sinkId = UUID()
+    activeSinkId = sinkId
     eventSink = sink
     if !bufferedEvents.isEmpty {
       let pending = bufferedEvents
@@ -94,10 +112,20 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
         sink(event)
       }
     }
+    return sinkId
   }
 
-  func detachEventSink() {
+  func detachEventSink(id: UUID? = nil) {
+    if let id, activeSinkId != id {
+      return
+    }
+    activeSinkId = nil
     eventSink = nil
+  }
+
+  func rebufferEventsAtFront(_ events: [TelecomManagerEvent]) {
+    guard !events.isEmpty else { return }
+    bufferedEvents.insert(contentsOf: events, at: 0)
   }
 
   var activeCallIds: [String] {
@@ -421,9 +449,9 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
 
     switch payload.kind {
     case .incomingCall:
-      let callId = payload.callId ?? UUID().uuidString.lowercased()
-      let uuid = allocateUuid(for: callId)
-      try? configureVoiceAudioSession()
+      let existingCallId =
+        payload.callId.flatMap { callsById[$0] != nil ? $0 : nil }
+        ?? pushKeyToCallId[key].flatMap { callsById[$0] != nil ? $0 : nil }
 
       let update = makeCallUpdate(
         handle: payload.handle,
@@ -432,25 +460,82 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
         hasVideo: payload.hasVideo
       )
 
+      if let existingCallId {
+        if channel == .voip {
+          let placeholderUuid = UUID()
+          provider.reportNewIncomingCall(with: placeholderUuid, update: update) { [weak self] error in
+            if error == nil, let self {
+              self.provider.reportCall(
+                with: placeholderUuid,
+                endedAt: self.now(),
+                reason: .answeredElsewhere
+              )
+            }
+            completion()
+          }
+        } else {
+          completion()
+        }
+        emit(.pushWakeReceived(payload: payload, provisionalCallId: existingCallId))
+        if eventSink == nil {
+          _ = backgroundEngineStarter.ensureEngineRunning()
+        }
+        return
+      }
+
+      let callId = payload.callId ?? UUID().uuidString.lowercased()
+      try? configureVoiceAudioSession()
+
       if payload.alreadyEnded {
         // Apple terminates apps that receive a VoIP push without calling reportNewIncomingCall.
-        // Report the call immediately and end it in the completion handler.
-        provider.reportNewIncomingCall(with: uuid, update: update) { [weak self] _ in
+        // Report a fresh UUID immediately and end it in the completion handler.
+        let goneUuid = UUID()
+        provider.reportNewIncomingCall(with: goneUuid, update: update) { [weak self] error in
           guard let self else {
             completion()
             return
           }
-          self.provider.reportCall(with: uuid, endedAt: self.now(), reason: .answeredElsewhere)
+          if error == nil {
+            self.provider.reportCall(with: goneUuid, endedAt: self.now(), reason: .answeredElsewhere)
+          }
           self.emit(.callEnded(callId: callId, reason: .answeredElsewhere))
           completion()
         }
+        emit(.pushWakeReceived(payload: payload, provisionalCallId: callId))
         if eventSink == nil {
           _ = backgroundEngineStarter.ensureEngineRunning()
+        }
+        return
+      }
+
+      let limit = max(1, min(2, Int(config.maxCallGroups)))
+      if callsById.count >= limit {
+        if channel == .voip {
+          let overflowUuid = UUID()
+          provider.reportNewIncomingCall(with: overflowUuid, update: update) { [weak self] error in
+            guard let self else {
+              completion()
+              return
+            }
+            if error == nil {
+              self.provider.reportCall(
+                with: overflowUuid,
+                endedAt: self.now(),
+                reason: .answeredElsewhere
+              )
+            }
+            self.emit(.callEnded(callId: callId, reason: .failed))
+            completion()
+          }
+        } else {
+          emit(.callEnded(callId: callId, reason: .failed))
+          completion()
         }
         emit(.pushWakeReceived(payload: payload, provisionalCallId: callId))
         return
       }
 
+      let uuid = allocateUuid(for: callId)
       let record = ActiveCallRecord(
         callId: callId,
         uuid: uuid,
@@ -476,10 +561,10 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
         completion()
       }
 
+      emit(.pushWakeReceived(payload: payload, provisionalCallId: callId))
       if eventSink == nil {
         _ = backgroundEngineStarter.ensureEngineRunning()
       }
-      emit(.pushWakeReceived(payload: payload, provisionalCallId: callId))
 
     case .callEndedElsewhere:
       let existingCallId = payload.callId ?? pushKeyToCallId.removeValue(forKey: key)
@@ -499,12 +584,14 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
           displayName: config.provisionalCallerName,
           hasVideo: false
         )
-        provider.reportNewIncomingCall(with: placeholderUuid, update: update) { [weak self] _ in
+        provider.reportNewIncomingCall(with: placeholderUuid, update: update) { [weak self] error in
           guard let self else {
             completion()
             return
           }
-          self.provider.reportCall(with: placeholderUuid, endedAt: self.now(), reason: .answeredElsewhere)
+          if error == nil {
+            self.provider.reportCall(with: placeholderUuid, endedAt: self.now(), reason: .answeredElsewhere)
+          }
           completion()
         }
       } else {
@@ -522,12 +609,14 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
           displayName: config.provisionalCallerName,
           hasVideo: false
         )
-        provider.reportNewIncomingCall(with: placeholderUuid, update: update) { [weak self] _ in
+        provider.reportNewIncomingCall(with: placeholderUuid, update: update) { [weak self] error in
           guard let self else {
             completion()
             return
           }
-          self.provider.reportCall(with: placeholderUuid, endedAt: self.now(), reason: .remoteEnded)
+          if error == nil {
+            self.provider.reportCall(with: placeholderUuid, endedAt: self.now(), reason: .answeredElsewhere)
+          }
           completion()
         }
       } else {
@@ -638,6 +727,9 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
     record.isConnected = true
     record.isHeld = false
     callsById[callId] = record
+    if recentlyHeldCallId != nil && recentlyHeldCallId != callId {
+      recentlyHeldCallId = nil
+    }
     emit(.callAnswered(callId: callId))
     fulfill()
   }
@@ -745,6 +837,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
 
   func providerDidDeactivateAudioSession() {
     isAudioSessionActive = false
+    audioSession.resetVoiceChatOverrides()
     emit(.audioSessionStateChanged(active: false))
   }
 
@@ -794,6 +887,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
   private func cleanupAfterCallEnd() {
     if callsById.isEmpty {
       proximityMonitor.isEnabled = false
+      audioSession.resetVoiceChatOverrides()
     }
   }
 

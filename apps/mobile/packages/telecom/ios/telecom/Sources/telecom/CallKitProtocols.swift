@@ -127,6 +127,7 @@ protocol AudioSessionProtocol: AnyObject {
   var onRouteChanged: (() -> Void)? { get set }
 
   func configureForVoiceChat() throws
+  func resetVoiceChatOverrides()
   func availableRoutes() -> [WireAudioRoute]
   func currentRoute() -> WireAudioRoute?
   func selectRoute(id: String) throws
@@ -190,17 +191,16 @@ enum PushPayloadParser {
     }
 
     guard
-      let handle = stringValue(payload["handle"]),
-      !handle.isEmpty
+      let handle = sanitizeField(payload["handle"])
     else {
       return nil
     }
 
     let serverId =
-      stringValue(payload["server_id"])
-      ?? stringValue(payload["serverId"])
+      sanitizeField(payload["server_id"])
+      ?? sanitizeField(payload["serverId"])
       ?? ""
-    let kindRaw = (stringValue(payload["kind"]) ?? "incoming_call").lowercased()
+    let kindRaw = (sanitizeField(payload["kind"], maxLength: 64) ?? "incoming_call").lowercased()
     let kind: WirePushWakeKind
     switch kindRaw {
     case "incoming_call", "call":
@@ -213,7 +213,7 @@ enum PushPayloadParser {
       kind = .incomingCall
     }
 
-    let callId = stringValue(payload["call_id"]) ?? stringValue(payload["callId"])
+    let callId = sanitizeField(payload["call_id"]) ?? sanitizeField(payload["callId"])
     let alreadyEnded =
       boolValue(payload["already_ended"]) ?? boolValue(payload["alreadyEnded"]) ?? false
     let hasVideo = boolValue(payload["has_video"]) ?? boolValue(payload["hasVideo"]) ?? false
@@ -228,8 +228,22 @@ enum PushPayloadParser {
     )
   }
 
-  private static func stringValue(_ value: Any?) -> String? {
-    value as? String
+  private static func sanitizeField(_ value: Any?, maxLength: Int = 256) -> String? {
+    guard let raw = value as? String else {
+      return nil
+    }
+    let stripped = raw.unicodeScalars.filter { scalar in
+      scalar.value >= 0x20 && scalar.value != 0x7F
+    }
+    let trimmed = String(String.UnicodeScalarView(stripped))
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    if trimmed.isEmpty {
+      return nil
+    }
+    if trimmed.count <= maxLength {
+      return trimmed
+    }
+    return String(trimmed.prefix(maxLength))
   }
 
   private static func boolValue(_ value: Any?) -> Bool? {
@@ -260,6 +274,21 @@ func runOnMainActor(_ work: @MainActor @escaping () -> Void) {
   } else {
     DispatchQueue.main.async {
       work()
+    }
+  }
+}
+
+/// Executes a closure synchronously on MainActor, blocking if invoked off the main thread.
+func runSynchronouslyOnMainActor(_ work: @MainActor @escaping () -> Void) {
+  if Thread.isMainThread {
+    MainActor.assumeIsolated {
+      work()
+    }
+  } else {
+    DispatchQueue.main.sync {
+      MainActor.assumeIsolated {
+        work()
+      }
     }
   }
 }

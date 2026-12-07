@@ -88,6 +88,7 @@ private final class FakeCallKitController: CallKitControllerProtocol {
 private final class FakeAudioSession: AudioSessionProtocol {
   var onRouteChanged: (() -> Void)?
   var configureVoiceChatCount = 0
+  var resetOverridesCount = 0
   var routes: [WireAudioRoute] = [
     WireAudioRoute(id: "earpiece", name: "Earpiece", type: .earpiece, isCurrent: true),
     WireAudioRoute(id: "speaker", name: "Speaker", type: .speaker, isCurrent: false),
@@ -98,6 +99,10 @@ private final class FakeAudioSession: AudioSessionProtocol {
 
   func configureForVoiceChat() throws {
     configureVoiceChatCount += 1
+  }
+
+  func resetVoiceChatOverrides() {
+    resetOverridesCount += 1
   }
 
   func availableRoutes() -> [WireAudioRoute] {
@@ -466,6 +471,7 @@ struct RunnerTests {
 
     h.provider.eventDelegate?.providerDidDeactivateAudioSession()
     #expect(h.manager.isAudioSessionActive == false)
+    #expect(h.audio.resetOverridesCount == 1)
     #expect(events.contains(.audioSessionStateChanged(active: false)))
   }
 
@@ -496,9 +502,9 @@ struct RunnerTests {
 
   @Test func voipPushReportsToCallKitBeforeFlutterRunsAndHandlesEndedElsewhereAndAlreadyGone() async throws {
     let h = makeHarness()
-    _ = await h.manager.registerForPush()
 
-    // Simulate cold start: no Flutter event sink attached and background engine not yet started.
+    // Cold start before Dart runs: registerForPush() has NOT been called yet.
+    // PushKit VoIP listener must already be active from TelecomCallManager.init.
     let wakePayload = WirePushWakePayload(
       handle: "opaque-voip-7",
       serverId: "pbx.example.org",
@@ -520,9 +526,12 @@ struct RunnerTests {
     #expect(h.provider.incomingCalls[0].update.localizedCallerName == "Incoming call")
     #expect(h.bgEngine.startedCount == 1)
 
-    // Attach Dart event sink and verify the buffered wake event is delivered.
+    // Attach background engine sink, then attach UI engine sink and verify detaching the old sink
+    // does not drop the new UI engine's event sink.
     var events: [TelecomManagerEvent] = []
-    h.manager.attachEventSink { events.append($0) }
+    let bgSinkId = h.manager.attachEventSink { events.append($0) }
+    _ = h.manager.attachEventSink { events.append($0) }
+    h.manager.detachEventSink(id: bgSinkId)
 
     let wakeEvent = try #require(
       events.first { event in
@@ -541,8 +550,23 @@ struct RunnerTests {
     try h.manager.updateCall(WireCallUpdate(callId: callId, displayName: "Anna Weber"))
     #expect(h.provider.updatedCalls.last?.1.localizedCallerName == "Anna Weber")
 
-    // Ended-elsewhere push ends the active call with .answeredElsewhere.
-    await h.manager.simulatePush(
+    // Duplicate VoIP push for the same live call reports a separate placeholder UUID to CallKit
+    // without removing or overwriting the active call.
+    let liveUuid = try #require(h.manager.uuid(for: callId))
+    var dupCompleted = false
+    h.push.deliverVoipPush(wakePayload) {
+      dupCompleted = true
+    }
+    #expect(dupCompleted == true)
+    #expect(h.provider.incomingCalls.count == 2)
+    #expect(h.provider.incomingCalls[1].uuid != liveUuid)
+    #expect(h.manager.callRecord(for: callId)?.displayName == "Anna Weber")
+
+    // Ended-elsewhere push delivered on VoIP channel ends the active call AND reports/ends a
+    // placeholder call so iOS PushKit's mandatory report rule is satisfied.
+    var endedElsewhereCompleted = false
+    let incomingBeforeCancel = h.provider.incomingCalls.count
+    h.push.deliverVoipPush(
       WirePushWakePayload(
         handle: "opaque-voip-7",
         serverId: "pbx.example.org",
@@ -551,8 +575,12 @@ struct RunnerTests {
         alreadyEnded: false,
         hasVideo: false
       )
-    )
-    #expect(h.provider.endedCalls.contains(where: { $0.reason == .answeredElsewhere }))
+    ) {
+      endedElsewhereCompleted = true
+    }
+    #expect(endedElsewhereCompleted == true)
+    #expect(h.provider.incomingCalls.count == incomingBeforeCancel + 1)
+    #expect(h.provider.endedCalls.contains(where: { $0.uuid == liveUuid && $0.reason == .answeredElsewhere }))
     #expect(events.contains(.callEnded(callId: callId, reason: .answeredElsewhere)))
 
     // VoIP push for a call that is already gone must still report to CallKit and immediately end.
@@ -576,7 +604,18 @@ struct RunnerTests {
     #expect(h.provider.endedCalls.count == endedBefore + 1)
     #expect(h.provider.endedCalls.last?.reason == .answeredElsewhere)
 
+    // Parser rejects whitespace/control-char handles and trims valid fields.
+    #expect(PushPayloadParser.parse(["handle": "   \n\r  "]) == nil)
+    let sanitized = PushPayloadParser.parse([
+      "handle": "  wake-42\r\n ",
+      "server_id": " pbx.example.org ",
+      "kind": "incoming_call",
+    ])
+    #expect(sanitized?.handle == "wake-42")
+    #expect(sanitized?.serverId == "pbx.example.org")
+
     // Alert APNs token updates emit pushTokensChanged.
+    _ = await h.manager.registerForPush()
     h.manager.didUpdateAlertToken("aabbccdd")
     #expect(
       events.contains(
