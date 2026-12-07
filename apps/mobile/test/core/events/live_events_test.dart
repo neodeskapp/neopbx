@@ -50,7 +50,7 @@ void main() {
     final got = <String>[];
     live.messages.listen((m) => got.add(m.type));
     live.start();
-    await _until(() => sockets.opened.isNotEmpty);
+    await _until(() => sockets.opened.length == 1 && live.state.status == LiveStatus.open);
     expect(sockets.cookies.single, 'neopbx.sid=abc');
     expect(sockets.origins.single, sockets.address.origin);
     sockets.opened.single
@@ -94,11 +94,30 @@ void main() {
       },
     );
     live.start();
-    await _until(() => sockets.opened.length == 1);
+    await _until(() => sockets.opened.length == 1 && live.state.status == LiveStatus.open);
     await sockets.opened.first.close(1011);
-    await _until(() => sockets.opened.length == 2);
-    await _until(() => live.state.status == LiveStatus.open);
+    await _until(() => sockets.opened.length == 2 && live.state.status == LiveStatus.open);
     expect(attempts, [1]);
+    expect(live.state.status, LiveStatus.open);
+    await live.dispose();
+  });
+
+  test('reconnect finishes transition to open even when client handshake resolves after server accept', () async {
+    final baseOpener = sockets.opener(CookieJar());
+    var opens = 0;
+    final live = LiveEventSocket(() async {
+      final ws = await baseOpener();
+      if (++opens == 2) {
+        // Delay client-side resolution so sockets.opened.length == 2 is visible
+        // while LiveEventSocket is still in LiveStatus.connecting.
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+      }
+      return ws;
+    }, backoff: (_) => const Duration(milliseconds: 10));
+    live.start();
+    await _until(() => sockets.opened.length == 1 && live.state.status == LiveStatus.open);
+    await sockets.opened.first.close(1011);
+    await _until(() => sockets.opened.length == 2 && live.state.status == LiveStatus.open);
     expect(live.state.status, LiveStatus.open);
     await live.dispose();
   });
@@ -106,7 +125,7 @@ void main() {
   test('a close with 1008 means the session ended: no more tries', () async {
     final live = LiveEventSocket(sockets.opener(CookieJar()), backoff: (_) => const Duration(milliseconds: 10));
     live.start();
-    await _until(() => sockets.opened.length == 1);
+    await _until(() => sockets.opened.length == 1 && live.state.status == LiveStatus.open);
     await sockets.opened.first.close(1008, 'session ended');
     await _until(() => live.state.status == LiveStatus.signedOut);
     await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -126,7 +145,7 @@ void main() {
     later.start();
     await _until(() => later.state.status == LiveStatus.waiting);
     sockets.refuseWith = 0;
-    await _until(() => later.state.status == LiveStatus.open);
+    await _until(() => sockets.opened.length == 1 && later.state.status == LiveStatus.open);
     await later.dispose();
   });
 
@@ -136,7 +155,7 @@ void main() {
     final sub = live.messages.listen((m) => got.add(m.type));
     addTearDown(sub.cancel);
     live.start();
-    await _until(() => live.state.status == LiveStatus.open);
+    await _until(() => sockets.opened.length == 1 && live.state.status == LiveStatus.open);
     await Future<void>.delayed(const Duration(milliseconds: 30));
     expect(got, isEmpty);
 
