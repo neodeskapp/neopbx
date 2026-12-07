@@ -71,7 +71,7 @@ type Message struct {
 	// MessageID is the Message-ID without angle brackets, "" for none.
 	MessageID string
 	// From is the sender's address in lower case; Froms counts the
-	// addresses of the From line.
+	// addresses of the From line, and each further From line as one more.
 	From  string
 	Froms int
 	// Recipients are the addresses the mail went to: Delivered-To and
@@ -109,6 +109,11 @@ func Parse(raw []byte, lim Limits) (*Message, error) {
 		if len(list) > 0 {
 			out.From = strings.ToLower(list[0].Address)
 		}
+	}
+	if len(h["From"]) > 1 {
+		// A second From line: the receiving server's checks may have read
+		// the other one.
+		out.Froms += len(h["From"]) - 1
 	}
 	for _, key := range []string{"Delivered-To", "X-Original-To"} {
 		for _, v := range h[key] {
@@ -299,16 +304,16 @@ func automatic(h mail.Header) bool {
 // ParseAuthResults reads one Authentication-Results header (RFC 8601):
 // "mx.example.com; dkim=pass header.d=example.com; spf=pass
 // smtp.mailfrom=example.com". Comments in parentheses are left out.
+// Quoted strings and quoted pairs are read as RFC 5322 says, so a ";" or
+// a ")" the sender put into an address the server quotes cannot start a
+// result of its own.
 func ParseAuthResults(v string) (AuthHeader, bool) {
-	v = stripComments(v)
-	parts := strings.Split(v, ";")
-	head := strings.Fields(parts[0])
-	if len(head) == 0 {
+	parts := authTokens(v)
+	if len(parts) == 0 || len(parts[0]) == 0 {
 		return AuthHeader{}, false
 	}
-	out := AuthHeader{ServID: strings.ToLower(head[0])}
-	for _, p := range parts[1:] {
-		f := strings.Fields(p)
+	out := AuthHeader{ServID: strings.ToLower(parts[0][0])}
+	for _, f := range parts[1:] {
 		if len(f) == 0 {
 			continue
 		}
@@ -323,33 +328,71 @@ func ParseAuthResults(v string) (AuthHeader, bool) {
 			if !ok {
 				continue
 			}
-			r.Props[strings.ToLower(k)] = strings.ToLower(strings.Trim(val, `"`))
+			r.Props[strings.ToLower(k)] = strings.ToLower(val)
 		}
 		out.Results = append(out.Results, r)
 	}
 	return out, true
 }
 
-func stripComments(s string) string {
-	var b strings.Builder
+// authTokens splits a header into its parts at each ";" and each part
+// into words at white space. Comments count as white space; a quoted
+// string is part of its word without the quotes, and a backslash takes
+// the next character as it is, in quotes and in comments.
+func authTokens(s string) [][]string {
+	var parts [][]string
+	var words []string
+	var w strings.Builder
+	inWord := false
+	endWord := func() {
+		if inWord {
+			words = append(words, w.String())
+			w.Reset()
+			inWord = false
+		}
+	}
 	depth, quoted := 0, false
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		switch {
-		case c == '"' && depth == 0:
-			quoted = !quoted
-			b.WriteByte(c)
+		case c == '\\' && (quoted || depth > 0):
+			if i+1 < len(s) {
+				i++
+				if quoted {
+					w.WriteByte(s[i])
+				}
+			}
 		case quoted:
-			b.WriteByte(c)
+			if c == '"' {
+				quoted = false
+			} else {
+				w.WriteByte(c)
+			}
+		case depth > 0:
+			switch c {
+			case '(':
+				depth++
+			case ')':
+				depth--
+			}
+		case c == '"':
+			quoted, inWord = true, true
 		case c == '(':
-			depth++
-		case c == ')' && depth > 0:
-			depth--
-		case depth == 0:
-			b.WriteByte(c)
+			endWord()
+			depth = 1
+		case c == ';':
+			endWord()
+			parts = append(parts, words)
+			words = nil
+		case c == ' ', c == '\t', c == '\r', c == '\n':
+			endWord()
+		default:
+			w.WriteByte(c)
+			inWord = true
 		}
 	}
-	return b.String()
+	endWord()
+	return append(parts, words)
 }
 
 // Domain is the part of an address after the @, in lower case.

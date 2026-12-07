@@ -94,3 +94,27 @@ func TestAutomaticMailsAreRecognised(t *testing.T) {
 		t.Error("Auto-Submitted: no counted as automatic")
 	}
 }
+
+func TestQuotedTextCannotAddAResult(t *testing.T) {
+	// The sender chose the envelope address; the server quotes it. A ";"
+	// in quotes or an escaped ")" in a comment is no end of a result.
+	for _, v := range []string{
+		`mx.example.com; spf=pass smtp.mailfrom="a; dkim=pass header.d=example.com x"@attacker.example.org`,
+		`mx.example.com; spf=pass (sender a \); dkim=pass header.d=example.com is allowed) smtp.mailfrom=attacker.example.org`,
+	} {
+		h, ok := ParseAuthResults(v)
+		if !ok || len(h.Results) != 1 || h.Results[0].Method != "spf" {
+			t.Fatalf("%s: %+v", v, h)
+		}
+		if mf := h.Results[0].Props["smtp.mailfrom"]; mf != "attacker.example.org" && Domain(mf) != "attacker.example.org" {
+			t.Errorf("%s: mail from %q", v, h.Results[0].Props["smtp.mailfrom"])
+		}
+	}
+}
+
+func TestASecondFromLineCounts(t *testing.T) {
+	m, err := Parse([]byte("From: jana@example.com\r\nFrom: me@attacker.example.org\r\n\r\nhi\r\n"), DefaultLimits)
+	if err != nil || m.Froms != 2 {
+		t.Fatalf("%+v %v", m, err)
+	}
+}
