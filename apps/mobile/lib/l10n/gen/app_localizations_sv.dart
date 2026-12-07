@@ -1963,6 +1963,15 @@ class AppLocalizationsSv extends AppLocalizations {
   String get signInOtherAddress => 'Använd en annan adress';
 
   @override
+  String get signInPasskey => 'Logga in med en nyckel';
+
+  @override
+  String get signInPasskeyFailed => 'Inloggningen med nyckeln fungerade inte.';
+
+  @override
+  String get signInPasskeyNone => 'Ingen nyckel för det här telefonsystemet hittades på den här telefonen.';
+
+  @override
   String signInProvider(String name) {
     return 'Logga in med $name';
   }

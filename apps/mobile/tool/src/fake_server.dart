@@ -62,6 +62,13 @@ class _ProviderFlow {
   final String installKind;
 }
 
+class _PasskeyCeremony {
+  _PasskeyCeremony({required this.binding, required this.challenge});
+
+  final String binding;
+  final String challenge;
+}
+
 class _FakeAppSession {
   _FakeAppSession({
     required this.id,
@@ -167,6 +174,9 @@ class FakeNeoPbx {
   /// When non-null, `/api/app/sign-in/provider/browser` returns `#error=<val>&state=...`.
   String? providerBrowserError;
 
+  /// When true, `/api/app/sign-in/passkey` rejects the assertion with 401.
+  bool rejectPasskeyAssertion = false;
+
   /// Records whether any `/api/app/*` or DPoP request ever carried a Cookie header.
   bool sawCookieOnAppRequest = false;
 
@@ -193,6 +203,7 @@ class FakeNeoPbx {
   final _appChallenges = <String, _AppChallenge>{};
   final _providerTickets = <String, _ProviderFlow>{};
   final _providerCodes = <String, _ProviderFlow>{};
+  final _passkeyCeremonies = <String, _PasskeyCeremony>{};
   final _appCodes = <String, String>{};
   final _sockets = <WebSocket>[];
   final _cases = <String, Map<String, Object?>>{};
@@ -598,6 +609,57 @@ class FakeNeoPbx {
           return _fail(r, 401, 'invalid_credentials', 'Invalid provider exchange.');
         }
         final created = _createAppSession(accounts.first, thumbprint, flow.installName, flow.installKind);
+        return _send(r, 200, {'success': true, 'data': created.toPairJson()});
+      case ('POST', '/api/app/sign-in/passkey/options'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        final thumbprint = _verifyPublicProof(r);
+        if (thumbprint == null) return;
+        if (!passkeySignIn) return _fail(r, 403, 'passkey_sign_in_off', 'Passkey sign-in is off.');
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final install = _parseInstall(body['install']);
+        if (install == null) return _fail(r, 400, 'app_install_invalid', 'Invalid install.');
+        final ceremony = _token(16);
+        final challenge = base64Url.encode(List<int>.generate(32, (_) => _random.nextInt(256))).replaceAll('=', '');
+        _passkeyCeremonies[ceremony] = _PasskeyCeremony(
+          binding: _installBinding(thumbprint, install.$1, install.$2),
+          challenge: challenge,
+        );
+        return _send(r, 200, {
+          'success': true,
+          'data': {
+            'ceremony': ceremony,
+            'options': {
+              'publicKey': {
+                'challenge': challenge,
+                'rpId': address.host,
+                'timeout': 300000,
+                'userVerification': 'required',
+              },
+            },
+          },
+        });
+      case ('POST', '/api/app/sign-in/passkey'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        final thumbprint = _verifyPublicProof(r);
+        if (thumbprint == null) return;
+        if (!passkeySignIn) return _fail(r, 403, 'passkey_sign_in_off', 'Passkey sign-in is off.');
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final install = _parseInstall(body['install']);
+        if (install == null) return _fail(r, 400, 'app_install_invalid', 'Invalid install.');
+        final ceremony = body['ceremony'];
+        final credential = body['credential'];
+        final pending = ceremony is String ? _passkeyCeremonies.remove(ceremony) : null;
+        if (rejectPasskeyAssertion ||
+            pending == null ||
+            pending.binding != _installBinding(thumbprint, install.$1, install.$2) ||
+            credential is! Map<String, Object?> ||
+            credential['type'] != 'public-key' ||
+            credential['id'] is! String) {
+          return _fail(r, 401, 'invalid_credentials', 'The passkey was not accepted.');
+        }
+        final created = _createAppSession(accounts.first, thumbprint, install.$1, install.$2);
         return _send(r, 200, {'success': true, 'data': created.toPairJson()});
       case ('POST', '/api/app/refresh'):
         final body = await _jsonBody(r);

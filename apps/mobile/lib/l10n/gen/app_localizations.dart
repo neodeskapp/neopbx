@@ -3649,6 +3649,24 @@ abstract class AppLocalizations {
   /// **'Use another address'**
   String get signInOtherAddress;
 
+  /// Product key auth.passkey_sign_in
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with a passkey'**
+  String get signInPasskey;
+
+  /// Product key auth.passkey_failed
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in with the passkey did not work.'**
+  String get signInPasskeyFailed;
+
+  /// Product key mobile.sign_in.passkey_none
+  ///
+  /// In en, this message translates to:
+  /// **'No passkey for this phone system was found on this phone.'**
+  String get signInPasskeyNone;
+
   /// Product key mobile.sign_in.provider
   ///
   /// In en, this message translates to:

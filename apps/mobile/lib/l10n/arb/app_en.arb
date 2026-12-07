@@ -2840,6 +2840,18 @@
   "@signInOtherAddress": {
     "description": "Product key mobile.sign_in.other_address"
   },
+  "signInPasskey": "Sign in with a passkey",
+  "@signInPasskey": {
+    "description": "Product key auth.passkey_sign_in"
+  },
+  "signInPasskeyFailed": "Signing in with the passkey did not work.",
+  "@signInPasskeyFailed": {
+    "description": "Product key auth.passkey_failed"
+  },
+  "signInPasskeyNone": "No passkey for this phone system was found on this phone.",
+  "@signInPasskeyNone": {
+    "description": "Product key mobile.sign_in.passkey_none"
+  },
   "signInProvider": "Sign in with {name}",
   "@signInProvider": {
     "description": "Product key mobile.sign_in.provider",

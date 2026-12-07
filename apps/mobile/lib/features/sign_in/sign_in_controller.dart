@@ -14,6 +14,7 @@ import '../../core/api/server_address.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/phone_systems/phone_system.dart';
 import '../../core/platform/install_key.dart';
+import '../../core/platform/passkey_sign_in.dart';
 import 'provider_sign_in.dart';
 
 /// Return URL schemes this app handles for browser-based identity provider
@@ -65,6 +66,8 @@ enum SignInProblem {
   /// The server's own sentence is in [SignInState.serverMessage].
   refused,
   mustEnrol,
+  passkeyNoCredential,
+  passkeyFailed,
   providerUnsupported,
   providerFailed,
   unknown,
@@ -450,6 +453,49 @@ class SignInFlow extends Notifier<SignInState> {
   }
 
   void useRecovery(bool recovery) => state = state.copyWith(useRecovery: recovery, clearProblem: true);
+
+  /// Signs in with a passkey via `POST /api/app/sign-in/passkey/options`,
+  /// the platform's passkey API, and `POST /api/app/sign-in/passkey`.
+  Future<void> passkey() async {
+    final connection = _publicConnection;
+    if (connection == null || !state.passkeyEnabled) return;
+    state = state.copyWith(busy: true, clearProblem: true);
+    try {
+      final (_, install) = await _ensureSigningReady(connection);
+      final options = await connection.api.getAppPasskeyOptions(body: GetAppPasskeyOptionsBody(install: install));
+      if (!ref.mounted) return;
+      final requestOptions = extractPublicKeyRequestOptions(options.options);
+      if (requestOptions == null) {
+        state = state.copyWith(busy: false, problem: SignInProblem.passkeyFailed);
+        return;
+      }
+      final credential = await ref.read(passkeySignInProvider).getAssertion(requestOptions);
+      if (!ref.mounted) return;
+      if (credential == null) {
+        state = state.copyWith(busy: false);
+        return;
+      }
+      final pair = await connection.api.signInAppWithPasskey(
+        body: SignInAppWithPasskeyBody(install: install, ceremony: options.ceremony, credential: credential),
+      );
+      if (!ref.mounted) return;
+      await _finish(pair, username: '');
+    } on PasskeyException catch (e) {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        busy: false,
+        problem: e.failure == PasskeyFailure.noCredential
+            ? SignInProblem.passkeyNoCredential
+            : SignInProblem.passkeyFailed,
+      );
+    } on ApiException catch (e) {
+      if (!ref.mounted) return;
+      state = _failed(e);
+    } on Object {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.passkeyFailed);
+    }
+  }
 
   /// Signs in through an identity provider in the system browser over
   /// `/api/app/sign-in/provider/start` and `/api/app/sign-in/provider/exchange`.

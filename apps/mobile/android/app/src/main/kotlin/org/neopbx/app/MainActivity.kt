@@ -7,6 +7,7 @@ import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : FlutterFragmentActivity() {
     private val browserSignIn = BrowserSignIn(this)
+    private val passkeySignIn = PasskeySignIn(this)
     private val permissions = Permissions(this)
     private val appSecurity = AppSecurity(this)
     private val diagnostics = Diagnostics(this)
@@ -27,6 +28,7 @@ class MainActivity : FlutterFragmentActivity() {
         // The app's own platform channels (docs/mobile.md, "How to add a platform channel").
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         browserSignIn.attach(messenger)
+        passkeySignIn.attach(messenger)
         permissions.attach(messenger)
         appSecurity.attach(messenger)
         diagnostics.attach(messenger)
@@ -73,6 +75,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onDestroy() {
         browserSignIn.detach()
+        passkeySignIn.detach()
         chatNotifications.detach()
         recordingAudio.releasePlayer()
         deviceContacts.dispose()

@@ -1961,6 +1961,15 @@ class AppLocalizationsNb extends AppLocalizations {
   String get signInOtherAddress => 'Bruk en annen adresse';
 
   @override
+  String get signInPasskey => 'Logg inn med en tilgangsnøkkel';
+
+  @override
+  String get signInPasskeyFailed => 'Innloggingen med tilgangsnøkkelen virket ikke.';
+
+  @override
+  String get signInPasskeyNone => 'Ingen passnøkkel for dette telefonsystemet ble funnet på denne telefonen.';
+
+  @override
   String signInProvider(String name) {
     return 'Logg inn med $name';
   }

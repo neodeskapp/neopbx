@@ -1964,6 +1964,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get signInOtherAddress => 'Gunakan alamat lain';
 
   @override
+  String get signInPasskey => 'Masuk dengan kunci sandi';
+
+  @override
+  String get signInPasskeyFailed => 'Masuk dengan kunci sandi tidak berhasil.';
+
+  @override
+  String get signInPasskeyNone => 'Tidak ada kunci sandi untuk sistem telepon ini di ponsel ini.';
+
+  @override
   String signInProvider(String name) {
     return 'Masuk dengan $name';
   }

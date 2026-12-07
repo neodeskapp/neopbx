@@ -1956,6 +1956,15 @@ class AppLocalizationsCs extends AppLocalizations {
   String get signInOtherAddress => 'Použít jinou adresu';
 
   @override
+  String get signInPasskey => 'Přihlásit se přístupovým klíčem';
+
+  @override
+  String get signInPasskeyFailed => 'Přihlášení přístupovým klíčem nefungovalo.';
+
+  @override
+  String get signInPasskeyNone => 'V tomto telefonu nebyl nalezen žádný přístupový klíč pro tuto ústřednu.';
+
+  @override
   String signInProvider(String name) {
     return 'Přihlásit se přes $name';
   }

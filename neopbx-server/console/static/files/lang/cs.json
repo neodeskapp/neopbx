@@ -5467,6 +5467,7 @@
       "must_enrol": "Tvoje ústředna nejdřív vyžaduje druhý faktor. Nastav ho ve webové konzoli a pak se přihlas tady.",
       "no_methods": "Tahle ústředna nenabízí žádný způsob přihlášení pro tuto aplikaci.",
       "other_address": "Použít jinou adresu",
+      "passkey_none": "V tomto telefonu nebyl nalezen žádný přístupový klíč pro tuto ústřednu.",
       "provider": "Přihlásit se přes {name}",
       "provider_failed": "Přihlášení přes {name} nebylo dokončeno.",
       "provider_unsupported": "Tato ústředna zatím nemůže přihlásit aplikaci přes {name}. Přihlas se heslem nebo se zeptej správce.",

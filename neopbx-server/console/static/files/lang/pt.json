@@ -5467,6 +5467,7 @@
       "must_enrol": "A tua central pede primeiro um segundo fator. Configura-o na consola web e depois inicia sessão aqui.",
       "no_methods": "Esta central não oferece nenhuma forma de iniciar sessão nesta app.",
       "other_address": "Usar outro endereço",
+      "passkey_none": "Não foi encontrada nenhuma chave de acesso para esta central neste telefone.",
       "provider": "Iniciar sessão com {name}",
       "provider_failed": "O início de sessão através de {name} não terminou.",
       "provider_unsupported": "Esta central ainda não consegue iniciar a sessão da app através de {name}. Inicia sessão com a tua palavra-passe ou fala com o teu administrador.",

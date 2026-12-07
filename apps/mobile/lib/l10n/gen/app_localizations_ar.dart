@@ -1954,6 +1954,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInOtherAddress => 'استخدام عنوان آخر';
 
   @override
+  String get signInPasskey => 'تسجيل الدخول بمفتاح مرور';
+
+  @override
+  String get signInPasskeyFailed => 'لم ينجح تسجيل الدخول بمفتاح المرور.';
+
+  @override
+  String get signInPasskeyNone => 'لم يُعثر على مفتاح مرور لنظام الهاتف هذا على هذا الهاتف.';
+
+  @override
   String signInProvider(String name) {
     return 'تسجيل الدخول عبر $name';
   }

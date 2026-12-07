@@ -1960,6 +1960,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signInOtherAddress => 'Başka bir adres kullan';
 
   @override
+  String get signInPasskey => 'Geçiş anahtarıyla oturum aç';
+
+  @override
+  String get signInPasskeyFailed => 'Geçiş anahtarıyla oturum açma çalışmadı.';
+
+  @override
+  String get signInPasskeyNone => 'Bu telefonda bu telefon sistemi için geçiş anahtarı bulunamadı.';
+
+  @override
   String signInProvider(String name) {
     return '$name ile oturum aç';
   }

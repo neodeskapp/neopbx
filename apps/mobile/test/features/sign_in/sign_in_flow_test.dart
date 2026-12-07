@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/app_session.dart';
 import 'package:neopbx/core/platform/browser_sign_in.dart';
+import 'package:neopbx/core/platform/passkey_sign_in.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/sign_in/sign_in_controller.dart';
 
@@ -39,6 +40,30 @@ class _FakeBrowser implements BrowserSignIn {
   }
 }
 
+class _FakePasskey implements PasskeySignIn {
+  Map<String, Object?>? lastRequest;
+  bool cancel = false;
+  PasskeyFailure? throwFailure;
+
+  @override
+  Future<Map<String, Object?>?> getAssertion(Map<String, Object?> requestOptions) async {
+    lastRequest = requestOptions;
+    if (throwFailure != null) throw PasskeyException(throwFailure!);
+    if (cancel) return null;
+    return {
+      'id': 'cred-1',
+      'rawId': 'cred-1',
+      'type': 'public-key',
+      'response': {
+        'clientDataJSON': 'Y2xpZW50LWRhdGE',
+        'authenticatorData': 'YXV0aC1kYXRh',
+        'signature': 'c2lnbmF0dXJl',
+        'userHandle': 'MQ',
+      },
+    };
+  }
+}
+
 void main() {
   late FakeNeoPbx server;
   late String url;
@@ -46,6 +71,7 @@ void main() {
   late MemorySecretStore secrets;
   late MemoryInstallKeyStore keys;
   late _FakeBrowser browser;
+  late _FakePasskey passkey;
 
   setUp(() async {
     HttpOverrides.global = null;
@@ -54,6 +80,7 @@ void main() {
     secrets = MemorySecretStore();
     keys = MemoryInstallKeyStore();
     browser = _FakeBrowser();
+    passkey = _FakePasskey();
     container = ProviderContainer(
       retry: (_, _) => null,
       overrides: [
@@ -63,6 +90,7 @@ void main() {
         installKeyStoreProvider.overrideWithValue(keys),
         sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
         browserSignInProvider.overrideWithValue(browser),
+        passkeySignInProvider.overrideWithValue(passkey),
       ],
     );
     container.listen(signInProvider, (_, _) {});
@@ -308,5 +336,67 @@ void main() {
     expect(state().problem, SignInProblem.providerFailed);
     expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
     expect(secrets.values, isEmpty);
+  });
+
+  test('passkey sign-in checks platform availability, unwraps publicKey options, and stores DPoP session', () async {
+    server.passkeySignIn = true;
+    server.passkeyPlatforms = const ['ios']; // not the test runner's platform
+    await flow().checkAddress(url);
+    expect(state().passkeyEnabled, isFalse);
+
+    server.passkeyPlatforms = const ['desktop', 'ios', 'android'];
+    await flow().checkAddress(url);
+    expect(state().passkeyEnabled, isTrue);
+
+    await flow().passkey();
+    expect(state().step, SignInStep.done);
+    expect(passkey.lastRequest?['rpId'], '127.0.0.1');
+    expect(passkey.lastRequest?['challenge'], isNotEmpty);
+    expect(
+      server.requests,
+      containsAllInOrder(['POST /api/app/sign-in/passkey/options', 'POST /api/app/sign-in/passkey']),
+    );
+    expect(server.sawCookieOnAppRequest, isFalse);
+    final active = container.read(phoneSystemsProvider).value!.active!;
+    expect(active.signedIn, isTrue);
+    expect(AppSessionCredentials.decode(await secrets.read(active.sessionKey)), isNotNull);
+  });
+
+  test('passkey cancel, no-credential, and server refusal store nothing and report cleanly', () async {
+    server.passkeySignIn = true;
+    server.passkeyPlatforms = const ['desktop', 'ios', 'android'];
+    await flow().checkAddress(url);
+
+    passkey.cancel = true;
+    await flow().passkey();
+    expect(state().step, SignInStep.password);
+    expect(state().problem, isNull);
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/passkey')));
+
+    passkey.cancel = false;
+    passkey.throwFailure = PasskeyFailure.noCredential;
+    await flow().passkey();
+    expect(state().problem, SignInProblem.passkeyNoCredential);
+
+    passkey.throwFailure = null;
+    server.rejectPasskeyAssertion = true;
+    await flow().passkey();
+    expect(state().problem, SignInProblem.refused);
+    expect(state().serverMessage, 'The passkey was not accepted.');
+    expect(secrets.values, isEmpty);
+  });
+
+  test('extractPublicKeyRequestOptions unwraps publicKey and rejects missing fields', () {
+    final unwrapped = extractPublicKeyRequestOptions({
+      'publicKey': {'rpId': 'pbx.example', 'challenge': 'abc123'},
+    });
+    expect(unwrapped, {'rpId': 'pbx.example', 'challenge': 'abc123'});
+    expect(
+      extractPublicKeyRequestOptions({
+        'publicKey': {'rpId': 'pbx.example'},
+      }),
+      isNull,
+    );
+    expect(extractPublicKeyRequestOptions({'rpId': '', 'challenge': 'abc'}), isNull);
   });
 }

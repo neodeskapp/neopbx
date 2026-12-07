@@ -1963,6 +1963,15 @@ class AppLocalizationsHu extends AppLocalizations {
   String get signInOtherAddress => 'Másik cím használata';
 
   @override
+  String get signInPasskey => 'Bejelentkezés jelkulccsal';
+
+  @override
+  String get signInPasskeyFailed => 'A bejelentkezés a jelkulccsal nem sikerült.';
+
+  @override
+  String get signInPasskeyNone => 'Ezen a telefonon nem található hozzáférési kulcs ehhez a telefonrendszerhez.';
+
+  @override
   String signInProvider(String name) {
     return 'Bejelentkezés ezzel: $name';
   }

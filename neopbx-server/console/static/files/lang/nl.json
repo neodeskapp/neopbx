@@ -5467,6 +5467,7 @@
       "must_enrol": "Je telefooncentrale vraagt eerst om een tweede factor. Stel die in de webconsole in en meld je dan hier aan.",
       "no_methods": "Deze telefooncentrale biedt geen manier om met deze app aan te melden.",
       "other_address": "Ander adres gebruiken",
+      "passkey_none": "Er is geen toegangssleutel voor deze telefooncentrale gevonden op deze telefoon.",
       "provider": "Aanmelden met {name}",
       "provider_failed": "De aanmelding via {name} is niet afgerond.",
       "provider_unsupported": "Deze telefooncentrale kan de app nog niet aanmelden via {name}. Meld je aan met je wachtwoord of vraag het je beheerder.",

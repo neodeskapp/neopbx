@@ -1959,6 +1959,15 @@ class AppLocalizationsDa extends AppLocalizations {
   String get signInOtherAddress => 'Brug en anden adresse';
 
   @override
+  String get signInPasskey => 'Log ind med en adgangsnøgle';
+
+  @override
+  String get signInPasskeyFailed => 'Login med adgangsnøglen virkede ikke.';
+
+  @override
+  String get signInPasskeyNone => 'Der blev ikke fundet nogen adgangsnøgle til dette telefonsystem på denne telefon.';
+
+  @override
   String signInProvider(String name) {
     return 'Log ind med $name';
   }

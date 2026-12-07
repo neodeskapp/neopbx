@@ -129,4 +129,19 @@ void main() {
     expect(find.text('Your session ended on the server, so you need to sign in again.'), findsOneWidget);
     expect(find.text('Sign in again'), findsOneWidget);
   });
+
+  testWidgets('shows passkey button only when discovery enables passkeys for this platform', (tester) async {
+    await pumpApp(
+      tester,
+      systems: [],
+      overrides: [
+        signInProvider.overrideWith(
+          () => _Preset(
+            SignInState(step: SignInStep.password, address: _address, version: '0.0.92', passkeyEnabled: true),
+          ),
+        ),
+      ],
+    );
+    expect(find.text('Sign in with a passkey'), findsOneWidget);
+  });
 }

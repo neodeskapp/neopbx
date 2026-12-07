@@ -1960,6 +1960,15 @@ class AppLocalizationsHi extends AppLocalizations {
   String get signInOtherAddress => 'दूसरा पता इस्तेमाल करें';
 
   @override
+  String get signInPasskey => 'पासकी से साइन इन करें';
+
+  @override
+  String get signInPasskeyFailed => 'पासकी से साइन इन नहीं हो पाया।';
+
+  @override
+  String get signInPasskeyNone => 'इस फ़ोन पर इस फ़ोन सिस्टम के लिए कोई पासकी नहीं मिली.';
+
+  @override
   String signInProvider(String name) {
     return '$name से साइन इन करें';
   }

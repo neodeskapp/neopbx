@@ -1958,6 +1958,15 @@ class AppLocalizationsUk extends AppLocalizations {
   String get signInOtherAddress => 'Використати іншу адресу';
 
   @override
+  String get signInPasskey => 'Увійти з ключем доступу';
+
+  @override
+  String get signInPasskeyFailed => 'Вхід за ключем доступу не вдався.';
+
+  @override
+  String get signInPasskeyNone => 'На цьому телефоні не знайдено ключа доступу для цієї телефонної системи.';
+
+  @override
   String signInProvider(String name) {
     return 'Увійти через $name';
   }

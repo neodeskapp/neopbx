@@ -1966,6 +1966,15 @@ class AppLocalizationsRo extends AppLocalizations {
   String get signInOtherAddress => 'Folosește altă adresă';
 
   @override
+  String get signInPasskey => 'Conectează-te cu o cheie de acces';
+
+  @override
+  String get signInPasskeyFailed => 'Conectarea cu cheia de acces nu a funcționat.';
+
+  @override
+  String get signInPasskeyNone => 'Nu a fost găsită nicio cheie de acces pentru această centrală pe acest telefon.';
+
+  @override
   String signInProvider(String name) {
     return 'Conectează-te cu $name';
   }

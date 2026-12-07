@@ -55,6 +55,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     SignInProblem.certificate => l10n.addErrorCertificate,
     SignInProblem.refused => s.serverMessage.isEmpty ? l10n.signInErrorUnknown : s.serverMessage,
     SignInProblem.mustEnrol => l10n.signInMustEnrol,
+    SignInProblem.passkeyNoCredential => l10n.signInPasskeyNone,
+    SignInProblem.passkeyFailed => l10n.signInPasskeyFailed,
     SignInProblem.providerUnsupported => l10n.signInProviderUnsupported(s.problemProvider),
     SignInProblem.providerFailed => l10n.signInProviderFailed(s.problemProvider),
     SignInProblem.unknown => l10n.signInErrorUnknown,
@@ -167,6 +169,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               if (!s.hasAnyMethod) const SizedBox(height: NeoSpace.s3),
               NoticeBox(text: problem, icon: NeoIcons.problem),
             ],
+          ],
+          if (s.passkeyEnabled) ...[
+            const SizedBox(height: NeoSpace.s2),
+            NeoButton(
+              label: l10n.signInPasskey,
+              icon: NeoIcons.passkey,
+              kind: s.passwordEnabled ? NeoButtonKind.outline : NeoButtonKind.primary,
+              expand: true,
+              height: 48,
+              onPressed: s.busy ? null : flow.passkey,
+            ),
           ],
           for (final p in s.providers) ...[
             const SizedBox(height: NeoSpace.s2),

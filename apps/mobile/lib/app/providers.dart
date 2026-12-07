@@ -19,6 +19,7 @@ import '../core/phone_systems/phone_systems_repository.dart';
 import '../core/platform/browser_sign_in.dart';
 import '../core/platform/device_contacts.dart';
 import '../core/platform/install_key.dart';
+import '../core/platform/passkey_sign_in.dart';
 import '../core/platform/recording_audio.dart';
 import '../core/storage/stores.dart';
 import '../features/chat/chat_providers.dart';
@@ -68,6 +69,10 @@ final refreshGateProvider = Provider<RefreshGate?>((ref) => null);
 
 /// The system browser for an identity provider's sign-in.
 final browserSignInProvider = Provider<BrowserSignIn>((ref) => const PlatformBrowserSignIn());
+
+/// Native passkey assertions through iOS AuthenticationServices or Android
+/// Credential Manager.
+final passkeySignInProvider = Provider<PasskeySignIn>((ref) => const PlatformPasskeySignIn());
 
 /// The phone's own address book, read on the device only with permission.
 final deviceContactsProvider = Provider<DeviceContacts>((ref) => const PlatformDeviceContacts());

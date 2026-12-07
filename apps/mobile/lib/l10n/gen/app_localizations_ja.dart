@@ -1941,6 +1941,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signInOtherAddress => '別のアドレスを使う';
 
   @override
+  String get signInPasskey => 'パスキーでサインイン';
+
+  @override
+  String get signInPasskeyFailed => 'パスキーでのサインインに失敗しました。';
+
+  @override
+  String get signInPasskeyNone => 'この電話システム用のパスキーがこの端末に見つかりませんでした。';
+
+  @override
   String signInProvider(String name) {
     return '$name でサインイン';
   }

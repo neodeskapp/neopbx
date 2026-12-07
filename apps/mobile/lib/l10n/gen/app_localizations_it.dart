@@ -1965,6 +1965,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get signInOtherAddress => 'Usa un altro indirizzo';
 
   @override
+  String get signInPasskey => 'Accedi con una passkey';
+
+  @override
+  String get signInPasskeyFailed => 'L\'accesso con la passkey non ha funzionato.';
+
+  @override
+  String get signInPasskeyNone => 'Nessuna passkey per questo centralino trovata su questo telefono.';
+
+  @override
   String signInProvider(String name) {
     return 'Accedi con $name';
   }

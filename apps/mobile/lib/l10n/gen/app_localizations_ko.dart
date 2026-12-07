@@ -1941,6 +1941,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get signInOtherAddress => '다른 주소 사용';
 
   @override
+  String get signInPasskey => '패스키로 로그인';
+
+  @override
+  String get signInPasskeyFailed => '패스키로 로그인하지 못했습니다.';
+
+  @override
+  String get signInPasskeyNone => '이 휴대폰에서 이 전화 시스템의 패스키를 찾을 수 없습니다.';
+
+  @override
   String signInProvider(String name) {
     return '$name(으)로 로그인';
   }

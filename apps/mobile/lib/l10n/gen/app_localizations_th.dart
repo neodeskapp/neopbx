@@ -1951,6 +1951,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get signInOtherAddress => 'ใช้ที่อยู่อื่น';
 
   @override
+  String get signInPasskey => 'ลงชื่อเข้าใช้ด้วยพาสคีย์';
+
+  @override
+  String get signInPasskeyFailed => 'ลงชื่อเข้าใช้ด้วยพาสคีย์ไม่สำเร็จ';
+
+  @override
+  String get signInPasskeyNone => 'ไม่พบพาสคีย์สำหรับระบบโทรศัพท์นี้บนโทรศัพท์เครื่องนี้';
+
+  @override
   String signInProvider(String name) {
     return 'เข้าสู่ระบบด้วย $name';
   }

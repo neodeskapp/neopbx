@@ -1958,6 +1958,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInOtherAddress => 'Use another address';
 
   @override
+  String get signInPasskey => 'Sign in with a passkey';
+
+  @override
+  String get signInPasskeyFailed => 'Signing in with the passkey did not work.';
+
+  @override
+  String get signInPasskeyNone => 'No passkey for this phone system was found on this phone.';
+
+  @override
   String signInProvider(String name) {
     return 'Sign in with $name';
   }

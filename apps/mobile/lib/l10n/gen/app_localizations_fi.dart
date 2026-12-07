@@ -1963,6 +1963,15 @@ class AppLocalizationsFi extends AppLocalizations {
   String get signInOtherAddress => 'Käytä toista osoitetta';
 
   @override
+  String get signInPasskey => 'Kirjaudu pääsyavaimella';
+
+  @override
+  String get signInPasskeyFailed => 'Kirjautuminen pääsyavaimella ei onnistunut.';
+
+  @override
+  String get signInPasskeyNone => 'Tästä puhelimesta ei löytynyt pääsyavainta tälle puhelinjärjestelmälle.';
+
+  @override
   String signInProvider(String name) {
     return 'Kirjaudu palvelulla $name';
   }

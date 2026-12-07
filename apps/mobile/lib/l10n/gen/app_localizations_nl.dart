@@ -1965,6 +1965,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get signInOtherAddress => 'Ander adres gebruiken';
 
   @override
+  String get signInPasskey => 'Aanmelden met een passkey';
+
+  @override
+  String get signInPasskeyFailed => 'Aanmelden met de passkey is niet gelukt.';
+
+  @override
+  String get signInPasskeyNone => 'Er is geen toegangssleutel voor deze telefooncentrale gevonden op deze telefoon.';
+
+  @override
   String signInProvider(String name) {
     return 'Aanmelden met $name';
   }

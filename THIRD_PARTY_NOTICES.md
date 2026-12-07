@@ -171,6 +171,7 @@ licence page lists every package's licence text, which Flutter collects at build
 | uuid, yaml | MIT | Parts of the SDK's tools that come with the packages above |
 | collection, characters, meta, path, path_provider, plugin_platform_interface, platform, async, vector_math, web, win32, ffi, jni, objective_c, xdg_directories and the other parts of the packages above | BSD-3-Clause | Parts of the packages above |
 | androidx.browser:browser 1.9.0 | Apache-2.0 | Android Auth Tab and Custom Tabs for identity provider sign-in |
+| androidx.credentials:credentials, androidx.credentials:credentials-play-services-auth 1.5.0 | Apache-2.0 | Android Credential Manager for passkey sign-in |
 
 ### Phone app fonts and images
 

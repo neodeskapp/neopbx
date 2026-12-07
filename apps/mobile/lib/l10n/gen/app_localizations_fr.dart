@@ -1968,6 +1968,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get signInOtherAddress => 'Utiliser une autre adresse';
 
   @override
+  String get signInPasskey => 'Se connecter avec une clé d\'accès';
+
+  @override
+  String get signInPasskeyFailed => 'La connexion avec la clé d\'accès n\'a pas fonctionné.';
+
+  @override
+  String get signInPasskeyNone => 'Aucune clé d’accès pour ce standard n’a été trouvée sur ce téléphone.';
+
+  @override
   String signInProvider(String name) {
     return 'Se connecter avec $name';
   }

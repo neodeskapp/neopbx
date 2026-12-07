@@ -1941,6 +1941,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInOtherAddress => '使用其他地址';
 
   @override
+  String get signInPasskey => '用通行密钥登录';
+
+  @override
+  String get signInPasskeyFailed => '用通行密钥登录未成功。';
+
+  @override
+  String get signInPasskeyNone => '此手机上未找到此电话系统的通行密钥。';
+
+  @override
   String signInProvider(String name) {
     return '使用 $name 登录';
   }
@@ -4528,6 +4537,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get signInOtherAddress => '使用其他位址';
+
+  @override
+  String get signInPasskey => '用通行金鑰登入';
+
+  @override
+  String get signInPasskeyFailed => '用通行金鑰登入未成功。';
+
+  @override
+  String get signInPasskeyNone => '此手機上找不到此電話系統的通行金鑰。';
 
   @override
   String signInProvider(String name) {

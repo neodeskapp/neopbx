@@ -1964,6 +1964,15 @@ class AppLocalizationsPl extends AppLocalizations {
   String get signInOtherAddress => 'Użyj innego adresu';
 
   @override
+  String get signInPasskey => 'Zaloguj się kluczem dostępu';
+
+  @override
+  String get signInPasskeyFailed => 'Logowanie kluczem dostępu się nie udało.';
+
+  @override
+  String get signInPasskeyNone => 'Na tym telefonie nie znaleziono klucza dostępu dla tej centrali.';
+
+  @override
   String signInProvider(String name) {
     return 'Zaloguj się przez $name';
   }

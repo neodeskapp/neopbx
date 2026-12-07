@@ -54,6 +54,9 @@ final class AppSecurityState {
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "InstallKey") {
       InstallKeyPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PasskeySignIn") {
+      PasskeySignInPlugin.register(with: registrar)
+    }
   }
 }
 
@@ -1165,5 +1168,149 @@ class InstallKeyPlugin: NSObject, FlutterPlugin {
       kSecAttrSynchronizable as String: false,
     ]
     SecItemDelete(query as CFDictionary)
+  }
+}
+
+/// The channel org.neopbx.app/passkey: asserts a passkey through iOS
+/// AuthenticationServices (iOS 15+) and returns the W3C WebAuthn assertion
+/// JSON string, or nil when the person cancelled.
+class PasskeySignInPlugin: NSObject, FlutterPlugin, ASAuthorizationControllerDelegate,
+  ASAuthorizationControllerPresentationContextProviding
+{
+  private var controller: ASAuthorizationController?
+  private var pendingResult: FlutterResult?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "org.neopbx.app/passkey", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(PasskeySignInPlugin(), channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard call.method == "getAssertion",
+          let args = call.arguments as? [String: Any],
+          let requestJson = args["requestJson"] as? String,
+          let requestData = requestJson.data(using: .utf8),
+          let parsed = try? JSONSerialization.jsonObject(with: requestData) as? [String: Any],
+          let rpId = parsed["rpId"] as? String, !rpId.isEmpty,
+          let challengeStr = parsed["challenge"] as? String,
+          let challengeData = Self.decodeBase64Url(challengeStr)
+    else {
+      result(FlutterError(code: "bad_arguments", message: "valid requestJson with rpId and challenge is required", details: nil))
+      return
+    }
+
+    if let previous = pendingResult {
+      previous(nil)
+      pendingResult = nil
+    }
+    controller = nil
+
+    let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: rpId)
+    let assertionRequest = provider.createCredentialAssertionRequest(challenge: challengeData)
+    if let uv = parsed["userVerification"] as? String {
+      switch uv {
+      case "required":
+        assertionRequest.userVerificationPreference = .required
+      case "discouraged":
+        assertionRequest.userVerificationPreference = .discouraged
+      default:
+        assertionRequest.userVerificationPreference = .preferred
+      }
+    }
+    if let allowList = parsed["allowCredentials"] as? [[String: Any]] {
+      var descriptors: [ASAuthorizationPlatformPublicKeyCredentialDescriptor] = []
+      for item in allowList {
+        if let idStr = item["id"] as? String, let idData = Self.decodeBase64Url(idStr) {
+          descriptors.append(ASAuthorizationPlatformPublicKeyCredentialDescriptor(credentialID: idData))
+        }
+      }
+      if !descriptors.isEmpty {
+        assertionRequest.allowedCredentials = descriptors
+      }
+    }
+
+    let authController = ASAuthorizationController(authorizationRequests: [assertionRequest])
+    authController.delegate = self
+    authController.presentationContextProvider = self
+    pendingResult = result
+    controller = authController
+    authController.performRequests()
+  }
+
+  func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    return scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? ASPresentationAnchor()
+  }
+
+  func authorizationController(
+    controller: ASAuthorizationController,
+    didCompleteWithAuthorization authorization: ASAuthorization
+  ) {
+    DispatchQueue.main.async {
+      let callback = self.pendingResult
+      self.pendingResult = nil
+      self.controller = nil
+      guard let assertion = authorization.credential as? ASAuthorizationPlatformPublicKeyCredentialAssertion else {
+        callback?(FlutterError(code: "passkey_failed", message: "Unexpected credential type.", details: nil))
+        return
+      }
+      let credId = Self.encodeBase64Url(assertion.credentialID)
+      var response: [String: Any] = [
+        "clientDataJSON": Self.encodeBase64Url(assertion.rawClientDataJSON),
+        "authenticatorData": Self.encodeBase64Url(assertion.rawAuthenticatorData),
+        "signature": Self.encodeBase64Url(assertion.signature),
+      ]
+      if let userID = assertion.userID, !userID.isEmpty {
+        response["userHandle"] = Self.encodeBase64Url(userID)
+      }
+      let payload: [String: Any] = [
+        "id": credId,
+        "rawId": credId,
+        "type": "public-key",
+        "response": response,
+      ]
+      guard let data = try? JSONSerialization.data(withJSONObject: payload),
+            let json = String(data: data, encoding: .utf8)
+      else {
+        callback?(FlutterError(code: "passkey_failed", message: "Could not encode assertion.", details: nil))
+        return
+      }
+      callback?(json)
+    }
+  }
+
+  func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+    DispatchQueue.main.async {
+      let callback = self.pendingResult
+      self.pendingResult = nil
+      self.controller = nil
+      if let authError = error as? ASAuthorizationError, authError.code == .canceled {
+        callback?(nil)
+      } else {
+        callback?(FlutterError(code: "passkey_failed", message: error.localizedDescription, details: nil))
+      }
+    }
+  }
+
+  private static func encodeBase64Url(_ data: Data) -> String {
+    data.base64EncodedString()
+      .replacingOccurrences(of: "+", with: "-")
+      .replacingOccurrences(of: "/", with: "_")
+      .replacingOccurrences(of: "=", with: "")
+  }
+
+  private static func decodeBase64Url(_ input: String) -> Data? {
+    var base64 = input
+      .replacingOccurrences(of: "-", with: "+")
+      .replacingOccurrences(of: "_", with: "/")
+    let rem = base64.count % 4
+    if rem == 2 {
+      base64 += "=="
+    } else if rem == 3 {
+      base64 += "="
+    } else if rem == 1 {
+      return nil
+    }
+    return Data(base64Encoded: base64)
   }
 }

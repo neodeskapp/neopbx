@@ -1961,6 +1961,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get signInOtherAddress => 'Dùng địa chỉ khác';
 
   @override
+  String get signInPasskey => 'Đăng nhập bằng khóa truy cập';
+
+  @override
+  String get signInPasskeyFailed => 'Đăng nhập bằng khóa truy cập không thành công.';
+
+  @override
+  String get signInPasskeyNone => 'Không tìm thấy khóa truy cập cho hệ thống điện thoại này trên điện thoại này.';
+
+  @override
   String signInProvider(String name) {
     return 'Đăng nhập bằng $name';
   }

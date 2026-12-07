@@ -5467,6 +5467,7 @@
       "must_enrol": "A telefonrendszered először második faktort kér. Állítsd be a webes konzolon, majd jelentkezz be itt.",
       "no_methods": "Ez a telefonrendszer nem kínál bejelentkezési módot ehhez az alkalmazáshoz.",
       "other_address": "Másik cím használata",
+      "passkey_none": "Ezen a telefonon nem található hozzáférési kulcs ehhez a telefonrendszerhez.",
       "provider": "Bejelentkezés ezzel: {name}",
       "provider_failed": "A bejelentkezés ezen keresztül nem fejeződött be: {name}.",
       "provider_unsupported": "Ez a telefonrendszer még nem tudja beléptetni az alkalmazást ezen keresztül: {name}. Jelentkezz be a jelszavaddal, vagy kérdezd a rendszergazdát.",

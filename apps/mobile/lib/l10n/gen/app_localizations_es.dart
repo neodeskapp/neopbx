@@ -1966,6 +1966,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get signInOtherAddress => 'Usar otra dirección';
 
   @override
+  String get signInPasskey => 'Iniciar sesión con una llave de acceso';
+
+  @override
+  String get signInPasskeyFailed => 'El inicio de sesión con la llave de acceso no funcionó.';
+
+  @override
+  String get signInPasskeyNone => 'No se encontró ninguna llave de acceso para esta centralita en este teléfono.';
+
+  @override
   String signInProvider(String name) {
     return 'Iniciar sesión con $name';
   }

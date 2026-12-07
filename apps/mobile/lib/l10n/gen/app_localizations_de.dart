@@ -1966,6 +1966,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get signInOtherAddress => 'Andere Adresse verwenden';
 
   @override
+  String get signInPasskey => 'Mit Passkey anmelden';
+
+  @override
+  String get signInPasskeyFailed => 'Die Anmeldung mit dem Passkey hat nicht funktioniert.';
+
+  @override
+  String get signInPasskeyNone => 'Auf diesem Telefon wurde kein Passkey für diese Telefonanlage gefunden.';
+
+  @override
   String signInProvider(String name) {
     return 'Mit $name anmelden';
   }

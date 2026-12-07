@@ -5467,6 +5467,7 @@
       "must_enrol": "Deine Telefonanlage verlangt zuerst einen zweiten Faktor. Richte ihn in der Webkonsole ein und melde dich dann hier an.",
       "no_methods": "Diese Telefonanlage bietet keine Anmeldeart für diese App an.",
       "other_address": "Andere Adresse verwenden",
+      "passkey_none": "Auf diesem Telefon wurde kein Passkey für diese Telefonanlage gefunden.",
       "provider": "Mit {name} anmelden",
       "provider_failed": "Die Anmeldung über {name} wurde nicht abgeschlossen.",
       "provider_unsupported": "Diese Telefonanlage kann die App noch nicht über {name} anmelden. Melde dich mit deinem Passwort an oder frag deinen Administrator.",
