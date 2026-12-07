@@ -958,7 +958,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       return;
     }
     slot.retryOnResume = false;
-    unawaited(slot.engine.stop());
+    if (slot.engine.state.registration != ce.RegistrationState.failed) {
+      unawaited(slot.engine.stop());
+    }
     _emitRegistrationError(ce.CallEngineErrorCode.signedOut);
     await onSignedOut?.call(slot.system.id);
   }
