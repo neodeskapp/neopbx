@@ -11,12 +11,12 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 )
 
-// devicesOf lists a user's devices and which of them are registered.
-// An endpoint Asterisk does not know counts as offline; any other error
-// counts as online, so the dial decides (as the engine's RingUser does).
-func devicesOf(c *engine.Call, userID string) (all, online []engine.Device, err error) {
+// devicesOf lists a user's devices that Asterisk knows and which of them are
+// registered. An endpoint Asterisk does not know is omitted; any other error
+// counts as online, so the dial decides (as the engine's RingExtension does).
+func devicesOf(c *engine.Call, userID string) (known, online []engine.Device, err error) {
 	ctx, cancel := quick()
-	all, err = c.Directory().Devices(ctx, userID)
+	all, err := c.Directory().Devices(ctx, userID)
 	cancel()
 	if err != nil {
 		return nil, nil, err
@@ -28,15 +28,16 @@ func devicesOf(c *engine.Call, userID string) (all, online []engine.Device, err 
 			ep, err = p.Endpoint(ctx, "PJSIP", dev.Resource())
 			return err
 		})
-		switch {
-		case errors.Is(err, asterisk.ErrNotFound):
+		if errors.Is(err, asterisk.ErrNotFound) {
 			continue
-		case err == nil && ep.State == asterisk.EndpointOffline:
+		}
+		known = append(known, dev)
+		if err == nil && ep.State == asterisk.EndpointOffline {
 			continue
 		}
 		online = append(online, dev)
 	}
-	return all, online, nil
+	return known, online, nil
 }
 
 // inCall reports whether any of the devices is in another call.
@@ -378,10 +379,24 @@ func (a *ringGroupApp) noAnswer(c *engine.Call) {
 
 func (a *ringGroupApp) Leave(c *engine.Call) {
 	cause, legResult := asterisk.CauseNormal, engine.LegCancelled
-	if a.winner != nil {
+	if a.winner != nil || c.PickedUp() {
 		cause, legResult = asterisk.CauseAnsweredElsewhere, engine.LegAnsweredElsewhere
 	}
 	a.stop(c, a.leaving, legResult, cause)
+}
+
+func (a *ringGroupApp) PickedUp(c *engine.Call, leg *engine.Leg) {
+	a.winner = leg
+	a.leaving = resultAnsweredElsewhere
+	for _, m := range a.rings {
+		if m.id == leg.Device.ExtensionID {
+			a.finish(c, m, resultAnswered)
+			a.rt.publish(EventRingGroupCall, map[string]string{"ring_group_id": idText(a.g.ID), "call_id": c.ID,
+				"state": "answered", "answered_by": m.id})
+			break
+		}
+	}
+	c.Connect(leg)
 }
 
 // live publishes the group's state: which members ring now.

@@ -351,7 +351,7 @@ func (r *ringer) Leave(c *engine.Call) {
 		if l == r.winner || l.Gone {
 			continue
 		}
-		if r.winner != nil {
+		if r.winner != nil || c.PickedUp() {
 			c.Hangup(l, asterisk.CauseAnsweredElsewhere, engine.LegAnsweredElsewhere)
 		} else {
 			c.Hangup(l, asterisk.CauseNormal, r.leave)

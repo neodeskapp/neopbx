@@ -59,6 +59,7 @@ type options struct {
 	vendorOf     VendorOf
 	intn         func(int) int
 	routing      bool
+	tune         func(*engine.Config)
 }
 
 func newHarness(t *testing.T, opts ...func(*options)) *harness {
@@ -87,6 +88,9 @@ func newHarness(t *testing.T, opts ...func(*options)) *harness {
 			h.ids++
 			return fmt.Sprintf("c%d", h.ids)
 		},
+	}
+	if o.tune != nil {
+		o.tune(&cfg)
 	}
 	if o.routing {
 		plan, err := numbering.Get("DE")

@@ -818,6 +818,9 @@ func (c *Call) GiveUp(outcome Outcome, cause asterisk.Cause) {
 	c.End(outcome, EndedBySystem, cause)
 }
 
+// PickedUp reports whether a call pickup took this call while it rang.
+func (c *Call) PickedUp() bool { return c.pickedUp }
+
 // Connect answers the caller and bridges them with leg: the call is
 // answered. The current application leaves first (the ring application
 // hangs up its other legs then), and the call enters Talk.
@@ -881,6 +884,7 @@ func (c *Call) Connect(leg *Leg) {
 		}
 	}
 	c.state = CallTalking
+	clear(c.wakeDevices)
 	c.afterGiveUp = nil
 	c.parties = []*Leg{c.caller, leg}
 	c.openTalk()

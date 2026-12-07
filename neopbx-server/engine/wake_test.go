@@ -74,6 +74,46 @@ func TestWakeableOfflineDeviceKeepsRingAliveAndCanPickUp(t *testing.T) {
 	}
 }
 
+func TestAnsweredCallClearsWakeAndRefusesLateDirectedPickup(t *testing.T) {
+	wakeable := map[string]bool{"b-sleep": true}
+	h := newHarness(t, func(c *Config) {
+		c.Pickup.Code = "*20*"
+		c.Wakeable = func(id string) bool { return wakeable[id] }
+	})
+	alice := Extension{ID: "alice", Number: "201", Name: "Alice", DepartmentID: "d1"}
+	bob := Extension{ID: "bob", Number: "202", Name: "Bob", DepartmentID: "d1"}
+	h.dir.AddExtension(alice)
+	h.dir.AddExtension(bob)
+	a1 := h.device(alice, "a1", fake.Behaviour{})
+	bOnline := h.device(bob, "b-online", fake.Behaviour{})
+	bSleep := h.device(bob, "b-sleep", fake.Behaviour{})
+	bSleep.SetOnline(false)
+
+	a1.Dial("202")
+	h.settle()
+	if !bOnline.Answer() {
+		t.Fatal("online device could not answer")
+	}
+	h.settle()
+	live := h.liveCalls()
+	if len(live) != 1 || len(live[0].WakeDevices) != 0 {
+		t.Fatalf("answered call kept wake devices: %+v", live)
+	}
+
+	// The woken phone registers late and tries directed pickup while Bob is already talking.
+	bSleep.SetOnline(true)
+	bSleep.Dial("*20*202")
+	h.settle()
+	if !a1.TalksTo(bOnline) || !bOnline.TalksTo(a1) || a1.TalksTo(bSleep) {
+		t.Fatal("late directed pickup hijacked an already-answered call")
+	}
+	if rec := h.call("c2"); rec.Outcome != OutcomeNothingToPickUp {
+		t.Fatalf("late pickup outcome = %q, want %q", rec.Outcome, OutcomeNothingToPickUp)
+	}
+	bOnline.HangUp()
+	h.settle()
+}
+
 func TestRingDevicesStopsWakesWhenRingerStops(t *testing.T) {
 	wakeable := map[string]bool{"b-sleep": true}
 	bob := Extension{ID: "bob", Number: "202", Name: "Bob", DepartmentID: "d1"}

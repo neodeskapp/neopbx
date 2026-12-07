@@ -349,3 +349,54 @@ func TestTheOtherDevicesOfTheMemberWhoAnsweredStopRinging(t *testing.T) {
 		})
 	}
 }
+
+func TestWokenMemberPicksUpRingGroupCallAndSettlesSegments(t *testing.T) {
+	woken := map[string]bool{}
+	h := newHarness(t, func(o *options) {
+		o.tune = func(c *engine.Config) {
+			c.Pickup.Code = "*20*"
+			c.Wakeable = func(id string) bool {
+				woken[id] = true
+				return true
+			}
+		}
+	})
+	caller := h.user("1", "201", fake.Behaviour{})[0]
+	m1 := h.user("2", "202", fake.Behaviour{})[0]
+	m1.SetOnline(false)
+	// An unconfigured device unknown to Asterisk must not be offered a wake.
+	h.dir.AddDevice(engine.Device{ID: "2-unknown", ExtensionID: "2"})
+	m2 := h.user("3", "203", fake.Behaviour{})[0]
+	h.ringGroup(RingGroup{ID: 8, Number: "600", Name: "Support", Strategy: StrategyRingAll, Members: members(2, 3)})
+
+	caller.Dial("600")
+	h.settle()
+	if woken["2-unknown"] {
+		t.Fatal("offered a wake to a device Asterisk does not know")
+	}
+	if !m2.Ringing() {
+		t.Fatal("online ring group member did not ring")
+	}
+	m1.SetOnline(true)
+	m1.Dial("*20*202")
+	h.settle()
+	if !caller.TalksTo(m1) || m2.Ringing() {
+		t.Fatal("woken member did not pick up the ring group call")
+	}
+	caller.HangUp()
+	h.advance(time.Second)
+	rec := h.call("c1")
+	if l := h.legOf(rec, "3a"); l.Result != engine.LegAnsweredElsewhere {
+		t.Fatalf("other member leg ended %s, want answered_elsewhere", l.Result)
+	}
+	foundAnswered := false
+	for _, seg := range rec.Segments {
+		if seg.Kind == segmentMember && seg.ExtensionID == "2" && seg.Result == resultAnswered {
+			foundAnswered = true
+		}
+	}
+	if !foundAnswered {
+		t.Fatalf("picked-up member segment was not recorded as answered: %+v", rec.Segments)
+	}
+	h.assertClean()
+}
