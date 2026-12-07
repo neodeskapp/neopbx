@@ -75,6 +75,29 @@ export function setRingTone(id: string): void {
 type SinkElement = HTMLAudioElement & { setSinkId?(id: string): Promise<void> };
 
 /** The browser's media. */
+/**
+ * The devices of one kind that a person can choose, each id once. The
+ * browser's own "default" entries are left out: the caller offers the
+ * system's default itself. Firefox lists devices with an empty id until the
+ * microphone is allowed, and a browser can name one id twice; neither can
+ * be chosen, and lists are keyed by id.
+ */
+export function audioDevices(
+	all: readonly Pick<MediaDeviceInfo, 'kind' | 'deviceId' | 'label'>[],
+	kind: MediaDeviceKind
+): { id: string; label: string }[] {
+	const seen = new Set<string>();
+	const out: { id: string; label: string }[] = [];
+	for (const d of all) {
+		if (d.kind !== kind || !d.deviceId || d.deviceId === 'default' || d.deviceId === 'communications')
+			continue;
+		if (seen.has(d.deviceId)) continue;
+		seen.add(d.deviceId);
+		out.push({ id: d.deviceId, label: d.label });
+	}
+	return out;
+}
+
 export function browserMedia(): Media {
 	let context: AudioContext | null = null;
 	const audioContext = () => (context ??= new AudioContext());
@@ -103,11 +126,7 @@ export function browserMedia(): Media {
 		},
 		async devices() {
 			const all = await navigator.mediaDevices.enumerateDevices();
-			const pick = (kind: MediaDeviceKind) =>
-				all
-					.filter((d) => d.kind === kind && d.deviceId !== 'default' && d.deviceId !== 'communications')
-					.map((d) => ({ id: d.deviceId, label: d.label }));
-			return { microphones: pick('audioinput'), speakers: pick('audiooutput') };
+			return { microphones: audioDevices(all, 'audioinput'), speakers: audioDevices(all, 'audiooutput') };
 		},
 		onDeviceChange(fn) {
 			navigator.mediaDevices?.addEventListener('devicechange', fn);
