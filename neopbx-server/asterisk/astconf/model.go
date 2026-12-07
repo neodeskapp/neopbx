@@ -331,6 +331,25 @@ type HTTPServer struct {
 	// setups where the server reaches Asterisk over a private network of
 	// their own. Never the unspecified or a public address.
 	AllowPrivateAddress bool
+	// Peers are the networks the server connects to the WebSocket
+	// transport from, in CIDR form. Web caller, app and guest endpoints
+	// take SIP requests only from them, so their logins work only through
+	// the server's own sockets, which check the session. Empty means the
+	// loopback addresses. Only loopback and private networks, at most
+	// MaxHTTPPeers.
+	Peers []string
+}
+
+// MaxHTTPPeers is the most networks HTTPServer.Peers holds.
+const MaxHTTPPeers = 16
+
+// SocketPeers are the networks the server's sockets reach Asterisk from:
+// Peers, or the loopback addresses when there are none.
+func (h HTTPServer) SocketPeers() []string {
+	if len(h.Peers) == 0 {
+		return []string{"127.0.0.1/32", "::1/128"}
+	}
+	return h.Peers
 }
 
 // Device is a phone, a web caller or an app: one PJSIP endpoint of its own.

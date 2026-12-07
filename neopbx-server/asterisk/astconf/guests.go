@@ -81,10 +81,18 @@ func renderGuests(w *confWriter, cfg Config) {
 		w.setBool("webrtc", true)
 		w.set("from_domain", WebRTCFromDomain)
 		w.set("moh_suggest", "default")
-		w.set("deny", "0.0.0.0/0.0.0.0")
-		w.set("deny", "::/0")
-		w.set("permit", "127.0.0.1/255.255.255.255")
-		w.set("permit", "::1/128")
+		socketPeersOnly(w, cfg.System.HTTP)
+	}
+}
+
+// socketPeersOnly writes the address list of an endpoint that only the
+// server's own sockets reach: every address is refused but the networks
+// the server connects to Asterisk from.
+func socketPeersOnly(w *confWriter, h HTTPServer) {
+	w.set("deny", "0.0.0.0/0.0.0.0")
+	w.set("deny", "::/0")
+	for _, n := range h.SocketPeers() {
+		w.set("permit", n)
 	}
 }
 
