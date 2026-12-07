@@ -172,3 +172,21 @@ test('sets up the phone app by QR code, supports hide and replace, and clears on
 		await app.dispose();
 	}
 });
+
+test('serves the app return landing page without sending the fragment anywhere', async ({ page }) => {
+	test.skip(process.env.NEOPBX_FIXTURES === '1', 'Needs the real /app/return route');
+	const requests: string[] = [];
+	page.on('request', (req) => requests.push(req.url()));
+	const fragment = '#code=test-one-time-code&state=test-state-value';
+	const res = await page.goto('/app/return' + fragment);
+	expect(res?.status()).toBe(200);
+	expect(res?.headers()['referrer-policy']).toBe('no-referrer');
+	expect(res?.headers()['cache-control']).toBe('no-store');
+	const open = page.getByRole('link', { name: 'Open NeoPBX' });
+	await expect(open).toBeVisible();
+	await expect(open).toHaveAttribute('href', 'org.neopbx.app:/sign-in' + fragment);
+	await expect(page.getByText('If NeoPBX is not installed on this device, close this page.')).toBeVisible();
+	expect(requests).toHaveLength(1);
+	expect(requests[0]).not.toContain('test-one-time-code');
+	expect(requests[0]).not.toContain('test-state-value');
+});

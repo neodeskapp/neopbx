@@ -151,16 +151,17 @@ certificate fingerprints start empty, so a new server makes no claim to a releas
 
 - iOS. Set `ios_bundle_id` and `ios_team_id`. The server publishes the ID in
   `/.well-known/apple-app-site-association`. The build needs `webcredentials:<host>`
-  for passkeys and `applinks:<host>` for a registered HTTPS return link.
+  for passkeys and for iOS 17.4+ HTTPS callbacks in `ASWebAuthenticationSession`, and
+  `applinks:<host>` when opening `/app/return` as a Universal Link from another domain.
 - Android. Set `android_package_name` and `android_sha256_fingerprints` to the package and
   SHA-256 fingerprints of the signing certificates installed on the phones. The server
   includes them in `/.well-known/assetlinks.json`. WebAuthn checks the matching
   `android:apk-key-hash:` origin. For a registered HTTPS callback, the app declares
-  an Android App Link limited to `/app/return` on that host.
+  an Android App Link limited to `/app/return` on that host or uses Chrome Auth Tab.
 - Return addresses. Register each exact `https://<server>/app/return` or
-  `<reverse-domain-scheme>:/sign-in` (or `/oauth/callback`) in `return_urls`. The default custom
-  address is `org.neopbx.app:/sign-in`. HTTPS addresses claimed by a native
-  app need association files from the host that serves them.
+  `<reverse-domain-scheme>:/sign-in` (or `/oauth/callback`) in `return_urls`. The default
+  for both iOS and Android is the custom scheme `org.neopbx.app:/sign-in`. HTTPS addresses
+  claimed by a native app need association files from the host that serves them.
 
 ## Identity provider
 
@@ -168,7 +169,9 @@ certificate fingerprints start empty, so a new server makes no claim to a releas
    `code_verifier` (43 to 128 characters of the same set). Compute the unpadded base64url
    S256 `code_challenge`. Send `provider_id` (as a string), `return_url`, `state`,
    `code_challenge` and `install` with a proof to `POST /api/app/sign-in/provider/start`.
-   Choose a return address from `return_urls` that the app handles.
+   Choose a return address from `return_urls` that the app handles. Use the custom scheme
+   (`org.neopbx.app:/sign-in` by default) on both iOS and Android unless the build claims
+   the server's HTTPS host and runs on an OS version that intercepts HTTPS callbacks.
 2. Open the returned `browser_url` in the system browser. The browser runs the server's
    existing OIDC flow, including its own state cookie, nonce, S256 PKCE and provider
    checks. The browser launch ticket works once. The browser receives a redirect to
@@ -178,6 +181,32 @@ certificate fingerprints start empty, so a new server makes no claim to a releas
    on it. Send `code`, `state`, `code_verifier` and the original `return_url` with a fresh
    proof to `POST /api/app/sign-in/provider/exchange`. The one-time code expires after one
    minute. Store the pair and discard the state, verifier and code.
+
+The custom scheme is the default for both platforms because an HTTPS redirect on the
+server's own host does not open the app on every supported device:
+
+- On iOS, Universal Links do not open an app on a same-domain redirect in Safari (Apple:
+  "Allowing apps and websites to link to your content", "TN3155: Debugging universal links").
+  Starting with iOS 17.4 and macOS 14.4, `ASWebAuthenticationSession.Callback.https(host:path:)`
+  intercepts HTTPS callbacks directly when the app declares `webcredentials:<host>` in
+  Associated Domains and the server hosts `/.well-known/apple-app-site-association` (Apple:
+  "Authenticating a user through a web service", `ASWebAuthenticationSession.Callback.https(host:path:)`).
+  Because the NeoPBX iOS app supports iOS 16, it defaults to the custom scheme and can opt
+  into the HTTPS callback on iOS 17.4 and later when the server lists its host and Apple
+  team ID.
+- On Android, an HTTPS callback needs a verified Android App Link with
+  `delegate_permission/common.handle_all_urls` in `/.well-known/assetlinks.json` (Google:
+  "Verify Android App Links") or Chrome Auth Tab (`AuthTabIntent`), which verifies the host
+  via Digital Asset Links and falls back to Custom Tabs on older browsers (Google:
+  "Simplify authentication using Auth Tab").
+
+`GET /app/return` serves a small static HTML landing page in the person's language for any
+HTTPS return that the system browser does not intercept (for example an unverified host,
+an older browser, or a person who does not have the app installed). It sends
+`Referrer-Policy: no-referrer`, `Cache-Control: no-store`, and a hash-locked
+`Content-Security-Policy` with no external resources and no network requests of its own, so
+the one-time code in the URL fragment stays in the browser. Tapping **Open NeoPBX** passes
+the same fragment to the server's registered custom scheme.
 
 ## QR, link and setup file
 
@@ -224,10 +253,13 @@ when needed. The command prints the link and draws a QR code when output is a te
 - **Photographed QR code.** The first person to use the code can sign in. The short expiry,
   single use and ability to replace the link limit that window. Show the code only while
   setting up a phone and remove an unexpected install from Sessions.
-- **Malicious app claiming a return link.** Prefer a claimed HTTPS link when the app can
-  claim the server's address. A different app that intercepts the custom link also needs
-  the original install's key and PKCE verifier to redeem the code. A mismatched state
-  or return address will not work.
+- **Malicious app claiming a return link.** Both iOS and Android default to the custom
+  scheme so provider sign-in works on every supported OS version. Builds that claim the
+  server's host can use `https://<server>/app/return` on iOS 17.4+ via
+  `ASWebAuthenticationSession.Callback.https(host:path:)` and on Android via a verified
+  App Link or Chrome Auth Tab. A different app that intercepts a custom scheme link still
+  needs the original install's key and PKCE verifier to redeem the code, and a mismatched
+  state or return address is rejected.
 - **Hostile server address.** A hostile server can call itself NeoPBX. HTTPS authenticates
   the address. It does not show who runs the phone system. Ask the person to verify the
   address before giving credentials or opening a provider, and keep credentials scoped to

@@ -152,6 +152,10 @@ The browser extension's way to call; neopbx calls make places the same call on t
 
 - `POST /api/clicktocall/call`
 
+The browser lands on this page after identity provider sign-in when an app uses an HTTPS return address.
+
+- `GET /app/return`
+
 The console's colours and icon, which every page of the web console loads in the browser.
 
 - `GET /branding/favicon.svg`

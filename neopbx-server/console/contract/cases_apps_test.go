@@ -76,5 +76,7 @@ func init() {
 		contract.Case{Name: "apple-association-head", Method: "HEAD", Path: "/.well-known/apple-app-site-association", Roles: anon},
 		contract.Case{Name: "android-association", Path: "/.well-known/assetlinks.json", Roles: anon},
 		contract.Case{Name: "android-association-head", Method: "HEAD", Path: "/.well-known/assetlinks.json", Roles: anon},
+		contract.Case{Name: "app-return", Path: "/app/return", Roles: anon},
+		contract.Case{Name: "app-return-head", Method: "HEAD", Path: "/app/return", Roles: anon},
 	)
 }

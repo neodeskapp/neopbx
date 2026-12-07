@@ -1338,3 +1338,90 @@ func TestAppEnrolmentCancelAndLiveEvent(t *testing.T) {
 		owner.do("POST", "/api/impersonation/stop", nil).want(t, 200, "stop impersonation")
 	})
 }
+
+func TestAppReturnPageHeadersLanguageAndFragmentSafety(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.https = true
+		owner.stepUp(ownerPassword)
+
+		anon := secureClient(s, "198.51.100.91")
+		res := anon.do("GET", "/app/return", nil).want(t, 200, "app return page")
+		if ct := res.header.Get("Content-Type"); ct != "text/html; charset=utf-8" {
+			t.Fatalf("Content-Type = %q, want text/html; charset=utf-8", ct)
+		}
+		if rp := res.header.Get("Referrer-Policy"); rp != "no-referrer" {
+			t.Fatalf("Referrer-Policy = %q, want no-referrer", rp)
+		}
+		if cc := res.header.Get("Cache-Control"); cc != "no-store" {
+			t.Fatalf("Cache-Control = %q, want no-store", cc)
+		}
+		if xfo := res.header.Get("X-Frame-Options"); xfo != "DENY" {
+			t.Fatalf("X-Frame-Options = %q, want DENY", xfo)
+		}
+		csp := res.header.Get("Content-Security-Policy")
+		for _, want := range []string{"default-src 'none'", "connect-src 'none'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'", "script-src 'sha256-", "style-src 'sha256-"} {
+			if !strings.Contains(csp, want) {
+				t.Fatalf("CSP %q missing %q", csp, want)
+			}
+		}
+		for _, bad := range []string{"unsafe-inline", "unsafe-eval", "http:", "https:"} {
+			if strings.Contains(csp, bad) {
+				t.Fatalf("CSP %q must not contain %q", csp, bad)
+			}
+		}
+		body := string(res.raw)
+		// Verify inline script and style SHA-256 hashes match the CSP header exactly.
+		extractTag := func(tag string) string {
+			t.Helper()
+			start := strings.Index(body, "<"+tag+">")
+			end := strings.Index(body, "</"+tag+">")
+			if start < 0 || end < 0 || end <= start+len(tag)+2 {
+				t.Fatalf("missing <%s> in body:\n%s", tag, body)
+			}
+			return body[start+len(tag)+2 : end]
+		}
+		script := extractTag("script")
+		style := extractTag("style")
+		scriptSum := sha256.Sum256([]byte(script))
+		styleSum := sha256.Sum256([]byte(style))
+		if !strings.Contains(csp, "script-src 'sha256-"+base64.StdEncoding.EncodeToString(scriptSum[:])+"'") {
+			t.Fatalf("script hash mismatch in CSP %q", csp)
+		}
+		if !strings.Contains(csp, "style-src 'sha256-"+base64.StdEncoding.EncodeToString(styleSum[:])+"'") {
+			t.Fatalf("style hash mismatch in CSP %q", csp)
+		}
+		// Page must never make network requests or send the fragment anywhere.
+		for _, forbidden := range []string{"src=", "http://", "https://", "fetch(", "XMLHttpRequest", "sendBeacon", "WebSocket", "EventSource", "<form", "<img", "<iframe"} {
+			if strings.Contains(body, forbidden) {
+				t.Fatalf("return page contains forbidden %q:\n%s", forbidden, body)
+			}
+		}
+		if !strings.Contains(body, `href="org.neopbx.app:/sign-in"`) || !strings.Contains(body, "Open NeoPBX") {
+			t.Fatalf("return page missing default custom scheme button:\n%s", body)
+		}
+
+		// Serves the person's language, including RTL direction for Arabic.
+		anon.headers["Accept-Language"] = "de"
+		de := anon.do("GET", "/app/return", nil).want(t, 200, "German return page")
+		if !strings.Contains(string(de.raw), `lang="de" dir="ltr"`) || !strings.Contains(string(de.raw), "NeoPBX öffnen") {
+			t.Fatalf("German return page missing localized text:\n%s", de.raw)
+		}
+		anon.headers["Accept-Language"] = "ar"
+		ar := anon.do("GET", "/app/return", nil).want(t, 200, "Arabic return page")
+		if !strings.Contains(string(ar.raw), `lang="ar" dir="rtl"`) {
+			t.Fatalf("Arabic return page missing RTL attribute:\n%s", ar.raw)
+		}
+		delete(anon.headers, "Accept-Language")
+
+		// Custom reverse-domain scheme registered in app settings is used by the button.
+		owner.do("PATCH", "/api/settings/apps", map[string]any{
+			"return_urls": []string{"com.fernhill.pbx:/sign-in", pbxOrigin + "/app/return"},
+		}).want(t, 200, "set custom return URLs")
+		custom := anon.do("GET", "/app/return", nil).want(t, 200, "custom scheme return page")
+		if !strings.Contains(string(custom.raw), `href="com.fernhill.pbx:/sign-in"`) {
+			t.Fatalf("return page did not use registered custom scheme:\n%s", custom.raw)
+		}
+	})
+}

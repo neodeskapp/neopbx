@@ -20453,6 +20453,10 @@
       "reason": "The operating system reads this association file for passkeys and app links."
     },
     {
+      "route": "GET /app/return",
+      "reason": "The browser lands on this page after identity provider sign-in when an app uses an HTTPS return address."
+    },
+    {
       "route": "GET /api/i18n/strings/{code}",
       "reason": "The console's texts in one language, which the web app loads for itself. Translators work in the language files; neopbx api GET /api/i18n/strings/<code> still reads them."
     },

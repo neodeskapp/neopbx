@@ -1946,6 +1946,32 @@
         }
       }
     },
+    "/app/return": {
+      "get": {
+        "operationId": "appSignInReturn",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Show the app sign-in return page",
+        "description": "Static HTML landing page for native apps that use an HTTPS return address after identity provider sign-in. Makes no network requests and hands the URL fragment to the app's custom scheme when tapped.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The sign-in return page.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/lookup/templates": {
       "get": {
         "operationId": "listLookupTemplates",

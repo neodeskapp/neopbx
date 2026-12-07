@@ -54,6 +54,7 @@ func Register(d *kit.Deps, a *authn.Service, id *identity.Service) func(http.Res
 	rt.Patch("/api/settings/apps", h.updateSettings, d.RequirePermission("server.config"), a.StepUpForSessions)
 	rt.Get("/.well-known/apple-app-site-association", h.appleAssociation)
 	rt.Get("/.well-known/assetlinks.json", h.androidAssociation)
+	rt.Get(returnPath, h.returnPage)
 	return h.providerComplete
 }
 

@@ -103,6 +103,7 @@ var publicRoutes = map[string]bool{
 	"POST /api/app/refresh":                       true,
 	"GET /.well-known/apple-app-site-association": true,
 	"GET /.well-known/assetlinks.json":            true,
+	"GET /app/return":                             true,
 	// A waking phone reads its pending items with its own device
 	// credential (docs/push-relay.md)
 	"GET /api/me/devices/{id}/push/pending": true,
@@ -389,6 +390,15 @@ func TestServerTextsAreInEveryLanguage(t *testing.T) {
 	for _, r := range auth.Roles {
 		keys = append(keys, "server.roles."+r.Key)
 	}
+	keys = append(keys,
+		"app_sign_in.done",
+		"app_sign_in.hide",
+		"app_sign_in.replace",
+		"app_sign_in.return_title",
+		"app_sign_in.return_body",
+		"app_sign_in.return_open",
+		"app_sign_in.return_not_installed",
+	)
 	bundle := i18n.New(os.DirFS("static/files/lang"))
 	if err := bundle.Load(); err != nil {
 		t.Fatal(err)
