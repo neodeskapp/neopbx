@@ -127,7 +127,14 @@ test('a tel: link puts its number on the dial pad', async () => {
 	});
 	const confirmWin = await confirmPromise;
 	await expect(confirmWin.getByRole('heading', { level: 1, name: 'Call from phone link' })).toBeVisible();
-	await confirmWin.getByRole('button', { name: 'Put in dial pad' }).click();
+	// The button closes the window it is in, which can end the page before
+	// Playwright's click returns: only that error is fine
+	await confirmWin
+		.getByRole('button', { name: 'Put in dial pad' })
+		.click()
+		.catch((error: unknown) => {
+			if (!confirmWin.isClosed()) throw error;
+		});
 	await expect(phone.getByRole('status', { name: '+49 30 23125 000' })).toBeVisible();
 });
 
