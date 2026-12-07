@@ -1,0 +1,882 @@
+import CallKit
+import Foundation
+import UIKit
+
+/// Source channel of a received push payload.
+enum PushDeliveryChannel {
+  /// Delivered via PushKit VoIP push; iOS requires reportNewIncomingCall on every delivery.
+  case voip
+  /// Delivered via alert push or local in-app signal; no mandatory CallKit report.
+  case alert
+}
+
+/// Internal call state tracked by [TelecomCallManager].
+struct ActiveCallRecord {
+  let callId: String
+  let uuid: UUID
+  var handle: String
+  var handleType: WireHandleType
+  var displayName: String?
+  var hasVideo: Bool
+  var serverId: String?
+  let isOutgoing: Bool
+  var isConnected: Bool
+  var isHeld: Bool
+  var isMuted: Bool
+  var groupWithCallId: String?
+}
+
+/// Coordinates CallKit, PushKit, AVAudioSession and proximity monitoring behind testable protocols.
+@MainActor
+final class TelecomCallManager: CallKitProviderEventDelegate {
+  private let provider: CallKitProviderProtocol
+  private let controller: CallKitControllerProtocol
+  private let audioSession: AudioSessionProtocol
+  private let proximityMonitor: ProximityMonitorProtocol
+  private let pushRegistry: PushRegistryProtocol
+  private let backgroundEngineStarter: BackgroundEngineStarterProtocol
+  private let now: () -> Date
+
+  private var config = WireTelecomConfig(
+    appName: "NeoPBX",
+    maxCallGroups: 2,
+    maxCallsPerCallGroup: 2,
+    supportsVideo: true,
+    includesCallsInRecents: true,
+    ringtoneSound: nil,
+    iconAssetName: nil,
+    provisionalCallerName: "Incoming call",
+    carSupportEnabled: true
+  )
+
+  private var callsById: [String: ActiveCallRecord] = [:]
+  private var callIdByUuid: [UUID: String] = [:]
+  private var pushKeyToCallId: [String: String] = [:]
+  private var recentlyHeldCallId: String?
+
+  private var eventSink: ((TelecomManagerEvent) -> Void)?
+  private var bufferedEvents: [TelecomManagerEvent] = []
+  private(set) var isAudioSessionActive = false
+
+  init(
+    provider: CallKitProviderProtocol,
+    controller: CallKitControllerProtocol,
+    audioSession: AudioSessionProtocol,
+    proximityMonitor: ProximityMonitorProtocol,
+    pushRegistry: PushRegistryProtocol,
+    backgroundEngineStarter: BackgroundEngineStarterProtocol,
+    now: @escaping () -> Date = Date.init
+  ) {
+    self.provider = provider
+    self.controller = controller
+    self.audioSession = audioSession
+    self.proximityMonitor = proximityMonitor
+    self.pushRegistry = pushRegistry
+    self.backgroundEngineStarter = backgroundEngineStarter
+    self.now = now
+
+    self.provider.eventDelegate = self
+    self.audioSession.onRouteChanged = { [weak self] in
+      self?.emitCurrentAudioRoutes()
+    }
+    self.proximityMonitor.onProximityChanged = { [weak self] isNear in
+      self?.emit(.proximityChanged(isNear: isNear))
+    }
+  }
+
+  /// Attaches the Flutter event sink and flushes events queued while the engine booted.
+  func attachEventSink(_ sink: @escaping (TelecomManagerEvent) -> Void) {
+    eventSink = sink
+    if !bufferedEvents.isEmpty {
+      let pending = bufferedEvents
+      bufferedEvents.removeAll()
+      for event in pending {
+        sink(event)
+      }
+    }
+  }
+
+  func detachEventSink() {
+    eventSink = nil
+  }
+
+  var activeCallIds: [String] {
+    Array(callsById.keys)
+  }
+
+  func callRecord(for callId: String) -> ActiveCallRecord? {
+    callsById[callId]
+  }
+
+  func uuid(for callId: String) -> UUID? {
+    callsById[callId]?.uuid
+  }
+
+  // MARK: - Configuration
+
+  func configure(_ config: WireTelecomConfig) {
+    self.config = config
+    provider.configuration = Self.buildProviderConfiguration(config)
+  }
+
+  static func buildProviderConfiguration(_ config: WireTelecomConfig) -> CXProviderConfiguration {
+    let configuration = CXProviderConfiguration()
+    configuration.maximumCallGroups = max(1, min(2, Int(config.maxCallGroups)))
+    configuration.maximumCallsPerCallGroup = max(1, min(2, Int(config.maxCallsPerCallGroup)))
+    configuration.supportsVideo = config.supportsVideo
+    configuration.includesCallsInRecents = config.includesCallsInRecents
+    configuration.supportedHandleTypes = [.phoneNumber, .generic, .emailAddress]
+    if let ringtone = config.ringtoneSound, !ringtone.isEmpty {
+      configuration.ringtoneSound = ringtone
+    }
+    if let iconName = config.iconAssetName,
+      !iconName.isEmpty,
+      let image = UIImage(named: iconName),
+      let pngData = image.pngData()
+    {
+      configuration.iconTemplateImageData = pngData
+    }
+    return configuration
+  }
+
+  // MARK: - Outbound Calls from Dart to CallKit
+
+  func reportIncomingCall(_ request: WireIncomingCallRequest) async throws {
+    try ensureCallCapacity(excludingCallId: request.callId)
+    let uuid = allocateUuid(for: request.callId)
+
+    try configureVoiceAudioSession()
+
+    let update = makeCallUpdate(
+      handle: request.handle,
+      handleType: request.handleType,
+      displayName: request.displayName,
+      hasVideo: request.hasVideo
+    )
+
+    let record = ActiveCallRecord(
+      callId: request.callId,
+      uuid: uuid,
+      handle: request.handle,
+      handleType: request.handleType,
+      displayName: request.displayName,
+      hasVideo: request.hasVideo,
+      serverId: request.serverId,
+      isOutgoing: false,
+      isConnected: false,
+      isHeld: false,
+      isMuted: false,
+      groupWithCallId: nil
+    )
+    storeCall(record)
+
+    do {
+      try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+        provider.reportNewIncomingCall(with: uuid, update: update) { error in
+          if let error {
+            continuation.resume(throwing: TelecomNativeError.providerError(error.localizedDescription))
+          } else {
+            continuation.resume()
+          }
+        }
+      }
+    } catch {
+      removeCall(callId: request.callId)
+      throw error
+    }
+  }
+
+  func startOutgoingCall(_ request: WireOutgoingCallRequest) async throws {
+    try ensureCallCapacity(excludingCallId: request.callId)
+    let uuid = allocateUuid(for: request.callId)
+
+    try configureVoiceAudioSession()
+
+    let record = ActiveCallRecord(
+      callId: request.callId,
+      uuid: uuid,
+      handle: request.handle,
+      handleType: request.handleType,
+      displayName: request.displayName,
+      hasVideo: request.hasVideo,
+      serverId: request.serverId,
+      isOutgoing: true,
+      isConnected: false,
+      isHeld: false,
+      isMuted: false,
+      groupWithCallId: nil
+    )
+    storeCall(record)
+
+    let cxHandle = Self.mapHandle(request.handle, type: request.handleType)
+    let startAction = CXStartCallAction(call: uuid, handle: cxHandle)
+    startAction.isVideo = request.hasVideo
+    startAction.contactIdentifier = request.displayName
+    let transaction = CXTransaction(action: startAction)
+
+    do {
+      try await requestTransaction(transaction)
+      let update = makeCallUpdate(
+        handle: request.handle,
+        handleType: request.handleType,
+        displayName: request.displayName,
+        hasVideo: request.hasVideo
+      )
+      provider.reportCall(with: uuid, updated: update)
+    } catch {
+      removeCall(callId: request.callId)
+      throw error
+    }
+  }
+
+  func updateCall(_ update: WireCallUpdate) throws {
+    guard var record = callsById[update.callId] else {
+      throw TelecomNativeError.callNotFound(update.callId)
+    }
+    if let displayName = update.displayName {
+      record.displayName = displayName
+    }
+    if let handle = update.handle {
+      record.handle = handle
+    }
+    if let handleType = update.handleType {
+      record.handleType = handleType
+    }
+    if let hasVideo = update.hasVideo {
+      record.hasVideo = hasVideo
+    }
+    callsById[update.callId] = record
+
+    let cxUpdate = makeCallUpdate(
+      handle: record.handle,
+      handleType: record.handleType,
+      displayName: record.displayName,
+      hasVideo: record.hasVideo,
+      supportsHolding: update.supportsHolding ?? true,
+      supportsGrouping: update.supportsGrouping ?? (config.maxCallsPerCallGroup >= 2),
+      supportsDtmf: update.supportsDtmf ?? true
+    )
+    provider.reportCall(with: record.uuid, updated: cxUpdate)
+  }
+
+  func reportOutgoingCallConnecting(callId: String) throws {
+    guard let record = callsById[callId] else {
+      throw TelecomNativeError.callNotFound(callId)
+    }
+    provider.reportOutgoingCall(with: record.uuid, startedConnectingAt: now())
+  }
+
+  func reportCallConnected(callId: String) throws {
+    guard var record = callsById[callId] else {
+      throw TelecomNativeError.callNotFound(callId)
+    }
+    record.isConnected = true
+    callsById[callId] = record
+    if record.isOutgoing {
+      provider.reportOutgoingCall(with: record.uuid, connectedAt: now())
+    }
+  }
+
+  func setHeld(callId: String, held: Bool) async throws {
+    guard let record = callsById[callId] else {
+      throw TelecomNativeError.callNotFound(callId)
+    }
+    let action = CXSetHeldCallAction(call: record.uuid, onHold: held)
+    try await requestTransaction(CXTransaction(action: action))
+    if var updated = callsById[callId] {
+      updated.isHeld = held
+      callsById[callId] = updated
+    }
+  }
+
+  func setMuted(callId: String, muted: Bool) async throws {
+    guard let record = callsById[callId] else {
+      throw TelecomNativeError.callNotFound(callId)
+    }
+    let action = CXSetMutedCallAction(call: record.uuid, muted: muted)
+    try await requestTransaction(CXTransaction(action: action))
+    if var updated = callsById[callId] {
+      updated.isMuted = muted
+      callsById[callId] = updated
+    }
+  }
+
+  func swapCalls(activeCallId: String, heldCallId: String) async throws {
+    guard let activeRecord = callsById[activeCallId] else {
+      throw TelecomNativeError.callNotFound(activeCallId)
+    }
+    guard let heldRecord = callsById[heldCallId] else {
+      throw TelecomNativeError.callNotFound(heldCallId)
+    }
+    let holdAction = CXSetHeldCallAction(call: activeRecord.uuid, onHold: true)
+    let unholdAction = CXSetHeldCallAction(call: heldRecord.uuid, onHold: false)
+    try await requestTransaction(CXTransaction(actions: [holdAction, unholdAction]))
+    if var updatedActive = callsById[activeCallId] {
+      updatedActive.isHeld = true
+      callsById[activeCallId] = updatedActive
+    }
+    if var updatedHeld = callsById[heldCallId] {
+      updatedHeld.isHeld = false
+      callsById[heldCallId] = updatedHeld
+    }
+  }
+
+  func groupCalls(callId: String, groupWithCallId: String) async throws {
+    guard let first = callsById[callId] else {
+      throw TelecomNativeError.callNotFound(callId)
+    }
+    guard let second = callsById[groupWithCallId] else {
+      throw TelecomNativeError.callNotFound(groupWithCallId)
+    }
+    let action = CXSetGroupCallAction(call: first.uuid, callUUIDToGroupWith: second.uuid)
+    try await requestTransaction(CXTransaction(action: action))
+    if var updatedFirst = callsById[callId] {
+      updatedFirst.groupWithCallId = groupWithCallId
+      callsById[callId] = updatedFirst
+    }
+    if var updatedSecond = callsById[groupWithCallId] {
+      updatedSecond.groupWithCallId = callId
+      callsById[groupWithCallId] = updatedSecond
+    }
+  }
+
+  func endCall(callId: String, reason: WireEndReason) async throws {
+    guard let record = callsById[callId] else {
+      return
+    }
+    let isLocalEnd = reason == .localEnded || (reason == .declined && !record.isOutgoing && !record.isConnected)
+    removeCall(callId: callId)
+    if isLocalEnd {
+      let endAction = CXEndCallAction(call: record.uuid)
+      try await requestTransaction(CXTransaction(action: endAction))
+    } else {
+      let cxReason = Self.mapEndReason(reason)
+      provider.reportCall(with: record.uuid, endedAt: now(), reason: cxReason)
+    }
+    cleanupAfterCallEnd()
+  }
+
+  // MARK: - Audio and Proximity
+
+  func getAudioRoutes() -> [WireAudioRoute] {
+    audioSession.availableRoutes()
+  }
+
+  func getCurrentAudioRoute() -> WireAudioRoute? {
+    audioSession.currentRoute()
+  }
+
+  func setAudioRoute(routeId: String) throws {
+    try audioSession.selectRoute(id: routeId)
+    emitCurrentAudioRoutes()
+  }
+
+  func setProximityEnabled(_ enabled: Bool) {
+    proximityMonitor.isEnabled = enabled
+  }
+
+  // MARK: - PushKit and Alert Notifications
+
+  func registerForPush() async -> WirePushTokens {
+    pushRegistry.startVoipRegistration(
+      onTokenChanged: { [weak self] _ in
+        self?.emitPushTokens()
+      },
+      onVoipPushReceived: { [weak self] payload, completion in
+        self?.handlePushPayload(payload, channel: .voip, completion: completion)
+      }
+    )
+    pushRegistry.registerForAlertRemoteNotifications()
+    let tokens = currentPushTokens()
+    emit(.pushTokensChanged(tokens: tokens))
+    return tokens
+  }
+
+  func didUpdateAlertToken(_ token: String?) {
+    pushRegistry.updateAlertToken(token)
+    emitPushTokens()
+  }
+
+  /// Exercises the same native push handler path used by PushKit and APNs.
+  func simulatePush(_ payload: WirePushWakePayload) async {
+    let channel: PushDeliveryChannel = payload.kind == .incomingCall ? .voip : .alert
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      handlePushPayload(payload, channel: channel) {
+        continuation.resume()
+      }
+    }
+  }
+
+  /// Handles a push payload synchronously so PushKit VoIP pushes always report to CallKit immediately.
+  func handlePushPayload(
+    _ payload: WirePushWakePayload,
+    channel: PushDeliveryChannel,
+    completion: @escaping () -> Void
+  ) {
+    let key = "\(payload.serverId):\(payload.handle)"
+
+    switch payload.kind {
+    case .incomingCall:
+      let callId = payload.callId ?? UUID().uuidString.lowercased()
+      let uuid = allocateUuid(for: callId)
+      try? configureVoiceAudioSession()
+
+      let update = makeCallUpdate(
+        handle: payload.handle,
+        handleType: .generic,
+        displayName: config.provisionalCallerName,
+        hasVideo: payload.hasVideo
+      )
+
+      if payload.alreadyEnded {
+        // Apple terminates apps that receive a VoIP push without calling reportNewIncomingCall.
+        // Report the call immediately and end it in the completion handler.
+        provider.reportNewIncomingCall(with: uuid, update: update) { [weak self] _ in
+          guard let self else {
+            completion()
+            return
+          }
+          self.provider.reportCall(with: uuid, endedAt: self.now(), reason: .answeredElsewhere)
+          self.emit(.callEnded(callId: callId, reason: .answeredElsewhere))
+          completion()
+        }
+        if eventSink == nil {
+          _ = backgroundEngineStarter.ensureEngineRunning()
+        }
+        emit(.pushWakeReceived(payload: payload, provisionalCallId: callId))
+        return
+      }
+
+      let record = ActiveCallRecord(
+        callId: callId,
+        uuid: uuid,
+        handle: payload.handle,
+        handleType: .generic,
+        displayName: config.provisionalCallerName,
+        hasVideo: payload.hasVideo,
+        serverId: payload.serverId,
+        isOutgoing: false,
+        isConnected: false,
+        isHeld: false,
+        isMuted: false,
+        groupWithCallId: nil
+      )
+      storeCall(record)
+      pushKeyToCallId[key] = callId
+
+      // CallKit report runs synchronously here before Flutter runs.
+      provider.reportNewIncomingCall(with: uuid, update: update) { [weak self] error in
+        if error != nil {
+          self?.removeCall(callId: callId)
+        }
+        completion()
+      }
+
+      if eventSink == nil {
+        _ = backgroundEngineStarter.ensureEngineRunning()
+      }
+      emit(.pushWakeReceived(payload: payload, provisionalCallId: callId))
+
+    case .callEndedElsewhere:
+      let existingCallId = payload.callId ?? pushKeyToCallId.removeValue(forKey: key)
+      if let existingCallId, let existing = callsById[existingCallId] {
+        removeCall(callId: existingCallId)
+        provider.reportCall(with: existing.uuid, endedAt: now(), reason: .answeredElsewhere)
+        emit(.callEnded(callId: existingCallId, reason: .answeredElsewhere))
+        cleanupAfterCallEnd()
+      }
+
+      if channel == .voip {
+        // Satisfy Apple's mandatory reportNewIncomingCall requirement if delivered on VoIP channel.
+        let placeholderUuid = UUID()
+        let update = makeCallUpdate(
+          handle: payload.handle,
+          handleType: .generic,
+          displayName: config.provisionalCallerName,
+          hasVideo: false
+        )
+        provider.reportNewIncomingCall(with: placeholderUuid, update: update) { [weak self] _ in
+          guard let self else {
+            completion()
+            return
+          }
+          self.provider.reportCall(with: placeholderUuid, endedAt: self.now(), reason: .answeredElsewhere)
+          completion()
+        }
+      } else {
+        completion()
+      }
+
+      emit(.pushWakeReceived(payload: payload, provisionalCallId: existingCallId))
+
+    case .alert:
+      if channel == .voip {
+        let placeholderUuid = UUID()
+        let update = makeCallUpdate(
+          handle: payload.handle,
+          handleType: .generic,
+          displayName: config.provisionalCallerName,
+          hasVideo: false
+        )
+        provider.reportNewIncomingCall(with: placeholderUuid, update: update) { [weak self] _ in
+          guard let self else {
+            completion()
+            return
+          }
+          self.provider.reportCall(with: placeholderUuid, endedAt: self.now(), reason: .remoteEnded)
+          completion()
+        }
+      } else {
+        completion()
+      }
+      emit(.pushWakeReceived(payload: payload, provisionalCallId: nil))
+    }
+  }
+
+  // MARK: - Permissions
+
+  func getPermissionsStatus() async -> WirePermissionsStatus {
+    let authorized = await pushRegistry.notificationsAuthorized()
+    return WirePermissionsStatus(
+      notificationsGranted: authorized,
+      fullScreenIntentGranted: true,
+      bluetoothConnectGranted: true,
+      batteryOptimizationRestricted: false,
+      phoneAccountEnabled: true,
+      pushCompiledIn: true
+    )
+  }
+
+  func requestPermissions() async -> WirePermissionsStatus {
+    let granted = await pushRegistry.requestNotificationAuthorization()
+    if granted {
+      pushRegistry.registerForAlertRemoteNotifications()
+    }
+    return WirePermissionsStatus(
+      notificationsGranted: granted,
+      fullScreenIntentGranted: true,
+      bluetoothConnectGranted: true,
+      batteryOptimizationRestricted: false,
+      phoneAccountEnabled: true,
+      pushCompiledIn: true
+    )
+  }
+
+  // MARK: - CallKitProviderEventDelegate
+
+  func providerDidReset() {
+    let existing = Array(callsById.keys)
+    callsById.removeAll()
+    callIdByUuid.removeAll()
+    pushKeyToCallId.removeAll()
+    recentlyHeldCallId = nil
+    proximityMonitor.isEnabled = false
+    if isAudioSessionActive {
+      isAudioSessionActive = false
+      emit(.audioSessionStateChanged(active: false))
+    }
+    for callId in existing {
+      emit(.callEnded(callId: callId, reason: .failed))
+    }
+  }
+
+  func providerPerformStartCall(
+    uuid: UUID,
+    handle: String,
+    hasVideo: Bool,
+    fulfill: @escaping () -> Void,
+    fail: @escaping () -> Void
+  ) {
+    do {
+      try configureVoiceAudioSession()
+    } catch {
+      fail()
+      return
+    }
+
+    if let existingCallId = callIdByUuid[uuid] {
+      fulfill()
+      _ = existingCallId
+      return
+    }
+
+    // System-initiated outgoing call (for example redial from Recents or CarPlay).
+    let callId = uuid.uuidString.lowercased()
+    let record = ActiveCallRecord(
+      callId: callId,
+      uuid: uuid,
+      handle: handle,
+      handleType: .phoneNumber,
+      displayName: nil,
+      hasVideo: hasVideo,
+      serverId: nil,
+      isOutgoing: true,
+      isConnected: false,
+      isHeld: false,
+      isMuted: false,
+      groupWithCallId: nil
+    )
+    storeCall(record)
+    emit(.outgoingCallStarted(callId: callId, handle: handle, hasVideo: hasVideo))
+    fulfill()
+  }
+
+  func providerPerformAnswerCall(
+    uuid: UUID,
+    fulfill: @escaping () -> Void,
+    fail: @escaping () -> Void
+  ) {
+    guard let callId = callIdByUuid[uuid], var record = callsById[callId] else {
+      fail()
+      return
+    }
+    try? configureVoiceAudioSession()
+    record.isConnected = true
+    record.isHeld = false
+    callsById[callId] = record
+    emit(.callAnswered(callId: callId))
+    fulfill()
+  }
+
+  func providerPerformEndCall(
+    uuid: UUID,
+    fulfill: @escaping () -> Void,
+    fail: @escaping () -> Void
+  ) {
+    guard let callId = callIdByUuid[uuid], let record = callsById[callId] else {
+      fulfill()
+      return
+    }
+    let reason: WireEndReason = (!record.isOutgoing && !record.isConnected) ? .declined : .localEnded
+    removeCall(callId: callId)
+    emit(.callEnded(callId: callId, reason: reason))
+    cleanupAfterCallEnd()
+    fulfill()
+  }
+
+  func providerPerformSetHeld(
+    uuid: UUID,
+    onHold: Bool,
+    fulfill: @escaping () -> Void,
+    fail: @escaping () -> Void
+  ) {
+    guard let callId = callIdByUuid[uuid], var record = callsById[callId] else {
+      fail()
+      return
+    }
+    record.isHeld = onHold
+    callsById[callId] = record
+    emit(.callHeld(callId: callId, held: onHold))
+
+    if onHold {
+      recentlyHeldCallId = callId
+    } else if let heldId = recentlyHeldCallId,
+      heldId != callId,
+      let heldRecord = callsById[heldId],
+      heldRecord.isHeld
+    {
+      recentlyHeldCallId = nil
+      emit(.callsSwapped(activeCallId: callId, heldCallId: heldId))
+    }
+
+    fulfill()
+  }
+
+  func providerPerformSetMuted(
+    uuid: UUID,
+    muted: Bool,
+    fulfill: @escaping () -> Void,
+    fail: @escaping () -> Void
+  ) {
+    guard let callId = callIdByUuid[uuid], var record = callsById[callId] else {
+      fail()
+      return
+    }
+    record.isMuted = muted
+    callsById[callId] = record
+    emit(.callMuted(callId: callId, muted: muted))
+    fulfill()
+  }
+
+  func providerPerformPlayDtmf(
+    uuid: UUID,
+    digits: String,
+    fulfill: @escaping () -> Void,
+    fail: @escaping () -> Void
+  ) {
+    guard let callId = callIdByUuid[uuid] else {
+      fail()
+      return
+    }
+    emit(.callDtmf(callId: callId, digits: digits))
+    fulfill()
+  }
+
+  func providerPerformSetGroup(
+    uuid: UUID,
+    groupWithUuid: UUID?,
+    fulfill: @escaping () -> Void,
+    fail: @escaping () -> Void
+  ) {
+    guard let callId = callIdByUuid[uuid], var record = callsById[callId] else {
+      fail()
+      return
+    }
+    let groupWithId = groupWithUuid.flatMap { callIdByUuid[$0] }
+    record.groupWithCallId = groupWithId
+    callsById[callId] = record
+    if let groupWithId, var peer = callsById[groupWithId] {
+      peer.groupWithCallId = callId
+      callsById[groupWithId] = peer
+    }
+    emit(.callsGrouped(callId: callId, groupWithCallId: groupWithId))
+    fulfill()
+  }
+
+  func providerDidActivateAudioSession() {
+    isAudioSessionActive = true
+    emit(.audioSessionStateChanged(active: true))
+    emitCurrentAudioRoutes()
+  }
+
+  func providerDidDeactivateAudioSession() {
+    isAudioSessionActive = false
+    emit(.audioSessionStateChanged(active: false))
+  }
+
+  // MARK: - Helpers
+
+  private func configureVoiceAudioSession() throws {
+    do {
+      try audioSession.configureForVoiceChat()
+    } catch {
+      throw TelecomNativeError.providerError(error.localizedDescription)
+    }
+  }
+
+  private func ensureCallCapacity(excludingCallId: String) throws {
+    let limit = max(1, min(2, Int(config.maxCallGroups)))
+    let activeCount = callsById.keys.filter { $0 != excludingCallId }.count
+    if activeCount >= limit {
+      throw TelecomNativeError.callLimitReached(limit)
+    }
+  }
+
+  private func allocateUuid(for callId: String) -> UUID {
+    if let existing = callsById[callId] {
+      return existing.uuid
+    }
+    if let parsed = UUID(uuidString: callId) {
+      return parsed
+    }
+    return UUID()
+  }
+
+  private func storeCall(_ record: ActiveCallRecord) {
+    callsById[record.callId] = record
+    callIdByUuid[record.uuid] = record.callId
+  }
+
+  private func removeCall(callId: String) {
+    if let record = callsById.removeValue(forKey: callId) {
+      callIdByUuid.removeValue(forKey: record.uuid)
+    }
+    pushKeyToCallId = pushKeyToCallId.filter { $0.value != callId }
+    if recentlyHeldCallId == callId {
+      recentlyHeldCallId = nil
+    }
+  }
+
+  private func cleanupAfterCallEnd() {
+    if callsById.isEmpty {
+      proximityMonitor.isEnabled = false
+    }
+  }
+
+  private func requestTransaction(_ transaction: CXTransaction) async throws {
+    try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+      controller.request(transaction) { error in
+        if let error {
+          continuation.resume(throwing: TelecomNativeError.providerError(error.localizedDescription))
+        } else {
+          continuation.resume()
+        }
+      }
+    }
+  }
+
+  private func makeCallUpdate(
+    handle: String,
+    handleType: WireHandleType,
+    displayName: String?,
+    hasVideo: Bool,
+    supportsHolding: Bool = true,
+    supportsGrouping: Bool? = nil,
+    supportsDtmf: Bool = true
+  ) -> CXCallUpdate {
+    let update = CXCallUpdate()
+    update.remoteHandle = Self.mapHandle(handle, type: handleType)
+    update.localizedCallerName = displayName
+    update.hasVideo = hasVideo
+    update.supportsHolding = supportsHolding
+    update.supportsGrouping = supportsGrouping ?? (config.maxCallsPerCallGroup >= 2)
+    update.supportsUngrouping = update.supportsGrouping
+    update.supportsDTMF = supportsDtmf
+    return update
+  }
+
+  private func emit(_ event: TelecomManagerEvent) {
+    if let eventSink {
+      eventSink(event)
+    } else {
+      bufferedEvents.append(event)
+    }
+  }
+
+  private func emitCurrentAudioRoutes() {
+    let routes = audioSession.availableRoutes()
+    let current = routes.first(where: { $0.isCurrent })
+    emit(.audioRoutesChanged(routes: routes, current: current))
+  }
+
+  private func currentPushTokens() -> WirePushTokens {
+    WirePushTokens(
+      voipToken: pushRegistry.voipToken,
+      alertToken: pushRegistry.alertToken,
+      fcmToken: nil,
+      pushCompiledIn: true
+    )
+  }
+
+  private func emitPushTokens() {
+    emit(.pushTokensChanged(tokens: currentPushTokens()))
+  }
+
+  static func mapHandle(_ value: String, type: WireHandleType) -> CXHandle {
+    let cxType: CXHandle.HandleType
+    switch type {
+    case .phoneNumber:
+      cxType = .phoneNumber
+    case .generic:
+      cxType = .generic
+    case .email:
+      cxType = .emailAddress
+    }
+    return CXHandle(type: cxType, value: value)
+  }
+
+  static func mapEndReason(_ reason: WireEndReason) -> CXCallEndedReason {
+    switch reason {
+    case .remoteEnded, .localEnded, .declined:
+      return .remoteEnded
+    case .answeredElsewhere:
+      return .answeredElsewhere
+    case .declinedElsewhere:
+      return .declinedElsewhere
+    case .unanswered:
+      return .unanswered
+    case .failed:
+      return .failed
+    }
+  }
+}

@@ -1,0 +1,551 @@
+import CallKit
+import Foundation
+import Testing
+
+@testable import telecom
+
+// Note: CallKit does not display its native system UI or run real PushKit/APNs deliveries in the
+// iOS Simulator. These tests run on the iOS Simulator in CI with CXProvider, CXCallController,
+// AVAudioSession, UIDevice proximity and PKPushRegistry behind protocols so every branch of
+// TelecomCallManager is exercised deterministically.
+
+@MainActor
+private final class FakeCallKitProvider: CallKitProviderProtocol {
+  weak var eventDelegate: CallKitProviderEventDelegate?
+  var configuration: CXProviderConfiguration = CXProviderConfiguration()
+
+  struct ReportedIncoming {
+    let uuid: UUID
+    let update: CXCallUpdate
+    let reportedBeforeFlutter: Bool
+  }
+
+  struct ReportedEnd {
+    let uuid: UUID
+    let reason: CXCallEndedReason
+  }
+
+  var incomingCalls: [ReportedIncoming] = []
+  var updatedCalls: [(UUID, CXCallUpdate)] = []
+  var connectingCalls: [UUID] = []
+  var connectedCalls: [UUID] = []
+  var endedCalls: [ReportedEnd] = []
+  var reportIncomingError: Error?
+  var flutterIsRunningCheck: (() -> Bool)?
+
+  func reportNewIncomingCall(
+    with uuid: UUID,
+    update: CXCallUpdate,
+    completion: @MainActor @escaping (Error?) -> Void
+  ) {
+    let beforeFlutter = !(flutterIsRunningCheck?() ?? true)
+    incomingCalls.append(
+      ReportedIncoming(uuid: uuid, update: update, reportedBeforeFlutter: beforeFlutter)
+    )
+    completion(reportIncomingError)
+  }
+
+  func reportCall(with uuid: UUID, updated update: CXCallUpdate) {
+    updatedCalls.append((uuid, update))
+  }
+
+  func reportOutgoingCall(with uuid: UUID, startedConnectingAt dateConnected: Date?) {
+    connectingCalls.append(uuid)
+  }
+
+  func reportOutgoingCall(with uuid: UUID, connectedAt dateConnected: Date?) {
+    connectedCalls.append(uuid)
+  }
+
+  func reportCall(
+    with uuid: UUID,
+    endedAt dateEnded: Date?,
+    reason endedReason: CXCallEndedReason
+  ) {
+    endedCalls.append(ReportedEnd(uuid: uuid, reason: endedReason))
+  }
+
+  func invalidate() {}
+}
+
+@MainActor
+private final class FakeCallKitController: CallKitControllerProtocol {
+  var transactions: [CXTransaction] = []
+  var nextError: Error?
+
+  func request(
+    _ transaction: CXTransaction,
+    completion: @MainActor @escaping (Error?) -> Void
+  ) {
+    transactions.append(transaction)
+    let error = nextError
+    nextError = nil
+    completion(error)
+  }
+}
+
+@MainActor
+private final class FakeAudioSession: AudioSessionProtocol {
+  var onRouteChanged: (() -> Void)?
+  var configureVoiceChatCount = 0
+  var routes: [WireAudioRoute] = [
+    WireAudioRoute(id: "earpiece", name: "Earpiece", type: .earpiece, isCurrent: true),
+    WireAudioRoute(id: "speaker", name: "Speaker", type: .speaker, isCurrent: false),
+    WireAudioRoute(id: "bt-1", name: "Bluetooth headset", type: .bluetooth, isCurrent: false),
+    WireAudioRoute(id: "wired-1", name: "USB headset", type: .wired, isCurrent: false),
+    WireAudioRoute(id: "car-1", name: "CarPlay", type: .car, isCurrent: false),
+  ]
+
+  func configureForVoiceChat() throws {
+    configureVoiceChatCount += 1
+  }
+
+  func availableRoutes() -> [WireAudioRoute] {
+    routes
+  }
+
+  func currentRoute() -> WireAudioRoute? {
+    routes.first(where: { $0.isCurrent })
+  }
+
+  func selectRoute(id: String) throws {
+    guard routes.contains(where: { $0.id == id }) else {
+      throw TelecomNativeError.routeNotFound(id)
+    }
+    routes = routes.map { route in
+      WireAudioRoute(
+        id: route.id,
+        name: route.name,
+        type: route.type,
+        isCurrent: route.id == id
+      )
+    }
+  }
+}
+
+@MainActor
+private final class FakeProximityMonitor: ProximityMonitorProtocol {
+  var isEnabled: Bool = false
+  var isNear: Bool = false
+  var onProximityChanged: ((Bool) -> Void)?
+
+  func simulateNear(_ near: Bool) {
+    isNear = near
+    onProximityChanged?(near)
+  }
+}
+
+@MainActor
+private final class FakePushRegistry: PushRegistryProtocol {
+  var voipToken: String? = "01020304"
+  var alertToken: String?
+  var authorized: Bool = true
+  var alertRegistrationCount = 0
+  private var tokenCallback: (@MainActor (String?) -> Void)?
+  private var pushCallback: (@MainActor (WirePushWakePayload, @escaping () -> Void) -> Void)?
+
+  func startVoipRegistration(
+    onTokenChanged: @MainActor @escaping (String?) -> Void,
+    onVoipPushReceived: @MainActor @escaping (WirePushWakePayload, @escaping () -> Void) -> Void
+  ) {
+    tokenCallback = onTokenChanged
+    pushCallback = onVoipPushReceived
+  }
+
+  func updateAlertToken(_ token: String?) {
+    alertToken = token
+  }
+
+  func notificationsAuthorized() async -> Bool {
+    authorized
+  }
+
+  func requestNotificationAuthorization() async -> Bool {
+    authorized = true
+    return true
+  }
+
+  func registerForAlertRemoteNotifications() {
+    alertRegistrationCount += 1
+  }
+
+  func deliverVoipToken(_ token: String?) {
+    voipToken = token
+    tokenCallback?(token)
+  }
+
+  func deliverVoipPush(_ payload: WirePushWakePayload, completion: @escaping () -> Void) {
+    pushCallback?(payload, completion)
+  }
+}
+
+@MainActor
+private final class FakeBackgroundEngineStarter: BackgroundEngineStarterProtocol {
+  var startedCount = 0
+  var isRunning = false
+
+  func ensureEngineRunning() -> Bool {
+    startedCount += 1
+    isRunning = true
+    return true
+  }
+}
+
+@MainActor
+struct RunnerTests {
+
+  private struct Harness {
+    let manager: TelecomCallManager
+    let provider: FakeCallKitProvider
+    let controller: FakeCallKitController
+    let audio: FakeAudioSession
+    let proximity: FakeProximityMonitor
+    let push: FakePushRegistry
+    let bgEngine: FakeBackgroundEngineStarter
+  }
+
+  private func makeHarness() -> Harness {
+    let provider = FakeCallKitProvider()
+    let controller = FakeCallKitController()
+    let audio = FakeAudioSession()
+    let proximity = FakeProximityMonitor()
+    let push = FakePushRegistry()
+    let bgEngine = FakeBackgroundEngineStarter()
+    provider.flutterIsRunningCheck = { bgEngine.isRunning }
+
+    let manager = TelecomCallManager(
+      provider: provider,
+      controller: controller,
+      audioSession: audio,
+      proximityMonitor: proximity,
+      pushRegistry: push,
+      backgroundEngineStarter: bgEngine
+    )
+    return Harness(
+      manager: manager,
+      provider: provider,
+      controller: controller,
+      audio: audio,
+      proximity: proximity,
+      push: push,
+      bgEngine: bgEngine
+    )
+  }
+
+  @Test func configuresProviderWithRecentsVideoAndCallGroupLimits() {
+    let h = makeHarness()
+    h.manager.configure(
+      WireTelecomConfig(
+        appName: "NeoPBX",
+        maxCallGroups: 1,
+        maxCallsPerCallGroup: 1,
+        supportsVideo: false,
+        includesCallsInRecents: false,
+        ringtoneSound: "neopbx.caf",
+        iconAssetName: nil,
+        provisionalCallerName: "Incoming call",
+        carSupportEnabled: true
+      )
+    )
+
+    #expect(h.provider.configuration.maximumCallGroups == 1)
+    #expect(h.provider.configuration.maximumCallsPerCallGroup == 1)
+    #expect(h.provider.configuration.supportsVideo == false)
+    #expect(h.provider.configuration.includesCallsInRecents == false)
+    #expect(h.provider.configuration.ringtoneSound == "neopbx.caf")
+  }
+
+  @Test func incomingCallSupportsDelayedDisplayNameAndEndReasons() async throws {
+    let h = makeHarness()
+    var events: [TelecomManagerEvent] = []
+    h.manager.attachEventSink { events.append($0) }
+
+    try await h.manager.reportIncomingCall(
+      WireIncomingCallRequest(
+        callId: "c1",
+        handle: "+493023125101",
+        handleType: .phoneNumber,
+        displayName: nil,
+        hasVideo: true,
+        serverId: "pbx.example.org"
+      )
+    )
+    #expect(h.provider.incomingCalls.count == 1)
+    #expect(h.provider.incomingCalls[0].update.localizedCallerName == nil)
+    #expect(h.provider.incomingCalls[0].update.hasVideo == true)
+    #expect(h.audio.configureVoiceChatCount == 1)
+    // Audio session must not become active until CallKit calls didActivate.
+    #expect(h.manager.isAudioSessionActive == false)
+
+    try h.manager.updateCall(
+      WireCallUpdate(callId: "c1", displayName: "Anna Weber, Fernhill IT")
+    )
+    #expect(h.provider.updatedCalls.count == 1)
+    #expect(h.provider.updatedCalls[0].1.localizedCallerName == "Anna Weber, Fernhill IT")
+
+    try await h.manager.endCall(callId: "c1", reason: .answeredElsewhere)
+    #expect(h.provider.endedCalls.count == 1)
+    #expect(h.provider.endedCalls[0].reason == .answeredElsewhere)
+
+    // Verify mapping of the other end reasons.
+    #expect(TelecomCallManager.mapEndReason(.remoteEnded) == .remoteEnded)
+    #expect(TelecomCallManager.mapEndReason(.answeredElsewhere) == .answeredElsewhere)
+    #expect(TelecomCallManager.mapEndReason(.declinedElsewhere) == .declinedElsewhere)
+    #expect(TelecomCallManager.mapEndReason(.unanswered) == .unanswered)
+    #expect(TelecomCallManager.mapEndReason(.failed) == .failed)
+  }
+
+  @Test func callKitActionsEmitAnswerHoldMuteDtmfGroupSwapAndEndEvents() async throws {
+    let h = makeHarness()
+    var events: [TelecomManagerEvent] = []
+    h.manager.attachEventSink { events.append($0) }
+
+    try await h.manager.reportIncomingCall(
+      WireIncomingCallRequest(
+        callId: "c1",
+        handle: "+493023125101",
+        handleType: .phoneNumber,
+        displayName: "Jonas Richter",
+        hasVideo: false,
+        serverId: nil
+      )
+    )
+    try await h.manager.reportIncomingCall(
+      WireIncomingCallRequest(
+        callId: "c2",
+        handle: "+493023125102",
+        handleType: .phoneNumber,
+        displayName: "Klara Hoffmann",
+        hasVideo: false,
+        serverId: nil
+      )
+    )
+
+    let uuid1 = try #require(h.manager.uuid(for: "c1"))
+    let uuid2 = try #require(h.manager.uuid(for: "c2"))
+
+    var answered1 = false
+    h.provider.eventDelegate?.providerPerformAnswerCall(
+      uuid: uuid1,
+      fulfill: { answered1 = true },
+      fail: {}
+    )
+    #expect(answered1)
+    #expect(events.contains(.callAnswered(callId: "c1")))
+
+    var muted1 = false
+    h.provider.eventDelegate?.providerPerformSetMuted(
+      uuid: uuid1,
+      muted: true,
+      fulfill: { muted1 = true },
+      fail: {}
+    )
+    #expect(muted1)
+    #expect(events.contains(.callMuted(callId: "c1", muted: true)))
+
+    var dtmf1 = false
+    h.provider.eventDelegate?.providerPerformPlayDtmf(
+      uuid: uuid1,
+      digits: "4",
+      fulfill: { dtmf1 = true },
+      fail: {}
+    )
+    #expect(dtmf1)
+    #expect(events.contains(.callDtmf(callId: "c1", digits: "4")))
+
+    // Swap: hold c1 then unhold c2.
+    h.provider.eventDelegate?.providerPerformSetHeld(
+      uuid: uuid1,
+      onHold: true,
+      fulfill: {},
+      fail: {}
+    )
+    h.provider.eventDelegate?.providerPerformSetHeld(
+      uuid: uuid2,
+      onHold: false,
+      fulfill: {},
+      fail: {}
+    )
+    #expect(events.contains(.callHeld(callId: "c1", held: true)))
+    #expect(events.contains(.callHeld(callId: "c2", held: false)))
+    #expect(events.contains(.callsSwapped(activeCallId: "c2", heldCallId: "c1")))
+
+    // Group two calls.
+    h.provider.eventDelegate?.providerPerformSetGroup(
+      uuid: uuid1,
+      groupWithUuid: uuid2,
+      fulfill: {},
+      fail: {}
+    )
+    #expect(events.contains(.callsGrouped(callId: "c1", groupWithCallId: "c2")))
+
+    // End c2 locally from CallKit UI.
+    h.provider.eventDelegate?.providerPerformEndCall(
+      uuid: uuid2,
+      fulfill: {},
+      fail: {}
+    )
+    #expect(events.contains(.callEnded(callId: "c2", reason: .declined)))
+  }
+
+  @Test func audioSessionActivatesOnlyOnCallKitCallbacksAndRoutesSwitch() async throws {
+    let h = makeHarness()
+    var events: [TelecomManagerEvent] = []
+    h.manager.attachEventSink { events.append($0) }
+
+    try await h.manager.startOutgoingCall(
+      WireOutgoingCallRequest(
+        callId: "out-1",
+        handle: "+493023125103",
+        handleType: .phoneNumber,
+        displayName: "Fernhill IT",
+        hasVideo: false,
+        serverId: nil
+      )
+    )
+    #expect(h.controller.transactions.count == 1)
+    #expect(h.controller.transactions[0].actions.first is CXStartCallAction)
+    #expect(h.manager.isAudioSessionActive == false)
+
+    h.provider.eventDelegate?.providerDidActivateAudioSession()
+    #expect(h.manager.isAudioSessionActive == true)
+    #expect(events.contains(.audioSessionStateChanged(active: true)))
+
+    try h.manager.setAudioRoute(routeId: "car-1")
+    #expect(h.manager.getCurrentAudioRoute()?.type == .car)
+
+    try h.manager.setAudioRoute(routeId: "bt-1")
+    #expect(h.manager.getCurrentAudioRoute()?.type == .bluetooth)
+
+    #expect(throws: TelecomNativeError.routeNotFound("missing")) {
+      try h.manager.setAudioRoute(routeId: "missing")
+    }
+
+    h.provider.eventDelegate?.providerDidDeactivateAudioSession()
+    #expect(h.manager.isAudioSessionActive == false)
+    #expect(events.contains(.audioSessionStateChanged(active: false)))
+  }
+
+  @Test func proximitySensorReportsChangesAndDisablesWhenLastCallEnds() async throws {
+    let h = makeHarness()
+    var events: [TelecomManagerEvent] = []
+    h.manager.attachEventSink { events.append($0) }
+
+    try await h.manager.reportIncomingCall(
+      WireIncomingCallRequest(
+        callId: "p1",
+        handle: "+493023125101",
+        handleType: .phoneNumber,
+        displayName: nil,
+        hasVideo: false,
+        serverId: nil
+      )
+    )
+    h.manager.setProximityEnabled(true)
+    #expect(h.proximity.isEnabled == true)
+
+    h.proximity.simulateNear(true)
+    #expect(events.contains(.proximityChanged(isNear: true)))
+
+    try await h.manager.endCall(callId: "p1", reason: .remoteEnded)
+    #expect(h.proximity.isEnabled == false)
+  }
+
+  @Test func voipPushReportsToCallKitBeforeFlutterRunsAndHandlesEndedElsewhereAndAlreadyGone() async throws {
+    let h = makeHarness()
+    _ = await h.manager.registerForPush()
+
+    // Simulate cold start: no Flutter event sink attached and background engine not yet started.
+    let wakePayload = WirePushWakePayload(
+      handle: "opaque-voip-7",
+      serverId: "pbx.example.org",
+      kind: .incomingCall,
+      callId: nil,
+      alreadyEnded: false,
+      hasVideo: false
+    )
+
+    var completionCalled = false
+    h.push.deliverVoipPush(wakePayload) {
+      completionCalled = true
+    }
+
+    #expect(completionCalled == true)
+    #expect(h.provider.incomingCalls.count == 1)
+    #expect(h.provider.incomingCalls[0].reportedBeforeFlutter == true)
+    #expect(h.provider.incomingCalls[0].update.remoteHandle?.value == "opaque-voip-7")
+    #expect(h.provider.incomingCalls[0].update.localizedCallerName == "Incoming call")
+    #expect(h.bgEngine.startedCount == 1)
+
+    // Attach Dart event sink and verify the buffered wake event is delivered.
+    var events: [TelecomManagerEvent] = []
+    h.manager.attachEventSink { events.append($0) }
+
+    let wakeEvent = try #require(
+      events.first { event in
+        if case .pushWakeReceived = event { return true }
+        return false
+      }
+    )
+    guard case .pushWakeReceived(let deliveredPayload, let provisionalCallId) = wakeEvent else {
+      Issue.record("Expected pushWakeReceived event")
+      return
+    }
+    #expect(deliveredPayload.handle == "opaque-voip-7")
+    let callId = try #require(provisionalCallId)
+
+    // Dart updates the display name after fetching caller details from the server.
+    try h.manager.updateCall(WireCallUpdate(callId: callId, displayName: "Anna Weber"))
+    #expect(h.provider.updatedCalls.last?.1.localizedCallerName == "Anna Weber")
+
+    // Ended-elsewhere push ends the active call with .answeredElsewhere.
+    await h.manager.simulatePush(
+      WirePushWakePayload(
+        handle: "opaque-voip-7",
+        serverId: "pbx.example.org",
+        kind: .callEndedElsewhere,
+        callId: nil,
+        alreadyEnded: false,
+        hasVideo: false
+      )
+    )
+    #expect(h.provider.endedCalls.contains(where: { $0.reason == .answeredElsewhere }))
+    #expect(events.contains(.callEnded(callId: callId, reason: .answeredElsewhere)))
+
+    // VoIP push for a call that is already gone must still report to CallKit and immediately end.
+    var goneCompleted = false
+    let countBefore = h.provider.incomingCalls.count
+    let endedBefore = h.provider.endedCalls.count
+    h.push.deliverVoipPush(
+      WirePushWakePayload(
+        handle: "opaque-gone-9",
+        serverId: "pbx.example.org",
+        kind: .incomingCall,
+        callId: "gone-call-9",
+        alreadyEnded: true,
+        hasVideo: false
+      )
+    ) {
+      goneCompleted = true
+    }
+    #expect(goneCompleted == true)
+    #expect(h.provider.incomingCalls.count == countBefore + 1)
+    #expect(h.provider.endedCalls.count == endedBefore + 1)
+    #expect(h.provider.endedCalls.last?.reason == .answeredElsewhere)
+
+    // Alert APNs token updates emit pushTokensChanged.
+    h.manager.didUpdateAlertToken("aabbccdd")
+    #expect(
+      events.contains(
+        .pushTokensChanged(
+          tokens: WirePushTokens(
+            voipToken: "01020304",
+            alertToken: "aabbccdd",
+            fcmToken: nil,
+            pushCompiledIn: true
+          )
+        )
+      )
+    )
+  }
+}

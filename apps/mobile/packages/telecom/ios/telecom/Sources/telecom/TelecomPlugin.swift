@@ -1,0 +1,286 @@
+import CallKit
+import Flutter
+import Foundation
+import UIKit
+
+/// Shared process-level runtime holding the CallKit and PushKit manager across cold starts.
+///
+/// Register the plugin registrant hook from AppDelegate if the host app wants VoIP pushes to wake
+/// a headless FlutterEngine when no UI scene is active.
+@MainActor
+public final class TelecomRuntime {
+  public static let shared = TelecomRuntime()
+
+  let backgroundEngineStarter = SystemBackgroundEngineStarter()
+  let manager: TelecomCallManager
+  public weak var carPlayBrowsingDelegate: TelecomCarPlayBrowsingDelegate?
+
+  private init() {
+    let defaultConfig = CXProviderConfiguration()
+    defaultConfig.maximumCallGroups = 2
+    defaultConfig.maximumCallsPerCallGroup = 2
+    defaultConfig.supportsVideo = true
+    defaultConfig.includesCallsInRecents = true
+    defaultConfig.supportedHandleTypes = [.phoneNumber, .generic, .emailAddress]
+
+    let provider = SystemCallKitProvider(configuration: defaultConfig)
+    let controller = SystemCallKitController()
+    let audioSession = SystemAudioSession()
+    let proximityMonitor = SystemProximityMonitor()
+    let pushRegistry = SystemPushRegistry()
+
+    self.manager = TelecomCallManager(
+      provider: provider,
+      controller: controller,
+      audioSession: audioSession,
+      proximityMonitor: proximityMonitor,
+      pushRegistry: pushRegistry,
+      backgroundEngineStarter: backgroundEngineStarter
+    )
+  }
+
+  /// Configures how a VoIP push starts Flutter in the background when the app was terminated.
+  public func configureBackgroundEngine(
+    dartEntrypoint: String? = nil,
+    registerPlugins: @escaping (FlutterPluginRegistry) -> Void
+  ) {
+    backgroundEngineStarter.dartEntrypoint = dartEntrypoint
+    backgroundEngineStarter.pluginRegistrantCallback = registerPlugins
+  }
+
+  /// Forwards the standard APNs alert device token received in AppDelegate.
+  public func didRegisterForRemoteNotifications(deviceToken: Data) {
+    manager.didUpdateAlertToken(hexEncodedToken(deviceToken))
+  }
+}
+
+/// Flutter plugin connecting Pigeon channels to [TelecomCallManager].
+public final class TelecomPlugin: NSObject, FlutterPlugin, TelecomHostApi, @unchecked Sendable {
+  private let manager: TelecomCallManager
+  private let flutterApi: TelecomFlutterApi
+
+  @MainActor
+  init(manager: TelecomCallManager, flutterApi: TelecomFlutterApi) {
+    self.manager = manager
+    self.flutterApi = flutterApi
+    super.init()
+    self.manager.attachEventSink { [weak self] event in
+      self?.forwardEvent(event)
+    }
+  }
+
+  public static func register(with registrar: FlutterPluginRegistrar) {
+    runOnMainActor {
+      let flutterApi = TelecomFlutterApi(binaryMessenger: registrar.messenger())
+      let instance = TelecomPlugin(manager: TelecomRuntime.shared.manager, flutterApi: flutterApi)
+      TelecomHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: instance)
+      registrar.addApplicationDelegate(instance)
+    }
+  }
+
+  public func detachFromEngine(for registrar: FlutterPluginRegistrar) {
+    runOnMainActor {
+      self.manager.detachEventSink()
+      TelecomHostApiSetup.setUp(binaryMessenger: registrar.messenger(), api: nil)
+    }
+  }
+
+  // MARK: - FlutterApplicationLifeCycleDelegate
+
+  public func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    let encoded = hexEncodedToken(deviceToken)
+    runOnMainActor {
+      self.manager.didUpdateAlertToken(encoded)
+    }
+  }
+
+  public func application(
+    _ application: UIApplication,
+    didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    runOnMainActor {
+      self.manager.didUpdateAlertToken(nil)
+    }
+  }
+
+  // MARK: - TelecomHostApi
+
+  func configure(config: WireTelecomConfig) async throws {
+    await manager.configure(config)
+  }
+
+  func reportIncomingCall(request: WireIncomingCallRequest) async throws {
+    do {
+      try await manager.reportIncomingCall(request)
+    } catch let error as TelecomNativeError {
+      throw error.toPigeonError()
+    }
+  }
+
+  func startOutgoingCall(request: WireOutgoingCallRequest) async throws {
+    do {
+      try await manager.startOutgoingCall(request)
+    } catch let error as TelecomNativeError {
+      throw error.toPigeonError()
+    }
+  }
+
+  func updateCall(update: WireCallUpdate) async throws {
+    do {
+      try await manager.updateCall(update)
+    } catch let error as TelecomNativeError {
+      throw error.toPigeonError()
+    }
+  }
+
+  func reportOutgoingCallConnecting(callId: String) async throws {
+    do {
+      try await manager.reportOutgoingCallConnecting(callId: callId)
+    } catch let error as TelecomNativeError {
+      throw error.toPigeonError()
+    }
+  }
+
+  func reportCallConnected(callId: String) async throws {
+    do {
+      try await manager.reportCallConnected(callId: callId)
+    } catch let error as TelecomNativeError {
+      throw error.toPigeonError()
+    }
+  }
+
+  func setHeld(callId: String, held: Bool) async throws {
+    do {
+      try await manager.setHeld(callId: callId, held: held)
+    } catch let error as TelecomNativeError {
+      throw error.toPigeonError()
+    }
+  }
+
+  func setMuted(callId: String, muted: Bool) async throws {
+    do {
+      try await manager.setMuted(callId: callId, muted: muted)
+    } catch let error as TelecomNativeError {
+      throw error.toPigeonError()
+    }
+  }
+
+  func swapCalls(activeCallId: String, heldCallId: String) async throws {
+    do {
+      try await manager.swapCalls(activeCallId: activeCallId, heldCallId: heldCallId)
+    } catch let error as TelecomNativeError {
+      throw error.toPigeonError()
+    }
+  }
+
+  func groupCalls(callId: String, groupWithCallId: String) async throws {
+    do {
+      try await manager.groupCalls(callId: callId, groupWithCallId: groupWithCallId)
+    } catch let error as TelecomNativeError {
+      throw error.toPigeonError()
+    }
+  }
+
+  func endCall(callId: String, reason: WireEndReason) async throws {
+    do {
+      try await manager.endCall(callId: callId, reason: reason)
+    } catch let error as TelecomNativeError {
+      throw error.toPigeonError()
+    }
+  }
+
+  func getAudioRoutes() async throws -> [WireAudioRoute] {
+    await manager.getAudioRoutes()
+  }
+
+  func getCurrentAudioRoute() async throws -> WireAudioRoute? {
+    await manager.getCurrentAudioRoute()
+  }
+
+  func setAudioRoute(routeId: String) async throws {
+    do {
+      try await manager.setAudioRoute(routeId: routeId)
+    } catch let error as TelecomNativeError {
+      throw error.toPigeonError()
+    }
+  }
+
+  func setProximityEnabled(enabled: Bool) async throws {
+    await manager.setProximityEnabled(enabled)
+  }
+
+  func registerForPush() async throws -> WirePushTokens {
+    await manager.registerForPush()
+  }
+
+  func simulatePush(payload: WirePushWakePayload) async throws {
+    await manager.simulatePush(payload)
+  }
+
+  func getPermissionsStatus() async throws -> WirePermissionsStatus {
+    await manager.getPermissionsStatus()
+  }
+
+  func requestPermissions() async throws -> WirePermissionsStatus {
+    await manager.requestPermissions()
+  }
+
+  func openBatteryOptimizationSettings() async throws {
+    // Battery optimization settings are Android-only.
+  }
+
+  func openFullScreenIntentSettings() async throws {
+    // Full-screen intent settings are Android-only.
+  }
+
+  // MARK: - Event Forwarding
+
+  @MainActor
+  private func forwardEvent(_ event: TelecomManagerEvent) {
+    let api = flutterApi
+    Task { @MainActor in
+      do {
+        switch event {
+        case .callAnswered(let callId):
+          try await api.onCallAnswered(callId: callId)
+        case .callEnded(let callId, let reason):
+          try await api.onCallEnded(callId: callId, reason: reason)
+        case .callHeld(let callId, let held):
+          try await api.onCallHeld(callId: callId, held: held)
+        case .callMuted(let callId, let muted):
+          try await api.onCallMuted(callId: callId, muted: muted)
+        case .callDtmf(let callId, let digits):
+          try await api.onCallDtmf(callId: callId, digits: digits)
+        case .callsGrouped(let callId, let groupWithCallId):
+          try await api.onCallsGrouped(callId: callId, groupWithCallId: groupWithCallId)
+        case .callsSwapped(let activeCallId, let heldCallId):
+          try await api.onCallsSwapped(activeCallId: activeCallId, heldCallId: heldCallId)
+        case .outgoingCallStarted(let callId, let handle, let hasVideo):
+          try await api.onOutgoingCallStarted(
+            callId: callId,
+            handle: handle,
+            hasVideo: hasVideo
+          )
+        case .audioSessionStateChanged(let active):
+          try await api.onAudioSessionStateChanged(active: active)
+        case .audioRoutesChanged(let routes, let current):
+          try await api.onAudioRoutesChanged(routes: routes, current: current)
+        case .proximityChanged(let isNear):
+          try await api.onProximityChanged(isNear: isNear)
+        case .pushTokensChanged(let tokens):
+          try await api.onPushTokensChanged(tokens: tokens)
+        case .pushWakeReceived(let payload, let provisionalCallId):
+          try await api.onPushWakeReceived(
+            payload: payload,
+            provisionalCallId: provisionalCallId
+          )
+        }
+      } catch {
+        // Dart listener may not be ready during detach; ignore channel delivery error.
+      }
+    }
+  }
+}

@@ -142,3 +142,17 @@ The extension holds only NeoPBX's own code, the texts of the language files and 
 of `neopbx-server/numbering`. Built with esbuild (MIT) and TypeScript (Apache-2.0), tested with
 Vitest (MIT), jsdom (MIT) and Playwright (Apache-2.0), with the type definitions of
 @types/chrome (MIT); none of them ships in the extension.
+
+## Mobile telecom plugin (apps/mobile/packages/telecom)
+
+| Component | Licence | Used for |
+|---|---|---|
+| meta 1.19.0 | BSD-3-Clause | Dart annotations used by Pigeon generated channel code |
+| androidx.core:core-ktx 1.15.0 | Apache-2.0 | Android CallStyle notifications, foreground service helpers and permission checks |
+| org.jetbrains.kotlinx:kotlinx-coroutines-android 1.10.2 | Apache-2.0 | Kotlin coroutine support for Pigeon async platform channels |
+| com.google.firebase:firebase-messaging 24.1.2 (optional) | Apache-2.0 | Android push wake receiver; compiled in only when the host app supplies `google-services.json` |
+
+Built and tested with tools that do not ship in the plugin: pigeon 29.2.0 (BSD-3-Clause),
+flutter_lints 6.0.0 (BSD-3-Clause), material_ui 1.12.0 (BSD-3-Clause, example app only),
+kotlin-test (Apache-2.0), kotlinx-coroutines-test 1.10.2 (Apache-2.0), JUnit Jupiter 5.12.2
+(EPL-2.0) and AndroidX Test 1.2.1 / 1.6.1 / 1.6.2 (Apache-2.0).
