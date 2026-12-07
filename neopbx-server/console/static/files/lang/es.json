@@ -1427,7 +1427,7 @@
     "target_test": "Probar",
     "target_unused": "Sin usar aún",
     "targets_desc": "Lugares adonde se copian las copias de seguridad: una carpeta en el servidor (como una unidad de red), un servidor SFTP o almacenamiento compatible con S3.",
-    "targets_empty": "Todavía no hay destinos. Las copias solo quedan en este servidor.",
+    "targets_empty": "Todavía no hay destinos. Las copias solo se guardan en este servidor.",
     "targets_failed": "No se pudieron cargar los destinos.",
     "targets_title": "Destinos",
     "test_failed": "La prueba no funcionó.",

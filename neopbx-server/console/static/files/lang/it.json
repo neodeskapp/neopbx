@@ -315,7 +315,7 @@
     "chat_quick_reply_not_found": "Questa risposta rapida non esiste.",
     "chat_reply_invalid": "Puoi rispondere solo a un messaggio di questa conversazione.",
     "chat_role_invalid": "Un membro può essere proprietario, amministratore o membro.",
-    "chat_scan_failed": "Impossibile controllare il file per malware. Riprova più tardi.",
+    "chat_scan_failed": "Impossibile verificare la presenza di malware nel file. Riprova più tardi.",
     "chat_search_invalid": "Cerca da 2 a 100 caratteri.",
     "chat_self": "Sei tu.",
     "chat_settings_invalid": "Un valore è fuori intervallo.",
