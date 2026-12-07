@@ -120,6 +120,7 @@ type Call struct {
 	target       sip.Uri
 	remoteSDP    *sdpAudio
 	remoteHeld   bool // the far side's newest offer holds the call
+	cancelReason string
 	responding   bool // this phone is sending its final answer to the INVITE
 	localHold    Direction
 	media        *mediaSession
@@ -387,6 +388,15 @@ func (p *Phone) handleInvite(req *sip.Request, tx sip.ServerTransaction) {
 	c.target = req.Contact().Address
 	c.state = Incoming
 	c.replaces = replaced
+	// The Reason of a CANCEL says why the call stopped ringing: "SIP;
+	// cause=200" when another device answered it (RFC 3326).
+	tx.OnCancel(func(r *sip.Request) {
+		if h := r.GetHeader("Reason"); h != nil {
+			c.mu.Lock()
+			c.cancelReason = h.Value()
+			c.mu.Unlock()
+		}
+	})
 	// 100 Trying goes out before the call is listed: sipgo's dialog
 	// session does not take two responses at once, and a listed call can
 	// be rejected at once by a phone that closes.
@@ -787,6 +797,14 @@ func (c *Call) Remote() Party {
 	}
 	t := c.invite.To()
 	return partyFrom(t.DisplayName, t.Address)
+}
+
+// CancelReason is the Reason header of the CANCEL that stopped an incoming
+// call ringing, "" when none came or it had none.
+func (c *Call) CancelReason() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.cancelReason
 }
 
 // Header returns the first value of a SIP header: from the INVITE for an
