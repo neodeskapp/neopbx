@@ -395,7 +395,7 @@ func (f *Fake) Snoop(ctx context.Context, req asterisk.SnoopRequest) (asterisk.C
 			CreatedAt: f.clock.Now(),
 			Language:  "en",
 		},
-		inApp:   true,
+		inApp:   f.snoopEnterDelay <= 0,
 		subs:    1,
 		snoopOf: target.ID,
 		spy:     req.Spy,
@@ -403,7 +403,11 @@ func (f *Fake) Snoop(ctx context.Context, req asterisk.SnoopRequest) (asterisk.C
 		vars:    map[string]string{},
 	}
 	f.channels[c.ID] = c
-	f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel, Args: append([]string(nil), req.AppArgs...)})
+	args := append([]string(nil), req.AppArgs...)
+	f.afterLocked(c, f.snoopEnterDelay, func() {
+		c.inApp = true
+		f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel, Args: args})
+	})
 	return c.Channel, nil
 }
 
