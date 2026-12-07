@@ -46,7 +46,7 @@
        }
       ],
       "return_urls": [
-       "org.neopbx.app:/oauth/callback"
+       "org.neopbx.app:/sign-in"
       ],
       "version": "<volatile>"
      },

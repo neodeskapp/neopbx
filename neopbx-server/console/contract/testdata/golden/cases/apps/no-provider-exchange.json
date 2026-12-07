@@ -6,7 +6,7 @@
   "body": {
    "code": "invalid",
    "code_verifier": "invalid",
-   "return_url": "org.neopbx.app:/oauth/callback",
+   "return_url": "org.neopbx.app:/sign-in",
    "state": "invalid"
   },
   "notes": [

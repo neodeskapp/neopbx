@@ -55182,31 +55182,20 @@
         ]
       },
       "AppSessionPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
         "type": "object",
-        "additionalProperties": false,
         "properties": {
           "items": {
-            "type": "array",
             "items": {
               "$ref": "#/components/schemas/AppSession"
             }
-          },
-          "total": {
-            "type": "integer"
-          },
-          "limit": {
-            "type": "integer"
-          },
-          "offset": {
-            "type": "integer"
           }
         },
-        "required": [
-          "items",
-          "total",
-          "limit",
-          "offset"
-        ]
+        "unevaluatedProperties": false
       },
       "AppEnrolment": {
         "type": "object",

@@ -35,7 +35,7 @@
       "ios_bundle_id": "<id>",
       "ios_team_id": "",
       "return_urls": [
-       "org.neopbx.app:/oauth/callback"
+       "org.neopbx.app:/sign-in"
       ]
      },
      "success": true
