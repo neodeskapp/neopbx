@@ -328,11 +328,10 @@ func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, nil)
 }
 
-// stepUp refuses a browser session whose password was not proved again
-// lately; an API token passes.
+// stepUp refuses a browser or app session whose password was not proved
+// again lately; an API token passes.
 func (h *handlers) stepUp(w http.ResponseWriter, r *http.Request) bool {
-	if p := authn.From(r); p != nil && p.Session != nil &&
-		(p.Session.StepUpAt.IsZero() || h.a.Now().Sub(p.Session.StepUpAt) > authn.StepUpWindow) {
+	if p := authn.From(r); p != nil && (p.Session != nil || p.App != nil) && !h.a.SessionSteppedUp(r) {
 		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_required", "step_up_required")
 		return false
 	}

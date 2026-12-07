@@ -80,6 +80,7 @@ is about.
 | `chat.online` | `chat` | accounts that may see the person in `GET /api/chat/people` (own departments, `presence.view`, or published departments outside multi-company mode) or share a direct/group conversation |
 | `voicemail.message_created`, `voicemail.message_updated`, `voicemail.message_deleted`, `voicemail.box_updated` | `voicemail` | the box's owner extension, the member extensions of a shared box, and `voicemail.view` or `voicemail.edit` in the box's department |
 | `calls.missed_seen` | `missed_calls` | only the signed-in account whose missed calls were marked seen |
+| `app_enrolment.redeemed` | `enrolment` | the account whose setup code was redeemed (own sockets only, not while an admin is signed in as that account) |
 
 A call in which a supervisor listens to another call goes, instead of the call audience, to
 `call.listen` in the department of the call listened to and to the supervisor.
@@ -214,6 +215,17 @@ from their routes, which check each record ([parking.md](parking.md),
 who is logged in at the phone ("" after a logout) and `by` is `phone`, `api`, `automatic` or
 `roaming`. They are published by the three parts themselves (`live.PublishParking`,
 `live.PublishConference`, `live.PublishHotDesk`), not by the hub, which keeps no state for them.
+
+### enrolment
+
+Sent when a phone or desktop app redeems a one-time setup code (`POST /api/app/sign-in/enrolment`).
+It reaches only that account's own open sockets (not other accounts and not an admin signed in as
+that account) and carries no secret or token. Pages that show the QR code clear it at once and
+reload the account's app sessions.
+
+```json
+{"type": "app_enrolment.redeemed", "at": "…", "enrolment": {"session_id": "…", "name": "NeoPBX on Pixel 9", "kind": "mobile"}}
+```
 
 ### link
 

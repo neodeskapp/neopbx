@@ -37,6 +37,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/admintoken"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/allowfrom"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
@@ -61,6 +62,7 @@ type Service struct {
 	now      func() time.Time
 	sessions *session.Store
 	tokens   *admintoken.Store
+	apps     *appsession.Store
 	sealer   *auth.Sealer
 	factors  map[string]Factor
 	// directory checks the passwords of directory accounts, nil when no
@@ -104,6 +106,7 @@ func New(o Options) (*Service, error) {
 		db: o.Store, cfg: o.Config, now: now,
 		sessions: session.NewStore(o.Store, now),
 		tokens:   admintoken.NewStore(o.Store, now),
+		apps:     appsession.New(o.Store, now),
 		sealer:   sealer,
 	}
 	s.factors = map[string]Factor{auth.MethodTOTP: totpFactor{s: s}}
@@ -118,6 +121,9 @@ func (s *Service) Sessions() *session.Store { return s.sessions }
 
 // Tokens is the API token store.
 func (s *Service) Tokens() *admintoken.Store { return s.tokens }
+
+// AppSessions is the app session store.
+func (s *Service) AppSessions() *appsession.Store { return s.apps }
 
 // Sealer seals second-factor secrets.
 func (s *Service) Sealer() *auth.Sealer { return s.sealer }
@@ -248,6 +254,7 @@ func (s *Service) SettingsChanged() {
 // (or the lockout window when it is longer), audit entries after
 // auditlog.RetentionDays.
 func (s *Service) Housekeeping(h *housekeeping.Service) {
+	s.apps.Housekeeping(h)
 	gone := func(context.Context) time.Duration { return time.Millisecond }
 	h.Add(housekeeping.Rule{Name: "ended sessions", Table: "sessions", Column: "expires_at", Keep: gone})
 	h.Add(housekeeping.Rule{Name: "sign-in challenges", Table: "sign_in_challenges", Column: "expires_at", Keep: gone})

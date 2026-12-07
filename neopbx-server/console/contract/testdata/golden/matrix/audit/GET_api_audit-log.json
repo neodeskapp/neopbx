@@ -182,6 +182,24 @@
      "data": {
       "items": [
        {
+        "action": "app_session.sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "method": "provider",
+         "reason": "provider_refused"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "account",
+        "via": "app"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_system_admin",
@@ -233,6 +251,21 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "meeting",
+        "via": "session"
+       },
+       {
+        "action": "app_enrolment.created",
+        "actor_id": "<id>",
+        "actor_name": "e2e_manager",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "account",
         "via": "session"
        },
        {
@@ -323,6 +356,24 @@
         "via": "session"
        },
        {
+        "action": "app_session.sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "method": "provider",
+         "reason": "provider_refused"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "account",
+        "via": "app"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_manager",
@@ -374,6 +425,21 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "meeting",
+        "via": "session"
+       },
+       {
+        "action": "app_enrolment.created",
+        "actor_id": "<id>",
+        "actor_name": "e2e_group_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "account",
         "via": "session"
        },
        {
@@ -464,6 +530,24 @@
         "via": "session"
        },
        {
+        "action": "app_session.sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "method": "provider",
+         "reason": "provider_refused"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "account",
+        "via": "app"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_group_admin",
@@ -515,6 +599,21 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "meeting",
+        "via": "session"
+       },
+       {
+        "action": "app_enrolment.created",
+        "actor_id": "<id>",
+        "actor_name": "e2e_receptionist",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "account",
         "via": "session"
        },
        {
@@ -605,6 +704,24 @@
         "via": "session"
        },
        {
+        "action": "app_session.sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "method": "provider",
+         "reason": "provider_refused"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "account",
+        "via": "app"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_receptionist",
@@ -656,6 +773,21 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "meeting",
+        "via": "session"
+       },
+       {
+        "action": "app_enrolment.created",
+        "actor_id": "<id>",
+        "actor_name": "e2e_user",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "account",
         "via": "session"
        },
        {
@@ -746,6 +878,24 @@
         "via": "session"
        },
        {
+        "action": "app_session.sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "method": "provider",
+         "reason": "provider_refused"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "account",
+        "via": "app"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_user",
@@ -798,6 +948,24 @@
         "target_id": "",
         "target_type": "oidc_provider",
         "via": "session"
+       },
+       {
+        "action": "app_session.sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "method": "provider",
+         "reason": "provider_refused"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "account",
+        "via": "app"
        },
        {
         "action": "certificate.self_signed_made",
@@ -893,182 +1061,11 @@
         "target_id": "",
         "target_type": "lookup_provider",
         "via": "local"
-       },
-       {
-        "action": "devseed.system_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "alert_addresses": 1,
-         "events": 2,
-         "mail_texts_de": 1
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "server_config",
-        "via": "local"
-       },
-       {
-        "action": "devseed.speech_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "transcripts": 5
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "settings",
-        "via": "local"
-       },
-       {
-        "action": "devseed.webhooks_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "deliveries": 8,
-         "route_points": 2,
-         "webhooks": 2
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "webhook",
-        "via": "local"
-       },
-       {
-        "action": "devseed.music_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {},
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "music_class",
-        "via": "local"
-       },
-       {
-        "action": "devseed.media_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {},
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "settings",
-        "via": "local"
-       },
-       {
-        "action": "devseed.sites_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {},
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "site",
-        "via": "local"
-       },
-       {
-        "action": "devseed.bridges_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {},
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "bridge",
-        "via": "local"
-       },
-       {
-        "action": "devseed.parking_conferences_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "rooms": 3,
-         "shared_phones": 2,
-         "slots": 3
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "park_slot",
-        "via": "local"
-       },
-       {
-        "action": "devseed.chat_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "messages": 21
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "<id>",
-        "target_type": "chat",
-        "via": "local"
-       },
-       {
-        "action": "devseed.reports_seeded",
-        "actor_id": null,
-        "actor_name": "devseed",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "agent_states": 180,
-         "calls": 96,
-         "runs": 5,
-         "schedules": 2
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "",
-        "target_id": "",
-        "target_type": "report_schedule",
-        "via": "local"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 87
+      "total": 97
      },
      "success": true
     }
@@ -1102,6 +1099,24 @@
     "json": {
      "data": {
       "items": [
+       {
+        "action": "app_session.sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "method": "provider",
+         "reason": "provider_refused"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "account",
+        "via": "app"
+       },
        {
         "action": "auth.signed_in",
         "actor_id": "<id>",
@@ -1189,6 +1204,21 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "meeting",
+        "via": "session"
+       },
+       {
+        "action": "app_enrolment.created",
+        "actor_id": "<id>",
+        "actor_name": "e2e_system_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "account",
         "via": "session"
        },
        {
@@ -1373,6 +1403,24 @@
         "via": "session"
        },
        {
+        "action": "app_session.sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "method": "provider",
+         "reason": "provider_refused"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "account",
+        "via": "app"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_system_admin",
@@ -1424,6 +1472,21 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "meeting",
+        "via": "session"
+       },
+       {
+        "action": "app_enrolment.created",
+        "actor_id": "<id>",
+        "actor_name": "e2e_manager",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "account",
         "via": "session"
        },
        {
@@ -1514,6 +1577,24 @@
         "via": "session"
        },
        {
+        "action": "app_session.sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "method": "provider",
+         "reason": "provider_refused"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "account",
+        "via": "app"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_manager",
@@ -1565,6 +1646,21 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "meeting",
+        "via": "session"
+       },
+       {
+        "action": "app_enrolment.created",
+        "actor_id": "<id>",
+        "actor_name": "e2e_group_admin",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "account",
         "via": "session"
        },
        {
@@ -1655,6 +1751,24 @@
         "via": "session"
        },
        {
+        "action": "app_session.sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "method": "provider",
+         "reason": "provider_refused"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "account",
+        "via": "app"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_group_admin",
@@ -1706,6 +1820,21 @@
         "ip": "<client-ip>",
         "target_id": "<id>",
         "target_type": "meeting",
+        "via": "session"
+       },
+       {
+        "action": "app_enrolment.created",
+        "actor_id": "<id>",
+        "actor_name": "e2e_receptionist",
+        "at": "<time>",
+        "department_id": null,
+        "details": {},
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "<id>",
+        "target_type": "account",
         "via": "session"
        },
        {
@@ -1796,6 +1925,24 @@
         "via": "session"
        },
        {
+        "action": "app_session.sign_in_failed",
+        "actor_id": null,
+        "actor_name": "",
+        "at": "<time>",
+        "department_id": null,
+        "details": {
+         "method": "provider",
+         "reason": "provider_refused"
+        },
+        "id": "<id>",
+        "impersonator_id": null,
+        "impersonator_name": "",
+        "ip": "<client-ip>",
+        "target_id": "",
+        "target_type": "account",
+        "via": "app"
+       },
+       {
         "action": "auth.signed_in",
         "actor_id": "<id>",
         "actor_name": "e2e_receptionist",
@@ -1830,170 +1977,11 @@
         "target_id": "<id>",
         "target_type": "device",
         "via": "session"
-       },
-       {
-        "action": "meeting.created",
-        "actor_id": "<id>",
-        "actor_name": "e2e_user",
-        "at": "<time>",
-        "department_id": "<id>",
-        "details": {
-         "kind": "personal",
-         "title": "personal"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "meeting",
-        "via": "session"
-       },
-       {
-        "action": "profile.updated",
-        "actor_id": "<id>",
-        "actor_name": "e2e_user",
-        "at": "<time>",
-        "department_id": null,
-        "details": {},
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "account",
-        "via": "session"
-       },
-       {
-        "action": "auth.sign_in_failed",
-        "actor_id": null,
-        "actor_name": "",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "reason": "invalid_credentials",
-         "username": ""
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "",
-        "target_type": "account",
-        "via": "session"
-       },
-       {
-        "action": "phonebook.exported",
-        "actor_id": "<id>",
-        "actor_name": "e2e_user",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "entries": 1,
-         "format": "csv"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "phonebook",
-        "via": "session"
-       },
-       {
-        "action": "call.exported",
-        "actor_id": "<id>",
-        "actor_name": "e2e_user",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "filters": {},
-         "matching": 9,
-         "rows": 9
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "",
-        "target_type": "call",
-        "via": "session"
-       },
-       {
-        "action": "auth.provider_sign_in_failed",
-        "actor_id": null,
-        "actor_name": "",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "reason": "sign_in_ended"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "",
-        "target_type": "oidc_provider",
-        "via": "session"
-       },
-       {
-        "action": "auth.signed_in",
-        "actor_id": "<id>",
-        "actor_name": "e2e_user",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "method": "password",
-         "remember": false,
-         "second_factor": false
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "<id>",
-        "target_type": "session",
-        "via": "session"
-       },
-       {
-        "action": "auth.sign_in_failed",
-        "actor_id": null,
-        "actor_name": "",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "reason": "invalid_credentials",
-         "username": ""
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "",
-        "target_type": "account",
-        "via": "session"
-       },
-       {
-        "action": "auth.provider_sign_in_failed",
-        "actor_id": null,
-        "actor_name": "",
-        "at": "<time>",
-        "department_id": null,
-        "details": {
-         "reason": "sign_in_ended"
-        },
-        "id": "<id>",
-        "impersonator_id": null,
-        "impersonator_name": "",
-        "ip": "<client-ip>",
-        "target_id": "",
-        "target_type": "oidc_provider",
-        "via": "session"
        }
       ],
       "limit": 50,
       "offset": 0,
-      "total": 102
+      "total": 114
      },
      "success": true
     }

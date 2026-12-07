@@ -299,6 +299,152 @@
   ],
   "commands": [
     {
+      "name": "account enrol-app",
+      "summary": "Create an app enrolment for yourself.",
+      "route": "POST /api/me/app-enrolments",
+      "secrets": true,
+      "changes_access": true,
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "the name to show for the app install"
+        },
+        {
+          "name": "password",
+          "in": "body",
+          "type": "string",
+          "help": "your sign-in password",
+          "secret": true,
+          "required": true
+        },
+        {
+          "name": "code",
+          "in": "body",
+          "type": "string",
+          "help": "your second-factor or recovery code, when needed",
+          "secret": true
+        }
+      ]
+    },
+    {
+      "name": "account cancel-app-enrolment",
+      "summary": "Cancel your pending app enrolment.",
+      "route": "DELETE /api/me/app-enrolments",
+      "destructive": true,
+      "changes_access": true
+    },
+    {
+      "name": "account app-sessions",
+      "summary": "List your own app sessions.",
+      "route": "GET /api/me/app-sessions",
+      "list": true,
+      "columns": [
+        "id",
+        "name",
+        "kind",
+        "last_used_at",
+        "expires_at"
+      ]
+    },
+    {
+      "name": "account remove-app-session",
+      "summary": "Remove one of your own app sessions.",
+      "route": "DELETE /api/me/app-sessions/{session_id}",
+      "destructive": true,
+      "args": [
+        {
+          "name": "session_id",
+          "help": "the session id"
+        }
+      ],
+      "changes_access": true
+    },
+    {
+      "name": "users app-sessions",
+      "summary": "List an account’s app sessions.",
+      "route": "GET /api/users/{id}/app-sessions",
+      "permission": "account.sessions",
+      "list": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the id"
+        }
+      ],
+      "columns": [
+        "id",
+        "name",
+        "kind",
+        "last_used_at",
+        "expires_at"
+      ]
+    },
+    {
+      "name": "users remove-app-session",
+      "summary": "Remove one of an account's app sessions.",
+      "route": "DELETE /api/users/{id}/app-sessions/{session_id}",
+      "permission": "account.sessions",
+      "destructive": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the id"
+        },
+        {
+          "name": "session_id",
+          "help": "the session id"
+        }
+      ],
+      "changes_access": true
+    },
+    {
+      "name": "server app-settings",
+      "summary": "Show the app sign-in settings.",
+      "route": "GET /api/settings/apps",
+      "permission": "server.config"
+    },
+    {
+      "name": "server app-settings-set",
+      "summary": "Change the app sign-in settings.",
+      "route": "PATCH /api/settings/apps",
+      "permission": "server.config",
+      "changes_access": true,
+      "flags": [
+        {
+          "name": "ios-bundle-id",
+          "in": "body",
+          "type": "string",
+          "help": "the iOS bundle ID"
+        },
+        {
+          "name": "ios-team-id",
+          "in": "body",
+          "type": "string",
+          "help": "the Apple team ID"
+        },
+        {
+          "name": "android-package-name",
+          "in": "body",
+          "type": "string",
+          "help": "the Android package name"
+        },
+        {
+          "name": "android-sha256-fingerprints",
+          "in": "body",
+          "type": "list",
+          "help": "the SHA-256 fingerprints of the Android signing certificates"
+        },
+        {
+          "name": "return-urls",
+          "in": "body",
+          "type": "list",
+          "help": "the registered app return URLs"
+        }
+      ]
+    },
+    {
       "name": "account show",
       "summary": "Show the account the token acts as, with its departments and roles.",
       "description": "The profile, the system role, the memberships and whether a second factor is on. neopbx whoami shows the token itself and what it may do.",
@@ -20399,6 +20545,70 @@
     }
   ],
   "excluded": [
+    {
+      "route": "GET /api/app/discovery",
+      "reason": "The app calls it before choosing a sign-in method."
+    },
+    {
+      "route": "POST /api/app/sign-in/password",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/sign-in/second-factor",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/sign-in/passkey/options",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/sign-in/passkey",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/sign-in/provider/start",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "GET /api/app/sign-in/provider/browser",
+      "reason": "The system browser opens the URL returned during app sign-in."
+    },
+    {
+      "route": "POST /api/app/sign-in/provider/exchange",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/sign-in/enrolment",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/refresh",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/step-up",
+      "reason": "An app uses its install key and a new sign-in proof to confirm a sensitive action."
+    },
+    {
+      "route": "POST /api/app/step-up/passkey/options",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/sip-credentials",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "GET /.well-known/apple-app-site-association",
+      "reason": "The operating system reads this association file for passkeys and app links."
+    },
+    {
+      "route": "GET /.well-known/assetlinks.json",
+      "reason": "The operating system reads this association file for passkeys and app links."
+    },
+    {
+      "route": "GET /app/return",
+      "reason": "The browser lands on this page after identity provider sign-in when an app uses an HTTPS return address."
+    },
     {
       "route": "GET /api/i18n/strings/{code}",
       "reason": "The console's texts in one language, which the web app loads for itself. Translators work in the language files; neopbx api GET /api/i18n/strings/<code> still reads them."

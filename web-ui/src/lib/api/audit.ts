@@ -16,7 +16,7 @@ export const AuditEntry = v.object({
 	/** The admin who acted as the actor (Sign in as) */
 	impersonator_id: v.nullable(v.string()),
 	impersonator_name: v.string(),
-	via: v.picklist(['session', 'token', 'local', 'system']),
+	via: v.picklist(['session', 'app', 'token', 'local', 'system']),
 	ip: v.string(),
 	action: v.string(),
 	target_type: v.string(),

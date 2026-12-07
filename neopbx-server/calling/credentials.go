@@ -2,12 +2,16 @@ package calling
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
@@ -137,36 +141,44 @@ func (s *Store) IssueWebCredential(ctx context.Context, accountID int64, client 
 				return err
 			}
 		}
-		now := s.now()
-		if client.ID != "" {
-			if _, err := tx.Exec(ctx, `UPDATE devices SET last_seen_at = ? WHERE id = ?`, store.TimeValue(now), d.ID); err != nil {
-				return err
-			}
-		}
-		c = WebCredential{DeviceID: idText(d.ID), Username: d.Username, Extension: x.Number, DisplayName: x.Name,
-			DeviceName: d.Name, ClientKind: d.ClientKind, Created: created}
-		if !created && d.CredentialExpiresAt != nil && d.CredentialExpiresAt.Sub(now) > ReuseAbove {
-			if c.Password, err = s.RevealPassword(d); err != nil {
-				return err
-			}
-			c.ExpiresAt = d.CredentialExpiresAt.Time
-			return nil
-		}
-		password := newPassword()
-		sealed, err := s.sealer.Seal(password)
-		if err != nil {
-			return err
-		}
-		c.Password, c.ExpiresAt, c.Issued = password, now.Add(CredentialTTL).UTC(), true
-		if _, err := tx.Exec(ctx, `UPDATE devices SET sip_password = ?, credential_expires_at = ?, updated_at = ? WHERE id = ?`,
-			sealed, store.TimeValue(c.ExpiresAt), store.TimeValue(now), d.ID); err != nil {
-			return err
-		}
-		if audit != nil {
-			return audit(tx, c)
-		}
-		return nil
+		c, err = s.issueCredential(ctx, tx, x, d, created, client.ID != "", audit)
+		return err
 	})
+	return s.applyCredential(ctx, c, err)
+}
+
+func (s *Store) issueCredential(ctx context.Context, tx *store.Tx, x Extension, d Device, created, touchSeen bool,
+	audit func(*store.Tx, WebCredential) error) (WebCredential, error) {
+	now := s.now()
+	if touchSeen {
+		if _, err := tx.Exec(ctx, `UPDATE devices SET last_seen_at = ? WHERE id = ?`, store.TimeValue(now), d.ID); err != nil {
+			return WebCredential{}, err
+		}
+	}
+	c := WebCredential{DeviceID: idText(d.ID), Username: d.Username, Extension: x.Number, DisplayName: x.Name,
+		DeviceName: d.Name, ClientKind: d.ClientKind, Created: created}
+	if !created && d.CredentialExpiresAt != nil && d.CredentialExpiresAt.Sub(now) > ReuseAbove {
+		password, err := s.RevealPassword(d)
+		c.Password, c.ExpiresAt = password, d.CredentialExpiresAt.Time
+		return c, err
+	}
+	password := newPassword()
+	sealed, err := s.sealer.Seal(password)
+	if err != nil {
+		return WebCredential{}, err
+	}
+	c.Password, c.ExpiresAt, c.Issued = password, now.Add(CredentialTTL).UTC(), true
+	if _, err := tx.Exec(ctx, `UPDATE devices SET sip_password = ?, credential_expires_at = ?, updated_at = ? WHERE id = ?`,
+		sealed, store.TimeValue(c.ExpiresAt), store.TimeValue(now), d.ID); err != nil {
+		return WebCredential{}, err
+	}
+	if audit != nil {
+		err = audit(tx, c)
+	}
+	return c, err
+}
+
+func (s *Store) applyCredential(ctx context.Context, c WebCredential, err error) (WebCredential, error) {
 	if err != nil {
 		return WebCredential{}, err
 	}
@@ -181,12 +193,124 @@ func (s *Store) IssueWebCredential(ctx context.Context, accountID int64, client 
 	return c, nil
 }
 
+// IssueAppCredential uses the calling device linked to the app install.
+// It creates the device on the first request from an account that has an
+// extension, registering it as one of the person's own devices so it is
+// listed, renamed and removed together with the app session.
+func (s *Store) IssueAppCredential(ctx context.Context, sess appsession.Session, max int, audit func(*store.Tx, WebCredential) error) (WebCredential, error) {
+	var c WebCredential
+	err := s.db.InTx(ctx, func(tx *store.Tx) error {
+		var name, kind string
+		err := tx.QueryRow(ctx, `SELECT name, kind FROM app_sessions WHERE id = ? AND account_id = ? AND created_at = ? AND expires_at > ?`+
+			tx.Pick("", " FOR UPDATE"), sess.ID, sess.AccountID, store.TimeValue(sess.CreatedAt.Time), store.TimeValue(s.now())).Scan(&name, &kind)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotYourWebDevice
+		}
+		if err != nil {
+			return err
+		}
+		x, found, err := ExtensionOfAccount(ctx, tx, sess.AccountID)
+		if err != nil {
+			return err
+		}
+		if !found {
+			return ErrNoExtension
+		}
+		if tx.Dialect() == store.Postgres {
+			if _, err := tx.Exec(ctx, `SELECT id FROM extensions WHERE id = ? FOR UPDATE`, x.ID); err != nil {
+				return err
+			}
+		}
+		if !x.Enabled {
+			return ErrWebDeviceDisabled
+		}
+		var id, extensionID int64
+		err = tx.QueryRow(ctx, `SELECT id, extension_id FROM devices WHERE app_session_id = ?`, sess.ID).Scan(&id, &extensionID)
+		created := errors.Is(err, sql.ErrNoRows)
+		if created {
+			if max > 0 {
+				var n int
+				if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM devices WHERE extension_id = ? AND client_id <> ''`, x.ID).Scan(&n); err != nil {
+					return err
+				}
+				if n >= max {
+					return ErrDeviceLimit
+				}
+			}
+			devName, err := s.freeName(ctx, tx, x.ID, name)
+			if err != nil {
+				return err
+			}
+			devKind := Client{Kind: kind}.DeviceKind()
+			id, _, err = s.CreateDevice(ctx, tx, Device{ExtensionID: x.ID, Name: devName, Kind: devKind,
+				Transport: string(astconf.TransportWS), Enabled: true})
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE devices SET app_session_id = ?, client_id = ?, client_kind = ? WHERE id = ?`,
+				sess.ID, "app_"+sess.ID, kind, id); err != nil {
+				return err
+			}
+			if devName != name {
+				if _, err := tx.Exec(ctx, `UPDATE app_sessions SET name = ? WHERE id = ?`, devName, sess.ID); err != nil {
+					return err
+				}
+			}
+		} else if err != nil {
+			return err
+		} else if extensionID != x.ID {
+			return ErrNotYourWebDevice
+		}
+		d, err := GetDevice(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if !d.Enabled || (d.Kind != DeviceApp && d.Kind != DeviceWeb) {
+			return ErrWebDeviceDisabled
+		}
+		c, err = s.issueCredential(ctx, tx, x, d, created, true, audit)
+		return err
+	})
+	return s.applyCredential(ctx, c, err)
+}
+
+// AppDevice checks that this device belongs to the install that opens SIP.
+func (s *Store) AppDevice(ctx context.Context, sess appsession.Session, deviceID string) (WebDevice, error) {
+	id, ok := parseID(deviceID)
+	if !ok {
+		return WebDevice{}, ErrNotYourWebDevice
+	}
+	var d WebDevice
+	var deviceEnabled, extensionEnabled int
+	var expires httpx.Time
+	err := s.db.QueryRow(ctx, `SELECT d.enabled, e.enabled, d.credential_expires_at FROM devices d
+		JOIN extensions e ON e.id = d.extension_id JOIN app_sessions s ON s.id = d.app_session_id
+		WHERE d.id = ? AND s.id = ? AND e.account_id = ? AND s.account_id = ? AND d.kind IN (?, ?)`,
+		id, sess.ID, sess.AccountID, sess.AccountID, DeviceApp, DeviceWeb).Scan(&deviceEnabled, &extensionEnabled, &expires)
+	if errors.Is(err, sql.ErrNoRows) {
+		return d, ErrNotYourWebDevice
+	}
+	if err != nil {
+		return d, err
+	}
+	if deviceEnabled == 0 || extensionEnabled == 0 {
+		return d, ErrWebDeviceDisabled
+	}
+	if !s.now().Before(expires.Time) {
+		return d, ErrCredentialExpired
+	}
+	return WebDevice{ID: deviceID, AccountID: sess.AccountID, Username: "dev-" + deviceID, ExpiresAt: expires.Time}, nil
+}
+
 // clientDevice finds or makes the device of a client of extension x and
 // reports whether it made one.
 func (s *Store) clientDevice(ctx context.Context, tx *store.Tx, x Extension, client Client, max int) (int64, bool, error) {
+	if strings.HasPrefix(client.ID, "app_") {
+		return 0, false, ErrNotYourWebDevice
+	}
 	var devID int64
 	if client.ID == "" {
-		err := tx.QueryRow(ctx, `SELECT id FROM devices WHERE extension_id = ? AND kind = ? AND client_id = '' ORDER BY id LIMIT 1`,
+		err := tx.QueryRow(ctx, `SELECT id FROM devices WHERE extension_id = ? AND kind = ? AND client_id = '' AND app_session_id IS NULL ORDER BY id LIMIT 1`,
 			x.ID, DeviceWeb).Scan(&devID)
 		if isNoRows(err) {
 			devID, _, err = s.CreateDevice(ctx, tx, Device{ExtensionID: x.ID, Name: WebCallerName, Kind: DeviceWeb,
@@ -195,7 +319,11 @@ func (s *Store) clientDevice(ctx context.Context, tx *store.Tx, x Extension, cli
 		}
 		return devID, false, err
 	}
-	err := tx.QueryRow(ctx, `SELECT id FROM devices WHERE extension_id = ? AND client_id = ?`, x.ID, client.ID).Scan(&devID)
+	var appSession sql.NullString
+	err := tx.QueryRow(ctx, `SELECT id, app_session_id FROM devices WHERE extension_id = ? AND client_id = ?`, x.ID, client.ID).Scan(&devID, &appSession)
+	if err == nil && appSession.String != "" {
+		return 0, false, ErrNotYourWebDevice
+	}
 	if err == nil || !isNoRows(err) {
 		return devID, false, err
 	}
@@ -207,7 +335,7 @@ func (s *Store) clientDevice(ctx context.Context, tx *store.Tx, x Extension, cli
 	// A device the web caller made before clients had ids becomes this
 	// client's, with its favourites; it keeps no password the old client
 	// could still use, because the caller gets a new one.
-	err = tx.QueryRow(ctx, `SELECT id FROM devices WHERE extension_id = ? AND kind = ? AND client_id = '' AND name = ? ORDER BY id LIMIT 1`,
+	err = tx.QueryRow(ctx, `SELECT id FROM devices WHERE extension_id = ? AND kind = ? AND client_id = '' AND app_session_id IS NULL AND name = ? ORDER BY id LIMIT 1`,
 		x.ID, kind, WebCallerName).Scan(&devID)
 	if err == nil {
 		_, err = tx.Exec(ctx, `UPDATE devices SET client_id = ?, client_kind = ?, name = ?, credential_expires_at = NULL, updated_at = ? WHERE id = ?`,
@@ -275,7 +403,7 @@ func (s *Store) WebDevice(ctx context.Context, accountID int64, deviceID string)
 		return WebDevice{}, ErrNotYourWebDevice
 	}
 	d, err := GetDevice(ctx, s.db, id)
-	if errors.Is(err, ErrDeviceNotFound) || err == nil && d.Kind != DeviceWeb && (d.Kind != DeviceApp || d.clientID == "") {
+	if errors.Is(err, ErrDeviceNotFound) || err == nil && (d.appSessionID != "" || d.Kind != DeviceWeb && (d.Kind != DeviceApp || d.clientID == "")) {
 		return WebDevice{}, ErrNotYourWebDevice
 	}
 	if err != nil {

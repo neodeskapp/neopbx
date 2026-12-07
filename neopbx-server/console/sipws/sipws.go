@@ -45,11 +45,13 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/metrics"
@@ -175,7 +177,8 @@ func Register(d *kit.Deps, a *authn.Service, o Options) *Proxy {
 	}
 	if a != nil {
 		d.Router.Post("/api/webcaller/credentials", p.credentials, d.RequireAuth, a.SessionOnly)
-		// Sessions and API tokens: the phone apps send theirs too.
+		d.Router.Post("/api/app/sip-credentials", p.credentials, d.RequireAuth)
+		// Sessions, app sessions and API tokens: the phone apps send theirs too.
 		if d.Store != nil {
 			d.Router.Post(QualityPath, p.quality, d.RequireAuth)
 		}
@@ -236,6 +239,22 @@ func (p *Proxy) DropAll() {
 	}
 }
 
+type appDevices interface {
+	IssueApp(ctx context.Context, sess appsession.Session, audit func(*store.Tx, Credential) error) (Credential, error)
+	AppDevice(ctx context.Context, sess appsession.Session, deviceID string) (Device, error)
+}
+
+func (p *Proxy) socketDevice(ctx context.Context, ss authn.SocketSession, id string) (Device, error) {
+	if ss.App != nil {
+		apps, ok := p.devices.(appDevices)
+		if !ok {
+			return Device{}, ErrNotYours
+		}
+		return apps.AppDevice(ctx, *ss.App, id)
+	}
+	return p.devices.Device(ctx, ss.AccountID, id)
+}
+
 // RefuseFor ends every socket at once and refuses new ones for d, as a
 // network that is gone for a while. For the browser call tests: the web
 // caller must keep its call and come back when the time is over.
@@ -272,22 +291,54 @@ type credentialsAnswer struct {
 // handing out the current one again does not.
 func (p *Proxy) credentials(w http.ResponseWriter, r *http.Request) {
 	pr := authn.From(r)
-	var in clientIn
-	if !kit.BindOptional(w, r, &in) {
-		return
+	var c Credential
+	var client Client
+	var err error
+	if r.URL.Path == "/api/app/sip-credentials" {
+		if pr.App == nil {
+			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.token_not_allowed", "token_not_allowed")
+			return
+		}
+		apps, ok := p.devices.(appDevices)
+		if !ok {
+			routeutil.Fail(w, r, http.StatusConflict, "api_errors.webcaller_no_extension", "no_extension")
+			return
+		}
+		c, err = apps.IssueApp(r.Context(), *pr.App, func(tx *store.Tx, c Credential) error {
+			if c.Created {
+				if err := auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{
+					Action: "device.client_added", TargetType: "device", TargetID: c.DeviceID,
+					Details: map[string]any{"name": c.DeviceName, "client_kind": c.ClientKind},
+				}); err != nil {
+					return err
+				}
+			}
+			return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{
+				Action: "app_session.sip_credentials_issued", TargetType: "device", TargetID: c.DeviceID,
+				Details: map[string]any{"expires_at": httpx.TimeOf(c.ExpiresAt)}})
+		})
+	} else {
+		var in clientIn
+		if !kit.BindOptional(w, r, &in) {
+			return
+		}
+		var ok bool
+		client, ok = clientOf(r, in)
+		if !ok {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.client_invalid", "client_invalid")
+			return
+		}
+		c, err = p.devices.Issue(r.Context(), pr.Account.ID, client)
 	}
-	client, ok := clientOf(r, in)
-	if !ok {
-		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.client_invalid", "client_invalid")
-		return
-	}
-	c, err := p.devices.Issue(r.Context(), pr.Account.ID, client)
 	switch {
 	case errors.Is(err, ErrLimit):
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.device_limit", "device_limit")
 		return
 	case errors.Is(err, ErrNoExtension):
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.webcaller_no_extension", "no_extension")
+		return
+	case errors.Is(err, ErrNotYours):
+		routeutil.Fail(w, r, http.StatusUnauthorized, "api_errors.token_invalid", "token_invalid")
 		return
 	case errors.Is(err, ErrDisabled):
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.webcaller_device_disabled", "device_disabled")
@@ -296,7 +347,7 @@ func (p *Proxy) credentials(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "web caller credentials", err)
 		return
 	}
-	if c.Created && client.ID != "" && p.d.Store != nil {
+	if pr.App == nil && c.Created && client.ID != "" && p.d.Store != nil {
 		if err := auditlog.Write(r.Context(), p.d.Store, authn.Actor(r), auditlog.Entry{
 			Action: "device.client_added", TargetType: "device", TargetID: c.DeviceID,
 			Details: map[string]any{"name": c.DeviceName, "client_kind": c.ClientKind},
@@ -305,7 +356,7 @@ func (p *Proxy) credentials(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if c.Issued && p.d.Store != nil {
+	if pr.App == nil && c.Issued && p.d.Store != nil {
 		if err := auditlog.Write(r.Context(), p.d.Store, authn.Actor(r), auditlog.Entry{
 			Action: "webcaller.credentials_issued", TargetType: "device", TargetID: c.DeviceID,
 			Details: map[string]any{"expires_at": httpx.TimeOf(c.ExpiresAt)},
@@ -370,7 +421,7 @@ func (p *Proxy) socket(u *ws.Upgrade) {
 		return
 	}
 	deviceID := r.URL.Query().Get("device")
-	dev, err := p.devices.Device(r.Context(), ss.AccountID, deviceID)
+	dev, err := p.socketDevice(r.Context(), ss, deviceID)
 	switch {
 	case errors.Is(err, ErrNotYours):
 		p.refuse(u, http.StatusNotFound, "device")
@@ -408,7 +459,7 @@ func (p *Proxy) socket(u *ws.Upgrade) {
 		return
 	}
 	ast.SetReadLimit(MaxUpstreamBytes)
-	conn, ok := u.Accept(ws.AcceptOptions{Kind: "sip", MaxPayload: MaxMessageBytes, Subprotocols: []string{Subprotocol}})
+	conn, ok := u.Accept(ws.AcceptOptions{Kind: "sip", Subject: "account:" + strconv.FormatInt(ss.AccountID, 10), MaxPayload: MaxMessageBytes, Subprotocols: []string{Subprotocol}})
 	if !ok {
 		_ = ast.CloseNow()
 		return
@@ -501,7 +552,7 @@ func (p *Proxy) run(l *link, ss authn.SocketSession, dev Device) {
 					l.browser.Close(CloseSignedOut, "signed out")
 					return
 				}
-				if _, err := p.devices.Device(ctx, ss.AccountID, dev.ID); errors.Is(err, ErrNotYours) || errors.Is(err, ErrDisabled) {
+				if _, err := p.socketDevice(ctx, ss, dev.ID); errors.Is(err, ErrNotYours) || errors.Is(err, ErrDisabled) {
 					l.setReason("device")
 					l.browser.Close(CloseDeviceGone, "the device was disabled")
 					return

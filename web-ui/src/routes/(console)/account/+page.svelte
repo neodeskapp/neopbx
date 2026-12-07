@@ -21,6 +21,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { endMySession, getMe, listMySessions, signOutEverywhere, type Me } from '#lib/api/me.ts';
+	import AppSessions from '#lib/app-sign-in/AppSessions.svelte';
+	import PhoneSetup from '#lib/app-sign-in/PhoneSetup.svelte';
 	import Password from '#lib/account/Password.svelte';
 	import Preferences from '#lib/account/Preferences.svelte';
 	import Profile from '#lib/account/Profile.svelte';
@@ -57,6 +59,7 @@
 		{ id: 'password', label: t('account.password') },
 		{ id: 'second-factor', label: t('account.factor') },
 		{ id: 'passkeys', label: t('account.passkeys') },
+		{ id: 'phone-app', label: t('app_sign_in.setup') },
 		{ id: 'sessions', label: t('sessions.title') }
 	]);
 </script>
@@ -82,6 +85,7 @@
 			<Password {me} />
 			<SecondFactor {me} reload={load} />
 			<Passkeys {me} reload={load} />
+			<PhoneSetup />
 			<section class="section account-part" id="sessions" aria-labelledby="sessions-title">
 				<h2 id="sessions-title">{t('sessions.title')}</h2>
 				<p class="note">{t('sessions.own_note')}</p>
@@ -97,6 +101,7 @@
 					endAllLabel={t('sessions.sign_out_everywhere')}
 					endAllConfirm={t('sessions.sign_out_everywhere_confirm')}
 				/>
+				<AppSessions />
 			</section>
 		</div>
 		<StepUpHost />

@@ -34,6 +34,7 @@ import { PasskeyAdded, PasskeyPage } from '../../../src/lib/api/passkeys.ts';
 import { PermissionCatalog, Role, RolePage } from '../../../src/lib/api/roles.ts';
 import { TokenCreated, TokenPage } from '../../../src/lib/api/tokens.ts';
 import {
+	AppSessionPage,
 	Ended,
 	PanelAccessRows,
 	PasswordLink,
@@ -71,6 +72,7 @@ const CASES: [string, string, string, v.GenericSchema][] = [
 	['audit', 'get', '/api/audit-log', AuditPage],
 	['me', 'get', '/api/me', Me],
 	['me-sessions', 'get', '/api/me/sessions', SessionPage],
+	['me-app-sessions', 'get', '/api/me/app-sessions', AppSessionPage],
 	['totp-start', 'post', '/api/me/second-factor/totp', TotpStart],
 	['step-up', 'post', '/api/auth/step-up', StepUp],
 	['account-settings', 'get', '/api/settings/accounts', AccountSettings],

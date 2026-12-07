@@ -8,7 +8,9 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
+	identityservice "github.com/neodeskapp/neopbx/neopbx-server/console/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/appsignin"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/backups"
 	bridgeroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/bridges"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/callfeatures"
@@ -102,7 +104,8 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	roles.Register(d, a)
 	tokens.Register(d, a)
 	me.Register(d, a)
-	identity.Register(d, a)
+	id := identityservice.New(a)
+	identity.Register(d, a, id, appsignin.Register(d, a, id))
 	lookuproutes.Register(d, a)
 	mailsettings.Register(d, a)
 	backups.Register(d, a)

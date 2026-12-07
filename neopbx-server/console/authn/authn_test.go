@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
@@ -73,5 +74,15 @@ func TestAttemptsCountPerIPv6Network(t *testing.T) {
 		if got := attemptAddress(in); got != want {
 			t.Errorf("%s: %s, want %s", in, got, want)
 		}
+	}
+}
+
+func TestAppSocketStaysActiveWhenStoreDoesNotAnswer(t *testing.T) {
+	s := service(t)
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	ss := SocketSession{AccountID: 1, App: &appsession.Session{ID: "sess-1", AccountID: 1}, ip: "192.0.2.10"}
+	if !s.SocketSessionActive(canceled, ss) {
+		t.Fatal("SocketSessionActive dropped app socket on store read failure")
 	}
 }

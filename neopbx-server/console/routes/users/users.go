@@ -12,6 +12,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
@@ -435,6 +436,9 @@ func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "delete", err)
 		return
 	}
+	if h.d.Calling != nil {
+		h.d.Calling.Changed()
+	}
 	kit.OK(w, r, nil)
 }
 
@@ -456,6 +460,9 @@ func (h *handlers) disable(w http.ResponseWriter, r *http.Request) {
 		}
 		routeutil.Internal(w, r, "disable", err)
 		return
+	}
+	if h.d.Calling != nil {
+		h.d.Calling.Changed()
 	}
 	h.answer(w, r, a.ID)
 }
@@ -654,9 +661,12 @@ func (h *handlers) endSessions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	var n int64
+	var n, endedApps int64
 	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		var err error
+		if endedApps, err = appsession.EndAccount(ctx, tx, a.ID); err != nil {
+			return err
+		}
 		if n, err = h.a.Sessions().DeleteAccount(ctx, tx, a.ID, 0); err != nil {
 			return err
 		}
@@ -666,6 +676,9 @@ func (h *handlers) endSessions(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		routeutil.Internal(w, r, "end sessions", err)
 		return
+	}
+	if endedApps > 0 && h.d.Calling != nil {
+		h.d.Calling.Changed()
 	}
 	kit.OK(w, r, struct {
 		Ended int64 `json:"ended"`

@@ -2,6 +2,7 @@ package contract
 
 import (
 	"bytes"
+	"crypto/ecdsa"
 	"encoding/json"
 	"fmt"
 	"mime/multipart"
@@ -14,6 +15,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/apptest"
 )
 
 // MissingID is what a path parameter or a variable nothing captured gets:
@@ -40,6 +43,10 @@ type Case struct {
 	// Values may hold {name} and {secret:name}:
 	// "Authorization": "Bearer {secret:token}".
 	Headers map[string]string
+
+	// InstallProof signs an app request with the role turn's own P-256 key.
+	// An optional token is the name of a captured secret for the ath claim.
+	InstallProof *InstallProof
 
 	// Body is sent as JSON. Strings in it may hold {name} and
 	// {secret:name}; a string that is only "{name}" is replaced by the
@@ -104,6 +111,8 @@ type Case struct {
 	// and Path is covered without being named.
 	Covers []string
 }
+
+type InstallProof struct{ Token string }
 
 // Part is one part of a multipart/form-data body.
 type Part struct {
@@ -298,9 +307,11 @@ func (v variables) text(name string) string {
 // the cases captured and computed, the secrets they captured, and for
 // each argument of a two-factor function the time step of its last code.
 type turn struct {
-	vars    variables
-	secrets map[string]string
-	steps   map[string]int64
+	installKey *ecdsa.PrivateKey
+	serverURL  string
+	vars       variables
+	secrets    map[string]string
+	steps      map[string]int64
 	// run is the run's secrets: the files of the secrets folder, and every
 	// captured secret, for masking.
 	run   *secretSet
@@ -430,6 +441,28 @@ func (c *Case) request(tn *turn) (r Request, jsonBody any, err error) {
 			r.Header.Set(name, filled)
 		}
 	}
+	if c.InstallProof != nil {
+		if tn.installKey == nil {
+			if tn.installKey, err = apptest.NewKey(); err != nil {
+				return r, nil, err
+			}
+		}
+		var token string
+		if name := c.InstallProof.Token; name != "" {
+			if token, err = tn.secret(name); err != nil {
+				return r, nil, err
+			}
+		}
+		proof, err := apptest.Proof(tn.installKey, tn.clock.Now(), c.Method, tn.serverURL+target, token)
+		if err != nil {
+			return r, nil, err
+		}
+		if r.Header == nil {
+			r.Header = http.Header{}
+		}
+		r.Header.Set("DPoP", proof)
+	}
+
 	switch {
 	case c.Body != nil:
 		// Through JSON and back, so structs and typed maps are walked like
@@ -535,6 +568,9 @@ func (c *Case) info() RequestInfo {
 	}
 	if c.NoSession {
 		info.Notes = append(info.Notes, "no session cookie")
+	}
+	if c.InstallProof != nil {
+		info.Notes = append(info.Notes, "proof signed by the install key")
 	}
 	if c.NoCookies {
 		info.Notes = append(info.Notes, "no cookies")
@@ -744,6 +780,7 @@ func (s *Suite) runGroup(t *testing.T, group *CaseGroup) {
 	for _, role := range sortRoles(roleKeys(turns)) {
 		t.Run(string(role), func(t *testing.T) {
 			tn := newTurn(s.Client.secrets)
+			tn.serverURL = s.Client.base.String()
 			tn.captured = captured
 			for i := range group.Cases {
 				c := &group.Cases[i]

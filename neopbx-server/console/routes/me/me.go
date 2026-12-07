@@ -202,6 +202,9 @@ func (h *handlers) password(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "password", err)
 		return
 	}
+	if h.d.Calling != nil {
+		h.d.Calling.Changed()
+	}
 	sender.Wake()
 	kit.OK(w, r, struct {
 		SessionsEnded int64 `json:"sessions_ended"`

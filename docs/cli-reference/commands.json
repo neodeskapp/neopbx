@@ -213,6 +213,113 @@
       "summary": "You: the account the token acts as.",
       "commands": [
         {
+          "name": "account app-sessions",
+          "action": "app-sessions",
+          "summary": "List your own app sessions.",
+          "usage": "neopbx account app-sessions [flags]",
+          "method": "GET",
+          "path": "/api/me/app-sessions",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "account cancel-app-enrolment",
+          "action": "cancel-app-enrolment",
+          "summary": "Cancel your pending app enrolment.",
+          "usage": "neopbx account cancel-app-enrolment [flags]",
+          "method": "DELETE",
+          "path": "/api/me/app-enrolments",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "account enrol-app",
+          "action": "enrol-app",
+          "summary": "Create an app enrolment for yourself.",
+          "usage": "neopbx account enrol-app (--password-stdin | --password-fd N | --password PASSWORD) [flags]",
+          "method": "POST",
+          "path": "/api/me/app-enrolments",
+          "args": [],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the name to show for the app install"
+            },
+            {
+              "name": "password",
+              "in": "body",
+              "type": "string",
+              "help": "your sign-in password",
+              "required": true,
+              "secret": true
+            },
+            {
+              "name": "code",
+              "in": "body",
+              "type": "string",
+              "help": "your second-factor or recovery code, when needed",
+              "secret": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": []
+        },
+        {
+          "name": "account remove-app-session",
+          "action": "remove-app-session",
+          "summary": "Remove one of your own app sessions.",
+          "usage": "neopbx account remove-app-session \u003csession_id\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/me/app-sessions/{session_id}",
+          "args": [
+            {
+              "name": "session_id",
+              "help": "the session id"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": []
+        },
+        {
           "name": "account show",
           "action": "show",
           "summary": "Show the account the token acts as, with its departments and roles.",
@@ -3400,6 +3507,77 @@
       "summary": "The server itself: whether it runs, its version, its API description, its languages and its metrics.",
       "commands": [
         {
+          "name": "server app-settings",
+          "action": "app-settings",
+          "summary": "Show the app sign-in settings.",
+          "usage": "neopbx server app-settings [flags]",
+          "method": "GET",
+          "path": "/api/settings/apps",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "server app-settings-set",
+          "action": "app-settings-set",
+          "summary": "Change the app sign-in settings.",
+          "usage": "neopbx server app-settings-set [flags]",
+          "method": "PATCH",
+          "path": "/api/settings/apps",
+          "args": [],
+          "flags": [
+            {
+              "name": "ios-bundle-id",
+              "in": "body",
+              "type": "string",
+              "help": "the iOS bundle ID"
+            },
+            {
+              "name": "ios-team-id",
+              "in": "body",
+              "type": "string",
+              "help": "the Apple team ID"
+            },
+            {
+              "name": "android-package-name",
+              "in": "body",
+              "type": "string",
+              "help": "the Android package name"
+            },
+            {
+              "name": "android-sha256-fingerprints",
+              "in": "body",
+              "type": "list",
+              "help": "the SHA-256 fingerprints of the Android signing certificates"
+            },
+            {
+              "name": "return-urls",
+              "in": "body",
+              "type": "list",
+              "help": "the registered app return URLs"
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": []
+        },
+        {
           "name": "server health",
           "action": "health",
           "summary": "Check that the server and its database answer.",
@@ -4283,6 +4461,31 @@
       "summary": "Accounts: create, change, disable, delete, and their system role.",
       "commands": [
         {
+          "name": "users app-sessions",
+          "action": "app-sessions",
+          "summary": "List an account’s app sessions.",
+          "usage": "neopbx users app-sessions \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/users/{id}/app-sessions",
+          "args": [
+            {
+              "name": "id",
+              "help": "the id"
+            }
+          ],
+          "flags": [],
+          "permission": "account.sessions",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
           "name": "users avatar",
           "action": "avatar",
           "summary": "Download an account's profile picture (use --output).",
@@ -4589,6 +4792,35 @@
             "neopbx users password-link 15 --value url",
             "neopbx users password-link 15 --send-mail"
           ]
+        },
+        {
+          "name": "users remove-app-session",
+          "action": "remove-app-session",
+          "summary": "Remove one of an account's app sessions.",
+          "usage": "neopbx users remove-app-session \u003cid\u003e \u003csession_id\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/users/{id}/app-sessions/{session_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the id"
+            },
+            {
+              "name": "session_id",
+              "help": "the session id"
+            }
+          ],
+          "flags": [],
+          "permission": "account.sessions",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": []
         },
         {
           "name": "users show",
@@ -27517,6 +27749,70 @@
   ],
   "excluded": [
     {
+      "route": "GET /api/app/discovery",
+      "reason": "The app calls it before choosing a sign-in method."
+    },
+    {
+      "route": "POST /api/app/sign-in/password",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/sign-in/second-factor",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/sign-in/passkey/options",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/sign-in/passkey",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/sign-in/provider/start",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "GET /api/app/sign-in/provider/browser",
+      "reason": "The system browser opens the URL returned during app sign-in."
+    },
+    {
+      "route": "POST /api/app/sign-in/provider/exchange",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/sign-in/enrolment",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/refresh",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/step-up",
+      "reason": "An app uses its install key and a new sign-in proof to confirm a sensitive action."
+    },
+    {
+      "route": "POST /api/app/step-up/passkey/options",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "POST /api/app/sip-credentials",
+      "reason": "The native app calls it during sign-in with its install key."
+    },
+    {
+      "route": "GET /.well-known/apple-app-site-association",
+      "reason": "The operating system reads this association file for passkeys and app links."
+    },
+    {
+      "route": "GET /.well-known/assetlinks.json",
+      "reason": "The operating system reads this association file for passkeys and app links."
+    },
+    {
+      "route": "GET /app/return",
+      "reason": "The browser lands on this page after identity provider sign-in when an app uses an HTTPS return address."
+    },
+    {
       "route": "GET /api/i18n/strings/{code}",
       "reason": "The console's texts in one language, which the web app loads for itself. Translators work in the language files; neopbx api GET /api/i18n/strings/\u003ccode\u003e still reads them."
     },
@@ -27930,8 +28226,8 @@
     }
   ],
   "counts": {
-    "commands": 650,
-    "excluded": 103,
+    "commands": 658,
+    "excluded": 119,
     "groups": 74
   }
 }

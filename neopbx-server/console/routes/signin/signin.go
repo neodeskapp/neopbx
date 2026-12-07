@@ -15,6 +15,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
@@ -415,9 +416,12 @@ func (h *handlers) logout(w http.ResponseWriter, r *http.Request) {
 func (h *handlers) logoutEverywhere(w http.ResponseWriter, r *http.Request) {
 	p := authn.From(r)
 	ctx := r.Context()
-	var n int64
+	var n, endedApps int64
 	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		var err error
+		if endedApps, err = appsession.EndAccount(ctx, tx, p.Account.ID); err != nil {
+			return err
+		}
 		if n, err = h.a.Sessions().DeleteAccount(ctx, tx, p.Account.ID, 0); err != nil {
 			return err
 		}
@@ -427,6 +431,9 @@ func (h *handlers) logoutEverywhere(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		routeutil.Internal(w, r, "end the sessions", err)
 		return
+	}
+	if endedApps > 0 && h.d.Calling != nil {
+		h.d.Calling.Changed()
 	}
 	session.ClearCookie(w, kit.Secure(r))
 	kit.OK(w, r, struct {
@@ -634,6 +641,9 @@ func (h *handlers) useLink(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		routeutil.Internal(w, r, "use the link", err)
 		return
+	}
+	if h.d.Calling != nil {
+		h.d.Calling.Changed()
 	}
 	sender.Wake()
 	_ = h.a.ClearLockout(ctx, a.Username)
