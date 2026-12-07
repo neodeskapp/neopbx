@@ -298,14 +298,19 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
     provider.reportOutgoingCall(with: record.uuid, startedConnectingAt: now())
   }
 
-  func reportCallConnected(callId: String) throws {
+  func reportCallConnected(callId: String) async throws {
     guard var record = callsById[callId] else {
       throw TelecomNativeError.callNotFound(callId)
     }
+    let wasConnected = record.isConnected
     record.isConnected = true
+    record.isHeld = false
     callsById[callId] = record
     if record.isOutgoing {
       provider.reportOutgoingCall(with: record.uuid, connectedAt: now())
+    } else if !wasConnected {
+      let answerAction = CXAnswerCallAction(call: record.uuid)
+      try await requestTransaction(CXTransaction(action: answerAction))
     }
   }
 
@@ -723,6 +728,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
       fail()
       return
     }
+    let alreadyConnected = record.isConnected
     try? configureVoiceAudioSession()
     record.isConnected = true
     record.isHeld = false
@@ -730,7 +736,9 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
     if recentlyHeldCallId != nil && recentlyHeldCallId != callId {
       recentlyHeldCallId = nil
     }
-    emit(.callAnswered(callId: callId))
+    if !alreadyConnected {
+      emit(.callAnswered(callId: callId))
+    }
     fulfill()
   }
 

@@ -1,0 +1,288 @@
+import 'package:call_engine/call_engine.dart';
+import 'package:call_engine/flutter_webrtc.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fakes.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  const methodChannel = MethodChannel('FlutterWebRTC.Method');
+  const pcId = 'pc-test-1';
+
+  late Set<String> disposedTrackIds;
+  late List<MethodCall> calls;
+  late bool hasAttachedSenderTrack;
+  late String currentDirection;
+
+  Future<void> emitPeerEvent(Map<String, Object?> event) async {
+    final encoded = const StandardMethodCodec().encodeSuccessEnvelope(event);
+    await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .handlePlatformMessage(
+          'FlutterWebRTC/peerConnectionEvent$pcId',
+          encoded,
+          (_) {},
+        );
+  }
+
+  Map<String, Object?> buildSenderMap() => <String, Object?>{
+    'senderId': 'sender-1',
+    'ownsTrack': true,
+    'track': hasAttachedSenderTrack
+        ? <String, Object?>{
+            'id': 'local-mic-1',
+            'label': 'audio',
+            'kind': 'audio',
+            'enabled': true,
+          }
+        : <String, Object?>{},
+    'rtpParameters': <String, Object?>{
+      'transactionId': 'tx-1',
+      'rtcp': <String, Object?>{'cname': 'c', 'reducedSize': false},
+      'headerExtensions': <Object?>[],
+      'encodings': <Object?>[],
+      'codecs': <Object?>[],
+    },
+  };
+
+  Map<String, Object?> buildReceiverMap(String trackId) => <String, Object?>{
+    'receiverId': 'receiver-1',
+    'track': <String, Object?>{
+      'id': trackId,
+      'label': 'audio',
+      'kind': 'audio',
+      'enabled': true,
+    },
+    'rtpParameters': <String, Object?>{
+      'transactionId': 'tx-2',
+      'rtcp': <String, Object?>{'cname': 'c', 'reducedSize': false},
+      'headerExtensions': <Object?>[],
+      'encodings': <Object?>[],
+      'codecs': <Object?>[],
+    },
+  };
+
+  Map<String, Object?> buildTransceiverMap(String remoteTrackId) =>
+      <String, Object?>{
+        'transceiverId': '0',
+        'mid': '0',
+        'direction': currentDirection,
+        'sender': buildSenderMap(),
+        'receiver': buildReceiverMap(remoteTrackId),
+      };
+
+  setUp(() {
+    disposedTrackIds = <String>{};
+    calls = <MethodCall>[];
+    hasAttachedSenderTrack = true;
+    currentDirection = 'sendrecv';
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          'FlutterWebRTC/peerConnectionEvent$pcId' == ''
+              ? methodChannel
+              : const MethodChannel('FlutterWebRTC/peerConnectionEvent$pcId'),
+          (MethodCall call) async => null,
+        );
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(methodChannel, (MethodCall call) async {
+          calls.add(call);
+          final args =
+              (call.arguments as Map<Object?, Object?>?) ??
+              const <Object?, Object?>{};
+          switch (call.method) {
+            case 'initialize':
+              return null;
+            case 'createPeerConnection':
+              return <String, Object?>{'peerConnectionId': pcId};
+            case 'addTransceiver':
+              return buildTransceiverMap('remote-audio-1');
+            case 'getTransceivers':
+              return <String, Object?>{
+                'transceivers': <Object?>[
+                  buildTransceiverMap('remote-audio-1'),
+                ],
+              };
+            case 'getSenders':
+              return <String, Object?>{
+                'senders': <Object?>[buildSenderMap()],
+              };
+            case 'getReceivers':
+              return <String, Object?>{
+                'receivers': <Object?>[buildReceiverMap('remote-audio-1')],
+              };
+            case 'rtpTransceiverSetDirection':
+              currentDirection = (args['direction'] as String?) ?? 'sendrecv';
+              return null;
+            case 'createOffer':
+              return <String, Object?>{
+                'sdp': buildTestSdp(direction: SdpDirection.sendonly),
+                'type': 'offer',
+              };
+            case 'setLocalDescription':
+              await emitPeerEvent(<String, Object?>{
+                'event': 'iceGatheringState',
+                'state': 'complete',
+              });
+              return null;
+            case 'getLocalDescription':
+              return <String, Object?>{
+                'sdp': buildTestSdp(direction: SdpDirection.sendonly),
+                'type': 'offer',
+              };
+            case 'setRemoteDescription':
+              return null;
+            case 'mediaStreamTrackSetEnable':
+              final trackId = args['trackId'] as String?;
+              if (trackId != null && disposedTrackIds.contains(trackId)) {
+                throw PlatformException(
+                  code: 'error',
+                  message: 'MediaStreamTrack has been disposed.',
+                );
+              }
+              return null;
+            case 'canInsertDtmf':
+              // Match flutter_webrtc on Android and iOS, where canInsertDtmf is
+              // not implemented on the native method channel.
+              throw MissingPluginException(
+                'No implementation for canInsertDtmf',
+              );
+            case 'sendDtmf':
+              return 'success';
+            case 'peerConnectionClose':
+            case 'peerConnectionDispose':
+              return null;
+            default:
+              return null;
+          }
+        });
+  });
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(methodChannel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('FlutterWebRTC/peerConnectionEvent$pcId'),
+          null,
+        );
+  });
+
+  test(
+    'hold and resume survive Android disposed remote MediaStreamTrack wrappers',
+    () async {
+      final pc = await FlutterWebRtcPeerConnection.create(
+        iceServers: const <IceServer>[],
+        iceGatheringTimeout: const Duration(milliseconds: 50),
+      );
+      addTearDown(pc.close);
+
+      // Initial call connects and emits a remote audio track.
+      await emitPeerEvent(<String, Object?>{
+        'event': 'onTrack',
+        'streams': <Object?>[],
+        'receiver': buildReceiverMap('remote-audio-1'),
+        'track': <String, Object?>{
+          'id': 'remote-audio-1',
+          'label': 'audio',
+          'kind': 'audio',
+          'enabled': true,
+        },
+        'transceiver': buildTransceiverMap('remote-audio-1'),
+      });
+      await pc.setRemoteAudioEnabled(enabled: true);
+
+      // Even if a native track wrapper is already disposed when toggled, the
+      // fire-and-forget setter must not surface an uncaught PlatformException.
+      disposedTrackIds.add('remote-audio-1');
+      await pc.setRemoteAudioEnabled(enabled: false);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      // Hold re-INVITE (`sendonly` offer -> `recvonly` remote answer) clears
+      // the removed remote track so resume does not poke the disposed wrapper.
+      calls.clear();
+      await pc.createReInviteOffer(direction: SdpDirection.sendonly);
+      await pc.setRemoteAnswer(buildTestSdp(direction: SdpDirection.recvonly));
+
+      await pc.setRemoteAudioEnabled(enabled: true);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(
+        calls.where((c) => c.method == 'mediaStreamTrackSetEnable'),
+        isEmpty,
+      );
+
+      // Resume re-INVITE completes and emits a fresh live remote track wrapper.
+      await pc.createReInviteOffer(direction: SdpDirection.sendrecv);
+      await emitPeerEvent(<String, Object?>{
+        'event': 'onTrack',
+        'streams': <Object?>[],
+        'receiver': buildReceiverMap('remote-audio-2'),
+        'track': <String, Object?>{
+          'id': 'remote-audio-2',
+          'label': 'audio',
+          'kind': 'audio',
+          'enabled': false,
+        },
+        'transceiver': buildTransceiverMap('remote-audio-2'),
+      });
+      await pc.setRemoteAnswer(buildTestSdp(direction: SdpDirection.sendrecv));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      final enableCalls = calls
+          .where((c) => c.method == 'mediaStreamTrackSetEnable')
+          .toList();
+      expect(enableCalls, isNotEmpty);
+      final lastArgs = enableCalls.last.arguments! as Map<Object?, Object?>;
+      expect(lastArgs['trackId'], 'remote-audio-2');
+      expect(lastArgs['enabled'], isTrue);
+    },
+  );
+
+  test(
+    'sendDtmf sends RFC 4733 tones when canInsertDtmf is unimplemented on mobile',
+    () async {
+      final pc = await FlutterWebRtcPeerConnection.create(
+        iceServers: const <IceServer>[],
+        iceGatheringTimeout: const Duration(milliseconds: 50),
+      );
+      addTearDown(pc.close);
+
+      // Remote SDP includes telephone-event -> insertDTMF runs despite
+      // MissingPluginException from canInsertDtmf.
+      await pc.setRemoteAnswer(
+        '${buildTestSdp(direction: SdpDirection.sendrecv)}'
+        'a=rtpmap:101 telephone-event/8000\r\n',
+      );
+      expect(await pc.sendDtmf('159#'), isTrue);
+      final dtmfCalls = calls.where((c) => c.method == 'sendDtmf').toList();
+      expect(dtmfCalls, hasLength(1));
+      expect(
+        (dtmfCalls.single.arguments! as Map<Object?, Object?>)['tone'],
+        '159#',
+      );
+
+      // Remote SDP without telephone-event returns false for SIP INFO fallback.
+      await pc.setRemoteAnswer(
+        'v=0\r\n'
+        'o=- 1 1 IN IP4 192.0.2.1\r\n'
+        's=-\r\n'
+        'c=IN IP4 192.0.2.1\r\n'
+        't=0 0\r\n'
+        'm=audio 10000 UDP/TLS/RTP/SAVPF 111\r\n'
+        'a=rtpmap:111 opus/48000/2\r\n'
+        'a=sendrecv\r\n',
+      );
+      expect(await pc.sendDtmf('1'), isFalse);
+
+      // Detached local audio track (held call) returns false.
+      await pc.setRemoteAnswer(
+        '${buildTestSdp(direction: SdpDirection.sendrecv)}'
+        'a=rtpmap:101 telephone-event/8000\r\n',
+      );
+      hasAttachedSenderTrack = false;
+      expect(await pc.sendDtmf('1'), isFalse);
+    },
+  );
+}

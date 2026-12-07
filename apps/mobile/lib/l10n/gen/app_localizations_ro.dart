@@ -77,6 +77,90 @@ class AppLocalizationsRo extends AppLocalizations {
   String get callControls => 'Comenzile apelului';
 
   @override
+  String callElsewhereOnDevice(String device) {
+    return 'Într-un apel pe $device';
+  }
+
+  @override
+  String callElsewhereTakeFailed(String device) {
+    return 'Apelul nu a putut fi preluat. Rămâne pe $device.';
+  }
+
+  @override
+  String get callElsewhereTakeHere => 'Preia aici';
+
+  @override
+  String get callElsewhereTaking => 'Se preia apelul…';
+
+  @override
+  String get callEmergencyOpen => 'Deschide aplicația Telefon';
+
+  @override
+  String get callEmergencyText =>
+      'Numerele de urgență se apelează întotdeauna prin aplicația Telefon a dispozitivului, niciodată prin NeoPBX.';
+
+  @override
+  String get callEmergencyTitle => 'Apel de urgență';
+
+  @override
+  String get callEndAnsweredElsewhere => 'Preluat pe alt dispozitiv.';
+
+  @override
+  String get callEndBusy => 'Linia era ocupată.';
+
+  @override
+  String get callEndDeclined => 'Apelul a fost respins.';
+
+  @override
+  String get callEndFailed => 'Apelul a eșuat.';
+
+  @override
+  String get callEndLocal => 'Ai încheiat apelul.';
+
+  @override
+  String get callEndMicrophone => 'Apelul are nevoie de un microfon.';
+
+  @override
+  String get callEndMoved => 'Mutat pe alt dispozitiv';
+
+  @override
+  String get callEndNetwork => 'Conexiunea s-a pierdut.';
+
+  @override
+  String get callEndNoAnswer => 'Nu a răspuns nimeni.';
+
+  @override
+  String get callEndNotFound => 'Acest număr nu există.';
+
+  @override
+  String get callEndRemote => 'Cealaltă parte a închis.';
+
+  @override
+  String get callEndTransferred => 'Apelul a fost transferat.';
+
+  @override
+  String get callEndUnavailable => 'Nu a putut fi contactat nimeni.';
+
+  @override
+  String get callErrorDeviceDisabled => 'Telefonul tău web este oprit. Cere unui administrator să îl pornească.';
+
+  @override
+  String get callErrorDeviceLimit =>
+      'Folosești deja câte dispozitive ai voie. Elimină unul din Dispozitivele tale, în setări.';
+
+  @override
+  String get callErrorNetwork => 'Serverul nu poate fi contactat.';
+
+  @override
+  String get callErrorNoExtension => 'Contul tău nu are încă un interior. Cere unul unui administrator.';
+
+  @override
+  String get callErrorRegistrationRefused => 'Centrala telefonică a refuzat autentificarea.';
+
+  @override
+  String get callErrorSignedOut => 'Ai fost deconectat. Autentifică-te din nou ca să primești apeluri.';
+
+  @override
   String get callFindColleague => 'Caută un coleg';
 
   @override
@@ -129,6 +213,50 @@ class AppLocalizationsRo extends AppLocalizations {
   String get callMoveCall => 'Mută apelul';
 
   @override
+  String callMoveDone(String device) {
+    return 'Apelul a trecut pe $device.';
+  }
+
+  @override
+  String get callMoveFailed => 'Apelul nu a putut fi mutat. Rămâne aici.';
+
+  @override
+  String callMoveFailedBusy(String device) {
+    return '$device este ocupat. Apelul rămâne aici.';
+  }
+
+  @override
+  String callMoveFailedDeclined(String device) {
+    return '$device a respins. Apelul rămâne aici.';
+  }
+
+  @override
+  String callMoveFailedNoAnswer(String device) {
+    return '$device nu a răspuns. Apelul rămâne aici.';
+  }
+
+  @override
+  String callMoveFailedNotConfirmed(String device) {
+    return 'Nimeni nu a apăsat 1 pe $device. Apelul rămâne aici.';
+  }
+
+  @override
+  String callMoveFailedUnavailable(String device) {
+    return '$device nu poate fi contactat. Apelul rămâne aici.';
+  }
+
+  @override
+  String get callMoveMobile => 'Mobilul meu';
+
+  @override
+  String get callMoveNone => 'Niciunul dintre celelalte dispozitive ale tale nu este conectat.';
+
+  @override
+  String callMoveRinging(String device) {
+    return 'Sună pe $device…';
+  }
+
+  @override
   String get callNoise => 'Reducerea zgomotului';
 
   @override
@@ -145,6 +273,43 @@ class AppLocalizationsRo extends AppLocalizations {
   String callOnLineFrom(String line, String number) {
     return 'Pe $line de la $number';
   }
+
+  @override
+  String get callPermAllow => 'Permite';
+
+  @override
+  String get callPermBluetoothReason =>
+      'NeoPBX are nevoie de acces Bluetooth pentru a direcționa apelurile către căști.';
+
+  @override
+  String get callPermMicReason => 'NeoPBX are nevoie de microfon pentru ca interlocutorul să te audă.';
+
+  @override
+  String get callPermNotificationsReason =>
+      'NeoPBX are nevoie de notificări pentru a afișa apelurile primite când ecranul este blocat.';
+
+  @override
+  String get callQualityFair => 'Conexiune acceptabilă';
+
+  @override
+  String callQualityLine(String level, String reason) {
+    return '$level: $reason';
+  }
+
+  @override
+  String get callQualityPoor => 'Conexiune slabă';
+
+  @override
+  String get callQualityReasonJitter => 'întârziere neuniformă (jitter)';
+
+  @override
+  String get callQualityReasonLatency => 'întârziere mare';
+
+  @override
+  String get callQualityReasonNoAudio => 'nu sosește sunet';
+
+  @override
+  String get callQualityReasonPacketLoss => 'pierdere mare de pachete';
 
   @override
   String callReconnecting(String seconds) {
@@ -178,6 +343,12 @@ class AppLocalizationsRo extends AppLocalizations {
   String get callResume => 'Reia';
 
   @override
+  String get callRouteCar => 'Audio auto';
+
+  @override
+  String get callRouteWired => 'Căști cu fir';
+
+  @override
   String get callSecondCall => 'Al doilea apel';
 
   @override
@@ -187,6 +358,18 @@ class AppLocalizationsRo extends AppLocalizations {
   String get callSendVoicemail => 'Trimite la mesageria vocală';
 
   @override
+  String get callStateConnecting => 'Se conectează';
+
+  @override
+  String get callStateDialing => 'Se apelează';
+
+  @override
+  String get callStateRemoteHeld => 'Pus în așteptare de cealaltă parte';
+
+  @override
+  String get callStateRingingOut => 'Sună';
+
+  @override
   String get callSwap => 'Comută';
 
   @override
@@ -194,6 +377,16 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get callTransfer => 'Transferă';
+
+  @override
+  String callTransferDone(String name, String target) {
+    return '$name este acum cu $target';
+  }
+
+  @override
+  String callTransferSent(String name, String target) {
+    return 'Se transferă $name către $target';
+  }
 
   @override
   String callTransferTitle(String name) {

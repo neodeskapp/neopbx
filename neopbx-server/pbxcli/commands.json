@@ -12293,6 +12293,33 @@
       ]
     },
     {
+      "name": "my-calls answer",
+      "summary": "Answer one of your ringing calls on a device of yours that answers by itself.",
+      "description": "The engine rings only that device, with a mark the phone app answers by itself, and cancels the other ringing legs once it connects.",
+      "route": "POST /api/me/calls/{id}/answer",
+      "permission": "",
+      "args": [
+        {
+          "name": "id",
+          "help": "the call's id, from neopbx my-calls list"
+        }
+      ],
+      "exec": true,
+      "flags": [
+        {
+          "name": "device",
+          "in": "body",
+          "type": "string",
+          "help": "the device that answers the call",
+          "field": "device_id",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx my-calls answer 8b77f6ec61610162 --device 14"
+      ]
+    },
+    {
       "name": "my-calls voicemail",
       "summary": "Send a call ringing on your extension straight to your voicemail box.",
       "description": "Stops the call ringing on your devices and sends the caller straight to your enabled voicemail box.",

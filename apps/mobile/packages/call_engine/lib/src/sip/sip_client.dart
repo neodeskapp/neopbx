@@ -10,7 +10,7 @@ import 'sip_ua.dart';
 import 'sip_uri.dart';
 
 /// Fatal WebSocket close codes from NeoPBX `/ws/sip` that must not reconnect.
-const Set<int> _fatalCloseCodes = <int>{4000, 4401, 4403, 1008, 1009};
+const Set<int> _fatalCloseCodes = <int>{4000, 4401, 4403, 4404, 1008, 1009};
 
 const String _allowMethods =
     'INVITE, ACK, CANCEL, BYE, UPDATE, REFER, NOTIFY, INFO, OPTIONS';
@@ -810,6 +810,7 @@ class SipClient implements SipUserAgent {
             ))
         .withTag(localTag);
 
+    final takeHeader = request.header('X-NeoPBX-Take')?.trim();
     final session = _SipClientSession(
       client: this,
       callId: callId,
@@ -823,6 +824,9 @@ class SipClient implements SipUserAgent {
       routeSet: routeSet,
       initialInvite: request,
       initialRemoteSdp: request.body.isEmpty ? null : request.body,
+      takeCallId: (takeHeader != null && takeHeader.isNotEmpty)
+          ? takeHeader
+          : null,
     );
     _sessionsByCallId[callId] = session;
 
@@ -971,6 +975,7 @@ class _SipClientSession implements SipCallSession {
     List<String> routeSet = const <String>[],
     SipRequest? initialInvite,
     this.initialRemoteSdp,
+    this.takeCallId,
   })  : _client = client,
         _callId = callId,
         _remote = remote,
@@ -996,6 +1001,8 @@ class _SipClientSession implements SipCallSession {
   final SipRequest? _initialInvite;
   @override
   final String? initialRemoteSdp;
+  @override
+  final String? takeCallId;
 
   int _cseq = 0;
   SipRequest? _activeInitialInvite;

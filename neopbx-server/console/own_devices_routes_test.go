@@ -205,12 +205,106 @@ func TestOwnDevicesRoutes(t *testing.T) {
 		for _, c := range []struct{ method, path string }{
 			{"PATCH", "/api/me/devices/" + web1}, {"DELETE", "/api/me/devices/" + web1},
 			{"POST", "/api/me/calls/" + id + "/move"}, {"POST", "/api/me/calls/" + id + "/take"},
+			{"POST", "/api/me/calls/" + id + "/answer"},
 			{"POST", "/api/me/calls/" + id + "/voicemail"}, {"POST", "/api/me/calls/" + id + "/reply"},
 		} {
 			if a := owner.do(c.method, c.path, map[string]any{"name": "Taken", "device_id": web1, "body": "Busy"}); a.status != 403 || a.code() != "not_while_impersonating" {
 				t.Errorf("%s %s while signed in as uma: %d %s", c.method, c.path, a.status, a.raw)
 			}
 		}
+		owner.do("POST", "/api/impersonation/stop", nil).want(t, 200, "stop")
+		delete(owner.headers, "X-NeoPBX-Viewing-As")
+
+		// Exact pending call pickup (#654): two calls ring Uma at once and her
+		// waking app device takes the second call specifically via POST /api/me/calls/{id}/answer.
+		x203 := ext("203", "Carol Example", "")
+		owner.stepUp(ownerPassword)
+		carolDev := owner.do("POST", "/api/devices", map[string]any{"extension_id": x203, "name": "Carol's phone", "kind": "desk_phone"}).
+			want(t, 201, "carol's phone").data()["id"].(string)
+		appCred := office.do("POST", "/api/webcaller/credentials", map[string]any{
+			"client_id": "mobile-app-0000001", "client_kind": "mobile", "client_name": "Pixel 8",
+		}).want(t, 200, "app creds").data()
+		app1 := appCred["device_id"].(string)
+		src.mu.Lock()
+		src.users = append(src.users, engine.Extension{ID: x203, Number: "203", Name: "Carol Example", DepartmentID: main})
+		src.devices = append(src.devices,
+			engine.Device{ID: carolDev, ExtensionID: x203},
+			engine.Device{ID: app1, ExtensionID: x201},
+		)
+		src.mu.Unlock()
+		if _, err := svc.Apply(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		c1Phone := ast.AddPhone("dev-"+carolDev, asterisk.Party{Name: "Carol Example", Number: "203"}, fake.Behaviour{})
+		appPhone := ast.AddPhone("dev-"+app1, asterisk.Party{Name: "Uma Example", Number: "201"}, fake.Behaviour{})
+		appPhone.SetOnline(false)
+
+		// Bob dials Uma first, then Carol dials Uma second.
+		b1.Dial("201")
+		waitFor(t, func() bool {
+			return len(office.do("GET", "/api/me/calls", nil).want(t, 200, "first ringing").items()) == 1
+		})
+		firstCallID := office.do("GET", "/api/me/calls", nil).want(t, 200, "first call").items()[0].(map[string]any)["id"].(string)
+
+		c1Phone.Dial("201")
+		var secondCallID string
+		waitFor(t, func() bool {
+			items := office.do("GET", "/api/me/calls", nil).want(t, 200, "two ringing").items()
+			if len(items) == 2 {
+				secondCallID = items[1].(map[string]any)["id"].(string)
+				return true
+			}
+			return false
+		})
+
+		// Validation & authorization checks.
+		if a := office.do("POST", "/api/me/calls/"+secondCallID+"/answer", map[string]any{}); a.status != 400 || a.code() != "move_target_missing" {
+			t.Errorf("missing device_id: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("POST", "/api/me/calls/"+secondCallID+"/answer", map[string]any{"device_id": app1}); a.status != 404 {
+			t.Errorf("another account using uma's device: %d %s", a.status, a.raw)
+		}
+		if a := vic.do("POST", "/api/me/calls/"+secondCallID+"/answer", map[string]any{"device_id": app1}); a.status != 409 || a.code() != "no_extension" {
+			t.Errorf("account without extension: %d %s", a.status, a.raw)
+		}
+
+		// App comes online and answers the second call specifically.
+		appPhone.SetOnline(true)
+		ans := office.do("POST", "/api/me/calls/"+secondCallID+"/answer", map[string]any{"device_id": app1}).want(t, 200, "answer pending").data()
+		if ans["call_id"] != secondCallID || ans["device_id"] != app1 || ans["state"] != "ringing" {
+			t.Fatalf("answer pending response: %v", ans)
+		}
+		waitFor(t, func() bool { return appPhone.Ringing() })
+		if got := appPhone.Variables()["PJSIP_HEADER(add,"+engine.TakeHeader+")"]; got != secondCallID {
+			t.Fatalf("take header on pending answer = %q, want %q", got, secondCallID)
+		}
+		appPhone.Answer()
+		waitFor(t, func() bool { return c1Phone.TalksTo(appPhone) && appPhone.TalksTo(c1Phone) })
+		if b1.TalksTo(appPhone) {
+			t.Fatal("app picked up first call instead of second")
+		}
+		if a := office.do("POST", "/api/me/calls/"+secondCallID+"/answer", map[string]any{"device_id": app1}); a.status != 409 || a.code() != "call_not_ringing" {
+			t.Errorf("answering already answered call: %d %s", a.status, a.raw)
+		}
+		// Audit log recorded the answer.
+		if entries := owner.do("GET", "/api/audit-log?action=call.answer_started", nil).want(t, 200, "audit answer").items(); len(entries) != 1 {
+			t.Errorf("call.answer_started audit entries: %v", entries)
+		}
+		// First call is still ringing and stops cleanly on hangup.
+		items := office.do("GET", "/api/me/calls", nil).want(t, 200, "calls after second answered").items()
+		foundFirstRinging := false
+		for _, raw := range items {
+			it := raw.(map[string]any)
+			if it["id"] == firstCallID && it["state"] == "ringing" {
+				foundFirstRinging = true
+			}
+		}
+		if !foundFirstRinging {
+			t.Fatalf("first call %s did not stay ringing: %v", firstCallID, items)
+		}
+		b1.HangUp()
+		appPhone.HangUp()
+		waitFor(t, func() bool { return len(office.do("GET", "/api/me/calls", nil).want(t, 200, "clean").items()) == 0 })
 	})
 }
 
@@ -490,6 +584,83 @@ func TestOwnCallVoicemailAndReplyRoutes(t *testing.T) {
 		}
 		waitFor(t, func() bool { return p3.TalksTo(p2) })
 		p3.HangUp()
+		waitFor(t, func() bool { return p2.Calls() == 0 })
+
+		// 4b) /answer follows the same token, serialization, audit and ring-group rules:
+		// Purpose-scoped ("click-to-call") and read-only tokens are refused across /answer, /voicemail and /reply;
+		// concurrent /answer requests are serialized to a single dial and audit entry; and starting /answer on a
+		// shared ring-group call keeps other agents ringing until the waking device actually picks up.
+		umaApp := u.do("POST", "/api/webcaller/credentials", map[string]any{
+			"client_id": "uma-mobile-0000001", "client_kind": "mobile", "client_name": "Pixel 9",
+		}).want(t, 200, "uma mobile creds").data()["device_id"].(string)
+		umaAppPhone := ast.AddPhone("dev-"+umaApp, asterisk.Party{Name: "Uma Example", Number: "201"}, fake.Behaviour{})
+		umaAppPhone.SetOnline(false)
+
+		c2cTok := pair(t, s, u)
+		c2cClient := extensionClient(s, c2cTok)
+		roTok := u.do("POST", "/api/tokens", map[string]any{"name": "uma-ro", "full": true, "read_only": true}).
+			want(t, 201, "uma read-only token").data()["token"].(string)
+		roClient := s.client("192.0.2.191")
+		roClient.bearer = roTok
+		for _, path := range []string{"/api/me/calls/missing/answer", "/api/me/calls/missing/voicemail", "/api/me/calls/missing/reply"} {
+			if a := c2cClient.do("POST", path, map[string]any{"device_id": umaApp, "body": "Busy"}); a.status != 403 || a.code() != "token_purpose" {
+				t.Fatalf("purpose token on %s: %d %s", path, a.status, a.raw)
+			}
+			if a := roClient.do("POST", path, map[string]any{"device_id": umaApp, "body": "Busy"}); a.status != 403 || a.code() != "token_read_only" {
+				t.Fatalf("read-only token on %s: %d %s", path, a.status, a.raw)
+			}
+		}
+
+		p2.Dial("600")
+		waitFor(t, func() bool { return p1.Ringing() && p3.Ringing() })
+		groupAnswerID := u.do("GET", "/api/me/calls", nil).want(t, 200, "group answer call").items()[0].(map[string]any)["id"].(string)
+		if a := c.do("POST", "/api/me/calls/"+groupAnswerID+"/answer", map[string]any{"device_id": umaApp}); a.status != 404 {
+			t.Fatalf("carol answering on uma's device: %d %s", a.status, a.raw)
+		}
+		if a := dv.do("POST", "/api/me/calls/"+groupAnswerID+"/answer", map[string]any{"device_id": desk4}); a.status != 404 {
+			t.Fatalf("dave (not in group) answering group call: %d %s", a.status, a.raw)
+		}
+
+		umaAppPhone.SetOnline(true)
+		var ansWg sync.WaitGroup
+		var ans1, ans2 answer
+		ansWg.Add(2)
+		go func() {
+			defer ansWg.Done()
+			ans1 = u.do("POST", "/api/me/calls/"+groupAnswerID+"/answer", map[string]any{"device_id": umaApp})
+		}()
+		go func() {
+			defer ansWg.Done()
+			ans2 = u2.do("POST", "/api/me/calls/"+groupAnswerID+"/answer", map[string]any{"device_id": umaApp})
+		}()
+		ansWg.Wait()
+		ansOK, ansInProg := 0, 0
+		for _, r := range []answer{ans1, ans2} {
+			if r.status == 200 {
+				ansOK++
+			} else if r.status == 409 && r.code() == "answer_in_progress" {
+				ansInProg++
+			} else {
+				t.Fatalf("unexpected concurrent /answer result: %d %s", r.status, r.raw)
+			}
+		}
+		if ansOK != 1 || ansInProg != 1 {
+			t.Fatalf("expected 1 winning /answer and 1 answer_in_progress, got ok=%d inProg=%d", ansOK, ansInProg)
+		}
+		waitFor(t, func() bool { return umaAppPhone.Ringing() })
+		// While Uma's waking app device is merely ringing (RolePickup), Carol's phone in the ring group keeps ringing!
+		if !p3.Ringing() {
+			t.Fatal("pending /answer stopped carol's ringing phone before uma's app answered")
+		}
+		var ansAudits int
+		if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action = 'call.answer_started' AND target_id = ?`, groupAnswerID).Scan(&ansAudits); err != nil || ansAudits != 1 {
+			t.Fatalf("answer audit count = %d, err = %v", ansAudits, err)
+		}
+		if !umaAppPhone.Answer() {
+			t.Fatal("umaAppPhone could not answer group call")
+		}
+		waitFor(t, func() bool { return umaAppPhone.TalksTo(p2) && !p3.Ringing() })
+		umaAppPhone.HangUp()
 		waitFor(t, func() bool { return p2.Calls() == 0 })
 
 		// 5) Outside caller over trunk:

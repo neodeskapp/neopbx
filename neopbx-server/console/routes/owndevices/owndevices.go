@@ -68,6 +68,7 @@ func Register(d *kit.Deps, sockets Sockets, chatSvc *chat.Service) {
 	d.Router.Get("/api/me/calls", h.calls, d.RequireAuth)
 	d.Router.Post("/api/me/calls/{id}/move", h.move, d.RequireAuth, ownOnly)
 	d.Router.Post("/api/me/calls/{id}/take", h.take, d.RequireAuth, ownOnly)
+	d.Router.Post("/api/me/calls/{id}/answer", h.answerPending, d.RequireAuth, ownOnly)
 	d.Router.Post("/api/me/calls/{id}/voicemail", h.sendVoicemail, d.RequireAuth, ownOnly)
 	d.Router.Post("/api/me/calls/{id}/reply", h.replyCall, d.RequireAuth, ownOnly)
 }
@@ -316,6 +317,89 @@ type moveIn struct {
 func (h *handlers) move(w http.ResponseWriter, r *http.Request) { h.start(w, r, false) }
 func (h *handlers) take(w http.ResponseWriter, r *http.Request) { h.start(w, r, true) }
 
+type answerPendingIn struct {
+	DeviceID string `json:"device_id"`
+}
+
+type answerPendingView struct {
+	CallID    string     `json:"call_id"`
+	DeviceID  string     `json:"device_id"`
+	State     string     `json:"state"`
+	StartedAt httpx.Time `json:"started_at"`
+}
+
+// answerPending dials one registered device of the signed-in person so it can
+// take the exact pending ringing call shown on a waking phone app.
+func (h *handlers) answerPending(w http.ResponseWriter, r *http.Request) {
+	var in answerPendingIn
+	if !kit.BindOptional(w, r, &in) {
+		return
+	}
+	if in.DeviceID == "" {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.move_target_missing", "move_target_missing")
+		return
+	}
+	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, accountOf(r))
+	if err != nil {
+		routeutil.Internal(w, r, "answer", err)
+		return
+	}
+	if !found {
+		noExtension(w, r)
+		return
+	}
+	id, ok := routeutil.ParseID(in.DeviceID)
+	if !ok {
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.device_not_found", "device_not_found")
+		return
+	}
+	d, err := calling.OwnDevice(r.Context(), h.d.Store, accountOf(r), id)
+	if err != nil {
+		problem(w, r, "answer", err)
+		return
+	}
+	if !d.Enabled {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.move_device_offline", "device_offline")
+		return
+	}
+	if h.d.Moves == nil {
+		moveFailed(w, r, pbx.ErrOff)
+		return
+	}
+	unlock := h.lockCall(r.PathValue("id"))
+	defer unlock()
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	st, err := h.d.Moves.AnswerPending(ctx, engine.AnswerPendingRequest{
+		CallID:      r.PathValue("id"),
+		ExtensionID: routeutil.IDText(x.ID),
+		DeviceID:    routeutil.IDText(d.ID),
+	})
+	if err != nil {
+		moveFailed(w, r, err)
+		return
+	}
+	dept, _ := routeutil.ParseID(st.DepartmentID)
+	if dept == 0 {
+		dept = x.DepartmentID
+	}
+	if err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{
+			Action: "call.answer_started", TargetType: "call", TargetID: st.CallID, DepartmentID: dept,
+			Details: map[string]any{"device_id": st.DeviceID},
+		})
+	}); err != nil {
+		routeutil.Internal(w, r, "answer", err)
+		return
+	}
+	kit.OK(w, r, answerPendingView{
+		CallID:    st.CallID,
+		DeviceID:  st.DeviceID,
+		State:     st.State,
+		StartedAt: httpx.TimeOf(st.StartedAt),
+	})
+}
+
 // start runs a move or a take of the person's own call.
 func (h *handlers) start(w http.ResponseWriter, r *http.Request, take bool) {
 	var in moveIn
@@ -414,6 +498,10 @@ func moveFailed(w http.ResponseWriter, r *http.Request, err error) {
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.move_not_on_device", "call_not_on_device")
 	case errors.Is(err, engine.ErrNotAnswered):
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.move_not_answered", "call_not_answered")
+	case errors.Is(err, engine.ErrCallNotRinging):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.call_not_ringing", "call_not_ringing")
+	case errors.Is(err, engine.ErrAnswerInProgress):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.answer_in_progress", "answer_in_progress")
 	case errors.Is(err, engine.ErrNotMovable):
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.move_not_movable", "call_not_movable")
 	case errors.Is(err, engine.ErrMoveHeld):
@@ -435,8 +523,9 @@ func moveFailed(w http.ResponseWriter, r *http.Request, err error) {
 	}
 }
 
-// lockCall serializes concurrent voicemail or reply requests on one call id
-// so two devices acting at once cannot send two replies or race the engine.
+// lockCall serializes concurrent answer, voicemail or reply requests on one
+// call id so two devices acting at once cannot send two replies or race the
+// engine.
 func (h *handlers) lockCall(callID string) func() {
 	h.callMu.Lock()
 	if h.inFlight == nil {

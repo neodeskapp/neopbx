@@ -8,7 +8,7 @@ class SipSocketCloseEvent {
     this.reason = '',
   });
 
-  /// WebSocket close status code (for example 1000, 1006, 4000, 4401, 4403).
+  /// WebSocket close status code (for example 1000, 1006, 4000, 4401, 4403, 4404).
   final int code;
   final String reason;
 

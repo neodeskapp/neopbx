@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:call_engine/call_engine.dart' as ce;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -15,8 +16,12 @@ import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/app_security.dart';
 import 'package:neopbx/core/platform/device_contacts.dart';
 import 'package:neopbx/core/platform/diagnostics_exporter.dart';
+import 'package:neopbx/core/platform/phone_platform.dart';
 import 'package:neopbx/core/platform/recording_audio.dart';
 import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/calls/call_providers.dart';
+import 'package:neopbx/features/calls/call_state.dart';
+import 'package:neopbx/features/calls/call_tones.dart';
 import 'package:neopbx/features/chat/chat_cache.dart';
 import 'package:neopbx/features/chat/chat_notifications.dart';
 import 'package:neopbx/features/chat/chat_platform.dart';
@@ -38,6 +43,7 @@ import 'package:neopbx/features/voicemail/voicemail_providers.dart';
 import 'package:neopbx/features/voicemail/voicemail_recorder.dart';
 import 'package:neopbx/features/voicemail/voicemail_repository.dart';
 import 'package:neopbx/l10n/l10n.dart';
+import 'package:telecom/telecom.dart' as tc;
 
 /// A phone system of the sample company, signed in.
 PhoneSystem fernhill({bool signedIn = true}) => PhoneSystem(
@@ -157,6 +163,20 @@ Future<ProviderContainer> pumpApp(
     biometricAuthenticatorProvider.overrideWithValue(biometricAuthenticator ?? FakeBiometricAuthenticator()),
     appSwitcherShieldProvider.overrideWithValue(appSwitcherShield ?? FakeAppSwitcherShield()),
     diagnosticsExporterProvider.overrideWithValue(diagnosticsExporter ?? FakeDiagnosticsExporter()),
+    telecomProvider.overrideWith((ref) {
+      final telecom = tc.FakeTelecom();
+      ref.onDispose(() => unawaited(telecom.dispose()));
+      return telecom;
+    }),
+    phoneDialerProvider.overrideWithValue(FakePhoneDialer()),
+    connectivityMonitorProvider.overrideWithValue(const ce.StaticConnectivityMonitor()),
+    callTonePlayerProvider.overrideWith((ref) {
+      final player = FakeCallTonePlayer();
+      ref.onDispose(() => unawaited(player.dispose()));
+      return player;
+    }),
+    callStateSourceProvider.overrideWithValue(const NoCallsSource()),
+    callStarterProvider.overrideWithValue(const NoCallStarter()),
     callAudioServiceProvider.overrideWith((ref) {
       if (callAudioService != null) return callAudioService;
       final audio = FakeCallAudioService();

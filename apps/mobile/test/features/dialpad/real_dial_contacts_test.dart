@@ -2,13 +2,18 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/api/cookie_jar.dart';
 import 'package:neopbx/core/api/server_address.dart';
+import 'package:neopbx/core/events/live_events.dart';
 import 'package:neopbx/core/phone_systems/connection.dart';
+import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/platform/device_contacts.dart';
 import 'package:neopbx/design/widgets/avatar.dart';
 import 'package:neopbx/features/dialpad/dial_contacts.dart';
+import 'package:neopbx/features/dialpad/dial_controller.dart';
 import 'package:neopbx/features/dialpad/matching.dart';
 import 'package:neopbx/features/dialpad/real_dial_contacts.dart';
 
@@ -61,6 +66,8 @@ class _FakeDialServer {
             'merge': true,
             'transfer': true,
             'move': true,
+            'voicemail': true,
+            'reply': true,
             'pickup_code': '*8',
           },
           'push': {'enabled': false, 'public_key': '', 'show_caller': false},
@@ -508,4 +515,80 @@ void main() {
     // A keypress budget is 16 ms (one 60 Hz frame); indexed lookup should stay well under it.
     expect(perKeypressMs, lessThan(16.0), reason: 'average keypress took ${perKeypressMs.toStringAsFixed(2)} ms');
   });
+
+  test('live presence and call.ended events refresh dialMatchesProvider without CircularDependencyError', () async {
+    final server = _FakeDialServer();
+    final connection = await server.start();
+    addTearDown(server.close);
+
+    final liveEvents = StreamController<LiveMessage>.broadcast();
+    addTearDown(liveEvents.close);
+
+    final system = PhoneSystem(
+      id: 'sys-1',
+      address: connection.address,
+      name: 'Fernhill IT',
+      username: 'e2e_owner',
+      displayName: 'Clara Fernhill',
+      extension: '200',
+      signedIn: true,
+    );
+
+    final errors = <Object>[];
+    final container = ProviderContainer(
+      overrides: [
+        activeSystemProvider.overrideWithValue(system),
+        connectionProvider('sys-1').overrideWith((_) async => connection),
+        deviceContactsProvider.overrideWithValue(FakeDeviceContacts(permission: ContactsPermission.denied)),
+        liveEventMessagesProvider.overrideWith((_) => liveEvents.stream),
+      ],
+      observers: [_ErrorCollectingObserver(errors)],
+    );
+    addTearDown(container.dispose);
+
+    // Wait for connectionProvider to resolve so dialContactsProvider uses the real connection.
+    await container.read(connectionProvider('sys-1').future);
+
+    container.read(dialProvider.notifier).type('201');
+    final subMatches = container.listen(dialMatchesProvider, (_, _) {});
+    final subLast = container.listen(lastDialledProvider, (_, _) {});
+    addTearDown(subMatches.close);
+    addTearDown(subLast.close);
+
+    final initialMatches = await container.read(dialMatchesProvider.future);
+    expect(initialMatches.first.name, 'Jonas Weber');
+    expect(initialMatches.first.presence, PresenceKind.available);
+    await container.read(lastDialledProvider.future);
+
+    liveEvents.add(
+      LiveMessage('extension.presence', DateTime.utc(2026, 12, 7), const {
+        'type': 'extension.presence',
+        'extension': {'id': 'ext-201', 'state': 'ringing'},
+      }),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(errors, isEmpty);
+
+    final ringingMatches = await container.read(dialMatchesProvider.future);
+    expect(ringingMatches.first.presence, PresenceKind.onCall);
+
+    liveEvents.add(LiveMessage('call.ended', DateTime.utc(2026, 12, 7), const {'type': 'call.ended'}));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(errors, isEmpty);
+
+    await container.read(dialMatchesProvider.future);
+    await container.read(lastDialledProvider.future);
+    expect(errors, isEmpty);
+  });
+}
+
+final class _ErrorCollectingObserver extends ProviderObserver {
+  _ErrorCollectingObserver(this.errors);
+
+  final List<Object> errors;
+
+  @override
+  void providerDidFail(ProviderObserverContext context, Object error, StackTrace stackTrace) {
+    errors.add(error);
+  }
 }

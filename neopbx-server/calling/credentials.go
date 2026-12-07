@@ -129,7 +129,7 @@ func (s *Store) IssueWebCredential(ctx context.Context, accountID int64, client 
 		if err != nil {
 			return err
 		}
-		if !d.Enabled {
+		if !d.Enabled || d.Transport != string(astconf.TransportWS) {
 			return ErrWebDeviceDisabled
 		}
 		if created && d.Kind == DeviceWeb {
@@ -265,7 +265,7 @@ func (s *Store) IssueAppCredential(ctx context.Context, sess appsession.Session,
 		if err != nil {
 			return err
 		}
-		if !d.Enabled || (d.Kind != DeviceApp && d.Kind != DeviceWeb) {
+		if !d.Enabled || d.Transport != string(astconf.TransportWS) || (d.Kind != DeviceApp && d.Kind != DeviceWeb) {
 			return ErrWebDeviceDisabled
 		}
 		c, err = s.issueCredential(ctx, tx, x, d, created, true, audit)
@@ -282,16 +282,20 @@ func (s *Store) AppDevice(ctx context.Context, sess appsession.Session, deviceID
 	}
 	var d WebDevice
 	var deviceEnabled, extensionEnabled int
+	var transport string
 	var expires httpx.Time
-	err := s.db.QueryRow(ctx, `SELECT d.enabled, e.enabled, d.credential_expires_at FROM devices d
+	err := s.db.QueryRow(ctx, `SELECT d.enabled, e.enabled, d.transport, d.credential_expires_at FROM devices d
 		JOIN extensions e ON e.id = d.extension_id JOIN app_sessions s ON s.id = d.app_session_id
 		WHERE d.id = ? AND s.id = ? AND e.account_id = ? AND s.account_id = ? AND d.kind IN (?, ?)`,
-		id, sess.ID, sess.AccountID, sess.AccountID, DeviceApp, DeviceWeb).Scan(&deviceEnabled, &extensionEnabled, &expires)
+		id, sess.ID, sess.AccountID, sess.AccountID, DeviceApp, DeviceWeb).Scan(&deviceEnabled, &extensionEnabled, &transport, &expires)
 	if errors.Is(err, sql.ErrNoRows) {
 		return d, ErrNotYourWebDevice
 	}
 	if err != nil {
 		return d, err
+	}
+	if transport != string(astconf.TransportWS) {
+		return d, ErrNotYourWebDevice
 	}
 	if deviceEnabled == 0 || extensionEnabled == 0 {
 		return d, ErrWebDeviceDisabled
@@ -393,17 +397,18 @@ func (s *Store) freeName(ctx context.Context, tx *store.Tx, extensionID int64, n
 	return out, nil
 }
 
-// WebDevice checks a web device for the web caller's socket: it must be a
-// web device of the account's own extension (ErrNotYourWebDevice), on
-// with its extension (ErrWebDeviceDisabled), with credentials that have
-// not run out (ErrCredentialExpired).
+// WebDevice checks a web or client-owned app device for the SIP WebSocket:
+// it must be a WebSocket web device or client-owned app device of the
+// account's own extension (ErrNotYourWebDevice), on with its extension
+// (ErrWebDeviceDisabled), with credentials that have not run out
+// (ErrCredentialExpired).
 func (s *Store) WebDevice(ctx context.Context, accountID int64, deviceID string) (WebDevice, error) {
 	id, ok := parseID(deviceID)
 	if !ok {
 		return WebDevice{}, ErrNotYourWebDevice
 	}
 	d, err := GetDevice(ctx, s.db, id)
-	if errors.Is(err, ErrDeviceNotFound) || err == nil && (d.appSessionID != "" || d.Kind != DeviceWeb && (d.Kind != DeviceApp || d.clientID == "")) {
+	if errors.Is(err, ErrDeviceNotFound) || err == nil && (d.appSessionID != "" || d.Transport != string(astconf.TransportWS) || d.Kind != DeviceWeb && (d.Kind != DeviceApp || d.clientID == "")) {
 		return WebDevice{}, ErrNotYourWebDevice
 	}
 	if err != nil {

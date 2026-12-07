@@ -208,6 +208,11 @@ func TestTheSIPSocketKeepsTheConsolesSignInRules(t *testing.T) {
 		if _, status := sipSocket(t, web.URL, owner, "web1"); status != 403 {
 			t.Fatalf("while signed in as someone else: %d", status)
 		}
+		if a := owner.do("POST", "/api/webcaller/credentials", map[string]any{
+			"client_id": "mobile0000000000000001", "client_kind": "mobile", "client_name": "Pixel 8",
+		}); a.status != 403 || a.code() != "not_while_impersonating" {
+			t.Fatalf("mobile credentials while signed in as someone else: %d %s", a.status, a.raw)
+		}
 		owner.do("POST", "/api/impersonation/stop", nil).want(t, 200, "stop")
 		if _, status := sipSocket(t, web.URL, owner, "web1"); status != 101 {
 			t.Fatalf("after signing in as someone else ended: %d", status)
@@ -289,5 +294,128 @@ func TestTheWebCallerUsesTheStoresDevices(t *testing.T) {
 		if _, status := sipSocket(t, web.URL, mia, dev); status != 404 {
 			t.Fatalf("another account's device: %d", status)
 		}
+	})
+}
+
+// A phone app gets its own kind=app device on transport ws, opens /ws/sip next
+// to the web caller without closing its socket, and loses its socket at once
+// when switched off or removed.
+func TestAppDeviceUsesWebSocketNextToWebCaller(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ast := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			c, err := websocket.Accept(w, r, &websocket.AcceptOptions{Subprotocols: []string{"sip"}})
+			if err != nil {
+				return
+			}
+			for {
+				typ, data, err := c.Read(context.Background())
+				if err != nil {
+					return
+				}
+				_ = c.Write(context.Background(), typ, append([]byte("ok "), data...))
+			}
+		}))
+		t.Cleanup(ast.Close)
+		// CheckEvery is intentionally long so the test proves immediate socket
+		// teardown when a device is switched off or removed.
+		s := newServerWith(t, db, nil, func(o *Options) {
+			o.WebCaller = sipws.Options{Upstream: "ws" + strings.TrimPrefix(ast.URL, "http") + "/ws", CheckEvery: time.Hour}
+		})
+		web := httptest.NewServer(s.srv)
+		t.Cleanup(web.Close)
+		owner := s.setup()
+		dept := defaultDepartment(t, owner)
+		miaID := s.addUser(owner, "mia", dept, "user")
+		owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Olivia", "account_id": strconv.FormatInt(accountID(t, owner), 10)}).
+			want(t, 201, "owner ext")
+		owner.do("POST", "/api/extensions", map[string]any{"number": "202", "name": "Mia", "account_id": miaID}).
+			want(t, 201, "mia ext")
+
+		webCred := owner.do("POST", "/api/webcaller/credentials", map[string]any{
+			"client_id": "web-client-00000001", "client_kind": "web",
+		}).want(t, 200, "web creds").data()
+		appCred := owner.do("POST", "/api/webcaller/credentials", map[string]any{
+			"client_id": "app-client-00000001", "client_kind": "mobile", "client_name": "Pixel 8",
+		}).want(t, 200, "app creds").data()
+
+		webDev, _ := webCred["device_id"].(string)
+		appDev, _ := appCred["device_id"].(string)
+		if appDev == "" || appDev == webDev || appCred["client_kind"] != "mobile" || appCred["device_name"] != "Phone app on Pixel 8" {
+			t.Fatalf("app credentials %v", appCred)
+		}
+		if again := owner.do("POST", "/api/webcaller/credentials", map[string]any{
+			"client_id": "app-client-00000001", "client_kind": "mobile", "client_name": "Pixel 8",
+		}).want(t, 200, "app creds reuse").data(); again["device_id"] != appDev || again["password"] != appCred["password"] {
+			t.Fatalf("app credentials not reused: %v", again)
+		}
+
+		// Listed under own devices with kind app and removable by its owner.
+		devRec := owner.do("GET", "/api/devices/"+appDev, nil).want(t, 200, "admin app device").data()
+		if devRec["kind"] != "app" || devRec["transport"] != "ws" {
+			t.Fatalf("app device record %v", devRec)
+		}
+		ownList := owner.do("GET", "/api/me/devices", nil).want(t, 200, "own devices").items()
+		foundApp := false
+		for _, raw := range ownList {
+			d := raw.(map[string]any)
+			if d["id"] == appDev && d["kind"] == "app" && d["client_kind"] == "mobile" && d["own"] == true {
+				foundApp = true
+			}
+		}
+		if !foundApp {
+			t.Fatalf("app device missing from /api/me/devices: %v", ownList)
+		}
+
+		// Both web and app sockets open side by side and carry SIP.
+		webConn, st := sipSocket(t, web.URL, owner, webDev)
+		if st != 101 {
+			t.Fatalf("web socket %d", st)
+		}
+		appConn, st := sipSocket(t, web.URL, owner, appDev)
+		if st != 101 {
+			t.Fatalf("app socket %d", st)
+		}
+		sendAndCheck := func(c *websocket.Conn, devID string) {
+			t.Helper()
+			msg := "OPTIONS sip:pbx.example SIP/2.0\r\nFrom: <sip:dev-" + devID + "@pbx.example>;tag=a\r\nTo: <sip:pbx.example>\r\n\r\n"
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if err := c.Write(ctx, websocket.MessageText, []byte(msg)); err != nil {
+				t.Fatal(err)
+			}
+			if _, got, err := c.Read(ctx); err != nil || string(got) != "ok "+msg {
+				t.Fatalf("got %q %v", got, err)
+			}
+		}
+		sendAndCheck(webConn, webDev)
+		sendAndCheck(appConn, appDev)
+
+		// Another person cannot open the app device's socket or delete it.
+		mia := s.login("mia", "mia-password", "192.0.2.63")
+		if _, st := sipSocket(t, web.URL, mia, appDev); st != 404 {
+			t.Fatalf("another account's app device: %d", st)
+		}
+		if a := mia.do("DELETE", "/api/me/devices/"+appDev, nil); a.status != 404 {
+			t.Fatalf("another account removing app device: %d", a.status)
+		}
+
+		// Switching off the app device closes its socket at once without touching the web socket.
+		owner.do("PATCH", "/api/devices/"+appDev, map[string]any{"enabled": false}).want(t, 200, "disable app device")
+		if code := closeStatus(t, appConn); code != sipws.CloseDeviceGone {
+			t.Fatalf("disabled app device close %d, want %d", code, sipws.CloseDeviceGone)
+		}
+		sendAndCheck(webConn, webDev)
+
+		// Re-enabling lets it connect again; removing it via /api/me/devices closes it at once.
+		owner.do("PATCH", "/api/devices/"+appDev, map[string]any{"enabled": true}).want(t, 200, "reenable app device")
+		appConn2, st := sipSocket(t, web.URL, owner, appDev)
+		if st != 101 {
+			t.Fatalf("reopened app socket %d", st)
+		}
+		owner.do("DELETE", "/api/me/devices/"+appDev, nil).want(t, 200, "remove app device")
+		if code := closeStatus(t, appConn2); code != sipws.CloseDeviceRemoved {
+			t.Fatalf("removed app device close %d, want %d", code, sipws.CloseDeviceRemoved)
+		}
+		sendAndCheck(webConn, webDev)
 	})
 }

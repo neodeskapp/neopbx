@@ -526,3 +526,19 @@ func TestTwoBrowsersOfOnePersonStayConnected(t *testing.T) {
 		t.Fatalf("own account dialing unknown device got HTTP %d, want 404", status)
 	}
 }
+
+func TestCheckNowClosesADisabledDevicesSocketAtOnce(t *testing.T) {
+	r := newRig(t)
+	r.proxy.every = time.Hour
+	c, status := r.dial("account-1", "web1")
+	if status != 101 {
+		t.Fatalf("status %d", status)
+	}
+	waitFor(t, func() bool { return r.proxy.Open() == 1 })
+	r.devices.SetDisabled(1, true)
+	r.proxy.CheckNow()
+	if code := closeCode(t, c); code != CloseDeviceGone {
+		t.Fatalf("close %d, want %d", code, CloseDeviceGone)
+	}
+	waitFor(t, func() bool { return r.proxy.Open() == 0 })
+}

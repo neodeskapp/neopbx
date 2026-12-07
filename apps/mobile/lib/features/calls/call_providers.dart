@@ -1,9 +1,23 @@
+import 'dart:async';
+
+import 'package:call_engine/call_engine.dart' as ce;
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:telecom/telecom.dart' as tc;
 
+import '../../app/providers.dart';
+import '../../core/api/generated/neopbx_api.g.dart' as api;
+import '../../core/phone_systems/phone_system.dart';
+import '../../core/platform/app_permissions.dart';
+import '../../core/platform/phone_platform.dart';
+import '../recent/recent_providers.dart';
+import '../settings/settings_providers.dart';
+import 'call_service.dart';
 import 'call_state.dart';
+import 'call_tones.dart';
 
-/// Places a call from the dial pad, a row or a detail page. The calling
-/// workstream gives the real one; until then [NoCallStarter] places nothing.
+/// Places a call from the dial pad, a row or a detail page.
 abstract interface class CallStarter {
   /// [target] is what the person chose: an extension, a number as typed.
   Future<void> call(String target);
@@ -16,8 +30,149 @@ class NoCallStarter implements CallStarter {
   Future<void> call(String target) async {}
 }
 
-/// The call engine's state. Override it with the engine's source.
-final callStateSourceProvider = Provider<CallStateSource>((ref) => const NoCallsSource());
+/// Platform telecom integration (CallKit on iOS, ConnectionService on Android).
+final telecomProvider = Provider<tc.Telecom>((ref) {
+  final telecom = tc.PlatformTelecom();
+  ref.onDispose(() => unawaited(telecom.dispose()));
+  return telecom;
+});
+
+/// Phone dialer, country code and readable phone model.
+final phoneDialerProvider = Provider<PhoneDialer>((ref) => const PlatformPhoneDialer());
+
+/// Live network change stream for SIP reconnect and ICE restart.
+final connectivityMonitorProvider = Provider<ce.ConnectivityMonitor>((ref) {
+  final monitor = PlatformConnectivityMonitor();
+  ref.onDispose(() => unawaited(monitor.dispose()));
+  return monitor;
+});
+
+/// Ringback, ringtone and speaker test tone player.
+final callTonePlayerProvider = Provider<CallTonePlayer>((ref) {
+  final player = JustAudioCallTonePlayer();
+  ref.onDispose(() => unawaited(player.dispose()));
+  return player;
+});
+
+/// Optional test override for creating [ce.CallEngine] instances inside [MobileCallService].
+final callEngineBuilderProvider = Provider<CallEngineBuilder?>((ref) => null);
+
+/// The app's single call service owning [ce.CallEngine] per phone system and
+/// bridging [tc.Telecom].
+final mobileCallServiceProvider = Provider<MobileCallService>((ref) {
+  final service = MobileCallService(
+    telecom: ref.watch(telecomProvider),
+    permissions: ref.watch(appPermissionsProvider),
+    phoneDialer: ref.watch(phoneDialerProvider),
+    preferences: ref.watch(preferencesProvider),
+    connectivity: ref.watch(connectivityMonitorProvider),
+    tonePlayer: ref.watch(callTonePlayerProvider),
+    engineBuilder: ref.watch(callEngineBuilderProvider),
+    onMissedCall: (systemId, party) async {
+      final activeId = ref.read(activeSystemProvider)?.id;
+      final notifyMissed = ref.read(notificationSettingsProvider).value?.missedCalls ?? true;
+      if (activeId == systemId && notifyMissed) {
+        ref.invalidate(recentListProvider);
+      }
+    },
+    onReplyMessage: (systemId, party, text) => _sendReplyToCaller(ref, systemId, party, text),
+    onOpenMicrophoneSettings: () => ref.read(permissionsProvider.notifier).openAppSettings(),
+    onSignedOut: (systemId) => ref.read(phoneSystemsProvider.notifier).markSignedOut(systemId),
+    onVibrate: () async {
+      try {
+        await HapticFeedback.vibrate();
+      } on Object {
+        // Ignore on hosts without vibration hardware.
+      }
+    },
+  );
+
+  void syncFromSystems(PhoneSystems? systems) {
+    if (systems == null) return;
+    unawaited(
+      service.syncSystems(
+        systems.systems,
+        activeSystemId: systems.activeId,
+        connectionFor: (id) async {
+          try {
+            return await ref.read(connectionProvider(id).future);
+          } on Object {
+            return null;
+          }
+        },
+      ),
+    );
+  }
+
+  // Initial sync & settings application.
+  syncFromSystems(ref.read(phoneSystemsProvider).value);
+  final initialSettings = ref.read(callSettingsProvider).value;
+  if (initialSettings != null) {
+    unawaited(service.applySettings(initialSettings));
+  }
+
+  ref
+    ..listen(phoneSystemsProvider, (_, next) => syncFromSystems(next.value))
+    ..listen(callSettingsProvider, (_, next) {
+      final value = next.value;
+      if (value != null) unawaited(service.applySettings(value));
+    });
+
+  final observer = _CallLifecycleObserver(service);
+  try {
+    WidgetsBinding.instance.addObserver(observer);
+  } on Object {
+    // Bare unit tests without WidgetsBinding skip lifecycle attachment.
+  }
+
+  ref.onDispose(() {
+    try {
+      WidgetsBinding.instance.removeObserver(observer);
+    } on Object {
+      // Bare unit tests without WidgetsBinding have no observer attached.
+    }
+    unawaited(service.dispose());
+  });
+  return service;
+});
+
+Future<bool> _sendReplyToCaller(Ref ref, String systemId, CallParty party, String text) async {
+  try {
+    final conn = await ref.read(connectionProvider(systemId).future);
+    if (conn == null) return false;
+    final query = party.number.isNotEmpty ? party.number : party.name;
+    if (query.isEmpty) return false;
+    // Try finding an existing direct conversation matching the caller.
+    final page = await conn.api.listChatConversations(search: query, limit: 5);
+    final match = page.items.where((c) => c.kind == 'direct' && c.state != 'closed').firstOrNull;
+    if (match != null) {
+      await conn.api.sendChatMessage(
+        id: match.id,
+        body: api.SendChatMessageBody(body: text),
+      );
+      return true;
+    }
+    return false;
+  } on Object {
+    return false;
+  }
+}
+
+class _CallLifecycleObserver with WidgetsBindingObserver {
+  _CallLifecycleObserver(this._service);
+
+  final MobileCallService _service;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_service.onAppResumed());
+    }
+  }
+}
+
+/// The call engine's state source. Tests may override with a fake [CallStateSource].
+final callStateSourceProvider = Provider<CallStateSource>((ref) => ref.watch(mobileCallServiceProvider));
 
 /// The call the screens show, null without one.
 final currentCallProvider = StreamProvider<CallViewState?>((ref) async* {
@@ -26,4 +181,23 @@ final currentCallProvider = StreamProvider<CallViewState?>((ref) async* {
   yield* source.changes;
 });
 
-final callStarterProvider = Provider<CallStarter>((ref) => const NoCallStarter());
+/// Places outgoing calls (handling emergency handoff and permissions).
+final callStarterProvider = Provider<CallStarter>((ref) => ref.watch(mobileCallServiceProvider));
+
+/// An answered call on another of the person's devices that can be taken here.
+final elsewhereCallProvider = StreamProvider<ElsewhereCall?>((ref) async* {
+  final source = ref.watch(callStateSourceProvider);
+  if (source is! MobileCallService) {
+    yield null;
+    return;
+  }
+  yield source.elsewhereCall;
+  yield* source.elsewhereChanges;
+});
+
+/// Transient call notices (emergency handoff, errors, move outcomes).
+final callNoticesProvider = StreamProvider<CallNotice>((ref) {
+  final source = ref.watch(callStateSourceProvider);
+  if (source is! MobileCallService) return const Stream<CallNotice>.empty();
+  return source.notices;
+});

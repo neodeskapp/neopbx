@@ -59,6 +59,7 @@ class CallSnapshot {
     this.remoteHold = false,
     this.transferring = false,
     this.merged = false,
+    this.takeCallId,
     this.statistics,
   });
 
@@ -83,6 +84,9 @@ class CallSnapshot {
 
   /// True after two calls were merged into a three-way conference on this call.
   final bool merged;
+
+  /// Value of `X-NeoPBX-Take` on an incoming INVITE, when present.
+  final String? takeCallId;
 
   final CallStatistics? statistics;
 
@@ -116,6 +120,7 @@ class CallSnapshot {
     bool? remoteHold,
     bool? transferring,
     bool? merged,
+    String? takeCallId,
     CallStatistics? statistics,
     bool clearStatistics = false,
   }) {
@@ -134,6 +139,7 @@ class CallSnapshot {
       remoteHold: remoteHold ?? this.remoteHold,
       transferring: transferring ?? this.transferring,
       merged: merged ?? this.merged,
+      takeCallId: takeCallId ?? this.takeCallId,
       statistics: clearStatistics ? null : (statistics ?? this.statistics),
     );
   }
@@ -158,6 +164,7 @@ class CallSnapshot {
         other.remoteHold == remoteHold &&
         other.transferring == transferring &&
         other.merged == merged &&
+        other.takeCallId == takeCallId &&
         other.statistics == statistics;
   }
 
@@ -177,6 +184,7 @@ class CallSnapshot {
         remoteHold,
         transferring,
         merged,
+        takeCallId,
         statistics,
       );
 

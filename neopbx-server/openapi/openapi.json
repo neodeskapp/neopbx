@@ -7406,6 +7406,107 @@
         }
       }
     },
+    "/api/me/calls/{id}/answer": {
+      "post": {
+        "operationId": "answerMyPendingCall",
+        "tags": [
+          "me"
+        ],
+        "summary": "Answer a specific pending ringing call on one of your devices",
+        "description": "Dials one registered device of the signed-in person so a waking phone app takes the exact ringing call it shows, even when several calls ring at the same extension. The INVITE carries X-NeoPBX-Take with the call's id so the app answers by itself. Refused with 404 when the call is not ringing for this person's extension or device, 409 `call_not_ringing` when already answered, `answer_in_progress` when the device already rings for it, or `device_offline` when the device is disabled or offline. Writes the audit entry call.answer_started.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ringing call's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "device_id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "device_id": {
+                    "type": "string",
+                    "description": "The device that answers the pending call; the INVITE carries X-NeoPBX-Take with the call's id."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallPendingAnswer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/me/calls/{id}/move": {
       "post": {
         "operationId": "moveMyCall",
@@ -10883,8 +10984,8 @@
         "tags": [
           "webcaller"
         ],
-        "summary": "Get the SIP credentials of your web device",
-        "description": "Answers the SIP user and password of the signed-in person's own device for this client and when they stop working. Every browser, desktop app install and phone app is a device of its own (docs/own-devices.md): the client sends its own random id, and the server finds its device or makes one, named from the client (\"Chrome on Windows\", \"Desktop app on clara-laptop\"); a client without an id gets the person's one web device without one. While more than half of their time is left the same password comes back; otherwise the server makes a new one (an audit entry `webcaller.credentials_issued`) and the old one stops working. A new device writes the audit entry `device.client_added`. Browser sessions only: an API token gets 403 `token_not_allowed`, a session signed in as someone else 403 `not_while_impersonating`. Needs no permission: every person may call from their own extension.",
+        "summary": "Get the SIP credentials of your web or app device",
+        "description": "Answers the SIP user and password of the signed-in person's own web or app device for this client and when they stop working. Every browser, desktop app install and phone app is a device of its own (docs/own-devices.md): the client sends its own random id, and the server finds its device or makes one (kind `web` for browsers and the desktop app, kind `app` for phone apps, both on transport `ws`), named from the client (\"Chrome on Windows\", \"Desktop app on clara-laptop\", \"Phone app on Pixel 8\"); a client without an id gets the person's one web device without one. While more than half of their time is left the same password comes back; otherwise the server makes a new one (an audit entry `webcaller.credentials_issued`) and the old one stops working. A new device writes the audit entry `device.client_added`. Sessions only: an API token gets 403 `token_not_allowed`, a session signed in as someone else 403 `not_while_impersonating`. Needs no permission: every person may call from their own extension.",
         "security": [
           {
             "session": []
@@ -62968,6 +63069,36 @@
           }
         },
         "description": "The extensions a bulk request made, in the order sent."
+      },
+      "CallPendingAnswer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "call_id",
+          "device_id",
+          "state",
+          "started_at"
+        ],
+        "properties": {
+          "call_id": {
+            "type": "string"
+          },
+          "device_id": {
+            "type": "string",
+            "description": "The device the engine rings to answer the pending call."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ringing"
+            ]
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A pending-call answer started for one device of the signed-in person."
       },
       "CallMove": {
         "type": "object",
