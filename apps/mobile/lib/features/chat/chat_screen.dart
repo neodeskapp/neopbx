@@ -31,6 +31,8 @@ class ChatLifecycleObserver extends ConsumerStatefulWidget {
 }
 
 class _ChatLifecycleObserverState extends ConsumerState<ChatLifecycleObserver> with WidgetsBindingObserver {
+  bool _wasBackgrounded = false;
+
   @override
   void initState() {
     super.initState();
@@ -45,7 +47,14 @@ class _ChatLifecycleObserverState extends ConsumerState<ChatLifecycleObserver> w
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    ref.read(chatForegroundProvider.notifier).setForeground(state == AppLifecycleState.resumed);
+    final resumed = state == AppLifecycleState.resumed;
+    ref.read(chatForegroundProvider.notifier).setForeground(resumed);
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _wasBackgrounded = true;
+    } else if (resumed && _wasBackgrounded) {
+      _wasBackgrounded = false;
+      ref.read(activeConnectionProvider).value?.liveEvents().reconnectNow();
+    }
   }
 
   @override

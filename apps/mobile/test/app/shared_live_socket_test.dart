@@ -32,6 +32,7 @@ class _FullAppServer {
   late HttpServer _server;
   late ServerAddress address;
   final openedSockets = <WebSocket>[];
+  final activeSockets = <WebSocket>[];
   final requests = <String>[];
   int statusReloads = 0;
   int voicemailReloads = 0;
@@ -57,7 +58,8 @@ class _FullAppServer {
     if (path == '/ws/console-events') {
       final ws = await WebSocketTransformer.upgrade(req);
       openedSockets.add(ws);
-      ws.listen(null);
+      activeSockets.add(ws);
+      ws.listen(null, onDone: () => activeSockets.remove(ws));
       return;
     }
     await req.drain<void>();
@@ -349,5 +351,118 @@ void main() {
     // Unmount cleanly so provider teardown runs before the server closes.
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
+  });
+
+  testWidgets('switching systems, resuming after 4000 backoff, and removing a system manage live sockets cleanly', (
+    tester,
+  ) async {
+    HttpOverrides.global = null;
+    tester.view
+      ..physicalSize = const Size(390, 844) * 3
+      ..devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final serverA = _FullAppServer();
+    final serverB = _FullAppServer();
+    await tester.runAsync(() => Future.wait([serverA.start(), serverB.start()]));
+    addTearDown(() => tester.runAsync(() => Future.wait([serverA.close(), serverB.close()])));
+
+    final systemA = PhoneSystem(
+      id: 'fernhill',
+      address: serverA.address,
+      name: 'Fernhill IT',
+      version: '0.0.92',
+      username: 'clara',
+      displayName: 'Clara Fernhill',
+      extension: '200',
+      signedIn: true,
+    );
+    final systemB = PhoneSystem(
+      id: 'oakridge',
+      address: serverB.address,
+      name: 'Oakridge Dental',
+      version: '0.0.92',
+      username: 'clara',
+      displayName: 'Clara Fernhill',
+      extension: '200',
+      signedIn: true,
+    );
+    final (prefs, secrets) = storesWith([systemA, systemB]);
+    final audioPlatform = FakeVoicemailAudioPlatform();
+    final vmPlayer = FakeVoicemailAudioPlayer(audioPlatform);
+    final vmRecorder = FakeVoicemailGreetingRecorder();
+    final callAudio = FakeCallAudioService();
+    addTearDown(() async {
+      await vmRecorder.dispose();
+      await vmPlayer.dispose();
+      await audioPlatform.dispose();
+      callAudio.dispose();
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          appConfigProvider.overrideWithValue(const AppConfig(allowPlainHttp: true)),
+          preferencesProvider.overrideWithValue(prefs),
+          secretStoreProvider.overrideWithValue(secrets),
+          connectionFactoryProvider.overrideWithValue(
+            HttpConnectionFactory(
+              client: HttpClient.new,
+              liveBackoff: (_) => const Duration(milliseconds: 20),
+              liveReplacedBackoff: (_) => const Duration(minutes: 5),
+            ),
+          ),
+          deviceContactsProvider.overrideWithValue(FakeDeviceContacts()),
+          recordingAudioPlayerProvider.overrideWithValue(FakeRecordingAudioPlayer()),
+          chatCacheStoreProvider.overrideWithValue(MemoryChatCacheStore()),
+          chatLocalNotifierProvider.overrideWithValue(FakeChatLocalNotifier()),
+          chatPlatformProvider.overrideWithValue(FakeChatPlatform()),
+          voicemailAudioPlatformProvider.overrideWithValue(audioPlatform),
+          voicemailPlayerProvider.overrideWithValue(vmPlayer),
+          voicemailRecorderProvider.overrideWithValue(vmRecorder),
+          appPermissionsProvider.overrideWithValue(FakeAppPermissions()),
+          biometricAuthenticatorProvider.overrideWithValue(FakeBiometricAuthenticator()),
+          appSwitcherShieldProvider.overrideWithValue(FakeAppSwitcherShield()),
+          diagnosticsExporterProvider.overrideWithValue(FakeDiagnosticsExporter()),
+          callAudioServiceProvider.overrideWithValue(callAudio),
+        ],
+        child: const NeoPbxApp(),
+      ),
+    );
+    final container = ProviderScope.containerOf(tester.element(find.byType(NeoPbxApp)));
+
+    await _waitFor(tester, () => serverA.activeSockets.length == 1 && serverA.statusReloads > 0);
+    expect(serverB.activeSockets, isEmpty);
+
+    // Switch active system to Oakridge: Fernhill's live socket closes and Oakridge opens one.
+    await tester.runAsync(() => container.read(phoneSystemsProvider.notifier).setActive('oakridge'));
+    await tester.pump();
+    await _waitFor(
+      tester,
+      () => serverA.activeSockets.isEmpty && serverB.activeSockets.length == 1 && serverB.statusReloads > 0,
+      describe: () => 'activeA=${serverA.activeSockets.length} activeB=${serverB.activeSockets.length}',
+    );
+
+    // Server closes Oakridge's socket with 4000 (5-minute replaced backoff); resuming the app reconnects right away.
+    await tester.runAsync(() => serverB.openedSockets.first.close(4000, 'replaced'));
+    await _waitFor(tester, () => serverB.activeSockets.isEmpty);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await _waitFor(tester, () => serverB.openedSockets.length == 2 && serverB.activeSockets.length == 1);
+
+    // Removing Oakridge closes its socket and switches back to Fernhill.
+    await tester.runAsync(() => container.read(phoneSystemsProvider.notifier).remove('oakridge'));
+    await tester.pump();
+    await _waitFor(
+      tester,
+      () => serverB.activeSockets.isEmpty && serverA.activeSockets.length == 1 && serverA.chatReloads >= 2,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
+    await tester.pump(const Duration(seconds: 6));
   });
 }

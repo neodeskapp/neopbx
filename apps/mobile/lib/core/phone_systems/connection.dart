@@ -66,12 +66,16 @@ class ServerConnection {
     final existing = _liveSocket;
     if (existing != null) return existing;
     final socket = LiveEventSocket(openLive, backoff: liveBackoff, replacedBackoff: liveReplacedBackoff);
-    _liveStateSub = socket.states.listen((conn) {
-      if (conn.status == LiveStatus.signedOut) {
-        onSignedOut?.call(const ApiException(ApiFailure.refused, status: 401, code: 'session_ended'));
-      }
-    });
-    _liveSocket = socket;
+    if (!_closed) {
+      _liveStateSub = socket.states.listen((conn) {
+        if (conn.status == LiveStatus.signedOut) {
+          onSignedOut?.call(const ApiException(ApiFailure.refused, status: 401, code: 'session_ended'));
+        }
+      });
+      _liveSocket = socket;
+    } else {
+      unawaited(socket.dispose());
+    }
     return socket;
   }
 
@@ -80,11 +84,17 @@ class ServerConnection {
   LiveEventLease acquireLiveEvents() {
     final socket = liveEvents();
     _liveConsumers++;
-    if (!_closed) socket.start();
+    final terminal = socket.state.status == LiveStatus.signedOut || socket.state.status == LiveStatus.refused;
+    if (!_closed && !terminal) {
+      socket.start();
+    }
     return LiveEventLease._(socket, () async {
       _liveConsumers = max(0, _liveConsumers - 1);
       if (_liveConsumers == 0 && !_closed && identical(_liveSocket, socket)) {
-        await socket.stop();
+        final ended = socket.state.status == LiveStatus.signedOut || socket.state.status == LiveStatus.refused;
+        if (!ended) {
+          await socket.stop();
+        }
       }
     });
   }

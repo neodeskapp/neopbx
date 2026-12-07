@@ -523,12 +523,13 @@ final statusRepositoryProvider = Provider<StatusRepository>((ref) {
   // Rebuild when the active system or its sign-in state changes so live
   // sockets and caches stay bound to the current phone system.
   final active = ref.watch(activeSystemProvider.select((s) => (s?.id, s?.signedIn)));
+  final systemId = (active.$1 != null && active.$2 == true) ? active.$1 : null;
   final repo = ServerStatusRepository(
-    getConnection: () => ref.read(activeConnectionProvider.future),
+    getConnection: () => systemId == null ? Future.value(null) : ref.read(connectionProvider(systemId).future),
     now: ref.watch(statusClockProvider),
-    onSignedOut: active.$1 == null
+    onSignedOut: systemId == null
         ? null
-        : () => unawaited(ref.read(phoneSystemsProvider.notifier).markSignedOut(active.$1!)),
+        : () => unawaited(ref.read(phoneSystemsProvider.notifier).markSignedOut(systemId)),
   );
   ref.onDispose(repo.dispose);
   return repo;

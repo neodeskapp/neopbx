@@ -203,12 +203,13 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
       }
     });
 
+    final gen = ++_loadGeneration;
+    await _liveSub?.cancel();
+    _liveSub = repo.liveChanges().listen((_) => unawaited(refresh()));
+
     final results = await Future.wait<Object?>([repo.loadAccess(), repo.listMyBoxes()]);
     final access = results[0]! as VoicemailAccess;
     final boxes = results[1]! as List<VoicemailBox>;
-
-    await _liveSub?.cancel();
-    _liveSub = repo.liveChanges().listen((_) => unawaited(refresh()));
 
     final initialBox = boxes.where((b) => b.own).firstOrNull ?? boxes.firstOrNull;
     if (initialBox == null) {
@@ -216,6 +217,10 @@ class VoicemailController extends AsyncNotifier<VoicemailState> {
     }
 
     final page = await repo.listMessages(initialBox.id, limit: _pageSize, offset: 0);
+    if (gen != _loadGeneration) {
+      await _liveSub?.cancel();
+      _liveSub = null;
+    }
     return VoicemailState(
       boxes: boxes,
       access: access,

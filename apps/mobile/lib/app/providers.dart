@@ -137,6 +137,7 @@ final phoneSystemsProvider = AsyncNotifierProvider<PhoneSystemsController, Phone
 /// Adds, switches, signs out and removes phone systems.
 class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
   PhoneSystemsRepository get _repo => ref.read(phoneSystemsRepositoryProvider);
+  final _signingOut = <String, Future<void>>{};
 
   @override
   Future<PhoneSystems> build() => _repo.load();
@@ -275,14 +276,26 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
   }
 
   /// The server ended the session: forget it here.
-  Future<void> markSignedOut(String id) async {
+  Future<void> markSignedOut(String id) {
+    final inflight = _signingOut[id];
+    if (inflight != null) return inflight;
+    final work = _doMarkSignedOut(id);
+    _signingOut[id] = work;
+    return work.whenComplete(() => _signingOut.remove(id));
+  }
+
+  Future<void> _doMarkSignedOut(String id) async {
     final now = await _current();
     final system = now.byId(id);
     if (system == null) return;
     await _repo.forgetSession(system);
     await _wipeSystemData(id, clearPrefsAndSecrets: false, stopActiveMedia: now.activeId == id);
-    if (!system.signedIn) return;
-    await _set(PhoneSystems([for (final s in now.systems) s.id == id ? s.copyWith(signedIn: false) : s], now.activeId));
+    final latest = await _current();
+    final currentSystem = latest.byId(id);
+    if (currentSystem == null || !currentSystem.signedIn) return;
+    await _set(
+      PhoneSystems([for (final s in latest.systems) s.id == id ? s.copyWith(signedIn: false) : s], latest.activeId),
+    );
   }
 
   /// Signs out, clears per-system data on this phone, and removes the system.

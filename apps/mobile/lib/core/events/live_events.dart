@@ -148,6 +148,7 @@ class LiveEventSocket {
     try {
       final socket = await _open();
       if (!_running || gen != _generation) {
+        socket.pingInterval = null;
         await socket.close();
         return;
       }
@@ -161,7 +162,9 @@ class LiveEventSocket {
         _messages.add(LiveMessage(LiveMessage.resync, _now().toUtc(), const {'type': LiveMessage.resync}));
       }
       _subscription = socket.listen(
-        _frame,
+        (data) {
+          if (_running && gen == _generation) _frame(data);
+        },
         onDone: () {
           if (gen == _generation) _lost(socket.closeCode);
         },
@@ -220,19 +223,22 @@ class LiveEventSocket {
   void _scheduleRetry(int gen, {bool replaced = false}) {
     if (!_running || gen != _generation) return;
     final Duration wait;
+    final int reportedAttempt;
     if (replaced) {
       if (_openedAt != null && _now().difference(_openedAt!) >= _replacedStableWindow) {
         _replacedAttempt = 0;
       }
+      _attempt = 0;
       _replacedAttempt++;
-      _attempt = _replacedAttempt;
+      reportedAttempt = _replacedAttempt;
       wait = _replacedBackoff(_replacedAttempt);
     } else {
       _replacedAttempt = 0;
       _attempt++;
+      reportedAttempt = _attempt;
       wait = _backoff(_attempt);
     }
-    _set(LiveConnection(LiveStatus.waiting, retryIn: wait, attempt: _attempt));
+    _set(LiveConnection(LiveStatus.waiting, retryIn: wait, attempt: reportedAttempt));
     _retry?.cancel();
     _retry = Timer(wait, () => unawaited(_connect(gen)));
   }
@@ -244,12 +250,13 @@ class LiveEventSocket {
     _set(LiveConnection(status));
   }
 
-  /// Closes the socket and stops trying.
+  /// Closes the socket and stops trying. Preserves [_hasOpened] so restarting
+  /// a shared socket emits a synthetic `resync` frame to existing listeners.
   Future<void> stop() async {
     _running = false;
     _generation++;
-    _hasOpened = false;
     _openedAt = null;
+    _attempt = 0;
     _replacedAttempt = 0;
     _retry?.cancel();
     _retry = null;
@@ -258,8 +265,9 @@ class LiveEventSocket {
     final sock = _socket;
     _socket = null;
     _set(const LiveConnection(LiveStatus.stopped));
-    await sub?.cancel();
+    sock?.pingInterval = null;
     await sock?.close(WebSocketStatus.normalClosure);
+    await sub?.cancel();
   }
 
   /// Stops and closes the streams.

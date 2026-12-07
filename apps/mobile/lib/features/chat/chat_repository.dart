@@ -514,10 +514,12 @@ class ServerChatRepository implements ChatRepository {
 
   @override
   Future<void> stopLive() async {
-    await _liveStateSub?.cancel();
+    final subCancel = _liveStateSub?.cancel();
     _liveStateSub = null;
-    await _liveLease?.release();
+    final leaseRelease = _liveLease?.release();
     _liveLease = null;
+    await subCancel;
+    await leaseRelease;
   }
 
   @override

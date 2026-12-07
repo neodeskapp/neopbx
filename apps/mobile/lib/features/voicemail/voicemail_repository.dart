@@ -352,12 +352,15 @@ class ServerVoicemailRepository implements VoicemailRepository {
   @override
   Future<void> dispose() async {
     _disposed = true;
-    await _liveSub?.cancel();
+    final subCancel = _liveSub?.cancel();
     _liveSub = null;
-    await _liveStateSub?.cancel();
+    final stateCancel = _liveStateSub?.cancel();
     _liveStateSub = null;
-    await _liveLease?.release();
+    final leaseRelease = _liveLease?.release();
     _liveLease = null;
+    await subCancel;
+    await stateCancel;
+    await leaseRelease;
     await _liveChanges.close();
   }
 }

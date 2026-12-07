@@ -4,9 +4,12 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/core/api/cookie_jar.dart';
+import 'package:neopbx/core/api/http_api_caller.dart';
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/events/live_events.dart';
 import 'package:neopbx/core/net/websocket.dart';
+import 'package:neopbx/core/phone_systems/connection.dart';
+import 'package:neopbx/features/chat/chat_repository.dart';
 
 /// A server for /ws/console-events whose answer each test sets.
 class _Sockets {
@@ -214,6 +217,138 @@ void main() {
     await _until(() => sockets.opened.length == 5 && live.state.status == LiveStatus.open);
     expect(normalAttempts, isEmpty);
     expect(replacedAttempts, [1, 2, 1]);
+
+    // An ordinary network drop right after rapid 4000 replacements starts the
+    // normal backoff at attempt 1 (~1 s), not the escalated replaced counter.
+    clock = clock.add(const Duration(seconds: 5));
+    await sockets.opened[4].close(LiveEventSocket.closeReplaced);
+    await _until(() => sockets.opened.length == 6 && live.state.status == LiveStatus.open);
+    clock = clock.add(const Duration(seconds: 5));
+    await sockets.opened[5].close(LiveEventSocket.closeReplaced);
+    await _until(() => sockets.opened.length == 7 && live.state.status == LiveStatus.open);
+    await sockets.opened[6].close(1011);
+    await _until(() => sockets.opened.length == 8 && live.state.status == LiveStatus.open);
+    expect(normalAttempts, [1]);
+  });
+
+  test(
+    'acquireLiveEvents reference-counts leases, stops on last release, resyncs on restart, and honors terminal states',
+    () async {
+      final activeServerSockets = <WebSocket>[];
+      final localServer = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => localServer.close(force: true));
+      var statusToRefuse = 0;
+      localServer.listen((r) async {
+        if (statusToRefuse != 0) {
+          r.response.statusCode = statusToRefuse;
+          await r.response.close();
+          return;
+        }
+        final ws = await WebSocketTransformer.upgrade(r);
+        activeServerSockets.add(ws);
+        ws.listen(null, onDone: () => activeServerSockets.remove(ws));
+      });
+      final addr = ServerAddress.parse('http://127.0.0.1:${localServer.port}', allowPlainHttp: true).$1!;
+      final cookies = CookieJar({'neopbx.sid': 'abc'});
+      final http = HttpClient();
+      final conn = ServerConnection(
+        address: addr,
+        cookies: cookies,
+        caller: HttpApiCaller(address: addr, cookies: cookies, client: http),
+        openLive: () => openServerSocket(addr, '/ws/console-events', cookies: cookies, client: http),
+        onClose: http.close,
+        liveBackoff: (_) => const Duration(milliseconds: 15),
+      );
+      addTearDown(conn.close);
+
+      final messages = <String>[];
+      final sub = conn.liveEvents().messages.listen((m) => messages.add(m.type));
+      addTearDown(sub.cancel);
+
+      final lease1 = conn.acquireLiveEvents();
+      final lease2 = conn.acquireLiveEvents();
+      await _until(() => activeServerSockets.length == 1 && conn.liveEvents().state.status == LiveStatus.open);
+      expect(messages, isEmpty);
+
+      // Releasing lease1 twice is idempotent and leaves lease2 holding the socket open.
+      await lease1.release();
+      await lease1.release();
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(activeServerSockets, hasLength(1));
+      expect(conn.liveEvents().state.status, LiveStatus.open);
+
+      // Releasing the last lease closes the socket cleanly.
+      await lease2.release();
+      await _until(() => activeServerSockets.isEmpty && conn.liveEvents().state.status == LiveStatus.stopped);
+
+      // Acquiring a new lease reopens the socket and emits a synthetic resync so existing listeners catch up.
+      final lease3 = conn.acquireLiveEvents();
+      await _until(() => activeServerSockets.length == 1 && conn.liveEvents().state.status == LiveStatus.open);
+      await _until(() => messages.contains(LiveMessage.resync));
+      expect(messages, [LiveMessage.resync]);
+
+      // When the session ends (1008), acquiring another lease does not restart the socket.
+      await activeServerSockets.single.close(1008, 'session ended');
+      await _until(() => conn.liveEvents().state.status == LiveStatus.signedOut);
+      final lease4 = conn.acquireLiveEvents();
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(conn.liveEvents().state.status, LiveStatus.signedOut);
+      expect(activeServerSockets, isEmpty);
+      await lease3.release();
+      await lease4.release();
+      expect(conn.liveEvents().state.status, LiveStatus.signedOut);
+
+      // Likewise a 403 refused state stays terminal across lease acquisitions.
+      statusToRefuse = 403;
+      final http2 = HttpClient();
+      final refusedConn = ServerConnection(
+        address: addr,
+        cookies: cookies,
+        caller: HttpApiCaller(address: addr, cookies: cookies, client: http2),
+        openLive: () => openServerSocket(addr, '/ws/console-events', cookies: cookies, client: http2),
+        onClose: http2.close,
+        liveBackoff: (_) => const Duration(milliseconds: 15),
+      );
+      addTearDown(refusedConn.close);
+      final r1 = refusedConn.acquireLiveEvents();
+      await _until(() => refusedConn.liveEvents().state.status == LiveStatus.refused);
+      await r1.release();
+      expect(refusedConn.liveEvents().state.status, LiveStatus.refused);
+      final r2 = refusedConn.acquireLiveEvents();
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      expect(refusedConn.liveEvents().state.status, LiveStatus.refused);
+      await r2.release();
+    },
+  );
+
+  test('concurrent ServerChatRepository stopLive and startLive keeps the new lease alive', () async {
+    final cookies = CookieJar({'neopbx.sid': 'abc'});
+    final http = HttpClient();
+    final conn = ServerConnection(
+      address: sockets.address,
+      cookies: cookies,
+      caller: HttpApiCaller(address: sockets.address, cookies: cookies, client: http),
+      openLive: sockets.opener(cookies),
+      onClose: http.close,
+      liveBackoff: (_) => const Duration(milliseconds: 15),
+    );
+    addTearDown(conn.close);
+    final repo = ServerChatRepository(conn);
+    addTearDown(repo.dispose);
+    final states = <LiveStatus>[];
+    final stateSub = repo.liveStates.listen((s) => states.add(s.status));
+    addTearDown(stateSub.cancel);
+    repo.startLive();
+    await _until(() => sockets.opened.length == 1 && conn.liveEvents().state.status == LiveStatus.open);
+
+    // Fire stopLive without awaiting and immediately startLive again (simulating rapid system switch back).
+    states.clear();
+    final stopping = repo.stopLive();
+    repo.startLive();
+    await stopping;
+    await _until(() => conn.liveEvents().state.status == LiveStatus.open && states.contains(LiveStatus.open));
+    await repo.stopLive();
+    await _until(() => conn.liveEvents().state.status == LiveStatus.stopped);
   });
 
   test('the pause grows to 30 seconds with some spread', () {
