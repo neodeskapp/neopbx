@@ -127,9 +127,10 @@ export function resolveLegacyRedirect(
 	// /settings?tab=<x> -> exact new Settings section/sub-page
 	if (clean === '/settings') {
 		const tab = (params.get('tab') ?? '').toLowerCase();
-		if (tab && Object.hasOwn(SETTINGS_TAB_MAP, tab)) {
+		const mapped = tab && Object.hasOwn(SETTINGS_TAB_MAP, tab) ? SETTINGS_TAB_MAP[tab] : undefined;
+		if (mapped) {
 			params.delete('tab');
-			return appendRest(SETTINGS_TAB_MAP[tab]!, params, hash);
+			return appendRest(mapped, params, hash);
 		}
 		return appendRest('/admin/settings', params, hash);
 	}
@@ -190,8 +191,9 @@ export function resolveLegacyRedirect(
 	}
 
 	// Exact static redirects
-	if (Object.hasOwn(LEGACY_EXACT_MAP, clean)) {
-		return appendRest(LEGACY_EXACT_MAP[clean]!, params, hash);
+	const exact = Object.hasOwn(LEGACY_EXACT_MAP, clean) ? LEGACY_EXACT_MAP[clean] : undefined;
+	if (exact) {
+		return appendRest(exact, params, hash);
 	}
 
 	// Prefix deep links (/users/12 -> /admin/people/users/12, etc.)

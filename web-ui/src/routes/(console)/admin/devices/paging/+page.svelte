@@ -122,7 +122,10 @@
 		if (p > 1) parts.push(`page=${p}`);
 		const qs = parts.join('&');
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(link(qs ? `/admin/devices/paging?${qs}` : '/admin/devices/paging'), { replace: true, reset: false });
+		void goto(link(qs ? `/admin/devices/paging?${qs}` : '/admin/devices/paging'), {
+			replace: true,
+			reset: false
+		});
 	}
 
 	let editing = $state<{ group: PagingGroup | null } | null>(null);

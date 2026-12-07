@@ -3,16 +3,7 @@
 -->
 <script lang="ts">
 	export type RailIconName =
-		| 'phone'
-		| 'supervisor'
-		| 'admin'
-		| 'help'
-		| 'search'
-		| 'menu'
-		| 'chevDown'
-		| 'close'
-		| 'lock'
-		| 'more';
+		'phone' | 'supervisor' | 'admin' | 'help' | 'search' | 'menu' | 'chevDown' | 'close' | 'lock' | 'more';
 
 	let { name, size = 20 }: { name: RailIconName | string; size?: number } = $props();
 </script>
@@ -20,7 +11,9 @@
 <span class="rail-icon" style="--sz: {size}px" aria-hidden="true">
 	<svg viewBox="0 0 24 24" width={size} height={size}>
 		{#if name === 'phone'}
-			<path d="M5 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5L14 12.5l4 1.5v3a2 2 0 0 1-2 2A14 14 0 0 1 3 6a2 2 0 0 1 2-2Z" />
+			<path
+				d="M5 4h3l1.5 4-2 1.5a11 11 0 0 0 5 5L14 12.5l4 1.5v3a2 2 0 0 1-2 2A14 14 0 0 1 3 6a2 2 0 0 1 2-2Z"
+			/>
 		{:else if name === 'supervisor'}
 			<rect x="3" y="4" width="18" height="12" rx="2" />
 			<path d="M8 20h8M12 16v4" />

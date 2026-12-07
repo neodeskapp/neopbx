@@ -126,109 +126,109 @@
 {#if !allowed}
 	<NoAccess />
 {:else}
-<div class="page overview-page" bind:this={sectionsBox}>
-	<div class="page-head">
-		<h1>{t('server.nav.entry_home')}</h1>
-		<LiveStatus />
-	</div>
+	<div class="page overview-page" bind:this={sectionsBox}>
+		<div class="page-head">
+			<h1>{t('server.nav.entry_home')}</h1>
+			<LiveStatus />
+		</div>
 
-	{#if !overview}
-		{#if loadError}
-			<States kind="error" message={loadError} onretry={() => void load()} />
-		{:else}
-			<States kind="loading" message={t('home.loading')} />
-		{/if}
-	{:else}
-		<NewEntries {held} focus={() => sectionsBox} />
-		<section class="section" aria-labelledby="home-link">
-			<h2 id="home-link">{t('home.link_title')}</h2>
-			<p class="state-line">
-				{#if words}<Status tone={words.tone} label={t(words.key)} />{/if}
-			</p>
-			{#if words}<p class="section-note">{t(words.textKey)}</p>{/if}
-			{#if can('server.config')}
-				<p><a href={link('/admin/settings/network/phone-engine')}>{t('home.link_details')}</a></p>
+		{#if !overview}
+			{#if loadError}
+				<States kind="error" message={loadError} onretry={() => void load()} />
+			{:else}
+				<States kind="loading" message={t('home.loading')} />
 			{/if}
-		</section>
-
-		<section class="section" aria-labelledby="home-calls">
-			<h2 id="home-calls">{t('home.calls_title')}</h2>
-			<p>
-				{overview.calls_now === 0
-					? t('home.calls_none')
-					: t(pluralKey('home.calls_now_one', 'home.calls_now_other', overview.calls_now), {
-							count: formatNumber(overview.calls_now)
-						})}
-			</p>
-			<p>
-				{#if can('call.view')}
-					<a href={link('/supervisor/live')}>{t('home.calls_live_link')}</a>
-				{:else}
-					<a href={link('/phone/calls')}>{t('home.calls_log_link')}</a>
+		{:else}
+			<NewEntries {held} focus={() => sectionsBox} />
+			<section class="section" aria-labelledby="home-link">
+				<h2 id="home-link">{t('home.link_title')}</h2>
+				<p class="state-line">
+					{#if words}<Status tone={words.tone} label={t(words.key)} />{/if}
+				</p>
+				{#if words}<p class="section-note">{t(words.textKey)}</p>{/if}
+				{#if can('server.config')}
+					<p><a href={link('/admin/settings/network/phone-engine')}>{t('home.link_details')}</a></p>
 				{/if}
-			</p>
-		</section>
+			</section>
 
-		{#if overview.devices}
-			<section class="section" aria-labelledby="home-devices">
-				<h2 id="home-devices">{t('home.devices_title')}</h2>
+			<section class="section" aria-labelledby="home-calls">
+				<h2 id="home-calls">{t('home.calls_title')}</h2>
 				<p>
-					{overview.devices_on === 0
-						? t('home.devices_none')
-						: t('home.devices_registered', {
-								registered: formatNumber(overview.devices_registered),
-								total: formatNumber(overview.devices_on)
+					{overview.calls_now === 0
+						? t('home.calls_none')
+						: t(pluralKey('home.calls_now_one', 'home.calls_now_other', overview.calls_now), {
+								count: formatNumber(overview.calls_now)
 							})}
 				</p>
-				{#if devices.length}
-					<div class="overview-table">
-						<Table
-							rows={devices.slice(0, MAX_DEVICES)}
-							columns={deviceColumns}
-							key={(d) => d.id}
-							label={t('home.devices_title')}
-							scrollX
-						/>
-					</div>
-					{#if devices.length > MAX_DEVICES}
-						<p class="section-note">
-							{t('home.devices_more', {
-								shown: formatNumber(MAX_DEVICES),
-								total: formatNumber(devices.length)
-							})}
-						</p>
+				<p>
+					{#if can('call.view')}
+						<a href={link('/supervisor/live')}>{t('home.calls_live_link')}</a>
+					{:else}
+						<a href={link('/phone/calls')}>{t('home.calls_log_link')}</a>
 					{/if}
-				{/if}
-			</section>
-		{/if}
-
-		{#if overview.trunks}
-			<section class="section" aria-labelledby="home-trunks">
-				<h2 id="home-trunks">{t('home.trunks_title')}</h2>
-				<p>
-					{trunks.length === 0
-						? t('home.trunks_none')
-						: up.on === 0
-							? t(pluralKey('home.trunks_all_off_one', 'home.trunks_all_off_other', trunks.length), {
-									count: formatNumber(trunks.length)
-								})
-							: t('home.trunks_up', { up: formatNumber(up.up), on: formatNumber(up.on) })}
 				</p>
-				{#if trunks.length}
-					<div class="overview-table">
-						<Table
-							rows={trunks}
-							columns={trunkColumns}
-							key={(x) => x.id}
-							label={t('home.trunks_title')}
-							scrollX
-						/>
-					</div>
-				{/if}
 			</section>
+
+			{#if overview.devices}
+				<section class="section" aria-labelledby="home-devices">
+					<h2 id="home-devices">{t('home.devices_title')}</h2>
+					<p>
+						{overview.devices_on === 0
+							? t('home.devices_none')
+							: t('home.devices_registered', {
+									registered: formatNumber(overview.devices_registered),
+									total: formatNumber(overview.devices_on)
+								})}
+					</p>
+					{#if devices.length}
+						<div class="overview-table">
+							<Table
+								rows={devices.slice(0, MAX_DEVICES)}
+								columns={deviceColumns}
+								key={(d) => d.id}
+								label={t('home.devices_title')}
+								scrollX
+							/>
+						</div>
+						{#if devices.length > MAX_DEVICES}
+							<p class="section-note">
+								{t('home.devices_more', {
+									shown: formatNumber(MAX_DEVICES),
+									total: formatNumber(devices.length)
+								})}
+							</p>
+						{/if}
+					{/if}
+				</section>
+			{/if}
+
+			{#if overview.trunks}
+				<section class="section" aria-labelledby="home-trunks">
+					<h2 id="home-trunks">{t('home.trunks_title')}</h2>
+					<p>
+						{trunks.length === 0
+							? t('home.trunks_none')
+							: up.on === 0
+								? t(pluralKey('home.trunks_all_off_one', 'home.trunks_all_off_other', trunks.length), {
+										count: formatNumber(trunks.length)
+									})
+								: t('home.trunks_up', { up: formatNumber(up.up), on: formatNumber(up.on) })}
+					</p>
+					{#if trunks.length}
+						<div class="overview-table">
+							<Table
+								rows={trunks}
+								columns={trunkColumns}
+								key={(x) => x.id}
+								label={t('home.trunks_title')}
+								scrollX
+							/>
+						</div>
+					{/if}
+				</section>
+			{/if}
 		{/if}
-	{/if}
-</div>
+	</div>
 {/if}
 
 <style>

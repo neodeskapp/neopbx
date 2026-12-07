@@ -92,7 +92,10 @@
 		const parts = [q ? `q=${encodeURIComponent(q)}` : '', p > 1 ? `page=${p}` : ''].filter(Boolean);
 		const s = parts.join('&');
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(link(s ? `/admin/incoming-calls/call-flows?${s}` : '/admin/incoming-calls/call-flows'), { replace: true, reset: false });
+		void goto(link(s ? `/admin/incoming-calls/call-flows?${s}` : '/admin/incoming-calls/call-flows'), {
+			replace: true,
+			reset: false
+		});
 	}
 
 	let searchTimer: ReturnType<typeof setTimeout> | undefined;

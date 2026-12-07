@@ -430,7 +430,11 @@
 				{/if}
 				{#if session.nav.length > 1}
 					<div class="console">
-						<LineRow label={t('caller.settings.console')} glyph="open" href={link(defaultHref(session.nav))} />
+						<LineRow
+							label={t('caller.settings.console')}
+							glyph="open"
+							href={link(defaultHref(session.nav))}
+						/>
 					</div>
 				{/if}
 			</div>

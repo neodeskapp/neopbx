@@ -12,7 +12,13 @@
 	import { t, tf } from '#lib/i18n/i18n.svelte.ts';
 	import { appPath, link } from '#lib/nav.ts';
 	import { anyDirty, mayLeave } from '#lib/settings/dirty.ts';
-	import { clearAllReveals, findTarget, highlight, onControlChange, whenPresent } from '#lib/settings/reveal.ts';
+	import {
+		clearAllReveals,
+		findTarget,
+		highlight,
+		onControlChange,
+		whenPresent
+	} from '#lib/settings/reveal.ts';
 	import { REVEAL_EVENT } from '#lib/settings/reveal-event.ts';
 	import { matchSettingsPath, visibleSettingsSections } from '#lib/settings/sections.ts';
 	import { decodeHash } from '#lib/settings/tabs.ts';

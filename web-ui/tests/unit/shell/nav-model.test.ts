@@ -1,206 +1,170 @@
 import { describe, expect, test } from 'vitest';
 import ownerNav from '../../fixtures/nav-owner.json';
+import supervisorNav from '../../fixtures/nav-supervisor.json';
 import userNav from '../../fixtures/nav-user.json';
-import type { NavSection } from '../../../src/lib/api/console.ts';
+import type { NavArea } from '../../../src/lib/api/console.ts';
 import {
-	bottomItems,
+	activeAreaFor,
 	breadcrumb,
-	buildNavModel,
-	clampWidth,
-	moreOpen,
-	pageKey,
-	parseWidth,
-	readFlags,
-	sectionOpen,
-	searchPages,
-	writeFlags,
-	type NavRow
+	defaultHref,
+	entryTitle,
+	findEntry,
+	findNavMatch,
+	hasRail,
+	navHasHref,
+	phoneMoreEntries,
+	searchPages
 } from '../../../src/lib/shell/nav-model.ts';
 
-const owner = ownerNav as NavSection[];
-const user = userNav as NavSection[];
+const owner = ownerNav as NavArea[];
+const supervisor = supervisorNav as NavArea[];
+const user = userNav as NavArea[];
 
-const texts = (rows: NavRow[]) => rows.map((r) => (r.kind === 'group' ? `# ${r.text}` : r.page.text));
-
-describe('pageKey: the navigation page an address belongs to', () => {
-	test.each([
-		['/', '', 'home'],
-		['/', '?x=1', 'home'],
-		['/extensions', '', 'extensions'],
-		['/extensions/201', '', 'extensions'],
-		['/extensions/', '', 'extensions'],
-		['/extensions-old', '', ''],
-		['/settings', '', 'settings'],
-		['/settings', '?tab=mail', 'settings-mail'],
-		['/settings', '?tab=nope', 'settings'],
-		['/calls', '?from=2026-12-01', 'calls'],
-		['/no-such-page', '', '']
-	])('%s%s is %s', (path, search, key) => {
-		expect(pageKey(owner, path, search)).toBe(key);
+describe('hasRail and defaultHref', () => {
+	test('the rail hides when an account has only one area, and shows for two or three', () => {
+		expect(hasRail(user)).toBe(false);
+		expect(hasRail(supervisor)).toBe(true);
+		expect(hasRail(owner)).toBe(true);
+		expect(hasRail([])).toBe(false);
 	});
 
-	test('an external page never matches, and the start page matches only itself', () => {
-		expect(pageKey(owner, '/docs')).toBe('');
-		expect(pageKey(owner, '/anything')).toBe('');
-	});
-
-	test('the longest address wins, whatever the order and the query values', () => {
-		const page = (id: string, href: string) => ({
-			page: id,
-			href,
-			text: id,
-			group: '',
-			core: true,
-			keywords: '',
-			external: false,
-			icon: '',
-			bottom: false
-		});
-		const nav: NavSection[] = [
-			{
-				id: 'calls',
-				icon: '',
-				text: 'Calls',
-				pages: [page('log', '/calls?view=all'), page('live', '/calls/live'), page('calls', '/calls')]
-			}
-		];
-		expect(pageKey(nav, '/calls/live/3', '?view=all')).toBe('live');
-		expect(pageKey(nav, '/calls/livex', '?view=all')).toBe('log');
-		expect(pageKey(nav, '/calls/7')).toBe('calls');
+	test('defaultHref lands on Admin, else Supervisor, else Phone', () => {
+		expect(defaultHref(owner)).toBe('/admin');
+		expect(defaultHref(supervisor)).toBe('/supervisor/live');
+		expect(defaultHref(user)).toBe('/phone');
+		expect(defaultHref([])).toBe('/phone');
 	});
 });
 
-describe('buildNavModel', () => {
-	test('marks the current page and its section', () => {
-		const m = buildNavModel(owner, pageKey(owner, '/settings', '?tab=mail'));
-		expect(m.activePage?.href).toBe('/settings?tab=mail');
-		expect(m.activeSection?.id).toBe('system');
-		expect(m.sections.filter((s) => s.active)).toHaveLength(1);
+describe('findNavMatch', () => {
+	test.each([
+		['/admin', '', 'admin', 'home', null],
+		['/admin/', '', 'admin', 'home', null],
+		['/admin/people', '', 'admin', 'people', 'users'],
+		['/admin/people/users/12', '', 'admin', 'people', 'users'],
+		['/admin/people/extensions', '', 'admin', 'people', 'extensions'],
+		['/admin/people/extensions/201', '', 'admin', 'people', 'extensions'],
+		['/admin/people/extensions/plan', '', 'admin', 'people', 'extensions'],
+		['/admin/people/departments/3', '', 'admin', 'people', 'departments'],
+		['/admin/people/roles/supervisor', '', 'admin', 'people', 'roles'],
+		['/admin/incoming-calls', '', 'admin', 'incoming-calls', 'numbers'],
+		['/admin/incoming-calls/menus/4', '', 'admin', 'incoming-calls', 'menus'],
+		['/admin/lines/providers/2', '', 'admin', 'lines', 'providers'],
+		['/admin/lines/emergency', '', 'admin', 'lines', 'emergency'],
+		['/admin/devices/phones/7', '', 'admin', 'devices', 'phones'],
+		['/admin/devices/7/keys', '', 'admin', 'devices', 'phones'],
+		['/admin/messaging/sms', '', 'admin', 'messaging', 'sms'],
+		['/admin/settings', '', 'admin', 'settings', 'server'],
+		['/admin/settings/network/phone-engine', '', 'admin', 'settings', 'network'],
+		['/admin/settings/mail', '', 'admin', 'settings', 'mail'],
+		['/supervisor/live', '', 'supervisor', 'live', 'calls'],
+		['/supervisor/live/queues', '', 'supervisor', 'live', 'queues'],
+		['/supervisor/live/statuses/9', '', 'supervisor', 'live', 'statuses'],
+		['/supervisor/wallboard/2', '', 'supervisor', 'wallboard', null],
+		['/supervisor/calls/recordings', '', 'supervisor', 'calls', 'recordings'],
+		['/supervisor/reports', '?schedule=1', 'supervisor', 'reports', null],
+		['/phone', '', 'phone', 'phone', null],
+		['/phone/recent', '', 'phone', 'phone', null],
+		['/phone/meetings', '', 'phone', 'meetings', null],
+		['/phone/voicemail/manage', '', 'phone', 'voicemail', null]
+	])('%s%s -> %s / %s / %s', (path, search, areaId, entryId, tabId) => {
+		const m = findNavMatch(owner, path, search);
+		expect(m.area?.id ?? null).toBe(areaId);
+		expect(m.entry?.id ?? null).toBe(entryId);
+		expect(m.tab?.id ?? null).toBe(tabId);
 	});
 
-	test('a page that is not in the navigation marks nothing', () => {
-		const m = buildNavModel(owner, pageKey(owner, '/no-such-page'));
-		expect(m.activePage).toBeNull();
-		expect(m.sections.some((s) => s.active || s.core.some((i) => i.active))).toBe(false);
+	test('/admin matches only itself, never unknown /admin/* pages', () => {
+		expect(findNavMatch(owner, '/admin/no-such-page')).toEqual({ area: null, entry: null, tab: null });
+		expect(findNavMatch(owner, '/account')).toEqual({ area: null, entry: null, tab: null });
 	});
 
-	test('core pages stay, the rest go under More in the server order, with a heading where the group changes', () => {
-		const phone = buildNavModel(owner, 'calls').sections[0]!;
-		expect(phone.core.map((i) => i.page.text)).toEqual(['Overview', 'Extensions', 'Ring groups']);
-		expect(texts(phone.more)).toEqual(['# Lines', 'Trunks', 'Numbers', '# Records', 'Call log']);
-		expect(phone.moreCount).toBe(3);
-		expect(phone.moreActive).toBe(true);
+	test('segment boundaries prevent partial prefix matches', () => {
+		expect(findNavMatch(owner, '/admin/people-old')).toEqual({ area: null, entry: null, tab: null });
+		expect(findNavMatch(owner, '/phonebook')).toEqual({ area: null, entry: null, tab: null });
+	});
+});
+
+describe('activeAreaFor, findEntry, entryTitle, phoneMoreEntries, navHasHref', () => {
+	test('activeAreaFor keeps the matched area or falls back to the highest area on neutral pages', () => {
+		const neutral = findNavMatch(owner, '/account');
+		expect(activeAreaFor(owner, neutral)?.id).toBe('admin');
+		expect(activeAreaFor(supervisor, findNavMatch(supervisor, '/account'))?.id).toBe('supervisor');
+		expect(activeAreaFor(user, findNavMatch(user, '/account'))?.id).toBe('phone');
+		expect(activeAreaFor(owner, findNavMatch(owner, '/supervisor/reports'))?.id).toBe('supervisor');
 	});
 
-	test('a section with only one extra page shows everything, in order', () => {
-		const system = buildNavModel(owner, 'home').sections.find((s) => s.id === 'system')!;
-		expect(system.core.map((i) => i.page.text)).toEqual(['Settings', 'Mail', 'Documentation']);
-		expect(system.more).toEqual([]);
-		expect(system.moreCount).toBe(0);
+	test('entryTitle uses the entry heading when multiple tabs show, or the tab title when only one tab is visible', () => {
+		expect(entryTitle(owner, 'admin', 'people', 'Users')).toBe('People');
+		const singleTabNav: NavArea[] = [
+			{
+				id: 'admin',
+				icon: 'admin',
+				text: 'Admin',
+				href: '/admin/people/extensions',
+				entries: [
+					{
+						id: 'people',
+						href: '/admin/people/extensions',
+						text: 'People',
+						keywords: '',
+						tabs: [{ id: 'extensions', href: '/admin/people/extensions', text: 'Extensions', keywords: '' }]
+					}
+				]
+			}
+		];
+		expect(entryTitle(singleTabNav, 'admin', 'people', 'Extensions')).toBe('Extensions');
+		expect(entryTitle(owner, 'admin', 'missing', 'Fallback')).toBe('Fallback');
+		expect(findEntry(owner, 'admin', 'incoming-calls')?.tabs.length).toBeGreaterThan(1);
 	});
 
-	test('sections and pages are exactly what the server sent; empty sections are left out', () => {
-		const m = buildNavModel(user, 'home');
-		const all = m.sections.flatMap((s) => [...s.core, ...s.more].filter((r) => r.kind === 'page'));
-		expect(all).toHaveLength(user.flatMap((s) => s.pages).length);
-		expect(m.sections.map((s) => s.id)).toEqual(['phone']);
+	test('phoneMoreEntries lists every personal page beyond the Quiet web caller', () => {
+		expect(phoneMoreEntries(user).map((e) => e.id)).toEqual(['meetings', 'status', 'calls']);
+		expect(phoneMoreEntries(owner).some((e) => e.id === 'phone')).toBe(false);
+		expect(phoneMoreEntries(owner).some((e) => e.id === 'click-to-call')).toBe(true);
+	});
+
+	test('navHasHref checks both entries and tabs', () => {
+		expect(navHasHref(owner, '/supervisor/calls')).toBe(true);
+		expect(navHasHref(owner, '/supervisor/calls/recordings')).toBe(true);
+		expect(navHasHref(user, '/supervisor/calls')).toBe(false);
+		expect(navHasHref(user, '/phone/calls')).toBe(true);
 	});
 });
 
 describe('breadcrumb', () => {
-	test('section, then page', () => {
-		expect(breadcrumb(buildNavModel(owner, 'extensions'))).toEqual(['Phone system', 'Extensions']);
-	});
-	test('a page title replaces the page; no section when the page is not in the navigation', () => {
-		expect(breadcrumb(buildNavModel(owner, 'extensions'), 'Reception')).toEqual([
-			'Phone system',
+	test('area, entry, then tab or custom title without duplicates', () => {
+		expect(breadcrumb(findNavMatch(owner, '/admin/people/extensions'))).toEqual([
+			'Admin',
+			'People',
+			'Extensions'
+		]);
+		expect(breadcrumb(findNavMatch(owner, '/admin/people/extensions/201'), 'Reception')).toEqual([
+			'Admin',
+			'People',
 			'Reception'
 		]);
-		expect(breadcrumb(buildNavModel(owner, 'nowhere'), 'Profile')).toEqual(['Profile']);
-	});
-});
-
-describe('bottomItems', () => {
-	test('the pages the server marked for the bottom bar, in its order, with their icons', () => {
-		expect(bottomItems(owner, 'home').map((b) => [b.id, b.icon, b.text])).toEqual([
-			['home', 'home', 'Overview'],
-			['extensions', 'person', 'Extensions'],
-			['calls', 'history', 'Call log']
-		]);
-		expect(bottomItems(user, 'home').map((b) => b.id)).toEqual(['home', 'calls']);
-	});
-	test('marks the current one', () => {
-		expect(
-			bottomItems(owner, 'calls')
-				.filter((b) => b.active)
-				.map((b) => b.id)
-		).toEqual(['calls']);
+		expect(breadcrumb(findNavMatch(owner, '/phone'))).toEqual(['Phone']);
+		expect(breadcrumb(findNavMatch(owner, '/account'), 'Your account')).toEqual(['Your account']);
 	});
 });
 
 describe('searchPages', () => {
-	test('every page with its section and group', () => {
+	test('indexes entries and tabs with area context and combined keywords', () => {
 		const pages = searchPages(owner);
-		expect(pages).toHaveLength(owner.flatMap((s) => s.pages).length);
-		expect(pages.find((p) => p.href === '/numbers')).toMatchObject({
-			section: 'Phone system',
-			group: 'Lines',
+		expect(pages.find((p) => p.href === '/admin/incoming-calls' && p.text === 'Numbers')).toMatchObject({
+			section: 'Admin',
+			group: 'Incoming calls',
 			keywords: expect.stringContaining('did')
 		});
-	});
-});
-
-describe('remembered state', () => {
-	test('the current section is open unless closed on this page; others follow this tab', () => {
-		const here = new Set<string>();
-		expect(sectionOpen({ id: 'devices', active: true }, {}, here)).toBe(true);
-		expect(sectionOpen({ id: 'devices', active: true }, { devices: true }, here)).toBe(true);
-		expect(sectionOpen({ id: 'devices', active: true }, {}, new Set(['devices']))).toBe(false);
-		expect(sectionOpen({ id: 'support', active: false }, {}, here)).toBe(false);
-		expect(sectionOpen({ id: 'support', active: false }, { support: false }, here)).toBe(true);
-		expect(sectionOpen({ id: 'support', active: false }, { support: true }, here)).toBe(false);
-	});
-
-	test('More is open for the current page, a stored choice, or a choice made here', () => {
-		expect(moreOpen({ id: 'devices', moreActive: false }, {}, {})).toBe(false);
-		expect(moreOpen({ id: 'devices', moreActive: true }, {}, {})).toBe(true);
-		expect(moreOpen({ id: 'devices', moreActive: false }, { devices: true }, {})).toBe(true);
-		expect(moreOpen({ id: 'devices', moreActive: true }, {}, { devices: false })).toBe(false);
-	});
-
-	test('flags read and write JSON, ignore junk and survive blocked storage', () => {
-		const store = new Map<string, string>();
-		const storage = {
-			getItem: (k: string) => store.get(k) ?? null,
-			setItem: (k: string, v: string) => void store.set(k, v)
-		};
-		writeFlags(storage, 'neopbx_nav_more_open', { phone: true, system: false });
-		expect(store.get('neopbx_nav_more_open')).toBe('{"phone":true,"system":false}');
-		expect(readFlags(storage, 'neopbx_nav_more_open')).toEqual({ phone: true, system: false });
-		store.set('x', '{"a":true,"b":"yes","c":1}');
-		expect(readFlags(storage, 'x')).toEqual({ a: true });
-		store.set('y', 'not json');
-		expect(readFlags(storage, 'y')).toEqual({});
-		store.set('z', '[true]');
-		expect(readFlags(storage, 'z')).toEqual({});
-		const blocked = {
-			getItem: () => {
-				throw new Error('blocked');
-			},
-			setItem: () => {
-				throw new Error('blocked');
-			}
-		};
-		expect(readFlags(blocked, 'k')).toEqual({});
-		expect(() => writeFlags(blocked, 'k', { a: true })).not.toThrow();
-	});
-
-	test('width stays within 200 to 320 px', () => {
-		expect(clampWidth(150)).toBe(200);
-		expect(clampWidth(500)).toBe(320);
-		expect(parseWidth('260')).toBe(260);
-		expect(parseWidth('480')).toBe(320);
-		expect(parseWidth('abc')).toBeNull();
-		expect(parseWidth(null)).toBeNull();
+		expect(pages.find((p) => p.href === '/admin/settings/mail')).toMatchObject({
+			section: 'Admin',
+			group: 'Settings',
+			keywords: expect.stringContaining('smtp')
+		});
+		expect(pages.find((p) => p.href === '/supervisor/reports')).toMatchObject({
+			section: 'Supervisor',
+			group: ''
+		});
 	});
 });

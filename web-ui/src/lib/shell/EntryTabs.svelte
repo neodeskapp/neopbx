@@ -17,9 +17,7 @@
 	let { area: areaId, entry: entryId }: Props = $props();
 
 	const match = $derived(findNavMatch(session.nav, appPath(page.url.pathname), page.url.searchParams));
-	const entry = $derived(
-		areaId && entryId ? findEntry(session.nav, areaId, entryId) : match.entry
-	);
+	const entry = $derived(areaId && entryId ? findEntry(session.nav, areaId, entryId) : match.entry);
 	const tabs = $derived(entry?.tabs ?? []);
 	const activeTabId = $derived(match.tab?.id ?? '');
 </script>
@@ -27,11 +25,7 @@
 {#if entry && tabs.length > 1}
 	<nav class="page-tabs" aria-label={entry.text}>
 		{#each tabs as tab (tab.id)}
-			<a
-				class="page-tab"
-				href={link(tab.href)}
-				aria-current={tab.id === activeTabId ? 'page' : undefined}
-			>
+			<a class="page-tab" href={link(tab.href)} aria-current={tab.id === activeTabId ? 'page' : undefined}>
 				{tab.text}
 			</a>
 		{/each}

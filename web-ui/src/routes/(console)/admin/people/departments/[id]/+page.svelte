@@ -296,7 +296,11 @@
 	<div class="page">
 		<div class="page-head"><h1>{t('departments.not_found_title')}</h1></div>
 		<p>{t('departments.not_found')}</p>
-		<p><Button href={link('/admin/people/departments')} icon={ICONS.open}>{t('departments.back_to_list')}</Button></p>
+		<p>
+			<Button href={link('/admin/people/departments')} icon={ICONS.open}
+				>{t('departments.back_to_list')}</Button
+			>
+		</p>
 	</div>
 {:else if loadError}
 	<div class="page"><States kind="error" message={loadError} onretry={() => void load()} /></div>

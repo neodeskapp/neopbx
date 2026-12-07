@@ -92,7 +92,9 @@
 
 	function goPage(p: number) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(link(p > 1 ? `/admin/incoming-calls/menus?page=${p}` : '/admin/incoming-calls/menus'), { reset: false });
+		void goto(link(p > 1 ? `/admin/incoming-calls/menus?page=${p}` : '/admin/incoming-calls/menus'), {
+			reset: false
+		});
 	}
 
 	const scheduleName = (id: string) => schedules.find((s) => s.id === id)?.name ?? '';

@@ -136,7 +136,9 @@
 			<Notice tone="warning" title={t('settings.network.restart_title')}>
 				<p class="notice-text">{t('settings.network.restart_text')}</p>
 				<RestartActions onrestarted={() => void loadStatus()} />
-				<p class="notice-text"><a href={link('/admin/settings/network/phone-engine')}>{t('settings.network.status_link')}</a></p>
+				<p class="notice-text">
+					<a href={link('/admin/settings/network/phone-engine')}>{t('settings.network.status_link')}</a>
+				</p>
 			</Notice>
 		{/if}
 

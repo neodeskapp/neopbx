@@ -90,7 +90,7 @@
 		const rtl = getComputedStyle(anchor).direction === 'rtl';
 		let left: number;
 		let top: number;
-		let flip = false;
+		let flip: boolean;
 		if (placement === 'side' && !at) {
 			const sideGap = 12;
 			left = rtl ? a.left - sideGap - w : a.right + sideGap;

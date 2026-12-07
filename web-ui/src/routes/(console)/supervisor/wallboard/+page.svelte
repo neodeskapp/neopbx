@@ -108,8 +108,9 @@
 	]);
 </script>
 
-{#snippet nameCell(b: Wallboard)}<a class="board-link" href={link(`/supervisor/wallboard/${encodeURIComponent(b.id)}`)}
-		>{b.name}</a
+{#snippet nameCell(b: Wallboard)}<a
+		class="board-link"
+		href={link(`/supervisor/wallboard/${encodeURIComponent(b.id)}`)}>{b.name}</a
 	>{/snippet}
 {#snippet queuesCell(b: Wallboard)}{formatList(b.queue_ids.map((id) => queueName.get(id) ?? id))}{/snippet}
 {#snippet kioskCell(b: Wallboard)}<Status

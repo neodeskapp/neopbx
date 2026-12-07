@@ -339,7 +339,9 @@
 	<div class="page">
 		<div class="page-head"><h1>{t('ivr.not_found_title')}</h1></div>
 		<p>{t('ivr.not_found')}</p>
-		<p><Button href={link('/admin/incoming-calls/menus')} icon={ICONS.open}>{t('ivr.back_to_list')}</Button></p>
+		<p>
+			<Button href={link('/admin/incoming-calls/menus')} icon={ICONS.open}>{t('ivr.back_to_list')}</Button>
+		</p>
 	</div>
 {:else if loadError}
 	<div class="page"><States kind="error" message={loadError} onretry={() => void load()} /></div>

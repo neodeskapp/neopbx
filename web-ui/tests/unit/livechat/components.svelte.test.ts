@@ -107,7 +107,9 @@ describe('EmbedDialog', () => {
 			snippet: '<script src="https://pbx.fernhill.example/widget/v1/widget.js" data-key="pk" async></script>',
 			public_key: 'pk'
 		});
-		const EmbedDialog = (await import('../../../src/routes/(console)/live-chat/EmbedDialog.svelte')).default;
+		const EmbedDialog = (
+			await import('../../../src/routes/(console)/admin/messaging/live-chat/EmbedDialog.svelte')
+		).default;
 		render(EmbedDialog, { props: { widget, onclose: () => {} } });
 		expect(await screen.findByText(/data-key="pk"/)).toBeInTheDocument();
 		expect(screen.getByText(en.live_chat.embed_no_sites)).toBeInTheDocument();
@@ -121,7 +123,9 @@ describe('EmbedDialog', () => {
 
 	test('says so when the code cannot be loaded', async () => {
 		api.getEmbed.mockRejectedValue(new Error('nope'));
-		const EmbedDialog = (await import('../../../src/routes/(console)/live-chat/EmbedDialog.svelte')).default;
+		const EmbedDialog = (
+			await import('../../../src/routes/(console)/admin/messaging/live-chat/EmbedDialog.svelte')
+		).default;
 		render(EmbedDialog, { props: { widget, onclose: () => {} } });
 		expect(await screen.findByText(en.live_chat.embed_failed)).toBeInTheDocument();
 	});
@@ -139,7 +143,9 @@ describe('BlockDialog', () => {
 			created_at: '2026-12-06T10:00:00.000Z',
 			expires_at: '2026-12-07T10:00:00.000Z'
 		});
-		const BlockDialog = (await import('../../../src/routes/(console)/live-chat/BlockDialog.svelte')).default;
+		const BlockDialog = (
+			await import('../../../src/routes/(console)/admin/messaging/live-chat/BlockDialog.svelte')
+		).default;
 		const ondone = vi.fn();
 		render(BlockDialog, { props: { visitor, onclose: () => {}, ondone } });
 		expect(screen.getByText(en.live_chat.block_message)).toBeInTheDocument();
@@ -158,7 +164,9 @@ describe('BlockDialog', () => {
 
 describe('WidgetSheet', () => {
 	test('names a wrong site and a call button without destination, and sends nothing', async () => {
-		const WidgetSheet = (await import('../../../src/routes/(console)/live-chat/WidgetSheet.svelte')).default;
+		const WidgetSheet = (
+			await import('../../../src/routes/(console)/admin/messaging/live-chat/WidgetSheet.svelte')
+		).default;
 		render(WidgetSheet, { props: { widget: null, departments: [], onclose: () => {}, onsaved: () => {} } });
 		await fireEvent.input(document.querySelector('input.w-name') as HTMLInputElement, {
 			target: { value: 'Shop' }
@@ -178,7 +186,9 @@ describe('WidgetSheet', () => {
 	test('adds a widget with what the form holds', async () => {
 		api.createWidget.mockImplementation(async (body: { name: string }) => ({ ...widget, name: body.name }));
 		const onsaved = vi.fn();
-		const WidgetSheet = (await import('../../../src/routes/(console)/live-chat/WidgetSheet.svelte')).default;
+		const WidgetSheet = (
+			await import('../../../src/routes/(console)/admin/messaging/live-chat/WidgetSheet.svelte')
+		).default;
 		render(WidgetSheet, { props: { widget: null, departments: [], onclose: () => {}, onsaved } });
 		await fireEvent.input(document.querySelector('input.w-name') as HTMLInputElement, {
 			target: { value: ' Shop ' }

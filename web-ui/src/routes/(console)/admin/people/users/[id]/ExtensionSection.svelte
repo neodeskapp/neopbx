@@ -73,7 +73,8 @@
 	);
 </script>
 
-{#snippet numberFact()}{#if extension}<a href={link(`/admin/people/extensions/${encodeURIComponent(extension.id)}`)}
+{#snippet numberFact()}{#if extension}<a
+			href={link(`/admin/people/extensions/${encodeURIComponent(extension.id)}`)}
 			>{extension.number} {extension.name}</a
 		>{/if}{/snippet}
 

@@ -144,7 +144,10 @@
 
 	function choose(id: string) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(link(`/supervisor/live/queues?queue=${encodeURIComponent(id)}`), { replace: true, reset: false });
+		void goto(link(`/supervisor/live/queues?queue=${encodeURIComponent(id)}`), {
+			replace: true,
+			reset: false
+		});
 	}
 
 	const queueOptions = $derived(queues.map((q) => ({ value: q.id, label: `${q.number} ${q.name}` })));

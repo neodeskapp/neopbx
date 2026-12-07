@@ -88,7 +88,10 @@
 
 	function goPage(p: number) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(link(p > 1 ? `/admin/incoming-calls/office-hours?page=${p}` : '/admin/incoming-calls/office-hours'), { reset: false });
+		void goto(
+			link(p > 1 ? `/admin/incoming-calls/office-hours?page=${p}` : '/admin/incoming-calls/office-hours'),
+			{ reset: false }
+		);
 	}
 
 	const columns = $derived<Column<Schedule>[]>([

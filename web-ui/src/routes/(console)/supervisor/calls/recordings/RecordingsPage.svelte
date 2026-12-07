@@ -209,7 +209,11 @@
 
 <div class="page page-wide recordings-page">
 	<div class="page-head">
-		<h1>{area && entry ? entryTitle(session.nav, area, entry, t('server.nav.recordings')) : t('server.nav.recordings')}</h1>
+		<h1>
+			{area && entry
+				? entryTitle(session.nav, area, entry, t('server.nav.recordings'))
+				: t('server.nav.recordings')}
+		</h1>
 	</div>
 	{#if area && entry}<EntryTabs {area} {entry} />{/if}
 

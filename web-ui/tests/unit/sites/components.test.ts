@@ -8,9 +8,9 @@ import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import type { Site, SiteCode } from '../../../src/lib/api/sites.ts';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
 import { session } from '../../../src/lib/state/session.svelte.ts';
-import SiteSheet from '../../../src/routes/(console)/sites/SiteSheet.svelte';
-import CodeDialog from '../../../src/routes/(console)/sites/[id]/CodeDialog.svelte';
-import DevicesSheet from '../../../src/routes/(console)/sites/[id]/DevicesSheet.svelte';
+import SiteSheet from '../../../src/routes/(console)/admin/lines/sites/SiteSheet.svelte';
+import CodeDialog from '../../../src/routes/(console)/admin/lines/sites/[id]/CodeDialog.svelte';
+import DevicesSheet from '../../../src/routes/(console)/admin/lines/sites/[id]/DevicesSheet.svelte';
 
 const api = vi.hoisted(() => ({
 	createSite: vi.fn(),

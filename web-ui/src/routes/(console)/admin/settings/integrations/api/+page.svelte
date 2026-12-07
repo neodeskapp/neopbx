@@ -75,7 +75,9 @@
 		/>
 		<p class="section-note">{t('api_page.token_note')}</p>
 		{#if can('token.create')}
-			<p class="section-note"><a href={link('/admin/settings/integrations/tokens')}>{t('api_page.tokens_link')}</a></p>
+			<p class="section-note">
+				<a href={link('/admin/settings/integrations/tokens')}>{t('api_page.tokens_link')}</a>
+			</p>
 		{/if}
 	</section>
 

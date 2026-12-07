@@ -49,7 +49,8 @@
 	/* Plex Sans tells I, l and 1 apart, so names read right in the UI font too.
        Funnel Display is only for page titles and large summary figures.
        Plex Mono (dotted zero) is only for values people copy: IDs, keys, addresses. */
-	--font-display: 'Funnel Display', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+	--font-display:
+		'Funnel Display', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
 	--font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
 	--mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', monospace;
 	/* In rem: text sizes follow the root font size */

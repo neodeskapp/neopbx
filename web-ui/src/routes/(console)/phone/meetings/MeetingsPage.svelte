@@ -275,7 +275,11 @@
 
 <div class="page page-wide meetings-page">
 	<div class="page-head">
-		<h1>{area && entry ? entryTitle(session.nav, area, entry, t('server.nav.meetings')) : t('server.nav.meetings')}</h1>
+		<h1>
+			{area && entry
+				? entryTitle(session.nav, area, entry, t('server.nav.meetings'))
+				: t('server.nav.meetings')}
+		</h1>
 		<div class="page-actions">
 			<Button
 				class="new-meeting"

@@ -109,7 +109,9 @@
 	const groups = $derived(catalog && role ? groupPermissions(catalog, role.ceiling) : []);
 
 	function goTab(next: string) {
-		const url = link(`/admin/people/roles/${encodeURIComponent(key)}${next === 'access' ? '?tab=access' : ''}`);
+		const url = link(
+			`/admin/people/roles/${encodeURIComponent(key)}${next === 'access' ? '?tab=access' : ''}`
+		);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		void goto(url, { replace: true, reset: false });
 	}

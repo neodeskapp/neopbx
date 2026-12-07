@@ -353,7 +353,9 @@
 
 {#snippet personFact()}
 	{#if extension?.account_id && can('account.view')}
-		<a href={link(`/admin/people/users/${encodeURIComponent(extension.account_id)}`)}>{extension.account_name}</a>
+		<a href={link(`/admin/people/users/${encodeURIComponent(extension.account_id)}`)}
+			>{extension.account_name}</a
+		>
 	{:else if extension?.account_id}
 		{extension.account_name}
 	{:else}
@@ -433,7 +435,10 @@
 	<div class="page">
 		<div class="page-head"><h1>{t('extensions.not_found_title')}</h1></div>
 		<p>{t('extensions.not_found')}</p>
-		<p><Button href={link('/admin/people/extensions')} icon={ICONS.open}>{t('extensions.back_to_list')}</Button></p>
+		<p>
+			<Button href={link('/admin/people/extensions')} icon={ICONS.open}>{t('extensions.back_to_list')}</Button
+			>
+		</p>
 	</div>
 {:else if loadError}
 	<div class="page"><States kind="error" message={loadError} onretry={() => void load()} /></div>
@@ -457,8 +462,9 @@
 						<MenuItem
 							class="act-audit"
 							icon={ICONS.history}
-							href={link(`/admin/settings/logs?target_type=extension&target_id=${encodeURIComponent(extension.id)}`)}
-							>{t('extensions.audit_menu')}</MenuItem
+							href={link(
+								`/admin/settings/logs?target_type=extension&target_id=${encodeURIComponent(extension.id)}`
+							)}>{t('extensions.audit_menu')}</MenuItem
 						>
 					{/if}
 				</MenuButton>

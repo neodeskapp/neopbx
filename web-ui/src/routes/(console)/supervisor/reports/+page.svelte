@@ -26,7 +26,9 @@
 
 	function go(id: string) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(link(id === 'scheduled' ? '/supervisor/reports?tab=scheduled' : '/supervisor/reports'), { replace: false });
+		void goto(link(id === 'scheduled' ? '/supervisor/reports?tab=scheduled' : '/supervisor/reports'), {
+			replace: false
+		});
 	}
 
 	let defs = $state.raw<ReportDefinition[]>([]);

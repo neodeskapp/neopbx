@@ -36,11 +36,11 @@
 	);
 
 	function go(id: string) {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(
-			link(id === 'outbound' ? '/admin/lines/outgoing-rules' : `/admin/lines/outgoing-rules?tab=${id}`),
-			{ reset: false }
+		const dest = link(
+			id === 'outbound' ? '/admin/lines/outgoing-rules' : `/admin/lines/outgoing-rules?tab=${id}`
 		);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(dest, { reset: false });
 	}
 
 	let trunks = $state.raw<Trunk[]>([]);

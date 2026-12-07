@@ -78,7 +78,10 @@
 	function show(nextAll: boolean, nextPage = 1) {
 		const s = [nextAll ? 'all=1' : '', nextPage > 1 ? `page=${nextPage}` : ''].filter(Boolean).join('&');
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(link(`/admin/settings/integrations/tokens${s ? `?${s}` : ''}`), { replace: true, reset: false });
+		void goto(link(`/admin/settings/integrations/tokens${s ? `?${s}` : ''}`), {
+			replace: true,
+			reset: false
+		});
 	}
 
 	let creating = $state(false);

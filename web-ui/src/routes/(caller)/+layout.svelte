@@ -444,123 +444,127 @@
 				{/if}
 			</header>
 
-		{#if reg === 'other_tab' || (reg === 'failed' && snap?.error) || (!ui.firstRun && caller.profile?.features.move && caller.own.elsewhere.length > 0)}
-			<div class="np-strips">
-				{#if reg === 'other_tab' || (reg === 'failed' && snap?.error)}
-					<div class="np-strip" role="status">
-						{#if reg === 'other_tab'}
-							<span>{t('webcaller.other_tab')}</span>
-							<button type="button" onclick={() => phone?.phone.takeOver()}>{t('webcaller.take_over')}</button
-							>
-						{:else if snap?.error}
-							<span>{t(ERROR_KEY[snap.error])}</span>
-							{#if snap.error !== 'no_extension' && snap.error !== 'unsupported_browser'}
-								<button type="button" onclick={() => phone?.start()}>{t('errors.try_again')}</button>
+			{#if reg === 'other_tab' || (reg === 'failed' && snap?.error) || (!ui.firstRun && caller.profile?.features.move && caller.own.elsewhere.length > 0)}
+				<div class="np-strips">
+					{#if reg === 'other_tab' || (reg === 'failed' && snap?.error)}
+						<div class="np-strip" role="status">
+							{#if reg === 'other_tab'}
+								<span>{t('webcaller.other_tab')}</span>
+								<button type="button" onclick={() => phone?.phone.takeOver()}
+									>{t('webcaller.take_over')}</button
+								>
+							{:else if snap?.error}
+								<span>{t(ERROR_KEY[snap.error])}</span>
+								{#if snap.error !== 'no_extension' && snap.error !== 'unsupported_browser'}
+									<button type="button" onclick={() => phone?.start()}>{t('errors.try_again')}</button>
+								{/if}
 							{/if}
-						{/if}
-					</div>
-				{/if}
-				{#if !ui.firstRun && caller.profile?.features.move}
-					{#each caller.own.elsewhere as oc (oc.id)}
-						{@const device = oc.device_name || oc.device_id}
-						{@const name =
-							caller.nameOf(oc.remote.extension || oc.remote.number, oc.remote.name) ||
-							oc.remote.extension ||
-							oc.remote.number}
-						{@const mv = caller.own.moves[oc.id] ?? null}
-						{@const taking = mv?.take === true && mv.state === 'ringing'}
-						{@const failed = mv?.take === true && mv.state === 'failed'}
-						{@const err = ui.takeErrors[oc.id] ?? ''}
-						<DeskCallStrip
-							{device}
-							{name}
-							busy={taking || !!ui.taking[oc.id]}
-							disabled={snap?.registration !== 'registered'}
-							status={err ||
-								(taking
-									? t('webcaller.elsewhere.taking')
-									: failed
-										? t('webcaller.elsewhere.take_failed', { device })
-										: '')}
-							error={!!err || failed}
-							ontake={() => void ui.takeHere(oc.id, device)}
-						/>
-					{/each}
-				{/if}
-			</div>
-		{/if}
+						</div>
+					{/if}
+					{#if !ui.firstRun && caller.profile?.features.move}
+						{#each caller.own.elsewhere as oc (oc.id)}
+							{@const device = oc.device_name || oc.device_id}
+							{@const name =
+								caller.nameOf(oc.remote.extension || oc.remote.number, oc.remote.name) ||
+								oc.remote.extension ||
+								oc.remote.number}
+							{@const mv = caller.own.moves[oc.id] ?? null}
+							{@const taking = mv?.take === true && mv.state === 'ringing'}
+							{@const failed = mv?.take === true && mv.state === 'failed'}
+							{@const err = ui.takeErrors[oc.id] ?? ''}
+							<DeskCallStrip
+								{device}
+								{name}
+								busy={taking || !!ui.taking[oc.id]}
+								disabled={snap?.registration !== 'registered'}
+								status={err ||
+									(taking
+										? t('webcaller.elsewhere.taking')
+										: failed
+											? t('webcaller.elsewhere.take_failed', { device })
+											: '')}
+								error={!!err || failed}
+								ontake={() => void ui.takeHere(oc.id, device)}
+							/>
+						{/each}
+					{/if}
+				</div>
+			{/if}
 
-		{#if ui.firstRun}
-			<main bind:this={main} id="main-content" class="np-main setup" tabindex="-1">
-				<FirstRun />
-			</main>
-		{:else}
-			<main bind:this={main} id="main-content" class="np-main" tabindex="-1">
-				{#if viewport.layout !== 'phone'}
-					<div class="col np-dial-col"><DialPad column /></div>
-				{/if}
-				{#if viewport.layout === 'wide'}
-					{#if wideRoute && !live}
-						<div class="col col-wide">{@render children()}</div>
+			{#if ui.firstRun}
+				<main bind:this={main} id="main-content" class="np-main setup" tabindex="-1">
+					<FirstRun />
+				</main>
+			{:else}
+				<main bind:this={main} id="main-content" class="np-main" tabindex="-1">
+					{#if viewport.layout !== 'phone'}
+						<div class="col np-dial-col"><DialPad column /></div>
+					{/if}
+					{#if viewport.layout === 'wide'}
+						{#if wideRoute && !live}
+							<div class="col col-wide">{@render children()}</div>
+						{:else}
+							<div class="col col-list">
+								{#if !wideRoute}<nav class="list-tabs" aria-label={t('caller.sections')}>
+										{#each CALLER_TABS.slice(1) as tb (tb.id)}
+											<a
+												href={link(tb.href)}
+												class="list-tab"
+												aria-current={tab === tb.id ? 'page' : undefined}>{t(tb.key)}</a
+											>
+										{/each}
+									</nav>{/if}
+								<div class="col-scroll">{@render children()}</div>
+							</div>
+							<div class={['col', 'np-live-col', live && 'live']}>
+								<div class="col-scroll">
+									{#if ui.micPrompt}<NoMicrophone />{:else}
+										<CallArea column><SideDetail /></CallArea>
+									{/if}
+								</div>
+							</div>
+						{/if}
 					{:else}
-						<div class="col col-list">
-							{#if !wideRoute}<nav class="list-tabs" aria-label={t('caller.sections')}>
+						<div class="col col-screen">
+							{#if viewport.layout === 'split' && !callCovers}
+								<nav class="list-tabs" aria-label={t('caller.sections')}>
 									{#each CALLER_TABS.slice(1) as tb (tb.id)}
-										<a href={link(tb.href)} class="list-tab" aria-current={tab === tb.id ? 'page' : undefined}
-											>{t(tb.key)}</a
+										<a
+											href={link(tb.href)}
+											class="list-tab"
+											aria-current={tab === tb.id ? 'page' : undefined}
+											onclick={(e) => {
+												e.preventDefault();
+												openTab(tb.href);
+											}}>{t(tb.key)}</a
 										>
 									{/each}
-								</nav>{/if}
-							<div class="col-scroll">{@render children()}</div>
-						</div>
-						<div class={['col', 'np-live-col', live && 'live']}>
-							<div class="col-scroll">
-								{#if ui.micPrompt}<NoMicrophone />{:else}
-									<CallArea column><SideDetail /></CallArea>
+								</nav>
+							{/if}
+							<div
+								class={[
+									'screen',
+									callCovers && 'np-live-col',
+									callCovers && viewport.layout === 'split' && 'live'
+								]}
+							>
+								{#if callCovers}
+									<CallArea />
+								{:else}
+									{#if current && ui.browsing}
+										<ReturnStrip
+											name={caller.nameOf(current.remote.number, current.remote.name) ||
+												current.remote.number}
+											time={returnTime}
+											onclick={() => (ui.browsing = false)}
+										/>
+									{/if}
+									{#if ui.micPrompt}<NoMicrophone />{:else}{@render children()}{/if}
 								{/if}
 							</div>
 						</div>
 					{/if}
-				{:else}
-					<div class="col col-screen">
-						{#if viewport.layout === 'split' && !callCovers}
-							<nav class="list-tabs" aria-label={t('caller.sections')}>
-								{#each CALLER_TABS.slice(1) as tb (tb.id)}
-									<a
-										href={link(tb.href)}
-										class="list-tab"
-										aria-current={tab === tb.id ? 'page' : undefined}
-										onclick={(e) => {
-											e.preventDefault();
-											openTab(tb.href);
-										}}>{t(tb.key)}</a
-									>
-								{/each}
-							</nav>
-						{/if}
-						<div
-							class={[
-								'screen',
-								callCovers && 'np-live-col',
-								callCovers && viewport.layout === 'split' && 'live'
-							]}
-						>
-							{#if callCovers}
-								<CallArea />
-							{:else}
-								{#if current && ui.browsing}
-									<ReturnStrip
-										name={caller.nameOf(current.remote.number, current.remote.name) || current.remote.number}
-										time={returnTime}
-										onclick={() => (ui.browsing = false)}
-									/>
-								{/if}
-								{#if ui.micPrompt}<NoMicrophone />{:else}{@render children()}{/if}
-							{/if}
-						</div>
-					</div>
-				{/if}
-			</main>
+				</main>
 				{#if viewport.layout === 'phone'}
 					<nav class="np-tabbar" aria-label={t('caller.sections')}>
 						{#each CALLER_TABS as tb (tb.id)}

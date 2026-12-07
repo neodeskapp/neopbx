@@ -93,7 +93,10 @@
 
 	function showPage(p: number) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(link(`/admin/settings/integrations${p > 1 ? `?page=${p}` : ''}`), { replace: true, reset: false });
+		void goto(link(`/admin/settings/integrations${p > 1 ? `?page=${p}` : ''}`), {
+			replace: true,
+			reset: false
+		});
 	}
 
 	function departmentName(id: string): string {

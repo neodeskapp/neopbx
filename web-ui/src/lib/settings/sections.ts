@@ -30,7 +30,12 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 		id: 'server',
 		labelKey: 'server.nav.settings_server',
 		items: [
-			{ id: 'general', href: '/admin/settings/server', labelKey: 'settings.tab_general', need: 'server.config' },
+			{
+				id: 'general',
+				href: '/admin/settings/server',
+				labelKey: 'settings.tab_general',
+				need: 'server.config'
+			},
 			{
 				id: 'appearance',
 				href: '/admin/settings/server/appearance',
@@ -49,7 +54,12 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 		id: 'network',
 		labelKey: 'server.nav.settings_network',
 		items: [
-			{ id: 'network', href: '/admin/settings/network', labelKey: 'settings.tab_network', need: 'server.config' },
+			{
+				id: 'network',
+				href: '/admin/settings/network',
+				labelKey: 'settings.tab_network',
+				need: 'server.config'
+			},
 			{
 				id: 'media',
 				href: '/admin/settings/network/media',
@@ -74,7 +84,12 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 		id: 'security',
 		labelKey: 'server.nav.settings_security',
 		items: [
-			{ id: 'signin', href: '/admin/settings/security', labelKey: 'settings.tab_signin', need: 'server.config' },
+			{
+				id: 'signin',
+				href: '/admin/settings/security',
+				labelKey: 'settings.tab_signin',
+				need: 'server.config'
+			},
 			{
 				id: 'sso',
 				href: '/admin/settings/security/sso',
@@ -131,7 +146,12 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 		id: 'backup',
 		labelKey: 'server.nav.settings_backup',
 		items: [
-			{ id: 'backups', href: '/admin/settings/backup', labelKey: 'settings.tab_backups', need: 'backup.view' },
+			{
+				id: 'backups',
+				href: '/admin/settings/backup',
+				labelKey: 'settings.tab_backups',
+				need: 'backup.view'
+			},
 			{
 				id: 'system',
 				href: '/admin/settings/backup/system',
@@ -194,11 +214,12 @@ export function visibleSettingsSections(
 	const out: VisibleSettingsSection[] = [];
 	for (const sec of SETTINGS_SECTIONS) {
 		const items = sec.items.filter((it) => can(it.need) && !denied(it.href));
-		if (items.length === 0) continue;
+		const first = items[0];
+		if (!first) continue;
 		out.push({
 			id: sec.id,
 			labelKey: sec.labelKey,
-			href: items[0]!.href,
+			href: first.href,
 			items
 		});
 	}

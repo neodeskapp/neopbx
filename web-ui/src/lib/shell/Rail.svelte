@@ -25,14 +25,7 @@
 		onhelp: () => void;
 	}
 
-	let {
-		areas,
-		activeAreaId,
-		helpOpen,
-		helpId,
-		helpButton = $bindable(null),
-		onhelp
-	}: Props = $props();
+	let { areas, activeAreaId, helpOpen, helpId, helpButton = $bindable(null), onhelp }: Props = $props();
 
 	const homeHref = $derived(defaultHref(areas));
 	const customLogo = $derived.by(() => {

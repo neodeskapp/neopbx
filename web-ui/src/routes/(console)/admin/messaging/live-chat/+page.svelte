@@ -81,7 +81,10 @@
 		if (tb === 'visitors' && (next.active ?? activeOnly)) params.set('active', 'true');
 		const qs = params.toString();
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(link(qs ? `/admin/messaging/live-chat?${qs}` : '/admin/messaging/live-chat'), { replace: true, reset: false });
+		void goto(link(qs ? `/admin/messaging/live-chat?${qs}` : '/admin/messaging/live-chat'), {
+			replace: true,
+			reset: false
+		});
 	}
 
 	/* Widgets */

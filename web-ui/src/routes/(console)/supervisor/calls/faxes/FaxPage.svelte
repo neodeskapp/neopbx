@@ -509,8 +509,8 @@
 {#snippet faxNumberCell(b: FaxBox)}{#if b.fax_number}{b.fax_number}{:else}<Empty
 			word={t('common.none')}
 		/>{/if}{/snippet}
-{#snippet unreadCell(b: FaxBox)}{#if b.unread}<a href={link(`${appPath(page.url.pathname)}?box=${b.id}&unread=1`)}
-			>{formatNumber(b.unread)}</a
+{#snippet unreadCell(b: FaxBox)}{#if b.unread}<a
+			href={link(`${appPath(page.url.pathname)}?box=${b.id}&unread=1`)}>{formatNumber(b.unread)}</a
 		>{:else}{formatNumber(0)}{/if}{/snippet}
 {#snippet boxActionsCell(b: FaxBox)}
 	<MenuButton kebab label={t('fax.box_actions_for', { name: b.name })}>

@@ -426,8 +426,9 @@
 							<MenuItem
 								class="act-audit"
 								icon={ICONS.history}
-								href={link(`/admin/settings/logs?target_type=account&target_id=${encodeURIComponent(user.id)}`)}
-								>{t('users.audit_menu')}</MenuItem
+								href={link(
+									`/admin/settings/logs?target_type=account&target_id=${encodeURIComponent(user.id)}`
+								)}>{t('users.audit_menu')}</MenuItem
 							>
 						{/if}
 					</MenuButton>

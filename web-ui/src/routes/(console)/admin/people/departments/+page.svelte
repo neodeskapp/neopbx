@@ -88,7 +88,9 @@
 
 	function goPage(p: number) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(link(p > 1 ? `/admin/people/departments?page=${p}` : '/admin/people/departments'), { reset: false });
+		void goto(link(p > 1 ? `/admin/people/departments?page=${p}` : '/admin/people/departments'), {
+			reset: false
+		});
 	}
 
 	const columns = $derived<Column<Department>[]>([

@@ -135,7 +135,11 @@
 
 <div class="page page-wide transcripts-page">
 	<div class="page-head">
-		<h1>{area && entry ? entryTitle(session.nav, area, entry, t('server.nav.transcripts')) : t('server.nav.transcripts')}</h1>
+		<h1>
+			{area && entry
+				? entryTitle(session.nav, area, entry, t('server.nav.transcripts'))
+				: t('server.nav.transcripts')}
+		</h1>
 	</div>
 	{#if area && entry}<EntryTabs {area} {entry} />{/if}
 

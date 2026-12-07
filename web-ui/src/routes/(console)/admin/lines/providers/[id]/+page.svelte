@@ -358,7 +358,10 @@
 			<div class="section-head">
 				<h2 id="trunk-numbers-title">{t('trunks.numbers_title')}</h2>
 				{#if can('number.view')}
-					<Button size="sm" icon={ICONS.open} href={link(`/admin/incoming-calls?trunk=${encodeURIComponent(trunk.id)}`)}
+					<Button
+						size="sm"
+						icon={ICONS.open}
+						href={link(`/admin/incoming-calls?trunk=${encodeURIComponent(trunk.id)}`)}
 						>{t('trunks.numbers_open')}</Button
 					>
 				{/if}

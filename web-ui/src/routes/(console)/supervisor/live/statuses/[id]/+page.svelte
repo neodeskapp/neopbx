@@ -31,17 +31,21 @@
 {#if !allowed}
 	<NoAccess />
 {:else}
-<div class="page extension-status-page">
-	<div class="page-head">
-		<h1>
-			{status
-				? t('forwarding.of_extension', { number: status.number, name: status.name })
-				: t('server.nav.statuses')}
-		</h1>
+	<div class="page extension-status-page">
+		<div class="page-head">
+			<h1>
+				{status
+					? t('forwarding.of_extension', { number: status.number, name: status.name })
+					: t('server.nav.statuses')}
+			</h1>
+		</div>
+		<p>
+			<Button href={link('/supervisor/live/statuses')} icon={ICONS.open}
+				>{t('forwarding.back_to_list')}</Button
+			>
+		</p>
+		{#key id}
+			<ForwardingEditor extensionId={id} {writable} onstatus={(s) => (status = s)} />
+		{/key}
 	</div>
-	<p><Button href={link('/supervisor/live/statuses')} icon={ICONS.open}>{t('forwarding.back_to_list')}</Button></p>
-	{#key id}
-		<ForwardingEditor extensionId={id} {writable} onstatus={(s) => (status = s)} />
-	{/key}
-</div>
 {/if}

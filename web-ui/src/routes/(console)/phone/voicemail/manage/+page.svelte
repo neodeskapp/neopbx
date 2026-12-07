@@ -83,7 +83,10 @@
 		}
 		const qs = q.toString();
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(link(qs ? `/phone/voicemail/manage?${qs}` : '/phone/voicemail/manage'), { replace: true, reset: false });
+		void goto(link(qs ? `/phone/voicemail/manage?${qs}` : '/phone/voicemail/manage'), {
+			replace: true,
+			reset: false
+		});
 	}
 
 	function changed(b?: Box) {

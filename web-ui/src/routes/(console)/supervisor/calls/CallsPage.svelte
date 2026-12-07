@@ -250,7 +250,11 @@
 
 <div class="page page-wide call-log-page">
 	<div class="page-head">
-		<h1>{area && entry ? entryTitle(session.nav, area, entry, t('server.nav.call_log')) : t('server.nav.call_log')}</h1>
+		<h1>
+			{area && entry
+				? entryTitle(session.nav, area, entry, t('server.nav.call_log'))
+				: t('server.nav.call_log')}
+		</h1>
 		<div class="page-actions">
 			<Button variant="primary" icon="download" busy={exporting} onclick={() => void exportCsv()}
 				>{t('calls.export')}</Button

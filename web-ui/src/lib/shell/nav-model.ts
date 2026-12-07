@@ -20,15 +20,9 @@ function splitHref(href: string): { path: string; query: URLSearchParams } {
 /** Paths that only match themselves, never child folders */
 const EXACT_ONLY = new Set(['/', '/admin']);
 
-function matchScore(
-	href: string,
-	here: string,
-	q: { get(name: string): string | null }
-): number {
+function matchScore(href: string, here: string, q: { get(name: string): string | null }): number {
 	const t = splitHref(href);
-	const under = EXACT_ONLY.has(t.path)
-		? here === t.path
-		: here === t.path || here.startsWith(t.path + '/');
+	const under = EXACT_ONLY.has(t.path) ? here === t.path : here === t.path || here.startsWith(t.path + '/');
 	if (!under) return -1;
 	let named = 0;
 	for (const [k, v] of t.query) {
@@ -72,7 +66,7 @@ export function findNavMatch(
 			const entryScore = matchScore(entry.href, here, q);
 			const chosenScore = tabHit ? Math.max(tabHit.score, entryScore) : entryScore;
 			if (chosenScore < 0) continue;
-			const resolvedTab = tabHit?.tab ?? (entry.tabs.length > 0 ? entry.tabs[0]! : null);
+			const resolvedTab = tabHit?.tab ?? entry.tabs[0] ?? null;
 			// Prefer a real tab match over an entry-only prefix on ties
 			const tieBreak = tabHit ? 1 : 0;
 			const total = chosenScore * 2 + tieBreak;
@@ -119,7 +113,12 @@ export function findEntry(nav: readonly NavArea[], areaId: string, entryId: stri
 }
 
 /** Heading for a tabbed entry: entry name when tabs show, tab name when only one tab is visible */
-export function entryTitle(nav: readonly NavArea[], areaId: string, entryId: string, tabTitle: string): string {
+export function entryTitle(
+	nav: readonly NavArea[],
+	areaId: string,
+	entryId: string,
+	tabTitle: string
+): string {
 	const entry = findEntry(nav, areaId, entryId);
 	if (!entry) return tabTitle;
 	return entry.tabs.length > 1 ? entry.text : tabTitle;
