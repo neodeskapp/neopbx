@@ -146,6 +146,10 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 		c.End(OutcomeBlocked, EndedBySystem, asterisk.CauseRejected)
 		return
 	}
+	if known {
+		// The name comes in the background; the phones ring meanwhile.
+		c.lookUpName(caller, true)
+	}
 	// The DID's inbound rules first, then its own destination by its
 	// office hours, then the trunk's default.
 	dest := t.Default

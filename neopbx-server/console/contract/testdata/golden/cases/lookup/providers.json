@@ -1,0 +1,270 @@
+{
+ "id": "lookup/providers",
+ "request": {
+  "method": "GET",
+  "path": "/api/lookup/providers?limit=10"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items[*].base_url",
+    "data.items[*].status"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items[*].base_url",
+    "data.items[*].status"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission integration.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items[*].base_url",
+    "data.items[*].status"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "allowed_networks": [
+         "<client-ip>"
+        ],
+        "auth_header": "",
+        "auth_kind": "bearer",
+        "auth_query": "",
+        "auth_username": "",
+        "base_url": "<volatile>",
+        "cache_seconds": 300,
+        "created_at": "<time>",
+        "department_ids": [],
+        "enabled": true,
+        "id": "<id>",
+        "log_calls": false,
+        "mapping": {
+         "contact": {
+          "company": "company",
+          "devices": {
+           "id": "<id>",
+           "items": "devices",
+           "name": "name",
+           "online": "online",
+           "open_url": "connect_url"
+          },
+          "email": "email",
+          "fields": [],
+          "first_name": "",
+          "id": "<id>",
+          "last_name": "",
+          "name": "name",
+          "open_url": "open_url",
+          "open_url_template": ""
+         },
+         "create": null,
+         "journal": null,
+         "lookup": {
+          "answer": "json",
+          "body": "",
+          "content_type": "",
+          "headers": [],
+          "items": "data.items",
+          "method": "GET",
+          "path": "/api/integrations/neopbx/contacts?number={number}"
+         },
+         "number_formats": [
+          "e164"
+         ],
+         "search": {
+          "answer": "json",
+          "body": "",
+          "content_type": "",
+          "headers": [],
+          "items": "data.items",
+          "method": "GET",
+          "path": "/api/integrations/neopbx/contacts?q={query}"
+         }
+        },
+        "name": "NeoDesk",
+        "position": 0,
+        "secret_set": true,
+        "status": {},
+        "template": "neodesk",
+        "timeout_ms": 2000,
+        "updated_at": "<time>"
+       },
+       {
+        "allowed_networks": [],
+        "auth_header": "X-API-Key",
+        "auth_kind": "api_key",
+        "auth_query": "",
+        "auth_username": "",
+        "base_url": "<volatile>",
+        "cache_seconds": 120,
+        "created_at": "<time>",
+        "department_ids": [
+         "<id>"
+        ],
+        "enabled": false,
+        "id": "<id>",
+        "log_calls": true,
+        "mapping": {
+         "contact": {
+          "company": "company",
+          "devices": null,
+          "email": "email",
+          "fields": [
+           {
+            "label": "Customer number",
+            "path": "customer_number"
+           }
+          ],
+          "first_name": "first_name",
+          "id": "<id>",
+          "last_name": "last_name",
+          "name": "",
+          "open_url": "",
+          "open_url_template": "{base_url}/contacts/{contact.id}"
+         },
+         "create": {
+          "answer": "json",
+          "body": "{\"first_name\":\"{first_name}\",\"last_name\":\"{last_name}\",\"company\":\"{company}\",\"email\":\"{email}\",\"phone\":\"{number_e164}\"}",
+          "content_type": "application/json",
+          "headers": [],
+          "items": "",
+          "method": "POST",
+          "path": "/contacts"
+         },
+         "journal": {
+          "answer": "json",
+          "body": "{\"contact_id\":\"{contact.id}\",\"phone\":\"{number_e164}\",\"direction\":\"{call.direction}\",\"outcome\":\"{call.outcome}\",\"started_at\":\"{call.started_at}\",\"duration_seconds\":{call.duration_seconds},\"talk_seconds\":{call.talk_seconds},\"agent\":\"{call.agent}\",\"extension\":\"{call.extension}\"}",
+          "content_type": "application/json",
+          "headers": [],
+          "items": "",
+          "method": "POST",
+          "path": "/calls"
+         },
+         "lookup": {
+          "answer": "json",
+          "body": "",
+          "content_type": "",
+          "headers": [],
+          "items": "contacts",
+          "method": "GET",
+          "path": "/contacts?phone={number}"
+         },
+         "number_formats": [
+          "e164",
+          "national"
+         ],
+         "search": {
+          "answer": "json",
+          "body": "",
+          "content_type": "",
+          "headers": [],
+          "items": "contacts",
+          "method": "GET",
+          "path": "/contacts?search={query}"
+         }
+        },
+        "name": "Fernhill CRM",
+        "position": 1,
+        "secret_set": true,
+        "status": {},
+        "template": "rest_json",
+        "timeout_ms": 1500,
+        "updated_at": "<time>"
+       }
+      ],
+      "limit": 10,
+      "offset": 0,
+      "total": 2
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

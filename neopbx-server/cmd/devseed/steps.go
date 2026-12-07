@@ -92,6 +92,7 @@ var steps = []step{
 	{"webhooks", "two webhooks with deliveries that worked, failed and wait, one paused, and two route points", seedWebhooks},
 	{"speech", "speech settings with the local engine, transcripts of three messages and two recordings, summaries for Support", seedSpeech},
 	{"system", "system notifications with an extra address and every topic off, a German change of the system alert mail, and disk events", seedSystem},
+	{"lookup", "the lookup providers NeoDesk (at devseed fake-idp's fake NeoDesk when it runs) and Fernhill CRM", seedLookup},
 	{"click-to-call", "a browser extension e2e_user paired a week ago, with its click to call token", seedClickToCall},
 	{"live-chat", "a live chat widget for the website and one for the shop, with a visitor on the site, a rated chat and an offline message", seedLiveChat},
 }

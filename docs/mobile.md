@@ -143,6 +143,91 @@ The app's own channels are named `org.neopbx.app/<name>`. The browser sign-in is
 4. Native code that grows past a screenful belongs in a package under `packages/` with its own
    tests (the telecom and car packages work that way).
 
+## The server connection
+
+`ServerConnection` (`lib/core/phone_systems/connection.dart`) is everything the app says to one
+phone system. `connectionProvider(id)` makes it for a signed-in phone system and
+`activeConnectionProvider` for the one the app shows; it is null while the system is signed out.
+
+- **The API client** is generated: `dart run tool/gen_api.dart` writes
+  `lib/core/api/generated/neopbx_api.g.dart` from `neopbx-server/openapi/openapi.json`, one class
+  per schema and one method per operation on `NeoPbxApi`, which answers the `data` of the
+  envelope. Its first line is the SHA-256 of the file it was made from;
+  `test/core/api/generated_api_test.dart` fails when `openapi.json` changed and the client was
+  not made again. Never edit it; a route the description lacks is a gap in the description.
+  In CI a pull request that changes the app must bring the client (and the ARB files) up to
+  date; a server pull request that changes only `openapi.json` or the language files is tested
+  against freshly made ones and is not held up.
+- **HTTP** (`HttpApiCaller`) signs in as the web caller does: the server's cookies
+  (`neopbx.sid`, `neopbx_csrf`) are kept per phone system in a `CookieJar`, the CSRF token comes
+  from `GET /api/auth/state` and goes with every write in `X-CSRF-Token`, a refused token is read
+  again once, and every request names the server's own `Origin`. Errors are `ApiException`:
+  `refused` with the envelope's `code` and the server's sentence (in the person's language),
+  `network`, `certificate`, `badAnswer` or `plainHttp`. An answer that says the session ended
+  marks the phone system signed out.
+- **Certificates**: only what the platform trusts. There is no switch to accept another
+  certificate. Plain `http` works only in a debug build made with
+  `--dart-define=NEOPBX_ALLOW_HTTP=true`, for the test stack on an emulator
+  (`http://10.0.2.2:<port>`); the debug manifest allows cleartext to 10.0.2.2 and localhost only.
+- **Live events**: `connection.liveEvents()` is a `LiveEventSocket` on `/ws/console-events`
+  (docs/live-events.md). It splits batches, passes `resync` on as a message of that type, and
+  reconnects after 1, 2, 4, 8, 16, then 30 seconds, each 20 % shorter or longer at random. A
+  close with 1008 or a 401 at the handshake means the session ended, a 403 that the server
+  refuses for good; then it stops. `openServerSocket` makes the handshake by hand so a refusal
+  tells its status; the SIP socket (`/ws/sip`, protocol `sip`) opens the same way.
+
+## Sign-in and phone systems
+
+`lib/features/sign_in/` is the flow, `SignInFlow`:
+
+1. The address: `ServerAddress.parse` (https without a scheme, host and port only), then
+   `GET /api/health` must answer `product` `neopbx`, and `GET /api/auth/sign-in-options` lists
+   the identity providers.
+2. The password with `remember` (the session lasts 30 days), then the second factor when the
+   server asks: the authenticator code or a recovery code. An account that must enrol a factor
+   first is told to do it in the web console.
+3. An identity provider: the system browser (`BrowserSignIn`, channel
+   `org.neopbx.app/browser_sign_in`) with PKCE (`Pkce`, S256). The server's side is issue #673;
+   until a server answers `app_sign_in: true`, the app says it cannot sign in this way yet.
+4. `GET /api/console/bootstrap` names the phone system and the person, `GET /api/webcaller/me`
+   the extension, and `PhoneSystemsController.add` stores it with its session.
+
+Each phone system has one account. The list and the active one are in the preferences, each
+session in the secret store under `session.<id>` (iOS keychain, this device only, after the first
+unlock; Android keystore). Signing out calls `POST /api/auth/logout` and forgets the session; the
+phone system stays, signed out, until it is removed. Android backups leave the app out, because a
+session cannot be read on another phone.
+
+The mobile-sign-in workstream adds passkeys, the QR code and the link from the web caller, and
+the app lock: a step in `SignInFlow` and buttons on the password step, where a comment marks the
+place.
+
+## The fake server
+
+`tool/src/fake_server.dart` is a NeoPBX for tests, in plain Dart. It answers the routes the app
+uses with the real server's recorded answers (the contract goldens in
+`neopbx-server/console/contract/testdata/golden/cases`) and keeps sessions, the CSRF token,
+second-factor challenges, the provider sign-in for apps and the live event socket. Tests start it
+in the test (`test/features/sign_in/sign_in_flow_test.dart`); `dart run tool/fake_server.dart`
+runs it alone for an emulator. A route the app starts to use gets an answer here from its golden
+case.
+
+## Tests and CI
+
+- `test/` holds unit, widget and golden tests; `test/support/harness.dart` pumps the whole app
+  with memory stores and any overrides, at a size, text scale, theme and locale.
+- Golden pictures (`test/**/goldens/`) show every component and screen in light, dark and at
+  200 % text. They are made and compared on Linux only; elsewhere these tests mark themselves
+  skipped. After a deliberate change of a look, run `flutter test --update-goldens --tags golden`
+  on Linux and check the pictures before committing them.
+- `integration_test/sign_in_test.dart` signs in to a seeded server of the test stack with a
+  password and with a second factor, on an emulator, and takes the screenshots.
+- `tool/format.sh` formats everything but the generated files; `--check` is what CI runs.
+- The CI job `mobile` (in `.github/workflows/ci.yml`) runs when the app or a file it reads
+  changed: `checks` (format, analyze, the generated files, `flutter test`), `android` (a debug
+  APK, the server and the sign-in on an emulator, the screenshots as the artifact
+  `mobile-screenshots`) and `ios` (a simulator build without signing).
+
 ## The design system
 
 The design is "Quiet" (`design/quiet/tokens.json` at the top of the repository, shared with the

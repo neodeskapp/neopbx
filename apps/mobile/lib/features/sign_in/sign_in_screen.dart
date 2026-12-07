@@ -1,23 +1,233 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/providers.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import 'sign_in_controller.dart';
 
-/// Adding a phone system and signing in to it.
-class SignInScreen extends StatelessWidget {
+/// Adding a phone system and signing in to it: the address, then password
+/// and second factor or an identity provider.
+class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key, this.systemId});
 
   /// Sign in again to this phone system; null adds a new one.
   final String? systemId;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: context.neo.bg,
-    body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(NeoSpace.s5),
-        children: [PageTitle(context.l10n.systemsAdd), Text(context.l10n.addText)],
+  ConsumerState<SignInScreen> createState() => _SignInScreenState();
+}
+
+class _SignInScreenState extends ConsumerState<SignInScreen> {
+  final _address = TextEditingController();
+  final _username = TextEditingController();
+  final _password = TextEditingController();
+  final _code = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final id = widget.systemId;
+    if (id != null) Future.microtask(() => ref.read(signInProvider.notifier).resume(id));
+  }
+
+  @override
+  void dispose() {
+    _address.dispose();
+    _username.dispose();
+    _password.dispose();
+    _code.dispose();
+    super.dispose();
+  }
+
+  String? _problem(AppLocalizations l10n, SignInState s) => switch (s.problem) {
+    null => null,
+    SignInProblem.addressEmpty => l10n.addErrorEmpty,
+    SignInProblem.addressInvalid => l10n.addErrorInvalid,
+    SignInProblem.plainHttp => l10n.addErrorHttp,
+    SignInProblem.notNeoPbx => l10n.addErrorNotNeopbx,
+    SignInProblem.network => l10n.addErrorNetwork,
+    SignInProblem.certificate => l10n.addErrorCertificate,
+    SignInProblem.refused => s.serverMessage.isEmpty ? l10n.signInErrorUnknown : s.serverMessage,
+    SignInProblem.mustEnrol => l10n.signInMustEnrol,
+    SignInProblem.providerUnsupported => l10n.signInProviderUnsupported(s.problemProvider),
+    SignInProblem.providerFailed => l10n.signInProviderFailed(s.problemProvider),
+    SignInProblem.unknown => l10n.signInErrorUnknown,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final s = ref.watch(signInProvider);
+    final flow = ref.read(signInProvider.notifier);
+    final hasSystems = (ref.watch(phoneSystemsProvider).value?.systems ?? const []).isNotEmpty;
+    ref.listen(signInProvider.select((s) => s.step), (_, step) {
+      if (step == SignInStep.done && context.mounted) context.go('/dial');
+    });
+    if (_username.text.isEmpty && s.username.isNotEmpty) _username.text = s.username;
+    final problem = _problem(l10n, s);
+
+    final List<Widget> body;
+    switch (s.step) {
+      case SignInStep.address || SignInStep.done:
+        body = [
+          PageTitle(l10n.systemsAdd),
+          const SizedBox(height: NeoSpace.s3),
+          Text(l10n.addText, style: NeoText.body.copyWith(color: context.neo.ink2)),
+          const SizedBox(height: NeoSpace.s5),
+          NeoTextField(
+            fieldKey: const ValueKey('address'),
+            label: l10n.addAddress,
+            hint: 'pbx.example.com',
+            icon: NeoIcons.system,
+            controller: _address,
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.go,
+            textDirection: TextDirection.ltr,
+            autofillHints: const [AutofillHints.url],
+            enabled: !s.busy,
+            errorText: problem,
+            onSubmitted: flow.checkAddress,
+          ),
+          const SizedBox(height: NeoSpace.s5),
+          NeoButton(
+            label: s.busy ? l10n.addChecking : l10n.commonContinue,
+            kind: NeoButtonKind.primary,
+            expand: true,
+            height: 48,
+            onPressed: s.busy ? null : () => flow.checkAddress(_address.text),
+          ),
+        ];
+      case SignInStep.password:
+        final address = s.address!;
+        body = [
+          PageTitle(
+            l10n.signInTitle(address.display),
+            subtitle: Text(l10n.signInServer(address.display, s.version), textDirection: TextDirection.ltr),
+          ),
+          const SizedBox(height: NeoSpace.s5),
+          AutofillGroup(
+            child: Column(
+              children: [
+                NeoTextField(
+                  fieldKey: const ValueKey('username'),
+                  label: l10n.username,
+                  controller: _username,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.username],
+                  enabled: !s.busy,
+                ),
+                const SizedBox(height: NeoSpace.s3),
+                NeoTextField(
+                  fieldKey: const ValueKey('password'),
+                  label: l10n.password,
+                  controller: _password,
+                  obscure: true,
+                  textInputAction: TextInputAction.go,
+                  autofillHints: const [AutofillHints.password],
+                  enabled: !s.busy,
+                  onSubmitted: (_) => flow.signIn(_username.text, _password.text),
+                ),
+              ],
+            ),
+          ),
+          if (problem != null) ...[
+            const SizedBox(height: NeoSpace.s3),
+            NoticeBox(text: problem, icon: NeoIcons.problem),
+          ],
+          const SizedBox(height: NeoSpace.s5),
+          NeoButton(
+            label: l10n.signIn,
+            kind: NeoButtonKind.primary,
+            expand: true,
+            height: 48,
+            onPressed: s.busy ? null : () => flow.signIn(_username.text, _password.text),
+          ),
+          // The mobile-sign-in workstream adds passkey and QR sign-in here.
+          for (final p in s.providers) ...[
+            const SizedBox(height: NeoSpace.s2),
+            NeoButton(
+              label: l10n.signInProvider(p.name),
+              icon: NeoIcons.openOutside,
+              expand: true,
+              height: 48,
+              onPressed: s.busy ? null : () => flow.provider(p),
+            ),
+          ],
+          const SizedBox(height: NeoSpace.s3),
+          if (widget.systemId == null)
+            Center(
+              child: NeoTextButton(label: l10n.signInOtherAddress, onPressed: s.busy ? null : flow.otherAddress),
+            ),
+        ];
+      case SignInStep.secondFactor:
+        final recovery = s.useRecovery;
+        body = [
+          PageTitle(l10n.signInCodeTitle),
+          const SizedBox(height: NeoSpace.s3),
+          if (!recovery) Text(l10n.signInCodeText, style: NeoText.body.copyWith(color: context.neo.ink2)),
+          const SizedBox(height: NeoSpace.s5),
+          NeoTextField(
+            fieldKey: const ValueKey('code'),
+            label: recovery ? l10n.recoveryCode : l10n.signInCode,
+            controller: _code,
+            autofocus: true,
+            keyboardType: recovery ? TextInputType.visiblePassword : TextInputType.number,
+            autofillHints: recovery ? null : const [AutofillHints.oneTimeCode],
+            textInputAction: TextInputAction.go,
+            textDirection: TextDirection.ltr,
+            enabled: !s.busy,
+            errorText: problem,
+            onSubmitted: flow.submitCode,
+          ),
+          const SizedBox(height: NeoSpace.s5),
+          NeoButton(
+            label: l10n.signIn,
+            kind: NeoButtonKind.primary,
+            expand: true,
+            height: 48,
+            onPressed: s.busy ? null : () => flow.submitCode(_code.text),
+          ),
+          if (s.methods.contains('totp') && s.methods.contains('recovery_code')) ...[
+            const SizedBox(height: NeoSpace.s3),
+            Center(
+              child: NeoTextButton(
+                label: recovery ? l10n.signInUseAppCode : l10n.signInUseRecovery,
+                onPressed: () {
+                  _code.clear();
+                  flow.useRecovery(!recovery);
+                },
+              ),
+            ),
+          ],
+        ];
+    }
+
+    return Scaffold(
+      backgroundColor: context.neo.bg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            NeoTopBar(logoLabel: 'NeoPBX'),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: ListView(
+                    padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, 0, NeoSpace.s5, NeoSpace.s6),
+                    children: [
+                      if (hasSystems) PageBar(backLabel: l10n.commonBack, onBack: () => context.go('/dial')),
+                      if (!hasSystems) const SizedBox(height: NeoSpace.s6),
+                      ...body,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

@@ -15,7 +15,7 @@ import '../support/harness.dart';
 
 final kanzlei = PhoneSystem(
   id: 'kanzlei',
-  address: ServerAddress.parse('pbx.kanzlei.example')!.$1!,
+  address: ServerAddress.parse('pbx.kanzlei.example').$1!,
   name: 'Kanzlei Voss & Partner',
   username: 'clara',
   displayName: 'Clara Fernhill',
