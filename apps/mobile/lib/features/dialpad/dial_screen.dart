@@ -47,7 +47,8 @@ class DialScreen extends ConsumerWidget {
                 children: [
                   const _DialTop(),
                   const _Display(),
-                  if (maxMatches > 0) ...[const SizedBox(height: NeoSpace.s1), _Assist(maxMatches: maxMatches)],
+                  const SizedBox(height: NeoSpace.s1),
+                  _Assist(maxMatches: maxMatches),
                   SizedBox(height: height < 480 ? NeoSpace.s2 : NeoSpace.s3),
                   Expanded(
                     child: LayoutBuilder(
@@ -95,10 +96,8 @@ class DialScreen extends ConsumerWidget {
                     children: [
                       const _DialTop(),
                       const _Display(),
-                      if (landscapeMatches > 0) ...[
-                        const SizedBox(height: NeoSpace.s1),
-                        _Assist(maxMatches: landscapeMatches),
-                      ],
+                      const SizedBox(height: NeoSpace.s1),
+                      _Assist(maxMatches: landscapeMatches),
                       const Spacer(),
                       if (compactLandscape)
                         _InlineCallRow(
@@ -159,6 +158,14 @@ class _DialKeyboard extends ConsumerWidget {
     autofocus: true,
     onKeyEvent: (node, event) {
       if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+      final keyboard = HardwareKeyboard.instance;
+      final primaryModifier = keyboard.isControlPressed || keyboard.isMetaPressed;
+      if ((primaryModifier && event.logicalKey == LogicalKeyboardKey.keyV) ||
+          (keyboard.isShiftPressed && event.logicalKey == LogicalKeyboardKey.insert)) {
+        unawaited(pasteFromClipboard(ref));
+        return KeyEventResult.handled;
+      }
+      if (primaryModifier || keyboard.isAltPressed) return KeyEventResult.ignored;
       final dial = ref.read(dialProvider.notifier);
       if (event.logicalKey == LogicalKeyboardKey.backspace) {
         dial.erase();
@@ -182,6 +189,15 @@ class _DialKeyboard extends ConsumerWidget {
     },
     child: child,
   );
+}
+
+/// Reads plain text from the clipboard after an explicit Paste action and
+/// places a cleaned phone number into the dial pad, or flags a paste refusal
+/// without changing what was already typed.
+Future<bool> pasteFromClipboard(WidgetRef ref) async {
+  final raw = await ref.read(dialClipboardProvider).readText();
+  if (!ref.context.mounted) return false;
+  return ref.read(dialProvider.notifier).tryPasteNumber(raw ?? '');
 }
 
 /// What the Call button does: with nothing typed it fills in the redial
@@ -245,21 +261,24 @@ class _Display extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shown = ref.watch(dialProvider.select((s) => s.shown));
+    final l10n = context.l10n;
     return SizedBox(
       height: NeoType.line6,
       child: Center(
         child: TypedNumber(
           text: shown,
-          placeholder: context.l10n.dialPlaceholder,
-          emptyLabel: context.l10n.dialNothingTyped,
+          placeholder: l10n.dialPlaceholder,
+          emptyLabel: l10n.dialNothingTyped,
+          pasteLabel: l10n.dialPaste,
+          onPaste: () => unawaited(pasteFromClipboard(ref)),
         ),
       ),
     );
   }
 }
 
-/// Up to [maxMatches] matches while typing, or the redial row while nothing
-/// is typed.
+/// Up to [maxMatches] matches while typing, the paste refusal notice, or the
+/// redial row while nothing is typed.
 class _Assist extends ConsumerWidget {
   const _Assist({required this.maxMatches});
 
@@ -268,8 +287,15 @@ class _Assist extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final typed = ref.watch(dialProvider.select((s) => s.typed));
-    if (typed.isEmpty) {
+    final dial = ref.watch(dialProvider);
+    if (dial.pasteRejected) {
+      return _PasteNotice(
+        text: l10n.dialPasteNotANumber,
+        onDismiss: () => ref.read(dialProvider.notifier).dismissPasteNotice(),
+      );
+    }
+    if (dial.typed.isEmpty) {
+      if (maxMatches <= 0) return const SizedBox.shrink();
       final redial = ref.watch(lastDialledProvider).value;
       if (redial == null) return const SizedBox.shrink();
       return MatchRow(
@@ -279,6 +305,7 @@ class _Assist extends ConsumerWidget {
         onPressed: () => ref.read(callStarterProvider).call(redial.number),
       );
     }
+    if (maxMatches <= 0) return const SizedBox.shrink();
     final matches = ref.watch(dialMatchesProvider).value ?? const <DialContact>[];
     final shown = matches.take(maxMatches).toList();
     if (shown.isEmpty) return const SizedBox.shrink();
@@ -293,6 +320,44 @@ class _Assist extends ConsumerWidget {
             onPressed: () => ref.read(callStarterProvider).call(shown[i].number),
           ),
       ],
+    );
+  }
+}
+
+class _PasteNotice extends StatelessWidget {
+  const _PasteNotice({required this.text, required this.onDismiss});
+
+  final String text;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.neo;
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: GestureDetector(
+        onTap: onDismiss,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: NeoSize.touch),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3, vertical: NeoSpace.s2),
+          decoration: BoxDecoration(color: c.fill, borderRadius: BorderRadius.circular(NeoRadius.m)),
+          child: Row(
+            children: [
+              Icon(NeoIcons.problem, size: 18, color: c.ink2),
+              const SizedBox(width: NeoSpace.s2),
+              Expanded(
+                child: Text(
+                  text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: NeoText.body.copyWith(color: c.ink2),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

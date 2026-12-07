@@ -1,5 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/core/platform/dial_clipboard.dart';
+import 'package:neopbx/core/platform/phone_platform.dart';
 import 'package:neopbx/design/design.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/dialpad/dial_contacts.dart';
@@ -166,5 +169,98 @@ void main() {
     expect(large.$1, lessThanOrEqualTo(DialPadLayout.maxKey), reason: 'keys do not look inflated');
     expect(large.$2, greaterThan(small.$2), reason: 'digits scale with keys');
     expect(large.$3, greaterThan(420), reason: 'key grid fills the vertical space on a large phone');
+  });
+
+  testWidgets('long-press on typed number offers Paste, cleans formatting and extracts numbers from sentences', (
+    tester,
+  ) async {
+    final clipboard = FakeDialClipboard(text: '+49 (0)30 23125-417');
+    await pumpApp(tester, dialClipboard: clipboard);
+
+    await tester.longPress(find.byType(TypedNumber));
+    await tester.pumpAndSettle();
+    expect(find.text('Paste'), findsOneWidget);
+
+    await tester.tap(find.text('Paste'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('+49 30 23125 417'), findsOneWidget);
+
+    clipboard.text = 'call me on 030 23125 417 tomorrow';
+    await tester.longPress(find.byType(TypedNumber));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Paste'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('030 23125 417'), findsOneWidget);
+  });
+
+  testWidgets('hardware keyboard Ctrl+V and Cmd+V paste without typing the letter v', (tester) async {
+    final clipboard = FakeDialClipboard(text: 'tel:+49 (0)30 23125-417');
+    final container = await pumpApp(tester, dialClipboard: clipboard);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+
+    expect(container.read(dialProvider).typed, '+493023125417');
+    expect(find.bySemanticsLabel('+49 30 23125 417'), findsOneWidget);
+
+    clipboard.text = '030 23125 418';
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await tester.pumpAndSettle();
+
+    expect(container.read(dialProvider).typed, '03023125418');
+  });
+
+  testWidgets('pasting a non-number refuses with a clear sentence and keeps typed digits', (tester) async {
+    final clipboard = FakeDialClipboard(text: 'Meeting on 17.04.2026 at 14:30');
+    final container = await pumpApp(tester, dialClipboard: clipboard);
+
+    await tester.tap(_key('2'));
+    await tester.tap(_key('0'));
+    await tester.tap(_key('2'));
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.byType(TypedNumber));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Paste'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('That does not contain a phone number.'), findsOneWidget);
+    expect(container.read(dialProvider).typed, '202');
+
+    // Typing clears the refusal notice.
+    await tester.tap(_key('3'));
+    await tester.pumpAndSettle();
+    expect(find.text('That does not contain a phone number.'), findsNothing);
+    expect(container.read(dialProvider).typed, '2023');
+  });
+
+  testWidgets('a pasted emergency number takes the same emergency handoff path as a typed one', (tester) async {
+    final clipboard = FakeDialClipboard(text: 'tel:112;phone-context=+49');
+    final dialer = FakePhoneDialer(countryIsoValue: 'DE');
+    await pumpApp(
+      tester,
+      dialClipboard: clipboard,
+      overrides: [
+        phoneDialerProvider.overrideWithValue(dialer),
+        callStarterProvider.overrideWith((ref) => ref.watch(mobileCallServiceProvider)),
+        callStateSourceProvider.overrideWith((ref) => ref.watch(mobileCallServiceProvider)),
+      ],
+    );
+
+    await tester.longPress(find.byType(TypedNumber));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Paste'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('112'), findsOneWidget);
+
+    await tester.tap(find.byType(CallButton));
+    await tester.pumpAndSettle();
+    expect(dialer.openedNumbers, ['112']);
   });
 }

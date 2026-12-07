@@ -386,9 +386,17 @@ class DialPad extends StatelessWidget {
 
 /// The typed number: Funnel Display at 44 px, stepping down to 32 and 24 px
 /// so it never wraps. Past that it shows its end, the digits just typed.
-/// Empty, it shows [placeholder] in ink 2.
-class TypedNumber extends StatelessWidget {
-  const TypedNumber({required this.text, required this.placeholder, required this.emptyLabel, super.key});
+/// Empty, it shows [placeholder] in ink 2. When [onPaste] is provided, a long
+/// press or secondary click offers the native Paste menu.
+class TypedNumber extends StatefulWidget {
+  const TypedNumber({
+    required this.text,
+    required this.placeholder,
+    required this.emptyLabel,
+    super.key,
+    this.onPaste,
+    this.pasteLabel,
+  });
 
   /// The number as it is shown, with its group spaces.
   final String text;
@@ -396,6 +404,13 @@ class TypedNumber extends StatelessWidget {
 
   /// What a screen reader says while nothing is typed.
   final String emptyLabel;
+
+  /// Invoked when the person chooses Paste from the context menu or screen
+  /// reader paste action.
+  final VoidCallback? onPaste;
+
+  /// Label for the Paste menu item.
+  final String? pasteLabel;
 
   /// The sizes it steps through.
   static const steps = [NeoType.size6, NeoType.size5, NeoType.size4];
@@ -416,23 +431,76 @@ class TypedNumber extends StatelessWidget {
   }
 
   @override
+  State<TypedNumber> createState() => _TypedNumberState();
+}
+
+class _TypedNumberState extends State<TypedNumber> {
+  final ContextMenuController _menuController = ContextMenuController();
+
+  @override
+  void dispose() {
+    _menuController.remove();
+    super.dispose();
+  }
+
+  void _showPasteMenu(Offset globalPosition) {
+    final onPaste = widget.onPaste;
+    if (onPaste == null) return;
+    HapticFeedback.selectionClick();
+    _menuController.show(
+      context: context,
+      contextMenuBuilder: (menuContext) => TapRegion(
+        onTapOutside: (_) => _menuController.remove(),
+        child: AdaptiveTextSelectionToolbar.buttonItems(
+          anchors: TextSelectionToolbarAnchors(primaryAnchor: globalPosition),
+          buttonItems: [
+            ContextMenuButtonItem(
+              type: ContextMenuButtonType.paste,
+              label: widget.pasteLabel,
+              onPressed: () {
+                ContextMenuController.removeAny();
+                onPaste();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _wrapInteractive(Widget child) {
+    if (widget.onPaste == null) return child;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onLongPressStart: (details) => _showPasteMenu(details.globalPosition),
+      onSecondaryTapUp: (details) => _showPasteMenu(details.globalPosition),
+      child: child,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.neo;
+    final text = widget.text;
     if (text.isEmpty) {
       return Semantics(
         container: true,
         liveRegion: true,
-        label: emptyLabel,
+        label: widget.emptyLabel,
+        onPaste: widget.onPaste,
         excludeSemantics: true,
-        child: SizedBox(
-          height: NeoType.line6,
-          child: Center(
-            child: Text(
-              placeholder,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: NeoText.timer.copyWith(color: c.ink2),
-              textScaler: TextScaler.noScaling,
+        child: _wrapInteractive(
+          SizedBox(
+            width: double.infinity,
+            height: NeoType.line6,
+            child: Center(
+              child: Text(
+                widget.placeholder,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: NeoText.timer.copyWith(color: c.ink2),
+                textScaler: TextScaler.noScaling,
+              ),
             ),
           ),
         ),
@@ -442,41 +510,45 @@ class TypedNumber extends StatelessWidget {
       container: true,
       liveRegion: true,
       label: text,
+      onPaste: widget.onPaste,
       excludeSemantics: true,
       // Phone numbers read left to right in every language.
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final size = fittingSize(text, constraints.maxWidth, TextDirection.ltr);
-            final style = NeoText.typedNumber(size).copyWith(color: c.ink);
-            final last = text.substring(text.length - 1);
-            final head = text.substring(0, text.length - 1);
-            return SizedBox(
-              height: NeoType.line6,
-              child: ClipRect(
-                child: OverflowBox(
-                  maxWidth: double.infinity,
-                  alignment: Alignment.centerRight,
-                  child: Container(
-                    constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                    alignment: Alignment.center,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      key: ValueKey(size),
-                      children: [
-                        Text(head, style: style, textScaler: TextScaler.noScaling, maxLines: 1, softWrap: false),
-                        _NewDigit(
-                          key: ValueKey(text.length),
-                          child: Text(last, style: style, textScaler: TextScaler.noScaling, maxLines: 1),
-                        ),
-                      ],
+      child: _wrapInteractive(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final size = TypedNumber.fittingSize(text, constraints.maxWidth, TextDirection.ltr);
+              final style = NeoText.typedNumber(size).copyWith(color: c.ink);
+              final last = text.substring(text.length - 1);
+              final head = text.substring(0, text.length - 1);
+              return SizedBox(
+                width: double.infinity,
+                height: NeoType.line6,
+                child: ClipRect(
+                  child: OverflowBox(
+                    maxWidth: double.infinity,
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                      alignment: Alignment.center,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        key: ValueKey(size),
+                        children: [
+                          Text(head, style: style, textScaler: TextScaler.noScaling, maxLines: 1, softWrap: false),
+                          _NewDigit(
+                            key: ValueKey(text.length),
+                            child: Text(last, style: style, textScaler: TextScaler.noScaling, maxLines: 1),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );
