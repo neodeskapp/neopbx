@@ -408,6 +408,7 @@ docker pull coturn/coturn:4.7.0                            # the TURN relay of t
 cd neopbx-server
 go test -tags browsercalls -v ./calls/browsercalls/
 go test -tags browsercalls -v ./calls/browsercalls/ -calls.grep 'holds' -calls.repeat 5
+go test -tags browsercalls -v ./calls/browsercalls/ -calls.grep 'how good' -calls.shots /tmp/shots   # screenshots of the call screen
 ```
 
 CI runs them in the job "browser calls through Asterisk". Before the first part was handed back the
