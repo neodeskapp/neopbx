@@ -238,7 +238,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get commonContinue => 'Continuar';
 
   @override
-  String get commonCopied => 'Copied!';
+  String get commonCopied => 'Copiado al portapapeles';
 
   @override
   String get commonDone => 'Listo';
