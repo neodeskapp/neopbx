@@ -109,7 +109,7 @@ take `--schedule`, `--closed-destination`, `--break-destination` and `--holiday-
 
 ## The console
 
-Office hours (`/office-hours`) lists the schedules with their state. A schedule's page has the
+Office hours (`/admin/incoming-calls/office-hours`) lists the schedules with their state. A schedule's page has the
 state with Open now and Close now, the settings, the week grid (two time fields per range, a bar
 per day, a menu per day to copy it to the weekdays or the week, or to clear it), the holidays of its
 own, the public holiday sets by country, the holidays of a year as they fall, and what follows the

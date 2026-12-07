@@ -149,7 +149,7 @@ summary is kept up to 8000 characters.
 to: the voicemail boxes and recordings of their own extension, the shared boxes they are a member
 of, and the departments their `voicemail.view` and `recording.view` grants reach. In multi-company
 mode a department is a company, so a search never crosses companies. Each hit has a snippet around
-the first match. The console page is **Transcripts** (`/transcripts`).
+the first match. The console page is **Transcripts** (`/supervisor/calls/transcripts` and `/phone/transcripts`).
 
 ### Text to speech
 

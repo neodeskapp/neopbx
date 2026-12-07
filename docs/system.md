@@ -1,7 +1,7 @@
 # System administration
 
 This page is for people who run or work on the server. It describes the console's System page
-(`/system`) and its routes: storage and retention, system notifications, the texts of the mails,
+(`/admin/settings/backup/system`) and its routes: storage and retention, system notifications, the texts of the mails,
 and the advanced settings. Updates and the standby server, the page's other two tabs, have their
 own pages: [updates.md](updates.md) and [failover.md](failover.md).
 

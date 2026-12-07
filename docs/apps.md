@@ -190,7 +190,7 @@ The device flow of RFC 8628, with a code the person types:
    `GET /api/health` must answer `product` `neopbx`.
 2. The extension makes a random poll secret (32 bytes, base64url) and starts a pairing with it
    (`POST /api/clicktocall/pairings`, the secret as `Authorization: Bearer`). It shows the code
-   (`WDJB-MJHT`) and opens the server's page Click to call (`/click-to-call`).
+   (`WDJB-MJHT`) and opens the server's page Click to call (`/phone/click-to-call`).
 3. The person signs in there, types the code, sees which browser asks and from which address,
    and approves or denies. Only someone who sees the extension's screen knows the code, so a
    link alone cannot pair anyone.

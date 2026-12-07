@@ -229,7 +229,7 @@ order line (680), messages after hours (681) and a support triage draft (682).
 
 ## The designer
 
-`/call-flows/{id}` has a toolbar (save, publish, test run, versions, secrets, import, export, undo,
+`/admin/incoming-calls/call-flows/{id}` has a toolbar (save, publish, test run, versions, secrets, import, export, undo,
 redo), the canvas, the outline and the properties panel.
 
 - The canvas is hand-written SVG. Each node is a button named by its content; its outputs and
