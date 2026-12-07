@@ -9,13 +9,17 @@ account's Sessions section, within the same department and rank rules as browser
 
 1. Ask the person for their server address or read it from a setup link. Show the address
    before accepting a credential. Use HTTPS with normal certificate and host verification.
-2. Call `GET /api/app/discovery` without cookies or credentials. Check that `product` is
-   `NeoPBX` and that the app supports at least `minimum_app_version`. The current sign-in
-   protocol version is 1. Send it in `X-NeoPBX-App-Version` on app sign-in, refresh and step-up
-   requests.
-3. Offer the enabled methods. `passkey_platforms` lists the supported platforms at the
-   requested origin, and `providers` lists enabled providers by ID, name and icon path.
-   Resolve icon paths on the same origin. Do not follow redirects to a different origin.
+2. Call `GET /api/app/discovery` without cookies or credentials. Successful API answers use
+   `{"success": true, "data": ...}`, and failures use
+   `{"success": false, "error": "...", "code": "..."}` (with `retry_after_seconds` on
+   `423 account_locked`). Check that `product` is `NeoPBX` and that the app supports at least
+   `minimum_app_version`. `version` carries the server release. The current sign-in protocol
+   version is 1. Send it in `X-NeoPBX-App-Version` on app sign-in, refresh and step-up requests.
+3. Offer the enabled methods. `password` and `passkey` report whether password and passkey
+   sign-in are available, `passkey_platforms` lists the supported platforms at the requested
+   origin, `providers` lists enabled providers by `id`, `name` and `icon_url`, and
+   `return_urls` lists the registered return addresses for provider sign-in. Resolve icon paths
+   on the same origin. Do not follow redirects to a different origin.
 
 ## Install key and session tokens
 
@@ -26,19 +30,26 @@ storage, separate from ordinary settings, logs, crash reports, browser cookies a
 
 Send a DPoP proof as defined by RFC 9449 in the `DPoP` header. Use a compact ES256 JWT
 with `typ: dpop+jwt` and the public P-256 JWK in its header. Encode the signature as
-64 bytes of `r || s` in base64url. Include a fresh random `jti` of at least 128 bits, the
-request method in `htm`, the absolute HTTP request URL in `htu` without the query or fragment,
-and the current Unix time in seconds in `iat`. Use the HTTPS URL for a WSS upgrade. The
-server checks the signature, time within 60 seconds and replay of the proof ID. The first
-proof carries the public key for the install, and later proofs must use that same key.
-Every request with an access or refresh token also puts the base64url SHA-256 of that
-token in `ath`. Public sign-in requests omit `ath`.
+64 bytes of `r || s` in base64url without padding. Include a fresh random `jti` of 16 to 100
+characters (at least 128 bits of entropy), the request method in `htm`, the absolute HTTP
+request URL in `htu` without the query or fragment, and the current Unix time in seconds in
+`iat`. Use the HTTPS URL for a WSS upgrade. The server checks the signature, time within 60
+seconds and replay of the proof ID. The first proof carries the public key for the install,
+and later proofs must use that same key. Every request with an access or refresh token also
+puts the unpadded base64url SHA-256 of that token in `ath`. Public sign-in requests omit
+`ath`.
 
-The server issues two opaque strings. The `npa_` access token lasts ten minutes.
+The server issues a token pair object with `session_id`, `token_type` (`DPoP`),
+`access_token`, `refresh_token`, `access_expires_at` and `refresh_expires_at`.
+`POST /api/app/sign-in/password` returns the pair in `data.session`; the other sign-in routes
+and `POST /api/app/refresh` return the pair directly in `data`. The `npa_` access token lasts
+ten minutes.
 Send `Authorization: DPoP <access-token>` and a fresh proof on API requests and the
-`/ws/console-events` and `/ws/sip` upgrades. Read the actual socket path returned by the
-SIP credential route. Request `POST /api/app/sip-credentials` when you need the
-install's SIP login. The install's calling device is also registered as one of the
+`/ws/console-events` and `/ws/sip` upgrades, and omit `Origin` on native WebSocket handshakes.
+Read `device_id`, `device_name`, `client_kind`, `username`, `password`, `extension`,
+`display_name`, `domain`, `socket_path` and `expires_at` from `POST /api/app/sip-credentials`
+when you need the install's SIP login, and offer `Sec-WebSocket-Protocol: sip` on the SIP
+upgrade. The install's calling device is also registered as one of the
 person's own devices ([own-devices.md](own-devices.md)), so it appears in
 `GET /api/me/devices` with `client_kind` (`mobile` or `desktop`) alongside browsers and
 desk phones; renaming it via `PATCH /api/me/devices/{id}` renames the app session too,
@@ -75,8 +86,9 @@ Also wipe them if the server refuses renewal.
 
 1. Send a proof and `username`, `password` and `install` to
    `POST /api/app/sign-in/password`. An install has `kind` (`mobile` or `desktop`) and an
-   optional `name`, for example `NeoPBX on Pixel 9`. The server uses the same password
-   and LDAP checks, login limits and lockout as the console.
+   optional `name` of up to 64 characters without control characters or `" < > \ ;`, for
+   example `NeoPBX on Pixel 9`. The server uses the same password and LDAP checks, login
+   limits and lockout as the console.
 2. If `second_factor_required` is false, store the pair in `session`. Otherwise send
    `challenge`, `code` and the same `install` to `POST /api/app/sign-in/second-factor`
    with a fresh proof. Use a method listed in `methods` (`totp` or `recovery_code`).
@@ -100,9 +112,10 @@ Also wipe them if the server refuses renewal.
 A sign-in does not confirm sensitive settings. Use `POST /api/app/step-up` with the
 password and second-factor code if required. To use a passkey for that step, obtain the
 options from `POST /api/app/step-up/passkey/options` and send `passkey` with `ceremony`
-and `credential` to the step-up route. The passkey must have verified the person. The
-step-up expires in five minutes. Browser-only actions such as changing the account
-password stay in the console.
+and `credential` to the step-up route. The passkey must have verified the person. Accounts
+that sign in only through an identity provider have no local password and need a passkey to
+step up in the app. The step-up expires in five minutes and answers `step_up_until`.
+Browser-only actions such as changing the account password stay in the console.
 
 ### Domain association for custom builds
 
@@ -127,10 +140,11 @@ certificate fingerprints start empty, so a new server makes no claim to a releas
 
 ## Identity provider
 
-1. Make a random state and PKCE verifier. Compute the S256 challenge. Send
-   `provider_id`, `return_url`, `state`, `code_challenge` and `install` with a proof to
-   `POST /api/app/sign-in/provider/start`. Choose a return address registered by the
-   server that the app handles.
+1. Make a random `state` (16 to 128 characters of `A-Z`, `a-z`, `0-9` and `._~-`) and PKCE
+   `code_verifier` (43 to 128 characters of the same set). Compute the unpadded base64url
+   S256 `code_challenge`. Send `provider_id` (as a string), `return_url`, `state`,
+   `code_challenge` and `install` with a proof to `POST /api/app/sign-in/provider/start`.
+   Choose a return address from `return_urls` that the app handles.
 2. Open the returned `browser_url` in the system browser. The browser runs the server's
    existing OIDC flow, including its own state cookie, nonce, S256 PKCE and provider
    checks. The browser launch ticket works once. The browser receives a redirect to
