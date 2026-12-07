@@ -365,8 +365,7 @@ class _ConversationListPane extends ConsumerWidget {
               child: NoticeBox(text: l10n.chatOffline, icon: NeoIcons.offline),
             ),
           if (state.showExternalFilters)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            Padding(
               padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s4),
               child: FilterChips<ChatShowFilter>(
                 values: ChatShowFilter.values,

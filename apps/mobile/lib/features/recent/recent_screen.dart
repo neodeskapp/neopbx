@@ -134,7 +134,7 @@ class _RecentListPane extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, 0, NeoSpace.s5, NeoSpace.s7),
           children: [
-            _LabeledFilterChips<RecentFilter>(
+            FilterChips<RecentFilter>(
               values: RecentFilter.values,
               selected: state.filter,
               labelOf: (f) => switch (f) {
@@ -270,66 +270,6 @@ class _RecentRow extends StatelessWidget {
       RecentCallKind.incoming => l10n.recentKindIncoming(formattedNumber),
       RecentCallKind.outgoing => l10n.recentKindOutgoing(formattedNumber),
     };
-  }
-}
-
-/// Filter chips styled like [FilterChips] in `lib/design/widgets/rows.dart`,
-/// with explicit semantic labels on every chip so screen readers and
-/// `labeledTapTargetGuideline` read each option.
-class _LabeledFilterChips<T> extends StatelessWidget {
-  const _LabeledFilterChips({
-    required this.values,
-    required this.selected,
-    required this.labelOf,
-    required this.onChanged,
-  });
-
-  final List<T> values;
-  final T selected;
-  final String Function(T) labelOf;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.neo;
-    return Padding(
-      padding: const EdgeInsets.only(top: NeoSpace.s3, bottom: NeoSpace.s1),
-      child: Wrap(
-        spacing: NeoSpace.s1,
-        runSpacing: NeoSpace.s1,
-        children: [
-          for (final value in values)
-            NeoPressable(
-              onPressed: () => onChanged(value),
-              selected: value == selected,
-              semanticLabel: labelOf(value),
-              builder: (context, state) {
-                final on = value == selected;
-                return Container(
-                  constraints: const BoxConstraints(minWidth: NeoSize.touch, minHeight: NeoSize.touch),
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Container(
-                    constraints: const BoxConstraints(minWidth: NeoSize.touch, minHeight: 36),
-                    padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
-                    decoration: BoxDecoration(
-                      color: on ? c.bg : (state.pressed ? c.pressed : null),
-                      borderRadius: BorderRadius.circular(NeoRadius.round),
-                      border: state.focused
-                          ? Border.all(color: c.focus, width: 2)
-                          : (on ? Border.all(color: c.lineStrong) : null),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [Text(labelOf(value), style: NeoText.bodyStrong.copyWith(color: on ? c.ink : c.ink2))],
-                    ),
-                  ),
-                );
-              },
-            ),
-        ],
-      ),
-    );
   }
 }
 

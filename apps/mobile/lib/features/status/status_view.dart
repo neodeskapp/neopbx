@@ -378,25 +378,22 @@ class _StatusSheetState extends ConsumerState<_StatusSheet> {
             },
           ),
           GroupLabel(l10n.forwardingDuration),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: FilterChips<_DurationPreset>(
-              values: _DurationPreset.values,
-              selected: _duration,
-              labelOf: (p) => _presetLabel(context, l10n, p),
-              onChanged: (preset) {
-                if (_saving) return;
-                if (preset == _DurationPreset.custom) {
-                  _pickCustomTime();
-                  return;
-                }
-                setState(() {
-                  _duration = preset;
-                  _untilError = null;
-                  _formError = null;
-                });
-              },
-            ),
+          FilterChips<_DurationPreset>(
+            values: _DurationPreset.values,
+            selected: _duration,
+            labelOf: (p) => _presetLabel(context, l10n, p),
+            onChanged: (preset) {
+              if (_saving) return;
+              if (preset == _DurationPreset.custom) {
+                _pickCustomTime();
+                return;
+              }
+              setState(() {
+                _duration = preset;
+                _untilError = null;
+                _formError = null;
+              });
+            },
           ),
           if (_untilError != null)
             Padding(
@@ -408,17 +405,14 @@ class _StatusSheetState extends ConsumerState<_StatusSheet> {
             ),
           if (timed) ...[
             GroupLabel(l10n.statusRevertTo),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: FilterChips<String>(
-                values: [for (final choice in snapshot.choices) choice.id],
-                selected: _revertTo,
-                labelOf: (id) => statusLabel(l10n, id, names: snapshot.names),
-                onChanged: (id) {
-                  if (_saving) return;
-                  setState(() => _revertTo = id);
-                },
-              ),
+            FilterChips<String>(
+              values: [for (final choice in snapshot.choices) choice.id],
+              selected: _revertTo,
+              labelOf: (id) => statusLabel(l10n, id, names: snapshot.names),
+              onChanged: (id) {
+                if (_saving) return;
+                setState(() => _revertTo = id);
+              },
             ),
           ],
           const SizedBox(height: NeoSpace.s2),

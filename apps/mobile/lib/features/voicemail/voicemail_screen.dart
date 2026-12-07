@@ -348,18 +348,15 @@ class _VoicemailHeader extends StatelessWidget {
             ),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: NeoSpace.s2),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: FilterChips<VoicemailFilter>(
-                values: VoicemailFilter.values,
-                selected: data.filter,
-                labelOf: (f) => switch (f) {
-                  VoicemailFilter.all => l10n.voicemailFilterAll,
-                  VoicemailFilter.newOnly => l10n.voicemailFilterNew,
-                  VoicemailFilter.heard => l10n.voicemailFilterHeard,
-                },
-                onChanged: onFilterChanged,
-              ),
+            child: FilterChips<VoicemailFilter>(
+              values: VoicemailFilter.values,
+              selected: data.filter,
+              labelOf: (f) => switch (f) {
+                VoicemailFilter.all => l10n.voicemailFilterAll,
+                VoicemailFilter.newOnly => l10n.voicemailFilterNew,
+                VoicemailFilter.heard => l10n.voicemailFilterHeard,
+              },
+              onChanged: onFilterChanged,
             ),
           ),
           if (data.notice != null && data.notice!.trim().isNotEmpty)

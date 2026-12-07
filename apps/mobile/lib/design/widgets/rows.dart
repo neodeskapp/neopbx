@@ -339,23 +339,30 @@ class FilterChips<T> extends StatelessWidget {
             NeoPressable(
               onPressed: () => onChanged(value),
               selected: value == selected,
+              semanticLabel: labelOf(value),
               builder: (context, state) {
                 final on = value == selected;
-                return Container(
-                  constraints: const BoxConstraints(minHeight: NeoSize.touch),
-                  alignment: Alignment.center,
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 36),
-                    padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: on ? c.bg : (state.pressed ? c.pressed : null),
-                      borderRadius: BorderRadius.circular(NeoRadius.round),
-                      border: state.focused
-                          ? Border.all(color: c.focus, width: 2)
-                          : (on ? Border.all(color: c.lineStrong) : null),
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: NeoSize.touch, minHeight: NeoSize.touch),
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: NeoSize.touch, minHeight: 36),
+                      padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
+                      decoration: BoxDecoration(
+                        color: on ? c.bg : (state.pressed ? c.pressed : null),
+                        borderRadius: BorderRadius.circular(NeoRadius.round),
+                        border: state.focused
+                            ? Border.all(color: c.focus, width: 2)
+                            : (on ? Border.all(color: c.lineStrong) : null),
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Text(labelOf(value), style: NeoText.bodyStrong.copyWith(color: on ? c.ink : c.ink2)),
+                      ),
                     ),
-                    child: Text(labelOf(value), style: NeoText.bodyStrong.copyWith(color: on ? c.ink : c.ink2)),
                   ),
                 );
               },
