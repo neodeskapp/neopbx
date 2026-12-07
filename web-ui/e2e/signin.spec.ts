@@ -142,6 +142,8 @@ test.describe('a recovery code', () => {
 		await expectConsole(page);
 
 		// The same code a second time is refused
+		// Leave the caller first, so its open page does not ask with the cookie gone
+		await page.goto('about:blank');
 		await page.context().clearCookies();
 		await page.goto(`${UI}/login`);
 		await signInAs(page, username, password);
