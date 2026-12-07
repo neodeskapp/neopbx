@@ -630,4 +630,33 @@ struct RunnerTests {
       )
     )
   }
+
+  @Test func reportCallConnectedAnswersUnansweredIncomingCallInCallKitWithoutEcho() async throws {
+    let h = makeHarness()
+    var events: [TelecomManagerEvent] = []
+    h.manager.attachEventSink { events.append($0) }
+
+    try await h.manager.reportIncomingCall(
+      WireIncomingCallRequest(
+        callId: "in-app-answer-1",
+        handle: "201",
+        handleType: .generic,
+        displayName: "Jonas Weber",
+        hasVideo: false,
+        serverId: "fernhill"
+      )
+    )
+    let uuid = try #require(h.provider.incomingCalls.last?.uuid)
+    #expect(h.controller.transactions.isEmpty)
+
+    try await h.manager.reportCallConnected(callId: "in-app-answer-1")
+    #expect(h.controller.transactions.count == 1)
+    let action = h.controller.transactions.last?.actions.first as? CXAnswerCallAction
+    #expect(action?.callUUID == uuid)
+
+    var fulfilled = false
+    h.manager.providerPerformAnswerCall(uuid: uuid, fulfill: { fulfilled = true }, fail: {})
+    #expect(fulfilled == true)
+    #expect(!events.contains(.callAnswered(callId: "in-app-answer-1")))
+  }
 }

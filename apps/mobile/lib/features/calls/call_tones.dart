@@ -133,9 +133,18 @@ abstract interface class CallTonePlayer {
 
 /// Production [CallTonePlayer] backed by `just_audio` playing synthesized WAVs.
 class JustAudioCallTonePlayer implements CallTonePlayer {
-  JustAudioCallTonePlayer({AudioPlayer Function()? createPlayer}) : _createPlayer = createPlayer ?? AudioPlayer.new;
+  JustAudioCallTonePlayer({AudioPlayer Function()? createPlayer, AudioPlayer Function()? createInCallPlayer})
+    : _createPlayer = createPlayer ?? AudioPlayer.new,
+      _createInCallPlayer =
+          createInCallPlayer ??
+          (() => AudioPlayer(
+            handleAudioSessionActivation: false,
+            handleInterruptions: false,
+            androidApplyAudioAttributes: false,
+          ));
 
   final AudioPlayer Function() _createPlayer;
+  final AudioPlayer Function() _createInCallPlayer;
   AudioPlayer? _ringbackPlayer;
   AudioPlayer? _ringtonePlayer;
   AudioPlayer? _testPlayer;
@@ -156,7 +165,7 @@ class JustAudioCallTonePlayer implements CallTonePlayer {
   Future<void> playRingback() async {
     if (_disposed) return;
     try {
-      final player = _ringbackPlayer ??= _createPlayer();
+      final player = _ringbackPlayer ??= _createInCallPlayer();
       final file = await _wavFile('ringback', CallToneGenerator.ringbackWav);
       await player.setFilePath(file.path);
       await player.setLoopMode(LoopMode.one);

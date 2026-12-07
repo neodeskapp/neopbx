@@ -61,6 +61,11 @@ func run() error {
 	if err := api.signInAndStepUp("e2e_owner", password); err != nil {
 		return fmt.Errorf("admin sign-in: %w", err)
 	}
+	if driverCmd != "" {
+		if err := api.configureEmulatorICECandidates(); err != nil {
+			return fmt.Errorf("configure emulator ICE candidates: %w", err)
+		}
+	}
 
 	devB, err := api.revealDeskPhone("201")
 	if err != nil {
@@ -429,7 +434,9 @@ func (c *controlServer) verifyTwoWay(w http.ResponseWriter, r *http.Request) {
 		errs = append(errs, err.Error())
 	}
 	if len(errs) > 0 {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": strings.Join(errs, "; ")})
+		msg := strings.Join(errs, "; ")
+		fmt.Fprintf(os.Stderr, "asterisk_test: verify-two-way failed: %s\n", msg)
+		writeJSON(w, http.StatusConflict, map[string]string{"error": msg})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
@@ -587,6 +594,46 @@ func (a *adminClient) signInAndStepUp(username, password string) error {
 	}, nil)
 }
 
+func (a *adminClient) configureEmulatorICECandidates() error {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	var candidates []map[string]any
+	addCandidate := func(local string) {
+		if seen[local] || len(candidates) >= 16 {
+			return
+		}
+		seen[local] = true
+		candidates = append(candidates, map[string]any{
+			"local":      local,
+			"public":     "10.0.2.2",
+			"keep_local": true,
+		})
+	}
+	for _, addr := range addrs {
+		ipNet, ok := addr.(*net.IPNet)
+		if !ok || ipNet.IP == nil {
+			continue
+		}
+		ip4 := ipNet.IP.To4()
+		if ip4 == nil || ip4.IsLoopback() || ip4.IsUnspecified() {
+			continue
+		}
+		addCandidate(ip4.String())
+	}
+	addCandidate("127.0.0.1")
+	if err := a.doJSON(http.MethodPatch, "/api/media/settings", map[string]any{
+		"ice_host_candidates": candidates,
+	}, nil); err != nil {
+		return err
+	}
+	fmt.Printf("asterisk_test: configured %d ICE host candidate mapping(s) -> 10.0.2.2\n", len(candidates))
+	time.Sleep(500 * time.Millisecond)
+	return nil
+}
+
 func (a *adminClient) revealDeskPhone(extNumber string) (revealedDevice, error) {
 	var exts struct {
 		Data struct {
@@ -700,11 +747,15 @@ func (a *adminClient) getJSON(path string, out any) error {
 }
 
 func (a *adminClient) postJSON(path string, payload any, out any) error {
+	return a.doJSON(http.MethodPost, path, payload, out)
+}
+
+func (a *adminClient) doJSON(method, path string, payload any, out any) error {
 	raw, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequest(http.MethodPost, a.base+path, bytes.NewReader(raw))
+	req, err := http.NewRequest(method, a.base+path, bytes.NewReader(raw))
 	if err != nil {
 		return err
 	}
@@ -719,7 +770,7 @@ func (a *adminClient) postJSON(path string, payload any, out any) error {
 	defer resp.Body.Close()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("POST %s -> %d: %s", path, resp.StatusCode, string(body))
+		return fmt.Errorf("%s %s -> %d: %s", method, path, resp.StatusCode, string(body))
 	}
 	if out != nil {
 		return json.Unmarshal(body, out)

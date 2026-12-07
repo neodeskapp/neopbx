@@ -2349,8 +2349,8 @@ jobs:
         if: always() && steps.changed.outputs.run == 'true'
         run: |
           if [ "${{ job.status }}" = "failure" ]; then
-            echo "=== NeoPBX server log ==="
-            .github/test-stack/up.sh logs mobile-calling || true
+            echo "=== NeoPBX server log (tail 80) ==="
+            .github/test-stack/up.sh logs mobile-calling | grep -v '^\[seed\]' | tail -n 80 || true
             echo "=== Asterisk container log (tail 120) ==="
             docker logs --tail 120 neopbx-mobile-calling-asterisk || true
           fi

@@ -17,6 +17,9 @@ class MainActivity : FlutterFragmentActivity() {
     private val phonePlatform by lazy { PhonePlatform(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Telecom owns Android audio focus, mode and communication device routing;
+        // disable FlutterWebRTC's internal AudioSwitch so it never steals focus.
+        com.cloudwebrtc.webrtc.audio.AudioSwitchManager.setAudioSessionManagementEnabled(false)
         super.onCreate(savedInstanceState)
         chatNotifications.handleIntent(intent)
     }

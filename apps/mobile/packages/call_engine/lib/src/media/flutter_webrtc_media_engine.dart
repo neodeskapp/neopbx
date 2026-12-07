@@ -411,12 +411,35 @@ class FlutterWebRtcPeerConnection implements CallPeerConnection {
 class FlutterWebRtcMediaEngine implements MediaEngine {
   const FlutterWebRtcMediaEngine({
     this.defaultIceGatheringTimeout = const Duration(seconds: 3),
+    this.disableHardwareAudioProcessing = false,
   });
 
   final Duration defaultIceGatheringTimeout;
+  final bool disableHardwareAudioProcessing;
+
+  Future<void> _ensureInitialized({required bool disableHardware}) async {
+    if (!disableHardware || rtc.WebRTC.initialized) {
+      return;
+    }
+    try {
+      await rtc.WebRTC.initialize(
+        options: <String, dynamic>{
+          'androidUseHardwareAudioProcessing': false,
+        },
+      );
+    } catch (_) {
+      // Safe fallback on platforms that do not expose initialize options.
+    }
+  }
 
   @override
   Future<LocalAudioTrack> openMicrophone(AudioCaptureConfig config) async {
+    await _ensureInitialized(
+      disableHardware: disableHardwareAudioProcessing ||
+          (!config.echoCancellation &&
+              !config.noiseSuppression &&
+              !config.autoGainControl),
+    );
     try {
       final stream = await rtc.navigator.mediaDevices.getUserMedia(
         <String, Object?>{
@@ -475,7 +498,8 @@ class FlutterWebRtcMediaEngine implements MediaEngine {
   Future<CallPeerConnection> createPeerConnection({
     required List<IceServer> iceServers,
     Duration? iceGatheringTimeout,
-  }) {
+  }) async {
+    await _ensureInitialized(disableHardware: disableHardwareAudioProcessing);
     return FlutterWebRtcPeerConnection.create(
       iceServers: iceServers,
       iceGatheringTimeout: iceGatheringTimeout ?? defaultIceGatheringTimeout,

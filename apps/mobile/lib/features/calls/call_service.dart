@@ -491,7 +491,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       mergeDelegate: ce.CallbackCallMergeDelegate(
         ({required first, required second, required deviceId}) => _mergeCallsOnServer(slot, first, second, deviceId),
       ),
-      mediaEngine: const FlutterWebRtcMediaEngine(),
+      mediaEngine: const FlutterWebRtcMediaEngine(disableHardwareAudioProcessing: _testPureTones),
       clock: _clock,
     );
 

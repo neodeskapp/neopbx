@@ -163,6 +163,8 @@ void main() {
       timeout: const Duration(seconds: 30),
     );
     await waitForFinder(tester, find.byType(ActiveCallScreen));
+    callService.setAudioRoute('speaker');
+    await tester.pump(const Duration(milliseconds: 300));
 
     // 4. Verify real two-way audio by frequency (2700 Hz mic -> B, 1550 Hz B -> speaker).
     await control.post('/step/verify-two-way');
@@ -226,6 +228,8 @@ void main() {
       timeout: const Duration(seconds: 30),
     );
     await control.post('/step/wait-b-answered');
+    callService.setAudioRoute('speaker');
+    await tester.pump(const Duration(milliseconds: 300));
     await control.post('/step/verify-two-way');
 
     await tester.tap(find.text('Hang up'));

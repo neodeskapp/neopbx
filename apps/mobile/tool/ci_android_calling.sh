@@ -18,8 +18,10 @@ adb emu avd hostmicon || true
 adb shell settings put system sound_effects_enabled 0 || true
 adb shell settings put system dtmf_tone 0 || true
 adb shell cmd audio set-ringer-mode SILENT >/dev/null 2>&1 || true
-adb shell cmd media_session volume --stream 0 --set 7 >/dev/null 2>&1 || true
-adb shell cmd media_session volume --stream 3 --set 10 >/dev/null 2>&1 || true
+for _ in $(seq 1 15); do
+  adb shell cmd media_session volume --stream 0 --adj raise >/dev/null 2>&1 || true
+  adb shell cmd media_session volume --stream 3 --adj raise >/dev/null 2>&1 || true
+done
 
 echo "=== PulseAudio state ==="
 pactl info || true
@@ -36,8 +38,10 @@ cleanup() {
     echo "=== PulseAudio streams on failure ===" >&2
     pactl list short sink-inputs >&2 || true
     pactl list short source-outputs >&2 || true
-    echo "=== Android logcat (tail 200) ===" >&2
-    adb logcat -d -t 200 >&2 || true
+    echo "=== Android logcat (filtered calling/audio + tail) ===" >&2
+    adb logcat -d | grep -E "flutter|WebRTC|AudioRecord|AudioTrack|Telecom|neopbx" | tail -n 120 >&2 || true
+    echo "=== Android logcat (raw tail 60) ===" >&2
+    adb logcat -d -t 60 >&2 || true
   fi
   exit "$rc"
 }

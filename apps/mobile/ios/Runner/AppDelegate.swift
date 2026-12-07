@@ -7,6 +7,7 @@ import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
 import UserNotifications
+import telecom
 
 /// Shared flag read by SceneDelegate to cover app content in the app switcher
 /// while app lock is enabled.
@@ -21,37 +22,44 @@ final class AppSecurityState {
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    TelecomRuntime.shared.configureBackgroundEngine { registry in
+      Self.registerPlugins(with: registry)
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
-    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    Self.registerPlugins(with: engineBridge.pluginRegistry)
+  }
+
+  private static func registerPlugins(with registry: FlutterPluginRegistry) {
+    GeneratedPluginRegistrant.register(with: registry)
     // The app's own platform channels (docs/mobile.md, "How to add a platform channel").
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "BrowserSignIn") {
+    if let registrar = registry.registrar(forPlugin: "BrowserSignIn") {
       BrowserSignIn.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AppPermissionsPlugin") {
+    if let registrar = registry.registrar(forPlugin: "AppPermissionsPlugin") {
       AppPermissionsPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "AppSecurityPlugin") {
+    if let registrar = registry.registrar(forPlugin: "AppSecurityPlugin") {
       AppSecurityPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "DiagnosticsPlugin") {
+    if let registrar = registry.registrar(forPlugin: "DiagnosticsPlugin") {
       DiagnosticsPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "DeviceContacts") {
+    if let registrar = registry.registrar(forPlugin: "DeviceContacts") {
       DeviceContactsPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RecordingAudio") {
+    if let registrar = registry.registrar(forPlugin: "RecordingAudio") {
       RecordingAudioPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ChatPlatform") {
+    if let registrar = registry.registrar(forPlugin: "ChatPlatform") {
       ChatPlatformPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ChatNotifications") {
+    if let registrar = registry.registrar(forPlugin: "ChatNotifications") {
       ChatNotificationsPlugin.register(with: registrar)
     }
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PhonePlatform") {
+    if let registrar = registry.registrar(forPlugin: "PhonePlatform") {
       PhonePlatformPlugin.register(with: registrar)
     }
   }
