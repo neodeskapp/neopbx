@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/api_caller.dart';
 import '../../core/api/generated/neopbx_api.g.dart';
+import '../../core/display_time.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import 'status_repository.dart';
@@ -33,7 +34,7 @@ String? statusDetail(AppLocalizations l10n, StatusChoice choice) {
 
 /// Formats a temporary status's end time in the phone's 12/24-hour format.
 String formatStatusTime(BuildContext context, DateTime until) {
-  final local = until.toLocal();
+  final local = toDisplayTime(until);
   return MaterialLocalizations.of(context).formatTimeOfDay(
     TimeOfDay(hour: local.hour, minute: local.minute),
     alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
