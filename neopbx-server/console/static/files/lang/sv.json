@@ -789,6 +789,8 @@
     "redirect_not_set_up": "Kontot för den här omdirigeringstjänsten är inte inställt. Ange det i inställningarna för konfiguration.",
     "refused_range_not_found": "Serien finns inte.",
     "refused_range_taken": "Serien nekas redan.",
+    "reply_body_invalid": "Skriv ett svar på 1 till 500 tecken.",
+    "reply_unavailable": "Det går inte att skicka ett meddelande till den här personen.",
     "report_filter_invalid": "Ett filter i rapporten är ogiltigt: {param}.",
     "report_not_found": "Den här rapporten finns inte, eller så får du inte köra den.",
     "report_schedule_invalid": "Kontrollera hur ofta, vilken timme och i vilket format rapporten skickas.",
@@ -968,6 +970,7 @@
     "voicemail_no_box": "Den här anknytningen har ingen röstbrevlåda än.",
     "voicemail_no_extension": "Ditt konto har ingen anknytning vars telefon kan ringa.",
     "voicemail_no_phone": "Telefonsystemet kan inte ringa samtal just nu.",
+    "voicemail_off": "Din röstbrevlåda är avstängd.",
     "voicemail_pin_digits_invalid": "PIN-koden får bara innehålla siffror.",
     "voicemail_pin_length_invalid": "PIN-koden är för kort eller för lång.",
     "voicemail_pin_rules_invalid": "PIN-reglerna ligger utanför intervallet: 4 till 12 siffror, 1 till 20 försök, en spärr på 60 sekunder till ett dygn.",
@@ -1643,6 +1646,9 @@
       "weak_loss": "Svag anslutning: ditt nätverk tappar ljud",
       "you_called": "Du ringde {number}"
     },
+    "chat": {
+      "write": "Skriv ett meddelande"
+    },
     "close": "Stäng",
     "close_settings": "Stäng inställningar",
     "day": {
@@ -1666,7 +1672,19 @@
     },
     "done": "Klar",
     "incoming": {
-      "declined": "Avvisat"
+      "declined": "Avvisat",
+      "replied": "Svar skickat.",
+      "reply": "Svara med ett meddelande",
+      "reply_custom_label": "Eget svar",
+      "reply_group": "Svar",
+      "reply_placeholder": "Eller skriv ett eget",
+      "reply_preset_1": "Jag ringer upp om några minuter.",
+      "reply_preset_2": "Jag sitter i ett annat samtal. Lämna gärna ett meddelande.",
+      "reply_preset_3": "Kan du skicka ett chattmeddelande?",
+      "reply_send": "Skicka och avvisa",
+      "reply_title": "Svara {name}",
+      "send_voicemail": "Skicka till röstbrevlåda",
+      "sent_voicemail": "Skickat till röstbrevlåda."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1710,7 +1728,9 @@
       "position_of": "{position} av {length}"
     },
     "recent": {
+      "add_contact": "Lägg till i kontakter",
       "back": "Tillbaka till senaste samtal",
+      "chat_failed": "Chatten kunde inte öppnas.",
       "empty_text": "Samtal du ringer och tar emot på dina enheter visas här.",
       "empty_title": "Inga samtal än",
       "fact_call": "Samtal",
@@ -1718,7 +1738,9 @@
       "fact_when": "När",
       "filter": "Visa samtal",
       "line_incoming": "Inkommande, {number}",
+      "line_incoming_on": "Inkommande på {line}",
       "line_missed": "Missat, {number}",
+      "line_missed_on": "Missat på {line}",
       "line_outgoing": "Utgående, {number}",
       "no_extension_title": "Ingen anknytning än",
       "none_incoming": "Inga inkommande samtal.",
@@ -1762,7 +1784,9 @@
     "system": {
       "button": "Telefonsystem: {name}",
       "detail": "{name}, anknytning {number}",
-      "title": "Telefonsystem"
+      "manage": "Hantera telefonsystem",
+      "title": "Telefonsystem",
+      "unread": "{count} olästa"
     },
     "tabs": {
       "chat": "Chatt",
@@ -5901,7 +5925,8 @@
   },
   "own_devices": {
     "actions_for": "Åtgärder för {name}",
-    "connected": "Ansluten",
+    "detail_connected": "{kind}, ansluten",
+    "detail_not_connected": "{kind}, inte ansluten",
     "empty": "Ingen enhet är inställd för dig än.",
     "failed": "Dina enheter kunde inte läsas in.",
     "kind_app": "Mobilapp",
@@ -5913,11 +5938,11 @@
     "loading": "Läser in dina enheter…",
     "managed": "Inställd av en administratör",
     "name": "Namn",
-    "not_connected": "Inte ansluten",
     "remove": "Ta bort…",
     "remove_confirm": "Ta bort",
     "remove_failed": "Enheten kunde inte tas bort.",
     "remove_message": "Den slutar genast ringa och loggas ut från din anknytning. Om du ringer därifrån igen kommer den tillbaka som en ny enhet.",
+    "remove_this_message": "Den här webbläsaren slutar ringa vid samtal tills du ansluter den igen eller laddar om sidan.",
     "remove_title": "Ta bort {name}?",
     "removed": "{name} togs bort.",
     "rename": "Byt namn…",
@@ -8776,6 +8801,7 @@
     "error": {
       "device_disabled": "Din webbtelefon är avstängd. Be en administratör att slå på den.",
       "device_limit": "Du använder redan så många enheter som du får. Ta bort en under Dina enheter i inställningarna.",
+      "device_removed": "Den här enheten togs bort. Anslut igen för att ringa och ta emot samtal här.",
       "microphone_denied": "Webbläsaren blockerar mikrofonen. Tillåt den i webbplatsens inställningar.",
       "microphone_unavailable": "Ingen mikrofon hittades, eller så använder ett annat program den.",
       "network": "Servern kan inte nås.",
@@ -10106,7 +10132,6 @@
       "colleagues": "Kollegor",
       "colleagues_failed": "Kollegorna kunde inte läsas in.",
       "company": "Företag",
-      "company_book": "Företagets telefonbok",
       "delete": "Ta bort",
       "delete_ask": "Ta bort…",
       "delete_failed": "Kontakten kunde inte tas bort.",
@@ -10142,9 +10167,7 @@
       "more_than_shown": "De första {count} visas. Sök för att hitta de andra.",
       "no_colleagues": "Det finns ännu inga kollegor du kan se.",
       "no_match": "Inget matchar sökningen.",
-      "number_hint": "Skriv nummer som du slår dem; de sparas med landsnummer.",
       "personal": "Personlig",
-      "personal_book": "Din telefonbok",
       "save": "Spara",
       "save_failed": "Kontakten kunde inte sparas.",
       "saved": "{name} sparades.",

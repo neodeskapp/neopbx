@@ -6,6 +6,7 @@
  */
 import { beforeEach, describe, expect, test } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
+import type { ChatConversation } from '../../../src/lib/api/chat.ts';
 import type { PhonebookEntry } from '../../../src/lib/api/phonebook.ts';
 import type { PresenceEntry } from '../../../src/lib/api/presence.ts';
 import { pickStep, stepByLength } from '../../../src/lib/caller/fit.ts';
@@ -27,9 +28,17 @@ import {
 	type ViewContext
 } from '../../../src/lib/caller/views.ts';
 import { formatClock, formatPhone } from '../../../src/lib/i18n/format.ts';
+import { t } from '../../../src/lib/i18n/i18n.svelte.ts';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
 import type { CallMove, OwnDevice } from '../../../src/lib/api/owndevices.ts';
 import type { CallSnapshot, Quality } from '../../../src/lib/softphone/types.ts';
+import {
+	callerChatPreview,
+	callerChatTitle,
+	formatIfPhone,
+	prefillContact,
+	samePhoneNumber
+} from '../../../src/lib/caller/chat-peer.ts';
 import type { HistoryRow } from '../../../src/lib/webcaller/history.ts';
 
 type Strings = Parameters<typeof setStrings>[2];
@@ -298,6 +307,8 @@ describe('the search', () => {
 		at: '2026-12-07T09:18:00.000Z',
 		talk_seconds: 0,
 		elsewhere: false,
+		line: '',
+		extension_id: '',
 		...over
 	});
 	const s = {
@@ -483,5 +494,85 @@ describe('numbers in right-to-left sentences', () => {
 		setStrings('ar', 'rtl', en as unknown as Strings);
 		expect(inSentence('+49 30 23125 417')).toBe('⁦+49 30 23125 417⁩');
 		expect(inSentence('')).toBe('');
+	});
+});
+
+describe('recent call contact helpers', () => {
+	test('matches equivalent national and international numbers', () => {
+		expect(samePhoneNumber('+49 30 23125 329', '+493023125329')).toBe(true);
+		expect(samePhoneNumber('030 23125 329', '+493023125329')).toBe(true);
+		expect(samePhoneNumber('+493023125329', '+493023125330')).toBe(false);
+		expect(samePhoneNumber('', '+493023125329')).toBe(false);
+	});
+
+	test('prefills person names into first and last, companies into company, and always sets the work number', () => {
+		expect(prefillContact('Lea Brandt', '+493023125329')).toEqual({
+			first_name: 'Lea',
+			last_name: 'Brandt',
+			company: '',
+			email: '',
+			numbers: { work: '+493023125329' }
+		});
+		expect(prefillContact('Kanzlei Voss & Partner', '+493023125682')).toEqual({
+			first_name: '',
+			last_name: '',
+			company: 'Kanzlei Voss & Partner',
+			email: '',
+			numbers: { work: '+493023125682' }
+		});
+		expect(prefillContact('', '+493023125329')).toEqual({
+			first_name: '',
+			last_name: '',
+			company: '',
+			email: '',
+			numbers: { work: '+493023125329' }
+		});
+	});
+
+	test('formats external chat numbers and never repeats the customer number on the preview line', () => {
+		expect(formatIfPhone('+493023125821')).toBe('+49 30 23125 821');
+		expect(formatIfPhone('Project Elbe')).toBe('Project Elbe');
+		expect(formatIfPhone('2026-12-07')).toBe('2026-12-07');
+
+		const lastMsg = {
+			id: '9',
+			author_name: '+493023125821',
+			text: 'Hello, is my laptop repair ready? Order 4711.',
+			system: null,
+			files: 0,
+			deleted: false,
+			created_at: '2026-12-07T16:27:00.000Z'
+		};
+		const extConv = {
+			id: '11',
+			kind: 'external',
+			title: '+493023125821',
+			contact: {
+				id: '1',
+				department_id: '1',
+				channel: 'sms',
+				address: '+493023125821',
+				name: '',
+				opted_out: false,
+				opted_out_at: null,
+				created_at: '2026-12-07T09:00:00.000Z',
+				updated_at: '2026-12-07T09:00:00.000Z'
+			},
+			last_message: lastMsg
+		} as unknown as ChatConversation;
+
+		expect(callerChatTitle(extConv)).toBe('+49 30 23125 821');
+		expect(callerChatTitle(extConv, () => 'Nordlicht Bäckerei')).toBe('Nordlicht Bäckerei');
+		expect(callerChatPreview(extConv, t)).toBe('Hello, is my laptop repair ready? Order 4711.');
+
+		const agentReply = {
+			...extConv,
+			last_message: {
+				...lastMsg,
+				author_name: 'Ben Schulz',
+				text: 'Ready for pickup today.'
+			}
+		} as unknown as ChatConversation;
+		expect(callerChatPreview(agentReply, t)).toBe('Ben Schulz: Ready for pickup today.');
 	});
 });

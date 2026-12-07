@@ -25,7 +25,7 @@ import { appendKey, cleanNumber, pasted } from '#lib/webcaller/dial.ts';
 import type { HistoryRow } from '#lib/webcaller/history.ts';
 
 /** The sheets of the caller, one at a time */
-export type SheetKind = 'transfer' | 'add' | 'audio' | 'keypad' | 'status' | 'system' | 'move';
+export type SheetKind = 'transfer' | 'add' | 'audio' | 'keypad' | 'status' | 'system' | 'move' | 'reply';
 
 /** What the side column (wide layout) or the page (phone) shows besides a list */
 export type Selection =
@@ -62,6 +62,8 @@ class CallerUi {
 	browsing = $state(false);
 	selected = $state.raw<Selection | null>(null);
 	sheet = $state.raw<{ kind: SheetKind; anchor: HTMLElement | null } | null>(null);
+	/** The ringing call the Reply sheet writes to */
+	replyTarget = $state.raw<CallSnapshot | null>(null);
 	notice = $state('');
 	/** A transfer that asks first: the call that waits, and the call to the target */
 	consult = $state.raw<{ original: string; consult: string } | null>(null);
@@ -205,7 +207,40 @@ class CallerUi {
 
 	decline(call: CallSnapshot): void {
 		caller.phone?.phone.hangup(call.id);
+		if (this.sheet?.kind === 'reply') this.closeSheet();
 		this.say(t('caller.incoming.declined'));
+	}
+
+	/** Opens the Reply sheet for a ringing call */
+	openReply(call: CallSnapshot, anchor: HTMLElement | null): void {
+		this.replyTarget = call;
+		this.openSheet('reply', anchor);
+	}
+
+	/** Diverts a ringing call straight to the person's enabled voicemail box */
+	async sendToVoicemail(call: CallSnapshot): Promise<void> {
+		try {
+			await caller.sendToVoicemail(call);
+			if (this.sheet?.kind === 'reply') this.closeSheet();
+			this.say(t('caller.incoming.sent_voicemail'));
+		} catch (err) {
+			this.say(this.errorText(err));
+		}
+	}
+
+	/** Sends a short reply message to the caller and declines the ringing call */
+	async replyToCall(call: CallSnapshot, body: string): Promise<boolean> {
+		const text = body.trim();
+		if (!text) return false;
+		try {
+			await caller.replyToCall(call, text);
+			this.closeSheet();
+			this.say(t('caller.incoming.replied'));
+			return true;
+		} catch (err) {
+			this.say(this.errorText(err));
+			return false;
+		}
 	}
 
 	/** Transfer now: the call goes to the number at once */
@@ -341,6 +376,7 @@ class CallerUi {
 
 	closeSheet(): void {
 		this.sheet = null;
+		this.replyTarget = null;
 	}
 
 	/**
@@ -374,6 +410,13 @@ class CallerUi {
 			this.dtmf = '';
 			this.browsing = false;
 			if (this.sheet && ['transfer', 'add', 'keypad', 'move'].includes(this.sheet.kind)) this.sheet = null;
+		}
+		if (
+			this.sheet?.kind === 'reply' &&
+			(!this.replyTarget || !ringingCalls(s).some((c) => c.id === this.replyTarget?.id))
+		) {
+			this.sheet = null;
+			this.replyTarget = null;
 		}
 		const c = this.consult;
 		if (c && !up.some((x) => x.id === c.consult)) this.consult = null;

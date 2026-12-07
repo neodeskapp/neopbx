@@ -9,6 +9,8 @@
 	import type { Snippet } from 'svelte';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import { contactOf } from '#lib/webcaller/contact.ts';
+	import { sameNumber } from '#lib/softphone/owncalls.ts';
+	import { findChatPeer } from './chat-peer.ts';
 	import CallPanel from './CallPanel.svelte';
 	import IncomingPanel from './IncomingPanel.svelte';
 	import { mini } from './mini.svelte.ts';
@@ -72,6 +74,37 @@
 			ui.consult.consult === current.id &&
 			ui.consult.original === other.id
 	);
+
+	const canVoicemail = $derived(caller.demoIncoming || Boolean(caller.profile?.features.voicemail));
+
+	let replyReady = $state(false);
+	let replyCheck = 0;
+	$effect(() => {
+		const c = ringing[0] ?? null;
+		const check = ++replyCheck;
+		if (!c) {
+			replyReady = false;
+			return;
+		}
+		if (caller.demoIncoming) {
+			replyReady = true;
+			return;
+		}
+		if (!caller.profile?.features.reply) {
+			replyReady = false;
+			return;
+		}
+		const num = c.remote.number;
+		const colleague = num ? caller.colleagues.find((x) => sameNumber(x.number, num)) : undefined;
+		if (colleague) {
+			replyReady = false;
+			void findChatPeer(colleague.number).then((peer) => {
+				if (check === replyCheck) replyReady = peer !== null;
+			});
+			return;
+		}
+		replyReady = Boolean(num && num.toLowerCase() !== 'anonymous' && caller.hasSMS);
+	});
 </script>
 
 {#if current}
@@ -117,6 +150,8 @@
 			panel={column}
 			onanswer={() => void ui.answer(call)}
 			ondecline={() => ui.decline(call)}
+			onvoicemail={canVoicemail ? () => void ui.sendToVoicemail(call) : undefined}
+			onreply={replyReady ? (a) => ui.openReply(call, a) : undefined}
 		/>
 	{/each}
 	{#if column && children}{@render children()}{/if}

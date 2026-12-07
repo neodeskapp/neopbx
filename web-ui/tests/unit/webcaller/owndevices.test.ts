@@ -13,7 +13,7 @@ import DeskCallStrip from '../../../src/lib/caller/DeskCallStrip.svelte';
 import MoveCallSheet from '../../../src/lib/caller/MoveCallSheet.svelte';
 import type { CallFeatures, CallView } from '../../../src/lib/caller/types.ts';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
-import { kindKey } from '../../../src/lib/webcaller/owndevices.ts';
+import { deviceDetail, kindKey } from '../../../src/lib/webcaller/owndevices.ts';
 
 const api = vi.hoisted(() => ({
 	list: vi.fn(),
@@ -234,12 +234,13 @@ describe('Your devices', () => {
 		const list = await screen.findByRole('list', { name: 'Your devices' });
 		const rows = within(list).getAllByRole('listitem');
 		expect(rows).toHaveLength(2);
-		expect(within(rows[0]!).getByText('Set up by an administrator')).toBeInTheDocument();
+		expect(
+			within(rows[0]!).getByText('Desk phone, connected. Set up by an administrator.')
+		).toBeInTheDocument();
 		expect(within(rows[0]!).queryByRole('button', { name: /Actions for/ })).toBeNull();
-		expect(within(rows[1]!).getByText('This device')).toBeInTheDocument();
-		expect(within(rows[1]!).getByText('Browser')).toBeInTheDocument();
-		expect(within(rows[1]!).getByText('Not connected')).toBeInTheDocument();
-		expect(within(rows[1]!).getByText(/Last used/)).toBeInTheDocument();
+		expect(
+			within(rows[1]!).getByText(/^This device\. Browser, not connected\. Last used .+\.$/)
+		).toBeInTheDocument();
 		expect(
 			within(rows[1]!).getByRole('button', { name: 'Actions for Chrome on Windows' })
 		).toBeInTheDocument();
@@ -302,7 +303,7 @@ describe('Your devices', () => {
 		await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1));
 		await rerender({ thisDevice: '12' });
 		await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
-		expect(screen.getByText('This device')).toBeInTheDocument();
+		expect(screen.getByText(/This device\./)).toBeInTheDocument();
 		expect(api.list).toHaveBeenCalledTimes(2);
 	});
 
@@ -328,4 +329,41 @@ test('kindKey names a device by what made it, else by what it is', () => {
 	expect(kindKey({ kind: 'web', client_kind: 'web' })).toBe('own_devices.kind_web');
 	expect(kindKey({ kind: 'desk_phone', client_kind: '' })).toBe('own_devices.kind_desk_phone');
 	expect(kindKey({ kind: 'adapter', client_kind: '' })).toBe('own_devices.kind_other');
+});
+
+test('deviceDetail writes one muted sentence for each device', () => {
+	const tr = (key: string, params?: Record<string, string>) => {
+		const map: Record<string, string> = {
+			'own_devices.this_device': 'This device',
+			'own_devices.kind_web': 'Browser',
+			'own_devices.kind_desk_phone': 'Desk phone',
+			'own_devices.detail_connected': `${params?.kind}, connected`,
+			'own_devices.detail_not_connected': `${params?.kind}, not connected`,
+			'own_devices.last_seen': `Last used ${params?.time}`,
+			'own_devices.managed': 'Set up by an administrator'
+		};
+		return map[key] ?? key;
+	};
+	expect(
+		deviceDetail(
+			{
+				kind: 'web',
+				client_kind: 'web',
+				registered: false,
+				last_seen_at: '2026-12-07T12:05:00.000Z',
+				own: true
+			},
+			true,
+			tr,
+			() => '07.12.2026, 12:05'
+		)
+	).toBe('This device. Browser, not connected. Last used 07.12.2026, 12:05.');
+	expect(
+		deviceDetail(
+			{ kind: 'desk_phone', client_kind: '', registered: true, last_seen_at: null, own: false },
+			false,
+			tr,
+			() => ''
+		)
+	).toBe('Desk phone, connected. Set up by an administrator.');
 });

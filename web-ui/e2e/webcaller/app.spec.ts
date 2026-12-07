@@ -15,6 +15,7 @@ import type { Page } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, confirm, dialog, nextRequest } from '../people/actions.ts';
 import { UI } from '../roles.ts';
+import { csrfOf } from '../stack.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 // Without Asterisk the SIP socket is refused; the softphone says so on the page
@@ -315,7 +316,7 @@ test.describe('on a desktop', () => {
 
 	test('the phonebook: add a contact, find it, delete it', async ({ page }) => {
 		const tail = String(900 + Math.floor(Math.random() * 100));
-		const row = () => page.getByRole('listitem').filter({ hasText: '+493023125' + tail });
+		const row = () => page.getByRole('listitem').filter({ hasText: '+49 30 23125 ' + tail });
 		await openCaller(page, '/phone/contacts?tab=personal');
 		await expect(page.getByText('Paula Fernhill')).toBeVisible();
 		await page.getByRole('button', { name: 'Add contact' }).click();
@@ -341,6 +342,39 @@ test.describe('on a desktop', () => {
 		await expect(page.getByText('When', { exact: true })).toBeVisible();
 		await page.getByRole('button', { name: 'Close', exact: true }).click();
 		await expect(page.getByRole('heading', { level: 2, name: 'Favourites' })).toBeVisible();
+	});
+
+	test('team does not repeat favourites when the favourites column is up, and keeps one order', async ({
+		page
+	}) => {
+		await openCaller(page, '/phone/team');
+		const side = page.locator('.np-live-col');
+		const list = page.locator('.col-list');
+		await expect(side.getByRole('heading', { level: 2, name: 'Favourites' })).toBeVisible();
+		const sideNames = (await side.locator('.fav strong').allTextContents()).map((s) => s.trim());
+		expect(sideNames.length).toBeGreaterThan(1);
+		await expect(list.getByRole('heading', { level: 3, name: 'Favourites' })).toHaveCount(0);
+		// Selecting someone replaces the favourites column, so Favourites shows in the list in the same order
+		await side.locator('.fav .who').first().click();
+		await expect(list.getByRole('heading', { level: 3, name: 'Favourites' })).toBeVisible();
+		const listFavNames = (
+			await list.locator('h3:has-text("Favourites") + .np-rows strong').allTextContents()
+		).map((s) => s.trim());
+		expect(listFavNames).toEqual(sideNames);
+		await expectNoAxeViolations(page);
+	});
+
+	test('an unnamed recent caller does not repeat its number in the second line', async ({ page }) => {
+		await openCaller(page, '/phone/recent');
+		const rows = page.locator('.np-row');
+		await expect(rows.first()).toBeVisible();
+		const unnamed = rows.filter({ has: page.locator('strong', { hasText: /^\+49 / }) }).first();
+		await expect(unnamed).toBeVisible();
+		const title = (await unnamed.locator('strong').textContent())?.trim() ?? '';
+		const sub = (await unnamed.locator('.copy span').textContent())?.trim() ?? '';
+		expect(title).toMatch(/^\+49 /);
+		expect(sub).not.toContain(title);
+		expect(sub).toMatch(/^(Incoming|Missed|Outgoing)/);
 	});
 
 	test('Ctrl+K opens the search; Enter on a person calls, arrows move', async ({ page }) => {
@@ -421,6 +455,290 @@ test.describe('on a desktop', () => {
 			'true'
 		);
 		await audio.getByRole('button', { name: 'Done' }).click();
+		await expectNoAxeViolations(page);
+	});
+
+	test('on a very wide screen the recent list is capped, and the Answer focus ring fits at 1440 px', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 2560, height: 1440 });
+		await openCaller(page, '/phone/recent');
+		const row = page.locator('.np-row').first();
+		await expect(row).toBeVisible();
+		const rowBox = await row.boundingBox();
+		const mainBox = await page.locator('.np-main').boundingBox();
+		expect(mainBox && mainBox.width <= 1600).toBe(true);
+		expect(rowBox && rowBox.width <= 900).toBe(true);
+
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await openDemo(page, 'incoming');
+		const answer = page.getByRole('button', { name: 'Answer' });
+		await expect(answer).toBeFocused();
+		const clearance = await page.evaluate(() => {
+			const col = document.querySelector('.np-live-col .col-scroll');
+			const btn = document.querySelector('.np-incoming .np-pill.lime');
+			if (!col || !btn) return null;
+			const cr = col.getBoundingClientRect();
+			const br = btn.getBoundingClientRect();
+			return {
+				rightGap: Math.min(window.innerWidth, cr.right) - br.right,
+				overflowX: col.scrollWidth > col.clientWidth
+			};
+		});
+		expect(clearance).not.toBeNull();
+		expect(clearance!.overflowX).toBe(false);
+		// 2 px focus outline + 2 px outline-offset need at least 4 px clearance (plus column padding)
+		expect(clearance!.rightGap).toBeGreaterThanOrEqual(24);
+	});
+
+	test('recent call detail opens Chat for a colleague and Add to contacts prefilled for an unknown number', async ({
+		page
+	}) => {
+		await openCaller(page, '/phone/recent');
+		const side = page.locator('.np-live-col');
+
+		// Colleague call: shows Chat and opens the direct conversation
+		await page.locator('.np-row', { hasText: 'Jonas Weber' }).first().click();
+		const chatBtn = side.getByRole('button', { name: 'Chat', exact: true });
+		await expect(chatBtn).toBeVisible();
+		await expect(side.getByRole('button', { name: 'Add to contacts' })).toHaveCount(0);
+		await chatBtn.click();
+		await expect(page).toHaveURL(/\/phone\/chat\?c=/);
+		await expectNoAxeViolations(page);
+
+		// Unknown external caller: shows Add to contacts and prefills Work number in the sheet
+		await openCaller(page, '/phone/recent');
+		const external = page.locator('.np-row', { hasText: '+49 30 23125 ' }).first();
+		await expect(external).toBeVisible();
+		const extNumber = (await external.locator('strong').textContent())?.trim() ?? '';
+		await external.click();
+		const addBtn = side.getByRole('button', { name: 'Add to contacts' });
+		await expect(addBtn).toBeVisible();
+		await addBtn.click();
+		const sheet = dialog(page, 'Add contact');
+		const workInput = sheet.getByRole('textbox', { name: 'Work' });
+		await expect(workInput).toHaveValue(extNumber);
+		await expect(sheet.getByText(/Write numbers as you dial them/)).toHaveCount(0);
+		await sheet.getByRole('textbox', { name: 'Company' }).fill('Nordlicht Backhaus');
+		const created = page.waitForResponse(
+			(r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/phonebook'
+		);
+		await sheet.getByRole('button', { name: 'Add contact' }).click();
+		const entry = (await (await created).json()) as { data?: { id?: string } };
+		await expect(side.getByRole('heading', { level: 2, name: 'Nordlicht Backhaus' })).toBeVisible();
+		await expect(addBtn).toHaveCount(0);
+		await expectNoAxeViolations(page);
+
+		// Clean up the created personal phonebook entry so repeated runs start unknown
+		if (entry.data?.id) {
+			const del = await page.request.delete(`/api/phonebook/${encodeURIComponent(entry.data.id)}`, {
+				headers: { 'X-CSRF-Token': await csrfOf(page.request) }
+			});
+			expect(del.ok()).toBe(true);
+		}
+	});
+
+	test('incoming call offers Send to voicemail and Reply with a message', async ({ page }) => {
+		// Reply with a message: preset + custom reply + Send and decline
+		await openDemo(page, 'incoming');
+		const incoming = page.locator('.np-incoming.panel');
+		await expect(incoming.getByRole('button', { name: 'Send to voicemail' })).toBeVisible();
+		await expect(incoming.getByRole('button', { name: 'Reply with a message' })).toBeVisible();
+		await incoming.getByRole('button', { name: 'Reply with a message' }).click();
+		const sheet = dialog(page, 'Reply to Nordlicht Bäckerei');
+		const send = sheet.getByRole('button', { name: 'Send and decline' });
+		await expect(send).toBeDisabled();
+		await sheet.getByRole('radio', { name: 'I’ll call you back in a few minutes.' }).click();
+		await expect(send).toBeEnabled();
+		await expectNoAxeViolations(page);
+		await send.click();
+		await expect(sheet).toHaveCount(0);
+		await expect(page.getByText('Reply sent.')).toBeVisible();
+		expect((await demoSessions(page))?.[0]?.did).toContain('reply:I’ll call you back in a few minutes.');
+
+		// Send to voicemail: diverts and ends the ringing panel
+		await openDemo(page, 'incoming');
+		await page.locator('.np-incoming.panel').getByRole('button', { name: 'Send to voicemail' }).click();
+		await expect(page.getByText('Sent to voicemail.')).toBeVisible();
+		await expect(page.locator('.np-incoming.panel')).toHaveCount(0);
+		expect((await demoSessions(page))?.[0]?.did).toContain('voicemail');
+	});
+
+	test('chat and phonebook run in the Quiet design with live thread in the side column', async ({ page }) => {
+		// Quiet chat: tabs stay visible, list in middle column, open conversation in side column
+		await openCaller(page, '/phone/chat');
+		await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
+		const list = page.getByRole('list', { name: 'Conversations' });
+		await expect(list).toBeVisible();
+		// External customer numbers are formatted and never repeated at the start of the preview line
+		const customerRow = list.locator('.np-row', { hasText: '+49 30 23125 821' });
+		await expect(customerRow).toBeVisible();
+		await expect(customerRow.locator('.copy span')).not.toContainText('23125');
+		await list
+			.getByRole('button', { name: /^(\d+ )?Ben Schulz\b/ })
+			.first()
+			.click();
+		const side = page.locator('.np-live-col');
+		await expect(side.getByRole('heading', { level: 2, name: 'Ben Schulz', exact: true })).toBeVisible();
+		await expect(side.getByRole('button', { name: 'Call Ben Schulz' })).toBeVisible();
+		await expect(side.getByRole('list', { name: 'Messages with Ben Schulz' })).toBeVisible();
+		await expect(side.getByRole('textbox', { name: 'Message to Ben Schulz' })).toBeVisible();
+		await expectNoAxeViolations(page);
+
+		// New conversation sheet opens in Quiet design
+		await page.getByRole('button', { name: 'New conversation' }).click();
+		const newSheet = dialog(page, 'New conversation');
+		await expect(newSheet).toBeVisible();
+		await expectNoAxeViolations(page);
+		await newSheet.getByRole('button', { name: 'Cancel' }).click();
+
+		// Back/Close returns side column to Favourites
+		await side.getByRole('button', { name: 'Back to the conversations' }).click();
+		await expect(side.getByRole('heading', { level: 2, name: 'Favourites' })).toBeVisible();
+
+		// Quiet phonebook formats numbers and passes axe in light and dark
+		await openCaller(page, '/phone/contacts?tab=personal');
+		await expect(page.getByText('Paula Fernhill')).toBeVisible();
+		await expect(page.getByText(/\+49 30 23125 \d{3}/).first()).toBeVisible();
+		await expect(page.getByText(/\+493023125/)).toHaveCount(0);
+		await expectNoAxeViolations(page);
+	});
+
+	test('desktop bridge wires multi-system switcher, extended state reports and call actions', async ({
+		page
+	}) => {
+		await page.addInitScript(() => {
+			const state = {
+				reports: [] as unknown[],
+				switched: [] as string[],
+				managed: 0,
+				callAction: null as ((a: { action: string; call_id: string }) => void) | null,
+				statusChange: null as ((s: string) => void) | null,
+				systemEvent: null as ((e: Record<string, unknown>) => void) | null
+			};
+			(window as unknown as { __desktopMock?: typeof state }).__desktopMock = state;
+			(window as unknown as { neopbxDesktop?: unknown }).neopbxDesktop = {
+				version: 1,
+				deviceName: 'clara-laptop',
+				onDial: () => () => undefined,
+				onCallAction: (fn: (a: { action: string; call_id: string }) => void) => {
+					state.callAction = fn;
+					return () => (state.callAction = null);
+				},
+				reportState: (s: unknown) => {
+					state.reports.push(s);
+				},
+				getSystems: () =>
+					Promise.resolve({
+						activeId: 'sys_1',
+						systems: [
+							{
+								id: 'sys_1',
+								name: 'Fernhill IT',
+								active: true,
+								status: 'ready',
+								in_call: false,
+								ringing_count: 0,
+								unread_count: 0
+							},
+							{
+								id: 'sys_2',
+								name: 'Nordlicht',
+								active: false,
+								status: 'unread',
+								in_call: false,
+								ringing_count: 0,
+								unread_count: 3
+							}
+						]
+					}),
+				onSystemsChange: () => () => undefined,
+				switchSystem: (id: string) => {
+					state.switched.push(id);
+					return Promise.resolve(true);
+				},
+				openSystemsManager: () => {
+					state.managed++;
+				},
+				onStatusChange: (fn: (s: string) => void) => {
+					state.statusChange = fn;
+					return () => (state.statusChange = null);
+				},
+				onSystemEvent: (fn: (e: Record<string, unknown>) => void) => {
+					state.systemEvent = fn;
+					return () => (state.systemEvent = null);
+				},
+				getSystemQuiet: () => Promise.resolve(false)
+			};
+		});
+
+		await openDemo(page, 'active');
+		// Top bar shows active desktop system name + opens multi-system sheet
+		const sysBtn = page.getByRole('button', { name: 'Phone system: Fernhill IT' });
+		await expect(sysBtn).toBeVisible();
+		await sysBtn.click();
+		const sheet = dialog(page, 'Phone system');
+		await expect(sheet.getByRole('radio', { name: /Fernhill IT/ })).toHaveAttribute('aria-checked', 'true');
+		await expect(sheet.getByRole('radio', { name: /Nordlicht/ })).toContainText('3 unread');
+		await expectNoAxeViolations(page);
+		await sheet.getByRole('radio', { name: /Nordlicht/ }).click();
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() => (window as unknown as { __desktopMock: { switched: string[] } }).__desktopMock.switched
+				)
+			)
+			.toEqual(['sys_2']);
+
+		// Manage phone systems button triggers openSystemsManager
+		await sysBtn.click();
+		await dialog(page, 'Phone system').getByRole('button', { name: 'Manage phone systems' }).click();
+		await expect
+			.poll(() =>
+				page.evaluate(
+					() => (window as unknown as { __desktopMock: { managed: number } }).__desktopMock.managed
+				)
+			)
+			.toBe(1);
+
+		// Extended state reports include active_calls and recent_numbers
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const reports = (
+						window as unknown as {
+							__desktopMock: {
+								reports: { in_call: boolean; active_calls?: unknown[]; recent_numbers?: unknown[] }[];
+							};
+						}
+					).__desktopMock.reports;
+					return reports.some((r) => r.in_call && (r.active_calls?.length ?? 0) === 1);
+				})
+			)
+			.toBe(true);
+
+		// Desktop hold and hangup actions control the active call
+		await page.evaluate(() => {
+			(
+				window as unknown as {
+					__desktopMock: { callAction: (a: { action: string; call_id: string }) => void };
+				}
+			).__desktopMock.callAction({ action: 'hold', call_id: '' });
+		});
+		await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+		await page.evaluate(() => {
+			(
+				window as unknown as {
+					__desktopMock: { callAction: (a: { action: string; call_id: string }) => void };
+				}
+			).__desktopMock.callAction({ action: 'hangup', call_id: '' });
+		});
+		await expect(page.getByRole('button', { name: 'Hang up' })).toHaveCount(0);
+
+		// Settings page lists all desktop phone systems + Manage phone systems
+		await page.getByRole('link', { name: 'Settings' }).click();
+		await expect(page.getByRole('radio', { name: /Nordlicht/ })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Manage phone systems' })).toBeVisible();
 		await expectNoAxeViolations(page);
 	});
 });

@@ -54,6 +54,17 @@ func init() {
 			Name: "take-unknown-call", Method: "POST", Path: "/api/me/calls/0000000000000000/take",
 			Body: map[string]any{"device_id": "{own_device}"}, Roles: contract.Roles("owner"),
 		},
+		contract.Case{
+			Name: "voicemail-unknown-call", Method: "POST", Path: "/api/me/calls/0000000000000000/voicemail",
+		},
+		contract.Case{
+			Name: "reply-unknown-call", Method: "POST", Path: "/api/me/calls/0000000000000000/reply",
+			Body: map[string]any{"body": "I will call you back shortly."},
+		},
+		contract.Case{
+			Name: "reply-empty-body", Method: "POST", Path: "/api/me/calls/0000000000000000/reply",
+			Body: map[string]any{"body": "   "}, Roles: contract.Roles("owner"),
+		},
 		contract.Case{Name: "remove", Method: "DELETE", Path: "/api/me/devices/{own_device}"},
 		contract.Case{Name: "remove-again", Method: "DELETE", Path: "/api/me/devices/{own_device}", Roles: contract.Roles("owner")},
 	)

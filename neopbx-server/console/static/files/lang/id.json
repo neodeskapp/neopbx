@@ -789,6 +789,8 @@
     "redirect_not_set_up": "Akun layanan pengalihan ini belum disiapkan. Masukkan di pengaturan penyiapan.",
     "refused_range_not_found": "Rentang ini tidak ada.",
     "refused_range_taken": "Rentang ini sudah ditolak.",
+    "reply_body_invalid": "Tulis balasan 1 hingga 500 karakter.",
+    "reply_unavailable": "Pesan tidak dapat dikirim ke penelepon ini.",
     "report_filter_invalid": "Salah satu filter laporan tidak valid: {param}.",
     "report_not_found": "Laporan ini tidak ada, atau kamu tidak boleh menjalankannya.",
     "report_schedule_invalid": "Periksa seberapa sering, pada jam berapa, dan dalam format apa laporan dikirim.",
@@ -968,6 +970,7 @@
     "voicemail_no_box": "Ekstensi ini belum punya kotak pesan suara.",
     "voicemail_no_extension": "Akunmu tidak punya ekstensi yang teleponnya bisa berdering.",
     "voicemail_no_phone": "Sistem telepon tidak bisa melakukan panggilan sekarang.",
+    "voicemail_off": "Pesan suara Anda sedang nonaktif.",
     "voicemail_pin_digits_invalid": "PIN hanya boleh berisi angka.",
     "voicemail_pin_length_invalid": "PIN terlalu pendek atau terlalu panjang.",
     "voicemail_pin_rules_invalid": "Aturan PIN di luar batas: 4 sampai 12 angka, 1 sampai 20 percobaan, kunci 60 detik sampai satu hari.",
@@ -1643,6 +1646,9 @@
       "weak_loss": "Koneksi lemah: jaringan Anda kehilangan audio",
       "you_called": "Anda menelepon {number}"
     },
+    "chat": {
+      "write": "Tulis pesan"
+    },
     "close": "Tutup",
     "close_settings": "Tutup pengaturan",
     "day": {
@@ -1666,7 +1672,19 @@
     },
     "done": "Selesai",
     "incoming": {
-      "declined": "Ditolak"
+      "declined": "Ditolak",
+      "replied": "Balasan terkirim.",
+      "reply": "Balas dengan pesan",
+      "reply_custom_label": "Balasan Anda",
+      "reply_group": "Balasan",
+      "reply_placeholder": "Atau tulis sendiri",
+      "reply_preset_1": "Saya akan menelepon kembali dalam beberapa menit.",
+      "reply_preset_2": "Saya sedang di panggilan lain. Silakan tinggalkan pesan.",
+      "reply_preset_3": "Bisakah Anda mengirim saya pesan obrolan?",
+      "reply_send": "Kirim dan tolak",
+      "reply_title": "Balas ke {name}",
+      "send_voicemail": "Kirim ke pesan suara",
+      "sent_voicemail": "Dikirim ke pesan suara."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1710,7 +1728,9 @@
       "position_of": "{position} dari {length}"
     },
     "recent": {
+      "add_contact": "Tambahkan ke kontak",
       "back": "Kembali ke panggilan terbaru",
+      "chat_failed": "Obrolan tidak dapat dibuka.",
       "empty_text": "Panggilan yang Anda buat dan terima di perangkat mana pun muncul di sini.",
       "empty_title": "Belum ada panggilan",
       "fact_call": "Panggilan",
@@ -1718,7 +1738,9 @@
       "fact_when": "Kapan",
       "filter": "Tampilkan panggilan",
       "line_incoming": "Masuk, {number}",
+      "line_incoming_on": "Masuk di {line}",
       "line_missed": "Tak terjawab, {number}",
+      "line_missed_on": "Tak terjawab di {line}",
       "line_outgoing": "Keluar, {number}",
       "no_extension_title": "Belum ada ekstensi",
       "none_incoming": "Tidak ada panggilan masuk.",
@@ -1762,7 +1784,9 @@
     "system": {
       "button": "Sistem telepon: {name}",
       "detail": "{name}, ekstensi {number}",
-      "title": "Sistem telepon"
+      "manage": "Kelola sistem telepon",
+      "title": "Sistem telepon",
+      "unread": "{count} belum dibaca"
     },
     "tabs": {
       "chat": "Obrolan",
@@ -5901,7 +5925,8 @@
   },
   "own_devices": {
     "actions_for": "Tindakan untuk {name}",
-    "connected": "Terhubung",
+    "detail_connected": "{kind}, terhubung",
+    "detail_not_connected": "{kind}, tidak terhubung",
     "empty": "Belum ada perangkat yang disiapkan untuk Anda.",
     "failed": "Perangkat Anda tidak dapat dimuat.",
     "kind_app": "Aplikasi ponsel",
@@ -5913,11 +5938,11 @@
     "loading": "Memuat perangkat Anda…",
     "managed": "Disiapkan oleh administrator",
     "name": "Nama",
-    "not_connected": "Tidak terhubung",
     "remove": "Hapus…",
     "remove_confirm": "Hapus",
     "remove_failed": "Perangkat tidak dapat dihapus.",
     "remove_message": "Perangkat langsung berhenti berdering dan keluar dari ekstensi Anda. Jika Anda menelepon lagi dari sana, perangkat kembali sebagai perangkat baru.",
+    "remove_this_message": "Browser ini akan berhenti berdering untuk panggilan sampai Anda menghubungkannya lagi atau memuat ulang halaman.",
     "remove_title": "Hapus {name}?",
     "removed": "{name} telah dihapus.",
     "rename": "Ganti nama…",
@@ -8776,6 +8801,7 @@
     "error": {
       "device_disabled": "Telepon web Anda dimatikan. Minta administrator untuk menyalakannya.",
       "device_limit": "Anda sudah memakai perangkat sebanyak yang diizinkan. Hapus satu di Perangkat Anda pada pengaturan.",
+      "device_removed": "Perangkat ini telah dihapus. Hubungkan kembali untuk melakukan dan menerima panggilan di sini.",
       "microphone_denied": "Peramban memblokir mikrofon. Izinkan di pengaturan situs.",
       "microphone_unavailable": "Mikrofon tidak ditemukan, atau sedang dipakai program lain.",
       "network": "Server tidak dapat dihubungi.",
@@ -10106,7 +10132,6 @@
       "colleagues": "Rekan kerja",
       "colleagues_failed": "Rekan kerja tidak dapat dimuat.",
       "company": "Perusahaan",
-      "company_book": "Buku telepon perusahaan",
       "delete": "Hapus",
       "delete_ask": "Hapus…",
       "delete_failed": "Kontak tidak dapat dihapus.",
@@ -10142,9 +10167,7 @@
       "more_than_shown": "Menampilkan {count} pertama. Cari untuk menemukan yang lain.",
       "no_colleagues": "Belum ada rekan kerja yang dapat kamu lihat.",
       "no_match": "Tidak ada yang cocok dengan pencarian.",
-      "number_hint": "Tulis nomor seperti saat kamu memanggilnya; nomor disimpan dengan kode negara.",
       "personal": "Pribadi",
-      "personal_book": "Buku teleponmu",
       "save": "Simpan",
       "save_failed": "Kontak tidak dapat disimpan.",
       "saved": "{name} disimpan.",
