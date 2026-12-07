@@ -881,7 +881,22 @@ class AppLocalizationsPl extends AppLocalizations {
   String get commonDone => 'Gotowe';
 
   @override
+  String get commonLoading => 'Ładowanie...';
+
+  @override
   String get commonNobodyMatches => 'Nikt nie pasuje.';
+
+  @override
+  String get commonNone => 'Brak';
+
+  @override
+  String get commonOff => 'Wyłączone';
+
+  @override
+  String get commonOn => 'Włączone';
+
+  @override
+  String get commonReadOnlyPage => 'Możesz wyświetlić tę stronę, ale nie możesz jej zmienić.';
 
   @override
   String get commonRefresh => 'Odśwież';
@@ -909,6 +924,27 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get contactKindWork => 'Praca';
+
+  @override
+  String get dayFriday => 'Piątek';
+
+  @override
+  String get dayMonday => 'Poniedziałek';
+
+  @override
+  String get daySaturday => 'Sobota';
+
+  @override
+  String get daySunday => 'Niedziela';
+
+  @override
+  String get dayThursday => 'Czwartek';
+
+  @override
+  String get dayTuesday => 'Wtorek';
+
+  @override
+  String get dayWednesday => 'Środa';
 
   @override
   String get decline => 'Odrzuć';
@@ -956,6 +992,343 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get dialStar => 'Gwiazdka';
+
+  @override
+  String get errorNetwork => 'Nie można połączyć się z serwerem. Sprawdź połączenie i spróbuj ponownie.';
+
+  @override
+  String get errorNoPermission => 'Nie masz uprawnień do tej czynności. Poproś administratora.';
+
+  @override
+  String get errorTryAgain => 'Spróbuj ponownie';
+
+  @override
+  String forwardingAllCallers(String when) {
+    return '$when: wszyscy dzwoniący';
+  }
+
+  @override
+  String get forwardingAllCallersShort => 'Wszyscy dzwoniący';
+
+  @override
+  String get forwardingBoxUnknown => 'Skrzynka, której nie widzisz';
+
+  @override
+  String get forwardingBusyNow => 'Zajęty';
+
+  @override
+  String get forwardingCallerPattern => 'Dzwoniący';
+
+  @override
+  String get forwardingCallerPatternHint =>
+      'Numer, numer wewnętrzny, anonymous lub cyfry z * na początku albo na końcu. Puste dla wszystkich dzwoniących.';
+
+  @override
+  String forwardingCallersLine(String pattern) {
+    return 'Dzwoniący: $pattern';
+  }
+
+  @override
+  String get forwardingChooseBox => 'Wybierz skrzynkę';
+
+  @override
+  String get forwardingChooseExtension => 'Wybierz numer wewnętrzny';
+
+  @override
+  String get forwardingColDays => 'Dni';
+
+  @override
+  String get forwardingDaysEvery => 'Codziennie';
+
+  @override
+  String forwardingDaysHours(String days, String from, String to) {
+    return '$days, od $from do $to';
+  }
+
+  @override
+  String get forwardingDaysWeekdays => 'Od poniedziałku do piątku';
+
+  @override
+  String get forwardingDaysWeekend => 'Weekend';
+
+  @override
+  String get forwardingDid => 'Wybrany numer';
+
+  @override
+  String get forwardingDidHint => 'Tylko połączenia na ten numer. Puste dla wszystkich połączeń.';
+
+  @override
+  String forwardingDidLine(String number) {
+    return 'Na $number';
+  }
+
+  @override
+  String get forwardingDndNote =>
+      'Nie przeszkadzać nie uruchamia dzwonienia żadnego urządzenia. Połączenia trafiają tam, gdzie mówią reguły poniżej, albo się kończą.';
+
+  @override
+  String get forwardingDuration => 'Na jak długo';
+
+  @override
+  String get forwardingDurationHint => 'Po tym czasie status wraca do poprzedniego.';
+
+  @override
+  String get forwardingDurationNone => 'Dopóki go nie zmienię';
+
+  @override
+  String get forwardingExceptionAdd => 'Dodaj wyjątek';
+
+  @override
+  String get forwardingExceptionAddTitle => 'Dodaj wyjątek';
+
+  @override
+  String get forwardingExceptionDelete => 'Usuń';
+
+  @override
+  String forwardingExceptionDeleteConfirm(String name) {
+    return 'Usunąć wyjątek $name? Jego połączenia znowu będą podlegać regułom statusu.';
+  }
+
+  @override
+  String get forwardingExceptionDeleteTitle => 'Usuń wyjątek';
+
+  @override
+  String get forwardingExceptionDeleted => 'Wyjątek usunięty.';
+
+  @override
+  String get forwardingExceptionDestination => 'Dokąd trafiają połączenia';
+
+  @override
+  String get forwardingExceptionEdit => 'Edytuj';
+
+  @override
+  String get forwardingExceptionEditTitle => 'Edytuj wyjątek';
+
+  @override
+  String get forwardingExceptionName => 'Nazwa';
+
+  @override
+  String get forwardingExceptionNameHint => 'Aby go łatwo znaleźć, na przykład Biuro w Hamburgu.';
+
+  @override
+  String get forwardingExceptionSave => 'Zapisz wyjątek';
+
+  @override
+  String get forwardingExceptionSaved => 'Wyjątek zapisany.';
+
+  @override
+  String get forwardingExceptionUnnamed => 'Bez nazwy';
+
+  @override
+  String get forwardingExceptionsEmpty => 'Brak wyjątków. Każde połączenie podlega regułom statusu.';
+
+  @override
+  String get forwardingExceptionsNote =>
+      'Wyjątki mają pierwszeństwo przed regułami statusu, w tej kolejności. Pierwszy pasujący do dzwoniącego, numeru i godziny przejmuje połączenie.';
+
+  @override
+  String get forwardingExceptionsTitle => 'Wyjątki';
+
+  @override
+  String forwardingExtensionOption(String name, String number) {
+    return '$number $name';
+  }
+
+  @override
+  String forwardingExternalCallers(String when) {
+    return '$when: dzwoniący z zewnątrz';
+  }
+
+  @override
+  String get forwardingFrom => 'Od';
+
+  @override
+  String get forwardingHoursInvalid => 'Wpisz obie godziny albo żadnej, i dwie różne godziny.';
+
+  @override
+  String get forwardingHoursNote =>
+      'Bez dni liczy się każdy dzień. Bez godzin liczy się cały dzień. Godziny są w strefie czasowej działu.';
+
+  @override
+  String get forwardingHoursTitle => 'Dni i godziny';
+
+  @override
+  String get forwardingIgnoreRingGroups => 'Pomijaj mnie w połączeniach do grup dzwonienia';
+
+  @override
+  String forwardingInternalCallers(String when) {
+    return '$when: dzwoniący z tej centrali';
+  }
+
+  @override
+  String get forwardingLoadFailed => 'Nie udało się tego wczytać.';
+
+  @override
+  String get forwardingMessage => 'Wiadomość';
+
+  @override
+  String get forwardingMessageHint => 'Inni widzą ją obok Twojego statusu, na przykład Wracam o 14:00.';
+
+  @override
+  String get forwardingMobileConfirm => 'Przyjmuj połączenia na komórce klawiszem 1';
+
+  @override
+  String get forwardingMobileConfirmHint =>
+      'Komórka słyszy sygnał i przyjmuje połączenie klawiszem 1. Gdy odbierze poczta głosowa komórki, połączenie liczy się jako nieodebrane.';
+
+  @override
+  String get forwardingMobileNumber => 'Numer komórki';
+
+  @override
+  String get forwardingMobileNumberHint =>
+      'Numer, pod który dzwoni Moja komórka. Połączenie wychodzi jak połączenie wykonane przez Ciebie, z Twoją blokadą połączeń.';
+
+  @override
+  String get forwardingMobileTitle => 'Moja komórka';
+
+  @override
+  String get forwardingMultipleCalls => 'Przyjmuj kolejne połączenia w trakcie rozmowy';
+
+  @override
+  String get forwardingMultipleCallsHint =>
+      'Wyłączone: w trakcie rozmowy nowe połączenia trafiają do reguły zajętości.';
+
+  @override
+  String get forwardingNameCustom1 => 'Nazwa pierwszego własnego statusu';
+
+  @override
+  String get forwardingNameCustom2 => 'Nazwa drugiego własnego statusu';
+
+  @override
+  String get forwardingNamesNote => 'Twoje nazwy dwóch własnych statusów. Puste przejmuje nazwę centrali.';
+
+  @override
+  String get forwardingNamesTitle => 'Nazwy statusów';
+
+  @override
+  String get forwardingNoExtension =>
+      'Twoje konto nie ma numeru wewnętrznego, więc nie ma statusu ani przekierowań. Poproś o niego administratora.';
+
+  @override
+  String get forwardingPush => 'Powiadamiaj aplikacje o połączeniach przychodzących';
+
+  @override
+  String get forwardingQueues => 'Kolejki';
+
+  @override
+  String get forwardingQueuesHint => 'Co ten status robi z Twoimi logowaniami w kolejkach.';
+
+  @override
+  String get forwardingQueuesKeep => 'Bez zmian';
+
+  @override
+  String get forwardingQueuesLogIn => 'Zaloguj mnie do moich kolejek';
+
+  @override
+  String get forwardingQueuesLogOut => 'Wyloguj mnie z moich kolejek';
+
+  @override
+  String get forwardingRingDevices => 'Dzwoń na moje urządzenia';
+
+  @override
+  String get forwardingRingDevicesHint => 'Wyłączone wysyła każde połączenie od razu do reguły braku odpowiedzi.';
+
+  @override
+  String get forwardingRingMobile => 'Dzwoń jednocześnie na moją komórkę';
+
+  @override
+  String get forwardingRingMobileHint => 'Wymaga numeru komórki poniżej.';
+
+  @override
+  String get forwardingRingSeconds => 'Czas dzwonienia w sekundach';
+
+  @override
+  String get forwardingRingSecondsHint =>
+      'Jak długo dzwonią urządzenia, zanim połączenie liczy się jako nieodebrane. 0 przejmuje czas numeru wewnętrznego.';
+
+  @override
+  String get forwardingRingSecondsInvalid => 'Czas dzwonienia to 0 lub od 5 do 600 sekund.';
+
+  @override
+  String get forwardingRulesNote =>
+      'Wybierz status i wskaż, dokąd trafiają jego połączenia. Dzwoniący z tej centrali i z zewnątrz mogą trafiać w różne miejsca.';
+
+  @override
+  String get forwardingRulesTitle => 'Przekierowanie według statusu';
+
+  @override
+  String get forwardingSameForAll => 'Tak samo dla wszystkich dzwoniących';
+
+  @override
+  String get forwardingSave => 'Zapisz przekierowanie';
+
+  @override
+  String get forwardingSaveFailed => 'Nie udało się zapisać przekierowania.';
+
+  @override
+  String get forwardingSaved => 'Przekierowanie zapisane.';
+
+  @override
+  String get forwardingSendTo => 'Wysyłaj połączenia do';
+
+  @override
+  String get forwardingStatusCustom1 => 'Przerwa obiadowa';
+
+  @override
+  String get forwardingStatusCustom2 => 'Podróż służbowa';
+
+  @override
+  String get forwardingTargetBusy => 'Sygnał zajętości';
+
+  @override
+  String get forwardingTargetExtension => 'Inny numer wewnętrzny';
+
+  @override
+  String get forwardingTargetExternal => 'Numer zewnętrzny';
+
+  @override
+  String forwardingTargetIncomplete(String status) {
+    return 'W regule statusu $status brakuje numeru wewnętrznego lub numeru.';
+  }
+
+  @override
+  String get forwardingTargetMissing => 'Wybierz numer wewnętrzny lub wpisz numer.';
+
+  @override
+  String get forwardingTargetMyMobile => 'Moja komórka';
+
+  @override
+  String get forwardingTargetNone => 'Nigdzie, zakończ połączenie';
+
+  @override
+  String get forwardingTargetVoicemail => 'Poczta głosowa';
+
+  @override
+  String get forwardingTo => 'Do';
+
+  @override
+  String forwardingUntilLine(String at, String status) {
+    return 'Do $at, potem $status';
+  }
+
+  @override
+  String get forwardingWhenBusy => 'Gdy zajęty';
+
+  @override
+  String get forwardingWhenBusyHint => 'Gdy nie przyjmujesz kolejnych połączeń lub jedno odrzucisz.';
+
+  @override
+  String get forwardingWhenNoAnswer => 'Gdy nikt nie odbiera';
+
+  @override
+  String get forwardingWhenNoAnswerHint => 'Po czasie dzwonienia albo od razu, gdy żadne urządzenie nie dzwoni.';
+
+  @override
+  String get forwardingWhenUnregistered => 'Gdy żadne urządzenie nie jest online';
+
+  @override
+  String get forwardingWhenUnregisteredHint =>
+      'Gdy żaden z Twoich telefonów, aplikacji ani telefonów w przeglądarce nie jest zalogowany.';
 
   @override
   String get hold => 'Zawieś';
@@ -1195,22 +1568,222 @@ class AppLocalizationsPl extends AppLocalizations {
   String get save => 'Zapisz';
 
   @override
+  String get sessionsEmpty => 'Brak sesji.';
+
+  @override
+  String get sessionsEnd => 'Zakończ';
+
+  @override
+  String get sessionsEndFailed => 'Nie udało się zakończyć sesji.';
+
+  @override
+  String sessionsLastSeen(String time) {
+    return 'Ostatnia aktywność: $time';
+  }
+
+  @override
+  String get sessionsLoadFailed => 'Nie udało się wczytać sesji.';
+
+  @override
+  String get sessionsOwnNote => 'Gdzie twoje konto jest teraz zalogowane.';
+
+  @override
+  String get sessionsSignOutEverywhere => 'Wyloguj wszędzie…';
+
+  @override
+  String get sessionsSignOutEverywhereConfirm =>
+      'Każda sesja twojego konta się kończy, również ta. Potem logujesz się ponownie.';
+
+  @override
+  String sessionsStartedAt(String date) {
+    return 'Zalogowano $date';
+  }
+
+  @override
+  String sessionsStartedFrom(String date, String ip) {
+    return 'Zalogowano $date z $ip';
+  }
+
+  @override
+  String get sessionsTitle => 'Sesje';
+
+  @override
+  String get sessionsUnknownDevice => 'Nieznana przeglądarka';
+
+  @override
   String get settingsAbout => 'Informacje';
+
+  @override
+  String get settingsAllowNotifications => 'Zezwól na powiadomienia';
+
+  @override
+  String get settingsAppLock => 'Blokada aplikacji';
+
+  @override
+  String get settingsAppLock15m => '15 minut';
+
+  @override
+  String get settingsAppLock1m => '1 minuta';
+
+  @override
+  String get settingsAppLock30m => '30 minut';
+
+  @override
+  String get settingsAppLock5m => '5 minut';
+
+  @override
+  String get settingsAppLockAfter => 'Zablokuj po';
+
+  @override
+  String get settingsAppLockHint =>
+      'Blokuje otwieranie aplikacji odciskiem palca, rozpoznawaniem twarzy lub blokadą ekranu telefonu i ukrywa zawartość w przełączniku aplikacji. Połączenia przychodzące i powiadomienia są nadal wyświetlane.';
+
+  @override
+  String get settingsAppLockImmediately => 'Natychmiast';
+
+  @override
+  String get settingsAppLockUnavailable =>
+      'Najpierw skonfiguruj odcisk palca, rozpoznawanie twarzy lub blokadę ekranu w ustawieniach telefonu.';
+
+  @override
+  String get settingsAppLockedReason => 'Odblokuj NeoPBX';
+
+  @override
+  String get settingsAppLockedTitle => 'Aplikacja NeoPBX jest zablokowana';
+
+  @override
+  String get settingsAppUnlock => 'Odblokuj';
 
   @override
   String get settingsAppearance => 'Wygląd';
 
   @override
+  String get settingsCallWaiting => 'Połączenie oczekujące';
+
+  @override
+  String get settingsCallWaitingHint => 'Zezwalaj na dzwonienie drugiego połączenia w trakcie rozmowy.';
+
+  @override
+  String get settingsCalls => 'Połączenia';
+
+  @override
   String get settingsClose => 'Zamknij ustawienia';
 
   @override
+  String get settingsDefaultRoute => 'Domyślna ścieżka dźwięku';
+
+  @override
+  String get settingsDeviceOffline => 'Offline';
+
+  @override
+  String get settingsDeviceOnline => 'Online';
+
+  @override
+  String get settingsDevicesEmpty => 'Brak zarejestrowanych urządzeń.';
+
+  @override
+  String get settingsDevicesHeading => 'Zarejestrowane urządzenia';
+
+  @override
+  String get settingsDevicesNoPermission => 'Tylko administratorzy mogą wyświetlać urządzenia w tej centrali.';
+
+  @override
+  String get settingsDiagnostics => 'Zapisz diagnostykę';
+
+  @override
+  String get settingsDiagnosticsFailed => 'Nie udało się zapisać pliku diagnostycznego.';
+
+  @override
+  String get settingsDiagnosticsHint => 'Zapisuje plik bez tokenów, numerów telefonów i nazw.';
+
+  @override
+  String settingsDiagnosticsSaved(String path) {
+    return 'Diagnostyka zapisana w $path.';
+  }
+
+  @override
+  String get settingsForwarding => 'Przekierowanie';
+
+  @override
+  String get settingsForwardingTitle => 'Status i przekierowanie';
+
+  @override
   String get settingsGallery => 'Galeria komponentów';
+
+  @override
+  String get settingsInputLevel => 'Poziom wejściowy';
 
   @override
   String get settingsLanguage => 'Język';
 
   @override
   String get settingsLicences => 'Licencje';
+
+  @override
+  String get settingsLicencesNotices => 'Informacje o licencjach podmiotów trzecich';
+
+  @override
+  String get settingsLicencesPackages => 'Pakiety';
+
+  @override
+  String get settingsMoveDown => 'Przesuń w dół';
+
+  @override
+  String get settingsMoveUp => 'Przesuń w górę';
+
+  @override
+  String get settingsNoiseDefault => 'Domyślna redukcja szumów';
+
+  @override
+  String get settingsNotifications => 'Powiadomienia';
+
+  @override
+  String get settingsNotifyCalls => 'Połączenia przychodzące';
+
+  @override
+  String get settingsNotifyCallsHint => 'Zawsze włączone, aby nie przegapić połączenia.';
+
+  @override
+  String get settingsNotifyMessages => 'Wiadomości';
+
+  @override
+  String get settingsNotifyMissed => 'Nieodebrane połączenia';
+
+  @override
+  String get settingsNotifyPermissionOff => 'Powiadomienia są wyłączone w ustawieniach telefonu.';
+
+  @override
+  String get settingsNotifyVoicemail => 'Poczta głosowa';
+
+  @override
+  String get settingsOpenPhoneSettings => 'Otwórz ustawienia telefonu';
+
+  @override
+  String get settingsPermissionDefault => 'Jeszcze nie zapytano';
+
+  @override
+  String get settingsPermissionDenied => 'Zablokowany';
+
+  @override
+  String get settingsPermissionGranted => 'Dozwolony';
+
+  @override
+  String get settingsPhoneCallList => 'Pokazuj połączenia na liście połączeń telefonu';
+
+  @override
+  String get settingsPhoneSystemActive => 'Klawiatura dzwoni stąd';
+
+  @override
+  String get settingsPhoneSystemName => 'Nazwa na tym telefonie';
+
+  @override
+  String get settingsPhoneSystemRename => 'Zmień nazwę';
+
+  @override
+  String get settingsPhoneSystemRenameTitle => 'Zmień nazwę centrali';
+
+  @override
+  String get settingsPlayTone => 'Odtwórz dzwonek';
 
   @override
   String get settingsRemove => 'Usuń z tego telefonu';
@@ -1224,18 +1797,137 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get settingsRingTone => 'Dzwonek';
+
+  @override
+  String get settingsRingToneSystem => 'Domyślny telefonu';
+
+  @override
+  String get settingsRouteBluetooth => 'Bluetooth lub słuchawki';
+
+  @override
+  String get settingsRouteEarpiece => 'Telefon';
+
+  @override
+  String get settingsRouteSpeaker => 'Głośnik';
+
+  @override
+  String get settingsRunSetup => 'Uruchom konfigurację ponownie';
+
+  @override
   String get settingsSameAsPhone => 'Jak w telefonie';
+
+  @override
+  String get settingsSecurity => 'Bezpieczeństwo';
+
+  @override
+  String settingsServerVersion(String name, String version) {
+    return '$name: serwer $version';
+  }
+
+  @override
+  String settingsServerVersionUnknown(String name) {
+    return '$name: wersja niedostępna';
+  }
+
+  @override
+  String get settingsSessionsAndDevices => 'Sesje i urządzenia';
+
+  @override
+  String get settingsSessionsThisPhone => 'Ten telefon';
 
   @override
   String get settingsSignInAgain => 'Zaloguj się ponownie';
 
   @override
+  String get settingsSignOutPhone => 'Wyloguj z tego telefonu';
+
+  @override
+  String settingsSignOutPhoneConfirm(String name) {
+    return 'Nie będziesz odbierać połączeń z $name na tym telefonie do ponownego zalogowania.';
+  }
+
+  @override
+  String get settingsStopTest => 'Zatrzymaj';
+
+  @override
+  String get settingsTestMic => 'Przetestuj mikrofon';
+
+  @override
+  String get settingsTestSpeaker => 'Odtwórz dźwięk testowy';
+
+  @override
+  String get settingsTextSize => 'Rozmiar tekstu';
+
+  @override
+  String get settingsTextSizeHint => 'Dostosowuje się do ustawienia rozmiaru tekstu telefonu.';
+
+  @override
   String get settingsTitle => 'Ustawienia';
+
+  @override
+  String get settingsToneBright => 'Jasny';
+
+  @override
+  String get settingsToneChord => 'Akord';
+
+  @override
+  String get settingsToneClassic => 'Klasyczny';
+
+  @override
+  String get settingsToneSoft => 'Łagodny';
 
   @override
   String settingsVersion(String version) {
     return 'Wersja $version';
   }
+
+  @override
+  String get settingsVibration => 'Wibracje';
+
+  @override
+  String get setupAudioText => 'Powiedz coś. Pasek porusza się, gdy mikrofon cię słyszy.';
+
+  @override
+  String get setupAudioTitle => 'Przetestuj dźwięk';
+
+  @override
+  String get setupMicAllow => 'Zezwól na mikrofon';
+
+  @override
+  String get setupMicAllowed => 'Mikrofon jest dozwolony.';
+
+  @override
+  String get setupMicText =>
+      'NeoPBX potrzebuje mikrofonu do wykonywania i odbierania połączeń. Dźwięk jest przesyłany tylko w trakcie rozmowy.';
+
+  @override
+  String get setupNotificationsAllowed => 'Powiadomienia są dozwolone.';
+
+  @override
+  String get setupNotificationsText =>
+      'NeoPBX używa powiadomień, aby informować o połączeniach przychodzących, wiadomościach i poczcie głosowej.';
+
+  @override
+  String get setupPlayTestSound => 'Odtwórz dźwięk testowy';
+
+  @override
+  String get setupSkip => 'Pomiń';
+
+  @override
+  String get setupStart => 'Rozpocznij';
+
+  @override
+  String setupStep(String current, String total) {
+    return 'Krok $current z $total';
+  }
+
+  @override
+  String get setupSystemText =>
+      'Połączenia z klawiatury przechodzą przez tę centralę. Kolejną możesz dodać później w Ustawieniach.';
+
+  @override
+  String get setupSystemTitle => 'Wybierz swoją centralę telefoniczną';
 
   @override
   String get signIn => 'Zaloguj się';
@@ -1344,13 +2036,48 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get statusClear => 'Wyczyść status';
+
+  @override
+  String get statusCustomTime => 'Wybierz godzinę';
+
+  @override
   String get statusDnd => 'Nie przeszkadzać';
 
   @override
   String get statusDndDetail => 'Połączenia trafiają na pocztę głosową';
 
   @override
+  String get statusDuration1h => '1 godzina';
+
+  @override
+  String get statusDuration2h => '2 godziny';
+
+  @override
+  String get statusDuration30m => '30 minut';
+
+  @override
+  String get statusDuration4h => '4 godziny';
+
+  @override
+  String get statusDuration8h => '8 godzin';
+
+  @override
+  String get statusNoRingDetail => 'Połączenia nie dzwonią na twoich urządzeniach';
+
+  @override
+  String get statusRevertTo => 'Potem wróć do';
+
+  @override
+  String get statusSave => 'Zapisz';
+
+  @override
   String get statusTitle => 'Twój status';
+
+  @override
+  String statusUntilShort(String time) {
+    return 'do $time';
+  }
 
   @override
   String get stop => 'Zatrzymaj';

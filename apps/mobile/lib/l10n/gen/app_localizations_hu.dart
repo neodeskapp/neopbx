@@ -881,7 +881,22 @@ class AppLocalizationsHu extends AppLocalizations {
   String get commonDone => 'Kész';
 
   @override
+  String get commonLoading => 'Betöltés...';
+
+  @override
   String get commonNobodyMatches => 'Senki sem egyezik.';
+
+  @override
+  String get commonNone => 'Nincs';
+
+  @override
+  String get commonOff => 'Ki';
+
+  @override
+  String get commonOn => 'Be';
+
+  @override
+  String get commonReadOnlyPage => 'Ezt az oldalt megtekintheti, de nem módosíthatja.';
 
   @override
   String get commonRefresh => 'Frissítés';
@@ -909,6 +924,27 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get contactKindWork => 'Munkahelyi';
+
+  @override
+  String get dayFriday => 'Péntek';
+
+  @override
+  String get dayMonday => 'Hétfő';
+
+  @override
+  String get daySaturday => 'Szombat';
+
+  @override
+  String get daySunday => 'Vasárnap';
+
+  @override
+  String get dayThursday => 'Csütörtök';
+
+  @override
+  String get dayTuesday => 'Kedd';
+
+  @override
+  String get dayWednesday => 'Szerda';
 
   @override
   String get decline => 'Elutasítás';
@@ -956,6 +992,342 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get dialStar => 'Csillag';
+
+  @override
+  String get errorNetwork => 'A szerver nem érhető el. Ellenőrizze a kapcsolatot, és próbálja újra.';
+
+  @override
+  String get errorNoPermission => 'Ehhez nincs jogosultsága. Forduljon egy rendszergazdához.';
+
+  @override
+  String get errorTryAgain => 'Újrapróbálás';
+
+  @override
+  String forwardingAllCallers(String when) {
+    return '$when: minden hívó';
+  }
+
+  @override
+  String get forwardingAllCallersShort => 'Minden hívó';
+
+  @override
+  String get forwardingBoxUnknown => 'Egy hangposta, amelyet nem látsz';
+
+  @override
+  String get forwardingBusyNow => 'Foglalt';
+
+  @override
+  String get forwardingCallerPattern => 'Hívók';
+
+  @override
+  String get forwardingCallerPatternHint =>
+      'Egy szám, egy mellékállomás, anonymous, vagy számjegyek *-gal az elején vagy a végén. Üresen minden hívó.';
+
+  @override
+  String forwardingCallersLine(String pattern) {
+    return 'Hívók: $pattern';
+  }
+
+  @override
+  String get forwardingChooseBox => 'Válassz hangpostát';
+
+  @override
+  String get forwardingChooseExtension => 'Válassz mellékállomást';
+
+  @override
+  String get forwardingColDays => 'Napok';
+
+  @override
+  String get forwardingDaysEvery => 'Minden nap';
+
+  @override
+  String forwardingDaysHours(String days, String from, String to) {
+    return '$days, $from és $to között';
+  }
+
+  @override
+  String get forwardingDaysWeekdays => 'Hétfőtől péntekig';
+
+  @override
+  String get forwardingDaysWeekend => 'Hétvége';
+
+  @override
+  String get forwardingDid => 'Hívott szám';
+
+  @override
+  String get forwardingDidHint => 'Csak az erre a számra érkező hívások. Üresen minden hívás.';
+
+  @override
+  String forwardingDidLine(String number) {
+    return 'Ide: $number';
+  }
+
+  @override
+  String get forwardingDndNote =>
+      'A Ne zavarj egyik eszközt sem csengeti. A hívások oda mennek, ahová az alábbi szabályok mondják, vagy véget érnek.';
+
+  @override
+  String get forwardingDuration => 'Meddig';
+
+  @override
+  String get forwardingDurationHint => 'Utána az állapot visszaáll az előzőre.';
+
+  @override
+  String get forwardingDurationNone => 'Amíg meg nem változtatom';
+
+  @override
+  String get forwardingExceptionAdd => 'Kivétel hozzáadása';
+
+  @override
+  String get forwardingExceptionAddTitle => 'Kivétel hozzáadása';
+
+  @override
+  String get forwardingExceptionDelete => 'Törlés';
+
+  @override
+  String forwardingExceptionDeleteConfirm(String name) {
+    return 'Törlöd a(z) $name kivételt? A hívásai ismét az állapot szabályait követik.';
+  }
+
+  @override
+  String get forwardingExceptionDeleteTitle => 'Kivétel törlése';
+
+  @override
+  String get forwardingExceptionDeleted => 'A kivétel törölve.';
+
+  @override
+  String get forwardingExceptionDestination => 'Hová mennek a hívások';
+
+  @override
+  String get forwardingExceptionEdit => 'Szerkesztés';
+
+  @override
+  String get forwardingExceptionEditTitle => 'Kivétel szerkesztése';
+
+  @override
+  String get forwardingExceptionName => 'Név';
+
+  @override
+  String get forwardingExceptionNameHint => 'Hogy újra megtaláld, például Hamburgi iroda.';
+
+  @override
+  String get forwardingExceptionSave => 'Kivétel mentése';
+
+  @override
+  String get forwardingExceptionSaved => 'A kivétel mentve.';
+
+  @override
+  String get forwardingExceptionUnnamed => 'Név nélkül';
+
+  @override
+  String get forwardingExceptionsEmpty => 'Nincsenek kivételek. Minden hívás az állapot szabályait követi.';
+
+  @override
+  String get forwardingExceptionsNote =>
+      'A kivételek az állapot szabályai előtt jönnek, ebben a sorrendben. Az első, amely illik a hívóra, a számra és az időre, viszi a hívást.';
+
+  @override
+  String get forwardingExceptionsTitle => 'Kivételek';
+
+  @override
+  String forwardingExtensionOption(String name, String number) {
+    return '$number $name';
+  }
+
+  @override
+  String forwardingExternalCallers(String when) {
+    return '$when: külső hívók';
+  }
+
+  @override
+  String get forwardingFrom => 'Ettől';
+
+  @override
+  String get forwardingHoursInvalid => 'Add meg mindkét időpontot, vagy egyiket sem, és két különbözőt.';
+
+  @override
+  String get forwardingHoursNote =>
+      'Napok nélkül minden nap számít. Időpontok nélkül az egész nap számít. Az időpontok az osztály időzónájában értendők.';
+
+  @override
+  String get forwardingHoursTitle => 'Napok és időpontok';
+
+  @override
+  String get forwardingIgnoreRingGroups => 'Hagyj ki a csengetési csoportok hívásaiból';
+
+  @override
+  String forwardingInternalCallers(String when) {
+    return '$when: e telefonrendszer hívói';
+  }
+
+  @override
+  String get forwardingLoadFailed => 'Ezt nem sikerült betölteni.';
+
+  @override
+  String get forwardingMessage => 'Üzenet';
+
+  @override
+  String get forwardingMessageHint => 'Mások az állapotod mellett látják, például 14 órától újra itt.';
+
+  @override
+  String get forwardingMobileConfirm => 'Hívások fogadása a mobilon az 1-es gombbal';
+
+  @override
+  String get forwardingMobileConfirmHint =>
+      'A mobil hangjelzést hall, és az 1-gyel veszi fel a hívást. Ha a mobil hangpostája veszi fel, a hívás fogadatlannak számít.';
+
+  @override
+  String get forwardingMobileNumber => 'Mobilszám';
+
+  @override
+  String get forwardingMobileNumberHint =>
+      'A szám, amelyet a Saját mobil hív. A hívás úgy megy ki, mint egy általad indított hívás, a híváskorlátozásoddal.';
+
+  @override
+  String get forwardingMobileTitle => 'Saját mobil';
+
+  @override
+  String get forwardingMultipleCalls => 'További hívások fogadása hívás közben';
+
+  @override
+  String get forwardingMultipleCallsHint => 'Ki: amíg hívásban vagy, az új hívások a foglalt szabályt követik.';
+
+  @override
+  String get forwardingNameCustom1 => 'Az első saját állapot neve';
+
+  @override
+  String get forwardingNameCustom2 => 'A második saját állapot neve';
+
+  @override
+  String get forwardingNamesNote => 'A két saját állapot általad adott neve. Üresen a telefonrendszer nevét kapja.';
+
+  @override
+  String get forwardingNamesTitle => 'Állapotok nevei';
+
+  @override
+  String get forwardingNoExtension =>
+      'A fiókodnak nincs mellékállomása, így állapota és átirányítása sincs. Kérj egyet egy rendszergazdától.';
+
+  @override
+  String get forwardingPush => 'Értesítsd az alkalmazásokat a bejövő hívásokról';
+
+  @override
+  String get forwardingQueues => 'Várólisták';
+
+  @override
+  String get forwardingQueuesHint => 'Mit tesz ez az állapot a várólistás bejelentkezéseiddel.';
+
+  @override
+  String get forwardingQueuesKeep => 'Maradjanak, ahogy vannak';
+
+  @override
+  String get forwardingQueuesLogIn => 'Bejelentkezés a várólistáimba';
+
+  @override
+  String get forwardingQueuesLogOut => 'Kijelentkezés a várólistáimból';
+
+  @override
+  String get forwardingRingDevices => 'Csengessenek az eszközeim';
+
+  @override
+  String get forwardingRingDevicesHint => 'Kikapcsolva minden hívás azonnal a nincs válasz szabályhoz kerül.';
+
+  @override
+  String get forwardingRingMobile => 'Egyszerre csengessen a mobilom is';
+
+  @override
+  String get forwardingRingMobileHint => 'Ehhez lent egy mobilszám kell.';
+
+  @override
+  String get forwardingRingSeconds => 'Csengetési idő másodpercben';
+
+  @override
+  String get forwardingRingSecondsHint =>
+      'Meddig csengenek az eszközök, mielőtt a hívás fogadatlannak számít. A 0 a mellékállomás csengetési idejét használja.';
+
+  @override
+  String get forwardingRingSecondsInvalid => 'A csengetési idő 0 vagy 5–600 másodperc.';
+
+  @override
+  String get forwardingRulesNote =>
+      'Válassz egy állapotot, és add meg, hová mennek a hívásai. E telefonrendszer hívói és a külső hívók különböző helyre mehetnek.';
+
+  @override
+  String get forwardingRulesTitle => 'Átirányítás állapot szerint';
+
+  @override
+  String get forwardingSameForAll => 'Minden hívónak ugyanaz';
+
+  @override
+  String get forwardingSave => 'Átirányítás mentése';
+
+  @override
+  String get forwardingSaveFailed => 'Az átirányítást nem sikerült menteni.';
+
+  @override
+  String get forwardingSaved => 'Az átirányítás mentve.';
+
+  @override
+  String get forwardingSendTo => 'A hívások küldése ide';
+
+  @override
+  String get forwardingStatusCustom1 => 'Ebéd';
+
+  @override
+  String get forwardingStatusCustom2 => 'Üzleti út';
+
+  @override
+  String get forwardingTargetBusy => 'Foglaltjelzés';
+
+  @override
+  String get forwardingTargetExtension => 'Másik mellékállomás';
+
+  @override
+  String get forwardingTargetExternal => 'Külső szám';
+
+  @override
+  String forwardingTargetIncomplete(String status) {
+    return 'A(z) $status egyik szabályából hiányzik a mellékállomás vagy a szám.';
+  }
+
+  @override
+  String get forwardingTargetMissing => 'Válassz mellékállomást, vagy adj meg egy számot.';
+
+  @override
+  String get forwardingTargetMyMobile => 'Saját mobil';
+
+  @override
+  String get forwardingTargetNone => 'Sehová, a hívás vége';
+
+  @override
+  String get forwardingTargetVoicemail => 'Hangposta';
+
+  @override
+  String get forwardingTo => 'Eddig';
+
+  @override
+  String forwardingUntilLine(String at, String status) {
+    return 'Eddig: $at, utána $status';
+  }
+
+  @override
+  String get forwardingWhenBusy => 'Ha foglalt';
+
+  @override
+  String get forwardingWhenBusyHint => 'Ha nem fogadsz több hívást, vagy elutasítasz egyet.';
+
+  @override
+  String get forwardingWhenNoAnswer => 'Ha senki nem veszi fel';
+
+  @override
+  String get forwardingWhenNoAnswerHint => 'A csengetési idő után, vagy azonnal, ha egy eszköz sem csenget.';
+
+  @override
+  String get forwardingWhenUnregistered => 'Ha egy eszköz sincs online';
+
+  @override
+  String get forwardingWhenUnregisteredHint =>
+      'Ha egyik telefonod, alkalmazásod vagy webes telefonod sincs bejelentkezve.';
 
   @override
   String get hold => 'Tartás';
@@ -1195,22 +1567,222 @@ class AppLocalizationsHu extends AppLocalizations {
   String get save => 'Mentés';
 
   @override
+  String get sessionsEmpty => 'Nincsenek munkamenetek.';
+
+  @override
+  String get sessionsEnd => 'Befejezés';
+
+  @override
+  String get sessionsEndFailed => 'A munkamenetet nem sikerült befejezni.';
+
+  @override
+  String sessionsLastSeen(String time) {
+    return 'Utoljára aktív: $time';
+  }
+
+  @override
+  String get sessionsLoadFailed => 'A munkameneteket nem sikerült betölteni.';
+
+  @override
+  String get sessionsOwnNote => 'Hol van most bejelentkezve a fiókod.';
+
+  @override
+  String get sessionsSignOutEverywhere => 'Kijelentkezés mindenhol…';
+
+  @override
+  String get sessionsSignOutEverywhereConfirm =>
+      'A fiókod minden munkamenete véget ér, ez is. Utána újra bejelentkezel.';
+
+  @override
+  String sessionsStartedAt(String date) {
+    return 'Bejelentkezve: $date';
+  }
+
+  @override
+  String sessionsStartedFrom(String date, String ip) {
+    return 'Bejelentkezve: $date, innen: $ip';
+  }
+
+  @override
+  String get sessionsTitle => 'Munkamenetek';
+
+  @override
+  String get sessionsUnknownDevice => 'Ismeretlen böngésző';
+
+  @override
   String get settingsAbout => 'Névjegy';
+
+  @override
+  String get settingsAllowNotifications => 'Értesítések engedélyezése';
+
+  @override
+  String get settingsAppLock => 'Alkalmazászár';
+
+  @override
+  String get settingsAppLock15m => '15 perc';
+
+  @override
+  String get settingsAppLock1m => '1 perc';
+
+  @override
+  String get settingsAppLock30m => '30 perc';
+
+  @override
+  String get settingsAppLock5m => '5 perc';
+
+  @override
+  String get settingsAppLockAfter => 'Zárolás ennyi idő után';
+
+  @override
+  String get settingsAppLockHint =>
+      'Ujjlenyomattal, arcfelismeréssel vagy a telefon képernyőzárával zárolja az alkalmazás megnyitását, és elrejti a tartalmat az alkalmazásváltóban. A bejövő hívások és az értesítések továbbra is megjelennek.';
+
+  @override
+  String get settingsAppLockImmediately => 'Azonnal';
+
+  @override
+  String get settingsAppLockUnavailable =>
+      'Először állíts be ujjlenyomatot, arcfelismerést vagy képernyőzárat a telefon beállításaiban.';
+
+  @override
+  String get settingsAppLockedReason => 'NeoPBX feloldása';
+
+  @override
+  String get settingsAppLockedTitle => 'A NeoPBX zárolva van';
+
+  @override
+  String get settingsAppUnlock => 'Feloldás';
 
   @override
   String get settingsAppearance => 'Megjelenés';
 
   @override
+  String get settingsCallWaiting => 'Hívásvárakoztatás';
+
+  @override
+  String get settingsCallWaitingHint => 'Második hívás csörgésének engedélyezése hívás közben.';
+
+  @override
+  String get settingsCalls => 'Hívások';
+
+  @override
   String get settingsClose => 'Beállítások bezárása';
 
   @override
+  String get settingsDefaultRoute => 'Alapértelmezett hangút';
+
+  @override
+  String get settingsDeviceOffline => 'Offline';
+
+  @override
+  String get settingsDeviceOnline => 'Online';
+
+  @override
+  String get settingsDevicesEmpty => 'Nincs regisztrált eszköz.';
+
+  @override
+  String get settingsDevicesHeading => 'Regisztrált eszközök';
+
+  @override
+  String get settingsDevicesNoPermission => 'Csak rendszergazdák láthatják a telefonrendszer eszközeit.';
+
+  @override
+  String get settingsDiagnostics => 'Diagnosztika mentése';
+
+  @override
+  String get settingsDiagnosticsFailed => 'A diagnosztikai fájl mentése nem sikerült.';
+
+  @override
+  String get settingsDiagnosticsHint => 'Tokenek, telefonszámok és nevek nélküli fájlt ír.';
+
+  @override
+  String settingsDiagnosticsSaved(String path) {
+    return 'A diagnosztika mentve ide: $path.';
+  }
+
+  @override
+  String get settingsForwarding => 'Átirányítás';
+
+  @override
+  String get settingsForwardingTitle => 'Állapot és átirányítás';
+
+  @override
   String get settingsGallery => 'Komponensgaléria';
+
+  @override
+  String get settingsInputLevel => 'Bemeneti szint';
 
   @override
   String get settingsLanguage => 'Nyelv';
 
   @override
   String get settingsLicences => 'Licencek';
+
+  @override
+  String get settingsLicencesNotices => 'Harmadik féltől származó közlemények';
+
+  @override
+  String get settingsLicencesPackages => 'Csomagok';
+
+  @override
+  String get settingsMoveDown => 'Mozgatás lefelé';
+
+  @override
+  String get settingsMoveUp => 'Mozgatás felfelé';
+
+  @override
+  String get settingsNoiseDefault => 'Zajcsökkentés alapértelmezés szerint';
+
+  @override
+  String get settingsNotifications => 'Értesítések';
+
+  @override
+  String get settingsNotifyCalls => 'Bejövő hívások';
+
+  @override
+  String get settingsNotifyCallsHint => 'Mindig be van kapcsolva, hogy ne maradj le egy hívásról sem.';
+
+  @override
+  String get settingsNotifyMessages => 'Üzenetek';
+
+  @override
+  String get settingsNotifyMissed => 'Nem fogadott hívások';
+
+  @override
+  String get settingsNotifyPermissionOff => 'Az értesítések ki vannak kapcsolva a telefon beállításaiban.';
+
+  @override
+  String get settingsNotifyVoicemail => 'Hangposta';
+
+  @override
+  String get settingsOpenPhoneSettings => 'Telefonbeállítások megnyitása';
+
+  @override
+  String get settingsPermissionDefault => 'Még nem kérdezte';
+
+  @override
+  String get settingsPermissionDenied => 'Letiltva';
+
+  @override
+  String get settingsPermissionGranted => 'Engedélyezve';
+
+  @override
+  String get settingsPhoneCallList => 'Hívások megjelenítése a telefon híváslistájában';
+
+  @override
+  String get settingsPhoneSystemActive => 'A tárcsázó innen hív';
+
+  @override
+  String get settingsPhoneSystemName => 'Név ezen a telefonon';
+
+  @override
+  String get settingsPhoneSystemRename => 'Átnevezés';
+
+  @override
+  String get settingsPhoneSystemRenameTitle => 'Telefonrendszer átnevezése';
+
+  @override
+  String get settingsPlayTone => 'Csengőhang lejátszása';
 
   @override
   String get settingsRemove => 'Eltávolítás erről a telefonról';
@@ -1225,18 +1797,136 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get settingsRingTone => 'Csengőhang';
+
+  @override
+  String get settingsRingToneSystem => 'A telefon alapértelmezése';
+
+  @override
+  String get settingsRouteBluetooth => 'Bluetooth vagy headset';
+
+  @override
+  String get settingsRouteEarpiece => 'Telefon';
+
+  @override
+  String get settingsRouteSpeaker => 'Hangszóró';
+
+  @override
+  String get settingsRunSetup => 'Beállítás újraindítása';
+
+  @override
   String get settingsSameAsPhone => 'Mint a telefonon';
+
+  @override
+  String get settingsSecurity => 'Biztonság';
+
+  @override
+  String settingsServerVersion(String name, String version) {
+    return '$name: szerver $version';
+  }
+
+  @override
+  String settingsServerVersionUnknown(String name) {
+    return '$name: a verzió nem érhető el';
+  }
+
+  @override
+  String get settingsSessionsAndDevices => 'Munkamenetek és eszközök';
+
+  @override
+  String get settingsSessionsThisPhone => 'Ez a telefon';
 
   @override
   String get settingsSignInAgain => 'Bejelentkezés újra';
 
   @override
+  String get settingsSignOutPhone => 'Kijelentkezés ezen a telefonon';
+
+  @override
+  String settingsSignOutPhoneConfirm(String name) {
+    return 'Amíg újra be nem jelentkezel, nem kapsz hívásokat innen: $name.';
+  }
+
+  @override
+  String get settingsStopTest => 'Leállítás';
+
+  @override
+  String get settingsTestMic => 'Mikrofon tesztelése';
+
+  @override
+  String get settingsTestSpeaker => 'Teszthang lejátszása';
+
+  @override
+  String get settingsTextSize => 'Szövegméret';
+
+  @override
+  String get settingsTextSizeHint => 'A telefon szövegméret-beállítását követi.';
+
+  @override
   String get settingsTitle => 'Beállítások';
+
+  @override
+  String get settingsToneBright => 'Élénk';
+
+  @override
+  String get settingsToneChord => 'Akkord';
+
+  @override
+  String get settingsToneClassic => 'Klasszikus';
+
+  @override
+  String get settingsToneSoft => 'Lágy';
 
   @override
   String settingsVersion(String version) {
     return 'Verzió: $version';
   }
+
+  @override
+  String get settingsVibration => 'Rezgés';
+
+  @override
+  String get setupAudioText => 'Mondj valamit. A sáv mozog, amikor a mikrofon hall téged.';
+
+  @override
+  String get setupAudioTitle => 'Teszteld a hangot';
+
+  @override
+  String get setupMicAllow => 'Mikrofon engedélyezése';
+
+  @override
+  String get setupMicAllowed => 'A mikrofon engedélyezve van.';
+
+  @override
+  String get setupMicText =>
+      'A NeoPBX-nek a mikrofonra van szüksége hívások indításához és fogadásához. Hang csak hívás közben továbbítódik.';
+
+  @override
+  String get setupNotificationsAllowed => 'Az értesítések engedélyezve vannak.';
+
+  @override
+  String get setupNotificationsText => 'A NeoPBX értesítésekkel jelzi a bejövő hívásokat, üzeneteket és hangpostát.';
+
+  @override
+  String get setupPlayTestSound => 'Teszt hang lejátszása';
+
+  @override
+  String get setupSkip => 'Kihagyás';
+
+  @override
+  String get setupStart => 'Kezdés';
+
+  @override
+  String setupStep(String current, String total) {
+    return '$current. lépés / $total';
+  }
+
+  @override
+  String get setupSystemText =>
+      'A tárcsázóról indított hívások ezen a telefonrendszeren mennek át. Később a Beállításokban adhatsz hozzá másikat.';
+
+  @override
+  String get setupSystemTitle => 'Válaszd ki a telefonrendszered';
 
   @override
   String get signIn => 'Bejelentkezés';
@@ -1345,13 +2035,48 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get statusClear => 'Állapot törlése';
+
+  @override
+  String get statusCustomTime => 'Időpont választása';
+
+  @override
   String get statusDnd => 'Ne zavarj';
 
   @override
   String get statusDndDetail => 'A hívások a hangpostára mennek';
 
   @override
+  String get statusDuration1h => '1 óra';
+
+  @override
+  String get statusDuration2h => '2 óra';
+
+  @override
+  String get statusDuration30m => '30 perc';
+
+  @override
+  String get statusDuration4h => '4 óra';
+
+  @override
+  String get statusDuration8h => '8 óra';
+
+  @override
+  String get statusNoRingDetail => 'A hívások nem csörögnek az eszközeiden';
+
+  @override
+  String get statusRevertTo => 'Utána visszaállítás erre';
+
+  @override
+  String get statusSave => 'Mentés';
+
+  @override
   String get statusTitle => 'Állapotod';
+
+  @override
+  String statusUntilShort(String time) {
+    return '$time-ig';
+  }
 
   @override
   String get stop => 'Leállítás';

@@ -80,6 +80,9 @@ void main() {
 
     // A password: the owner of the sample company, extension 200.
     await signIn(tester, 'e2e_owner', shotPrefix: 'sign-in-light');
+    await waitFor(tester, find.text('Skip'));
+    await shot(tester, 'first-run-light');
+    await tester.tap(find.text('Skip'));
     await waitFor(tester, find.byType(DialScreen));
     await waitFor(tester, find.text('Extension 200'));
     expect(find.textContaining('Fernhill IT'), findsWidgets);

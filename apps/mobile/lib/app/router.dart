@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +10,12 @@ import '../features/dialpad/dial_screen.dart';
 import '../features/gallery/gallery_screen.dart';
 import '../features/recent/recent_detail_screen.dart';
 import '../features/recent/recent_screen.dart';
+import '../features/settings/first_run_screen.dart';
+import '../features/settings/forwarding_screen.dart';
+import '../features/settings/licences_screen.dart';
+import '../features/settings/no_microphone_view.dart';
+import '../features/settings/sessions_screen.dart';
+import '../features/settings/settings_providers.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/home_shell.dart';
 import '../features/sign_in/sign_in_screen.dart';
@@ -30,6 +38,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
   ref
     ..listen(phoneSystemsProvider, (_, _) => refresh.value++)
+    ..listen(firstRunProvider, (_, _) => refresh.value++)
     ..onDispose(refresh.dispose);
   final config = ref.read(appConfigProvider);
   final router = GoRouter(
@@ -41,6 +50,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (!systems.hasValue) return path == '/' ? null : '/';
       final none = systems.value!.systems.isEmpty;
       if (none && path != '/add') return '/add';
+      final firstRunPending = ref.read(firstRunProvider).value?.pending ?? false;
+      if (!none && firstRunPending && path != '/setup') return '/setup';
       if (path == '/') return HomeTab.dial.path;
       if (path == '/gallery' && !config.showGallery) return HomeTab.dial.path;
       return null;
@@ -51,7 +62,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/add',
         builder: (context, state) => SignInScreen(systemId: state.uri.queryParameters['system']),
       ),
+      GoRoute(path: '/setup', builder: (context, state) => const FirstRunScreen()),
+      GoRoute(
+        path: '/no-microphone',
+        builder: (context, state) => Scaffold(
+          backgroundColor: context.neo.bg,
+          body: SafeArea(
+            child: NoMicrophonePermissionView(
+              onOpenSettings: () => unawaited(ref.read(permissionsProvider.notifier).openAppSettings()),
+            ),
+          ),
+        ),
+      ),
       GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
+      GoRoute(path: '/settings/forwarding', builder: (context, state) => const ForwardingScreen()),
+      GoRoute(path: '/settings/sessions', builder: (context, state) => const SessionsScreen()),
+      GoRoute(path: '/settings/licences', builder: (context, state) => const LicencesScreen()),
       GoRoute(path: '/gallery', builder: (context, state) => const GalleryScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => HomeShell(shell: shell),

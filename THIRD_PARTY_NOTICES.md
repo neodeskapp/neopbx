@@ -160,6 +160,7 @@ licence page lists every package's licence text, which Flutter collects at build
 | flutter_riverpod, riverpod, state_notifier | MIT | State and dependency injection |
 | go_router | BSD-3-Clause | Navigation: the tabs and the pages over them |
 | flutter_secure_storage and its platform packages | BSD-3-Clause | The sessions in the iOS keychain and the Android keystore |
+| local_auth and its platform packages | BSD-3-Clause | App lock with fingerprint, face or the device's unlock prompt |
 | shared_preferences and its platform packages | BSD-3-Clause | Settings that are no secret: the phone systems, the theme, the language |
 | intl | BSD-3-Clause | The app's texts in 26 languages (with flutter_localizations from the SDK) |
 | crypto | BSD-3-Clause | SHA-256 for PKCE, SHA-1 for the websocket handshake |

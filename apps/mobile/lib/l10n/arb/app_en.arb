@@ -1330,9 +1330,29 @@
   "@commonDone": {
     "description": "Product key mobile.common.done"
   },
+  "commonLoading": "Loading...",
+  "@commonLoading": {
+    "description": "Product key common.loading"
+  },
   "commonNobodyMatches": "Nobody matches.",
   "@commonNobodyMatches": {
     "description": "Product key mobile.common.nobody_matches"
+  },
+  "commonNone": "None",
+  "@commonNone": {
+    "description": "Product key common.none"
+  },
+  "commonOff": "Off",
+  "@commonOff": {
+    "description": "Product key common.off"
+  },
+  "commonOn": "On",
+  "@commonOn": {
+    "description": "Product key common.on"
+  },
+  "commonReadOnlyPage": "You can view this page but not change it.",
+  "@commonReadOnlyPage": {
+    "description": "Product key common.read_only_page"
   },
   "commonRefresh": "Refresh",
   "@commonRefresh": {
@@ -1369,6 +1389,34 @@
   "contactKindWork": "Work",
   "@contactKindWork": {
     "description": "Product key webcaller.contacts.kind_work"
+  },
+  "dayFriday": "Friday",
+  "@dayFriday": {
+    "description": "Product key officehours.day_friday"
+  },
+  "dayMonday": "Monday",
+  "@dayMonday": {
+    "description": "Product key officehours.day_monday"
+  },
+  "daySaturday": "Saturday",
+  "@daySaturday": {
+    "description": "Product key officehours.day_saturday"
+  },
+  "daySunday": "Sunday",
+  "@daySunday": {
+    "description": "Product key officehours.day_sunday"
+  },
+  "dayThursday": "Thursday",
+  "@dayThursday": {
+    "description": "Product key officehours.day_thursday"
+  },
+  "dayTuesday": "Tuesday",
+  "@dayTuesday": {
+    "description": "Product key officehours.day_tuesday"
+  },
+  "dayWednesday": "Wednesday",
+  "@dayWednesday": {
+    "description": "Product key officehours.day_wednesday"
   },
   "decline": "Decline",
   "@decline": {
@@ -1444,6 +1492,476 @@
   "dialStar": "Star",
   "@dialStar": {
     "description": "Product key mobile.dial.star"
+  },
+  "errorNetwork": "Could not reach the server. Check your connection and try again.",
+  "@errorNetwork": {
+    "description": "Product key errors.network"
+  },
+  "errorNoPermission": "You don't have permission to do this. Ask an administrator.",
+  "@errorNoPermission": {
+    "description": "Product key errors.no_permission"
+  },
+  "errorTryAgain": "Try again",
+  "@errorTryAgain": {
+    "description": "Product key errors.try_again"
+  },
+  "forwardingAllCallers": "{when}: all callers",
+  "@forwardingAllCallers": {
+    "description": "Product key forwarding.all_callers",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardingAllCallersShort": "All callers",
+  "@forwardingAllCallersShort": {
+    "description": "Product key forwarding.all_callers_short"
+  },
+  "forwardingBoxUnknown": "A mailbox you cannot see",
+  "@forwardingBoxUnknown": {
+    "description": "Product key forwarding.box_unknown"
+  },
+  "forwardingBusyNow": "Busy",
+  "@forwardingBusyNow": {
+    "description": "Product key forwarding.busy_now"
+  },
+  "forwardingCallerPattern": "Callers",
+  "@forwardingCallerPattern": {
+    "description": "Product key forwarding.caller_pattern"
+  },
+  "forwardingCallerPatternHint": "A number, an extension, anonymous, or digits with * at the start or end. Empty for all callers.",
+  "@forwardingCallerPatternHint": {
+    "description": "Product key forwarding.caller_pattern_hint"
+  },
+  "forwardingCallersLine": "Callers: {pattern}",
+  "@forwardingCallersLine": {
+    "description": "Product key forwarding.callers_line",
+    "placeholders": {
+      "pattern": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardingChooseBox": "Choose a mailbox",
+  "@forwardingChooseBox": {
+    "description": "Product key forwarding.choose_box"
+  },
+  "forwardingChooseExtension": "Choose an extension",
+  "@forwardingChooseExtension": {
+    "description": "Product key forwarding.choose_extension"
+  },
+  "forwardingColDays": "Days",
+  "@forwardingColDays": {
+    "description": "Product key forwarding.col_days"
+  },
+  "forwardingDaysEvery": "Every day",
+  "@forwardingDaysEvery": {
+    "description": "Product key forwarding.days_every"
+  },
+  "forwardingDaysHours": "{days}, {from} to {to}",
+  "@forwardingDaysHours": {
+    "description": "Product key forwarding.days_hours",
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardingDaysWeekdays": "Monday to Friday",
+  "@forwardingDaysWeekdays": {
+    "description": "Product key forwarding.days_weekdays"
+  },
+  "forwardingDaysWeekend": "Weekend",
+  "@forwardingDaysWeekend": {
+    "description": "Product key forwarding.days_weekend"
+  },
+  "forwardingDid": "Number called",
+  "@forwardingDid": {
+    "description": "Product key forwarding.did"
+  },
+  "forwardingDidHint": "Only calls to this number. Empty for every call.",
+  "@forwardingDidHint": {
+    "description": "Product key forwarding.did_hint"
+  },
+  "forwardingDidLine": "To {number}",
+  "@forwardingDidLine": {
+    "description": "Product key forwarding.did_line",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardingDndNote": "Do not disturb rings no device. Calls go where the rules below say, or end.",
+  "@forwardingDndNote": {
+    "description": "Product key forwarding.dnd_note"
+  },
+  "forwardingDuration": "For how long",
+  "@forwardingDuration": {
+    "description": "Product key forwarding.duration"
+  },
+  "forwardingDurationHint": "After this time the status goes back to the one before.",
+  "@forwardingDurationHint": {
+    "description": "Product key forwarding.duration_hint"
+  },
+  "forwardingDurationNone": "Until I change it",
+  "@forwardingDurationNone": {
+    "description": "Product key forwarding.duration_none"
+  },
+  "forwardingExceptionAdd": "Add exception",
+  "@forwardingExceptionAdd": {
+    "description": "Product key forwarding.exception_add"
+  },
+  "forwardingExceptionAddTitle": "Add exception",
+  "@forwardingExceptionAddTitle": {
+    "description": "Product key forwarding.exception_add_title"
+  },
+  "forwardingExceptionDelete": "Delete",
+  "@forwardingExceptionDelete": {
+    "description": "Product key forwarding.exception_delete"
+  },
+  "forwardingExceptionDeleteConfirm": "Delete the exception {name}? Its calls follow the status rules again.",
+  "@forwardingExceptionDeleteConfirm": {
+    "description": "Product key forwarding.exception_delete_confirm",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardingExceptionDeleteTitle": "Delete exception",
+  "@forwardingExceptionDeleteTitle": {
+    "description": "Product key forwarding.exception_delete_title"
+  },
+  "forwardingExceptionDeleted": "Exception deleted.",
+  "@forwardingExceptionDeleted": {
+    "description": "Product key forwarding.exception_deleted"
+  },
+  "forwardingExceptionDestination": "Where the calls go",
+  "@forwardingExceptionDestination": {
+    "description": "Product key forwarding.exception_destination"
+  },
+  "forwardingExceptionEdit": "Edit",
+  "@forwardingExceptionEdit": {
+    "description": "Product key forwarding.exception_edit"
+  },
+  "forwardingExceptionEditTitle": "Edit exception",
+  "@forwardingExceptionEditTitle": {
+    "description": "Product key forwarding.exception_edit_title"
+  },
+  "forwardingExceptionName": "Name",
+  "@forwardingExceptionName": {
+    "description": "Product key forwarding.exception_name"
+  },
+  "forwardingExceptionNameHint": "For you to find it again, such as Hamburg office.",
+  "@forwardingExceptionNameHint": {
+    "description": "Product key forwarding.exception_name_hint"
+  },
+  "forwardingExceptionSave": "Save exception",
+  "@forwardingExceptionSave": {
+    "description": "Product key forwarding.exception_save"
+  },
+  "forwardingExceptionSaved": "Exception saved.",
+  "@forwardingExceptionSaved": {
+    "description": "Product key forwarding.exception_saved"
+  },
+  "forwardingExceptionUnnamed": "Without a name",
+  "@forwardingExceptionUnnamed": {
+    "description": "Product key forwarding.exception_unnamed"
+  },
+  "forwardingExceptionsEmpty": "No exceptions. Every call follows the status rules.",
+  "@forwardingExceptionsEmpty": {
+    "description": "Product key forwarding.exceptions_empty"
+  },
+  "forwardingExceptionsNote": "Exceptions come before the status rules, in this order. The first that matches the caller, the number and the time takes the call.",
+  "@forwardingExceptionsNote": {
+    "description": "Product key forwarding.exceptions_note"
+  },
+  "forwardingExceptionsTitle": "Exceptions",
+  "@forwardingExceptionsTitle": {
+    "description": "Product key forwarding.exceptions_title"
+  },
+  "forwardingExtensionOption": "{number} {name}",
+  "@forwardingExtensionOption": {
+    "description": "Product key forwarding.extension_option",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardingExternalCallers": "{when}: callers from outside",
+  "@forwardingExternalCallers": {
+    "description": "Product key forwarding.external_callers",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardingFrom": "From",
+  "@forwardingFrom": {
+    "description": "Product key forwarding.from"
+  },
+  "forwardingHoursInvalid": "Enter both times, or neither, and two different times.",
+  "@forwardingHoursInvalid": {
+    "description": "Product key forwarding.hours_invalid"
+  },
+  "forwardingHoursNote": "No days means every day. Without times the whole day counts. Times are in the zone of the department.",
+  "@forwardingHoursNote": {
+    "description": "Product key forwarding.hours_note"
+  },
+  "forwardingHoursTitle": "Days and hours",
+  "@forwardingHoursTitle": {
+    "description": "Product key forwarding.hours_title"
+  },
+  "forwardingIgnoreRingGroups": "Leave me out of ring group calls",
+  "@forwardingIgnoreRingGroups": {
+    "description": "Product key forwarding.ignore_ring_groups"
+  },
+  "forwardingInternalCallers": "{when}: callers of this phone system",
+  "@forwardingInternalCallers": {
+    "description": "Product key forwarding.internal_callers",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardingLoadFailed": "This could not be loaded.",
+  "@forwardingLoadFailed": {
+    "description": "Product key forwarding.load_failed"
+  },
+  "forwardingMessage": "Message",
+  "@forwardingMessage": {
+    "description": "Product key forwarding.message"
+  },
+  "forwardingMessageHint": "Others see it next to your status, such as Back at 2 pm.",
+  "@forwardingMessageHint": {
+    "description": "Product key forwarding.message_hint"
+  },
+  "forwardingMobileConfirm": "Accept calls on the mobile with 1",
+  "@forwardingMobileConfirm": {
+    "description": "Product key forwarding.mobile_confirm"
+  },
+  "forwardingMobileConfirmHint": "The mobile hears a tone and takes the call with 1. A call taken by voicemail on the mobile then counts as not answered.",
+  "@forwardingMobileConfirmHint": {
+    "description": "Product key forwarding.mobile_confirm_hint"
+  },
+  "forwardingMobileNumber": "Mobile number",
+  "@forwardingMobileNumber": {
+    "description": "Product key forwarding.mobile_number"
+  },
+  "forwardingMobileNumberHint": "The number My mobile rings. The call goes out like a call you make, with your call barring.",
+  "@forwardingMobileNumberHint": {
+    "description": "Product key forwarding.mobile_number_hint"
+  },
+  "forwardingMobileTitle": "My mobile",
+  "@forwardingMobileTitle": {
+    "description": "Product key forwarding.mobile_title"
+  },
+  "forwardingMultipleCalls": "Accept more calls while on a call",
+  "@forwardingMultipleCalls": {
+    "description": "Product key forwarding.multiple_calls"
+  },
+  "forwardingMultipleCallsHint": "Off: while you are on a call, new calls take the busy rule.",
+  "@forwardingMultipleCallsHint": {
+    "description": "Product key forwarding.multiple_calls_hint"
+  },
+  "forwardingNameCustom1": "Name of the first own status",
+  "@forwardingNameCustom1": {
+    "description": "Product key forwarding.name_custom_1"
+  },
+  "forwardingNameCustom2": "Name of the second own status",
+  "@forwardingNameCustom2": {
+    "description": "Product key forwarding.name_custom_2"
+  },
+  "forwardingNamesNote": "Your names for the two own statuses. Empty takes the name the phone system uses.",
+  "@forwardingNamesNote": {
+    "description": "Product key forwarding.names_note"
+  },
+  "forwardingNamesTitle": "Status names",
+  "@forwardingNamesTitle": {
+    "description": "Product key forwarding.names_title"
+  },
+  "forwardingNoExtension": "Your account has no extension, so it has no status or forwarding. Ask an administrator for one.",
+  "@forwardingNoExtension": {
+    "description": "Product key forwarding.no_extension"
+  },
+  "forwardingPush": "Notify the apps of incoming calls",
+  "@forwardingPush": {
+    "description": "Product key forwarding.push"
+  },
+  "forwardingQueues": "Queues",
+  "@forwardingQueues": {
+    "description": "Product key forwarding.queues"
+  },
+  "forwardingQueuesHint": "What this status does to your queue logins.",
+  "@forwardingQueuesHint": {
+    "description": "Product key forwarding.queues_hint"
+  },
+  "forwardingQueuesKeep": "Keep as they are",
+  "@forwardingQueuesKeep": {
+    "description": "Product key forwarding.queues_keep"
+  },
+  "forwardingQueuesLogIn": "Log in to my queues",
+  "@forwardingQueuesLogIn": {
+    "description": "Product key forwarding.queues_log_in"
+  },
+  "forwardingQueuesLogOut": "Log out of my queues",
+  "@forwardingQueuesLogOut": {
+    "description": "Product key forwarding.queues_log_out"
+  },
+  "forwardingRingDevices": "Ring my devices",
+  "@forwardingRingDevices": {
+    "description": "Product key forwarding.ring_devices"
+  },
+  "forwardingRingDevicesHint": "Off sends every call to the no answer rule at once.",
+  "@forwardingRingDevicesHint": {
+    "description": "Product key forwarding.ring_devices_hint"
+  },
+  "forwardingRingMobile": "Ring my mobile at the same time",
+  "@forwardingRingMobile": {
+    "description": "Product key forwarding.ring_mobile"
+  },
+  "forwardingRingMobileHint": "Needs a mobile number below.",
+  "@forwardingRingMobileHint": {
+    "description": "Product key forwarding.ring_mobile_hint"
+  },
+  "forwardingRingSeconds": "Ring time in seconds",
+  "@forwardingRingSeconds": {
+    "description": "Product key forwarding.ring_seconds"
+  },
+  "forwardingRingSecondsHint": "How long the devices ring before a call counts as not answered. 0 takes the extension's ring time.",
+  "@forwardingRingSecondsHint": {
+    "description": "Product key forwarding.ring_seconds_hint"
+  },
+  "forwardingRingSecondsInvalid": "The ring time is 0, or 5 to 600 seconds.",
+  "@forwardingRingSecondsInvalid": {
+    "description": "Product key forwarding.ring_seconds_invalid"
+  },
+  "forwardingRulesNote": "Pick a status, then say where its calls go. Callers of this phone system and callers from outside can go to different places.",
+  "@forwardingRulesNote": {
+    "description": "Product key forwarding.rules_note"
+  },
+  "forwardingRulesTitle": "Forwarding by status",
+  "@forwardingRulesTitle": {
+    "description": "Product key forwarding.rules_title"
+  },
+  "forwardingSameForAll": "Same for all callers",
+  "@forwardingSameForAll": {
+    "description": "Product key forwarding.same_for_all"
+  },
+  "forwardingSave": "Save forwarding",
+  "@forwardingSave": {
+    "description": "Product key forwarding.save"
+  },
+  "forwardingSaveFailed": "The forwarding could not be saved.",
+  "@forwardingSaveFailed": {
+    "description": "Product key forwarding.save_failed"
+  },
+  "forwardingSaved": "Forwarding saved.",
+  "@forwardingSaved": {
+    "description": "Product key forwarding.saved"
+  },
+  "forwardingSendTo": "Send the calls to",
+  "@forwardingSendTo": {
+    "description": "Product key forwarding.send_to"
+  },
+  "forwardingStatusCustom1": "Lunch",
+  "@forwardingStatusCustom1": {
+    "description": "Product key forwarding.status_custom_1"
+  },
+  "forwardingStatusCustom2": "Business trip",
+  "@forwardingStatusCustom2": {
+    "description": "Product key forwarding.status_custom_2"
+  },
+  "forwardingTargetBusy": "Busy signal",
+  "@forwardingTargetBusy": {
+    "description": "Product key forwarding.target_busy"
+  },
+  "forwardingTargetExtension": "Another extension",
+  "@forwardingTargetExtension": {
+    "description": "Product key forwarding.target_extension"
+  },
+  "forwardingTargetExternal": "Outside number",
+  "@forwardingTargetExternal": {
+    "description": "Product key forwarding.target_external"
+  },
+  "forwardingTargetIncomplete": "A rule of {status} misses its extension or number.",
+  "@forwardingTargetIncomplete": {
+    "description": "Product key forwarding.target_incomplete",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardingTargetMissing": "Choose an extension or enter a number.",
+  "@forwardingTargetMissing": {
+    "description": "Product key forwarding.target_missing"
+  },
+  "forwardingTargetMyMobile": "My mobile",
+  "@forwardingTargetMyMobile": {
+    "description": "Product key forwarding.target_my_mobile"
+  },
+  "forwardingTargetNone": "Nowhere, end the call",
+  "@forwardingTargetNone": {
+    "description": "Product key forwarding.target_none"
+  },
+  "forwardingTargetVoicemail": "Voicemail",
+  "@forwardingTargetVoicemail": {
+    "description": "Product key forwarding.target_voicemail"
+  },
+  "forwardingTo": "To",
+  "@forwardingTo": {
+    "description": "Product key forwarding.to"
+  },
+  "forwardingUntilLine": "Until {at}, then {status}",
+  "@forwardingUntilLine": {
+    "description": "Product key forwarding.until_line",
+    "placeholders": {
+      "at": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "forwardingWhenBusy": "When busy",
+  "@forwardingWhenBusy": {
+    "description": "Product key forwarding.when_busy"
+  },
+  "forwardingWhenBusyHint": "When you take no more calls or decline one.",
+  "@forwardingWhenBusyHint": {
+    "description": "Product key forwarding.when_busy_hint"
+  },
+  "forwardingWhenNoAnswer": "When nobody answers",
+  "@forwardingWhenNoAnswer": {
+    "description": "Product key forwarding.when_no_answer"
+  },
+  "forwardingWhenNoAnswerHint": "After the ring time, or at once when no device rings.",
+  "@forwardingWhenNoAnswerHint": {
+    "description": "Product key forwarding.when_no_answer_hint"
+  },
+  "forwardingWhenUnregistered": "When no device is online",
+  "@forwardingWhenUnregistered": {
+    "description": "Product key forwarding.when_unregistered"
+  },
+  "forwardingWhenUnregisteredHint": "When none of your phones, apps or web callers is signed in.",
+  "@forwardingWhenUnregisteredHint": {
+    "description": "Product key forwarding.when_unregistered_hint"
   },
   "hold": "Hold",
   "@hold": {
@@ -1775,21 +2293,208 @@
   "@save": {
     "description": "Product key webcaller.contacts.save"
   },
+  "sessionsEmpty": "No sessions.",
+  "@sessionsEmpty": {
+    "description": "Product key sessions.empty"
+  },
+  "sessionsEnd": "End",
+  "@sessionsEnd": {
+    "description": "Product key sessions.end"
+  },
+  "sessionsEndFailed": "Could not end the session.",
+  "@sessionsEndFailed": {
+    "description": "Product key sessions.end_failed"
+  },
+  "sessionsLastSeen": "Last seen: {time}",
+  "@sessionsLastSeen": {
+    "description": "Product key sessions.last_seen",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionsLoadFailed": "Could not load the sessions.",
+  "@sessionsLoadFailed": {
+    "description": "Product key sessions.load_failed"
+  },
+  "sessionsOwnNote": "Where your account is signed in now.",
+  "@sessionsOwnNote": {
+    "description": "Product key sessions.own_note"
+  },
+  "sessionsSignOutEverywhere": "Sign out everywhere…",
+  "@sessionsSignOutEverywhere": {
+    "description": "Product key sessions.sign_out_everywhere"
+  },
+  "sessionsSignOutEverywhereConfirm": "Every session of your account ends, this one too. You then sign in again.",
+  "@sessionsSignOutEverywhereConfirm": {
+    "description": "Product key sessions.sign_out_everywhere_confirm"
+  },
+  "sessionsStartedAt": "Signed in {date}",
+  "@sessionsStartedAt": {
+    "description": "Product key sessions.started_at",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionsStartedFrom": "Signed in {date} from {ip}",
+  "@sessionsStartedFrom": {
+    "description": "Product key sessions.started_from",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "ip": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionsTitle": "Sessions",
+  "@sessionsTitle": {
+    "description": "Product key sessions.title"
+  },
+  "sessionsUnknownDevice": "Unknown browser",
+  "@sessionsUnknownDevice": {
+    "description": "Product key sessions.unknown_device"
+  },
   "settingsAbout": "About",
   "@settingsAbout": {
     "description": "Product key mobile.settings.about"
+  },
+  "settingsAllowNotifications": "Allow notifications",
+  "@settingsAllowNotifications": {
+    "description": "Product key webcaller.settings.allow_notifications"
+  },
+  "settingsAppLock": "App lock",
+  "@settingsAppLock": {
+    "description": "Product key mobile.settings.app_lock"
+  },
+  "settingsAppLock15m": "15 minutes",
+  "@settingsAppLock15m": {
+    "description": "Product key mobile.settings.app_lock_15m"
+  },
+  "settingsAppLock1m": "1 minute",
+  "@settingsAppLock1m": {
+    "description": "Product key mobile.settings.app_lock_1m"
+  },
+  "settingsAppLock30m": "30 minutes",
+  "@settingsAppLock30m": {
+    "description": "Product key mobile.settings.app_lock_30m"
+  },
+  "settingsAppLock5m": "5 minutes",
+  "@settingsAppLock5m": {
+    "description": "Product key mobile.settings.app_lock_5m"
+  },
+  "settingsAppLockAfter": "Lock after",
+  "@settingsAppLockAfter": {
+    "description": "Product key mobile.settings.app_lock_after"
+  },
+  "settingsAppLockHint": "Locks opening the app with fingerprint, face or the phone’s screen lock, and hides content in the app switcher. Incoming calls and notifications still appear.",
+  "@settingsAppLockHint": {
+    "description": "Product key mobile.settings.app_lock_hint"
+  },
+  "settingsAppLockImmediately": "Immediately",
+  "@settingsAppLockImmediately": {
+    "description": "Product key mobile.settings.app_lock_immediately"
+  },
+  "settingsAppLockUnavailable": "Set up fingerprint, face unlock or a screen lock in the phone settings first.",
+  "@settingsAppLockUnavailable": {
+    "description": "Product key mobile.settings.app_lock_unavailable"
+  },
+  "settingsAppLockedReason": "Unlock NeoPBX",
+  "@settingsAppLockedReason": {
+    "description": "Product key mobile.settings.app_locked_reason"
+  },
+  "settingsAppLockedTitle": "NeoPBX is locked",
+  "@settingsAppLockedTitle": {
+    "description": "Product key mobile.settings.app_locked_title"
+  },
+  "settingsAppUnlock": "Unlock",
+  "@settingsAppUnlock": {
+    "description": "Product key mobile.settings.app_unlock"
   },
   "settingsAppearance": "Appearance",
   "@settingsAppearance": {
     "description": "Product key mobile.settings.appearance"
   },
+  "settingsCallWaiting": "Call waiting",
+  "@settingsCallWaiting": {
+    "description": "Product key mobile.settings.call_waiting"
+  },
+  "settingsCallWaitingHint": "Allow a second call to ring while you are on a call.",
+  "@settingsCallWaitingHint": {
+    "description": "Product key mobile.settings.call_waiting_hint"
+  },
+  "settingsCalls": "Calls",
+  "@settingsCalls": {
+    "description": "Product key mobile.settings.calls"
+  },
   "settingsClose": "Close settings",
   "@settingsClose": {
     "description": "Product key mobile.settings.close"
   },
+  "settingsDefaultRoute": "Default audio route",
+  "@settingsDefaultRoute": {
+    "description": "Product key mobile.settings.default_route"
+  },
+  "settingsDeviceOffline": "Offline",
+  "@settingsDeviceOffline": {
+    "description": "Product key mobile.settings.device_offline"
+  },
+  "settingsDeviceOnline": "Online",
+  "@settingsDeviceOnline": {
+    "description": "Product key mobile.settings.device_online"
+  },
+  "settingsDevicesEmpty": "No registered devices.",
+  "@settingsDevicesEmpty": {
+    "description": "Product key mobile.settings.devices_empty"
+  },
+  "settingsDevicesHeading": "Registered devices",
+  "@settingsDevicesHeading": {
+    "description": "Product key mobile.settings.devices_heading"
+  },
+  "settingsDevicesNoPermission": "Only administrators can list the devices on this phone system.",
+  "@settingsDevicesNoPermission": {
+    "description": "Product key mobile.settings.devices_no_permission"
+  },
+  "settingsDiagnostics": "Save diagnostics",
+  "@settingsDiagnostics": {
+    "description": "Product key mobile.settings.diagnostics"
+  },
+  "settingsDiagnosticsFailed": "Could not save the diagnostics file.",
+  "@settingsDiagnosticsFailed": {
+    "description": "Product key mobile.settings.diagnostics_failed"
+  },
+  "settingsDiagnosticsHint": "Writes a file without tokens, phone numbers or names.",
+  "@settingsDiagnosticsHint": {
+    "description": "Product key mobile.settings.diagnostics_hint"
+  },
+  "settingsDiagnosticsSaved": "Diagnostics saved to {path}.",
+  "@settingsDiagnosticsSaved": {
+    "description": "Product key mobile.settings.diagnostics_saved",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsForwarding": "Forwarding",
+  "@settingsForwarding": {
+    "description": "Product key mobile.settings.forwarding"
+  },
+  "settingsForwardingTitle": "Status and forwarding",
+  "@settingsForwardingTitle": {
+    "description": "Product key mobile.settings.forwarding_title"
+  },
   "settingsGallery": "Component gallery",
   "@settingsGallery": {
     "description": "Product key mobile.settings.gallery"
+  },
+  "settingsInputLevel": "Input level",
+  "@settingsInputLevel": {
+    "description": "Product key mobile.settings.input_level"
   },
   "settingsLanguage": "Language",
   "@settingsLanguage": {
@@ -1798,6 +2503,94 @@
   "settingsLicences": "Licences",
   "@settingsLicences": {
     "description": "Product key mobile.settings.licences"
+  },
+  "settingsLicencesNotices": "Third-party notices",
+  "@settingsLicencesNotices": {
+    "description": "Product key mobile.settings.licences_notices"
+  },
+  "settingsLicencesPackages": "Packages",
+  "@settingsLicencesPackages": {
+    "description": "Product key mobile.settings.licences_packages"
+  },
+  "settingsMoveDown": "Move down",
+  "@settingsMoveDown": {
+    "description": "Product key mobile.settings.move_down"
+  },
+  "settingsMoveUp": "Move up",
+  "@settingsMoveUp": {
+    "description": "Product key mobile.settings.move_up"
+  },
+  "settingsNoiseDefault": "Noise suppression by default",
+  "@settingsNoiseDefault": {
+    "description": "Product key mobile.settings.noise_default"
+  },
+  "settingsNotifications": "Notifications",
+  "@settingsNotifications": {
+    "description": "Product key webcaller.settings.notifications"
+  },
+  "settingsNotifyCalls": "Incoming calls",
+  "@settingsNotifyCalls": {
+    "description": "Product key mobile.settings.notify_calls"
+  },
+  "settingsNotifyCallsHint": "Always on so you do not miss a call.",
+  "@settingsNotifyCallsHint": {
+    "description": "Product key mobile.settings.notify_calls_hint"
+  },
+  "settingsNotifyMessages": "Messages",
+  "@settingsNotifyMessages": {
+    "description": "Product key mobile.settings.notify_messages"
+  },
+  "settingsNotifyMissed": "Missed calls",
+  "@settingsNotifyMissed": {
+    "description": "Product key mobile.settings.notify_missed"
+  },
+  "settingsNotifyPermissionOff": "Notifications are off in the phone settings.",
+  "@settingsNotifyPermissionOff": {
+    "description": "Product key mobile.settings.notify_permission_off"
+  },
+  "settingsNotifyVoicemail": "Voicemail",
+  "@settingsNotifyVoicemail": {
+    "description": "Product key mobile.settings.notify_voicemail"
+  },
+  "settingsOpenPhoneSettings": "Open phone settings",
+  "@settingsOpenPhoneSettings": {
+    "description": "Product key mobile.settings.open_phone_settings"
+  },
+  "settingsPermissionDefault": "Not asked yet",
+  "@settingsPermissionDefault": {
+    "description": "Product key softphone.microphone.unknown"
+  },
+  "settingsPermissionDenied": "Blocked",
+  "@settingsPermissionDenied": {
+    "description": "Product key softphone.microphone.denied"
+  },
+  "settingsPermissionGranted": "Allowed",
+  "@settingsPermissionGranted": {
+    "description": "Product key softphone.microphone.granted"
+  },
+  "settingsPhoneCallList": "Show calls in the phone’s own call list",
+  "@settingsPhoneCallList": {
+    "description": "Product key mobile.settings.phone_call_list"
+  },
+  "settingsPhoneSystemActive": "Dial pad calls from here",
+  "@settingsPhoneSystemActive": {
+    "description": "Product key mobile.settings.phone_system_active"
+  },
+  "settingsPhoneSystemName": "Name on this phone",
+  "@settingsPhoneSystemName": {
+    "description": "Product key mobile.settings.phone_system_name"
+  },
+  "settingsPhoneSystemRename": "Rename",
+  "@settingsPhoneSystemRename": {
+    "description": "Product key mobile.settings.phone_system_rename"
+  },
+  "settingsPhoneSystemRenameTitle": "Rename phone system",
+  "@settingsPhoneSystemRenameTitle": {
+    "description": "Product key mobile.settings.phone_system_rename_title"
+  },
+  "settingsPlayTone": "Play the ring tone",
+  "@settingsPlayTone": {
+    "description": "Product key webcaller.settings.play_tone"
   },
   "settingsRemove": "Remove from this phone",
   "@settingsRemove": {
@@ -1816,17 +2609,123 @@
       }
     }
   },
+  "settingsRingTone": "Ring tone",
+  "@settingsRingTone": {
+    "description": "Product key webcaller.settings.ring_tone"
+  },
+  "settingsRingToneSystem": "Phone’s default",
+  "@settingsRingToneSystem": {
+    "description": "Product key mobile.settings.ring_tone_system"
+  },
+  "settingsRouteBluetooth": "Bluetooth or headset",
+  "@settingsRouteBluetooth": {
+    "description": "Product key mobile.settings.route_bluetooth"
+  },
+  "settingsRouteEarpiece": "Phone",
+  "@settingsRouteEarpiece": {
+    "description": "Product key mobile.settings.route_earpiece"
+  },
+  "settingsRouteSpeaker": "Speaker",
+  "@settingsRouteSpeaker": {
+    "description": "Product key mobile.settings.route_speaker"
+  },
+  "settingsRunSetup": "Run setup again",
+  "@settingsRunSetup": {
+    "description": "Product key mobile.settings.run_setup"
+  },
   "settingsSameAsPhone": "Same as the phone",
   "@settingsSameAsPhone": {
     "description": "Product key mobile.settings.same_as_phone"
+  },
+  "settingsSecurity": "Security",
+  "@settingsSecurity": {
+    "description": "Product key mobile.settings.security"
+  },
+  "settingsServerVersion": "{name}: server {version}",
+  "@settingsServerVersion": {
+    "description": "Product key mobile.settings.server_version",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsServerVersionUnknown": "{name}: version unavailable",
+  "@settingsServerVersionUnknown": {
+    "description": "Product key mobile.settings.server_version_unknown",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsSessionsAndDevices": "Sessions and devices",
+  "@settingsSessionsAndDevices": {
+    "description": "Product key mobile.settings.sessions_and_devices"
+  },
+  "settingsSessionsThisPhone": "This phone",
+  "@settingsSessionsThisPhone": {
+    "description": "Product key mobile.settings.sessions_this_phone"
   },
   "settingsSignInAgain": "Sign in again",
   "@settingsSignInAgain": {
     "description": "Product key mobile.settings.sign_in_again"
   },
+  "settingsSignOutPhone": "Sign out of this phone",
+  "@settingsSignOutPhone": {
+    "description": "Product key mobile.settings.sign_out_phone"
+  },
+  "settingsSignOutPhoneConfirm": "You will stop getting calls from {name} on this phone until you sign in again.",
+  "@settingsSignOutPhoneConfirm": {
+    "description": "Product key mobile.settings.sign_out_phone_confirm",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsStopTest": "Stop",
+  "@settingsStopTest": {
+    "description": "Product key webcaller.settings.stop_test"
+  },
+  "settingsTestMic": "Test the microphone",
+  "@settingsTestMic": {
+    "description": "Product key webcaller.settings.test_mic"
+  },
+  "settingsTestSpeaker": "Play a test tone",
+  "@settingsTestSpeaker": {
+    "description": "Product key webcaller.settings.test_speaker"
+  },
+  "settingsTextSize": "Text size",
+  "@settingsTextSize": {
+    "description": "Product key mobile.settings.text_size"
+  },
+  "settingsTextSizeHint": "Follows the phone’s text size setting.",
+  "@settingsTextSizeHint": {
+    "description": "Product key mobile.settings.text_size_hint"
+  },
   "settingsTitle": "Settings",
   "@settingsTitle": {
     "description": "Product key mobile.settings.title"
+  },
+  "settingsToneBright": "Bright",
+  "@settingsToneBright": {
+    "description": "Product key webcaller.settings.tone_bright"
+  },
+  "settingsToneChord": "Chord",
+  "@settingsToneChord": {
+    "description": "Product key webcaller.settings.tone_chord"
+  },
+  "settingsToneClassic": "Classic",
+  "@settingsToneClassic": {
+    "description": "Product key webcaller.settings.tone_classic"
+  },
+  "settingsToneSoft": "Soft",
+  "@settingsToneSoft": {
+    "description": "Product key webcaller.settings.tone_soft"
   },
   "settingsVersion": "Version {version}",
   "@settingsVersion": {
@@ -1836,6 +2735,70 @@
         "type": "String"
       }
     }
+  },
+  "settingsVibration": "Vibration",
+  "@settingsVibration": {
+    "description": "Product key mobile.settings.vibration"
+  },
+  "setupAudioText": "Say something. The bar moves when the microphone hears you.",
+  "@setupAudioText": {
+    "description": "Product key mobile.setup.audio_text"
+  },
+  "setupAudioTitle": "Test your audio",
+  "@setupAudioTitle": {
+    "description": "Product key mobile.setup.audio_title"
+  },
+  "setupMicAllow": "Allow microphone",
+  "@setupMicAllow": {
+    "description": "Product key mobile.setup.mic_allow"
+  },
+  "setupMicAllowed": "Microphone allowed.",
+  "@setupMicAllowed": {
+    "description": "Product key mobile.setup.mic_allowed"
+  },
+  "setupMicText": "NeoPBX needs the microphone to make and take calls. Audio is only sent while a call is up.",
+  "@setupMicText": {
+    "description": "Product key mobile.setup.mic_text"
+  },
+  "setupNotificationsAllowed": "Notifications allowed.",
+  "@setupNotificationsAllowed": {
+    "description": "Product key mobile.setup.notifications_allowed"
+  },
+  "setupNotificationsText": "NeoPBX uses notifications to tell you about incoming calls, messages and voicemail.",
+  "@setupNotificationsText": {
+    "description": "Product key mobile.setup.notifications_text"
+  },
+  "setupPlayTestSound": "Play a test sound",
+  "@setupPlayTestSound": {
+    "description": "Product key mobile.setup.play_test_sound"
+  },
+  "setupSkip": "Skip",
+  "@setupSkip": {
+    "description": "Product key mobile.setup.skip"
+  },
+  "setupStart": "Start",
+  "@setupStart": {
+    "description": "Product key mobile.setup.start"
+  },
+  "setupStep": "Step {current} of {total}",
+  "@setupStep": {
+    "description": "Product key mobile.setup.step",
+    "placeholders": {
+      "current": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "setupSystemText": "Calls from the dial pad go through this phone system. You can add another one later in Settings.",
+  "@setupSystemText": {
+    "description": "Product key mobile.setup.system_text"
+  },
+  "setupSystemTitle": "Choose your phone system",
+  "@setupSystemTitle": {
+    "description": "Product key mobile.setup.system_title"
   },
   "signIn": "Sign in",
   "@signIn": {
@@ -1995,6 +2958,14 @@
       }
     }
   },
+  "statusClear": "Clear status",
+  "@statusClear": {
+    "description": "Product key mobile.status.clear"
+  },
+  "statusCustomTime": "Pick a time",
+  "@statusCustomTime": {
+    "description": "Product key mobile.status.custom_time"
+  },
   "statusDnd": "Do not disturb",
   "@statusDnd": {
     "description": "Product key forwarding.status_dnd"
@@ -2003,9 +2974,50 @@
   "@statusDndDetail": {
     "description": "Product key mobile.status.dnd_detail"
   },
+  "statusDuration1h": "1 hour",
+  "@statusDuration1h": {
+    "description": "Product key mobile.status.duration_1h"
+  },
+  "statusDuration2h": "2 hours",
+  "@statusDuration2h": {
+    "description": "Product key mobile.status.duration_2h"
+  },
+  "statusDuration30m": "30 minutes",
+  "@statusDuration30m": {
+    "description": "Product key mobile.status.duration_30m"
+  },
+  "statusDuration4h": "4 hours",
+  "@statusDuration4h": {
+    "description": "Product key mobile.status.duration_4h"
+  },
+  "statusDuration8h": "8 hours",
+  "@statusDuration8h": {
+    "description": "Product key mobile.status.duration_8h"
+  },
+  "statusNoRingDetail": "Calls do not ring on your devices",
+  "@statusNoRingDetail": {
+    "description": "Product key mobile.status.no_ring_detail"
+  },
+  "statusRevertTo": "Then switch back to",
+  "@statusRevertTo": {
+    "description": "Product key mobile.status.revert_to"
+  },
+  "statusSave": "Save",
+  "@statusSave": {
+    "description": "Product key mobile.status.save"
+  },
   "statusTitle": "Your status",
   "@statusTitle": {
     "description": "Product key mobile.status.title"
+  },
+  "statusUntilShort": "until {time}",
+  "@statusUntilShort": {
+    "description": "Product key mobile.status.until_short",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
   },
   "stop": "Stop",
   "@stop": {

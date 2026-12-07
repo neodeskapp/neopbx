@@ -1,64 +1,560 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/providers.dart';
+import '../../core/api/api_caller.dart';
+import '../../core/api/generated/neopbx_api.g.dart' hide Provider;
+import '../../core/events/live_events.dart';
+import '../../core/phone_systems/connection.dart';
 import '../../design/widgets/avatar.dart';
 
-/// A status the person can set, as the server names it.
+/// The five server-defined status ids in server order (docs/forwarding.md).
+const statusIds = ['available', 'away', 'dnd', 'custom_1', 'custom_2'];
+
+/// Maximum length accepted by the server for a status message.
+const statusMessageMaxLength = 120;
+
+/// Injectable clock for timed status calculations and tests.
+final statusClockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// A status the person can set, as the server defines it.
 @immutable
 class StatusChoice {
-  const StatusChoice({required this.id, required this.kind});
+  const StatusChoice({required this.id, required this.kind, this.customName, this.profile});
 
-  /// The server's word: "available", "away", "dnd" (forwarding.md).
+  /// One of `available`, `away`, `dnd`, `custom_1`, `custom_2`.
   final String id;
   final PresenceKind kind;
+
+  /// Custom name configured for `custom_1` or `custom_2`, when non-empty.
+  final String? customName;
+
+  /// What this status does to incoming calls, when loaded from forwarding.
+  final StatusProfile? profile;
+
+  @override
+  bool operator ==(Object other) =>
+      other is StatusChoice && other.id == id && other.kind == kind && other.customName == customName;
+
+  @override
+  int get hashCode => Object.hash(id, kind, customName);
 }
 
-/// The person's status. The screens workstream connects it to the server's
-/// statuses (`GET /api/me/status`); until then [FakeStatusRepository].
+/// The person's current status and the server's status definitions.
+@immutable
+class MyStatusSnapshot {
+  const MyStatusSnapshot({
+    required this.extensionId,
+    required this.number,
+    required this.name,
+    required this.status,
+    required this.message,
+    required this.until,
+    required this.revertTo,
+    required this.onCall,
+    required this.names,
+    required this.choices,
+    this.hasExtension = true,
+  });
+
+  /// Snapshot when the signed-in account has no extension or no active system.
+  const MyStatusSnapshot.noExtension()
+    : extensionId = '',
+      number = '',
+      name = '',
+      status = 'available',
+      message = '',
+      until = null,
+      revertTo = '',
+      onCall = false,
+      names = const StatusNames(custom1: '', custom2: ''),
+      choices = const [],
+      hasExtension = false;
+
+  factory MyStatusSnapshot.fromApi(ExtensionStatus ext, {List<StatusProfile> profiles = const []}) {
+    final byId = {for (final p in profiles) p.status: p};
+    final choices = [
+      for (final id in statusIds)
+        StatusChoice(
+          id: id,
+          kind: _presenceKindFor(id, byId[id]),
+          customName: switch (id) {
+            'custom_1' when ext.names.custom1.trim().isNotEmpty => ext.names.custom1.trim(),
+            'custom_2' when ext.names.custom2.trim().isNotEmpty => ext.names.custom2.trim(),
+            _ => null,
+          },
+          profile: byId[id],
+        ),
+    ];
+    return MyStatusSnapshot(
+      extensionId: ext.extensionId,
+      number: ext.number,
+      name: ext.name,
+      status: ext.status,
+      message: ext.message,
+      until: ext.until == null || ext.until!.isEmpty ? null : DateTime.tryParse(ext.until!),
+      revertTo: ext.revertTo,
+      onCall: ext.onCall,
+      names: ext.names,
+      choices: List.unmodifiable(choices),
+    );
+  }
+
+  final String extensionId;
+  final String number;
+  final String name;
+  final String status;
+  final String message;
+  final DateTime? until;
+  final String revertTo;
+  final bool onCall;
+  final StatusNames names;
+  final List<StatusChoice> choices;
+  final bool hasExtension;
+
+  bool get isTemporary => until != null;
+
+  bool get isDefault => status == 'available' && message.isEmpty && until == null;
+
+  StatusChoice? choiceOf(String id) => choices.where((c) => c.id == id).firstOrNull;
+
+  PresenceKind get currentKind => choiceOf(status)?.kind ?? _presenceKindFor(status, null);
+
+  MyStatusSnapshot copyWith({
+    String? status,
+    String? message,
+    DateTime? until,
+    bool clearUntil = false,
+    String? revertTo,
+    bool? onCall,
+    StatusNames? names,
+    List<StatusChoice>? choices,
+  }) => MyStatusSnapshot(
+    extensionId: extensionId,
+    number: number,
+    name: name,
+    status: status ?? this.status,
+    message: message ?? this.message,
+    until: clearUntil ? null : (until ?? this.until),
+    revertTo: revertTo ?? this.revertTo,
+    onCall: onCall ?? this.onCall,
+    names: names ?? this.names,
+    choices: choices ?? this.choices,
+    hasExtension: hasExtension,
+  );
+}
+
+PresenceKind _presenceKindFor(String id, StatusProfile? profile) => switch (id) {
+  'available' => PresenceKind.available,
+  'dnd' => PresenceKind.doNotDisturb,
+  'away' => PresenceKind.away,
+  _ when profile != null && !profile.ringDevices => PresenceKind.doNotDisturb,
+  _ => PresenceKind.away,
+};
+
+/// A status change sent to the server.
+@immutable
+class StatusUpdateRequest {
+  const StatusUpdateRequest({required this.status, this.message = '', this.durationSeconds, this.until, this.revertTo})
+    : assert(durationSeconds == null || until == null, 'Pass either durationSeconds or until, not both.');
+
+  final String status;
+  final String message;
+  final int? durationSeconds;
+  final DateTime? until;
+  final String? revertTo;
+
+  SetExtensionStatusBody toBody() {
+    final timed = durationSeconds != null || until != null;
+    return SetExtensionStatusBody(
+      status: status,
+      message: message.trim(),
+      durationSeconds: durationSeconds,
+      until: until?.toUtc().toIso8601String(),
+      revertTo: timed && revertTo != null && revertTo!.isNotEmpty ? revertTo : null,
+    );
+  }
+}
+
+/// The person's status on the active phone system.
 abstract interface class StatusRepository {
-  Future<List<StatusChoice>> choices();
-  Future<String> current();
-  Future<void> set(String id);
+  Future<MyStatusSnapshot> load();
+  Future<MyStatusSnapshot> setStatus(StatusUpdateRequest request);
+  Future<MyStatusSnapshot> clearStatus();
+  Stream<MyStatusSnapshot> watch();
+  void dispose();
 }
 
+/// Server-backed [StatusRepository] using `/api/me/status`,
+/// `/api/extensions/{id}/forwarding`, `PUT /api/extensions/{id}/status` and
+/// `/ws/console-events`.
+class ServerStatusRepository implements StatusRepository {
+  ServerStatusRepository({required this.getConnection, DateTime Function()? now}) : _now = now ?? DateTime.now;
+
+  final Future<ServerConnection?> Function() getConnection;
+  final DateTime Function() _now;
+
+  final _updates = StreamController<MyStatusSnapshot>.broadcast();
+  LiveEventSocket? _socket;
+  StreamSubscription<LiveMessage>? _socketSub;
+  Timer? _expiryTimer;
+  String? _extensionId;
+  List<StatusProfile> _profiles = const [];
+  bool _watching = false;
+  bool _disposed = false;
+
+  @override
+  Future<MyStatusSnapshot> load() async {
+    final conn = await getConnection();
+    if (conn == null) {
+      _extensionId = null;
+      _profiles = const [];
+      _cancelExpiry();
+      return const MyStatusSnapshot.noExtension();
+    }
+    final ExtensionStatus ext;
+    try {
+      ext = await conn.api.getMyStatus();
+    } on ApiException catch (e) {
+      if (e.status == 404 && e.code == 'no_extension') {
+        _extensionId = null;
+        _profiles = const [];
+        _cancelExpiry();
+        return const MyStatusSnapshot.noExtension();
+      }
+      rethrow;
+    }
+    _extensionId = ext.extensionId;
+    _profiles = await _loadProfiles(conn, ext.extensionId);
+    final snapshot = MyStatusSnapshot.fromApi(ext, profiles: _profiles);
+    _scheduleExpiry(snapshot.until);
+    return snapshot;
+  }
+
+  Future<List<StatusProfile>> _loadProfiles(ServerConnection conn, String extensionId) async {
+    try {
+      final forwarding = await conn.api.getForwarding(id: extensionId);
+      return forwarding.profiles;
+    } on ApiException {
+      // Status remains usable even if forwarding profiles cannot be read.
+      return _profiles;
+    }
+  }
+
+  @override
+  Future<MyStatusSnapshot> setStatus(StatusUpdateRequest request) async {
+    final conn = await getConnection();
+    if (conn == null) throw const ApiException(ApiFailure.network);
+    var id = _extensionId;
+    if (id == null || id.isEmpty) {
+      final loaded = await load();
+      if (!loaded.hasExtension) {
+        throw const ApiException(ApiFailure.refused, status: 404, code: 'no_extension');
+      }
+      id = loaded.extensionId;
+    }
+    final updated = await conn.api.setExtensionStatus(id: id, body: request.toBody());
+    final snapshot = MyStatusSnapshot.fromApi(updated, profiles: _profiles);
+    _scheduleExpiry(snapshot.until);
+    if (!_updates.isClosed) _updates.add(snapshot);
+    return snapshot;
+  }
+
+  @override
+  Future<MyStatusSnapshot> clearStatus() => setStatus(const StatusUpdateRequest(status: 'available'));
+
+  @override
+  Stream<MyStatusSnapshot> watch() {
+    if (!_watching && !_disposed) {
+      _watching = true;
+      unawaited(_startSocket());
+    }
+    return _updates.stream;
+  }
+
+  Future<void> _startSocket() async {
+    final conn = await getConnection();
+    if (conn == null || _disposed) return;
+    final socket = conn.liveEvents();
+    _socket = socket;
+    _socketSub = socket.messages.listen(_onLiveMessage);
+    socket.start();
+  }
+
+  void _onLiveMessage(LiveMessage message) {
+    if (_disposed) return;
+    if (message.type == LiveMessage.resync) {
+      unawaited(_reloadQuietly());
+      return;
+    }
+    if (message.type == 'extension.status' ||
+        message.type == 'extension.presence' ||
+        message.type == 'extension_status_changed' ||
+        message.type == 'extension.status_changed') {
+      final ext = message.member('extension') ?? message.member('data');
+      final id = ext?['id']?.toString() ?? ext?['extension_id']?.toString() ?? message.raw['extension_id']?.toString();
+      if (id == null || _extensionId == null || id == _extensionId) {
+        unawaited(_reloadQuietly());
+      }
+    }
+  }
+
+  void _scheduleExpiry(DateTime? until) {
+    _cancelExpiry();
+    if (until == null || _disposed) return;
+    final wait = until.difference(_now()) + const Duration(milliseconds: 250);
+    final delay = wait.isNegative ? const Duration(milliseconds: 100) : wait;
+    _expiryTimer = Timer(delay, () => unawaited(_reloadQuietly()));
+  }
+
+  void _cancelExpiry() {
+    _expiryTimer?.cancel();
+    _expiryTimer = null;
+  }
+
+  Future<void> _reloadQuietly() async {
+    if (_disposed) return;
+    try {
+      final snapshot = await load();
+      if (!_disposed && !_updates.isClosed) _updates.add(snapshot);
+    } on Object {
+      // Next live event or manual refresh will catch up.
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _cancelExpiry();
+    unawaited(_socketSub?.cancel());
+    _socketSub = null;
+    unawaited(_socket?.dispose());
+    _socket = null;
+    unawaited(_updates.close());
+  }
+}
+
+/// In-memory fake [StatusRepository] for widget tests and offline demos.
 class FakeStatusRepository implements StatusRepository {
-  FakeStatusRepository([this._current = 'available']);
+  FakeStatusRepository({MyStatusSnapshot? initial, DateTime Function()? now, this.loadError, this.saveError})
+    : _now = now ?? DateTime.now,
+      _current = initial ?? defaultSnapshot();
 
-  String _current;
+  static const _emptyRule = ForwardRule();
+  static const _emptyRules = ForwardRules(noAnswer: _emptyRule, busy: _emptyRule, unregistered: _emptyRule);
 
-  static const all = [
-    StatusChoice(id: 'available', kind: PresenceKind.available),
-    StatusChoice(id: 'away', kind: PresenceKind.away),
-    StatusChoice(id: 'dnd', kind: PresenceKind.doNotDisturb),
+  static List<StatusProfile> defaultProfiles() => const [
+    StatusProfile(
+      status: 'available',
+      noAnswerSeconds: 25,
+      ringDevices: true,
+      ringMobile: false,
+      acceptMultipleCalls: true,
+      push: true,
+      ignoreRingGroupCalls: false,
+      queues: 'keep',
+      forward: _emptyRules,
+    ),
+    StatusProfile(
+      status: 'away',
+      noAnswerSeconds: 15,
+      ringDevices: true,
+      ringMobile: true,
+      acceptMultipleCalls: true,
+      push: true,
+      ignoreRingGroupCalls: false,
+      queues: 'keep',
+      forward: _emptyRules,
+    ),
+    StatusProfile(
+      status: 'dnd',
+      noAnswerSeconds: 0,
+      ringDevices: false,
+      ringMobile: false,
+      acceptMultipleCalls: false,
+      push: false,
+      ignoreRingGroupCalls: true,
+      queues: 'log_out',
+      forward: _emptyRules,
+    ),
+    StatusProfile(
+      status: 'custom_1',
+      noAnswerSeconds: 0,
+      ringDevices: false,
+      ringMobile: false,
+      acceptMultipleCalls: false,
+      push: false,
+      ignoreRingGroupCalls: true,
+      queues: 'keep',
+      forward: _emptyRules,
+    ),
+    StatusProfile(
+      status: 'custom_2',
+      noAnswerSeconds: 20,
+      ringDevices: true,
+      ringMobile: true,
+      acceptMultipleCalls: true,
+      push: true,
+      ignoreRingGroupCalls: false,
+      queues: 'keep',
+      forward: _emptyRules,
+    ),
   ];
 
-  @override
-  Future<List<StatusChoice>> choices() async => all;
+  static MyStatusSnapshot defaultSnapshot({
+    String status = 'available',
+    String message = '',
+    DateTime? until,
+    String revertTo = '',
+    StatusNames names = const StatusNames(custom1: '', custom2: ''),
+    bool hasExtension = true,
+  }) {
+    if (!hasExtension) return const MyStatusSnapshot.noExtension();
+    return MyStatusSnapshot.fromApi(
+      ExtensionStatus(
+        extensionId: '200',
+        number: '200',
+        name: 'Clara Fernhill',
+        departmentId: '1',
+        status: status,
+        message: message,
+        until: until?.toUtc().toIso8601String(),
+        revertTo: revertTo,
+        onCall: false,
+        names: names,
+      ),
+      profiles: defaultProfiles(),
+    );
+  }
+
+  final DateTime Function() _now;
+  final _updates = StreamController<MyStatusSnapshot>.broadcast();
+  MyStatusSnapshot _current;
+
+  ApiException? loadError;
+  ApiException? saveError;
+  final List<StatusUpdateRequest> recordedSets = [];
+
+  MyStatusSnapshot get snapshot => _current;
 
   @override
-  Future<String> current() async => _current;
+  Future<MyStatusSnapshot> load() async {
+    if (loadError != null) throw loadError!;
+    return _current;
+  }
 
   @override
-  Future<void> set(String id) async => _current = id;
+  Future<MyStatusSnapshot> setStatus(StatusUpdateRequest request) async {
+    recordedSets.add(request);
+    if (saveError != null) throw saveError!;
+    if (!_current.hasExtension) {
+      throw const ApiException(ApiFailure.refused, status: 404, code: 'no_extension');
+    }
+    final trimmed = request.message.trim();
+    if (trimmed.length > statusMessageMaxLength) {
+      throw const ApiException(
+        ApiFailure.refused,
+        status: 400,
+        code: 'status_message_invalid',
+        message: 'Status text can have at most 120 characters.',
+      );
+    }
+    final DateTime? until;
+    if (request.until != null) {
+      until = request.until;
+    } else if (request.durationSeconds != null) {
+      if (request.durationSeconds! < 60) {
+        throw const ApiException(
+          ApiFailure.refused,
+          status: 400,
+          code: 'status_until_invalid',
+          message: 'End time must be in the future.',
+        );
+      }
+      until = _now().add(Duration(seconds: request.durationSeconds!));
+    } else {
+      until = null;
+    }
+    _current = _current.copyWith(
+      status: request.status,
+      message: trimmed,
+      until: until,
+      clearUntil: until == null,
+      revertTo: until == null ? '' : (request.revertTo ?? 'available'),
+    );
+    if (!_updates.isClosed) _updates.add(_current);
+    return _current;
+  }
+
+  @override
+  Future<MyStatusSnapshot> clearStatus() => setStatus(const StatusUpdateRequest(status: 'available'));
+
+  /// Simulates a status change from another device, dial code or expiry.
+  void emitExternalChange(MyStatusSnapshot next) {
+    _current = next;
+    if (!_updates.isClosed) _updates.add(next);
+  }
+
+  @override
+  Stream<MyStatusSnapshot> watch() => _updates.stream;
+
+  @override
+  void dispose() {
+    unawaited(_updates.close());
+  }
 }
 
-final statusRepositoryProvider = Provider<StatusRepository>((ref) => FakeStatusRepository());
+final statusRepositoryProvider = Provider<StatusRepository>((ref) {
+  // Rebuild when the active system or its sign-in state changes so live
+  // sockets and caches stay bound to the current phone system.
+  ref.watch(activeSystemProvider.select((s) => (s?.id, s?.signedIn)));
+  final repo = ServerStatusRepository(
+    getConnection: () => ref.read(activeConnectionProvider.future),
+    now: ref.watch(statusClockProvider),
+  );
+  ref.onDispose(repo.dispose);
+  return repo;
+});
 
-/// The person's status and its choices.
-final myStatusProvider = AsyncNotifierProvider<MyStatusController, (String, List<StatusChoice>)>(
-  MyStatusController.new,
-);
+/// The person's status, choices and live updates on the active phone system.
+final myStatusProvider = AsyncNotifierProvider<MyStatusController, MyStatusSnapshot>(MyStatusController.new);
 
-class MyStatusController extends AsyncNotifier<(String, List<StatusChoice>)> {
+class MyStatusController extends AsyncNotifier<MyStatusSnapshot> {
+  StreamSubscription<MyStatusSnapshot>? _subscription;
+
   @override
-  Future<(String, List<StatusChoice>)> build() async {
+  Future<MyStatusSnapshot> build() async {
     final repo = ref.watch(statusRepositoryProvider);
-    return (await repo.current(), await repo.choices());
+    unawaited(_subscription?.cancel());
+    _subscription = repo.watch().listen((next) {
+      state = AsyncData(next);
+    });
+    ref.onDispose(() {
+      unawaited(_subscription?.cancel());
+      _subscription = null;
+    });
+    return repo.load();
   }
 
-  Future<void> set(String id) async {
-    final now = await future;
-    state = AsyncData((id, now.$2));
-    await ref.read(statusRepositoryProvider).set(id);
+  Future<void> refresh() async {
+    final repo = ref.read(statusRepositoryProvider);
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(repo.load);
   }
+
+  Future<MyStatusSnapshot> setStatus(StatusUpdateRequest request) async {
+    final updated = await ref.read(statusRepositoryProvider).setStatus(request);
+    state = AsyncData(updated);
+    return updated;
+  }
+
+  Future<MyStatusSnapshot> clearStatus() async {
+    final updated = await ref.read(statusRepositoryProvider).clearStatus();
+    state = AsyncData(updated);
+    return updated;
+  }
+
+  Future<void> set(String id) => setStatus(StatusUpdateRequest(status: id));
 }

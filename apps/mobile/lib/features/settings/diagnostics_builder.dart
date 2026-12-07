@@ -1,0 +1,138 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/api/http_api_caller.dart';
+import '../../core/phone_systems/phone_system.dart';
+import 'settings_providers.dart';
+
+/// Builds a shareable diagnostics file with no tokens, cookies, phone numbers,
+/// extension numbers, user names, system names or hostnames.
+String buildRedactedDiagnostics({
+  required DateTime timestamp,
+  required PhoneSystems systems,
+  required Map<String, String> serverVersions,
+  required ThemeMode themeMode,
+  required Locale? locale,
+  required CallSettings callSettings,
+  required NotificationSettings notificationSettings,
+  required AppLockSettings appLockSettings,
+  required PermissionsSnapshot? permissions,
+  List<String> recentEvents = const [],
+}) {
+  final sensitive = <String>[
+    for (final s in systems.systems) ...[
+      s.name,
+      s.address.origin,
+      s.address.display,
+      s.address.uri.host,
+      s.username,
+      s.displayName,
+      s.extension,
+    ],
+  ];
+
+  final buf = StringBuffer()
+    ..writeln('NeoPBX diagnostics')
+    ..writeln('Generated: ${timestamp.toUtc().toIso8601String()}')
+    ..writeln('App version: $appVersion')
+    ..writeln('Platform: ${Platform.operatingSystem}')
+    ..writeln('Appearance: ${themeMode.name}')
+    ..writeln('Language: ${locale?.toLanguageTag() ?? 'system'}')
+    ..writeln('Phone systems: ${systems.systems.length}')
+    ..writeln('Active system index: ${_activeIndex(systems)}');
+
+  for (var i = 0; i < systems.systems.length; i++) {
+    final s = systems.systems[i];
+    final version = serverVersions[s.id] ?? s.version;
+    final safeVersion = version.isEmpty ? 'unknown' : redactDiagnosticsText(version, sensitiveValues: sensitive);
+    buf.writeln(
+      'System ${i + 1}: signed_in=${s.signedIn}, has_extension=${s.extension.isNotEmpty}, '
+      'server_version=$safeVersion',
+    );
+  }
+
+  buf
+    ..writeln(
+      'Call settings: ring_tone=${callSettings.ringTone.name}, vibration=${callSettings.vibration}, '
+      'default_route=${callSettings.defaultRoute.name}, call_waiting=${callSettings.callWaiting}, '
+      'phone_call_list=${callSettings.showInPhoneCallList}, noise_default=${callSettings.noiseSuppressionDefault}',
+    )
+    ..writeln(
+      'Notifications: calls=true, messages=${notificationSettings.messages}, '
+      'voicemail=${notificationSettings.voicemail}, missed=${notificationSettings.missedCalls}',
+    )
+    ..writeln(
+      'Permissions: microphone=${permissions?.microphone.name ?? 'unknown'}, '
+      'notifications=${permissions?.notifications.name ?? 'unknown'}',
+    )
+    ..writeln('App lock: enabled=${appLockSettings.enabled}, timeout_seconds=${appLockSettings.timeoutSeconds}');
+
+  if (recentEvents.isNotEmpty) {
+    buf.writeln('Events:');
+    for (final line in recentEvents) {
+      buf.writeln('  - ${redactDiagnosticsText(line, sensitiveValues: sensitive)}');
+    }
+  }
+
+  return buf.toString();
+}
+
+int _activeIndex(PhoneSystems systems) {
+  final activeId = systems.active?.id;
+  if (activeId == null) return 0;
+  final idx = systems.systems.indexWhere((s) => s.id == activeId);
+  return idx < 0 ? 0 : idx + 1;
+}
+
+/// Strips tokens, cookies, bearer secrets, email addresses, URLs, URIs, IPv4
+/// and IPv6 addresses, phone numbers and any caller-supplied sensitive strings
+/// from [input].
+String redactDiagnosticsText(String input, {Iterable<String> sensitiveValues = const []}) {
+  var out = input;
+
+  // Replace known names, hostnames, usernames and extensions first (longest first).
+  final exact = sensitiveValues.map((v) => v.trim()).where((v) => v.length >= 2).toSet().toList()
+    ..sort((a, b) => b.length.compareTo(a.length));
+  for (final value in exact) {
+    final escaped = RegExp.escape(value);
+    final pattern = value.length < 4 ? '\\b$escaped\\b' : escaped;
+    out = out.replaceAll(RegExp(pattern, caseSensitive: false), '[redacted]');
+  }
+
+  // API tokens, JWTs, Cookie headers, session cookies, bearer tokens and hex secrets.
+  out = out.replaceAll(RegExp(r'\bnpt_[A-Za-z0-9._-]+\b'), '[redacted-token]');
+  out = out.replaceAll(RegExp(r'\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}(?:\.[A-Za-z0-9_-]*)?'), '[redacted-token]');
+  out = out.replaceAll(RegExp(r'\b(?:Set-Cookie|Cookie)\s*:\s*[^\r\n]+', caseSensitive: false), 'Cookie: [redacted]');
+  out = out.replaceAll(
+    RegExp(
+      r'(neopbx\.sid|neopbx[._]csrf|session_id|csrf_token|refresh_token|access_token|id_token|api_key|challenge|code|token|secret|password|authorization)\s*[:=]\s*\S+',
+      caseSensitive: false,
+    ),
+    r'$1=[redacted]',
+  );
+  out = out.replaceAll(RegExp(r'\bBearer\s+[A-Za-z0-9._~+/=-]+', caseSensitive: false), 'Bearer [redacted]');
+  out = out.replaceAll(RegExp(r'\b[0-9a-fA-F]{32,}\b'), '[redacted-token]');
+
+  // Web, WebSocket, SIP, STUN and TURN URLs/URIs and email addresses.
+  out = out.replaceAll(RegExp(r'(?:https?|wss?)://[^\s,;]+', caseSensitive: false), '[redacted-url]');
+  out = out.replaceAll(RegExp(r'\b(?:turns?|stuns?|sips?):[^\s,;]+', caseSensitive: false), '[redacted-uri]');
+  out = out.replaceAll(RegExp(r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b'), '[redacted-email]');
+
+  // IPv6 (full 8-group or :: compressed) and IPv4 addresses (preserving 3-part semver and HH:MM:SS).
+  out = out.replaceAll(
+    RegExp(
+      r'\[?(?:\b[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}\]?'
+      r'|\[?(?:[0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{0,4}\]?'
+      r'|\[?(?:[0-9a-fA-F]{1,4})?::(?:[0-9a-fA-F]{1,4}:){0,5}[0-9a-fA-F]{1,4}\]?',
+    ),
+    '[redacted-ip]',
+  );
+  out = out.replaceAll(RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}\b'), '[redacted-ip]');
+
+  // Phone numbers: E.164, 00-prefixed international or national dial strings (including German 030/...).
+  out = out.replaceAll(RegExp(r'(?<!\d)\+\d[\d\s\-()./]{5,}\d'), '[redacted-number]');
+  out = out.replaceAll(RegExp(r'(?<![\dT:\-.])\b0\d[\d\s\-()/]{5,}\d\b'), '[redacted-number]');
+
+  return out;
+}

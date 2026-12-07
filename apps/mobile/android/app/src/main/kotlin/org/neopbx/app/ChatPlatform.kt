@@ -82,7 +82,7 @@ class ChatPlatform(private val activity: Activity) {
                     }
                     val dir = File(activity.cacheDir, "chat_picked").apply { mkdirs() }
                     val file = File(dir, "photo_${System.currentTimeMillis()}_${UUID.randomUUID()}.jpg")
-                    val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.chatfiles", file)
+                    val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
                     val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
                         putExtra(MediaStore.EXTRA_OUTPUT, uri)
                         addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -116,7 +116,7 @@ class ChatPlatform(private val activity: Activity) {
                         return@setMethodCallHandler
                     }
                     try {
-                        val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.chatfiles", file)
+                        val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
                         val intent = Intent(Intent.ACTION_VIEW).apply {
                             setDataAndType(uri, mimeType)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

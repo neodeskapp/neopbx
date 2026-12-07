@@ -880,7 +880,22 @@ class AppLocalizationsDa extends AppLocalizations {
   String get commonDone => 'Færdig';
 
   @override
+  String get commonLoading => 'Indlæser...';
+
+  @override
   String get commonNobodyMatches => 'Ingen passer.';
+
+  @override
+  String get commonNone => 'Ingen';
+
+  @override
+  String get commonOff => 'Fra';
+
+  @override
+  String get commonOn => 'Til';
+
+  @override
+  String get commonReadOnlyPage => 'Du kan se denne side, men ikke ændre den.';
 
   @override
   String get commonRefresh => 'Opdater';
@@ -908,6 +923,27 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get contactKindWork => 'Arbejde';
+
+  @override
+  String get dayFriday => 'Fredag';
+
+  @override
+  String get dayMonday => 'Mandag';
+
+  @override
+  String get daySaturday => 'Lørdag';
+
+  @override
+  String get daySunday => 'Søndag';
+
+  @override
+  String get dayThursday => 'Torsdag';
+
+  @override
+  String get dayTuesday => 'Tirsdag';
+
+  @override
+  String get dayWednesday => 'Onsdag';
 
   @override
   String get decline => 'Afvis';
@@ -955,6 +991,341 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get dialStar => 'Stjerne';
+
+  @override
+  String get errorNetwork => 'Serveren kunne ikke nås. Tjek din forbindelse, og prøv igen.';
+
+  @override
+  String get errorNoPermission => 'Du har ikke tilladelse til dette. Spørg en administrator.';
+
+  @override
+  String get errorTryAgain => 'Prøv igen';
+
+  @override
+  String forwardingAllCallers(String when) {
+    return '$when: alle opkaldere';
+  }
+
+  @override
+  String get forwardingAllCallersShort => 'Alle opkaldere';
+
+  @override
+  String get forwardingBoxUnknown => 'En telefonsvarer, du ikke kan se';
+
+  @override
+  String get forwardingBusyNow => 'Optaget';
+
+  @override
+  String get forwardingCallerPattern => 'Opkaldere';
+
+  @override
+  String get forwardingCallerPatternHint =>
+      'Et nummer, et lokalnummer, anonymous eller cifre med * i starten eller slutningen. Tomt for alle opkaldere.';
+
+  @override
+  String forwardingCallersLine(String pattern) {
+    return 'Opkaldere: $pattern';
+  }
+
+  @override
+  String get forwardingChooseBox => 'Vælg en telefonsvarer';
+
+  @override
+  String get forwardingChooseExtension => 'Vælg et lokalnummer';
+
+  @override
+  String get forwardingColDays => 'Dage';
+
+  @override
+  String get forwardingDaysEvery => 'Hver dag';
+
+  @override
+  String forwardingDaysHours(String days, String from, String to) {
+    return '$days, $from til $to';
+  }
+
+  @override
+  String get forwardingDaysWeekdays => 'Mandag til fredag';
+
+  @override
+  String get forwardingDaysWeekend => 'Weekend';
+
+  @override
+  String get forwardingDid => 'Kaldt nummer';
+
+  @override
+  String get forwardingDidHint => 'Kun opkald til dette nummer. Tomt for alle opkald.';
+
+  @override
+  String forwardingDidLine(String number) {
+    return 'Til $number';
+  }
+
+  @override
+  String get forwardingDndNote =>
+      'Forstyr ikke lader ingen enheder ringe. Opkald går derhen, hvor reglerne nedenfor siger, eller slutter.';
+
+  @override
+  String get forwardingDuration => 'Hvor længe';
+
+  @override
+  String get forwardingDurationHint => 'Derefter går status tilbage til den forrige.';
+
+  @override
+  String get forwardingDurationNone => 'Indtil jeg ændrer den';
+
+  @override
+  String get forwardingExceptionAdd => 'Tilføj undtagelse';
+
+  @override
+  String get forwardingExceptionAddTitle => 'Tilføj undtagelse';
+
+  @override
+  String get forwardingExceptionDelete => 'Slet';
+
+  @override
+  String forwardingExceptionDeleteConfirm(String name) {
+    return 'Slet undtagelsen $name? Dens opkald følger igen statusreglerne.';
+  }
+
+  @override
+  String get forwardingExceptionDeleteTitle => 'Slet undtagelse';
+
+  @override
+  String get forwardingExceptionDeleted => 'Undtagelse slettet.';
+
+  @override
+  String get forwardingExceptionDestination => 'Hvor opkaldene går hen';
+
+  @override
+  String get forwardingExceptionEdit => 'Rediger';
+
+  @override
+  String get forwardingExceptionEditTitle => 'Rediger undtagelse';
+
+  @override
+  String get forwardingExceptionName => 'Navn';
+
+  @override
+  String get forwardingExceptionNameHint => 'Så du kan finde den igen, fx Kontor Hamborg.';
+
+  @override
+  String get forwardingExceptionSave => 'Gem undtagelse';
+
+  @override
+  String get forwardingExceptionSaved => 'Undtagelse gemt.';
+
+  @override
+  String get forwardingExceptionUnnamed => 'Uden navn';
+
+  @override
+  String get forwardingExceptionsEmpty => 'Ingen undtagelser. Alle opkald følger statusreglerne.';
+
+  @override
+  String get forwardingExceptionsNote =>
+      'Undtagelser kommer før statusreglerne, i denne rækkefølge. Den første, der passer til opkalder, nummer og tid, tager opkaldet.';
+
+  @override
+  String get forwardingExceptionsTitle => 'Undtagelser';
+
+  @override
+  String forwardingExtensionOption(String name, String number) {
+    return '$number $name';
+  }
+
+  @override
+  String forwardingExternalCallers(String when) {
+    return '$when: opkaldere udefra';
+  }
+
+  @override
+  String get forwardingFrom => 'Fra';
+
+  @override
+  String get forwardingHoursInvalid => 'Indtast begge tidspunkter eller ingen, og to forskellige tidspunkter.';
+
+  @override
+  String get forwardingHoursNote =>
+      'Uden dage gælder hver dag. Uden tidspunkter gælder hele dagen. Tidspunkterne gælder i afdelingens tidszone.';
+
+  @override
+  String get forwardingHoursTitle => 'Dage og tidspunkter';
+
+  @override
+  String get forwardingIgnoreRingGroups => 'Udelad mig fra opkald til ringegrupper';
+
+  @override
+  String forwardingInternalCallers(String when) {
+    return '$when: opkaldere fra dette telefonsystem';
+  }
+
+  @override
+  String get forwardingLoadFailed => 'Det kunne ikke indlæses.';
+
+  @override
+  String get forwardingMessage => 'Besked';
+
+  @override
+  String get forwardingMessageHint => 'Andre ser den ved din status, fx Tilbage kl. 14.';
+
+  @override
+  String get forwardingMobileConfirm => 'Tag imod opkald på mobilen med 1';
+
+  @override
+  String get forwardingMobileConfirmHint =>
+      'Mobilen hører en tone og tager opkaldet med 1. Svarer mobilens telefonsvarer, tæller opkaldet som ubesvaret.';
+
+  @override
+  String get forwardingMobileNumber => 'Mobilnummer';
+
+  @override
+  String get forwardingMobileNumberHint =>
+      'Nummeret, Min mobil ringer til. Opkaldet går ud som et opkald, du selv foretager, med din opkaldsspærring.';
+
+  @override
+  String get forwardingMobileTitle => 'Min mobil';
+
+  @override
+  String get forwardingMultipleCalls => 'Tag imod flere opkald under et opkald';
+
+  @override
+  String get forwardingMultipleCallsHint => 'Fra: mens du er i et opkald, følger nye opkald reglen for optaget.';
+
+  @override
+  String get forwardingNameCustom1 => 'Navn på den første egne status';
+
+  @override
+  String get forwardingNameCustom2 => 'Navn på den anden egne status';
+
+  @override
+  String get forwardingNamesNote => 'Dine navne til de to egne statusser. Tomt bruger telefonsystemets navn.';
+
+  @override
+  String get forwardingNamesTitle => 'Navne på statusser';
+
+  @override
+  String get forwardingNoExtension =>
+      'Din konto har intet lokalnummer og derfor ingen status eller viderestilling. Bed en administrator om et.';
+
+  @override
+  String get forwardingPush => 'Giv apps besked om indgående opkald';
+
+  @override
+  String get forwardingQueues => 'Køer';
+
+  @override
+  String get forwardingQueuesHint => 'Hvad denne status gør med dine logins i køer.';
+
+  @override
+  String get forwardingQueuesKeep => 'Lad dem være';
+
+  @override
+  String get forwardingQueuesLogIn => 'Log mig på mine køer';
+
+  @override
+  String get forwardingQueuesLogOut => 'Log mig af mine køer';
+
+  @override
+  String get forwardingRingDevices => 'Lad mine enheder ringe';
+
+  @override
+  String get forwardingRingDevicesHint => 'Fra sender hvert opkald straks til reglen for intet svar.';
+
+  @override
+  String get forwardingRingMobile => 'Lad min mobil ringe samtidig';
+
+  @override
+  String get forwardingRingMobileHint => 'Kræver et mobilnummer nedenfor.';
+
+  @override
+  String get forwardingRingSeconds => 'Ringetid i sekunder';
+
+  @override
+  String get forwardingRingSecondsHint =>
+      'Hvor længe enhederne ringer, før et opkald tæller som ubesvaret. 0 bruger lokalnummerets ringetid.';
+
+  @override
+  String get forwardingRingSecondsInvalid => 'Ringetiden er 0 eller 5 til 600 sekunder.';
+
+  @override
+  String get forwardingRulesNote =>
+      'Vælg en status, og angiv hvor dens opkald går hen. Opkaldere fra dette telefonsystem og udefra kan gå forskellige steder hen.';
+
+  @override
+  String get forwardingRulesTitle => 'Viderestilling efter status';
+
+  @override
+  String get forwardingSameForAll => 'Det samme for alle opkaldere';
+
+  @override
+  String get forwardingSave => 'Gem viderestilling';
+
+  @override
+  String get forwardingSaveFailed => 'Viderestillingen kunne ikke gemmes.';
+
+  @override
+  String get forwardingSaved => 'Viderestilling gemt.';
+
+  @override
+  String get forwardingSendTo => 'Send opkaldene til';
+
+  @override
+  String get forwardingStatusCustom1 => 'Frokost';
+
+  @override
+  String get forwardingStatusCustom2 => 'Forretningsrejse';
+
+  @override
+  String get forwardingTargetBusy => 'Optagettone';
+
+  @override
+  String get forwardingTargetExtension => 'Et andet lokalnummer';
+
+  @override
+  String get forwardingTargetExternal => 'Eksternt nummer';
+
+  @override
+  String forwardingTargetIncomplete(String status) {
+    return 'En regel for $status mangler lokalnummer eller nummer.';
+  }
+
+  @override
+  String get forwardingTargetMissing => 'Vælg et lokalnummer, eller indtast et nummer.';
+
+  @override
+  String get forwardingTargetMyMobile => 'Min mobil';
+
+  @override
+  String get forwardingTargetNone => 'Ingen steder, afslut opkaldet';
+
+  @override
+  String get forwardingTargetVoicemail => 'Telefonsvarer';
+
+  @override
+  String get forwardingTo => 'Til';
+
+  @override
+  String forwardingUntilLine(String at, String status) {
+    return 'Indtil $at, derefter $status';
+  }
+
+  @override
+  String get forwardingWhenBusy => 'Ved optaget';
+
+  @override
+  String get forwardingWhenBusyHint => 'Når du ikke tager flere opkald eller afviser et.';
+
+  @override
+  String get forwardingWhenNoAnswer => 'Når ingen svarer';
+
+  @override
+  String get forwardingWhenNoAnswerHint => 'Efter ringetiden, eller straks når ingen enhed ringer.';
+
+  @override
+  String get forwardingWhenUnregistered => 'Når ingen enhed er online';
+
+  @override
+  String get forwardingWhenUnregisteredHint => 'Når ingen af dine telefoner, apps eller webtelefoner er logget på.';
 
   @override
   String get hold => 'Parkér';
@@ -1194,22 +1565,222 @@ class AppLocalizationsDa extends AppLocalizations {
   String get save => 'Gem';
 
   @override
+  String get sessionsEmpty => 'Ingen sessioner.';
+
+  @override
+  String get sessionsEnd => 'Afslut';
+
+  @override
+  String get sessionsEndFailed => 'Sessionen kunne ikke afsluttes.';
+
+  @override
+  String sessionsLastSeen(String time) {
+    return 'Sidst aktiv: $time';
+  }
+
+  @override
+  String get sessionsLoadFailed => 'Sessionerne kunne ikke indlæses.';
+
+  @override
+  String get sessionsOwnNote => 'Hvor din konto er logget ind lige nu.';
+
+  @override
+  String get sessionsSignOutEverywhere => 'Log ud overalt…';
+
+  @override
+  String get sessionsSignOutEverywhereConfirm =>
+      'Hver session for din konto slutter, også denne. Derefter logger du ind igen.';
+
+  @override
+  String sessionsStartedAt(String date) {
+    return 'Logget ind $date';
+  }
+
+  @override
+  String sessionsStartedFrom(String date, String ip) {
+    return 'Logget ind $date fra $ip';
+  }
+
+  @override
+  String get sessionsTitle => 'Sessioner';
+
+  @override
+  String get sessionsUnknownDevice => 'Ukendt browser';
+
+  @override
   String get settingsAbout => 'Om';
+
+  @override
+  String get settingsAllowNotifications => 'Tillad notifikationer';
+
+  @override
+  String get settingsAppLock => 'Applås';
+
+  @override
+  String get settingsAppLock15m => '15 minutter';
+
+  @override
+  String get settingsAppLock1m => '1 minut';
+
+  @override
+  String get settingsAppLock30m => '30 minutter';
+
+  @override
+  String get settingsAppLock5m => '5 minutter';
+
+  @override
+  String get settingsAppLockAfter => 'Lås efter';
+
+  @override
+  String get settingsAppLockHint =>
+      'Låser åbning af appen med fingeraftryk, ansigtsgenkendelse eller telefonens skærmlås og skjuler indhold i app-skifteren. Indgående opkald og notifikationer vises fortsat.';
+
+  @override
+  String get settingsAppLockImmediately => 'Straks';
+
+  @override
+  String get settingsAppLockUnavailable =>
+      'Indstil først fingeraftryk, ansigtsgenkendelse eller skærmlås i telefonens indstillinger.';
+
+  @override
+  String get settingsAppLockedReason => 'Lås NeoPBX op';
+
+  @override
+  String get settingsAppLockedTitle => 'NeoPBX er låst';
+
+  @override
+  String get settingsAppUnlock => 'Lås op';
 
   @override
   String get settingsAppearance => 'Udseende';
 
   @override
+  String get settingsCallWaiting => 'Banke på';
+
+  @override
+  String get settingsCallWaitingHint => 'Tillad at et andet opkald ringer, mens du taler i telefon.';
+
+  @override
+  String get settingsCalls => 'Opkald';
+
+  @override
   String get settingsClose => 'Luk indstillinger';
 
   @override
+  String get settingsDefaultRoute => 'Standard lydudgang';
+
+  @override
+  String get settingsDeviceOffline => 'Offline';
+
+  @override
+  String get settingsDeviceOnline => 'Online';
+
+  @override
+  String get settingsDevicesEmpty => 'Ingen registrerede enheder.';
+
+  @override
+  String get settingsDevicesHeading => 'Registrerede enheder';
+
+  @override
+  String get settingsDevicesNoPermission => 'Kun administratorer kan se enhederne på dette telefonsystem.';
+
+  @override
+  String get settingsDiagnostics => 'Gem diagnostik';
+
+  @override
+  String get settingsDiagnosticsFailed => 'Kunne ikke gemme diagnostikfilen.';
+
+  @override
+  String get settingsDiagnosticsHint => 'Skriver en fil uden tokens, telefonnumre eller navne.';
+
+  @override
+  String settingsDiagnosticsSaved(String path) {
+    return 'Diagnostik gemt i $path.';
+  }
+
+  @override
+  String get settingsForwarding => 'Viderestilling';
+
+  @override
+  String get settingsForwardingTitle => 'Status og viderestilling';
+
+  @override
   String get settingsGallery => 'Komponentgalleri';
+
+  @override
+  String get settingsInputLevel => 'Indgangsniveau';
 
   @override
   String get settingsLanguage => 'Sprog';
 
   @override
   String get settingsLicences => 'Licenser';
+
+  @override
+  String get settingsLicencesNotices => 'Tredjepartsmeddelelser';
+
+  @override
+  String get settingsLicencesPackages => 'Pakker';
+
+  @override
+  String get settingsMoveDown => 'Flyt ned';
+
+  @override
+  String get settingsMoveUp => 'Flyt op';
+
+  @override
+  String get settingsNoiseDefault => 'Støjreduktion som standard';
+
+  @override
+  String get settingsNotifications => 'Notifikationer';
+
+  @override
+  String get settingsNotifyCalls => 'Indgående opkald';
+
+  @override
+  String get settingsNotifyCallsHint => 'Altid slået til, så du ikke går glip af et opkald.';
+
+  @override
+  String get settingsNotifyMessages => 'Beskeder';
+
+  @override
+  String get settingsNotifyMissed => 'Ubesvarede opkald';
+
+  @override
+  String get settingsNotifyPermissionOff => 'Notifikationer er slået fra i telefonens indstillinger.';
+
+  @override
+  String get settingsNotifyVoicemail => 'Telefonsvarer';
+
+  @override
+  String get settingsOpenPhoneSettings => 'Åbn telefonindstillinger';
+
+  @override
+  String get settingsPermissionDefault => 'Ikke spurgt endnu';
+
+  @override
+  String get settingsPermissionDenied => 'Blokeret';
+
+  @override
+  String get settingsPermissionGranted => 'Tilladt';
+
+  @override
+  String get settingsPhoneCallList => 'Vis opkald i telefonens egen opkaldsliste';
+
+  @override
+  String get settingsPhoneSystemActive => 'Tastaturet ringer herfra';
+
+  @override
+  String get settingsPhoneSystemName => 'Navn på denne telefon';
+
+  @override
+  String get settingsPhoneSystemRename => 'Omdøb';
+
+  @override
+  String get settingsPhoneSystemRenameTitle => 'Omdøb telefonsystem';
+
+  @override
+  String get settingsPlayTone => 'Afspil ringetonen';
 
   @override
   String get settingsRemove => 'Fjern fra denne telefon';
@@ -1223,18 +1794,137 @@ class AppLocalizationsDa extends AppLocalizations {
   }
 
   @override
+  String get settingsRingTone => 'Ringetone';
+
+  @override
+  String get settingsRingToneSystem => 'Telefonens standard';
+
+  @override
+  String get settingsRouteBluetooth => 'Bluetooth eller headset';
+
+  @override
+  String get settingsRouteEarpiece => 'Telefon';
+
+  @override
+  String get settingsRouteSpeaker => 'Højttaler';
+
+  @override
+  String get settingsRunSetup => 'Kør opsætning igen';
+
+  @override
   String get settingsSameAsPhone => 'Som telefonen';
+
+  @override
+  String get settingsSecurity => 'Sikkerhed';
+
+  @override
+  String settingsServerVersion(String name, String version) {
+    return '$name: server $version';
+  }
+
+  @override
+  String settingsServerVersionUnknown(String name) {
+    return '$name: version ikke tilgængelig';
+  }
+
+  @override
+  String get settingsSessionsAndDevices => 'Sessioner og enheder';
+
+  @override
+  String get settingsSessionsThisPhone => 'Denne telefon';
 
   @override
   String get settingsSignInAgain => 'Log ind igen';
 
   @override
+  String get settingsSignOutPhone => 'Log ud på denne telefon';
+
+  @override
+  String settingsSignOutPhoneConfirm(String name) {
+    return 'Du modtager ikke flere opkald fra $name på denne telefon, før du logger ind igen.';
+  }
+
+  @override
+  String get settingsStopTest => 'Stop';
+
+  @override
+  String get settingsTestMic => 'Test mikrofonen';
+
+  @override
+  String get settingsTestSpeaker => 'Afspil en testtone';
+
+  @override
+  String get settingsTextSize => 'Tekststørrelse';
+
+  @override
+  String get settingsTextSizeHint => 'Følger telefonens indstilling for tekststørrelse.';
+
+  @override
   String get settingsTitle => 'Indstillinger';
+
+  @override
+  String get settingsToneBright => 'Lys';
+
+  @override
+  String get settingsToneChord => 'Akkord';
+
+  @override
+  String get settingsToneClassic => 'Klassisk';
+
+  @override
+  String get settingsToneSoft => 'Blød';
 
   @override
   String settingsVersion(String version) {
     return 'Version $version';
   }
+
+  @override
+  String get settingsVibration => 'Vibration';
+
+  @override
+  String get setupAudioText => 'Sig noget. Bjælken bevæger sig, når mikrofonen hører dig.';
+
+  @override
+  String get setupAudioTitle => 'Test din lyd';
+
+  @override
+  String get setupMicAllow => 'Tillad mikrofon';
+
+  @override
+  String get setupMicAllowed => 'Mikrofon er tilladt.';
+
+  @override
+  String get setupMicText =>
+      'NeoPBX skal bruge mikrofonen til at foretage og modtage opkald. Lyd sendes kun under et opkald.';
+
+  @override
+  String get setupNotificationsAllowed => 'Notifikationer er tilladt.';
+
+  @override
+  String get setupNotificationsText =>
+      'NeoPBX bruger notifikationer til at give dig besked om indgående opkald, beskeder og telefonsvarer.';
+
+  @override
+  String get setupPlayTestSound => 'Afspil en testlyd';
+
+  @override
+  String get setupSkip => 'Spring over';
+
+  @override
+  String get setupStart => 'Start';
+
+  @override
+  String setupStep(String current, String total) {
+    return 'Trin $current af $total';
+  }
+
+  @override
+  String get setupSystemText =>
+      'Opkald fra tastaturet går gennem dette telefonsystem. Du kan tilføje et andet senere i Indstillinger.';
+
+  @override
+  String get setupSystemTitle => 'Vælg dit telefonsystem';
 
   @override
   String get signIn => 'Log ind';
@@ -1342,13 +2032,48 @@ class AppLocalizationsDa extends AppLocalizations {
   }
 
   @override
+  String get statusClear => 'Ryd status';
+
+  @override
+  String get statusCustomTime => 'Vælg et tidspunkt';
+
+  @override
   String get statusDnd => 'Forstyr ikke';
 
   @override
   String get statusDndDetail => 'Opkald går til telefonsvareren';
 
   @override
+  String get statusDuration1h => '1 time';
+
+  @override
+  String get statusDuration2h => '2 timer';
+
+  @override
+  String get statusDuration30m => '30 minutter';
+
+  @override
+  String get statusDuration4h => '4 timer';
+
+  @override
+  String get statusDuration8h => '8 timer';
+
+  @override
+  String get statusNoRingDetail => 'Opkald ringer ikke på dine enheder';
+
+  @override
+  String get statusRevertTo => 'Skift derefter tilbage til';
+
+  @override
+  String get statusSave => 'Gem';
+
+  @override
   String get statusTitle => 'Din status';
+
+  @override
+  String statusUntilShort(String time) {
+    return 'indtil $time';
+  }
 
   @override
   String get stop => 'Stop';

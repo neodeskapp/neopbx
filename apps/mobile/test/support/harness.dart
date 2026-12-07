@@ -11,7 +11,10 @@ import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/events/live_events.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/phone_systems/phone_systems_repository.dart';
+import 'package:neopbx/core/platform/app_permissions.dart';
+import 'package:neopbx/core/platform/app_security.dart';
 import 'package:neopbx/core/platform/device_contacts.dart';
+import 'package:neopbx/core/platform/diagnostics_exporter.dart';
 import 'package:neopbx/core/platform/recording_audio.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/chat/chat_cache.dart';
@@ -23,6 +26,10 @@ import 'package:neopbx/features/dialpad/dial_contacts.dart';
 import 'package:neopbx/features/dialpad/dial_controller.dart';
 import 'package:neopbx/features/recent/recent_providers.dart';
 import 'package:neopbx/features/recent/recent_repository.dart';
+import 'package:neopbx/features/settings/account_security_repository.dart';
+import 'package:neopbx/features/settings/call_audio_service.dart';
+import 'package:neopbx/features/settings/forwarding_repository.dart';
+import 'package:neopbx/features/status/status_repository.dart';
 import 'package:neopbx/features/team/team_providers.dart';
 import 'package:neopbx/features/team/team_repository.dart';
 import 'package:neopbx/features/voicemail/voicemail_audio_platform.dart';
@@ -65,6 +72,15 @@ Future<ProviderContainer> pumpApp(
   List<PhoneSystem>? systems,
   Size size = const Size(390, 844),
   List<Override> overrides = const [],
+  StatusRepository? statusRepository,
+  ForwardingRepository? forwardingRepository,
+  AccountSecurityRepository? accountSecurityRepository,
+  AppPermissions? appPermissions,
+  BiometricAuthenticator? biometricAuthenticator,
+  AppSwitcherShield? appSwitcherShield,
+  DiagnosticsExporter? diagnosticsExporter,
+  CallAudioService? callAudioService,
+  Map<String, String> extraPrefs = const {},
   bool includeVoicemailDefaults = true,
   double textScale = 1,
   Locale? locale,
@@ -84,6 +100,7 @@ Future<ProviderContainer> pumpApp(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final (prefs, secrets) = storesWith(systems ?? [fernhill()]);
+  prefs.values.addAll(extraPrefs);
   if (locale != null) prefs.values['language'] = localeTag(locale);
   final defaultChatRepos = <String, FakeChatRepository>{};
   final resolvedCache = chatCache ?? MemoryChatCacheStore();
@@ -128,6 +145,24 @@ Future<ProviderContainer> pumpApp(
         return recorder;
       }),
     ],
+    statusRepositoryProvider.overrideWith((ref) {
+      if (statusRepository != null) return statusRepository;
+      final repo = FakeStatusRepository();
+      ref.onDispose(repo.dispose);
+      return repo;
+    }),
+    forwardingRepositoryProvider.overrideWithValue(forwardingRepository ?? FakeForwardingRepository()),
+    accountSecurityRepositoryProvider.overrideWithValue(accountSecurityRepository ?? FakeAccountSecurityRepository()),
+    appPermissionsProvider.overrideWithValue(appPermissions ?? FakeAppPermissions()),
+    biometricAuthenticatorProvider.overrideWithValue(biometricAuthenticator ?? FakeBiometricAuthenticator()),
+    appSwitcherShieldProvider.overrideWithValue(appSwitcherShield ?? FakeAppSwitcherShield()),
+    diagnosticsExporterProvider.overrideWithValue(diagnosticsExporter ?? FakeDiagnosticsExporter()),
+    callAudioServiceProvider.overrideWith((ref) {
+      if (callAudioService != null) return callAudioService;
+      final audio = FakeCallAudioService();
+      ref.onDispose(audio.dispose);
+      return audio;
+    }),
   ];
   final explicit = {for (final o in overrides) o.origin};
   final container = ProviderContainer(

@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -136,6 +137,12 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
         if (s.id == stored.id) stored else s,
       if (same == null) stored,
     ];
+    if (now.systems.isEmpty) {
+      final prefs = ref.read(preferencesProvider);
+      if (await prefs.getString('first_run_done') != 'true') {
+        await prefs.setString('first_run_pending', 'true');
+      }
+    }
     await _set(PhoneSystems(List.unmodifiable(list), stored.id));
   }
 
@@ -144,6 +151,45 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
   Future<void> updateSystem(PhoneSystem system) async {
     final now = await _current();
     await _set(PhoneSystems([for (final s in now.systems) s.id == system.id ? system : s], now.activeId));
+  }
+
+  /// Renames one phone system on this phone only.
+  Future<void> rename(String id, String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    final now = await _current();
+    final system = now.byId(id);
+    if (system == null) return;
+    await updateSystem(system.copyWith(name: trimmed));
+  }
+
+  /// Moves the phone system at [oldIndex] to [newIndex].
+  Future<void> reorder(int oldIndex, int newIndex) async {
+    final now = await _current();
+    if (oldIndex < 0 || oldIndex >= now.systems.length) return;
+    if (newIndex < 0 || newIndex >= now.systems.length || oldIndex == newIndex) return;
+    final list = [...now.systems];
+    final moved = list.removeAt(oldIndex);
+    list.insert(newIndex, moved);
+    await _set(PhoneSystems(List.unmodifiable(list), now.activeId));
+  }
+
+  /// Records a preference key belonging to [systemId] so [remove] clears it.
+  static Future<void> registerSystemKey(PreferencesStore prefs, String systemId, String key) async {
+    final indexKey = 'system_keys.$systemId';
+    final raw = await prefs.getString(indexKey);
+    final keys = <String>{};
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) keys.addAll(decoded.whereType<String>());
+      } on FormatException {
+        // Replace corrupt index cleanly.
+      }
+    }
+    if (keys.add(key)) {
+      await prefs.setString(indexKey, jsonEncode(keys.toList()));
+    }
   }
 
   Future<void> setActive(String id) async {
@@ -180,9 +226,25 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
     await _set(PhoneSystems([for (final s in now.systems) s.id == id ? s.copyWith(signedIn: false) : s], now.activeId));
   }
 
-  /// Signs out and removes the phone system from this phone.
+  /// Signs out, clears per-system data on this phone, and removes the system.
   Future<void> remove(String id) async {
     await signOut(id);
+    final prefs = ref.read(preferencesProvider);
+    final indexKey = 'system_keys.$id';
+    final raw = await prefs.getString(indexKey);
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          for (final key in decoded.whereType<String>()) {
+            await prefs.remove(key);
+          }
+        }
+      } on FormatException {
+        // Ignore corrupt index and still remove it.
+      }
+    }
+    await prefs.remove(indexKey);
     final now = await _current();
     final rest = now.systems.where((s) => s.id != id).toList();
     final active = now.activeId == id ? rest.firstOrNull?.id : now.activeId;
