@@ -569,6 +569,7 @@
   "settingsDiagnosticsFailed": "Kunne ikke lagre diagnostikkfilen.",
   "settingsDiagnosticsHint": "Skriver en fil uten tokener, telefonnumre eller navn.",
   "settingsDiagnosticsSaved": "Diagnostikk lagret i {path}.",
+  "settingsDiagnosticsSend": "Hvis en samtale gikk galt, lagre dette rett etterpå og send filen til den som drifter telefonsystemet deres.",
   "settingsForwarding": "Viderekobling",
   "settingsForwardingTitle": "Status og viderekobling",
   "settingsGallery": "Komponentgalleri",

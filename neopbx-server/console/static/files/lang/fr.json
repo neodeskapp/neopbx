@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "Impossible d’enregistrer le fichier de diagnostic.",
       "diagnostics_hint": "Écrit un fichier sans jetons, numéros de téléphone ni noms.",
       "diagnostics_saved": "Diagnostic enregistré dans {path}.",
+      "diagnostics_send": "Si un appel s'est mal passé, enregistrez ceci juste après et envoyez le fichier à la personne qui gère votre standard téléphonique.",
       "forwarding": "Renvoi d’appel",
       "forwarding_title": "Statut et renvoi",
       "gallery": "Galerie de composants",

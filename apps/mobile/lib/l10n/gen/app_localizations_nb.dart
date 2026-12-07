@@ -1923,6 +1923,10 @@ class AppLocalizationsNb extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Hvis en samtale gikk galt, lagre dette rett etterpå og send filen til den som drifter telefonsystemet deres.';
+
+  @override
   String get settingsForwarding => 'Viderekobling';
 
   @override

@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "Could not save the diagnostics file.",
       "diagnostics_hint": "Writes a file without tokens, phone numbers or names.",
       "diagnostics_saved": "Diagnostics saved to {path}.",
+      "diagnostics_send": "If a call went wrong, save this right after it and send the file to the person who runs your phone system.",
       "forwarding": "Forwarding",
       "forwarding_title": "Status and forwarding",
       "gallery": "Component gallery",

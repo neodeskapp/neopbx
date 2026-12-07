@@ -1924,6 +1924,10 @@ class AppLocalizationsDa extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Hvis et opkald gik galt, så gem dette lige efter og send filen til den, der driver jeres telefonsystem.';
+
+  @override
   String get settingsForwarding => 'Viderestilling';
 
   @override

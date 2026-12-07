@@ -1922,6 +1922,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'If a call went wrong, save this right after it and send the file to the person who runs your phone system.';
+
+  @override
   String get settingsForwarding => 'Forwarding';
 
   @override

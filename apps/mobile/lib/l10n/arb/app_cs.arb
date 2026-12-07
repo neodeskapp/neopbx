@@ -569,6 +569,7 @@
   "settingsDiagnosticsFailed": "Diagnostický soubor se nepodařilo uložit.",
   "settingsDiagnosticsHint": "Zapíše soubor bez tokenů, telefonních čísel a jmen.",
   "settingsDiagnosticsSaved": "Diagnostika uložena do {path}.",
+  "settingsDiagnosticsSend": "Pokud se hovor nepovedl, uložte to hned po něm a pošlete soubor tomu, kdo spravuje vaši telefonní ústřednu.",
   "settingsForwarding": "Přesměrování",
   "settingsForwardingTitle": "Stav a přesměrování",
   "settingsGallery": "Galerie komponent",

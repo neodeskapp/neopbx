@@ -1928,6 +1928,10 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Nếu cuộc gọi gặp sự cố, hãy lưu mục này ngay sau đó và gửi tệp cho người quản lý hệ thống điện thoại của bạn.';
+
+  @override
   String get settingsForwarding => 'Chuyển tiếp cuộc gọi';
 
   @override

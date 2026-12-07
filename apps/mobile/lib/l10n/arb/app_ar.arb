@@ -569,6 +569,7 @@
   "settingsDiagnosticsFailed": "تعذر حفظ ملف التشخيص.",
   "settingsDiagnosticsHint": "يكتب ملفًا من دون رموز أو أرقام هواتف أو أسماء.",
   "settingsDiagnosticsSaved": "تم حفظ التشخيص في {path}.",
+  "settingsDiagnosticsSend": "إذا حدثت مشكلة في مكالمة، فاحفظ هذا مباشرة بعدها وأرسل الملف إلى الشخص المسؤول عن نظام الهاتف لديكم.",
   "settingsForwarding": "التحويل",
   "settingsForwardingTitle": "الحالة والتحويل",
   "settingsGallery": "معرض المكونات",

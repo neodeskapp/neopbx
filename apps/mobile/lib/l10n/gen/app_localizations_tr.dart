@@ -1927,6 +1927,10 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Bir arama sorunlu geçtiyse, hemen ardından bunu kaydedin ve dosyayı telefon sisteminizi yöneten kişiye gönderin.';
+
+  @override
   String get settingsForwarding => 'Yönlendirme';
 
   @override

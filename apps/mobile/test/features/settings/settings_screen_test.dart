@@ -414,6 +414,8 @@ void main() {
     expect(exporter.exports, hasLength(1));
     expect(exporter.exports.single.content, isNot(contains('Fernhill IT')));
     expect(exporter.exports.single.content, isNot(contains('pbx.fernhill.example')));
+    // The call log is in it, to see why a call had no sound or ended.
+    expect(exporter.exports.single.content, contains('call_state call=c1 direction=outgoing state=answered'));
     expect(find.textContaining('Diagnostics saved to'), findsOneWidget);
 
     registerFontLicences();

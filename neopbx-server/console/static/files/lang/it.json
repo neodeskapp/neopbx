@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "Impossibile salvare il file di diagnostica.",
       "diagnostics_hint": "Scrive un file senza token, numeri di telefono o nomi.",
       "diagnostics_saved": "Diagnostica salvata in {path}.",
+      "diagnostics_send": "Se una chiamata è andata male, salva questo subito dopo e invia il file a chi gestisce il vostro centralino.",
       "forwarding": "Deviazione chiamate",
       "forwarding_title": "Stato e deviazione",
       "gallery": "Galleria dei componenti",

@@ -1925,6 +1925,10 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'अगर कोई कॉल ठीक नहीं रही, तो उसके तुरंत बाद इसे सहेजें और फ़ाइल उस व्यक्ति को भेजें जो आपका फ़ोन सिस्टम चलाता है।';
+
+  @override
   String get settingsForwarding => 'कॉल अग्रेषण';
 
   @override

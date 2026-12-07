@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "無法儲存診斷檔案。",
       "diagnostics_hint": "產生不包含權杖、電話號碼或姓名的檔案。",
       "diagnostics_saved": "診斷資訊已儲存至 {path}。",
+      "diagnostics_send": "如果通話出了問題，請在通話後立即儲存，並將檔案傳給管理你們電話系統的人。",
       "forwarding": "來電轉接",
       "forwarding_title": "狀態與轉接",
       "gallery": "元件庫",

@@ -569,6 +569,7 @@
   "settingsDiagnosticsFailed": "Det gick inte att spara diagnostikfilen.",
   "settingsDiagnosticsHint": "Skriver en fil utan token, telefonnummer eller namn.",
   "settingsDiagnosticsSaved": "Diagnostik sparad till {path}.",
+  "settingsDiagnosticsSend": "Om ett samtal gick fel, spara det här direkt efteråt och skicka filen till den som sköter ert telefonsystem.",
   "settingsForwarding": "Vidarekoppling",
   "settingsForwardingTitle": "Status och vidarekoppling",
   "settingsGallery": "Komponentgalleri",

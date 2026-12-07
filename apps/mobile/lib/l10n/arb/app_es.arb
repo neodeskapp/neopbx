@@ -569,6 +569,7 @@
   "settingsDiagnosticsFailed": "No se pudo guardar el archivo de diagnóstico.",
   "settingsDiagnosticsHint": "Escribe un archivo sin tokens, números de teléfono ni nombres.",
   "settingsDiagnosticsSaved": "Diagnóstico guardado en {path}.",
+  "settingsDiagnosticsSend": "Si una llamada ha fallado, guarda esto justo después y envía el archivo a quien administra vuestra centralita.",
   "settingsForwarding": "Desvío de llamadas",
   "settingsForwardingTitle": "Estado y desvío",
   "settingsGallery": "Galería de componentes",

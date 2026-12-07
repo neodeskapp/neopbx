@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "无法保存诊断文件。",
       "diagnostics_hint": "生成不包含令牌、电话号码或姓名的文件。",
       "diagnostics_saved": "诊断信息已保存到 {path}。",
+      "diagnostics_send": "如果通话出了问题，请在通话后立即保存，并将文件发送给管理你们电话系统的人。",
       "forwarding": "呼叫转移",
       "forwarding_title": "状态与转移",
       "gallery": "组件库",

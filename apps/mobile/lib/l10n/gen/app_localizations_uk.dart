@@ -1924,6 +1924,10 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Якщо дзвінок пішов не так, збережіть це одразу після нього й надішліть файл тому, хто керує вашою телефонною системою.';
+
+  @override
   String get settingsForwarding => 'Переадресація';
 
   @override

@@ -2814,6 +2814,10 @@
       }
     }
   },
+  "settingsDiagnosticsSend": "If a call went wrong, save this right after it and send the file to the person who runs your phone system.",
+  "@settingsDiagnosticsSend": {
+    "description": "Product key mobile.settings.diagnostics_send"
+  },
   "settingsForwarding": "Forwarding",
   "@settingsForwarding": {
     "description": "Product key mobile.settings.forwarding"

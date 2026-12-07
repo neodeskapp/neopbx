@@ -1934,6 +1934,10 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Si un appel s\'est mal passé, enregistrez ceci juste après et envoyez le fichier à la personne qui gère votre standard téléphonique.';
+
+  @override
   String get settingsForwarding => 'Renvoi d’appel';
 
   @override

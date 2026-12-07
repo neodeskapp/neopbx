@@ -1907,6 +1907,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend => '通話に問題があったときは、その直後にこれを保存し、電話システムの管理者にファイルを送ってください。';
+
+  @override
   String get settingsForwarding => '着信転送';
 
   @override

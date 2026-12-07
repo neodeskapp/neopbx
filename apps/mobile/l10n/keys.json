@@ -568,6 +568,7 @@
   "settingsDiagnosticsFailed": "mobile.settings.diagnostics_failed",
   "settingsDiagnosticsHint": "mobile.settings.diagnostics_hint",
   "settingsDiagnosticsSaved": "mobile.settings.diagnostics_saved",
+  "settingsDiagnosticsSend": "mobile.settings.diagnostics_send",
   "settingsForwarding": "mobile.settings.forwarding",
   "settingsForwardingTitle": "mobile.settings.forwarding_title",
   "settingsGallery": "mobile.settings.gallery",

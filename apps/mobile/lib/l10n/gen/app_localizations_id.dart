@@ -1929,6 +1929,10 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Jika panggilan bermasalah, simpan ini segera setelahnya dan kirim berkasnya ke orang yang mengelola sistem telepon Anda.';
+
+  @override
   String get settingsForwarding => 'Penerusan';
 
   @override

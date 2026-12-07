@@ -1931,6 +1931,10 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Se uma chamada correu mal, guarde isto logo a seguir e envie o ficheiro a quem gere o vosso sistema telefónico.';
+
+  @override
   String get settingsForwarding => 'Reencaminhamento';
 
   @override

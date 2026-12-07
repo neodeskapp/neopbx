@@ -569,6 +569,7 @@
   "settingsDiagnosticsFailed": "Diagnostiikkatiedostoa ei voitu tallentaa.",
   "settingsDiagnosticsHint": "Kirjoittaa tiedoston ilman tunnisteita, puhelinnumeroita tai nimiä.",
   "settingsDiagnosticsSaved": "Diagnostiikka tallennettu polkuun {path}.",
+  "settingsDiagnosticsSend": "Jos puhelu meni pieleen, tallenna tämä heti sen jälkeen ja lähetä tiedosto puhelinjärjestelmänne ylläpitäjälle.",
   "settingsForwarding": "Soitonsiirto",
   "settingsForwardingTitle": "Tila ja soitonsiirto",
   "settingsGallery": "Komponenttigalleria",

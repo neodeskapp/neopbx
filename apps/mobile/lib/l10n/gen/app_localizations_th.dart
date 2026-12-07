@@ -1919,6 +1919,10 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'หากการโทรมีปัญหา ให้บันทึกสิ่งนี้ทันทีหลังจากนั้นและส่งไฟล์ให้ผู้ดูแลระบบโทรศัพท์ของคุณ';
+
+  @override
   String get settingsForwarding => 'การโอนสาย';
 
   @override

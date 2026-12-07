@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "Không thể lưu tệp chẩn đoán.",
       "diagnostics_hint": "Ghi tệp không chứa mã thông báo, số điện thoại hay tên.",
       "diagnostics_saved": "Đã lưu chẩn đoán vào {path}.",
+      "diagnostics_send": "Nếu cuộc gọi gặp sự cố, hãy lưu mục này ngay sau đó và gửi tệp cho người quản lý hệ thống điện thoại của bạn.",
       "forwarding": "Chuyển tiếp cuộc gọi",
       "forwarding_title": "Trạng thái và chuyển tiếp",
       "gallery": "Thư viện thành phần",

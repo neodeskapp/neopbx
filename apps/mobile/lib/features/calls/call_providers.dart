@@ -177,6 +177,13 @@ class _CallLifecycleObserver with WidgetsBindingObserver {
   }
 }
 
+/// The log of calls for the diagnostics export: the app's and the phone's
+/// (Telecom, audio focus and routes, the foreground service, the ringer).
+final callDiagnosticsLinesProvider = Provider<Future<List<String>> Function()>(
+  (ref) =>
+      () => ref.read(mobileCallServiceProvider).callDiagnosticsLines(),
+);
+
 /// The call engine's state source. Tests may override with a fake [CallStateSource].
 final callStateSourceProvider = Provider<CallStateSource>((ref) => ref.watch(mobileCallServiceProvider));
 

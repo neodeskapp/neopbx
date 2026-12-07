@@ -569,6 +569,7 @@
   "settingsDiagnosticsFailed": "Het diagnostiekbestand kon niet worden opgeslagen.",
   "settingsDiagnosticsHint": "Schrijft een bestand zonder tokens, telefoonnummers of namen.",
   "settingsDiagnosticsSaved": "Diagnostiek opgeslagen in {path}.",
+  "settingsDiagnosticsSend": "Ging een gesprek mis, sla dit dan direct daarna op en stuur het bestand naar degene die jullie telefooncentrale beheert.",
   "settingsForwarding": "Doorschakelen",
   "settingsForwardingTitle": "Status en doorschakelen",
   "settingsGallery": "Componentengalerij",

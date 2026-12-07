@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "Die Diagnosedatei konnte nicht gespeichert werden.",
       "diagnostics_hint": "Schreibt eine Datei ohne Token, Rufnummern oder Namen.",
       "diagnostics_saved": "Diagnosedaten unter {path} gespeichert.",
+      "diagnostics_send": "Ging ein Anruf schief, speichere das gleich danach und schick die Datei an die Person, die eure Telefonanlage betreut.",
       "forwarding": "Weiterleitung",
       "forwarding_title": "Status und Weiterleitung",
       "gallery": "Komponentengalerie",

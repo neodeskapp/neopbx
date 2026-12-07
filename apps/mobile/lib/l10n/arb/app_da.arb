@@ -569,6 +569,7 @@
   "settingsDiagnosticsFailed": "Kunne ikke gemme diagnostikfilen.",
   "settingsDiagnosticsHint": "Skriver en fil uden tokens, telefonnumre eller navne.",
   "settingsDiagnosticsSaved": "Diagnostik gemt i {path}.",
+  "settingsDiagnosticsSend": "Hvis et opkald gik galt, så gem dette lige efter og send filen til den, der driver jeres telefonsystem.",
   "settingsForwarding": "Viderestilling",
   "settingsForwardingTitle": "Status og viderestilling",
   "settingsGallery": "Komponentgalleri",

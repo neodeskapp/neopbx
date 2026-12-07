@@ -1929,6 +1929,10 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Ging een gesprek mis, sla dit dan direct daarna op en stuur het bestand naar degene die jullie telefooncentrale beheert.';
+
+  @override
   String get settingsForwarding => 'Doorschakelen';
 
   @override

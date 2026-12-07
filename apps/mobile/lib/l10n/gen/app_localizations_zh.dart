@@ -1907,6 +1907,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend => '如果通话出了问题，请在通话后立即保存，并将文件发送给管理你们电话系统的人。';
+
+  @override
   String get settingsForwarding => '呼叫转移';
 
   @override
@@ -4769,6 +4772,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String settingsDiagnosticsSaved(String path) {
     return '診斷資訊已儲存至 $path。';
   }
+
+  @override
+  String get settingsDiagnosticsSend => '如果通話出了問題，請在通話後立即儲存，並將檔案傳給管理你們電話系統的人。';
 
   @override
   String get settingsForwarding => '來電轉接';

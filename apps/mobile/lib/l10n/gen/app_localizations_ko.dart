@@ -1907,6 +1907,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend => '통화에 문제가 있었다면 바로 이것을 저장하고 전화 시스템 관리자에게 파일을 보내세요.';
+
+  @override
   String get settingsForwarding => '착신 전환';
 
   @override

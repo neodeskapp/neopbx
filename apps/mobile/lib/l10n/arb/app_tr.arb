@@ -569,6 +569,7 @@
   "settingsDiagnosticsFailed": "Tanı dosyası kaydedilemedi.",
   "settingsDiagnosticsHint": "Belirteç, telefon numarası veya ad olmadan bir dosya yazar.",
   "settingsDiagnosticsSaved": "Tanı verileri {path} konumuna kaydedildi.",
+  "settingsDiagnosticsSend": "Bir arama sorunlu geçtiyse, hemen ardından bunu kaydedin ve dosyayı telefon sisteminizi yöneten kişiye gönderin.",
   "settingsForwarding": "Yönlendirme",
   "settingsForwardingTitle": "Durum ve yönlendirme",
   "settingsGallery": "Bileşen galerisi",

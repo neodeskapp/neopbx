@@ -1928,6 +1928,10 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Jos puhelu meni pieleen, tallenna tämä heti sen jälkeen ja lähetä tiedosto puhelinjärjestelmänne ylläpitäjälle.';
+
+  @override
   String get settingsForwarding => 'Soitonsiirto';
 
   @override

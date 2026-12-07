@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "No se pudo guardar el archivo de diagnóstico.",
       "diagnostics_hint": "Escribe un archivo sin tokens, números de teléfono ni nombres.",
       "diagnostics_saved": "Diagnóstico guardado en {path}.",
+      "diagnostics_send": "Si una llamada ha fallado, guarda esto justo después y envía el archivo a quien administra vuestra centralita.",
       "forwarding": "Desvío de llamadas",
       "forwarding_title": "Estado y desvío",
       "gallery": "Galería de componentes",

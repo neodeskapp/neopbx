@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "진단 파일을 저장할 수 없습니다.",
       "diagnostics_hint": "토큰, 전화번호, 이름 없이 파일을 작성합니다.",
       "diagnostics_saved": "진단 정보를 {path}에 저장했습니다.",
+      "diagnostics_send": "통화에 문제가 있었다면 바로 이것을 저장하고 전화 시스템 관리자에게 파일을 보내세요.",
       "forwarding": "착신 전환",
       "forwarding_title": "상태 및 착신 전환",
       "gallery": "구성 요소 갤러리",

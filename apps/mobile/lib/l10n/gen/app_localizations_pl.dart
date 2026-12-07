@@ -1930,6 +1930,10 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Jeśli połączenie się nie udało, zapisz to zaraz po nim i wyślij plik osobie, która zarządza waszą centralą telefoniczną.';
+
+  @override
   String get settingsForwarding => 'Przekierowanie';
 
   @override

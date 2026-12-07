@@ -1923,6 +1923,10 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Pokud se hovor nepovedl, uložte to hned po něm a pošlete soubor tomu, kdo spravuje vaši telefonní ústřednu.';
+
+  @override
   String get settingsForwarding => 'Přesměrování';
 
   @override

@@ -1931,6 +1931,10 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Ging ein Anruf schief, speichere das gleich danach und schick die Datei an die Person, die eure Telefonanlage betreut.';
+
+  @override
   String get settingsForwarding => 'Weiterleitung';
 
   @override

@@ -569,6 +569,7 @@
   "settingsDiagnosticsFailed": "निदान फ़ाइल सहेजी नहीं जा सकी।",
   "settingsDiagnosticsHint": "टोकन, फ़ोन नंबर या नाम के बिना एक फ़ाइल लिखता है।",
   "settingsDiagnosticsSaved": "निदान {path} में सहेजा गया।",
+  "settingsDiagnosticsSend": "अगर कोई कॉल ठीक नहीं रही, तो उसके तुरंत बाद इसे सहेजें और फ़ाइल उस व्यक्ति को भेजें जो आपका फ़ोन सिस्टम चलाता है।",
   "settingsForwarding": "कॉल अग्रेषण",
   "settingsForwardingTitle": "स्थिति और अग्रेषण",
   "settingsGallery": "कंपोनेंट गैलरी",

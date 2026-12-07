@@ -3553,6 +3553,12 @@ abstract class AppLocalizations {
   /// **'Diagnostics saved to {path}.'**
   String settingsDiagnosticsSaved(String path);
 
+  /// Product key mobile.settings.diagnostics_send
+  ///
+  /// In en, this message translates to:
+  /// **'If a call went wrong, save this right after it and send the file to the person who runs your phone system.'**
+  String get settingsDiagnosticsSend;
+
   /// Product key mobile.settings.forwarding
   ///
   /// In en, this message translates to:

@@ -18,6 +18,7 @@ import '../../core/platform/app_permissions.dart';
 import '../../core/platform/phone_platform.dart';
 import '../settings/call_audio_service.dart';
 import '../settings/settings_providers.dart';
+import 'call_diagnostics.dart';
 import 'call_providers.dart';
 import 'call_quality.dart';
 import 'call_state.dart';
@@ -69,13 +70,18 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     this.expectedTakeTimeout = const Duration(seconds: 25),
     this.endToneHold = Duration.zero,
     RingToneFileWriter? ringToneFile,
+    CallDiagnosticsLog? diagnosticsLog,
   }) : _telecom = telecom,
+       diagnostics = diagnosticsLog ?? CallDiagnosticsLog(),
        _ringToneFile = ringToneFile ?? writeRingToneFile,
        _audioBridge = TelecomAudioRouteBridge(telecom),
        _engineBuilder = engineBuilder ?? _defaultEngineBuilder,
        _clock = clock ?? DateTime.now {
     _telecomSub = _telecom.events.listen(_onTelecomEvent);
-    _routeSub = _audioBridge.telecomRoutesChanged.listen((_) => _rebuildAndEmit());
+    _routeSub = _audioBridge.telecomRoutesChanged.listen((routes) {
+      diagnostics.route(_audioBridge.currentTelecomRoute, routes.length);
+      _rebuildAndEmit();
+    });
     _platformMetaReady = _initPlatformMeta();
     unawaited(_platformMetaReady.then((_) => _configureTelecom()));
   }
@@ -85,6 +91,21 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   final Duration endToneHold;
 
   final RingToneFileWriter _ringToneFile;
+
+  /// What happened to calls, for the diagnostics export.
+  final CallDiagnosticsLog diagnostics;
+
+  /// The app's call log and the phone's (Telecom, audio focus, foreground
+  /// service, ringer) in time order, for the diagnostics export.
+  Future<List<String>> callDiagnosticsLines() async {
+    var phone = const <String>[];
+    try {
+      phone = await _telecom.callDiagnostics();
+    } on Object {
+      // Hosts without the telecom plugin.
+    }
+    return CallDiagnosticsLog.merge(diagnostics.lines, phone);
+  }
 
   static const bool _testPureTones = kDebugMode && bool.fromEnvironment('NEOPBX_TEST_PURE_TONES');
 
@@ -945,6 +966,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     // Handle permanent registration errors (sign-out, disabled, limit, etc.).
     final prevReg = slot.lastRegistration;
     slot.lastRegistration = state.registration;
+    if (prevReg != state.registration) {
+      diagnostics.registration(_slots.keys.toList().indexOf(slot.system.id) + 1, state.registration, state.error);
+    }
     if (state.registration == ce.RegistrationState.failed && prevReg != ce.RegistrationState.failed) {
       if (state.error == ce.CallEngineErrorCode.signedOut && slot.connection.appSessionId != null) {
         slot.retryOnResume = true;
@@ -1001,6 +1025,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     final key = _callKey(slot.system.id, snap.id);
     final prev = slot.lastSnapshots[snap.id];
     slot.lastSnapshots[snap.id] = snap;
+    if (prev == null || prev.state != snap.state) {
+      diagnostics.callState(_callKey(slot.system.id, snap.id), snap);
+    }
+    if (snap.statistics != null && snap.statistics != prev?.statistics) {
+      diagnostics.statistics(_callKey(slot.system.id, snap.id), snap.statistics!);
+    }
 
     final meta = _callMeta.putIfAbsent(key, () => _CallMeta(systemId: slot.system.id, engineCallId: snap.id));
 

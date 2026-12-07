@@ -1929,6 +1929,10 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Ha egy hívás rosszul sikerült, mentse ezt el közvetlenül utána, és küldje el a fájlt a telefonrendszer üzemeltetőjének.';
+
+  @override
   String get settingsForwarding => 'Átirányítás';
 
   @override

@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "Tidak dapat menyimpan file diagnostik.",
       "diagnostics_hint": "Menulis file tanpa token, nomor telepon, atau nama.",
       "diagnostics_saved": "Diagnostik disimpan ke {path}.",
+      "diagnostics_send": "Jika panggilan bermasalah, simpan ini segera setelahnya dan kirim berkasnya ke orang yang mengelola sistem telepon Anda.",
       "forwarding": "Penerusan",
       "forwarding_title": "Status dan penerusan",
       "gallery": "Galeri komponen",

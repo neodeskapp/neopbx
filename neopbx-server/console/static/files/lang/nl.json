@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "Het diagnostiekbestand kon niet worden opgeslagen.",
       "diagnostics_hint": "Schrijft een bestand zonder tokens, telefoonnummers of namen.",
       "diagnostics_saved": "Diagnostiek opgeslagen in {path}.",
+      "diagnostics_send": "Ging een gesprek mis, sla dit dan direct daarna op en stuur het bestand naar degene die jullie telefooncentrale beheert.",
       "forwarding": "Doorschakelen",
       "forwarding_title": "Status en doorschakelen",
       "gallery": "Componentengalerij",

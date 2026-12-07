@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "Diagnostiikkatiedostoa ei voitu tallentaa.",
       "diagnostics_hint": "Kirjoittaa tiedoston ilman tunnisteita, puhelinnumeroita tai nimiä.",
       "diagnostics_saved": "Diagnostiikka tallennettu polkuun {path}.",
+      "diagnostics_send": "Jos puhelu meni pieleen, tallenna tämä heti sen jälkeen ja lähetä tiedosto puhelinjärjestelmänne ylläpitäjälle.",
       "forwarding": "Soitonsiirto",
       "forwarding_title": "Tila ja soitonsiirto",
       "gallery": "Komponenttigalleria",

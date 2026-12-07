@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "Nie udało się zapisać pliku diagnostycznego.",
       "diagnostics_hint": "Zapisuje plik bez tokenów, numerów telefonów i nazw.",
       "diagnostics_saved": "Diagnostyka zapisana w {path}.",
+      "diagnostics_send": "Jeśli połączenie się nie udało, zapisz to zaraz po nim i wyślij plik osobie, która zarządza waszą centralą telefoniczną.",
       "forwarding": "Przekierowanie",
       "forwarding_title": "Status i przekierowanie",
       "gallery": "Galeria komponentów",

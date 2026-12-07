@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "Det gick inte att spara diagnostikfilen.",
       "diagnostics_hint": "Skriver en fil utan token, telefonnummer eller namn.",
       "diagnostics_saved": "Diagnostik sparad till {path}.",
+      "diagnostics_send": "Om ett samtal gick fel, spara det här direkt efteråt och skicka filen till den som sköter ert telefonsystem.",
       "forwarding": "Vidarekoppling",
       "forwarding_title": "Status och vidarekoppling",
       "gallery": "Komponentgalleri",

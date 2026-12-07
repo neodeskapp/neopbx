@@ -1931,6 +1931,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Si una llamada ha fallado, guarda esto justo después y envía el archivo a quien administra vuestra centralita.';
+
+  @override
   String get settingsForwarding => 'Desvío de llamadas';
 
   @override

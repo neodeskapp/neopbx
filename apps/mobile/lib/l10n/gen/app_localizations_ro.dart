@@ -1931,6 +1931,10 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Dacă un apel nu a mers bine, salvează asta imediat după și trimite fișierul persoanei care administrează sistemul telefonic.';
+
+  @override
   String get settingsForwarding => 'Redirecționare';
 
   @override

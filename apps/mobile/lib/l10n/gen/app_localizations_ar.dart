@@ -1920,6 +1920,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'إذا حدثت مشكلة في مكالمة، فاحفظ هذا مباشرة بعدها وأرسل الملف إلى الشخص المسؤول عن نظام الهاتف لديكم.';
+
+  @override
   String get settingsForwarding => 'التحويل';
 
   @override

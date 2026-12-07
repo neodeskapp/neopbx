@@ -1926,6 +1926,10 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Om ett samtal gick fel, spara det här direkt efteråt och skicka filen till den som sköter ert telefonsystem.';
+
+  @override
   String get settingsForwarding => 'Vidarekoppling';
 
   @override

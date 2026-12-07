@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "Fișierul de diagnoză nu a putut fi salvat.",
       "diagnostics_hint": "Scrie un fișier fără tokenuri, numere de telefon sau nume.",
       "diagnostics_saved": "Diagnoza a fost salvată în {path}.",
+      "diagnostics_send": "Dacă un apel nu a mers bine, salvează asta imediat după și trimite fișierul persoanei care administrează sistemul telefonic.",
       "forwarding": "Redirecționare",
       "forwarding_title": "Stare și redirecționare",
       "gallery": "Galeria de componente",

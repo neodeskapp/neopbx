@@ -569,6 +569,7 @@
   "settingsDiagnosticsFailed": "無法儲存診斷檔案。",
   "settingsDiagnosticsHint": "產生不包含權杖、電話號碼或姓名的檔案。",
   "settingsDiagnosticsSaved": "診斷資訊已儲存至 {path}。",
+  "settingsDiagnosticsSend": "如果通話出了問題，請在通話後立即儲存，並將檔案傳給管理你們電話系統的人。",
   "settingsForwarding": "來電轉接",
   "settingsForwardingTitle": "狀態與轉接",
   "settingsGallery": "元件庫",

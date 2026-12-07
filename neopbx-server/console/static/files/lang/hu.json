@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "A diagnosztikai fájl mentése nem sikerült.",
       "diagnostics_hint": "Tokenek, telefonszámok és nevek nélküli fájlt ír.",
       "diagnostics_saved": "A diagnosztika mentve ide: {path}.",
+      "diagnostics_send": "Ha egy hívás rosszul sikerült, mentse ezt el közvetlenül utána, és küldje el a fájlt a telefonrendszer üzemeltetőjének.",
       "forwarding": "Átirányítás",
       "forwarding_title": "Állapot és átirányítás",
       "gallery": "Komponensgaléria",

@@ -569,6 +569,7 @@
   "settingsDiagnosticsFailed": "Não foi possível guardar o ficheiro de diagnóstico.",
   "settingsDiagnosticsHint": "Escreve um ficheiro sem tokens, números de telefone nem nomes.",
   "settingsDiagnosticsSaved": "Diagnóstico guardado em {path}.",
+  "settingsDiagnosticsSend": "Se uma chamada correu mal, guarde isto logo a seguir e envie o ficheiro a quem gere o vosso sistema telefónico.",
   "settingsForwarding": "Reencaminhamento",
   "settingsForwardingTitle": "Estado e reencaminhamento",
   "settingsGallery": "Galeria de componentes",

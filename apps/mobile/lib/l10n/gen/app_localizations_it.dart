@@ -1929,6 +1929,10 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Se una chiamata è andata male, salva questo subito dopo e invia il file a chi gestisce il vostro centralino.';
+
+  @override
   String get settingsForwarding => 'Deviazione chiamate';
 
   @override

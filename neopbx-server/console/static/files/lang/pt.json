@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "Não foi possível guardar o ficheiro de diagnóstico.",
       "diagnostics_hint": "Escreve um ficheiro sem tokens, números de telefone nem nomes.",
       "diagnostics_saved": "Diagnóstico guardado em {path}.",
+      "diagnostics_send": "Se uma chamada correu mal, guarde isto logo a seguir e envie o ficheiro a quem gere o vosso sistema telefónico.",
       "forwarding": "Reencaminhamento",
       "forwarding_title": "Estado e reencaminhamento",
       "gallery": "Galeria de componentes",

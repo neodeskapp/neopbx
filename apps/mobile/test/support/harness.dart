@@ -256,6 +256,9 @@ Future<ProviderContainer> pumpApp(
       return player;
     }),
     callStateSourceProvider.overrideWithValue(const NoCallsSource()),
+    callDiagnosticsLinesProvider.overrideWithValue(
+      () async => const ['2026-12-07T10:00:00.000Z call_state call=c1 direction=outgoing state=answered'],
+    ),
     callStarterProvider.overrideWithValue(const NoCallStarter()),
     callAudioServiceProvider.overrideWith((ref) {
       if (callAudioService != null) return callAudioService;

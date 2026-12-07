@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "Tanı dosyası kaydedilemedi.",
       "diagnostics_hint": "Belirteç, telefon numarası veya ad olmadan bir dosya yazar.",
       "diagnostics_saved": "Tanı verileri {path} konumuna kaydedildi.",
+      "diagnostics_send": "Bir arama sorunlu geçtiyse, hemen ardından bunu kaydedin ve dosyayı telefon sisteminizi yöneten kişiye gönderin.",
       "forwarding": "Yönlendirme",
       "forwarding_title": "Durum ve yönlendirme",
       "gallery": "Bileşen galerisi",

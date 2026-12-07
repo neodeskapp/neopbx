@@ -5445,6 +5445,7 @@
       "diagnostics_failed": "Diagnostický soubor se nepodařilo uložit.",
       "diagnostics_hint": "Zapíše soubor bez tokenů, telefonních čísel a jmen.",
       "diagnostics_saved": "Diagnostika uložena do {path}.",
+      "diagnostics_send": "Pokud se hovor nepovedl, uložte to hned po něm a pošlete soubor tomu, kdo spravuje vaši telefonní ústřednu.",
       "forwarding": "Přesměrování",
       "forwarding_title": "Stav a přesměrování",
       "gallery": "Galerie komponent",
