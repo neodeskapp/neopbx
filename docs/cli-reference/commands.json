@@ -4246,6 +4246,77 @@
           ]
         },
         {
+          "name": "settings push-relay",
+          "action": "push-relay",
+          "summary": "Show the mobile push relay settings and delivery status.",
+          "usage": "neopbx settings push-relay [flags]",
+          "method": "GET",
+          "path": "/api/settings/push-relay",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "settings push-relay-set",
+          "action": "push-relay-set",
+          "summary": "Change the mobile push relay settings.",
+          "usage": "neopbx settings push-relay-set [flags]",
+          "method": "PATCH",
+          "path": "/api/settings/push-relay",
+          "args": [],
+          "flags": [
+            {
+              "name": "mode",
+              "in": "body",
+              "type": "string",
+              "help": "default, off or own"
+            },
+            {
+              "name": "relay-url",
+              "in": "body",
+              "type": "string",
+              "help": "HTTPS origin of your relay",
+              "field": "url"
+            },
+            {
+              "name": "register",
+              "in": "body",
+              "type": "bool",
+              "help": "register this server with the relay now"
+            },
+            {
+              "name": "registration-key",
+              "in": "body",
+              "type": "string",
+              "help": "registration key for a closed relay",
+              "field": "registration_key",
+              "secret": true
+            }
+          ],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx settings push-relay-set --mode off",
+            "neopbx settings push-relay-set --mode own --relay-url https://relay.example.com --register true --registration-key-stdin"
+          ]
+        },
+        {
           "name": "settings theme-create",
           "action": "theme-create",
           "summary": "Make a theme from the colours of a light and a dark palette.",
@@ -27724,6 +27795,18 @@
       "reason": "What desk phones fetch through DHCP option 66 and SIP PnP; neopbx phones provisioning shows the address."
     },
     {
+      "route": "PUT /api/me/devices/{id}/push",
+      "reason": "Only a signed-in phone with its SIP credential can register a push token."
+    },
+    {
+      "route": "DELETE /api/me/devices/{id}/push",
+      "reason": "Only a signed-in phone with its SIP credential can remove a push registration."
+    },
+    {
+      "route": "GET /api/me/devices/{id}/push/pending",
+      "reason": "The phone authenticates with its own device credential."
+    },
+    {
       "route": "POST /api/webcaller/push/subscriptions",
       "reason": "A browser subscribes itself with the keys of its push service; only the web caller in that browser can do it, with its session."
     },
@@ -27885,8 +27968,8 @@
     }
   ],
   "counts": {
-    "commands": 649,
-    "excluded": 109,
+    "commands": 651,
+    "excluded": 112,
     "groups": 74
   }
 }

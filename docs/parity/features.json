@@ -325,7 +325,7 @@
     {"id": "CLI-24", "section": "CLI", "feature": "iOS app", "status": "planned", "phase": 12, "tests": []},
     {"id": "CLI-25", "section": "CLI", "feature": "Android app", "status": "planned", "phase": 12, "tests": []},
     {"id": "CLI-26", "section": "CLI", "feature": "QR and file provisioning", "status": "done", "phase": 2, "tests": ["go:TestAppEnrolmentAndSIPDevice"], "note": "One-time app enrolment by QR code, link and file (#397)."},
-    {"id": "CLI-27", "section": "CLI", "feature": "Push notifications", "status": "planned", "phase": 12, "tests": []},
+    {"id": "CLI-27", "section": "CLI", "feature": "Push notifications", "status": "planned", "phase": 12, "tests": ["go:TestMobilePushThroughConsoleRelayAndProviders", "go:TestMobilePushNotifierDiscardsOnlyGoneTokensAndReportsErrors", "e2e:mobile push settings save and delivery is visible on the phone system page"], "note": "The server and relay deliver calls, chat and voicemail through local push service fakes. Phone app integration is in the mobile-push workstream."},
     {"id": "CLI-28", "section": "CLI", "feature": "Tunnel in apps", "status": "planned", "phase": 14, "tests": []},
     {"id": "CLI-29", "section": "CLI", "feature": "Apple Watch", "status": "planned", "phase": 12, "tests": []},
     {"id": "CLI-30", "section": "CLI", "feature": "Android Auto and CarPlay", "status": "planned", "phase": 12, "tests": []},

@@ -29,6 +29,7 @@
 	import SettingsBody from '#lib/ui/settings/SettingsBody.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
 	import { PartlySaved, SettingsDraft, saveAndConfirm } from '#lib/ui/settings/draft.svelte.ts';
+	import MobilePushSettings from './MobilePushSettings.svelte';
 	import { checkPublicUrl } from './general.ts';
 	import { generalChange, generalValues, type GeneralValues } from './server-values.ts';
 
@@ -284,6 +285,7 @@
 		</SettingsGroup>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>
+	<MobilePushSettings />
 	<StepUpHost />
 {/if}
 

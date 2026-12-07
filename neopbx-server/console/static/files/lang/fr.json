@@ -573,6 +573,11 @@
     "members_invalid": "Un membre n'est pas un poste que vous pouvez voir, figure deux fois ou appartient à une autre entreprise.",
     "membership_not_found": "Ce compte n’est pas membre de ce service.",
     "method_not_allowed": "Cette adresse n’accepte pas cette méthode.",
+    "mobile_push_credential_invalid": "Le justificatif de l’appareil est invalide ou expiré.",
+    "mobile_push_device_not_found": "Cet appareil n'existe pas.",
+    "mobile_push_input_invalid": "Vérifiez l’inscription aux notifications ou l’identifiant du réveil.",
+    "mobile_push_register_failed": "Impossible d’inscrire ce serveur auprès du relais.",
+    "mobile_push_settings_invalid": "Vérifiez le mode et l’adresse HTTPS du relais.",
     "model_not_found": "Ce modèle de téléphone n'existe pas.",
     "monitor_emergency": "Les appels d'urgence ne sont jamais écoutés.",
     "monitor_mode_invalid": "Le mode doit être listen, whisper ou barge.",
@@ -5201,6 +5206,23 @@
   "mobile_nav": {
     "label": "Navigation principale",
     "more": "Plus"
+  },
+  "mobile_push": {
+    "default": "Relais NeoPBX",
+    "description": "Réveille l’application du téléphone à la réception d’appels, de messages et de messages vocaux.",
+    "failed": "Réveils échoués ou ignorés",
+    "key": "Clé d’inscription (facultative)",
+    "last_failure": "Dernier échec de livraison",
+    "own": "Relais personnalisé",
+    "register": "Inscrire ce serveur",
+    "registered": "Inscrit",
+    "relay": "Relais de notifications",
+    "save": "Enregistrer les notifications mobiles",
+    "saved": "Les paramètres des notifications mobiles ont été enregistrés.",
+    "sent": "Réveils envoyés",
+    "title": "Notifications mobiles",
+    "unregistered": "En attente d’inscription",
+    "url": "Adresse du relais"
   },
   "music": {
     "action_failed": "Cela n'a pas fonctionné. Réessayez.",

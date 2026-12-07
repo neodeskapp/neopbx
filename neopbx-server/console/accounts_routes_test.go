@@ -103,6 +103,9 @@ var publicRoutes = map[string]bool{
 	"POST /api/app/refresh":                       true,
 	"GET /.well-known/apple-app-site-association": true,
 	"GET /.well-known/assetlinks.json":            true,
+	// A waking phone reads its pending items with its own device
+	// credential (docs/push-relay.md)
+	"GET /api/me/devices/{id}/push/pending": true,
 }
 
 // Every route that needs a sign-in answers 401 signed out, every route

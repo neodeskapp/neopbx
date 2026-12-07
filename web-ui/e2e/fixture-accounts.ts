@@ -81,6 +81,8 @@ const ROUTES: Route[] = [
 	// The settings pages and the Asterisk page: tests/fixtures/settings
 	['GET', /^\/api\/settings\/general$/, '../settings/general'],
 	['PATCH', /^\/api\/settings\/general$/, '../settings/general'],
+	['GET', /^\/api\/settings\/push-relay$/, '../settings/push-relay'],
+	['PATCH', /^\/api\/settings\/push-relay$/, '../settings/push-relay'],
 	['GET', /^\/api\/settings\/network$/, '../settings/network'],
 	['PATCH', /^\/api\/settings\/network$/, '../settings/network-saved'],
 	['GET', /^\/api\/settings\/appearance$/, '../settings/appearance'],

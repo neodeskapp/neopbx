@@ -49,13 +49,14 @@ type harness struct {
 	a1, b1, c1, d1          *fake.Phone
 	carrier                 *fake.Phone
 
-	mu  sync.Mutex
-	set []string
+	mu       sync.Mutex
+	set      []string
+	wakeable map[string]bool
 }
 
 func newHarness(t *testing.T, change ...func(*engine.Routing)) *harness {
 	t.Helper()
-	h := &harness{t: t, done: make(chan struct{})}
+	h := &harness{t: t, done: make(chan struct{}), wakeable: map[string]bool{}}
 	h.clk = clock.NewManual(start)
 	h.ast = fake.New(h.clk, fake.Options{})
 	h.dir = engine.NewMemoryDirectory()
@@ -99,6 +100,7 @@ func newHarness(t *testing.T, change ...func(*engine.Routing)) *harness {
 		Routing:      engine.StaticRouting{R: h.routing},
 		Destinations: dests,
 		DialCodes:    features,
+		Wakeable:     func(id string) bool { return h.wakeable[id] },
 		NewID: func() string {
 			h.ids++
 			return fmt.Sprintf("c%d", h.ids)

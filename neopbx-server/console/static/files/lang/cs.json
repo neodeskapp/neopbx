@@ -573,6 +573,11 @@
     "members_invalid": "Člen není linka, kterou vidíte, je uveden dvakrát nebo patří k jiné firmě.",
     "membership_not_found": "Tento účet není členem oddělení.",
     "method_not_allowed": "Tato adresa danou metodu nepodporuje.",
+    "mobile_push_credential_invalid": "Přihlašovací údaj zařízení je neplatný nebo vypršel.",
+    "mobile_push_device_not_found": "Toto zařízení neexistuje.",
+    "mobile_push_input_invalid": "Zkontrolujte registraci oznámení nebo identifikátor probuzení.",
+    "mobile_push_register_failed": "Tento server se nepodařilo zaregistrovat u brány.",
+    "mobile_push_settings_invalid": "Zkontrolujte režim a adresu HTTPS brány.",
     "model_not_found": "Tento model telefonu neexistuje.",
     "monitor_emergency": "Tísňová volání nelze nikdy odposlouchávat.",
     "monitor_mode_invalid": "Režim musí být listen, whisper nebo barge.",
@@ -5201,6 +5206,23 @@
   "mobile_nav": {
     "label": "Hlavní navigace",
     "more": "Více"
+  },
+  "mobile_push": {
+    "default": "Brána NeoPBX",
+    "description": "Probudí aplikaci telefonu při hovoru, zprávě nebo hlasové zprávě.",
+    "failed": "Neúspěšná nebo zahozená probuzení",
+    "key": "Registrační klíč (nepovinný)",
+    "last_failure": "Poslední selhání doručení",
+    "own": "Vlastní brána",
+    "register": "Zaregistrovat tento server",
+    "registered": "Zaregistrováno",
+    "relay": "Brána oznámení",
+    "save": "Uložit oznámení pro telefon",
+    "saved": "Nastavení oznámení pro telefon je uloženo.",
+    "sent": "Odeslaná probuzení",
+    "title": "Oznámení pro telefon",
+    "unregistered": "Čeká na registraci",
+    "url": "Adresa brány"
   },
   "music": {
     "action_failed": "To se nepovedlo. Zkus to znovu.",

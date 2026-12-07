@@ -26,6 +26,8 @@ var matrixHeadInCases = map[string]bool{
 	"GET /api/settings/apps":                      true,
 	"GET /.well-known/apple-app-site-association": true,
 	"GET /.well-known/assetlinks.json":            true,
+	"GET /api/me/devices/{id}/push/pending":       true,
+	"GET /api/settings/push-relay":                true,
 }
 
 // caseExclusions are the routes no case covers, each with its reason. The

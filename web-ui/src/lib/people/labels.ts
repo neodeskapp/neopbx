@@ -209,6 +209,7 @@ export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	lookup_provider: 'audit.area_lookup_provider',
 	media: 'audit.area_media',
 	meeting: 'audit.area_meeting',
+	mobile_push: 'mobile_push.title',
 	music: 'audit.area_music',
 	oidc_provider: 'audit.area_oidc_provider',
 	outbound_rule: 'audit.area_outbound_rule',

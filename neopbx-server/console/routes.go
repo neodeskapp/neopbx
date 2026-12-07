@@ -30,6 +30,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mailsettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/me"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/mediasettings"
+	mobilepushroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/mobilepush"
 	musicroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/music"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/officehours"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/overview"
@@ -56,6 +57,8 @@ import (
 	webcallerroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/webcaller"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/neopbx-server/mobilepush"
+	"github.com/neodeskapp/neopbx/neopbx-server/notifications"
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/webpush"
 )
@@ -64,7 +67,7 @@ import (
 // here; its routes go into openapi/openapi.json in the same change. The
 // account groups need the sign-in service, which exists when the server
 // has a store. It answers the chat, which learns later who is online.
-func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service, push *webpush.Service, flows *callflows.Store) *chatroutes.Chat {
+func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service, push *webpush.Service, mobile *mobilepush.Service, notifier *notifications.Notifier, flows *callflows.Store) *chatroutes.Chat {
 	system.Register(d)
 	languages.Register(d)
 	pbx.Register(d, a)
@@ -96,6 +99,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	overview.Register(d)
 	phonebookroutes.Register(d)
 	webcallerroutes.Register(d, a, push)
+	mobilepushroutes.Register(d, a, mobile)
 	clicktocallroutes.Register(d, a, nil)
 	roles.Register(d, a)
 	tokens.Register(d, a)
@@ -113,7 +117,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	reportroutes.Register(d, a)
 	logs.Register(d, a)
 	sysadmin.Register(d, a)
-	return chatroutes.Register(d, a, push)
+	return chatroutes.Register(d, a, notifier)
 }
 
 // newBranding is the console's appearance over the store, with the

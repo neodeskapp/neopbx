@@ -573,6 +573,11 @@
     "members_invalid": "Jäsen ei ole näkemäsi alanumero, on listassa kahdesti tai kuuluu toiseen yritykseen.",
     "membership_not_found": "Tämä tili ei kuulu osastoon.",
     "method_not_allowed": "Osoite ei tue tätä menetelmää.",
+    "mobile_push_credential_invalid": "Laitteen tunniste ei kelpaa tai on vanhentunut.",
+    "mobile_push_device_not_found": "Tätä laitetta ei ole.",
+    "mobile_push_input_invalid": "Tarkista ilmoitusrekisteröinti tai herätteen tunniste.",
+    "mobile_push_register_failed": "Palvelinta ei voitu rekisteröidä välityspalvelimeen.",
+    "mobile_push_settings_invalid": "Tarkista tila ja välityspalvelimen HTTPS-osoite.",
     "model_not_found": "Tätä puhelinmallia ei ole.",
     "monitor_emergency": "Hätäpuheluita ei voi koskaan kuunnella.",
     "monitor_mode_invalid": "Tilan on oltava listen, whisper tai barge.",
@@ -5201,6 +5206,23 @@
   "mobile_nav": {
     "label": "Päänavigointi",
     "more": "Lisää"
+  },
+  "mobile_push": {
+    "default": "NeoPBX:n välityspalvelin",
+    "description": "Herätä puhelinsovellus puheluita, viestejä ja vastaajaviestejä varten.",
+    "failed": "Epäonnistuneet tai hylätyt herätteet",
+    "key": "Rekisteröintiavain (valinnainen)",
+    "last_failure": "Viimeisin toimitusvirhe",
+    "own": "Oma välityspalvelin",
+    "register": "Rekisteröi tämä palvelin",
+    "registered": "Rekisteröity",
+    "relay": "Ilmoitusten välityspalvelin",
+    "save": "Tallenna ilmoitusasetukset",
+    "saved": "Puhelinsovelluksen ilmoitusasetukset tallennettiin.",
+    "sent": "Lähetetyt herätteet",
+    "title": "Puhelinsovelluksen ilmoitukset",
+    "unregistered": "Odottaa rekisteröintiä",
+    "url": "Välityspalvelimen osoite"
   },
   "music": {
     "action_failed": "Se ei onnistunut. Yritä uudelleen.",

@@ -372,7 +372,7 @@ it names exist and pass.
 | CLI-24 | iOS app | planned | 12 |  |  |
 | CLI-25 | Android app | planned | 12 |  |  |
 | CLI-26 | QR and file provisioning | done | 2 | `go:TestAppEnrolmentAndSIPDevice` | One-time app enrolment by QR code, link and file (#397). |
-| CLI-27 | Push notifications | planned | 12 |  |  |
+| CLI-27 | Push notifications | planned | 12 | `go:TestMobilePushThroughConsoleRelayAndProviders`<br>`go:TestMobilePushNotifierDiscardsOnlyGoneTokensAndReportsErrors`<br>`e2e:mobile push settings save and delivery is visible on the phone system page` | The server and relay deliver calls, chat and voicemail through local push service fakes. Phone app integration is in the mobile-push workstream. |
 | CLI-28 | Tunnel in apps | planned | 14 |  |  |
 | CLI-29 | Apple Watch | planned | 12 |  |  |
 | CLI-30 | Android Auto and CarPlay | planned | 12 |  |  |

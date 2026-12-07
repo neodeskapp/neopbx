@@ -59,6 +59,14 @@ New recovery codes need a step-up in the browser and are shown once there; API t
 
 - `POST /api/me/second-factor/recovery-codes`
 
+Only a signed-in phone with its SIP credential can register a push token.
+
+- `PUT /api/me/devices/{id}/push`
+
+Only a signed-in phone with its SIP credential can remove a push registration.
+
+- `DELETE /api/me/devices/{id}/push`
+
 Second-factor enrolment shows a QR code for an authenticator app and needs a browser session; API tokens cannot use it.
 
 - `POST /api/me/second-factor/totp`
@@ -204,6 +212,10 @@ The operating system reads this association file for passkeys and app links.
 
 - `GET /.well-known/apple-app-site-association`
 - `GET /.well-known/assetlinks.json`
+
+The phone authenticates with its own device credential.
+
+- `GET /api/me/devices/{id}/push/pending`
 
 The public image on the sign-in page. neopbx oidc icon downloads the image from settings.
 

@@ -573,6 +573,11 @@
     "members_invalid": "某位成員不是你能看到的分機、重複列出，或屬於其他公司。",
     "membership_not_found": "此帳號不是該部門的成員。",
     "method_not_allowed": "此位址不支援指定的要求方法。",
+    "mobile_push_credential_invalid": "裝置認證資訊無效或已過期。",
+    "mobile_push_device_not_found": "這個裝置不存在。",
+    "mobile_push_input_invalid": "請檢查推播註冊或喚醒識別碼。",
+    "mobile_push_register_failed": "無法向轉送站註冊這部伺服器。",
+    "mobile_push_settings_invalid": "請檢查模式和轉送站的 HTTPS 位址。",
     "model_not_found": "此電話型號不存在。",
     "monitor_emergency": "緊急電話一律不可監聽。",
     "monitor_mode_invalid": "模式必須是 listen、whisper 或 barge。",
@@ -5201,6 +5206,23 @@
   "mobile_nav": {
     "label": "主導覽",
     "more": "更多"
+  },
+  "mobile_push": {
+    "default": "NeoPBX 轉送站",
+    "description": "有來電、訊息或語音留言時喚醒電話應用程式。",
+    "failed": "失敗或捨棄的喚醒",
+    "key": "註冊金鑰（選填）",
+    "last_failure": "上次傳送失敗",
+    "own": "自架轉送站",
+    "register": "註冊這部伺服器",
+    "registered": "已註冊",
+    "relay": "推播轉送站",
+    "save": "儲存行動推播",
+    "saved": "已儲存行動推播設定。",
+    "sent": "已傳送的喚醒",
+    "title": "行動推播",
+    "unregistered": "等待註冊",
+    "url": "轉送站位址"
   },
   "music": {
     "action_failed": "未能完成。請再試一次。",

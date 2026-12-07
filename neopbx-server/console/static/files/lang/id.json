@@ -573,6 +573,11 @@
     "members_invalid": "Seorang anggota bukan ekstensi yang dapat Anda lihat, tercantum dua kali, atau milik perusahaan lain.",
     "membership_not_found": "Akun ini bukan anggota departemen tersebut.",
     "method_not_allowed": "Alamat ini tidak mendukung metode yang diminta.",
+    "mobile_push_credential_invalid": "Kredensial perangkat tidak valid atau kedaluwarsa.",
+    "mobile_push_device_not_found": "Perangkat ini tidak ada.",
+    "mobile_push_input_invalid": "Periksa pendaftaran notifikasi atau pengenal permintaan bangun.",
+    "mobile_push_register_failed": "Server ini tidak dapat didaftarkan ke relai.",
+    "mobile_push_settings_invalid": "Periksa mode dan alamat HTTPS relai.",
     "model_not_found": "Model telepon ini tidak ada.",
     "monitor_emergency": "Panggilan darurat tidak pernah bisa didengarkan.",
     "monitor_mode_invalid": "Mode harus listen, whisper, atau barge.",
@@ -5201,6 +5206,23 @@
   "mobile_nav": {
     "label": "Navigasi utama",
     "more": "Lainnya"
+  },
+  "mobile_push": {
+    "default": "Relai NeoPBX",
+    "description": "Bangunkan aplikasi ponsel saat ada panggilan, pesan, atau pesan suara.",
+    "failed": "Permintaan gagal atau dibuang",
+    "key": "Kunci pendaftaran (opsional)",
+    "last_failure": "Kegagalan pengiriman terakhir",
+    "own": "Relai sendiri",
+    "register": "Daftarkan server ini",
+    "registered": "Terdaftar",
+    "relay": "Relai notifikasi",
+    "save": "Simpan notifikasi ponsel",
+    "saved": "Pengaturan notifikasi ponsel disimpan.",
+    "sent": "Permintaan bangun terkirim",
+    "title": "Notifikasi ponsel",
+    "unregistered": "Menunggu pendaftaran",
+    "url": "Alamat relai"
   },
   "music": {
     "action_failed": "Itu tidak berhasil. Coba lagi.",

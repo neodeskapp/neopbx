@@ -3,6 +3,7 @@ package ringgroups
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -10,12 +11,12 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 )
 
-// devicesOf lists a user's devices and which of them are registered.
-// An endpoint Asterisk does not know counts as offline; any other error
-// counts as online, so the dial decides (as the engine's RingUser does).
-func devicesOf(c *engine.Call, userID string) (all, online []engine.Device, err error) {
+// devicesOf lists a user's devices that Asterisk knows and which of them are
+// registered. An endpoint Asterisk does not know is omitted; any other error
+// counts as online, so the dial decides (as the engine's RingExtension does).
+func devicesOf(c *engine.Call, userID string) (known, online []engine.Device, err error) {
 	ctx, cancel := quick()
-	all, err = c.Directory().Devices(ctx, userID)
+	all, err := c.Directory().Devices(ctx, userID)
 	cancel()
 	if err != nil {
 		return nil, nil, err
@@ -27,15 +28,16 @@ func devicesOf(c *engine.Call, userID string) (all, online []engine.Device, err 
 			ep, err = p.Endpoint(ctx, "PJSIP", dev.Resource())
 			return err
 		})
-		switch {
-		case errors.Is(err, asterisk.ErrNotFound):
+		if errors.Is(err, asterisk.ErrNotFound) {
 			continue
-		case err == nil && ep.State == asterisk.EndpointOffline:
+		}
+		known = append(known, dev)
+		if err == nil && ep.State == asterisk.EndpointOffline {
 			continue
 		}
 		online = append(online, dev)
 	}
-	return all, online, nil
+	return known, online, nil
 }
 
 // inCall reports whether any of the devices is in another call.
@@ -71,13 +73,18 @@ const (
 
 // memberRing is one member whose devices ring.
 type memberRing struct {
-	id     string
-	legs   []*engine.Leg
-	start  time.Time
-	closed bool
+	id       string
+	legs     []*engine.Leg
+	wake     []string
+	start    time.Time
+	closed   bool
+	declined bool
 }
 
 func (m *memberRing) alive() bool {
+	if len(m.wake) != 0 {
+		return true
+	}
 	for _, l := range m.legs {
 		if !l.Gone {
 			return true
@@ -214,6 +221,11 @@ func (a *ringGroupApp) ring(c *engine.Call, id string, timeout time.Duration) bo
 		return false
 	}
 	m := &memberRing{id: id, start: c.Now()}
+	for _, dev := range all {
+		if !slices.Contains(online, dev) && c.OfferWake(dev) {
+			m.wake = append(m.wake, dev.ID)
+		}
+	}
 	for _, dev := range online {
 		leg, _ := c.Dial(dev, timeout)
 		m.legs = append(m.legs, leg)
@@ -291,6 +303,12 @@ func (a *ringGroupApp) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event)
 		c.Hangup(leg, asterisk.CauseNormal, "")
 	}
 	if leg.Gone {
+		if leg.Result == engine.LegRejected && a.winner == nil && !m.declined {
+			m.declined = true
+			m.wake = nil
+			c.DeclineWake(m.id)
+			engine.DeclineElsewhere(c, m.legs)
+		}
 		if m.alive() || m.closed {
 			return
 		}
@@ -334,6 +352,9 @@ func (a *ringGroupApp) Timer(c *engine.Call, name string) {
 		a.noAnswer(c)
 	case "member":
 		a.stop(c, resultNoAnswer, engine.LegNoAnswer, asterisk.CauseNormal)
+		for _, m := range a.rings {
+			c.EndWake(m.wake)
+		}
 		a.advance(c)
 	}
 }
@@ -365,10 +386,24 @@ func (a *ringGroupApp) noAnswer(c *engine.Call) {
 
 func (a *ringGroupApp) Leave(c *engine.Call) {
 	cause, legResult := asterisk.CauseNormal, engine.LegCancelled
-	if a.winner != nil {
+	if a.winner != nil || c.PickedUp() {
 		cause, legResult = asterisk.CauseAnsweredElsewhere, engine.LegAnsweredElsewhere
 	}
 	a.stop(c, a.leaving, legResult, cause)
+}
+
+func (a *ringGroupApp) PickedUp(c *engine.Call, leg *engine.Leg) {
+	a.winner = leg
+	a.leaving = resultAnsweredElsewhere
+	for _, m := range a.rings {
+		if m.id == leg.Device.ExtensionID {
+			a.finish(c, m, resultAnswered)
+			break
+		}
+	}
+	a.rt.publish(EventRingGroupCall, map[string]string{"ring_group_id": idText(a.g.ID), "call_id": c.ID,
+		"state": "answered", "answered_by": leg.Device.ExtensionID})
+	c.Connect(leg)
 }
 
 // live publishes the group's state: which members ring now.
