@@ -1023,6 +1023,21 @@ func (p *PBX) Phone(deviceID string) *phonefarm.Phone {
 // PhoneTimeout or with the test.
 func (p *PBX) Context() context.Context { return p.Farm.Context() }
 
+// WaitRegistered waits for the carrier simulator's registration trunk to
+// register with its own timeout budget, then returns a fresh context for
+// the call. Asterisk waits 1 to 10 seconds before its first REGISTER,
+// which would otherwise eat most of a call's 15-second budget.
+func (p *PBX) WaitRegistered() context.Context {
+	p.t.Helper()
+	if p.Carrier == nil {
+		p.t.Fatal("calls: WaitRegistered needs the carrier simulator")
+	}
+	if err := p.Carrier.WaitRegistered(p.Context(), carriersim.RegistrationUser); err != nil {
+		p.t.Fatal(err)
+	}
+	return p.Context()
+}
+
 // Live returns the live events the engine published so far.
 func (p *PBX) Live() []engine.LiveEvent { return p.live.all() }
 

@@ -154,8 +154,7 @@ func TestFailsafeFromTheStorePlacesEmergencyCalls(t *testing.T) {
 		NoEngine:  true,
 		Configure: f.configure,
 	})
-	ctx := pbx.Context()
-	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
+	ctx := pbx.WaitRegistered()
 	records := func() []carriersim.Record {
 		t.Helper()
 		var out []carriersim.Record

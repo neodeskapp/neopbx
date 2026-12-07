@@ -153,13 +153,7 @@ func startFlow(t *testing.T) (*calls.PBX, *shop) {
 	if err := pbx.Asterisk.Put(pbx.Context(), sandbox.Upload{Dir: "/var/lib", Files: files}); err != nil {
 		t.Fatal(err)
 	}
-	// Wait for the registration trunk to come up before the test starts
-	// its own call context: Asterisk waits 1 to 10 seconds before its
-	// first REGISTER, which would otherwise eat most of a 15-second call
-	// budget before the caller even dials.
-	if err := pbx.Carrier.WaitRegistered(pbx.Context(), carriersim.RegistrationUser); err != nil {
-		t.Fatal(err)
-	}
+	pbx.WaitRegistered()
 	return pbx, sh
 }
 

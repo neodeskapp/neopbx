@@ -146,8 +146,7 @@ func outsideTwoDevices() calls.Setup {
 func TestACallFromOutsideMovesToAnotherDevice(t *testing.T) {
 	t.Parallel()
 	pbx := calls.Start(t, outsideTwoDevices())
-	ctx := pbx.Context()
-	must(t, pbx.Carrier.WaitRegistered(ctx, carriersim.RegistrationUser))
+	ctx := pbx.WaitRegistered()
 	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
 	must(t, err)
 	out, err := outside.Dial(ctx, carriersim.RegistrationDID(2))
