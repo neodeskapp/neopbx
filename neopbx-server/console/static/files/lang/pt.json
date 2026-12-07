@@ -1044,6 +1044,11 @@
     "tokens_link": "Criar um token de API"
   },
   "app_sign_in": {
+    "confirm_approve": "Iniciar sessão",
+    "confirm_body": "Vais iniciar sessão como {username} em {server}. Continua apenas se foste tu a iniciar esta sessão nesse dispositivo.",
+    "confirm_cancel": "Cancelar",
+    "confirm_ended": "Este início de sessão terminou. Começa de novo na app.",
+    "confirm_title": "Iniciar sessão no NeoPBX em {name}?",
     "copy": "Copiar ligação",
     "done": "Telemóvel configurado como {name}.",
     "expired": "A ligação de configuração expirou.",
@@ -3376,6 +3381,12 @@
     "try_again": "Tentar novamente"
   },
   "extension": {
+    "ask_cancel": "Cancelar",
+    "ask_emergency": "Este é um número de emergência. Liga apenas em caso de emergência.",
+    "ask_ended": "Este pedido terminou. Clica novamente no número na página.",
+    "ask_from": "De {site}",
+    "ask_title": "Ligar para este número?",
+    "ask_title_emergency": "Ligar para um número de emergência?",
     "call_failed": "A chamada não começou.",
     "calling": "O seu telefone está a tocar. Atenda para ligar para {number}.",
     "description": "Clique nos números de telefone das páginas web para lhes ligar a partir do seu ramal NeoPBX.",

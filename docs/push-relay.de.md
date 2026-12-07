@@ -24,6 +24,28 @@ annimmt oder die anrufende Person auflegt, schickt NeoPBX ein zweites Signal. Au
 System dieses Signal verzögern. Die App prüft deshalb den Anrufstatus auch bei der Verbindung
 zur Telefonanlage.
 
+## Grenzen
+
+Beim offenen Relay kann sich jeder registrieren. Darum gelten die Grenzen für die Adresse, von der
+eine Anfrage kommt, und für die Server-Kennung. Wer mehr Kennungen registriert, bekommt dadurch
+keinen größeren Anteil.
+
+| Grenze | Standard | Einstellung |
+|---|---|---|
+| Wecksignale des ganzen Relays | 300 pro Sekunde | `NEOPBX_RELAY_WAKES_PER_SECOND` |
+| Wecksignale von einer Adresse | 60 pro Sekunde | `NEOPBX_RELAY_SOURCE_WAKES_PER_SECOND` |
+| Wecksignale einer Server-Kennung | 30 pro Sekunde | `NEOPBX_RELAY_SERVER_WAKES_PER_SECOND` |
+| Registrierungen von einer Adresse | 60 pro Stunde | `NEOPBX_RELAY_SOURCE_REGISTRATIONS_PER_HOUR` |
+
+Eine Adresse ist eine IPv4-Adresse oder ein IPv6-/64-Netz. Hinter einem Reverse-Proxy trägst du
+dessen Netze in `NEOPBX_RELAY_TRUSTED_PROXIES` ein. Wird es knapp, lässt das Relay nur noch
+Anrufe durch und teilt die Hälfte seiner Rate gleichmäßig auf die Netze auf, die gerade senden
+(IPv4 /24, IPv6 /48). Eine Telefonanlage mit wenigen Anrufen kommt so auch dann durch, wenn
+andere so schnell senden, wie sie können. Chat und Sprachnachrichten lassen Anrufen immer einen
+Teil übrig. Gegen jemanden mit Adressen in sehr vielen Netzen hilft nur ein geschlossenes Relay
+mit `NEOPBX_RELAY_REGISTRATION_KEY`. Nach einer Änderung startest du das Relay neu. Die
+Einzelheiten stehen in der [englischen Dokumentation](push-relay.md#limits).
+
 ## Eigenes Relay
 
 Baue das Image mit `docker build -t neopbx-relay relay` oder kompiliere die Go-Anwendung im Ordner

@@ -2,6 +2,8 @@
  * Runs in the pages where the person switched numbers on: turns phone
  * numbers in the text into links (detect.ts) and calls through the
  * extension when one is clicked, as it does for tel: links the page has.
+ * It sends only the number it parsed; the background asks the person in the
+ * extension's own window before the first call to it from this site (ask.ts).
  * It changes nothing else on the page and sends nothing anywhere but to
  * the extension's background.
  */
@@ -18,7 +20,8 @@ const links = new Linkifier(document, plan, PLANS, t);
 function call(number: string): void {
 	chrome.runtime
 		.sendMessage({ type: 'neopbx-call', number })
-		.then((r: { ok: boolean; text: string } | undefined) => r && showToast(r.text, r.ok))
+		// null: the extension's window asks the person first
+		.then((r: { ok: boolean; text: string } | null | undefined) => r && showToast(r.text, r.ok))
 		.catch(() => showToast(t('extension.call_failed'), false));
 }
 
