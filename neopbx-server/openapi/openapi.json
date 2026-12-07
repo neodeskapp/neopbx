@@ -37135,8 +37135,7 @@
                     "type": "array",
                     "items": { "enum": ["udp", "tcp", "tls"] },
                     "minItems": 1,
-                    "uniqueItems": true,
-                    "description": "How web callers and apps reach the TURN server."
+                    "description": "How web callers and apps reach the TURN server, each once."
                   },
                   "turn_tls_server": {
                     "type": "string",
