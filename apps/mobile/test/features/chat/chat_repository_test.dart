@@ -183,4 +183,18 @@ void main() {
     final msg = await repo.sendMessage('101', body: 'Attached', fileIds: [uploaded.id]);
     expect(msg.attachments.single.id, uploaded.id);
   });
+
+  test('downloadFile refuses attachments exceeding maxDownloadFileBytes ceiling', () async {
+    const oversized = ChatFile(
+      id: '999',
+      name: 'bomb.bin',
+      mediaType: 'application/octet-stream',
+      sizeBytes: 101 * 1024 * 1024,
+      url: '/api/chat/files/999',
+    );
+    await expectLater(
+      repo.downloadFile(oversized),
+      throwsA(isA<ApiException>().having((e) => e.status, 'status', 413)),
+    );
+  });
 }

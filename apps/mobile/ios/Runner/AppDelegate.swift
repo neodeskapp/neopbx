@@ -93,7 +93,11 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
     case "openUrl":
       guard let args = call.arguments as? [String: Any],
             let raw = args["url"] as? String,
-            let url = URL(string: raw)
+            let url = URL(string: raw),
+            let scheme = url.scheme?.lowercased(),
+            scheme == "http" || scheme == "https",
+            let host = url.host,
+            !host.isEmpty
       else {
         result(false)
         return
@@ -166,6 +170,12 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
         return
       }
       let url = URL(fileURLWithPath: path)
+      let fileName = (args["fileName"] as? String) ?? url.lastPathComponent
+      let mimeType = (args["mimeType"] as? String) ?? ""
+      guard Self.isSafeToOpen(fileName: fileName, mimeType: mimeType) else {
+        result(false)
+        return
+      }
       let interaction = UIDocumentInteractionController(url: url)
       interaction.delegate = self
       docInteraction = interaction
@@ -174,6 +184,19 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
         presentShareSheet(url: url, from: presenter)
       }
       result(true)
+
+    case "deleteTempFile":
+      if let args = call.arguments as? [String: Any],
+         let path = args["path"] as? String,
+         !path.isEmpty
+      {
+        deleteTempFile(path: path)
+      }
+      result(nil)
+
+    case "clearTempFiles":
+      clearTempFiles()
+      result(nil)
 
     case "saveFile":
       guard let args = call.arguments as? [String: Any],
@@ -218,8 +241,10 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
     let fm = FileManager.default
     let dir = fm.temporaryDirectory.appendingPathComponent("neopbx_chat_picked", isDirectory: true)
     try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
-    let name = preferredName ?? url.lastPathComponent
-    let dest = dir.appendingPathComponent("\(UUID().uuidString)_\(name)")
+    let rawName = preferredName ?? url.lastPathComponent
+    let safeName = rawName.replacingOccurrences(of: "[^A-Za-z0-9._-]", with: "_", options: .regularExpression)
+    let cleanSafe = (safeName.isEmpty || safeName == "." || safeName == "..") ? "file" : safeName
+    let dest = dir.appendingPathComponent("\(UUID().uuidString)_\(cleanSafe)")
     do {
       if fm.fileExists(atPath: dest.path) {
         try fm.removeItem(at: dest)
@@ -230,13 +255,59 @@ class ChatPlatformPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
       let mime = UTType(filenameExtension: dest.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
       return [
         "path": dest.path,
-        "name": name,
+        "name": rawName,
         "mimeType": mime,
         "sizeBytes": size,
       ]
     } catch {
       return nil
     }
+  }
+
+  private func deleteTempFile(path: String) {
+    let fm = FileManager.default
+    let dir = fm.temporaryDirectory
+      .appendingPathComponent("neopbx_chat_picked", isDirectory: true)
+      .resolvingSymlinksInPath()
+      .standardizedFileURL
+    let target = URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL
+    guard target.deletingLastPathComponent().path == dir.path else { return }
+    try? fm.removeItem(at: target)
+  }
+
+  private func clearTempFiles() {
+    let fm = FileManager.default
+    let dir = fm.temporaryDirectory.appendingPathComponent("neopbx_chat_picked", isDirectory: true)
+    try? fm.removeItem(at: dir)
+  }
+
+  private static let blockedOpenExt: Set<String> = [
+    "apk", "aab", "dex", "jar", "html", "htm", "xhtml", "svg", "svgz",
+    "mobileconfig", "exe", "msi", "bat", "cmd", "com", "scr", "ps1", "vbs",
+    "js", "mjs", "sh", "command", "app", "pkg", "dmg",
+  ]
+
+  private static let blockedOpenMime: Set<String> = [
+    "application/vnd.android.package-archive",
+    "text/html",
+    "application/xhtml+xml",
+    "image/svg+xml",
+    "application/x-apple-aspen-config",
+    "text/javascript",
+    "application/javascript",
+    "application/x-msdownload",
+    "application/x-sh",
+  ]
+
+  private static func isSafeToOpen(fileName: String, mimeType: String) -> Bool {
+    let trimmed = fileName.trimmingCharacters(in: CharacterSet(charactersIn: ". \t\r\n"))
+    let ext = URL(fileURLWithPath: trimmed).pathExtension.lowercased()
+    if blockedOpenExt.contains(ext) { return false }
+    let cleanMime = mimeType.split(separator: ";").first?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .lowercased() ?? ""
+    if blockedOpenMime.contains(cleanMime) { return false }
+    return true
   }
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {

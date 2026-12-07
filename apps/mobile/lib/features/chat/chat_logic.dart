@@ -19,6 +19,32 @@ const int maxChatAttachments = 10;
 /// Default maximum upload size before preferences load (25 MB).
 const int defaultMaxFileBytes = 25 * 1024 * 1024;
 
+/// Hard ceiling on attachment download size (`chat.MaxFileBytesLimit` on the server: 100 MB).
+const int maxDownloadFileBytes = 100 * 1024 * 1024;
+
+final _multilineControlAndBidi = RegExp(r'[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]');
+final _singleLineControlAndBidi = RegExp(r'[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]');
+
+/// Strips C0/C1 control characters (keeping `\n` and `\t`) and Unicode Bidi
+/// override/isolate codepoints from untrusted multi-line message content.
+String sanitizeChatText(String input) {
+  if (input.isEmpty) return '';
+  return input.replaceAll('\r\n', '\n').replaceAll('\r', '\n').replaceAll(_multilineControlAndBidi, '');
+}
+
+/// Strips all control characters (replacing newlines/tabs with spaces) and
+/// Unicode Bidi override/isolate codepoints from untrusted titles, names,
+/// previews and received attachment filenames.
+String sanitizeChatSingleLine(String input) {
+  if (input.isEmpty) return '';
+  return input
+      .replaceAll('\r\n', ' ')
+      .replaceAll('\r', ' ')
+      .replaceAll('\n', ' ')
+      .replaceAll('\t', ' ')
+      .replaceAll(_singleLineControlAndBidi, '');
+}
+
 /// How long a typing indicator stays visible after the last `chat.typing` event.
 const Duration typingDisplayDuration = Duration(seconds: 6);
 
@@ -209,9 +235,10 @@ AttachmentProblem? validateAttachment({
 }) {
   if (currentCount >= maxChatAttachments) return AttachmentProblem.tooMany;
   if (sizeBytes > maxFileBytes) return AttachmentProblem.tooLarge;
-  final dot = fileName.lastIndexOf('.');
-  final ext = dot >= 0 ? fileName.substring(dot).toLowerCase() : '';
-  if (ext == '.svg' || ext == '.html' || ext == '.htm') {
+  final cleanName = sanitizeChatSingleLine(fileName).trim();
+  final dot = cleanName.lastIndexOf('.');
+  final ext = dot >= 0 ? cleanName.substring(dot).toLowerCase() : '';
+  if (ext == '.svg' || ext == '.svgz' || ext == '.html' || ext == '.htm' || ext == '.xhtml') {
     return AttachmentProblem.typeNotAllowed;
   }
   if (allowedExtensions.isNotEmpty) {
@@ -222,6 +249,61 @@ AttachmentProblem? validateAttachment({
   }
   return null;
 }
+
+const _blockedOpenExtensions = {
+  '.apk',
+  '.aab',
+  '.dex',
+  '.jar',
+  '.html',
+  '.htm',
+  '.xhtml',
+  '.svg',
+  '.svgz',
+  '.mobileconfig',
+  '.exe',
+  '.msi',
+  '.bat',
+  '.cmd',
+  '.com',
+  '.scr',
+  '.ps1',
+  '.vbs',
+  '.js',
+  '.mjs',
+  '.sh',
+  '.command',
+  '.app',
+  '.pkg',
+  '.dmg',
+};
+
+const _blockedOpenMimeTypes = {
+  'application/vnd.android.package-archive',
+  'text/html',
+  'application/xhtml+xml',
+  'image/svg+xml',
+  'application/x-apple-aspen-config',
+  'text/javascript',
+  'application/javascript',
+  'application/x-msdownload',
+  'application/x-sh',
+};
+
+/// Whether a received attachment is safe to hand to an OS viewer (`ACTION_VIEW` / preview).
+/// Blocks installer packages, configuration profiles, scripts and active HTML/SVG documents.
+bool isSafeToOpenAttachment({required String fileName, required String mimeType}) {
+  final cleaned = sanitizeChatSingleLine(fileName).trim().replaceAll(RegExp(r'[.\s]+$'), '');
+  final dot = cleaned.lastIndexOf('.');
+  final ext = dot >= 0 ? cleaned.substring(dot).toLowerCase() : '';
+  if (_blockedOpenExtensions.contains(ext)) return false;
+  final cleanMime = mimeType.split(';').first.trim().toLowerCase();
+  if (_blockedOpenMimeTypes.contains(cleanMime)) return false;
+  return true;
+}
+
+/// Whether [uri] is an `http` or `https` link with a non-empty host allowed to open in the system browser.
+bool isAllowedExternalUrl(Uri uri) => (uri.isScheme('http') || uri.isScheme('https')) && uri.host.isNotEmpty;
 
 /// One piece of rendered message text: plain text, a clickable link or a `@mention`.
 @immutable
@@ -237,12 +319,14 @@ class ChatTextSegment {
   bool get isLink => link != null;
 }
 
-final _urlPattern = RegExp(r'(?:https?://[^\s<>]+|mailto:[^\s<>]+)', caseSensitive: false);
+final _urlPattern = RegExp(r'https?://[^\s<>]+', caseSensitive: false);
 final _mentionPattern = RegExp(r'@([A-Za-z0-9][A-Za-z0-9._-]{0,63})');
 
-/// Splits [body] into plain text, clickable links and highlighted `@mentions`.
+/// Splits [body] into plain text, clickable `http`/`https` links and highlighted `@mentions`,
+/// stripping control characters and Bidi overrides.
 List<ChatTextSegment> extractTextSegments(String body, List<ChatMention> mentions) {
-  if (body.isEmpty) return const [];
+  final cleanBody = sanitizeChatText(body);
+  if (cleanBody.isEmpty) return const [];
   final mentionNames = {for (final m in mentions) m.username.toLowerCase()};
   final out = <ChatTextSegment>[];
 
@@ -264,20 +348,20 @@ List<ChatTextSegment> extractTextSegments(String body, List<ChatMention> mention
   }
 
   var cursor = 0;
-  for (final hit in _urlPattern.allMatches(body)) {
+  for (final hit in _urlPattern.allMatches(cleanBody)) {
     var raw = hit.group(0)!;
     while (raw.isNotEmpty && _isTrailingUrlPunctuation(raw)) {
       raw = raw.substring(0, raw.length - 1);
     }
     final uri = Uri.tryParse(raw);
-    if (uri == null || (!uri.isScheme('http') && !uri.isScheme('https') && !uri.isScheme('mailto'))) {
+    if (uri == null || !isAllowedExternalUrl(uri)) {
       continue;
     }
-    if (hit.start > cursor) emitNonLinks(body.substring(cursor, hit.start));
+    if (hit.start > cursor) emitNonLinks(cleanBody.substring(cursor, hit.start));
     out.add(ChatTextSegment.link(raw, uri));
     cursor = hit.start + raw.length;
   }
-  if (cursor < body.length) emitNonLinks(body.substring(cursor));
+  if (cursor < cleanBody.length) emitNonLinks(cleanBody.substring(cursor));
   return out;
 }
 
@@ -410,7 +494,7 @@ String formatConversationTime(String? iso, DateTime now, AppLocalizations l10n, 
 
 /// Translates a server system line (`chat.system.<code>`) into the active language.
 String systemLineText(ChatSystemLine line, AppLocalizations l10n) {
-  String v(String key) => line.vars[key]?.toString() ?? '';
+  String v(String key) => sanitizeChatSingleLine(line.vars[key]?.toString() ?? '');
   return switch (line.code) {
     'group_created' => l10n.chatSystemGroupCreated(v('name'), v('title')),
     'group_renamed' => l10n.chatSystemGroupRenamed(v('name'), v('title')),
@@ -439,20 +523,22 @@ String conversationPreviewText(
   String? draft,
   String? myDisplayName,
 }) {
-  final trimmedDraft = draft?.trim() ?? '';
+  final trimmedDraft = sanitizeChatSingleLine(draft ?? '').trim();
   if (trimmedDraft.isNotEmpty) return l10n.chatDraftPrefix(trimmedDraft);
   final m = conversation.lastMessage;
   if (m == null) return l10n.chatNoMessages;
   if (m.deleted) return l10n.chatMessageDeleted;
   if (m.system != null) return systemLineText(m.system!, l10n);
-  final text = m.text.isNotEmpty ? m.text : (m.files > 0 ? l10n.chatFilesCount(m.files.toString()) : '');
+  final cleanText = sanitizeChatSingleLine(m.text);
+  final text = cleanText.isNotEmpty ? cleanText : (m.files > 0 ? l10n.chatFilesCount(m.files.toString()) : '');
   if (text.isEmpty) return '';
+  final authorName = sanitizeChatSingleLine(m.authorName);
   final isMine = myDisplayName != null && myDisplayName.isNotEmpty && m.authorName == myDisplayName;
   if (conversation.kind == 'direct') {
     return isMine ? l10n.chatPreviewBy(l10n.chatYou, text) : text;
   }
-  if (m.authorName.isEmpty) return text;
-  return l10n.chatPreviewBy(isMine ? l10n.chatYou : m.authorName, text);
+  if (authorName.isEmpty) return text;
+  return l10n.chatPreviewBy(isMine ? l10n.chatYou : authorName, text);
 }
 
 /// Subtitle under a conversation's title (header or external status).

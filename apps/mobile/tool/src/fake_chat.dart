@@ -589,7 +589,7 @@ class FakeChatHandler {
         final limit = int.tryParse(r.uri.queryParameters['limit'] ?? '') ?? 50;
         final offset = int.tryParse(r.uri.queryParameters['offset'] ?? '') ?? 0;
         if (afterId != null && afterId.isNotEmpty) {
-          final newer = all.where((m) => (m['id']! as String).compareTo(afterId) > 0).toList();
+          final newer = all.where((m) => _compareMsgIds(m['id']! as String, afterId) > 0).toList();
           send(r, 200, {
             'success': true,
             'data': {'items': newer, 'total': newer.length, 'limit': limit, 'offset': 0, 'has_more': false},
@@ -603,7 +603,7 @@ class FakeChatHandler {
         send(r, 200, {
           'success': true,
           'data': {
-            'items': slice,
+            'items': slice.reversed.toList(),
             'total': all.length,
             'limit': limit,
             'offset': offset,
@@ -847,6 +847,11 @@ class FakeChatHandler {
         'height': null,
       },
     });
+  }
+
+  static int _compareMsgIds(String a, String b) {
+    if (a.length != b.length) return a.length.compareTo(b.length);
+    return a.compareTo(b);
   }
 
   static int _indexOf(Uint8List haystack, List<int> needle, int start) {

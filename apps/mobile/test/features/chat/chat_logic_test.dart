@@ -188,6 +188,40 @@ void main() {
       ('https://example.org/path', true),
       (').', false),
     ]);
+
+    // Only http and https with a host become clickable links; mailto, javascript, tel and control chars do not.
+    final untrusted = extractTextSegments(
+      'Mail mailto:alice@example.org or javascript:alert(1) or https://\u0000\u202E or HTTP://EXAMPLE.ORG/ok.',
+      const [],
+    );
+    final links = untrusted.where((s) => s.isLink).map((s) => s.link.toString()).toList();
+    expect(links, ['http://example.org/ok']);
+    expect(untrusted.map((s) => s.text).join(), isNot(contains('\u0000')));
+    expect(untrusted.map((s) => s.text).join(), isNot(contains('\u202E')));
+  });
+
+  test('sanitizeChatText, isAllowedExternalUrl and isSafeToOpenAttachment harden untrusted input', () {
+    expect(sanitizeChatText('Hello\u0000\u0007\nWorld\t!\u202Eevil'), 'Hello\nWorld\t!evil');
+    expect(sanitizeChatSingleLine('invoice_\u202Efdp.apk\nnext'), 'invoice_fdp.apk next');
+
+    expect(isAllowedExternalUrl(Uri.parse('https://neopbx.example/docs')), isTrue);
+    expect(isAllowedExternalUrl(Uri.parse('HTTP://neopbx.example')), isTrue);
+    expect(isAllowedExternalUrl(Uri.parse('mailto:info@neopbx.example')), isFalse);
+    expect(isAllowedExternalUrl(Uri.parse('javascript:alert(1)')), isFalse);
+    expect(isAllowedExternalUrl(Uri.parse('file:///etc/passwd')), isFalse);
+    expect(isAllowedExternalUrl(Uri.parse('https:///no-host')), isFalse);
+
+    expect(isSafeToOpenAttachment(fileName: 'handover.pdf', mimeType: 'application/pdf'), isTrue);
+    expect(isSafeToOpenAttachment(fileName: 'photo.jpg', mimeType: 'image/jpeg'), isTrue);
+    expect(
+      isSafeToOpenAttachment(fileName: 'update.apk', mimeType: 'application/vnd.android.package-archive'),
+      isFalse,
+    );
+    expect(isSafeToOpenAttachment(fileName: 'invoice_\u202Efdp.apk', mimeType: 'application/pdf'), isFalse);
+    expect(isSafeToOpenAttachment(fileName: 'page.html', mimeType: 'text/plain'), isFalse);
+    expect(isSafeToOpenAttachment(fileName: 'harmless.txt', mimeType: 'text/html; charset=utf-8'), isFalse);
+    expect(isSafeToOpenAttachment(fileName: 'icon.svg', mimeType: 'image/svg+xml'), isFalse);
+    expect(isSafeToOpenAttachment(fileName: 'vpn.mobileconfig', mimeType: 'application/octet-stream'), isFalse);
   });
 
   test('validateAttachment enforces count, size limit, svg/html block and extension allow list', () {

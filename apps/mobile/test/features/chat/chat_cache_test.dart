@@ -151,4 +151,41 @@ void main() {
     await cache.writeDraft('fernhill', '1', '');
     expect(await cache.readDrafts('fernhill'), isEmpty);
   });
+
+  test('deleteMessages removes the cached thread file from disk', () async {
+    await cache.writeMessages('fernhill', '1', [_sampleMessage('10', 'Sensitive note')]);
+    expect(await cache.readMessages('fernhill', '1'), hasLength(1));
+    expect(await cache.readAllMessages('fernhill'), contains('1'));
+
+    await cache.deleteMessages('fernhill', '1');
+    expect(await cache.readMessages('fernhill', '1'), isEmpty);
+    expect(await cache.readAllMessages('fernhill'), isEmpty);
+  });
+
+  test('writeFile refuses to write to systemTemp when cache root is unavailable and sanitizes unsafe tokens', () async {
+    final unavailable = FileChatCacheStore(() async => null);
+    await expectLater(
+      unavailable.writeFile('fernhill', '55', 'secret.pdf', Uint8List.fromList([1, 2, 3])),
+      throwsA(isA<FileSystemException>()),
+    );
+
+    final traversalMsg = ChatMessage(
+      id: '10',
+      conversationId: '..',
+      author: const ChatParty(kind: 'account', id: '2', name: 'Jonas'),
+      body: 'Safe path',
+      attachments: const [],
+      mentions: const [],
+      clientId: '',
+      direction: '',
+      delivery: '',
+      deliveryError: '',
+      createdAt: '2026-12-07T09:00:00.000Z',
+      deleted: false,
+    );
+    await cache.writeMessages('fernhill', '..', [traversalMsg]);
+    expect((await cache.readMessages('fernhill', '..')).single.body, 'Safe path');
+    final all = await cache.readAllMessages('fernhill');
+    expect(all['..']?.single.body, 'Safe path');
+  });
 }

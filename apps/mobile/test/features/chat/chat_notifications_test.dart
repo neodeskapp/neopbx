@@ -132,4 +132,39 @@ void main() {
     expect(notifier.cancelledConversations, [('fernhill', '4')]);
     expect(opened, [('fernhill', '4')]);
   });
+
+  test('populates redacted publicBody for lock screen fallback and strips control characters', () async {
+    final handler = DefaultChatNotificationHandler(
+      notifier: notifier,
+      cache: cache,
+      resolveRepository: (_) async => repo,
+      openConversation: (_, _) async {},
+      newMessageFallback: 'Neue Nachricht',
+    );
+    const untrusted = ChatMessage(
+      id: '9100',
+      conversationId: '1',
+      author: ChatParty(kind: 'account', id: '2', name: 'Jonas\u202E\u0007'),
+      body: 'Secret\u0000 pin 1234',
+      mentions: [],
+      attachments: [],
+      clientId: '',
+      direction: 'in',
+      delivery: '',
+      deliveryError: '',
+      deleted: false,
+      createdAt: '2026-12-06T12:05:00Z',
+    );
+    final ok = await handler.handleBackgroundLiveMessage(
+      systemId: 'fernhill',
+      message: untrusted,
+      conversation: null,
+      myAccountId: '1',
+    );
+    expect(ok, isTrue);
+    expect(notifier.shown.single.title, 'Jonas');
+    expect(notifier.shown.single.body, 'Secret pin 1234');
+    expect(notifier.shown.single.publicBody, 'Neue Nachricht');
+    expect(notifier.shown.single.toMap()['publicBody'], 'Neue Nachricht');
+  });
 }

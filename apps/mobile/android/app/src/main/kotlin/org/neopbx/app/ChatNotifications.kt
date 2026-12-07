@@ -53,6 +53,7 @@ class ChatNotifications(private val activity: Activity) {
                     val replyLabel = call.argument<String>("replyLabel") ?: "Reply"
                     val replyHint = call.argument<String>("replyHint") ?: "Write a reply"
                     val channelName = call.argument<String>("channelName") ?: "Chat messages"
+                    val publicBody = call.argument<String>("publicBody") ?: "New message"
                     if (systemId.isNotEmpty() && conversationId.isNotEmpty()) {
                         showNotification(
                             context = activity,
@@ -64,6 +65,7 @@ class ChatNotifications(private val activity: Activity) {
                             replyLabel = replyLabel,
                             replyHint = replyHint,
                             channelName = channelName,
+                            publicBody = publicBody,
                         )
                     }
                     result.success(null)
@@ -143,6 +145,7 @@ class ChatNotifications(private val activity: Activity) {
             replyLabel: String,
             replyHint: String,
             channelName: String,
+            publicBody: String,
         ) {
             ensureChannel(context, channelName)
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -176,12 +179,24 @@ class ChatNotifications(private val activity: Activity) {
                 .setConversationTitle(if (title != senderName) title else null)
                 .addMessage(body, System.currentTimeMillis(), sender)
 
+            val publicNotification = Notification.Builder(context, NOTIF_CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("NeoPBX")
+                .setContentText(publicBody)
+                .setCategory(Notification.CATEGORY_MESSAGE)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setAutoCancel(true)
+                .setContentIntent(contentPending)
+                .build()
+
             val notification = Notification.Builder(context, NOTIF_CHANNEL_ID)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(style)
                 .setCategory(Notification.CATEGORY_MESSAGE)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setPublicVersion(publicNotification)
                 .setAutoCancel(true)
                 .setContentIntent(contentPending)
                 .addAction(replyAction)

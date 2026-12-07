@@ -23,6 +23,7 @@ class ChatLocalNotification {
     this.replyLabel = 'Reply',
     this.replyHint = 'Write a reply',
     this.channelName = 'Chat messages',
+    this.publicBody = 'New message',
   });
 
   final String systemId;
@@ -34,6 +35,7 @@ class ChatLocalNotification {
   final String replyLabel;
   final String replyHint;
   final String channelName;
+  final String publicBody;
 
   Map<String, Object?> toMap() => {
     'systemId': systemId,
@@ -45,6 +47,7 @@ class ChatLocalNotification {
     'replyLabel': replyLabel,
     'replyHint': replyHint,
     'channelName': channelName,
+    'publicBody': publicBody,
   };
 }
 
@@ -348,27 +351,33 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
     if (muted && !mentionsMe(message, myAccountId)) {
       return false;
     }
-    final title = conversation?.title.isNotEmpty == true
+    final rawTitle = conversation?.title.isNotEmpty == true
         ? conversation!.title
         : (message.author.name.isNotEmpty ? message.author.name : newMessageFallback);
-    final text = message.body.trim().isNotEmpty
-        ? message.body.trim()
-        : (message.attachments.isNotEmpty ? message.attachments.first.name : newMessageFallback);
-    final body = (conversation != null && conversation.kind != 'direct' && message.author.name.isNotEmpty)
-        ? '${message.author.name}: $text'
+    final title = sanitizeChatSingleLine(rawTitle).trim();
+    final cleanAuthor = sanitizeChatSingleLine(message.author.name).trim();
+    final cleanMessageBody = sanitizeChatText(message.body).trim();
+    final text = cleanMessageBody.isNotEmpty
+        ? cleanMessageBody
+        : (message.attachments.isNotEmpty
+              ? sanitizeChatSingleLine(message.attachments.first.name).trim()
+              : newMessageFallback);
+    final body = (conversation != null && conversation.kind != 'direct' && cleanAuthor.isNotEmpty)
+        ? '$cleanAuthor: $text'
         : text;
     await notifier.initialize(channelName: channelName, replyLabel: replyLabel, replyHint: replyHint);
     await notifier.showMessage(
       ChatLocalNotification(
         systemId: systemId,
         conversationId: message.conversationId,
-        title: title,
-        body: body,
-        senderName: message.author.name,
+        title: title.isEmpty ? newMessageFallback : title,
+        body: body.isEmpty ? newMessageFallback : body,
+        senderName: cleanAuthor,
         messageId: message.id,
         replyLabel: replyLabel,
         replyHint: replyHint,
         channelName: channelName,
+        publicBody: newMessageFallback,
       ),
     );
     return true;

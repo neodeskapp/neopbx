@@ -34,10 +34,13 @@ class ChatPlatform(private val activity: Activity) {
                         return@setMethodCallHandler
                     }
                     val uri = Uri.parse(raw)
+                    val scheme = uri.scheme?.lowercase()
+                    if ((scheme != "http" && scheme != "https") || uri.host.isNullOrBlank()) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
                     val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-                        if (uri.scheme == "http" || uri.scheme == "https") {
-                            addCategory(Intent.CATEGORY_BROWSABLE)
-                        }
+                        addCategory(Intent.CATEGORY_BROWSABLE)
                     }
                     try {
                         activity.startActivity(intent)
@@ -102,12 +105,13 @@ class ChatPlatform(private val activity: Activity) {
                 "openFile" -> {
                     val path = call.argument<String>("path")
                     val mimeType = call.argument<String>("mimeType") ?: "*/*"
+                    val fileName = call.argument<String>("fileName") ?: ""
                     if (path.isNullOrBlank()) {
                         result.success(false)
                         return@setMethodCallHandler
                     }
                     val file = File(path)
-                    if (!file.exists()) {
+                    if (!file.exists() || !isSafeToOpen(fileName.ifEmpty { file.name }, mimeType)) {
                         result.success(false)
                         return@setMethodCallHandler
                     }
@@ -122,6 +126,19 @@ class ChatPlatform(private val activity: Activity) {
                     } catch (_: Exception) {
                         result.success(false)
                     }
+                }
+
+                "deleteTempFile" -> {
+                    val path = call.argument<String>("path")
+                    if (!path.isNullOrBlank()) {
+                        deleteTempFile(path)
+                    }
+                    result.success(null)
+                }
+
+                "clearTempFiles" -> {
+                    clearTempFiles()
+                    result.success(null)
                 }
 
                 "saveFile" -> {
@@ -282,11 +299,59 @@ class ChatPlatform(private val activity: Activity) {
         }
     }
 
+    private fun deleteTempFile(path: String) {
+        try {
+            val dir = File(activity.cacheDir, "chat_picked").canonicalFile
+            val target = File(path).canonicalFile
+            if (target.parentFile == dir && target.isFile) {
+                target.delete()
+            }
+        } catch (_: Exception) {
+            // Best-effort cleanup.
+        }
+    }
+
+    private fun clearTempFiles() {
+        try {
+            val dir = File(activity.cacheDir, "chat_picked")
+            if (dir.exists()) {
+                dir.deleteRecursively()
+            }
+        } catch (_: Exception) {
+            // Best-effort cleanup.
+        }
+    }
+
     companion object {
         private const val CHANNEL = "org.neopbx.app/chat_platform"
         private const val REQ_PICK_FILES = 4101
         private const val REQ_PICK_PHOTO = 4102
         private const val REQ_TAKE_PHOTO = 4103
         private const val REQ_SAVE_FILE = 4104
+
+        private val BLOCKED_OPEN_EXT = setOf(
+            "apk", "aab", "dex", "jar", "html", "htm", "xhtml", "svg", "svgz",
+            "mobileconfig", "exe", "msi", "bat", "cmd", "com", "scr", "ps1", "vbs", "js", "mjs", "sh",
+        )
+        private val BLOCKED_OPEN_MIME = setOf(
+            "application/vnd.android.package-archive",
+            "text/html",
+            "application/xhtml+xml",
+            "image/svg+xml",
+            "application/x-apple-aspen-config",
+            "text/javascript",
+            "application/javascript",
+            "application/x-msdownload",
+            "application/x-sh",
+        )
+
+        private fun isSafeToOpen(fileName: String, mimeType: String): Boolean {
+            val cleanName = fileName.trim().trimEnd('.', ' ')
+            val ext = cleanName.substringAfterLast('.', "").lowercase()
+            if (ext in BLOCKED_OPEN_EXT) return false
+            val cleanMime = mimeType.substringBefore(';').trim().lowercase()
+            if (cleanMime in BLOCKED_OPEN_MIME) return false
+            return true
+        }
     }
 }

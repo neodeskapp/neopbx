@@ -71,6 +71,7 @@ abstract interface class ChatRepository {
   Stream<LiveConnection> get liveStates;
   void startLive();
   void reconnectLive();
+  Future<void> stopLive();
   Future<void> dispose();
 }
 
@@ -90,8 +91,8 @@ class ServerChatRepository implements ChatRepository {
   @override
   Future<ChatViewer> viewer() async {
     final boot = await _api.getBootstrap();
-    final canView = boot.isOwner || boot.permissions.contains('chat.view');
     final canEdit = boot.isOwner || boot.permissions.contains('chat.edit');
+    final canView = canEdit || boot.permissions.contains('chat.view');
     return ChatViewer(
       accountId: boot.user.id,
       username: boot.user.username,
@@ -356,11 +357,99 @@ class ServerChatRepository implements ChatRepository {
 
   @override
   Future<Uint8List> downloadFile(ChatFile file) async {
+    if (file.sizeBytes > maxDownloadFileBytes) {
+      throw const ApiException(
+        ApiFailure.refused,
+        status: 413,
+        code: 'file_too_large',
+        message: 'Attachment exceeds maximum allowed size.',
+      );
+    }
+    final caller = _connection.caller;
+    if (caller is HttpApiCaller) {
+      return _downloadStreamed(caller, file.id);
+    }
     final response = await _api.getChatFile(id: file.id);
     if (!response.ok) {
       throw readEnvelope(response) ?? ApiException(ApiFailure.refused, status: response.status);
     }
+    if (response.body.length > maxDownloadFileBytes) {
+      throw const ApiException(
+        ApiFailure.refused,
+        status: 413,
+        code: 'file_too_large',
+        message: 'Attachment exceeds maximum allowed size.',
+      );
+    }
     return response.body;
+  }
+
+  Future<Uint8List> _downloadStreamed(HttpApiCaller caller, String fileId) async {
+    final client = _uploadClient();
+    final uri = _connection.address.resolve('/api/chat/files/${Uri.encodeComponent(fileId)}');
+    try {
+      final request = await client.openUrl('GET', uri).timeout(const Duration(seconds: 30));
+      request.followRedirects = false;
+      final headers = request.headers..set(HttpHeaders.acceptHeader, '*/*');
+      if (caller.language != null) headers.set(HttpHeaders.acceptLanguageHeader, caller.language!);
+      final cookie = _connection.cookies.header;
+      if (cookie != null) headers.set(HttpHeaders.cookieHeader, cookie);
+
+      final response = await request.close().timeout(const Duration(minutes: 2));
+      if (response.contentLength > maxDownloadFileBytes) {
+        throw const ApiException(
+          ApiFailure.refused,
+          status: 413,
+          code: 'file_too_large',
+          message: 'Attachment exceeds maximum allowed size.',
+        );
+      }
+
+      final bytes = BytesBuilder(copy: false);
+      var received = 0;
+      await for (final chunk in response.timeout(const Duration(minutes: 2))) {
+        received += chunk.length;
+        if (received > maxDownloadFileBytes) {
+          throw const ApiException(
+            ApiFailure.refused,
+            status: 413,
+            code: 'file_too_large',
+            message: 'Attachment exceeds maximum allowed size.',
+          );
+        }
+        bytes.add(chunk);
+      }
+
+      final setCookies = response.headers[HttpHeaders.setCookieHeader] ?? const <String>[];
+      if (setCookies.isNotEmpty && _connection.cookies.takeSetCookies(setCookies)) {
+        caller.resetCsrf();
+        caller.onCookiesChanged?.call();
+      }
+      final body = bytes.takeBytes();
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final map = <String, String>{};
+        response.headers.forEach((k, v) => map[k.toLowerCase()] = v.join(', '));
+        final apiResp = ApiResponse(status: response.statusCode, headers: map, body: body);
+        final err = readEnvelope(apiResp) ?? ApiException(ApiFailure.refused, status: response.statusCode);
+        if (err.signedOut) caller.onSignedOut?.call(err);
+        throw err;
+      }
+      return body;
+    } on ApiException {
+      rethrow;
+    } on HandshakeException catch (e) {
+      throw ApiException(ApiFailure.certificate, message: e.message);
+    } on TlsException catch (e) {
+      throw ApiException(ApiFailure.certificate, message: e.message);
+    } on TimeoutException {
+      throw const ApiException(ApiFailure.network, message: 'timeout');
+    } on SocketException catch (e) {
+      throw ApiException(ApiFailure.network, message: e.message);
+    } on HttpException catch (e) {
+      throw ApiException(ApiFailure.network, message: e.message);
+    } finally {
+      client.close(force: true);
+    }
   }
 
   @override
@@ -404,6 +493,9 @@ class ServerChatRepository implements ChatRepository {
 
   @override
   void reconnectLive() => _socket.reconnectNow();
+
+  @override
+  Future<void> stopLive() => _socket.stop();
 
   @override
   Future<void> dispose() => _socket.dispose();
@@ -1683,6 +1775,14 @@ class FakeChatRepository implements ChatRepository {
   @override
   Future<Uint8List> downloadFile(ChatFile file) async {
     await _pause();
+    if (file.sizeBytes > maxDownloadFileBytes) {
+      throw const ApiException(
+        ApiFailure.refused,
+        status: 413,
+        code: 'file_too_large',
+        message: 'Attachment exceeds maximum allowed size.',
+      );
+    }
     return _fileBytes[file.id] ?? Uint8List.fromList(utf8.encode('downloaded-${file.name}'));
   }
 
@@ -1759,18 +1859,29 @@ class FakeChatRepository implements ChatRepository {
   @override
   Stream<LiveConnection> get liveStates => _liveStates.stream;
 
+  bool liveRunning = false;
+
   @override
   void startLive() {
+    liveRunning = true;
     emitConnection(const LiveConnection(LiveStatus.open));
   }
 
   @override
   void reconnectLive() {
+    liveRunning = true;
     emitConnection(const LiveConnection(LiveStatus.open));
   }
 
   @override
+  Future<void> stopLive() async {
+    liveRunning = false;
+    emitConnection(const LiveConnection(LiveStatus.stopped));
+  }
+
+  @override
   Future<void> dispose() async {
+    liveRunning = false;
     await _liveMessages.close();
     await _liveStates.close();
   }

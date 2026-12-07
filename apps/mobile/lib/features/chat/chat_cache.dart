@@ -71,7 +71,11 @@ class FileChatCacheStore implements ChatCacheStore {
     }
   }
 
-  static String _safeToken(String value) => value.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+  static String _safeToken(String value) {
+    final cleaned = value.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    if (cleaned.isEmpty || cleaned == '.' || cleaned == '..') return '_';
+    return cleaned.length > 120 ? cleaned.substring(0, 120) : cleaned;
+  }
 
   Future<Directory?> _systemDir(String systemId, {bool create = false}) async {
     final root = await _root();
@@ -176,10 +180,14 @@ class FileChatCacheStore implements ChatCacheStore {
         final raw = await _readJson(entity);
         if (raw is List<Object?>) {
           try {
-            out[convId] = [
+            final parsed = [
               for (final item in raw)
                 if (item is Map<String, Object?>) ChatMessage.fromJson(item),
             ];
+            final key = (parsed.isNotEmpty && parsed.first.conversationId.isNotEmpty)
+                ? parsed.first.conversationId
+                : convId;
+            out[key] = parsed;
           } on Object {
             // Skip malformed cached thread.
           }
@@ -246,7 +254,7 @@ class FileChatCacheStore implements ChatCacheStore {
     final dir = await _systemDir(systemId);
     if (dir == null) return;
     final file = File(
-      '${dir.path}${Platform.pathSeparator}messages${Platform.pathSeparator}${_safeToken(conversationId)}.json',
+      '${dir.path}${Platform.pathSeparator}threads${Platform.pathSeparator}${_safeToken(conversationId)}.json',
     );
     try {
       await file.delete();
@@ -283,9 +291,11 @@ class FileChatCacheStore implements ChatCacheStore {
   @override
   Future<String> writeFile(String systemId, String fileId, String fileName, Uint8List bytes) async {
     final dir = await _systemDir(systemId, create: true);
-    final rootPath = dir?.path ?? Directory.systemTemp.path;
+    if (dir == null) {
+      throw const FileSystemException('Chat cache directory unavailable');
+    }
     final file = File(
-      '$rootPath${Platform.pathSeparator}files${Platform.pathSeparator}${_safeToken(fileId)}_${_safeToken(fileName)}',
+      '${dir.path}${Platform.pathSeparator}files${Platform.pathSeparator}${_safeToken(fileId)}_${_safeToken(fileName)}',
     );
     await file.parent.create(recursive: true);
     await file.writeAsBytes(bytes, flush: true);

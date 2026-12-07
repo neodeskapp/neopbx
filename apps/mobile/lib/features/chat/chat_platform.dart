@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import 'chat_logic.dart';
 import 'chat_models.dart';
 
 /// Platform capabilities chat needs: opening links in the system browser,
@@ -12,7 +13,7 @@ import 'chat_models.dart';
 /// `org.neopbx.app/chat_platform`; tests override `chatPlatformProvider` with
 /// [FakeChatPlatform].
 abstract interface class ChatPlatform {
-  /// Opens [url] in the system browser (or mail client for `mailto:`).
+  /// Opens [url] (`http` or `https` only) in the system browser.
   Future<bool> openUrl(Uri url);
 
   /// Lets the person choose one or more files from the phone.
@@ -32,6 +33,12 @@ abstract interface class ChatPlatform {
   /// share/Files sheet on iOS).
   Future<bool> saveFile(String localPath, {required String mimeType, required String fileName});
 
+  /// Removes one temporary picked or captured file once uploaded or discarded.
+  Future<void> deleteTemporaryFile(String localPath);
+
+  /// Removes all temporary picked or captured files (for example on sign-out).
+  Future<void> clearTemporaryFiles();
+
   /// Returns the private directory where per-system chat caches live.
   Future<Directory?> cacheRoot();
 }
@@ -45,6 +52,7 @@ class PlatformChatPlatform implements ChatPlatform {
 
   @override
   Future<bool> openUrl(Uri url) async {
+    if (!isAllowedExternalUrl(url)) return false;
     try {
       final ok = await channel.invokeMethod<bool>('openUrl', {'url': url.toString()});
       return ok ?? false;
@@ -91,6 +99,7 @@ class PlatformChatPlatform implements ChatPlatform {
 
   @override
   Future<bool> openFile(String localPath, {required String mimeType, required String fileName}) async {
+    if (!isSafeToOpenAttachment(fileName: fileName, mimeType: mimeType)) return false;
     try {
       final ok = await channel.invokeMethod<bool>('openFile', {
         'path': localPath,
@@ -102,6 +111,29 @@ class PlatformChatPlatform implements ChatPlatform {
       return false;
     } on PlatformException {
       return false;
+    }
+  }
+
+  @override
+  Future<void> deleteTemporaryFile(String localPath) async {
+    if (localPath.isEmpty) return;
+    try {
+      await channel.invokeMethod<void>('deleteTempFile', {'path': localPath});
+    } on MissingPluginException {
+      // No native side.
+    } on PlatformException {
+      // Best-effort cleanup.
+    }
+  }
+
+  @override
+  Future<void> clearTemporaryFiles() async {
+    try {
+      await channel.invokeMethod<void>('clearTempFiles');
+    } on MissingPluginException {
+      // No native side.
+    } on PlatformException {
+      // Best-effort cleanup.
     }
   }
 
@@ -167,9 +199,12 @@ class FakeChatPlatform implements ChatPlatform {
   final openedUrls = <Uri>[];
   final openedFiles = <(String, String, String)>[];
   final savedFiles = <(String, String, String)>[];
+  final deletedTempPaths = <String>[];
+  int clearedTempFilesCount = 0;
 
   @override
   Future<bool> openUrl(Uri url) async {
+    if (!isAllowedExternalUrl(url)) return false;
     openedUrls.add(url);
     return openUrlResult;
   }
@@ -190,6 +225,7 @@ class FakeChatPlatform implements ChatPlatform {
 
   @override
   Future<bool> openFile(String localPath, {required String mimeType, required String fileName}) async {
+    if (!isSafeToOpenAttachment(fileName: fileName, mimeType: mimeType)) return false;
     openedFiles.add((localPath, mimeType, fileName));
     return openFileResult;
   }
@@ -198,6 +234,16 @@ class FakeChatPlatform implements ChatPlatform {
   Future<bool> saveFile(String localPath, {required String mimeType, required String fileName}) async {
     savedFiles.add((localPath, mimeType, fileName));
     return saveFileResult;
+  }
+
+  @override
+  Future<void> deleteTemporaryFile(String localPath) async {
+    if (localPath.isNotEmpty) deletedTempPaths.add(localPath);
+  }
+
+  @override
+  Future<void> clearTemporaryFiles() async {
+    clearedTempFilesCount++;
   }
 
   @override
