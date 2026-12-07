@@ -25,9 +25,10 @@ window; calls, the microphone, contacts and history are the web caller's.
 | First start | A page asks for the server's address and checks it: an address without a scheme gets `https://`; plain `http` only for this computer (`localhost`, `127.x`); `GET /api/health` must answer `product` `neopbx`. Then the server's `/phone` opens, and the person signs in there (password, passkey or single sign-on). |
 | Window | The web caller. Closing it keeps the app in the tray, so calls still ring; Quit in the tray ends it. One instance: starting it again shows the window. |
 | Tray | The phone's state (Ready to call, Connecting, Not connected, In a call, A call is ringing), Show NeoPBX, Settings…, Quit. |
-| Phone links | The app is the system's handler of `tel:` and `callto:` links (a setting, on by default). A link puts its number into the dial field, ready to call with Enter. |
+| Phone links | The app is the system's handler of `tel:` and `callto:` links (a setting, on by default). A link puts its number on the dial pad, ready to call with Enter. |
 | Shortcut | `CommandOrControl+Shift+D` by default (a setting, empty for none) calls the selected number at once: on Linux the selection itself, on Windows and macOS the clipboard (copy the number first). Without a number in it, a notification says so. Some Wayland desktops do not let apps take global shortcuts. |
 | Incoming calls | While a call rings and the window is not in front, a small window on top of everything says who calls with Answer and Decline (Escape declines). Answer brings the window to the front. |
+| Mini window | The web caller's mini window (Mini window on the call screen) is a 320 by 120 window that stays on top of other windows: the name, the time, Mute, Hold and Hang up, or Answer and Decline while a call rings. It opens at the bottom corner of the main screen, or where it was last moved to while that place is still on a screen, and closes when the last call is over. The app lets only the main window's blank window named `neopbx-mini` through (`src/mini.ts`); the page draws into it ([caller-design.md](caller-design.md)). |
 | Page for incoming calls | A setting: a web address with `{number}` (a search in a customer system) opens in the default browser once for each call that starts ringing. |
 | Start at sign-in | A setting: Windows and macOS through the login item, Linux with an XDG autostart entry (`~/.config/autostart/neopbx.desktop`). The app then starts in the tray. |
 | Notifications | The web caller's notifications are the system's own. |
@@ -100,7 +101,8 @@ npx electron-builder --publish never -c.extraMetadata.version="$(cat ../../VERSI
 The browser tests (`e2e/desktop.spec.ts`) drive the app with Playwright's Electron support against
 the `main` instance of the test stack ([test-stack.md](test-stack.md)): the first start refuses a
 plain-http address and a server that is no NeoPBX server, the web caller opens and signs Ben
-Schulz in, a `tel:` link reaches the dial field through the bridge, other sites go to the browser,
+Schulz in, a `tel:` link reaches the dial pad through the bridge, the mini window stays on top at
+the screen's corner and opens where it was moved to, other sites go to the browser,
 the microphone is granted and the camera is not, the incoming call window answers through the
 bridge, and the page for incoming calls opens. A real call through Asterisk in the app is not part
 of them: the web caller's calls are tested in the browser call tests.
