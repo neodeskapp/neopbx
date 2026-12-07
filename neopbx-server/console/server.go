@@ -519,7 +519,7 @@ func New(o Options) (*Server, error) {
 		secroutes.Register(d, auth, o.Security, o.CallLimits)
 	}
 	if auth != nil {
-		livechat.Register(d, auth, o.Widgets, o.Security)
+		livechat.Register(d, auth, o.Widgets)
 	}
 	s := &Server{deps: d, auth: auth, sockets: sockets, security: o.Security, trust: cfg.TrustProxy}
 	if o.WebCaller.Devices == nil && o.Calling != nil {
@@ -581,7 +581,8 @@ func (s *Server) Sockets() *ws.Registry { return s.sockets }
 // the registry, everything else through the pipeline.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if s.sockets.Serves(r) {
-		if s.security != nil && s.security.Check(s.trust.ClientIP(r)).Blocked() {
+		r = kit.Begin(r, s.trust, s.deps.I18n)
+		if s.security != nil && s.security.Check(kit.ClientIP(r)).Blocked() {
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 			w.WriteHeader(http.StatusForbidden)
 			_, _ = w.Write([]byte("Forbidden\n"))
@@ -615,8 +616,8 @@ const ShutdownTimeout = 15 * time.Second
 // guestGrants hands the guest socket the live chat widgets' call grants.
 type guestGrants struct{ s *widget.Service }
 
-func (g guestGrants) OpenGuest(token, origin string) (sipws.GuestCall, error) {
-	c, err := g.s.OpenGrant(token, origin)
+func (g guestGrants) OpenGuest(ctx context.Context, token, origin, address string) (sipws.GuestCall, error) {
+	c, err := g.s.OpenGrant(ctx, token, origin, address)
 	if err != nil {
 		return nil, err
 	}

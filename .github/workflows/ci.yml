@@ -1313,6 +1313,262 @@ jobs:
           NEOPBX_BIN_DIR="$RUNNER_TEMP/bin" \
             apps/mobile/packages/call_engine/tool/asterisk_test/run.sh
 
+  # CarPlay and Android Auto plugin (apps/mobile/packages/car): Dart analysis
+  # and tests, Android Auto Kotlin unit tests (Car App Library app-testing +
+  # Robolectric) and unsigned Android debug APK build.
+  mobile-car-android:
+    name: mobile car (Android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: Did the car package change?
+        id: changed
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/car; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "apps/mobile/packages/car is unchanged; nothing to run."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('apps/mobile/packages/car/pubspec.yaml', 'apps/mobile/packages/car/example/pubspec.yaml') }}
+          restore-keys: |
+            pub-${{ runner.os }}-
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Dart analyze and unit tests
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/car
+        run: |
+          flutter pub get
+          flutter analyze --fatal-infos lib test pigeon
+          flutter test
+
+      - name: Example app analyze, widget tests and unsigned Android debug APK
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/car/example
+        run: |
+          flutter pub get
+          flutter analyze --fatal-infos
+          flutter test
+          flutter build apk --debug
+
+      - name: Android Auto Kotlin unit tests
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/car/example/android
+        run: ./gradlew :neopbx_car:testDebugUnitTest --no-daemon
+
+  # CarPlay and Siri plugin on iOS: verifies the default build omits the
+  # CarPlay scene, runs Swift unit tests on an iOS Simulator, and builds the
+  # unsigned example app with NEOPBX_ENABLE_CARPLAY=0 and =1.
+  mobile-car-ios:
+    name: mobile car (iOS)
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: Did the car package change?
+        id: changed
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/car; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "apps/mobile/packages/car is unchanged; nothing to run."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.pub-cache
+            ~/Library/Caches/CocoaPods
+          key: ios-car-${{ runner.os }}-${{ hashFiles('apps/mobile/packages/car/pubspec.yaml', 'apps/mobile/packages/car/example/pubspec.yaml', 'apps/mobile/packages/car/ios/neopbx_car/Package.swift') }}
+          restore-keys: |
+            ios-car-${{ runner.os }}-
+
+      - name: Unsigned iOS Simulator build with CarPlay off by default
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/car/example
+        run: |
+          flutter pub get
+          flutter build ios --simulator --debug --no-codesign
+          app_dir="build/ios/iphonesimulator/Runner.app"
+          plist="$app_dir/Info.plist"
+          for key in \
+            CPTemplateApplicationSceneSessionRoleApplication \
+            NeoPbxCarPlayEnabled \
+            NeoPbxSiriEnabled \
+            INIntentsSupported \
+            NSSiriUsageDescription \
+            NSUserActivityTypes; do
+            if plutil -p "$plist" | grep -q "$key"; then
+              echo "Default build Info.plist must not declare $key."
+              exit 1
+            fi
+          done
+          while IFS= read -r -d '' candidate; do
+            if ! file "$candidate" | grep -q "Mach-O"; then
+              continue
+            fi
+            if otool -L "$candidate" | grep -E -q "CarPlay\.framework|Intents\.framework"; then
+              echo "Default build Mach-O $candidate must not link CarPlay.framework or Intents.framework."
+              otool -L "$candidate"
+              exit 1
+            fi
+            if nm "$candidate" 2>/dev/null | grep -E -q "NeoPbxCarPlaySceneDelegate|INVocabulary|INStartCallIntent"; then
+              echo "Default build Mach-O $candidate must not contain CarPlay or Siri symbols."
+              exit 1
+            fi
+          done < <(find "$app_dir" -type f -print0)
+          ent=$(xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -showBuildSettings | awk -F ' = ' '/^ *CODE_SIGN_ENTITLEMENTS =/{print $2; exit}')
+          if [ -n "$ent" ]; then
+            echo "Default build must not attach entitlements (got: $ent)."
+            exit 1
+          fi
+
+      - name: Swift unit tests on iOS Simulator (CarPlay off and on)
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/car/example/ios
+        run: |
+          sim_id=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)['devices']
+          for runtime in sorted(data.keys(), reverse=True):
+              if 'iOS' not in runtime:
+                  continue
+              for dev in data[runtime]:
+                  if dev.get('isAvailable') and 'iPhone' in dev.get('name', ''):
+                      print(dev['udid'])
+                      sys.exit(0)
+          sys.exit(1)
+          ")
+          echo "Using simulator: $sim_id"
+          xcrun simctl boot "$sim_id" || true
+          xcrun simctl bootstatus "$sim_id" -b
+          set +e
+          xcodebuild \
+            -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            -destination "id=$sim_id" \
+            -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/car-ios-test-off" \
+            -resultBundlePath "$RUNNER_TEMP/car-ios-test-off.xcresult" \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_ENTITLEMENTS="" \
+            DEVELOPMENT_TEAM="" \
+            ENABLE_DEBUG_DYLIB=NO \
+            test > "$RUNNER_TEMP/car-ios-test-off.log" 2>&1
+          rc_off=$?
+          grep -E "Test (Suite|suite|Case|case)|Testing |TEST |error:|✘" "$RUNNER_TEMP/car-ios-test-off.log" || true
+          xcodebuild \
+            -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            -destination "id=$sim_id" \
+            -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/car-ios-test-on" \
+            -resultBundlePath "$RUNNER_TEMP/car-ios-test-on.xcresult" \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_ENTITLEMENTS="" \
+            DEVELOPMENT_TEAM="" \
+            ENABLE_DEBUG_DYLIB=NO \
+            NEOPBX_ENABLE_CARPLAY=1 \
+            test > "$RUNNER_TEMP/car-ios-test-on.log" 2>&1
+          rc_on=$?
+          grep -E "Test (Suite|suite|Case|case)|Testing |TEST |error:|✘" "$RUNNER_TEMP/car-ios-test-on.log" || true
+          set -e
+          if [ "$rc_off" -ne 0 ] || [ "$rc_on" -ne 0 ]; then
+            echo "xcodebuild test failed (off=$rc_off, on=$rc_on)"
+            if [ "$rc_off" -ne 0 ]; then
+              echo "=== Tail of car-ios-test-off.log ==="
+              tail -n 120 "$RUNNER_TEMP/car-ios-test-off.log"
+            fi
+            if [ "$rc_on" -ne 0 ]; then
+              echo "=== Tail of car-ios-test-on.log ==="
+              tail -n 120 "$RUNNER_TEMP/car-ios-test-on.log"
+            fi
+            ls -la "$HOME/Library/Logs/DiagnosticReports" || true
+            for crash in "$HOME/Library/Logs/DiagnosticReports"/Runner*; do
+              if [ -f "$crash" ]; then
+                echo "=== Crash report: $crash ==="
+                head -n 120 "$crash"
+              fi
+            done
+            exit 1
+          fi
+
+      - name: Unsigned iOS Simulator build with NEOPBX_ENABLE_CARPLAY=1
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/car/example/ios
+        run: |
+          xcodebuild \
+            -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -derivedDataPath "$RUNNER_TEMP/car-ios-carplay" \
+            CODE_SIGNING_ALLOWED=NO \
+            NEOPBX_ENABLE_CARPLAY=1 \
+            build
+          plist="$RUNNER_TEMP/car-ios-carplay/Build/Products/Debug-iphonesimulator/Runner.app/Info.plist"
+          bin="$RUNNER_TEMP/car-ios-carplay/Build/Products/Debug-iphonesimulator/Runner.app/Runner"
+          if [ -f "${bin}.debug.dylib" ]; then
+            bin="${bin}.debug.dylib"
+          fi
+          for key in \
+            CPTemplateApplicationSceneSessionRoleApplication \
+            NeoPbxCarPlayEnabled \
+            NeoPbxSiriEnabled \
+            INIntentsSupported \
+            NSSiriUsageDescription \
+            NSUserActivityTypes; do
+            plutil -p "$plist" | grep -q "$key"
+          done
+          otool -L "$bin" | grep -q "CarPlay.framework"
+          otool -L "$bin" | grep -q "Intents.framework"
+          nm "$bin" | grep -q "NeoPbxCarPlaySceneDelegate"
+          ent=$(xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator NEOPBX_ENABLE_CARPLAY=1 -showBuildSettings | awk -F ' = ' '/^ *CODE_SIGN_ENTITLEMENTS =/{print $2; exit}')
+          test "$ent" = "Runner/Runner-CarPlay.entitlements"
+
   # Real two-way call inside two Electron desktop app instances through a real
   # Asterisk and seeded NeoPBX server (issue #527, docs/test-stack.md)
   desktop-calls:
@@ -1833,7 +2089,7 @@ jobs:
         run: flutter build ios --simulator --debug --no-codesign
 
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

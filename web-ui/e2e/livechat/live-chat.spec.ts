@@ -8,12 +8,22 @@
  *
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test livechat
  */
+import type { Locator, Page } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
-import { confirm, dialog, open, rowMenu } from '../people/actions.ts';
-import { UI } from '../roles.ts';
+import { confirm, dialog, open, rowMenu, stepUp } from '../people/actions.ts';
+import { UI, e2ePassword } from '../roles.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.describe.configure({ mode: 'serial' });
+
+/** Step-up challenges on block/lift writes are expected */
+test.use({ allowProblems: /http 403: (POST|DELETE) .*\/api\/live-chat\/|status of 403/ });
+
+async function stepUpIfAsked(page: Page, done: Locator) {
+	const asked = dialog(page, 'Confirm it is you');
+	await expect(asked.or(done).first()).toBeVisible({ timeout: 30_000 });
+	if (await asked.isVisible()) await stepUp(page, e2ePassword());
+}
 
 const NAME = 'Contract site';
 
@@ -128,15 +138,48 @@ test.describe('Live chat as the owner', () => {
 		await expect(sheet.getByText('The chat ended. The visitor sees it.')).toBeVisible();
 		await expect(sheet.getByRole('button', { name: 'End chat' })).toHaveCount(0);
 	});
+
+	test('blocks a visitor per department after a step-up, lists it and lifts it', async ({ page }) => {
+		await page.goto(`${UI}/live-chat?tab=visitors`);
+		await page.getByRole('row', { name: /Jonas Keller/ }).click();
+		const sheet = dialog(page, 'Jonas Keller');
+		await sheet.getByRole('button', { name: 'Block address…' }).click();
+		const dlg = dialog(page, 'Block 198.51.100.23?');
+		await expect(dlg).toContainText("this department's chat widgets");
+		await dlg.getByLabel('Reason').fill('Repeated spam');
+		await dlg.getByRole('button', { name: 'Block address' }).click();
+		const blockedToast = page.locator('.toast-message', { hasText: '198.51.100.23 is blocked until' });
+		await stepUpIfAsked(page, blockedToast);
+		await expect(blockedToast).toBeVisible({ timeout: 30_000 });
+
+		await page.getByRole('tab', { name: 'Blocked addresses' }).click();
+		await expect(page).toHaveURL(/tab=blocks/);
+		const row = page.getByRole('row', { name: /198\.51\.100\.23/ });
+		await expect(row).toContainText('Repeated spam');
+		await expect(row).toContainText('Fernhill IT');
+		await expectNoAxeViolations(page);
+
+		await rowMenu(page, 'Actions for 198.51.100.23', 'Lift block…');
+		await confirm(page, 'Lift the block?', 'Lift block');
+		const liftedToast = page.locator('.toast-message', {
+			hasText: 'The block on 198.51.100.23 was lifted.'
+		});
+		await stepUpIfAsked(page, liftedToast);
+		await expect(liftedToast).toBeVisible({ timeout: 30_000 });
+		await expect(page.getByRole('row', { name: /198\.51\.100\.23/ })).toHaveCount(0);
+	});
 });
 
 test.describe('Live chat as a user', () => {
 	test.use({ role: 'user' });
 
-	test('sees no widgets and none of the other departments’ visitors', async ({ page }) => {
+	test('sees no widgets, no blocked addresses tab and none of the other departments’ visitors', async ({
+		page
+	}) => {
 		await page.goto(`${UI}/live-chat`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Live chat' })).toBeVisible();
 		await expect(page.getByRole('tab', { name: 'Widgets' })).toHaveCount(0);
+		await expect(page.getByRole('tab', { name: 'Blocked addresses' })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Add widget' })).toHaveCount(0);
 		await expect(page.getByText('No visitor yet.').first()).toBeVisible();
 		await expectNoAxeViolations(page);

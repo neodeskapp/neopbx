@@ -75,7 +75,7 @@ func (c fakeCall) Ended() <-chan struct{} { return c.g.done }
 func (c fakeCall) Longest() time.Duration { return time.Minute }
 func (c fakeCall) Release()               { close(c.g.released) }
 
-func (g *grantsFake) OpenGuest(token, origin string) (GuestCall, error) {
+func (g *grantsFake) OpenGuest(_ context.Context, token, origin, _ string) (GuestCall, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if token != g.token || g.opened {

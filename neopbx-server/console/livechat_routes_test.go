@@ -7,12 +7,15 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/widget"
@@ -78,7 +81,7 @@ func (c *client) plain(method, path string, body any) answer {
 	c.t.Helper()
 	b, _ := json.Marshal(body)
 	r := httptest.NewRequest(method, path, strings.NewReader(string(b)))
-	r.RemoteAddr = c.ip + ":40000"
+	r.RemoteAddr = net.JoinHostPort(c.ip, "40000")
 	r.Header.Set("Content-Type", "text/plain;charset=UTF-8")
 	for k, v := range c.headers {
 		r.Header.Set(k, v)
@@ -216,6 +219,10 @@ func TestLiveChatRoutesKeepDepartmentsApart(t *testing.T) {
 				t.Errorf("%s %s of another department: %d %s", req.m, req.p, a.status, a.raw)
 			}
 		}
+		if a := gina.do("POST", "/api/live-chat/visitors/"+vid+"/block", map[string]any{}); a.status != 403 || a.code() != "step_up_required" {
+			t.Errorf("block without step-up: %d %s", a.status, a.raw)
+		}
+		gina.stepUp("gina-password")
 		if a := gina.do("POST", "/api/live-chat/visitors/"+vid+"/block", map[string]any{}); a.status != 404 {
 			t.Errorf("a block of another department's visitor: %d %s", a.status, a.raw)
 		}
@@ -492,41 +499,360 @@ func TestLiveChatWithoutTheChatOffersTheOfflineForm(t *testing.T) {
 	})
 }
 
-func TestLiveChatBlocksAVisitorThroughTheAddressList(t *testing.T) {
+func TestLiveChatBlocksAreScopedPerDepartment(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		now := time.Now().UTC().Add(-4 * time.Hour)
+		lc := &liveChat{inbox: &widget.MemoryInbox{}}
+		lc.server = newServerWith(t, db, nil, func(o *Options) {
+			lc.svc = widget.NewService(widget.Options{
+				DB: db, Inbox: lc.inbox, Challenge: widget.NewProofOfWork(6),
+				PollWait: 300 * time.Millisecond, CallsReady: func() bool { return lc.ready },
+				Now: func() time.Time { return now },
+			})
+			o.Widgets = lc.svc
+		})
+		lc.owner = lc.setup()
+		lc.ready = true
+
+		// Department A (Sales) and Department B (Support), each with its own
+		// group_admin (holds chat.edit) and its own widget.
+		deptA := lc.department(lc.owner, "Sales")
+		deptB := lc.department(lc.owner, "Support")
+		lc.addUser(lc.owner, "alice", deptA, "group_admin")
+		lc.addUser(lc.owner, "bob", deptB, "group_admin")
+		lc.addUser(lc.owner, "ulf", deptA, "user")
+		alice := lc.login("alice", "alice-password", "192.0.2.181")
+		bob := lc.login("bob", "bob-password", "192.0.2.182")
+		ulf := lc.login("ulf", "ulf-password", "192.0.2.183")
+
+		extA := lc.owner.do("POST", "/api/extensions", map[string]any{"number": "211", "name": "Sales Desk", "department_id": deptA}).want(t, 201, "ext A").data()["id"].(string)
+		extB := lc.owner.do("POST", "/api/extensions", map[string]any{"number": "212", "name": "Support Desk", "department_id": deptB}).want(t, 201, "ext B").data()["id"].(string)
+		_, keyA1 := lc.widget(t, map[string]any{
+			"name": "Sales Site", "department_id": deptA,
+			"destination":      map[string]any{"kind": "extension", "id": extA},
+			"call_enabled":     true,
+			"call_destination": map[string]any{"kind": "extension", "id": extA},
+		})
+		_, keyA2 := lc.widget(t, map[string]any{
+			"name": "Sales Shop", "department_id": deptA,
+			"destination": map[string]any{"kind": "extension", "id": extA},
+		})
+		_, keyB := lc.widget(t, map[string]any{
+			"name": "Support Site", "department_id": deptB,
+			"destination":      map[string]any{"kind": "extension", "id": extB},
+			"call_enabled":     true,
+			"call_destination": map[string]any{"kind": "extension", "id": extB},
+		})
+
+		// Same visitor opens sessions and call grants on both A and B.
+		v := lc.visitor("198.51.100.80")
+		tokA := lc.session(t, v, keyA1, map[string]any{"text": "spam on A"})
+		grantA := v.plain("POST", "/widget/v1/w/"+keyA1+"/call", map[string]any{"token": tokA}).want(t, 201, "grant A").data()
+		tokB := lc.session(t, v, keyB, map[string]any{"text": "hello on B"})
+		grantB := v.plain("POST", "/widget/v1/w/"+keyB+"/call", map[string]any{"token": tokB}).want(t, 201, "grant B").data()
+
+		visA := alice.do("GET", "/api/live-chat/visitors", nil).want(t, 200, "alice visitors").items()
+		if len(visA) != 1 {
+			t.Fatalf("alice visitors: %v", visA)
+		}
+		vidA := visA[0].(map[string]any)["id"].(string)
+
+		// A plain user cannot list or create blocks.
+		if a := ulf.do("GET", "/api/live-chat/blocks", nil); a.status != 403 {
+			t.Errorf("user lists blocks: %d %s", a.status, a.raw)
+		}
+		if a := ulf.do("POST", "/api/live-chat/visitors/"+vidA+"/block", map[string]any{"hours": 1}); a.status != 403 {
+			t.Errorf("user blocks visitor: %d %s", a.status, a.raw)
+		}
+
+		// Browser session without step-up is refused.
+		if a := alice.do("POST", "/api/live-chat/visitors/"+vidA+"/block", map[string]any{"hours": 2, "reason": "spam"}); a.status != 403 || a.code() != "step_up_required" {
+			t.Errorf("block without step-up: %d %s", a.status, a.raw)
+		}
+		alice.stepUp("alice-password")
+
+		// Invalid hours (explicit 0) are refused.
+		if a := alice.do("POST", "/api/live-chat/visitors/"+vidA+"/block", map[string]any{"hours": 0, "reason": "spam"}); a.status != 400 || a.code() != "widget_block_invalid" {
+			t.Errorf("block with 0 hours: %d %s", a.status, a.raw)
+		}
+
+		// Department A admin blocks the visitor for 2 hours.
+		blocked := alice.do("POST", "/api/live-chat/visitors/"+vidA+"/block", map[string]any{"hours": 2, "reason": "spam"}).want(t, 200, "block A").data()
+		blockID := blocked["id"].(string)
+		if blocked["address"] != "198.51.100.80" || blocked["department_id"] != deptA || blocked["reason"] != "spam" {
+			t.Errorf("unexpected block payload: %v", blocked)
+		}
+		// Duplicate active block in same department is 409.
+		if a := alice.do("POST", "/api/live-chat/visitors/"+vidA+"/block", map[string]any{"hours": 2}); a.status != 409 || a.code() != "widget_block_exists" {
+			t.Errorf("duplicate block: %d %s", a.status, a.raw)
+		}
+
+		// 1. Visitor is shut out of ALL of Department A's widgets (config, challenge, poll, offline, call, guest grant), with no CORS header.
+		for _, path := range []string{"/widget/v1/w/" + keyA1 + "/config", "/widget/v1/w/" + keyA2 + "/config"} {
+			a := v.do("GET", path, nil)
+			if a.status != 403 || a.code() != "address_blocked" || a.header.Get("Access-Control-Allow-Origin") != "" {
+				t.Errorf("GET %s for blocked visitor: %d %s headers=%v", path, a.status, a.raw, a.header)
+			}
+		}
+		if a := v.plain("POST", "/widget/v1/w/"+keyA1+"/challenge", map[string]any{}); a.status != 403 || a.code() != "address_blocked" || a.header.Get("Access-Control-Allow-Origin") != "" {
+			t.Errorf("challenge on A for blocked visitor: %d %s", a.status, a.raw)
+		}
+		if a := v.plain("POST", "/widget/v1/w/"+keyA1+"/offline", map[string]any{}); a.status != 403 || a.code() != "address_blocked" || a.header.Get("Access-Control-Allow-Origin") != "" {
+			t.Errorf("offline on A for blocked visitor: %d %s", a.status, a.raw)
+		}
+		if a := v.plain("POST", "/widget/v1/w/"+keyA1+"/poll", map[string]any{"token": tokA}); a.status != 403 || a.code() != "address_blocked" {
+			t.Errorf("poll on A for blocked visitor: %d %s", a.status, a.raw)
+		}
+		if a := v.plain("POST", "/widget/v1/w/"+keyA1+"/call", map[string]any{"token": tokA}); a.status != 403 || a.code() != "address_blocked" {
+			t.Errorf("call on A for blocked visitor: %d %s", a.status, a.raw)
+		}
+		// Active session on A ended at once; pre-existing grant on A was ended and cannot open.
+		visAAfter := alice.do("GET", "/api/live-chat/visitors/"+vidA, nil).want(t, 200, "visitor A after block").data()
+		if visAAfter["ended_at"] == nil {
+			t.Errorf("visitor A session did not end after block: %v", visAAfter)
+		}
+		if _, err := lc.svc.OpenGrant(context.Background(), grantA["token"].(string), sitePage, "198.51.100.80"); err == nil {
+			t.Error("pre-existing grant on A still opened after block")
+		}
+
+		// 2. Department B's widgets, guest calls, the console and attack protection address list are UNTOUCHED.
+		v.do("GET", "/widget/v1/w/"+keyB+"/config", nil).want(t, 200, "config on B still allowed")
+		v.plain("POST", "/widget/v1/w/"+keyB+"/poll", map[string]any{"token": tokB}).want(t, 200, "poll on B still allowed")
+		callB, err := lc.svc.OpenGrant(context.Background(), grantB["token"].(string), sitePage, "198.51.100.80")
+		if err != nil {
+			t.Fatalf("grant on B should still open: %v", err)
+		}
+		callB.Release()
+		lc.client("198.51.100.80").send("GET", "/api/auth/state", nil, "").want(t, 200, "console untouched")
+		if entries := lc.owner.do("GET", "/api/security/addresses", nil).want(t, 200, "security addresses").items(); len(entries) != 0 {
+			t.Errorf("department block leaked to server-wide security_addresses: %v", entries)
+		}
+
+		// 3. Listing blocks is scoped to the admin's department; lifting another department's block returns 404.
+		aliceBlocks := alice.do("GET", "/api/live-chat/blocks", nil).want(t, 200, "alice blocks").items()
+		if len(aliceBlocks) != 1 || aliceBlocks[0].(map[string]any)["id"] != blockID {
+			t.Errorf("alice blocks: %v", aliceBlocks)
+		}
+		if bobBlocks := bob.do("GET", "/api/live-chat/blocks", nil).want(t, 200, "bob blocks").items(); len(bobBlocks) != 0 {
+			t.Errorf("bob sees dept A's blocks: %v", bobBlocks)
+		}
+		bob.stepUp("bob-password")
+		if a := bob.do("DELETE", "/api/live-chat/blocks/"+blockID, nil); a.status != 404 {
+			t.Errorf("bob lifted dept A's block: %d %s", a.status, a.raw)
+		}
+
+		// 4. Lifting requires step-up for browser sessions, and restores access to Department A's widgets.
+		aliceFresh := lc.login("alice", "alice-password", "192.0.2.184")
+		if a := aliceFresh.do("DELETE", "/api/live-chat/blocks/"+blockID, nil); a.status != 403 || a.code() != "step_up_required" {
+			t.Errorf("lift without step-up: %d %s", a.status, a.raw)
+		}
+		alice.do("DELETE", "/api/live-chat/blocks/"+blockID, nil).want(t, 200, "lift block")
+		if after := alice.do("GET", "/api/live-chat/blocks", nil).want(t, 200, "after lift").items(); len(after) != 0 {
+			t.Errorf("blocks after lift: %v", after)
+		}
+		v.do("GET", "/widget/v1/w/"+keyA1+"/config", nil).want(t, 200, "config on A restored after lift")
+
+		// 5. Audit entries recorded for both block and lift.
+		log := lc.owner.do("GET", "/api/audit-log?limit=50", nil).want(t, 200, "audit")
+		for _, action := range []string{"live_chat.visitor_blocked", "live_chat.block_removed"} {
+			if !strings.Contains(string(log.raw), `"`+action+`"`) {
+				t.Errorf("missing audit entry %s in %s", action, log.raw)
+			}
+		}
+
+		// 6. API tokens with chat.edit block and lift without step-up (P26/P43),
+		// and expired blocks drop out automatically and are cleaned by housekeeping.
+		tokRes := alice.do("POST", "/api/tokens", map[string]any{"name": "Blocks script", "permissions": []string{"chat.view", "chat.edit"}}).want(t, 201, "token").data()
+		apiTok := lc.client("192.0.2.185")
+		apiTok.bearer = tokRes["token"].(string)
+		apiTok.noCSRF = true
+		v2 := lc.visitor("2001:db8:1:2::5")
+		lc.session(t, v2, keyA1, map[string]any{"text": "ipv6 visitor"})
+		vis2 := apiTok.do("GET", "/api/live-chat/visitors?limit=1", nil).want(t, 200, "vis2").items()
+		vid2 := vis2[0].(map[string]any)["id"].(string)
+		b2 := apiTok.do("POST", "/api/live-chat/visitors/"+vid2+"/block", map[string]any{"hours": 1, "reason": "bot"}).want(t, 200, "token block").data()
+		if b2["address"] != "2001:db8:1:2::/64" {
+			t.Errorf("IPv6 block not stored as /64: %v", b2)
+		}
+		// Another address in the same IPv6 /64 is blocked on A, not on B.
+		if a := lc.visitor("2001:db8:1:2::99").do("GET", "/widget/v1/w/"+keyA1+"/config", nil); a.status != 403 {
+			t.Errorf("same /64 on A not blocked: %d %s", a.status, a.raw)
+		}
+		lc.visitor("2001:db8:1:2::99").do("GET", "/widget/v1/w/"+keyB+"/config", nil).want(t, 200, "same /64 on B untouched")
+		// After expiry, access is restored and ListBlocks omits it; housekeeping deletes the row.
+		now = now.Add(2 * time.Hour)
+		if items := apiTok.do("GET", "/api/live-chat/blocks", nil).want(t, 200, "expired list").items(); len(items) != 0 {
+			t.Errorf("expired block still listed: %v", items)
+		}
+		lc.visitor("2001:db8:1:2::99").do("GET", "/widget/v1/w/"+keyA1+"/config", nil).want(t, 200, "config restored after expiry")
+		hk := housekeeping.New(db)
+		hk.Add(housekeeping.Rule{Name: "live chat blocks", Table: "chat_widget_blocks", Column: "expires_at",
+			Keep: func(context.Context) time.Duration { return time.Millisecond }})
+		res, err := hk.RunOnce(context.Background())
+		if err != nil {
+			t.Fatalf("housekeeping: %v", err)
+		}
+		if len(res) != 1 || res[0].Deleted != 1 {
+			t.Errorf("housekeeping deleted %v, want 1 expired block", res)
+		}
+		// Token can also lift an active block without step-up, and housekeeping leaves active blocks alone.
+		now = time.Now().UTC()
+		b3 := apiTok.do("POST", "/api/live-chat/visitors/"+vid2+"/block", map[string]any{"hours": 1}).want(t, 200, "re-block after expiry").data()
+		if res2, err := hk.RunOnce(context.Background()); err != nil || len(res2) != 1 || res2[0].Deleted != 0 {
+			t.Errorf("housekeeping removed active block: res=%v err=%v", res2, err)
+		}
+		apiTok.do("DELETE", "/api/live-chat/blocks/"+b3["id"].(string), nil).want(t, 200, "token lift without step-up")
+	})
+}
+
+func TestLiveChatBlocksMultiCompanyIsolation(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		lc := newLiveChat(t, db)
-		_, key := lc.widget(t, nil)
-		v := lc.visitor("198.51.100.80")
-		token := lc.session(t, v, key, map[string]any{"text": "spam"})
-		visitors := lc.owner.do("GET", "/api/live-chat/visitors", nil).want(t, 200, "visitors").items()
-		if len(visitors) != 1 {
-			t.Fatalf("visitors %v", visitors)
+		if err := db.InTx(context.Background(), func(tx *store.Tx) error { return access.SetMultiCompany(context.Background(), tx, true) }); err != nil {
+			t.Fatal(err)
 		}
-		vis := visitors[0].(map[string]any)
-		if vis["address"] != "198.51.100.80" || vis["page_on_site"] != false || vis["widget_name"] != "Website" {
-			t.Errorf("visitor %v", vis)
+		compA := lc.department(lc.owner, "Company A")
+		compB := lc.department(lc.owner, "Company B")
+		lc.addUser(lc.owner, "admin_a", compA, "group_admin")
+		lc.addUser(lc.owner, "admin_b", compB, "group_admin")
+		adminA := lc.login("admin_a", "admin_a-password", "192.0.2.191")
+		adminB := lc.login("admin_b", "admin_b-password", "192.0.2.192")
+		adminA.stepUp("admin_a-password")
+		adminB.stepUp("admin_b-password")
+
+		extA := lc.owner.do("POST", "/api/extensions", map[string]any{"number": "221", "name": "Desk A", "department_id": compA}).want(t, 201, "ext A").data()["id"].(string)
+		extB := lc.owner.do("POST", "/api/extensions", map[string]any{"number": "222", "name": "Desk B", "department_id": compB}).want(t, 201, "ext B").data()["id"].(string)
+		_, keyA := lc.widget(t, map[string]any{"name": "Company A Site", "department_id": compA, "destination": map[string]any{"kind": "extension", "id": extA}})
+		_, keyB := lc.widget(t, map[string]any{"name": "Company B Site", "department_id": compB, "destination": map[string]any{"kind": "extension", "id": extB}})
+
+		// Company B's office IP visits Company A's widget and gets blocked by Company A's admin.
+		officeB := lc.visitor("192.0.2.192")
+		lc.session(t, officeB, keyA, map[string]any{"text": "hi from B"})
+		visA := adminA.do("GET", "/api/live-chat/visitors", nil).want(t, 200, "visA").items()
+		vidA := visA[0].(map[string]any)["id"].(string)
+		blockA := adminA.do("POST", "/api/live-chat/visitors/"+vidA+"/block", map[string]any{"hours": 24, "reason": "off topic"}).want(t, 200, "block in A").data()
+
+		// Company A's widget blocks Company B's IP, while Company B's console and widget keep working.
+		if a := officeB.do("GET", "/widget/v1/w/"+keyA+"/config", nil); a.status != 403 {
+			t.Errorf("Company A widget did not block: %d %s", a.status, a.raw)
 		}
-		lc.owner.stepUp(ownerPassword)
-		blocked := lc.owner.do("POST", "/api/live-chat/visitors/"+vis["id"].(string)+"/block", map[string]any{"hours": 2, "reason": "spam"}).want(t, 200, "block").data()
-		if blocked["address"] != "198.51.100.80" {
-			t.Errorf("block %v", blocked)
+		officeB.do("GET", "/widget/v1/w/"+keyB+"/config", nil).want(t, 200, "Company B widget unaffected")
+		adminB.do("GET", "/api/live-chat/widgets", nil).want(t, 200, "Company B admin console unaffected")
+		if items := adminB.do("GET", "/api/live-chat/blocks", nil).want(t, 200, "Company B blocks").items(); len(items) != 0 {
+			t.Errorf("Company B sees Company A's block: %v", items)
 		}
-		if a := v.plain("POST", "/widget/v1/w/"+key+"/poll", map[string]any{"token": token}); a.status != 403 {
-			t.Errorf("the blocked visitor still polls: %d %s", a.status, a.raw)
+		if items := adminB.do("GET", "/api/live-chat/blocks?department_id="+compA, nil).want(t, 200, "Company B filtered").items(); len(items) != 0 {
+			t.Errorf("Company B filtered by Company A saw: %v", items)
 		}
-		if a := lc.client("198.51.100.80").send("GET", "/api/auth/state", nil, ""); a.status != 403 {
-			t.Errorf("the blocked address reaches the console: %d", a.status)
+		if a := adminB.do("DELETE", "/api/live-chat/blocks/"+blockA["id"].(string), nil); a.status != 404 {
+			t.Errorf("Company B deleted Company A's block: %d %s", a.status, a.raw)
 		}
-		// The agent's own address is refused.
-		self := lc.visitor("192.0.2.10")
-		lc.session(t, self, key, map[string]any{"text": "me"})
-		visitors = lc.owner.do("GET", "/api/live-chat/visitors?limit=1", nil).want(t, 200, "visitors").items()
-		if a := lc.owner.do("POST", "/api/live-chat/visitors/"+visitors[0].(map[string]any)["id"].(string)+"/block", map[string]any{}); a.code() != "security_locks_you_out" {
-			t.Errorf("blocking one's own address: %d %s", a.status, a.raw)
+	})
+}
+
+func TestLiveChatBlocksBehindTrustedProxyAndCrossDepartmentDelete(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		now := time.Now().UTC()
+		lc := &liveChat{inbox: &widget.MemoryInbox{}, ready: true}
+		lc.server = newServerWith(t, db, map[string]string{
+			"NEOPBX_ASTERISK":    "off",
+			"NEOPBX_TRUST_PROXY": "127.0.0.1",
+		}, func(o *Options) {
+			lc.svc = widget.NewService(widget.Options{
+				DB: db, Inbox: lc.inbox, Challenge: widget.NewProofOfWork(6),
+				PollWait: 300 * time.Millisecond, CallsReady: func() bool { return lc.ready },
+				Now: func() time.Time { return now },
+			})
+			o.Widgets = lc.svc
+		})
+		lc.owner = lc.setup()
+
+		deptA := lc.department(lc.owner, "Sales")
+		deptB := lc.department(lc.owner, "Support")
+		aliceID := lc.addUser(lc.owner, "alice", deptA, "group_admin")
+		// Alice also holds plain user (chat.view only, no chat.edit) in deptB.
+		lc.owner.do("PUT", "/api/departments/"+deptB+"/members/"+aliceID, map[string]any{"role": "user"}).want(t, 200, "alice in deptB")
+		lc.addUser(lc.owner, "bob", deptB, "group_admin")
+		alice := lc.login("alice", "alice-password", "192.0.2.181")
+		bob := lc.login("bob", "bob-password", "192.0.2.182")
+		alice.stepUp("alice-password")
+		bob.stepUp("bob-password")
+
+		extA := lc.owner.do("POST", "/api/extensions", map[string]any{"number": "231", "name": "Sales Desk", "department_id": deptA}).want(t, 201, "ext A").data()["id"].(string)
+		extB := lc.owner.do("POST", "/api/extensions", map[string]any{"number": "232", "name": "Support Desk", "department_id": deptB}).want(t, 201, "ext B").data()["id"].(string)
+		_, keyA := lc.widget(t, map[string]any{
+			"name": "Sales Site", "department_id": deptA,
+			"destination":      map[string]any{"kind": "extension", "id": extA},
+			"call_enabled":     true,
+			"call_destination": map[string]any{"kind": "extension", "id": extA},
+		})
+		_, keyB := lc.widget(t, map[string]any{
+			"name": "Support Site", "department_id": deptB,
+			"destination": map[string]any{"kind": "extension", "id": extB},
+		})
+
+		// 1. Visitor comes through trusted proxy 127.0.0.1 while spoofing a leftmost X-Forwarded-For hop.
+		proxied := lc.visitor("127.0.0.1")
+		proxied.headers["X-Forwarded-For"] = "203.0.113.9, 198.51.100.88"
+		lc.session(t, proxied, keyA, map[string]any{"text": "hi behind proxy"})
+		visA := alice.do("GET", "/api/live-chat/visitors", nil).want(t, 200, "visA").items()
+		if got := visA[0].(map[string]any)["address"]; got != "198.51.100.88" {
+			t.Fatalf("proxied visitor address = %v, want 198.51.100.88", got)
 		}
-		log := lc.owner.do("GET", "/api/audit-log?limit=50", nil).want(t, 200, "audit")
-		if !strings.Contains(string(log.raw), `"live_chat.visitor_blocked"`) {
-			t.Error("no audit entry for the block")
+		vidA := visA[0].(map[string]any)["id"].(string)
+		bA := alice.do("POST", "/api/live-chat/visitors/"+vidA+"/block", map[string]any{"hours": 1, "reason": "proxy test"}).want(t, 200, "block A").data()
+
+		// A direct (untrusted) client cannot spoof X-Forwarded-For to slip past the block.
+		direct := lc.visitor("198.51.100.88")
+		direct.headers["X-Forwarded-For"] = "203.0.113.55"
+		if a := direct.do("GET", "/widget/v1/w/"+keyA+"/config", nil); a.status != 403 || a.code() != "address_blocked" {
+			t.Errorf("untrusted X-Forwarded-For bypassed block: %d %s", a.status, a.raw)
+		}
+
+		// Another unblocked visitor behind the same trusted proxy gets a valid call grant on A,
+		// and if the blocked visitor 198.51.100.88 tries to open /ws/widget-sip with that grant
+		// behind the trusted proxy, the upgrade is refused with 403 without consuming the grant.
+		otherProxied := lc.visitor("127.0.0.1")
+		otherProxied.headers["X-Forwarded-For"] = "198.51.100.89"
+		tokOther := lc.session(t, otherProxied, keyA, nil)
+		grantOther := otherProxied.plain("POST", "/widget/v1/w/"+keyA+"/call", map[string]any{"token": tokOther}).want(t, 201, "grant other").data()
+		wsUpgrade := func(xff string) int {
+			req := httptest.NewRequest("GET", "/ws/widget-sip?grant="+grantOther["token"].(string), nil)
+			req.RemoteAddr = "127.0.0.1:40000"
+			req.Header.Set("Upgrade", "websocket")
+			req.Header.Set("Connection", "upgrade")
+			req.Header.Set("Origin", sitePage)
+			req.Header.Set("Sec-WebSocket-Version", "13")
+			req.Header.Set("Sec-WebSocket-Key", base64.StdEncoding.EncodeToString(make([]byte, 16)))
+			req.Header.Set("Sec-WebSocket-Protocol", "sip")
+			req.Header.Set("X-Forwarded-For", xff)
+			rec := httptest.NewRecorder()
+			lc.srv.ServeHTTP(rec, req)
+			return rec.Code
+		}
+		if code := wsUpgrade("203.0.113.9, 198.51.100.88"); code != http.StatusForbidden {
+			t.Errorf("/ws/widget-sip for blocked visitor behind trusted proxy = %d, want 403", code)
+		}
+		// Unblocked visitor's grant was not consumed and passes the origin/block check (reaching 503 because test server has no Asterisk WS upstream).
+		if code := wsUpgrade("198.51.100.89"); code != http.StatusServiceUnavailable {
+			t.Errorf("/ws/widget-sip for unblocked visitor behind trusted proxy = %d, want 503", code)
+		}
+
+		// 2. Cross-department block ID probing when Alice holds chat.view (but not chat.edit) in deptB:
+		// answer for deptB's block must equal 404 widget_block_not_found, not 403.
+		vB := lc.visitor("198.51.100.92")
+		lc.session(t, vB, keyB, map[string]any{"text": "hi on B"})
+		visB := bob.do("GET", "/api/live-chat/visitors", nil).want(t, 200, "visB").items()
+		vidB := visB[0].(map[string]any)["id"].(string)
+		bB := bob.do("POST", "/api/live-chat/visitors/"+vidB+"/block", map[string]any{"hours": 1}).want(t, 200, "block B").data()
+		if a := alice.do("DELETE", "/api/live-chat/blocks/"+bB["id"].(string), nil); a.status != 404 || a.code() != "widget_block_not_found" {
+			t.Errorf("probing deptB block where caller only has chat.view = %d %s, want 404 widget_block_not_found", a.status, a.raw)
+		}
+
+		// 3. Deleting an already-expired block before housekeeping runs answers 404 widget_block_not_found.
+		now = now.Add(2 * time.Hour)
+		if a := alice.do("DELETE", "/api/live-chat/blocks/"+bA["id"].(string), nil); a.status != 404 || a.code() != "widget_block_not_found" {
+			t.Errorf("deleting expired block before housekeeping = %d %s, want 404 widget_block_not_found", a.status, a.raw)
 		}
 	})
 }
@@ -556,14 +882,14 @@ func TestLiveChatCallGrantsReachOnlyTheDestination(t *testing.T) {
 		if _, ok := lc.svc.ClaimGuest(context.Background(), user); ok {
 			t.Error("the engine admits a guest whose socket is not open")
 		}
-		if _, err := lc.svc.OpenGrant(g["token"].(string), "https://evil.example"); err == nil {
+		if _, err := lc.svc.OpenGrant(context.Background(), g["token"].(string), "https://evil.example", "198.51.100.90"); err == nil {
 			t.Error("a grant opens from another origin")
 		}
-		call, err := lc.svc.OpenGrant(g["token"].(string), sitePage)
+		call, err := lc.svc.OpenGrant(context.Background(), g["token"].(string), sitePage, "198.51.100.90")
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := lc.svc.OpenGrant(g["token"].(string), sitePage); err == nil {
+		if _, err := lc.svc.OpenGrant(context.Background(), g["token"].(string), sitePage, "198.51.100.90"); err == nil {
 			t.Error("a grant opens twice")
 		}
 		guest, ok := lc.svc.ClaimGuest(context.Background(), user)
