@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/meetings/HEAD_api_meetings_recordings__id_file.json
- "id": "HEAD /api/meetings/recordings/{id}/file",
- "request": {
-  "method": "HEAD",
-  "path": "/api/meetings/recordings/999999999/file"
-========
  "id": "GET /api/speech/recordings/{id}",
  "request": {
   "method": "GET",
   "path": "/api/speech/recordings/999999999"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/speech/GET_api_speech_recordings__id.json
  },
  "answers": [
   {

@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_weak-passwords.json
- "id": "HEAD /api/security/weak-passwords",
+ "id": "HEAD /api/outbound-rules",
  "request": {
   "method": "HEAD",
-  "path": "/api/security/weak-passwords"
-========
- "id": "HEAD /api/security/feeds",
- "request": {
-  "method": "HEAD",
-  "path": "/api/security/feeds"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/security/HEAD_api_security_feeds.json
+  "path": "/api/outbound-rules"
  },
  "answers": [
   {
@@ -40,9 +33,7 @@
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -67,6 +58,8 @@
   },
   {
    "roles": [
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],

@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/matrix/parking/HEAD_api_park-slots__id.json
- "id": "HEAD /api/park-slots/{id}",
+ "id": "HEAD /api/provisioning/settings",
  "request": {
   "method": "HEAD",
-  "path": "/api/park-slots/999999999"
-========
- "id": "HEAD /api/route-points",
- "request": {
-  "method": "HEAD",
-  "path": "/api/route-points"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/call_control/HEAD_api_route-points.json
+  "path": "/api/provisioning/settings"
  },
  "answers": [
   {
@@ -39,7 +32,10 @@
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -64,9 +60,6 @@
   },
   {
    "roles": [
-    "receptionist",
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],

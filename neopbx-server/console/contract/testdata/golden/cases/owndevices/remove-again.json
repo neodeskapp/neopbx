@@ -1,15 +1,8 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/owndevices/remove-again.json
  "id": "owndevices/remove-again",
  "request": {
   "method": "DELETE",
   "path": "/api/me/devices/{own_device}"
-========
- "id": "HEAD /api/meet/{link}/messages",
- "request": {
-  "method": "HEAD",
-  "path": "/api/meet/999999999/messages"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/matrix/meetings/HEAD_api_meet__link_messages.json
  },
  "answers": [
   {
