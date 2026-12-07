@@ -70,10 +70,12 @@ Duration liveBackoff(int attempt, {Random? random}) {
 /// passes resync on, and reconnects with a growing pause until the session
 /// ends or [stop] is called.
 class LiveEventSocket {
-  LiveEventSocket(this._open, {Duration Function(int attempt)? backoff}) : _backoff = backoff ?? liveBackoff;
+  LiveEventSocket(this._open, {Duration Function(int attempt)? backoff, this._onSessionRejected})
+    : _backoff = backoff ?? liveBackoff;
 
   final LiveSocketOpener _open;
   final Duration Function(int attempt) _backoff;
+  final Future<bool> Function()? _onSessionRejected;
   final _messages = StreamController<LiveMessage>.broadcast();
   final _states = StreamController<LiveConnection>.broadcast();
   WebSocket? _socket;
@@ -130,10 +132,34 @@ class LiveEventSocket {
         cancelOnError: true,
       );
     } on SocketRefused catch (e) {
-      if (e.status == 401) return _end(LiveStatus.signedOut);
+      if (e.status == 401) {
+        await _handleSessionRejected();
+        return;
+      }
       if (e.status == 403) return _end(LiveStatus.refused);
       _scheduleRetry();
     } on Object {
+      _scheduleRetry();
+    }
+  }
+
+  Future<void> _handleSessionRejected() async {
+    final recover = _onSessionRejected;
+    if (recover == null) {
+      _end(LiveStatus.signedOut);
+      return;
+    }
+    try {
+      final recovered = await recover();
+      if (!_running) return;
+      if (recovered) {
+        _attempt = 0;
+        unawaited(_connect());
+      } else {
+        _end(LiveStatus.signedOut);
+      }
+    } on Object {
+      // Transient failure (network offline or app lock active): keep retrying.
       _scheduleRetry();
     }
   }
@@ -169,8 +195,12 @@ class LiveEventSocket {
     unawaited(_subscription?.cancel());
     _subscription = null;
     if (!_running) return;
-    // 1008 "session ended": the server's check of the session failed.
-    if (closeCode == 1008) return _end(LiveStatus.signedOut);
+    // 1008 "session ended": either the access token expired or the session
+    // was revoked. Let app sessions refresh before declaring signed out.
+    if (closeCode == 1008) {
+      unawaited(_handleSessionRejected());
+      return;
+    }
     _scheduleRetry();
   }
 

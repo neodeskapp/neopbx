@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../core/api/api_caller.dart';
+import '../../core/api/app_api_caller.dart';
 import '../../core/api/http_api_caller.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/platform/app_permissions.dart';
@@ -49,8 +51,7 @@ class LocaleController extends AsyncNotifier<Locale?> {
   @override
   Future<Locale?> build() async {
     ref.listen(activeConnectionProvider, (_, next) {
-      final caller = next.value?.caller;
-      if (caller is HttpApiCaller) caller.language = _effectiveTag(state.value);
+      _setCallerLanguage(next.value?.caller, _effectiveTag(state.value));
     });
     final stored = await ref.read(preferencesProvider).getString(key);
     Locale? parsed;
@@ -83,16 +84,20 @@ class LocaleController extends AsyncNotifier<Locale?> {
     }
   }
 
+  void _setCallerLanguage(ApiCaller? caller, String tag) {
+    if (caller is HttpApiCaller) caller.language = tag;
+    if (caller is AppApiCaller) caller.language = tag;
+    if (caller is PublicAppApiCaller) caller.language = tag;
+  }
+
   void _syncConnectionLanguage(Locale? locale) {
     final tag = _effectiveTag(locale);
     final factory = ref.read(connectionFactoryProvider);
     if (factory is HttpConnectionFactory) factory.language = tag;
-    final activeCaller = ref.read(activeConnectionProvider).value?.caller;
-    if (activeCaller is HttpApiCaller) activeCaller.language = tag;
+    _setCallerLanguage(ref.read(activeConnectionProvider).value?.caller, tag);
     final systems = ref.read(phoneSystemsProvider).value?.systems ?? const [];
     for (final s in systems) {
-      final caller = ref.read(connectionProvider(s.id)).value?.caller;
-      if (caller is HttpApiCaller) caller.language = tag;
+      _setCallerLanguage(ref.read(connectionProvider(s.id)).value?.caller, tag);
     }
   }
 }

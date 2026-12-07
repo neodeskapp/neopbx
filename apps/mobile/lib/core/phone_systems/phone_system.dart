@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../api/app_session.dart';
 import '../api/server_address.dart';
 
 /// A phone system the app knows, with the one account signed in there.
@@ -18,6 +19,8 @@ class PhoneSystem {
     this.displayName = '',
     this.extension = '',
     this.signedIn = false,
+    this.installKeyId = '',
+    this.signedOutReason = AppSignOutReason.none,
   });
 
   /// Reads what [toJson] wrote; null when it no longer reads.
@@ -34,6 +37,8 @@ class PhoneSystem {
       displayName: json['display_name'] as String? ?? '',
       extension: json['extension'] as String? ?? '',
       signedIn: json['signed_in'] as bool? ?? false,
+      installKeyId: json['install_key_id'] as String? ?? '',
+      signedOutReason: AppSignOutReason.fromCode(json['signed_out_reason'] as String?),
     );
   }
 
@@ -57,6 +62,15 @@ class PhoneSystem {
   /// A session is stored for it.
   final bool signedIn;
 
+  /// Identifier of this phone system's non-exportable P-256 install key in
+  /// Keychain / Android Keystore (empty when signed out).
+  final String installKeyId;
+
+  /// Why the app signed this phone system out automatically (for example a
+  /// refused refresh), or [AppSignOutReason.none] when signed in or signed out
+  /// manually.
+  final AppSignOutReason signedOutReason;
+
   /// The key of its session in the SecretStore.
   String get sessionKey => 'session.$id';
 
@@ -67,6 +81,8 @@ class PhoneSystem {
     String? displayName,
     String? extension,
     bool? signedIn,
+    String? installKeyId,
+    AppSignOutReason? signedOutReason,
   }) => PhoneSystem(
     id: id,
     address: address,
@@ -76,6 +92,8 @@ class PhoneSystem {
     displayName: displayName ?? this.displayName,
     extension: extension ?? this.extension,
     signedIn: signedIn ?? this.signedIn,
+    installKeyId: installKeyId ?? this.installKeyId,
+    signedOutReason: signedOutReason ?? this.signedOutReason,
   );
 
   /// The same phone system under another id (signing in again to one the
@@ -89,6 +107,8 @@ class PhoneSystem {
     displayName: displayName,
     extension: extension,
     signedIn: signedIn,
+    installKeyId: installKeyId,
+    signedOutReason: signedOutReason,
   );
 
   Map<String, Object?> toJson() => {
@@ -100,6 +120,8 @@ class PhoneSystem {
     'display_name': displayName,
     'extension': extension,
     'signed_in': signedIn,
+    if (installKeyId.isNotEmpty) 'install_key_id': installKeyId,
+    if (signedOutReason != AppSignOutReason.none) 'signed_out_reason': signedOutReason.code,
   };
 
   @override

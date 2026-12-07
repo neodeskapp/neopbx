@@ -1,0 +1,713 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:neopbx/core/api/api_caller.dart';
+import 'package:neopbx/core/api/app_session.dart';
+import 'package:neopbx/core/api/dpop.dart';
+import 'package:neopbx/core/api/server_address.dart';
+import 'package:neopbx/core/events/live_events.dart';
+import 'package:neopbx/core/phone_systems/connection.dart';
+
+import '../../../tool/src/dpop_verifier.dart';
+import '../../support/memory_install_key.dart';
+
+/// Local test server implementing the exact DPoP verification and refresh
+/// grace-window / reuse-revocation state machine of `neopbx-server`.
+class _AppSessionServer {
+  _AppSessionServer._(this._server, this.serverClock);
+
+  final HttpServer _server;
+  DateTime Function() serverClock;
+  late final DpopVerifier verifier = DpopVerifier(clock: serverClock);
+
+  String? boundThumbprint;
+  String sessionId = 'app-sess-1';
+  String currentAccess = 'npa_${'1' * 64}';
+  String currentRefresh = 'npr_${'a' * 64}';
+  bool accessUsed = false;
+  bool revoked = false;
+  DateTime accessExpiresAt = DateTime.utc(2026, 12, 7, 15, 10);
+  DateTime refreshExpiresAt = DateTime.utc(2027, 3, 7, 15, 0);
+
+  // Previous spent refresh token state (grace window).
+  String? previousRefresh;
+  DateTime? previousSpentAt;
+  final Set<String> ancientRefreshes = {};
+
+  int refreshHits = 0;
+  int dropNextRefreshResponses = 0;
+  int apiHits = 0;
+  int socketUpgrades = 0;
+  bool sawCookie = false;
+  bool sawCsrf = false;
+  bool sawOriginOnHttp = false;
+  bool sawOriginOnWs = false;
+  String? lastSipProtocol;
+  String? lastSipDeviceQuery;
+  final List<WebSocket> sockets = [];
+  final List<String> accessTokensSeen = [];
+  int _seq = 1;
+
+  static Future<_AppSessionServer> start(DateTime Function() serverClock) async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final harness = _AppSessionServer._(server, serverClock);
+    unawaited(harness._serve());
+    return harness;
+  }
+
+  ServerAddress get address => ServerAddress.parse('http://127.0.0.1:${_server.port}', allowPlainHttp: true).$1!;
+
+  AppSessionCredentials initialCredentials({String keyId = 'key-1'}) => AppSessionCredentials(
+    sessionId: sessionId,
+    keyId: keyId,
+    accessToken: currentAccess,
+    refreshToken: currentRefresh,
+    accessExpiresAt: accessExpiresAt,
+    refreshExpiresAt: refreshExpiresAt,
+  );
+
+  Future<void> _serve() async {
+    await for (final r in _server) {
+      unawaited(_handle(r));
+    }
+  }
+
+  Future<void> _handle(HttpRequest r) async {
+    final path = r.uri.path;
+    final now = serverClock().toUtc();
+    if (r.headers.value(HttpHeaders.cookieHeader) != null) sawCookie = true;
+    if (r.headers.value('X-CSRF-Token') != null) sawCsrf = true;
+
+    if (path == '/ws/console-events' || path == '/ws/sip') {
+      if (r.headers.value('Origin') != null) sawOriginOnWs = true;
+      final auth = r.headers.value(HttpHeaders.authorizationHeader) ?? '';
+      if (!auth.startsWith('DPoP ')) {
+        r.response.statusCode = 401;
+        r.response.headers.set(HttpHeaders.dateHeader, HttpDate.format(now));
+        return r.response.close();
+      }
+      final token = auth.substring(5).trim();
+      final tp = verifier.verify(
+        jwt: r.headers.value('DPoP'),
+        method: 'GET',
+        target: canonicalDpopTarget(address, path),
+        token: token,
+      );
+      if (revoked || tp == null || token != currentAccess || !now.isBefore(accessExpiresAt)) {
+        r.response.statusCode = 401;
+        r.response.headers.set(HttpHeaders.dateHeader, HttpDate.format(now));
+        return r.response.close();
+      }
+      if (boundThumbprint != null && tp != boundThumbprint) {
+        r.response.statusCode = 401;
+        return r.response.close();
+      }
+      boundThumbprint ??= tp;
+      accessUsed = true;
+      socketUpgrades++;
+      if (path == '/ws/sip') {
+        lastSipProtocol = r.headers.value('Sec-WebSocket-Protocol');
+        lastSipDeviceQuery = r.uri.queryParameters['device'];
+      }
+      final ws = await WebSocketTransformer.upgrade(
+        r,
+        protocolSelector: path == '/ws/sip' ? (protos) => protos.contains('sip') ? 'sip' : null : null,
+      );
+      sockets.add(ws);
+      ws.listen((_) {}, onDone: () => sockets.remove(ws));
+      return;
+    }
+
+    if (r.headers.value('Origin') != null) sawOriginOnHttp = true;
+
+    if (r.method == 'POST' && path == '/api/app/refresh') {
+      refreshHits++;
+      final text = await utf8.decoder.bind(r).join();
+      final body = jsonDecode(text) as Map<String, Object?>;
+      final token = body['refresh_token'] as String? ?? '';
+      final version = r.headers.value('X-NeoPBX-App-Version');
+      if (version != '1') {
+        return _reply(r, 400, {'success': false, 'code': 'app_update_required', 'error': 'Update the app.'}, now);
+      }
+      final tp = verifier.verify(
+        jwt: r.headers.value('DPoP'),
+        method: 'POST',
+        target: canonicalDpopTarget(address, '/api/app/refresh'),
+        token: token,
+      );
+      if (tp == null) {
+        return _reply(r, 401, {'success': false, 'code': 'token_invalid', 'error': 'Invalid proof.'}, now);
+      }
+      if (boundThumbprint != null && tp != boundThumbprint) {
+        return _reply(r, 401, {'success': false, 'code': 'token_invalid', 'error': 'Wrong install key.'}, now);
+      }
+      boundThumbprint ??= tp;
+
+      if (revoked || !now.isBefore(refreshExpiresAt)) {
+        return _reply(r, 401, {'success': false, 'code': 'token_invalid', 'error': 'Session ended.'}, now);
+      }
+
+      if (token == currentRefresh) {
+        // First spend of currentRefresh.
+        if (previousRefresh != null) ancientRefreshes.add(previousRefresh!);
+        previousRefresh = currentRefresh;
+        previousSpentAt = now;
+        _issueNextPair(now);
+      } else if (token == previousRefresh &&
+          previousSpentAt != null &&
+          now.isBefore(previousSpentAt!.add(const Duration(seconds: 20))) &&
+          !accessUsed) {
+        // Grace-window retry of unused pair: replace unused pair without extending grace window.
+        _issueNextPair(now);
+      } else if (token == previousRefresh || ancientRefreshes.contains(token)) {
+        // Reuse outside grace window or after pair was used -> revoke whole session!
+        revoked = true;
+        return _reply(r, 401, {'success': false, 'code': 'token_invalid', 'error': 'Refresh reuse detected.'}, now);
+      } else {
+        return _reply(r, 401, {'success': false, 'code': 'token_invalid', 'error': 'Unknown token.'}, now);
+      }
+
+      if (dropNextRefreshResponses > 0) {
+        dropNextRefreshResponses--;
+        final socket = await r.response.detachSocket(writeHeaders: false);
+        socket.destroy();
+        return;
+      }
+
+      return _reply(r, 200, {
+        'success': true,
+        'data': {
+          'session_id': sessionId,
+          'token_type': 'DPoP',
+          'access_token': currentAccess,
+          'refresh_token': currentRefresh,
+          'access_expires_at': accessExpiresAt.toIso8601String(),
+          'refresh_expires_at': refreshExpiresAt.toIso8601String(),
+        },
+      }, now);
+    }
+
+    if (r.method == 'GET' && path == '/api/me') {
+      await r.drain<void>();
+      apiHits++;
+      final auth = r.headers.value(HttpHeaders.authorizationHeader) ?? '';
+      if (!auth.startsWith('DPoP ')) {
+        return _reply(r, 401, {'success': false, 'code': 'token_invalid', 'error': 'Missing DPoP.'}, now);
+      }
+      final token = auth.substring(5).trim();
+      final tp = verifier.verify(
+        jwt: r.headers.value('DPoP'),
+        method: 'GET',
+        target: canonicalDpopTarget(address, '/api/me'),
+        token: token,
+      );
+      if (revoked || tp == null || token != currentAccess || !now.isBefore(accessExpiresAt)) {
+        return _reply(r, 401, {'success': false, 'code': 'token_invalid', 'error': 'Unauthorized.'}, now);
+      }
+      if (boundThumbprint != null && tp != boundThumbprint) {
+        return _reply(r, 401, {'success': false, 'code': 'token_invalid', 'error': 'Wrong key.'}, now);
+      }
+      boundThumbprint ??= tp;
+      accessUsed = true;
+      accessTokensSeen.add(token);
+      return _reply(r, 200, {
+        'success': true,
+        'data': {'id': '1', 'username': 'e2e_owner'},
+      }, now);
+    }
+
+    await r.drain<void>();
+    _reply(r, 404, {'success': false, 'code': 'not_found', 'error': 'Not found.'}, now);
+  }
+
+  void _issueNextPair(DateTime now) {
+    _seq++;
+    final tag = _seq.toString().padLeft(4, '0');
+    currentAccess = 'npa_${'1' * 60}$tag';
+    currentRefresh = 'npr_${'a' * 60}$tag';
+    accessUsed = false;
+    accessExpiresAt = now.add(const Duration(minutes: 10));
+    refreshExpiresAt = now.add(const Duration(days: 90));
+  }
+
+  void _reply(HttpRequest r, int status, Map<String, Object?> body, DateTime now) {
+    r.response
+      ..statusCode = status
+      ..headers.contentType = ContentType.json
+      ..headers.set(HttpHeaders.dateHeader, HttpDate.format(now))
+      ..write(jsonEncode(body));
+    unawaited(r.response.close());
+  }
+
+  Future<void> close() async {
+    for (final s in List.of(sockets)) {
+      await s.close();
+    }
+    await _server.close(force: true);
+  }
+}
+
+/// Worker entry point for the real cross-isolate [FileSessionRefreshLock] test.
+Future<void> _isolateLockWorker(Map<String, Object?> args) async {
+  final sendPort = args['port']! as SendPort;
+  final lockDir = args['lockDir']! as String;
+  final logFile = File(args['logFile']! as String);
+  final workerId = args['workerId']! as String;
+
+  final lock = FileSessionRefreshLock(() async => lockDir, pollInterval: const Duration(milliseconds: 5));
+  await lock.runExclusive('sys-shared', () async {
+    logFile.writeAsStringSync('enter:$workerId\n', mode: FileMode.append, flush: true);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    logFile.writeAsStringSync('exit:$workerId\n', mode: FileMode.append, flush: true);
+  });
+  sendPort.send(workerId);
+}
+
+void main() {
+  setUp(() {
+    HttpOverrides.global = null;
+  });
+
+  test('proactive refresh persists new pair BEFORE using it and sends no cookies, CSRF or Origin', () async {
+    var now = DateTime.utc(2026, 12, 7, 15, 0);
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
+
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    var stored = server.initialCredentials();
+    final events = <String>[];
+
+    final factory = HttpConnectionFactory(client: HttpClient.new);
+    final conn = factory.connectApp(
+      systemId: 'sys-1',
+      address: server.address,
+      session: stored,
+      keyStore: keys,
+      readStored: () async => stored,
+      writeStored: (next) async {
+        events.add('stored:${next.accessToken}');
+        stored = next;
+      },
+      onRevoked: (_, _) async => events.add('revoked'),
+      lock: MemorySessionRefreshLock(),
+      clock: () => now,
+    );
+    addTearDown(() => conn.close(force: true));
+
+    // Advance within the 60 s proactive refresh window (9m 15s into 10m access).
+    now = now.add(const Duration(minutes: 9, seconds: 15));
+    final data = await conn.caller.json('GET', '/api/me');
+    expect(data, {'id': '1', 'username': 'e2e_owner'});
+
+    expect(server.refreshHits, 1);
+    expect(server.sawCookie, isFalse);
+    expect(server.sawCsrf, isFalse);
+    expect(server.sawOriginOnHttp, isFalse);
+    expect(events, ['stored:${server.currentAccess}']);
+    // The stored token must already match the access token sent to /api/me.
+    expect(server.accessTokensSeen.single, stored.accessToken);
+  });
+
+  test('lost answer during refresh retries once with the old refresh token inside the 20s grace window', () async {
+    var now = DateTime.utc(2026, 12, 7, 15, 0);
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
+    server.dropNextRefreshResponses = 1;
+
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    var stored = server.initialCredentials();
+    final oldRefresh = stored.refreshToken;
+    var revoked = false;
+
+    final factory = HttpConnectionFactory(client: HttpClient.new);
+    final conn = factory.connectApp(
+      systemId: 'sys-1',
+      address: server.address,
+      session: stored,
+      keyStore: keys,
+      readStored: () async => stored,
+      writeStored: (next) async => stored = next,
+      onRevoked: (_, _) async => revoked = true,
+      lock: MemorySessionRefreshLock(),
+      clock: () => now,
+    );
+    addTearDown(() => conn.close(force: true));
+
+    // Expire access token to trigger refresh; first response drops on the wire.
+    now = now.add(const Duration(minutes: 11));
+    final data = await conn.caller.json('GET', '/api/me');
+    expect(data, {'id': '1', 'username': 'e2e_owner'});
+    expect(server.refreshHits, 2, reason: 'initial dropped refresh + single grace-window retry');
+    expect(revoked, isFalse);
+    expect(stored.refreshToken, isNot(oldRefresh));
+    expect(stored.refreshToken, server.currentRefresh);
+  });
+
+  test('double network drop during refresh does not wipe local credentials', () async {
+    var now = DateTime.utc(2026, 12, 7, 15, 0);
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
+    server.dropNextRefreshResponses = 5;
+
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    var stored = server.initialCredentials();
+    var revoked = false;
+
+    final factory = HttpConnectionFactory(client: HttpClient.new);
+    final conn = factory.connectApp(
+      systemId: 'sys-1',
+      address: server.address,
+      session: stored,
+      keyStore: keys,
+      readStored: () async => stored,
+      writeStored: (next) async => stored = next,
+      onRevoked: (_, _) async => revoked = true,
+      lock: MemorySessionRefreshLock(),
+      clock: () => now,
+    );
+    addTearDown(() => conn.close(force: true));
+
+    now = now.add(const Duration(minutes: 11));
+    await expectLater(
+      conn.caller.json('GET', '/api/me'),
+      throwsA(isA<ApiException>().having((e) => e.failure, 'failure', ApiFailure.network)),
+    );
+    expect(server.refreshHits, 2, reason: 'tried once and retried once inside grace window, then stopped');
+    expect(revoked, isFalse, reason: 'offline network failure must not sign the phone system out');
+  });
+
+  test('concurrent API calls trigger only a single serialized refresh', () async {
+    var now = DateTime.utc(2026, 12, 7, 15, 0);
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
+
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    var stored = server.initialCredentials();
+    var writeCount = 0;
+
+    final factory = HttpConnectionFactory(client: HttpClient.new);
+    final conn = factory.connectApp(
+      systemId: 'sys-1',
+      address: server.address,
+      session: stored,
+      keyStore: keys,
+      readStored: () async => stored,
+      writeStored: (next) async {
+        writeCount++;
+        stored = next;
+      },
+      onRevoked: (_, _) async {},
+      lock: MemorySessionRefreshLock(),
+      clock: () => now,
+    );
+    addTearDown(() => conn.close(force: true));
+
+    now = now.add(const Duration(minutes: 11));
+    final results = await Future.wait([for (var i = 0; i < 6; i++) conn.caller.json('GET', '/api/me')]);
+    expect(results, hasLength(6));
+    expect(server.refreshHits, 1, reason: 'six concurrent calls must coalesce into one refresh');
+    expect(writeCount, 1);
+  });
+
+  test('FileSessionRefreshLock serializes across real Dart isolates and reuses rotated tokens', () async {
+    final tempDir = await Directory.systemTemp.createTemp('neopbx_iso_lock_');
+    addTearDown(() async {
+      if (tempDir.existsSync()) await tempDir.delete(recursive: true);
+    });
+    final logFile = File('${tempDir.path}/trace.log');
+    final port = ReceivePort();
+    addTearDown(port.close);
+
+    await Future.wait([
+      Isolate.spawn(_isolateLockWorker, {
+        'port': port.sendPort,
+        'lockDir': tempDir.path,
+        'logFile': logFile.path,
+        'workerId': 'A',
+      }),
+      Isolate.spawn(_isolateLockWorker, {
+        'port': port.sendPort,
+        'lockDir': tempDir.path,
+        'logFile': logFile.path,
+        'workerId': 'B',
+      }),
+      Isolate.spawn(_isolateLockWorker, {
+        'port': port.sendPort,
+        'lockDir': tempDir.path,
+        'logFile': logFile.path,
+        'workerId': 'C',
+      }),
+    ]);
+
+    final done = <String>[];
+    await for (final msg in port) {
+      done.add(msg as String);
+      if (done.length == 3) break;
+    }
+
+    final lines = logFile.readAsLinesSync();
+    expect(lines, hasLength(6));
+    // Strict mutual exclusion: enter X must be immediately followed by exit X.
+    for (var i = 0; i < 6; i += 2) {
+      final entered = lines[i].split(':');
+      final exited = lines[i + 1].split(':');
+      expect(entered[0], 'enter');
+      expect(exited[0], 'exit');
+      expect(exited[1], entered[1], reason: 'isolates must never interleave inside the lock: $lines');
+    }
+
+    // Also verify two AppSessionManagers sharing storage reuse the first rotation.
+    var now = DateTime.utc(2026, 12, 7, 15, 0);
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    var sharedStore = server.initialCredentials();
+    final lock = FileSessionRefreshLock(() async => tempDir.path, pollInterval: const Duration(milliseconds: 5));
+    final factory = HttpConnectionFactory(client: HttpClient.new);
+
+    ServerConnection makeConn() => factory.connectApp(
+      systemId: 'sys-1',
+      address: server.address,
+      session: sharedStore,
+      keyStore: keys,
+      readStored: () async => sharedStore,
+      writeStored: (next) async => sharedStore = next,
+      onRevoked: (_, _) async {},
+      lock: lock,
+      clock: () => now,
+    );
+
+    final c1 = makeConn();
+    final c2 = makeConn();
+    addTearDown(() {
+      c1.close(force: true);
+      c2.close(force: true);
+    });
+
+    now = now.add(const Duration(minutes: 11));
+    await Future.wait([c1.caller.json('GET', '/api/me'), c2.caller.json('GET', '/api/me')]);
+    expect(server.refreshHits, 1, reason: 'second manager must read rotated tokens from storage under lock');
+  });
+
+  test('reused or revoked refresh token triggers sign-out callback with refreshRefused reason', () async {
+    var now = DateTime.utc(2026, 12, 7, 15, 0);
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
+
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    final initial = server.initialCredentials();
+    var stored = initial;
+    AppSignOutReason? revokedReason;
+
+    final factory = HttpConnectionFactory(client: HttpClient.new);
+    final conn = factory.connectApp(
+      systemId: 'sys-1',
+      address: server.address,
+      session: stored,
+      keyStore: keys,
+      readStored: () async => stored,
+      writeStored: (next) async => stored = next,
+      onRevoked: (reason, _) async => revokedReason = reason,
+      lock: MemorySessionRefreshLock(),
+      clock: () => now,
+    );
+    addTearDown(() => conn.close(force: true));
+
+    // Rotate once and use the new pair, then simulate presenting the old spent refresh token.
+    now = now.add(const Duration(minutes: 11));
+    await conn.caller.json('GET', '/api/me');
+    expect(server.accessUsed, isTrue);
+
+    // Rewind stored state to the spent refresh token (simulating divergence / reuse).
+    stored = initial;
+    now = now.add(const Duration(minutes: 11));
+    await expectLater(
+      conn.caller.json('GET', '/api/me'),
+      throwsA(isA<ApiException>().having((e) => e.status, 'status', 401)),
+    );
+    expect(server.revoked, isTrue);
+    expect(revokedReason, AppSignOutReason.refreshRefused);
+  });
+
+  test('clock skew (fast or slow phone clock) calibrates from Date header on both API calls and refresh', () async {
+    for (final skew in [const Duration(minutes: 10), const Duration(minutes: -10)]) {
+      var serverNow = DateTime.utc(2026, 12, 7, 15, 0);
+      final server = await _AppSessionServer.start(() => serverNow);
+      addTearDown(server.close);
+
+      final keys = MemoryInstallKeyStore();
+      await keys.ensureKey('key-1');
+      var stored = server.initialCredentials();
+      var revoked = false;
+
+      final factory = HttpConnectionFactory(client: HttpClient.new);
+      final conn = factory.connectApp(
+        systemId: 'sys-1',
+        address: server.address,
+        session: stored,
+        keyStore: keys,
+        readStored: () async => stored,
+        writeStored: (next) async => stored = next,
+        onRevoked: (_, _) async => revoked = true,
+        lock: MemorySessionRefreshLock(),
+        // Phone clock is skewed by +/- 10 minutes relative to the server.
+        clock: () => serverNow.add(skew),
+      );
+      addTearDown(() => conn.close(force: true));
+
+      final data = await conn.caller.json('GET', '/api/me');
+      expect(data, {'id': '1', 'username': 'e2e_owner'});
+      expect(revoked, isFalse);
+
+      // Now expire the access token and verify refresh also succeeds under skew.
+      serverNow = serverNow.add(const Duration(minutes: 11));
+      final again = await conn.caller.json('GET', '/api/me');
+      expect(again, {'id': '1', 'username': 'e2e_owner'});
+      expect(revoked, isFalse);
+      expect(server.refreshHits, greaterThanOrEqualTo(1));
+    }
+  });
+
+  test(
+    'live event socket omits Origin, reconnects with refreshed token on 1008 expiry, and stops when revoked',
+    () async {
+      var now = DateTime.utc(2026, 12, 7, 15, 0);
+      final server = await _AppSessionServer.start(() => now);
+      addTearDown(server.close);
+
+      final keys = MemoryInstallKeyStore();
+      await keys.ensureKey('key-1');
+      var stored = server.initialCredentials();
+      var revoked = false;
+
+      final factory = HttpConnectionFactory(client: HttpClient.new);
+      final conn = factory.connectApp(
+        systemId: 'sys-1',
+        address: server.address,
+        session: stored,
+        keyStore: keys,
+        readStored: () async => stored,
+        writeStored: (next) async => stored = next,
+        onRevoked: (_, _) async => revoked = true,
+        lock: MemorySessionRefreshLock(),
+        clock: () => now,
+      );
+      addTearDown(() => conn.close(force: true));
+
+      final live = conn.liveEvents();
+      addTearDown(live.dispose);
+      final states = <LiveStatus>[];
+      live.states.listen((s) => states.add(s.status));
+      live.start();
+
+      await live.states.firstWhere((s) => s.status == LiveStatus.open);
+      expect(server.sawOriginOnWs, isFalse, reason: 'native websocket handshake must omit Origin');
+      expect(server.socketUpgrades, 1);
+
+      // Server closes socket with 1008 when access token expires -> app refreshes and reconnects!
+      now = now.add(const Duration(minutes: 11));
+      await server.sockets.first.close(1008, 'access expired');
+      await live.states.firstWhere((s) => s.status == LiveStatus.open && server.socketUpgrades >= 2);
+      expect(server.refreshHits, 1);
+      expect(revoked, isFalse);
+
+      // Now revoke the session on the server and close socket with 1008 -> app must stop with signedOut!
+      server.revoked = true;
+      await server.sockets.first.close(1008, 'session revoked');
+      await live.states.firstWhere((s) => s.status == LiveStatus.signedOut);
+      expect(revoked, isTrue);
+    },
+  );
+
+  test('openSipSocket offers subprotocol sip, omits Origin and strips ?device= from DPoP htu', () async {
+    final now = DateTime.utc(2026, 12, 7, 15, 0);
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
+
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    var stored = server.initialCredentials();
+
+    final factory = HttpConnectionFactory(client: HttpClient.new);
+    final conn = factory.connectApp(
+      systemId: 'sys-1',
+      address: server.address,
+      session: stored,
+      keyStore: keys,
+      readStored: () async => stored,
+      writeStored: (next) async => stored = next,
+      onRevoked: (_, _) async {},
+      lock: MemorySessionRefreshLock(),
+      clock: () => now,
+    );
+    addTearDown(() => conn.close(force: true));
+
+    final ws = await conn.openSipSocket(deviceId: 'dev-42');
+    addTearDown(ws.close);
+    expect(ws.protocol, 'sip');
+    expect(server.lastSipProtocol, 'sip');
+    expect(server.lastSipDeviceQuery, 'dev-42');
+    expect(server.sawOriginOnWs, isFalse);
+  });
+
+  test('refresh gate blocks refresh token use without wiping session when app lock refuses', () async {
+    var now = DateTime.utc(2026, 12, 7, 15, 0);
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
+
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    var stored = server.initialCredentials();
+    var revoked = false;
+    var allowRefresh = false;
+
+    final factory = HttpConnectionFactory(client: HttpClient.new);
+    final conn = factory.connectApp(
+      systemId: 'sys-1',
+      address: server.address,
+      session: stored,
+      keyStore: keys,
+      readStored: () async => stored,
+      writeStored: (next) async => stored = next,
+      onRevoked: (_, _) async => revoked = true,
+      lock: MemorySessionRefreshLock(),
+      refreshGate: () async => allowRefresh,
+      clock: () => now,
+    );
+    addTearDown(() => conn.close(force: true));
+
+    now = now.add(const Duration(minutes: 11));
+    await expectLater(conn.caller.json('GET', '/api/me'), throwsA(isA<AppLockRequiredException>()));
+    expect(server.refreshHits, 0, reason: 'refresh token must not be sent while app lock blocks it');
+    expect(revoked, isFalse);
+
+    // Once unlocked, refresh proceeds cleanly.
+    allowRefresh = true;
+    final data = await conn.caller.json('GET', '/api/me');
+    expect(data, {'id': '1', 'username': 'e2e_owner'});
+    expect(server.refreshHits, 1);
+  });
+
+  test('AppSessionCredentials toString never leaks access or refresh tokens', () {
+    final creds = AppSessionCredentials(
+      sessionId: 'sess-99',
+      keyId: 'key-99',
+      accessToken: 'npa_super_secret_access_token_value',
+      refreshToken: 'npr_super_secret_refresh_token_value',
+      accessExpiresAt: DateTime.utc(2026, 12, 7, 15, 10),
+      refreshExpiresAt: DateTime.utc(2027, 3, 7, 15, 0),
+    );
+    final text = creds.toString();
+    expect(text, isNot(contains('npa_super_secret')));
+    expect(text, isNot(contains('npr_super_secret')));
+  });
+}

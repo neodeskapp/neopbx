@@ -6,6 +6,7 @@ import 'dart:ui' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/app_session.dart';
 import 'package:neopbx/core/api/cookie_jar.dart';
 import 'package:neopbx/core/api/http_api_caller.dart';
 import 'package:neopbx/core/api/server_address.dart';
@@ -15,6 +16,9 @@ import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/settings/account_security_repository.dart';
 import 'package:neopbx/features/settings/settings_providers.dart';
 
+import '../../support/harness.dart';
+import '../../support/memory_install_key.dart';
+
 class _LocalSecurityServer {
   _LocalSecurityServer._(this._server);
 
@@ -23,6 +27,7 @@ class _LocalSecurityServer {
   int myDevicesCalls = 0;
   int legacyDevicesCalls = 0;
   final List<String> endedSessions = [];
+  final List<String> removedAppSessions = [];
   int logoutCalls = 0;
   int logoutEverywhereCalls = 0;
   String? lastAcceptLanguage;
@@ -97,6 +102,11 @@ class _LocalSecurityServer {
             'offset': 0,
           },
         });
+        continue;
+      }
+      if (req.method == 'DELETE' && path.startsWith('/api/me/app-sessions/')) {
+        removedAppSessions.add(path.split('/').last);
+        _reply(req, 200, {'success': true, 'data': null});
         continue;
       }
       if (req.method == 'DELETE' && path.startsWith('/api/me/sessions/')) {
@@ -300,11 +310,16 @@ void main() {
 
       final prefs = MemoryPreferencesStore();
       final secrets = MemorySecretStore();
+      final keys = MemoryInstallKeyStore();
+      await keys.ensureKey('key-fernhill');
+      await keys.ensureKey('key-kanzlei');
       final container = ProviderContainer(
         overrides: [
           appConfigProvider.overrideWithValue(const AppConfig(allowPlainHttp: true)),
           preferencesProvider.overrideWithValue(prefs),
           secretStoreProvider.overrideWithValue(secrets),
+          installKeyStoreProvider.overrideWithValue(keys),
+          sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
           connectionFactoryProvider.overrideWithValue(HttpConnectionFactory(client: HttpClient.new)),
         ],
       );
@@ -327,8 +342,15 @@ void main() {
         signedIn: true,
       );
 
-      await container.read(phoneSystemsProvider.notifier).add(fernhill, CookieJar({'neopbx.sid': 'a' * 64}));
-      await container.read(phoneSystemsProvider.notifier).add(kanzlei, CookieJar({'neopbx.sid': 'b' * 64}));
+      await container
+          .read(phoneSystemsProvider.notifier)
+          .addAppSession(
+            fernhill,
+            testAppSession(systemId: 'fernhill', sessionId: 'app-fernhill', keyId: 'key-fernhill'),
+          );
+      await container
+          .read(phoneSystemsProvider.notifier)
+          .addAppSession(kanzlei, testAppSession(systemId: 'kanzlei', sessionId: 'app-kanzlei', keyId: 'key-kanzlei'));
       await prefs.setString('draft.fernhill', 'keep');
       await prefs.setString('draft.kanzlei', 'wipe');
       await PhoneSystemsController.registerSystemKey(prefs, 'fernhill', 'draft.fernhill');
@@ -339,8 +361,10 @@ void main() {
 
       await container.read(phoneSystemsProvider.notifier).remove('kanzlei');
 
-      expect(kanzleiServer.logoutCalls, 1);
-      expect(fernhillServer.logoutCalls, 0);
+      expect(kanzleiServer.removedAppSessions, ['app-kanzlei']);
+      expect(fernhillServer.removedAppSessions, isEmpty);
+      expect(await keys.hasKey('key-kanzlei'), isFalse);
+      expect(await keys.hasKey('key-fernhill'), isTrue);
       expect(await secrets.read(kanzlei.sessionKey), isNull);
       expect(await prefs.getString('draft.kanzlei'), isNull);
       expect(await prefs.getString('system_keys.kanzlei'), isNull);
@@ -358,11 +382,15 @@ void main() {
 
     final prefs = MemoryPreferencesStore();
     final secrets = MemorySecretStore();
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-fernhill');
     final container = ProviderContainer(
       overrides: [
         appConfigProvider.overrideWithValue(const AppConfig(allowPlainHttp: true)),
         preferencesProvider.overrideWithValue(prefs),
         secretStoreProvider.overrideWithValue(secrets),
+        installKeyStoreProvider.overrideWithValue(keys),
+        sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
         connectionFactoryProvider.overrideWithValue(HttpConnectionFactory(client: HttpClient.new)),
       ],
     );
@@ -370,7 +398,7 @@ void main() {
 
     await container
         .read(phoneSystemsProvider.notifier)
-        .add(
+        .addAppSession(
           PhoneSystem(
             id: 'fernhill',
             address: server.address,
@@ -379,7 +407,7 @@ void main() {
             username: 'clara',
             signedIn: true,
           ),
-          CookieJar({'neopbx.sid': 'c' * 64}),
+          testAppSession(systemId: 'fernhill', sessionId: 'app-fernhill', keyId: 'key-fernhill'),
         );
 
     final active = await container.read(activeConnectionProvider.future);

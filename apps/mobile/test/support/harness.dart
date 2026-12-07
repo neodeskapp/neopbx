@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/app_session.dart';
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/events/live_events.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
@@ -15,6 +16,7 @@ import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/app_security.dart';
 import 'package:neopbx/core/platform/device_contacts.dart';
 import 'package:neopbx/core/platform/diagnostics_exporter.dart';
+import 'package:neopbx/core/platform/install_key.dart';
 import 'package:neopbx/core/platform/recording_audio.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/chat/chat_cache.dart';
@@ -39,6 +41,29 @@ import 'package:neopbx/features/voicemail/voicemail_recorder.dart';
 import 'package:neopbx/features/voicemail/voicemail_repository.dart';
 import 'package:neopbx/l10n/l10n.dart';
 
+import 'memory_install_key.dart';
+
+/// Builds test [AppSessionCredentials] for [systemId].
+AppSessionCredentials testAppSession({
+  String systemId = 'fernhill',
+  String sessionId = 'sess-1',
+  String? keyId,
+  String? accessToken,
+  String? refreshToken,
+  DateTime? accessExpiresAt,
+  DateTime? refreshExpiresAt,
+}) {
+  final now = DateTime.now().toUtc();
+  return AppSessionCredentials(
+    sessionId: sessionId,
+    keyId: keyId ?? 'key-$systemId',
+    accessToken: accessToken ?? 'npa_${'a' * 64}',
+    refreshToken: refreshToken ?? 'npr_${'b' * 64}',
+    accessExpiresAt: accessExpiresAt ?? now.add(const Duration(minutes: 10)),
+    refreshExpiresAt: refreshExpiresAt ?? now.add(const Duration(days: 90)),
+  );
+}
+
 /// A phone system of the sample company, signed in.
 PhoneSystem fernhill({bool signedIn = true}) => PhoneSystem(
   id: 'fernhill',
@@ -49,6 +74,7 @@ PhoneSystem fernhill({bool signedIn = true}) => PhoneSystem(
   displayName: 'Clara Fernhill',
   extension: '200',
   signedIn: signedIn,
+  installKeyId: signedIn ? 'key-fernhill' : '',
 );
 
 /// Stores that already hold [systems], the first one active.
@@ -61,7 +87,11 @@ PhoneSystem fernhill({bool signedIn = true}) => PhoneSystem(
   });
   final secrets = MemorySecretStore({
     for (final s in systems)
-      if (s.signedIn) s.sessionKey: jsonEncode({'neopbx.sid': 'x' * 64}),
+      if (s.signedIn)
+        s.sessionKey: testAppSession(
+          systemId: s.id,
+          keyId: s.installKeyId.isNotEmpty ? s.installKeyId : 'key-${s.id}',
+        ).encode(),
   });
   return (prefs, secrets);
 }
@@ -80,6 +110,7 @@ Future<ProviderContainer> pumpApp(
   AppSwitcherShield? appSwitcherShield,
   DiagnosticsExporter? diagnosticsExporter,
   CallAudioService? callAudioService,
+  InstallKeyStore? installKeyStore,
   Map<String, String> extraPrefs = const {},
   bool includeVoicemailDefaults = true,
   double textScale = 1,
@@ -106,9 +137,12 @@ Future<ProviderContainer> pumpApp(
   final resolvedCache = chatCache ?? MemoryChatCacheStore();
   final resolvedNotifier = chatNotifier ?? FakeChatLocalNotifier();
   final resolvedPlatform = chatPlatform ?? FakeChatPlatform();
+  final resolvedInstallKeys = installKeyStore ?? MemoryInstallKeyStore();
   final defaults = <Override>[
     preferencesProvider.overrideWithValue(prefs),
     secretStoreProvider.overrideWithValue(secrets),
+    installKeyStoreProvider.overrideWithValue(resolvedInstallKeys),
+    sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
     deviceContactsProvider.overrideWithValue(FakeDeviceContacts()),
     recordingAudioPlayerProvider.overrideWithValue(FakeRecordingAudioPlayer()),
     liveEventMessagesProvider.overrideWith((ref) => const Stream<LiveMessage>.empty()),

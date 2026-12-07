@@ -4,7 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/app/providers.dart';
-import 'package:neopbx/core/api/cookie_jar.dart';
+import 'package:neopbx/core/api/app_api_caller.dart';
+import 'package:neopbx/core/api/app_session.dart';
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/platform/recording_audio.dart';
@@ -18,56 +19,87 @@ import 'package:neopbx/features/voicemail/voicemail_player.dart';
 import 'package:neopbx/features/voicemail/voicemail_providers.dart';
 
 import '../support/harness.dart';
+import '../support/memory_install_key.dart';
 
 void main() {
-  ProviderContainer containerWith(List<Object> systems) {
-    final (prefs, secrets) = storesWith(systems.cast());
+  (ProviderContainer, MemoryInstallKeyStore) containerWith(List<PhoneSystem> systems) {
+    final (prefs, secrets) = storesWith(systems);
+    final keys = MemoryInstallKeyStore();
     final c = ProviderContainer(
-      overrides: [preferencesProvider.overrideWithValue(prefs), secretStoreProvider.overrideWithValue(secrets)],
+      overrides: [
+        preferencesProvider.overrideWithValue(prefs),
+        secretStoreProvider.overrideWithValue(secrets),
+        installKeyStoreProvider.overrideWithValue(keys),
+        sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
+      ],
     );
     addTearDown(c.dispose);
-    return c;
+    return (c, keys);
   }
 
-  test('a signed-in phone system has a connection with its stored session', () async {
-    final c = containerWith([fernhill()]);
+  test('a signed-in phone system has a DPoP app connection with its stored session', () async {
+    final (c, _) = containerWith([fernhill()]);
     final connection = await c.read(connectionProvider('fernhill').future);
     expect(connection, isNotNull);
     expect(connection!.address.origin, 'https://pbx.fernhill.example');
-    expect(connection.cookies.hasSession, isTrue);
+    expect(connection.caller, isA<AppApiCaller>());
+    expect(connection.appSessionId, 'sess-1');
     expect(await c.read(activeConnectionProvider.future), isNotNull);
   });
 
-  test('a signed-out or unknown phone system has none', () async {
-    final c = containerWith([fernhill(signedIn: false)]);
+  test('a signed-out, legacy-cookie or unknown phone system has no connection', () async {
+    final (c, _) = containerWith([fernhill(signedIn: false)]);
     expect(await c.read(connectionProvider('fernhill').future), isNull);
     expect(await c.read(connectionProvider('nobody').future), isNull);
+
+    // Legacy cookie session is not accepted (no fallback to cookies).
+    final (prefs, secrets) = storesWith([fernhill()]);
+    await secrets.write(fernhill().sessionKey, '{"neopbx.sid":"legacy-cookie"}');
+    final legacy = ProviderContainer(
+      overrides: [
+        preferencesProvider.overrideWithValue(prefs),
+        secretStoreProvider.overrideWithValue(secrets),
+        installKeyStoreProvider.overrideWithValue(MemoryInstallKeyStore()),
+        sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
+      ],
+    );
+    addTearDown(legacy.dispose);
+    expect(await legacy.read(connectionProvider('fernhill').future), isNull);
+    final migrated = (await legacy.read(phoneSystemsProvider.future)).byId('fernhill')!;
+    expect(migrated.signedIn, isFalse);
+    expect(migrated.signedOutReason, AppSignOutReason.sessionMigrated);
+    expect(await secrets.read(fernhill().sessionKey), isNull);
   });
 
-  test('the list and the active one survive a new start', () async {
-    final c = containerWith([fernhill()]);
+  test('the list and the active one survive a new start and sign-out deletes the install key', () async {
+    final (c, keys) = containerWith([fernhill()]);
+    await keys.ensureKey('key-fernhill');
+    expect(await keys.hasKey('key-fernhill'), isTrue);
     final systems = await c.read(phoneSystemsProvider.future);
     expect(systems.active!.name, 'Fernhill IT');
-    await c.read(phoneSystemsProvider.notifier).markSignedOut('fernhill');
+    await c.read(phoneSystemsProvider.notifier).markSignedOut('fernhill', reason: AppSignOutReason.refreshRefused);
+    expect(await keys.hasKey('key-fernhill'), isFalse);
     final again = ProviderContainer(
       overrides: [
         preferencesProvider.overrideWithValue(c.read(preferencesProvider)),
         secretStoreProvider.overrideWithValue(c.read(secretStoreProvider)),
+        installKeyStoreProvider.overrideWithValue(keys),
+        sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
       ],
     );
     addTearDown(again.dispose);
     final reloaded = await again.read(phoneSystemsProvider.future);
     expect(reloaded.active!.signedIn, isFalse);
+    expect(reloaded.active!.signedOutReason, AppSignOutReason.refreshRefused);
     expect(await again.read(secretStoreProvider).read(fernhill().sessionKey), isNull);
   });
 
-  test('signing in as another account on the same server reloads connectionProvider', () async {
-    final c = containerWith([fernhill()]);
+  test('signing in as another account on the same server reloads connectionProvider and removes the old key', () async {
+    final (c, keys) = containerWith([fernhill()]);
+    await keys.ensureKey('key-fernhill');
     final first = await c.read(connectionProvider('fernhill').future);
     expect(first, isNotNull);
-    final firstHeader = first!.cookies.header;
-    expect(firstHeader, isNotEmpty);
-    expect(firstHeader, isNot('neopbx.sid=ada-session'));
+    expect(first!.appSessionId, 'sess-1');
 
     // Keep connectionProvider alive while the user signs in as a second account
     // on the same server address without signing out first.
@@ -75,12 +107,17 @@ void main() {
     addTearDown(sub.close);
 
     final secondSystem = fernhill().copyWith(username: 'ada');
-    await c.read(phoneSystemsProvider.notifier).add(secondSystem, CookieJar({'neopbx.sid': 'ada-session'}));
+    await keys.ensureKey('key-ada');
+    await c
+        .read(phoneSystemsProvider.notifier)
+        .addAppSession(secondSystem, testAppSession(systemId: 'fernhill', sessionId: 'sess-ada', keyId: 'key-ada'));
 
     final second = await c.read(connectionProvider('fernhill').future);
     expect(second, isNotNull);
     expect(second, isNot(same(first)));
-    expect(second!.cookies.header, 'neopbx.sid=ada-session');
+    expect(second!.appSessionId, 'sess-ada');
+    expect(await keys.hasKey('key-fernhill'), isFalse);
+    expect(await keys.hasKey('key-ada'), isTrue);
   });
 
   test('removing a phone system wipes chat cache, drafts, outbox, notifications, voicemail playback and prefs without touching other systems', () async {
@@ -91,8 +128,12 @@ void main() {
       version: '0.1.5',
       username: 'clara',
       signedIn: true,
+      installKeyId: 'key-kanzlei',
     );
     final (prefs, secrets) = storesWith([kanzlei, fernhill()]);
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-kanzlei');
+    await keys.ensureKey('key-fernhill');
     final cacheRoot = await Directory.systemTemp.createTemp('neopbx_remove_test_');
     addTearDown(() async {
       if (cacheRoot.existsSync()) await cacheRoot.delete(recursive: true);
@@ -114,6 +155,8 @@ void main() {
       overrides: [
         preferencesProvider.overrideWithValue(prefs),
         secretStoreProvider.overrideWithValue(secrets),
+        installKeyStoreProvider.overrideWithValue(keys),
+        sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
         chatCacheStoreProvider.overrideWithValue(cache),
         chatLocalNotifierProvider.overrideWithValue(notifier),
         chatPlatformProvider.overrideWithValue(chatPlatform),
@@ -161,7 +204,9 @@ void main() {
 
     await c.read(phoneSystemsProvider.notifier).remove('kanzlei');
 
-    // Removed system's chat folder, drafts, outbox, files, notifications and prefs are gone.
+    // Removed system's chat folder, drafts, outbox, files, notifications, install key and prefs are gone.
+    expect(await keys.hasKey('key-kanzlei'), isFalse);
+    expect(await keys.hasKey('key-fernhill'), isTrue);
     expect(kanzleiDir.existsSync(), isFalse);
     expect(await cache.readDrafts('kanzlei'), isEmpty);
     expect(await cache.readOutbox('kanzlei'), isEmpty);
@@ -187,6 +232,8 @@ void main() {
 
   test('signing out or switching to a different account on the same server wipes previous account caches and secrets', () async {
     final (prefs, secrets) = storesWith([fernhill()]);
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-fernhill');
     final cacheRoot = await Directory.systemTemp.createTemp('neopbx_switch_test_');
     addTearDown(() async {
       if (cacheRoot.existsSync()) await cacheRoot.delete(recursive: true);
@@ -208,6 +255,8 @@ void main() {
       overrides: [
         preferencesProvider.overrideWithValue(prefs),
         secretStoreProvider.overrideWithValue(secrets),
+        installKeyStoreProvider.overrideWithValue(keys),
+        sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
         chatCacheStoreProvider.overrideWithValue(cache),
         chatLocalNotifierProvider.overrideWithValue(notifier),
         chatPlatformProvider.overrideWithValue(chatPlatform),
@@ -235,9 +284,12 @@ void main() {
     expect(voicemailPlayer.current.status, VoicemailPlaybackStatus.idle);
 
     // 2. Signing back in as Clara, seeding per-user data, then signing in as Ada on the same server wipes Clara's data.
-    await c.read(phoneSystemsProvider.notifier).add(fernhill(), CookieJar({'neopbx.sid': 'clara-session'}));
+    await keys.ensureKey('key-clara');
+    await c
+        .read(phoneSystemsProvider.notifier)
+        .addAppSession(fernhill(), testAppSession(systemId: 'fernhill', sessionId: 'sess-clara', keyId: 'key-clara'));
     final claraConn = await c.read(connectionProvider('fernhill').future);
-    expect(claraConn!.cookies.hasSession, isTrue);
+    expect(claraConn!.appSessionId, 'sess-clara');
     final sub = c.listen(connectionProvider('fernhill'), (_, _) {});
     addTearDown(sub.close);
 
@@ -247,13 +299,18 @@ void main() {
     await secrets.write('sip.fernhill', 'clara-sip-secret');
     await PhoneSystemsController.registerSystemSecretKey(prefs, 'fernhill', 'sip.fernhill');
 
+    await keys.ensureKey('key-ada');
     await c
         .read(phoneSystemsProvider.notifier)
-        .add(fernhill().copyWith(username: 'ada'), CookieJar({'neopbx.sid': 'ada-session'}));
+        .addAppSession(
+          fernhill().copyWith(username: 'ada'),
+          testAppSession(systemId: 'fernhill', sessionId: 'sess-ada', keyId: 'key-ada'),
+        );
     final adaConn = await c.read(connectionProvider('fernhill').future);
 
-    expect(claraConn.cookies.hasSession, isFalse, reason: 'disposed connection wipes in-memory cookies');
-    expect(adaConn!.cookies.header, 'neopbx.sid=ada-session');
+    expect(adaConn!.appSessionId, 'sess-ada');
+    expect(await keys.hasKey('key-clara'), isFalse);
+    expect(await keys.hasKey('key-ada'), isTrue);
     expect(await cache.readDrafts('fernhill'), isEmpty);
     expect(await prefs.getString('recent_seen:fernhill'), isNull);
     expect(await prefs.getString('favourites:fernhill'), isNull);
