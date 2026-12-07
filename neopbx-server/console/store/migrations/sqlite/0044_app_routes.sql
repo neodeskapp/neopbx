@@ -23,7 +23,23 @@ CREATE TABLE account_favourites (
 CREATE INDEX account_favourites_extension ON account_favourites (extension_id);
 
 -- Deduplicate retried chat message sends with the same non-empty client_id
--- per conversation and author account.
+-- per conversation and author account. Clear client_id on any pre-existing
+-- duplicate retries first so existing databases upgrade cleanly without
+-- losing stored messages.
+UPDATE chat_messages
+SET client_id = ''
+WHERE client_id <> ''
+  AND author_kind = 'account'
+  AND author_id IS NOT NULL
+  AND EXISTS (
+      SELECT 1 FROM chat_messages earlier
+      WHERE earlier.conversation_id = chat_messages.conversation_id
+        AND earlier.author_kind = 'account'
+        AND earlier.author_id = chat_messages.author_id
+        AND earlier.client_id = chat_messages.client_id
+        AND earlier.id < chat_messages.id
+  );
+
 CREATE UNIQUE INDEX chat_messages_client_id
     ON chat_messages (conversation_id, author_id, client_id)
     WHERE client_id <> '' AND author_kind = 'account' AND author_id IS NOT NULL;
