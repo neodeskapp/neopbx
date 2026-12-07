@@ -1,0 +1,447 @@
+package transcripts
+
+import (
+	"context"
+	"errors"
+	"io"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/recording"
+	"github.com/neodeskapp/neopbx/neopbx-server/speech"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
+)
+
+// voicemailSeam is the service as voicemail's Transcriber.
+type voicemailSeam struct{ s *Service }
+
+// Takes implements voicemail.Transcriber: voicemail transcripts are on
+// and the engine can run.
+func (v voicemailSeam) Takes(b voicemail.Box) bool {
+	return v.s.Settings().TranscribeVoicemail && v.s.Ready(speech.RoleSpeechToText)
+}
+
+// Queue implements voicemail.Transcriber.
+func (v voicemailSeam) Queue(m voicemail.Message, b voicemail.Box, language string) {
+	v.s.queueVoicemail(m, b, language)
+}
+
+// queueVoicemail queues a message's transcript. A full queue gives the
+// message up at once, so its mail goes out without the text.
+func (s *Service) queueVoicemail(m voicemail.Message, b voicemail.Box, boxLanguage string) {
+	lang := s.language(boxLanguage)
+	id := strconv.FormatInt(m.ID, 10)
+	if !s.add(&job{Kind: JobTranscript, Source: SourceVoicemail, SourceID: id, Language: lang, Priority: 0}) {
+		s.log.Warn("the speech queue is full; a voicemail message goes without a transcript", "message", m.ID)
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		_ = s.o.Voicemail.FinishTranscript(ctx, m.ID, "", voicemail.TranscriptNone)
+	}
+}
+
+// recordingSeam is the service as recording's Transcriber.
+type recordingSeam struct{ s *Service }
+
+// Queue implements recording.Transcriber: a ready recording gets a
+// transcript when recording transcripts are on and the engine can run.
+func (r recordingSeam) Queue(row recording.Row) {
+	s := r.s
+	if !s.Settings().TranscribeRecordings || !s.Ready(speech.RoleSpeechToText) {
+		return
+	}
+	s.queueRecording(row.ID)
+}
+
+func (s *Service) queueRecording(id string) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	ok, _ := s.addMarked(&job{Kind: JobTranscript, Source: SourceRecording, SourceID: id, Priority: 1}, func() error {
+		_, err := s.o.Store.Exec(ctx, `UPDATE recordings SET transcript_state = ? WHERE id = ?`, recording.TranscriptPending, id)
+		return err
+	})
+	return ok
+}
+
+// language is the language a transcript expects: the settings' language,
+// "" to detect it with "auto", else the box's or the server's.
+func (s *Service) language(fallback string) string {
+	set := s.Settings()
+	switch set.Language {
+	case "auto":
+		return ""
+	case "":
+		if fallback == "" && s.o.DefaultLanguage != nil {
+			return s.o.DefaultLanguage()
+		}
+		return fallback
+	}
+	return set.Language
+}
+
+// Errors of a request on demand.
+var (
+	// ErrNotReady says the role has no engine that can run.
+	ErrNotReady = errors.New("transcripts: the engine is not ready")
+	// ErrQueueFull says the queue takes no more jobs.
+	ErrQueueFull = errors.New("transcripts: the queue is full")
+	// ErrNoTranscript says a summary needs a transcript first.
+	ErrNoTranscript = errors.New("transcripts: there is no transcript to summarise")
+	// ErrDepartment says the department gets no summaries.
+	ErrDepartment = errors.New("transcripts: the department gets no summaries")
+	// ErrNotPlayable says a recording has no file to transcribe.
+	ErrNotPlayable = errors.New("transcripts: the recording has no file")
+)
+
+// RequestTranscript queues a new transcript of a message or a recording,
+// on someone's request.
+func (s *Service) RequestTranscript(ctx context.Context, source, id string) error {
+	if !s.Ready(speech.RoleSpeechToText) {
+		return ErrNotReady
+	}
+	switch source {
+	case SourceVoicemail:
+		n, _ := strconv.ParseInt(id, 10, 64)
+		m, err := voicemail.GetMessage(ctx, s.o.Store, n)
+		if err != nil {
+			return err
+		}
+		b, err := voicemail.GetBox(ctx, s.o.Store, m.BoxID)
+		if err != nil {
+			return err
+		}
+		ok, err := s.addMarked(&job{Kind: JobTranscript, Source: source, SourceID: id, Language: s.language(b.Language), Priority: 0}, func() error {
+			_, err := s.o.Store.Exec(ctx, `UPDATE voicemail_messages SET transcript_status = ? WHERE id = ?`, voicemail.TranscriptPending, n)
+			return err
+		})
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return ErrQueueFull
+		}
+		return nil
+	case SourceRecording:
+		row, err := recording.Get(ctx, s.o.Store, id)
+		if err != nil {
+			return err
+		}
+		if row.State != recording.StateReady {
+			return ErrNotPlayable
+		}
+		if !s.queueRecording(id) {
+			return ErrQueueFull
+		}
+		return nil
+	}
+	return errors.New("transcripts: unknown source")
+}
+
+// RequestSummary queues a summary of a message or a recording that has a
+// transcript, in a department that gets summaries.
+func (s *Service) RequestSummary(ctx context.Context, source, id, department string) error {
+	if !s.Ready(speech.RoleTextGeneration) {
+		return ErrNotReady
+	}
+	if !s.Settings().SummarizesDepartment(department) {
+		return ErrDepartment
+	}
+	text, err := s.sourceText(ctx, source, id)
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(text) == "" {
+		return ErrNoTranscript
+	}
+	return s.queueSummary(ctx, source, id)
+}
+
+func (s *Service) queueSummary(ctx context.Context, source, id string) error {
+	ok, err := s.addMarked(&job{Kind: JobSummary, Source: source, SourceID: id, Priority: 2}, func() error {
+		return setSummary(ctx, s.o.Store, source, id, SummaryPending, "", "", "", "", s.o.Now())
+	})
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrQueueFull
+	}
+	return nil
+}
+
+// sourceText is the transcript text of a message or a recording.
+func (s *Service) sourceText(ctx context.Context, source, id string) (string, error) {
+	switch source {
+	case SourceVoicemail:
+		n, _ := strconv.ParseInt(id, 10, 64)
+		m, err := voicemail.GetMessage(ctx, s.o.Store, n)
+		return m.Transcript, err
+	case SourceRecording:
+		return recording.Transcript(ctx, s.o.Store, id)
+	}
+	return "", errors.New("transcripts: unknown source")
+}
+
+// run runs one job.
+func (s *Service) run(ctx context.Context, j *job) {
+	start := s.o.Now()
+	d := Done{Kind: j.Kind, Source: j.Source, SourceID: j.SourceID, OK: true}
+	var err error
+	switch {
+	case j.Kind == JobTranscript && j.Source == SourceVoicemail:
+		d.Engine, err = s.transcribeVoicemail(ctx, j)
+	case j.Kind == JobTranscript && j.Source == SourceRecording:
+		d.Engine, err = s.transcribeRecording(ctx, j)
+	case j.Kind == JobSummary:
+		d.Engine, err = s.summarize(ctx, j)
+	}
+	if err != nil && !errors.Is(err, ErrGone) {
+		d.OK, d.Error = false, errReason(err)
+		s.log.Warn("a speech job failed", "kind", j.Kind, "source", j.Source, "id", j.SourceID, "err", err)
+	}
+	d.DurationMS = s.o.Now().Sub(start).Milliseconds()
+	d.FinishedAt = httpx.TimeOf(s.o.Now())
+	s.finish(j, d)
+}
+
+// maxAudio is the longest audio the settings take.
+func (s *Service) maxAudio() time.Duration {
+	return time.Duration(s.Settings().Local.MaxAudioSeconds) * time.Second
+}
+
+func (s *Service) transcribeVoicemail(ctx context.Context, j *job) (string, error) {
+	n, _ := strconv.ParseInt(j.SourceID, 10, 64)
+	m, err := voicemail.GetMessage(ctx, s.o.Store, n)
+	if errors.Is(err, voicemail.ErrMessageNotFound) {
+		return "", ErrGone
+	}
+	if err != nil {
+		return "", err
+	}
+	fail := func(engine string, err error) (string, error) {
+		_ = saveTranscriptError(ctx, s.o.Store, SourceVoicemail, j.SourceID, errReason(err), engine, s.o.Now())
+		state := voicemail.TranscriptFailed
+		if errors.Is(err, speech.ErrOff) || errors.Is(err, speech.ErrNotReady) {
+			state = voicemail.TranscriptNone
+		}
+		if ferr := s.o.Voicemail.FinishTranscript(ctx, n, "", state); ferr != nil {
+			s.log.Warn("could not finish a voicemail transcript", "message", n, "err", ferr)
+		}
+		return engine, err
+	}
+	eng, err := s.reg.Engine(s.Settings(), speech.RoleSpeechToText)
+	if err != nil {
+		return fail("", err)
+	}
+	f, err := s.o.Voicemail.ReadMessageFile(m)
+	if err != nil {
+		return fail(eng.Name, err)
+	}
+	data, err := io.ReadAll(io.LimitReader(f, 512<<20))
+	f.Close()
+	if err != nil {
+		return fail(eng.Name, err)
+	}
+	ch, err := speech.PrepareMono(data, s.maxAudio())
+	if err != nil {
+		return fail(eng.Name, err)
+	}
+	start := time.Now()
+	t := speech.Transcript{Language: j.Language, Segments: []speech.Segment{}}
+	if !ch.Silent {
+		if t, err = eng.STT.Transcribe(ctx, speech.TranscribeRequest{WAV: ch.WAV, DurationMS: ch.DurationMS, Language: j.Language}); err != nil {
+			return fail(eng.Name, err)
+		}
+	}
+	if err := saveTranscript(ctx, s.o.Store, SourceVoicemail, j.SourceID, t, eng.Name, eng.Model, time.Since(start), ch.DurationMS, s.o.Now()); err != nil {
+		return eng.Name, err
+	}
+	if err := s.o.Voicemail.FinishTranscript(ctx, n, t.Text, voicemail.TranscriptDone); err != nil {
+		return eng.Name, err
+	}
+	if t.Text != "" && s.Settings().SummarizeVoicemail {
+		if b, err := voicemail.GetBox(ctx, s.o.Store, m.BoxID); err == nil && s.Settings().SummarizesDepartment(strconv.FormatInt(b.DepartmentID, 10)) {
+			_ = s.queueSummary(ctx, SourceVoicemail, j.SourceID)
+		}
+	}
+	return eng.Name, nil
+}
+
+func (s *Service) transcribeRecording(ctx context.Context, j *job) (string, error) {
+	row, err := recording.Get(ctx, s.o.Store, j.SourceID)
+	if errors.Is(err, recording.ErrRecordingNotFound) {
+		return "", ErrGone
+	}
+	if err != nil {
+		return "", err
+	}
+	fail := func(engine string, err error) (string, error) {
+		_ = saveTranscriptError(ctx, s.o.Store, SourceRecording, j.SourceID, errReason(err), engine, s.o.Now())
+		state := recording.TranscriptFailed
+		if errors.Is(err, speech.ErrOff) || errors.Is(err, speech.ErrNotReady) {
+			state = recording.TranscriptNone
+		}
+		_ = recording.SaveTranscript(ctx, s.o.Store, j.SourceID, state, "")
+		return engine, err
+	}
+	eng, err := s.reg.Engine(s.Settings(), speech.RoleSpeechToText)
+	if err != nil {
+		return fail("", err)
+	}
+	if row.State != recording.StateReady || s.o.Recording == nil {
+		return fail(eng.Name, ErrNotPlayable)
+	}
+	if time.Duration(row.DurationMS)*time.Millisecond > s.maxAudio() {
+		return fail(eng.Name, speech.ErrTooLong)
+	}
+	rc, _, err := s.o.Recording.Open(ctx, row)
+	if err != nil {
+		return fail(eng.Name, err)
+	}
+	data, err := io.ReadAll(io.LimitReader(rc, 2<<30))
+	rc.Close()
+	if err != nil {
+		return fail(eng.Name, err)
+	}
+	chans, err := speech.SplitChannels(data, s.maxAudio())
+	if err != nil {
+		return fail(eng.Name, err)
+	}
+	lang := s.language("")
+	start := time.Now()
+	parts := map[int]speech.Transcript{}
+	var audioMS int64
+	for _, c := range chans {
+		audioMS += c.DurationMS
+		if c.Silent {
+			parts[c.Number] = speech.Transcript{}
+			continue
+		}
+		t, err := eng.STT.Transcribe(ctx, speech.TranscribeRequest{WAV: c.WAV, DurationMS: c.DurationMS, Language: lang})
+		if err != nil {
+			return fail(eng.Name, err)
+		}
+		parts[c.Number] = t
+	}
+	merged := speech.MergeChannels(parts)
+	if merged.Language == "" {
+		merged.Language = lang
+	}
+	text := speech.JoinSegments(merged.Segments, func(ch int) string {
+		if ch == 1 {
+			return label(row.From, "1")
+		}
+		return label(row.To, strconv.Itoa(ch))
+	})
+	if err := saveTranscript(ctx, s.o.Store, SourceRecording, j.SourceID, merged, eng.Name, eng.Model, time.Since(start), audioMS, s.o.Now()); err != nil {
+		return eng.Name, err
+	}
+	if err := recording.SaveTranscript(ctx, s.o.Store, j.SourceID, recording.TranscriptDone, text); err != nil {
+		return eng.Name, err
+	}
+	if text != "" && s.Settings().SummarizeRecordings && s.Settings().SummarizesDepartment(row.DepartmentID) {
+		_ = s.queueSummary(ctx, SourceRecording, j.SourceID)
+	}
+	return eng.Name, nil
+}
+
+// DefaultSummaryPrompt is what text generation is told when the
+// settings name no prompt of their own.
+const DefaultSummaryPrompt = `You summarise phone calls and voicemail messages for the staff of a company.
+Write in the language of the transcript. Start with a summary of two or three sentences.
+Then name what the caller wants, and list the action items, if there are any, one per line starting with "- ".
+Use only what the transcript says. Do not add greetings or comments of your own.`
+
+// MaxSummary is the longest summary kept, in characters.
+const MaxSummary = 8000
+
+func (s *Service) summarize(ctx context.Context, j *job) (string, error) {
+	text, err := s.sourceText(ctx, j.Source, j.SourceID)
+	if err != nil {
+		return "", ErrGone
+	}
+	fail := func(engine string, err error) (string, error) {
+		_ = setSummary(ctx, s.o.Store, j.Source, j.SourceID, SummaryFailed, "", engine, "", errReason(err), s.o.Now())
+		return engine, err
+	}
+	if strings.TrimSpace(text) == "" {
+		return fail("", ErrNoTranscript)
+	}
+	set := s.Settings()
+	eng, err := s.reg.Engine(set, speech.RoleTextGeneration)
+	if err != nil {
+		return fail("", err)
+	}
+	prompt := set.SummaryPrompt
+	if prompt == "" {
+		prompt = DefaultSummaryPrompt
+	}
+	what := "Transcript of a voicemail message:\n"
+	if j.Source == SourceRecording {
+		what = "Transcript of a phone call; each line starts with who spoke when the parties are known:\n"
+	}
+	out, err := eng.Text.Generate(ctx, speech.GenerateRequest{System: prompt, Input: what + text, MaxTokens: 800})
+	if err != nil {
+		return fail(eng.Name, err)
+	}
+	if r := []rune(out); len(r) > MaxSummary {
+		out = string(r[:MaxSummary])
+	}
+	if err := setSummary(ctx, s.o.Store, j.Source, j.SourceID, SummaryDone, out, eng.Name, eng.Model, "", s.o.Now()); err != nil {
+		return eng.Name, err
+	}
+	return eng.Name, nil
+}
+
+// Speak turns a text into speech with the text-to-speech engine: a mono
+// 16 kHz WAV file.
+func (s *Service) Speak(ctx context.Context, text, language string) ([]byte, error) {
+	eng, err := s.Engine(speech.RoleTextToSpeech)
+	if err != nil {
+		return nil, ErrNotReady
+	}
+	return eng.TTS.Speak(ctx, speech.SpeakRequest{Text: text, Language: language})
+}
+
+// Result reads what the engines made of a message or a recording. The
+// caller checks that the person may see it.
+func (s *Service) Result(ctx context.Context, source, id string) (Result, error) {
+	out := Result{Source: source, SourceID: id, Speakers: []Speaker{}}
+	r, err := readRow(ctx, s.o.Store, source, id)
+	if err != nil {
+		return out, err
+	}
+	r.fill(&out)
+	switch source {
+	case SourceVoicemail:
+		n, _ := strconv.ParseInt(id, 10, 64)
+		m, err := voicemail.GetMessage(ctx, s.o.Store, n)
+		if err != nil {
+			return out, err
+		}
+		b, err := voicemail.GetBox(ctx, s.o.Store, m.BoxID)
+		if err != nil {
+			return out, err
+		}
+		out.Text, out.TranscriptState = m.Transcript, m.TranscriptStatus
+		out.DepartmentID = strconv.FormatInt(b.DepartmentID, 10)
+	case SourceRecording:
+		row, err := recording.Get(ctx, s.o.Store, id)
+		if err != nil {
+			return out, err
+		}
+		text, err := recording.Transcript(ctx, s.o.Store, id)
+		if err != nil {
+			return out, err
+		}
+		out.Text, out.TranscriptState, out.DepartmentID = text, row.TranscriptState, row.DepartmentID
+		if row.Stereo {
+			out.Speakers = []Speaker{{Channel: 1, Name: row.From.Name, Number: row.From.Number},
+				{Channel: 2, Name: row.To.Name, Number: row.To.Number}}
+		}
+	}
+	set := s.Settings()
+	out.SummaryAvailable = set.TextGeneration != speech.EngineOff && set.SummarizesDepartment(out.DepartmentID)
+	return out, nil
+}

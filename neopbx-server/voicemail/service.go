@@ -65,11 +65,18 @@ type Lamps interface {
 	SetMessages(ctx context.Context, extensionID int64, newMessages, oldMessages int) error
 }
 
-// Transcriber turns a message into text. The speech part implements it
-// and sets it with Service.SetTranscriber; until then messages have no
-// transcript.
+// Transcriber makes the transcripts of new messages. The speech part
+// implements it (package transcripts) and sets it with
+// Service.SetTranscriber; until then messages have no transcript.
 type Transcriber interface {
-	Transcribe(ctx context.Context, wav []byte, language string) (string, error)
+	// Takes reports whether a new message of box b gets a transcript:
+	// an engine is chosen and ready. The mail about such a message waits
+	// for its transcript.
+	Takes(b Box) bool
+	// Queue asks for the transcript of a stored message; language is
+	// the box's prompt language. The speech part calls FinishTranscript
+	// when the transcript is done or failed.
+	Queue(m Message, b Box, language string)
 }
 
 // Options are what a Service is made of. DB and Secret are required.

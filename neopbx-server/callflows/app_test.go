@@ -853,3 +853,25 @@ func TestAPublishedRequestKeepsItsSecretForItsHost(t *testing.T) {
 	}
 	h.clean()
 }
+
+// deafSpeech speaks but cannot listen: speech to text is off in Settings ›
+// Speech while text to speech is on.
+type deafSpeech struct{ speech }
+
+func (deafSpeech) CanRecognize() bool { return false }
+
+func TestSpeechInputThatCannotListenTakesTheErrorPortAtOnce(t *testing.T) {
+	h := newHarness(t, speechFlow().Document)
+	h.rt.SetSpeech(deafSpeech{})
+	h.callIn()
+	if got := h.plays(); len(got) != 1 || got[0] != "sound:/tts/en-Hello_Ben_Schulz+1000" {
+		t.Fatalf("plays %v", got)
+	}
+	// Right after the play, without listening: the caller is not asked to
+	// speak to an engine that is not there.
+	h.advance(5 * time.Second)
+	if !strings.HasSuffix(h.ports(), "listen.error") {
+		t.Fatalf("ports %s", h.ports())
+	}
+	h.clean()
+}

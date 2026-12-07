@@ -26,6 +26,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 	"github.com/neodeskapp/neopbx/neopbx-server/sites"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
+	"github.com/neodeskapp/neopbx/neopbx-server/transcripts"
 	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
 	"github.com/neodeskapp/neopbx/neopbx-server/widget"
 )
@@ -108,6 +109,9 @@ type Deps struct {
 	// Widgets runs the live chat widgets (package widget). Nil without a
 	// store.
 	Widgets *widget.Service
+	// Speech makes transcripts and summaries (package transcripts). Nil
+	// without a store.
+	Speech *transcripts.Service
 
 	// Version, Commit and BuildDate describe the running build.
 	Version, Commit, BuildDate string

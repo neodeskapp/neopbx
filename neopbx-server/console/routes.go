@@ -2,6 +2,7 @@ package console
 
 import (
 	"context"
+	speechroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/speech"
 	"io/fs"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
@@ -102,6 +103,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	recordings.Register(d, a)
 	provroutes.Register(d, a, phones)
 	voicemail.Register(d, a)
+	speechroutes.Register(d, a)
 	reportroutes.Register(d, a)
 	logs.Register(d, a)
 	return chatroutes.Register(d, a, push)

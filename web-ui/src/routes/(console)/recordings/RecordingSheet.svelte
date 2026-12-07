@@ -2,13 +2,15 @@
   One recording: who talked, when and how long, how it was made and how
   long it is kept, the player, the download and, with recording.delete,
   the delete (confirmed first). Playing from the start and downloading
-  write an audit entry on the server.
+  write an audit entry on the server. Under the facts, the transcript and
+  the summary (lib/speech/TranscriptPanel), for a recording with audio.
 -->
 <script lang="ts">
 	import { deleteRecording, downloadHref, type Recording } from '#lib/api/recordings.ts';
 	import { formatBytes, formatClock } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Player from '#lib/recordings/Player.svelte';
+	import TranscriptPanel from '#lib/speech/TranscriptPanel.svelte';
 	import {
 		directionKey,
 		errorKey,
@@ -128,6 +130,9 @@
 		<p class="not-playable">{t('recordings.not_playable')}</p>
 	{/if}
 	<Facts items={facts} label={t('recordings.facts_label')} />
+	{#if playable(r)}
+		<TranscriptPanel source="recording" id={r.id} />
+	{/if}
 	{#snippet footer()}
 		{#if canDelete}
 			<Button

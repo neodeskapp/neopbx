@@ -721,9 +721,9 @@ func insertMessage(ctx context.Context, q store.Querier, m Message) (int64, erro
 		from = *m.ForwardedFromBoxID
 	}
 	return q.Insert(ctx, `INSERT INTO voicemail_messages (box_id, call_id, caller_number, caller_name, caller_extension_id, received_at,
-		duration_ms, size_bytes, file, forwarded_from_box_id, transcript_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		duration_ms, size_bytes, file, forwarded_from_box_id, transcript_status, mail_waits) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		m.BoxID, m.CallID, m.CallerNumber, m.CallerName, ext, store.TimeValue(m.ReceivedAt.Time), m.DurationMS, m.SizeBytes,
-		m.file, from, m.TranscriptStatus)
+		m.file, from, m.TranscriptStatus, boolInt(m.mailWaits))
 }
 
 // setHeard marks a message heard or new.

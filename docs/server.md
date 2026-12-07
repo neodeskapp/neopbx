@@ -73,6 +73,7 @@ migration, a setting or an environment variable.
 | `widget`, `console/routes/livechat` | The live chat widget on websites: widgets, visitor sessions, the public routes, the challenge, guest calls through the guest socket ([live-chat.md](live-chat.md)) |
 | `parking`, `conferences`, `hotdesk`, `pinhash`, `console/routes/callfeatures` | Call parking, conference rooms and hot desking, and the stored form of PINs people dial ([parking.md](parking.md), [conferences.md](conferences.md), [hot-desking.md](hot-desking.md)) |
 | `voicemail`, `console/routes/voicemail` | Voicemail: boxes, greetings, messages, the engine applications that take a message and run the dial-in menu, PINs, mails, retention and quota ([voicemail.md](voicemail.md)) |
+| `speech`, `speech/whisper`, `speech/openai`, `transcripts`, `console/routes/speech` | Speech: the interface with three roles and its engines (whisper.cpp as a helper process, any OpenAI-compatible service), transcripts of voicemail and recordings, summaries, search ([speech.md](speech.md)) |
 | `clicktocall`, `console/routes/clicktocall` | The browser extension's pairing, its token made only for calling, and its routes ([apps.md](apps.md)) |
 | `webhooks`, `console/routes/webhooks` | Webhooks: the event catalogue, the queue of deliveries, signing, retries and pausing, the bridge from the event bus ([webhooks.md](webhooks.md)) |
 | `routepoints`, `console/routes/callcontrol`, `console/apievents` | The call control API: route points, DTMF, the live state, the events socket for API tokens ([call-control.md](call-control.md)) |

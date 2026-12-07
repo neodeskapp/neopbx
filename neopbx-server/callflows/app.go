@@ -234,7 +234,7 @@ func (a *app) goTo(c *engine.Call, id string) {
 	case *RecordConfig:
 		a.prompt(c, cfg.Prompts)
 	case *SpeechInputConfig:
-		if a.r.Speech == nil {
+		if !a.r.canRecognize() {
 			a.leave(c, "error", "no speech engine")
 			return
 		}
@@ -395,7 +395,7 @@ func (a *app) say(c *engine.Call, list []Item, st state, then func(c *engine.Cal
 			texts++
 		}
 	}
-	if texts > 0 && a.r.Speech != nil {
+	if texts > 0 && a.r.speech() != nil {
 		a.synthesize(c, items, st, then)
 		return
 	}
@@ -445,13 +445,13 @@ func promptNames(items []SayItem) []string {
 
 // synthesize asks the speech engine for the text items, then plays.
 func (a *app) synthesize(c *engine.Call, items []SayItem, st state, then func(c *engine.Call)) {
-	lang := a.languages[0]
+	lang, sp := a.languages[0], a.r.speech()
 	a.async(c, func(ctx context.Context) any {
 		out := make([]SayItem, len(items))
 		copy(out, items)
 		for i, it := range out {
 			if it.Prompt == "" && it.Media == "" {
-				media, err := a.r.Speech.Synthesize(ctx, lang, it.Values["text"].Text())
+				media, err := sp.Synthesize(ctx, lang, it.Values["text"].Text())
 				if err != nil {
 					out[i] = SayItem{}
 					continue
@@ -1337,7 +1337,7 @@ func (a *app) recordingDone(c *engine.Call, name string, d time.Duration) {
 			a.leave(c, "no_match", "")
 			return
 		}
-		speech, lang := a.r.Speech, a.languages[0]
+		speech, lang := a.r.speech(), a.languages[0]
 		a.async2(c, 15*time.Second, func(ctx context.Context) any {
 			text, err := speech.Recognize(ctx, lang, name)
 			if err != nil {

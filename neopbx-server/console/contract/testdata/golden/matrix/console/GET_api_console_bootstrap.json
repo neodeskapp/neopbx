@@ -785,6 +785,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/transcripts",
+          "icon": "summarize",
+          "keywords": "",
+          "page": "transcripts",
+          "text": "Transcripts"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -1715,6 +1726,17 @@
           "keywords": "",
           "page": "recordings",
           "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/transcripts",
+          "icon": "summarize",
+          "keywords": "",
+          "page": "transcripts",
+          "text": "Transcripts"
          },
          {
           "bottom": false,
@@ -2899,6 +2921,17 @@
           "keywords": "",
           "page": "recordings",
           "text": "Recordings"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/transcripts",
+          "icon": "summarize",
+          "keywords": "",
+          "page": "transcripts",
+          "text": "Transcripts"
          },
          {
           "bottom": false,
@@ -4169,6 +4202,17 @@
           "keywords": "",
           "page": "recording-rules",
           "text": "Recording rules"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/transcripts",
+          "icon": "summarize",
+          "keywords": "",
+          "page": "transcripts",
+          "text": "Transcripts"
          },
          {
           "bottom": false,
@@ -5455,6 +5499,17 @@
           "core": false,
           "external": false,
           "group": "Records",
+          "href": "/transcripts",
+          "icon": "summarize",
+          "keywords": "",
+          "page": "transcripts",
+          "text": "Transcripts"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
           "href": "/fax",
           "icon": "fax",
           "keywords": "",
@@ -6467,6 +6522,17 @@
           "keywords": "",
           "page": "recording-rules",
           "text": "Recording rules"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "Records",
+          "href": "/transcripts",
+          "icon": "summarize",
+          "keywords": "",
+          "page": "transcripts",
+          "text": "Transcripts"
          },
          {
           "bottom": false,
