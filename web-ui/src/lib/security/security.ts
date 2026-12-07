@@ -73,7 +73,9 @@ export function parseSecurityTab(raw: string | null | undefined, hash = ''): Sec
 
 /** The address of a tab, without the base */
 export function securityHref(tab: SecurityTab): string {
-	return tab === 'addresses' ? '/security' : `/security?tab=${tab}`;
+	return tab === 'addresses'
+		? '/admin/settings/security/protection'
+		: `/admin/settings/security/protection?tab=${tab}`;
 }
 
 export const SOURCE_KEY: Readonly<Record<Source, string>> = {

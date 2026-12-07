@@ -112,7 +112,7 @@ function appendRest(dest: string, params: URLSearchParams, hash: string): string
  */
 export function resolveLegacyRedirect(
 	pathname: string,
-	search: URLSearchParams | string = '',
+	search: Pick<URLSearchParams, 'toString'> | string = '',
 	hash = '',
 	nav: readonly NavArea[] = []
 ): string {

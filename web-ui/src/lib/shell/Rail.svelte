@@ -14,7 +14,7 @@
 	import BrandLogo from './BrandLogo.svelte';
 	import RailIcon from './RailIcon.svelte';
 	import { defaultHref } from './nav-model.ts';
-	import { logoSrc } from './logo.ts';
+	import { logoAddress, logoPicture } from './logo.ts';
 
 	interface Props {
 		areas: readonly NavArea[];
@@ -35,11 +35,12 @@
 	}: Props = $props();
 
 	const homeHref = $derived(defaultHref(areas));
-	const customLogo = $derived(
-		session.raw
-			? logoSrc(session.raw.branding.logo_url, session.raw.branding.logo_dark_url, theme.shown === 'dark')
-			: ''
-	);
+	const customLogo = $derived.by(() => {
+		const b = session.raw?.branding;
+		if (!b) return '';
+		const own = logoAddress(b.logo_url);
+		return own ? logoPicture(own, b.logo_dark_url, theme.shown === 'dark') : '';
+	});
 </script>
 
 {#if areas.length > 1}

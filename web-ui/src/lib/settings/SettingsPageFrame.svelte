@@ -26,7 +26,7 @@
 
 	interface Props {
 		title: string;
-		description: string;
+		description?: string;
 		/** The permission the page needs; '' for every account (Your account) */
 		need?: string;
 		/** Decides access instead of `need` (Roles and permissions: super admins only) */
@@ -40,7 +40,7 @@
 
 	let {
 		title,
-		description,
+		description = '',
 		need = 'server.config',
 		allowed: allowedProp,
 		wide = false,
@@ -141,7 +141,7 @@
 	<div class={['page', 'settings-page', wide ? 'is-wide' : 'settings-page-frame']} data-page={id}>
 		<div class="page-head">
 			<h1>{title}</h1>
-			<p class="page-description">{description}</p>
+			{#if description}<p class="page-description">{description}</p>{/if}
 		</div>
 		{@render children()}
 	</div>

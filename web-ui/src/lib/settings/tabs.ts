@@ -93,9 +93,32 @@ const TAB_DESC: Readonly<Record<TabId, string>> = {
  * the account menu opens) and what they need: '' for every account, a
  * permission, or 'owner'
  */
+/** The address of each Settings tab in the eight-section Settings layout */
+export const TAB_HREF: Readonly<Record<TabId, string>> = {
+	general: '/admin/settings/server',
+	appearance: '/admin/settings/server/appearance',
+	calling: '/admin/settings/server/calling',
+	network: '/admin/settings/network',
+	media: '/admin/settings/network/media',
+	certificates: '/admin/settings/network/certificates',
+	signin: '/admin/settings/security',
+	sso: '/admin/settings/security/sso',
+	directory: '/admin/settings/security/directory',
+	mail: '/admin/settings/mail',
+	fax: '/admin/settings/mail/fax',
+	backups: '/admin/settings/backup',
+	recordings: '/admin/settings/recording',
+	speech: '/admin/settings/recording/speech'
+};
+
 export const PAGES = {
 	account: { href: '/account', title: 'account.title', section: '', need: '' },
-	security: { href: '/security', title: 'server.nav.security', section: 'system', need: 'server.config' }
+	security: {
+		href: '/admin/settings/security/protection',
+		title: 'settings.attack_protection',
+		section: 'server.nav.settings',
+		need: 'server.config'
+	}
 } as const satisfies Record<string, { href: string; title: string; section: string; need: string }>;
 export type PageId = keyof typeof PAGES;
 
@@ -188,5 +211,5 @@ export function tabSearch(tab: TabId, rest?: URLSearchParams): string {
 /** The address of a place, with #<id> when given (without the base) */
 export function placeHref(place: PlaceId, id?: string): string {
 	const hash = id ? `#${encodeURIComponent(id)}` : '';
-	return isPage(place) ? `${PAGES[place].href}${hash}` : `/settings${tabSearch(place)}${hash}`;
+	return isPage(place) ? `${PAGES[place].href}${hash}` : `${TAB_HREF[place]}${hash}`;
 }

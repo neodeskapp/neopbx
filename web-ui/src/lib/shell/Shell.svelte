@@ -61,10 +61,10 @@
 	let main = $state<HTMLElement | null>(null);
 	let railHelpBtn = $state<HTMLButtonElement | null>(null);
 	let areaHelpBtn = $state<HTMLButtonElement | null>(null);
-	const helpButton = $derived(showRail ? railHelpBtn : areaHelpBtn);
 
 	const match = $derived(findNavMatch(session.nav, appPath(page.url.pathname), page.url.searchParams));
 	const showRail = $derived(hasRail(session.nav));
+	const helpButton = $derived(showRail ? railHelpBtn : areaHelpBtn);
 	const shownArea = $derived(activeAreaFor(session.nav, match));
 	const currentLabel = $derived(pageInfo.title || match.entry?.text || shownArea?.text || '');
 	const pageName = $derived(pageInfo.title || match.tab?.text || match.entry?.text || '');

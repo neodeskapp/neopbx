@@ -118,6 +118,13 @@ export function findEntry(nav: readonly NavArea[], areaId: string, entryId: stri
 	return nav.find((a) => a.id === areaId)?.entries.find((e) => e.id === entryId) ?? null;
 }
 
+/** Heading for a tabbed entry: entry name when tabs show, tab name when only one tab is visible */
+export function entryTitle(nav: readonly NavArea[], areaId: string, entryId: string, tabTitle: string): string {
+	const entry = findEntry(nav, areaId, entryId);
+	if (!entry) return tabTitle;
+	return entry.tabs.length > 1 ? entry.text : tabTitle;
+}
+
 /** Personal pages under the Phone area beyond the Quiet web caller itself */
 export function phoneMoreEntries(nav: readonly NavArea[]): NavEntry[] {
 	const phone = nav.find((a) => a.id === 'phone');

@@ -279,7 +279,7 @@
 				onchange={(on) => draft.set('multi_company', on)}
 			>
 				<p class="row-note">
-					<a href={link('/departments')}>{t('settings.multi_company_departments')}</a>
+					<a href={link('/admin/people/departments')}>{t('settings.multi_company_departments')}</a>
 				</p>
 			</SettingRow>
 		</SettingsGroup>

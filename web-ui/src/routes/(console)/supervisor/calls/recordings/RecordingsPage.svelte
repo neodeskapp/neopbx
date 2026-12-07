@@ -1,0 +1,284 @@
+<!--
+  Recordings (/recordings): the recordings of calls one's own extension
+  took part in, and with recording.view those of the departments it
+  reaches, newest first. Search by number or name, filter by direction and
+  state (in the address: ?number=&direction=&state=&page=). A click on a
+  row opens the recording with its player; the row menu downloads it and,
+  with recording.delete, deletes it.
+-->
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { page } from '$app/state';
+	import { goto } from '$app/navigation';
+	import { ApiError } from '#lib/api/client.ts';
+	import { allExtensions, type ExtensionChoice } from '#lib/api/ringgroups.ts';
+	import { deleteRecording, downloadHref, listRecordings, type Recording } from '#lib/api/recordings.ts';
+	import { formatClock } from '#lib/i18n/format.ts';
+	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
+	import { appPath, link } from '#lib/nav.ts';
+	import EntryTabs from '#lib/shell/EntryTabs.svelte';
+	import { entryTitle } from '#lib/shell/nav-model.ts';
+	import {
+		DIRECTION_KEY,
+		directionKey,
+		LIST_DIRECTIONS,
+		LIST_STATES,
+		STATE_KEY,
+		fileName,
+		filtered,
+		partyText,
+		playable,
+		stateTone,
+		viewFromParams,
+		viewSearch,
+		type ListView
+	} from '#lib/recordings/recordings.ts';
+	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
+	import CountLine from '#lib/ui/CountLine.svelte';
+	import MenuButton from '#lib/ui/MenuButton.svelte';
+	import MenuDivider from '#lib/ui/MenuDivider.svelte';
+	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import Pagination from '#lib/ui/Pagination.svelte';
+	import SearchField from '#lib/ui/SearchField.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import Status from '#lib/ui/Status.svelte';
+	import Table from '#lib/ui/Table.svelte';
+	import Time from '#lib/ui/Time.svelte';
+	import Toolbar from '#lib/ui/Toolbar.svelte';
+	import { confirm } from '#lib/ui/dialogs.svelte.ts';
+	import type { Column } from '#lib/ui/table.ts';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
+	import { ICONS } from '#lib/util/display.ts';
+	import RecordingSheet from './RecordingSheet.svelte';
+
+	let { area, entry }: { area?: string; entry?: string } = $props();
+
+	const PAGE_SIZE = 50;
+
+	const canDelete = canWrite('recording.delete');
+
+	const view = $derived(viewFromParams(page.url.searchParams));
+
+	let rows = $state.raw<Recording[]>([]);
+	let total = $state(0);
+	let loading = $state(true);
+	let loadError = $state<string | null>(null);
+	let generation = 0;
+
+	async function load() {
+		const gen = ++generation;
+		loading = true;
+		try {
+			const v = view;
+			const result = await listRecordings({
+				number: v.number,
+				direction: v.direction,
+				state: v.state,
+				limit: PAGE_SIZE,
+				offset: (v.page - 1) * PAGE_SIZE
+			});
+			if (gen !== generation) return;
+			rows = result.items;
+			total = result.total;
+			loadError = null;
+		} catch (err) {
+			if (gen !== generation) return;
+			loadError = err instanceof ApiError && err.status === 403 ? err.message : t('recordings.list_failed');
+		} finally {
+			if (gen === generation) loading = false;
+		}
+	}
+
+	$effect(() => {
+		void view.number;
+		void view.direction;
+		void view.state;
+		void view.page;
+		untrack(() => void load());
+	});
+
+	/** Names of extensions, for who started an on-demand recording */
+	let extensions = $state.raw<ExtensionChoice[]>([]);
+	$effect(() => {
+		if (!can('extension.view')) return;
+		untrack(() => {
+			allExtensions().then(
+				(x) => (extensions = x),
+				() => (extensions = [])
+			);
+		});
+	});
+	const extensionById = $derived(new Map(extensions.map((x) => [x.id, x])));
+	function extensionName(id: string): string {
+		const x = extensionById.get(id);
+		return x ? `${x.number} ${x.name}`.trim() : id;
+	}
+
+	function show(next: ListView) {
+		const base = appPath(page.url.pathname);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(link(`${base}${viewSearch(next)}`), { replace: true, reset: false });
+	}
+
+	let searchInput = $state(untrack(() => view.number));
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => {
+		const value = searchInput.trim();
+		if (value === untrack(() => view.number)) return;
+		clearTimeout(searchTimer);
+		searchTimer = setTimeout(() => show({ ...untrack(() => view), number: value, page: 1 }), 250);
+		return () => clearTimeout(searchTimer);
+	});
+
+	const directionOptions = $derived([
+		{ value: '', label: t('recordings.direction_any') },
+		...LIST_DIRECTIONS.map((d) => ({ value: d, label: t(DIRECTION_KEY[d]) }))
+	]);
+	const stateOptions = $derived([
+		{ value: '', label: t('recordings.state_any') },
+		...LIST_STATES.map((s) => ({ value: s, label: t(STATE_KEY[s]) }))
+	]);
+
+	let opened = $state<Recording | null>(null);
+
+	async function remove(r: Recording) {
+		const ok = await confirm({
+			title: t('recordings.delete_title'),
+			message: t('recordings.delete_confirm'),
+			confirmLabel: t('recordings.delete'),
+			confirmIcon: ICONS.delete,
+			danger: true
+		});
+		if (!ok) return;
+		try {
+			await deleteRecording(r.id);
+			toast.success(t('recordings.deleted_done'));
+			void load();
+		} catch (err) {
+			toast.error(err instanceof Error && err.message ? err.message : t('recordings.action_failed'));
+		}
+	}
+
+	const columns = $derived<Column<Recording>[]>([
+		{ id: 'started', label: t('recordings.col_started'), cell: startedCell, class: 'col-nowrap' },
+		{ id: 'from', label: t('recordings.col_from'), cell: fromCell, primary: true, minWidth: '10rem' },
+		{ id: 'to', label: t('recordings.col_to'), cell: toCell, minWidth: '10rem' },
+		{ id: 'direction', label: t('recordings.col_direction'), cell: directionCell, class: 'col-nowrap' },
+		{
+			id: 'duration',
+			label: t('recordings.col_duration'),
+			cell: durationCell,
+			class: 'col-nowrap',
+			align: 'num'
+		},
+		{ id: 'state', label: t('recordings.col_state'), cell: stateCell, class: 'col-nowrap' },
+		{
+			id: 'actions',
+			label: t('recordings.actions'),
+			labelHidden: true,
+			cell: actionsCell,
+			align: 'actions'
+		}
+	]);
+</script>
+
+{#snippet startedCell(r: Recording)}<Time value={r.started_at} kind="dateTime" />{/snippet}
+{#snippet fromCell(r: Recording)}{partyText(r.from)}{/snippet}
+{#snippet toCell(r: Recording)}{partyText(r.to)}{/snippet}
+{#snippet directionCell(r: Recording)}{t(directionKey(r.direction))}{/snippet}
+{#snippet durationCell(r: Recording)}{formatClock(r.duration_ms / 1000)}{/snippet}
+{#snippet stateCell(r: Recording)}<Status tone={stateTone(r.state)} label={t(STATE_KEY[r.state])} />{/snippet}
+{#snippet actionsCell(r: Recording)}
+	<MenuButton kebab label={t('recordings.actions_for', { from: partyText(r.from), to: partyText(r.to) })}>
+		<MenuItem class="act-open" icon={ICONS.start} onselect={() => (opened = r)}
+			>{t('recordings.open_menu')}</MenuItem
+		>
+		{#if playable(r)}
+			<MenuItem class="act-download" icon={ICONS.download} href={downloadHref(r.id)} download={fileName(r)}
+				>{t('recordings.download')}</MenuItem
+			>
+		{/if}
+		{#if canDelete}
+			<MenuDivider />
+			<MenuItem class="act-delete" icon={ICONS.delete} danger onselect={() => void remove(r)}
+				>{t('recordings.delete_menu')}</MenuItem
+			>
+		{/if}
+	</MenuButton>
+{/snippet}
+
+<div class="page page-wide recordings-page">
+	<div class="page-head">
+		<h1>{area && entry ? entryTitle(session.nav, area, entry, t('server.nav.recordings')) : t('server.nav.recordings')}</h1>
+	</div>
+	{#if area && entry}<EntryTabs {area} {entry} />{/if}
+
+	<section class="section" aria-labelledby="recordings-title">
+		<h2 id="recordings-title" class="sr-only">{t('server.nav.recordings')}</h2>
+		<Toolbar class="recording-filters">
+			{#snippet search()}<SearchField label={t('recordings.search')} bind:value={searchInput} />{/snippet}
+			<Select
+				class="direction-filter"
+				aria-label={t('recordings.col_direction')}
+				options={directionOptions}
+				value={view.direction}
+				onchange={(e) => show({ ...view, direction: e.currentTarget.value, page: 1 })}
+			/>
+			<Select
+				class="state-filter"
+				aria-label={t('recordings.col_state')}
+				options={stateOptions}
+				value={view.state}
+				onchange={(e) => show({ ...view, state: e.currentTarget.value, page: 1 })}
+			/>
+		</Toolbar>
+		{#if !loading && !loadError}
+			<div class="list-count" aria-live="polite">
+				<CountLine
+					text={t(pluralKey('recordings.count_one', 'recordings.count_other', total))}
+					values={{ count: total }}
+				/>
+			</div>
+		{/if}
+		<Table
+			{rows}
+			{columns}
+			key={(r) => r.id}
+			label={t('server.nav.recordings')}
+			onrowclick={(r) => (opened = r)}
+			loading={loading && !rows.length}
+			loadingText={t('recordings.loading')}
+			error={loadError}
+			onretry={() => void load()}
+			emptyText={filtered(view) ? t('recordings.empty_filtered') : t('recordings.empty')}
+		/>
+		{#if total > PAGE_SIZE}
+			<Pagination
+				page={view.page}
+				{total}
+				pageSize={PAGE_SIZE}
+				label={t('recordings.pages')}
+				onchange={(p) => show({ ...view, page: p })}
+			/>
+		{/if}
+	</section>
+</div>
+
+{#if opened}
+	<RecordingSheet
+		recording={opened}
+		{extensionName}
+		{canDelete}
+		onclose={() => (opened = null)}
+		ondeleted={() => void load()}
+	/>
+{/if}
+
+<style>
+	.list-count {
+		margin: 0;
+	}
+	.recordings-page :global(td.col-nowrap) {
+		white-space: nowrap;
+	}
+</style>
