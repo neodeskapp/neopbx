@@ -518,6 +518,8 @@
   "settingsNotifications": "Varsler",
   "settingsNotifyCalls": "Innkommende anrop",
   "settingsNotifyCallsHint": "Alltid på så du ikke går glip av et anrop.",
+  "settingsNotifyHidePreview": "Skjul avsender og meldingstekst",
+  "settingsNotifyHidePreviewHint": "Viser bare NeoPBX og Ny melding, uten hurtigsvar.",
   "settingsNotifyMessages": "Meldinger",
   "settingsNotifyMissed": "Tapte anrop",
   "settingsNotifyPermissionOff": "Varsler er slått av i telefonens innstillinger.",

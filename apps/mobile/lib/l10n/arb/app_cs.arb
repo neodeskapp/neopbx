@@ -518,6 +518,8 @@
   "settingsNotifications": "Oznámení",
   "settingsNotifyCalls": "Příchozí hovory",
   "settingsNotifyCallsHint": "Vždy zapnuto, aby vám neunikl žádný hovor.",
+  "settingsNotifyHidePreview": "Skrýt odesílatele a text zprávy",
+  "settingsNotifyHidePreviewHint": "Zobrazí jen NeoPBX a Nová zpráva, bez rychlé odpovědi.",
   "settingsNotifyMessages": "Zprávy",
   "settingsNotifyMissed": "Zmeškané hovory",
   "settingsNotifyPermissionOff": "Oznámení jsou v nastavení telefonu vypnutá.",

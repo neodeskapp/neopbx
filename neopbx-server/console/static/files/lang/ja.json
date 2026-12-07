@@ -5379,6 +5379,8 @@
       "noise_default": "ノイズ抑制をデフォルトで有効にする",
       "notify_calls": "着信",
       "notify_calls_hint": "着信を逃さないよう常にオンです。",
+      "notify_hide_preview": "送信者と本文を隠す",
+      "notify_hide_preview_hint": "NeoPBX と新しいメッセージのみを表示し、クイック返信は表示しません。",
       "notify_messages": "メッセージ",
       "notify_missed": "不在着信",
       "notify_permission_off": "端末の設定で通知がオフになっています。",

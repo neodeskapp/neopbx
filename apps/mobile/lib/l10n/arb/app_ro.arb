@@ -518,6 +518,8 @@
   "settingsNotifications": "Notificări",
   "settingsNotifyCalls": "Apeluri primite",
   "settingsNotifyCallsHint": "Întotdeauna activat ca să nu pierzi niciun apel.",
+  "settingsNotifyHidePreview": "Ascunde expeditorul și textul mesajului",
+  "settingsNotifyHidePreviewHint": "Afișează doar NeoPBX și Mesaj nou, fără răspuns rapid.",
   "settingsNotifyMessages": "Mesaje",
   "settingsNotifyMissed": "Apeluri pierdute",
   "settingsNotifyPermissionOff": "Notificările sunt dezactivate în setările telefonului.",

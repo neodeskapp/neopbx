@@ -5379,6 +5379,8 @@
       "noise_default": "Potlačení hluku ve výchozím nastavení",
       "notify_calls": "Příchozí hovory",
       "notify_calls_hint": "Vždy zapnuto, aby vám neunikl žádný hovor.",
+      "notify_hide_preview": "Skrýt odesílatele a text zprávy",
+      "notify_hide_preview_hint": "Zobrazí jen NeoPBX a Nová zpráva, bez rychlé odpovědi.",
       "notify_messages": "Zprávy",
       "notify_missed": "Zmeškané hovory",
       "notify_permission_off": "Oznámení jsou v nastavení telefonu vypnutá.",

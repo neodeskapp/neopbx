@@ -5379,6 +5379,8 @@
       "noise_default": "Støjreduktion som standard",
       "notify_calls": "Indgående opkald",
       "notify_calls_hint": "Altid slået til, så du ikke går glip af et opkald.",
+      "notify_hide_preview": "Skjul afsender og beskedtekst",
+      "notify_hide_preview_hint": "Viser kun NeoPBX og Ny besked, uden hurtigt svar.",
       "notify_messages": "Beskeder",
       "notify_missed": "Ubesvarede opkald",
       "notify_permission_off": "Notifikationer er slået fra i telefonens indstillinger.",

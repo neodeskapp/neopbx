@@ -1741,6 +1741,12 @@ class AppLocalizationsCs extends AppLocalizations {
   String get settingsNotifyCallsHint => 'Vždy zapnuto, aby vám neunikl žádný hovor.';
 
   @override
+  String get settingsNotifyHidePreview => 'Skrýt odesílatele a text zprávy';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Zobrazí jen NeoPBX a Nová zpráva, bez rychlé odpovědi.';
+
+  @override
   String get settingsNotifyMessages => 'Zprávy';
 
   @override

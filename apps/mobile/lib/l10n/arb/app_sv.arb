@@ -518,6 +518,8 @@
   "settingsNotifications": "Aviseringar",
   "settingsNotifyCalls": "Inkommande samtal",
   "settingsNotifyCallsHint": "Alltid på så att du inte missar något samtal.",
+  "settingsNotifyHidePreview": "Dölj avsändare och meddelandetext",
+  "settingsNotifyHidePreviewHint": "Visar bara NeoPBX och Nytt meddelande, utan snabbsvar.",
   "settingsNotifyMessages": "Meddelanden",
   "settingsNotifyMissed": "Missade samtal",
   "settingsNotifyPermissionOff": "Aviseringar är avstängda i telefonens inställningar.",

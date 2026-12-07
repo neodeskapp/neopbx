@@ -5379,6 +5379,8 @@
       "noise_default": "Redução de ruído por predefinição",
       "notify_calls": "Chamadas recebidas",
       "notify_calls_hint": "Sempre ativo para não perderes nenhuma chamada.",
+      "notify_hide_preview": "Ocultar remetente e texto da mensagem",
+      "notify_hide_preview_hint": "Mostra apenas NeoPBX e Nova mensagem, sem resposta rápida.",
       "notify_messages": "Mensagens",
       "notify_missed": "Chamadas não atendidas",
       "notify_permission_off": "As notificações estão desativadas nas definições do telefone.",

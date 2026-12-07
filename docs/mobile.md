@@ -303,7 +303,10 @@ SMS where the server and permissions allow it).
   a local notification with inline reply unless the person is already looking at that conversation
   in the foreground. When the app is backgrounded while still connected to `/ws/console-events`,
   incoming `chat.message` events call `handleBackgroundLiveMessage`. Inline replies send directly
-  when online or enter that phone system's outbox when offline.
+  when online or enter that phone system's outbox when offline. When "Hide sender and message text"
+  is turned on under Settings (`NotificationSettings.hideMessagePreview`), chat notifications show
+  only `NeoPBX` and the localized "New message" text and omit the inline reply action even when OS
+  lock-screen previews stay enabled for other apps.
 - **Platform channels.** `org.neopbx.app/chat_platform` handles system browser links, file and
   photo pickers, camera capture, opening or saving received files, and the cache folder.
   `org.neopbx.app/chat_notifications` shows and cancels local notifications and returns tap and

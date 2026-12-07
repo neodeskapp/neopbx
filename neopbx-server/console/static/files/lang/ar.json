@@ -5379,6 +5379,8 @@
       "noise_default": "كتم الضوضاء افتراضيًا",
       "notify_calls": "المكالمات الواردة",
       "notify_calls_hint": "مفعّل دائمًا حتى لا تفوتك أي مكالمة.",
+      "notify_hide_preview": "إخفاء المرسل ونص الرسالة",
+      "notify_hide_preview_hint": "يعرض NeoPBX ورسالة جديدة فقط، دون رد سريع.",
       "notify_messages": "الرسائل",
       "notify_missed": "المكالمات الفائتة",
       "notify_permission_off": "الإشعارات متوقفة في إعدادات الهاتف.",

@@ -1744,6 +1744,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsNotifyCallsHint => 'Selalu aktif agar Anda tidak melewatkan panggilan.';
 
   @override
+  String get settingsNotifyHidePreview => 'Sembunyikan pengirim dan teks pesan';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Hanya menampilkan NeoPBX dan Pesan baru, tanpa balas cepat.';
+
+  @override
   String get settingsNotifyMessages => 'Pesan';
 
   @override

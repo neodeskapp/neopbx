@@ -5379,6 +5379,8 @@
       "noise_default": "Varsayılan olarak gürültü azaltma",
       "notify_calls": "Gelen aramalar",
       "notify_calls_hint": "Hiçbir aramayı kaçırmaman için her zaman açık.",
+      "notify_hide_preview": "Göndereni ve mesaj metnini gizle",
+      "notify_hide_preview_hint": "Hızlı yanıt olmadan yalnızca NeoPBX ve Yeni mesaj gösterir.",
       "notify_messages": "Mesajlar",
       "notify_missed": "Cevapsız aramalar",
       "notify_permission_off": "Bildirimler telefon ayarlarında kapalı.",

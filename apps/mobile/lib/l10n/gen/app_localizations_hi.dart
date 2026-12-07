@@ -1742,6 +1742,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get settingsNotifyCallsHint => 'हमेशा चालू रहता है ताकि कोई कॉल न छूटे।';
 
   @override
+  String get settingsNotifyHidePreview => 'प्रेषक और संदेश का पाठ छिपाएं';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'केवल NeoPBX और नया संदेश दिखाता है, बिना त्वरित उत्तर के।';
+
+  @override
   String get settingsNotifyMessages => 'संदेश';
 
   @override

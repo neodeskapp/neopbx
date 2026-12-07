@@ -518,6 +518,8 @@
   "settingsNotifications": "Notifikationer",
   "settingsNotifyCalls": "Indgående opkald",
   "settingsNotifyCallsHint": "Altid slået til, så du ikke går glip af et opkald.",
+  "settingsNotifyHidePreview": "Skjul afsender og beskedtekst",
+  "settingsNotifyHidePreviewHint": "Viser kun NeoPBX og Ny besked, uden hurtigt svar.",
   "settingsNotifyMessages": "Beskeder",
   "settingsNotifyMissed": "Ubesvarede opkald",
   "settingsNotifyPermissionOff": "Notifikationer er slået fra i telefonens indstillinger.",

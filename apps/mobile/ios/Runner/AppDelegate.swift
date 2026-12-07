@@ -722,11 +722,18 @@ class ChatNotificationsPlugin: NSObject, FlutterPlugin, UNUserNotificationCenter
         result(nil)
         return
       }
+      let hidePreview = (args["hidePreview"] as? Bool) ?? false
+      let publicBody = (args["publicBody"] as? String) ?? body
       let content = UNMutableNotificationContent()
-      content.title = title
-      content.body = body
+      if hidePreview {
+        content.title = "NeoPBX"
+        content.body = publicBody.isEmpty ? "New message" : publicBody
+      } else {
+        content.title = title
+        content.body = body
+        content.categoryIdentifier = Self.categoryId
+      }
       content.sound = .default
-      content.categoryIdentifier = Self.categoryId
       content.threadIdentifier = "neopbx-chat-\(systemId)-\(conversationId)"
       content.userInfo = [
         "systemId": systemId,

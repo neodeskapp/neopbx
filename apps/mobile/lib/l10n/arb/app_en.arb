@@ -2536,6 +2536,14 @@
   "@settingsNotifyCallsHint": {
     "description": "Product key mobile.settings.notify_calls_hint"
   },
+  "settingsNotifyHidePreview": "Hide sender and message text",
+  "@settingsNotifyHidePreview": {
+    "description": "Product key mobile.settings.notify_hide_preview"
+  },
+  "settingsNotifyHidePreviewHint": "Shows only NeoPBX and New message, without quick reply.",
+  "@settingsNotifyHidePreviewHint": {
+    "description": "Product key mobile.settings.notify_hide_preview_hint"
+  },
   "settingsNotifyMessages": "Messages",
   "@settingsNotifyMessages": {
     "description": "Product key mobile.settings.notify_messages"

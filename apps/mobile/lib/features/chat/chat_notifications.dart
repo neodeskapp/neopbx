@@ -24,6 +24,7 @@ class ChatLocalNotification {
     this.replyHint = 'Write a reply',
     this.channelName = 'Chat messages',
     this.publicBody = 'New message',
+    this.hidePreview = false,
   });
 
   final String systemId;
@@ -36,6 +37,7 @@ class ChatLocalNotification {
   final String replyHint;
   final String channelName;
   final String publicBody;
+  final bool hidePreview;
 
   Map<String, Object?> toMap() => {
     'systemId': systemId,
@@ -48,6 +50,7 @@ class ChatLocalNotification {
     'replyHint': replyHint,
     'channelName': channelName,
     'publicBody': publicBody,
+    'hidePreview': hidePreview,
   };
 }
 
@@ -260,6 +263,10 @@ typedef ChatConversationOpener = Future<void> Function(String systemId, String c
 /// in the foreground (so no redundant notification is shown).
 typedef ChatForegroundChecker = bool Function(String systemId, String conversationId);
 
+/// Callback returning whether chat notifications should hide sender names and
+/// message text and omit the inline reply action.
+typedef ChatHidePreviewChecker = FutureOr<bool> Function();
+
 /// Default [ChatNotificationHandler] wiring server fetches, per-system cache,
 /// offline outbox fallback and [ChatLocalNotifier].
 class DefaultChatNotificationHandler implements ChatNotificationHandler {
@@ -269,6 +276,7 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
     required this.resolveRepository,
     required this.openConversation,
     this.isVisibleInForeground,
+    this.shouldHidePreview,
     this.replyLabel = 'Reply',
     this.replyHint = 'Write a reply',
     this.channelName = 'Chat messages',
@@ -280,6 +288,7 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
   final ChatRepositoryResolver resolveRepository;
   final ChatConversationOpener openConversation;
   final ChatForegroundChecker? isVisibleInForeground;
+  final ChatHidePreviewChecker? shouldHidePreview;
   final String replyLabel;
   final String replyHint;
   final String channelName;
@@ -351,6 +360,25 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
     if (muted && !mentionsMe(message, myAccountId)) {
       return false;
     }
+    final hidePreview = await (shouldHidePreview?.call() ?? false);
+    await notifier.initialize(channelName: channelName, replyLabel: replyLabel, replyHint: replyHint);
+    if (hidePreview) {
+      await notifier.showMessage(
+        ChatLocalNotification(
+          systemId: systemId,
+          conversationId: message.conversationId,
+          title: 'NeoPBX',
+          body: newMessageFallback,
+          messageId: message.id,
+          replyLabel: replyLabel,
+          replyHint: replyHint,
+          channelName: channelName,
+          publicBody: newMessageFallback,
+          hidePreview: true,
+        ),
+      );
+      return true;
+    }
     final rawTitle = conversation?.title.isNotEmpty == true
         ? conversation!.title
         : (message.author.name.isNotEmpty ? message.author.name : newMessageFallback);
@@ -365,7 +393,6 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
     final body = (conversation != null && conversation.kind != 'direct' && cleanAuthor.isNotEmpty)
         ? '$cleanAuthor: $text'
         : text;
-    await notifier.initialize(channelName: channelName, replyLabel: replyLabel, replyHint: replyHint);
     await notifier.showMessage(
       ChatLocalNotification(
         systemId: systemId,

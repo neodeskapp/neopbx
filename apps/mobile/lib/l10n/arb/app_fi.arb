@@ -518,6 +518,8 @@
   "settingsNotifications": "Ilmoitukset",
   "settingsNotifyCalls": "Saapuvat puhelut",
   "settingsNotifyCallsHint": "Aina päällä, jotta et menetä puheluita.",
+  "settingsNotifyHidePreview": "Piilota lähettäjä ja viestin teksti",
+  "settingsNotifyHidePreviewHint": "Näyttää vain NeoPBX ja Uusi viesti, ilman pikavastausta.",
   "settingsNotifyMessages": "Viestit",
   "settingsNotifyMissed": "Vastaamattomat puhelut",
   "settingsNotifyPermissionOff": "Ilmoitukset ovat pois päältä puhelimen asetuksissa.",

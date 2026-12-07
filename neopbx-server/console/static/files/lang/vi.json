@@ -5379,6 +5379,8 @@
       "noise_default": "Giảm tiếng ồn mặc định",
       "notify_calls": "Cuộc gọi đến",
       "notify_calls_hint": "Luôn bật để bạn không bỏ lỡ cuộc gọi nào.",
+      "notify_hide_preview": "Ẩn người gửi và nội dung tin nhắn",
+      "notify_hide_preview_hint": "Chỉ hiển thị NeoPBX và Tin nhắn mới, không có trả lời nhanh.",
       "notify_messages": "Tin nhắn",
       "notify_missed": "Cuộc gọi nhỡ",
       "notify_permission_off": "Thông báo đang tắt trong cài đặt điện thoại.",

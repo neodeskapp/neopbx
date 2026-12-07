@@ -1744,6 +1744,12 @@ class AppLocalizationsFi extends AppLocalizations {
   String get settingsNotifyCallsHint => 'Aina päällä, jotta et menetä puheluita.';
 
   @override
+  String get settingsNotifyHidePreview => 'Piilota lähettäjä ja viestin teksti';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Näyttää vain NeoPBX ja Uusi viesti, ilman pikavastausta.';
+
+  @override
   String get settingsNotifyMessages => 'Viestit';
 
   @override

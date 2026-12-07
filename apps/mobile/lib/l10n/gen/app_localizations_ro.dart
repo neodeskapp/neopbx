@@ -1745,6 +1745,12 @@ class AppLocalizationsRo extends AppLocalizations {
   String get settingsNotifyCallsHint => 'Întotdeauna activat ca să nu pierzi niciun apel.';
 
   @override
+  String get settingsNotifyHidePreview => 'Ascunde expeditorul și textul mesajului';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Afișează doar NeoPBX și Mesaj nou, fără răspuns rapid.';
+
+  @override
   String get settingsNotifyMessages => 'Mesaje';
 
   @override

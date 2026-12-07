@@ -1741,6 +1741,12 @@ class AppLocalizationsNb extends AppLocalizations {
   String get settingsNotifyCallsHint => 'Alltid på så du ikke går glip av et anrop.';
 
   @override
+  String get settingsNotifyHidePreview => 'Skjul avsender og meldingstekst';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Viser bare NeoPBX og Ny melding, uten hurtigsvar.';
+
+  @override
   String get settingsNotifyMessages => 'Meldinger';
 
   @override

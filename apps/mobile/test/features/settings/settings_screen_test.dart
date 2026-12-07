@@ -10,6 +10,9 @@ import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/app_security.dart';
 import 'package:neopbx/core/platform/diagnostics_exporter.dart';
+import 'package:neopbx/features/chat/chat_notifications.dart';
+import 'package:neopbx/features/chat/chat_providers.dart';
+import 'package:neopbx/features/chat/chat_repository.dart';
 import 'package:neopbx/features/settings/account_security_repository.dart';
 import 'package:neopbx/features/settings/call_audio_service.dart';
 import 'package:neopbx/features/settings/settings_providers.dart';
@@ -123,6 +126,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(notificationSettingsProvider).value!.messages, isFalse);
     expect(container.read(notificationSettingsProvider).value!.incomingCalls, isTrue);
+  });
+
+  testWidgets('hiding notification previews persists and redacts chat notifications', (tester) async {
+    final notifier = FakeChatLocalNotifier();
+    addTearDown(notifier.dispose);
+    final repo = FakeChatRepository.fernhill();
+    addTearDown(repo.dispose);
+    final container = await pumpApp(
+      tester,
+      overrides: [
+        chatLocalNotifierProvider.overrideWithValue(notifier),
+        chatSystemRepositoryProvider('fernhill').overrideWith((ref) async => repo),
+      ],
+    );
+
+    // Off by default: notification carries sender and message text.
+    final handler = container.read(chatNotificationHandlerProvider);
+    await handler.handleIncomingWake(systemId: 'fernhill', conversationId: '1');
+    expect(notifier.shown.length, 1);
+    expect(notifier.shown.last.title, 'Jonas Weber');
+    expect(notifier.shown.last.hidePreview, isFalse);
+
+    // Turn on Hide sender and message text in Settings.
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Hide sender and message text'), 200);
+    await tester.tap(find.text('Hide sender and message text'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(notificationSettingsProvider).value!.hideMessagePreview, isTrue);
+    final raw = await container.read(preferencesProvider).getString(NotificationSettingsController.key);
+    final decoded = jsonDecode(raw!) as Map<String, Object?>;
+    expect(decoded['hide_message_preview'], isTrue);
+
+    // Next wake hides sender and text and omits inline reply.
+    await handler.handleIncomingWake(systemId: 'fernhill', conversationId: '1');
+    expect(notifier.shown.length, 2);
+    expect(notifier.shown.last.title, 'NeoPBX');
+    expect(notifier.shown.last.body, 'New message');
+    expect(notifier.shown.last.senderName, isEmpty);
+    expect(notifier.shown.last.hidePreview, isTrue);
   });
 
   testWidgets('security enables app lock with biometrics, protects app switcher and locks after timeout', (

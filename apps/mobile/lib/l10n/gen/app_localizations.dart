@@ -3247,6 +3247,18 @@ abstract class AppLocalizations {
   /// **'Always on so you do not miss a call.'**
   String get settingsNotifyCallsHint;
 
+  /// Product key mobile.settings.notify_hide_preview
+  ///
+  /// In en, this message translates to:
+  /// **'Hide sender and message text'**
+  String get settingsNotifyHidePreview;
+
+  /// Product key mobile.settings.notify_hide_preview_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Shows only NeoPBX and New message, without quick reply.'**
+  String get settingsNotifyHidePreviewHint;
+
   /// Product key mobile.settings.notify_messages
   ///
   /// In en, this message translates to:

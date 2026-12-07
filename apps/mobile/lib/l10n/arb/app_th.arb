@@ -518,6 +518,8 @@
   "settingsNotifications": "การแจ้งเตือน",
   "settingsNotifyCalls": "สายเรียกเข้า",
   "settingsNotifyCallsHint": "เปิดไว้เสมอเพื่อไม่ให้พลาดสายเรียกเข้า",
+  "settingsNotifyHidePreview": "ซ่อนชื่อผู้ส่งและข้อความ",
+  "settingsNotifyHidePreviewHint": "แสดงเฉพาะ NeoPBX และข้อความใหม่ โดยไม่มีการตอบกลับด่วน",
   "settingsNotifyMessages": "ข้อความ",
   "settingsNotifyMissed": "สายที่ไม่ได้รับ",
   "settingsNotifyPermissionOff": "ปิดการแจ้งเตือนไว้ในการตั้งค่าโทรศัพท์",

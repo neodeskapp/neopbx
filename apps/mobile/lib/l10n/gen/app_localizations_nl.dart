@@ -1745,6 +1745,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsNotifyCallsHint => 'Altijd aan zodat je geen oproep mist.';
 
   @override
+  String get settingsNotifyHidePreview => 'Afzender en berichttekst verbergen';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Toont alleen NeoPBX en Nieuw bericht, zonder snel antwoorden.';
+
+  @override
   String get settingsNotifyMessages => 'Berichten';
 
   @override

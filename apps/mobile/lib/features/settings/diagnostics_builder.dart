@@ -60,7 +60,8 @@ String buildRedactedDiagnostics({
     )
     ..writeln(
       'Notifications: calls=true, messages=${notificationSettings.messages}, '
-      'voicemail=${notificationSettings.voicemail}, missed=${notificationSettings.missedCalls}',
+      'voicemail=${notificationSettings.voicemail}, missed=${notificationSettings.missedCalls}, '
+      'hide_preview=${notificationSettings.hideMessagePreview}',
     )
     ..writeln(
       'Permissions: microphone=${permissions?.microphone.name ?? 'unknown'}, '

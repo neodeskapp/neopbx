@@ -518,6 +518,8 @@
   "settingsNotifications": "通知",
   "settingsNotifyCalls": "來電",
   "settingsNotifyCallsHint": "一律開啟，避免漏接來電。",
+  "settingsNotifyHidePreview": "隱藏寄件者與訊息內容",
+  "settingsNotifyHidePreviewHint": "只顯示 NeoPBX 與新訊息，不提供快速回覆。",
   "settingsNotifyMessages": "訊息",
   "settingsNotifyMissed": "未接來電",
   "settingsNotifyPermissionOff": "手機設定中的通知已關閉。",

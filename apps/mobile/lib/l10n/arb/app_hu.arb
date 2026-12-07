@@ -518,6 +518,8 @@
   "settingsNotifications": "Értesítések",
   "settingsNotifyCalls": "Bejövő hívások",
   "settingsNotifyCallsHint": "Mindig be van kapcsolva, hogy ne maradj le egy hívásról sem.",
+  "settingsNotifyHidePreview": "Feladó és üzenetszöveg elrejtése",
+  "settingsNotifyHidePreviewHint": "Csak a NeoPBX és az Új üzenet jelenik meg, gyors válasz nélkül.",
   "settingsNotifyMessages": "Üzenetek",
   "settingsNotifyMissed": "Nem fogadott hívások",
   "settingsNotifyPermissionOff": "Az értesítések ki vannak kapcsolva a telefon beállításaiban.",

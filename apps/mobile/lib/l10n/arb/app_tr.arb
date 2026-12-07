@@ -518,6 +518,8 @@
   "settingsNotifications": "Bildirimler",
   "settingsNotifyCalls": "Gelen aramalar",
   "settingsNotifyCallsHint": "Hiçbir aramayı kaçırmaman için her zaman açık.",
+  "settingsNotifyHidePreview": "Göndereni ve mesaj metnini gizle",
+  "settingsNotifyHidePreviewHint": "Hızlı yanıt olmadan yalnızca NeoPBX ve Yeni mesaj gösterir.",
   "settingsNotifyMessages": "Mesajlar",
   "settingsNotifyMissed": "Cevapsız aramalar",
   "settingsNotifyPermissionOff": "Bildirimler telefon ayarlarında kapalı.",

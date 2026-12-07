@@ -1728,6 +1728,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsNotifyCallsHint => '전화를 놓치지 않도록 항상 켜져 있습니다.';
 
   @override
+  String get settingsNotifyHidePreview => '보낸 사람과 메시지 내용 숨기기';
+
+  @override
+  String get settingsNotifyHidePreviewHint => '빠른 답장 없이 NeoPBX와 새 메시지만 표시합니다.';
+
+  @override
   String get settingsNotifyMessages => '메시지';
 
   @override

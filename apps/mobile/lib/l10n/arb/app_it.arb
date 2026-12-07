@@ -518,6 +518,8 @@
   "settingsNotifications": "Notifiche",
   "settingsNotifyCalls": "Chiamate in arrivo",
   "settingsNotifyCallsHint": "Sempre attivo per non perdere nessuna chiamata.",
+  "settingsNotifyHidePreview": "Nascondi mittente e testo del messaggio",
+  "settingsNotifyHidePreviewHint": "Mostra solo NeoPBX e Nuovo messaggio, senza risposta rapida.",
   "settingsNotifyMessages": "Messaggi",
   "settingsNotifyMissed": "Chiamate perse",
   "settingsNotifyPermissionOff": "Le notifiche sono disattivate nelle impostazioni del telefono.",

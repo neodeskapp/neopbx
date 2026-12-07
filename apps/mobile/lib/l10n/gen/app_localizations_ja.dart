@@ -1728,6 +1728,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsNotifyCallsHint => '着信を逃さないよう常にオンです。';
 
   @override
+  String get settingsNotifyHidePreview => '送信者と本文を隠す';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'NeoPBX と新しいメッセージのみを表示し、クイック返信は表示しません。';
+
+  @override
   String get settingsNotifyMessages => 'メッセージ';
 
   @override

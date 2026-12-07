@@ -1738,6 +1738,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String get settingsNotifyCallsHint => 'เปิดไว้เสมอเพื่อไม่ให้พลาดสายเรียกเข้า';
 
   @override
+  String get settingsNotifyHidePreview => 'ซ่อนชื่อผู้ส่งและข้อความ';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'แสดงเฉพาะ NeoPBX และข้อความใหม่ โดยไม่มีการตอบกลับด่วน';
+
+  @override
   String get settingsNotifyMessages => 'ข้อความ';
 
   @override

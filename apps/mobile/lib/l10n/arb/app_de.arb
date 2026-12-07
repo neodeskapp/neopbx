@@ -518,6 +518,8 @@
   "settingsNotifications": "Benachrichtigungen",
   "settingsNotifyCalls": "Eingehende Anrufe",
   "settingsNotifyCallsHint": "Immer an, damit du keinen Anruf verpasst.",
+  "settingsNotifyHidePreview": "Absender und Nachrichtentext ausblenden",
+  "settingsNotifyHidePreviewHint": "Zeigt nur NeoPBX und Neue Nachricht, ohne Direktantwort.",
   "settingsNotifyMessages": "Nachrichten",
   "settingsNotifyMissed": "Verpasste Anrufe",
   "settingsNotifyPermissionOff": "Benachrichtigungen sind in den Telefoneinstellungen aus.",

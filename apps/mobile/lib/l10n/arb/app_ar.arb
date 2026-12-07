@@ -518,6 +518,8 @@
   "settingsNotifications": "الإشعارات",
   "settingsNotifyCalls": "المكالمات الواردة",
   "settingsNotifyCallsHint": "مفعّل دائمًا حتى لا تفوتك أي مكالمة.",
+  "settingsNotifyHidePreview": "إخفاء المرسل ونص الرسالة",
+  "settingsNotifyHidePreviewHint": "يعرض NeoPBX ورسالة جديدة فقط، دون رد سريع.",
   "settingsNotifyMessages": "الرسائل",
   "settingsNotifyMissed": "المكالمات الفائتة",
   "settingsNotifyPermissionOff": "الإشعارات متوقفة في إعدادات الهاتف.",

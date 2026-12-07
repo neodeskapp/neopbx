@@ -11,6 +11,7 @@ import '../../core/api/generated/neopbx_api.g.dart' hide Provider;
 import '../../core/events/live_events.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/phone_systems/phone_system.dart';
+import '../settings/settings_providers.dart' show notificationSettingsProvider;
 import 'chat_cache.dart';
 import 'chat_logic.dart';
 import 'chat_models.dart';
@@ -148,6 +149,11 @@ final chatNotificationHandlerProvider = Provider<ChatNotificationHandler>((ref) 
     },
     isVisibleInForeground: (systemId, conversationId) =>
         ref.read(chatForegroundProvider) && ref.read(chatOpenConversationProvider) == (systemId, conversationId),
+    shouldHidePreview: () async {
+      final current = ref.read(notificationSettingsProvider).value;
+      if (current != null) return current.hideMessagePreview;
+      return (await ref.read(notificationSettingsProvider.future)).hideMessagePreview;
+    },
   );
 });
 

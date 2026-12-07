@@ -518,6 +518,8 @@
   "settingsNotifications": "सूचनाएँ",
   "settingsNotifyCalls": "इनकमिंग कॉल",
   "settingsNotifyCallsHint": "हमेशा चालू रहता है ताकि कोई कॉल न छूटे।",
+  "settingsNotifyHidePreview": "प्रेषक और संदेश का पाठ छिपाएं",
+  "settingsNotifyHidePreviewHint": "केवल NeoPBX और नया संदेश दिखाता है, बिना त्वरित उत्तर के।",
   "settingsNotifyMessages": "संदेश",
   "settingsNotifyMissed": "मिस्ड कॉल",
   "settingsNotifyPermissionOff": "फ़ोन की सेटिंग में सूचनाएँ बंद हैं।",

@@ -1746,6 +1746,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settingsNotifyCallsHint => 'Luôn bật để bạn không bỏ lỡ cuộc gọi nào.';
 
   @override
+  String get settingsNotifyHidePreview => 'Ẩn người gửi và nội dung tin nhắn';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Chỉ hiển thị NeoPBX và Tin nhắn mới, không có trả lời nhanh.';
+
+  @override
   String get settingsNotifyMessages => 'Tin nhắn';
 
   @override

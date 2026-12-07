@@ -1738,6 +1738,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsNotifyCallsHint => 'مفعّل دائمًا حتى لا تفوتك أي مكالمة.';
 
   @override
+  String get settingsNotifyHidePreview => 'إخفاء المرسل ونص الرسالة';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'يعرض NeoPBX ورسالة جديدة فقط، دون رد سريع.';
+
+  @override
   String get settingsNotifyMessages => 'الرسائل';
 
   @override

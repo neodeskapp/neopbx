@@ -5379,6 +5379,8 @@
       "noise_default": "เปิดลดเสียงรบกวนเป็นค่าเริ่มต้น",
       "notify_calls": "สายเรียกเข้า",
       "notify_calls_hint": "เปิดไว้เสมอเพื่อไม่ให้พลาดสายเรียกเข้า",
+      "notify_hide_preview": "ซ่อนชื่อผู้ส่งและข้อความ",
+      "notify_hide_preview_hint": "แสดงเฉพาะ NeoPBX และข้อความใหม่ โดยไม่มีการตอบกลับด่วน",
       "notify_messages": "ข้อความ",
       "notify_missed": "สายที่ไม่ได้รับ",
       "notify_permission_off": "ปิดการแจ้งเตือนไว้ในการตั้งค่าโทรศัพท์",

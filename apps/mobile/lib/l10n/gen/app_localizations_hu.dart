@@ -1743,6 +1743,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settingsNotifyCallsHint => 'Mindig be van kapcsolva, hogy ne maradj le egy hívásról sem.';
 
   @override
+  String get settingsNotifyHidePreview => 'Feladó és üzenetszöveg elrejtése';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Csak a NeoPBX és az Új üzenet jelenik meg, gyors válasz nélkül.';
+
+  @override
   String get settingsNotifyMessages => 'Üzenetek';
 
   @override

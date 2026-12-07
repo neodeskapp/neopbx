@@ -5379,6 +5379,8 @@
       "noise_default": "Melunvaimennus oletuksena",
       "notify_calls": "Saapuvat puhelut",
       "notify_calls_hint": "Aina päällä, jotta et menetä puheluita.",
+      "notify_hide_preview": "Piilota lähettäjä ja viestin teksti",
+      "notify_hide_preview_hint": "Näyttää vain NeoPBX ja Uusi viesti, ilman pikavastausta.",
       "notify_messages": "Viestit",
       "notify_missed": "Vastaamattomat puhelut",
       "notify_permission_off": "Ilmoitukset ovat pois päältä puhelimen asetuksissa.",

@@ -5379,6 +5379,8 @@
       "noise_default": "Støyreduksjon som standard",
       "notify_calls": "Innkommende anrop",
       "notify_calls_hint": "Alltid på så du ikke går glip av et anrop.",
+      "notify_hide_preview": "Skjul avsender og meldingstekst",
+      "notify_hide_preview_hint": "Viser bare NeoPBX og Ny melding, uten hurtigsvar.",
       "notify_messages": "Meldinger",
       "notify_missed": "Tapte anrop",
       "notify_permission_off": "Varsler er slått av i telefonens innstillinger.",

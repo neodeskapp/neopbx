@@ -1728,6 +1728,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsNotifyCallsHint => '始终开启，避免漏接来电。';
 
   @override
+  String get settingsNotifyHidePreview => '隐藏发送者和消息正文';
+
+  @override
+  String get settingsNotifyHidePreviewHint => '仅显示 NeoPBX 和新消息，不提供快捷回复。';
+
+  @override
   String get settingsNotifyMessages => '消息';
 
   @override
@@ -4300,6 +4306,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsNotifyCallsHint => '一律開啟，避免漏接來電。';
+
+  @override
+  String get settingsNotifyHidePreview => '隱藏寄件者與訊息內容';
+
+  @override
+  String get settingsNotifyHidePreviewHint => '只顯示 NeoPBX 與新訊息，不提供快速回覆。';
 
   @override
   String get settingsNotifyMessages => '訊息';

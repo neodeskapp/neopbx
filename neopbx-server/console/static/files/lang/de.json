@@ -5379,6 +5379,8 @@
       "noise_default": "Rauschunterdrückung standardmäßig an",
       "notify_calls": "Eingehende Anrufe",
       "notify_calls_hint": "Immer an, damit du keinen Anruf verpasst.",
+      "notify_hide_preview": "Absender und Nachrichtentext ausblenden",
+      "notify_hide_preview_hint": "Zeigt nur NeoPBX und Neue Nachricht, ohne Direktantwort.",
       "notify_messages": "Nachrichten",
       "notify_missed": "Verpasste Anrufe",
       "notify_permission_off": "Benachrichtigungen sind in den Telefoneinstellungen aus.",

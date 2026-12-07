@@ -518,6 +518,8 @@
   "settingsNotifications": "Notifikasi",
   "settingsNotifyCalls": "Panggilan masuk",
   "settingsNotifyCallsHint": "Selalu aktif agar Anda tidak melewatkan panggilan.",
+  "settingsNotifyHidePreview": "Sembunyikan pengirim dan teks pesan",
+  "settingsNotifyHidePreviewHint": "Hanya menampilkan NeoPBX dan Pesan baru, tanpa balas cepat.",
   "settingsNotifyMessages": "Pesan",
   "settingsNotifyMissed": "Panggilan tak terjawab",
   "settingsNotifyPermissionOff": "Notifikasi dimatikan di pengaturan ponsel.",

@@ -517,6 +517,8 @@
   "settingsNotifications": "webcaller.settings.notifications",
   "settingsNotifyCalls": "mobile.settings.notify_calls",
   "settingsNotifyCallsHint": "mobile.settings.notify_calls_hint",
+  "settingsNotifyHidePreview": "mobile.settings.notify_hide_preview",
+  "settingsNotifyHidePreviewHint": "mobile.settings.notify_hide_preview_hint",
   "settingsNotifyMessages": "mobile.settings.notify_messages",
   "settingsNotifyMissed": "mobile.settings.notify_missed",
   "settingsNotifyPermissionOff": "mobile.settings.notify_permission_off",

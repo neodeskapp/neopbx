@@ -5379,6 +5379,8 @@
       "noise_default": "Zajcsökkentés alapértelmezés szerint",
       "notify_calls": "Bejövő hívások",
       "notify_calls_hint": "Mindig be van kapcsolva, hogy ne maradj le egy hívásról sem.",
+      "notify_hide_preview": "Feladó és üzenetszöveg elrejtése",
+      "notify_hide_preview_hint": "Csak a NeoPBX és az Új üzenet jelenik meg, gyors válasz nélkül.",
       "notify_messages": "Üzenetek",
       "notify_missed": "Nem fogadott hívások",
       "notify_permission_off": "Az értesítések ki vannak kapcsolva a telefon beállításaiban.",

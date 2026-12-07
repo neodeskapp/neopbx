@@ -1740,6 +1740,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settingsNotifyCallsHint => 'Завжди увімкнено, щоб не пропустити жодного дзвінка.';
 
   @override
+  String get settingsNotifyHidePreview => 'Приховати відправника та текст повідомлення';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Показує лише NeoPBX і Нове повідомлення, без швидкої відповіді.';
+
+  @override
   String get settingsNotifyMessages => 'Повідомлення';
 
   @override

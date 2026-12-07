@@ -184,26 +184,40 @@ class CallSettingsController extends AsyncNotifier<CallSettings> {
 /// Which events notify on this phone. Incoming calls always notify.
 @immutable
 class NotificationSettings {
-  const NotificationSettings({this.messages = true, this.voicemail = true, this.missedCalls = true});
+  const NotificationSettings({
+    this.messages = true,
+    this.voicemail = true,
+    this.missedCalls = true,
+    this.hideMessagePreview = false,
+  });
 
   factory NotificationSettings.fromJson(Map<String, Object?> json) => NotificationSettings(
     messages: json['messages'] is bool ? json['messages']! as bool : true,
     voicemail: json['voicemail'] is bool ? json['voicemail']! as bool : true,
     missedCalls: json['missed_calls'] is bool ? json['missed_calls']! as bool : true,
+    hideMessagePreview: json['hide_message_preview'] is bool ? json['hide_message_preview']! as bool : false,
   );
 
   bool get incomingCalls => true;
   final bool messages;
   final bool voicemail;
   final bool missedCalls;
+  final bool hideMessagePreview;
 
-  NotificationSettings copyWith({bool? messages, bool? voicemail, bool? missedCalls}) => NotificationSettings(
-    messages: messages ?? this.messages,
-    voicemail: voicemail ?? this.voicemail,
-    missedCalls: missedCalls ?? this.missedCalls,
-  );
+  NotificationSettings copyWith({bool? messages, bool? voicemail, bool? missedCalls, bool? hideMessagePreview}) =>
+      NotificationSettings(
+        messages: messages ?? this.messages,
+        voicemail: voicemail ?? this.voicemail,
+        missedCalls: missedCalls ?? this.missedCalls,
+        hideMessagePreview: hideMessagePreview ?? this.hideMessagePreview,
+      );
 
-  Map<String, Object?> toJson() => {'messages': messages, 'voicemail': voicemail, 'missed_calls': missedCalls};
+  Map<String, Object?> toJson() => {
+    'messages': messages,
+    'voicemail': voicemail,
+    'missed_calls': missedCalls,
+    'hide_message_preview': hideMessagePreview,
+  };
 }
 
 final notificationSettingsProvider = AsyncNotifierProvider<NotificationSettingsController, NotificationSettings>(

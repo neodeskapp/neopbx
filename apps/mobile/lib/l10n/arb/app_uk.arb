@@ -518,6 +518,8 @@
   "settingsNotifications": "Сповіщення",
   "settingsNotifyCalls": "Вхідні дзвінки",
   "settingsNotifyCallsHint": "Завжди увімкнено, щоб не пропустити жодного дзвінка.",
+  "settingsNotifyHidePreview": "Приховати відправника та текст повідомлення",
+  "settingsNotifyHidePreviewHint": "Показує лише NeoPBX і Нове повідомлення, без швидкої відповіді.",
   "settingsNotifyMessages": "Повідомлення",
   "settingsNotifyMissed": "Пропущені дзвінки",
   "settingsNotifyPermissionOff": "Сповіщення вимкнено в налаштуваннях телефону.",

@@ -5379,6 +5379,8 @@
       "noise_default": "Noise suppression by default",
       "notify_calls": "Incoming calls",
       "notify_calls_hint": "Always on so you do not miss a call.",
+      "notify_hide_preview": "Hide sender and message text",
+      "notify_hide_preview_hint": "Shows only NeoPBX and New message, without quick reply.",
       "notify_messages": "Messages",
       "notify_missed": "Missed calls",
       "notify_permission_off": "Notifications are off in the phone settings.",

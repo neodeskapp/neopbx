@@ -5379,6 +5379,8 @@
       "noise_default": "Peredam bising secara default",
       "notify_calls": "Panggilan masuk",
       "notify_calls_hint": "Selalu aktif agar Anda tidak melewatkan panggilan.",
+      "notify_hide_preview": "Sembunyikan pengirim dan teks pesan",
+      "notify_hide_preview_hint": "Hanya menampilkan NeoPBX dan Pesan baru, tanpa balas cepat.",
       "notify_messages": "Pesan",
       "notify_missed": "Panggilan tak terjawab",
       "notify_permission_off": "Notifikasi dimatikan di pengaturan ponsel.",

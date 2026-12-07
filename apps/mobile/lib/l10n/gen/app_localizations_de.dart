@@ -1746,6 +1746,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsNotifyCallsHint => 'Immer an, damit du keinen Anruf verpasst.';
 
   @override
+  String get settingsNotifyHidePreview => 'Absender und Nachrichtentext ausblenden';
+
+  @override
+  String get settingsNotifyHidePreviewHint => 'Zeigt nur NeoPBX und Neue Nachricht, ohne Direktantwort.';
+
+  @override
   String get settingsNotifyMessages => 'Nachrichten';
 
   @override

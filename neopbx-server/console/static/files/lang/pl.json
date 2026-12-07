@@ -5379,6 +5379,8 @@
       "noise_default": "Domyślna redukcja szumów",
       "notify_calls": "Połączenia przychodzące",
       "notify_calls_hint": "Zawsze włączone, aby nie przegapić połączenia.",
+      "notify_hide_preview": "Ukryj nadawcę i treść wiadomości",
+      "notify_hide_preview_hint": "Pokazuje tylko NeoPBX i Nowa wiadomość, bez szybkiej odpowiedzi.",
       "notify_messages": "Wiadomości",
       "notify_missed": "Nieodebrane połączenia",
       "notify_permission_off": "Powiadomienia są wyłączone w ustawieniach telefonu.",
