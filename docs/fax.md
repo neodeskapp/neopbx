@@ -197,6 +197,20 @@ A mail becomes a fax only when all of this holds, in this order:
    - or the person's secret in the address (`secrets`), compared in constant time.
 
    A From line alone proves nothing. Turning the mailbox on needs at least one of the two.
+
+   What each proof is worth:
+   - The server's checks prove the domain, not the person. Whoever may send mail for the domain can
+     send a fax in the name of any person of it: every mailbox of the domain, and for SPF every
+     server the domain's SPF record allows, shared mail services included. A DKIM signature can be
+     replayed: whoever has a signed mail of a person with an attachment can send it again to the
+     fax address, and with the number in the address the signature does not cover the number. Trust
+     the checks only for domains whose mail you run or trust.
+   - The secret proves the mail on its own, whatever the server's checks say. It is in the To line
+     of every mail to the fax address, so the person's sent mail, every mail server on the way and
+     anyone in copy see it, and whoever knows it can send faxes in the person's name. A new secret
+     (`POST /api/fax/mail-to-fax/me/secret`) ends the old one.
+   - The mailbox's server is trusted with both: whoever controls it can put any mail with any
+     header into the mailbox.
 2. It is no automatic mail: `Auto-Submitted` other than `no`, `Precedence` bulk, list or junk,
    `List-Id`, `List-Unsubscribe`, an auto-reply header or an empty `Return-Path` (a bounce).
 3. The address belongs to exactly one active account (compared without case).
@@ -239,10 +253,12 @@ The audit log names `fax.queued` with `mail: true` and the person as actor.
 The job `fax mail` reads the mailbox every `poll_seconds` while mail to fax is on: it signs in,
 takes up to 50 unread mails (the rest wait for the next reading) and marks each read, and with
 `delete` deletes it. A mail larger than the upload limit in base64 plus 2 MiB is not fetched whole:
-its header is enough to refuse it. Every mail taken is remembered for 30 days by a hash of its
-Message-ID (of the mail itself without one) in `fax_mail_messages`, so a mail fetched twice, because
-another program marked it unread or it arrived twice, is sent once. The row is written in the same
-transaction as the fax.
+its header is enough to refuse it. Every mail taken is remembered for 30 days in `fax_mail_messages`: by a hash of
+the mail itself while its sender is unproven, and once proven by its Message-ID with the sender and
+the number (the mail itself without a Message-ID). A mail fetched twice, because another program
+marked it unread or it arrived twice, is sent once; a mail to two fax addresses that arrives once
+for each is two faxes; and a stranger's mail with the same Message-ID does not stop a person's fax.
+The row is written in the same transaction as the fax.
 
 The password is sealed with the server secret like the SMTP password ([mail.md](mail.md)), never
 answered, never logged. A save that changes the host, the port, the security or the user name needs
