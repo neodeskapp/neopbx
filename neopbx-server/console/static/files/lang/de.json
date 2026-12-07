@@ -3259,7 +3259,6 @@
     "settings_call_page_invalid": "Gib eine Webadresse ein, die mit https:// beginnt und {number} genau einmal enthält.",
     "settings_call_page_label": "Diese Seite öffnen, wenn ein Anruf klingelt",
     "settings_call_page_title": "Seite für eingehende Anrufe",
-    "settings_change_server": "Server ändern…",
     "settings_hotkey": "Tastenkürzel",
     "settings_hotkey_hint_copy": "Markiere eine Nummer in einem Programm, kopiere sie und drücke das Tastenkürzel. Lass das Feld leer für kein Tastenkürzel.",
     "settings_hotkey_hint_select": "Markiere eine Nummer in einem Programm und drücke das Tastenkürzel. Lass das Feld leer für kein Tastenkürzel.",

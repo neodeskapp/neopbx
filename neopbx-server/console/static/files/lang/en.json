@@ -3259,7 +3259,6 @@
     "settings_call_page_invalid": "Type a web address that starts with https:// and holds {number} once.",
     "settings_call_page_label": "Open this page when a call rings",
     "settings_call_page_title": "Page for incoming calls",
-    "settings_change_server": "Change server…",
     "settings_hotkey": "Shortcut",
     "settings_hotkey_hint_copy": "Copy a number in any program and press the shortcut. Leave the field empty for no shortcut.",
     "settings_hotkey_hint_select": "Select a number in any program and press the shortcut. Leave the field empty for no shortcut.",

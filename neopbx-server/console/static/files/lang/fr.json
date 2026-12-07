@@ -3259,7 +3259,6 @@
     "settings_call_page_invalid": "Saisissez une adresse web qui commence par https:// et contient {number} une seule fois.",
     "settings_call_page_label": "Ouvrir cette page quand un appel sonne",
     "settings_call_page_title": "Page pour les appels entrants",
-    "settings_change_server": "Changer de serveur…",
     "settings_hotkey": "Raccourci",
     "settings_hotkey_hint_copy": "Copiez un numéro dans n'importe quel programme et appuyez sur le raccourci. Laissez vide pour aucun raccourci.",
     "settings_hotkey_hint_select": "Sélectionnez un numéro dans n'importe quel programme et appuyez sur le raccourci. Laissez vide pour aucun raccourci.",

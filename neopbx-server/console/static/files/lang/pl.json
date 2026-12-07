@@ -3259,7 +3259,6 @@
     "settings_call_page_invalid": "Wpisz adres strony zaczynający się od https:// i zawierający {number} jeden raz.",
     "settings_call_page_label": "Otwórz tę stronę, gdy dzwoni połączenie",
     "settings_call_page_title": "Strona dla połączeń przychodzących",
-    "settings_change_server": "Zmień serwer…",
     "settings_hotkey": "Skrót klawiszowy",
     "settings_hotkey_hint_copy": "Skopiuj numer w dowolnym programie i naciśnij skrót. Zostaw pole puste, aby nie mieć skrótu.",
     "settings_hotkey_hint_select": "Zaznacz numer w dowolnym programie i naciśnij skrót. Zostaw pole puste, aby nie mieć skrótu.",

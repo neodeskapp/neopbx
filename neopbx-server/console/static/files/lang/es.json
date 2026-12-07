@@ -3259,7 +3259,6 @@
     "settings_call_page_invalid": "Escribe una dirección web que empiece por https:// y contenga {number} una sola vez.",
     "settings_call_page_label": "Abrir esta página cuando suene una llamada",
     "settings_call_page_title": "Página para llamadas entrantes",
-    "settings_change_server": "Cambiar de servidor…",
     "settings_hotkey": "Atajo",
     "settings_hotkey_hint_copy": "Copia un número en cualquier programa y pulsa el atajo. Deja el campo vacío para no tener atajo.",
     "settings_hotkey_hint_select": "Selecciona un número en cualquier programa y pulsa el atajo. Deja el campo vacío para no tener atajo.",

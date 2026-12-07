@@ -1,73 +1,151 @@
 /**
- * The NeoPBX desktop app's main process (docs/apps.md). It shows the
- * configured server's web caller (/phone) in a window and adds what a
- * browser tab cannot: a tray icon with the phone's state, one instance,
- * tel: and callto: links, a shortcut that calls the selected number,
- * starting at sign-in, and an incoming call window on top of everything.
+ * The NeoPBX desktop app's main process (docs/apps.md).
+ *
+ * Hosts any number of NeoPBX phone systems simultaneously, each in its own
+ * isolated Electron session partition and BrowserWindow so every system stays
+ * signed in, registered and ready to ring. One system is shown at a time;
+ * switching copies the window bounds and swaps visibility without reloading or
+ * dropping calls on background systems.
  *
  * Security follows Electron's checklist: sandboxed renderers with context
- * isolation and no Node.js, the app's own pages from its own scheme with a
- * strict CSP, navigation and new windows held to the server's origin,
- * permissions only for the server's origin (the microphone for audio, no
- * camera), and no code but the server's own web app.
+ * isolation and no Node.js, strict CSP on geopaged neopbx-app:// pages,
+ * per-system origin pinning for navigation and permissions, explicit choosers
+ * for WebHID and desktopCapturer, certificate errors never clicked through,
+ * validated IPC on both sides and redacted diagnostics logs.
  */
 
 import {
 	app,
 	BrowserWindow,
 	clipboard,
+	desktopCapturer,
+	dialog,
 	globalShortcut,
 	ipcMain,
 	Menu,
 	nativeImage,
+	net,
 	Notification,
+	powerMonitor,
+	powerSaveBlocker,
 	protocol,
 	safeStorage,
 	screen,
 	session,
 	shell,
 	Tray,
+	type DesktopCapturerSource,
+	type HIDDevice,
 	type IpcMainEvent,
 	type IpcMainInvokeEvent,
+	type MenuItemConstructorOptions,
 	type Session,
 	type WebContents
 } from 'electron';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import table from 'neopbx:strings';
 import { autostartEntry, autostartFile } from './autostart.ts';
+import { retryDelayMs } from './backoff.ts';
+import { renderOverlayBadgeBitmap, renderTrayIconBitmap } from './badge.ts';
 import {
 	CHANNEL,
 	deviceNameHint,
 	readCallAction,
+	readIncomingAction,
 	readState,
+	readSystemId,
+	USER_STATUSES,
+	type CallAction,
 	type DesktopState,
-	type DialRequest
+	type DialRequest,
+	type RecentNumber,
+	type StatusNames,
+	type SystemLifecycleEvent,
+	type UserStatus
 } from './bridge.ts';
-import { callPageUrl, Config, readCallPage, type Settings } from './config.ts';
-import { readHotkey } from './hotkey.ts';
+import { CallPageTracker } from './call-page.ts';
 import { isMiniRequest, MINI_FRAME, miniBounds } from './mini.ts';
-import { linkInArgs, numberInText, numberOfLink } from './numbers.ts';
 import {
+	clampToArea,
+	MIN_WINDOW_HEIGHT,
+	MIN_WINDOW_WIDTH,
+	recordBounds,
+	restoreBounds,
+	type DisplayArea
+} from './bounds.ts';
+import {
+	Config,
+	readCallPage,
+	type CallPageTrigger,
+	type HotkeySettings,
+	type Settings
+} from './config.ts';
+import { DiagnosticsLog, formatDiagnosticsReport } from './diagnostics.ts';
+import { detectSystemDoNotDisturb, shouldShowIncomingCall } from './dnd.ts';
+import {
+	registerHotkeys,
+	validateHotkeys,
+	type HotkeyAction,
+	type HotkeyError
+} from './hotkey.ts';
+import { decideLinkAction } from './links.ts';
+import { hasExternalNetwork, networkFingerprint } from './network.ts';
+import { actionFromNotificationIndex, buildIncomingNotification } from './notifications.ts';
+import { formatDisplayNumber, linkInArgs, numberInText } from './numbers.ts';
+import type {
+	HidPickerPayload,
+	IncomingAlertItem,
+	LinkPromptPayload,
+	OfflineInfoPayload,
+	ScreenPickerPayload
+} from './pages/app-api.ts';
+import {
+	allowDevicePermission,
+	allowDisplayCapture,
 	allowPermission,
 	APP_SCHEME,
+	canSwitchSystemFromRenderer,
+	canUseBridgeFrame,
 	checkPermission,
 	decideNavigation,
 	externalUrl,
+	hidDeviceKey,
 	isAppPage,
+	isLoopbackOrigin,
+	parseOrigin,
 	SSO_WINDOW_MS,
 	startsSignIn
 } from './policy.ts';
 import { checkServer, serverOrigin } from './server.ts';
 import { pickLanguage, RTL, translator, type T } from './strings.ts';
-import { TRAY_STATUS_KEY, trayStatus } from './tray-model.ts';
+import {
+	activeSystem,
+	addSystem,
+	buildSystemsSnapshot,
+	moveSystem,
+	removeSystem,
+	renameSystem,
+	windowTitle,
+	type PhoneSystem,
+	type SystemRuntimeInfo
+} from './systems.ts';
+import {
+	aggregateTrayState,
+	badgeTotal,
+	formatBadgeLabel,
+	mergeRecentNumbers,
+	TRAY_STATUS_KEY,
+	trayStatus
+} from './tray-model.ts';
 import { NoUpdater, type Updater } from './updater.ts';
 
 const argv = process.argv;
 const arg = (name: string) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 
-// --profile=DIR keeps the app's data in DIR (several profiles, the tests)
+// --profile=DIR keeps the app's data in DIR (several profiles, tests)
 const profile = arg('profile');
 if (profile) app.setPath('userData', path.resolve(profile));
 
@@ -76,36 +154,102 @@ app.enableSandbox();
 
 const PAGES = path.join(__dirname, 'pages');
 const CSP =
-	"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+	"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const TYPES: Record<string, string> = {
 	html: 'text/html; charset=utf-8',
 	js: 'text/javascript',
 	css: 'text/css',
-	png: 'image/png'
+	png: 'image/png',
+	woff2: 'font/woff2'
 };
+
+interface SystemHost {
+	system: PhoneSystem;
+	window: BrowserWindow;
+	session: Session;
+	loaded: boolean;
+	offline: boolean;
+	certError: boolean;
+	checking: boolean;
+	retryAttempt: number;
+	nextRetryAt: number;
+	retryTimer: NodeJS.Timeout | null;
+	ssoUntil: number;
+	state: DesktopState | null;
+	pendingDial: DialRequest[];
+	grantedHidKeys: Set<string>;
+	localRecents: RecentNumber[];
+	extensionId: string;
+	fetchedStatus: UserStatus | null;
+	fetchedStatusNames: StatusNames | null;
+}
+
+interface PendingLink {
+	promptId: string;
+	number: string;
+	scheme: 'tel' | 'callto' | 'sip';
+	emergency: boolean;
+	targetSystemId: string;
+}
+
+interface PendingHid {
+	host: SystemHost;
+	devices: HIDDevice[];
+	resolve: (deviceId: string) => void;
+	cleanup: () => void;
+}
+
+interface PendingScreen {
+	host: SystemHost;
+	sources: DesktopCapturerSource[];
+	audioSupported: boolean;
+	resolve: (streams: Electron.Streams | null) => void;
+}
 
 let config: Config;
 let settings: Settings;
-let t: T = translator(table, 'en');
+let diagnostics: DiagnosticsLog;
+let tr: T = translator(table, 'en');
 let lang = 'en';
-let main: BrowserWindow | null = null;
-let mainLoaded = false;
-let pendingDial: DialRequest[] = [];
-let setup: BrowserWindow | null = null;
-let incoming: BrowserWindow | null = null;
+
+const hosts = new Map<string, SystemHost>();
+const hostByContents = new Map<number, SystemHost>();
+const appPageContents = new Set<number>();
+const guardedPartitions = new Map<string, SystemHost>();
+const initializedPartitions = new Set<string>();
+const thumbnailCache = new Map<string, Buffer>();
+const activeNotifications = new Map<string, Notification>();
+const callPageTracker = new CallPageTracker();
+
+let setupWin: BrowserWindow | null = null;
+let incomingWin: BrowserWindow | null = null;
+let linkConfirmWin: BrowserWindow | null = null;
+let hidPickerWin: BrowserWindow | null = null;
+let screenPickerWin: BrowserWindow | null = null;
+let pendingLink: PendingLink | null = null;
+let pendingHid: PendingHid | null = null;
+let pendingScreen: PendingScreen | null = null;
+let pendingStartupLink: string | null = null;
+
 let tray: Tray | null = null;
-let phone: DesktopState | null = null;
-/** The calls whose page was opened, so each opens once */
-const pageOpened = new Set<string>();
-let ssoUntil = 0;
-let quitting = false;
+let baseTrayIcon: { bgra: Buffer; width: number; height: number } | null = null;
 let lastChecked = '';
-let serverSession: Session;
-// Updates wait for signed releases (updater.ts)
+let appReady = false;
+let quitting = false;
+let hotkeyConflicts: Partial<Record<HotkeyAction, HotkeyError>> = {};
+let dndActive = false;
+let networkOnline = true;
+let lastNetworkFingerprint = '';
+let powerBlockerId: number | null = null;
+let boundsTimer: NodeJS.Timeout | null = null;
+let networkTimer: NodeJS.Timeout | null = null;
+let dndTimer: NodeJS.Timeout | null = null;
+
+// Updates wait for signed releases (updater.ts, decision P60)
 const updater: Updater = new NoUpdater();
 void updater;
 
-/** The repository's version the build wrote; the packaged app's own version otherwise */
+/** The repository's version written by build.ts; packaged version otherwise. */
 function version(): string {
 	try {
 		const v = (
@@ -121,29 +265,84 @@ function version(): string {
 const appUrl = (page: string, query = '') => `${APP_SCHEME}://pages/${page}.html${query}`;
 const icon = (size: 16 | 32 | 64) => nativeImage.createFromPath(path.join(PAGES, `app-icon-${size}.png`));
 
-/** The app's own pages and their files, from the build's pages folder only. */
-function serveAppPages(): void {
-	protocol.handle(APP_SCHEME, (req) => {
-		const u = new URL(req.url);
-		const name = u.pathname.replace(/^\/+/, '');
-		const ext = name.split('.').pop() ?? '';
-		if (u.host !== 'pages' || !/^[a-z0-9-]+\.(html|js|css|png)$/.test(name))
-			return new Response('Not found', { status: 404 });
-		try {
-			const body = fs.readFileSync(path.join(PAGES, name));
-			return new Response(body, { headers: { 'Content-Type': TYPES[ext]!, 'Content-Security-Policy': CSP } });
-		} catch {
-			return new Response('Not found', { status: 404 });
-		}
-	});
+function getActiveHost(): SystemHost | null {
+	const active = activeSystem(settings.systems, settings.activeSystemId);
+	return active ? (hosts.get(active.id) ?? null) : null;
 }
 
-/** The windows' rules: no webviews, no new windows, navigation held to the server (policy.ts). */
+function runtimeMap(): Map<string, SystemRuntimeInfo> {
+	const map = new Map<string, SystemRuntimeInfo>();
+	for (const sys of settings.systems) {
+		const host = hosts.get(sys.id);
+		const st = host?.state ?? null;
+		map.set(sys.id, {
+			status: host?.offline ? 'offline' : trayStatus(st),
+			inCall: st?.in_call ?? false,
+			ringingCount: st?.ringing.length ?? 0,
+			unreadCount: host?.offline ? 0 : badgeTotal([st])
+		});
+	}
+	return map;
+}
+
+function stateMap(): Map<string, DesktopState | null> {
+	const map = new Map<string, DesktopState | null>();
+	for (const sys of settings.systems) {
+		const host = hosts.get(sys.id);
+		map.set(sys.id, host?.offline ? null : (host?.state ?? null));
+	}
+	return map;
+}
+
+function displayAreas(): { displays: DisplayArea[]; primary: DisplayArea } {
+	const all = screen.getAllDisplays().map((d) => d.workArea);
+	const primary = screen.getPrimaryDisplay().workArea;
+	return { displays: all.length ? all : [primary], primary };
+}
+
+const OFFLINE_ASSETS = new Set(['offline.html', 'offline.js', 'page.css', 'app-icon-64.png']);
+
+function handleAppSchemeRequest(req: Request, offlineOnly: boolean): Response {
+	const u = new URL(req.url);
+	if (u.host !== 'pages') return new Response('Not found', { status: 404 });
+	const name = u.pathname.replace(/^\/+/, '');
+	const thumb = /^thumbnails\/([a-f0-9]{16,32})\.png$/.exec(name);
+	if (thumb) {
+		if (offlineOnly) return new Response('Not found', { status: 404 });
+		const buf = thumbnailCache.get(thumb[1]!);
+		if (!buf) return new Response('Not found', { status: 404 });
+		return new Response(new Uint8Array(buf), {
+			headers: { 'Content-Type': 'image/png', 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store' }
+		});
+	}
+	const isFont = /^fonts\/IBMPlexSans-[a-z-]+\.woff2$/.test(name);
+	const isAsset = offlineOnly ? OFFLINE_ASSETS.has(name) : /^[a-z0-9-]+\.(html|js|css|png)$/.test(name);
+	if (!isFont && !isAsset) return new Response('Not found', { status: 404 });
+	const ext = name.split('.').pop() ?? '';
+	const fullPath = path.resolve(PAGES, name);
+	if (!fullPath.startsWith(PAGES + path.sep)) return new Response('Not found', { status: 404 });
+	try {
+		const body = fs.readFileSync(fullPath);
+		return new Response(body, { headers: { 'Content-Type': TYPES[ext]!, 'Content-Security-Policy': CSP } });
+	} catch {
+		return new Response('Not found', { status: 404 });
+	}
+}
+
+/** Serves neopbx-app://pages/* and transient neopbx-app://pages/thumbnails/* under strict CSP. */
+function serveAppPages(): void {
+	protocol.handle(APP_SCHEME, (req) => handleAppSchemeRequest(req, false));
+}
+
+/** Hardens every newly created WebContents based on its role (server vs app-page). */
 function hardenContents(contents: WebContents): void {
 	contents.on('will-attach-webview', (e) => e.preventDefault());
 	contents.setWindowOpenHandler(({ url, frameName }) => {
+		if (appPageContents.has(contents.id)) return { action: 'deny' };
 		// The web caller's mini window: a blank window of the page's own origin it draws the call into
-		if (isMiniRequest(url, frameName, contents === main?.webContents)) {
+		const host = hostByContents.get(contents.id);
+		const mainUrl = host && !host.window.isDestroyed() ? host.window.webContents.mainFrame.url : '';
+		if (host && parseOrigin(mainUrl) === host.system.origin && isMiniRequest(url, frameName, true)) {
 			const b = miniBounds(
 				settings.mini,
 				screen.getAllDisplays().map((d) => d.workArea),
@@ -168,6 +367,10 @@ function hardenContents(contents: WebContents): void {
 						contextIsolation: true,
 						nodeIntegration: false,
 						webSecurity: true,
+						allowRunningInsecureContent: false,
+						experimentalFeatures: false,
+						webviewTag: false,
+						navigateOnDragDrop: false,
 						backgroundThrottling: false
 					}
 				}
@@ -176,53 +379,154 @@ function hardenContents(contents: WebContents): void {
 		if (externalUrl(url)) void shell.openExternal(url);
 		return { action: 'deny' };
 	});
-	const guard = (e: { preventDefault(): void }, url: string) => {
-		const server = settings.server || null;
-		const now = Date.now();
-		if (startsSignIn(url, server)) ssoUntil = now + SSO_WINDOW_MS;
-		const d = decideNavigation(url, server, ssoUntil, now);
-		if (d === 'allow') {
-			// Back on the server's pages: the sign-in is over
-			if (
-				server &&
-				url.startsWith(server) &&
-				!startsSignIn(url, server) &&
-				!url.startsWith(`${server}/api/auth/oidc/`)
-			)
-				ssoUntil = 0;
+	const guard = (details: { preventDefault(): void; url: string; isMainFrame: boolean }) => {
+		const { url, isMainFrame } = details;
+		const isAppWin = appPageContents.has(contents.id);
+		if (isAppWin) {
+			if (!isMainFrame || decideNavigation(url, null, 0, Date.now(), 'app-page') !== 'allow')
+				details.preventDefault();
 			return;
 		}
-		e.preventDefault();
-		if (d === 'external') void shell.openExternal(url);
+		const host = hostByContents.get(contents.id);
+		const server = host?.system.origin ?? null;
+		const now = Date.now();
+		if (isMainFrame && host && startsSignIn(url, server)) host.ssoUntil = now + SSO_WINDOW_MS;
+		const d = decideNavigation(url, server, host?.ssoUntil ?? 0, now, 'server');
+		if (d === 'allow') {
+			if (isMainFrame && host && server && parseOrigin(url) === server && !startsSignIn(url, server)) {
+				host.ssoUntil = 0;
+			}
+			return;
+		}
+		details.preventDefault();
+		if (isMainFrame && d === 'external') void shell.openExternal(url);
 	};
-	contents.on('will-navigate', guard);
+	contents.on('will-frame-navigate', guard);
 	contents.on('will-redirect', guard);
 }
 
-/** Permissions: only for the server's origin, only what a phone needs (policy.ts). */
-function guardSessions(): void {
-	serverSession = session.fromPartition('persist:neopbx');
-	serverSession.setPermissionRequestHandler((_wc, permission, callback, details) => {
-		const media = 'mediaTypes' in details ? (details.mediaTypes ?? []) : [];
-		callback(allowPermission(permission, details.requestingUrl, settings.server || null, media));
-	});
-	serverSession.setPermissionCheckHandler((_wc, permission, origin, details) =>
-		checkPermission(
-			permission,
-			origin,
-			settings.server || null,
-			(details as { mediaType?: string }).mediaType
-		)
-	);
-	serverSession.setDevicePermissionHandler(() => false);
-	serverSession.setDisplayMediaRequestHandler((_req, callback) => callback({}));
-	// The app's own pages ask for nothing
+/** Configures strict default session (app pages) and per-system session permissions. */
+function guardDefaultSession(): void {
 	session.defaultSession.setPermissionRequestHandler((_wc, _p, callback) => callback(false));
 	session.defaultSession.setPermissionCheckHandler(() => false);
+	session.defaultSession.setDevicePermissionHandler(() => false);
+	session.defaultSession.setDisplayMediaRequestHandler((_req, callback) => callback(null));
+	session.defaultSession.on('select-usb-device', (event, _details, callback) => {
+		event.preventDefault();
+		callback();
+	});
+	session.defaultSession.on('select-serial-port', (event, _ports, _wc, callback) => {
+		event.preventDefault();
+		callback('');
+	});
+}
+
+function guardSystemSession(host: SystemHost): void {
+	const part = host.system.partition;
+	guardedPartitions.set(part, host);
+	if (initializedPartitions.has(part)) return;
+	initializedPartitions.add(part);
+
+	const ses = host.session;
+	const current = () => guardedPartitions.get(part) ?? null;
+
+	if (!ses.protocol.isProtocolHandled(APP_SCHEME)) {
+		ses.protocol.handle(APP_SCHEME, (req) => handleAppSchemeRequest(req, true));
+	}
+
+	ses.setPermissionRequestHandler((wc, permission, callback, details) => {
+		const h = current();
+		if (!h) return callback(false);
+		const media = 'mediaTypes' in details ? (details.mediaTypes ?? []) : [];
+		const securityOrigin =
+			'securityOrigin' in details && typeof details.securityOrigin === 'string'
+				? details.securityOrigin
+				: undefined;
+		const mainFrameUrl = wc?.mainFrame?.url || undefined;
+		const ok = allowPermission(permission, details.requestingUrl, h.system.origin, media, {
+			securityOrigin,
+			mainFrameUrl
+		});
+		if (!ok) diagnostics.warn('permission.denied', `permission=${permission}`);
+		callback(ok);
+	});
+
+	ses.setPermissionCheckHandler((wc, permission, origin, details) => {
+		const h = current();
+		if (!h) return false;
+		return checkPermission(permission, origin, h.system.origin, {
+			mediaType: details.mediaType,
+			embeddingOrigin: details.embeddingOrigin,
+			securityOrigin: details.securityOrigin,
+			requestingUrl: details.requestingUrl,
+			mainFrameUrl: wc?.mainFrame?.url || undefined
+		});
+	});
+
+	ses.setDevicePermissionHandler((details) => {
+		const h = current();
+		if (!h) return false;
+		const key = details.deviceType === 'hid' ? hidDeviceKey(details.device as HIDDevice) : null;
+		return allowDevicePermission(details.deviceType, details.origin, h.system.origin, h.grantedHidKeys, key);
+	});
+
+	ses.on('hid-device-revoked', (_e, details) => {
+		const h = current();
+		if (!h) return;
+		const key = hidDeviceKey(details.device);
+		if (key) h.grantedHidKeys.delete(key);
+	});
+
+	ses.on('select-hid-device', (event, details, callback) => {
+		event.preventDefault();
+		const h = current();
+		const mainUrl = h && !h.window.isDestroyed() ? h.window.webContents.mainFrame.url : '';
+		if (
+			!h ||
+			!details.frame ||
+			parseOrigin(details.frame.url) !== h.system.origin ||
+			parseOrigin(mainUrl) !== h.system.origin
+		) {
+			diagnostics.warn('hid.denied', 'origin_mismatch');
+			callback('');
+			return;
+		}
+		openHidPicker(h, details.deviceList, (deviceId) => callback(deviceId));
+	});
+
+	ses.on('select-usb-device', (event, _details, callback) => {
+		event.preventDefault();
+		callback();
+	});
+
+	ses.on('select-serial-port', (event, _ports, _wc, callback) => {
+		event.preventDefault();
+		callback('');
+	});
+
+	ses.setDisplayMediaRequestHandler(async (request, callback) => {
+		const h = current();
+		const mainFrameUrl = h && !h.window.isDestroyed() ? h.window.webContents.mainFrame.url : undefined;
+		if (!h || !allowDisplayCapture(request.securityOrigin, request.frame?.url, h.system.origin, mainFrameUrl)) {
+			diagnostics.warn('screen.denied', 'origin_mismatch');
+			callback(null);
+			return;
+		}
+		try {
+			const sources = await desktopCapturer.getSources({
+				types: ['screen', 'window'],
+				thumbnailSize: { width: 320, height: 180 }
+			});
+			openScreenPicker(h, sources, request.audioRequested && process.platform === 'win32', callback);
+		} catch {
+			diagnostics.warn('screen.error', 'capture_sources_failed');
+			callback(null);
+		}
+	});
 }
 
 function pageWindow(opts: Electron.BrowserWindowConstructorOptions): BrowserWindow {
-	return new BrowserWindow({
+	const win = new BrowserWindow({
 		icon: icon(64),
 		autoHideMenuBar: true,
 		...opts,
@@ -239,53 +543,140 @@ function pageWindow(opts: Electron.BrowserWindowConstructorOptions): BrowserWind
 			spellcheck: false
 		}
 	});
+	const id = win.webContents.id;
+	appPageContents.add(id);
+	win.on('closed', () => appPageContents.delete(id));
+	return win;
 }
 
-/** The first start, the settings, or the page that says the server does not answer. */
-function openSetup(mode: 'first' | 'settings' | 'offline', address = ''): void {
-	const query = `?mode=${mode}${address ? `&address=${encodeURIComponent(address)}` : ''}`;
-	if (setup && !setup.isDestroyed()) {
-		void setup.loadURL(appUrl('setup', query));
-		setup.show();
-		setup.focus();
-		return;
+function offlinePayload(host: SystemHost): OfflineInfoPayload {
+	let hostName = '';
+	try {
+		hostName = new URL(host.system.origin).host;
+	} catch {
+		hostName = host.system.name;
 	}
-	setup = pageWindow({
-		width: 520,
-		height: 680,
-		minWidth: 360,
-		minHeight: 480,
-		title: 'NeoPBX',
-		show: false
-	});
-	setup.once('ready-to-show', () => setup?.show());
-	setup.on('closed', () => {
-		setup = null;
-		if (!settings.server && !quitting) app.quit();
-	});
-	void setup.loadURL(appUrl('setup', query));
+	return {
+		systemId: host.system.id,
+		systemName: host.system.name,
+		host: hostName,
+		certError: host.certError,
+		checking: host.checking,
+		nextRetryAt: host.nextRetryAt
+	};
 }
 
-function openMain(show: boolean): void {
-	main?.destroy();
-	mainLoaded = false;
-	const server = settings.server;
-	main = new BrowserWindow({
-		width: 420,
-		height: 760,
-		minWidth: 360,
-		minHeight: 560,
-		title: 'NeoPBX',
+function pushOfflineInfo(host: SystemHost): void {
+	if (host.offline && !host.window.isDestroyed()) {
+		host.window.webContents.send(CHANNEL.offlineInfo, offlinePayload(host));
+	}
+}
+
+function clearRetryTimer(host: SystemHost): void {
+	if (host.retryTimer) {
+		clearTimeout(host.retryTimer);
+		host.retryTimer = null;
+	}
+}
+
+function scheduleRetry(host: SystemHost): void {
+	clearRetryTimer(host);
+	if (!host.offline || quitting || host.window.isDestroyed()) return;
+	const delay = retryDelayMs(host.retryAttempt);
+	host.nextRetryAt = Date.now() + delay;
+	pushOfflineInfo(host);
+	host.retryTimer = setTimeout(() => {
+		host.retryTimer = null;
+		void attemptReconnect(host);
+	}, delay);
+}
+
+async function attemptReconnect(host: SystemHost): Promise<boolean> {
+	if (quitting || host.window.isDestroyed() || !hosts.has(host.system.id)) return false;
+	clearRetryTimer(host);
+	host.checking = true;
+	host.nextRetryAt = 0;
+	pushOfflineInfo(host);
+	const check = await checkServer(host.system.origin, (u, init) => host.session.fetch(String(u), init), 8_000);
+	host.checking = false;
+	if (quitting || host.window.isDestroyed() || !hosts.has(host.system.id)) return false;
+	if (check.ok) {
+		host.certError = false;
+		host.retryAttempt = 0;
+		host.offline = false;
+		diagnostics.info('system.reconnecting', `id=${host.system.id}`);
+		void host.window.loadURL(`${host.system.origin}/phone`);
+		return true;
+	}
+	host.retryAttempt += 1;
+	scheduleRetry(host);
+	return false;
+}
+
+function enterOffline(host: SystemHost, certError: boolean): void {
+	if (quitting || host.window.isDestroyed()) return;
+	const wasOffline = host.offline;
+	host.offline = true;
+	host.loaded = false;
+	host.certError = host.certError || certError;
+	host.state = null;
+	updateAllUi();
+	if (!wasOffline) {
+		diagnostics.warn('system.offline', `id=${host.system.id} cert=${host.certError}`);
+		void host.window.loadURL(appUrl('offline'));
+	}
+	scheduleRetry(host);
+}
+
+function saveWindowBoundsDebounced(win: BrowserWindow): void {
+	if (boundsTimer) clearTimeout(boundsTimer);
+	boundsTimer = setTimeout(() => {
+		boundsTimer = null;
+		if (quitting || win.isDestroyed() || win.isMinimized() || !win.isVisible()) return;
+		const rect = win.isMaximized() ? win.getNormalBounds() : win.getBounds();
+		const display = screen.getDisplayMatching(rect);
+		settings = {
+			...settings,
+			windowBounds: recordBounds(settings.windowBounds, display.workArea, {
+				x: rect.x,
+				y: rect.y,
+				width: rect.width,
+				height: rect.height,
+				maximized: win.isMaximized()
+			})
+		};
+		config.save(settings);
+	}, 400);
+}
+
+/** Creates and loads a BrowserWindow for one phone system in its own partition. */
+function createSystemHost(system: PhoneSystem, show: boolean): SystemHost {
+	const existing = hosts.get(system.id);
+	if (existing) return existing;
+
+	const { displays, primary } = displayAreas();
+	const bounds = restoreBounds(settings.windowBounds, displays, primary);
+	const ses = session.fromPartition(system.partition);
+
+	const win = new BrowserWindow({
+		x: bounds.x,
+		y: bounds.y,
+		width: bounds.width,
+		height: bounds.height,
+		minWidth: MIN_WINDOW_WIDTH,
+		minHeight: MIN_WINDOW_HEIGHT,
+		title: `${system.name} - NeoPBX`,
 		icon: icon(64),
-		show,
-		autoHideMenuBar: true,
+		show: false,
+		autoHideMenuBar: false,
 		webPreferences: {
-			partition: 'persist:neopbx',
+			partition: system.partition,
 			preload: path.join(__dirname, 'preload.cjs'),
-			// The computer's name names the app's device on the server
+			// The computer's name names the app's device on each server
 			// ("Desktop app on clara-laptop", docs/own-devices.md).
 			additionalArguments: [
-				`--neopbx-server=${server}`,
+				`--neopbx-server=${system.origin}`,
+				`--neopbx-system-id=${system.id}`,
 				`--neopbx-device-name=${deviceNameHint(os.hostname())}`
 			],
 			contextIsolation: true,
@@ -300,92 +691,607 @@ function openMain(show: boolean): void {
 			backgroundThrottling: false
 		}
 	});
-	main.on('close', (e) => {
-		// Closing the window keeps the phone in the tray, so calls still ring
+	win.webContents.setBackgroundThrottling(false);
+
+	const host: SystemHost = {
+		system,
+		window: win,
+		session: ses,
+		loaded: false,
+		offline: false,
+		certError: false,
+		checking: false,
+		retryAttempt: 0,
+		nextRetryAt: 0,
+		retryTimer: null,
+		ssoUntil: 0,
+		state: null,
+		pendingDial: [],
+		grantedHidKeys: new Set(),
+		localRecents: [],
+		extensionId: '',
+		fetchedStatus: null,
+		fetchedStatusNames: null
+	};
+
+	const wcId = win.webContents.id;
+	hosts.set(system.id, host);
+	hostByContents.set(wcId, host);
+	guardSystemSession(host);
+
+	if (show) {
+		if (bounds.maximized) win.maximize();
+		win.show();
+	}
+
+	win.on('close', (e) => {
 		if (!quitting) {
 			e.preventDefault();
-			main?.hide();
+			win.hide();
 		}
 	});
-	main.webContents.on('did-create-window', (win, details) => {
+	win.webContents.on('did-create-window', (miniWin, details) => {
 		if (details.frameName !== MINI_FRAME) return;
-		hardenContents(win.webContents);
-		win.setAlwaysOnTop(true, 'floating');
-		win.setVisibleOnAllWorkspaces(true);
+		miniWin.setAlwaysOnTop(true, 'floating');
+		miniWin.setVisibleOnAllWorkspaces(true);
 		// Remember where the person moved it, once the move is over
 		let timer: ReturnType<typeof setTimeout> | undefined;
-		win.on('move', () => {
+		miniWin.on('move', () => {
 			clearTimeout(timer);
 			timer = setTimeout(() => {
-				if (win.isDestroyed()) return;
-				const [x, y] = win.getPosition();
+				if (miniWin.isDestroyed()) return;
+				const [x, y] = miniWin.getPosition();
 				if (x === undefined || y === undefined) return;
 				settings = { ...settings, mini: { x, y } };
 				config.save(settings);
 			}, 300);
 		});
 	});
-	main.on('focus', updateIncoming);
-	main.on('blur', updateIncoming);
-	main.on('hide', updateIncoming);
-	main.webContents.on('did-finish-load', () => {
-		mainLoaded = true;
-		for (const r of pendingDial.splice(0)) main?.webContents.send(CHANNEL.dial, r);
+	win.on('move', () => {
+		if (settings.activeSystemId === host.system.id) saveWindowBoundsDebounced(win);
 	});
-	main.webContents.on('did-fail-load', (_e, code, _desc, _url, isMainFrame) => {
-		// -3 is a load the page itself stopped
-		if (isMainFrame && code !== -3) {
-			main?.hide();
-			openSetup('offline');
+	win.on('resize', () => {
+		if (settings.activeSystemId === host.system.id) saveWindowBoundsDebounced(win);
+	});
+	win.on('maximize', () => {
+		if (settings.activeSystemId === host.system.id) saveWindowBoundsDebounced(win);
+	});
+	win.on('unmaximize', () => {
+		if (settings.activeSystemId === host.system.id) saveWindowBoundsDebounced(win);
+	});
+	win.on('focus', updateIncomingWindow);
+	win.on('blur', updateIncomingWindow);
+	win.on('hide', updateIncomingWindow);
+	win.on('closed', () => {
+		clearRetryTimer(host);
+		hostByContents.delete(wcId);
+		hosts.delete(system.id);
+	});
+
+	win.webContents.on('did-finish-load', () => {
+		const currentUrl = win.webContents.getURL();
+		if (isAppPage(currentUrl, 'offline.html')) {
+			pushOfflineInfo(host);
+			return;
+		}
+		// Never let the error-page did-finish-load that follows did-fail-load clear offline mode
+		if (!host.offline && parseOrigin(currentUrl) === host.system.origin) {
+			host.loaded = true;
+			host.certError = false;
+			host.retryAttempt = 0;
+			clearRetryTimer(host);
+			for (const r of host.pendingDial.splice(0)) win.webContents.send(CHANNEL.dial, r);
+			win.webContents.send(
+				CHANNEL.systemsChange,
+				buildSystemsSnapshot(settings.systems, settings.activeSystemId, runtimeMap())
+			);
+			win.webContents.send(CHANNEL.systemEvent, { type: 'dnd', quiet: dndActive });
+			void refreshSystemStatusFromServer(host);
+			updateAllUi();
 		}
 	});
-	void main.loadURL(`${server}/phone`);
+
+	win.webContents.on('did-fail-load', (_e, code, _desc, validatedURL, isMainFrame) => {
+		// -3 is ERR_ABORTED (navigation replaced or stopped intentionally)
+		if (!isMainFrame || code === -3) return;
+		if (isAppPage(validatedURL)) return;
+		const isCertErr = code <= -200 && code >= -299;
+		enterOffline(host, isCertErr);
+	});
+
+	void win.loadURL(`${system.origin}/phone`);
+	return host;
 }
 
-function showMain(): void {
-	if (!main) return;
-	if (main.isMinimized()) main.restore();
-	main.show();
-	main.focus();
-}
+const EXTENSION_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const validStatusLabel = (v: unknown): v is string =>
+	typeof v === 'string' && [...v].length <= 40 && !/[\u0000-\u001f\u007f]/.test(v);
 
-function dial(number: string, call: boolean): void {
-	if (!main) return;
-	showMain();
-	const r: DialRequest = { number, call };
-	if (mainLoaded) main.webContents.send(CHANNEL.dial, r);
-	else pendingDial = [...pendingDial.slice(-2), r];
-}
-
-function handleLink(link: string): void {
-	const n = numberOfLink(link);
-	if (n && settings.server) dial(n, false);
-}
-
-async function onHotkey(): Promise<void> {
-	// Linux has the selection itself; Windows and macOS have the clipboard
-	const selected = process.platform === 'linux' ? await clipboard.selection.readText().catch(() => '') : '';
-	const text = selected || (await clipboard.readText().catch(() => ''));
-	const n = numberInText(text);
-	if (n) dial(n, true);
-	else new Notification({ title: 'NeoPBX', body: t('desktop.hotkey_no_number') }).show();
-}
-
-/** Registers the shortcut; answers whether the system gave it. */
-function applyHotkey(hotkey: string): boolean {
-	globalShortcut.unregisterAll();
-	if (!hotkey) return true;
+/** Reads the signed-in user's status from the server so the tray menu reflects it even before caller-ui reports it. */
+async function refreshSystemStatusFromServer(host: SystemHost): Promise<void> {
+	if (host.offline || host.window.isDestroyed()) return;
 	try {
-		return globalShortcut.register(hotkey, () => void onHotkey());
+		const res = await host.session.fetch(`${host.system.origin}/api/me/status`, {
+			redirect: 'error',
+			signal: AbortSignal.timeout(5_000)
+		});
+		if (!res.ok) return;
+		const body = (await res.json()) as {
+			data?: {
+				extension_id?: unknown;
+				status?: unknown;
+				names?: { custom_1?: unknown; custom_2?: unknown };
+			};
+		};
+		const d = body.data;
+		if (!d) return;
+		if (typeof d.extension_id === 'string' && EXTENSION_ID_RE.test(d.extension_id)) {
+			host.extensionId = d.extension_id;
+		}
+		if (typeof d.status === 'string' && (USER_STATUSES as readonly string[]).includes(d.status)) {
+			host.fetchedStatus = d.status as UserStatus;
+		}
+		if (d.names && validStatusLabel(d.names.custom_1) && validStatusLabel(d.names.custom_2)) {
+			host.fetchedStatusNames = { custom_1: d.names.custom_1, custom_2: d.names.custom_2 };
+		}
+		updateTray();
 	} catch {
-		return false;
+		/* user not signed in or server does not expose status */
 	}
 }
 
+/** Changes the active system's user status via bridge and (when signed in) via server API. */
+async function changeUserStatus(host: SystemHost, nextStatus: UserStatus): Promise<void> {
+	host.fetchedStatus = nextStatus;
+	if (host.loaded && !host.window.isDestroyed()) {
+		host.window.webContents.send(CHANNEL.statusChange, nextStatus);
+	}
+	updateTray();
+	if (!host.extensionId) await refreshSystemStatusFromServer(host);
+	if (!host.extensionId || !EXTENSION_ID_RE.test(host.extensionId) || host.offline) return;
+	try {
+		const stateRes = await host.session.fetch(`${host.system.origin}/api/auth/state`, {
+			redirect: 'error',
+			signal: AbortSignal.timeout(5_000)
+		});
+		if (!stateRes.ok) return;
+		const stateBody = (await stateRes.json()) as { data?: { csrf_token?: unknown } };
+		const csrf = typeof stateBody.data?.csrf_token === 'string' ? stateBody.data.csrf_token : '';
+		if (!csrf || csrf.length > 256 || /[\r\n\0]/.test(csrf)) return;
+		await host.session.fetch(
+			`${host.system.origin}/api/extensions/${encodeURIComponent(host.extensionId)}/status`,
+			{
+				method: 'PUT',
+				redirect: 'error',
+				headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+				body: JSON.stringify({ status: nextStatus, message: '' }),
+				signal: AbortSignal.timeout(5_000)
+			}
+		);
+	} catch {
+		diagnostics.warn('status.change_failed', `id=${host.system.id}`);
+	}
+}
+
+function showHostWindow(host: SystemHost, focus = true): void {
+	if (host.window.isDestroyed()) return;
+	if (host.window.isMinimized()) host.window.restore();
+	host.window.show();
+	if (focus) host.window.focus();
+}
+
+function showMain(): void {
+	const host = getActiveHost();
+	if (!host) {
+		openSetup('first');
+		return;
+	}
+	showHostWindow(host, true);
+}
+
+/** Switches the visible phone system without reloading or interrupting calls on any system. */
+function switchToSystem(id: string, opts: { show?: boolean; focus?: boolean } = {}): boolean {
+	const next = hosts.get(id);
+	if (!next || next.window.isDestroyed()) return false;
+	const prev = getActiveHost();
+	const wasVisible = Boolean(prev && !prev.window.isDestroyed() && prev.window.isVisible());
+	const prevBounds = prev && !prev.window.isDestroyed() ? prev.window.getNormalBounds() : null;
+	const prevMax = Boolean(prev && !prev.window.isDestroyed() && prev.window.isMaximized());
+
+	settings = { ...settings, activeSystemId: id };
+	config.save(settings);
+
+	if (prev && prev !== next && prevBounds) {
+		const display = screen.getDisplayMatching(prevBounds);
+		const clamped = clampToArea({ ...prevBounds, maximized: prevMax }, display.workArea);
+		if (next.window.isMaximized()) next.window.unmaximize();
+		next.window.setBounds({
+			x: clamped.x,
+			y: clamped.y,
+			width: clamped.width,
+			height: clamped.height
+		});
+		if (prevMax) next.window.maximize();
+	}
+
+	if (opts.show || wasVisible) {
+		showHostWindow(next, opts.focus ?? true);
+		for (const [otherId, other] of hosts) {
+			if (otherId !== id && !other.window.isDestroyed()) other.window.hide();
+		}
+	}
+
+	broadcastSystems();
+	updateAllUi();
+	return true;
+}
+
+function broadcastSystems(): void {
+	const snap = buildSystemsSnapshot(settings.systems, settings.activeSystemId, runtimeMap());
+	for (const host of hosts.values()) {
+		if (host.loaded && !host.offline && !host.window.isDestroyed()) {
+			host.window.webContents.send(CHANNEL.systemsChange, snap);
+		}
+	}
+}
+
+function broadcastLifecycleEvent(ev: SystemLifecycleEvent): void {
+	for (const host of hosts.values()) {
+		if (host.loaded && !host.offline && !host.window.isDestroyed()) {
+			host.window.webContents.send(CHANNEL.systemEvent, ev);
+		}
+	}
+}
+
+function recordLocalRecent(host: SystemHost, number: string, name = ''): void {
+	host.localRecents = mergeRecentNumbers(host.localRecents, [{ number, name }], 3);
+	updateTray();
+}
+
+function dialOnSystem(systemId: string, number: string, call: boolean): void {
+	const host = hosts.get(systemId) ?? getActiveHost();
+	if (!host) return;
+	switchToSystem(host.system.id, { show: true, focus: true });
+	recordLocalRecent(host, number);
+	const req: DialRequest = { number, call };
+	if (host.loaded && !host.offline) host.window.webContents.send(CHANNEL.dial, req);
+	else host.pendingDial = [...host.pendingDial.slice(-2), req];
+}
+
+function openSetup(mode: 'first' | 'add' | 'settings', address = ''): void {
+	const query = `?mode=${mode}${address ? `&address=${encodeURIComponent(address)}` : ''}`;
+	if (setupWin && !setupWin.isDestroyed()) {
+		void setupWin.loadURL(appUrl('setup', query));
+		setupWin.show();
+		setupWin.focus();
+		return;
+	}
+	setupWin = pageWindow({
+		width: 580,
+		height: 740,
+		minWidth: 380,
+		minHeight: 500,
+		title: 'NeoPBX',
+		show: false
+	});
+	setupWin.once('ready-to-show', () => setupWin?.show());
+	setupWin.on('closed', () => {
+		setupWin = null;
+		if (settings.systems.length === 0 && !quitting) app.quit();
+	});
+	void setupWin.loadURL(appUrl('setup', query));
+}
+
+function handleIncomingLink(link: string): void {
+	const decision = decideLinkAction(link, {
+		systems: settings.systems,
+		activeSystemId: settings.activeSystemId,
+		defaultLinkSystemId: settings.defaultLinkSystemId,
+		confirmLinks: settings.confirmLinks
+	});
+	if (decision.kind === 'ignore') return;
+	const emergency = 'emergency' in decision ? decision.emergency : false;
+	diagnostics.info('link.received', `scheme=${decision.scheme} emergency=${emergency}`);
+	if (decision.kind === 'no-system') {
+		pendingStartupLink = link;
+		openSetup('first');
+		return;
+	}
+	if (decision.kind === 'prefill') {
+		dialOnSystem(decision.targetSystemId, decision.number, false);
+		return;
+	}
+	openLinkConfirm({
+		promptId: crypto.randomBytes(8).toString('hex'),
+		number: decision.number,
+		scheme: decision.scheme,
+		emergency: decision.emergency,
+		targetSystemId: decision.targetSystemId
+	});
+}
+
+function buildLinkPromptPayload(link: PendingLink): LinkPromptPayload {
+	return {
+		promptId: link.promptId,
+		number: link.number,
+		formatted: formatDisplayNumber(link.number),
+		scheme: link.scheme,
+		emergency: link.emergency,
+		targetSystemId: link.targetSystemId,
+		systems: settings.systems.map((s) => ({ id: s.id, name: s.name }))
+	};
+}
+
+function openLinkConfirm(next: PendingLink): void {
+	pendingLink = next;
+	if (linkConfirmWin && !linkConfirmWin.isDestroyed()) {
+		if (!linkConfirmWin.webContents.isLoadingMainFrame()) {
+			linkConfirmWin.webContents.send(CHANNEL.linkShow, buildLinkPromptPayload(next));
+		}
+		linkConfirmWin.show();
+		linkConfirmWin.focus();
+		return;
+	}
+	const height = settings.systems.length > 1 ? 460 : 320;
+	linkConfirmWin = pageWindow({
+		width: 460,
+		height,
+		minWidth: 360,
+		minHeight: 280,
+		resizable: true,
+		title: tr('desktop.link_title'),
+		show: false
+	});
+	linkConfirmWin.webContents.once('did-finish-load', () => {
+		if (!pendingLink || !linkConfirmWin || linkConfirmWin.isDestroyed()) return;
+		linkConfirmWin.webContents.send(CHANNEL.linkShow, buildLinkPromptPayload(pendingLink));
+		linkConfirmWin.show();
+		linkConfirmWin.focus();
+	});
+	linkConfirmWin.on('closed', () => {
+		linkConfirmWin = null;
+		pendingLink = null;
+	});
+	void linkConfirmWin.loadURL(appUrl('link-confirm'));
+}
+
+function openHidPicker(
+	host: SystemHost,
+	initialDevices: HIDDevice[],
+	onPick: (deviceId: string) => void
+): void {
+	if (pendingHid) {
+		pendingHid.cleanup();
+		pendingHid.resolve('');
+		pendingHid = null;
+	}
+	let settled = false;
+	const finish = (deviceId: string) => {
+		if (settled) return;
+		settled = true;
+		if (pendingHid) {
+			pendingHid.cleanup();
+			pendingHid = null;
+		}
+		if (hidPickerWin && !hidPickerWin.isDestroyed()) hidPickerWin.close();
+		onPick(deviceId);
+	};
+
+	const devices = [...initialDevices];
+	const pushDevices = () => {
+		if (!hidPickerWin || hidPickerWin.isDestroyed()) return;
+		const payload: HidPickerPayload = {
+			systemName: host.system.name,
+			devices: devices.map((d) => ({
+				deviceId: d.deviceId,
+				name: d.name,
+				vendorId: d.vendorId,
+				productId: d.productId
+			}))
+		};
+		hidPickerWin.webContents.send(CHANNEL.hidDevices, payload);
+	};
+
+	const onAdded = (_e: Electron.Event, d: Electron.HidDeviceAddedDetails) => {
+		if (!devices.some((x) => x.deviceId === d.device.deviceId)) {
+			devices.push(d.device);
+			pushDevices();
+		}
+	};
+	const onRemoved = (_e: Electron.Event, d: Electron.HidDeviceRemovedDetails) => {
+		const idx = devices.findIndex((x) => x.deviceId === d.device.deviceId);
+		if (idx >= 0) {
+			devices.splice(idx, 1);
+			pushDevices();
+		}
+	};
+	host.session.on('hid-device-added', onAdded);
+	host.session.on('hid-device-removed', onRemoved);
+
+	pendingHid = {
+		host,
+		devices,
+		resolve: finish,
+		cleanup: () => {
+			host.session.off('hid-device-added', onAdded);
+			host.session.off('hid-device-removed', onRemoved);
+		}
+	};
+
+	hidPickerWin = pageWindow({
+		width: 460,
+		height: 440,
+		minWidth: 360,
+		minHeight: 320,
+		title: tr('desktop.hid_title'),
+		show: false
+	});
+	hidPickerWin.webContents.once('did-finish-load', () => {
+		pushDevices();
+		hidPickerWin?.show();
+		hidPickerWin?.focus();
+	});
+	hidPickerWin.on('closed', () => {
+		hidPickerWin = null;
+		finish('');
+	});
+	void hidPickerWin.loadURL(appUrl('hid-picker'));
+}
+
+function openScreenPicker(
+	host: SystemHost,
+	sources: DesktopCapturerSource[],
+	audioSupported: boolean,
+	callback: (streams: Electron.Streams | null) => void
+): void {
+	if (pendingScreen) {
+		pendingScreen.resolve(null);
+		pendingScreen = null;
+	}
+	thumbnailCache.clear();
+	let settled = false;
+	const finish = (streams: Electron.Streams | null) => {
+		if (settled) return;
+		settled = true;
+		thumbnailCache.clear();
+		pendingScreen = null;
+		callback(streams);
+		if (screenPickerWin && !screenPickerWin.isDestroyed()) screenPickerWin.close();
+	};
+
+	const viewSources = sources.map((src) => {
+		const token = crypto.randomBytes(12).toString('hex');
+		thumbnailCache.set(token, src.thumbnail.toPNG());
+		return {
+			id: src.id,
+			name: src.name,
+			kind: (src.id.startsWith('screen:') ? 'screen' : 'window') as 'screen' | 'window',
+			thumbnailUrl: `${APP_SCHEME}://pages/thumbnails/${token}.png`
+		};
+	});
+
+	pendingScreen = { host, sources, audioSupported, resolve: finish };
+	const payload: ScreenPickerPayload = {
+		systemName: host.system.name,
+		audioSupported,
+		sources: viewSources
+	};
+
+	screenPickerWin = pageWindow({
+		width: 720,
+		height: 580,
+		minWidth: 460,
+		minHeight: 400,
+		title: tr('desktop.screen_title'),
+		show: false
+	});
+	screenPickerWin.webContents.once('did-finish-load', () => {
+		screenPickerWin?.webContents.send(CHANNEL.screenSources, payload);
+		screenPickerWin?.show();
+		screenPickerWin?.focus();
+	});
+	screenPickerWin.on('closed', () => {
+		screenPickerWin = null;
+		finish(null);
+	});
+	void screenPickerWin.loadURL(appUrl('screen-picker'));
+}
+
+function handleCallDecision(systemId: string, callId: string, action: 'answer' | 'decline'): void {
+	const target = hosts.get(systemId);
+	if (!target || !target.state?.ringing.some((r) => r.call_id === callId)) return;
+
+	const notifKey = `${systemId}:${callId}`;
+	activeNotifications.get(notifKey)?.close();
+	activeNotifications.delete(notifKey);
+
+	if (action === 'answer') {
+		callPageTracker.markDesktopAnswered(systemId, callId);
+		// Only upon explicit Answer action, ask any other system with a live call to hold
+		for (const other of hosts.values()) {
+			if (other.system.id !== systemId && other.state?.in_call && !other.window.isDestroyed()) {
+				const activeId = other.state.active_calls?.[0]?.call_id ?? '';
+				other.window.webContents.send(CHANNEL.callAction, {
+					action: 'hold',
+					call_id: activeId
+				} satisfies CallAction);
+			}
+		}
+		switchToSystem(systemId, { show: true, focus: true });
+	}
+	if (!target.window.isDestroyed()) {
+		target.window.webContents.send(CHANNEL.callAction, { action, call_id: callId } satisfies CallAction);
+	}
+	incomingWin?.hide();
+}
+
+async function onDialHotkey(): Promise<void> {
+	const selected = process.platform === 'linux' ? await clipboard.selection.readText().catch(() => '') : '';
+	const text = selected || (await clipboard.readText().catch(() => ''));
+	const n = numberInText(text);
+	const active = getActiveHost();
+	if (n && active) dialOnSystem(active.system.id, n, true);
+	else if (Notification.isSupported())
+		new Notification({ title: 'NeoPBX', body: tr('desktop.hotkey_no_number'), silent: dndActive }).show();
+}
+
+function onAnswerHotkey(): void {
+	const active = getActiveHost();
+	const ordered = active
+		? [active, ...[...hosts.values()].filter((h) => h.system.id !== active.system.id)]
+		: [...hosts.values()];
+	for (const h of ordered) {
+		const ringing = h.state?.ringing;
+		if (ringing && ringing.length > 0) {
+			const newest = ringing[ringing.length - 1]!;
+			handleCallDecision(h.system.id, newest.call_id, 'answer');
+			return;
+		}
+	}
+}
+
+function onHangupHotkey(): void {
+	const active = getActiveHost();
+	const ordered = active
+		? [active, ...[...hosts.values()].filter((h) => h.system.id !== active.system.id)]
+		: [...hosts.values()];
+	for (const h of ordered) {
+		if (h.state?.in_call && !h.window.isDestroyed()) {
+			const callId = h.state.active_calls?.[h.state.active_calls.length - 1]?.call_id ?? '';
+			h.window.webContents.send(CHANNEL.callAction, { action: 'hangup', call_id: callId } satisfies CallAction);
+			return;
+		}
+	}
+	for (const h of ordered) {
+		const ringing = h.state?.ringing;
+		if (ringing && ringing.length > 0) {
+			const newest = ringing[ringing.length - 1]!;
+			handleCallDecision(h.system.id, newest.call_id, 'decline');
+			return;
+		}
+	}
+}
+
+function applyAllHotkeys(hotkeys: HotkeySettings): Partial<Record<HotkeyAction, HotkeyError>> {
+	hotkeyConflicts = registerHotkeys(
+		hotkeys,
+		{
+			dial: () => void onDialHotkey(),
+			answer: onAnswerHotkey,
+			hangup: onHangupHotkey
+		},
+		globalShortcut
+	);
+	if (Object.keys(hotkeyConflicts).length) {
+		diagnostics.warn('hotkeys.conflicts', JSON.stringify(hotkeyConflicts));
+	}
+	return hotkeyConflicts;
+}
+
 function applyProtocols(on: boolean): void {
-	// A development run would register the Electron binary: only the installed app
+	// Only the packaged app registers OS protocol handlers so dev runs do not capture links
 	if (!app.isPackaged) return;
-	for (const scheme of ['tel', 'callto']) {
+	for (const scheme of ['tel', 'callto', 'sip']) {
 		if (on) app.setAsDefaultProtocolClient(scheme);
 		else app.removeAsDefaultProtocolClient(scheme);
 	}
@@ -402,35 +1308,302 @@ function applyLaunchAtLogin(on: boolean): void {
 	} else app.setLoginItemSettings({ openAtLogin: on, args: ['--hidden'] });
 }
 
-function updateTray(): void {
-	if (!tray) return;
-	const status = t(TRAY_STATUS_KEY[trayStatus(phone)]);
-	tray.setToolTip(`NeoPBX: ${status}`);
-	tray.setContextMenu(
-		Menu.buildFromTemplate([
-			{ label: status, enabled: false },
-			{ type: 'separator' },
-			{ label: t('desktop.tray_show'), click: showMain, enabled: !!main },
-			{ label: t('desktop.tray_settings'), click: () => openSetup('settings') },
-			{ type: 'separator' },
-			{ label: t('desktop.tray_quit'), click: () => app.quit() }
-		])
+function syncPowerSaveBlocker(): void {
+	const needsWake = [...hosts.values()].some(
+		(h) => !h.offline && (h.state?.in_call || (h.state?.ringing.length ?? 0) > 0)
 	);
+	if (needsWake && powerBlockerId === null) {
+		powerBlockerId = powerSaveBlocker.start('prevent-app-suspension');
+		diagnostics.info('power.blocker_started');
+	} else if (!needsWake && powerBlockerId !== null) {
+		if (powerSaveBlocker.isStarted(powerBlockerId)) powerSaveBlocker.stop(powerBlockerId);
+		powerBlockerId = null;
+		diagnostics.info('power.blocker_stopped');
+	}
 }
 
-/** The incoming call window: on top while a call rings and the main window is not in front. */
-function updateIncoming(): void {
-	const ringing = phone?.ringing ?? [];
-	const mainInFront = !!main && main.isVisible() && main.isFocused();
-	if (!ringing.length || mainInFront) {
-		incoming?.hide();
+function updateWindowTitles(): void {
+	const rt = runtimeMap();
+	const title = windowTitle(settings.systems, settings.activeSystemId, rt, {
+		incomingOn: (system) => tr('desktop.incoming_on_system', { system }),
+		inCallOn: (system) => tr('desktop.in_call_on_system', { system })
+	});
+	const active = getActiveHost();
+	if (active && !active.window.isDestroyed()) active.window.setTitle(title);
+}
+
+function updateBadgesAndTrayIcon(badgeCount: number, status: ReturnType<typeof aggregateTrayState>['status']): void {
+	// macOS dock badge and Linux launcher count
+	if (process.platform === 'darwin') {
+		app.dock?.setBadge(formatBadgeLabel(badgeCount));
+	}
+	if (process.platform === 'darwin' || process.platform === 'linux') {
+		app.setBadgeCount(badgeCount);
+	}
+	// Windows taskbar overlay icon on the active window
+	if (process.platform === 'win32') {
+		const overlayBuf = renderOverlayBadgeBitmap(badgeCount, 16);
+		const overlayImg = overlayBuf ? nativeImage.createFromBitmap(overlayBuf, { width: 16, height: 16 }) : null;
+		const desc = badgeCount > 0 ? tr('desktop.badge_description', { count: badgeCount }) : '';
+		const active = getActiveHost();
+		for (const h of hosts.values()) {
+			if (h.window.isDestroyed()) continue;
+			if (h === active && overlayImg) h.window.setOverlayIcon(overlayImg, desc);
+			else h.window.setOverlayIcon(null, '');
+		}
+	}
+	// Tray icon state dot
+	if (tray && baseTrayIcon) {
+		const nextBuf = renderTrayIconBitmap(baseTrayIcon.bgra, baseTrayIcon.width, baseTrayIcon.height, status);
+		tray.setImage(
+			nativeImage.createFromBitmap(nextBuf, { width: baseTrayIcon.width, height: baseTrayIcon.height })
+		);
+	}
+}
+
+function statusLabelForHost(host: SystemHost | null, status: UserStatus): string {
+	const names = host?.state?.status_names ?? host?.fetchedStatusNames;
+	if (status === 'custom_1' && names?.custom_1) return names.custom_1;
+	if (status === 'custom_2' && names?.custom_2) return names.custom_2;
+	return tr(`desktop.tray_status_${status}`);
+}
+
+function updateTray(): void {
+	const agg = aggregateTrayState(settings.systems, stateMap());
+	updateBadgesAndTrayIcon(agg.badgeCount, agg.status);
+	if (!tray) return;
+
+	const statusLine =
+		agg.status === 'ringing' && agg.callSystemName
+			? tr('desktop.incoming_on_system', { system: agg.callSystemName })
+			: agg.status === 'in_call' && agg.callSystemName
+				? tr('desktop.in_call_on_system', { system: agg.callSystemName })
+				: tr(TRAY_STATUS_KEY[agg.status]);
+
+	const tooltip =
+		agg.badgeCount > 0
+			? `NeoPBX: ${statusLine}, ${tr('desktop.badge_description', { count: agg.badgeCount })}`
+			: `NeoPBX: ${statusLine}`;
+	tray.setToolTip(tooltip);
+
+	const activeHost = getActiveHost();
+	const currentUserStatus = activeHost?.state?.user_status ?? activeHost?.fetchedStatus ?? null;
+
+	const statusSubmenu: MenuItemConstructorOptions[] = USER_STATUSES.map((st) => ({
+		label: statusLabelForHost(activeHost, st),
+		type: 'radio',
+		checked: currentUserStatus === st,
+		enabled: !!activeHost && !activeHost.offline,
+		click: () => {
+			if (activeHost) void changeUserStatus(activeHost, st);
+		}
+	}));
+
+	const recentItems = activeHost
+		? mergeRecentNumbers(activeHost.state?.recent_numbers ?? [], activeHost.localRecents, 3)
+		: [];
+	const redialSubmenu: MenuItemConstructorOptions[] = recentItems.length
+		? recentItems.map((item) => ({
+				label: item.name
+					? `${item.name}, ${formatDisplayNumber(item.number)}`
+					: formatDisplayNumber(item.number),
+				click: () => activeHost && dialOnSystem(activeHost.system.id, item.number, true)
+			}))
+		: [{ label: tr('desktop.tray_redial_empty'), enabled: false }];
+
+	const systemItems: MenuItemConstructorOptions[] = settings.systems.map((sys) => {
+		const h = hosts.get(sys.id);
+		const st = h?.offline ? 'offline' : trayStatus(h?.state ?? null);
+		const suffix =
+			st === 'ringing'
+				? `, ${tr('desktop.tray_ringing')}`
+				: st === 'in_call'
+					? `, ${tr('desktop.tray_in_call')}`
+					: '';
+		return {
+			label: `${sys.name}${suffix}`,
+			type: 'radio',
+			checked: sys.id === settings.activeSystemId,
+			click: () => switchToSystem(sys.id, { show: true, focus: true })
+		};
+	});
+
+	const template: MenuItemConstructorOptions[] = [
+		{ label: statusLine, enabled: false },
+		{ type: 'separator' },
+		{ label: tr('desktop.tray_show'), click: showMain, enabled: settings.systems.length > 0 },
+		...(settings.systems.length > 0
+			? [
+					{
+						label: tr('desktop.tray_systems_menu'),
+						submenu: [
+							...systemItems,
+							{ type: 'separator' as const },
+							{ label: tr('desktop.menu_add_system'), click: () => openSetup('add') }
+						]
+					},
+					{
+						label: currentUserStatus
+							? `${tr('desktop.tray_status_menu')}: ${statusLabelForHost(activeHost, currentUserStatus)}`
+							: tr('desktop.tray_status_menu'),
+						submenu: statusSubmenu
+					},
+					{
+						label: tr('desktop.tray_redial_menu'),
+						submenu: redialSubmenu
+					}
+				]
+			: []),
+		{ type: 'separator' },
+		{ label: tr('desktop.tray_settings'), click: () => openSetup('settings') },
+		{ label: tr('desktop.tray_diagnostics'), click: () => void saveDiagnosticsDialog() },
+		{ type: 'separator' },
+		{ label: tr('desktop.tray_quit'), click: () => app.quit() }
+	];
+	tray.setContextMenu(Menu.buildFromTemplate(template));
+}
+
+function updateAppMenu(): void {
+	const systemItems: MenuItemConstructorOptions[] = settings.systems.map((sys, idx) => ({
+		label: sys.name,
+		type: 'radio',
+		checked: sys.id === settings.activeSystemId,
+		accelerator: idx < 9 ? `CommandOrControl+${idx + 1}` : undefined,
+		click: () => switchToSystem(sys.id, { show: true, focus: true })
+	}));
+
+	const systemsMenu: MenuItemConstructorOptions = {
+		label: tr('desktop.menu_systems'),
+		submenu: [
+			...(systemItems.length
+				? systemItems
+				: [{ label: tr('desktop.settings_systems_empty'), enabled: false }]),
+			{ type: 'separator' },
+			{ label: tr('desktop.menu_add_system'), click: () => openSetup('add') },
+			{ label: tr('desktop.menu_manage_systems'), click: () => openSetup('settings') }
+		]
+	};
+
+	const helpMenu: MenuItemConstructorOptions = {
+		label: tr('desktop.menu_help'),
+		submenu: [
+			{ label: tr('desktop.tray_settings'), click: () => openSetup('settings') },
+			{ label: tr('desktop.tray_diagnostics'), click: () => void saveDiagnosticsDialog() }
+		]
+	};
+
+	const template: MenuItemConstructorOptions[] = [
+		...(process.platform === 'darwin' ? [{ role: 'appMenu' as const }] : []),
+		systemsMenu,
+		{ role: 'editMenu' },
+		{ role: 'windowMenu' },
+		helpMenu
+	];
+	Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+function collectRingingAlerts(): IncomingAlertItem[] {
+	const multi = settings.systems.length > 1;
+	const anyInCall = [...hosts.values()].some((h) => !h.offline && h.state?.in_call);
+	const items: IncomingAlertItem[] = [];
+	for (const sys of settings.systems) {
+		const h = hosts.get(sys.id);
+		if (!h || h.offline || !h.state) continue;
+		for (const r of h.state.ringing) {
+			items.push({
+				system_id: sys.id,
+				system_name: sys.name,
+				call_id: r.call_id,
+				number: r.number,
+				name: r.name,
+				multi_system: multi,
+				other_call_active: anyInCall
+			});
+		}
+	}
+	return items;
+}
+
+/** Shows native OS notifications with Answer and Decline for every ringing call across systems. */
+function syncIncomingNotifications(): void {
+	if (quitting) return;
+	const alerts = collectRingingAlerts();
+	const currentKeys = new Set<string>();
+	for (const item of alerts) {
+		const key = `${item.system_id}:${item.call_id}`;
+		currentKeys.add(key);
+		if (activeNotifications.has(key)) continue;
+		if (!Notification.isSupported() || !shouldShowIncomingCall(dndActive)) continue;
+
+		const payload = buildIncomingNotification({
+			systemId: item.system_id,
+			systemName: item.system_name,
+			multiSystem: item.multi_system,
+			call: { call_id: item.call_id, number: item.number, name: item.name },
+			dndActive,
+			texts: {
+				incomingTitle: tr('desktop.incoming_title'),
+				incomingOn: (system) => tr('desktop.incoming_on_system', { system }),
+				unknownCaller: tr('desktop.incoming_unknown'),
+				answer: tr('desktop.incoming_answer'),
+				decline: tr('desktop.incoming_decline')
+			}
+		});
+		try {
+			const notif = new Notification({
+				id: payload.id,
+				title: payload.title,
+				body: payload.body,
+				silent: payload.silent,
+				urgency: payload.urgency,
+				timeoutType: payload.timeoutType,
+				closeButtonText: payload.closeButtonText,
+				actions: payload.actions,
+				icon: icon(64)
+			});
+			notif.on('action', (ev, idx) => {
+				const resolved = typeof ev?.actionIndex === 'number' ? ev.actionIndex : idx;
+				const action = actionFromNotificationIndex(resolved);
+				if (action) handleCallDecision(item.system_id, item.call_id, action);
+			});
+			notif.on('click', () => {
+				switchToSystem(item.system_id, { show: true, focus: true });
+			});
+			notif.on('close', () => {
+				activeNotifications.delete(key);
+			});
+			activeNotifications.set(key, notif);
+			notif.show();
+		} catch {
+			diagnostics.warn('notification.failed');
+		}
+	}
+	for (const [key, notif] of [...activeNotifications.entries()]) {
+		if (!currentKeys.has(key)) {
+			notif.close();
+			activeNotifications.delete(key);
+		}
+	}
+}
+
+/** Shows the always-on-top incoming call window when a call rings in the background or on another system. */
+function updateIncomingWindow(): void {
+	if (quitting) return;
+	const alerts = collectRingingAlerts();
+	const active = getActiveHost();
+	const activeInFront = !!active && !active.window.isDestroyed() && active.window.isVisible() && active.window.isFocused();
+	const visibleAlerts = alerts.filter(
+		(a) => !(activeInFront && active && a.system_id === active.system.id)
+	);
+	if (!visibleAlerts.length) {
+		incomingWin?.hide();
 		return;
 	}
-	if (!incoming || incoming.isDestroyed()) {
+	if (!incomingWin || incomingWin.isDestroyed()) {
 		const area = screen.getPrimaryDisplay().workArea;
-		const width = 380;
-		const height = 132;
-		incoming = pageWindow({
+		const width = 392;
+		const height = 168;
+		incomingWin = pageWindow({
 			width,
 			height,
 			x: area.x + area.width - width - 16,
@@ -443,86 +1616,274 @@ function updateIncoming(): void {
 			skipTaskbar: true,
 			alwaysOnTop: true,
 			show: false,
-			title: t('desktop.incoming_title')
+			title: tr('desktop.incoming_title')
 		});
-		incoming.setAlwaysOnTop(true, 'floating');
-		incoming.setVisibleOnAllWorkspaces(true);
-		incoming.webContents.once('did-finish-load', () => {
-			incoming?.webContents.send(CHANNEL.incomingShow, phone?.ringing ?? []);
-			incoming?.showInactive();
+		incomingWin.setAlwaysOnTop(true, 'floating');
+		incomingWin.setVisibleOnAllWorkspaces(true);
+		incomingWin.webContents.once('did-finish-load', () => {
+			if (!incomingWin || incomingWin.isDestroyed()) return;
+			const nowActive = getActiveHost();
+			const inFront =
+				!!nowActive &&
+				!nowActive.window.isDestroyed() &&
+				nowActive.window.isVisible() &&
+				nowActive.window.isFocused();
+			const currentAlerts = collectRingingAlerts().filter(
+				(a) => !(inFront && nowActive && a.system_id === nowActive.system.id)
+			);
+			if (!currentAlerts.length) {
+				incomingWin.hide();
+				return;
+			}
+			incomingWin.webContents.send(CHANNEL.incomingShow, currentAlerts);
+			incomingWin.showInactive();
 		});
-		void incoming.loadURL(appUrl('incoming'));
+		incomingWin.on('closed', () => {
+			incomingWin = null;
+		});
+		void incomingWin.loadURL(appUrl('incoming'));
 		return;
 	}
-	incoming.webContents.send(CHANNEL.incomingShow, ringing);
-	incoming.showInactive();
+	incomingWin.webContents.send(CHANNEL.incomingShow, visibleAlerts);
+	incomingWin.showInactive();
 }
 
-/** Opens the configured page (a CRM, a ticket system) once for each call that starts ringing. */
-function openCallPages(s: DesktopState): void {
-	const ringing = new Set(s.ringing.map((r) => r.call_id));
-	for (const id of [...pageOpened]) if (!ringing.has(id)) pageOpened.delete(id);
-	if (!settings.callPage) return;
-	for (const r of s.ringing) {
-		if (pageOpened.has(r.call_id) || !r.number) continue;
-		pageOpened.add(r.call_id);
-		void shell.openExternal(callPageUrl(settings.callPage, r.number));
+function updateAllUi(): void {
+	syncPowerSaveBlocker();
+	updateWindowTitles();
+	updateAppMenu();
+	updateTray();
+	syncIncomingNotifications();
+	updateIncomingWindow();
+}
+
+async function saveDiagnosticsDialog(): Promise<{ ok: boolean; canceled?: boolean }> {
+	const parent = setupWin && !setupWin.isDestroyed() ? setupWin : (getActiveHost()?.window ?? undefined);
+	const opts: Electron.SaveDialogOptions = {
+		title: tr('desktop.settings_diagnostics_title'),
+		defaultPath: 'neopbx-diagnostics.txt',
+		filters: [{ name: 'Text', extensions: ['txt'] }]
+	};
+	const res = parent ? await dialog.showSaveDialog(parent, opts) : await dialog.showSaveDialog(opts);
+	if (res.canceled || !res.filePath) return { ok: false, canceled: true };
+	const rt = runtimeMap();
+	const report = formatDiagnosticsReport(
+		{
+			generatedAt: new Date().toISOString(),
+			appVersion: version(),
+			electronVersion: process.versions.electron ?? '',
+			chromeVersion: process.versions.chrome ?? '',
+			nodeVersion: process.versions.node ?? '',
+			platform: process.platform,
+			release: os.release(),
+			arch: process.arch,
+			language: lang,
+			packaged: app.isPackaged,
+			systems: settings.systems.map((sys, idx) => {
+				const h = hosts.get(sys.id);
+				const info = rt.get(sys.id);
+				return {
+					index: idx + 1,
+					active: sys.id === settings.activeSystemId,
+					status: info?.status ?? 'offline',
+					inCall: info?.inCall ?? false,
+					ringingCount: info?.ringingCount ?? 0,
+					offline: h?.offline ?? true,
+					certError: h?.certError ?? false,
+					retryAttempt: h?.retryAttempt ?? 0
+				};
+			}),
+			settings: {
+				launchAtLogin: settings.launchAtLogin,
+				protocols: settings.protocols,
+				confirmLinks: settings.confirmLinks,
+				defaultLinkSystemSet: !!settings.defaultLinkSystemId,
+				callPageConfigured: !!settings.callPage,
+				callPageTrigger: settings.callPageTrigger,
+				hotkeysSet: {
+					dial: !!settings.hotkeys.dial,
+					answer: !!settings.hotkeys.answer,
+					hangup: !!settings.hotkeys.hangup
+				},
+				hotkeyConflicts,
+				savedDisplays: Object.keys(settings.windowBounds).length
+			},
+			online: networkOnline,
+			dndActive,
+			powerSaveActive: powerBlockerId !== null
+		},
+		diagnostics.list()
+	);
+	fs.writeFileSync(res.filePath, report, { encoding: 'utf8', mode: 0o600 });
+	diagnostics.info('diagnostics.saved');
+	return { ok: true };
+}
+
+async function removeConfiguredSystem(id: string): Promise<boolean> {
+	const result = removeSystem(settings.systems, id, settings.activeSystemId, settings.defaultLinkSystemId);
+	if (!result.removed) return false;
+	const removedHost = hosts.get(id);
+	const wasVisible = Boolean(removedHost && !removedHost.window.isDestroyed() && removedHost.window.isVisible());
+	if (removedHost) {
+		if (pendingHid?.host === removedHost) pendingHid.resolve('');
+		if (pendingScreen?.host === removedHost) pendingScreen.resolve(null);
+		removedHost.grantedHidKeys.clear();
+		clearRetryTimer(removedHost);
+		for (const [k, n] of [...activeNotifications.entries()]) {
+			if (k.startsWith(`${id}:`)) {
+				n.close();
+				activeNotifications.delete(k);
+			}
+		}
+		if (!removedHost.window.isDestroyed()) removedHost.window.destroy();
+		hosts.delete(id);
 	}
+	guardedPartitions.delete(result.removed.partition);
+	// Wipe session cookies, storage, caches and open connections for the removed phone system
+	const removedSession = removedHost?.session ?? session.fromPartition(result.removed.partition);
+	try {
+		await removedSession.closeAllConnections();
+		await removedSession.clearStorageData();
+		await removedSession.clearCache();
+		await removedSession.clearAuthCache();
+		await removedSession.clearCodeCaches({});
+		removedSession.flushStorageData();
+	} catch {
+		diagnostics.warn('system.clear_partition_failed', `id=${id}`);
+	}
+	callPageTracker.clearSystem(id);
+	settings = {
+		...settings,
+		systems: result.systems,
+		activeSystemId: result.activeSystemId,
+		defaultLinkSystemId: result.defaultLinkSystemId
+	};
+	config.save(settings);
+	diagnostics.info('system.removed', `id=${id}`);
+	if (settings.activeSystemId) switchToSystem(settings.activeSystemId, { show: wasVisible, focus: false });
+	broadcastSystems();
+	updateAllUi();
+	return true;
 }
 
-/** Whether an IPC message comes from one of the app's own pages. */
-const fromAppPage = (e: IpcMainInvokeEvent | IpcMainEvent) => isAppPage(e.senderFrame?.url ?? '');
+/** Verifies an IPC message came from a tracked app-page window's main frame. */
+function isTrackedAppPage(e: IpcMainInvokeEvent | IpcMainEvent): boolean {
+	return (
+		appPageContents.has(e.sender.id) &&
+		e.senderFrame === e.sender.mainFrame &&
+		isAppPage(e.senderFrame?.url ?? '')
+	);
+}
+
+/** Resolves and validates a phone system's main-frame bridge sender. */
+function validatedBridgeHost(e: IpcMainInvokeEvent | IpcMainEvent): SystemHost | null {
+	const host = hostByContents.get(e.sender.id);
+	if (!host) return null;
+	const isMain = e.senderFrame === host.window.webContents.mainFrame;
+	if (!canUseBridgeFrame(e.senderFrame?.url, isMain, host.system.origin)) return null;
+	return host;
+}
+
+/** Resolves and validates a system window currently showing offline.html. */
+function validatedOfflineHost(e: IpcMainInvokeEvent | IpcMainEvent): SystemHost | null {
+	const host = hostByContents.get(e.sender.id);
+	if (!host || !host.offline) return null;
+	if (e.senderFrame !== host.window.webContents.mainFrame) return null;
+	if (!isAppPage(e.senderFrame?.url ?? '', 'offline.html')) return null;
+	return host;
+}
 
 function handleIpc(): void {
-	const only =
+	const onlyApp =
 		<A extends unknown[], R>(fn: (...a: A) => R) =>
 		(e: IpcMainInvokeEvent, ...a: A): R => {
-			if (!fromAppPage(e)) throw new Error('not an app page');
+			if (!isTrackedAppPage(e)) throw new Error('not an app page');
 			return fn(...a);
 		};
-	ipcMain.handle(
-		'neopbx:texts',
-		only(() => ({ lang, dir: RTL.has(lang) ? 'rtl' : 'ltr', texts: { ...table.en, ...table[lang] } }))
-	);
+
+	// Texts are safe for tracked app pages AND offline.html in a system window
+	ipcMain.handle('neopbx:texts', (e) => {
+		if (!isTrackedAppPage(e) && !validatedOfflineHost(e)) throw new Error('not an app page');
+		return { lang, dir: RTL.has(lang) ? 'rtl' : 'ltr', texts: { ...table.en, ...table[lang] } };
+	});
+
 	ipcMain.handle(
 		'neopbx:check',
-		only(async (address: unknown) => {
-			const r = await checkServer(String(address), (u, init) => serverSession.fetch(String(u), init));
+		onlyApp(async (address: unknown) => {
+			const probeSession = session.fromPartition('neopbx-probe');
+			const r = await checkServer(String(address), (u, init) => probeSession.fetch(String(u), init));
 			lastChecked = r.ok ? r.origin : '';
 			return r;
 		})
 	);
+
 	ipcMain.handle(
 		'neopbx:connect',
-		only((origin: unknown) => {
-			if (typeof origin !== 'string' || origin !== lastChecked) return { ok: false };
-			settings = { ...settings, server: origin };
+		onlyApp((origin: unknown, name: unknown) => {
+			if (typeof origin !== 'string' || origin !== lastChecked) return { ok: false, error: 'address' };
+			const wasEmpty = settings.systems.length === 0;
+			const added = addSystem(settings.systems, {
+				origin,
+				name: typeof name === 'string' ? name : undefined
+			});
+			if (!added.ok) return { ok: false, error: added.error };
+
+			lastChecked = '';
+			settings = {
+				...settings,
+				systems: added.systems,
+				activeSystemId: added.system.id
+			};
 			config.save(settings);
 			applyProtocols(settings.protocols);
-			openMain(true);
-			setup?.destroy();
-			updateTray();
+			createSystemHost(added.system, wasEmpty);
+			switchToSystem(added.system.id, { show: true, focus: wasEmpty });
+			if (wasEmpty) setupWin?.destroy();
+			if (pendingStartupLink) {
+				const link = pendingStartupLink;
+				pendingStartupLink = null;
+				handleIncomingLink(link);
+			}
+			diagnostics.info('system.added', `count=${settings.systems.length}`);
 			return { ok: true };
 		})
 	);
+
 	ipcMain.handle(
 		'neopbx:settings',
-		only(() => ({
-			server: settings.server,
-			launchAtLogin: settings.launchAtLogin,
-			protocols: settings.protocols,
-			hotkey: settings.hotkey,
-			callPage: settings.callPage,
-			selection: process.platform === 'linux',
-			version: version()
-		}))
+		onlyApp(() => {
+			const rt = runtimeMap();
+			return {
+				systems: settings.systems.map((s) => ({
+					id: s.id,
+					name: s.name,
+					origin: s.origin,
+					active: s.id === settings.activeSystemId,
+					status: rt.get(s.id)?.status ?? 'offline',
+					offline: hosts.get(s.id)?.offline ?? false
+				})),
+				activeSystemId: settings.activeSystemId,
+				defaultLinkSystemId: settings.defaultLinkSystemId,
+				launchAtLogin: settings.launchAtLogin,
+				protocols: settings.protocols,
+				confirmLinks: settings.confirmLinks,
+				hotkeys: { ...settings.hotkeys },
+				hotkeyConflicts: { ...hotkeyConflicts },
+				callPage: settings.callPage,
+				callPageTrigger: settings.callPageTrigger,
+				selection: process.platform === 'linux',
+				version: version()
+			};
+		})
 	);
+
 	ipcMain.handle(
 		'neopbx:save-settings',
-		only((v: unknown) => {
-			if (typeof v !== 'object' || v === null) return { ok: false, error: 'invalid' };
-			const next = { ...settings };
+		onlyApp((v: unknown) => {
+			if (typeof v !== 'object' || v === null || Array.isArray(v)) return { ok: false, error: 'invalid' };
+			const next: Settings = { ...settings, hotkeys: { ...settings.hotkeys } };
 			const o = v as Record<string, unknown>;
+
 			if ('launchAtLogin' in o) {
 				if (typeof o.launchAtLogin !== 'boolean') return { ok: false, error: 'invalid' };
 				next.launchAtLogin = o.launchAtLogin;
@@ -533,101 +1894,402 @@ function handleIpc(): void {
 				next.protocols = o.protocols;
 				applyProtocols(o.protocols);
 			}
-			if ('hotkey' in o) {
-				const raw = typeof o.hotkey === 'string' ? o.hotkey.trim() : null;
-				const hotkey = raw === '' ? '' : raw === null ? null : readHotkey(raw);
-				if (hotkey === null) return { ok: false, error: 'hotkey_invalid' };
-				if (!applyHotkey(hotkey)) {
-					applyHotkey(settings.hotkey);
-					return { ok: false, error: 'hotkey_taken' };
+			if ('confirmLinks' in o) {
+				if (typeof o.confirmLinks !== 'boolean') return { ok: false, error: 'invalid' };
+				next.confirmLinks = o.confirmLinks;
+			}
+			if ('defaultLinkSystemId' in o) {
+				if (typeof o.defaultLinkSystemId !== 'string') return { ok: false, error: 'invalid' };
+				if (o.defaultLinkSystemId !== '' && !settings.systems.some((s) => s.id === o.defaultLinkSystemId))
+					return { ok: false, error: 'invalid' };
+				next.defaultLinkSystemId = o.defaultLinkSystemId;
+			}
+			if ('hotkeys' in o) {
+				if (typeof o.hotkeys !== 'object' || o.hotkeys === null || Array.isArray(o.hotkeys))
+					return { ok: false, error: 'hotkey_invalid' };
+				const h = o.hotkeys as Record<string, unknown>;
+				if (typeof h.dial !== 'string' || typeof h.answer !== 'string' || typeof h.hangup !== 'string')
+					return { ok: false, error: 'hotkey_invalid' };
+				const checked = validateHotkeys({ dial: h.dial, answer: h.answer, hangup: h.hangup });
+				if (!checked.ok) {
+					const hasDup = Object.values(checked.errors).includes('duplicate');
+					return {
+						ok: false,
+						error: hasDup ? 'hotkey_duplicate' : 'hotkey_invalid',
+						hotkeyConflicts: checked.errors
+					};
 				}
-				next.hotkey = hotkey;
+				const osConflicts = applyAllHotkeys(checked.hotkeys);
+				if (Object.keys(osConflicts).length > 0) {
+					applyAllHotkeys(settings.hotkeys);
+					return { ok: false, error: 'hotkey_taken', hotkeyConflicts: osConflicts };
+				}
+				next.hotkeys = checked.hotkeys;
 			}
 			if ('callPage' in o) {
 				const page = typeof o.callPage === 'string' ? readCallPage(o.callPage) : null;
 				if (page === null) return { ok: false, error: 'call_page_invalid' };
 				next.callPage = page;
 			}
+			if ('callPageTrigger' in o) {
+				if (o.callPageTrigger !== 'ringing' && o.callPageTrigger !== 'answered')
+					return { ok: false, error: 'invalid' };
+				next.callPageTrigger = o.callPageTrigger as CallPageTrigger;
+			}
+
 			settings = next;
 			config.save(settings);
-			return { ok: true, hotkey: settings.hotkey, callPage: settings.callPage };
+			return {
+				ok: true,
+				hotkeys: settings.hotkeys,
+				hotkeyConflicts,
+				callPage: settings.callPage,
+				callPageTrigger: settings.callPageTrigger
+			};
 		})
 	);
+
+	ipcMain.handle(
+		'neopbx:system-switch',
+		onlyApp((id: unknown) => {
+			const sid = readSystemId(id);
+			return { ok: !!sid && switchToSystem(sid, { show: true, focus: true }) };
+		})
+	);
+
+	ipcMain.handle(
+		'neopbx:system-rename',
+		onlyApp((id: unknown, name: unknown) => {
+			const sid = readSystemId(id);
+			if (!sid || typeof name !== 'string') return { ok: false, error: 'invalid_name' };
+			const renamed = renameSystem(settings.systems, sid, name);
+			if (!renamed.ok) return { ok: false, error: renamed.error };
+			settings = { ...settings, systems: renamed.systems };
+			const host = hosts.get(sid);
+			if (host) host.system = renamed.systems.find((s) => s.id === sid)!;
+			config.save(settings);
+			broadcastSystems();
+			updateAllUi();
+			return { ok: true };
+		})
+	);
+
+	ipcMain.handle(
+		'neopbx:system-move',
+		onlyApp((id: unknown, delta: unknown) => {
+			const sid = readSystemId(id);
+			if (!sid || (delta !== -1 && delta !== 1)) return { ok: false };
+			const reordered = moveSystem(settings.systems, sid, delta);
+			if (!reordered) return { ok: false };
+			settings = { ...settings, systems: reordered };
+			config.save(settings);
+			broadcastSystems();
+			updateAllUi();
+			return { ok: true };
+		})
+	);
+
+	ipcMain.handle(
+		'neopbx:system-remove',
+		onlyApp(async (id: unknown) => {
+			const sid = readSystemId(id);
+			return { ok: !!sid && (await removeConfiguredSystem(sid)) };
+		})
+	);
+
+	ipcMain.handle(
+		'neopbx:save-diagnostics',
+		onlyApp(() => saveDiagnosticsDialog())
+	);
+
+	// Offline page IPC (strictly bound to a system window currently in offline mode)
+	ipcMain.handle(CHANNEL.offlineInfo, (e) => {
+		const host = validatedOfflineHost(e);
+		if (!host) throw new Error('not an offline page');
+		return offlinePayload(host);
+	});
+	ipcMain.handle(CHANNEL.offlineRetry, async (e) => {
+		const host = validatedOfflineHost(e);
+		if (!host) throw new Error('not an offline page');
+		host.retryAttempt = 0;
+		return { ok: await attemptReconnect(host) };
+	});
+	ipcMain.on(CHANNEL.offlineSettings, (e) => {
+		if (!validatedOfflineHost(e)) return;
+		openSetup('settings');
+	});
+
+	// Web caller bridge IPC (strictly validated per system main frame)
 	ipcMain.on(CHANNEL.state, (e, v: unknown) => {
-		// Only the web caller of the configured server reports the phone's state
-		if (!main || e.sender !== main.webContents) return;
-		const origin = (() => {
-			try {
-				return new URL(e.senderFrame?.url ?? '').origin;
-			} catch {
-				return '';
-			}
-		})();
-		if (origin !== settings.server) return;
+		const host = validatedBridgeHost(e);
+		if (!host) return;
 		const s = readState(v);
 		if (!s) return;
-		phone = s;
-		openCallPages(s);
-		updateTray();
-		updateIncoming();
+		host.state = s;
+		const urls = callPageTracker.urlsToOpen(host.system.id, s, settings.callPage, settings.callPageTrigger);
+		for (const url of urls) void shell.openExternal(url);
+		broadcastSystems();
+		updateAllUi();
 	});
+
+	ipcMain.handle(CHANNEL.systemsGet, (e) => {
+		if (!validatedBridgeHost(e)) return { activeId: '', systems: [] };
+		return buildSystemsSnapshot(settings.systems, settings.activeSystemId, runtimeMap());
+	});
+
+	ipcMain.handle(CHANNEL.systemsSwitch, (e, targetId: unknown) => {
+		const host = validatedBridgeHost(e);
+		const sid = readSystemId(targetId);
+		if (!host || !sid) return false;
+		const configuredIds = new Set(settings.systems.map((s) => s.id));
+		if (!canSwitchSystemFromRenderer(host.system.id, settings.activeSystemId, sid, configuredIds))
+			return false;
+		return switchToSystem(sid, { show: true, focus: true });
+	});
+
+	ipcMain.on(CHANNEL.systemsManage, (e) => {
+		const host = validatedBridgeHost(e);
+		if (!host || host.system.id !== settings.activeSystemId) return;
+		openSetup('settings');
+	});
+
+	ipcMain.handle(CHANNEL.systemQuietGet, (e) => {
+		if (!validatedBridgeHost(e)) return false;
+		return dndActive;
+	});
+
+	// App-page dialog responses
 	ipcMain.on(CHANNEL.incomingAction, (e, v: unknown) => {
-		if (!incoming || e.sender !== incoming.webContents) return;
-		const a = readCallAction(v);
-		if (!a || !phone?.ringing.some((r) => r.call_id === a.call_id)) return;
-		main?.webContents.send(CHANNEL.callAction, a);
-		incoming.hide();
-		if (a.action === 'answer') showMain();
+		if (!incomingWin || e.sender !== incomingWin.webContents || !isTrackedAppPage(e)) return;
+		const a = readIncomingAction(v);
+		if (!a) return;
+		handleCallDecision(a.system_id, a.call_id, a.action);
 	});
+
+	ipcMain.on(CHANNEL.linkAction, (e, v: unknown) => {
+		if (!linkConfirmWin || e.sender !== linkConfirmWin.webContents || !isTrackedAppPage(e)) return;
+		if (!pendingLink || typeof v !== 'object' || v === null) return;
+		const d = v as {
+			promptId?: unknown;
+			action?: unknown;
+			systemId?: unknown;
+			rememberDefault?: unknown;
+		};
+		if (typeof d.promptId !== 'string' || d.promptId !== pendingLink.promptId) return;
+		const current = pendingLink;
+		pendingLink = null;
+		linkConfirmWin.close();
+		if (d.action !== 'call' && d.action !== 'prefill') return;
+		const sid =
+			typeof d.systemId === 'string' && settings.systems.some((s) => s.id === d.systemId)
+				? d.systemId
+				: current.targetSystemId;
+		if (d.rememberDefault === true && settings.systems.length > 1) {
+			settings = { ...settings, defaultLinkSystemId: sid };
+			config.save(settings);
+		}
+		dialOnSystem(sid, current.number, d.action === 'call');
+	});
+
+	ipcMain.on(CHANNEL.hidPick, (e, deviceId: unknown) => {
+		if (!hidPickerWin || e.sender !== hidPickerWin.webContents || !isTrackedAppPage(e)) return;
+		const active = pendingHid;
+		if (!active) return;
+		if (typeof deviceId === 'string' && deviceId) {
+			const chosen = active.devices.find((d) => d.deviceId === deviceId);
+			if (chosen) {
+				const key = hidDeviceKey(chosen);
+				if (key) active.host.grantedHidKeys.add(key);
+				diagnostics.info('hid.granted', `system=${active.host.system.id}`);
+				active.resolve(chosen.deviceId);
+				return;
+			}
+		}
+		active.resolve('');
+	});
+
+	ipcMain.on(CHANNEL.screenPick, (e, choice: unknown) => {
+		if (!screenPickerWin || e.sender !== screenPickerWin.webContents || !isTrackedAppPage(e)) return;
+		const active = pendingScreen;
+		if (!active) return;
+		if (choice && typeof choice === 'object') {
+			const c = choice as { sourceId?: unknown; shareAudio?: unknown };
+			if (typeof c.sourceId === 'string') {
+				const src = active.sources.find((s) => s.id === c.sourceId);
+				if (src) {
+					const streams: Electron.Streams = { video: src };
+					if (c.shareAudio === true && active.audioSupported) streams.audio = 'loopback';
+					diagnostics.info('screen.shared', `system=${active.host.system.id}`);
+					active.resolve(streams);
+					return;
+				}
+			}
+		}
+		active.resolve(null);
+	});
+}
+
+function startSystemMonitors(): void {
+	// Power and lock-screen lifecycle events
+	powerMonitor.on('suspend', () => {
+		diagnostics.info('power.suspend');
+		broadcastLifecycleEvent({ type: 'suspend' });
+	});
+	powerMonitor.on('resume', () => {
+		diagnostics.info('power.resume');
+		broadcastLifecycleEvent({ type: 'resume' });
+		checkNetworkNow();
+		for (const h of hosts.values()) {
+			if (h.offline) void attemptReconnect(h);
+		}
+	});
+	powerMonitor.on('lock-screen', () => {
+		diagnostics.info('power.lock');
+		broadcastLifecycleEvent({ type: 'lock-screen' });
+	});
+	powerMonitor.on('unlock-screen', () => {
+		diagnostics.info('power.unlock');
+		broadcastLifecycleEvent({ type: 'unlock-screen' });
+	});
+
+	// Network connectivity and interface change monitoring
+	const checkNetworkNow = () => {
+		const ifaces = os.networkInterfaces();
+		const fp = networkFingerprint(ifaces);
+		const online =
+			net.isOnline() &&
+			(hasExternalNetwork(ifaces) || settings.systems.some((s) => isLoopbackOrigin(s.origin)));
+		if (online !== networkOnline || fp !== lastNetworkFingerprint) {
+			const cameOnline = online && !networkOnline;
+			networkOnline = online;
+			lastNetworkFingerprint = fp;
+			diagnostics.info('network.changed', `online=${online}`);
+			broadcastLifecycleEvent({ type: 'network', online });
+			if (cameOnline) {
+				for (const h of hosts.values()) {
+					if (h.offline) void attemptReconnect(h);
+				}
+			}
+		}
+	};
+	lastNetworkFingerprint = networkFingerprint(os.networkInterfaces());
+	networkOnline = net.isOnline();
+	networkTimer = setInterval(checkNetworkNow, 5_000);
+	networkTimer.unref();
+
+	// OS do not disturb / focus monitoring (sounds only, never suppresses incoming calls)
+	const checkDndNow = async () => {
+		const next = await detectSystemDoNotDisturb();
+		if (next !== dndActive) {
+			dndActive = next;
+			diagnostics.info('dnd.changed', `quiet=${dndActive}`);
+			broadcastLifecycleEvent({ type: 'dnd', quiet: dndActive });
+		}
+	};
+	void checkDndNow();
+	dndTimer = setInterval(() => void checkDndNow(), 10_000);
+	dndTimer.unref();
 }
 
 function start(): void {
 	app.on('second-instance', (_e, args) => {
 		const link = linkInArgs(args);
-		if (link) handleLink(link);
-		else if (main) showMain();
-		else setup?.focus();
+		if (!appReady) {
+			if (link) pendingStartupLink = link;
+			return;
+		}
+		if (link) handleIncomingLink(link);
+		else if (settings.systems.length > 0) showMain();
+		else setupWin?.focus();
 	});
-	// macOS hands links over with open-url
+
 	app.on('open-url', (e, url) => {
 		e.preventDefault();
-		handleLink(url);
+		if (!appReady) {
+			pendingStartupLink = url;
+			return;
+		}
+		handleIncomingLink(url);
 	});
+
+	// Never click through TLS certificate errors
+	app.on('certificate-error', (event, wc, url, error, _cert, callback) => {
+		event.preventDefault();
+		callback(false);
+		diagnostics.warn('cert.error', `code=${error}`);
+		const host = hostByContents.get(wc.id);
+		if (host && parseOrigin(url) === host.system.origin) enterOffline(host, true);
+	});
+
 	app.on('web-contents-created', (_e, contents) => hardenContents(contents));
 	app.on('before-quit', () => {
 		quitting = true;
+		if (boundsTimer) clearTimeout(boundsTimer);
+		if (networkTimer) clearInterval(networkTimer);
+		if (dndTimer) clearInterval(dndTimer);
+		for (const h of hosts.values()) clearRetryTimer(h);
+		for (const n of activeNotifications.values()) n.close();
+		activeNotifications.clear();
+		tray?.destroy();
+		tray = null;
+		if (powerBlockerId !== null && powerSaveBlocker.isStarted(powerBlockerId)) {
+			powerSaveBlocker.stop(powerBlockerId);
+			powerBlockerId = null;
+		}
 	});
 	app.on('will-quit', () => globalShortcut.unregisterAll());
-	// The phone lives in the tray: closing the last window does not quit
+	// The phone lives in the tray: closing windows does not quit the app
 	app.on('window-all-closed', () => undefined);
-	app.on('activate', () => (main ? showMain() : openSetup(settings.server ? 'settings' : 'first')));
+	app.on('activate', () => {
+		if (!appReady) return;
+		if (settings.systems.length > 0) showMain();
+		else openSetup('first');
+	});
 
 	void app.whenReady().then(() => {
 		app.setAppUserModelId('org.neopbx.desktop');
-		lang = pickLanguage(table, app.getPreferredSystemLanguages());
-		t = translator(table, lang);
+		const forcedLang = arg('lang');
+		lang = pickLanguage(
+			table,
+			forcedLang ? [forcedLang, ...app.getPreferredSystemLanguages()] : app.getPreferredSystemLanguages()
+		);
+		tr = translator(table, lang);
+		diagnostics = new DiagnosticsLog(path.join(app.getPath('userData'), 'logs'));
+		diagnostics.info('app.ready', `version=${version()} platform=${process.platform}`);
 		config = new Config(app.getPath('userData'), safeStorage);
 		settings = config.load();
+		appReady = true;
+
 		serveAppPages();
-		guardSessions();
+		guardDefaultSession();
 		handleIpc();
-		if (process.platform === 'darwin')
-			Menu.setApplicationMenu(
-				Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }])
-			);
-		else Menu.setApplicationMenu(null);
-		tray = new Tray(icon(process.platform === 'win32' ? 16 : 32));
-		tray.on('click', () => (main ? showMain() : openSetup('first')));
-		updateTray();
-		applyHotkey(settings.hotkey);
+
+		const trayImg = icon(process.platform === 'win32' ? 16 : 32);
+		const traySize = trayImg.getSize();
+		baseTrayIcon = { bgra: trayImg.toBitmap(), width: traySize.width, height: traySize.height };
+		tray = new Tray(trayImg);
+		tray.on('click', () => (settings.systems.length > 0 ? showMain() : openSetup('first')));
+
+		applyAllHotkeys(settings.hotkeys);
+		startSystemMonitors();
+
+		const startHidden = argv.includes('--hidden');
 		const preset = serverOrigin(arg('server') ?? '');
-		if (!settings.server) openSetup('first', preset ?? '');
-		else {
+		if (settings.systems.length === 0) {
+			openSetup('first', preset ?? '');
+		} else {
 			applyProtocols(settings.protocols);
-			openMain(!argv.includes('--hidden'));
+			const front = activeSystem(settings.systems, settings.activeSystemId);
+			for (const sys of settings.systems) {
+				createSystemHost(sys, !startHidden && sys.id === front?.id);
+			}
 		}
-		const link = linkInArgs(argv);
-		if (link) handleLink(link);
+
+		updateAllUi();
+
+		const startupLink = pendingStartupLink ?? linkInArgs(argv);
+		pendingStartupLink = null;
+		if (startupLink) handleIncomingLink(startupLink);
 	});
 }
 

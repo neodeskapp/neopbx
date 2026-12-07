@@ -3259,7 +3259,6 @@
     "settings_call_page_invalid": "พิมพ์ที่อยู่เว็บที่ขึ้นต้นด้วย https:// และมี {number} หนึ่งครั้ง",
     "settings_call_page_label": "เปิดหน้านี้เมื่อมีสายเรียกเข้า",
     "settings_call_page_title": "หน้าสำหรับสายเรียกเข้า",
-    "settings_change_server": "เปลี่ยนเซิร์ฟเวอร์…",
     "settings_hotkey": "ปุ่มลัด",
     "settings_hotkey_hint_copy": "คัดลอกหมายเลขในโปรแกรมใดก็ได้แล้วกดปุ่มลัด เว้นช่องว่างไว้หากไม่ต้องการปุ่มลัด",
     "settings_hotkey_hint_select": "เลือกหมายเลขในโปรแกรมใดก็ได้แล้วกดปุ่มลัด เว้นช่องว่างไว้หากไม่ต้องการปุ่มลัด",

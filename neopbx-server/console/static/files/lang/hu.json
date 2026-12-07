@@ -3259,7 +3259,6 @@
     "settings_call_page_invalid": "Írj be egy https://-sel kezdődő webcímet, amely pontosan egyszer tartalmazza ezt: {number}.",
     "settings_call_page_label": "Ennek az oldalnak a megnyitása, amikor hívás csörög",
     "settings_call_page_title": "Oldal a bejövő hívásokhoz",
-    "settings_change_server": "Szerver módosítása…",
     "settings_hotkey": "Billentyűparancs",
     "settings_hotkey_hint_copy": "Másolj ki egy számot bármelyik programban, és nyomd meg a billentyűparancsot. Hagyd üresen, ha nem kell billentyűparancs.",
     "settings_hotkey_hint_select": "Jelölj ki egy számot bármelyik programban, és nyomd meg a billentyűparancsot. Hagyd üresen, ha nem kell billentyűparancs.",

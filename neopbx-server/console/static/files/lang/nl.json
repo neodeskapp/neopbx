@@ -3259,7 +3259,6 @@
     "settings_call_page_invalid": "Typ een webadres dat met https:// begint en {number} precies één keer bevat.",
     "settings_call_page_label": "Deze pagina openen als een gesprek binnenkomt",
     "settings_call_page_title": "Pagina voor inkomende gesprekken",
-    "settings_change_server": "Server wijzigen…",
     "settings_hotkey": "Sneltoets",
     "settings_hotkey_hint_copy": "Kopieer een nummer in een willekeurig programma en druk op de sneltoets. Laat het veld leeg voor geen sneltoets.",
     "settings_hotkey_hint_select": "Selecteer een nummer in een willekeurig programma en druk op de sneltoets. Laat het veld leeg voor geen sneltoets.",

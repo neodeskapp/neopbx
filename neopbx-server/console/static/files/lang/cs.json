@@ -3259,7 +3259,6 @@
     "settings_call_page_invalid": "Zadejte webovou adresu, která začíná https:// a obsahuje {number} právě jednou.",
     "settings_call_page_label": "Otevřít tuto stránku, když zvoní hovor",
     "settings_call_page_title": "Stránka pro příchozí hovory",
-    "settings_change_server": "Změnit server…",
     "settings_hotkey": "Klávesová zkratka",
     "settings_hotkey_hint_copy": "Zkopírujte číslo v libovolném programu a stiskněte zkratku. Nechte pole prázdné, pokud zkratku nechcete.",
     "settings_hotkey_hint_select": "Označte číslo v libovolném programu a stiskněte zkratku. Nechte pole prázdné, pokud zkratku nechcete.",

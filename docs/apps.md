@@ -15,24 +15,37 @@ from anywhere at run time.
 
 ## The desktop app
 
-Electron 45, because WebRTC must behave the same on every system. The app is the web caller in a
-window; calls, the microphone, contacts and history are the web caller's.
+Electron 45, because WebRTC must behave the same on every system. The app hosts one or more
+NeoPBX servers' web callers (`/phone`, [web-caller.md](web-caller.md)) in coordinated desktop
+windows while calls, media, contacts and history stay in the web caller.
+
+The app's own windows (setup, settings, incoming call, link confirmation, unreachable page, HID
+chooser and screen picker) use the Quiet design tokens and self-hosted IBM Plex Sans, follow the
+system's light or dark appearance, and load texts for all 26 languages from the server's language
+files merged with `apps/desktop/locales/*.json` at build time.
 
 ### What it does
 
 | | |
 |---|---|
-| First start | A page asks for the server's address and checks it: an address without a scheme gets `https://`; plain `http` only for this computer (`localhost`, `127.x`); `GET /api/health` must answer `product` `neopbx`. Then the server's `/phone` opens, and the person signs in there (password, passkey or single sign-on). |
-| Window | The web caller. Closing it keeps the app in the tray, so calls still ring; Quit in the tray ends it. One instance: starting it again shows the window. |
-| Tray | The phone's state (Ready to call, Connecting, Not connected, In a call, A call is ringing), Show NeoPBX, Settings…, Quit. |
-| Phone links | The app is the system's handler of `tel:` and `callto:` links (a setting, on by default). A link puts its number on the dial pad, ready to call with Enter. |
-| Shortcut | `CommandOrControl+Shift+D` by default (a setting, empty for none) calls the selected number at once: on Linux the selection itself, on Windows and macOS the clipboard (copy the number first). Without a number in it, a notification says so. Some Wayland desktops do not let apps take global shortcuts. |
-| Incoming calls | While a call rings and the window is not in front, a small window on top of everything says who calls with Answer and Decline (Escape declines). Answer brings the window to the front. |
-| Mini window | The web caller's mini window (Mini window on the call screen) is a 320 by 120 window that stays on top of other windows: the name, the time, Mute, Hold and Hang up, or Answer and Decline while a call rings. It opens at the bottom corner of the main screen, or where it was last moved to while that place is still on a screen, and closes when the last call is over. The app lets only the main window's blank window named `neopbx-mini` through (`src/mini.ts`); the page draws into it ([caller-design.md](caller-design.md)). |
-| Page for incoming calls | A setting: a web address with `{number}` (a search in a customer system) opens in the default browser once for each call that starts ringing. |
-| Start at sign-in | A setting: Windows and macOS through the login item, Linux with an XDG autostart entry (`~/.config/autostart/neopbx.desktop`). The app then starts in the tray. |
-| Notifications | The web caller's notifications are the system's own. |
-| Server unreachable | A page says so, with Try again and Change server…. |
+| First start and multiple phone systems | A page asks for a server's address and an optional display name: an address without a scheme gets `https://`, plain `http` is allowed only for this computer (`localhost`, `127.x`), and `GET /api/health` must answer `product` `neopbx`. Settings let you add any number of NeoPBX servers, rename them, reorder them and remove them. Each server lives in its own Electron session partition so cookies, sign-in sessions and storage stay isolated, and removing a server clears its partition's storage, cache and auth cache. |
+| Instant switching | Every configured phone system stays loaded and registered with `backgroundThrottling` off so every one of them rings. One window is in front at a time; switching from the app menu, the tray menu, the settings page or the web caller's bridge moves the target system to the front immediately without reloading or dropping calls on any system. Window bounds (position, size and maximised state) are remembered per monitor layout and clamped to visible displays on launch. |
+| Calls across systems | The front window's title, the tray and notifications name which phone system a call is on when more than one system is configured. Answering a call on a background system brings that system to the front. If a call is already live on another system, the incoming call rings without interrupting audio until the person answers, at which point the app asks the other system to hold its active call and answers the new one. |
+| Tray and badges | The tray shows the aggregated state across systems (Ready to call, Connecting, Not connected, In a call, A call is ringing, Unread) with a status indicator drawn on the icon, a system switcher, the active system's user status (Available, Away, Do not disturb, Custom 1, Custom 2), the last three dialled or answered numbers for one-click redial, Show NeoPBX, Settings and Quit. Missed calls, unread voicemails and unread chats drive OS badges (Windows taskbar overlay icon, macOS dock badge, Linux launcher count). |
+| Native notifications and incoming window | Every ringing call posts a native OS notification with Answer and Decline actions next to the always-on-top incoming call window. System Do Not Disturb or Focus mode silences notification sounds only; incoming calls are always shown. |
+| Mini window | The web caller's mini window (Mini window on the call screen) is a 320 by 120 window that stays on top of other windows: the name, the time, Mute, Hold and Hang up, or Answer and Decline while a call rings. It opens at the bottom corner of the main screen, or where it was last moved to while that place is still on a screen, and closes when the last call is over. The app lets only a configured system window's blank window named `neopbx-mini` through (`src/mini.ts`); the page draws into it ([caller-design.md](caller-design.md)). |
+| Phone links (`tel:`, `callto:`, `sip:`) | The app registers for `tel:`, `callto:` and `sip:` links during installation and on first run (toggleable in settings). Incoming numbers are normalised before use. A confirmation window shows the formatted number, lets you choose which phone system to use when several exist (with an optional default), and offers Call, Put in dial pad or Cancel. Emergency numbers (such as 110, 112, 911, 999) always require explicit confirmation and focus Cancel first, even if link confirmation is switched off. |
+| Global shortcuts | Three configurable global shortcuts: call the selected number (`CommandOrControl+Shift+D` by default; reads the X11/Wayland primary selection on Linux and the clipboard on Windows and macOS), answer a ringing call, and hang up the active call. Settings validate each shortcut and report duplicate shortcuts or bindings already claimed by another application. |
+| Page for incoming calls | A setting: a web address containing `{number}` (such as a CRM lookup) opens in the default browser once per call, either when the call starts ringing or once it is answered (#528). |
+| Devices and power | Microphone, camera, notifications, speaker selection, sanitised clipboard write, screen capture (`desktopCapturer` with a Quiet screen and window picker) and WebHID (with a Quiet headset chooser) are allowed only for each system's own origin. While any call is live or ringing, `powerSaveBlocker` keeps the computer from going to sleep. Sleep/wake, lock/unlock, network changes and Do Not Disturb changes are forwarded to the web caller over the bridge. |
+| Unreachable server and certificates | When a server cannot be reached, that system's window shows an unreachable page with exponential backoff (2 s up to 30 s) and a manual Try again button while other configured systems stay live. TLS certificate errors are never clicked through: the app rejects the certificate and shows an error page until the certificate is fixed. |
+| Start at sign-in | A setting: Windows and macOS through the login item, Linux through `~/.config/autostart/neopbx.desktop`. The app starts hidden in the tray. |
+| Diagnostics | Settings include Save diagnostics, which writes a plain-text report (app version, Electron/Chromium/Node versions, OS, system states, recent events) with phone numbers, bearer tokens, passwords, cookies and secret URL parameters redacted. |
+
+Settings migrate automatically from v1 (`server`, `hotkey` and `mini`) to v2 (`systems[]`, `hotkeys`,
+`confirmLinks`, `callPageTrigger`, `windowBounds`, `mini`). A migrated system keeps the
+`persist:neopbx` partition so existing sign-in sessions stay signed in; newly added systems receive
+fresh `persist:neopbx-sys_<id>` partitions.
 
 Command line, for deployment and tests:
 
@@ -40,50 +53,63 @@ Command line, for deployment and tests:
 |---|---|
 | `--server=https://pbx.example.com` | On the first start, checks and uses this server without asking (an installer, Intune or a group policy can set it). |
 | `--hidden` | Starts in the tray, as the autostart entry does. |
-| `--profile=DIR` | Keeps the app's data in `DIR` instead of the system's app data folder. |
-| a `tel:` or `callto:` link | Puts its number into the dial field. |
+| `--profile=DIR` | Keeps the app's data and single-instance lock in `DIR` instead of the system's app data folder. |
+| `--lang=LOCALE` | Overrides the UI language for testing (for example `--lang=en-US`). |
+| a `tel:`, `callto:` or `sip:` link | Passes the link to the running instance (or opens confirmation after startup). |
 
-### Security
+### Security and threat model
 
-The app follows every point of [Electron's security checklist](https://www.electronjs.org/docs/latest/tutorial/security):
+The app follows [Electron's security checklist](https://www.electronjs.org/docs/latest/tutorial/security)
+and treats a configured NeoPBX server as a network peer that could be compromised. A hostile page
+served from a configured phone system cannot reach local files, the shell, the app's settings pages
+or any other phone system's session:
 
-- Every window is sandboxed (`app.enableSandbox()`, `sandbox: true`), with context isolation and
-  without Node.js; no `webviewTag`, no experimental features, `webSecurity` on, no insecure content.
-- The app's own pages (first start, settings, incoming call) come from its own scheme
-  `neopbx-app://pages/` with a strict Content Security Policy (`default-src 'none'; script-src 'self'; ...`),
-  not from `file://`. The scheme serves only the files of the build's `pages` folder.
-- The main window loads only the configured server's origin. A navigation or a redirect anywhere
-  else opens in the default browser (`https`, `http` and `mailto` only; any other scheme is
-  refused), and new windows are never made. A sign-in through an identity provider may leave the
-  server: from the server's `/api/auth/oidc/` path, other `https` pages may load for ten minutes
-  until the provider sends the person back. Webviews are refused.
-- Permissions only for the server's origin: the microphone for audio (never the camera, never the
-  screen), notifications, the choice of speaker and writing to the clipboard. Everything else and
-  every other origin is refused; devices (USB, HID, serial) are refused.
-- The bridge (below) exists only on the server's own pages, and the main process checks every
-  message again, including which window sent it.
-- The server's address is sealed with the system's key store through Electron's `safeStorage`
-  (Keychain, the Windows data protection API, the Secret Service or KWallet). Without a key store
-  the settings file says the address is plain; it is no secret. The app keeps no password and no
-  token: the session is the web caller's own cookie, in the app's own partition, encrypted by
-  Chromium's cookie encryption.
-- Packaged builds set Electron's fuses: no running as plain Node.js, no `NODE_OPTIONS`, no
-  inspector arguments, the app only from its asar with the integrity check, cookies encrypted.
+| Threat | Control |
+|---|---|
+| Renderer escapes sandbox or loads Node APIs | `app.enableSandbox()`, `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, `webSecurity: true`, `allowRunningInsecureContent: false`, `webviewTag: false`, `navigateOnDragDrop: false`. Packaged builds also enable Electron fuses (`runAsNode: false`, `enableNodeOptionsEnvironmentVariable: false`, `enableNodeCliInspectArguments: false`, `enableEmbeddedAsarIntegrityValidation: true`, `onlyLoadAppFromAsar: true`, `enableCookieEncryption: true`, `grantFileProtocolExtraPrivileges: false`). |
+| Compromised server navigates to `neopbx-app://` settings or opens local `file://` URLs | Server windows allow navigation only to their own configured origin (plus HTTPS pages for 10 minutes after `/api/auth/oidc/` starts an identity provider sign-in). Renderer navigation to `neopbx-app://` is always denied (`decideNavigation` with role `'server'`), and system session partitions register `neopbx-app:` only for `offline.html` and its stylesheet/script/fonts. External links open in the default browser only for `https:`, `http:` and `mailto:`; `file:`, `javascript:` and `data:` are refused. |
+| Compromised server reads another phone system's cookies, storage or devices | Each phone system uses its own Electron session partition (`persist:neopbx-sys_<id>`, or `persist:neopbx` for a migrated v1 server). Removing a system destroys its window and clears storage, HTTP cache, auth cache and code cache for that partition. Permission checks bind every request to that partition's own configured origin. |
+| Cross-origin iframe or IdP page invokes the desktop bridge or requests hardware permissions | The preload exposes `window.neopbxDesktop` only when `window === window.top` and `location.origin === server`. The main process validates `e.sender.id`, `e.senderFrame === mainFrame` and `parseOrigin(senderFrame.url) === host.system.origin` on every bridge IPC message (`canUseBridgeFrame`). Permission and HID/display-capture handlers also require the requesting URL and frame origin to match the system's origin. |
+| Compromised background server hijacks window focus or spoofs another system | `switchSystem(id)` is accepted only from the currently active (front) phone system (`canSwitchSystemFromRenderer`). The bridge snapshot exposes system IDs, names and call states only; server origins and partition names are never sent to renderers. |
+| Compromised server silently grabs HID/USB/serial hardware or captures the screen | USB and serial device permissions are always denied (`allowDevicePermission`). WebHID requires explicit user selection in the Quiet HID chooser per session (`select-hid-device`); granted devices are tracked per system and removed on `hid-device-revoked`. Screen sharing requires explicit selection in the Quiet screen picker (`setDisplayMediaRequestHandler`). |
+| Compromised server injects forged payloads over the bridge | Every field crossing IPC is validated by allowlists and length bounds in both `preload.ts` and `main.ts` (`bridge.ts`): call IDs, numbers, display names (no control characters), statuses, badge counts, recent numbers and lifecycle events. Invalid reports are discarded without changing state. |
+| Man-in-the-middle certificate attack | `app.on('certificate-error')` always prevents default and calls `callback(false)`. There is no override button or flag. |
+| Unintended call from a malicious web page link | `tel:`, `callto:` and `sip:` links normalise and show a confirmation dialog before dialling; emergency numbers always require explicit confirmation with Cancel focused first. |
+| Leaking secrets in logs or config | Server URLs are sealed with OS key stores via `safeStorage` (DPAPI on Windows, Keychain on macOS, Secret Service or KWallet on Linux) when available. The app stores no passwords or API tokens. Logs and diagnostics reports redact bearer tokens, cookies, passwords, secret query parameters and phone numbers (`diagnostics.ts`). |
 
-`apps/desktop/src/policy.ts` holds the navigation and permission rules as plain functions; the
-unit tests check them, and the browser tests check them in the running app.
+`apps/desktop/src/policy.ts` and `apps/desktop/src/bridge.ts` keep all security and validation
+rules as pure functions with one or more unit tests per rule (`tests/unit/policy.test.ts`,
+`tests/unit/bridge.test.ts`).
 
 ### The bridge
 
-The preload puts `window.neopbxDesktop` into the server's pages. The web caller connects to it in
-`web-ui/src/lib/desktop/bridge.ts`; in a browser there is no bridge.
+The preload exposes `window.neopbxDesktop` on the top-level frame of each configured phone system's
+origin. Existing web caller code (`web-ui/src/lib/desktop/bridge.ts`) checks `version === 1` and
+uses `onDial`, `onCallAction` and `reportState`; the additional members are additive so older and
+newer web caller builds both work.
 
 | Member | Direction | What it does | Checked |
 |---|---|---|---|
-| `version` | | `1` | |
-| `onDial(listener)` | app to page | A number to call (`call: true`, the shortcut) or to put into the dial field (`call: false`, a phone link). Returns the function that stops listening. A number that arrives before the web caller listens waits (the last three). | `number` is `+`, digits, `*` and `#`, at most 32; `call` is a boolean |
-| `onCallAction(listener)` | app to page | Answer or Decline in the incoming call window: `{ action, call_id }`. | `action` is `answer` or `decline`; `call_id` 1 to 128 of `A-Za-z0-9._:-`; the call must be one the page reported as ringing |
-| `reportState(state)` | page to app | The phone's state: `{ registration, in_call, ringing: [{ call_id, number, name }] }`. It drives the tray, the incoming call window and the page for incoming calls. The web caller reports only changes. | `registration` is one of the softphone's states; at most ten ringing calls; numbers at most 64 and names at most 80 characters without control characters |
+| `version` | read-only | `1` | |
+| `deviceName` | read-only | First label of the computer's host name, sent by each system's web caller to name this install's device on that server ([own-devices.md](own-devices.md)) | Letters, digits, `-` and `_`, up to 40 chars (`deviceNameHint`) |
+| `onDial(listener)` | app to page | Delivers `{ number, call }`. `call: true` dials at once (dial shortcut, tray redial, link Call button); `call: false` prefills the dial pad. Returns an unsubscribe function. Up to three requests queue before the first listener attaches. | `number` matches `^\+?[0-9*#]{1,32}$`; `call` is boolean |
+| `onCallAction(listener)` | app to page | Delivers `{ action, call_id }`. `answer` and `decline` come from the incoming call window, native notification actions or the Answer shortcut; `hangup` comes from the Hang up shortcut; `hold` is sent when answering a call on another phone system while this system has a live call. Returns an unsubscribe function. | `action` is `answer`, `decline`, `hangup` or `hold`; `call_id` is 1 to 128 chars of `A-Za-z0-9._:-` (or empty string for `hangup`/`hold` fallback) |
+| `reportState(state)` | page to app | Sends `{ registration, in_call, ringing, active_calls?, user_status?, status_names?, missed_calls?, unread_voicemails?, unread_chats?, recent_numbers? }`. Drives tray state, badges, incoming alerts, notifications, power save blocker and the call page trigger. | `registration` in allowed enum; up to 10 items in `ringing` and `active_calls`; numbers up to 64 chars and names up to 80 chars without control chars; `user_status` in `available`, `away`, `dnd`, `custom_1`, `custom_2`; `status_names` strings up to 40 chars; badge counts integers 0 to 9999; up to 3 `recent_numbers` |
+| `getSystems()` | page to app | Returns `Promise<{ activeId, systems: [{ id, name, active, status, in_call, ringing_count, unread_count }] }>` so the web caller's phone system switcher can list systems without seeing origins or partitions. | validated against `SystemsSnapshot` schema; sender must be a configured system's main frame |
+| `onSystemsChange(listener)` | app to page | Fires with the same `SystemsSnapshot` whenever systems are added, renamed, reordered, removed, switched or change status. Returns an unsubscribe function. | validated snapshot |
+| `switchSystem(id)` | page to app | Switches the front window to configured system `id` without reloading. Returns `Promise<boolean>`. | `id` matches `^[a-z0-9_-]{1,32}$`; allowed only when called from the currently active system |
+| `openSystemsManager()` | page to app | Opens the desktop app's settings window to add, rename, reorder or remove phone systems. | sender must be a configured system's main frame |
+| `onStatusChange(listener)` | app to page | Fires with a `UserStatus` (`available`, `away`, `dnd`, `custom_1`, `custom_2`) when the person changes their status from the tray menu (the desktop app also updates `/api/extensions/{id}/status` directly when possible). Returns an unsubscribe function. | allowed status enum |
+| `onSystemEvent(listener)` | app to page | Fires on desktop lifecycle events: `{ type: 'suspend' | 'resume' | 'lock-screen' | 'unlock-screen' }`, `{ type: 'network', online: boolean }`, `{ type: 'dnd', quiet: boolean }`. Returns an unsubscribe function. | validated event union |
+| `getSystemQuiet()` | page to app | Returns `Promise<boolean>` indicating whether OS Do Not Disturb or Focus is currently active (for muting ringtone sounds only). | sender must be a configured system's main frame |
+
+### Platform limitations
+
+| Platform | Known limitations |
+|---|---|
+| Windows | Global shortcuts work across desktop apps unless another program owns the binding. Taskbar unread counts render as a 16x16 overlay icon capped at `9+`. System Do Not Disturb detection reads the Windows Focus Assist registry value (`WNF` / `CloudStore` or `QuietHours`), which falls back to `false` if unavailable. Screen sharing supports system audio loopback (`audio: 'loopback'`). Unsigned NSIS installers trigger SmartScreen warnings (#525). |
+| macOS | Screen sharing requires the user to grant Screen Recording permission in System Settings; Electron's `desktopCapturer` loopback audio is not enabled on macOS. Native notification Answer and Decline buttons appear when alerts are allowed (`NSUserNotificationAlertStyle: alert`). Do Not Disturb / Focus detection reads macOS Focus assertions and Notification Center defaults, failing open to `false` if restricted. Unsigned `arm64` and `x64` `.dmg` images trigger Gatekeeper warnings until signed and notarised (#525). |
+| Linux | Global shortcuts (`globalShortcut`) and reading the primary selection work on X11; several Wayland compositors block global shortcuts or cross-app selection reads without portal approval. Launcher badge counts (`app.setBadgeCount`) depend on desktop environment support (Unity/GNOME Dash-to-Dock/KDE); the tray icon indicator always updates as fallback. Native notification action buttons depend on the desktop's notification daemon (GNOME Shell and KDE Plasma support them). System audio loopback in `desktopCapturer` is unavailable on Linux. Do Not Disturb checks GNOME `show-banners` and KDE `kreadconfig`, failing open to `false` on other desktops. |
 
 ### Building and testing
 
@@ -91,25 +117,38 @@ The preload puts `window.neopbxDesktop` into the server's pages. The web caller 
 cd apps/desktop
 npx -y npm@11.6.2 ci
 npx tsc --noEmit
-npx vitest run                     # the main process logic
-node build.ts                      # dist/: main process, preloads, pages, texts
-npx electron .                     # runs it
-NEOPBX_URL=... E2E_SECRETS_DIR=... xvfb-run -a npx playwright test
+npx vitest run                     # unit tests for policy, bridge, config, systems, links, hotkeys, diagnostics, texts
+node build.ts                      # dist/: main process, preloads, Quiet pages, fonts, 26 languages
+npx electron .                     # runs the app
+npx playwright test e2e/multi-system.spec.ts
+NEOPBX_URL=... E2E_SECRETS_DIR=... xvfb-run -a npx playwright test e2e/desktop.spec.ts
+DESKTOP_CALL_URL=... DESKTOP_CALL_SECRETS_DIR=... xvfb-run -a npx playwright test e2e/asterisk-call.spec.ts
 npx electron-builder --publish never -c.extraMetadata.version="$(cat ../../VERSION)"
 ```
 
-The browser tests (`e2e/desktop.spec.ts`) drive the app with Playwright's Electron support against
-the `main` instance of the test stack ([test-stack.md](test-stack.md)): the first start refuses a
-plain-http address and a server that is no NeoPBX server, the web caller opens and signs Ben
-Schulz in, a `tel:` link reaches the dial pad through the bridge, the mini window stays on top at
-the screen's corner and opens where it was moved to, other sites go to the browser,
-the microphone is granted and the camera is not, the incoming call window answers through the
-bridge, and the page for incoming calls opens. A real call through Asterisk in the app is not part
-of them: the web caller's calls are tested in the browser call tests.
+Three Electron Playwright suites test the packaged main process and preloads:
 
-CI (job "desktop app and browser extension") runs the checks and the browser tests on Linux and
-builds the installers on Linux (AppImage and deb), Windows (NSIS) and macOS (dmg) as the artifacts
-`desktop-Linux`, `desktop-Windows` and `desktop-macOS`.
+- `e2e/multi-system.spec.ts` runs anywhere against two local fake NeoPBX servers: adding systems
+  with isolated partitions, instant switching without reloading, background focus-hijack refusal,
+  background ringing during an active call, `#528` answered call-page trigger, native notification
+  Decline action, `tel:`/`sip:`/emergency confirmation, mic and camera permissions, blocking server
+  navigation to `neopbx-app://`, unreachable page with backoff and recovery, certificate error
+  refusal without click-through, redacted diagnostics export, and rename/reorder/remove wiping the
+  removed system's partition.
+- `e2e/desktop.spec.ts` runs against the `main` instance of the test stack ([test-stack.md](test-stack.md))
+  and tests v1-to-v2 profile migration, first-start validation, real login into `/phone`, `tel:`
+  confirmation onto the dial pad, the mini window, external navigation, permissions and the
+  incoming call window.
+- `e2e/asterisk-call.spec.ts` (#527) runs in CI job `desktop-calls` against a seeded NeoPBX server
+  paired with a real Asterisk container: two Electron desktop instances (`e2e_owner` on 200 and
+  `e2e_receptionist` on 202) register over `/ws/sip`, place a real call, answer from the hidden
+  callee's incoming call window through the bridge, verify two-way audio by frequency (Goertzel
+  blocks at 1700 Hz and 2700 Hz), test mute silence and hang up.
+
+CI job `apps` builds unsigned installers on Linux (AppImage, deb, rpm), Windows (NSIS) and macOS
+(dmg for `arm64` and `x64`) as the artifacts `desktop-Linux`, `desktop-Windows` and
+`desktop-macOS`. The Linux package maintainer stays `NeoPBX <support@neode.sk>` per decision P50
+and #569, matching the contact address on the website's legal pages.
 
 ### Signing, notarising and updates
 
@@ -120,7 +159,7 @@ needs the owner's keys, which plug into electron-builder through its environment
 |---|---|
 | Windows | `WIN_CSC_LINK` (the code signing certificate as a base64 `.pfx` or a path) and `WIN_CSC_KEY_PASSWORD` |
 | macOS | `CSC_LINK` and `CSC_KEY_PASSWORD` (the Developer ID Application certificate), then for notarising `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID` with `mac.notarize: true` in `electron-builder.yml` |
-| Linux | none for the AppImage and the deb; their checksums can be signed with the release key once it exists |
+| Linux | none for the AppImage, deb and rpm; their checksums can be signed with the release key once it exists |
 
 Once the keys are GitHub secrets, the CI job drops `CSC_IDENTITY_AUTO_DISCOVERY: 'false'` for the
 release build. Updates need signed releases too: `src/updater.ts` is the seam (an `Updater` with
@@ -251,9 +290,7 @@ call.
 
 - Signed and notarised installers, and updates (the seam is there): #525.
 - Publishing the extension in the stores: #526.
-- A real call through Asterisk inside the desktop app in its browser tests: #527.
 - An MSI and policies for mass deployment: #529.
 - Setting up the phone apps by QR code from the desktop app, which waits for the web caller's QR
   sign-in (#397): #530.
 - Themes of its own: the app follows the system's light or dark mode and the web caller's theme.
-- The page for incoming calls opens when a call rings; opening it once a call is answered: #528.
