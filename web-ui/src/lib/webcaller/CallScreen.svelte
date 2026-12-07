@@ -1,6 +1,7 @@
 <!--
   The call screen: who, how long, and the controls of the current call
-  (mute, hold, keypad, transfer, add a call, merge, record), then the other
+  (mute, hold, keypad, transfer, add a call, merge, record, move to another
+  device of the person), then the other
   calls with Switch, and End call apart at the bottom. Every control is a
   button with a name; toggles say their state with aria-pressed. A control
   the server cannot carry out (merge, record) is not shown.
@@ -11,7 +12,10 @@
 	import { CALL_LABEL } from '#lib/softphone/labels.ts';
 	import type { SoftphoneState } from '#lib/softphone/softphone.svelte.ts';
 	import type { CallSnapshot } from '#lib/softphone/types.ts';
+	import type { CallMove, MoveTarget } from '#lib/api/owndevices.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import MenuButton from '#lib/ui/MenuButton.svelte';
+	import MenuItem from '#lib/ui/MenuItem.svelte';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import ListRow from '#lib/ui/ListRow.svelte';
 	import RowList from '#lib/ui/RowList.svelte';
@@ -30,7 +34,12 @@
 		onmerge,
 		oncompletetransfer,
 		message = '',
-		messageTone = 'neutral'
+		messageTone = 'neutral',
+		moveTargets = [],
+		canMoveToMobile = false,
+		onmove,
+		move = null,
+		deviceName = (id: string) => id
 	}: {
 		phone: SoftphoneState;
 		nameOf: (call: CallSnapshot) => string;
@@ -46,6 +55,15 @@
 		oncompletetransfer: () => void;
 		message?: string;
 		messageTone?: 'neutral' | 'ok' | 'error';
+		/** The person's other connected devices the call can move to */
+		moveTargets?: { id: string; name: string }[];
+		/** The person has a mobile number in their forwarding settings */
+		canMoveToMobile?: boolean;
+		/** Moves the call; left out when the engine does not run */
+		onmove?: (call: CallSnapshot, target: MoveTarget) => void;
+		/** The newest move of the current call */
+		move?: CallMove | null;
+		deviceName?: (id: string) => string;
 	} = $props();
 
 	const s = $derived(phone.snapshot);
@@ -72,6 +90,32 @@
 		if (held) phone.phone.resume(call.id);
 		else phone.phone.hold(call.id);
 	}
+
+	const MOVE_FAILED: Record<string, string> = {
+		no_answer: 'webcaller.move.failed_no_answer',
+		busy: 'webcaller.move.failed_busy',
+		declined: 'webcaller.move.failed_declined',
+		unavailable: 'webcaller.move.failed_unavailable',
+		not_confirmed: 'webcaller.move.failed_not_confirmed'
+	};
+
+	/** Where the move goes, as the person named it */
+	function target(m: CallMove): string {
+		return m.to_mobile ? t('webcaller.move.mobile') : deviceName(m.to_device_id) || m.to_device_id;
+	}
+
+	/** What the screen says about the call's move, before the call's own message */
+	const moveLine = $derived.by((): { message: string; tone: 'neutral' | 'ok' | 'error' } | null => {
+		if (!move || move.take) return null;
+		const device = target(move);
+		if (move.state === 'ringing')
+			return { message: t('webcaller.move.ringing', { device }), tone: 'neutral' };
+		if (move.state === 'moved') return { message: t('webcaller.move.done', { device }), tone: 'ok' };
+		const key = MOVE_FAILED[move.reason];
+		return { message: key ? t(key, { device }) : t('webcaller.move.failed'), tone: 'error' };
+	});
+	const line = $derived(message ? { message, tone: messageTone } : moveLine);
+	const moving = $derived(move?.state === 'ringing');
 
 	function sendKey(key: string) {
 		if (!call) return;
@@ -140,6 +184,21 @@
 					onclick={() => onrecord(call)}>{t('webcaller.call.record')}</Button
 				>
 			{/if}
+			{#if onmove}
+				<MenuButton label={t('webcaller.move.menu')} icon="devices" disabled={!talking || moving}>
+					{#each moveTargets as d (d.id)}
+						<MenuItem icon="devices" onselect={() => onmove(call, { device_id: d.id })}>{d.name}</MenuItem>
+					{/each}
+					{#if canMoveToMobile}
+						<MenuItem icon="call" onselect={() => onmove(call, { to: 'mobile' })}
+							>{t('webcaller.move.mobile')}</MenuItem
+						>
+					{/if}
+					{#if !moveTargets.length && !canMoveToMobile}
+						<MenuItem icon="devices" disabled>{t('webcaller.move.none')}</MenuItem>
+					{/if}
+				</MenuButton>
+			{/if}
 		</div>
 
 		{#if keypad && talking}
@@ -152,7 +211,7 @@
 			>
 		{/if}
 
-		{#if message}<FormStatus {message} tone={messageTone} />{/if}
+		<FormStatus message={line?.message ?? ''} tone={line?.tone ?? 'neutral'} />
 
 		{#if others.length}
 			<RowList label={t('webcaller.call.other_calls')}>

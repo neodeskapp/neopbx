@@ -51,28 +51,28 @@ func clientOf(r *http.Request, in clientIn) (Client, bool) {
 			hint = osOf(ua)
 		}
 		if hint == "" {
-			name = kit.T(r, "own_devices.name_desktop_plain", nil)
+			name = kit.T(r, "server.device_name.desktop_plain", nil)
 		} else {
-			name = kit.T(r, "own_devices.name_desktop", kit.Vars{"host": hint})
+			name = kit.T(r, "server.device_name.desktop", kit.Vars{"host": hint})
 		}
 	case calling.ClientMobile:
 		if hint == "" {
 			hint = osOf(ua)
 		}
 		if hint == "" {
-			name = kit.T(r, "own_devices.name_mobile_plain", nil)
+			name = kit.T(r, "server.device_name.mobile_plain", nil)
 		} else {
-			name = kit.T(r, "own_devices.name_mobile", kit.Vars{"model": hint})
+			name = kit.T(r, "server.device_name.mobile", kit.Vars{"model": hint})
 		}
 	default:
 		browser, os := browserOf(ua), osOf(ua)
 		switch {
 		case browser != "" && os != "":
-			name = kit.T(r, "own_devices.name_browser", kit.Vars{"browser": browser, "os": os})
+			name = kit.T(r, "server.device_name.browser", kit.Vars{"browser": browser, "os": os})
 		case browser != "":
 			name = browser
 		default:
-			name = kit.T(r, "own_devices.name_web_plain", nil)
+			name = kit.T(r, "server.device_name.web_plain", nil)
 		}
 	}
 	return Client{ID: in.ClientID, Kind: kind, Name: calling.CleanName(name, 80)}, true

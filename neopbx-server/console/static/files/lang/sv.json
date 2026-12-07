@@ -5071,12 +5071,6 @@
     "loading": "Läser in dina enheter…",
     "managed": "Inställd av en administratör",
     "name": "Namn",
-    "name_browser": "{browser} på {os}",
-    "name_desktop": "Datorapp på {host}",
-    "name_desktop_plain": "Datorapp",
-    "name_mobile": "Mobilapp på {model}",
-    "name_mobile_plain": "Mobilapp",
-    "name_web_plain": "Webbläsare",
     "not_connected": "Inte ansluten",
     "remove": "Ta bort…",
     "remove_confirm": "Ta bort",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} på {os}",
+      "desktop": "Datorapp på {host}",
+      "desktop_plain": "Datorapp",
+      "mobile": "Mobilapp på {model}",
+      "mobile_plain": "Mobilapp",
+      "web_plain": "Webbläsare"
+    },
     "eventlog": {
       "asterisk_connected": "Anslutningen till Asterisk är uppe.",
       "asterisk_lost": "Anslutningen till Asterisk är nere. Pågående samtal fortsätter, nya samtal får bara nödläget.",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "Din webbtelefon är avstängd. Be en administratör att slå på den.",
+      "device_limit": "Du använder redan så många enheter som du får. Ta bort en under Dina enheter i inställningarna.",
       "microphone_denied": "Webbläsaren blockerar mikrofonen. Tillåt den i webbplatsens inställningar.",
       "microphone_unavailable": "Ingen mikrofon hittades, eller så använder ett annat program den.",
       "network": "Servern kan inte nås.",

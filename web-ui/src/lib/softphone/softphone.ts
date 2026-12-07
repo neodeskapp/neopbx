@@ -39,6 +39,9 @@ export interface Credentials {
 	domain: string;
 	socket_path: string;
 	expires_at: string;
+	/** The device's name and its client's kind (docs/own-devices.md). */
+	device_name?: string;
+	client_kind?: string;
 }
 
 /** A failed credentials request: the HTTP status (0 for none) and the code. */
@@ -94,6 +97,8 @@ interface Call {
 	output: AudioOutput;
 	tone: { stop(): void } | null;
 	quality: CallSnapshot['quality'];
+	/** The call moves to another device of the person (markMoving). */
+	moving: boolean;
 }
 
 const ERROR_OF_CLOSE: Record<number, ErrorCode> = {
@@ -149,6 +154,8 @@ export class Softphone {
 	private refetching = false;
 	private cleanups: (() => void)[] = [];
 	private generation = 0;
+	/** Calls this device asked to take, by the engine's id, until when. */
+	private takes = new Map<string, number>();
 
 	constructor(deps: SoftphoneDeps) {
 		this.deps = deps;
@@ -179,6 +186,8 @@ export class Softphone {
 			muted: this.muted,
 			extension: this.creds?.extension ?? null,
 			display_name: this.creds?.display_name ?? null,
+			device_id: this.creds?.device_id ?? null,
+			device_name: this.creds?.device_name ?? null,
 			calls: this.order.flatMap((id) => {
 				const c = this.calls.get(id);
 				return c ? [this.callSnapshot(c)] : [];
@@ -293,6 +302,7 @@ export class Softphone {
 		if (f.status === 401) return 'signed_out';
 		if (f.code === 'no_extension') return 'no_extension';
 		if (f.code === 'device_disabled') return 'device_disabled';
+		if (f.code === 'device_limit') return 'device_limit';
 		if (f.status === 0) return 'network';
 		if (f.status === 403) return 'signed_out';
 		return 'server';
@@ -583,7 +593,8 @@ export class Softphone {
 			recoverTimer: null,
 			output,
 			tone: null,
-			quality: null
+			quality: null,
+			moving: false
 		};
 		this.calls.set(c.id, c);
 		this.order.push(c.id);
@@ -656,7 +667,9 @@ export class Softphone {
 		this.stopTone(c);
 		if (c.recoverTimer) clearTimeout(c.recoverTimer);
 		c.state = 'ended';
-		c.end = c.transferredOk ? 'transferred' : reason;
+		// The engine hangs up the old device once another one took the call.
+		const moved = c.moving && reason !== 'local' && reason !== 'microphone';
+		c.end = c.transferredOk ? 'transferred' : moved ? 'moved' : reason;
 		c.endedAt = this.now();
 		c.output.stop();
 		if (this.current === c.id) {
@@ -689,8 +702,42 @@ export class Softphone {
 
 	private incoming(session: SipSession) {
 		const c = this.add(session, 'ringing_in');
+		const take = session.takeId;
+		const until = take ? this.takes.get(take) : undefined;
+		if (take && until !== undefined) {
+			this.takes.delete(take);
+			if (until >= this.now()) {
+				// This device asked for the call: it answers by itself.
+				this.emit();
+				void this.answer(c.id).catch(() => undefined);
+				return;
+			}
+		}
 		c.tone = this.deps.media.tone('ring', this.ringerId);
 		this.emit();
+	}
+
+	/**
+	 * Takes the engine's call `callId` here when it rings with the take mark
+	 * within `ms` (docs/own-devices.md): only a call this device asked for
+	 * answers by itself.
+	 */
+	expectTake(callId: string, ms = 30_000): void {
+		this.takes.set(callId, this.now() + ms);
+	}
+
+	/** Forgets a take that did not happen. */
+	cancelTake(callId: string): void {
+		this.takes.delete(callId);
+	}
+
+	/**
+	 * Marks a call as moving to another device of the person: when the
+	 * engine hangs it up here, it ended as moved, not as hung up.
+	 */
+	markMoving(id: string, moving: boolean): void {
+		const c = this.calls.get(id);
+		if (c && c.state !== 'ended') c.moving = moving;
 	}
 
 	/** Places a call. Resolves with its id once the INVITE is out. */
@@ -729,10 +776,14 @@ export class Softphone {
 		this.emit();
 	}
 
-	/** Declines a ringing call, cancels a call that rings out, or hangs up. */
+	/**
+	 * Declines a ringing call (603, which declines it on every device of
+	 * the person), cancels a call that rings out, or hangs up.
+	 */
 	hangup(id: string): void {
 		const c = this.get(id);
-		c.session.hangup();
+		if (c.state === 'ringing_in') c.session.decline();
+		else c.session.hangup();
 		this.finish(c, 'local');
 	}
 

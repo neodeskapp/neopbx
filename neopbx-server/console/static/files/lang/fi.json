@@ -5071,12 +5071,6 @@
     "loading": "Ladataan laitteitasi…",
     "managed": "Ylläpitäjän määrittämä",
     "name": "Nimi",
-    "name_browser": "{browser}, {os}",
-    "name_desktop": "Työpöytäsovellus, {host}",
-    "name_desktop_plain": "Työpöytäsovellus",
-    "name_mobile": "Puhelinsovellus, {model}",
-    "name_mobile_plain": "Puhelinsovellus",
-    "name_web_plain": "Verkkoselain",
     "not_connected": "Ei yhteydessä",
     "remove": "Poista…",
     "remove_confirm": "Poista",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser}, {os}",
+      "desktop": "Työpöytäsovellus, {host}",
+      "desktop_plain": "Työpöytäsovellus",
+      "mobile": "Puhelinsovellus, {model}",
+      "mobile_plain": "Puhelinsovellus",
+      "web_plain": "Verkkoselain"
+    },
     "eventlog": {
       "asterisk_connected": "Yhteys Asteriskiin on ylhäällä.",
       "asterisk_lost": "Yhteys Asteriskiin on poikki. Käynnissä olevat puhelut jatkuvat, uudet puhelut saavat vain varatoiminnon.",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "Selainpuhelimesi on pois päältä. Pyydä ylläpitäjää kytkemään se päälle.",
+      "device_limit": "Käytät jo niin monta laitetta kuin saat. Poista yksi asetusten kohdassa Omat laitteet.",
       "microphone_denied": "Selain estää mikrofonin. Salli se sivuston asetuksista.",
       "microphone_unavailable": "Mikrofonia ei löytynyt, tai toinen ohjelma käyttää sitä.",
       "network": "Palvelimeen ei saada yhteyttä.",

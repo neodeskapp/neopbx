@@ -5071,12 +5071,6 @@
     "loading": "Carregando seus dispositivos…",
     "managed": "Configurado por um administrador",
     "name": "Nome",
-    "name_browser": "{browser} no {os}",
-    "name_desktop": "App para computador em {host}",
-    "name_desktop_plain": "App para computador",
-    "name_mobile": "App do celular em {model}",
-    "name_mobile_plain": "App do celular",
-    "name_web_plain": "Navegador da web",
     "not_connected": "Não conectado",
     "remove": "Remover…",
     "remove_confirm": "Remover",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} no {os}",
+      "desktop": "App para computador em {host}",
+      "desktop_plain": "App para computador",
+      "mobile": "App do celular em {model}",
+      "mobile_plain": "App do celular",
+      "web_plain": "Navegador da web"
+    },
     "eventlog": {
       "asterisk_connected": "A ligação com o Asterisk está ativa.",
       "asterisk_lost": "A ligação com o Asterisk caiu. As chamadas em andamento continuam, as novas só têm o modo de emergência.",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "O seu telefone web está desligado. Peça a um administrador que o ligue.",
+      "device_limit": "Você já usa todos os dispositivos permitidos. Remova um em Seus dispositivos, nas configurações.",
       "microphone_denied": "O navegador bloqueia o microfone. Permita-o nas definições do site.",
       "microphone_unavailable": "Não foi encontrado nenhum microfone, ou outro programa está a usá-lo.",
       "network": "Não é possível contactar o servidor.",

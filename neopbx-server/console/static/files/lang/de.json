@@ -5071,12 +5071,6 @@
     "loading": "Deine Geräte werden geladen…",
     "managed": "Von einem Administrator eingerichtet",
     "name": "Name",
-    "name_browser": "{browser} auf {os}",
-    "name_desktop": "Desktop-App auf {host}",
-    "name_desktop_plain": "Desktop-App",
-    "name_mobile": "Handy-App auf {model}",
-    "name_mobile_plain": "Handy-App",
-    "name_web_plain": "Webbrowser",
     "not_connected": "Nicht verbunden",
     "remove": "Entfernen…",
     "remove_confirm": "Entfernen",
@@ -6738,6 +6732,14 @@
         "subject": "Unterhaltung mit {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} auf {os}",
+      "desktop": "Desktop-App auf {host}",
+      "desktop_plain": "Desktop-App",
+      "mobile": "Handy-App auf {model}",
+      "mobile_plain": "Handy-App",
+      "web_plain": "Webbrowser"
+    },
     "eventlog": {
       "asterisk_connected": "Die Verbindung zu Asterisk steht.",
       "asterisk_lost": "Die Verbindung zu Asterisk ist unterbrochen. Laufende Anrufe gehen weiter, neue Anrufe bekommen nur den Notbetrieb.",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "Dein Web-Telefon ist ausgeschaltet. Bitte einen Administrator, es einzuschalten.",
+      "device_limit": "Du nutzt schon so viele Geräte, wie du darfst. Entferne eines unter „Deine Geräte“ in den Einstellungen.",
       "microphone_denied": "Der Browser blockiert das Mikrofon. Erlaube es in den Website-Einstellungen.",
       "microphone_unavailable": "Es wurde kein Mikrofon gefunden, oder ein anderes Programm benutzt es.",
       "network": "Der Server ist nicht erreichbar.",

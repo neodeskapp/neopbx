@@ -5071,12 +5071,6 @@
     "loading": "正在加载你的设备…",
     "managed": "由管理员设置",
     "name": "名称",
-    "name_browser": "{os} 上的 {browser}",
-    "name_desktop": "{host} 上的桌面应用",
-    "name_desktop_plain": "桌面应用",
-    "name_mobile": "{model} 上的手机应用",
-    "name_mobile_plain": "手机应用",
-    "name_web_plain": "网页浏览器",
     "not_connected": "未连接",
     "remove": "移除…",
     "remove_confirm": "移除",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{os} 上的 {browser}",
+      "desktop": "{host} 上的桌面应用",
+      "desktop_plain": "桌面应用",
+      "mobile": "{model} 上的手机应用",
+      "mobile_plain": "手机应用",
+      "web_plain": "网页浏览器"
+    },
     "eventlog": {
       "asterisk_connected": "与 Asterisk 的连接正常。",
       "asterisk_lost": "与 Asterisk 的连接已断开。进行中的通话继续，新通话只能使用应急模式。",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "你的网页电话已关闭。请让管理员将其开启。",
+      "device_limit": "你使用的设备已达上限。请在设置的“你的设备”中移除一台。",
       "microphone_denied": "浏览器阻止了麦克风。请在网站设置中允许它。",
       "microphone_unavailable": "未找到麦克风，或其他程序正在使用它。",
       "network": "无法连接到服务器。",

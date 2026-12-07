@@ -5071,12 +5071,6 @@
     "loading": "Je apparaten worden geladen…",
     "managed": "Ingesteld door een beheerder",
     "name": "Naam",
-    "name_browser": "{browser} op {os}",
-    "name_desktop": "Desktopapp op {host}",
-    "name_desktop_plain": "Desktopapp",
-    "name_mobile": "Telefoonapp op {model}",
-    "name_mobile_plain": "Telefoonapp",
-    "name_web_plain": "Webbrowser",
     "not_connected": "Niet verbonden",
     "remove": "Verwijderen…",
     "remove_confirm": "Verwijderen",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} op {os}",
+      "desktop": "Desktopapp op {host}",
+      "desktop_plain": "Desktopapp",
+      "mobile": "Telefoonapp op {model}",
+      "mobile_plain": "Telefoonapp",
+      "web_plain": "Webbrowser"
+    },
     "eventlog": {
       "asterisk_connected": "De verbinding met Asterisk staat.",
       "asterisk_lost": "De verbinding met Asterisk is verbroken. Lopende gesprekken gaan door, nieuwe gesprekken krijgen alleen de noodmodus.",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "Je webtelefoon staat uit. Vraag een beheerder om hem aan te zetten.",
+      "device_limit": "Je gebruikt al zoveel apparaten als mag. Verwijder er een onder Jouw apparaten in de instellingen.",
       "microphone_denied": "De browser blokkeert de microfoon. Sta hem toe in de site-instellingen.",
       "microphone_unavailable": "Er is geen microfoon gevonden, of een ander programma gebruikt hem.",
       "network": "De server is niet bereikbaar.",

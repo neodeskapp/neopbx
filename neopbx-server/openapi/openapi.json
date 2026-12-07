@@ -54953,6 +54953,8 @@
           "emergency_caller_id",
           "enabled",
           "credential_expires_at",
+          "client_kind",
+          "last_seen_at",
           "created_at",
           "updated_at",
           "sip_password",
@@ -55013,6 +55015,24 @@
             ],
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "client_kind": {
+            "type": "string",
+            "enum": [
+              "",
+              "web",
+              "desktop",
+              "mobile"
+            ],
+            "description": "The client that made the device: web, desktop or mobile; empty for a device an admin made."
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the device's client last asked for credentials or opened its socket; null for a device no client made."
           },
           "created_at": {
             "type": "string",
@@ -60321,6 +60341,7 @@
               "status",
               "record",
               "merge",
+              "move",
               "pickup_code"
             ],
             "additionalProperties": false,
@@ -60336,6 +60357,10 @@
               "merge": {
                 "type": "boolean",
                 "description": "Two calls can be joined into a call of three."
+              },
+              "move": {
+                "type": "boolean",
+                "description": "A call can move to another device of yours, or be taken from one (docs/own-devices.md)."
               },
               "pickup_code": {
                 "type": "string",

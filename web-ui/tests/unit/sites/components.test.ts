@@ -149,6 +149,8 @@ describe('DevicesSheet', () => {
 		emergency_caller_id: '',
 		enabled: true,
 		credential_expires_at: null,
+		client_kind: '',
+		last_seen_at: null,
 		created_at: stamp,
 		updated_at: stamp
 	});

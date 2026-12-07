@@ -7,10 +7,22 @@
  */
 
 import { contextBridge, ipcRenderer } from 'electron';
-import { CHANNEL, readCallAction, readDial, readState, type CallAction, type DialRequest } from './bridge.ts';
+import {
+	CHANNEL,
+	deviceNameHint,
+	readCallAction,
+	readDial,
+	readState,
+	type CallAction,
+	type DialRequest
+} from './bridge.ts';
 
 const server =
 	process.argv.find((a) => a.startsWith('--neopbx-server='))?.slice('--neopbx-server='.length) ?? '';
+
+const deviceName = deviceNameHint(
+	process.argv.find((a) => a.startsWith('--neopbx-device-name='))?.slice('--neopbx-device-name='.length) ?? ''
+);
 
 if (server && location.origin === server) {
 	const dialListeners = new Set<(r: DialRequest) => void>();
@@ -31,6 +43,7 @@ if (server && location.origin === server) {
 
 	contextBridge.exposeInMainWorld('neopbxDesktop', {
 		version: 1,
+		deviceName,
 		onDial(listener: unknown): () => void {
 			if (typeof listener !== 'function') return () => undefined;
 			const l = listener as (r: DialRequest) => void;

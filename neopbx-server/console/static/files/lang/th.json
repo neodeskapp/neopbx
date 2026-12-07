@@ -5071,12 +5071,6 @@
     "loading": "กำลังโหลดอุปกรณ์ของคุณ…",
     "managed": "ตั้งค่าโดยผู้ดูแลระบบ",
     "name": "ชื่อ",
-    "name_browser": "{browser} บน {os}",
-    "name_desktop": "แอปเดสก์ท็อปบน {host}",
-    "name_desktop_plain": "แอปเดสก์ท็อป",
-    "name_mobile": "แอปโทรศัพท์บน {model}",
-    "name_mobile_plain": "แอปโทรศัพท์",
-    "name_web_plain": "เว็บเบราว์เซอร์",
     "not_connected": "ไม่ได้เชื่อมต่อ",
     "remove": "นำออก…",
     "remove_confirm": "นำออก",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} บน {os}",
+      "desktop": "แอปเดสก์ท็อปบน {host}",
+      "desktop_plain": "แอปเดสก์ท็อป",
+      "mobile": "แอปโทรศัพท์บน {model}",
+      "mobile_plain": "แอปโทรศัพท์",
+      "web_plain": "เว็บเบราว์เซอร์"
+    },
     "eventlog": {
       "asterisk_connected": "การเชื่อมต่อกับ Asterisk ทำงานอยู่",
       "asterisk_lost": "การเชื่อมต่อกับ Asterisk ขาด สายที่กำลังคุยดำเนินต่อไป สายใหม่ได้เฉพาะโหมดฉุกเฉิน",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "โทรศัพท์บนเว็บของคุณปิดอยู่ โปรดขอให้ผู้ดูแลระบบเปิดให้",
+      "device_limit": "คุณใช้อุปกรณ์ครบจำนวนที่อนุญาตแล้ว โปรดนำออกหนึ่งเครื่องในอุปกรณ์ของคุณในการตั้งค่า",
       "microphone_denied": "เบราว์เซอร์บล็อกไมโครโฟน โปรดอนุญาตในการตั้งค่าเว็บไซต์",
       "microphone_unavailable": "ไม่พบไมโครโฟน หรือมีโปรแกรมอื่นใช้อยู่",
       "network": "ติดต่อเซิร์ฟเวอร์ไม่ได้",

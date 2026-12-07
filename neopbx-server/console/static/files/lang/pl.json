@@ -5071,12 +5071,6 @@
     "loading": "Wczytywanie twoich urządzeń…",
     "managed": "Skonfigurowane przez administratora",
     "name": "Nazwa",
-    "name_browser": "{browser} w systemie {os}",
-    "name_desktop": "Aplikacja na komputer na {host}",
-    "name_desktop_plain": "Aplikacja na komputer",
-    "name_mobile": "Aplikacja na telefon na {model}",
-    "name_mobile_plain": "Aplikacja na telefon",
-    "name_web_plain": "Przeglądarka internetowa",
     "not_connected": "Niepołączone",
     "remove": "Usuń…",
     "remove_confirm": "Usuń",
@@ -6740,6 +6734,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} w systemie {os}",
+      "desktop": "Aplikacja na komputer na {host}",
+      "desktop_plain": "Aplikacja na komputer",
+      "mobile": "Aplikacja na telefon na {model}",
+      "mobile_plain": "Aplikacja na telefon",
+      "web_plain": "Przeglądarka internetowa"
+    },
     "eventlog": {
       "asterisk_connected": "Połączenie z Asteriskiem działa.",
       "asterisk_lost": "Połączenie z Asteriskiem zostało przerwane. Trwające rozmowy trwają dalej, nowe połączenia mają tylko tryb awaryjny.",
@@ -7907,6 +7909,7 @@
     },
     "error": {
       "device_disabled": "Twój telefon w przeglądarce jest wyłączony. Poproś administratora o jego włączenie.",
+      "device_limit": "Używasz już tylu urządzeń, ile możesz. Usuń jedno w sekcji Twoje urządzenia w ustawieniach.",
       "microphone_denied": "Przeglądarka blokuje mikrofon. Zezwól na niego w ustawieniach witryny.",
       "microphone_unavailable": "Nie znaleziono mikrofonu albo używa go inny program.",
       "network": "Nie można połączyć się z serwerem.",

@@ -79,9 +79,16 @@ export interface SipSession {
 	readonly id: string;
 	readonly direction: 'incoming' | 'outgoing';
 	readonly remote: Party;
+	/**
+	 * The call id in the X-NeoPBX-Take header of an incoming INVITE: the
+	 * engine rings this device because it asked to take that call.
+	 */
+	readonly takeId: string | null;
 	answer(stream: MediaStream): void;
-	/** Declines a ringing call, cancels our ringing call, or hangs up. */
+	/** Cancels our ringing call, or hangs up. */
 	hangup(): void;
+	/** Declines a ringing call with 603 Decline, which declines it on every device of the person. */
+	decline(): void;
 	/** Holds or resumes with a re-INVITE (sendonly or sendrecv). */
 	hold(): void;
 	unhold(): void;

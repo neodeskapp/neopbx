@@ -5071,12 +5071,6 @@
     "loading": "デバイスを読み込んでいます…",
     "managed": "管理者が設定",
     "name": "名前",
-    "name_browser": "{os} の {browser}",
-    "name_desktop": "{host} のデスクトップアプリ",
-    "name_desktop_plain": "デスクトップアプリ",
-    "name_mobile": "{model} のスマートフォンアプリ",
-    "name_mobile_plain": "スマートフォンアプリ",
-    "name_web_plain": "ウェブブラウザー",
     "not_connected": "未接続",
     "remove": "削除…",
     "remove_confirm": "削除",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{os} の {browser}",
+      "desktop": "{host} のデスクトップアプリ",
+      "desktop_plain": "デスクトップアプリ",
+      "mobile": "{model} のスマートフォンアプリ",
+      "mobile_plain": "スマートフォンアプリ",
+      "web_plain": "ウェブブラウザー"
+    },
     "eventlog": {
       "asterisk_connected": "Asterisk への接続は正常です。",
       "asterisk_lost": "Asterisk への接続が切れました。通話中の通話は続き、新しい通話は緊急モードのみになります。",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "Web 電話がオフになっています。管理者にオンにしてもらってください。",
+      "device_limit": "使えるデバイスの上限に達しています。設定の「自分のデバイス」から 1 台削除してください。",
       "microphone_denied": "ブラウザーがマイクをブロックしています。サイトの設定で許可してください。",
       "microphone_unavailable": "マイクが見つからないか、別のプログラムが使用しています。",
       "network": "サーバーに接続できません。",

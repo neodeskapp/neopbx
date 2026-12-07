@@ -5071,12 +5071,6 @@
     "loading": "Đang tải thiết bị của bạn…",
     "managed": "Do quản trị viên thiết lập",
     "name": "Tên",
-    "name_browser": "{browser} trên {os}",
-    "name_desktop": "Ứng dụng máy tính trên {host}",
-    "name_desktop_plain": "Ứng dụng máy tính",
-    "name_mobile": "Ứng dụng điện thoại trên {model}",
-    "name_mobile_plain": "Ứng dụng điện thoại",
-    "name_web_plain": "Trình duyệt web",
     "not_connected": "Chưa kết nối",
     "remove": "Gỡ…",
     "remove_confirm": "Gỡ",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} trên {os}",
+      "desktop": "Ứng dụng máy tính trên {host}",
+      "desktop_plain": "Ứng dụng máy tính",
+      "mobile": "Ứng dụng điện thoại trên {model}",
+      "mobile_plain": "Ứng dụng điện thoại",
+      "web_plain": "Trình duyệt web"
+    },
     "eventlog": {
       "asterisk_connected": "Kết nối với Asterisk đang hoạt động.",
       "asterisk_lost": "Kết nối với Asterisk bị mất. Cuộc gọi đang diễn ra vẫn tiếp tục, cuộc gọi mới chỉ có chế độ dự phòng.",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "Điện thoại web của bạn đang tắt. Hãy nhờ quản trị viên bật lên.",
+      "device_limit": "Bạn đã dùng số thiết bị tối đa được phép. Hãy gỡ một thiết bị trong Thiết bị của bạn ở phần cài đặt.",
       "microphone_denied": "Trình duyệt đang chặn micrô. Hãy cho phép trong cài đặt trang web.",
       "microphone_unavailable": "Không tìm thấy micrô, hoặc chương trình khác đang dùng nó.",
       "network": "Không thể kết nối tới máy chủ.",

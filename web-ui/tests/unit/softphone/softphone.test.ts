@@ -58,6 +58,7 @@ describe('registration', () => {
 	test.each([
 		[{ status: 409, code: 'no_extension' }, 'no_extension'],
 		[{ status: 409, code: 'device_disabled' }, 'device_disabled'],
+		[{ status: 409, code: 'device_limit' }, 'device_limit'],
 		[{ status: 401, code: 'session_required' }, 'signed_out']
 	])('a refused credentials request %o stops with %s', async (failure, code) => {
 		r.credentials = [failure];
@@ -269,11 +270,11 @@ describe('calls', () => {
 		expect(phone.snapshot().calls).toHaveLength(0);
 	});
 
-	test('declining a ringing call hangs it up', async () => {
+	test('declining a ringing call sends 603, which declines it on every device', async () => {
 		await registered();
 		const s = r.ua().ring();
 		phone.hangup(s.id);
-		expect(s.did).toEqual(['hangup']);
+		expect(s.did).toEqual(['decline']);
 		expect(phone.snapshot().calls[0]).toMatchObject({ state: 'ended', end: 'local' });
 	});
 
@@ -531,5 +532,67 @@ describe('how a call ended', () => {
 		expect(endReason({ by: 'remote', status: 0, cause: 'terminated' }, { transferredOk: true })).toBe(
 			'transferred'
 		);
+	});
+});
+
+describe('own devices', () => {
+	test('names its device from the credentials', async () => {
+		r.deps.credentials = async () => ({ ...CREDS, device_name: 'Firefox on Linux', client_kind: 'web' });
+		await registered();
+		expect(phone.snapshot()).toMatchObject({ device_id: 'web1', device_name: 'Firefox on Linux' });
+	});
+
+	test('answers by itself only the call it asked to take', async () => {
+		await registered();
+		phone.expectTake('c7');
+		const other = r.ua().ringWith('c9');
+		await settle();
+		expect(other.did).not.toContain('answer');
+		expect(phone.snapshot().calls[0]).toMatchObject({ state: 'ringing_in' });
+		const taken = r.ua().ringWith('c7');
+		await settle();
+		expect(taken.did).toContain('answer');
+		expect(r.media.tones.filter((t) => t.kind === 'ring')).toHaveLength(1);
+		// Once: a second ring with the same mark rings as usual.
+		const again = r.ua().ringWith('c7');
+		await settle();
+		expect(again.did).not.toContain('answer');
+	});
+
+	test('a take that waited too long rings as usual', async () => {
+		let clock = Date.now();
+		r.deps.now = () => clock;
+		await registered();
+		phone.expectTake('c7', 1000);
+		clock += 2000;
+		const s = r.ua().ringWith('c7');
+		await settle();
+		expect(s.did).not.toContain('answer');
+		phone.expectTake('c8');
+		phone.cancelTake('c8');
+		const t = r.ua().ringWith('c8');
+		await settle();
+		expect(t.did).not.toContain('answer');
+	});
+
+	test('a call the engine hangs up here after a move ended as moved', async () => {
+		await registered();
+		const s = r.ua().ring();
+		await phone.answer(s.id);
+		s.emit('confirmed');
+		phone.markMoving(s.id, true);
+		s.emit('ended', { by: 'remote', status: 0, cause: 'bye' });
+		expect(phone.snapshot().calls[0]).toMatchObject({ state: 'ended', end: 'moved' });
+	});
+
+	test('a move that failed leaves the call as it was', async () => {
+		await registered();
+		const s = r.ua().ring();
+		await phone.answer(s.id);
+		s.emit('confirmed');
+		phone.markMoving(s.id, true);
+		phone.markMoving(s.id, false);
+		s.emit('ended', { by: 'remote', status: 0, cause: 'bye' });
+		expect(phone.snapshot().calls[0]).toMatchObject({ end: 'remote' });
 	});
 });

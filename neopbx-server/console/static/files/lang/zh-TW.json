@@ -5071,12 +5071,6 @@
     "loading": "正在載入你的裝置…",
     "managed": "由管理員設定",
     "name": "名稱",
-    "name_browser": "{os} 上的 {browser}",
-    "name_desktop": "{host} 上的桌面應用程式",
-    "name_desktop_plain": "桌面應用程式",
-    "name_mobile": "{model} 上的手機應用程式",
-    "name_mobile_plain": "手機應用程式",
-    "name_web_plain": "網頁瀏覽器",
     "not_connected": "未連線",
     "remove": "移除…",
     "remove_confirm": "移除",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{os} 上的 {browser}",
+      "desktop": "{host} 上的桌面應用程式",
+      "desktop_plain": "桌面應用程式",
+      "mobile": "{model} 上的手機應用程式",
+      "mobile_plain": "手機應用程式",
+      "web_plain": "網頁瀏覽器"
+    },
     "eventlog": {
       "asterisk_connected": "與 Asterisk 的連線正常。",
       "asterisk_lost": "與 Asterisk 的連線已斷開。進行中的通話繼續，新通話只能使用應急模式。",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "你的網頁電話已關閉。請管理員將它開啟。",
+      "device_limit": "你使用的裝置已達上限。請在設定的「你的裝置」中移除一台。",
       "microphone_denied": "瀏覽器封鎖了麥克風。請在網站設定中允許它。",
       "microphone_unavailable": "找不到麥克風，或其他程式正在使用它。",
       "network": "無法連線到伺服器。",

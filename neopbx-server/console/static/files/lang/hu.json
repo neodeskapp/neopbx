@@ -5071,12 +5071,6 @@
     "loading": "Eszközök betöltése…",
     "managed": "Rendszergazda állította be",
     "name": "Név",
-    "name_browser": "{browser} – {os}",
-    "name_desktop": "Asztali alkalmazás – {host}",
-    "name_desktop_plain": "Asztali alkalmazás",
-    "name_mobile": "Telefonos alkalmazás – {model}",
-    "name_mobile_plain": "Telefonos alkalmazás",
-    "name_web_plain": "Webböngésző",
     "not_connected": "Nincs csatlakozva",
     "remove": "Eltávolítás…",
     "remove_confirm": "Eltávolítás",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} – {os}",
+      "desktop": "Asztali alkalmazás – {host}",
+      "desktop_plain": "Asztali alkalmazás",
+      "mobile": "Telefonos alkalmazás – {model}",
+      "mobile_plain": "Telefonos alkalmazás",
+      "web_plain": "Webböngésző"
+    },
     "eventlog": {
       "asterisk_connected": "Az Asterisk-kapcsolat él.",
       "asterisk_lost": "Az Asterisk-kapcsolat megszakadt. A folyamatban lévő hívások folytatódnak, az új hívások csak a vészüzemet kapják.",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "A webes telefonod ki van kapcsolva. Kérd meg egy rendszergazdát, hogy kapcsolja be.",
+      "device_limit": "Már annyi eszközt használsz, amennyit szabad. Távolíts el egyet a beállítások Saját eszközök részében.",
       "microphone_denied": "A böngésző letiltja a mikrofont. Engedélyezd a webhely beállításaiban.",
       "microphone_unavailable": "Nem található mikrofon, vagy egy másik program használja.",
       "network": "A szerver nem érhető el.",

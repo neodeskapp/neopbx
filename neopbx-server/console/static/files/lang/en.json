@@ -5071,12 +5071,6 @@
     "loading": "Loading your devices…",
     "managed": "Set up by an administrator",
     "name": "Name",
-    "name_browser": "{browser} on {os}",
-    "name_desktop": "Desktop app on {host}",
-    "name_desktop_plain": "Desktop app",
-    "name_mobile": "Phone app on {model}",
-    "name_mobile_plain": "Phone app",
-    "name_web_plain": "Web browser",
     "not_connected": "Not connected",
     "remove": "Remove…",
     "remove_confirm": "Remove",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} on {os}",
+      "desktop": "Desktop app on {host}",
+      "desktop_plain": "Desktop app",
+      "mobile": "Phone app on {model}",
+      "mobile_plain": "Phone app",
+      "web_plain": "Web browser"
+    },
     "eventlog": {
       "asterisk_connected": "The link to Asterisk is up.",
       "asterisk_lost": "The link to Asterisk is down. Calls in progress go on, new calls get only the failsafe.",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "Your web caller is switched off. Ask an administrator to switch it on.",
+      "device_limit": "You already use as many devices as you may. Remove one under Your devices in the settings.",
       "microphone_denied": "The browser blocks the microphone. Allow it in the site settings.",
       "microphone_unavailable": "No microphone was found, or another program is using it.",
       "network": "The server cannot be reached.",

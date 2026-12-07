@@ -5071,12 +5071,6 @@
     "loading": "Memuat perangkat Anda…",
     "managed": "Disiapkan oleh administrator",
     "name": "Nama",
-    "name_browser": "{browser} di {os}",
-    "name_desktop": "Aplikasi desktop di {host}",
-    "name_desktop_plain": "Aplikasi desktop",
-    "name_mobile": "Aplikasi ponsel di {model}",
-    "name_mobile_plain": "Aplikasi ponsel",
-    "name_web_plain": "Browser web",
     "not_connected": "Tidak terhubung",
     "remove": "Hapus…",
     "remove_confirm": "Hapus",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} di {os}",
+      "desktop": "Aplikasi desktop di {host}",
+      "desktop_plain": "Aplikasi desktop",
+      "mobile": "Aplikasi ponsel di {model}",
+      "mobile_plain": "Aplikasi ponsel",
+      "web_plain": "Browser web"
+    },
     "eventlog": {
       "asterisk_connected": "Koneksi ke Asterisk aktif.",
       "asterisk_lost": "Koneksi ke Asterisk terputus. Panggilan yang berlangsung tetap berjalan, panggilan baru hanya mendapat mode darurat.",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "Telepon web Anda dimatikan. Minta administrator untuk menyalakannya.",
+      "device_limit": "Anda sudah memakai perangkat sebanyak yang diizinkan. Hapus satu di Perangkat Anda pada pengaturan.",
       "microphone_denied": "Peramban memblokir mikrofon. Izinkan di pengaturan situs.",
       "microphone_unavailable": "Mikrofon tidak ditemukan, atau sedang dipakai program lain.",
       "network": "Server tidak dapat dihubungi.",

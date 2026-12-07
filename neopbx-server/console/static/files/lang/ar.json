@@ -5071,12 +5071,6 @@
     "loading": "جارٍ تحميل أجهزتك…",
     "managed": "أعدّه مسؤول",
     "name": "الاسم",
-    "name_browser": "{browser} على {os}",
-    "name_desktop": "تطبيق سطح المكتب على {host}",
-    "name_desktop_plain": "تطبيق سطح المكتب",
-    "name_mobile": "تطبيق الهاتف على {model}",
-    "name_mobile_plain": "تطبيق الهاتف",
-    "name_web_plain": "متصفح الويب",
     "not_connected": "غير متصل",
     "remove": "إزالة…",
     "remove_confirm": "إزالة",
@@ -6741,6 +6735,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} على {os}",
+      "desktop": "تطبيق سطح المكتب على {host}",
+      "desktop_plain": "تطبيق سطح المكتب",
+      "mobile": "تطبيق الهاتف على {model}",
+      "mobile_plain": "تطبيق الهاتف",
+      "web_plain": "متصفح الويب"
+    },
     "eventlog": {
       "asterisk_connected": "الاتصال بـ Asterisk يعمل.",
       "asterisk_lost": "انقطع الاتصال بـ Asterisk. تستمر المكالمات الجارية، ولا تحصل المكالمات الجديدة إلا على وضع الطوارئ.",
@@ -7909,6 +7911,7 @@
     },
     "error": {
       "device_disabled": "هاتف الويب الخاص بك متوقف. اطلب من المسؤول تشغيله.",
+      "device_limit": "أنت تستخدم بالفعل أقصى عدد مسموح من الأجهزة. أزِل جهازًا من «أجهزتك» في الإعدادات.",
       "microphone_denied": "يحظر المتصفح الميكروفون. اسمح به في إعدادات الموقع.",
       "microphone_unavailable": "لم يُعثر على ميكروفون، أو يستخدمه برنامج آخر.",
       "network": "لا يمكن الوصول إلى الخادم.",

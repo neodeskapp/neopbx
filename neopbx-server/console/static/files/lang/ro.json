@@ -5071,12 +5071,6 @@
     "loading": "Se încarcă dispozitivele tale…",
     "managed": "Configurat de un administrator",
     "name": "Nume",
-    "name_browser": "{browser} pe {os}",
-    "name_desktop": "Aplicație desktop pe {host}",
-    "name_desktop_plain": "Aplicație desktop",
-    "name_mobile": "Aplicație pentru telefon pe {model}",
-    "name_mobile_plain": "Aplicație pentru telefon",
-    "name_web_plain": "Browser web",
     "not_connected": "Neconectat",
     "remove": "Elimină…",
     "remove_confirm": "Elimină",
@@ -6739,6 +6733,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} pe {os}",
+      "desktop": "Aplicație desktop pe {host}",
+      "desktop_plain": "Aplicație desktop",
+      "mobile": "Aplicație pentru telefon pe {model}",
+      "mobile_plain": "Aplicație pentru telefon",
+      "web_plain": "Browser web"
+    },
     "eventlog": {
       "asterisk_connected": "Legătura cu Asterisk funcționează.",
       "asterisk_lost": "Legătura cu Asterisk s-a întrerupt. Apelurile în curs continuă, apelurile noi primesc doar regimul de avarie.",
@@ -7905,6 +7907,7 @@
     },
     "error": {
       "device_disabled": "Telefonul tău web este oprit. Cere unui administrator să îl pornească.",
+      "device_limit": "Folosești deja câte dispozitive ai voie. Elimină unul din Dispozitivele tale, în setări.",
       "microphone_denied": "Browserul blochează microfonul. Permite-l în setările site-ului.",
       "microphone_unavailable": "Nu s-a găsit niciun microfon sau îl folosește alt program.",
       "network": "Serverul nu poate fi contactat.",

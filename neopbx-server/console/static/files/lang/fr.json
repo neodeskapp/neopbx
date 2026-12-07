@@ -5071,12 +5071,6 @@
     "loading": "Chargement de vos appareils…",
     "managed": "Configuré par un administrateur",
     "name": "Nom",
-    "name_browser": "{browser} sur {os}",
-    "name_desktop": "Application de bureau sur {host}",
-    "name_desktop_plain": "Application de bureau",
-    "name_mobile": "Application mobile sur {model}",
-    "name_mobile_plain": "Application mobile",
-    "name_web_plain": "Navigateur web",
     "not_connected": "Non connecté",
     "remove": "Retirer…",
     "remove_confirm": "Retirer",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} sur {os}",
+      "desktop": "Application de bureau sur {host}",
+      "desktop_plain": "Application de bureau",
+      "mobile": "Application mobile sur {model}",
+      "mobile_plain": "Application mobile",
+      "web_plain": "Navigateur web"
+    },
     "eventlog": {
       "asterisk_connected": "Le lien avec Asterisk est établi.",
       "asterisk_lost": "Le lien avec Asterisk est coupé. Les appels en cours continuent, les nouveaux appels n'ont que le mode de secours.",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "Votre téléphone web est désactivé. Demandez à un administrateur de l'activer.",
+      "device_limit": "Vous utilisez déjà autant d'appareils que permis. Retirez-en un sous Vos appareils dans les réglages.",
       "microphone_denied": "Le navigateur bloque le microphone. Autorisez-le dans les paramètres du site.",
       "microphone_unavailable": "Aucun microphone trouvé, ou un autre programme l'utilise.",
       "network": "Le serveur est injoignable.",

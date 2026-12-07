@@ -5071,12 +5071,6 @@
     "loading": "Indlæser dine enheder…",
     "managed": "Sat op af en administrator",
     "name": "Navn",
-    "name_browser": "{browser} på {os}",
-    "name_desktop": "Skrivebordsapp på {host}",
-    "name_desktop_plain": "Skrivebordsapp",
-    "name_mobile": "Mobilapp på {model}",
-    "name_mobile_plain": "Mobilapp",
-    "name_web_plain": "Webbrowser",
     "not_connected": "Ikke forbundet",
     "remove": "Fjern…",
     "remove_confirm": "Fjern",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} på {os}",
+      "desktop": "Skrivebordsapp på {host}",
+      "desktop_plain": "Skrivebordsapp",
+      "mobile": "Mobilapp på {model}",
+      "mobile_plain": "Mobilapp",
+      "web_plain": "Webbrowser"
+    },
     "eventlog": {
       "asterisk_connected": "Forbindelsen til Asterisk er oppe.",
       "asterisk_lost": "Forbindelsen til Asterisk er nede. Igangværende opkald fortsætter, nye opkald får kun nøddriften.",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "Din webtelefon er slået fra. Bed en administrator om at slå den til.",
+      "device_limit": "Du bruger allerede så mange enheder, som du må. Fjern en under Dine enheder i indstillingerne.",
       "microphone_denied": "Browseren blokerer mikrofonen. Tillad den i webstedets indstillinger.",
       "microphone_unavailable": "Der blev ikke fundet en mikrofon, eller et andet program bruger den.",
       "network": "Serveren kan ikke nås.",

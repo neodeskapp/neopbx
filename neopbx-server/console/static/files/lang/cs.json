@@ -5071,12 +5071,6 @@
     "loading": "Načítání vašich zařízení…",
     "managed": "Nastavil administrátor",
     "name": "Název",
-    "name_browser": "{browser} v {os}",
-    "name_desktop": "Aplikace pro počítač na {host}",
-    "name_desktop_plain": "Aplikace pro počítač",
-    "name_mobile": "Aplikace v telefonu {model}",
-    "name_mobile_plain": "Aplikace v telefonu",
-    "name_web_plain": "Webový prohlížeč",
     "not_connected": "Nepřipojeno",
     "remove": "Odebrat…",
     "remove_confirm": "Odebrat",
@@ -6739,6 +6733,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{browser} v {os}",
+      "desktop": "Aplikace pro počítač na {host}",
+      "desktop_plain": "Aplikace pro počítač",
+      "mobile": "Aplikace v telefonu {model}",
+      "mobile_plain": "Aplikace v telefonu",
+      "web_plain": "Webový prohlížeč"
+    },
     "eventlog": {
       "asterisk_connected": "Spojení s Asteriskem funguje.",
       "asterisk_lost": "Spojení s Asteriskem je přerušené. Probíhající hovory pokračují, nové hovory mají jen nouzový režim.",
@@ -7905,6 +7907,7 @@
     },
     "error": {
       "device_disabled": "Tvůj webový telefon je vypnutý. Požádej správce, aby ho zapnul.",
+      "device_limit": "Už používáte tolik zařízení, kolik smíte. Odeberte jedno v nastavení v části Vaše zařízení.",
       "microphone_denied": "Prohlížeč blokuje mikrofon. Povol ho v nastavení webu.",
       "microphone_unavailable": "Nebyl nalezen žádný mikrofon nebo ho používá jiný program.",
       "network": "Server není dostupný.",

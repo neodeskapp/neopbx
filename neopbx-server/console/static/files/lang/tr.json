@@ -5071,12 +5071,6 @@
     "loading": "Cihazların yükleniyor…",
     "managed": "Bir yönetici kurdu",
     "name": "Ad",
-    "name_browser": "{os} üzerinde {browser}",
-    "name_desktop": "{host} üzerinde masaüstü uygulaması",
-    "name_desktop_plain": "Masaüstü uygulaması",
-    "name_mobile": "{model} üzerinde telefon uygulaması",
-    "name_mobile_plain": "Telefon uygulaması",
-    "name_web_plain": "Web tarayıcısı",
     "not_connected": "Bağlı değil",
     "remove": "Kaldır…",
     "remove_confirm": "Kaldır",
@@ -6738,6 +6732,14 @@
         "subject": "Conversation with {title}"
       }
     },
+    "device_name": {
+      "browser": "{os} üzerinde {browser}",
+      "desktop": "{host} üzerinde masaüstü uygulaması",
+      "desktop_plain": "Masaüstü uygulaması",
+      "mobile": "{model} üzerinde telefon uygulaması",
+      "mobile_plain": "Telefon uygulaması",
+      "web_plain": "Web tarayıcısı"
+    },
     "eventlog": {
       "asterisk_connected": "Asterisk bağlantısı açık.",
       "asterisk_lost": "Asterisk bağlantısı koptu. Süren aramalar devam eder, yeni aramalar yalnızca acil durum modunu alır.",
@@ -7903,6 +7905,7 @@
     },
     "error": {
       "device_disabled": "Web telefonunuz kapalı. Bir yöneticiden açmasını isteyin.",
+      "device_limit": "İzin verilen sayıda cihazı zaten kullanıyorsun. Ayarlardaki Cihazların bölümünden birini kaldır.",
       "microphone_denied": "Tarayıcı mikrofonu engelliyor. Site ayarlarından izin verin.",
       "microphone_unavailable": "Mikrofon bulunamadı veya başka bir program kullanıyor.",
       "network": "Sunucuya ulaşılamıyor.",
