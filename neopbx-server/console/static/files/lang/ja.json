@@ -1616,6 +1616,9 @@
       "weak_loss": "接続が弱い: ネットワークで音声が失われています",
       "you_called": "{number} に発信しました"
     },
+    "chat": {
+      "write": "メッセージを入力"
+    },
     "close": "閉じる",
     "close_settings": "設定を閉じる",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "電話システムはまだこの通話を認識していません。少し待ってからもう一度お試しください。"
     },
-    "call_button": "発信",
     "call_failed": "通話を開始できませんでした。",
     "contact": {
       "company": "会社",

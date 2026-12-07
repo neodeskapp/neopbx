@@ -1616,6 +1616,9 @@
       "weak_loss": "連線較弱：你的網路正在遺失音訊",
       "you_called": "你撥打了 {number}"
     },
+    "chat": {
+      "write": "輸入訊息"
+    },
     "close": "關閉",
     "close_settings": "關閉設定",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "電話系統還不知道這通電話。請稍後再試。"
     },
-    "call_button": "撥打",
     "call_failed": "無法開始通話。",
     "contact": {
       "company": "公司",

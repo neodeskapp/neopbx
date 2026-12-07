@@ -1616,6 +1616,9 @@
       "weak_loss": "连接较弱：你的网络正在丢失音频",
       "you_called": "你拨打了 {number}"
     },
+    "chat": {
+      "write": "输入消息"
+    },
     "close": "关闭",
     "close_settings": "关闭设置",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "电话系统还不知道这通电话。请稍后再试。"
     },
-    "call_button": "呼叫",
     "call_failed": "无法发起通话。",
     "contact": {
       "company": "公司",

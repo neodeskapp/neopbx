@@ -1616,6 +1616,9 @@
       "weak_loss": "Conexión débil: tu red está perdiendo audio",
       "you_called": "Llamaste al {number}"
     },
+    "chat": {
+      "write": "Escribe un mensaje"
+    },
     "close": "Cerrar",
     "close_settings": "Cerrar ajustes",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "La centralita aún no conoce esta llamada. Inténtalo de nuevo en un momento."
     },
-    "call_button": "Llamar",
     "call_failed": "No se pudo iniciar la llamada.",
     "contact": {
       "company": "Empresa",

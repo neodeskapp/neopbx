@@ -1616,6 +1616,9 @@
       "weak_loss": "Schwache Verbindung: dein Netz verliert Audio",
       "you_called": "Du hast {number} angerufen"
     },
+    "chat": {
+      "write": "Nachricht schreiben"
+    },
     "close": "Schließen",
     "close_settings": "Einstellungen schließen",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "Die Telefonanlage kennt dieses Gespräch noch nicht. Versuch es gleich noch einmal."
     },
-    "call_button": "Anrufen",
     "call_failed": "Der Anruf konnte nicht gestartet werden.",
     "contact": {
       "company": "Firma",

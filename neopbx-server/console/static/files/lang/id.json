@@ -1616,6 +1616,9 @@
       "weak_loss": "Koneksi lemah: jaringan Anda kehilangan audio",
       "you_called": "Anda menelepon {number}"
     },
+    "chat": {
+      "write": "Tulis pesan"
+    },
     "close": "Tutup",
     "close_settings": "Tutup pengaturan",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "Sistem telepon belum mengenali panggilan ini. Coba lagi sebentar lagi."
     },
-    "call_button": "Panggil",
     "call_failed": "Panggilan tidak dapat dimulai.",
     "contact": {
       "company": "Perusahaan",

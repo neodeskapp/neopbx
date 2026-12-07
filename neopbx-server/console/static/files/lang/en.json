@@ -1616,6 +1616,9 @@
       "weak_loss": "Weak connection: your network is losing audio",
       "you_called": "You called {number}"
     },
+    "chat": {
+      "write": "Write a message"
+    },
     "close": "Close",
     "close_settings": "Close settings",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "The phone system does not know this call yet. Try again in a moment."
     },
-    "call_button": "Call",
     "call_failed": "The call could not be placed.",
     "contact": {
       "company": "Company",

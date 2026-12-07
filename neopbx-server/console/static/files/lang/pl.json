@@ -1616,6 +1616,9 @@
       "weak_loss": "Słabe połączenie: twoja sieć gubi dźwięk",
       "you_called": "Dzwoniłeś(-aś) do {number}"
     },
+    "chat": {
+      "write": "Napisz wiadomość"
+    },
     "close": "Zamknij",
     "close_settings": "Zamknij ustawienia",
     "day": {
@@ -9733,7 +9736,6 @@
     "call": {
       "record_not_found": "Centrala nie zna jeszcze tego połączenia. Spróbuj ponownie za chwilę."
     },
-    "call_button": "Zadzwoń",
     "call_failed": "Nie udało się nawiązać połączenia.",
     "contact": {
       "company": "Firma",

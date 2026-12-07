@@ -1616,6 +1616,9 @@
       "weak_loss": "Conexão fraca: sua rede está perdendo áudio",
       "you_called": "Você ligou para {number}"
     },
+    "chat": {
+      "write": "Escreva uma mensagem"
+    },
     "close": "Fechar",
     "close_settings": "Fechar configurações",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "A central ainda não conhece esta chamada. Tente de novo dentro de momentos."
     },
-    "call_button": "Ligar",
     "call_failed": "Não foi possível iniciar a chamada.",
     "contact": {
       "company": "Empresa",

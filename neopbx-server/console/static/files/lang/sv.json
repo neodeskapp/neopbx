@@ -1616,6 +1616,9 @@
       "weak_loss": "Svag anslutning: ditt nätverk tappar ljud",
       "you_called": "Du ringde {number}"
     },
+    "chat": {
+      "write": "Skriv ett meddelande"
+    },
     "close": "Stäng",
     "close_settings": "Stäng inställningar",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "Telefonsystemet känner inte till samtalet ännu. Försök igen om en stund."
     },
-    "call_button": "Ring",
     "call_failed": "Samtalet kunde inte startas.",
     "contact": {
       "company": "Företag",

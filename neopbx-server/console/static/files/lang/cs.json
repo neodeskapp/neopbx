@@ -1616,6 +1616,9 @@
       "weak_loss": "Slabé spojení: vaše síť ztrácí zvuk",
       "you_called": "Volali jste na {number}"
     },
+    "chat": {
+      "write": "Napište zprávu"
+    },
     "close": "Zavřít",
     "close_settings": "Zavřít nastavení",
     "day": {
@@ -9730,7 +9733,6 @@
     "call": {
       "record_not_found": "Ústředna tento hovor zatím nezná. Zkuste to za chvíli znovu."
     },
-    "call_button": "Volat",
     "call_failed": "Hovor se nepodařilo zahájit.",
     "contact": {
       "company": "Firma",

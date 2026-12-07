@@ -1616,6 +1616,9 @@
       "weak_loss": "Gyenge kapcsolat: a hálózatod hangot veszít",
       "you_called": "Felhívtad: {number}"
     },
+    "chat": {
+      "write": "Írjon üzenetet"
+    },
     "close": "Bezárás",
     "close_settings": "Beállítások bezárása",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "A telefonrendszer még nem ismeri ezt a hívást. Próbáld újra egy pillanat múlva."
     },
-    "call_button": "Hívás",
     "call_failed": "A hívást nem sikerült elindítani.",
     "contact": {
       "company": "Cég",

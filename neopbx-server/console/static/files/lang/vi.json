@@ -1616,6 +1616,9 @@
       "weak_loss": "Kết nối yếu: mạng của bạn đang mất âm thanh",
       "you_called": "Bạn đã gọi {number}"
     },
+    "chat": {
+      "write": "Viết tin nhắn"
+    },
     "close": "Đóng",
     "close_settings": "Đóng cài đặt",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "Hệ thống điện thoại chưa nhận ra cuộc gọi này. Hãy thử lại sau giây lát."
     },
-    "call_button": "Gọi",
     "call_failed": "Không thể bắt đầu cuộc gọi.",
     "contact": {
       "company": "Công ty",

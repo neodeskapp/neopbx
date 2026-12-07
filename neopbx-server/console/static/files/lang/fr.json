@@ -1616,6 +1616,9 @@
       "weak_loss": "Connexion faible : votre réseau perd du son",
       "you_called": "Vous avez appelé le {number}"
     },
+    "chat": {
+      "write": "Écrire un message"
+    },
     "close": "Fermer",
     "close_settings": "Fermer les paramètres",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "Le standard ne connaît pas encore cet appel. Réessayez dans un instant."
     },
-    "call_button": "Appeler",
     "call_failed": "L'appel n'a pas pu être lancé.",
     "contact": {
       "company": "Société",

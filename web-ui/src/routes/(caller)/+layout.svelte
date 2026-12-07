@@ -203,7 +203,7 @@
 	const tab = $derived(tabOf(here, viewport.layout));
 	const settingsOpen = $derived(tab === 'settings');
 	/** Pages that take the list and the side column together on the desktop */
-	const wideRoute = $derived(tab === 'settings' || tab === 'chat' || tab === 'contacts');
+	const wideRoute = $derived(tab === 'settings');
 	const reg = $derived(snap?.registration ?? 'off');
 
 	// A call that ended loads the recent calls again

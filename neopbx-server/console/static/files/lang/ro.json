@@ -1616,6 +1616,9 @@
       "weak_loss": "Conexiune slabă: rețeaua ta pierde sunet",
       "you_called": "Ai sunat la {number}"
     },
+    "chat": {
+      "write": "Scrie un mesaj"
+    },
     "close": "Închide",
     "close_settings": "Închide setările",
     "day": {
@@ -9730,7 +9733,6 @@
     "call": {
       "record_not_found": "Centrala nu cunoaște încă acest apel. Încearcă din nou peste un moment."
     },
-    "call_button": "Sună",
     "call_failed": "Apelul nu a putut fi pornit.",
     "contact": {
       "company": "Firmă",

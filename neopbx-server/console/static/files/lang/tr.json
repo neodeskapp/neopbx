@@ -1616,6 +1616,9 @@
       "weak_loss": "Zayıf bağlantı: ağın ses kaybediyor",
       "you_called": "{number} numarasını aradın"
     },
+    "chat": {
+      "write": "Bir mesaj yazın"
+    },
     "close": "Kapat",
     "close_settings": "Ayarları kapat",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "Santral bu aramayı henüz tanımıyor. Biraz sonra yeniden dene."
     },
-    "call_button": "Ara",
     "call_failed": "Arama başlatılamadı.",
     "contact": {
       "company": "Şirket",

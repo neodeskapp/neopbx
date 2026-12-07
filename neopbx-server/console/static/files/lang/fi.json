@@ -1616,6 +1616,9 @@
       "weak_loss": "Heikko yhteys: verkkosi kadottaa ääntä",
       "you_called": "Soitit numeroon {number}"
     },
+    "chat": {
+      "write": "Kirjoita viesti"
+    },
     "close": "Sulje",
     "close_settings": "Sulje asetukset",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "Puhelinjärjestelmä ei vielä tunne tätä puhelua. Yritä hetken päästä uudelleen."
     },
-    "call_button": "Soita",
     "call_failed": "Puhelua ei voitu aloittaa.",
     "contact": {
       "company": "Yritys",

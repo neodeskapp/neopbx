@@ -1616,6 +1616,9 @@
       "weak_loss": "Svak tilkobling: nettverket ditt mister lyd",
       "you_called": "Du ringte {number}"
     },
+    "chat": {
+      "write": "Skriv en melding"
+    },
     "close": "Lukk",
     "close_settings": "Lukk innstillinger",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "Telefonsystemet kjenner ikke denne samtalen ennå. Prøv igjen om et øyeblikk."
     },
-    "call_button": "Ring",
     "call_failed": "Samtalen kunne ikke startes.",
     "contact": {
       "company": "Firma",

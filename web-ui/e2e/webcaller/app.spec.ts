@@ -562,6 +562,40 @@ test.describe('on a desktop', () => {
 		await expect(page.locator('.np-incoming.panel')).toHaveCount(0);
 		expect((await demoSessions(page))?.[0]?.did).toContain('voicemail');
 	});
+
+	test('chat and phonebook run in the Quiet design with live thread in the side column', async ({ page }) => {
+		// Quiet chat: tabs stay visible, list in middle column, open conversation in side column
+		await openCaller(page, '/phone/chat');
+		await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
+		const list = page.getByRole('list', { name: 'Conversations' });
+		await expect(list).toBeVisible();
+		await list
+			.getByRole('button', { name: /^(\d+ )?Ben Schulz\b/ })
+			.first()
+			.click();
+		const side = page.locator('.np-live-col');
+		await expect(side.getByRole('heading', { level: 2, name: 'Ben Schulz', exact: true })).toBeVisible();
+		await expect(side.getByRole('button', { name: 'Call Ben Schulz' })).toBeVisible();
+		await expect(side.getByRole('list', { name: 'Messages with Ben Schulz' })).toBeVisible();
+		await expect(side.getByRole('textbox', { name: 'Message to Ben Schulz' })).toBeVisible();
+		await expectNoAxeViolations(page);
+
+		// New conversation sheet opens in Quiet design
+		await page.getByRole('button', { name: 'New conversation' }).click();
+		const newSheet = dialog(page, 'New conversation');
+		await expect(newSheet).toBeVisible();
+		await expectNoAxeViolations(page);
+		await newSheet.getByRole('button', { name: 'Cancel' }).click();
+
+		// Back/Close returns side column to Favourites
+		await side.getByRole('button', { name: 'Back to the conversations' }).click();
+		await expect(side.getByRole('heading', { level: 2, name: 'Favourites' })).toBeVisible();
+
+		// Quiet phonebook passes axe in light and dark
+		await openCaller(page, '/phone/contacts?tab=personal');
+		await expect(page.getByText('Paula Fernhill')).toBeVisible();
+		await expectNoAxeViolations(page);
+	});
 });
 
 test.describe('in dark, in German and in Arabic', () => {

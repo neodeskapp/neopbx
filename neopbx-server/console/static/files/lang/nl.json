@@ -1616,6 +1616,9 @@
       "weak_loss": "Zwakke verbinding: je netwerk verliest geluid",
       "you_called": "Je belde {number}"
     },
+    "chat": {
+      "write": "Schrijf een bericht"
+    },
     "close": "Sluiten",
     "close_settings": "Instellingen sluiten",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "De telefooncentrale kent dit gesprek nog niet. Probeer het zo opnieuw."
     },
-    "call_button": "Bellen",
     "call_failed": "Het gesprek kon niet worden gestart.",
     "contact": {
       "company": "Bedrijf",

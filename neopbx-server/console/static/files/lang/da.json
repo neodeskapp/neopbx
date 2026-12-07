@@ -1616,6 +1616,9 @@
       "weak_loss": "Svag forbindelse: dit netværk mister lyd",
       "you_called": "Du ringede til {number}"
     },
+    "chat": {
+      "write": "Skriv en besked"
+    },
     "close": "Luk",
     "close_settings": "Luk indstillinger",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "Telefonsystemet kender ikke opkaldet endnu. Prøv igen om et øjeblik."
     },
-    "call_button": "Ring op",
     "call_failed": "Opkaldet kunne ikke startes.",
     "contact": {
       "company": "Firma",

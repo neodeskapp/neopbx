@@ -1616,6 +1616,9 @@
       "weak_loss": "연결 약함: 네트워크에서 소리가 끊깁니다",
       "you_called": "{number}에 전화했습니다"
     },
+    "chat": {
+      "write": "메시지 입력"
+    },
     "close": "닫기",
     "close_settings": "설정 닫기",
     "day": {
@@ -9727,7 +9730,6 @@
     "call": {
       "record_not_found": "전화 시스템이 아직 이 통화를 알지 못합니다. 잠시 후 다시 시도하세요."
     },
-    "call_button": "전화 걸기",
     "call_failed": "통화를 시작할 수 없습니다.",
     "contact": {
       "company": "회사",

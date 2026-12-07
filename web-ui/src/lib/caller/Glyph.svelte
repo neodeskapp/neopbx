@@ -55,7 +55,14 @@
 		swap: 'swap_horiz',
 		merge: 'call_merge',
 		contacts: 'contacts',
-		open: 'open_in_new'
+		open: 'open_in_new',
+		attach: 'attach_file',
+		more: 'more_vert',
+		edit: 'edit',
+		trash: 'delete',
+		upload: 'upload',
+		download: 'download',
+		bell_off: 'notifications_off'
 	} as const;
 
 	export type GlyphName = keyof typeof DRAWN | keyof typeof FONT_ICONS;
