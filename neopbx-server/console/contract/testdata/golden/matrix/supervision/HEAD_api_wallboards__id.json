@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/webcaller/me",
+ "id": "HEAD /api/wallboards/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/webcaller/me"
+  "path": "/api/wallboards/999999999"
  },
  "answers": [
   {
@@ -26,9 +26,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "?data.push.public_key"
-   ],
    "body": {
     "kind": "empty"
    }
@@ -42,7 +39,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -59,9 +56,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "?data.push.public_key"
-   ],
    "body": {
     "kind": "empty"
    }

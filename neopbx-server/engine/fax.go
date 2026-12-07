@@ -529,6 +529,57 @@ func (e *Engine) SendFax(ctx context.Context, req FaxSendRequest) (string, error
 	}
 }
 
+// CheckFax runs the routing of a fax without dialling: the error SendFax
+// would refuse the number with, or nil when it would dial. Channels that
+// take faxes from outside the console (mail to fax) answer the sender
+// with it before the fax is queued.
+func (e *Engine) CheckFax(ctx context.Context, extensionID, number string) error {
+	out := make(chan error, 1)
+	if !e.post(func() {
+		cctx, cancel := e.command()
+		defer cancel()
+		u, err := e.cfg.Directory.Extension(cctx, extensionID)
+		if err != nil {
+			out <- err
+			return
+		}
+		_, err = e.faxDecision(cctx, u, number)
+		out <- err
+	}) {
+		return ErrStopped
+	}
+	select {
+	case err := <-out:
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-e.done:
+		return ErrStopped
+	}
+}
+
+// faxDecision decides a fax's number for an extension, refusing what a
+// fax may not dial.
+func (e *Engine) faxDecision(ctx context.Context, u Extension, number string) (Decision, error) {
+	routing, err := e.routing(ctx)
+	if err != nil {
+		return Decision{}, err
+	}
+	d, err := Decide(ctx, e.cfg.Directory, routing, u, Device{ExtensionID: u.ID}, number, false)
+	if err != nil {
+		return d, err
+	}
+	switch d.Kind {
+	case DecideOutbound:
+		return d, nil
+	case DecideEmergency:
+		return d, ErrFaxEmergency
+	case DecideInternal:
+		return d, ErrFaxInternal
+	}
+	return d, &FaxRefusedError{Kind: d.Kind}
+}
+
 func (e *Engine) sendFax(req FaxSendRequest) (string, error) {
 	vars, err := faxVars(req.File, req.Settings, true)
 	if err != nil {
@@ -543,22 +594,9 @@ func (e *Engine) sendFax(req FaxSendRequest) (string, error) {
 	if req.CallerID != "" {
 		u.OutboundCallerID = req.CallerID
 	}
-	routing, err := e.routing(ctx)
+	d, err := e.faxDecision(ctx, u, req.Number)
 	if err != nil {
 		return "", err
-	}
-	d, err := Decide(ctx, e.cfg.Directory, routing, u, Device{ExtensionID: u.ID}, req.Number, false)
-	if err != nil {
-		return "", err
-	}
-	switch d.Kind {
-	case DecideOutbound:
-	case DecideEmergency:
-		return "", ErrFaxEmergency
-	case DecideInternal:
-		return "", ErrFaxInternal
-	default:
-		return "", &FaxRefusedError{Kind: d.Kind}
 	}
 	now := e.now()
 	c := &Call{ID: e.cfg.NewID(), e: e, state: CallRouting, timers: map[string]*timer{}, segment: -1}

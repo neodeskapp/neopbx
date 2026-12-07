@@ -340,6 +340,10 @@ func New(o Options) (*Server, error) {
 		}
 		o.Fax.SetMail(mailer)
 		o.Jobs.Add("fax", o.Fax.Run)
+		if auth != nil {
+			o.Fax.SetSealer(auth.Sealer())
+			o.Jobs.Add("fax mail", o.Fax.RunMail)
+		}
 		house.Add(calling.JournalRule(o.Store))
 		house.Add(dbstore.FetchRule())
 		if o.PhoneStore == nil {
