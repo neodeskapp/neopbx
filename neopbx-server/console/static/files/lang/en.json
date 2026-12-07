@@ -566,6 +566,11 @@
     "members_invalid": "A member is no extension you can see, is listed twice, or belongs to another company.",
     "membership_not_found": "This account is not a member of the department.",
     "method_not_allowed": "This address does not take that method.",
+    "mobile_push_credential_invalid": "The device credential is invalid or expired.",
+    "mobile_push_device_not_found": "This device does not exist.",
+    "mobile_push_input_invalid": "Check the push registration or wake handle.",
+    "mobile_push_register_failed": "Could not register this server with the relay.",
+    "mobile_push_settings_invalid": "Check the mode and the HTTPS relay address.",
     "model_not_found": "This phone model does not exist.",
     "monitor_emergency": "Emergency calls are never listened in on.",
     "monitor_mode_invalid": "The mode must be listen, whisper or barge.",
@@ -5178,6 +5183,23 @@
   "mobile_nav": {
     "label": "Main navigation",
     "more": "More"
+  },
+  "mobile_push": {
+    "default": "NeoPBX relay",
+    "description": "Wake the phone app for calls, messages and voicemail.",
+    "failed": "Wakes failed or dropped",
+    "key": "Registration key (optional)",
+    "last_failure": "Last delivery failure",
+    "own": "Own relay",
+    "register": "Register this server",
+    "registered": "Registered",
+    "relay": "Push relay",
+    "save": "Save mobile push",
+    "saved": "Mobile push settings saved.",
+    "sent": "Wakes sent",
+    "title": "Mobile push",
+    "unregistered": "Awaiting registration",
+    "url": "Relay address"
   },
   "music": {
     "action_failed": "That did not work. Try again.",

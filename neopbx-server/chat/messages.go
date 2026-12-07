@@ -384,11 +384,8 @@ func (s *Service) notify(ctx context.Context, c conversationRow, recipients, men
 	if s.o.Notifier == nil || len(recipients) == 0 {
 		return
 	}
-	var push []int64
+	var browser, mobile []int64
 	for _, r := range recipients {
-		if s.o.Notifier.Online(r) {
-			continue
-		}
 		var muted int
 		err := s.o.DB.QueryRow(ctx, `SELECT muted FROM chat_reads WHERE conversation_id = ? AND account_id = ?`, c.ID, r).Scan(&muted)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
@@ -397,10 +394,13 @@ func (s *Service) notify(ctx context.Context, c conversationRow, recipients, men
 		if muted == 1 && !slices.Contains(mentioned, r) {
 			continue
 		}
-		push = append(push, r)
+		mobile = append(mobile, r)
+		if !s.o.Notifier.Online(r) {
+			browser = append(browser, r)
+		}
 	}
-	if len(push) > 0 {
-		s.o.Notifier.Push(ctx, push, idText(c.ID), s.now())
+	if len(mobile) > 0 {
+		s.o.Notifier.Push(ctx, browser, mobile, idText(c.ID), s.now())
 	}
 }
 

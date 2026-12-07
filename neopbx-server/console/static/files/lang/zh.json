@@ -566,6 +566,11 @@
     "members_invalid": "某个成员不是你能看到的分机、重复列出，或属于其他公司。",
     "membership_not_found": "此账户不是该部门的成员。",
     "method_not_allowed": "此地址不支持指定的请求方法。",
+    "mobile_push_credential_invalid": "设备凭据无效或已过期。",
+    "mobile_push_device_not_found": "该设备不存在。",
+    "mobile_push_input_invalid": "请检查推送注册或唤醒标识。",
+    "mobile_push_register_failed": "无法向中继注册此服务器。",
+    "mobile_push_settings_invalid": "请检查模式和中继的 HTTPS 地址。",
     "model_not_found": "此电话型号不存在。",
     "monitor_emergency": "紧急电话一律不能监听。",
     "monitor_mode_invalid": "模式必须是 listen、whisper 或 barge。",
@@ -5178,6 +5183,23 @@
   "mobile_nav": {
     "label": "主导航",
     "more": "更多"
+  },
+  "mobile_push": {
+    "default": "NeoPBX 中继",
+    "description": "有来电、消息或语音留言时唤醒电话应用。",
+    "failed": "失败或丢弃的唤醒",
+    "key": "注册密钥（可选）",
+    "last_failure": "上次发送失败",
+    "own": "自建中继",
+    "register": "注册此服务器",
+    "registered": "已注册",
+    "relay": "推送中继",
+    "save": "保存移动推送",
+    "saved": "已保存移动推送设置。",
+    "sent": "已发送的唤醒",
+    "title": "移动推送",
+    "unregistered": "等待注册",
+    "url": "中继地址"
   },
   "music": {
     "action_failed": "未能完成。请再试一次。",

@@ -566,6 +566,11 @@
     "members_invalid": "Et medlem er ikke et internnummer du kan se, står to ganger eller hører til et annet firma.",
     "membership_not_found": "Denne kontoen er ikke medlem av avdelingen.",
     "method_not_allowed": "Denne adressen støtter ikke den valgte metoden.",
+    "mobile_push_credential_invalid": "Enhetens legitimasjon er ugyldig eller utløpt.",
+    "mobile_push_device_not_found": "Denne enheten finnes ikke.",
+    "mobile_push_input_invalid": "Kontroller push-registreringen eller vekkeidentifikatoren.",
+    "mobile_push_register_failed": "Kunne ikke registrere denne serveren hos reléet.",
+    "mobile_push_settings_invalid": "Kontroller modusen og reléets HTTPS-adresse.",
     "model_not_found": "Denne telefonmodellen finnes ikke.",
     "monitor_emergency": "Nødanrop kan aldri avlyttes.",
     "monitor_mode_invalid": "Modusen må være listen, whisper eller barge.",
@@ -5178,6 +5183,23 @@
   "mobile_nav": {
     "label": "Hovednavigasjon",
     "more": "Mer"
+  },
+  "mobile_push": {
+    "default": "NeoPBX-relé",
+    "description": "Vekk telefonappen ved anrop, meldinger og talemeldinger.",
+    "failed": "Mislykkede eller forkastede vekkinger",
+    "key": "Registreringsnøkkel (valgfri)",
+    "last_failure": "Siste leveringsfeil",
+    "own": "Eget relé",
+    "register": "Registrer denne serveren",
+    "registered": "Registrert",
+    "relay": "Push-relé",
+    "save": "Lagre mobilvarsler",
+    "saved": "Innstillingene for mobilvarsler er lagret.",
+    "sent": "Sendte vekkinger",
+    "title": "Mobilvarsler",
+    "unregistered": "Venter på registrering",
+    "url": "Reléets adresse"
   },
   "music": {
     "action_failed": "Det gikk ikke. Prøv igjen.",

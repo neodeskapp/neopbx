@@ -1,0 +1,397 @@
+package mobilepush
+
+import (
+	"context"
+	"slices"
+	"strconv"
+	"sync"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	"github.com/neodeskapp/neopbx/relay/protocol"
+)
+
+type notification struct {
+	call     *engine.CallSnapshot
+	event    engine.LiveEventType
+	kind     protocol.Kind
+	id       string
+	accounts []int64
+	box      int64
+	at       time.Time
+}
+
+type waitingCall struct {
+	handle string
+	at     time.Time
+	state  string
+}
+
+type delivery struct {
+	token  token
+	kind   protocol.Kind
+	handle string
+	queued time.Time
+}
+
+type Status struct {
+	Sent          uint64      `json:"sent"`
+	Expired       uint64      `json:"expired"`
+	Failed        uint64      `json:"failed"`
+	Dropped       uint64      `json:"dropped"`
+	LastFailureAt *httpx.Time `json:"last_failure_at"`
+}
+
+func (s *Service) Status() Status {
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+	return s.status
+}
+
+func (s *Service) count(result protocol.Result) {
+	s.statusMu.Lock()
+	defer s.statusMu.Unlock()
+	switch result {
+	case protocol.Sent:
+		s.status.Sent++
+	case protocol.Gone:
+		s.status.Expired++
+	default:
+		s.status.Failed++
+		at := httpx.TimeOf(s.now())
+		s.status.LastFailureAt = &at
+	}
+}
+
+func (s *Service) drop() {
+	s.statusMu.Lock()
+	s.status.Dropped++
+	at := httpx.TimeOf(s.now())
+	s.status.LastFailureAt = &at
+	s.statusMu.Unlock()
+}
+
+func (s *Service) enqueue(n notification) {
+	select {
+	case s.events <- n:
+	default:
+		s.drop()
+	}
+}
+
+func (s *Service) Publish(e engine.LiveEvent) {
+	switch e.Type {
+	case engine.LiveCallRinging, engine.LiveCallChanged:
+		if e.Call == nil || len(e.Call.WakeDevices) == 0 && e.Type == engine.LiveCallRinging {
+			return
+		}
+	case engine.LiveCallAnswered, engine.LiveCallEnded:
+		if e.Call == nil {
+			return
+		}
+	default:
+		return
+	}
+	s.enqueue(notification{call: e.Call, event: e.Type, at: e.At})
+}
+
+func (s *Service) Message(accounts []int64, conversationID string, at time.Time) {
+	if len(accounts) > 0 {
+		s.enqueue(notification{kind: protocol.Message, id: conversationID, accounts: append([]int64(nil), accounts...), at: at})
+	}
+}
+
+func (s *Service) Voicemail(boxID, messageID int64, at time.Time) {
+	s.enqueue(notification{kind: protocol.Voicemail, box: boxID, id: strconv.FormatInt(messageID, 10), at: at})
+}
+
+// Run processes events in order. Sustained provider latency cannot hold the
+// event worker or the engine. A device's provider requests stay in order.
+func (s *Service) Run(ctx context.Context) {
+	var work sync.WaitGroup
+	for _, queue := range s.deliveries {
+		work.Go(func() {
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case d := <-queue:
+					s.send(ctx, d)
+				}
+			}
+		})
+	}
+	defer work.Wait()
+	if err := s.Refresh(ctx); err != nil {
+		s.failed("refresh devices", err)
+	}
+	var loggedDrops uint64
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-s.refresh:
+			if err := s.Refresh(ctx); err != nil {
+				s.failed("refresh devices", err)
+			}
+		case <-ticker.C:
+			if drops := s.Status().Dropped; drops > loggedDrops {
+				logging.Logf("push", "%d mobile wake events or deliveries dropped", drops-loggedDrops)
+				loggedDrops = drops
+			}
+			if err := s.Refresh(ctx); err != nil {
+				s.failed("refresh devices", err)
+			}
+			for id, devices := range s.active {
+				for _, item := range devices {
+					if s.now().Sub(item.at) > time.Hour {
+						delete(s.active, id)
+					}
+					break
+				}
+			}
+		case n := <-s.events:
+			if err := s.handle(ctx, n); err != nil {
+				s.failed("prepare mobile wake", err)
+			}
+		}
+	}
+}
+
+func (s *Service) failed(operation string, err error) {
+	s.count(protocol.Unavailable)
+	logging.Logf("push", "%s: %v", operation, err)
+}
+
+func (s *Service) handle(ctx context.Context, n notification) error {
+	if n.at.IsZero() {
+		n.at = s.now()
+	}
+	if n.call != nil {
+		switch n.event {
+		case engine.LiveCallRinging, engine.LiveCallChanged:
+			return s.ringing(ctx, n.call, n.at)
+		case engine.LiveCallAnswered, engine.LiveCallEnded:
+			return s.ended(ctx, n.call, n.event == engine.LiveCallEnded)
+		}
+	}
+	return s.alert(ctx, n)
+}
+
+func (s *Service) ringing(ctx context.Context, c *engine.CallSnapshot, at time.Time) error {
+	if c.Monitor != nil {
+		return nil
+	}
+	active := s.active[c.ID]
+	if len(c.WakeDevices) == 0 && len(active) == 0 {
+		return nil
+	}
+	var stopped []any
+	for device, item := range active {
+		devID := strconv.FormatInt(device, 10)
+		if item.state == "ringing" && !slices.Contains(c.WakeDevices, devID) {
+			if _, err := s.db.Exec(ctx, `UPDATE mobile_push_pending SET state = ? WHERE handle = ?`, "closed", item.handle); err != nil {
+				return err
+			}
+			if slices.Contains(c.DeclinedWake, devID) {
+				item.state = "declined"
+			} else {
+				item.state = "closed"
+			}
+			active[device] = item
+			stopped = append(stopped, device)
+		}
+	}
+	if err := s.stopRinging(ctx, active, stopped); err != nil {
+		return err
+	}
+	if s.now().Sub(at) > 15*time.Second {
+		return nil
+	}
+	st, err := read(ctx, s.db)
+	if err != nil || st.Mode == Off || st.ServerID == "" {
+		return err
+	}
+	var ids []any
+	for _, id := range c.WakeDevices {
+		if number, err := strconv.ParseInt(id, 10, 64); err == nil && active[number].handle == "" && s.Wakeable(id) {
+			ids = append(ids, number)
+		}
+	}
+	tokens, err := s.tokens(ctx, "p.device_id", ids, protocol.IncomingCall)
+	if err != nil {
+		return err
+	}
+	for _, t := range tokens {
+		if active[t.device].handle != "" {
+			continue
+		}
+		if active == nil {
+			active = make(map[int64]waitingCall)
+			s.active[c.ID] = active
+		}
+		handle := protocol.Handle()
+		if added, err := s.addItem(ctx, t, handle, protocol.IncomingCall, c.ID, "ringing", c.WakeCaller.Name, c.WakeCaller.Number, at); err != nil {
+			return err
+		} else if !added {
+			continue
+		}
+		active[t.device] = waitingCall{handle: handle, at: at, state: "ringing"}
+		s.deliver(t, protocol.IncomingCall, handle)
+	}
+	return nil
+}
+
+func (s *Service) ended(ctx context.Context, c *engine.CallSnapshot, completed bool) error {
+	active := s.active[c.ID]
+	delete(s.active, c.ID)
+	var ids []any
+	for dev, item := range active {
+		devID := strconv.FormatInt(dev, 10)
+		declined := item.state == "declined" || slices.Contains(c.DeclinedWake, devID)
+		state := "closed"
+		if completed && !declined {
+			state = "missed"
+		}
+		if _, err := s.db.Exec(ctx, `UPDATE mobile_push_pending SET state = ? WHERE handle = ?`, state, item.handle); err != nil {
+			return err
+		}
+		answeredHere := (c.AnsweredBy != nil && c.AnsweredBy.DeviceID == devID) ||
+			slices.ContainsFunc(c.Parties, func(p engine.Party) bool { return p.DeviceID == devID })
+		if item.state == "ringing" && !answeredHere {
+			ids = append(ids, dev)
+		}
+	}
+	return s.stopRinging(ctx, active, ids)
+}
+
+func (s *Service) stopRinging(ctx context.Context, active map[int64]waitingCall, ids []any) error {
+	tokens, err := s.tokens(ctx, "p.device_id", ids, protocol.EndedElsewhere)
+	if err != nil {
+		return err
+	}
+	for _, t := range tokens {
+		s.deliver(t, protocol.EndedElsewhere, active[t.device].handle)
+	}
+	return nil
+}
+
+func (s *Service) alert(ctx context.Context, n notification) error {
+	st, err := read(ctx, s.db)
+	if err != nil || st.Mode == Off || st.ServerID == "" {
+		return err
+	}
+	if n.kind == protocol.Voicemail {
+		rows, err := s.db.Query(ctx, `SELECT e.account_id FROM extensions e JOIN voicemail_boxes b ON b.extension_id = e.id WHERE b.id = ? AND e.account_id IS NOT NULL
+			UNION SELECT e.account_id FROM extensions e JOIN voicemail_box_members m ON m.extension_id = e.id WHERE m.box_id = ? AND e.account_id IS NOT NULL`, n.box, n.box)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var account int64
+			if err := rows.Scan(&account); err != nil {
+				return err
+			}
+			n.accounts = append(n.accounts, account)
+		}
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		rows.Close()
+	}
+	ids := make([]any, 0, len(n.accounts))
+	for _, account := range n.accounts {
+		ids = append(ids, account)
+	}
+	tokens, err := s.tokens(ctx, "e.account_id", ids, n.kind)
+	if err != nil {
+		return err
+	}
+	for _, t := range tokens {
+		handle := protocol.Handle()
+		if added, err := s.addItem(ctx, t, handle, n.kind, n.id, "new", "", "", n.at); err != nil {
+			return err
+		} else if !added {
+			continue
+		}
+		s.deliver(t, n.kind, handle)
+	}
+	return nil
+}
+
+func (s *Service) addItem(ctx context.Context, t token, handle string, kind protocol.Kind, item, state, name, number string, at time.Time) (bool, error) {
+	result, err := s.db.Exec(ctx, `INSERT INTO mobile_push_pending (handle,device_id,session_id,kind,item_id,state,boot_id,from_name,from_number,created_at)
+  SELECT ?,p.device_id,p.session_id,?,?,?,?,?,?,? FROM mobile_push_devices p
+  WHERE p.device_id = ? AND p.session_id = ?`, handle, kind, item, state, s.bootID, name, number, store.TimeValue(at), t.device, t.session)
+	if err != nil {
+		return false, err
+	}
+	n, err := result.RowsAffected()
+	return n > 0, err
+}
+
+func (s *Service) deliver(t token, kind protocol.Kind, handle string) {
+	select {
+	case s.deliveries[t.device%int64(len(s.deliveries))] <- delivery{token: t, kind: kind, handle: handle, queued: s.now()}:
+	default:
+		s.drop()
+	}
+}
+
+func (s *Service) send(ctx context.Context, d delivery) {
+	if s.now().Sub(d.queued) > 15*time.Second {
+		s.drop()
+		return
+	}
+	st, err := read(ctx, s.db)
+	if err != nil {
+		s.failed("load mobile push settings", err)
+		return
+	}
+	if st.Mode == Off || st.ServerID == "" {
+		return
+	}
+	var valid int
+	err = s.db.QueryRow(ctx, `SELECT COUNT(*)`+deviceJoins+`JOIN mobile_push_tokens t ON t.device_id = p.device_id
+		JOIN mobile_push_pending i ON i.device_id = p.device_id AND i.session_id = p.session_id
+        WHERE `+deviceActive+` AND i.handle = ? AND (? <> 'incoming_call' OR i.state = 'ringing') AND t.device_id = ? AND t.platform = ? AND t.sealed_token = ?`,
+		store.TimeValue(s.now()), d.handle, d.kind, d.token.device, d.token.platform, d.token.sealed).Scan(&valid)
+	if err != nil {
+		s.failed("check mobile push token", err)
+		return
+	}
+	if valid == 0 {
+		return
+	}
+	key, err := s.sealer.Open(st.SealedKey)
+	if err != nil {
+		s.failed("open mobile push relay credential", err)
+		return
+	}
+	value, err := s.sealer.Open(d.token.sealed)
+	if err != nil {
+		s.failed("open mobile push token", err)
+		return
+	}
+	w := protocol.Wake{Token: value, Platform: d.token.platform, Kind: d.kind, Handle: d.handle}
+	result, err := s.client(st.url()).Send(ctx, protocol.Credential{ServerID: st.ServerID, Key: key}, w, s.now())
+	s.count(result)
+	if err != nil {
+		logging.Logf("push", "mobile wake %s %s: %s (%s)", d.kind, d.token.platform, result, d.token.hash[:12])
+	}
+	if result == protocol.Gone {
+		if err := s.discardToken(ctx, d.token); err != nil {
+			s.failed("discard mobile push token", err)
+		}
+	}
+}
+
+func Retention() time.Duration { return retention }
+
+var _ engine.Sink = (*Service)(nil)

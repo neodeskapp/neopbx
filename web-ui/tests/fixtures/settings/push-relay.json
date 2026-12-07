@@ -1,0 +1,16 @@
+{
+	"data": {
+		"default_url": "https://push.neopbx.org",
+		"delivery": {
+			"dropped": 0,
+			"expired": 0,
+			"failed": 0,
+			"last_failure_at": null,
+			"sent": 0
+		},
+		"mode": "default",
+		"server_id": "",
+		"url": ""
+	},
+	"success": true
+}
