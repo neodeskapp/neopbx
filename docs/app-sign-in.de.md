@@ -29,10 +29,12 @@ Admins können keinen Einrichtungslink für ein anderes Konto erstellen. Sonst k
 
 ## Zugriff entziehen
 
-Melde eine verlorene App in der Konsole unter **Dein Konto › Sitzungen** ab. Ein
-Passwortwechsel, das Deaktivieren deines Kontos und **Überall abmelden** beenden die
-App-Sitzungen ebenfalls. Die App speichert die Anmeldedaten im geschützten Speicher
-deines Geräts. Wichtige Änderungen erfordern eine erneute Bestätigung.
+Melde eine verlorene App in der Konsole unter **Dein Konto › Sitzungen** oder unter
+**Deine Geräte** ab. Dabei werden auch das verknüpfte Gerät und seine Push-Registrierung
+sofort entfernt, sodass das Gerät keine weiteren Weckrufe erhält. Ein Passwortwechsel, das
+Deaktivieren deines Kontos und **Überall abmelden** beenden die App-Sitzungen ebenfalls.
+Die App speichert die Anmeldedaten im geschützten Speicher deines Geräts. Wichtige
+Änderungen erfordern eine erneute Bestätigung.
 
 Die [englische Dokumentation](app-sign-in.md) beschreibt die Schnittstellen, das Format
 des Einrichtungslinks, die Token und die Einstellungen für eigene App-Builds.

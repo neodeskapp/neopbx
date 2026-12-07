@@ -202,3 +202,12 @@ device, and removing the device via `DELETE /api/me/devices/{id}` or
 An administrator deleting another person's app-linked device via `DELETE /api/devices/{id}`
 needs the same `account.sessions` permission and rank check as ending that person's
 sessions.
+
+A phone app's mobile push registration (`PUT /api/me/devices/{id}/push`, see
+[push-relay.md](push-relay.md)) belongs to that install's calling device and app session;
+other app installs and browser sessions cannot overwrite or remove it. Removing the app
+session or its device (or ending the session through refresh reuse, eviction, password
+change, disable, deletion or sign-out everywhere) also removes its push registration,
+tokens and pending wake items and stops wakes for that device immediately. Signing in again
+on an existing install key clears any previous push registration and pending wake items for
+that install before the new sign-in registers fresh tokens.

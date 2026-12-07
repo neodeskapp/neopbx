@@ -44,3 +44,14 @@ CREATE INDEX app_grants_expiry ON app_grants (expires_at);
 
 ALTER TABLE devices ADD COLUMN app_session_id TEXT REFERENCES app_sessions (id) ON DELETE CASCADE;
 CREATE UNIQUE INDEX devices_app_session ON devices (app_session_id);
+
+ALTER TABLE mobile_push_devices
+    ALTER COLUMN session_id DROP NOT NULL,
+    ADD COLUMN app_session_id TEXT REFERENCES app_sessions (id) ON DELETE CASCADE,
+    ADD CONSTRAINT mobile_push_devices_owner CHECK ((session_id IS NOT NULL) <> (app_session_id IS NOT NULL));
+CREATE INDEX mobile_push_devices_app_session ON mobile_push_devices (app_session_id);
+
+ALTER TABLE mobile_push_pending
+    ALTER COLUMN session_id DROP NOT NULL,
+    ADD COLUMN app_session_id TEXT REFERENCES app_sessions (id) ON DELETE CASCADE,
+    ADD CONSTRAINT mobile_push_pending_owner CHECK ((session_id IS NOT NULL) <> (app_session_id IS NOT NULL));

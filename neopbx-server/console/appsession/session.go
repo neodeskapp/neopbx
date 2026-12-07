@@ -159,6 +159,7 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, stri
 		return Pair{}, "", false, err
 	}
 	actor := auditlog.Actor{ID: in.AccountID, Name: username, Via: auditlog.ViaApp, IP: in.IP}
+	reusedInstall := id != ""
 	// Signing in again on an install replaces all its credentials and
 	// keeps the same session and calling device when still active.
 	if id == "" {
@@ -181,6 +182,13 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, stri
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM app_refresh_tokens WHERE session_id = ?`, id); err != nil {
 		return Pair{}, "", false, err
+	}
+	if reusedInstall {
+		// A new sign-in on an existing install must not inherit stale push
+		// registrations or pending wake items from the previous sign-in.
+		if _, err := tx.Exec(ctx, `DELETE FROM mobile_push_devices WHERE app_session_id = ?`, id); err != nil {
+			return Pair{}, "", false, err
+		}
 	}
 	if err := saveRefresh(ctx, tx, pair); err != nil {
 		return Pair{}, "", false, err
@@ -221,7 +229,7 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, stri
 	}
 	err = auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "app_session.signed_in", TargetType: "app_session",
 		TargetID: id, Details: map[string]any{"method": in.Method, "kind": in.Install.Kind}})
-	return pair, username, len(old) > 0, err
+	return pair, username, len(old) > 0 || reusedInstall, err
 }
 
 const columns = `s.id, s.account_id, s.name, s.kind, s.thumbprint, s.created_at, s.last_used_at,

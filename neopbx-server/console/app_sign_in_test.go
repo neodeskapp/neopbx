@@ -7,6 +7,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -24,6 +26,10 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/apptest"
+	"github.com/neodeskapp/neopbx/neopbx-server/mobilepush"
+	"github.com/neodeskapp/neopbx/relay"
+	"github.com/neodeskapp/neopbx/relay/protocol"
+	"github.com/neodeskapp/neopbx/relay/pushfake"
 )
 
 var appInstall = map[string]string{"name": "NeoPBX on Pixel 9", "kind": "mobile"}
@@ -873,5 +879,123 @@ func TestAppStepUpSecondFactorLockout(t *testing.T) {
 		if locked.header.Get("Retry-After") == "" {
 			t.Fatal("missing Retry-After on 2fa step-up lockout")
 		}
+	})
+}
+
+func TestAppSessionPushRegistrationLifecycleAndRemoval(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		_, apns := pushfake.Apple(t, nil)
+		google, fcm := pushfake.Google(t, nil)
+		nowFn := time.Now
+		r, err := relay.New(relay.Options{MasterKey: make([]byte, 32), APNS: apns, FCM: fcm, Now: func() time.Time { return nowFn() }, Log: slog.New(slog.NewTextHandler(io.Discard, nil))})
+		if err != nil {
+			t.Fatal(err)
+		}
+		up := httptest.NewTLSServer(r.Handler())
+		t.Cleanup(up.Close)
+		var mobile *mobilepush.Service
+		s := newServerWith(t, db, nil, func(o *Options) {
+			nowFn = o.Now
+			var err error
+			mobile, err = mobilepush.New(mobilepush.Options{DB: db, Secret: o.Secret, Now: o.Now, HTTP: up.Client()})
+			if err != nil {
+				t.Fatal(err)
+			}
+			o.MobilePush = mobile
+		})
+		ctx, cancel := context.WithCancel(t.Context())
+		done := make(chan struct{})
+		go func() { defer close(done); mobile.Run(ctx) }()
+		t.Cleanup(func() { cancel(); <-done })
+		owner := s.setup()
+		owner.https = true
+		owner.stepUp(ownerPassword)
+		owner.do("PATCH", pushSettingsPath, map[string]any{"mode": "own", "url": up.URL, "register": true}).want(t, 200, "register relay")
+
+		department := defaultDepartment(t, owner)
+		benID := s.addUser(owner, "ben", department, "user")
+		owner.do("POST", "/api/extensions", map[string]any{
+			"number": "215", "name": "Ben", "department_id": department, "account_id": benID,
+		}).want(t, 201, "ben extension")
+		chatID := owner.do("POST", "/api/chat/conversations", map[string]any{"kind": "direct", "account_id": benID}).want(t, 201, "chat").data()["id"].(string)
+
+		// Helper to sign in a mobile install, fetch its SIP own-device, and register mobile push.
+		enrolPush := func(name, tokChar string) (*phoneApp, appsession.Pair, string, string, string) {
+			app := newPhoneApp(s)
+			p := passwordTokens(t, app.request("POST", "/api/app/sign-in/password", "", "",
+				map[string]any{"username": "ben", "password": "ben-password", "install": map[string]string{"name": name, "kind": "mobile"}}))
+			sip := app.request("POST", "/api/app/sip-credentials", p.AccessToken, "", nil).want(t, 200, "app sip creds").data()
+			devID := sip["device_id"].(string)
+			sipPass := sip["password"].(string)
+			cred := protocol.Handle() + protocol.Handle()
+			app.headers["X-Neopbx-Sip-Password"] = sipPass
+			app.request("PUT", "/api/me/devices/"+devID+"/push", p.AccessToken, "", pushRegistration(protocol.Android, strings.Repeat(tokChar, 64), cred)).want(t, 200, "register push with app session")
+			delete(app.headers, "X-Neopbx-Sip-Password")
+			return app, p, devID, sipPass, cred
+		}
+		assertPushGone := func(label, devID string) {
+			t.Helper()
+			waitMobile(t, label+" leaves wakeable set", func() bool { return !mobile.Wakeable(devID) })
+			for _, table := range []string{"mobile_push_devices", "mobile_push_tokens", "mobile_push_pending"} {
+				var count int
+				if err := db.QueryRow(t.Context(), `SELECT COUNT(*) FROM `+table+` WHERE device_id = ?`, devID).Scan(&count); err != nil || count != 0 {
+					t.Fatalf("%s: %s still has %d rows (%v)", label, table, count, err)
+				}
+			}
+		}
+
+		// 1. Register push on app 1; verify isolation against another install and a browser session.
+		app1, p1, dev1, pass1, cred1 := enrolPush("Ben Pixel", "a")
+		if !mobile.Wakeable(dev1) {
+			t.Fatal("app 1 device is not wakeable after push registration")
+		}
+		app2, p2, dev2, _, _ := enrolPush("Ben Spare", "b")
+		app2.headers["X-Neopbx-Sip-Password"] = pass1
+		app2.request("PUT", "/api/me/devices/"+dev1+"/push", p2.AccessToken, "", pushRegistration(protocol.Android, strings.Repeat("c", 64), cred1)).want(t, 404, "another app install cannot overwrite app 1 push")
+		app2.request("DELETE", "/api/me/devices/"+dev1+"/push", p2.AccessToken, "", nil).want(t, 404, "another app install cannot remove app 1 push")
+		delete(app2.headers, "X-Neopbx-Sip-Password")
+
+		benBrowser := secureClient(s, "192.0.2.175")
+		benBrowser.do("POST", "/api/auth/login", map[string]string{"username": "ben", "password": "ben-password"}).want(t, 200, "ben browser login")
+		benBrowser.headers["X-Neopbx-Sip-Password"] = pass1
+		benBrowser.do("PUT", "/api/me/devices/"+dev1+"/push", pushRegistration(protocol.Android, strings.Repeat("d", 64), cred1)).want(t, 404, "browser session cannot overwrite app 1 push")
+		benBrowser.do("DELETE", "/api/me/devices/"+dev1+"/push", nil).want(t, 404, "browser session cannot remove app 1 push")
+		delete(benBrowser.headers, "X-Neopbx-Sip-Password")
+
+		// A message wakes both installs and creates pending items readable with the device credential.
+		owner.do("POST", "/api/chat/conversations/"+chatID+"/messages", map[string]any{"body": "First ping"}).want(t, 201, "first message")
+		waitMobile(t, "both app installs woken", func() bool { return len(google.Requests()) == 2 })
+		dev1Client := s.client("192.0.2.176")
+		dev1Client.headers["Authorization"] = "Device " + cred1
+		if items := dev1Client.do("GET", "/api/me/devices/"+dev1+"/push/pending", nil).want(t, 200, "pending for app 1").items(); len(items) != 1 {
+			t.Fatalf("app 1 pending items = %v, want 1", items)
+		}
+
+		// 2. Removing app 1 via DELETE /api/me/app-sessions/{id} removes its device, push registration and pending items.
+		app1.request("DELETE", "/api/me/app-sessions/"+p1.SessionID, p1.AccessToken, "", nil).want(t, 200, "remove app 1 session")
+		assertPushGone("DELETE /api/me/app-sessions", dev1)
+		dev1Client.do("GET", "/api/me/devices/"+dev1+"/push/pending", nil).want(t, 401, "removed app 1 loses pending access")
+
+		// Next message wakes only app 2, not removed app 1.
+		owner.do("POST", "/api/chat/conversations/"+chatID+"/messages", map[string]any{"body": "Second ping"}).want(t, 201, "second message")
+		waitMobile(t, "only app 2 woken", func() bool { return len(google.Requests()) == 3 })
+		time.Sleep(50 * time.Millisecond)
+		if got := len(google.Requests()); got != 3 {
+			t.Fatalf("removed app 1 received another wake: got %d requests, want 3", got)
+		}
+
+		// 3. Removing app 2 via DELETE /api/me/devices/{id} removes its app session and push registration together.
+		benBrowser.do("DELETE", "/api/me/devices/"+dev2, nil).want(t, 200, "remove app 2 via own-devices")
+		assertPushGone("DELETE /api/me/devices", dev2)
+		app2.request("GET", "/api/me", p2.AccessToken, "", nil).want(t, 401, "app 2 access ended")
+
+		// 4. Refresh-token reuse revokes app 3 and removes its push registration.
+		app3, p3, dev3, _, _ := enrolPush("Ben Tablet", "e")
+		if !mobile.Wakeable(dev3) {
+			t.Fatal("app 3 not wakeable")
+		}
+		_ = app3.refresh(p3.RefreshToken).want(t, 200, "rotate app 3")
+		app3.refresh(p3.RefreshToken).want(t, 401, "reuse spent refresh token")
+		assertPushGone("refresh reuse revocation", dev3)
 	})
 }
