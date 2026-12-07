@@ -86,9 +86,10 @@ class FakeNeoPbx {
   }
 
   Future<void> close() async {
-    for (final s in _sockets) {
+    for (final s in List.of(_sockets)) {
       await s.close();
     }
+    _sockets.clear();
     await _server.close(force: true);
   }
 

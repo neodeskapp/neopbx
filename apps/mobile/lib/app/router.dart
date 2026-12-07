@@ -54,7 +54,21 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           for (final tab in HomeTab.values)
             StatefulShellBranch(
-              routes: [GoRoute(path: tab.path, builder: (context, state) => _tabScreen(tab))],
+              routes: [
+                GoRoute(
+                  path: tab.path,
+                  builder: (context, state) => _tabScreen(tab),
+                  routes: [
+                    if (tab == HomeTab.chat)
+                      GoRoute(
+                        path: ':id',
+                        builder: (context, state) => ChatConversationScreen(
+                          conversationId: Uri.decodeComponent(state.pathParameters['id']!),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
             ),
         ],
       ),

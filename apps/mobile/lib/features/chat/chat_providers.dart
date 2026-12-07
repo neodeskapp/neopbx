@@ -72,6 +72,10 @@ class ChatOpenConversationNotifier extends Notifier<(String, String)?> {
   void setOpen((String, String)? value) {
     if (state != value) state = value;
   }
+
+  void clearIf(String conversationId) {
+    if (state?.$2 == conversationId) state = null;
+  }
 }
 
 /// Localized labels used for OS notifications (updated from the active locale).

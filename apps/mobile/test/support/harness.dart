@@ -10,6 +10,11 @@ import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/phone_systems/phone_systems_repository.dart';
 import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/chat/chat_cache.dart';
+import 'package:neopbx/features/chat/chat_notifications.dart';
+import 'package:neopbx/features/chat/chat_platform.dart';
+import 'package:neopbx/features/chat/chat_providers.dart';
+import 'package:neopbx/features/chat/chat_repository.dart';
 import 'package:neopbx/l10n/l10n.dart';
 
 /// A phone system of the sample company, signed in.
@@ -49,6 +54,10 @@ Future<ProviderContainer> pumpApp(
   Locale? locale,
   double pixelRatio = 3,
   bool dark = false,
+  ChatRepository? Function(String systemId)? chatRepositoryFor,
+  ChatCacheStore? chatCache,
+  ChatLocalNotifier? chatNotifier,
+  ChatPlatform? chatPlatform,
 }) async {
   tester.view
     ..physicalSize = size * pixelRatio
@@ -60,14 +69,34 @@ Future<ProviderContainer> pumpApp(
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   final (prefs, secrets) = storesWith(systems ?? [fernhill()]);
   if (locale != null) prefs.values['language'] = localeTag(locale);
+  final defaultChatRepos = <String, FakeChatRepository>{};
+  final resolvedCache = chatCache ?? MemoryChatCacheStore();
+  final resolvedNotifier = chatNotifier ?? FakeChatLocalNotifier();
+  final resolvedPlatform = chatPlatform ?? FakeChatPlatform();
   final container = ProviderContainer(
     retry: (count, error) => null,
     overrides: [
       preferencesProvider.overrideWithValue(prefs),
       secretStoreProvider.overrideWithValue(secrets),
+      chatCacheStoreProvider.overrideWithValue(resolvedCache),
+      chatLocalNotifierProvider.overrideWithValue(resolvedNotifier),
+      chatPlatformProvider.overrideWithValue(resolvedPlatform),
+      chatSystemRepositoryProvider.overrideWith(
+        (ref, id) async => chatRepositoryFor != null
+            ? chatRepositoryFor(id)
+            : defaultChatRepos.putIfAbsent(id, FakeChatRepository.empty),
+      ),
       ...overrides,
     ],
   );
+  addTearDown(() async {
+    for (final repo in defaultChatRepos.values) {
+      await repo.dispose();
+    }
+    if (chatNotifier == null) {
+      await resolvedNotifier.dispose();
+    }
+  });
   addTearDown(container.dispose);
   await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const NeoPbxApp()));
   await tester.pumpAndSettle();

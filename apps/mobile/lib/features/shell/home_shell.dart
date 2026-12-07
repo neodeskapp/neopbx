@@ -8,6 +8,8 @@ import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../calls/call_providers.dart';
 import '../calls/call_screens.dart';
+import '../chat/chat_providers.dart';
+import '../chat/chat_screen.dart';
 import '../dialpad/dial_screen.dart';
 
 /// The tabs in their order; the router's branches follow it.
@@ -56,6 +58,8 @@ class HomeShell extends ConsumerWidget {
     final browsing = ref.watch(callBrowsingProvider);
     final source = ref.watch(callStateSourceProvider);
     final showCall = call != null && !browsing;
+    final chatUnread = ref.watch(chatUnreadCountProvider);
+    final chatLabel = chatUnread > 0 ? l10n.chatTabUnread(chatUnread.toString(), l10n.tabsChat) : l10n.tabsChat;
 
     void goTab(int index) {
       if (call != null) ref.read(callBrowsingProvider.notifier).set(true);
@@ -91,7 +95,7 @@ class HomeShell extends ConsumerWidget {
                     children: [
                       ?strip,
                       NeoListTabs(
-                        tabs: [l10n.tabsRecent, l10n.tabsTeam, l10n.tabsChat, l10n.tabsVoicemail],
+                        tabs: [l10n.tabsRecent, l10n.tabsTeam, chatLabel, l10n.tabsVoicemail],
                         current: current,
                         onSelected: (i) => goTab(i + 1),
                       ),
@@ -112,27 +116,29 @@ class HomeShell extends ConsumerWidget {
             );
     }
 
-    return Scaffold(
-      backgroundColor: context.neo.bg,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            const AppTopBar(),
-            Expanded(child: body),
-            if (!layout.isTablet)
-              NeoTabBar(
-                current: showCall ? null : shell.currentIndex,
-                onSelected: goTab,
-                tabs: [
-                  NeoTab(icon: NeoIcons.dialPad, label: l10n.dialPad),
-                  NeoTab(icon: NeoIcons.recent, label: l10n.tabsRecent),
-                  NeoTab(icon: NeoIcons.team, label: l10n.tabsTeam),
-                  NeoTab(icon: NeoIcons.chat, label: l10n.tabsChat),
-                  NeoTab(icon: NeoIcons.voicemail, label: l10n.tabsVoicemail),
-                ],
-              ),
-          ],
+    return ChatLifecycleObserver(
+      child: Scaffold(
+        backgroundColor: context.neo.bg,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              const AppTopBar(),
+              Expanded(child: body),
+              if (!layout.isTablet)
+                NeoTabBar(
+                  current: showCall ? null : shell.currentIndex,
+                  onSelected: goTab,
+                  tabs: [
+                    NeoTab(icon: NeoIcons.dialPad, label: l10n.dialPad),
+                    NeoTab(icon: NeoIcons.recent, label: l10n.tabsRecent),
+                    NeoTab(icon: NeoIcons.team, label: l10n.tabsTeam),
+                    NeoTab(icon: NeoIcons.chat, label: chatLabel),
+                    NeoTab(icon: NeoIcons.voicemail, label: l10n.tabsVoicemail),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );
