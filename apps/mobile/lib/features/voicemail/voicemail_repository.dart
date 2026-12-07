@@ -53,11 +53,13 @@ abstract interface class VoicemailRepository {
 
 /// Real repository backed by [ServerConnection] (the active phone system).
 class ServerVoicemailRepository implements VoicemailRepository {
-  ServerVoicemailRepository(this._connection);
+  ServerVoicemailRepository(this._connection, {this.onSignedOut});
 
   final ServerConnection _connection;
-  LiveEventSocket? _liveSocket;
+  final void Function()? onSignedOut;
+  LiveEventLease? _liveLease;
   StreamSubscription<LiveMessage>? _liveSub;
+  StreamSubscription<LiveConnection>? _liveStateSub;
   final _liveChanges = StreamController<void>.broadcast();
   bool _disposed = false;
 
@@ -321,17 +323,23 @@ class ServerVoicemailRepository implements VoicemailRepository {
 
   @override
   Stream<void> liveChanges() {
-    if (_liveSocket == null && !_disposed) {
+    if (_liveLease == null && !_disposed) {
       final socket = _connection.liveEvents();
-      _liveSocket = socket;
       _liveSub = socket.messages.listen((msg) {
         if (isVoicemailLiveEvent(msg) && !_liveChanges.isClosed) {
           _liveChanges.add(null);
         }
       });
-      socket.start();
+      _liveStateSub = socket.states.listen(_onLiveState);
+      _liveLease = _connection.acquireLiveEvents();
+      _onLiveState(socket.state);
     }
     return _liveChanges.stream;
+  }
+
+  void _onLiveState(LiveConnection state) {
+    if (_disposed || state.status != LiveStatus.signedOut) return;
+    onSignedOut?.call();
   }
 
   Uint8List _requireAudioBytes(ApiResponse response) {
@@ -346,8 +354,10 @@ class ServerVoicemailRepository implements VoicemailRepository {
     _disposed = true;
     await _liveSub?.cancel();
     _liveSub = null;
-    await _liveSocket?.dispose();
-    _liveSocket = null;
+    await _liveStateSub?.cancel();
+    _liveStateSub = null;
+    await _liveLease?.release();
+    _liveLease = null;
     await _liveChanges.close();
   }
 }

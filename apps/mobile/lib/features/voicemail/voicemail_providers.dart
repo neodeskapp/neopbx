@@ -59,7 +59,10 @@ final voicemailRepositoryProvider = Provider<VoicemailRepository>((ref) {
   final asyncConnection = ref.watch(connectionProvider(activeId));
   final connection = asyncConnection.isLoading || asyncConnection.hasError ? null : asyncConnection.value;
   if (connection == null) return FakeVoicemailRepository.empty();
-  final repo = ServerVoicemailRepository(connection);
+  final repo = ServerVoicemailRepository(
+    connection,
+    onSignedOut: () => unawaited(ref.read(phoneSystemsProvider.notifier).markSignedOut(activeId)),
+  );
   ref.onDispose(() => unawaited(repo.dispose()));
   return repo;
 });

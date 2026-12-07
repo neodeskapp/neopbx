@@ -130,6 +130,73 @@ void main() {
     await later.dispose();
   });
 
+  test('emits a synthetic resync after reconnecting, not on the first open', () async {
+    final got = <String>[];
+    final live = LiveEventSocket(sockets.opener(CookieJar()), backoff: (_) => const Duration(milliseconds: 20));
+    final sub = live.messages.listen((m) => got.add(m.type));
+    addTearDown(sub.cancel);
+    live.start();
+    await _until(() => live.state.status == LiveStatus.open);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(got, isEmpty);
+
+    await sockets.opened.first.close(1011);
+    await _until(() => sockets.opened.length == 2 && live.state.status == LiveStatus.open);
+    await _until(() => got.length == 1);
+    expect(got, [LiveMessage.resync]);
+    await live.dispose();
+  });
+
+  test('close code 4000 backs off longer and grows on rapid replacement', () async {
+    expect(liveReplacedBackoff(1).inMilliseconds, inInclusiveRange(24000, 36000));
+    expect(liveReplacedBackoff(2).inMilliseconds, inInclusiveRange(48000, 72000));
+    expect(liveReplacedBackoff(10).inMilliseconds, inInclusiveRange(240000, 360000));
+
+    // Default replaced backoff produces a >= 24 s retry wait instead of ~1 s.
+    final liveDefault = LiveEventSocket(sockets.opener(CookieJar()));
+    addTearDown(liveDefault.dispose);
+    liveDefault.start();
+    await _until(() => sockets.opened.length == 1 && liveDefault.state.status == LiveStatus.open);
+    await sockets.opened.first.close(LiveEventSocket.closeReplaced, 'replaced');
+    await _until(() => liveDefault.state.status == LiveStatus.waiting);
+    expect(liveDefault.state.retryIn, isNotNull);
+    expect(liveDefault.state.retryIn!.inSeconds, greaterThanOrEqualTo(24));
+    await liveDefault.dispose();
+
+    // Rapid repeated 4000 closures escalate the replaced attempt counter; after a
+    // stable open window (> 60 s) it resets to 1.
+    var clock = DateTime.utc(2026, 12, 7, 10);
+    final replacedAttempts = <int>[];
+    final normalAttempts = <int>[];
+    final live = LiveEventSocket(
+      sockets.opener(CookieJar()),
+      backoff: (n) {
+        normalAttempts.add(n);
+        return const Duration(milliseconds: 10);
+      },
+      replacedBackoff: (n) {
+        replacedAttempts.add(n);
+        return const Duration(milliseconds: 20);
+      },
+      now: () => clock,
+    );
+    addTearDown(live.dispose);
+    live.start();
+    await _until(() => sockets.opened.length == 2 && live.state.status == LiveStatus.open);
+    clock = clock.add(const Duration(seconds: 5));
+    await sockets.opened[1].close(LiveEventSocket.closeReplaced);
+    await _until(() => sockets.opened.length == 3 && live.state.status == LiveStatus.open);
+    clock = clock.add(const Duration(seconds: 5));
+    await sockets.opened[2].close(LiveEventSocket.closeReplaced);
+    await _until(() => sockets.opened.length == 4 && live.state.status == LiveStatus.open);
+    // Open for > 60 s resets the replaced attempt counter.
+    clock = clock.add(const Duration(seconds: 90));
+    await sockets.opened[3].close(LiveEventSocket.closeReplaced);
+    await _until(() => sockets.opened.length == 5 && live.state.status == LiveStatus.open);
+    expect(normalAttempts, isEmpty);
+    expect(replacedAttempts, [1, 2, 1]);
+  });
+
   test('the pause grows to 30 seconds with some spread', () {
     expect(liveBackoff(1).inMilliseconds, inInclusiveRange(800, 1200));
     expect(liveBackoff(3).inMilliseconds, inInclusiveRange(3200, 4800));

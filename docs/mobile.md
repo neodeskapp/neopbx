@@ -184,12 +184,16 @@ phone system. `connectionProvider(id)` makes it for a signed-in phone system and
   certificate. Plain `http` works only in a debug build made with
   `--dart-define=NEOPBX_ALLOW_HTTP=true`, for the test stack on an emulator
   (`http://10.0.2.2:<port>`); the debug manifest allows cleartext to 10.0.2.2 and localhost only.
-- **Live events**: `connection.liveEvents()` is a `LiveEventSocket` on `/ws/console-events`
-  (docs/live-events.md). It splits batches, passes `resync` on as a message of that type, and
-  reconnects after 1, 2, 4, 8, 16, then 30 seconds, each 20 % shorter or longer at random. A
-  close with 1008 or a 401 at the handshake means the session ended, a 403 that the server
-  refuses for good; then it stops. `openServerSocket` makes the handshake by hand so a refusal
-  tells its status; the SIP socket (`/ws/sip`, protocol `sip`) opens the same way.
+- **Live events**: `connection.liveEvents()` returns one shared `LiveEventSocket` on
+  `/ws/console-events` (docs/live-events.md) per `ServerConnection`, started on demand through
+  `connection.acquireLiveEvents()` and disposed in `ServerConnection.close()`. It splits batches,
+  passes `resync` on and emits a synthetic `resync` frame after every reconnect, and reconnects
+  after 1, 2, 4, 8, 16, then 30 seconds (or 30, 60, 120, 240, then 300 seconds when the server
+  closes the socket with code 4000 as replaced), each 20 % shorter or longer at random. A close
+  with 1008 or a 401 at the handshake means the session ended and marks the phone system signed
+  out, a 403 that the server refuses for good; then it stops. `openServerSocket` makes the
+  handshake by hand so a refusal tells its status; the SIP socket (`/ws/sip`, protocol `sip`)
+  opens the same way.
 
 ## Sign-in and phone systems
 

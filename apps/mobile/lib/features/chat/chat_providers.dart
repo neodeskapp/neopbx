@@ -284,6 +284,7 @@ class ChatController extends Notifier<ChatListState> {
   bool _flushingOutbox = false;
   bool _pendingServerDedupe = false;
   bool _needsResyncOnOpen = false;
+  bool _resyncScheduled = false;
   ChatRepository? _activeRepo;
   LiveStatus _liveStatus = LiveStatus.stopped;
 
@@ -330,6 +331,7 @@ class ChatController extends Notifier<ChatListState> {
     _activeRepo = null;
     _liveStatus = LiveStatus.stopped;
     _needsResyncOnOpen = false;
+    _resyncScheduled = false;
     final msgCancel = _liveMessagesSub?.cancel();
     _liveMessagesSub = null;
     final stateCancel = _liveStatesSub?.cancel();
@@ -807,6 +809,20 @@ class ChatController extends Notifier<ChatListState> {
     state = state.copyWith(outbox: List.unmodifiable(next));
   }
 
+  void _scheduleResync(int epoch, String systemId) {
+    if (_resyncScheduled) return;
+    _resyncScheduled = true;
+    scheduleMicrotask(() {
+      _resyncScheduled = false;
+      if (epoch != _epoch || !ref.mounted || state.systemId != systemId) return;
+      final repo = _activeRepo;
+      if (repo != null) {
+        unawaited(_loadFromServer(epoch, systemId, repo));
+      }
+      _threadEvents.add(_ThreadResyncEvent(systemId));
+    });
+  }
+
   void _onLiveState(int epoch, String systemId, LiveConnection conn) {
     if (epoch != _epoch || state.systemId != systemId) return;
     final previous = _liveStatus;
@@ -817,17 +833,14 @@ class ChatController extends Notifier<ChatListState> {
       state = state.copyWith(offline: false);
       unawaited(_flushOutbox());
       if (shouldResync) {
-        final repo = _activeRepo;
-        if (repo != null) {
-          unawaited(_loadFromServer(epoch, systemId, repo));
-        }
-        _threadEvents.add(_ThreadResyncEvent(systemId));
+        _scheduleResync(epoch, systemId);
       }
     } else if (conn.status == LiveStatus.waiting) {
       _needsResyncOnOpen = true;
       state = state.copyWith(offline: true);
     } else if (conn.status == LiveStatus.signedOut) {
       state = state.copyWith(signedOut: true);
+      unawaited(ref.read(phoneSystemsProvider.notifier).markSignedOut(systemId));
     }
   }
 
@@ -898,11 +911,8 @@ class ChatController extends Notifier<ChatListState> {
         final next = Map<String, PresenceEntry>.of(state.presenceByExtension)..[number] = entry;
         state = state.copyWith(presenceByExtension: Map.unmodifiable(next));
       case LiveMessage.resync:
-        final repo = _activeRepo;
-        if (repo != null) {
-          unawaited(_loadFromServer(epoch, systemId, repo));
-        }
-        _threadEvents.add(_ThreadResyncEvent(systemId));
+        _needsResyncOnOpen = false;
+        _scheduleResync(epoch, systemId);
     }
   }
 

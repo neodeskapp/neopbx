@@ -70,33 +70,30 @@ final recordingAudioPlayerProvider = Provider<RecordingAudioPlayer>((ref) {
   return player;
 });
 
-/// Live messages from the active phone system's `/ws/console-events` socket.
-/// Emits a synthetic [LiveMessage.resync] whenever a lost socket reconnects.
+/// Live messages from the active phone system's shared `/ws/console-events`
+/// socket, including synthetic [LiveMessage.resync] frames after reconnects.
 final liveEventMessagesProvider = StreamProvider<LiveMessage>((ref) {
   final system = ref.watch(activeSystemProvider);
   final connection = (system == null || !system.signedIn) ? null : ref.watch(connectionProvider(system.id)).value;
   if (system == null || connection == null) return const Stream<LiveMessage>.empty();
   final controller = StreamController<LiveMessage>();
   final socket = connection.liveEvents();
-  var openedOnce = false;
   final msgSub = socket.messages.listen((msg) {
     if (!controller.isClosed) controller.add(msg);
   });
-  final stateSub = socket.states.listen((conn) {
-    if (conn.status == LiveStatus.open) {
-      if (openedOnce && !controller.isClosed) {
-        controller.add(LiveMessage(LiveMessage.resync, DateTime.now().toUtc(), const {'type': LiveMessage.resync}));
-      }
-      openedOnce = true;
-    } else if (conn.status == LiveStatus.signedOut) {
+  void handleState(LiveConnection conn) {
+    if (conn.status == LiveStatus.signedOut) {
       unawaited(ref.read(phoneSystemsProvider.notifier).markSignedOut(system.id));
     }
-  });
-  socket.start();
+  }
+
+  final stateSub = socket.states.listen(handleState);
+  final lease = connection.acquireLiveEvents();
+  handleState(socket.state);
   ref.onDispose(() {
     unawaited(msgSub.cancel());
     unawaited(stateSub.cancel());
-    unawaited(socket.dispose());
+    unawaited(lease.release());
     unawaited(controller.close());
   });
   return controller.stream;

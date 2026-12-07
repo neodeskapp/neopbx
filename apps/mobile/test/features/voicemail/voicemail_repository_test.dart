@@ -616,4 +616,43 @@ void main() {
     }
     expect(notifications, 3);
   });
+
+  test('resyncs after socket reconnect and notifies signedOut on close 1008', () async {
+    var signedOutCalls = 0;
+    final fastConn = HttpConnectionFactory(liveBackoff: (_) => const Duration(milliseconds: 20))
+        .connect(fake.address, CookieJar({'neopbx.sid': 's' * 64}));
+    addTearDown(fastConn.close);
+    final fastRepo = ServerVoicemailRepository(fastConn, onSignedOut: () => signedOutCalls++);
+    addTearDown(fastRepo.dispose);
+
+    var notifications = 0;
+    final sub = fastRepo.liveChanges().listen((_) => notifications++);
+    addTearDown(sub.cancel);
+
+    final openDeadline = DateTime.now().add(const Duration(seconds: 5));
+    while (fake.sockets.isEmpty && DateTime.now().isBefore(openDeadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(fake.sockets, hasLength(1));
+
+    // Closing with 1011 triggers reconnect and a synthetic resync live change.
+    await fake.sockets.first.close(1011);
+    final resyncDeadline = DateTime.now().add(const Duration(seconds: 5));
+    while ((fake.sockets.length < 2 || notifications < 1) && DateTime.now().isBefore(resyncDeadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(fake.sockets.length, 2);
+    expect(notifications, 1);
+    expect(signedOutCalls, 0);
+
+    // Closing with 1008 marks signed out and stops reconnecting.
+    await fake.sockets[1].close(1008, 'session ended');
+    final signOutDeadline = DateTime.now().add(const Duration(seconds: 5));
+    while (signedOutCalls == 0 && DateTime.now().isBefore(signOutDeadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(signedOutCalls, 1);
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(fake.sockets.length, 2);
+  });
 }

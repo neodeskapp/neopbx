@@ -78,13 +78,14 @@ abstract interface class ChatRepository {
 /// Real [ChatRepository] built on a signed-in [ServerConnection].
 class ServerChatRepository implements ChatRepository {
   ServerChatRepository(this._connection, {HttpClient Function()? uploadClient})
-    : _socket = _connection.liveEvents(),
-      _uploadClient = uploadClient ?? secureHttpClient;
+    : _uploadClient = uploadClient ?? secureHttpClient;
 
   final ServerConnection _connection;
-  final LiveEventSocket _socket;
   final HttpClient Function() _uploadClient;
   final _random = Random.secure();
+  final _liveStates = StreamController<LiveConnection>.broadcast();
+  LiveEventLease? _liveLease;
+  StreamSubscription<LiveConnection>? _liveStateSub;
 
   NeoPbxApi get _api => _connection.api;
 
@@ -483,22 +484,45 @@ class ServerChatRepository implements ChatRepository {
   }
 
   @override
-  Stream<LiveMessage> get liveMessages => _socket.messages;
+  Stream<LiveMessage> get liveMessages => _connection.liveEvents().messages;
 
   @override
-  Stream<LiveConnection> get liveStates => _socket.states;
+  Stream<LiveConnection> get liveStates => _liveStates.stream;
 
   @override
-  void startLive() => _socket.start();
+  void startLive() {
+    if (_liveStates.isClosed) return;
+    final socket = _connection.liveEvents();
+    final alreadyStarted = socket.state.status != LiveStatus.stopped;
+    _liveStateSub ??= socket.states.listen((s) {
+      if (!_liveStates.isClosed) _liveStates.add(s);
+    });
+    _liveLease ??= _connection.acquireLiveEvents();
+    if (alreadyStarted) {
+      scheduleMicrotask(() {
+        if (!_liveStates.isClosed && _liveLease != null) {
+          _liveStates.add(socket.state);
+        }
+      });
+    }
+  }
 
   @override
-  void reconnectLive() => _socket.reconnectNow();
+  void reconnectLive() => _connection.liveEvents().reconnectNow();
 
   @override
-  Future<void> stopLive() => _socket.stop();
+  Future<void> stopLive() async {
+    await _liveStateSub?.cancel();
+    _liveStateSub = null;
+    await _liveLease?.release();
+    _liveLease = null;
+  }
 
   @override
-  Future<void> dispose() => _socket.dispose();
+  Future<void> dispose() async {
+    await stopLive();
+    await _liveStates.close();
+  }
 }
 
 /// Stateful in-memory [ChatRepository] with Fernhill IT sample data for widget

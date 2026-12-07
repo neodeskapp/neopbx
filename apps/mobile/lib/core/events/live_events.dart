@@ -66,21 +66,49 @@ Duration liveBackoff(int attempt, {Random? random}) {
   return Duration(milliseconds: (base * 1000 * jitter).round());
 }
 
+/// The pause before trying again after the server closed the socket as replaced
+/// (close code 4000): 30, 60, 120, 240, then 300 s, each 20 % shorter or longer
+/// at random so displaced clients do not evict each other in a loop.
+Duration liveReplacedBackoff(int attempt, {Random? random}) {
+  final base = min(300, 30 * pow(2, max(0, attempt - 1)).toInt());
+  final jitter = 0.8 + (random ?? Random()).nextDouble() * 0.4;
+  return Duration(milliseconds: (base * 1000 * jitter).round());
+}
+
 /// The live event socket of one phone system: opens it, splits batches,
-/// passes resync on, and reconnects with a growing pause until the session
-/// ends or [stop] is called.
+/// passes resync on (and emits a synthetic `resync` after a reconnect), and
+/// reconnects with a growing pause until the session ends or [stop] is called.
 class LiveEventSocket {
-  LiveEventSocket(this._open, {Duration Function(int attempt)? backoff}) : _backoff = backoff ?? liveBackoff;
+  LiveEventSocket(
+    this._open, {
+    Duration Function(int attempt)? backoff,
+    Duration Function(int attempt)? replacedBackoff,
+    DateTime Function()? now,
+  }) : _backoff = backoff ?? liveBackoff,
+       _replacedBackoff = replacedBackoff ?? liveReplacedBackoff,
+       _now = now ?? DateTime.now;
+
+  /// The close code the server sends when a newer socket of the same account
+  /// replaced this one (per-account socket cap exceeded).
+  static const closeReplaced = 4000;
+
+  static const _replacedStableWindow = Duration(seconds: 60);
 
   final LiveSocketOpener _open;
   final Duration Function(int attempt) _backoff;
+  final Duration Function(int attempt) _replacedBackoff;
+  final DateTime Function() _now;
   final _messages = StreamController<LiveMessage>.broadcast();
   final _states = StreamController<LiveConnection>.broadcast();
   WebSocket? _socket;
   StreamSubscription<Object?>? _subscription;
   Timer? _retry;
   bool _running = false;
+  bool _hasOpened = false;
+  DateTime? _openedAt;
+  int _generation = 0;
   int _attempt = 0;
+  int _replacedAttempt = 0;
   LiveConnection _state = const LiveConnection(LiveStatus.stopped);
 
   /// Every message, a batch's one by one in their order.
@@ -100,41 +128,56 @@ class LiveEventSocket {
   void start() {
     if (_running) return;
     _running = true;
+    _generation++;
     _attempt = 0;
-    unawaited(_connect());
+    _replacedAttempt = 0;
+    unawaited(_connect(_generation));
   }
 
   /// Tries again now, such as when the phone's network came back.
   void reconnectNow() {
     if (!_running || _state.status == LiveStatus.open || _state.status == LiveStatus.connecting) return;
     _retry?.cancel();
-    unawaited(_connect());
+    _retry = null;
+    unawaited(_connect(_generation));
   }
 
-  Future<void> _connect() async {
-    if (!_running) return;
+  Future<void> _connect(int gen) async {
+    if (!_running || gen != _generation) return;
     _set(LiveConnection(LiveStatus.connecting, attempt: _attempt));
     try {
       final socket = await _open();
-      if (!_running) {
+      if (!_running || gen != _generation) {
         await socket.close();
         return;
       }
+      final reconnected = _hasOpened;
+      _hasOpened = true;
+      _openedAt = _now();
       _socket = socket;
       _attempt = 0;
       _set(const LiveConnection(LiveStatus.open));
+      if (reconnected && !_messages.isClosed) {
+        _messages.add(LiveMessage(LiveMessage.resync, _now().toUtc(), const {'type': LiveMessage.resync}));
+      }
       _subscription = socket.listen(
         _frame,
-        onDone: () => _lost(socket.closeCode),
-        onError: (Object _) => _lost(null),
+        onDone: () {
+          if (gen == _generation) _lost(socket.closeCode);
+        },
+        onError: (Object _) {
+          if (gen == _generation) _lost(null);
+        },
         cancelOnError: true,
       );
     } on SocketRefused catch (e) {
+      if (gen != _generation) return;
       if (e.status == 401) return _end(LiveStatus.signedOut);
       if (e.status == 403) return _end(LiveStatus.refused);
-      _scheduleRetry();
+      _scheduleRetry(gen);
     } on Object {
-      _scheduleRetry();
+      if (gen != _generation) return;
+      _scheduleRetry(gen);
     }
   }
 
@@ -171,33 +214,52 @@ class LiveEventSocket {
     if (!_running) return;
     // 1008 "session ended": the server's check of the session failed.
     if (closeCode == 1008) return _end(LiveStatus.signedOut);
-    _scheduleRetry();
+    _scheduleRetry(_generation, replaced: closeCode == closeReplaced);
   }
 
-  void _scheduleRetry() {
-    if (!_running) return;
-    _attempt++;
-    final wait = _backoff(_attempt);
+  void _scheduleRetry(int gen, {bool replaced = false}) {
+    if (!_running || gen != _generation) return;
+    final Duration wait;
+    if (replaced) {
+      if (_openedAt != null && _now().difference(_openedAt!) >= _replacedStableWindow) {
+        _replacedAttempt = 0;
+      }
+      _replacedAttempt++;
+      _attempt = _replacedAttempt;
+      wait = _replacedBackoff(_replacedAttempt);
+    } else {
+      _replacedAttempt = 0;
+      _attempt++;
+      wait = _backoff(_attempt);
+    }
     _set(LiveConnection(LiveStatus.waiting, retryIn: wait, attempt: _attempt));
     _retry?.cancel();
-    _retry = Timer(wait, () => unawaited(_connect()));
+    _retry = Timer(wait, () => unawaited(_connect(gen)));
   }
 
   void _end(LiveStatus status) {
     _running = false;
     _retry?.cancel();
+    _retry = null;
     _set(LiveConnection(status));
   }
 
   /// Closes the socket and stops trying.
   Future<void> stop() async {
     _running = false;
+    _generation++;
+    _hasOpened = false;
+    _openedAt = null;
+    _replacedAttempt = 0;
     _retry?.cancel();
-    await _subscription?.cancel();
+    _retry = null;
+    final sub = _subscription;
     _subscription = null;
-    await _socket?.close(WebSocketStatus.normalClosure);
+    final sock = _socket;
     _socket = null;
     _set(const LiveConnection(LiveStatus.stopped));
+    await sub?.cancel();
+    await sock?.close(WebSocketStatus.normalClosure);
   }
 
   /// Stops and closes the streams.
