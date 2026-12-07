@@ -12,6 +12,7 @@ import * as v from 'valibot';
 import { describe, expect, test } from 'vitest';
 import { Appearance } from '../../../src/lib/api/appearance.ts';
 import { wrapped } from '../../../src/lib/api/client.ts';
+import { Relay } from '../../../src/lib/api/mobile-push.ts';
 import { PBXStatus } from '../../../src/lib/api/pbx.ts';
 import { GeneralSettings, NetworkSaved, NetworkSettings } from '../../../src/lib/api/settings.ts';
 import { answerSchema, check, fixtureOf } from '../helpers/openapi.ts';
@@ -20,6 +21,8 @@ const fixture = fixtureOf('settings');
 
 const CASES: [string, string, string, v.GenericSchema][] = [
 	['general', 'get', '/api/settings/general', GeneralSettings],
+	['push-relay', 'get', '/api/settings/push-relay', Relay],
+	['push-relay', 'patch', '/api/settings/push-relay', Relay],
 	['network', 'get', '/api/settings/network', NetworkSettings],
 	['network-saved', 'patch', '/api/settings/network', NetworkSaved],
 	['appearance', 'get', '/api/settings/appearance', Appearance],

@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>NeoPBX</title>
+		<link rel="stylesheet" href="page.css" />
+		<script src="link-confirm.js" defer></script>
+	</head>
+	<body>
+		<main role="dialog" aria-labelledby="link-heading">
+			<h1 id="link-heading" data-t="desktop.link_title"></h1>
+			<p id="link-from" class="facts"></p>
+			<p id="link-number" class="big-number"></p>
+			<p id="emergency-warning" class="warning-box" hidden data-t="desktop.link_emergency"></p>
+
+			<div id="system-picker" hidden>
+				<p class="facts" data-t="desktop.link_choose_system"></p>
+				<div id="system-options" class="list-rows" role="radiogroup"></div>
+				<label class="switch"
+					><input type="checkbox" id="remember-default" /><span data-t="desktop.link_remember_default"></span
+				></label>
+			</div>
+
+			<div class="row end">
+				<button type="button" id="cancel" data-t="desktop.settings_cancel"></button>
+				<button type="button" id="prefill" data-t="desktop.link_prefill"></button>
+				<button type="button" class="lime" id="call" data-t="desktop.link_call"></button>
+			</div>
+		</main>
+	</body>
+</html>

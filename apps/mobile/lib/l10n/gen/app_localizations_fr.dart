@@ -75,7 +75,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get callControls => 'Commandes de l\'appel';
+  String get callControls => 'Commandes de l’appel';
 
   @override
   String get callFindColleague => 'Chercher un collègue';

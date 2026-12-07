@@ -221,155 +221,157 @@
 	}
 </script>
 
-<div class="page-head">
-	<h1>{t('webcaller.nav.contacts')}</h1>
-	{#if tab !== 'colleagues' && canWriteBook}
-		<div class="page-actions">
-			<Button variant="primary" icon="add" onclick={add}>{t('webcaller.contacts.add')}</Button>
-			<MenuButton label={t('webcaller.contacts.more')} kebab>
-				<MenuItem icon="upload" haspopup="dialog" onselect={() => (importOpen = true)}
-					>{t('webcaller.contacts.import')}</MenuItem
-				>
-				<MenuDivider />
-				<MenuItem icon="download" href={exportAddress(scope, 'csv')} download
-					>{t('webcaller.contacts.export_csv')}</MenuItem
-				>
-				<MenuItem icon="download" href={exportAddress(scope, 'vcard')} download
-					>{t('webcaller.contacts.export_vcard')}</MenuItem
-				>
-			</MenuButton>
-		</div>
-	{/if}
-</div>
+<div class="np-book">
+	<div class="page-head">
+		<h1>{t('webcaller.nav.contacts')}</h1>
+		{#if tab !== 'colleagues' && canWriteBook}
+			<div class="page-actions">
+				<Button variant="primary" icon="add" onclick={add}>{t('webcaller.contacts.add')}</Button>
+				<MenuButton label={t('webcaller.contacts.more')} kebab>
+					<MenuItem icon="upload" haspopup="dialog" onselect={() => (importOpen = true)}
+						>{t('webcaller.contacts.import')}</MenuItem
+					>
+					<MenuDivider />
+					<MenuItem icon="download" href={exportAddress(scope, 'csv')} download
+						>{t('webcaller.contacts.export_csv')}</MenuItem
+					>
+					<MenuItem icon="download" href={exportAddress(scope, 'vcard')} download
+						>{t('webcaller.contacts.export_vcard')}</MenuItem
+					>
+				</MenuButton>
+			</div>
+		{/if}
+	</div>
 
-<Tabs
-	label={t('webcaller.nav.contacts')}
-	value={tab}
-	onchange={setTab}
-	tabs={[
-		{ id: 'colleagues', label: t('webcaller.contacts.colleagues') },
-		{ id: 'personal', label: t('webcaller.contacts.personal') },
-		{ id: 'company', label: t('webcaller.contacts.company') }
-	]}
-/>
+	<Tabs
+		label={t('webcaller.nav.contacts')}
+		value={tab}
+		onchange={setTab}
+		tabs={[
+			{ id: 'colleagues', label: t('webcaller.contacts.colleagues') },
+			{ id: 'personal', label: t('webcaller.contacts.personal') },
+			{ id: 'company', label: t('webcaller.contacts.company') }
+		]}
+	/>
 
-<SearchField label={t('webcaller.contacts.search')} bind:value={search} />
+	<SearchField label={t('webcaller.contacts.search')} bind:value={search} />
 
-{#if message}<FormStatus {message} tone={messageTone} />{/if}
+	{#if message}<FormStatus {message} tone={messageTone} />{/if}
 
-{#if tab === 'colleagues'}
-	{#if caller.colleaguesState === 'loading'}
+	{#if tab === 'colleagues'}
+		{#if caller.colleaguesState === 'loading'}
+			<States kind="loading" />
+		{:else if caller.colleaguesState === 'error'}
+			<States
+				kind="error"
+				message={t('webcaller.contacts.colleagues_failed')}
+				onretry={() => void caller.loadColleagues()}
+			/>
+		{:else if colleagues.length === 0}
+			<States
+				kind="empty"
+				message={search ? t('webcaller.contacts.no_match') : t('webcaller.contacts.no_colleagues')}
+			/>
+		{:else}
+			<ul class="rows">
+				{#each colleagues as c (c.extension_id)}
+					{@const l = lamp(c)}
+					{@const fav = caller.isFavourite(c.extension_id)}
+					<li class="row">
+						<div class="what">
+							<span class="who">{c.name}</span>
+							<span class="meta"
+								><span class="mono">{c.number}</span><Status tone={l.tone} label={t(l.key)} /></span
+							>
+						</div>
+						{#if l.pickup}
+							<Button
+								size="sm"
+								icon="call"
+								disabled={!ready}
+								aria-label={t('webcaller.favourites.pickup_name', { name: c.name })}
+								onclick={() => void pickup(c)}>{t('webcaller.favourites.pickup')}</Button
+							>
+						{:else}
+							<Button
+								size="sm"
+								icon="call"
+								disabled={!ready}
+								aria-label={t('webcaller.favourites.call_name', { name: c.name })}
+								onclick={() => void dial(c.number)}>{t('webcaller.call_button')}</Button
+							>
+						{/if}
+						{#if caller.deviceId}
+							<MenuButton label={t('webcaller.contacts.actions_for', { name: c.name })} kebab>
+								<MenuItem icon={fav ? 'close' : 'star'} onselect={() => void toggleFav(c)}
+									>{fav ? t('webcaller.favourites.remove') : t('webcaller.favourites.add')}</MenuItem
+								>
+							</MenuButton>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	{:else if bookState === 'loading'}
 		<States kind="loading" />
-	{:else if caller.colleaguesState === 'error'}
-		<States
-			kind="error"
-			message={t('webcaller.contacts.colleagues_failed')}
-			onretry={() => void caller.loadColleagues()}
-		/>
-	{:else if colleagues.length === 0}
+	{:else if bookState === 'error'}
+		<States kind="error" message={bookError} onretry={() => void loadBook()} />
+	{:else if entries.length === 0}
 		<States
 			kind="empty"
-			message={search ? t('webcaller.contacts.no_match') : t('webcaller.contacts.no_colleagues')}
+			message={search
+				? t('webcaller.contacts.no_match')
+				: scope === 'company'
+					? t('webcaller.contacts.empty_company')
+					: t('webcaller.contacts.empty_personal')}
 		/>
 	{:else}
 		<ul class="rows">
-			{#each colleagues as c (c.extension_id)}
-				{@const l = lamp(c)}
-				{@const fav = caller.isFavourite(c.extension_id)}
+			{#each entries as e (e.id)}
+				{@const n = firstNumber(e)}
 				<li class="row">
 					<div class="what">
-						<span class="who">{c.name}</span>
-						<span class="meta"
-							><span class="mono">{c.number}</span><Status tone={l.tone} label={t(l.key)} /></span
-						>
+						<span class="who">{e.display_name}</span>
+						<span class="meta">
+							{#if e.company && e.company !== e.display_name}<span>{e.company}</span>{/if}
+							{#each e.numbers as x (x.kind)}<span
+									>{t(KIND_KEY[x.kind])} <span class="mono">{x.number}</span></span
+								>{/each}
+						</span>
 					</div>
-					{#if l.pickup}
+					{#if n}
 						<Button
 							size="sm"
 							icon="call"
 							disabled={!ready}
-							aria-label={t('webcaller.favourites.pickup_name', { name: c.name })}
-							onclick={() => void pickup(c)}>{t('webcaller.favourites.pickup')}</Button
-						>
-					{:else}
-						<Button
-							size="sm"
-							icon="call"
-							disabled={!ready}
-							aria-label={t('webcaller.favourites.call_name', { name: c.name })}
-							onclick={() => void dial(c.number)}>{t('webcaller.call_button')}</Button
+							aria-label={t('webcaller.favourites.call_name', { name: e.display_name })}
+							onclick={() => void dial(n)}>{t('webcaller.call_button')}</Button
 						>
 					{/if}
-					{#if caller.deviceId}
-						<MenuButton label={t('webcaller.contacts.actions_for', { name: c.name })} kebab>
-							<MenuItem icon={fav ? 'close' : 'star'} onselect={() => void toggleFav(c)}
-								>{fav ? t('webcaller.favourites.remove') : t('webcaller.favourites.add')}</MenuItem
+					<MenuButton label={t('webcaller.contacts.actions_for', { name: e.display_name })} kebab>
+						{#each e.numbers.filter((x) => x.kind !== 'fax' && x.number !== n) as x (x.kind)}
+							<MenuItem icon="call" disabled={!ready} onselect={() => void dial(x.number)}
+								>{t('webcaller.contacts.call_kind', { kind: t(KIND_KEY[x.kind]) })}</MenuItem
 							>
-						</MenuButton>
-					{/if}
+						{/each}
+						{#if e.can_edit}
+							<MenuItem icon="edit" haspopup="dialog" onselect={() => edit(e)}
+								>{t('webcaller.contacts.edit')}</MenuItem
+							>
+							<MenuDivider />
+							<MenuItem icon="delete" danger haspopup="dialog" onselect={() => void remove(e)}
+								>{t('webcaller.contacts.delete_ask')}</MenuItem
+							>
+						{/if}
+					</MenuButton>
 				</li>
 			{/each}
 		</ul>
+		{#if total > entries.length}<p class="muted">
+				{t('webcaller.contacts.more_than_shown', { count: formatNumber(entries.length) })}
+			</p>{/if}
 	{/if}
-{:else if bookState === 'loading'}
-	<States kind="loading" />
-{:else if bookState === 'error'}
-	<States kind="error" message={bookError} onretry={() => void loadBook()} />
-{:else if entries.length === 0}
-	<States
-		kind="empty"
-		message={search
-			? t('webcaller.contacts.no_match')
-			: scope === 'company'
-				? t('webcaller.contacts.empty_company')
-				: t('webcaller.contacts.empty_personal')}
-	/>
-{:else}
-	<ul class="rows">
-		{#each entries as e (e.id)}
-			{@const n = firstNumber(e)}
-			<li class="row">
-				<div class="what">
-					<span class="who">{e.display_name}</span>
-					<span class="meta">
-						{#if e.company && e.company !== e.display_name}<span>{e.company}</span>{/if}
-						{#each e.numbers as x (x.kind)}<span
-								>{t(KIND_KEY[x.kind])} <span class="mono">{x.number}</span></span
-							>{/each}
-					</span>
-				</div>
-				{#if n}
-					<Button
-						size="sm"
-						icon="call"
-						disabled={!ready}
-						aria-label={t('webcaller.favourites.call_name', { name: e.display_name })}
-						onclick={() => void dial(n)}>{t('webcaller.call_button')}</Button
-					>
-				{/if}
-				<MenuButton label={t('webcaller.contacts.actions_for', { name: e.display_name })} kebab>
-					{#each e.numbers.filter((x) => x.kind !== 'fax' && x.number !== n) as x (x.kind)}
-						<MenuItem icon="call" disabled={!ready} onselect={() => void dial(x.number)}
-							>{t('webcaller.contacts.call_kind', { kind: t(KIND_KEY[x.kind]) })}</MenuItem
-						>
-					{/each}
-					{#if e.can_edit}
-						<MenuItem icon="edit" haspopup="dialog" onselect={() => edit(e)}
-							>{t('webcaller.contacts.edit')}</MenuItem
-						>
-						<MenuDivider />
-						<MenuItem icon="delete" danger haspopup="dialog" onselect={() => void remove(e)}
-							>{t('webcaller.contacts.delete_ask')}</MenuItem
-						>
-					{/if}
-				</MenuButton>
-			</li>
-		{/each}
-	</ul>
-	{#if total > entries.length}<p class="muted">
-			{t('webcaller.contacts.more_than_shown', { count: formatNumber(entries.length) })}
-		</p>{/if}
-{/if}
+</div>
 
 <ContactSheet bind:open={sheetOpen} {scope} entry={editing} onsaved={saved} />
 
@@ -395,6 +397,10 @@
 </Dialog>
 
 <style>
+	/* The caller's columns have no gutter of their own */
+	.np-book {
+		padding: var(--np-space-3) var(--np-space-4);
+	}
 	.rows {
 		margin: 0;
 		padding: 0;

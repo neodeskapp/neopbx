@@ -55,8 +55,8 @@ open": it asks for notification permission when it was not given, subscribes wit
 ## What is pushed
 
 The notifier is an `engine.Sink` next to the console's live events and presence (`sinks` in
-`pbxlink.go`). Its queue
-holds 1024 events; a full queue drops an event rather than hold up the engine.
+`pbxlink.go`). The shared `notifications.Notifier` hands live call events to separate browser and phone queues.
+The browser queue holds 1024 events; a full queue drops an event rather than hold up the engine.
 
 | Event | Push | To |
 |---|---|---|

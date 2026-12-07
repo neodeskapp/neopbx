@@ -1,0 +1,189 @@
+/*
+ * The web caller's design tokens (design "Quiet", docs/caller-design.md).
+ * The values are the ones in tokens.json next to this file, which the phone
+ * apps read too; tests/unit/caller/tokens.test.ts keeps the two in step.
+ * Only the caller's layout imports this file. Every name starts with --np-,
+ * so the console's tokens and look stay as they are.
+ */
+
+/* Funnel Display (variable weight), SIL OFL 1.1, see /fonts/FunnelDisplay-OFL.txt */
+@font-face {
+	font-family: 'Funnel Display';
+	font-style: normal;
+	font-weight: 300 800;
+	font-display: swap;
+	src: url('/fonts/FunnelDisplay.ttf') format('truetype');
+}
+
+:root {
+	--np-bg: #ffffff;
+	--np-canvas: #eff1ed;
+	--np-raised: #ffffff;
+	--np-fill: #f3f5f2;
+	--np-hover: #eef1ec;
+	--np-pressed: #e1e6de;
+	--np-ink: #1b1e1f;
+	--np-ink-2: #59615d;
+	--np-ink-3: #8b938e;
+	--np-inverse: #ffffff;
+	--np-line: #e4e8e2;
+	--np-line-strong: #cdd3cb;
+	--np-tint: #f6f9f1;
+	--np-lime: #4d8f06;
+	--np-lime-hover: #58a00b;
+	--np-lime-pressed: #5fa814;
+	--np-on-lime: #141616;
+	--np-lime-ink: #3a7104;
+	--np-red: #c0272d;
+	--np-red-hover: #a82127;
+	--np-red-pressed: #931c21;
+	--np-on-red: #ffffff;
+	--np-amber: #9a5b00;
+	--np-focus: #1f6feb;
+	--np-scrim: rgb(20 26 23 / 0.28);
+	--np-shadow: 0 12px 40px rgb(20 28 24 / 0.18);
+
+	--np-font-display: 'Funnel Display', 'IBM Plex Sans', system-ui, sans-serif;
+	--np-font-text: 'IBM Plex Sans', system-ui, sans-serif;
+	--np-numbers: tabular-nums lining-nums;
+	--np-size-1: 12px;
+	--np-line-1: 16px;
+	--np-size-2: 14px;
+	--np-line-2: 20px;
+	--np-size-3: 16px;
+	--np-line-3: 22px;
+	--np-size-4: 24px;
+	--np-line-4: 30px;
+	--np-size-5: 32px;
+	--np-line-5: 38px;
+	--np-size-6: 44px;
+	--np-line-6: 50px;
+
+	--np-radius-s: 8px;
+	--np-radius-m: 12px;
+	--np-radius-l: 16px;
+	--np-radius-round: 999px;
+	--np-space-1: 4px;
+	--np-space-2: 8px;
+	--np-space-3: 12px;
+	--np-space-4: 16px;
+	--np-space-5: 24px;
+	--np-space-6: 32px;
+	--np-space-7: 48px;
+	--np-touch: 44px;
+	--np-row: 56px;
+	--np-key: 72px;
+	--np-control: 64px;
+	--np-answer: 72px;
+	--np-avatar-call: 72px;
+	--np-avatar-row: 36px;
+	--np-call-button: 56px;
+
+	--np-motion-digit: 80ms;
+	--np-motion-press: 120ms;
+	--np-motion-fill: 120ms;
+	--np-motion-sheet: 160ms;
+	--np-ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+	--np-press-scale: 0.97;
+}
+
+/* Dark follows the system unless the page says light; the console's theme switch sets data-theme */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--np-bg: #141616;
+		--np-canvas: #0c0e0e;
+		--np-raised: #1b1e1e;
+		--np-fill: #1e2222;
+		--np-hover: #232828;
+		--np-pressed: #2c3232;
+		--np-ink: #e4e7e7;
+		--np-ink-2: #a3abaa;
+		--np-ink-3: #6c7574;
+		--np-inverse: #141616;
+		--np-line: #2b3231;
+		--np-line-strong: #3d4645;
+		--np-tint: #171c14;
+		--np-lime: #a3e635;
+		--np-lime-hover: #b2ee55;
+		--np-lime-pressed: #bdf26b;
+		--np-on-lime: #141616;
+		--np-lime-ink: #a3e635;
+		--np-red: #d93036;
+		--np-red-hover: #c62a30;
+		--np-red-pressed: #b2252a;
+		--np-on-red: #ffffff;
+		--np-amber: #f0a43a;
+		--np-focus: #58a6ff;
+		--np-scrim: rgb(0 0 0 / 0.55);
+		--np-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
+	}
+}
+:root[data-theme='dark'] {
+	--np-bg: #141616;
+	--np-canvas: #0c0e0e;
+	--np-raised: #1b1e1e;
+	--np-fill: #1e2222;
+	--np-hover: #232828;
+	--np-pressed: #2c3232;
+	--np-ink: #e4e7e7;
+	--np-ink-2: #a3abaa;
+	--np-ink-3: #6c7574;
+	--np-inverse: #141616;
+	--np-line: #2b3231;
+	--np-line-strong: #3d4645;
+	--np-tint: #171c14;
+	--np-lime: #a3e635;
+	--np-lime-hover: #b2ee55;
+	--np-lime-pressed: #bdf26b;
+	--np-on-lime: #141616;
+	--np-lime-ink: #a3e635;
+	--np-red: #d93036;
+	--np-red-hover: #c62a30;
+	--np-red-pressed: #b2252a;
+	--np-on-red: #ffffff;
+	--np-amber: #f0a43a;
+	--np-focus: #58a6ff;
+	--np-scrim: rgb(0 0 0 / 0.55);
+	--np-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--np-motion-digit: 0ms;
+		--np-motion-press: 0ms;
+		--np-motion-fill: 0ms;
+		--np-motion-sheet: 0ms;
+		--np-press-scale: 1;
+	}
+}
+
+/*
+ * Inside the caller the console's components (the phonebook sheet, the
+ * chat, selects, switches) take the caller's colours and type, so a page
+ * that still uses one of them looks like the rest of the caller.
+ */
+.np-app {
+	--bg: var(--np-bg);
+	--bg-subtle: var(--np-fill);
+	--bg-float: var(--np-raised);
+	--text: var(--np-ink);
+	--text-muted: var(--np-ink-2);
+	--rule: var(--np-line);
+	--border: var(--np-line-strong);
+	--hover: var(--np-hover);
+	--accent: var(--np-ink);
+	--accent-hover: var(--np-ink-2);
+	--accent-tint: var(--np-fill);
+	--on-accent: var(--np-inverse);
+	--focus: var(--np-focus);
+	--danger: var(--np-red);
+	--danger-hover: var(--np-red-hover);
+	--shadow-float: var(--np-shadow);
+	--font: var(--np-font-text);
+	background: var(--np-bg);
+	color: var(--np-ink);
+	font-family: var(--np-font-text);
+	font-size: var(--np-size-2);
+	line-height: var(--np-line-2);
+	font-variant-numeric: var(--np-numbers);
+}

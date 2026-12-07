@@ -21,14 +21,34 @@ export function setICEServers(servers: RTCIceServer[]) {
 	iceServers = servers.map((s) => ({ ...s }));
 }
 
+/** Whether a TURN relay is among the ICE servers. */
+export function hasRelay(): boolean {
+	return iceServers.some((s) => (Array.isArray(s.urls) ? s.urls : [s.urls]).some((u) => /^turns?:/i.test(u)));
+}
+
+/**
+ * Relay only for every call, for a network where nothing but the relay
+ * gets through; the browser call tests use it. Off by default: the
+ * softphone turns it on for one call after direct candidates failed.
+ */
+let relayOnly = false;
+
+export function setRelayOnly(on: boolean) {
+	relayOnly = on;
+}
+
 /** RTCConfiguration of a call. */
-export function pcConfig(): RTCConfiguration {
+export function pcConfig(relay = relayOnly): RTCConfiguration {
 	return {
 		iceServers: iceServers.map((s) => ({ ...s })),
+		iceTransportPolicy: relay ? 'relay' : 'all',
 		rtcpMuxPolicy: 'require',
 		bundlePolicy: 'max-bundle'
 	};
 }
+
+/** How long a connect attempt may take before connectNow() drops it. */
+const CONNECT_ATTEMPT_MS = 4000;
 
 /** A JsSIP request or response, as far as the adapter reads one. */
 interface Message {
@@ -60,16 +80,24 @@ function answeredElsewhere(message: Message | undefined): boolean {
 	return /cause=200\b/i.test(reason);
 }
 
+/** The engine's call id in the take mark of an INVITE, or null. */
+export function takeIdOf(request: Message | undefined): string | null {
+	const v = request?.getHeader?.('X-NeoPBX-Take') ?? '';
+	return /^[a-z0-9-]{1,64}$/.test(v) ? v : null;
+}
+
 class JsSIPSession implements SipSession {
 	readonly id: string;
 	readonly direction: 'incoming' | 'outgoing';
 	readonly remote: Party;
+	readonly takeId: string | null;
 	readonly rtc: RTCSession;
 	private on_ = new Listeners<SessionEvents>();
 	private trackSeen = false;
 
-	constructor(rtc: RTCSession) {
+	constructor(rtc: RTCSession, request?: Message) {
 		this.rtc = rtc;
+		this.takeId = takeIdOf(request);
 		this.id = rtc.id;
 		this.direction = rtc.direction === 'incoming' ? 'incoming' : 'outgoing';
 		const r = rtc.remote_identity;
@@ -104,6 +132,10 @@ class JsSIPSession implements SipSession {
 				this.trackSeen = true;
 				this.on_.get('track')?.(stream);
 			});
+			const state = () =>
+				this.on_.get('connectionState')?.({ ice: pc.iceConnectionState, connection: pc.connectionState });
+			pc.addEventListener('iceconnectionstatechange', state);
+			pc.addEventListener('connectionstatechange', state);
 		};
 		if (rtc.connection) watch(rtc.connection);
 		rtc.on('peerconnection', (e: { peerconnection: RTCPeerConnection }) => watch(e.peerconnection));
@@ -115,6 +147,10 @@ class JsSIPSession implements SipSession {
 
 	hangup() {
 		if (!this.rtc.isEnded()) this.rtc.terminate();
+	}
+
+	decline() {
+		if (!this.rtc.isEnded()) this.rtc.terminate({ status_code: 603, reason_phrase: 'Decline' });
 	}
 
 	hold() {
@@ -141,11 +177,18 @@ class JsSIPSession implements SipSession {
 		});
 	}
 
-	renegotiate() {
-		const ok = this.rtc.renegotiate({ useUpdate: false, rtcOfferConstraints: { iceRestart: true } }, () =>
+	renegotiate(): boolean {
+		// A re-INVITE that fails ends the session in JsSIP itself
+		// ("Media Renegotiation Failed"), so failure arrives as "ended".
+		return this.rtc.renegotiate({ useUpdate: false, rtcOfferConstraints: { iceRestart: true } }, () =>
 			this.on_.get('renegotiated')?.(true)
 		);
-		if (!ok) this.on_.get('renegotiated')?.(false);
+	}
+
+	setRelayOnly() {
+		const pc = this.rtc.connection;
+		if (!pc) return;
+		pc.setConfiguration({ ...pc.getConfiguration(), iceTransportPolicy: 'relay' });
 	}
 
 	async replaceTrack(track: MediaStreamTrack) {
@@ -169,15 +212,24 @@ class JsSIPSession implements SipSession {
 	}
 }
 
+/** The parts of JsSIP's Transport the adapter uses (UA.transport). */
+interface Transport {
+	connect(): void;
+	disconnect(): void;
+	isConnected(): boolean;
+	isConnecting(): boolean;
+}
+
 class JsSIPUA implements SipUA {
 	private ua: UA;
-	private socket: WebSocketInterface;
 	private on_ = new Listeners<UAEvents>();
+	/** Set while the adapter drops the socket itself. */
+	private quiet = false;
+	private attemptAt = 0;
 
 	constructor(config: SipConfig) {
-		this.socket = new WebSocketInterface(config.socketUrl);
 		this.ua = new UA({
-			sockets: [this.socket],
+			sockets: [new WebSocketInterface(config.socketUrl)],
 			uri: config.uri,
 			authorization_user: config.username,
 			password: config.password,
@@ -190,14 +242,17 @@ class JsSIPUA implements SipUA {
 			user_agent: 'NeoPBX web caller'
 		});
 		this.ua.on('connected', () => this.on_.get('connected')?.());
-		this.ua.on('disconnected', (e: { code?: number }) => this.on_.get('disconnected')?.(e.code ?? 1006));
+		this.ua.on('connecting', () => (this.attemptAt = Date.now()));
+		this.ua.on('disconnected', (e: { code?: number }) => {
+			if (!this.quiet) this.on_.get('disconnected')?.(e.code ?? 1006);
+		});
 		this.ua.on('registered', () => this.on_.get('registered')?.());
 		this.ua.on('unregistered', () => this.on_.get('unregistered')?.());
 		this.ua.on('registrationFailed', (e: { response?: Message }) =>
 			this.on_.get('registrationFailed')?.(e.response?.status_code ?? 0)
 		);
-		this.ua.on('newRTCSession', (e: { originator: string; session: RTCSession }) => {
-			if (e.originator === 'remote') this.on_.get('incoming')?.(new JsSIPSession(e.session));
+		this.ua.on('newRTCSession', (e: { originator: string; session: RTCSession; request?: Message }) => {
+			if (e.originator === 'remote') this.on_.get('incoming')?.(new JsSIPSession(e.session, e.request));
 		});
 	}
 
@@ -217,8 +272,30 @@ class JsSIPUA implements SipUA {
 		this.ua.set('password', password);
 	}
 
+	private get transport(): Transport | null {
+		return ((this.ua as unknown as { transport?: Transport }).transport ?? null) as Transport | null;
+	}
+
 	reconnect() {
-		this.socket.disconnect();
+		const t = this.transport;
+		if (!t) return;
+		// Transport.disconnect() stops JsSIP's own retry timer and tells
+		// the UA, which fails what was waiting on the old socket; connect()
+		// starts the new one right away.
+		this.quiet = true;
+		try {
+			t.disconnect();
+		} finally {
+			this.quiet = false;
+		}
+		t.connect();
+	}
+
+	connectNow() {
+		const t = this.transport;
+		if (!t || t.isConnected()) return;
+		if (t.isConnecting() && Date.now() - this.attemptAt < CONNECT_ATTEMPT_MS) return;
+		this.reconnect();
 	}
 
 	call(target: string, stream: MediaStream): SipSession {

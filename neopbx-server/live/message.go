@@ -30,10 +30,13 @@ const (
 	TypeCallResumed     = "call.resumed"
 	TypeCallTransferred = "call.transferred"
 	TypeCallEnded       = "call.ended"
-	TypeDevice          = "device.registration"
-	TypeTrunk           = "trunk.state"
-	TypePresence        = "extension.presence"
-	TypeLink            = "pbx.link"
+	// TypeCallMove follows a move of a call to another device of a party
+	// (docs/own-devices.md).
+	TypeCallMove = "call.move"
+	TypeDevice   = "device.registration"
+	TypeTrunk    = "trunk.state"
+	TypePresence = "extension.presence"
+	TypeLink     = "pbx.link"
 	// TypeQueue carries a queue's live numbers (live/queue.go).
 	TypeQueue = "queue.changed"
 	// The chat's messages (package chat, docs/chat.md).
@@ -59,6 +62,7 @@ type Message struct {
 	Conference *ConferenceRoom `json:"room,omitempty"`
 	HotDesk    *HotDesk        `json:"desk,omitempty"`
 	Queue      *Queue          `json:"queue,omitempty"`
+	Move       *Move           `json:"move,omitempty"`
 	Audience   Audience        `json:"-"`
 }
 
@@ -76,6 +80,8 @@ func (m *Message) Key() string {
 		return "extension:" + m.Extension.ID
 	case m.Queue != nil:
 		return "queue:" + m.Queue.ID
+	case m.Move != nil:
+		return "move:" + m.Move.CallID
 	case m.Chat != nil:
 		return m.Type + ":" + m.Chat.ConversationID + ":" + m.Chat.MessageID + ":" + m.Chat.AccountID
 	case m.Parking != nil:
@@ -235,6 +241,33 @@ type Presence struct {
 	State             string `json:"state"`
 	RegisteredDevices int    `json:"registered_devices"`
 	Calls             int    `json:"calls"`
+}
+
+// Move is a move of a live call to another device of the person who
+// talks in it: it rings there (ringing), the call is there now (moved),
+// or it stayed where it was (failed, with the reason).
+type Move struct {
+	CallID       string      `json:"call_id"`
+	ExtensionID  string      `json:"extension_id"`
+	FromDeviceID string      `json:"from_device_id"`
+	ToDeviceID   string      `json:"to_device_id"`
+	ToMobile     bool        `json:"to_mobile"`
+	Take         bool        `json:"take"`
+	State        string      `json:"state"`
+	Reason       string      `json:"reason"`
+	StartedAt    httpx.Time  `json:"started_at"`
+	EndedAt      *httpx.Time `json:"ended_at"`
+}
+
+// MoveOf is the live form of an engine's move.
+func MoveOf(s engine.MoveState) Move {
+	m := Move{CallID: s.CallID, ExtensionID: s.ExtensionID, FromDeviceID: s.FromDeviceID, ToDeviceID: s.ToDeviceID,
+		ToMobile: s.ToNumber != "", Take: s.Take, State: s.State, Reason: s.Reason, StartedAt: httpx.TimeOf(s.StartedAt)}
+	if s.State != engine.MoveRinging {
+		t := httpx.TimeOf(s.At)
+		m.EndedAt = &t
+	}
+	return m
 }
 
 // LinkState is the link to Asterisk.

@@ -42,6 +42,7 @@ type ringer struct {
 	// unregistered is set when the devices should ring but none is
 	// online.
 	unregistered bool
+	wake         bool
 
 	legs       []*engine.Leg
 	mobiles    []*engine.Leg
@@ -51,6 +52,9 @@ type ringer struct {
 	announce   asterisk.PlaybackID
 	winner     *engine.Leg
 	leave      engine.LegResult
+	// declined is set when one device declined the call: the others and
+	// the mobile stop as declined elsewhere.
+	declined bool
 }
 
 // Name returns "ring_extension", or "ring_mobile" for my_mobile.
@@ -130,16 +134,19 @@ func (r *ringer) ring(c *engine.Call) {
 				// Not registered: Asterisk has no contact to dial, and
 				// the device never rang.
 				c.DropLeg(leg)
+				if r.prof.Push {
+					r.wake = c.OfferWake(dev) || r.wake
+				}
 				continue
 			}
 			r.legs = append(r.legs, leg)
 		}
-		r.unregistered = len(r.legs) == 0
+		r.unregistered = len(r.legs) == 0 && !r.wake
 	}
 	if r.mobile != nil {
 		r.dialMobile(c)
 	}
-	if r.alive() == 0 {
+	if r.alive() == 0 && !r.wake {
 		switch {
 		case r.mobileOnly:
 			c.GiveUp(engine.OutcomeUnavailable, asterisk.CauseSubscriberAbsent)
@@ -233,6 +240,22 @@ func (r *ringer) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
 		c.Hangup(leg, asterisk.CauseNormal, "")
 	}
 	if leg.Gone {
+		if leg.Result == engine.LegRejected && r.winner == nil && !r.declined {
+			// Declined on one device: declined on all of them, the mobile
+			// too (docs/own-devices.md).
+			r.declined = true
+			r.wake = false
+			c.DeclineWake(r.ext.ID)
+			others := append([]*engine.Leg(nil), r.legs...)
+			if r.mobileLeg != nil {
+				others = append(others, r.mobileLeg)
+			}
+			engine.DeclineElsewhere(c, others)
+			if r.mobileLeg != nil {
+				r.mobileLeg = nil
+				c.ReleaseTrunk()
+			}
+		}
 		r.check(c)
 		return
 	}
@@ -296,7 +319,7 @@ func (r *ringer) stopAnnounce(c *engine.Call) {
 
 // check applies the rules once nothing rings any more.
 func (r *ringer) check(c *engine.Call) {
-	if r.alive() > 0 || r.winner != nil || c.Ended() {
+	if r.alive() > 0 || r.winner != nil || c.Ended() || r.wake {
 		return
 	}
 	busy, noAnswer := false, false
@@ -347,7 +370,7 @@ func (r *ringer) Leave(c *engine.Call) {
 		if l == r.winner || l.Gone {
 			continue
 		}
-		if r.winner != nil {
+		if r.winner != nil || c.PickedUp() {
 			c.Hangup(l, asterisk.CauseAnsweredElsewhere, engine.LegAnsweredElsewhere)
 		} else {
 			c.Hangup(l, asterisk.CauseNormal, r.leave)

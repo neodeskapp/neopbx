@@ -371,6 +371,24 @@
         "id": "<id>",
         "last_used_at": "<time>",
         "last_used_ip": "<client-ip>",
+        "name": "Mobile push settings script",
+        "permissions": [
+         "device.edit",
+         "server.config"
+        ],
+        "purpose": "",
+        "read_only": false,
+        "revoked_at": "<time>",
+        "user_id": "<id>",
+        "username": "e2e_system_admin"
+       },
+       {
+        "created_at": "<time>",
+        "expires_at": null,
+        "full": false,
+        "id": "<id>",
+        "last_used_at": "<time>",
+        "last_used_ip": "<client-ip>",
         "name": "Media script",
         "permissions": [
          "server.config"
@@ -468,7 +486,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 11
+      "total": 12
      },
      "success": true
     }

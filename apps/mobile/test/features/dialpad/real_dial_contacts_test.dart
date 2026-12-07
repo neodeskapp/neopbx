@@ -55,7 +55,14 @@ class _FakeDialServer {
                   'enabled': true,
                 },
           'web_device_id': 'dev-web-1',
-          'features': {'status': true, 'record': true, 'merge': true, 'pickup_code': '*8'},
+          'features': {
+            'status': true,
+            'record': true,
+            'merge': true,
+            'transfer': true,
+            'move': true,
+            'pickup_code': '*8',
+          },
           'push': {'enabled': false, 'public_key': '', 'show_caller': false},
         },
       });

@@ -291,7 +291,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get dialNothingTyped => 'Niente digitato';
 
   @override
-  String get dialPad => 'Tastierino';
+  String get dialPad => 'Tastiera';
 
   @override
   String get dialPlaceholder => 'Digita un nome o un numero';
@@ -306,7 +306,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get hold => 'Attesa';
 
   @override
-  String get keypad => 'Tastiera';
+  String get keypad => 'Tastierino';
 
   @override
   String get microphone => 'Microfono';

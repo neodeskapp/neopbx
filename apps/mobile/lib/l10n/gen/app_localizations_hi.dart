@@ -543,7 +543,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get recentTranscriptTitle => 'ट्रांसक्रिप्ट';
 
   @override
-  String get record => 'रिकॉर्ड';
+  String get record => 'रिकॉर्ड करें';
 
   @override
   String get recoveryCode => 'रिकवरी कोड';

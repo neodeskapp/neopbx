@@ -74,7 +74,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get callControls => 'Gespreksbediening';
+  String get callControls => 'Gespreksknoppen';
 
   @override
   String get callFindColleague => 'Collega zoeken';
@@ -291,7 +291,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dialNothingTyped => 'Niets getypt';
 
   @override
-  String get dialPad => 'Kiestoetsen';
+  String get dialPad => 'Kiesblok';
 
   @override
   String get dialPlaceholder => 'Typ een naam of nummer';
@@ -303,7 +303,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dialStar => 'Ster';
 
   @override
-  String get hold => 'Wachtstand';
+  String get hold => 'In de wacht';
 
   @override
   String get keypad => 'Toetsenblok';

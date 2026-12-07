@@ -74,7 +74,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get callControls => 'أزرار المكالمة';
+  String get callControls => 'عناصر التحكم في المكالمة';
 
   @override
   String get callFindColleague => 'البحث عن زميل';
@@ -312,7 +312,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get microphone => 'الميكروفون';
 
   @override
-  String get mute => 'كتم';
+  String get mute => 'كتم الصوت';
 
   @override
   String get password => 'كلمة المرور';

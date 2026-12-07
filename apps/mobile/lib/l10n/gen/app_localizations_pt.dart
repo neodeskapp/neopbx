@@ -74,7 +74,7 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get callControls => 'Controlos da chamada';
+  String get callControls => 'Controles da chamada';
 
   @override
   String get callFindColleague => 'Procurar um colega';
@@ -291,7 +291,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get dialNothingTyped => 'Nada escrito';
 
   @override
-  String get dialPad => 'Teclado de marcação';
+  String get dialPad => 'Teclado de discagem';
 
   @override
   String get dialPlaceholder => 'Escreve um nome ou número';
@@ -312,7 +312,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get microphone => 'Microfone';
 
   @override
-  String get mute => 'Silenciar';
+  String get mute => 'Mudo';
 
   @override
   String get password => 'Palavra-passe';

@@ -291,7 +291,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get dialNothingTyped => 'Ei mitään kirjoitettu';
 
   @override
-  String get dialPad => 'Valintanäppäimistö';
+  String get dialPad => 'Numeronäppäimistö';
 
   @override
   String get dialPlaceholder => 'Kirjoita nimi tai numero';
@@ -543,7 +543,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get recentTranscriptTitle => 'Litterointi';
 
   @override
-  String get record => 'Tallenna';
+  String get record => 'Nauhoita';
 
   @override
   String get recoveryCode => 'Palautuskoodi';

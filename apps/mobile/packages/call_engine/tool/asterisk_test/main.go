@@ -1,0 +1,605 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/cookiejar"
+	"os"
+	"os/exec"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
+)
+
+const (
+	engineToneHz = 2700.0
+	phoneBToneHz = 1550.0
+	phoneCToneHz = 1700.0
+	stepTimeout  = 25 * time.Second
+)
+
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintf(os.Stderr, "asterisk_test: FAIL: %v\n", err)
+		os.Exit(1)
+	}
+	fmt.Println("asterisk_test: PASS")
+}
+
+func run() error {
+	serverURL := strings.TrimRight(os.Getenv("NEOPBX_URL"), "/")
+	password := os.Getenv("NEOPBX_PASSWORD")
+	sipAddr := os.Getenv("NEOPBX_SIP_ADDR")
+	appBin := os.Getenv("CALL_ENGINE_APP_BIN")
+	if serverURL == "" || password == "" || appBin == "" {
+		return errors.New("NEOPBX_URL, NEOPBX_PASSWORD and CALL_ENGINE_APP_BIN are required")
+	}
+	if sipAddr == "" {
+		sipAddr = "127.0.0.1:5060"
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	defer cancel()
+
+	api, err := newAdminClient(serverURL)
+	if err != nil {
+		return err
+	}
+	if err := api.signInAndStepUp("e2e_owner", password); err != nil {
+		return fmt.Errorf("admin sign-in: %w", err)
+	}
+
+	devB, err := api.revealDeskPhone("201")
+	if err != nil {
+		return fmt.Errorf("reveal 201 desk phone: %w", err)
+	}
+	devC, err := api.revealDeskPhone("203")
+	if err != nil {
+		return fmt.Errorf("reveal 203 desk phone: %w", err)
+	}
+
+	// Register phone farm phones B (201) and C (203) against Asterisk.
+	phoneB, err := phonefarm.NewPhone(phonefarm.Config{
+		User:        devB.Username,
+		Password:    devB.Password,
+		DisplayName: "Jonas Weber",
+		Registrar:   sipAddr,
+		IP:          "127.0.0.1",
+		Transport:   phonefarm.UDP,
+		Tone:        phoneBToneHz,
+	})
+	if err != nil {
+		return fmt.Errorf("new phone B: %w", err)
+	}
+	defer func() { _ = phoneB.Close() }()
+
+	phoneC, err := phonefarm.NewPhone(phonefarm.Config{
+		User:        devC.Username,
+		Password:    devC.Password,
+		DisplayName: "Lukas Meyer",
+		Registrar:   sipAddr,
+		IP:          "127.0.0.1",
+		Transport:   phonefarm.UDP,
+		Tone:        phoneCToneHz,
+	})
+	if err != nil {
+		return fmt.Errorf("new phone C: %w", err)
+	}
+	defer func() { _ = phoneC.Close() }()
+
+	if err := phoneB.Register(ctx); err != nil {
+		return fmt.Errorf("register phone B (%s): %w", devB.Username, err)
+	}
+	if err := phoneC.Register(ctx); err != nil {
+		return fmt.Errorf("register phone C (%s): %w", devC.Username, err)
+	}
+	if err := api.waitDeviceOnline(ctx, devB.ID); err != nil {
+		return fmt.Errorf("phone B online: %w", err)
+	}
+	if err := api.waitDeviceOnline(ctx, devC.ID); err != nil {
+		return fmt.Errorf("phone C online: %w", err)
+	}
+	fmt.Printf("asterisk_test: phone B (201/%s) and phone C (203/%s) online\n", devB.Username, devC.Username)
+
+	// Start PulseAudio 2700 Hz virtual mic stream and speaker analyser.
+	audioCtx, stopAudio := context.WithCancel(ctx)
+	defer stopAudio()
+
+	speaker := newSpeakerAnalyser()
+	if err := startPulseAudioStreams(audioCtx, speaker); err != nil {
+		return fmt.Errorf("pulseaudio streams: %w", err)
+	}
+
+	ctl := &controlServer{
+		api:     api,
+		phoneB:  phoneB,
+		phoneC:  phoneC,
+		speaker: speaker,
+	}
+	ctlURL, closeCtl, err := ctl.start()
+	if err != nil {
+		return fmt.Errorf("control server: %w", err)
+	}
+	defer closeCtl()
+
+	fmt.Printf("asterisk_test: launching %s against %s (control %s)\n", appBin, serverURL, ctlURL)
+	cmd := exec.CommandContext(ctx, "xvfb-run", "-a", appBin)
+	cmd.Env = append(os.Environ(),
+		"CALL_ENGINE_SCENARIO=ci",
+		"CALL_ENGINE_SERVER_URL="+serverURL,
+		"CALL_ENGINE_CONTROL_URL="+ctlURL,
+		"CALL_ENGINE_USERNAME=e2e_owner",
+		"CALL_ENGINE_PASSWORD="+password,
+		"CALL_ENGINE_TARGET=201",
+		"CALL_ENGINE_TRANSFER_TARGET=203",
+		"CALL_ENGINE_DISABLE_AUDIO_PROCESSING=1",
+	)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	if err := cmd.Run(); err != nil {
+		fmt.Fprintf(os.Stderr, "\n--- phone B SIP log ---\n%s\n", phoneB.Log())
+		fmt.Fprintf(os.Stderr, "\n--- phone C SIP log ---\n%s\n", phoneC.Log())
+		return fmt.Errorf("example app exited with error: %w", err)
+	}
+	return nil
+}
+
+func startPulseAudioStreams(ctx context.Context, speaker *speakerAnalyser) error {
+	// Feed continuous 2700 Hz sine wave into mic_sink (remapped as virt_mic).
+	pacat := exec.CommandContext(ctx, "pacat",
+		"--playback",
+		"--device=mic_sink",
+		fmt.Sprintf("--rate=%d", audioRate),
+		"--channels=1",
+		"--format=s16le",
+		"--latency-msec=40",
+	)
+	micPipe, err := pacat.StdinPipe()
+	if err != nil {
+		return fmt.Errorf("pacat stdin pipe: %w", err)
+	}
+	pacat.Stderr = os.Stderr
+	if err := pacat.Start(); err != nil {
+		return fmt.Errorf("start pacat: %w", err)
+	}
+	go func() {
+		defer micPipe.Close()
+		writeToneStream(ctx, micPipe, engineToneHz)
+		_ = pacat.Wait()
+	}()
+
+	// Record audio rendered by flutter_webrtc to spk_sink via spk_sink.monitor.
+	parec := exec.CommandContext(ctx, "parec",
+		"--device=spk_sink.monitor",
+		fmt.Sprintf("--rate=%d", audioRate),
+		"--channels=1",
+		"--format=s16le",
+		"--latency-msec=40",
+	)
+	spkPipe, err := parec.StdoutPipe()
+	if err != nil {
+		return fmt.Errorf("parec stdout pipe: %w", err)
+	}
+	parec.Stderr = os.Stderr
+	if err := parec.Start(); err != nil {
+		return fmt.Errorf("start parec: %w", err)
+	}
+	go func() {
+		speaker.readFrom(ctx, spkPipe)
+		_ = parec.Wait()
+	}()
+
+	return nil
+}
+
+type controlServer struct {
+	api     *adminClient
+	phoneB  *phonefarm.Phone
+	phoneC  *phonefarm.Phone
+	speaker *speakerAnalyser
+
+	mu          sync.Mutex
+	activeCallB *phonefarm.Call
+}
+
+func (c *controlServer) start() (string, func(), error) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /verify/registered", c.verifyRegistered)
+	mux.HandleFunc("POST /step/answer-b", c.answerB)
+	mux.HandleFunc("POST /step/verify-two-way", c.verifyTwoWay)
+	mux.HandleFunc("POST /step/verify-held", c.verifyHeld)
+	mux.HandleFunc("POST /step/verify-dtmf", c.verifyDTMF)
+	mux.HandleFunc("POST /step/verify-transfer", c.verifyTransfer)
+	mux.HandleFunc("POST /step/verify-b-ended", c.verifyBEnded)
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return "", nil, err
+	}
+	hs := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	go func() { _ = hs.Serve(ln) }()
+	return "http://" + ln.Addr().String(), func() { _ = hs.Close() }, nil
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func (c *controlServer) verifyRegistered(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		DeviceID string `json:"device_id"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&in)
+	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
+	defer cancel()
+	if err := c.api.waitDeviceOnline(ctx, in.DeviceID); err != nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (c *controlServer) answerB(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
+	defer cancel()
+	call, err := c.phoneB.WaitCall(ctx)
+	if err != nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B wait call: %v", err)})
+		return
+	}
+	if err := call.Answer(ctx); err != nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B answer: %v", err)})
+		return
+	}
+	c.mu.Lock()
+	c.activeCallB = call
+	c.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (c *controlServer) getCallB() *phonefarm.Call {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.activeCallB
+}
+
+func (c *controlServer) verifyTwoWay(w http.ResponseWriter, r *http.Request) {
+	callB := c.getCallB()
+	if callB == nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "no active phone B call"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
+	defer cancel()
+
+	var wg sync.WaitGroup
+	errCh := make(chan error, 2)
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		if err := callB.HearsOnly(ctx, engineToneHz); err != nil {
+			errCh <- fmt.Errorf("phone B hearing engine %.0f Hz: %w", engineToneHz, err)
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		if err := c.speaker.HearsOnly(ctx, phoneBToneHz); err != nil {
+			errCh <- fmt.Errorf("engine speaker hearing phone B %.0f Hz: %w", phoneBToneHz, err)
+		}
+	}()
+	wg.Wait()
+	close(errCh)
+
+	var errs []string
+	for err := range errCh {
+		errs = append(errs, err.Error())
+	}
+	if len(errs) > 0 {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": strings.Join(errs, "; ")})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (c *controlServer) verifyHeld(w http.ResponseWriter, r *http.Request) {
+	callB := c.getCallB()
+	if callB == nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "no active phone B call"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
+	defer cancel()
+
+	if err := callB.HearsOtherAudio(ctx); err != nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B MOH while held: %v", err)})
+		return
+	}
+	if err := c.speaker.HearsSilence(ctx); err != nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("engine speaker silence while held: %v", err)})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (c *controlServer) verifyDTMF(w http.ResponseWriter, r *http.Request) {
+	callB := c.getCallB()
+	if callB == nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "no active phone B call"})
+		return
+	}
+	var in struct {
+		Keys string `json:"keys"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&in)
+	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
+	defer cancel()
+	if err := callB.WaitDTMF(ctx, in.Keys); err != nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B DTMF %q: %v", in.Keys, err)})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (c *controlServer) verifyTransfer(w http.ResponseWriter, r *http.Request) {
+	callB := c.getCallB()
+	if callB == nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "no active phone B call"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
+	defer cancel()
+
+	callC, err := c.phoneC.WaitCall(ctx)
+	if err != nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone C wait transfer call: %v", err)})
+		return
+	}
+	if err := callC.Answer(ctx); err != nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone C answer: %v", err)})
+		return
+	}
+	if err := callB.HearsOnly(ctx, phoneCToneHz); err != nil {
+		_ = callC.Hangup(ctx)
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("post-transfer phone B hearing C: %v", err)})
+		return
+	}
+	if err := callC.HearsOnly(ctx, phoneBToneHz); err != nil {
+		_ = callC.Hangup(ctx)
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("post-transfer phone C hearing B: %v", err)})
+		return
+	}
+	_ = callC.Hangup(ctx)
+	_ = callB.WaitEnded(ctx)
+	c.mu.Lock()
+	c.activeCallB = nil
+	c.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (c *controlServer) verifyBEnded(w http.ResponseWriter, r *http.Request) {
+	callB := c.getCallB()
+	if callB == nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "no active phone B call"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
+	defer cancel()
+	if err := callB.WaitEnded(ctx); err != nil {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B wait ended: %v", err)})
+		return
+	}
+	c.mu.Lock()
+	c.activeCallB = nil
+	c.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// ---------------------------------------------------------------------------
+// NeoPBX admin HTTP client (for revealing desk phone passwords & status)
+// ---------------------------------------------------------------------------
+
+type adminClient struct {
+	base string
+	http *http.Client
+	csrf string
+}
+
+type revealedDevice struct {
+	ID       string
+	Username string
+	Password string
+	Port     int
+}
+
+func newAdminClient(base string) (*adminClient, error) {
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		return nil, err
+	}
+	return &adminClient{
+		base: base,
+		http: &http.Client{Jar: jar, Timeout: 15 * time.Second},
+	}, nil
+}
+
+func (a *adminClient) refreshCSRF() error {
+	var out struct {
+		Data struct {
+			CSRFToken string `json:"csrf_token"`
+		} `json:"data"`
+	}
+	if err := a.getJSON("/api/auth/state", &out); err != nil {
+		return err
+	}
+	a.csrf = out.Data.CSRFToken
+	return nil
+}
+
+func (a *adminClient) signInAndStepUp(username, password string) error {
+	if err := a.refreshCSRF(); err != nil {
+		return err
+	}
+	if err := a.postJSON("/api/auth/login", map[string]any{
+		"username": username,
+		"password": password,
+	}, nil); err != nil {
+		return err
+	}
+	if err := a.refreshCSRF(); err != nil {
+		return err
+	}
+	return a.postJSON("/api/auth/step-up", map[string]any{
+		"password": password,
+	}, nil)
+}
+
+func (a *adminClient) revealDeskPhone(extNumber string) (revealedDevice, error) {
+	var exts struct {
+		Data struct {
+			Items []struct {
+				ID     string `json:"id"`
+				Number string `json:"number"`
+			} `json:"items"`
+		} `json:"data"`
+	}
+	if err := a.getJSON("/api/extensions?limit=500", &exts); err != nil {
+		return revealedDevice{}, err
+	}
+	var extID string
+	for _, x := range exts.Data.Items {
+		if x.Number == extNumber {
+			extID = x.ID
+			break
+		}
+	}
+	if extID == "" {
+		return revealedDevice{}, fmt.Errorf("extension %s not found", extNumber)
+	}
+
+	var devs struct {
+		Data struct {
+			Items []struct {
+				ID      string `json:"id"`
+				Kind    string `json:"kind"`
+				Enabled bool   `json:"enabled"`
+			} `json:"items"`
+		} `json:"data"`
+	}
+	if err := a.getJSON("/api/devices?extension_id="+extID+"&limit=100", &devs); err != nil {
+		return revealedDevice{}, err
+	}
+	var devID string
+	for _, d := range devs.Data.Items {
+		if d.Kind == "desk_phone" && d.Enabled {
+			devID = d.ID
+			break
+		}
+	}
+	if devID == "" {
+		return revealedDevice{}, fmt.Errorf("no enabled desk_phone for extension %s", extNumber)
+	}
+
+	var revealed struct {
+		Data struct {
+			Username string `json:"sip_username"`
+			Password string `json:"sip_password"`
+			Port     int    `json:"sip_port"`
+		} `json:"data"`
+	}
+	if err := a.postJSON("/api/devices/"+devID+"/password/reveal", map[string]any{}, &revealed); err != nil {
+		return revealedDevice{}, err
+	}
+	return revealedDevice{
+		ID:       devID,
+		Username: revealed.Data.Username,
+		Password: revealed.Data.Password,
+		Port:     revealed.Data.Port,
+	}, nil
+}
+
+func (a *adminClient) waitDeviceOnline(ctx context.Context, deviceID string) error {
+	tick := time.NewTicker(250 * time.Millisecond)
+	defer tick.Stop()
+	lastState := "unknown"
+	for {
+		var regs struct {
+			Data struct {
+				Asterisk string `json:"asterisk"`
+				Items    []struct {
+					DeviceID string `json:"device_id"`
+					State    string `json:"state"`
+				} `json:"items"`
+			} `json:"data"`
+		}
+		if err := a.getJSON("/api/devices/registrations", &regs); err == nil {
+			for _, item := range regs.Data.Items {
+				if item.DeviceID == deviceID {
+					lastState = item.State
+					if item.State == "online" {
+						return nil
+					}
+				}
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("device %s not online (last state: %s): %w", deviceID, lastState, ctx.Err())
+		case <-tick.C:
+		}
+	}
+}
+
+func (a *adminClient) getJSON(path string, out any) error {
+	resp, err := a.http.Get(a.base + path)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("GET %s -> %d: %s", path, resp.StatusCode, string(body))
+	}
+	if out != nil {
+		return json.Unmarshal(body, out)
+	}
+	return nil
+}
+
+func (a *adminClient) postJSON(path string, payload any, out any) error {
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequest(http.MethodPost, a.base+path, bytes.NewReader(raw))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if a.csrf != "" {
+		req.Header.Set("X-CSRF-Token", a.csrf)
+	}
+	resp, err := a.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return fmt.Errorf("POST %s -> %d: %s", path, resp.StatusCode, string(body))
+	}
+	if out != nil {
+		return json.Unmarshal(body, out)
+	}
+	return nil
+}

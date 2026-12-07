@@ -46,6 +46,20 @@
         "kind": "desk_phone",
         "name": "Desk phone",
         "registered": false
+       },
+       {
+        "enabled": true,
+        "id": "<id>",
+        "kind": "web",
+        "name": "Firefox on Linux",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "id": "<id>",
+        "kind": "web",
+        "name": "Desktop app on fernhill-ben",
+        "registered": false
        }
       ],
       "extension": {

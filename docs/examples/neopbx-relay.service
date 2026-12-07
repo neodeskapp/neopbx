@@ -1,0 +1,20 @@
+[Unit]
+Description=NeoPBX mobile push relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=neopbx-relay
+Group=neopbx-relay
+ExecStart=/usr/local/bin/neopbx-relay
+EnvironmentFile=/etc/neopbx-relay/relay.env
+Restart=on-failure
+TimeoutStopSec=15s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

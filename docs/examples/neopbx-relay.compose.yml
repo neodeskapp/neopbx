@@ -1,0 +1,14 @@
+services:
+  relay:
+    build: ../../relay
+    ports:
+      - '127.0.0.1:3379:3379'
+    env_file: relay.env
+    environment:
+      NEOPBX_RELAY_LISTEN: 0.0.0.0:3379
+      NEOPBX_RELAY_MASTER_KEY_FILE: /keys/master.key
+    volumes:
+      - ./keys:/keys:ro
+    read_only: true
+    restart: unless-stopped
+    stop_grace_period: 15s

@@ -291,7 +291,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get dialNothingTyped => 'Inget skrivet';
 
   @override
-  String get dialPad => 'Knappsats för uppringning';
+  String get dialPad => 'Knappsats';
 
   @override
   String get dialPlaceholder => 'Skriv ett namn eller nummer';
@@ -312,7 +312,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get microphone => 'Mikrofon';
 
   @override
-  String get mute => 'Ljud av';
+  String get mute => 'Tyst';
 
   @override
   String get password => 'Lösenord';
