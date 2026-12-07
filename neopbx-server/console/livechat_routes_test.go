@@ -501,7 +501,7 @@ func TestLiveChatWithoutTheChatOffersTheOfflineForm(t *testing.T) {
 
 func TestLiveChatBlocksAreScopedPerDepartment(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
-		now := time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)
+		now := time.Now().UTC().Add(-4 * time.Hour)
 		lc := &liveChat{inbox: &widget.MemoryInbox{}}
 		lc.server = newServerWith(t, db, nil, func(o *Options) {
 			lc.svc = widget.NewService(widget.Options{
@@ -587,12 +587,18 @@ func TestLiveChatBlocksAreScopedPerDepartment(t *testing.T) {
 			t.Errorf("duplicate block: %d %s", a.status, a.raw)
 		}
 
-		// 1. Visitor is shut out of ALL of Department A's widgets (config, challenge, poll, call, guest grant), with no CORS header.
+		// 1. Visitor is shut out of ALL of Department A's widgets (config, challenge, poll, offline, call, guest grant), with no CORS header.
 		for _, path := range []string{"/widget/v1/w/" + keyA1 + "/config", "/widget/v1/w/" + keyA2 + "/config"} {
 			a := v.do("GET", path, nil)
 			if a.status != 403 || a.code() != "address_blocked" || a.header.Get("Access-Control-Allow-Origin") != "" {
 				t.Errorf("GET %s for blocked visitor: %d %s headers=%v", path, a.status, a.raw, a.header)
 			}
+		}
+		if a := v.plain("POST", "/widget/v1/w/"+keyA1+"/challenge", map[string]any{}); a.status != 403 || a.code() != "address_blocked" || a.header.Get("Access-Control-Allow-Origin") != "" {
+			t.Errorf("challenge on A for blocked visitor: %d %s", a.status, a.raw)
+		}
+		if a := v.plain("POST", "/widget/v1/w/"+keyA1+"/offline", map[string]any{}); a.status != 403 || a.code() != "address_blocked" || a.header.Get("Access-Control-Allow-Origin") != "" {
+			t.Errorf("offline on A for blocked visitor: %d %s", a.status, a.raw)
 		}
 		if a := v.plain("POST", "/widget/v1/w/"+keyA1+"/poll", map[string]any{"token": tokA}); a.status != 403 || a.code() != "address_blocked" {
 			t.Errorf("poll on A for blocked visitor: %d %s", a.status, a.raw)
@@ -600,7 +606,11 @@ func TestLiveChatBlocksAreScopedPerDepartment(t *testing.T) {
 		if a := v.plain("POST", "/widget/v1/w/"+keyA1+"/call", map[string]any{"token": tokA}); a.status != 403 || a.code() != "address_blocked" {
 			t.Errorf("call on A for blocked visitor: %d %s", a.status, a.raw)
 		}
-		// Pre-existing grant on A was ended and cannot open.
+		// Active session on A ended at once; pre-existing grant on A was ended and cannot open.
+		visAAfter := alice.do("GET", "/api/live-chat/visitors/"+vidA, nil).want(t, 200, "visitor A after block").data()
+		if visAAfter["ended_at"] == nil {
+			t.Errorf("visitor A session did not end after block: %v", visAAfter)
+		}
 		if _, err := lc.svc.OpenGrant(context.Background(), grantA["token"].(string), sitePage, "198.51.100.80"); err == nil {
 			t.Error("pre-existing grant on A still opened after block")
 		}
@@ -678,11 +688,19 @@ func TestLiveChatBlocksAreScopedPerDepartment(t *testing.T) {
 		hk := housekeeping.New(db)
 		hk.Add(housekeeping.Rule{Name: "live chat blocks", Table: "chat_widget_blocks", Column: "expires_at",
 			Keep: func(context.Context) time.Duration { return time.Millisecond }})
-		if _, err := hk.RunOnce(context.Background()); err != nil {
+		res, err := hk.RunOnce(context.Background())
+		if err != nil {
 			t.Fatalf("housekeeping: %v", err)
 		}
-		// Token can also lift an active block without step-up.
+		if len(res) != 1 || res[0].Deleted != 1 {
+			t.Errorf("housekeeping deleted %v, want 1 expired block", res)
+		}
+		// Token can also lift an active block without step-up, and housekeeping leaves active blocks alone.
+		now = time.Now().UTC()
 		b3 := apiTok.do("POST", "/api/live-chat/visitors/"+vid2+"/block", map[string]any{"hours": 1}).want(t, 200, "re-block after expiry").data()
+		if res2, err := hk.RunOnce(context.Background()); err != nil || len(res2) != 1 || res2[0].Deleted != 0 {
+			t.Errorf("housekeeping removed active block: res=%v err=%v", res2, err)
+		}
 		apiTok.do("DELETE", "/api/live-chat/blocks/"+b3["id"].(string), nil).want(t, 200, "token lift without step-up")
 	})
 }
