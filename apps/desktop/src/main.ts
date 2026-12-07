@@ -67,6 +67,7 @@ import {
 	type UserStatus
 } from './bridge.ts';
 import { CallPageTracker } from './call-page.ts';
+import { isMiniRequest, MINI_FRAME, miniBounds } from './mini.ts';
 import {
 	clampToArea,
 	MIN_WINDOW_HEIGHT,
@@ -336,8 +337,45 @@ function serveAppPages(): void {
 /** Hardens every newly created WebContents based on its role (server vs app-page). */
 function hardenContents(contents: WebContents): void {
 	contents.on('will-attach-webview', (e) => e.preventDefault());
-	contents.setWindowOpenHandler(({ url }) => {
+	contents.setWindowOpenHandler(({ url, frameName }) => {
 		if (appPageContents.has(contents.id)) return { action: 'deny' };
+		// The web caller's mini window: a blank window of the page's own origin it draws the call into
+		const host = hostByContents.get(contents.id);
+		const mainUrl = host && !host.window.isDestroyed() ? host.window.webContents.mainFrame.url : '';
+		if (host && parseOrigin(mainUrl) === host.system.origin && isMiniRequest(url, frameName, true)) {
+			const b = miniBounds(
+				settings.mini,
+				screen.getAllDisplays().map((d) => d.workArea),
+				screen.getPrimaryDisplay().workArea,
+				RTL.has(lang)
+			);
+			return {
+				action: 'allow',
+				overrideBrowserWindowOptions: {
+					...b,
+					title: 'NeoPBX',
+					icon: icon(64),
+					alwaysOnTop: true,
+					resizable: false,
+					minimizable: false,
+					maximizable: false,
+					fullscreenable: false,
+					skipTaskbar: true,
+					autoHideMenuBar: true,
+					webPreferences: {
+						sandbox: true,
+						contextIsolation: true,
+						nodeIntegration: false,
+						webSecurity: true,
+						allowRunningInsecureContent: false,
+						experimentalFeatures: false,
+						webviewTag: false,
+						navigateOnDragDrop: false,
+						backgroundThrottling: false
+					}
+				}
+			};
+		}
 		if (externalUrl(url)) void shell.openExternal(url);
 		return { action: 'deny' };
 	});
@@ -691,6 +729,23 @@ function createSystemHost(system: PhoneSystem, show: boolean): SystemHost {
 			e.preventDefault();
 			win.hide();
 		}
+	});
+	win.webContents.on('did-create-window', (miniWin, details) => {
+		if (details.frameName !== MINI_FRAME) return;
+		miniWin.setAlwaysOnTop(true, 'floating');
+		miniWin.setVisibleOnAllWorkspaces(true);
+		// Remember where the person moved it, once the move is over
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		miniWin.on('move', () => {
+			clearTimeout(timer);
+			timer = setTimeout(() => {
+				if (miniWin.isDestroyed()) return;
+				const [x, y] = miniWin.getPosition();
+				if (x === undefined || y === undefined) return;
+				settings = { ...settings, mini: { x, y } };
+				config.save(settings);
+			}, 300);
+		});
 	});
 	win.on('move', () => {
 		if (settings.activeSystemId === host.system.id) saveWindowBoundsDebounced(win);

@@ -1,0 +1,131 @@
+<!--
+  Recent calls: a quiet filter (All, Missed, Incoming, Outgoing), the
+  calls grouped by day, each a row with its kind, the name, a line that
+  says what kind and the number ("Missed, 030 23125 234") and the time. A
+  row opens its detail: in place of the list on the phone, in the side
+  column on the desktop.
+-->
+<script lang="ts">
+	import { formatPhone, formatTime } from '#lib/i18n/format.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { link } from '#lib/nav.ts';
+	import { caller } from '#lib/webcaller/caller.svelte.ts';
+	import type { HistoryKind, HistoryRow } from '#lib/webcaller/history.ts';
+	import Btn from './Btn.svelte';
+	import Chips from './Chips.svelte';
+	import Glyph from './Glyph.svelte';
+	import ListState from './ListState.svelte';
+	import RecentDetail from './RecentDetail.svelte';
+	import { recent } from './recent.svelte.ts';
+	import Rows from './Rows.svelte';
+	import Row from './Row.svelte';
+	import StateScreen from './StateScreen.svelte';
+	import { ui } from './ui.svelte.ts';
+	import { viewport } from './viewport.svelte.ts';
+	import { inSentence } from './views.ts';
+	import { dayWord } from './when.ts';
+
+	type Filter = 'all' | HistoryKind;
+	let filter = $state<Filter>('all');
+
+	const rows = $derived(
+		recent.rows((id) => caller.colleagues.find((c) => c.extension_id === id)?.number ?? '')
+	);
+	const shown = $derived(filter === 'all' ? rows : rows.filter((r) => r.kind === filter));
+	const groups = $derived.by(() => {
+		const out: { day: string; rows: HistoryRow[] }[] = [];
+		for (const r of shown) {
+			const day = dayWord(r.at);
+			const last = out.at(-1);
+			if (last && last.day === day) last.rows.push(r);
+			else out.push({ day, rows: [r] });
+		}
+		return out;
+	});
+	const selected = $derived(ui.selected?.kind === 'recent' ? ui.selected.row : null);
+	const inline = $derived(viewport.layout !== 'wide' && selected);
+
+	const KIND_LINE: Record<HistoryKind, string> = {
+		missed: 'caller.recent.line_missed',
+		incoming: 'caller.recent.line_incoming',
+		outgoing: 'caller.recent.line_outgoing'
+	};
+	const EMPTY: Record<Filter, string> = {
+		all: 'caller.recent.empty_title',
+		missed: 'caller.recent.none_missed',
+		incoming: 'caller.recent.none_incoming',
+		outgoing: 'caller.recent.none_outgoing'
+	};
+
+	function number(r: HistoryRow) {
+		return r.number ? formatPhone(r.number) : t('webcaller.history.hidden_number');
+	}
+	function open(r: HistoryRow) {
+		ui.selected = { kind: 'recent', row: r, call: recent.calls.find((c) => c.id === r.id) ?? null };
+	}
+</script>
+
+{#if inline && selected}
+	<RecentDetail row={selected} side={false} />
+{:else if !caller.profile && !caller.profileFailed}
+	<section class="np-list"><ListState state="loading" /></section>
+{:else if !caller.profile?.extension}
+	<StateScreen
+		glyph="history"
+		title={t('caller.recent.no_extension_title')}
+		text={t('softphone.error.no_extension')}
+	/>
+{:else if recent.state === 'loading'}
+	<section class="np-list"><ListState state="loading" /></section>
+{:else if recent.state === 'error'}
+	<section class="np-list">
+		<ListState state="error" message={recent.error} onretry={() => void recent.reload()} />
+	</section>
+{:else if rows.length === 0}
+	<StateScreen glyph="history" title={t('caller.recent.empty_title')} text={t('caller.recent.empty_text')}>
+		{#if viewport.layout === 'phone'}<Btn href={link('/phone')}>{t('caller.recent.open_dial_pad')}</Btn>{/if}
+	</StateScreen>
+{:else}
+	<section class="np-list" aria-label={t('caller.tabs.recent')}>
+		<Chips
+			label={t('caller.recent.filter')}
+			options={[
+				{ value: 'all', label: t('webcaller.history.all') },
+				{ value: 'missed', label: t('webcaller.history.missed') },
+				{ value: 'incoming', label: t('webcaller.history.incoming') },
+				{ value: 'outgoing', label: t('webcaller.history.outgoing') }
+			]}
+			value={filter}
+			onchange={(v) => (filter = v)}
+		/>
+		{#each groups as g (g.day)}
+			<Rows label={g.day}>
+				{#each g.rows as r (r.id)}
+					<Row
+						title={r.name || number(r)}
+						detail={t(KIND_LINE[r.kind], { number: inSentence(number(r)) })}
+						strong={r.kind === 'missed'}
+						selected={viewport.layout === 'wide' && selected?.id === r.id}
+						onclick={() => open(r)}
+					>
+						{#snippet start()}<Glyph name={r.kind} />{/snippet}
+						{#snippet end()}{formatTime(r.at)}{/snippet}
+					</Row>
+				{/each}
+			</Rows>
+		{:else}
+			<p class="quiet">{t(EMPTY[filter])}</p>
+		{/each}
+	</section>
+{/if}
+
+<style>
+	.np-list {
+		padding: 0 var(--np-space-4) var(--np-space-5);
+	}
+	.quiet {
+		margin: 0;
+		padding: var(--np-space-4) 0;
+		color: var(--np-ink-2);
+	}
+</style>

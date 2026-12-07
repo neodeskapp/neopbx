@@ -19,7 +19,7 @@ import type { BrowserContext } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, confirm, dialog, nextRequest, open } from '../people/actions.ts';
 import { LIVE, LIVE_PASSWORD, endAll, extensionId, makeCall } from '../call-pages/actions.ts';
-import { ROLES } from '../roles.ts';
+import { ROLES, UI } from '../roles.ts';
 import { signInApi, type ApiSession } from '../stack.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
@@ -30,6 +30,7 @@ test.describe('Your devices', () => {
 	test.use({ role: 'user' });
 
 	test('lists the devices, renames one and removes this browser', async ({ page }) => {
+		await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
 		await open(page, '/phone/settings', 'Settings');
 		// Other workers' browsers signed in as Ben add devices of their own
 		// meanwhile, so the test looks for its devices instead of counting
@@ -108,11 +109,13 @@ test.describe('a call on another device', () => {
 
 	test('shows the call with Take it here while it lasts', async ({ page, context }) => {
 		await signIn(context);
-		await open(page, '/phone', 'Phone');
+		await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+		await page.goto(`${UI}/phone`);
+		await expect(page.locator('.np-app')).toBeVisible();
 		// Mira Novak (300) calls Ben (301); both desk phones answer after a few seconds
 		await makeCall(manager, '301', await extensionId(manager, '300'));
-		const banner = page.locator('.notice').filter({ hasText: 'In a call with' });
-		await expect(banner).toContainText('In a call with Mira Novak on Desk phone.', { timeout: 30_000 });
+		const banner = page.getByRole('group', { name: 'In a call on your Desk phone' });
+		await expect(banner).toContainText('Mira Novak', { timeout: 30_000 });
 		// This browser cannot register with a simulated Asterisk, so it cannot take the call
 		await expect(banner.getByRole('button', { name: 'Take it here' })).toBeDisabled();
 		await expectNoAxeViolations(page);
