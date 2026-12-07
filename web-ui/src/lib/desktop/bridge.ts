@@ -136,6 +136,26 @@ export function isDialable(n: unknown): n is string {
 	return typeof n === 'string' && /^\+?[0-9*#]{1,32}$/.test(n);
 }
 
+const DESKTOP_CALL_ID = /^[A-Za-z0-9._:-]{1,128}$/;
+const ANSWERED_CALL_STATES = new Set(['active', 'held', 'remote_held', 'recovering']);
+
+/**
+ * Encodes a softphone call id (RFC 3261 Call-IDs often contain '@' or exceed
+ * 128 chars) into the [A-Za-z0-9._:-]{1,128} grammar apps/desktop accepts.
+ */
+export function safeCallId(id: string): string {
+	if (DESKTOP_CALL_ID.test(id)) return id;
+	let h = 2166136261;
+	let clean = '';
+	for (let i = 0; i < id.length; i++) {
+		h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0;
+		const ch = id.charAt(i);
+		clean += /[A-Za-z0-9._-]/.test(ch) ? ch : '_';
+	}
+	const suffix = ':' + h.toString(36);
+	return `c:${clean.slice(0, 126 - suffix.length)}${suffix}`;
+}
+
 /** Whether a value is a known user status enum value. */
 export function isUserStatus(v: unknown): v is UserStatus {
 	return typeof v === 'string' && USER_STATUS_SET.has(v);
@@ -184,21 +204,22 @@ export function desktopState(
 		.filter((c) => c.state === 'ringing_in')
 		.slice(-10)
 		.map((c) => ({
-			call_id: c.id,
+			call_id: safeCallId(c.id),
 			number: plain(c.remote.number, 64),
 			name: plain(nameOf(c.remote.number, c.remote.name), 80)
 		}));
+	const in_call = s.calls.some((c) => c.state !== 'ringing_in' && c.state !== 'ended');
 	const active_calls = s.calls
-		.filter((c) => c.state !== 'ringing_in' && c.state !== 'ended')
+		.filter((c) => ANSWERED_CALL_STATES.has(c.state))
 		.slice(-10)
 		.map((c) => ({
-			call_id: c.id,
+			call_id: safeCallId(c.id),
 			number: plain(c.remote.number, 64),
 			name: plain(nameOf(c.remote.number, c.remote.name), 80)
 		}));
 	const out: DesktopState = {
 		registration: s.registration,
-		in_call: active_calls.length > 0,
+		in_call,
 		ringing,
 		active_calls
 	};
@@ -279,15 +300,21 @@ export function connectDesktop(bridge: DesktopBridge, host: DesktopHost): () => 
 	}
 
 	const stops: (() => void)[] = [];
-	stops.push(
+	const track = (off: unknown) => {
+		if (typeof off === 'function') stops.push(off as () => void);
+	};
+	const rawCallId = (id: string): string =>
+		lastSnap?.calls.find((c) => c.id === id || safeCallId(c.id) === id)?.id ?? id;
+
+	track(
 		host.subscribe((s) => {
 			lastSnap = s;
 			report();
 		})
 	);
-	if (host.subscribeExtras) stops.push(host.subscribeExtras(report));
+	if (typeof host.subscribeExtras === 'function') track(host.subscribeExtras(report));
 
-	stops.push(
+	track(
 		bridge.onDial((req) => {
 			if (!req || !isDialable(req.number)) return;
 			if (req.call) void Promise.resolve(host.dial(req.number)).catch((err: unknown) => host.failed?.(err));
@@ -295,14 +322,15 @@ export function connectDesktop(bridge: DesktopBridge, host: DesktopHost): () => 
 		})
 	);
 
-	stops.push(
+	track(
 		bridge.onCallAction((a) => {
 			if (!a || typeof a.call_id !== 'string') return;
 			if (a.action === 'answer' || a.action === 'decline') {
 				if (!last?.ringing.some((r) => r.call_id === a.call_id)) return;
+				const target = rawCallId(a.call_id);
 				if (a.action === 'answer')
-					void Promise.resolve(host.answer(a.call_id)).catch((err: unknown) => host.failed?.(err));
-				else host.decline(a.call_id);
+					void Promise.resolve(host.answer(target)).catch((err: unknown) => host.failed?.(err));
+				else host.decline(target);
 				return;
 			}
 			if (a.action === 'hangup') {
@@ -314,7 +342,7 @@ export function connectDesktop(bridge: DesktopBridge, host: DesktopHost): () => 
 				const known =
 					last?.active_calls?.some((c) => c.call_id === a.call_id) ||
 					last?.ringing.some((r) => r.call_id === a.call_id);
-				if (known) host.hangup(a.call_id);
+				if (known) host.hangup(rawCallId(a.call_id));
 				return;
 			}
 			if (a.action === 'hold') {
@@ -323,7 +351,7 @@ export function connectDesktop(bridge: DesktopBridge, host: DesktopHost): () => 
 					if (last?.in_call) host.hold('');
 					return;
 				}
-				if (last?.active_calls?.some((c) => c.call_id === a.call_id)) host.hold(a.call_id);
+				if (last?.active_calls?.some((c) => c.call_id === a.call_id)) host.hold(rawCallId(a.call_id));
 			}
 		})
 	);
@@ -337,21 +365,21 @@ export function connectDesktop(bridge: DesktopBridge, host: DesktopHost): () => 
 			.catch(() => undefined);
 	}
 	if (typeof bridge.onSystemsChange === 'function') {
-		stops.push(
+		track(
 			bridge.onSystemsChange((snap) => {
 				if (snap && Array.isArray(snap.systems)) host.onSystems?.(snap);
 			})
 		);
 	}
 	if (typeof bridge.onStatusChange === 'function') {
-		stops.push(
+		track(
 			bridge.onStatusChange((status) => {
 				if (isUserStatus(status)) host.onStatusChange?.(status);
 			})
 		);
 	}
 	if (typeof bridge.onSystemEvent === 'function') {
-		stops.push(
+		track(
 			bridge.onSystemEvent((ev) => {
 				if (!ev || typeof ev.type !== 'string') return;
 				if (ev.type === 'dnd' && typeof ev.quiet === 'boolean') host.onQuiet?.(ev.quiet);

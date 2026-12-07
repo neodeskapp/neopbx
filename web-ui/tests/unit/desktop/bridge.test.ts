@@ -3,6 +3,7 @@ import {
 	connectDesktop,
 	desktopBridge,
 	desktopState,
+	safeCallId,
 	type CallAction,
 	type DesktopBridge,
 	type DesktopState,
@@ -152,6 +153,24 @@ describe('the desktop bridge', () => {
 		const ended = desktopState(snap([call('c', 'ended')]), (_n, f) => f);
 		expect(ended.in_call).toBe(false);
 		expect(ended.active_calls).toEqual([]);
+
+		// Outgoing dialing/ringing_out marks in_call true without prematurely filling active_calls
+		const dialing = desktopState(snap([call('d', 'ringing_out', '202', 'Jonas Weber')]), (_n, f) => f);
+		expect(dialing.in_call).toBe(true);
+		expect(dialing.active_calls).toEqual([]);
+	});
+
+	it('encodes RFC 3261 SIP Call-IDs with @ into desktop-valid ids and maps actions back', () => {
+		const rawId = '9a8b7c6d@192.0.2.10;from-tag=abc+123';
+		const encoded = safeCallId(rawId);
+		expect(encoded).toMatch(/^[A-Za-z0-9._:-]{1,128}$/);
+		const b = fakeMinimalBridge();
+		const h = fakeHost();
+		connectDesktop(b.bridge, h.host);
+		h.emit(snap([call(rawId, 'ringing_in')]));
+		expect(b.reports.at(-1)?.ringing[0]?.call_id).toBe(encoded);
+		b.action({ action: 'answer', call_id: encoded });
+		expect(h.host.answer).toHaveBeenCalledWith(rawId);
 	});
 
 	it('sanitizes every field to what apps/desktop readState accepts', () => {

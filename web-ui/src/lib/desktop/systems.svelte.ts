@@ -74,7 +74,8 @@ class DesktopSystems {
 	}
 
 	manage(): void {
-		desktopBridge()?.openSystemsManager?.();
+		const b = desktopBridge();
+		if (typeof b?.openSystemsManager === 'function') b.openSystemsManager();
 	}
 }
 
