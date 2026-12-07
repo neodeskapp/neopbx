@@ -27,6 +27,10 @@ A script of the web console: open the console in a browser.
 
 - `GET /console-boot.js`
 
+An app uses its install key and a new sign-in proof to confirm a sensitive action.
+
+- `POST /api/app/step-up`
+
 Approving a pairing needs a browser session; the command line signs in with a token, which may not approve one.
 
 - `POST /api/clicktocall/pairings/approve`
@@ -116,6 +120,10 @@ The SMS provider calls it with incoming messages and delivery reports; nobody ca
 
 - `POST /api/chat/sms/webhook/{token}`
 
+The app calls it before choosing a sign-in method.
+
+- `GET /api/app/discovery`
+
 The approval page of a browser session; the command line signs in with a token, which may not approve a pairing.
 
 - `POST /api/clicktocall/pairings/check`
@@ -143,6 +151,10 @@ The browser extension's view of the account; neopbx account show and neopbx exte
 The browser extension's way to call; neopbx calls make places the same call on the command line.
 
 - `POST /api/clicktocall/call`
+
+The browser lands on this page after identity provider sign-in when an app uses an HTTPS return address.
+
+- `GET /app/return`
 
 The console's colours and icon, which every page of the web console loads in the browser.
 
@@ -187,6 +199,24 @@ The meeting page in the browser calls it with the participant's key from its own
 - `POST /api/meet/{link}/participants/{pid}/actions`
 - `POST /api/meet/{link}/token`
 
+The native app calls it during sign-in with its install key.
+
+- `POST /api/app/refresh`
+- `POST /api/app/sign-in/enrolment`
+- `POST /api/app/sign-in/passkey`
+- `POST /api/app/sign-in/passkey/options`
+- `POST /api/app/sign-in/password`
+- `POST /api/app/sign-in/provider/exchange`
+- `POST /api/app/sign-in/provider/start`
+- `POST /api/app/sign-in/second-factor`
+- `POST /api/app/sip-credentials`
+- `POST /api/app/step-up/passkey/options`
+
+The operating system reads this association file for passkeys and app links.
+
+- `GET /.well-known/apple-app-site-association`
+- `GET /.well-known/assetlinks.json`
+
 The phone authenticates with its own device credential.
 
 - `GET /api/me/devices/{id}/push/pending`
@@ -202,6 +232,10 @@ The search box of the web console, whose answers link to console pages; the list
 The sign-in page's state and its CSRF token, for a browser before it signs in.
 
 - `GET /api/auth/state`
+
+The system browser opens the URL returned during app sign-in.
+
+- `GET /api/app/sign-in/provider/browser`
 
 The web caller's own SIP login, for browser sessions only: the socket that uses it needs the session cookie, and an API token is refused.
 

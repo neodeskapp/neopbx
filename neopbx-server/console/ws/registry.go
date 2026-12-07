@@ -225,6 +225,8 @@ func (u *Upgrade) Refuse(status int) {
 
 // AcceptOptions configure an accepted socket.
 type AcceptOptions struct {
+	// Subject is the account already authenticated by the handler.
+	Subject string
 	// Kind names the socket for the per-person limit ("live", "chat").
 	Kind string
 	// MaxPayload is the largest message it takes; 0 is DefaultMaxPayload.
@@ -257,7 +259,11 @@ func (u *Upgrade) Accept(opts AcceptOptions) (*Conn, bool) {
 		interval = PingInterval
 	}
 	conn.Heartbeat(interval)
-	if subject := u.Subject(); subject != "" {
+	subject := opts.Subject
+	if subject == "" {
+		subject = u.Subject()
+	}
+	if subject != "" {
 		u.reg.track(subject+"\x00"+opts.Kind, conn)
 	}
 	return conn, true

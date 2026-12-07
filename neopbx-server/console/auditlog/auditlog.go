@@ -24,6 +24,7 @@ import (
 // Via says how a change reached the server.
 const (
 	ViaSession = "session"
+	ViaApp     = "app"
 	ViaToken   = "token"
 	ViaLocal   = "local"
 	ViaSystem  = "system"

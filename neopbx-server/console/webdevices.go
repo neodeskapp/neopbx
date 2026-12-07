@@ -6,7 +6,9 @@ import (
 	"strconv"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
 
@@ -49,9 +51,7 @@ func (w webDevices) Issue(ctx context.Context, accountID int64, client sipws.Cli
 	if err != nil {
 		return sipws.Credential{}, webDeviceErr(err)
 	}
-	return sipws.Credential{DeviceID: c.DeviceID, Username: c.Username, Password: c.Password, Extension: c.Extension,
-		DisplayName: c.DisplayName, ExpiresAt: c.ExpiresAt, Issued: c.Issued, Created: c.Created,
-		DeviceName: c.DeviceName, ClientKind: c.ClientKind}, nil
+	return sipCredential(c), nil
 }
 
 // Seen implements sipws.Devices.
@@ -72,4 +72,28 @@ func (w webDevices) Device(ctx context.Context, accountID int64, deviceID string
 		return sipws.Device{}, webDeviceErr(err)
 	}
 	return sipws.Device{ID: d.ID, AccountID: d.AccountID, Username: d.Username, ExpiresAt: d.ExpiresAt}, nil
+}
+
+// IssueApp issues the SIP credential of this install's calling device.
+func (w webDevices) IssueApp(ctx context.Context, sess appsession.Session, audit func(*store.Tx, sipws.Credential) error) (sipws.Credential, error) {
+	max := 0
+	if w.max != nil {
+		max = w.max()
+	}
+	c, err := w.s.IssueAppCredential(ctx, sess, max, func(tx *store.Tx, c calling.WebCredential) error {
+		return audit(tx, sipCredential(c))
+	})
+	return sipCredential(c), webDeviceErr(err)
+}
+
+func sipCredential(c calling.WebCredential) sipws.Credential {
+	return sipws.Credential{DeviceID: c.DeviceID, Username: c.Username, Password: c.Password, Extension: c.Extension,
+		DisplayName: c.DisplayName, ExpiresAt: c.ExpiresAt, Issued: c.Issued, Created: c.Created,
+		DeviceName: c.DeviceName, ClientKind: c.ClientKind}
+}
+
+// AppDevice checks the association of the socket and the calling device.
+func (w webDevices) AppDevice(ctx context.Context, sess appsession.Session, deviceID string) (sipws.Device, error) {
+	d, err := w.s.AppDevice(ctx, sess, deviceID)
+	return sipws.Device{ID: d.ID, AccountID: d.AccountID, Username: d.Username, ExpiresAt: d.ExpiresAt}, webDeviceErr(err)
 }

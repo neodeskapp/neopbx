@@ -326,9 +326,20 @@ func (s *Service) alert(ctx context.Context, n notification) error {
 }
 
 func (s *Service) addItem(ctx context.Context, t token, handle string, kind protocol.Kind, item, state, name, number string, at time.Time) (bool, error) {
-	result, err := s.db.Exec(ctx, `INSERT INTO mobile_push_pending (handle,device_id,session_id,kind,item_id,state,boot_id,from_name,from_number,created_at)
-  SELECT ?,p.device_id,p.session_id,?,?,?,?,?,?,? FROM mobile_push_devices p
-  WHERE p.device_id = ? AND p.session_id = ?`, handle, kind, item, state, s.bootID, name, number, store.TimeValue(at), t.device, t.session)
+	var query string
+	var owner any
+	if t.appSession.Valid {
+		query = `INSERT INTO mobile_push_pending (handle,device_id,session_id,app_session_id,kind,item_id,state,boot_id,from_name,from_number,created_at)
+  SELECT ?,p.device_id,p.session_id,p.app_session_id,?,?,?,?,?,?,? FROM mobile_push_devices p
+  WHERE p.device_id = ? AND p.app_session_id = ?`
+		owner = t.appSession.String
+	} else {
+		query = `INSERT INTO mobile_push_pending (handle,device_id,session_id,app_session_id,kind,item_id,state,boot_id,from_name,from_number,created_at)
+  SELECT ?,p.device_id,p.session_id,p.app_session_id,?,?,?,?,?,?,? FROM mobile_push_devices p
+  WHERE p.device_id = ? AND p.session_id = ?`
+		owner = t.session.Int64
+	}
+	result, err := s.db.Exec(ctx, query, handle, kind, item, state, s.bootID, name, number, store.TimeValue(at), t.device, owner)
 	if err != nil {
 		return false, err
 	}
@@ -358,10 +369,11 @@ func (s *Service) send(ctx context.Context, d delivery) {
 		return
 	}
 	var valid int
+	now := store.TimeValue(s.now())
 	err = s.db.QueryRow(ctx, `SELECT COUNT(*)`+deviceJoins+`JOIN mobile_push_tokens t ON t.device_id = p.device_id
-		JOIN mobile_push_pending i ON i.device_id = p.device_id AND i.session_id = p.session_id
+		JOIN mobile_push_pending i ON i.device_id = p.device_id AND ((p.session_id IS NOT NULL AND i.session_id = p.session_id) OR (p.app_session_id IS NOT NULL AND i.app_session_id = p.app_session_id))
         WHERE `+deviceActive+` AND i.handle = ? AND (? <> 'incoming_call' OR i.state = 'ringing') AND t.device_id = ? AND t.platform = ? AND t.sealed_token = ?`,
-		store.TimeValue(s.now()), d.handle, d.kind, d.token.device, d.token.platform, d.token.sealed).Scan(&valid)
+		now, now, d.handle, d.kind, d.token.device, d.token.platform, d.token.sealed).Scan(&valid)
 	if err != nil {
 		s.failed("check mobile push token", err)
 		return
