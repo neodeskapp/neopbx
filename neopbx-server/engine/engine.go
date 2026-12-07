@@ -164,8 +164,10 @@ type Engine struct {
 
 	dests         *Destinations
 	trunkFailures map[string]trunkFailure
-	// endWatchers run when any call ends (OnCallEnd).
-	endWatchers []func(*Call)
+	// endWatchers run when any call ends (OnCallEnd), moveWatchers after
+	// each move (OnMove).
+	endWatchers  []func(*Call)
+	moveWatchers []func(c *Call, from, to *Leg)
 
 	// park holds the parked calls (park.go), conf the conference rooms
 	// that have people in them (conference.go). seq numbers playbacks
@@ -528,6 +530,15 @@ func (e *Engine) dispatch(leg *Leg, ev asterisk.Event) {
 			c.save()
 		}
 		e.maybeRemove(c)
+		return
+	}
+	if c.move != nil && c.move.leg == leg {
+		// The leg that rings for a move is the move's, not the
+		// application's.
+		c.moveEvent(leg, ev)
+		if !c.ended && c.dirty {
+			c.save()
+		}
 		return
 	}
 	if c.app != nil {

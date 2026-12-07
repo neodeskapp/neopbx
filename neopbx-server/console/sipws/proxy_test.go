@@ -117,7 +117,7 @@ func newRig(t *testing.T) *rig {
 	r.devices.Add(1, "web1", "201", "Ada Lang", "pw-1")
 	r.devices.Add(2, "web2", "202", "Ben Kohl", "pw-2")
 	for _, id := range []int64{1, 2} {
-		if _, err := r.devices.Issue(context.Background(), id); err != nil {
+		if _, err := r.devices.Issue(context.Background(), id, Client{}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -418,23 +418,23 @@ func TestMemoryDevicesHandOutTheSamePasswordUntilHalfItsTime(t *testing.T) {
 	now := time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
 	m := NewMemoryDevices(func() time.Time { return now })
 	ctx := context.Background()
-	if _, err := m.Issue(ctx, 1); err != ErrNoExtension {
+	if _, err := m.Issue(ctx, 1, Client{}); err != ErrNoExtension {
 		t.Fatalf("no device: %v", err)
 	}
 	m.Add(1, "web1", "201", "Ada", "pw")
 	if _, err := m.Device(ctx, 1, "web1"); err != ErrExpired {
 		t.Fatalf("never issued: %v", err)
 	}
-	c, err := m.Issue(ctx, 1)
+	c, err := m.Issue(ctx, 1, Client{})
 	if err != nil || !c.Issued || !c.ExpiresAt.Equal(now.Add(CredentialTTL)) || c.Username != "dev-web1" {
 		t.Fatalf("first: %+v %v", c, err)
 	}
 	now = now.Add(ReuseAbove - time.Minute)
-	if c, _ := m.Issue(ctx, 1); c.Issued {
+	if c, _ := m.Issue(ctx, 1, Client{}); c.Issued {
 		t.Fatal("issued again with more than half the time left")
 	}
 	now = now.Add(2 * time.Minute)
-	if c, _ := m.Issue(ctx, 1); !c.Issued || !c.ExpiresAt.Equal(now.Add(CredentialTTL)) {
+	if c, _ := m.Issue(ctx, 1, Client{}); !c.Issued || !c.ExpiresAt.Equal(now.Add(CredentialTTL)) {
 		t.Fatalf("not renewed: %+v", c)
 	}
 	if _, err := m.Device(ctx, 2, "web1"); err != ErrNotYours {
@@ -453,4 +453,36 @@ func value(c prometheus.Counter) float64 {
 		return -1
 	}
 	return m.GetCounter().GetValue()
+}
+
+// Two browsers of one person are two devices: both sockets stay open and
+// both register (#270). Drop closes one of them at once, as removing the
+// device does.
+func TestTwoBrowsersOfOnePersonStayConnected(t *testing.T) {
+	r := newRig(t)
+	ctx := context.Background()
+	r.devices.AddClient(1, "office-browser-0001", "web7", "201", "Ada Lang", "pw-7")
+	r.devices.AddClient(1, "laptop-browser-0002", "web8", "201", "Ada Lang", "pw-8")
+	for _, client := range []string{"office-browser-0001", "laptop-browser-0002"} {
+		if _, err := r.devices.Issue(ctx, 1, Client{ID: client, Kind: "web"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	office, _ := r.dial("account-1", "web7")
+	laptop, _ := r.dial("account-1", "web8")
+	send(t, office, register("dev-web7"))
+	r.waitArrived(register("dev-web7"))
+	send(t, laptop, register("dev-web8"))
+	r.waitArrived(register("dev-web8"))
+	if !r.proxy.Connected("web7") || !r.proxy.Connected("web8") || r.proxy.Open() != 2 {
+		t.Fatalf("open %d", r.proxy.Open())
+	}
+	r.proxy.Drop("web8")
+	if code := closeCode(t, laptop); code != CloseDeviceGone {
+		t.Fatalf("the removed device's socket closed with %d", code)
+	}
+	waitFor(t, func() bool { return r.proxy.Open() == 1 })
+	if !r.proxy.Connected("web7") {
+		t.Fatal("the other browser lost its socket")
+	}
 }

@@ -170,6 +170,10 @@
 //	                                                 window failures count in.
 //	NEOPBX_ADDRESS_MAX_FAILURES  30                  Saved login.address_max_failures. Failed sign-ins from one address
 //	                                                 within the window that block it for every account.
+//	NEOPBX_OWN_DEVICES_MAX       10                  Browsers, desktop apps and phone apps one person may use at once,
+//	                                                 each a device of their extension (docs/own-devices.md); 0 for no
+//	                                                 limit. A client beyond it is refused until the person removes a
+//	                                                 device under Your devices.
 //	NEOPBX_REQUIRE_SECOND_FACTOR off                 Saved auth.require_second_factor. On makes a second factor
 //	                                                 mandatory for every local account, so an install that faces the
 //	                                                 internet can ask for it before anyone signs in.

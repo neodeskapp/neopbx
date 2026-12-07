@@ -686,3 +686,19 @@ func (p *Phone) Holds() bool {
 	}
 	return false
 }
+
+// Variables returns the channel variables the engine set when it dialled
+// the phone's newest call (the SIP headers among them), nil without a call.
+func (p *Phone) Variables() map[string]string {
+	p.f.mu.Lock()
+	defer p.f.mu.Unlock()
+	c := p.currentLocked()
+	if c == nil {
+		return nil
+	}
+	out := make(map[string]string, len(c.vars))
+	for k, v := range c.vars {
+		out[k] = v
+	}
+	return out
+}

@@ -28,6 +28,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
 	meetingroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/meetings"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/owndevices"
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -467,10 +468,18 @@ func New(o Options) (*Server, error) {
 	s := &Server{deps: d, auth: auth, sockets: sockets, security: o.Security, trust: cfg.TrustProxy}
 	if o.WebCaller.Devices == nil && o.Calling != nil {
 		// The web caller's devices are core calling's (#214).
-		o.WebCaller.Devices = webDevices{s: o.Calling}
+		o.WebCaller.Devices = webDevices{s: o.Calling, max: func() int {
+			if d.Config == nil {
+				return 0
+			}
+			return d.Config.OwnDevicesMax
+		}}
 	}
 	if auth != nil || o.WebCaller.Sessions != nil {
 		s.webCaller = sipws.Register(d, auth, o.WebCaller)
+		if auth != nil {
+			owndevices.Register(d, s.webCaller)
+		}
 		if o.Widgets != nil {
 			sipws.RegisterGuests(s.webCaller, guestGrants{o.Widgets}, "")
 		}
