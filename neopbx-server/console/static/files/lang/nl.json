@@ -1552,7 +1552,6 @@
       "noise": "Ruisonderdrukking",
       "on_hold": "In de wacht {time}",
       "outgoing_call": "Uitgaand gesprek",
-      "parked_swap": "{name}, in de wacht. Naar dit gesprek wisselen",
       "reconnecting": "Opnieuw verbinden, {seconds} s",
       "record": "Opnemen",
       "resume": "Hervatten",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Bellen",
-      "call_again": "{name} opnieuw bellen, {number}",
-      "call_match": "{name} bellen, {number}",
       "call_name": "{name} bellen",
       "empty": "Typ een naam of nummer",
       "erase": "Laatste teken wissen",

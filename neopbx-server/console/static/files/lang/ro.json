@@ -1552,7 +1552,6 @@
       "noise": "Reducerea zgomotului",
       "on_hold": "În așteptare {time}",
       "outgoing_call": "Apel efectuat",
-      "parked_swap": "{name}, în așteptare. Treci la acest apel",
       "reconnecting": "Reconectare, {seconds} s",
       "record": "Înregistrează",
       "resume": "Reia",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Sună",
-      "call_again": "Sună din nou pe {name}, {number}",
-      "call_match": "Sună pe {name}, {number}",
       "call_name": "Sună pe {name}",
       "empty": "Scrie un nume sau un număr",
       "erase": "Șterge ultimul caracter",

@@ -1552,7 +1552,6 @@
       "noise": "Tłumienie szumów",
       "on_hold": "Zawieszona {time}",
       "outgoing_call": "Połączenie wychodzące",
-      "parked_swap": "{name}, zawieszona. Przełącz na tę rozmowę",
       "reconnecting": "Ponowne łączenie, {seconds} s",
       "record": "Nagrywaj",
       "resume": "Wznów",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Zadzwoń",
-      "call_again": "Zadzwoń ponownie do {name}, {number}",
-      "call_match": "Zadzwoń do {name}, {number}",
       "call_name": "Zadzwoń do {name}",
       "empty": "Wpisz nazwę lub numer",
       "erase": "Usuń ostatni znak",

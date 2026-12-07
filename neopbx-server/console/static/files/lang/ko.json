@@ -1552,7 +1552,6 @@
       "noise": "소음 억제",
       "on_hold": "보류 중 {time}",
       "outgoing_call": "발신 전화",
-      "parked_swap": "{name}, 보류 중. 이 통화로 전환",
       "reconnecting": "다시 연결 중, {seconds}초",
       "record": "녹음",
       "resume": "재개",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "전화",
-      "call_again": "{name}에게 다시 전화, {number}",
-      "call_match": "{name}에게 전화, {number}",
       "call_name": "{name}에게 전화",
       "empty": "이름이나 번호를 입력하세요",
       "erase": "마지막 글자 지우기",

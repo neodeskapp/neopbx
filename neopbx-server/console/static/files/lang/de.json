@@ -1552,7 +1552,6 @@
       "noise": "Rauschunterdrückung",
       "on_hold": "Gehalten {time}",
       "outgoing_call": "Ausgehender Anruf",
-      "parked_swap": "{name}, gehalten. Zu diesem Anruf wechseln",
       "reconnecting": "Neu verbinden, {seconds} s",
       "record": "Aufnehmen",
       "resume": "Fortsetzen",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Anrufen",
-      "call_again": "{name} erneut anrufen, {number}",
-      "call_match": "{name} anrufen, {number}",
       "call_name": "{name} anrufen",
       "empty": "Name oder Nummer eingeben",
       "erase": "Letztes Zeichen löschen",

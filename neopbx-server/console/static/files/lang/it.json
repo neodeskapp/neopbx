@@ -1552,7 +1552,6 @@
       "noise": "Riduzione del rumore",
       "on_hold": "In attesa {time}",
       "outgoing_call": "Chiamata in uscita",
-      "parked_swap": "{name}, in attesa. Passa a questa chiamata",
       "reconnecting": "Riconnessione, {seconds} s",
       "record": "Registra",
       "resume": "Riprendi",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Chiama",
-      "call_again": "Richiama {name}, {number}",
-      "call_match": "Chiama {name}, {number}",
       "call_name": "Chiama {name}",
       "empty": "Scrivi un nome o un numero",
       "erase": "Cancella l’ultimo carattere",

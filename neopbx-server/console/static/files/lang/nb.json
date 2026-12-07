@@ -1552,7 +1552,6 @@
       "noise": "Støydemping",
       "on_hold": "På vent {time}",
       "outgoing_call": "Utgående samtale",
-      "parked_swap": "{name}, på vent. Bytt til denne samtalen",
       "reconnecting": "Kobler til igjen, {seconds} s",
       "record": "Ta opp",
       "resume": "Fortsett",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Ring",
-      "call_again": "Ring {name} igjen, {number}",
-      "call_match": "Ring {name}, {number}",
       "call_name": "Ring {name}",
       "empty": "Skriv et navn eller nummer",
       "erase": "Slett det siste tegnet",

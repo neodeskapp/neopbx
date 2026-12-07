@@ -1552,7 +1552,6 @@
       "noise": "Noise suppression",
       "on_hold": "On hold {time}",
       "outgoing_call": "Outgoing call",
-      "parked_swap": "{name}, on hold. Swap to this call",
       "reconnecting": "Reconnecting, {seconds} s",
       "record": "Record",
       "resume": "Resume",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Call",
-      "call_again": "Call {name} again, {number}",
-      "call_match": "Call {name}, {number}",
       "call_name": "Call {name}",
       "empty": "Type a name or number",
       "erase": "Delete the last character",

@@ -1552,7 +1552,6 @@
       "noise": "降噪",
       "on_hold": "保持中 {time}",
       "outgoing_call": "去电",
-      "parked_swap": "{name}，保持中。切换到此通话",
       "reconnecting": "正在重新连接，{seconds} 秒",
       "record": "录音",
       "resume": "恢复",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "呼叫",
-      "call_again": "再次呼叫 {name}，{number}",
-      "call_match": "呼叫 {name}，{number}",
       "call_name": "呼叫 {name}",
       "empty": "输入姓名或号码",
       "erase": "删除最后一个字符",

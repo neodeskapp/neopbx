@@ -1552,7 +1552,6 @@
       "noise": "ノイズ抑制",
       "on_hold": "保留中 {time}",
       "outgoing_call": "発信",
-      "parked_swap": "{name}、保留中。この通話に切り替え",
       "reconnecting": "再接続中、{seconds} 秒",
       "record": "録音",
       "resume": "再開",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "発信",
-      "call_again": "{name} にもう一度発信、{number}",
-      "call_match": "{name} に発信、{number}",
       "call_name": "{name} に発信",
       "empty": "名前または番号を入力",
       "erase": "最後の文字を削除",

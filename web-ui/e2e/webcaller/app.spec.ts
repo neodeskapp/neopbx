@@ -1,178 +1,420 @@
 /**
- * The web caller app against a seeded server (.github/test-stack/up.sh),
- * signed in as the owner, Clara Fernhill (extension 200, with a web
- * device, favourites and a personal phonebook from devseed's webcaller
- * step). The stack runs without Asterisk, so the softphone cannot
- * register: the pages are checked as far as they go without a call.
- * Calls through the real Asterisk are the browser call specs (e2e/calls).
+ * The web caller (design Quiet, docs/caller-design.md) against a seeded
+ * server (.github/test-stack/up.sh), signed in as the owner, Clara Fernhill
+ * (extension 200, with a web device, favourites, voicemail and a personal
+ * phonebook from devseed). The stack runs without Asterisk, so the real
+ * softphone cannot register: the pages are checked as far as they go
+ * without a call. The call screens run on the demo line of builds with the
+ * component kit (/phone?demo=<scenario>, lib/caller/demo.ts): the real
+ * softphone and pages with a stand-in far end. Calls through the real
+ * Asterisk are the browser call specs (e2e/calls).
  *
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test webcaller
  */
+import type { Page } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
-import { bodyOf, confirm, dialog, nextRequest, open } from '../people/actions.ts';
+import { bodyOf, confirm, dialog, nextRequest } from '../people/actions.ts';
+import { UI } from '../roles.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 // Without Asterisk the SIP socket is refused; the softphone says so on the page
 test.use({ allowProblems: /\/ws\/sip|WebSocket connection/ });
 
-test('the phone shows the dial pad and the favourites, and finds contacts as you type', async ({ page }) => {
-	await open(page, '/phone', 'Phone');
-	const favs = page.getByRole('region', { name: 'Favourites' });
-	await expect(page.getByRole('heading', { name: 'Favourites' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Call Lea Brandt' })).toBeVisible();
-	await expect(favs).toHaveCount(1);
-	await expect(page.getByRole('group', { name: 'Dial pad' }).getByRole('button')).toHaveCount(12);
+const PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1280, height: 800 };
 
-	const field = page.getByRole('textbox', { name: 'Number or name' });
-	const pad = page.getByRole('group', { name: 'Dial pad' });
-	await pad.getByRole('button', { name: '2', exact: true }).click();
-	await pad.getByRole('button', { name: '0, hold for plus' }).click();
-	await expect(field).toHaveValue('20');
-	await page.getByRole('button', { name: 'Delete the last digit' }).click();
-	await expect(field).toHaveValue('2');
+/** Opens a page of the caller with the first run (the audio test) done in this browser */
+async function openCaller(page: Page, path: string): Promise<void> {
+	await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+	await page.goto(`${UI}${path}`);
+	await expect(page.locator('.np-app')).toBeVisible();
+}
 
-	await field.fill('paula');
-	const results = page.getByRole('list', { name: 'Matches' });
-	// Her mobile and her home number
-	await expect(results.getByRole('button', { name: /Paula Fernhill/ })).toHaveCount(2);
-	await expect(results).toContainText('+493023125780');
-	await expectNoAxeViolations(page);
-});
+interface DemoSession {
+	did: string[];
+	dtmf: string;
+	referred: string | null;
+	direction: string;
+}
 
-test('a pasted number loses its formatting', async ({ page, context }) => {
-	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-	await open(page, '/phone', 'Phone');
-	const field = page.getByRole('textbox', { name: 'Number or name' });
-	await field.focus();
-	await page.evaluate(() => {
-		const dt = new DataTransfer();
-		dt.setData('text/plain', '+49 (0)30 231 25-000');
-		document.activeElement?.dispatchEvent(
-			new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })
+/** The demo line's sessions, or null in a build without the kit */
+function demoSessions(page: Page): Promise<DemoSession[] | null> {
+	return page.evaluate(() => {
+		const d = (window as unknown as { neopbxDemo?: { ua(): { sessions: DemoSession[] } } }).neopbxDemo;
+		if (!d) return null;
+		return d
+			.ua()
+			.sessions.map((s) => ({ did: [...s.did], dtmf: s.dtmf, referred: s.referred, direction: s.direction }));
+	});
+}
+
+async function openDemo(page: Page, scenario: string): Promise<void> {
+	await openCaller(page, `/phone?demo=${scenario}`);
+	const has = await page.evaluate(() => 'neopbxDemo' in window);
+	test.skip(!has, 'the demo line needs a build with the component kit (NEOPBX_KIT=1)');
+}
+
+test.describe('on a phone', () => {
+	test.use({ viewport: PHONE });
+
+	test('the dial pad: keys type the number, matches appear, the last number waits as redial', async ({
+		page
+	}) => {
+		await openCaller(page, '/phone');
+		await expect(page.getByRole('heading', { level: 1, name: 'Dial pad' })).toBeAttached();
+		const tabs = page.getByRole('navigation', { name: 'Sections' });
+		await expect(tabs.getByRole('link', { name: 'Dial pad' })).toHaveAttribute('aria-current', 'page');
+		await expect(page.getByText('Type a name or number')).toBeVisible();
+		// The redial row: the newest outgoing call of the seeded journal
+		await expect(page.locator('.match.redial')).toBeVisible();
+		const keys = page.getByRole('group', { name: 'Keys' });
+		await expect(keys.getByRole('button')).toHaveCount(14);
+		for (const k of ['2', '0', '2']) await keys.getByRole('button', { name: k, exact: true }).click();
+		await expect(page.getByRole('status', { name: '202' })).toBeVisible();
+		// Lea Brandt is extension 202: the best match, and Call names her
+		await expect(page.getByRole('button', { name: 'Call Lea Brandt 202' })).toBeVisible();
+		await expect(page.locator('.np-call-button')).toHaveAccessibleName('Call Lea Brandt');
+		await keys.getByRole('button', { name: 'Delete the last character' }).click();
+		await expect(page.getByRole('status', { name: '20' })).toBeVisible();
+		// Without Asterisk the line is not ready: Call waits
+		await expect(page.locator('.np-call-button')).toBeDisabled();
+		await expectNoAxeViolations(page);
+	});
+
+	test('recent calls with a filter; a call opens in place and Back returns', async ({ page }) => {
+		await openCaller(page, '/phone/recent');
+		await expect(page.getByRole('heading', { level: 1, name: 'Recent' })).toBeAttached();
+		const rows = page.locator('.np-row');
+		await expect(rows.first()).toBeVisible();
+		await page.getByRole('group', { name: 'Show calls' }).getByRole('button', { name: 'Missed' }).click();
+		await expect(page.locator('.np-row').first()).toContainText('Missed, ');
+		await page.locator('.np-row').first().click();
+		await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
+		await expect(page.getByText('When', { exact: true })).toBeVisible();
+		await page.getByRole('button', { name: 'Back to recent calls' }).click();
+		await expect(page.getByRole('group', { name: 'Show calls' })).toBeVisible();
+		await expectNoAxeViolations(page);
+	});
+
+	test('the team: search, favourites only, a person with the favourite switch', async ({ page }) => {
+		await openCaller(page, '/phone/team');
+		await expect(page.getByRole('heading', { level: 3, name: 'Favourites' })).toBeVisible();
+		await page.getByRole('searchbox', { name: 'Search the team' }).fill('schulz');
+		await expect(page.locator('.np-row')).toHaveCount(1);
+		await page.locator('.np-row', { hasText: 'Ben Schulz' }).click();
+		await expect(page.getByRole('heading', { level: 2, name: 'Ben Schulz' })).toBeVisible();
+		const fav = page.getByRole('switch', { name: 'Favourite' });
+		const before = await fav.getAttribute('aria-checked');
+		const saved = nextRequest(page, 'PUT', /^\/api\/devices\/\d+\/keys$/);
+		await fav.click();
+		expect(bodyOf(await saved).keys).toBeDefined();
+		await expect(fav).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
+		await fav.click();
+		await expect(fav).toHaveAttribute('aria-checked', before ?? 'false');
+		await expectNoAxeViolations(page);
+	});
+
+	test('voicemail: a message opens in place with its play bar and transcript', async ({ page }) => {
+		await openCaller(page, '/phone/voicemail');
+		const lena = page.locator('.np-row', { hasText: 'Lena Brandt' });
+		await expect(lena).toBeVisible();
+		await lena.click();
+		await expect(lena).toHaveAttribute('aria-expanded', 'true');
+		await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+		await expect(page.getByRole('slider', { name: 'Position' })).toBeVisible();
+		await expect(page.getByText(/The invoice for October has the old address/)).toBeVisible();
+		await page.getByRole('group', { name: 'Show messages' }).getByRole('button', { name: 'Heard' }).click();
+		await expect(page.locator('.np-row', { hasText: 'Malte Ostermann' })).toBeVisible();
+		await expectNoAxeViolations(page);
+	});
+
+	test('settings: audio, ring tone, status and push; the app installs and opens on the dial pad', async ({
+		page,
+		baseURL
+	}) => {
+		await openCaller(page, '/phone/settings');
+		await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+		await expect(page.getByRole('combobox', { name: 'Sound' })).toBeVisible();
+		await expect(page.getByRole('meter', { name: 'Input level' })).toBeVisible();
+		await expect(page.getByRole('switch', { name: /Get calls on this browser/ })).toBeVisible();
+		await expect(page.getByRole('switch', { name: /Show the caller in push notifications/ })).toHaveAttribute(
+			'aria-checked',
+			'false'
 		);
+		const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+		const manifest = await (await page.request.get(baseURL + href!)).json();
+		expect(manifest).toMatchObject({ start_url: 'phone', theme_color: '#ffffff', display: 'standalone' });
+		const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
+		expect(scope).toBe(baseURL + '/');
+		await expectNoAxeViolations(page);
 	});
-	await expect(field).toHaveValue('+493023125000');
-});
 
-test('adds a contact to the personal phonebook, finds it and deletes it', async ({ page }) => {
-	// A number of its own on every run, so a run that stopped half way leaves no duplicate behind
-	const tail = String(900 + Math.floor(Math.random() * 100));
-	const row = () => page.getByRole('listitem').filter({ hasText: '+493023125' + tail });
-	await open(page, '/phone/contacts?tab=personal', 'Contacts');
-	await expect(page.getByText('Paula Fernhill')).toBeVisible();
-	await page.getByRole('button', { name: 'Add contact' }).click();
-	const sheet = dialog(page, 'Add contact');
-	await sheet.getByRole('textbox', { name: 'First name' }).fill('Ella');
-	await sheet.getByRole('textbox', { name: 'Last name' }).fill('Ziegler');
-	await sheet.getByRole('textbox', { name: 'Mobile' }).fill('030 23125' + tail);
-	const created = nextRequest(page, 'POST', /^\/api\/phonebook$/);
-	await sheet.getByRole('button', { name: 'Add contact' }).click();
-	expect(bodyOf(await created)).toMatchObject({
-		scope: 'personal',
-		first_name: 'Ella',
-		numbers: [{ kind: 'mobile', number: '030 23125' + tail }]
+	test('the status sheet rises from the bottom and changes the status', async ({ page }) => {
+		await openCaller(page, '/phone');
+		await page.getByRole('button', { name: /^Your status: / }).click();
+		const sheet = dialog(page, 'Your status');
+		await expect(sheet).toHaveClass(/bottom/);
+		const changed = nextRequest(page, 'PUT', /^\/api\/extensions\/\d+\/status$/);
+		await sheet.getByRole('radio', { name: 'Away' }).click();
+		expect(bodyOf(await changed)).toMatchObject({ status: 'away' });
+		await expect(page.getByRole('status').filter({ hasText: 'Your status is Away now.' })).toBeVisible();
+		await sheet.getByRole('radio', { name: 'Available' }).click();
+		await page.keyboard.press('Escape');
+		await expect(sheet).toHaveCount(0);
 	});
-	await expect(page.getByText('Ella Ziegler was added.')).toBeVisible();
-	await expect(row()).toContainText('Ella Ziegler');
 
-	await page.getByRole('searchbox', { name: 'Search contacts' }).fill('23125' + tail);
-	await expect(row()).toBeVisible();
-	await expect(page.getByText('Paula Fernhill')).toHaveCount(0);
-
-	await row().getByRole('button', { name: 'Actions for Ella Ziegler' }).click();
-	await page.getByRole('menuitem', { name: 'Delete…' }).click();
-	await confirm(page, 'Delete Ella Ziegler?', 'Delete');
-	await expect(page.getByText('Ella Ziegler was deleted.')).toBeVisible();
-	await expect(row()).toHaveCount(0);
-	await expectNoAxeViolations(page);
-});
-
-test('the company phonebook and the colleagues with their lamps; a favourite comes and goes', async ({
-	page
-}) => {
-	await open(page, '/phone/contacts?tab=company', 'Contacts');
-	await expect(page.getByText('Fernhill Supplies')).toBeVisible();
-	await expect(page.getByRole('menuitem', { name: 'Export as vCard' })).toHaveCount(0);
-
-	await page.getByRole('tab', { name: 'Colleagues' }).click();
-	await expect(page).toHaveURL(/\/phone\/contacts$/);
-	const ben = page.getByRole('listitem').filter({ hasText: 'Ben Schulz' });
-	await expect(ben).toContainText('301');
-	// No devices registered on a stack without Asterisk
-	await expect(ben).toContainText('Offline');
-
-	await page.getByRole('button', { name: 'Actions for Ben Schulz' }).click();
-	const added = nextRequest(page, 'PUT', /^\/api\/devices\/\d+\/keys$/);
-	await page.getByRole('menuitem', { name: 'Remove from favourites' }).click();
-	const keys = bodyOf(await added).keys as { extension_id: string | null }[];
-	expect(keys).toHaveLength(3);
-	await expect(page.getByText('Ben Schulz is no longer a favourite.')).toBeVisible();
-
-	await page.getByRole('button', { name: 'Actions for Ben Schulz' }).click();
-	await page.getByRole('menuitem', { name: 'Add to favourites' }).click();
-	await expect(page.getByText('Ben Schulz is now a favourite.')).toBeVisible();
-	await expectNoAxeViolations(page);
-});
-
-test('history lists the calls of the own extension, and the filter is in the address', async ({ page }) => {
-	await open(page, '/phone/history', 'History');
-	await expect(page.getByRole('listitem').first()).toBeVisible();
-	await expect(page.getByRole('button', { name: /^Call back / }).first()).toBeVisible();
-	await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Missed' }).click();
-	await expect(page).toHaveURL(/show=missed/);
-	await expectNoAxeViolations(page);
-});
-
-test('settings offer audio, ring tones and push; the app is installable with its service worker', async ({
-	page,
-	baseURL
-}) => {
-	await open(page, '/phone/settings', 'Settings');
-	await expect(page.getByRole('combobox', { name: /Ring tone/ })).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Calls when no tab is open' })).toBeVisible();
-	await expect(page.getByRole('checkbox', { name: /Get calls on this browser/ })).toBeVisible();
-	// The owner holds server.config: the server's push settings are here too
-	await expect(
-		page.getByRole('checkbox', { name: /Show the caller in push notifications/ })
-	).not.toBeChecked();
-
-	const href = await page.locator('link[rel="manifest"]').getAttribute('href');
-	expect(href).toBe('/manifest.webmanifest');
-	const manifest = await (await page.request.get(baseURL + href!)).json();
-	expect(manifest).toMatchObject({ name: 'NeoPBX', start_url: 'phone', display: 'standalone' });
-	for (const icon of manifest.icons as { src: string; sizes: string }[]) {
-		const res = await page.request.get(new URL(icon.src, baseURL + href!).href);
-		expect(res.status(), icon.src).toBe(200);
-	}
-	expect((manifest.icons as { sizes: string }[]).map((i) => i.sizes)).toEqual(
-		expect.arrayContaining(['192x192', '512x512'])
-	);
-	const scope = await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
-	expect(scope).toBe(baseURL + '/');
-	// The service worker answers the shell from its cache, never the API
-	const cached = await page.evaluate(async () => {
-		const names = await caches.keys();
-		const cache = await caches.open(names.find((n) => n.startsWith('neopbx-shell-'))!);
-		const keys = (await cache.keys()).map((r) => new URL(r.url).pathname);
-		return {
-			page: keys.includes('/phone'),
-			api: keys.some((k) => k.startsWith('/api/')),
-			files: keys.length
-		};
+	test('a second tab says the phone is open elsewhere and can take it over', async ({ page, context }) => {
+		await openCaller(page, '/phone');
+		const second = await context.newPage();
+		await second.goto(`${UI}/phone`);
+		await expect(
+			second.getByText('The phone is open in another tab of this browser. Calls ring there.')
+		).toBeVisible();
+		await expect(second.getByRole('button', { name: 'Use the phone here' })).toBeVisible();
+		await second.close();
 	});
-	expect(cached.page).toBe(true);
-	expect(cached.api).toBe(false);
-	expect(cached.files).toBeGreaterThan(20);
-	await expectNoAxeViolations(page);
+
+	test('a call: answer with Enter, mute and hold, the keypad sheet sends keys, hang up', async ({ page }) => {
+		await openDemo(page, 'incoming');
+		await expect(page.getByRole('heading', { name: 'Nordlicht Bäckerei' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Answer' })).toBeFocused();
+		await page.keyboard.press('Enter');
+		const controls = page.getByRole('group', { name: 'Call controls' });
+		await expect(controls).toBeVisible();
+		await expect(page.getByText('Called you from +49 30 23125 417')).toBeVisible();
+		await expect(page.getByRole('navigation', { name: 'Sections' }).locator('[aria-current]')).toHaveCount(0);
+		const mute = controls.getByRole('button', { name: 'Mute' });
+		await mute.click();
+		await expect(mute).toHaveAttribute('aria-pressed', 'true');
+		await page.keyboard.press('m');
+		await expect(mute).toHaveAttribute('aria-pressed', 'false');
+		await page.keyboard.press('h');
+		await expect(page.getByText(/^On hold 00:0\d$/)).toBeVisible();
+		await page.getByRole('button', { name: 'Resume' }).click();
+		await expect(controls.getByRole('button', { name: 'Hold' })).toHaveAttribute('aria-pressed', 'false');
+		await controls.getByRole('button', { name: 'Keypad' }).click();
+		const pad = dialog(page, 'Keypad');
+		await expect(pad).toHaveClass(/bottom/);
+		for (const k of ['1', '5', 'Hash']) await pad.getByRole('button', { name: k, exact: true }).click();
+		await expect.poll(async () => (await demoSessions(page))?.[0]?.dtmf).toBe('15#');
+		await pad.getByRole('button', { name: 'Done' }).click();
+		await expectNoAxeViolations(page);
+		await page.getByRole('button', { name: 'Hang up' }).click();
+		await expect(page.getByText(/^Call ended after /)).toBeVisible();
+		await expect(page.getByRole('group', { name: 'Keys' })).toBeVisible();
+		expect((await demoSessions(page))?.[0]?.did).toContain('hangup');
+	});
+
+	test('during a call another tab shows the strip back to the call', async ({ page }) => {
+		await openDemo(page, 'active');
+		await expect(page.getByRole('button', { name: 'Hang up' })).toBeVisible();
+		await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Team' }).click();
+		const back = page.getByRole('button', { name: /Back to the call/ });
+		await expect(back).toContainText('Nordlicht Bäckerei');
+		await back.click();
+		await expect(page.getByRole('button', { name: 'Hang up' })).toBeVisible();
+	});
+
+	test('a second call rings: Hold and answer, then two calls with Swap', async ({ page }) => {
+		await openDemo(page, 'waiting');
+		const card = page.getByRole('group', { name: 'Second call' });
+		await expect(card).toContainText('Praxis Dr. Albrecht');
+		await card.getByRole('button', { name: 'Hold and answer' }).click();
+		const parked = page.getByRole('button', { name: /^Nordlicht Bäckerei On hold 00:\d\d Swap$/ });
+		await expect(parked).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'Praxis Dr. Albrecht' })).toBeVisible();
+		await page.getByRole('button', { name: 'Swap', exact: true }).click();
+		await expect(page.getByRole('heading', { level: 2, name: 'Nordlicht Bäckerei' })).toBeVisible();
+		const s = await demoSessions(page);
+		expect(s?.[0]?.did).toEqual(expect.arrayContaining(['answer', 'hold', 'unhold']));
+		await expectNoAxeViolations(page);
+	});
+
+	test('transfer: send now hands the call to a colleague', async ({ page }) => {
+		await openDemo(page, 'active');
+		await page
+			.getByRole('group', { name: 'Call controls' })
+			.getByRole('button', { name: 'Transfer' })
+			.click();
+		const sheet = dialog(page, 'Transfer Nordlicht Bäckerei');
+		await sheet.getByRole('searchbox', { name: 'Find a colleague or type a number' }).fill('lea');
+		await sheet.getByRole('radio', { name: /Lea Brandt/ }).click();
+		await sheet.getByRole('button', { name: 'Send now' }).click();
+		await expect.poll(async () => (await demoSessions(page))?.[0]?.referred).toBe('202');
+		await expect(page.getByText('Sending Nordlicht Bäckerei to Lea Brandt')).toBeVisible();
+	});
+
+	test('transfer: ask first calls the colleague while the caller waits, then Transfer joins them', async ({
+		page
+	}) => {
+		await openDemo(page, 'active');
+		await page
+			.getByRole('group', { name: 'Call controls' })
+			.getByRole('button', { name: 'Transfer' })
+			.click();
+		const sheet = dialog(page, 'Transfer Nordlicht Bäckerei');
+		await sheet.getByRole('searchbox', { name: 'Find a colleague or type a number' }).fill('203');
+		await sheet.getByRole('radio', { name: /Lukas Meyer/ }).click();
+		await sheet.getByRole('button', { name: 'Ask first' }).click();
+		await expect(
+			page.getByRole('button', { name: /^Nordlicht Bäckerei On hold 00:\d\d Swap$/ })
+		).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'Lukas Meyer' })).toBeVisible();
+		await page.locator('.pair', { hasText: 'Transfer' }).click();
+		// Without the call engine the softphone refers the waiting call to the target
+		await expect.poll(async () => (await demoSessions(page))?.[0]?.referred).toBe('203');
+	});
+
+	test('Escape hangs up only when pressed twice', async ({ page }) => {
+		await openDemo(page, 'active');
+		await page.locator('body').click({ position: { x: 5, y: 300 } });
+		await page.keyboard.press('Escape');
+		await expect(page.getByText('Press Escape again to hang up')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Hang up' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('group', { name: 'Keys' })).toBeVisible();
+	});
 });
 
-test('a second tab says the phone is open elsewhere and can take it over', async ({ page, context }) => {
-	await open(page, '/phone', 'Phone');
-	const second = await context.newPage();
-	await second.goto('/phone');
-	await expect(
-		second.getByText('The phone is open in another tab of this browser. Calls ring there.')
-	).toBeVisible();
-	await expect(second.getByRole('button', { name: 'Use the phone here' })).toBeVisible();
-	await second.close();
+test.describe('on a desktop', () => {
+	test.use({ viewport: DESKTOP });
+
+	test('three columns: the dial pad, the recent calls, the favourites; letters search the matches', async ({
+		page
+	}) => {
+		await openCaller(page, '/phone');
+		await expect(page.getByRole('group', { name: 'Keys' })).toBeVisible();
+		const tabs = page.getByRole('navigation', { name: 'Sections' });
+		await expect(tabs.getByRole('link', { name: 'Recent' })).toHaveAttribute('aria-current', 'page');
+		await expect(page.getByRole('heading', { level: 2, name: 'Favourites' })).toBeVisible();
+		await page.locator('body').click({ position: { x: 150, y: 700 } });
+		await page.keyboard.type('paula');
+		await expect(page.getByRole('status', { name: 'paula' })).toBeVisible();
+		await expect(page.locator('.match.best')).toContainText('Paula Fernhill');
+		await page.keyboard.press('Backspace');
+		await expect(page.getByRole('status', { name: 'paul' })).toBeVisible();
+		await expectNoAxeViolations(page);
+	});
+
+	test('the phonebook: add a contact, find it, delete it', async ({ page }) => {
+		const tail = String(900 + Math.floor(Math.random() * 100));
+		const row = () => page.getByRole('listitem').filter({ hasText: '+493023125' + tail });
+		await openCaller(page, '/phone/contacts?tab=personal');
+		await expect(page.getByText('Paula Fernhill')).toBeVisible();
+		await page.getByRole('button', { name: 'Add contact' }).click();
+		const sheet = dialog(page, 'Add contact');
+		await sheet.getByRole('textbox', { name: 'First name' }).fill('Ella');
+		await sheet.getByRole('textbox', { name: 'Last name' }).fill('Ziegler');
+		await sheet.getByRole('textbox', { name: 'Mobile' }).fill('030 23125' + tail);
+		await sheet.getByRole('button', { name: 'Add contact' }).click();
+		await expect(page.getByText('Ella Ziegler was added.')).toBeVisible();
+		await page.getByRole('searchbox', { name: 'Search contacts' }).fill('23125' + tail);
+		await expect(row()).toBeVisible();
+		await expect(page.getByText('Paula Fernhill')).toHaveCount(0);
+		await row().getByRole('button', { name: 'Actions for Ella Ziegler' }).click();
+		await page.getByRole('menuitem', { name: 'Delete…' }).click();
+		await confirm(page, 'Delete Ella Ziegler?', 'Delete');
+		await expect(row()).toHaveCount(0);
+	});
+
+	test('a recent call opens in the side column; Close goes back to the favourites', async ({ page }) => {
+		await openCaller(page, '/phone/recent');
+		await page.locator('.np-row').first().click();
+		await expect(page.locator('.np-row').first()).toHaveAttribute('aria-current', 'true');
+		await expect(page.getByText('When', { exact: true })).toBeVisible();
+		await page.getByRole('button', { name: 'Close', exact: true }).click();
+		await expect(page.getByRole('heading', { level: 2, name: 'Favourites' })).toBeVisible();
+	});
+
+	test('Ctrl+K opens the search; Enter on a person calls, arrows move', async ({ page }) => {
+		await openCaller(page, '/phone');
+		await page.keyboard.press('Control+k');
+		const box = page.getByRole('combobox', { name: 'Search people, numbers and calls' });
+		await expect(box).toBeFocused();
+		await box.fill('lea');
+		const list = page.getByRole('listbox', { name: 'Search results' });
+		await expect(list.getByRole('option', { name: /Lea Brandt/ })).toHaveAttribute('aria-selected', 'true');
+		await box.press('Escape');
+		await expect(list).toHaveCount(0);
+		await expectNoAxeViolations(page);
+	});
+
+	test('the status picker is a popover next to its button', async ({ page }) => {
+		await openCaller(page, '/phone');
+		await page
+			.getByRole('banner')
+			.getByRole('button', { name: /^Your status: / })
+			.click();
+		const sheet = dialog(page, 'Your status');
+		await expect(sheet).toHaveClass(/popover/);
+		await expect(sheet.getByRole('radio', { checked: true })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(sheet).toHaveCount(0);
+	});
+
+	test('a call in the side column: tinted, the dial pad sends tones, key caps in the tooltips', async ({
+		page
+	}) => {
+		await openDemo(page, 'incoming');
+		await expect(page.locator('.np-incoming.panel')).toBeVisible();
+		await page.getByRole('button', { name: 'Answer' }).click();
+		const column = page.locator('.np-live-col');
+		await expect(column).toHaveClass(/live/);
+		await expect(page.getByText('Keys send tones to Nordlicht Bäckerei')).toBeVisible();
+		await page.locator('.np-dial-col').click({ position: { x: 20, y: 300 } });
+		await page.keyboard.type('42');
+		await expect.poll(async () => (await demoSessions(page))?.[0]?.dtmf).toBe('42');
+		const mute = column.getByRole('button', { name: 'Mute' });
+		await expect(mute).toHaveAttribute('aria-keyshortcuts', 'M');
+		await page.keyboard.press('m');
+		await expect(mute).toHaveAttribute('aria-pressed', 'true');
+		await column.getByRole('button', { name: 'Audio' }).click();
+		const audio = dialog(page, 'Audio');
+		await expect(audio).toHaveClass(/popover/);
+		await expect(audio).toHaveAttribute('data-side', 'beside');
+		await audio.getByRole('radio', { name: 'Headset microphone' }).click();
+		await expect(audio.getByRole('radio', { name: 'Headset microphone' })).toHaveAttribute(
+			'aria-checked',
+			'true'
+		);
+		await audio.getByRole('button', { name: 'Done' }).click();
+		await expectNoAxeViolations(page);
+	});
+});
+
+test.describe('in dark, in German and in Arabic', () => {
+	test.use({ viewport: DESKTOP });
+
+	test('the dial pad and a call pass axe in dark', async ({ page }) => {
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await openCaller(page, '/phone');
+		await expect(page.getByRole('group', { name: 'Keys' })).toBeVisible();
+		await expectNoAxeViolations(page);
+		await openDemo(page, 'two');
+		await expect(page.getByRole('button', { name: 'Swap', exact: true })).toBeVisible();
+		await expectNoAxeViolations(page);
+	});
+
+	test('German says du and the numbers are written one way', async ({ page, context, baseURL }) => {
+		await context.addCookies([{ name: 'neopbx_lang', value: 'de', url: baseURL! }]);
+		await openCaller(page, '/phone');
+		await expect(page.getByText('Name oder Nummer eingeben')).toBeVisible();
+		await expect(
+			page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Zuletzt' })
+		).toBeVisible();
+		await expectNoAxeViolations(page);
+	});
+
+	test('Arabic runs right to left', async ({ page, context, baseURL }) => {
+		await context.addCookies([{ name: 'neopbx_lang', value: 'ar', url: baseURL! }]);
+		await page.setViewportSize(PHONE);
+		await openCaller(page, '/phone');
+		await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+		await expect(page.getByText('اكتب اسمًا أو رقمًا')).toBeVisible();
+		const one = await page.getByRole('button', { name: '1', exact: true }).boundingBox();
+		const three = await page.getByRole('button', { name: '3', exact: true }).boundingBox();
+		// The keys keep the phone's order; the bar around them mirrors
+		expect(one && three && one.x < three.x).toBe(true);
+		await expectNoAxeViolations(page);
+	});
 });

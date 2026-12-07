@@ -18,7 +18,8 @@
 
 	let { key, letters = '', small = false, pressed = false, disabled = false, onpress }: Props = $props();
 
-	const label = $derived(key === '*' ? t('caller.key.star') : key === '#' ? t('caller.key.hash') : key);
+	/** Star and hash are named; a digit is its own name (the letters are decoration) */
+	const label = $derived(key === '*' ? t('caller.key.star') : key === '#' ? t('caller.key.hash') : undefined);
 	const symbol = $derived(key === '*' || key === '#');
 </script>
 
@@ -30,7 +31,9 @@
 	{disabled}
 	onclick={() => onpress(key)}
 >
-	<span class={['digit', symbol && 'symbol']} aria-hidden="true">{key === '*' ? '∗' : key}</span>
+	<span class={['digit', symbol && 'symbol']} aria-hidden={symbol ? 'true' : undefined}
+		>{key === '*' ? '∗' : key}</span
+	>
 	{#if !small}<span class="letters" aria-hidden="true">{letters}</span>{/if}
 </button>
 

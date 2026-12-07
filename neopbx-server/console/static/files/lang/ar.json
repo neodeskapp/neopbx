@@ -1552,7 +1552,6 @@
       "noise": "إلغاء الضوضاء",
       "on_hold": "معلقة {time}",
       "outgoing_call": "مكالمة صادرة",
-      "parked_swap": "{name}، معلقة. التبديل إلى هذه المكالمة",
       "reconnecting": "جارٍ إعادة الاتصال، {seconds} ث",
       "record": "تسجيل",
       "resume": "استئناف",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "اتصال",
-      "call_again": "معاودة الاتصال بـ {name}، {number}",
-      "call_match": "الاتصال بـ {name}، {number}",
       "call_name": "الاتصال بـ {name}",
       "empty": "اكتب اسمًا أو رقمًا",
       "erase": "حذف آخر حرف",

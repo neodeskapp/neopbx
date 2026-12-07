@@ -1552,7 +1552,6 @@
       "noise": "Støjdæmpning",
       "on_hold": "Parkeret {time}",
       "outgoing_call": "Udgående opkald",
-      "parked_swap": "{name}, parkeret. Skift til dette opkald",
       "reconnecting": "Genopretter forbindelse, {seconds} s",
       "record": "Optag",
       "resume": "Genoptag",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Ring op",
-      "call_again": "Ring til {name} igen, {number}",
-      "call_match": "Ring til {name}, {number}",
       "call_name": "Ring til {name}",
       "empty": "Skriv et navn eller nummer",
       "erase": "Slet det sidste tegn",

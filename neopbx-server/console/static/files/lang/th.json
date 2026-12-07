@@ -1552,7 +1552,6 @@
       "noise": "ลดเสียงรบกวน",
       "on_hold": "พักสาย {time}",
       "outgoing_call": "สายโทรออก",
-      "parked_swap": "{name} พักสายอยู่ สลับไปสายนี้",
       "reconnecting": "กำลังเชื่อมต่อใหม่ {seconds} วินาที",
       "record": "บันทึกเสียง",
       "resume": "กลับมาคุย",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "โทร",
-      "call_again": "โทรหา {name} อีกครั้ง {number}",
-      "call_match": "โทรหา {name} {number}",
       "call_name": "โทรหา {name}",
       "empty": "พิมพ์ชื่อหรือหมายเลข",
       "erase": "ลบตัวอักษรตัวสุดท้าย",

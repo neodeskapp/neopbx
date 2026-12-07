@@ -1552,7 +1552,6 @@
       "noise": "Zajszűrés",
       "on_hold": "Tartásban {time}",
       "outgoing_call": "Kimenő hívás",
-      "parked_swap": "{name}, tartásban. Váltás erre a hívásra",
       "reconnecting": "Újracsatlakozás, {seconds} mp",
       "record": "Felvétel",
       "resume": "Folytatás",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Hívás",
-      "call_again": "{name} újrahívása, {number}",
-      "call_match": "{name} hívása, {number}",
       "call_name": "{name} hívása",
       "empty": "Írj be egy nevet vagy számot",
       "erase": "Utolsó karakter törlése",

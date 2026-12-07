@@ -1552,7 +1552,6 @@
       "noise": "Kohinanvaimennus",
       "on_hold": "Pidossa {time}",
       "outgoing_call": "Lähtevä puhelu",
-      "parked_swap": "{name}, pidossa. Vaihda tähän puheluun",
       "reconnecting": "Yhdistetään uudelleen, {seconds} s",
       "record": "Nauhoita",
       "resume": "Jatka",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Soita",
-      "call_again": "Soita uudelleen: {name}, {number}",
-      "call_match": "Soita: {name}, {number}",
       "call_name": "Soita: {name}",
       "empty": "Kirjoita nimi tai numero",
       "erase": "Poista viimeinen merkki",

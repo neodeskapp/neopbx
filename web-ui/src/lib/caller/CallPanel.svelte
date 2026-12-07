@@ -95,19 +95,16 @@
 	{/if}
 
 	{#if parked}
-		<button
-			type="button"
-			class="parked"
-			aria-label={t('caller.call.parked_swap', { name: parked.name })}
-			onclick={on.swap}
-		>
+		<button type="button" class="parked" onclick={on.swap}>
 			<Avatar name={parked.name} size="s" />
 			<span class="parked-copy"
 				><strong>{parked.name}</strong><span
 					>{t('caller.call.on_hold', { time: clock(parked.heldSeconds) })}</span
 				></span
 			>
-			<span class="parked-state"><Glyph name="pause" /></span>
+			<span class="parked-state"
+				><Glyph name="pause" /><span class="sr-only">{t('caller.call.swap')}</span></span
+			>
 		</button>
 		<div class="pair-bar">
 			<button type="button" class="pair" onclick={on.swap}

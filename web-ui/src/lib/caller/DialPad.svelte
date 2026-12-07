@@ -123,13 +123,8 @@
 		<div class="assist">
 			{#if ui.number}
 				{#each matches as m, i (m.key)}
-					<button
-						type="button"
-						class={['match', i === 0 && 'best']}
-						aria-label={t('caller.dial.call_match', { name: m.name, number: formatPhone(m.number) })}
-						onclick={() => callMatch(m)}
-					>
-						<span class="mark"
+					<button type="button" class={['match', i === 0 && 'best']} onclick={() => callMatch(m)}>
+						<span class="sr-only">{t('caller.dial.call')}</span><span class="mark"
 							>{#if m.colleague}<PresenceMark mark={presenceOf(m.colleague).mark} />{/if}</span
 						>
 						<span class="m-name">{m.name}</span>
@@ -138,16 +133,10 @@
 					</button>
 				{/each}
 			{:else if redial}
-				<button
-					type="button"
-					class="match redial"
-					aria-label={t('caller.dial.call_again', {
-						name: redial.name || formatPhone(redial.callback),
-						number: formatPhone(redial.callback)
-					})}
-					onclick={() => void ui.dial(redial.callback)}
-				>
-					<span class="mark"><Glyph name="redial" size={18} /></span>
+				<button type="button" class="match redial" onclick={() => void ui.dial(redial.callback)}>
+					<span class="sr-only">{t('caller.dial.call')}</span><span class="mark"
+						><Glyph name="redial" size={18} /></span
+					>
 					<span class="m-name">{redial.name || formatPhone(redial.callback)}</span>
 					<span class="m-number">{redial.name ? formatPhone(redial.callback) : ''}</span>
 				</button>

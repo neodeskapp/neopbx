@@ -1552,7 +1552,6 @@
       "noise": "Supressão de ruído",
       "on_hold": "Em espera {time}",
       "outgoing_call": "Chamada realizada",
-      "parked_swap": "{name}, em espera. Trocar para esta chamada",
       "reconnecting": "Reconectando, {seconds} s",
       "record": "Gravar",
       "resume": "Retomar",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Ligar",
-      "call_again": "Ligar de novo para {name}, {number}",
-      "call_match": "Ligar para {name}, {number}",
       "call_name": "Ligar para {name}",
       "empty": "Digite um nome ou número",
       "erase": "Apagar o último caractere",

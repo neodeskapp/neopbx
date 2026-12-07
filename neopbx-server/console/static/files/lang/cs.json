@@ -1552,7 +1552,6 @@
       "noise": "Potlačení šumu",
       "on_hold": "Podrženo {time}",
       "outgoing_call": "Odchozí hovor",
-      "parked_swap": "{name}, podrženo. Přepnout na tento hovor",
       "reconnecting": "Znovu se připojuje, {seconds} s",
       "record": "Nahrávat",
       "resume": "Pokračovat",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Volat",
-      "call_again": "Znovu volat {name}, {number}",
-      "call_match": "Volat {name}, {number}",
       "call_name": "Volat {name}",
       "empty": "Napište jméno nebo číslo",
       "erase": "Smazat poslední znak",

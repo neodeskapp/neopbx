@@ -1552,7 +1552,6 @@
       "noise": "Peredam bising",
       "on_hold": "Ditahan {time}",
       "outgoing_call": "Panggilan keluar",
-      "parked_swap": "{name}, ditahan. Beralih ke panggilan ini",
       "reconnecting": "Menyambung ulang, {seconds} dtk",
       "record": "Rekam",
       "resume": "Lanjutkan",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Telepon",
-      "call_again": "Telepon {name} lagi, {number}",
-      "call_match": "Telepon {name}, {number}",
       "call_name": "Telepon {name}",
       "empty": "Ketik nama atau nomor",
       "erase": "Hapus karakter terakhir",

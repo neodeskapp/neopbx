@@ -1552,7 +1552,6 @@
       "noise": "Gürültü azaltma",
       "on_hold": "Beklemede {time}",
       "outgoing_call": "Giden arama",
-      "parked_swap": "{name}, beklemede. Bu aramaya geç",
       "reconnecting": "Yeniden bağlanıyor, {seconds} sn",
       "record": "Kaydet",
       "resume": "Sürdür",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Ara",
-      "call_again": "{name} kişisini yeniden ara, {number}",
-      "call_match": "{name} kişisini ara, {number}",
       "call_name": "{name} kişisini ara",
       "empty": "Bir ad veya numara yaz",
       "erase": "Son karakteri sil",

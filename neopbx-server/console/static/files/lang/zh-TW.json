@@ -1552,7 +1552,6 @@
       "noise": "降噪",
       "on_hold": "保留中 {time}",
       "outgoing_call": "撥出電話",
-      "parked_swap": "{name}，保留中。切換到此通話",
       "reconnecting": "正在重新連線，{seconds} 秒",
       "record": "錄音",
       "resume": "繼續",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "撥打",
-      "call_again": "再次撥給 {name}，{number}",
-      "call_match": "撥給 {name}，{number}",
       "call_name": "撥給 {name}",
       "empty": "輸入姓名或號碼",
       "erase": "刪除最後一個字元",

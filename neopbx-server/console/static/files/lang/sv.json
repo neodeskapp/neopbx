@@ -1552,7 +1552,6 @@
       "noise": "Brusreducering",
       "on_hold": "Parkerat {time}",
       "outgoing_call": "Utgående samtal",
-      "parked_swap": "{name}, parkerat. Växla till det här samtalet",
       "reconnecting": "Återansluter, {seconds} s",
       "record": "Spela in",
       "resume": "Återuppta",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Ring",
-      "call_again": "Ring {name} igen, {number}",
-      "call_match": "Ring {name}, {number}",
       "call_name": "Ring {name}",
       "empty": "Skriv ett namn eller nummer",
       "erase": "Radera det sista tecknet",

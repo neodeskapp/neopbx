@@ -1552,7 +1552,6 @@
       "noise": "Giảm tiếng ồn",
       "on_hold": "Đang giữ {time}",
       "outgoing_call": "Cuộc gọi đi",
-      "parked_swap": "{name}, đang giữ. Chuyển sang cuộc gọi này",
       "reconnecting": "Đang kết nối lại, {seconds} giây",
       "record": "Ghi âm",
       "resume": "Tiếp tục",
@@ -1573,8 +1572,6 @@
     },
     "dial": {
       "call": "Gọi",
-      "call_again": "Gọi lại {name}, {number}",
-      "call_match": "Gọi {name}, {number}",
       "call_name": "Gọi {name}",
       "empty": "Nhập tên hoặc số",
       "erase": "Xóa ký tự cuối",

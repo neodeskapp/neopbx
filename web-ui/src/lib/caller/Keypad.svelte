@@ -56,7 +56,9 @@
 </div>
 
 <style>
+	/* A dial pad keeps its order in right-to-left languages, as on every phone */
 	.np-keypad {
+		direction: ltr;
 		display: grid;
 		flex: none;
 		grid-template-columns: repeat(3, var(--np-key));
