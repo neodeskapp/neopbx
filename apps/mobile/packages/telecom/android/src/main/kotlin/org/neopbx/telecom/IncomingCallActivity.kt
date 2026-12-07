@@ -56,6 +56,7 @@ class IncomingCallActivity : Activity() {
         }
 
         renderFromIntent(intent)
+        answerIfAsked(intent)
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -63,6 +64,7 @@ class IncomingCallActivity : Activity() {
         if (intent != null) {
             setIntent(intent)
             renderFromIntent(intent)
+            answerIfAsked(intent)
         }
     }
 
@@ -72,6 +74,12 @@ class IncomingCallActivity : Activity() {
         }
         listenerId = null
         super.onDestroy()
+    }
+
+    private fun answerIfAsked(intent: Intent) {
+        if (!isFinishing && callId != null && intent.getBooleanExtra(EXTRA_ANSWER, false)) {
+            answerNow()
+        }
     }
 
     private fun renderFromIntent(intent: Intent) {
@@ -163,14 +171,7 @@ class IncomingCallActivity : Activity() {
             labelColor = ink2Color,
             rotateGlyphDegrees = 0f,
         ) {
-            val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
-            keyguard?.requestDismissKeyguard(this@IncomingCallActivity, null)
-            dispatchAction(CallActionReceiver.ACTION_ANSWER)
-            packageManager.getLaunchIntentForPackage(packageName)?.let { launchIntent ->
-                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                startActivity(launchIntent)
-            }
-            finish()
+            answerNow()
         }
 
         val declineParams = LinearLayout.LayoutParams(
@@ -260,6 +261,22 @@ class IncomingCallActivity : Activity() {
         ).toInt()
     }
 
+    /**
+     * Answers while this screen is visible, so the call's foreground service may add the
+     * microphone, then opens the app's call screen. The notification's Answer comes here too.
+     */
+    private fun answerNow() {
+        CallDiagnostics.record("incoming_screen_answer")
+        val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        keyguard?.requestDismissKeyguard(this@IncomingCallActivity, null)
+        dispatchAction(CallActionReceiver.ACTION_ANSWER)
+        packageManager.getLaunchIntentForPackage(packageName)?.let { launchIntent ->
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            startActivity(launchIntent)
+        }
+        finish()
+    }
+
     private fun dispatchAction(action: String) {
         val activeCallId = callId ?: return
         val intent = Intent(this, CallActionReceiver::class.java).apply {
@@ -274,5 +291,6 @@ class IncomingCallActivity : Activity() {
         const val EXTRA_CALLER_NAME = "org.neopbx.telecom.EXTRA_CALLER_NAME"
         const val EXTRA_HANDLE = "org.neopbx.telecom.EXTRA_HANDLE"
         const val EXTRA_HAS_VIDEO = "org.neopbx.telecom.EXTRA_HAS_VIDEO"
+        const val EXTRA_ANSWER = "org.neopbx.telecom.EXTRA_ANSWER"
     }
 }

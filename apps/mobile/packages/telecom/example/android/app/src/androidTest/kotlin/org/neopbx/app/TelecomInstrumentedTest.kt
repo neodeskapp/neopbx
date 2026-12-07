@@ -104,6 +104,7 @@ class TelecomInstrumentedTest {
             Manifest.permission.MANAGE_OWN_CALLS,
             Manifest.permission.FOREGROUND_SERVICE,
             "android.permission.FOREGROUND_SERVICE_PHONE_CALL",
+            "android.permission.FOREGROUND_SERVICE_MICROPHONE",
             "android.permission.POST_NOTIFICATIONS",
             Manifest.permission.USE_FULL_SCREEN_INTENT,
             Manifest.permission.BLUETOOTH_CONNECT,
@@ -128,6 +129,13 @@ class TelecomInstrumentedTest {
             "CallForegroundService must declare foregroundServiceType=phoneCall",
             ((foregroundService?.foregroundServiceType ?: 0) and
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL) != 0,
+        )
+        // Without the microphone type Android silences the call's microphone once the app
+        // leaves the screen.
+        assertTrue(
+            "CallForegroundService must declare foregroundServiceType=microphone",
+            ((foregroundService?.foregroundServiceType ?: 0) and
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) != 0,
         )
 
         // Without google-services.json, Firebase Messaging is compiled out and absent from manifest.
@@ -172,6 +180,14 @@ class TelecomInstrumentedTest {
         assertEquals(CallNotificationManager.CHANNEL_INCOMING_CALLS, active.channelId)
         assertNotNull("Incoming call notification must include fullScreenIntent", active.fullScreenIntent)
         assertTrue("Incoming call notification must include Answer/Decline actions", (active.actions?.size ?: 0) >= 2)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Answer opens a screen: a call answered by a broadcast gets no microphone once
+            // the app is in the background.
+            assertTrue(
+                "The notification's Answer must open the incoming call screen",
+                active.actions!!.any { it.actionIntent.isActivity },
+            )
+        }
 
         // Invoke the Answer receiver path wired to the notification's Answer button.
         val receiver = CallActionReceiver()

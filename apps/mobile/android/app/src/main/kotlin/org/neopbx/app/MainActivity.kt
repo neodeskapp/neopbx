@@ -4,6 +4,8 @@ import android.content.Intent
 import android.os.Bundle
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterEngineCache
+import io.flutter.embedding.engine.dart.DartExecutor
 
 class MainActivity : FlutterFragmentActivity() {
     private val browserSignIn = BrowserSignIn(this)
@@ -23,6 +25,7 @@ class MainActivity : FlutterFragmentActivity() {
         // Telecom owns Android audio focus, mode and communication device routing;
         // disable FlutterWebRTC's internal AudioSwitch so it never steals focus.
         com.cloudwebrtc.webrtc.audio.AudioSwitchManager.setAudioSessionManagementEnabled(false)
+        ensureEngine()
         super.onCreate(savedInstanceState)
         // Fail closed for app-switcher snapshots before Flutter renders frame 1.
         appSecurity.applyProtection(enabled = true, blockScreenshots = false)
@@ -34,6 +37,25 @@ class MainActivity : FlutterFragmentActivity() {
             chatNotifications.handleIntent(intent)
         }
     }
+
+    /**
+     * The app's Flutter engine, which runs the calls (SIP and WebRTC in Dart), belongs to the
+     * process, not to this activity. Android destroys a background activity when it needs the
+     * memory (and "Don't keep activities" always does); an engine destroyed with it would end
+     * every call. The call's foreground service keeps the process, so the engine and the call
+     * live on, and the next activity shows the same engine again.
+     */
+    private fun ensureEngine() {
+        val cache = FlutterEngineCache.getInstance()
+        if (cache.contains(ENGINE_ID)) return
+        val engine = FlutterEngine(applicationContext)
+        engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
+        cache.put(ENGINE_ID, engine)
+    }
+
+    override fun getCachedEngineId(): String = ENGINE_ID
+
+    override fun shouldDestroyEngineWithHost(): Boolean = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -105,5 +127,9 @@ class MainActivity : FlutterFragmentActivity() {
         installKey.dispose()
         phonePlatform.detach()
         super.onDestroy()
+    }
+
+    companion object {
+        private const val ENGINE_ID = "org.neopbx.app.engine"
     }
 }

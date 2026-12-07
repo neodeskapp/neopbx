@@ -6,8 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.RingtoneManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 
@@ -21,6 +19,9 @@ class CallNotificationManager(context: Context) : NotificationPort {
         appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     override fun ensureChannels(config: WireTelecomConfig) {
+        // Silent: the app's ringer rings (CallRinger), following the ring volume, silent and
+        // vibrate mode and Do Not Disturb, and loops until the call is answered or ends. A
+        // channel sound plays once and would ring twice with the ringer.
         val incomingChannel = NotificationChannel(
             CHANNEL_INCOMING_CALLS,
             "Incoming calls",
@@ -28,14 +29,8 @@ class CallNotificationManager(context: Context) : NotificationPort {
         ).apply {
             description = "Full-screen incoming call alerts for ${config.appName}"
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            enableVibration(true)
-            setSound(
-                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build(),
-            )
+            enableVibration(false)
+            setSound(null, null)
         }
 
         val ongoingChannel = NotificationChannel(
@@ -49,6 +44,8 @@ class CallNotificationManager(context: Context) : NotificationPort {
             enableVibration(false)
         }
 
+        // The first channel rang with its own sound; a channel's sound cannot change.
+        notificationManager.deleteNotificationChannel(OLD_CHANNEL_INCOMING_CALLS)
         notificationManager.createNotificationChannel(incomingChannel)
         notificationManager.createNotificationChannel(ongoingChannel)
     }
@@ -106,11 +103,18 @@ class CallNotificationManager(context: Context) : NotificationPort {
             .setImportant(true)
             .build()
 
-        val answerIntent = Intent(appContext, CallActionReceiver::class.java).apply {
-            action = CallActionReceiver.ACTION_ANSWER
-            putExtra(CallActionReceiver.EXTRA_CALL_ID, callId)
+        // Answer opens the incoming call screen, which answers and opens the app: a call
+        // answered from a visible screen gets the microphone in the background, a call answered
+        // by a broadcast does not (Android's while-in-use rules for foreground services).
+        val answerIntent = Intent(appContext, IncomingCallActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(IncomingCallActivity.EXTRA_CALL_ID, callId)
+            putExtra(IncomingCallActivity.EXTRA_CALLER_NAME, callerName)
+            putExtra(IncomingCallActivity.EXTRA_HANDLE, handle)
+            putExtra(IncomingCallActivity.EXTRA_HAS_VIDEO, hasVideo)
+            putExtra(IncomingCallActivity.EXTRA_ANSWER, true)
         }
-        val answerPendingIntent = PendingIntent.getBroadcast(
+        val answerPendingIntent = PendingIntent.getActivity(
             appContext,
             requestCode(callId, 1),
             answerIntent,
@@ -241,7 +245,8 @@ class CallNotificationManager(context: Context) : NotificationPort {
     }
 
     companion object {
-        const val CHANNEL_INCOMING_CALLS = "neopbx_incoming_calls"
+        const val CHANNEL_INCOMING_CALLS = "neopbx_incoming_calls_silent"
+        private const val OLD_CHANNEL_INCOMING_CALLS = "neopbx_incoming_calls"
         const val CHANNEL_ONGOING_CALLS = "neopbx_ongoing_calls"
 
         fun notificationIdFor(callId: String): Int {

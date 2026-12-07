@@ -433,6 +433,40 @@ class FakeTelecom implements Telecom {
     fullScreenSettingsOpenedCount++;
   }
 
+  /// The last ring preferences the app set.
+  ({String? soundPath, bool vibrate})? ringPreferences;
+
+  /// Every tone played, in order; [playingTone] is the one that plays now.
+  final List<CallTone> playedTones = <CallTone>[];
+  CallTone? playingTone;
+
+  /// Whether [playCallTone] reports a native player (as on Android).
+  bool nativeTones = true;
+
+  /// Lines [callDiagnostics] returns.
+  List<String> diagnosticsLines = const <String>[];
+
+  @override
+  Future<void> setRingPreferences({String? soundPath, required bool vibrate}) async {
+    ringPreferences = (soundPath: soundPath, vibrate: vibrate);
+  }
+
+  @override
+  Future<bool> playCallTone(CallTone tone) async {
+    if (!nativeTones) return false;
+    playedTones.add(tone);
+    playingTone = tone;
+    return true;
+  }
+
+  @override
+  Future<void> stopCallTone() async {
+    playingTone = null;
+  }
+
+  @override
+  Future<List<String>> callDiagnostics() async => diagnosticsLines;
+
   // Test driver helpers simulating system-originated callbacks.
 
   void simulateSystemAnswer(String callId) {

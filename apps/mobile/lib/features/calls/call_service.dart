@@ -67,7 +67,10 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     this.tickInterval = const Duration(seconds: 1),
     this.wakeRegistrationTimeout = const Duration(seconds: 10),
     this.expectedTakeTimeout = const Duration(seconds: 25),
+    this.endToneHold = Duration.zero,
+    RingToneFileWriter? ringToneFile,
   }) : _telecom = telecom,
+       _ringToneFile = ringToneFile ?? writeRingToneFile,
        _audioBridge = TelecomAudioRouteBridge(telecom),
        _engineBuilder = engineBuilder ?? _defaultEngineBuilder,
        _clock = clock ?? DateTime.now {
@@ -76,6 +79,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     _platformMetaReady = _initPlatformMeta();
     unawaited(_platformMetaReady.then((_) => _configureTelecom()));
   }
+
+  /// How long the busy or call-ended tone plays before the call leaves the
+  /// phone's call system (Telecom keeps the call's audio route meanwhile).
+  final Duration endToneHold;
+
+  final RingToneFileWriter _ringToneFile;
 
   static const bool _testPureTones = kDebugMode && bool.fromEnvironment('NEOPBX_TEST_PURE_TONES');
 
@@ -222,6 +231,27 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     } on Object {
       // Ignore on desktop or test hosts without telecom plugin.
     }
+    await _applyRingPreferences();
+  }
+
+  /// Android rings in the app (Telecom does not ring for a self-managed
+  /// call): the chosen ring tone as a file, or the phone's own, and whether
+  /// the person lets the app vibrate. The phone's silent and vibrate mode and
+  /// Do Not Disturb apply on top.
+  Future<void> _applyRingPreferences() async {
+    String? path;
+    if (_settings.ringTone != RingToneChoice.system) {
+      try {
+        path = await _ringToneFile(_settings.ringTone);
+      } on Object {
+        path = null;
+      }
+    }
+    try {
+      await _telecom.setRingPreferences(soundPath: path, vibrate: _settings.vibration);
+    } on Object {
+      // Hosts without the telecom plugin.
+    }
   }
 
   /// Applies updated call settings from [callSettingsProvider] to `telecom`
@@ -234,6 +264,8 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
         previous.showInPhoneCallList != settings.showInPhoneCallList ||
         previous.ringTone != settings.ringTone) {
       await _configureTelecom();
+    } else if (previous.vibration != settings.vibration) {
+      await _applyRingPreferences();
     }
     if (!_testPureTones && previous.noiseSuppressionDefault != settings.noiseSuppressionDefault) {
       for (final slot in _slots.values) {
@@ -1119,6 +1151,11 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     final wasIncomingUnanswered = snap.direction == ce.CallDirection.incoming && !meta.everAnswered;
     final reason = snap.endReason;
 
+    // The far side was busy or ended the call: say so with a tone in the
+    // call's own audio, then report the end to Telecom.
+    final endTone = _endToneFor(snap, meta);
+    if (endTone != null) unawaited(_playEndTone(endTone));
+
     // Report end to Telecom.
     _inFlightEngineHold.remove(key);
     final telecomId = _keyToTelecom.remove(key);
@@ -1126,7 +1163,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       _telecomToKey.remove(telecomId);
       _clearPendingTelecomEcho(telecomId);
       if (meta.telecomReported && !meta.endedFromTelecom) {
-        unawaited(_safeEndTelecom(telecomId, _mapTelecomEndReason(reason, wasIncomingUnanswered)));
+        final telecomReason = _mapTelecomEndReason(reason, wasIncomingUnanswered);
+        if (endTone != null && endToneHold > Duration.zero) {
+          unawaited(Future<void>.delayed(endToneHold, () => _safeEndTelecom(telecomId, telecomReason)));
+        } else {
+          unawaited(_safeEndTelecom(telecomId, telecomReason));
+        }
       }
     }
 
@@ -2094,6 +2136,30 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       }
     }
     return null;
+  }
+
+  /// The tone for how a call ended, null when the person ended it, it was
+  /// answered elsewhere or it rang here without an answer.
+  static EndTone? _endToneFor(ce.CallSnapshot snap, _CallMeta meta) {
+    if (snap.direction == ce.CallDirection.incoming && !meta.everAnswered) return null;
+    return switch (snap.endReason) {
+      ce.CallEndReason.busy => EndTone.busy,
+      ce.CallEndReason.remoteHangup ||
+      ce.CallEndReason.notFound ||
+      ce.CallEndReason.unavailable ||
+      ce.CallEndReason.noAnswer ||
+      ce.CallEndReason.lostNetwork ||
+      ce.CallEndReason.failed => EndTone.ended,
+      _ => null,
+    };
+  }
+
+  Future<void> _playEndTone(EndTone tone) async {
+    await _tonePlayer.stopRingback();
+    await _tonePlayer.playEndTone(tone);
+    final hold = endToneHold > Duration.zero ? endToneHold : const Duration(milliseconds: 1500);
+    await Future<void>.delayed(hold);
+    await _tonePlayer.stopEndTone();
   }
 
   void _syncRingbackTone() {

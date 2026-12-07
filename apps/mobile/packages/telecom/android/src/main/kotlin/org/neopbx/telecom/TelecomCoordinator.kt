@@ -36,12 +36,23 @@ class TelecomCoordinator(
     private val proximityPort: ProximityPort,
     private val permissionsPort: PermissionsPort,
     private val pushBackend: AndroidPushBackend,
+    private val locksPort: CallLocksPort = NoCallLocks,
+    private val ringerPort: RingerPort = NoRinger,
+    private val tonePort: CallTonePort = NoCallTones,
 ) {
     private val lock = Any()
     private val notificationSyncLock = Any()
     private val calls = LinkedHashMap<String, ManagedCall>()
     private val pushKeyToCallId = LinkedHashMap<String, String>()
     private val bufferedEvents = ArrayList<TelecomEvent>()
+
+    // Calls Android Telecom carries. Telecom then owns the audio mode, focus and route of the
+    // call; the app's own AudioManager focus and routing are only for calls Telecom refused.
+    private val telecomBacked = HashSet<String>()
+
+    // Incoming calls whose ring the person silenced with a volume key.
+    private val silencedCalls = HashSet<String>()
+    private var playingCallWaitingTone = false
 
     private var config = WireTelecomConfig(
         appName = "NeoPBX",
@@ -63,7 +74,10 @@ class TelecomCoordinator(
 
     init {
         audioRouterPort.setOnRoutesChanged { routes, current ->
-            emit(TelecomEvent.AudioRoutesChanged(routes, current))
+            // While Telecom reports the call's routes, AudioManager's view is not the call's.
+            if (telecomPort.telecomAudioRoutes() == null) {
+                emit(TelecomEvent.AudioRoutesChanged(routes, current))
+            }
         }
         audioRouterPort.setOnAudioFocusChanged { active ->
             synchronized(lock) {
@@ -154,17 +168,20 @@ class TelecomCoordinator(
             )
             calls[request.callId] = call
         }
+        locksPort.acquire()
         notificationPort.ensureChannels(currentConfig())
-        telecomPort.addNewIncomingCall(
+        val handed = telecomPort.addNewIncomingCall(
             callId = request.callId,
             handle = request.handle,
             handleType = request.handleType,
             displayName = request.displayName,
             hasVideo = request.hasVideo,
         )
+        markTelecomBacked(request.callId, handed)
         // Post incoming call notification immediately so locked screens and emulators show it even
         // if TelecomConnectionService delays onShowIncomingCallUi.
         syncForegroundNotification(preferredCallId = request.callId)
+        syncRinger()
     }
 
     fun startOutgoingCall(request: WireOutgoingCallRequest) {
@@ -194,15 +211,17 @@ class TelecomCoordinator(
             emit(TelecomEvent.CallHeld(heldId, true))
         }
 
-        acquireAudioFocusIfNeeded()
+        locksPort.acquire()
         notificationPort.ensureChannels(currentConfig())
-        telecomPort.placeOutgoingCall(
+        val handed = telecomPort.placeOutgoingCall(
             callId = request.callId,
             handle = request.handle,
             handleType = request.handleType,
             displayName = request.displayName,
             hasVideo = request.hasVideo,
         )
+        markTelecomBacked(request.callId, handed)
+        acquireAudioFocusIfNeeded(request.callId)
         syncForegroundNotification(preferredCallId = request.callId)
     }
 
@@ -244,10 +263,11 @@ class TelecomCoordinator(
             call.isHeld = false
             snapshot = call.copy()
         }
-        acquireAudioFocusIfNeeded()
+        acquireAudioFocusIfNeeded(callId)
         telecomPort.markConnectionActive(callId)
         syncForegroundNotification(preferredCallId = snapshot.callId)
         notifyCallStateChanged(snapshot.callId, snapshot)
+        syncRinger()
     }
 
     fun setHeld(callId: String, held: Boolean) {
@@ -256,7 +276,7 @@ class TelecomCoordinator(
             call.isHeld = held
         }
         if (!held) {
-            acquireAudioFocusIfNeeded()
+            acquireAudioFocusIfNeeded(callId)
         }
         telecomPort.markConnectionHeld(callId, held)
         syncForegroundNotification(preferredCallId = if (held) null else callId)
@@ -320,6 +340,7 @@ class TelecomCoordinator(
         telecomPort.disconnectConnection(removed.callId, reason)
         syncForegroundNotification(cancelledCallId = removed.callId)
         notifyCallStateChanged(removed.callId, null)
+        syncRinger()
         cleanupIfIdle()
     }
 
@@ -365,10 +386,11 @@ class TelecomCoordinator(
             emit(TelecomEvent.CallHeld(heldId, true))
         }
 
-        acquireAudioFocusIfNeeded()
+        acquireAudioFocusIfNeeded(callId)
         telecomPort.markConnectionActive(callId)
         syncForegroundNotification(preferredCallId = snapshot.callId)
         notifyCallStateChanged(callId, snapshot)
+        syncRinger()
         emit(TelecomEvent.CallAnswered(callId))
         if (callsToHold.size == 1) {
             emit(TelecomEvent.CallsSwapped(activeCallId = callId, heldCallId = callsToHold[0]))
@@ -383,6 +405,7 @@ class TelecomCoordinator(
         telecomPort.disconnectConnection(removed.callId, WireEndReason.DECLINED)
         syncForegroundNotification(cancelledCallId = removed.callId)
         notifyCallStateChanged(removed.callId, null)
+        syncRinger()
         emit(TelecomEvent.CallEnded(removed.callId, WireEndReason.DECLINED))
         cleanupIfIdle()
     }
@@ -395,6 +418,7 @@ class TelecomCoordinator(
         telecomPort.disconnectConnection(removed.callId, reason)
         syncForegroundNotification(cancelledCallId = removed.callId)
         notifyCallStateChanged(removed.callId, null)
+        syncRinger()
         emit(TelecomEvent.CallEnded(removed.callId, reason))
         cleanupIfIdle()
     }
@@ -406,7 +430,7 @@ class TelecomCoordinator(
             call.isHeld = held
         }
         if (!held) {
-            acquireAudioFocusIfNeeded()
+            acquireAudioFocusIfNeeded(callId)
         }
         telecomPort.markConnectionHeld(callId, held)
         syncForegroundNotification(preferredCallId = if (held) null else callId)
@@ -444,10 +468,13 @@ class TelecomCoordinator(
                     serverId = null,
                     isOutgoing = true,
                 )
+                // Telecom created this call itself (a car or a watch dialled).
+                telecomBacked.add(callId)
                 isNew = true
             }
         }
         if (isNew) {
+            locksPort.acquire()
             emit(TelecomEvent.OutgoingCallStarted(callId, handle, hasVideo))
         }
     }
@@ -459,17 +486,32 @@ class TelecomCoordinator(
 
         syncForegroundNotification(cancelledCallId = removed.callId)
         notifyCallStateChanged(removed.callId, null)
+        syncRinger()
         emit(TelecomEvent.CallEnded(removed.callId, WireEndReason.FAILED))
         cleanupIfIdle()
     }
 
     // --- Audio and Proximity ---
 
-    fun getAudioRoutes(): List<WireAudioRoute> = audioRouterPort.getAvailableRoutes()
+    fun getAudioRoutes(): List<WireAudioRoute> =
+        telecomPort.telecomAudioRoutes()?.first ?: audioRouterPort.getAvailableRoutes()
 
-    fun getCurrentAudioRoute(): WireAudioRoute? = audioRouterPort.getCurrentRoute()
+    fun getCurrentAudioRoute(): WireAudioRoute? {
+        val telecom = telecomPort.telecomAudioRoutes()
+        return if (telecom != null) telecom.second else audioRouterPort.getCurrentRoute()
+    }
 
+    /**
+     * Switches the call's audio route. While Telecom carries the call, Telecom is asked and the
+     * new route is reported when Telecom has switched (onCallEndpointChanged or
+     * onCallAudioStateChanged): the app shows the route the phone uses, not the one it asked for.
+     */
     fun setAudioRoute(routeId: String) {
+        when (telecomPort.requestTelecomAudioRoute(routeId)) {
+            true -> return
+            false -> throw TelecomError("route_not_found", "Unknown audio route $routeId")
+            null -> Unit
+        }
         val selected = audioRouterPort.selectRoute(routeId)
         if (!selected) {
             throw TelecomError("route_not_found", "Unknown audio route $routeId")
@@ -480,6 +522,62 @@ class TelecomCoordinator(
                 current = audioRouterPort.getCurrentRoute(),
             ),
         )
+    }
+
+    /** Telecom reported new routes or a new current route for the call. */
+    fun onTelecomAudioRoutesChanged(routes: Pair<List<WireAudioRoute>, WireAudioRoute?>?) {
+        if (routes == null) return
+        emit(TelecomEvent.AudioRoutesChanged(routes.first, routes.second))
+    }
+
+    /** The volume key silenced the ring of an incoming call. */
+    fun onSystemSilence(callId: String) {
+        synchronized(lock) {
+            if (!calls.containsKey(callId)) return
+            silencedCalls.add(callId)
+        }
+        syncRinger()
+    }
+
+    /** The ring tone file (null for the phone's ring tone) and whether the app may vibrate. */
+    fun setRingPreferences(soundPath: String?, vibrate: Boolean) {
+        ringerPort.setPreferences(soundPath, vibrate)
+    }
+
+    /** Plays a call tone (ring-back, busy, ended) on the call's own stream. */
+    fun playTone(tone: CallTone) {
+        synchronized(lock) { playingCallWaitingTone = false }
+        tonePort.play(tone)
+    }
+
+    fun stopTone() {
+        synchronized(lock) { playingCallWaitingTone = false }
+        tonePort.stop()
+    }
+
+    /**
+     * Rings while an incoming call rings and no call is connected; with a connected call, the
+     * call-waiting tone plays in the call instead of the ring.
+     */
+    private fun syncRinger() {
+        val ring: Boolean
+        val waitTone: Boolean
+        val stopWaitTone: Boolean
+        synchronized(lock) {
+            val ringing = calls.values.any {
+                !it.isOutgoing && !it.isConnected && !silencedCalls.contains(it.callId)
+            }
+            val talking = calls.values.any { it.isConnected }
+            ring = ringing && !talking
+            val wantWaitTone = ringing && talking
+            waitTone = wantWaitTone && !playingCallWaitingTone
+            stopWaitTone = !wantWaitTone && playingCallWaitingTone
+            if (waitTone) playingCallWaitingTone = true
+            if (stopWaitTone) playingCallWaitingTone = false
+        }
+        if (ring) ringerPort.start() else ringerPort.stop()
+        if (waitTone) tonePort.play(CallTone.CALL_WAITING)
+        if (stopWaitTone) tonePort.stop()
     }
 
     fun setProximityEnabled(enabled: Boolean) {
@@ -697,7 +795,19 @@ class TelecomCoordinator(
         }
     }
 
+    private fun markTelecomBacked(callId: String, handed: Boolean) {
+        synchronized(lock) {
+            if (handed && calls.containsKey(callId)) {
+                telecomBacked.add(callId)
+            } else {
+                telecomBacked.remove(callId)
+            }
+        }
+    }
+
     private fun removeCallLocked(callId: String): ManagedCall? {
+        telecomBacked.remove(callId)
+        silencedCalls.remove(callId)
         val removed = calls.remove(callId)
         val keysToRemove = pushKeyToCallId.filterValues { it == callId }.keys
         for (k in keysToRemove) {
@@ -706,8 +816,10 @@ class TelecomCoordinator(
         return removed
     }
 
-    private fun acquireAudioFocusIfNeeded() {
-        val shouldAcquire = synchronized(lock) { !audioFocusHeld }
+    private fun acquireAudioFocusIfNeeded(callId: String) {
+        // Telecom sets MODE_IN_COMMUNICATION and takes focus for the calls it carries; taking
+        // them here as well makes the app the mode owner and breaks Telecom's routing.
+        val shouldAcquire = synchronized(lock) { !audioFocusHeld && !telecomBacked.contains(callId) }
         if (shouldAcquire) {
             val granted = audioRouterPort.acquireAudioFocus()
             if (granted) {
@@ -733,6 +845,8 @@ class TelecomCoordinator(
             }
         }
         if (isIdle) {
+            ringerPort.stop()
+            locksPort.release()
             proximityPort.setEnabled(false)
             if (hadFocus) {
                 audioRouterPort.abandonAudioFocus()

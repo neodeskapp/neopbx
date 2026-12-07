@@ -39,6 +39,10 @@ object TelecomRuntime {
         synchronized(this) {
             if (initialized) return
             val appContext = context.applicationContext
+            AppVisibility.register(appContext)
+            AppVisibility.addListener { visible ->
+                if (visible) CallForegroundService.onAppVisible()
+            }
             val telecomAdapter = AndroidTelecomAdapter(appContext)
             val notificationManager = CallNotificationManager(appContext)
             val audioRouter = AndroidAudioRouter(appContext)
@@ -55,6 +59,9 @@ object TelecomRuntime {
                 proximityPort = proximityController,
                 permissionsPort = permissions,
                 pushBackend = push,
+                locksPort = AndroidCallLocks(appContext),
+                ringerPort = AndroidCallRinger(appContext),
+                tonePort = AndroidCallTonePlayer(),
             )
             initialized = true
         }
