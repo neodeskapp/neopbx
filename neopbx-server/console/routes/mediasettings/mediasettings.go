@@ -20,6 +20,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -104,6 +105,8 @@ type Answer struct {
 	TURNUsername      string                       `json:"turn_username"`
 	HasTURNPassword   bool                         `json:"has_turn_password"`
 	HasTURNSecret     bool                         `json:"has_turn_secret"`
+	TURNTransports    []string                     `json:"turn_transports"`
+	TURNTLSServer     string                       `json:"turn_tls_server"`
 	ICEHostCandidates []mediaconf.ICEHostCandidate `json:"ice_host_candidates"`
 	// ToneZone is the chosen zone, "" while the zone follows the server's
 	// country; ToneZoneInUse the zone Asterisk plays.
@@ -118,7 +121,8 @@ func (h *handlers) answer(r *http.Request, s mediaconf.Settings) (Answer, error)
 	ctx := r.Context()
 	a := Answer{Kinds: map[string]mediaconf.Profile{}, Defaults: mediaconf.Defaults(), Codecs: mediaconf.Codecs,
 		DTMFModes: mediaconf.DTMFModes, STUNServer: s.STUNServer, TURNServer: s.TURNServer, TURNUsername: s.TURNUsername,
-		HasTURNPassword: s.TURNPassword != "", HasTURNSecret: s.TURNSecret != "", ICEHostCandidates: s.ICEHostCandidates,
+		HasTURNPassword: s.TURNPassword != "", HasTURNSecret: s.TURNSecret != "", TURNTransports: s.Transports(),
+		TURNTLSServer: s.TURNTLSServer, ICEHostCandidates: s.ICEHostCandidates,
 		ToneZone: s.ToneZone, ToneZoneInUse: mediaconf.ToneZone(ctx, h.d.Store, s), Warnings: []Warning{}, Held: []Held{}}
 	if a.ICEHostCandidates == nil {
 		a.ICEHostCandidates = []mediaconf.ICEHostCandidate{}
@@ -170,6 +174,8 @@ type settingsIn struct {
 	TURNUsername      *string                       `json:"turn_username"`
 	TURNPassword      *string                       `json:"turn_password"`
 	TURNSecret        *string                       `json:"turn_secret"`
+	TURNTransports    *[]string                     `json:"turn_transports"`
+	TURNTLSServer     *string                       `json:"turn_tls_server"`
 	ICEHostCandidates *[]mediaconf.ICEHostCandidate `json:"ice_host_candidates"`
 	ToneZone          *string                       `json:"tone_zone"`
 }
@@ -205,7 +211,15 @@ func (h *handlers) save(w http.ResponseWriter, r *http.Request) {
 		str("turn_username", &s.TURNUsername, in.TURNUsername)
 		str("turn_password", &s.TURNPassword, in.TURNPassword)
 		str("turn_secret", &s.TURNSecret, in.TURNSecret)
+		str("turn_tls_server", &s.TURNTLSServer, in.TURNTLSServer)
 		str("tone_zone", &s.ToneZone, in.ToneZone)
+		if in.TURNTransports != nil && !slices.Equal(*in.TURNTransports, s.Transports()) {
+			s.TURNTransports = slices.Clone(*in.TURNTransports)
+			if s.TURNTransports == nil {
+				s.TURNTransports = []string{}
+			}
+			changed = append(changed, "turn_transports")
+		}
 		if in.ICEHostCandidates != nil {
 			s.ICEHostCandidates = *in.ICEHostCandidates
 			changed = append(changed, "ice_host_candidates")
@@ -330,9 +344,18 @@ type ICEServer struct {
 	Credential string   `json:"credential,omitempty"`
 }
 
+// ICEServers is the answer of GET /api/media/ice-servers: the entries for
+// RTCConfiguration.iceServers (and the phone apps' WebRTC), and when the
+// TURN credentials in them end; null without TURN.
+type ICEServers struct {
+	ICEServers []ICEServer `json:"ice_servers"`
+	ExpiresAt  *httpx.Time `json:"expires_at"`
+}
+
 // TURNCredential makes the credentials of the TURN REST scheme coturn
-// follows with a shared secret: the user is the end as Unix time and the
-// account, the password the base64 of its HMAC-SHA1 under the secret.
+// follows with a shared secret (use-auth-secret): the user is the end as
+// Unix time and the account, the password the base64 of its HMAC-SHA1
+// under the secret.
 func TURNCredential(secret, account string, until time.Time) (user, password string) {
 	user = strconv.FormatInt(until.Unix(), 10) + ":" + account
 	mac := hmac.New(sha1.New, []byte(secret))
@@ -346,25 +369,24 @@ func (h *handlers) iceServers(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "read", err)
 		return
 	}
-	out := struct {
-		ICEServers []ICEServer `json:"ice_servers"`
-	}{ICEServers: []ICEServer{}}
+	out := ICEServers{ICEServers: []ICEServer{}}
 	if s.STUNServer != "" {
 		out.ICEServers = append(out.ICEServers, ICEServer{URLs: []string{"stun:" + s.STUNServer}})
 	}
-	// A web caller gets TURN only with the shared secret: credentials of
-	// its own that end in a day. Asterisk's own TURN account is never
-	// handed out.
-	if s.TURNServer != "" && s.TURNSecret != "" {
+	// A web caller or app gets TURN only with the shared secret:
+	// credentials of its own that end in a day, for each way to reach the
+	// relay (UDP, TCP, TLS). Asterisk's own TURN account is never handed
+	// out.
+	if urls := s.TURNURLs(); len(urls) > 0 && s.TURNSecret != "" {
 		account := "anonymous"
 		if who := kit.Who(r); who != nil {
 			account = strconv.FormatInt(who.UserID, 10)
 		}
-		user, password := TURNCredential(s.TURNSecret, account, h.now().Add(TURNCredentialTTL))
-		out.ICEServers = append(out.ICEServers, ICEServer{
-			URLs:     []string{"turn:" + s.TURNServer + "?transport=udp", "turn:" + s.TURNServer + "?transport=tcp"},
-			Username: user, Credential: password,
-		})
+		until := h.now().Add(TURNCredentialTTL).Truncate(time.Second)
+		user, password := TURNCredential(s.TURNSecret, account, until)
+		out.ICEServers = append(out.ICEServers, ICEServer{URLs: urls, Username: user, Credential: password})
+		at := httpx.TimeOf(until)
+		out.ExpiresAt = &at
 	}
 	kit.OK(w, r, out)
 }

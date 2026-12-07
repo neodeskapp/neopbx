@@ -91,6 +91,9 @@ type Leg struct {
 	// who is how the leg shows to the other parties, filled when it is
 	// first needed.
 	who *Party
+	// seat is the seat of the leg this one took the call over from
+	// (Seat, move.go).
+	seat string
 }
 
 // apply updates the leg from an event.
@@ -304,6 +307,8 @@ type Call struct {
 	// bridgePath holds the ids of the servers a call that came in over a
 	// bridge passed (bridge.go).
 	bridgePath []string
+	// move is the move to another device of a party that rings (move.go).
+	move *moving
 }
 
 // newCall starts a call for a channel that entered the application.
@@ -601,6 +606,12 @@ func (c *Call) shownCaller(dev Device) asterisk.Party {
 // the SIP headers that ask a phone to answer by itself
 // (PJSIP_HEADER(add,Call-Info)).
 func (c *Call) DialWith(dev Device, timeout time.Duration, vars map[string]string) (*Leg, error) {
+	return c.dialAs(dev, timeout, vars, nil)
+}
+
+// dialAs is DialWith; with as set, the device shows that party as the
+// caller.
+func (c *Call) dialAs(dev Device, timeout time.Duration, vars map[string]string, as *asterisk.Party) (*Leg, error) {
 	c.seq++
 	now := c.e.now()
 	// The engine carries out the phone's transfers (REFER); the caller's
@@ -618,6 +629,9 @@ func (c *Call) DialWith(dev Device, timeout time.Duration, vars map[string]strin
 	}
 	c.addLeg(l)
 	shown := c.shownCaller(dev)
+	if as != nil {
+		shown = *as
+	}
 	backstop := time.Duration(0)
 	if timeout > 0 {
 		backstop = timeout + 5*time.Second
@@ -974,6 +988,7 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 		c.app = nil
 		old.Leave(c)
 	}
+	c.abortMove()
 	c.endCompanions()
 	c.ended = true
 	c.cancelTimers()

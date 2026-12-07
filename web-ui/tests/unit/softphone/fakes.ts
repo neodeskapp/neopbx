@@ -40,22 +40,63 @@ export class FakeStream {
 	}
 }
 
+/** A peer connection whose statistics the test sets. */
+export class FakePC {
+	iceConnectionState = 'connected';
+	connectionState = 'connected';
+	signalingState = 'stable';
+	/** The inbound audio counters the next getStats() reports. */
+	inbound: Record<string, unknown> = { packetsReceived: 0, packetsLost: 0 };
+	pair: Record<string, unknown> = { currentRoundTripTime: 0.02, responsesReceived: 0, bytesReceived: 0 };
+	async getStats() {
+		return new Map<string, Record<string, unknown>>([
+			['in', { id: 'in', type: 'inbound-rtp', kind: 'audio', codecId: 'c', ...this.inbound }],
+			['c', { id: 'c', type: 'codec', mimeType: 'audio/opus' }],
+			['p', { id: 'p', type: 'candidate-pair', nominated: true, state: 'succeeded', ...this.pair }]
+		]);
+	}
+	/** Audio arrives: n more packets (and their bytes and samples, also counted on the selected pair). */
+	receive(n: number, lost = 0, concealedSamples = 0) {
+		const add = (k: string, v: number) =>
+			(this.inbound[k] = ((this.inbound[k] as number | undefined) ?? 0) + v);
+		add('packetsReceived', n);
+		add('packetsLost', lost);
+		add('bytesReceived', n * 80);
+		add('totalSamplesReceived', (n + lost) * 960);
+		add('concealedSamples', concealedSamples);
+		this.receiveTransport(n * 80);
+	}
+	/** A STUN consent response arrives on the selected candidate pair (no audio packet needed). */
+	consent(n = 1) {
+		this.pair.responsesReceived = ((this.pair.responsesReceived as number | undefined) ?? 0) + n;
+	}
+	/** Transport bytes arrive on the selected candidate pair (such as RTCP without audio). */
+	receiveTransport(bytes: number) {
+		this.pair.bytesReceived = ((this.pair.bytesReceived as number | undefined) ?? 0) + bytes;
+	}
+}
+
 export class FakeSession implements SipSession {
 	readonly id: string;
 	readonly direction: 'incoming' | 'outgoing';
 	readonly remote: Party;
+	readonly takeId: string | null;
 	readonly did: string[] = [];
 	answeredWith: unknown = null;
 	referred: { target: string; replaces?: SipSession } | null = null;
 	dtmf: string[] = [];
 	tracks: unknown[] = [];
-	pc: { getStats(): Promise<Map<string, Record<string, unknown>>> } | null = null;
+	pc: FakePC | null = null;
+	/** What the next renegotiate() answers: false while another re-INVITE is under way. */
+	canRenegotiate = true;
+	relayOnly = false;
 	private on_: Listeners<SessionEvents> = {};
 
-	constructor(direction: 'incoming' | 'outgoing', remote: Party) {
+	constructor(direction: 'incoming' | 'outgoing', remote: Party, takeId: string | null = null) {
 		this.id = `s${++nextSession}`;
 		this.direction = direction;
 		this.remote = remote;
+		this.takeId = takeId;
 	}
 
 	answer(stream: MediaStream) {
@@ -64,6 +105,9 @@ export class FakeSession implements SipSession {
 	}
 	hangup() {
 		this.did.push('hangup');
+	}
+	decline() {
+		this.did.push('decline');
 	}
 	hold() {
 		this.did.push('hold');
@@ -78,7 +122,12 @@ export class FakeSession implements SipSession {
 		this.referred = { target, replaces };
 	}
 	renegotiate() {
+		if (!this.canRenegotiate) return false;
 		this.did.push('renegotiate');
+		return true;
+	}
+	setRelayOnly() {
+		this.relayOnly = true;
 	}
 	async replaceTrack(track: MediaStreamTrack) {
 		this.tracks.push(track);
@@ -101,6 +150,7 @@ export class FakeUA implements SipUA {
 	stopped = false;
 	registers = 0;
 	reconnects = 0;
+	connectNows = 0;
 	passwords: string[] = [];
 	sessions: FakeSession[] = [];
 	private on_: Listeners<UAEvents> = {};
@@ -123,6 +173,9 @@ export class FakeUA implements SipUA {
 	reconnect() {
 		this.reconnects++;
 	}
+	connectNow() {
+		this.connectNows++;
+	}
 	call(target: string, _stream: MediaStream): SipSession {
 		const s = new FakeSession('outgoing', { number: target, name: '' });
 		this.sessions.push(s);
@@ -138,6 +191,13 @@ export class FakeUA implements SipUA {
 	up() {
 		this.emit('connected');
 		this.emit('registered');
+	}
+	/** A call comes in that the engine marked as a take of call `take`. */
+	ringWith(take: string): FakeSession {
+		const s = new FakeSession('incoming', { number: '202', name: 'Ben Kohl' }, take);
+		this.sessions.push(s);
+		this.emit('incoming', s);
+		return s;
 	}
 	/** A call comes in. */
 	ring(number = '202', name = 'Ben Kohl'): FakeSession {

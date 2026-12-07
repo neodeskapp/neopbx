@@ -68,6 +68,10 @@ Second-factor enrolment shows a QR code for an authenticator app and needs a bro
 - `POST /api/me/second-factor/totp`
 - `POST /api/me/second-factor/totp/confirm`
 
+Sent by a web caller or phone app when one of its calls ends, with numbers only the device measures; the call log shows them (neopbx calls show).
+
+- `POST /api/webcaller/quality`
+
 Sign in as happens in a browser after a step-up: API tokens and the command line cannot view NeoPBX as another account.
 
 - `POST /api/impersonation/extend`

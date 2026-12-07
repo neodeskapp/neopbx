@@ -35,6 +35,9 @@ const (
 	RouteRecord = "POST /api/calls/{id}/recording"
 	// RouteMerge joins two calls into a call of three.
 	RouteMerge = "POST /api/calls/{id}/merge"
+	// RouteMove moves a call to another device of the person
+	// (docs/own-devices.md).
+	RouteMove = "POST /api/me/calls/{id}/move"
 )
 
 type handlers struct {
@@ -113,6 +116,9 @@ type features struct {
 	// Merge: the call engine runs and joins two calls into a call of
 	// three.
 	Merge bool `json:"merge"`
+	// Move: the call engine runs and moves a call to another device of
+	// the person, or takes it from one.
+	Move bool `json:"move"`
 	// PickupCode is the code that picks up a call ringing at an
 	// extension, followed by its number.
 	PickupCode string `json:"pickup_code"`
@@ -142,6 +148,7 @@ func (h *handlers) me(w http.ResponseWriter, r *http.Request) {
 		Status:     h.hasRoute(RouteStatus),
 		Record:     h.hasRoute(RouteRecord) && h.d.PBX != nil,
 		Merge:      h.hasRoute(RouteMerge) && h.d.PBX != nil,
+		Move:       h.hasRoute(RouteMove) && h.d.Moves != nil,
 		PickupCode: presence.PickupCode,
 	}}
 	x, found, err := calling.ExtensionOfAccount(ctx, h.d.Store, accountOf(r))

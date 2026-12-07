@@ -192,6 +192,14 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 	['media', 'media-turn', 'media.turn', 'media.ice_title', ['media.turn_help'], 'server.config'],
 	[
 		'media',
+		'media-turn-transports',
+		'media.turn_transports',
+		'media.ice_title',
+		['media.turn_transports_help'],
+		'server.config'
+	],
+	[
+		'media',
 		'media-tone-zone',
 		'media.tone_zone',
 		'media.tones_title',

@@ -44,6 +44,7 @@
     "kind": "json",
     "json": {
      "data": {
+      "client_kind": "",
       "created_at": "<volatile>",
       "credential_expires_at": null,
       "department_id": "<id>",
@@ -52,11 +53,12 @@
       "extension_id": "{mobile_extension}",
       "id": "{mobile_device}",
       "kind": "app",
+      "last_seen_at": null,
       "name": "Contract phone",
       "sip_password": "{secret:mobile_sip}",
       "sip_port": 0,
       "sip_server": "<client-ip>",
-      "sip_username": "dev-23",
+      "sip_username": "dev-25",
       "transport": "ws",
       "updated_at": "<volatile>"
      },

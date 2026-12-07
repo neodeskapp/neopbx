@@ -16130,6 +16130,208 @@
       ]
     },
     {
+      "name": "my-devices",
+      "summary": "Your own devices: the browsers, desktop apps and phone apps you call from, and the desk phones of your extension.",
+      "commands": [
+        {
+          "name": "my-devices list",
+          "action": "list",
+          "summary": "List your devices.",
+          "description": "own is true for a browser, desktop app or phone app of yours, which you may rename and remove; a desk phone an admin set up is listed too.",
+          "usage": "neopbx my-devices list [flags]",
+          "method": "GET",
+          "path": "/api/me/devices",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx my-devices list"
+          ]
+        },
+        {
+          "name": "my-devices remove",
+          "action": "remove",
+          "summary": "Remove one of your devices; its registration ends at once.",
+          "usage": "neopbx my-devices remove \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/me/devices/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the device's id, from neopbx my-devices list"
+            }
+          ],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx my-devices remove 14 --yes"
+          ]
+        },
+        {
+          "name": "my-devices rename",
+          "action": "rename",
+          "summary": "Rename one of your devices.",
+          "usage": "neopbx my-devices rename \u003cid\u003e --name NAME [flags]",
+          "method": "PATCH",
+          "path": "/api/me/devices/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the device's id, from neopbx my-devices list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "in": "body",
+              "type": "string",
+              "help": "the new name, 1 to 80 characters",
+              "required": true
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx my-devices rename 14 --name \"Office PC\""
+          ]
+        }
+      ]
+    },
+    {
+      "name": "my-calls",
+      "summary": "Your live calls on all your devices, and moving one to another device of yours.",
+      "commands": [
+        {
+          "name": "my-calls list",
+          "action": "list",
+          "summary": "List your live calls with the device each is on.",
+          "usage": "neopbx my-calls list [flags]",
+          "method": "GET",
+          "path": "/api/me/calls",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx my-calls list"
+          ]
+        },
+        {
+          "name": "my-calls move",
+          "action": "move",
+          "summary": "Move one of your calls to another device of yours, or to your mobile.",
+          "description": "The device rings; once it answers the call goes on there and leaves the device it was on. Give --device or --to mobile.",
+          "usage": "neopbx my-calls move \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/me/calls/{id}/move",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx my-calls list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "device",
+              "in": "body",
+              "type": "string",
+              "help": "the device the call goes to, from neopbx my-devices list",
+              "field": "device_id"
+            },
+            {
+              "name": "to",
+              "in": "body",
+              "type": "string",
+              "help": "mobile sends it to the mobile number of your forwarding settings",
+              "enum": [
+                "mobile"
+              ]
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx my-calls move 8b77f6ec61610162 --device 14",
+            "neopbx my-calls move 8b77f6ec61610162 --to mobile"
+          ]
+        },
+        {
+          "name": "my-calls take",
+          "action": "take",
+          "summary": "Take one of your calls on a device of yours that answers by itself.",
+          "description": "The engine rings only that device, with a mark the web caller and the apps answer by themselves.",
+          "usage": "neopbx my-calls take \u003cid\u003e --device DEVICE [flags]",
+          "method": "POST",
+          "path": "/api/me/calls/{id}/take",
+          "args": [
+            {
+              "name": "id",
+              "help": "the call's id, from neopbx my-calls list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "device",
+              "in": "body",
+              "type": "string",
+              "help": "the device that takes the call",
+              "required": true,
+              "field": "device_id"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx my-calls take 8b77f6ec61610162 --device 14"
+          ]
+        }
+      ]
+    },
+    {
       "name": "recordings",
       "summary": "Call recordings: list, play, download and delete them, and the recording settings.",
       "commands": [
@@ -21359,7 +21561,7 @@
         {
           "name": "media ice-servers",
           "action": "ice-servers",
-          "summary": "Show the STUN and TURN servers a web caller of your account gets.",
+          "summary": "Show the STUN and TURN servers, with TURN credentials of your account and when they end, as a web caller or an app gets them.",
           "usage": "neopbx media ice-servers [flags]",
           "method": "GET",
           "path": "/api/media/ice-servers",
@@ -21449,9 +21651,23 @@
               "name": "turn-secret",
               "in": "body",
               "type": "string",
-              "help": "the TURN server's shared secret for web callers; empty removes it",
+              "help": "the TURN server's shared secret for web callers and apps; empty removes it",
               "field": "turn_secret",
               "secret": true
+            },
+            {
+              "name": "turn-transports",
+              "in": "body",
+              "type": "list",
+              "help": "how web callers and apps reach the TURN server: udp, tcp, tls (comma-separated)",
+              "field": "turn_transports"
+            },
+            {
+              "name": "turn-tls-server",
+              "in": "body",
+              "type": "string",
+              "help": "host:port of the TURN server's TLS listener; empty for its host on port 5349",
+              "field": "turn_tls_server"
             },
             {
               "name": "ice-host-candidates",
@@ -21479,6 +21695,7 @@
           "asks_first": false,
           "examples": [
             "neopbx media set --tone-zone at",
+            "neopbx media set --turn-server turn.example.net:3478 --turn-secret \"$TURN_SECRET\" --turn-transports udp,tcp,tls",
             "neopbx media set --kinds '{\"desk_phone\":{\"codecs\":[\"g722\",\"alaw\",\"ulaw\"],\"srtp\":\"optional\",\"tls\":\"optional\",\"dtmf\":\"rfc4733\",\"nat\":\"auto\"}}'"
           ]
         },
@@ -27094,6 +27311,10 @@
       "reason": "The console's texts in one language, which the web app loads for itself. Translators work in the language files; neopbx api GET /api/i18n/strings/\u003ccode\u003e still reads them."
     },
     {
+      "route": "POST /api/webcaller/quality",
+      "reason": "Sent by a web caller or phone app when one of its calls ends, with numbers only the device measures; the call log shows them (neopbx calls show)."
+    },
+    {
       "route": "POST /api/webcaller/credentials",
       "reason": "The web caller's own SIP login, for browser sessions only: the socket that uses it needs the session cookie, and an API token is refused."
     },
@@ -27475,8 +27696,8 @@
     }
   ],
   "counts": {
-    "commands": 638,
-    "excluded": 96,
-    "groups": 72
+    "commands": 644,
+    "excluded": 97,
+    "groups": 74
   }
 }

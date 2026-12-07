@@ -165,6 +165,8 @@ export const ENDED_BY_KEY: Readonly<Record<string, string>> = {
 export const RESULT_KEY: Readonly<Record<string, string>> = {
 	answered: 'calls.result_answered',
 	answered_elsewhere: 'calls.result_answered_elsewhere',
+	declined_elsewhere: 'calls.result_declined_elsewhere',
+	moved: 'calls.result_moved',
 	busy: 'calls.result_busy',
 	rejected: 'calls.result_rejected',
 	no_answer: 'calls.result_no_answer',
@@ -186,13 +188,15 @@ export const SEGMENT_KEY: Readonly<Record<string, string>> = {
 	ring: 'calls.segment_ring',
 	talk: 'calls.segment_talk',
 	dial: 'calls.segment_dial',
-	voicemail: 'calls.segment_voicemail'
+	voicemail: 'calls.segment_voicemail',
+	move: 'calls.segment_move'
 };
 
 export const ROLE_KEY: Readonly<Record<string, string>> = {
 	caller: 'calls.role_caller',
 	callee: 'calls.role_callee',
-	transfer: 'calls.role_transfer'
+	transfer: 'calls.role_transfer',
+	move: 'calls.role_move'
 };
 
 /** The text of a key table, or the word itself when the table lacks it */

@@ -52,6 +52,9 @@ type ringer struct {
 	announce   asterisk.PlaybackID
 	winner     *engine.Leg
 	leave      engine.LegResult
+	// declined is set when one device declined the call: the others and
+	// the mobile stop as declined elsewhere.
+	declined bool
 }
 
 // Name returns "ring_extension", or "ring_mobile" for my_mobile.
@@ -237,6 +240,20 @@ func (r *ringer) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
 		c.Hangup(leg, asterisk.CauseNormal, "")
 	}
 	if leg.Gone {
+		if leg.Result == engine.LegRejected && r.winner == nil && !r.declined {
+			// Declined on one device: declined on all of them, the mobile
+			// too (docs/own-devices.md).
+			r.declined = true
+			others := append([]*engine.Leg(nil), r.legs...)
+			if r.mobileLeg != nil {
+				others = append(others, r.mobileLeg)
+			}
+			engine.DeclineElsewhere(c, others)
+			if r.mobileLeg != nil {
+				r.mobileLeg = nil
+				c.ReleaseTrunk()
+			}
+		}
 		r.check(c)
 		return
 	}
