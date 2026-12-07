@@ -1,0 +1,638 @@
+package fax
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail/imaptest"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
+)
+
+const imapPassword = "imap-test-only-password"
+
+// fakePDF draws a "PDF" of the form "%PDF-1.4\n%pages=N" as N white
+// pages: the intake's limits without poppler.
+type fakePDF struct{}
+
+func (fakePDF) Rasterize(ctx context.Context, pdf []byte, dpi, maxPages int, maxInches float64, each func(*document.Gray) error) error {
+	_, rest, ok := bytes.Cut(pdf, []byte("%pages="))
+	if !ok {
+		return document.ErrCorrupt
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(string(rest)))
+	if err != nil {
+		return document.ErrCorrupt
+	}
+	if n > maxPages {
+		return document.ErrTooLarge
+	}
+	for i := 0; i < n; i++ {
+		g := &document.Gray{Width: 1700, Height: 2200, Pix: bytes.Repeat([]byte{255}, 1700*2200)}
+		if err := each(g); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func fakePDFData(pages int) []byte { return []byte(fmt.Sprintf("%%PDF-1.4\n%%pages=%d", pages)) }
+
+// checker is a fax sender that also checks routes like the engine.
+type checker struct {
+	fakeSender
+	refuse error
+	asked  []string
+}
+
+func (c *checker) CheckFax(ctx context.Context, extensionID, number string) error {
+	c.asked = append(c.asked, number)
+	return c.refuse
+}
+
+type mailFixture struct {
+	*fixture
+	srv  *imaptest.Server
+	set  MailSettings
+	jana int64
+	jbox Box
+	seq  int
+}
+
+func newMailFixture(t *testing.T, db *store.DB) *mailFixture {
+	t.Helper()
+	f := newFixture(t, db)
+	sl, err := auth.NewSealer(testSecret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := imaptest.Start(t, imaptest.Options{User: "fax@fax.example.com", Password: imapPassword})
+	f.s.SetSealer(sl)
+	f.s.o.MailRootCAs = srv.Roots
+	f.s.o.Rasterizer = fakePDF{}
+	m := &mailFixture{fixture: f, srv: srv}
+	m.set = DefaultMailSettings()
+	m.set.Enabled, m.set.Host, m.set.Port, m.set.Username, m.set.Password = true, srv.Host, srv.Port, "fax@fax.example.com", imapPassword
+	m.set.Address, m.set.AuthServID = "fax@fax.example.com", "mx.fax.example.com"
+	m.save()
+	m.jana = f.account("jana", "jana@example.com", f.main)
+	ext := f.extension("201", f.main, m.jana)
+	m.jbox = f.box(Box{DepartmentID: f.main, Name: "Jana's fax", Kind: KindUser, ExtensionID: &ext, FaxNumber: "+493023125088", Header: "Fernhill IT"})
+	return m
+}
+
+func (m *mailFixture) save() {
+	m.t.Helper()
+	if err := SaveMailSettings(m.ctx, m.db, m.s.o.Sealer, m.set, m.now); err != nil {
+		m.t.Fatal(err)
+	}
+}
+
+// att is an attachment of a test mail.
+type att struct {
+	name, ctype string
+	data        []byte
+}
+
+// msg is a test mail.
+type msg struct {
+	from, to, subject, id, text string
+	auth                        []string
+	headers                     []string
+	atts                        []att
+}
+
+// dkimPass is what the trusted server writes for a signed mail of
+// example.com.
+const dkimPass = "mx.fax.example.com; dkim=pass header.d=example.com header.s=sel; spf=none smtp.mailfrom=bounce.example.net"
+
+func (m *mailFixture) raw(x msg) []byte {
+	if x.from == "" {
+		x.from = "Jana Becker <jana@example.com>"
+	}
+	if x.to == "" {
+		x.to = "fax+03023125417@fax.example.com"
+	}
+	if x.id == "" {
+		m.seq++
+		x.id = fmt.Sprintf("m%d@example.com", m.seq)
+	}
+	var b strings.Builder
+	for _, a := range x.auth {
+		b.WriteString("Authentication-Results: " + a + "\r\n")
+	}
+	for _, h := range x.headers {
+		b.WriteString(h + "\r\n")
+	}
+	b.WriteString("From: " + x.from + "\r\nTo: " + x.to + "\r\nSubject: " + x.subject + "\r\nMessage-ID: <" + x.id + ">\r\n")
+	b.WriteString("Date: Mon, 07 Dec 2026 09:00:00 +0000\r\nMIME-Version: 1.0\r\n")
+	b.WriteString("Content-Type: multipart/mixed; boundary=\"b1\"\r\n\r\n")
+	b.WriteString("--b1\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" + x.text + "\r\n")
+	for _, a := range x.atts {
+		b.WriteString("--b1\r\nContent-Type: " + a.ctype + "; name=\"" + a.name + "\"\r\nContent-Disposition: attachment; filename=\"" + a.name + "\"\r\nContent-Transfer-Encoding: base64\r\n\r\n")
+		enc := base64.StdEncoding.EncodeToString(a.data)
+		for len(enc) > 76 {
+			b.WriteString(enc[:76] + "\r\n")
+			enc = enc[76:]
+		}
+		b.WriteString(enc + "\r\n")
+	}
+	b.WriteString("--b1--\r\n")
+	return []byte(b.String())
+}
+
+func (m *mailFixture) add(x msg) uint32 { return m.srv.Add(m.raw(x)) }
+
+func (m *mailFixture) poll() {
+	m.t.Helper()
+	if err := m.s.PollMail(m.ctx); err != nil {
+		m.t.Fatalf("poll: %v", err)
+	}
+}
+
+func (m *mailFixture) faxesOut() []Fax {
+	m.t.Helper()
+	items, _, err := ListFaxes(m.ctx, m.db, FaxFilter{AccountID: m.jana, Direction: DirectionOut}, 500, 0)
+	if err != nil {
+		m.t.Fatal(err)
+	}
+	return items
+}
+
+func (m *mailFixture) outcomes() []string {
+	m.t.Helper()
+	rows, err := m.db.Query(m.ctx, `SELECT outcome FROM fax_mail_messages ORDER BY id`)
+	if err != nil {
+		m.t.Fatal(err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var s string
+		_ = rows.Scan(&s)
+		out = append(out, s)
+	}
+	return out
+}
+
+func refusals(mails []mail.SinkMail) []mail.SinkMail {
+	var out []mail.SinkMail
+	for _, x := range mails {
+		if x.Kind == "fax_mail_refused" {
+			out = append(out, x)
+		}
+	}
+	return out
+}
+
+func TestAProvenMailBecomesAFaxFromTheSendersBox(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		m := newMailFixture(t, db)
+		snd := &checker{}
+		m.s.Attach(snd)
+		m.add(msg{auth: []string{dkimPass}, subject: "Offer for Hamburg", text: "Hello Hamburg office,\nthe offer is attached.",
+			atts: []att{{"offer.pdf", "application/pdf", fakePDFData(2)}, {"plan.png", "image/png", pngUpload(t)}}})
+		m.poll()
+		out := m.faxesOut()
+		if len(out) != 1 {
+			t.Fatalf("faxes %+v, outcomes %v", out, m.outcomes())
+		}
+		x := out[0]
+		// The cover page with the mail's text, two PDF pages, the image.
+		if x.BoxID != m.jbox.ID || x.RemoteNumber != "03023125417" || x.Pages != 4 || !x.Cover || x.Subject != "Offer for Hamburg" ||
+			x.SentBy == nil || *x.SentBy != m.jana || x.Status != StatusQueued {
+			t.Fatalf("fax %+v", x)
+		}
+		if len(snd.asked) != 1 || snd.asked[0] != "03023125417" {
+			t.Fatalf("routes checked: %v", snd.asked)
+		}
+		// The mail is taken: read, deleted, remembered.
+		if left := m.srv.Mails(); len(left) != 0 {
+			t.Fatalf("mails left in the mailbox: %+v", left)
+		}
+		if got := m.outcomes(); len(got) != 1 || got[0] != MailQueued {
+			t.Fatalf("outcomes %v", got)
+		}
+		if m.audits("fax.queued") != 1 {
+			t.Error("no audit entry")
+		}
+		// It goes out like a fax from the console, with the box's number.
+		m.s.RunOnce(m.ctx)
+		if len(snd.reqs) != 1 || snd.reqs[0].CallerID != "+493023125088" {
+			t.Fatalf("requests %+v", snd.reqs)
+		}
+		snd.reqs[0].Done(engine.FaxResult{CallID: "c1", Success: true, Status: "SUCCESS", Pages: 4, Outcome: engine.OutcomeAnswered})
+		m.s.RunOnce(m.ctx)
+		mails := m.sinkMails()
+		if len(mails) != 1 || mails[0].Kind != "fax_sent" || mails[0].To != "jana@example.com" {
+			t.Fatalf("report %+v", mails)
+		}
+		for _, c := range m.srv.Commands() {
+			if strings.Contains(c, imapPassword) {
+				t.Fatalf("the password went into a command the log shows: %q", c)
+			}
+		}
+	})
+}
+
+func TestAPersonalSecretProvesAMailWithoutTheServersChecks(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		m := newMailFixture(t, db)
+		secret, err := m.s.MailSecret(m.ctx, db, m.jana, false)
+		if err != nil || len(secret) != 12 {
+			t.Fatalf("secret %q %v", secret, err)
+		}
+		again, _ := m.s.MailSecret(m.ctx, db, m.jana, false)
+		if again != secret {
+			t.Fatal("the secret changed without a renewal")
+		}
+		var sealed string
+		_ = db.QueryRow(m.ctx, `SELECT secret FROM fax_mail_secrets WHERE account_id = ?`, m.jana).Scan(&sealed)
+		if strings.Contains(sealed, secret) {
+			t.Fatal("the secret is stored in plain text")
+		}
+		m.add(msg{to: "fax+03023125417+wrongsecret12@fax.example.com", atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		m.add(msg{to: "fax+03023125418+" + secret + "@fax.example.com", atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		m.poll()
+		out := m.faxesOut()
+		if len(out) != 1 || out[0].RemoteNumber != "03023125418" {
+			t.Fatalf("faxes %+v, outcomes %v", out, m.outcomes())
+		}
+		if got := m.outcomes(); len(got) != 2 || got[0] != MailUnproven {
+			t.Fatalf("outcomes %v", got)
+		}
+		// With secrets off the right secret proves nothing either.
+		m.set.Secrets = false
+		m.save()
+		m.add(msg{to: "fax+03023125419+" + secret + "@fax.example.com", atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		m.poll()
+		if len(m.faxesOut()) != 1 {
+			t.Fatal("a secret proved a mail with secrets off")
+		}
+		if len(refusals(m.sinkMails())) != 0 {
+			t.Fatal("an unproven mail was answered")
+		}
+		// A renewed secret ends the old one.
+		m.set.Secrets = true
+		m.save()
+		if fresh, _ := m.s.MailSecret(m.ctx, db, m.jana, true); fresh == secret {
+			t.Fatal("renewing kept the secret")
+		}
+		m.add(msg{to: "fax+03023125420+" + secret + "@fax.example.com", atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		m.poll()
+		if len(m.faxesOut()) != 1 {
+			t.Fatal("the old secret still works")
+		}
+	})
+}
+
+func TestTheServersChecksProveOnlyTheFromDomain(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		m := newMailFixture(t, db)
+		cases := []struct {
+			name string
+			auth []string
+			ok   bool
+		}{
+			{"no header", nil, false},
+			{"dkim failed", []string{"mx.fax.example.com; dkim=fail header.d=example.com; spf=softfail smtp.mailfrom=example.com"}, false},
+			{"another server's pass", []string{"mx.elsewhere.example.org; dkim=pass header.d=example.com"}, false},
+			{"forged pass below the real header", []string{"mx.fax.example.com; dkim=none; spf=fail smtp.mailfrom=example.com", "mx.fax.example.com; dkim=pass header.d=example.com"}, false},
+			{"dkim of another domain", []string{"mx.fax.example.com; dkim=pass header.d=example.org"}, false},
+			{"dmarc of another domain", []string{"mx.fax.example.com; dmarc=pass header.from=example.org"}, false},
+			{"dmarc", []string{"mx.fax.example.com; dmarc=pass (p=reject) header.from=example.com"}, true},
+			{"spf aligned", []string{"MX.Fax.Example.com; spf=pass smtp.mailfrom=jana@example.com"}, true},
+		}
+		for i, c := range cases {
+			m.add(msg{auth: c.auth, subject: c.name, atts: []att{{"a.png", "image/png", pngUpload(t)}}, to: fmt.Sprintf("fax+0302312541%d@fax.example.com", i)})
+		}
+		m.poll()
+		got := m.outcomes()
+		if len(got) != len(cases) {
+			t.Fatalf("outcomes %v", got)
+		}
+		for i, c := range cases {
+			if (got[i] == MailQueued) != c.ok {
+				t.Errorf("%s: %s", c.name, got[i])
+			}
+		}
+		if n := len(refusals(m.sinkMails())); n != 0 {
+			t.Errorf("unproven mails were answered: %d", n)
+		}
+		// Without a trusted server nothing but a secret proves a mail.
+		m.set.AuthServID = ""
+		m.save()
+		m.add(msg{auth: []string{dkimPass}, atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		m.poll()
+		if got := m.outcomes(); got[len(got)-1] != MailUnproven {
+			t.Fatalf("outcome without a trusted server: %v", got)
+		}
+	})
+}
+
+// Each refusal: the mail is not sent, and a proven sender gets one
+// answer that says why.
+func TestRefusedMailsAreAnsweredWithTheReason(t *testing.T) {
+	cases := []struct {
+		name    string
+		setup   func(m *mailFixture)
+		mail    func(m *mailFixture) msg
+		outcome string
+		reason  string
+	}{
+		{name: "unknown sender", outcome: MailUnknownSender, reason: "server.mail.fax_mail.reason.unknown_sender",
+			mail: func(m *mailFixture) msg {
+				return msg{from: "ole@example.com", auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)}}}
+			}},
+		{name: "sender without a fax box", outcome: MailNotAllowed, reason: "server.mail.fax_mail.reason.not_allowed",
+			setup: func(m *mailFixture) {
+				ole := m.account("ole", "ole@example.com", m.sales)
+				m.extension("301", m.sales, ole)
+			},
+			mail: func(m *mailFixture) msg {
+				return msg{from: "ole@example.com", auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)}}}
+			}},
+		{name: "sender without an extension", outcome: MailNotAllowed, reason: "server.mail.fax_mail.reason.not_allowed",
+			setup: func(m *mailFixture) {
+				_ = m.account("ole", "ole@example.com", m.main) // reads the department's box, has no extension
+				m.box2(KindDepartment)
+			},
+			mail: func(m *mailFixture) msg {
+				return msg{from: "ole@example.com", auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)}}}
+			}},
+		{name: "number the outbound rules forbid", outcome: "barred", reason: "fax.error.barred",
+			setup: func(m *mailFixture) {
+				m.s.Attach(&checker{refuse: &engine.FaxRefusedError{Kind: engine.DecideBarred}})
+			},
+			mail: func(m *mailFixture) msg {
+				return msg{auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)}}}
+			}},
+		{name: "emergency number", outcome: MailRecipient, reason: "fax.error.recipient_invalid",
+			mail: func(m *mailFixture) msg {
+				return msg{to: "fax+112@fax.example.com", auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)}}}
+			}},
+		{name: "emergency number the engine knows", outcome: MailRecipient, reason: "fax.error.recipient_invalid",
+			setup: func(m *mailFixture) { m.s.Attach(&checker{refuse: engine.ErrFaxEmergency}) },
+			mail: func(m *mailFixture) msg {
+				return msg{to: "fax+03023125999@fax.example.com", auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)}}}
+			}},
+		{name: "too many pages", outcome: MailTooManyPages, reason: "server.mail.fax_mail.reason.too_many_pages",
+			setup: func(m *mailFixture) {
+				set := DefaultSettings()
+				set.MaxPages = 3
+				if err := SaveSettings(m.ctx, m.db, set, m.now); err != nil {
+					m.t.Fatal(err)
+				}
+				_ = m.s.Reload(m.ctx)
+			},
+			mail: func(m *mailFixture) msg {
+				// Two files of two pages each: four together.
+				return msg{auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(2)}, {"b.pdf", "application/pdf", fakePDFData(2)}}}
+			}},
+		{name: "attachment that is no PDF or image", outcome: MailUnsupported, reason: "server.mail.fax_mail.reason.unsupported",
+			mail: func(m *mailFixture) msg {
+				return msg{auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)},
+					{"offer.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", []byte("PK\x03\x04 not a fax")}}}
+			}},
+		{name: "no number", outcome: MailNumberMissing, reason: "server.mail.fax_mail.reason.number_missing",
+			mail: func(m *mailFixture) msg {
+				return msg{to: "fax@fax.example.com", auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", fakePDFData(1)}}}
+			}},
+		{name: "nothing to send", outcome: MailNoDocument, reason: "server.mail.fax_mail.reason.no_document",
+			setup: func(m *mailFixture) { m.set.Cover = false; m.save() },
+			mail:  func(m *mailFixture) msg { return msg{auth: []string{dkimPass}, text: "only text"} }},
+		{name: "too large", outcome: MailTooLarge, reason: "server.mail.fax_mail.reason.too_large",
+			setup: func(m *mailFixture) {
+				set := DefaultSettings()
+				set.MaxUploadBytes = 1_000_000
+				if err := SaveSettings(m.ctx, m.db, set, m.now); err != nil {
+					m.t.Fatal(err)
+				}
+				_ = m.s.Reload(m.ctx)
+			},
+			mail: func(m *mailFixture) msg {
+				big := append(fakePDFData(1), bytes.Repeat([]byte("x"), 3_500_000)...)
+				return msg{auth: []string{dkimPass}, atts: []att{{"a.pdf", "application/pdf", big}}}
+			}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			storetest.Each(t, func(t *testing.T, db *store.DB) {
+				m := newMailFixture(t, db)
+				if c.setup != nil {
+					c.setup(m)
+				}
+				x := c.mail(m)
+				x.subject = "Offer"
+				m.add(x)
+				m.poll()
+				if got := m.outcomes(); len(got) != 1 || got[0] != c.outcome {
+					t.Fatalf("outcomes %v, want %s", got, c.outcome)
+				}
+				var faxes int
+				_ = db.QueryRow(m.ctx, `SELECT COUNT(*) FROM faxes`).Scan(&faxes)
+				if faxes != 0 {
+					t.Fatalf("%d faxes for a refused mail", faxes)
+				}
+				answers := refusals(m.sinkMails())
+				if len(answers) != 1 || !strings.Contains(answers[0].Text, c.reason) {
+					t.Fatalf("answers %+v, want one with %s", answers, c.reason)
+				}
+				if m.audits("fax.mail_refused") != 1 {
+					t.Error("no audit entry")
+				}
+				if len(m.srv.Mails()) != 0 {
+					t.Error("the refused mail stayed in the mailbox")
+				}
+			})
+		})
+	}
+}
+
+func (m *mailFixture) box2(kind string) Box {
+	return m.box(Box{DepartmentID: m.main, Name: "Office fax", Kind: kind, FaxNumber: "+493023125089"})
+}
+
+func TestAMailBombSendsAtMostTheLimitAndAnswersOnce(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		m := newMailFixture(t, db)
+		m.set.MaxPerHour = 5
+		m.save()
+		for i := 0; i < 60; i++ {
+			m.add(msg{auth: []string{dkimPass}, to: fmt.Sprintf("fax+0302312%04d@fax.example.com", 5000+i), atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		}
+		// One reading takes at most 50 mails.
+		m.poll()
+		if left := len(m.srv.Mails()); left != 10 {
+			t.Fatalf("mails left after the first reading: %d", left)
+		}
+		m.poll()
+		if n := len(m.faxesOut()); n != 5 {
+			t.Fatalf("%d faxes, want 5", n)
+		}
+		var tooMany int
+		for _, o := range m.outcomes() {
+			if o == MailTooMany {
+				tooMany++
+			}
+		}
+		if tooMany != 55 {
+			t.Fatalf("%d refused for the limit", tooMany)
+		}
+		if n := len(refusals(m.sinkMails())); n != 1 {
+			t.Fatalf("%d answers to one sender within the hour", n)
+		}
+		// An hour later the sender may send and hear back again.
+		m.now = m.now.Add(61 * time.Minute)
+		for i := 0; i < 7; i++ {
+			m.add(msg{auth: []string{dkimPass}, to: fmt.Sprintf("fax+0302312%04d@fax.example.com", 6000+i), atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		}
+		m.poll()
+		if n := len(m.faxesOut()); n != 10 {
+			t.Fatalf("%d faxes after an hour", n)
+		}
+		if n := len(refusals(m.sinkMails())); n != 2 {
+			t.Fatalf("%d answers after an hour", n)
+		}
+		// Many strangers get no answer at all.
+		for i := 0; i < 20; i++ {
+			m.add(msg{from: fmt.Sprintf("x%d@example.org", i), atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		}
+		m.poll()
+		if n := len(refusals(m.sinkMails())); n != 2 {
+			t.Fatalf("strangers were answered: %d answers", n)
+		}
+	})
+}
+
+func TestTheSameMailFetchedTwiceIsSentOnce(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		m := newMailFixture(t, db)
+		m.set.Delete = false
+		m.save()
+		x := msg{auth: []string{dkimPass}, id: "same@example.com", atts: []att{{"a.png", "image/png", pngUpload(t)}}}
+		m.add(x)
+		m.add(x) // delivered twice
+		m.poll()
+		// Another program marks them unread again.
+		m.srv.Unsee()
+		m.poll()
+		if n := len(m.faxesOut()); n != 1 {
+			t.Fatalf("%d faxes for one mail", n)
+		}
+		for _, k := range m.srv.Mails() {
+			if !k.Seen || k.Deleted {
+				t.Fatalf("mail %+v: want read and kept", k)
+			}
+		}
+	})
+}
+
+func TestAutomaticMailsAreNeverAnswered(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		m := newMailFixture(t, db)
+		m.add(msg{auth: []string{dkimPass}, headers: []string{"Auto-Submitted: auto-replied"}, subject: "Out of office"})
+		m.add(msg{auth: []string{dkimPass}, headers: []string{"Return-Path: <>"}, subject: "Undeliverable"})
+		m.poll()
+		if got := m.outcomes(); len(got) != 2 || got[0] != MailAutomatic || got[1] != MailAutomatic {
+			t.Fatalf("outcomes %v", got)
+		}
+		if n := len(refusals(m.sinkMails())); n != 0 {
+			t.Fatalf("%d answers to automatic mails", n)
+		}
+	})
+}
+
+func TestTheNumberCanBeInTheSubject(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		m := newMailFixture(t, db)
+		m.set.NumberIn = NumberInSubject
+		m.save()
+		m.add(msg{auth: []string{dkimPass}, to: "fax@fax.example.com", subject: "030 23125-417", atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		m.add(msg{auth: []string{dkimPass}, to: "fax@fax.example.com", subject: "Offer", atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		m.poll()
+		out := m.faxesOut()
+		if len(out) != 1 || out[0].RemoteNumber != "03023125417" || out[0].Subject != "" {
+			t.Fatalf("faxes %+v", out)
+		}
+		if got := m.outcomes(); got[1] != MailNumberMissing {
+			t.Fatalf("outcomes %v", got)
+		}
+	})
+}
+
+func TestTheMailboxSettingsAreCheckedAndSealed(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		m := newMailFixture(t, db)
+		var raw string
+		_ = db.QueryRow(m.ctx, `SELECT value FROM server_config WHERE key = ?`, MailSettingsKey).Scan(&raw)
+		if raw == "" || strings.Contains(raw, imapPassword) {
+			t.Fatalf("stored settings %q", raw)
+		}
+		got, err := LoadMailSettings(m.ctx, db, m.s.o.Sealer)
+		if err != nil || got.Password != imapPassword {
+			t.Fatalf("loaded %+v %v", got, err)
+		}
+		bad := m.set
+		bad.AuthServID, bad.Secrets = "", false
+		if _, err := CheckMail(bad); !errors.Is(err, ErrMailProofRequired) {
+			t.Errorf("no proof: %v", err)
+		}
+		bad = m.set
+		bad.Address = "fax+x@fax.example.com"
+		if _, err := CheckMail(bad); !errors.Is(err, ErrMailSettingsInvalid) {
+			t.Errorf("address with +: %v", err)
+		}
+		if err := m.s.CheckMailbox(m.ctx, m.set); err != nil {
+			t.Errorf("check: %v", err)
+		}
+		wrong := m.set
+		wrong.Password = "not-it"
+		if err := m.s.CheckMailbox(m.ctx, wrong); !errors.Is(err, ErrMailLogin) {
+			t.Errorf("wrong password: %v", err)
+		}
+		wrong = m.set
+		wrong.Folder = "Faxes"
+		if err := m.s.CheckMailbox(m.ctx, wrong); !errors.Is(err, ErrMailFolder) {
+			t.Errorf("missing folder: %v", err)
+		}
+		// Off reads nothing.
+		logins := m.srv.Logins()
+		m.set.Enabled = false
+		m.save()
+		m.add(msg{auth: []string{dkimPass}, atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		if err := m.s.PollMail(m.ctx); !errors.Is(err, ErrMailOff) {
+			t.Fatalf("poll while off: %v", err)
+		}
+		if m.srv.Logins() != logins {
+			t.Fatalf("signed in while off: %d logins", m.srv.Logins())
+		}
+	})
+}
+
+func TestStartTLSMailboxesWork(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		m := newMailFixture(t, db)
+		srv := imaptest.Start(t, imaptest.Options{User: "fax@fax.example.com", Password: imapPassword, StartTLS: true})
+		m.s.o.MailRootCAs = srv.Roots
+		m.srv = srv
+		m.set.Security, m.set.Port = "starttls", srv.Port
+		m.save()
+		m.add(msg{auth: []string{dkimPass}, atts: []att{{"a.png", "image/png", pngUpload(t)}}})
+		m.poll()
+		if len(m.faxesOut()) != 1 {
+			t.Fatalf("outcomes %v", m.outcomes())
+		}
+	})
+}

@@ -342,3 +342,29 @@ func TestFaxVariablesCannotCarryArguments(t *testing.T) {
 		t.Errorf("audio only options %q", v[astconf.FaxVarOptions])
 	}
 }
+
+// CheckFax runs the same routing as SendFax without dialling.
+func TestCheckingAFaxNumberUsesTheRulesAndDialsNothing(t *testing.T) {
+	h := newFaxHarness(t)
+	ctx := context.Background()
+	if err := h.eng.CheckFax(ctx, "alice", "03023125950"); err != nil {
+		t.Errorf("allowed number: %v", err)
+	}
+	if err := h.eng.CheckFax(ctx, "alice", "112"); !errors.Is(err, ErrFaxEmergency) {
+		t.Errorf("112: %v", err)
+	}
+	if err := h.eng.CheckFax(ctx, "alice", "202"); !errors.Is(err, ErrFaxInternal) {
+		t.Errorf("202: %v", err)
+	}
+	alice := h.alice
+	alice.OutboundCalls = OutboundInternal
+	h.dir.AddExtension(alice)
+	var refused *FaxRefusedError
+	if err := h.eng.CheckFax(ctx, "alice", "03023125950"); !errors.As(err, &refused) || refused.Kind != DecideBarred {
+		t.Errorf("barred: %v", err)
+	}
+	if len(h.carrierA.Dials())+len(h.carrierB.Dials()) != 0 || len(h.results) != 0 {
+		t.Fatal("checking dialled")
+	}
+	h.assertClean()
+}

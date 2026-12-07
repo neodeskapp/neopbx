@@ -13,3 +13,11 @@ func (s *Service) SendFax(ctx context.Context, req engine.FaxSendRequest) (strin
 	}
 	return s.eng.SendFax(ctx, req)
 }
+
+// CheckFax runs a fax's routing without dialling (engine.CheckFax).
+func (s *Service) CheckFax(ctx context.Context, extensionID, number string) error {
+	if s == nil {
+		return ErrOff
+	}
+	return s.eng.CheckFax(ctx, extensionID, number)
+}
