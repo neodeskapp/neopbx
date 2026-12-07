@@ -9,6 +9,7 @@ func TestGrants(departments map[int64][]string) *Grants {
 	g := &Grants{system: auth.Set{}, departments: map[int64]auth.Set{}, roles: map[int64]string{}, ranks: map[int64]int{}}
 	for d, perms := range departments {
 		g.departments[d] = auth.NewSet(perms...)
+		g.roles[d] = "user"
 	}
 	return g
 }

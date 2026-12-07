@@ -145,12 +145,16 @@ After every change the Manager publishes the queue's numbers on the event bus as
 | `POST /api/queues/{id}/counters/reset` | queue.edit | start the counters again |
 | `PATCH /api/queues/{id}/agents/{extension_id}` | queue.agents | log an agent in or out on their behalf |
 | `GET /api/me/queues`, `PATCH /api/me/queues/{id}` | signed in, with an extension | one's own queues and login |
-| `GET /api/me/agent`, `PATCH /api/me/agent` | signed in, with an extension | one's break and the login to every queue |
+| `GET /api/me/agent`, `PATCH /api/me/agent` | signed in, with an extension | one's break (with optional `reason` or `reason_id` from server-wide or own-department reasons) and the login to every queue |
+| `GET /api/me/agent/break-reasons` | signed in, with an extension | server-wide and own-department break reasons the agent may choose when taking a break |
+| `GET /api/queues/break-reasons` | queue.view | configured server-wide break reasons and those of departments in scope |
+| `POST /api/queues/break-reasons`, `PATCH /api/queues/break-reasons/{id}`, `DELETE /api/queues/break-reasons/{id}` | queue.edit | add, update and delete break reasons (department-scoped needs `queue.edit` in that department; server-wide needs system-wide `queue.edit`) |
 
 Every change writes an audit entry: `queue.created`, `queue.updated`, `queue.deleted`,
 `queue.counters_reset`, `queue.agent_logged_in`, `queue.agent_logged_out`, `queue.break_started`,
-`queue.break_ended`. The command line has the group `queues` (`neopbx queues list`, `live`,
-`agent`, `mine`, `login`, `set-agent-state`, ...).
+`queue.break_ended`, `queue.break_reason_created`, `queue.break_reason_updated`,
+`queue.break_reason_deleted`. The command line has the group `queues` (`neopbx queues list`, `live`,
+`agent`, `mine`, `login`, `set-agent-state`, `break-reasons`, ...).
 
 ## Tests
 

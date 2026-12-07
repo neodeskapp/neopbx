@@ -77,6 +77,9 @@ func (s *Service) Housekeeping(ctx context.Context, warn QuotaWarner) (Housekeep
 			if err != nil {
 				return res, err
 			}
+			for _, m := range batch {
+				s.PublishMessageDeleted(ctx, m.BoxID, m.ID)
+			}
 			res.Expired += len(batch)
 		}
 	}
@@ -85,6 +88,7 @@ func (s *Service) Housekeeping(ctx context.Context, warn QuotaWarner) (Housekeep
 		return res, err
 	}
 	for _, id := range orphans {
+		var deleted Box
 		err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
 			b, err := GetBox(ctx, tx, id)
 			if err != nil {
@@ -94,11 +98,15 @@ func (s *Service) Housekeeping(ctx context.Context, warn QuotaWarner) (Housekeep
 			if err != nil {
 				return err
 			}
+			deleted = b
 			files = append(files, f...)
 			return s.writeAudit(ctx, tx, "voicemail.box_deleted", b, map[string]any{"reason": "extension_deleted"})
 		})
 		if err != nil && !errors.Is(err, ErrBoxNotFound) {
 			return res, err
+		}
+		if deleted.ID != 0 {
+			s.PublishBoxDeleted(deleted)
 		}
 		res.Orphans++
 	}

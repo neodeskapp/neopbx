@@ -1,21 +1,23 @@
 {
- "id": "HEAD /api/meet/{link}",
+ "id": "presence/favourites-set",
  "request": {
-  "method": "HEAD",
-  "path": "/api/meet/999999999"
+  "method": "PUT",
+  "path": "/api/me/favourites",
+  "body": {
+   "items": [
+    {
+     "extension_id": "{ext200}",
+     "label": "Clara"
+    }
+   ]
+  }
  },
  "answers": [
   {
    "roles": [
-    "signed-out",
-    "user",
-    "receptionist",
-    "group_admin",
-    "manager",
-    "system_admin",
-    "owner"
+    "user"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -33,7 +35,22 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "extension_id": "{depext200}",
+        "label": "Clara",
+        "name": "Clara Fernhill",
+        "number": "200",
+        "position": 1
+       }
+      ],
+      "max": 200
+     },
+     "success": true
+    }
    }
   }
  ]

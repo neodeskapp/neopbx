@@ -42,7 +42,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [call-rules](call-rules.md) | Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number. | 19 |
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 7 |
 | [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 18 |
-| [queues](queues.md) | Call queues: callers wait with music while agents are offered their calls. | 14 |
+| [queues](queues.md) | Call queues: callers wait with music while agents are offered their calls. | 18 |
 | [security](security.md) | Attack protection: blocked and allowed addresses, the thresholds of automatic blocks, address feeds, the security events, the password rules and the limits of outside calls. | 22 |
 | [ring-groups](ring-groups.md) | Ring groups: a number that rings its members by a strategy. | 5 |
 | [paging-groups](paging-groups.md) | Paging groups: a number that speaks through its members' phones, one way. | 5 |

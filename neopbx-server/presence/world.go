@@ -37,9 +37,10 @@ type Dev struct {
 // and the grants of every account that has an extension. Load reads it;
 // it is not changed afterwards.
 type World struct {
-	MultiCompany bool
-	Departments  []int64
-	Published    []int64
+	MultiCompany    bool
+	Departments     []int64
+	DepartmentNames map[int64]string
+	Published       []int64
 	// SharedTo maps a viewer department to the departments it also sees.
 	SharedTo   map[int64][]int64
 	Pickup     map[int64]string
@@ -51,7 +52,7 @@ type World struct {
 
 // Load reads the world from the store.
 func Load(ctx context.Context, q store.Querier) (*World, error) {
-	w := &World{SharedTo: map[int64][]int64{}, Pickup: map[int64]string{}, Extensions: map[int64]Ext{},
+	w := &World{DepartmentNames: map[int64]string{}, SharedTo: map[int64][]int64{}, Pickup: map[int64]string{}, Extensions: map[int64]Ext{},
 		ByNumber: map[string]int64{}, Devices: map[int64]Dev{}, grants: map[int64]*access.Grants{}}
 	var err error
 	if w.MultiCompany, err = access.MultiCompany(ctx, q); err != nil {
@@ -60,10 +61,12 @@ func Load(ctx context.Context, q store.Querier) (*World, error) {
 	if w.Published, err = access.PublishedDepartments(ctx, q); err != nil {
 		return nil, fmt.Errorf("read published departments: %w", err)
 	}
-	if err := eachRow(ctx, q, `SELECT id FROM departments ORDER BY id`, func(s scanner) error {
+	if err := eachRow(ctx, q, `SELECT id, name FROM departments ORDER BY id`, func(s scanner) error {
 		var id int64
-		err := s.Scan(&id)
+		var name string
+		err := s.Scan(&id, &name)
 		w.Departments = append(w.Departments, id)
+		w.DepartmentNames[id] = name
 		return err
 	}); err != nil {
 		return nil, fmt.Errorf("read departments: %w", err)

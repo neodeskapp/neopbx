@@ -74,6 +74,8 @@
     "json": {
      "data": {
       "assignee": {
+       "extension": "200",
+       "extension_id": "{file}",
        "id": "{file}",
        "name": "Clara Fernhill",
        "username": "e2e_owner"
@@ -163,6 +165,8 @@
     "json": {
      "data": {
       "assignee": {
+       "extension": "200",
+       "extension_id": "{number}",
        "id": "{number}",
        "name": "Clara Fernhill",
        "username": "e2e_owner"
@@ -254,6 +258,8 @@
     "json": {
      "data": {
       "assignee": {
+       "extension": "200",
+       "extension_id": "{number}",
        "id": "{number}",
        "name": "Clara Fernhill",
        "username": "e2e_owner"

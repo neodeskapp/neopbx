@@ -43,6 +43,10 @@ Changing the sign-in settings needs a step-up in the browser; API tokens cannot 
 
 - `PATCH /api/settings/accounts`
 
+Clears the unseen missed-call badge across a person's caller devices; only the caller apps track read state.
+
+- `POST /api/me/missed-calls/seen`
+
 Denying a pairing is part of the approval page of a browser session; a pairing nobody approves ends after ten minutes.
 
 - `POST /api/clicktocall/pairings/deny`
@@ -50,6 +54,14 @@ Denying a pairing is part of the approval page of a browser session; a pairing n
 First-run setup makes the owner once and signs that browser in with a cookie, which the command line does not keep. Make a token in the console afterwards and run neopbx login.
 
 - `POST /api/setup`
+
+Lists configured break reasons for the signed-in agent's own department in the caller apps; admins manage break reasons with neopbx queues break-reasons.
+
+- `GET /api/me/agent/break-reasons`
+
+Lists enabled voicemail boxes a user without voicemail.view can forward messages to in the caller apps; admins list boxes with neopbx voicemail boxes.
+
+- `GET /api/voicemail/forward-targets`
 
 Making API tokens needs a browser session: a token never makes another token. Make one in the console under Your account, API tokens.
 
@@ -66,6 +78,10 @@ Only a signed-in phone with its SIP credential can register a push token.
 Only a signed-in phone with its SIP credential can remove a push registration.
 
 - `DELETE /api/me/devices/{id}/push`
+
+Saves the signed-in person's favourites from the caller apps; admins edit a device's keys with neopbx devices set-keys.
+
+- `PUT /api/me/favourites`
 
 Second-factor enrolment shows a QR code for an authenticator app and needs a browser session; API tokens cannot use it.
 
@@ -217,6 +233,10 @@ The operating system reads this association file for passkeys and app links.
 - `GET /.well-known/apple-app-site-association`
 - `GET /.well-known/assetlinks.json`
 
+The personal favourites list of the caller apps; admins edit a device's keys with neopbx devices keys.
+
+- `GET /api/me/favourites`
+
 The phone authenticates with its own device credential.
 
 - `GET /api/me/devices/{id}/push/pending`
@@ -236,6 +256,10 @@ The sign-in page's state and its CSRF token, for a browser before it signs in.
 The system browser opens the URL returned during app sign-in.
 
 - `GET /api/app/sign-in/provider/browser`
+
+The unseen missed-call badge count of the caller apps; neopbx calls list shows the journal on the command line.
+
+- `GET /api/me/missed-calls`
 
 The web caller's own SIP login, for browser sessions only: the socket that uses it needs the session cookie, and an API token is refused.
 
