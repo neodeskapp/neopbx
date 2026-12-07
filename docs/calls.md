@@ -10,6 +10,7 @@ the live events the pages follow are in [live-events.md](live-events.md).
 | What | Without a permission | With a permission |
 |---|---|---|
 | Calls in the call log and the live calls | the calls of one's own extension | `call.view`: the calls of the departments it reaches |
+| Resolved names on `GET /api/calls/{id}` | names of one's own extension's devices, plus `queue_name` on queue segments for queues one's extension is an agent or supervisor of | `trunk.view` or `call.view` adds `trunk_name` for trunks open to its departments; `queue.view` or `queue.edit` adds `queue_name` in its departments; `device.view` or `device.edit` adds device names in its departments; callers who may not read the call get 404 |
 | Ending a live call | one's own calls (API and command line) | `call.control`: any call of the departments it reaches |
 | Devices on the overview | one's own extension's devices | `device.view`: the devices of its departments |
 | Trunks on the overview | none | `trunk.view`: the trunks the departments may use |
@@ -86,11 +87,13 @@ trunk, the link) and every 30 seconds, unless live updates are paused.
 | Route | Command | What |
 |---|---|---|
 | `GET /api/calls` | `neopbx calls list` | the journal; filters `extension_id`, `direction`, `outcome`, `trunk_id`, `number`, `department_id`, `ended_by`, `from`, `to` |
-| `GET /api/calls/{id}` | `neopbx calls show` | a call with its legs (with the quality a device measured) and segments |
+| `GET /api/calls/{id}` | `neopbx calls show` | a call with its legs (with the quality a device measured), segments and resolved trunk, queue and permitted device names |
 | `GET /api/calls/export` | `neopbx calls export -o calls.csv` | the journal as CSV, the same filters |
 | `GET /api/calls/filters` | `neopbx calls filters` | departments, extensions and trunks the log can filter by |
 | `GET /api/calls/live` | `neopbx calls live` | the calls up now |
 | `POST /api/calls/{id}/hangup` | `neopbx calls hangup` | end a call |
+| `GET /api/me/missed-calls` | (app) | unseen missed calls count and `seen_at` watermark for the signed-in account's own extension (no extra permission) |
+| `POST /api/me/missed-calls/seen` | (app) | advance the signed-in account's missed-call `seen_at` watermark (by `seen_at`, own `call_id` or now) and notify their other devices via `calls.missed_seen` (no extra permission) |
 | `GET /api/overview` | `neopbx pbx overview` | the state of the phone system as the person may see it |
 | `GET /ws/console-events` | (socket) | the live events ([live-events.md](live-events.md)) |
 

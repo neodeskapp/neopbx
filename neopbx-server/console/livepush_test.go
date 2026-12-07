@@ -12,6 +12,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
@@ -49,9 +50,16 @@ func newLiveServer(t *testing.T, db *store.DB, env ...map[string]string) *liveSe
 // sock is an open events socket read by its own goroutine: a read
 // with a deadline would close the connection.
 type sock struct {
+	conn   *websocket.Conn
 	frames chan string
 	// reason is the close reason, set before frames is closed.
 	reason string
+}
+
+func (s *sock) close() {
+	if s.conn != nil {
+		_ = s.conn.Close(websocket.StatusNormalClosure, "bye")
+	}
 }
 
 // dial opens the events socket with the client's cookies. status is the
@@ -72,7 +80,7 @@ func (ls *liveServer) dial(c *client) (*sock, int) {
 		ls.t.Fatalf("dial: %v", err)
 	}
 	ls.t.Cleanup(func() { _ = conn.CloseNow() })
-	s := &sock{frames: make(chan string, 1000)}
+	s := &sock{conn: conn, frames: make(chan string, 1000)}
 	go func() {
 		defer close(s.frames)
 		for {
@@ -323,5 +331,179 @@ func TestConsoleEventsSocketOfAnEnrollingSessionGetsNoCalls(t *testing.T) {
 			ls.publishCall("c-enrolling", dept)
 			none(t, conn, "c-enrolling")
 		}
+	})
+}
+
+// #690: direct chat peers carry extension and extension_id; user-selected
+// status changes publish extension.status and console-events connections
+// publish chat.online only to accounts that may see the person over HTTP.
+func TestExtensionStatusAndChatOnlineLiveEventsAndPeerExtension(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ls := newLiveServer(t, db)
+		owner := ls.setup()
+		support := ls.department(owner, "Support")
+		sales := ls.department(owner, "Sales")
+		owner.do("PATCH", "/api/departments/"+support, map[string]any{"published": false}).want(t, 200, "unpublish support")
+		owner.do("PATCH", "/api/departments/"+sales, map[string]any{"published": false}).want(t, 200, "unpublish sales")
+
+		aliceID := ls.addUser(owner, "alice", support, "user")
+		carolID := ls.addUser(owner, "carol", support, "user")
+		bobID := ls.addUser(owner, "bob", sales, "user")
+
+		aliceExt := owner.do("POST", "/api/extensions", map[string]any{
+			"number": "201", "name": "Alice", "department_id": support, "account_id": aliceID,
+		}).want(t, 201, "alice ext").data()["id"].(string)
+		carolExt := owner.do("POST", "/api/extensions", map[string]any{
+			"number": "202", "name": "Carol", "department_id": support, "account_id": carolID,
+		}).want(t, 201, "carol ext").data()["id"].(string)
+		owner.do("POST", "/api/extensions", map[string]any{
+			"number": "301", "name": "Bob", "department_id": sales, "account_id": bobID,
+		}).want(t, 201, "bob ext")
+
+		alice := ls.login("alice", "alice-password", "192.0.2.31")
+		carol := ls.login("carol", "carol-password", "192.0.2.32")
+		bob := ls.login("bob", "bob-password", "192.0.2.33")
+
+		// 1. Direct chat peer and members include extension and extension_id.
+		conv := alice.do("POST", "/api/chat/conversations", map[string]any{"kind": "direct", "account_id": carolID}).want(t, 201, "direct chat").data()
+		peer, _ := conv["peer"].(map[string]any)
+		if peer["extension"] != "202" || peer["extension_id"] != carolExt {
+			t.Fatalf("peer %v, want extension 202 and extension_id %s", peer, carolExt)
+		}
+		members := alice.do("GET", "/api/chat/conversations/"+conv["id"].(string)+"/members", nil).want(t, 200, "members").items()
+		var sawCarol bool
+		for _, raw := range members {
+			m := raw.(map[string]any)
+			if m["id"] == carolID {
+				sawCarol = true
+				if m["extension"] != "202" || m["extension_id"] != carolExt {
+					t.Errorf("member %v, want extension 202 and extension_id %s", m, carolExt)
+				}
+			}
+		}
+		if !sawCarol {
+			t.Fatalf("carol missing from members: %v", members)
+		}
+
+		// Helper to unwrap a frame (single event or batch) and wait for a matching event.
+		unpack := func(frame string) []map[string]any {
+			var top map[string]any
+			if err := json.Unmarshal([]byte(frame), &top); err != nil {
+				return nil
+			}
+			if top["type"] == "batch" {
+				raw, _ := top["events"].([]any)
+				out := make([]map[string]any, 0, len(raw))
+				for _, e := range raw {
+					if m, ok := e.(map[string]any); ok {
+						out = append(out, m)
+					}
+				}
+				return out
+			}
+			return []map[string]any{top}
+		}
+		waitEvent := func(s *sock, match func(map[string]any) bool, what string) map[string]any {
+			t.Helper()
+			deadline := time.Now().Add(5 * time.Second)
+			for time.Now().Before(deadline) {
+				f, closed, reason := next(t, s, 200*time.Millisecond)
+				if closed {
+					t.Fatalf("%s: socket closed (%s)", what, reason)
+				}
+				if f == "" {
+					continue
+				}
+				for _, ev := range unpack(f) {
+					if match(ev) {
+						return ev
+					}
+				}
+			}
+			t.Fatalf("did not receive %s", what)
+			return nil
+		}
+		expectNoEvent := func(s *sock, match func(map[string]any) bool, what string) {
+			t.Helper()
+			deadline := time.Now().Add(700 * time.Millisecond)
+			for time.Now().Before(deadline) {
+				f, closed, _ := next(t, s, 150*time.Millisecond)
+				if closed {
+					return
+				}
+				if f == "" {
+					continue
+				}
+				for _, ev := range unpack(f) {
+					if match(ev) {
+						t.Fatalf("unexpected %s: %v", what, ev)
+					}
+				}
+			}
+		}
+		isChatOnline := func(accountID string, online bool) func(map[string]any) bool {
+			return func(ev map[string]any) bool {
+				if ev["type"] != live.TypeChatOnline {
+					return false
+				}
+				ch, _ := ev["chat"].(map[string]any)
+				return ch["account_id"] == accountID && ch["online"] == online
+			}
+		}
+		isStatus := func(extID, wantStatus string) func(map[string]any) bool {
+			return func(ev map[string]any) bool {
+				if ev["type"] != live.TypeStatus {
+					return false
+				}
+				st, _ := ev["status"].(map[string]any)
+				return st["extension_id"] == extID && st["status"] == wantStatus
+			}
+		}
+
+		// 2. Connect Carol (Support) and Bob (unpublished Sales) first, then Alice (Support).
+		carolSock, _ := ls.dial(carol)
+		bobSock, _ := ls.dial(bob)
+		// Wait briefly for Carol and Bob to register with livepush.
+		deadline := time.Now().Add(5 * time.Second)
+		for ls.srv.Sockets().Count() < 2 && time.Now().Before(deadline) {
+			time.Sleep(20 * time.Millisecond)
+		}
+
+		aliceSock, _ := ls.dial(alice)
+		waitEvent(carolSock, isChatOnline(aliceID, true), "carol gets alice chat.online=true")
+		expectNoEvent(bobSock, isChatOnline(aliceID, true), "bob in unpublished sales gets alice chat.online=true")
+
+		// 3. Alice changes her status: Alice and Carol get extension.status, Bob does not.
+		alice.do("PUT", "/api/extensions/"+aliceExt+"/status", map[string]any{"status": "dnd", "message": "In a call"}).want(t, 200, "alice dnd")
+		ev := waitEvent(carolSock, isStatus(aliceExt, "dnd"), "carol gets alice extension.status=dnd")
+		st := ev["status"].(map[string]any)
+		if st["extension"] != "201" || st["department_id"] != support || st["message"] != "In a call" || st["until"] != nil {
+			t.Errorf("status payload: %v", st)
+		}
+		waitEvent(aliceSock, isStatus(aliceExt, "dnd"), "alice gets own extension.status=dnd")
+		expectNoEvent(bobSock, isStatus(aliceExt, "dnd"), "bob in unpublished sales gets alice extension.status")
+
+		// 4. Alice disconnects: Carol gets chat.online=false, Bob does not.
+		aliceSock.close()
+		waitEvent(carolSock, isChatOnline(aliceID, false), "carol gets alice chat.online=false")
+		expectNoEvent(bobSock, isChatOnline(aliceID, false), "bob in unpublished sales gets alice chat.online=false")
+
+		// 5. Publish Support (single-company mode): Bob now sees Alice's chat.online and extension.status.
+		owner.do("PATCH", "/api/departments/"+support, map[string]any{"published": true}).want(t, 200, "publish support")
+		aliceSock2, _ := ls.dial(alice)
+		waitEvent(bobSock, isChatOnline(aliceID, true), "bob gets alice chat.online=true after publish")
+		alice.do("PUT", "/api/extensions/"+aliceExt+"/status", map[string]any{"status": "away", "message": "Lunch"}).want(t, 200, "alice away")
+		waitEvent(bobSock, isStatus(aliceExt, "away"), "bob gets alice extension.status=away after publish")
+
+		// 6. Enable multi-company mode: published Support no longer crosses into Sales.
+		if err := db.SetConfig(context.Background(), access.MultiCompanyKey, "1"); err != nil {
+			t.Fatal(err)
+		}
+		alice.do("PUT", "/api/extensions/"+aliceExt+"/status", map[string]any{"status": "available"}).want(t, 200, "alice available")
+		waitEvent(carolSock, isStatus(aliceExt, "available"), "carol gets alice extension.status=available in multi-company")
+		expectNoEvent(bobSock, isStatus(aliceExt, "available"), "bob gets alice extension.status across companies")
+		aliceSock2.close()
+		waitEvent(carolSock, isChatOnline(aliceID, false), "carol gets alice chat.online=false in multi-company")
+		expectNoEvent(bobSock, isChatOnline(aliceID, false), "bob gets alice chat.online=false across companies")
 	})
 }

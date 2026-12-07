@@ -35,6 +35,23 @@ neopbx queues agent-state [flags]
 
 Needs a signed-in account; only reads. Calls `GET /api/me/agent`.
 
+### neopbx queues break-reasons
+
+List configured queue break reasons.
+
+```sh
+neopbx queues break-reasons [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--department DEPARTMENT` | only break reasons of this department id |
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs the permission queue.view; only reads. Calls `GET /api/queues/break-reasons`.
+
 ### neopbx queues create
 
 Add a queue.
@@ -85,6 +102,26 @@ Needs the permission queue.edit; changes something, so the token needs read and 
 neopbx queues create --number 801 --name Support --strategy round_robin --agents '[{"extension_id":"5"},{"extension_id":"6"}]'
 ```
 
+### neopbx queues create-break-reason
+
+Add a configured queue break reason.
+
+```sh
+neopbx queues create-break-reason --name NAME [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--name NAME` | display name of the break reason (required) |
+| `--department DEPARTMENT` | department id; omit for a server-wide break reason |
+| `--position N` | sort position (0 to 1000) |
+
+Needs the permission queue.edit; changes something, so the token needs read and write access. Calls `POST /api/queues/break-reasons`.
+
+```sh
+neopbx queues create-break-reason --name Lunch --position 1
+```
+
 ### neopbx queues delete
 
 Delete a queue; callers waiting in it are let go.
@@ -98,6 +135,20 @@ neopbx queues delete <id> [flags]
 | `<id>` | the queue's id, from neopbx queues list |
 
 Needs the permission queue.edit; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given. Calls `DELETE /api/queues/{id}`.
+
+### neopbx queues delete-break-reason
+
+Delete a configured queue break reason.
+
+```sh
+neopbx queues delete-break-reason <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the break reason's id, from neopbx queues break-reasons |
+
+Needs the permission queue.edit; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given. Calls `DELETE /api/queues/break-reasons/{id}`.
 
 ### neopbx queues get
 
@@ -219,11 +270,13 @@ neopbx queues set-agent-state [flags]
 |---|---|
 | `--on-break` | true starts a break, false ends it |
 | `--logged-in` | true logs into every queue, false out of every one |
+| `--reason REASON` | free-text break reason |
+| `--reason-id REASON_ID` | configured break reason id |
 
 Needs a signed-in account; changes something, so the token needs read and write access. Calls `PATCH /api/me/agent`.
 
 ```sh
-neopbx queues set-agent-state --on-break=true
+neopbx queues set-agent-state --on-break=true --reason Lunch
 ```
 
 ### neopbx queues set-supervisors
@@ -319,3 +372,22 @@ Needs the permission queue.edit; changes something, so the token needs read and 
 ```sh
 neopbx queues update 3 --wrap-up-seconds 30 --sla-seconds 20
 ```
+
+### neopbx queues update-break-reason
+
+Change a configured queue break reason.
+
+```sh
+neopbx queues update-break-reason <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the break reason's id, from neopbx queues break-reasons |
+
+| Flag | What it is |
+|---|---|
+| `--name NAME` | new display name |
+| `--position N` | new sort position (0 to 1000) |
+
+Needs the permission queue.edit; changes something, so the token needs read and write access. Calls `PATCH /api/queues/break-reasons/{id}`.

@@ -157,11 +157,14 @@ type Message struct {
 // AuthorAccountID is the account that wrote the message, 0 for none.
 func (m Message) AuthorAccountID() int64 { return m.authorID }
 
-// Person is an account as chat shows it.
+// Person is an account as chat shows it. Extension and ExtensionID are
+// empty when the account has no extension.
 type Person struct {
-	ID       string `json:"id"`
-	Username string `json:"username"`
-	Name     string `json:"name"`
+	ID          string `json:"id"`
+	Username    string `json:"username"`
+	Name        string `json:"name"`
+	Extension   string `json:"extension"`
+	ExtensionID string `json:"extension_id"`
 }
 
 // Contact is a person outside the company.

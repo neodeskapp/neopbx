@@ -70,11 +70,16 @@ is about.
 | `device.registration` | `device` | `device.view` in the device's department, and the owner of its extension |
 | `trunk.state` | `trunk` | `trunk.view` in a department the trunk is assigned to, as `GET /api/trunks` lists it; a trunk without departments only for system roles |
 | `extension.presence` | `extension` | `presence.view` in the extension's department, and its owner |
+| `extension.status` | `status` | the extension's owner, members of its department, `presence.view`/`extension.view`/`status.edit`/`extension.edit` in its department, and outside multi-company mode members of departments it is shared with or everyone signed in (non-restricted) when its department is published |
 | `pbx.link` | `link` | everyone signed in |
-| `queue.changed` | `queue` | `queue.view` in the queue's department, and the queue's supervisors ([supervisor.md](supervisor.md#live-events)) |
+| `queue.changed` | `queue` | `queue.view` in the queue's department, the queue's supervisors (full view), and the queue's own agents (only `id`, `waiting`, `logged_in`, `state`) ([supervisor.md](supervisor.md#live-events)) |
 | `parking.changed` | `slot` | `parking.view` in the slot's department |
 | `conference.changed` | `room` | `conference.view` in the room's department, and the people of its moderator extensions |
 | `hotdesk.changed` | `desk` | `device.view` in the phone's department, and the person logged in |
+| `chat.message`, `chat.conversation`, `chat.read`, `chat.typing` | `chat` | the conversation's readers (members, candidates or assignee, plus `chat.edit` supervisors for external conversations) ([chat.md](chat.md#live-events-and-notifications)) |
+| `chat.online` | `chat` | other accounts that may see the person in `GET /api/chat/people` (own departments, `presence.view`, or published departments outside multi-company mode) or share a direct/group conversation within the same company (or with a host system role) |
+| `voicemail.message_created`, `voicemail.message_updated`, `voicemail.message_deleted`, `voicemail.box_updated` | `voicemail` | the box's owner extension, the member extensions of a shared box, and `voicemail.view` or `voicemail.edit` in the box's department |
+| `calls.missed_seen` | `missed_calls` | only the signed-in account whose missed calls were marked seen |
 | `app_enrolment.redeemed` | `enrolment` | the account whose setup code was redeemed (own sockets only, not while an admin is signed in as that account) |
 
 A call in which a supervisor listens to another call goes, instead of the call audience, to
@@ -172,8 +177,27 @@ that does not register; `reachable` is null when Asterisk does not check the pro
 | `on_call` | the extension calls out or talks |
 | `on_hold` | its only calls are held |
 
-Statuses people set (away, do not disturb) come with the statuses part and will be a member of
-their own; they do not change these states.
+Statuses people set (away, do not disturb) are sent separately as `extension.status` and do not change these line states.
+
+### status
+
+Sent when an extension's user-selected status changes (through the API, a dial code, the status schedule or the expiry of a temporary status).
+
+```json
+{"type": "extension.status", "at": "…", "status": {"extension_id": "6", "extension": "301", "department_id": "2", "status": "away", "message": "Back at 14:00", "until": "2026-12-07T13:00:00.000Z"}}
+```
+
+`until` is null when the status has no expiry. Delivered only to accounts that may read that extension's status over HTTP (its owner, its department's members, holders of `presence.view`/`extension.view`/`status.edit`/`extension.edit` in its department, and outside multi-company mode viewer departments in `presence_shares` or every non-restricted signed-in account when the department is published).
+
+### chat.online
+
+Sent when an account's count of active non-restricted `/ws/console-events` sockets moves between zero and one.
+
+```json
+{"type": "chat.online", "at": "…", "chat": {"account_id": "7", "online": true}}
+```
+
+Delivered only to other accounts that may see the person in `GET /api/chat/people` or share a direct or group conversation with them within the same company (or with a host system role).
 
 ### slot, room and desk
 
@@ -210,6 +234,48 @@ reload the account's app sessions.
 ```
 
 Sent when the link to Asterisk is lost or comes back. A page that shows calls loads them again.
+
+### queue
+
+Sent when a queue's waiting count or any of its agents' states changes.
+
+For accounts with `queue.view` in the queue's department and the queue's supervisors:
+
+```json
+{"type": "queue.changed", "at": "…", "queue": {"id": "5", "department_id": "1", "waiting": 2, "longest_waiting_since": "2026-12-07T09:14:03.120Z", "agents": {"available": 2, "ringing": 0, "busy": 1, "wrap_up": 0, "on_break": 0, "logged_out": 1}}}
+```
+
+For a plain agent of the queue (without `queue.view` and not a supervisor), narrowed to the fields the agent may read on `GET /api/me/queues`:
+
+```json
+{"type": "queue.changed", "at": "…", "queue": {"id": "5", "waiting": 2, "logged_in": true, "state": "available"}}
+```
+
+An account that holds both `queue.view` (or supervises the queue) and is an agent of it receives the full view plus its own `logged_in` and `state`.
+
+### voicemail
+
+Sent when a voicemail message arrives, changes (heard state or transcript status), is deleted, moved or forwarded, or when a mailbox changes or is deleted.
+
+```json
+{"type": "voicemail.message_created", "at": "…", "voicemail": {"box_id": "4", "department_id": "1", "message_id": "19", "new_messages": 2, "total_messages": 5, "heard": false}}
+{"type": "voicemail.message_updated", "at": "…", "voicemail": {"box_id": "4", "department_id": "1", "message_id": "19", "new_messages": 1, "total_messages": 5, "heard": true, "transcript_status": "done"}}
+{"type": "voicemail.message_deleted", "at": "…", "voicemail": {"box_id": "4", "department_id": "1", "message_id": "19", "new_messages": 1, "total_messages": 4}}
+{"type": "voicemail.box_updated", "at": "…", "voicemail": {"box_id": "4", "department_id": "1", "new_messages": 1, "total_messages": 4}}
+```
+
+- `new_messages` and `total_messages` are the box's counts after the change.
+- `message_id`, `heard` and `transcript_status` are omitted on `voicemail.box_updated` and when empty; `deleted` is true on `voicemail.box_updated` when a box was deleted.
+- Moving a message between boxes publishes `voicemail.message_deleted` for the source box (to its audience) and `voicemail.message_created` for the destination box (to its audience).
+- Delivered only to accounts that may open the box over HTTP: the box's owner extension, shared box members, and accounts with `voicemail.view` or `voicemail.edit` in the box's department.
+
+### missed_calls
+
+Sent when one of a person's devices marks missed calls seen (`POST /api/me/missed-calls/seen`). Delivered only to that signed-in account's open sockets.
+
+```json
+{"type": "calls.missed_seen", "at": "…", "missed_calls": {"unseen": 0, "seen_at": "2026-12-07T10:00:05.120Z"}}
+```
 
 ## For the parts that build on it
 

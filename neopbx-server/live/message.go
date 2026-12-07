@@ -36,7 +36,10 @@ const (
 	TypeDevice   = "device.registration"
 	TypeTrunk    = "trunk.state"
 	TypePresence = "extension.presence"
-	TypeLink     = "pbx.link"
+	// TypeStatus carries a change to an extension's user-selected status
+	// (available, away, dnd, custom_1, custom_2).
+	TypeStatus = "extension.status"
+	TypeLink   = "pbx.link"
 	// TypeQueue carries a queue's live numbers (live/queue.go).
 	TypeQueue = "queue.changed"
 	// The chat's messages (package chat, docs/chat.md).
@@ -44,6 +47,15 @@ const (
 	TypeChatConversation = "chat.conversation"
 	TypeChatRead         = "chat.read"
 	TypeChatTyping       = "chat.typing"
+	TypeChatOnline       = "chat.online"
+	// The voicemail's messages (package voicemail, docs/live-events.md).
+	TypeVoicemailMessageCreated = "voicemail.message_created"
+	TypeVoicemailMessageUpdated = "voicemail.message_updated"
+	TypeVoicemailMessageDeleted = "voicemail.message_deleted"
+	TypeVoicemailBoxUpdated     = "voicemail.box_updated"
+	// TypeCallsMissedSeen notifies an account's other devices when missed
+	// calls are marked seen.
+	TypeCallsMissedSeen = "calls.missed_seen"
 )
 
 // Message is one change of the live state, as the browsers get it. Only
@@ -58,13 +70,20 @@ type Message struct {
 	Link      *LinkState `json:"link,omitempty"`
 	Chat      *Chat      `json:"chat,omitempty"`
 	// Parking, Conference, HotDesk and Enrolment are the messages of features.go.
-	Parking    *ParkSlot       `json:"slot,omitempty"`
-	Conference *ConferenceRoom `json:"room,omitempty"`
-	HotDesk    *HotDesk        `json:"desk,omitempty"`
-	Enrolment  *AppEnrolment   `json:"enrolment,omitempty"`
-	Queue      *Queue          `json:"queue,omitempty"`
-	Move       *Move           `json:"move,omitempty"`
-	Audience   Audience        `json:"-"`
+	Parking     *ParkSlot        `json:"slot,omitempty"`
+	Conference  *ConferenceRoom  `json:"room,omitempty"`
+	HotDesk     *HotDesk         `json:"desk,omitempty"`
+	Enrolment   *AppEnrolment    `json:"enrolment,omitempty"`
+	Queue       *Queue           `json:"queue,omitempty"`
+	Move        *Move            `json:"move,omitempty"`
+	Voicemail   *Voicemail       `json:"voicemail,omitempty"`
+	MissedCalls *MissedCalls     `json:"missed_calls,omitempty"`
+	Status      *ExtensionStatus `json:"status,omitempty"`
+	Audience    Audience         `json:"-"`
+	// For, when set, shapes the message for one socket: full is true when
+	// the socket matched Audience, and extension is its own extension id.
+	// Returning nil skips the socket.
+	For func(full bool, extension string) *Message `json:"-"`
 }
 
 // Key names what the message is about. A later message with the same key
@@ -93,37 +112,70 @@ func (m *Message) Key() string {
 		return "desk:" + m.HotDesk.DeviceID
 	case m.Enrolment != nil:
 		return "app_enrolment:" + m.Enrolment.SessionID
+	case m.Voicemail != nil:
+		return m.Type + ":" + m.Voicemail.BoxID + ":" + m.Voicemail.MessageID
+	case m.MissedCalls != nil:
+		return missedCallsKey(m)
+	case m.Status != nil:
+		return "extension.status:" + m.Status.ExtensionID
 	}
 	return m.Type
 }
 
 // Audience says who may get a message. A person gets it when they hold
-// Permission in Department (in one of Departments when that is set), when
-// their own extension is one of Extensions, or when their account is one
-// of Accounts. An empty Permission is for everyone signed in, unless
-// Accounts is set: then only those accounts get it.
+// Permission (or any of Permissions) in Department (in one of Departments
+// when that is set), when they are a member of one of MemberDepartments
+// (or any signed-in non-restricted account when PublishedDepartment is
+// set), when their own extension is one of Extensions, or when their
+// account is one of Accounts. When every field is empty, the message
+// reaches everyone signed in.
 type Audience struct {
 	Permission string
+	// Permissions, when set, are additional permissions any of which
+	// matches alongside Permission in Department or Departments.
+	Permissions []string
 	// Department 0 is reached only by a permission of a system role.
 	Department int64
 	// Departments, when set, replace Department: holding Permission in any
 	// of them is enough (a trunk's departments).
 	Departments []int64
-	Extensions  []string
-	Accounts    []int64
+	// MemberDepartments reaches every non-restricted account that is a
+	// member of at least one of these departments.
+	MemberDepartments []int64
+	// PublishedDepartment reaches every non-restricted signed-in account
+	// (for a published department outside multi-company mode).
+	PublishedDepartment bool
+	Extensions          []string
+	Accounts            []int64
+	// ExcludeAccount skips sockets of this account (for events such as
+	// chat.online that notify colleagues rather than the account itself).
+	ExcludeAccount int64
 	// OwnOnly excludes sockets where an admin is viewing the account via
 	// "sign in as".
 	OwnOnly bool
 }
 
-// Chat is a change in a conversation. A message carries the whole message
-// (chat.message); a change of the conversation itself only its id, and
-// the page loads it as the viewer sees it (chat.conversation); a read mark
-// names the account and the newest message it read (chat.read); typing
-// names who types (chat.typing). A conversation the reader lost comes as
-// chat.conversation with gone set.
+// ExtensionStatus is a change to an extension's user-selected status
+// (available, away, dnd, custom_1, custom_2).
+type ExtensionStatus struct {
+	ExtensionID  string      `json:"extension_id"`
+	Extension    string      `json:"extension"`
+	DepartmentID string      `json:"department_id"`
+	Status       string      `json:"status"`
+	Message      string      `json:"message"`
+	Until        *httpx.Time `json:"until"`
+}
+
+// Chat is a change in a conversation or a colleague's chat online state.
+// A message carries the whole message (chat.message); a change of the
+// conversation itself only its id, and the page loads it as the viewer
+// sees it (chat.conversation); a read mark names the account and the
+// newest message it read (chat.read); typing names who types
+// (chat.typing); online names an account whose console-events socket
+// count moved between zero and one (chat.online). A conversation the
+// reader lost comes as chat.conversation with gone set.
 type Chat struct {
-	ConversationID string          `json:"conversation_id"`
+	ConversationID string          `json:"conversation_id,omitempty"`
 	MessageID      string          `json:"message_id,omitempty"`
 	AccountID      string          `json:"account_id,omitempty"`
 	Name           string          `json:"name,omitempty"`
@@ -133,6 +185,9 @@ type Chat struct {
 	// from a group, another agent took it, deleted): the page drops it
 	// without asking for it.
 	Gone bool `json:"gone,omitempty"`
+	// Online is set on chat.online: whether the account has at least one
+	// active console-events socket.
+	Online *bool `json:"online,omitempty"`
 }
 
 // Party is one side of a live call.

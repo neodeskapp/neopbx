@@ -164,6 +164,12 @@ func init() {
 		contract.Case{Name: "settings-update", Method: "PATCH", Path: "/api/calling/settings", Body: map[string]any{"journal_retention_days": 365}},
 		contract.Case{Name: "refused-delete-missing", Method: "DELETE", Path: "/api/refused-ranges/999999999", Roles: contract.Roles("owner")},
 		contract.Case{Name: "calls", Path: "/api/calls", Query: url.Values{"limit": {"2"}}},
+		contract.Case{Name: "missed-calls", Path: "/api/me/missed-calls"},
+		contract.Case{Name: "missed-calls-seen", Method: "POST", Path: "/api/me/missed-calls/seen", Body: map[string]any{}},
+		contract.Case{
+			Name: "missed-calls-seen-missing-call", Method: "POST", Path: "/api/me/missed-calls/seen",
+			Body: map[string]any{"call_id": "does-not-exist"}, Roles: contract.Roles("user"),
+		},
 		contract.Case{Name: "call", Path: "/api/calls/seed0001"},
 		contract.Case{Name: "calls-live", Path: "/api/calls/live"},
 		contract.Case{Name: "call-make", Method: "POST", Path: "/api/calls", Body: map[string]any{"extension_id": "{ext}", "number": "201"}},

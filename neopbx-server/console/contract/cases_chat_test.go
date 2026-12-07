@@ -40,6 +40,7 @@ func init() {
 			Body: map[string]any{"body": "  "}, Roles: contract.Roles("owner"),
 		},
 		contract.Case{Name: "messages", Path: "/api/chat/conversations/{conversation}/messages", Query: url.Values{"limit": {"5"}}},
+		contract.Case{Name: "messages-before", Path: "/api/chat/conversations/{conversation}/messages", Query: url.Values{"before_id": {"{message}"}, "limit": {"5"}}},
 		contract.Case{Name: "edit", Method: "PATCH", Path: "/api/chat/messages/{message}", Body: map[string]any{"body": "Changed by the contract check"}},
 		contract.Case{Name: "mark-read", Method: "POST", Path: "/api/chat/conversations/{conversation}/read", Body: map[string]any{}},
 		contract.Case{Name: "typing", Method: "POST", Path: "/api/chat/conversations/{conversation}/typing"},
