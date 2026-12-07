@@ -1680,7 +1680,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "Hozzáadás a névjegyekhez",
       "back": "Vissza a legutóbbi hívásokhoz",
+      "chat_failed": "A csevegés nem nyitható meg.",
       "empty_text": "Az eszközeiden indított és fogadott hívások itt jelennek meg.",
       "empty_title": "Még nincsenek hívások",
       "fact_call": "Hívás",

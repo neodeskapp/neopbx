@@ -1680,7 +1680,9 @@
       "position_of": "{position} din {length}"
     },
     "recent": {
+      "add_contact": "Adaugă la contacte",
       "back": "Înapoi la apelurile recente",
+      "chat_failed": "Chatul nu a putut fi deschis.",
       "empty_text": "Apelurile pe care le faci și le primești pe dispozitivele tale apar aici.",
       "empty_title": "Încă niciun apel",
       "fact_call": "Apel",

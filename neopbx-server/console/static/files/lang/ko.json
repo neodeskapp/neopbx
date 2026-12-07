@@ -1680,7 +1680,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "연락처에 추가",
       "back": "최근 통화로 돌아가기",
+      "chat_failed": "채팅을 열 수 없습니다.",
       "empty_text": "어느 기기에서든 걸고 받은 통화가 여기에 표시됩니다.",
       "empty_title": "아직 통화가 없습니다",
       "fact_call": "통화",

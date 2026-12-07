@@ -1680,7 +1680,9 @@
       "position_of": "{position} of {length}"
     },
     "recent": {
+      "add_contact": "Add to contacts",
       "back": "Back to recent calls",
+      "chat_failed": "The chat could not be opened.",
       "empty_text": "Calls you make and take on any of your devices show up here.",
       "empty_title": "No calls yet",
       "fact_call": "Call",

@@ -15,6 +15,7 @@ import type { Page } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, confirm, dialog, nextRequest } from '../people/actions.ts';
 import { UI } from '../roles.ts';
+import { csrfOf } from '../stack.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 // Without Asterisk the SIP socket is refused; the softphone says so on the page
@@ -488,6 +489,52 @@ test.describe('on a desktop', () => {
 		expect(clearance!.overflowX).toBe(false);
 		// 2 px focus outline + 2 px outline-offset need at least 4 px clearance (plus column padding)
 		expect(clearance!.rightGap).toBeGreaterThanOrEqual(24);
+	});
+
+	test('recent call detail opens Chat for a colleague and Add to contacts prefilled for an unknown number', async ({
+		page
+	}) => {
+		await openCaller(page, '/phone/recent');
+		const side = page.locator('.np-live-col');
+
+		// Colleague call: shows Chat and opens the direct conversation
+		await page.locator('.np-row', { hasText: 'Jonas Weber' }).first().click();
+		const chatBtn = side.getByRole('button', { name: 'Chat', exact: true });
+		await expect(chatBtn).toBeVisible();
+		await expect(side.getByRole('button', { name: 'Add to contacts' })).toHaveCount(0);
+		await chatBtn.click();
+		await expect(page).toHaveURL(/\/phone\/chat\?c=/);
+		await expectNoAxeViolations(page);
+
+		// Unknown external caller: shows Add to contacts and prefills Work number in the sheet
+		await openCaller(page, '/phone/recent');
+		const external = page.locator('.np-row', { hasText: '+49 30 23125 ' }).first();
+		await expect(external).toBeVisible();
+		const extNumber = (await external.locator('strong').textContent())?.trim() ?? '';
+		await external.click();
+		const addBtn = side.getByRole('button', { name: 'Add to contacts' });
+		await expect(addBtn).toBeVisible();
+		await addBtn.click();
+		const sheet = dialog(page, 'Add contact');
+		const workInput = sheet.getByRole('textbox', { name: 'Work' });
+		await expect(workInput).toHaveValue(extNumber.replace(/\s+/g, ''));
+		await sheet.getByRole('textbox', { name: 'Company' }).fill('Nordlicht Backhaus');
+		const created = page.waitForResponse(
+			(r) => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/phonebook'
+		);
+		await sheet.getByRole('button', { name: 'Add contact' }).click();
+		const entry = (await (await created).json()) as { data?: { id?: string } };
+		await expect(side.getByRole('heading', { level: 2, name: 'Nordlicht Backhaus' })).toBeVisible();
+		await expect(addBtn).toHaveCount(0);
+		await expectNoAxeViolations(page);
+
+		// Clean up the created personal phonebook entry so repeated runs start unknown
+		if (entry.data?.id) {
+			const del = await page.request.delete(`/api/phonebook/${encodeURIComponent(entry.data.id)}`, {
+				headers: { 'X-CSRF-Token': await csrfOf(page.request) }
+			});
+			expect(del.ok()).toBe(true);
+		}
 	});
 });
 

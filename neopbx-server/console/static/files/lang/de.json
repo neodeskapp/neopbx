@@ -1680,7 +1680,9 @@
       "position_of": "{position} von {length}"
     },
     "recent": {
+      "add_contact": "Zu Kontakten hinzufügen",
       "back": "Zurück zu den letzten Anrufen",
+      "chat_failed": "Der Chat konnte nicht geöffnet werden.",
       "empty_text": "Anrufe, die du auf einem deiner Geräte tätigst und annimmst, erscheinen hier.",
       "empty_title": "Noch keine Anrufe",
       "fact_call": "Anruf",

@@ -1680,7 +1680,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "連絡先に追加",
       "back": "最近の通話に戻る",
+      "chat_failed": "チャットを開けませんでした。",
       "empty_text": "どのデバイスで発信・着信した通話もここに表示されます。",
       "empty_title": "まだ通話はありません",
       "fact_call": "通話",

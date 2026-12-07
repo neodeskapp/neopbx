@@ -30,6 +30,7 @@ import { formatClock, formatPhone } from '../../../src/lib/i18n/format.ts';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
 import type { CallMove, OwnDevice } from '../../../src/lib/api/owndevices.ts';
 import type { CallSnapshot, Quality } from '../../../src/lib/softphone/types.ts';
+import { prefillContact, samePhoneNumber } from '../../../src/lib/caller/chat-peer.ts';
 import type { HistoryRow } from '../../../src/lib/webcaller/history.ts';
 
 type Strings = Parameters<typeof setStrings>[2];
@@ -299,6 +300,7 @@ describe('the search', () => {
 		talk_seconds: 0,
 		elsewhere: false,
 		line: '',
+		extension_id: '',
 		...over
 	});
 	const s = {
@@ -484,5 +486,38 @@ describe('numbers in right-to-left sentences', () => {
 		setStrings('ar', 'rtl', en as unknown as Strings);
 		expect(inSentence('+49 30 23125 417')).toBe('⁦+49 30 23125 417⁩');
 		expect(inSentence('')).toBe('');
+	});
+});
+
+describe('recent call contact helpers', () => {
+	test('matches equivalent national and international numbers', () => {
+		expect(samePhoneNumber('+49 30 23125 329', '+493023125329')).toBe(true);
+		expect(samePhoneNumber('030 23125 329', '+493023125329')).toBe(true);
+		expect(samePhoneNumber('+493023125329', '+493023125330')).toBe(false);
+		expect(samePhoneNumber('', '+493023125329')).toBe(false);
+	});
+
+	test('prefills person names into first and last, companies into company, and always sets the work number', () => {
+		expect(prefillContact('Lea Brandt', '+493023125329')).toEqual({
+			first_name: 'Lea',
+			last_name: 'Brandt',
+			company: '',
+			email: '',
+			numbers: { work: '+493023125329' }
+		});
+		expect(prefillContact('Kanzlei Voss & Partner', '+493023125682')).toEqual({
+			first_name: '',
+			last_name: '',
+			company: 'Kanzlei Voss & Partner',
+			email: '',
+			numbers: { work: '+493023125682' }
+		});
+		expect(prefillContact('', '+493023125329')).toEqual({
+			first_name: '',
+			last_name: '',
+			company: '',
+			email: '',
+			numbers: { work: '+493023125329' }
+		});
 	});
 });

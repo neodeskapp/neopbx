@@ -1680,7 +1680,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "加入聯絡人",
       "back": "返回最近通話",
+      "chat_failed": "無法開啟聊天。",
       "empty_text": "你在任何裝置上撥打和接聽的電話都會顯示在這裡。",
       "empty_title": "還沒有通話",
       "fact_call": "通話",

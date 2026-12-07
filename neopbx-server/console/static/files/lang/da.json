@@ -1680,7 +1680,9 @@
       "position_of": "{position} af {length}"
     },
     "recent": {
+      "add_contact": "Tilføj til kontakter",
       "back": "Tilbage til seneste opkald",
+      "chat_failed": "Chatten kunne ikke åbnes.",
       "empty_text": "Opkald, du foretager og tager på dine enheder, vises her.",
       "empty_title": "Ingen opkald endnu",
       "fact_call": "Opkald",

@@ -1680,7 +1680,9 @@
       "position_of": "{position} dari {length}"
     },
     "recent": {
+      "add_contact": "Tambahkan ke kontak",
       "back": "Kembali ke panggilan terbaru",
+      "chat_failed": "Obrolan tidak dapat dibuka.",
       "empty_text": "Panggilan yang Anda buat dan terima di perangkat mana pun muncul di sini.",
       "empty_title": "Belum ada panggilan",
       "fact_call": "Panggilan",

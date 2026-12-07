@@ -1680,7 +1680,9 @@
       "position_of": "{position} av {length}"
     },
     "recent": {
+      "add_contact": "Legg til i kontakter",
       "back": "Tilbake til siste samtaler",
+      "chat_failed": "Chatten kunne ikke åpnes.",
       "empty_text": "Samtaler du ringer og tar imot på enhetene dine, vises her.",
       "empty_title": "Ingen samtaler ennå",
       "fact_call": "Samtale",

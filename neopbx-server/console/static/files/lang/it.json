@@ -1680,7 +1680,9 @@
       "position_of": "{position} di {length}"
     },
     "recent": {
+      "add_contact": "Aggiungi ai contatti",
       "back": "Torna alle chiamate recenti",
+      "chat_failed": "Impossibile aprire la chat.",
       "empty_text": "Le chiamate che fai e ricevi su uno qualsiasi dei tuoi dispositivi compaiono qui.",
       "empty_title": "Ancora nessuna chiamata",
       "fact_call": "Chiamata",

@@ -1680,7 +1680,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "Kişilere ekle",
       "back": "Son aramalara dön",
+      "chat_failed": "Sohbet açılamadı.",
       "empty_text": "Cihazlarında yaptığın ve aldığın aramalar burada görünür.",
       "empty_title": "Henüz arama yok",
       "fact_call": "Arama",

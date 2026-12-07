@@ -1680,7 +1680,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "Lisää yhteystietoihin",
       "back": "Takaisin viimeisimpiin puheluihin",
+      "chat_failed": "Keskustelua ei voitu avata.",
       "empty_text": "Puhelut, jotka soitat ja otat vastaan laitteillasi, näkyvät täällä.",
       "empty_title": "Ei vielä puheluita",
       "fact_call": "Puhelu",

@@ -1680,7 +1680,9 @@
       "position_of": "{position} sur {length}"
     },
     "recent": {
+      "add_contact": "Ajouter aux contacts",
       "back": "Retour aux appels récents",
+      "chat_failed": "Impossible d’ouvrir la discussion.",
       "empty_text": "Les appels que vous passez et recevez sur vos appareils apparaissent ici.",
       "empty_title": "Aucun appel pour l’instant",
       "fact_call": "Appel",

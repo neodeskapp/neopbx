@@ -1680,7 +1680,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "Thêm vào danh bạ",
       "back": "Quay lại cuộc gọi gần đây",
+      "chat_failed": "Không thể mở cuộc trò chuyện.",
       "empty_text": "Các cuộc gọi bạn thực hiện và nhận trên mọi thiết bị hiện ở đây.",
       "empty_title": "Chưa có cuộc gọi",
       "fact_call": "Cuộc gọi",

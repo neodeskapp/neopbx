@@ -1680,7 +1680,9 @@
       "position_of": "{position} z {length}"
     },
     "recent": {
+      "add_contact": "Dodaj do kontaktów",
       "back": "Wróć do ostatnich połączeń",
+      "chat_failed": "Nie udało się otworzyć czatu.",
       "empty_text": "Tu pojawiają się połączenia wykonane i odebrane na twoich urządzeniach.",
       "empty_title": "Jeszcze brak połączeń",
       "fact_call": "Połączenie",

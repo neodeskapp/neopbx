@@ -1680,7 +1680,9 @@
       "position_of": "{position} van {length}"
     },
     "recent": {
+      "add_contact": "Toevoegen aan contacten",
       "back": "Terug naar recente gesprekken",
+      "chat_failed": "De chat kon niet worden geopend.",
       "empty_text": "Gesprekken die je op een van je apparaten voert, verschijnen hier.",
       "empty_title": "Nog geen gesprekken",
       "fact_call": "Gesprek",

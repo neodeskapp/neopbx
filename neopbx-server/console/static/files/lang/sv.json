@@ -1680,7 +1680,9 @@
       "position_of": "{position} av {length}"
     },
     "recent": {
+      "add_contact": "Lägg till i kontakter",
       "back": "Tillbaka till senaste samtal",
+      "chat_failed": "Chatten kunde inte öppnas.",
       "empty_text": "Samtal du ringer och tar emot på dina enheter visas här.",
       "empty_title": "Inga samtal än",
       "fact_call": "Samtal",

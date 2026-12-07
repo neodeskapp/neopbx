@@ -1680,7 +1680,9 @@
       "position_of": "{position} z {length}"
     },
     "recent": {
+      "add_contact": "Přidat do kontaktů",
       "back": "Zpět na poslední hovory",
+      "chat_failed": "Chat se nepodařilo otevřít.",
       "empty_text": "Hovory, které uskutečníte a přijmete na svých zařízeních, se zobrazí tady.",
       "empty_title": "Zatím žádné hovory",
       "fact_call": "Hovor",
