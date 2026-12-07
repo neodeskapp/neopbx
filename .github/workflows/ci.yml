@@ -1138,8 +1138,173 @@ jobs:
             install/sbc/test.sh "$system" dist
           done
 
+  # Mobile telecom plugin (apps/mobile/packages/telecom, docs/mobile-telecom.md):
+  # Dart analyze and tests, Kotlin unit tests, unsigned Android debug APK and
+  # instrumented tests on an Android emulator. Runs on pull requests only when
+  # the package changed, and on nightly/manual runs.
+  mobile-telecom-android:
+    name: mobile telecom on Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: Did apps/mobile/packages/telecom change?
+        id: changed
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/telecom; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "apps/mobile/packages/telecom is unchanged; skipping."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            apps/mobile/packages/telecom/android/build.gradle.kts
+            apps/mobile/packages/telecom/example/android/**/*.gradle.kts
+            apps/mobile/packages/telecom/example/android/gradle/wrapper/gradle-wrapper.properties
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+
+      - name: Dart analyze and unit tests
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/telecom
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      - name: Example app analyze, widget tests and unsigned Android debug build
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/telecom/example
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter build apk --debug
+
+      - name: Kotlin unit tests
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/telecom/example/android
+        run: ./gradlew :telecom:testDebugUnitTest --no-daemon
+
+      - name: Enable KVM group perms for the Android emulator
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Cache Android AVD snapshot
+        if: steps.changed.outputs.run == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: mobile-telecom-avd-api34-default-x86_64-v1
+
+      - name: Android instrumented tests on an emulator
+        if: steps.changed.outputs.run == 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: cd apps/mobile/packages/telecom/example/android && ./gradlew :app:connectedDebugAndroidTest --no-daemon
+
+  # Mobile telecom plugin on iOS (docs/mobile-telecom.md): unsigned simulator
+  # build of the example app and Swift unit tests on the iOS simulator.
+  mobile-telecom-ios:
+    name: mobile telecom on iOS
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: Did apps/mobile/packages/telecom change?
+        id: changed
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/telecom; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "apps/mobile/packages/telecom is unchanged; skipping."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.changed.outputs.run == 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+
+      - name: Cache CocoaPods and SwiftPM packages
+        if: steps.changed.outputs.run == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/CocoaPods
+            ~/.cocoapods/repos
+            apps/mobile/packages/telecom/example/ios/Pods
+          key: mobile-telecom-ios-pods-${{ hashFiles('apps/mobile/packages/telecom/ios/telecom.podspec', 'apps/mobile/packages/telecom/ios/telecom/Package.swift', 'apps/mobile/packages/telecom/pubspec.yaml') }}
+          restore-keys: |
+            mobile-telecom-ios-pods-
+
+      - name: Build the example app for the iOS simulator without signing
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/telecom/example
+        run: |
+          flutter pub get
+          flutter build ios --simulator --no-codesign
+
+      - name: Swift unit tests on the iOS simulator
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/telecom/example/ios
+        run: |
+          sim_id=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)
+          for runtime, devices in sorted(data.get('devices', {}).items(), reverse=True):
+              if 'SimRuntime.iOS' not in runtime:
+                  continue
+              for d in devices:
+                  if d.get('isAvailable') and 'iPhone' in d.get('name', ''):
+                      print(d['udid'])
+                      sys.exit(0)
+          sys.exit(1)
+          ")
+          echo "Using iOS simulator $sim_id"
+          xcodebuild test \
+            -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -destination "platform=iOS Simulator,id=$sim_id" \
+            CODE_SIGNING_ALLOWED=NO
+
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, mobile-telecom-android, mobile-telecom-ios]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest
