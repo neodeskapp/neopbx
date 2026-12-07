@@ -5,6 +5,9 @@ buildscript {
     val kotlinVersion = "2.4.20"
     repositories {
         google()
+        maven {
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         mavenCentral()
     }
 
@@ -17,6 +20,9 @@ buildscript {
 allprojects {
     repositories {
         google()
+        maven {
+            url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+        }
         mavenCentral()
     }
 }
@@ -53,6 +59,11 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.useJUnitPlatform()
+
+                it.systemProperty(
+                    "robolectric.dependency.repo.url",
+                    "https://maven-central.storage-download.googleapis.com/maven2/",
+                )
 
                 it.outputs.upToDateWhen { false }
 

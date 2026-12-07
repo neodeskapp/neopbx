@@ -11,12 +11,47 @@ protocol SiriDonationSink {
 }
 
 final class SystemSiriDonationSink: SiriDonationSink {
+    static let siriEnabledFlagKey = "NeoPbxSiriEnabled"
+
+    private let bundle: Bundle
+
+    init(bundle: Bundle = .main) {
+        self.bundle = bundle
+    }
+
+    static func canDonateVocabulary(in info: [String: Any]) -> Bool {
+        let enabled = (info[siriEnabledFlagKey] as? Bool) == true
+        let hasUsageDescription =
+            (info["NSSiriUsageDescription"] as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .isEmpty == false
+        return enabled && hasUsageDescription
+    }
+
+    static func canDonateInteractions(in info: [String: Any]) -> Bool {
+        guard canDonateVocabulary(in: info) else {
+            return false
+        }
+        guard let types = info["NSUserActivityTypes"] as? [String] else {
+            return false
+        }
+        return types.contains("INStartCallIntent")
+    }
+
     func setContactNames(_ names: [INSpeakableString]) {
+        // INVocabulary requires com.apple.developer.siri and NSSiriUsageDescription;
+        // calling it on builds without that entitlement aborts the process.
+        guard Self.canDonateVocabulary(in: bundle.infoDictionary ?? [:]) else {
+            return
+        }
         let ordered = NSOrderedSet(array: names)
         INVocabulary.shared().setVocabulary(ordered, of: .contactName)
     }
 
     func donateCallInteraction(for favourite: WireFavourite) {
+        guard Self.canDonateInteractions(in: bundle.infoDictionary ?? [:]) else {
+            return
+        }
         let handle = INPersonHandle(value: favourite.number, type: .phoneNumber)
         let person = INPerson(
             personHandle: handle,

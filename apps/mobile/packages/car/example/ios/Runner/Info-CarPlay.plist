@@ -32,8 +32,14 @@
 	<true/>
 	<key>NeoPbxCarPlayEnabled</key>
 	<true/>
+	<key>NeoPbxSiriEnabled</key>
+	<true/>
 	<key>NSSiriUsageDescription</key>
 	<string>Use Siri to start calls with NeoPBX.</string>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INStartCallIntent</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

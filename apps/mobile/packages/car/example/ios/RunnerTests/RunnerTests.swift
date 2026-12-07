@@ -100,6 +100,7 @@ private func makeSampleSnapshot(
     )
 }
 
+@MainActor
 struct RunnerTests {
 
     @Test func defaultBuildHasCarPlayDisabledAndNoDeclaredScene() throws {
@@ -433,5 +434,32 @@ struct RunnerTests {
             }
         }
         #expect(resolution.count == 1)
+    }
+
+    @Test func defaultBuildSkipsSystemSiriDonationsWithoutEntitlementFlag() {
+        let defaultInfo = Bundle.main.infoDictionary ?? [:]
+        #expect(SystemSiriDonationSink.canDonateVocabulary(in: defaultInfo) == false)
+        #expect(SystemSiriDonationSink.canDonateInteractions(in: defaultInfo) == false)
+
+        // Calling the system sink on the default build must not touch INVocabulary
+        // or abort when com.apple.developer.siri is absent.
+        let sink = SystemSiriDonationSink(bundle: .main)
+        let lea = makeSampleSnapshot().favourites[0]
+        sink.setContactNames([
+            INSpeakableString(
+                vocabularyIdentifier: lea.id,
+                spokenPhrase: lea.name,
+                pronunciationHint: nil
+            )
+        ])
+        sink.donateCallInteraction(for: lea)
+
+        let enabledInfo: [String: Any] = [
+            SystemSiriDonationSink.siriEnabledFlagKey: true,
+            "NSSiriUsageDescription": "Use Siri to start calls with NeoPBX.",
+            "NSUserActivityTypes": ["INStartCallIntent"],
+        ]
+        #expect(SystemSiriDonationSink.canDonateVocabulary(in: enabledInfo) == true)
+        #expect(SystemSiriDonationSink.canDonateInteractions(in: enabledInfo) == true)
     }
 }

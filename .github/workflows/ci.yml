@@ -1254,14 +1254,18 @@ jobs:
           flutter pub get
           flutter build ios --simulator --debug --no-codesign
           plist="build/ios/iphonesimulator/Runner.app/Info.plist"
-          plutil -p "$plist" | grep -q "CPTemplateApplicationSceneSessionRoleApplication" && {
+          if plutil -p "$plist" | grep -q "CPTemplateApplicationSceneSessionRoleApplication"; then
             echo "Default build must not declare a CarPlay scene."
             exit 1
-          } || true
-          plutil -p "$plist" | grep -q "NeoPbxCarPlayEnabled" && {
+          fi
+          if plutil -p "$plist" | grep -q "NeoPbxCarPlayEnabled"; then
             echo "Default build must not set NeoPbxCarPlayEnabled."
             exit 1
-          } || true
+          fi
+          if plutil -p "$plist" | grep -q "NeoPbxSiriEnabled"; then
+            echo "Default build must not set NeoPbxSiriEnabled."
+            exit 1
+          fi
 
       - name: Swift unit tests on iOS Simulator
         if: steps.changed.outputs.run == 'true'
@@ -1280,14 +1284,34 @@ jobs:
           sys.exit(1)
           ")
           echo "Using simulator: $sim_id"
+          xcrun simctl boot "$sim_id" || true
+          xcrun simctl bootstatus "$sim_id" -b
+          set +e
           xcodebuild \
             -workspace Runner.xcworkspace \
             -scheme Runner \
             -configuration Debug \
             -destination "id=$sim_id" \
             -derivedDataPath "$RUNNER_TEMP/car-ios-test" \
-            CODE_SIGNING_ALLOWED=NO \
+            -resultBundlePath "$RUNNER_TEMP/car-ios-test.xcresult" \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM="" \
+            ENABLE_DEBUG_DYLIB=NO \
             test
+          rc=$?
+          set -e
+          if [ "$rc" -ne 0 ]; then
+            echo "xcodebuild test failed with exit code $rc"
+            ls -la "$HOME/Library/Logs/DiagnosticReports" || true
+            for crash in "$HOME/Library/Logs/DiagnosticReports"/Runner*; do
+              if [ -f "$crash" ]; then
+                echo "=== Crash report: $crash ==="
+                head -n 120 "$crash"
+              fi
+            done
+            exit "$rc"
+          fi
 
       - name: Unsigned iOS Simulator build with NEOPBX_ENABLE_CARPLAY=1
         if: steps.changed.outputs.run == 'true'
@@ -1305,6 +1329,7 @@ jobs:
           plist="$RUNNER_TEMP/car-ios-carplay/Build/Products/Debug-iphonesimulator/Runner.app/Info.plist"
           plutil -p "$plist" | grep -q "CPTemplateApplicationSceneSessionRoleApplication"
           plutil -p "$plist" | grep -q "NeoPbxCarPlayEnabled"
+          plutil -p "$plist" | grep -q "NeoPbxSiriEnabled"
 
   passed:
     needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, mobile-car-android, mobile-car-ios]
