@@ -41,7 +41,7 @@ func TestTheIdentityStepPointsAtTheFakeProvider(t *testing.T) {
 
 	dir := filepath.Join(t.TempDir(), "secrets")
 	idpAddr, ldapAddr := freeAddr(t), freeAddr(t)
-	go func() { _ = fakeIdP(dir, idpAddr, ldapAddr) }()
+	go func() { _ = fakeIdP(dir, idpAddr, ldapAddr, "") }()
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		if c, err := net.Dial("tcp", ldapAddr); err == nil {

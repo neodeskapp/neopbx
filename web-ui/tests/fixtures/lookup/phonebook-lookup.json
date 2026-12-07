@@ -1,0 +1,36 @@
+{
+	"success": true,
+	"data": {
+		"number": "+493023125700",
+		"source": "provider",
+		"name": "Nora Vogel",
+		"company": "Vogel Bau GmbH",
+		"kind": "",
+		"entry_id": null,
+		"extension_id": null,
+		"contact": {
+			"provider_id": "1",
+			"provider_name": "NeoDesk",
+			"id": "u12",
+			"name": "Nora Vogel",
+			"company": "Vogel Bau GmbH",
+			"email": "nora.vogel@vogel-bau.example",
+			"open_url": "http://127.0.0.1:40825/users/u12",
+			"fields": [],
+			"devices": [
+				{
+					"id": "481516234",
+					"name": "VOGEL-LAPTOP",
+					"online": true,
+					"open_url": "http://127.0.0.1:40825/remote/481516234"
+				},
+				{
+					"id": "481516235",
+					"name": "VOGEL-EMPFANG",
+					"online": false,
+					"open_url": "http://127.0.0.1:40825/remote/481516235"
+				}
+			]
+		}
+	}
+}

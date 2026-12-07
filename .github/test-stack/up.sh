@@ -32,8 +32,9 @@
 #
 # A seeded instance also runs "devseed fake-idp": a fake OpenID Connect
 # provider and LDAP directory on free ports of 127.0.0.1, which the seed
-# points the provider Fernhill Login and the directory at. Its address is
-# in idp_url.
+# points the provider Fernhill Login and the directory at, and a fake
+# NeoDesk the lookup provider "NeoDesk" asks. The provider's address is in
+# idp_url.
 set -euo pipefail
 
 cmd="${1:-}"
@@ -189,10 +190,13 @@ case "$cmd" in
             # shellcheck disable=SC1091
             . "$dir/env"
             set +a
-            if [ "${STACK_SEED:-1}" != "0" ] && "$bin/devseed" steps | grep -q '^identity '; then
+            # grep reads the whole list: with -q it stops early, devseed gets
+            # SIGPIPE, and pipefail makes the test fail now and then.
+            if [ "${STACK_SEED:-1}" != "0" ] && "$bin/devseed" steps | grep '^identity ' >/dev/null; then
                 idp_port="$(free_port)"
                 ldap_port="$(free_port)"
-                nohup setsid "$bin/devseed" fake-idp "$dir/secrets" "127.0.0.1:$idp_port" "127.0.0.1:$ldap_port" \
+                neodesk_port="$(free_port)"
+                nohup setsid "$bin/devseed" fake-idp "$dir/secrets" "127.0.0.1:$idp_port" "127.0.0.1:$ldap_port" "127.0.0.1:$neodesk_port" \
                     >>"$dir/logs/idp.log" 2>&1 </dev/null &
                 echo $! >"$dir/idp.pid"
                 for _ in $(seq 1 40); do
@@ -200,6 +204,7 @@ case "$cmd" in
                     sleep 0.25
                 done
                 export FAKEIDP_URL="http://127.0.0.1:$idp_port" FAKEIDP_LDAP="127.0.0.1:$ldap_port"
+                export FAKENEODESK_URL="http://127.0.0.1:$neodesk_port"
                 echo "$FAKEIDP_URL" >"$dir/idp_url"
             fi
             if [ "${STACK_SEED:-1}" != "0" ]; then

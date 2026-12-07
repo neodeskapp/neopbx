@@ -363,6 +363,10 @@
          "section": "integrations"
         },
         {
+         "prefix": "/lookup-providers",
+         "section": "integrations"
+        },
+        {
          "prefix": "/tokens",
          "section": "tokens"
         },
@@ -1256,6 +1260,10 @@
         },
         {
          "prefix": "/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/lookup-providers",
          "section": "integrations"
         },
         {
@@ -2272,6 +2280,10 @@
         },
         {
          "prefix": "/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/lookup-providers",
          "section": "integrations"
         },
         {
@@ -3535,6 +3547,10 @@
         },
         {
          "prefix": "/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/lookup-providers",
          "section": "integrations"
         },
         {
@@ -4844,6 +4860,10 @@
          "section": "integrations"
         },
         {
+         "prefix": "/lookup-providers",
+         "section": "integrations"
+        },
+        {
          "prefix": "/tokens",
          "section": "tokens"
         },
@@ -5670,6 +5690,17 @@
           "keywords": "",
           "page": "integrations",
           "text": "Integrations"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/lookup-providers",
+          "icon": "contact_phone",
+          "keywords": "",
+          "page": "lookup-providers",
+          "text": "Lookup providers"
          },
          {
           "bottom": false,
@@ -6721,6 +6752,17 @@
           "keywords": "",
           "page": "integrations",
           "text": "Integrations"
+         },
+         {
+          "bottom": false,
+          "core": false,
+          "external": false,
+          "group": "",
+          "href": "/lookup-providers",
+          "icon": "contact_phone",
+          "keywords": "",
+          "page": "lookup-providers",
+          "text": "Lookup providers"
          },
          {
           "bottom": false,
