@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../core/api/app_session.dart';
 import '../../core/api/http_api_caller.dart';
 import '../../core/phone_systems/phone_system.dart';
 import '../../core/platform/app_permissions.dart';
@@ -683,6 +684,9 @@ class _SystemRow extends ConsumerWidget {
     final l10n = context.l10n;
     final controller = ref.read(phoneSystemsProvider.notifier);
     final detail = phoneSystemDetail(l10n, system);
+    final signedOutReason = !system.signedIn && system.signedOutReason != AppSignOutReason.none
+        ? phoneSystemSignedOutReason(l10n, system.signedOutReason)
+        : null;
     final subtitleLines = [detail, system.address.display, if (active) l10n.settingsPhoneSystemActive];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -693,6 +697,11 @@ class _SystemRow extends ConsumerWidget {
           selected: active,
           onPressed: () => controller.setActive(system.id),
         ),
+        if (signedOutReason != null)
+          Padding(
+            padding: const EdgeInsets.only(top: NeoSpace.s2),
+            child: NoticeBox(text: signedOutReason, icon: NeoIcons.problem),
+          ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
           child: Wrap(

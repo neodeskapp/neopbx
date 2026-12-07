@@ -16,6 +16,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get addChecking => 'Memeriksa alamat';
 
   @override
+  String get addErrorAppTooOld => 'Aplikasi ini terlalu lama untuk sistem telepon. Perbarui aplikasi lalu coba lagi.';
+
+  @override
   String get addErrorCertificate => 'Sertifikat alamat ini tidak valid, jadi aplikasi tidak terhubung.';
 
   @override
@@ -32,6 +35,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Tidak ada NeoPBX yang menjawab di alamat ini.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'Sistem telepon ini terlalu lama untuk aplikasi. Minta administrator Anda untuk memperbaruinya.';
 
   @override
   String get addText => 'Ketik alamat sistem telepon Anda. Administrator Anda dapat memberitahukannya.';
@@ -1268,10 +1275,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get dialStar => 'Bintang';
 
   @override
+  String get errorAddressBlocked => 'Permintaan dari alamat Anda diblokir.';
+
+  @override
   String get errorNetwork => 'Tidak dapat menjangkau server. Periksa koneksi Anda dan coba lagi.';
 
   @override
   String get errorNoPermission => 'Anda tidak punya izin untuk melakukan ini. Minta bantuan administrator.';
+
+  @override
+  String get errorRateLimited => 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.';
+
+  @override
+  String get errorServer => 'Terjadi kesalahan pada server. Coba lagi.';
 
   @override
   String get errorTryAgain => 'Coba lagi';
@@ -1841,6 +1857,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get save => 'Simpan';
 
   @override
+  String get sessionsAppHeading => 'Sesi aplikasi';
+
+  @override
+  String get sessionsBrowserHeading => 'Sesi browser';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Sesi browser hanya dapat dilihat dan diakhiri di konsol web.';
+
+  @override
   String get sessionsEmpty => 'Tidak ada sesi.';
 
   @override
@@ -1848,6 +1873,10 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Sesi tidak dapat diakhiri.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Ini akan mengeluarkan ponsel ini dari sistem telepon ini. Anda dapat masuk lagi nanti.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2220,6 +2249,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get signIn => 'Masuk';
 
   @override
+  String get signInAddressNotAllowed => 'Sistem telepon ini tidak dapat dijangkau dari alamat Anda.';
+
+  @override
   String get signInCode => 'Kode';
 
   @override
@@ -2230,14 +2262,69 @@ class AppLocalizationsId extends AppLocalizations {
   String get signInCodeTitle => 'Masukkan kode';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Akun: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Pastikan Anda memercayai sistem telepon ini sebelum melanjutkan. Ponsel ini akan masuk ke akun yang membuat kode tersebut.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Izinkan akses kamera di pengaturan ponsel untuk memindai kode QR, atau impor file pengaturan sebagai gantinya.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Tidak ada kamera di perangkat ini. Impor file pengaturan sebagai gantinya.';
+
+  @override
+  String get signInEnrolConfirm => 'Masuk ke sistem telepon ini';
+
+  @override
+  String get signInEnrolExpired =>
+      'Kode pengaturan ini telah kedaluwarsa atau sudah digunakan. Buat yang baru di konsol web lalu coba lagi.';
+
+  @override
+  String get signInEnrolInvalid => 'Kode atau file pengaturan tersebut tidak valid.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Ponsel ini sudah memiliki $account pada sistem telepon ini. Melanjutkan akan menggantikan sesi masuk itu.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Sistem telepon: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Konfirmasi pengaturan';
+
+  @override
   String get signInErrorUnknown => 'Terjadi kesalahan. Coba lagi.';
+
+  @override
+  String get signInImportFile => 'Impor file pengaturan';
 
   @override
   String get signInMustEnrol =>
       'Sistem telepon Anda meminta faktor kedua lebih dulu. Siapkan di konsol web, lalu masuk di sini.';
 
   @override
+  String get signInNoMethods => 'Sistem telepon ini tidak menyediakan cara masuk untuk aplikasi ini.';
+
+  @override
   String get signInOtherAddress => 'Gunakan alamat lain';
+
+  @override
+  String get signInPasskey => 'Masuk dengan kunci sandi';
+
+  @override
+  String get signInPasskeyFailed => 'Masuk dengan kunci sandi tidak berhasil.';
+
+  @override
+  String get signInPasskeyNone => 'Tidak ada kunci sandi untuk sistem telepon ini di ponsel ini.';
 
   @override
   String signInProvider(String name) {
@@ -2255,9 +2342,18 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'Pindai kode QR';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Sesi Anda berakhir di server, sehingga Anda perlu masuk lagi.';
+
+  @override
+  String get signInSessionMigrated => 'Aplikasi ini memperbarui cara masuk, sehingga Anda perlu masuk lagi.';
 
   @override
   String signInTitle(String name) {

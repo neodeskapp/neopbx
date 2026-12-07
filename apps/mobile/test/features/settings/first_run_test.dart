@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/app/providers.dart';
-import 'package:neopbx/core/api/cookie_jar.dart';
 import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/platform/app_permissions.dart';
@@ -34,7 +33,7 @@ void main() {
     final container = await pumpApp(tester, systems: const [], appPermissions: perms, callAudioService: audio);
 
     // Adding the first phone system triggers first run.
-    await container.read(phoneSystemsProvider.notifier).add(fernhill(), CookieJar({'neopbx.sid': 'x' * 64}));
+    await container.read(phoneSystemsProvider.notifier).addAppSession(fernhill(), testAppSession());
     await tester.pumpAndSettle();
 
     expect(find.byType(FirstRunScreen), findsOneWidget);

@@ -16,6 +16,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get addChecking => 'กำลังตรวจสอบที่อยู่';
 
   @override
+  String get addErrorAppTooOld => 'แอปนี้เก่าเกินไปสำหรับระบบโทรศัพท์ อัปเดตแอปแล้วลองอีกครั้ง';
+
+  @override
   String get addErrorCertificate => 'ใบรับรองของที่อยู่นี้ไม่ถูกต้อง แอปจึงไม่เชื่อมต่อ';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'ไม่มี NeoPBX ตอบที่ที่อยู่นี้';
+
+  @override
+  String get addErrorServerTooOld => 'ระบบโทรศัพท์นี้เก่าเกินไปสำหรับแอป ขอให้ผู้ดูแลระบบอัปเดตให้';
 
   @override
   String get addText => 'พิมพ์ที่อยู่ของระบบโทรศัพท์ของคุณ ผู้ดูแลระบบบอกคุณได้';
@@ -1263,10 +1269,19 @@ class AppLocalizationsTh extends AppLocalizations {
   String get dialStar => 'ดอกจัน';
 
   @override
+  String get errorAddressBlocked => 'คำขอจากที่อยู่ของคุณถูกบล็อก';
+
+  @override
   String get errorNetwork => 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';
 
   @override
   String get errorNoPermission => 'คุณไม่มีสิทธิ์ทำสิ่งนี้ โปรดติดต่อผู้ดูแลระบบ';
+
+  @override
+  String get errorRateLimited => 'คำขอมากเกินไป รอสักครู่แล้วลองอีกครั้ง';
+
+  @override
+  String get errorServer => 'เกิดข้อผิดพลาดบนเซิร์ฟเวอร์ ลองอีกครั้ง';
 
   @override
   String get errorTryAgain => 'ลองอีกครั้ง';
@@ -1833,6 +1848,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get save => 'บันทึก';
 
   @override
+  String get sessionsAppHeading => 'เซสชันของแอป';
+
+  @override
+  String get sessionsBrowserHeading => 'เซสชันเบราว์เซอร์';
+
+  @override
+  String get sessionsBrowserWebOnly => 'ดูและสิ้นสุดเซสชันเบราว์เซอร์ได้ในเว็บคอนโซลเท่านั้น';
+
+  @override
   String get sessionsEmpty => 'ไม่มีเซสชัน';
 
   @override
@@ -1840,6 +1864,10 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'สิ้นสุดเซสชันไม่ได้';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'การดำเนินการนี้จะออกจากระบบโทรศัพท์นี้บนโทรศัพท์เครื่องนี้ คุณสามารถเข้าสู่ระบบใหม่ภายหลังได้';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2206,6 +2234,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get signIn => 'เข้าสู่ระบบ';
 
   @override
+  String get signInAddressNotAllowed => 'ไม่สามารถเข้าถึงระบบโทรศัพท์นี้จากที่อยู่ของคุณได้';
+
+  @override
   String get signInCode => 'รหัส';
 
   @override
@@ -2215,13 +2246,66 @@ class AppLocalizationsTh extends AppLocalizations {
   String get signInCodeTitle => 'ป้อนรหัส';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'บัญชี: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'ตรวจสอบให้แน่ใจว่าคุณเชื่อถือระบบโทรศัพท์นี้ก่อนดำเนินการต่อ โทรศัพท์นี้จะเข้าสู่ระบบด้วยบัญชีที่สร้างโค้ดนี้';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'อนุญาตการเข้าถึงกล้องในการตั้งค่าโทรศัพท์เพื่อสแกนคิวอาร์โค้ด หรือนำเข้าไฟล์ตั้งค่าแทน';
+
+  @override
+  String get signInEnrolCameraUnavailable => 'ไม่มีกล้องบนอุปกรณ์นี้ นำเข้าไฟล์ตั้งค่าแทน';
+
+  @override
+  String get signInEnrolConfirm => 'เข้าสู่ระบบโทรศัพท์นี้';
+
+  @override
+  String get signInEnrolExpired => 'โค้ดตั้งค่านี้หมดอายุหรือถูกใช้งานไปแล้ว สร้างใหม่ในเว็บคอนโซลแล้วลองอีกครั้ง';
+
+  @override
+  String get signInEnrolInvalid => 'โค้ดหรือไฟล์ตั้งค่านั้นไม่ถูกต้อง';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'โทรศัพท์นี้มีบัญชี $account บนระบบโทรศัพท์นี้อยู่แล้ว การดำเนินการต่อจะแทนที่การเข้าสู่ระบบนั้น';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'ระบบโทรศัพท์: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'ยืนยันการตั้งค่า';
+
+  @override
   String get signInErrorUnknown => 'เกิดข้อผิดพลาด ลองอีกครั้ง';
+
+  @override
+  String get signInImportFile => 'นำเข้าไฟล์ตั้งค่า';
 
   @override
   String get signInMustEnrol => 'ระบบโทรศัพท์ของคุณต้องการปัจจัยที่สองก่อน ตั้งค่าในเว็บคอนโซลแล้วเข้าสู่ระบบที่นี่';
 
   @override
+  String get signInNoMethods => 'ระบบโทรศัพท์นี้ไม่มีวิธีเข้าสู่ระบบสำหรับแอปนี้';
+
+  @override
   String get signInOtherAddress => 'ใช้ที่อยู่อื่น';
+
+  @override
+  String get signInPasskey => 'ลงชื่อเข้าใช้ด้วยพาสคีย์';
+
+  @override
+  String get signInPasskeyFailed => 'ลงชื่อเข้าใช้ด้วยพาสคีย์ไม่สำเร็จ';
+
+  @override
+  String get signInPasskeyNone => 'ไม่พบพาสคีย์สำหรับระบบโทรศัพท์นี้บนโทรศัพท์เครื่องนี้';
 
   @override
   String signInProvider(String name) {
@@ -2239,9 +2323,18 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'สแกนคิวอาร์โค้ด';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'เซสชันของคุณสิ้นสุดบนเซิร์ฟเวอร์แล้ว จึงต้องเข้าสู่ระบบอีกครั้ง';
+
+  @override
+  String get signInSessionMigrated => 'แอปอัปเดตวิธีเข้าสู่ระบบแล้ว จึงต้องเข้าสู่ระบบอีกครั้ง';
 
   @override
   String signInTitle(String name) {

@@ -151,6 +151,12 @@ abstract class AppLocalizations {
   /// **'Checking the address'**
   String get addChecking;
 
+  /// Product key mobile.add.error_app_too_old
+  ///
+  /// In en, this message translates to:
+  /// **'This app is too old for the phone system. Update the app and try again.'**
+  String get addErrorAppTooOld;
+
   /// Product key mobile.add.error_certificate
   ///
   /// In en, this message translates to:
@@ -186,6 +192,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No NeoPBX answers at this address.'**
   String get addErrorNotNeopbx;
+
+  /// Product key mobile.add.error_server_too_old
+  ///
+  /// In en, this message translates to:
+  /// **'This phone system is too old for the app. Ask your administrator to update it.'**
+  String get addErrorServerTooOld;
 
   /// Product key mobile.add.text
   ///
@@ -2335,6 +2347,12 @@ abstract class AppLocalizations {
   /// **'Star'**
   String get dialStar;
 
+  /// Product key api_errors.address_blocked
+  ///
+  /// In en, this message translates to:
+  /// **'Requests from your address are blocked.'**
+  String get errorAddressBlocked;
+
   /// Product key errors.network
   ///
   /// In en, this message translates to:
@@ -2346,6 +2364,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You don\'t have permission to do this. Ask an administrator.'**
   String get errorNoPermission;
+
+  /// Product key api_errors.widget_rate_limited
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait a moment and try again.'**
+  String get errorRateLimited;
+
+  /// Product key api_errors.internal
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong on the server. Try again.'**
+  String get errorServer;
 
   /// Product key errors.try_again
   ///
@@ -3397,6 +3427,24 @@ abstract class AppLocalizations {
   /// **'Save'**
   String get save;
 
+  /// Product key app_sign_in.sessions
+  ///
+  /// In en, this message translates to:
+  /// **'App sessions'**
+  String get sessionsAppHeading;
+
+  /// Product key mobile.settings.sessions_browser_heading
+  ///
+  /// In en, this message translates to:
+  /// **'Browser sessions'**
+  String get sessionsBrowserHeading;
+
+  /// Product key mobile.settings.sessions_browser_web_only
+  ///
+  /// In en, this message translates to:
+  /// **'Browser sessions can only be viewed and ended in the web console.'**
+  String get sessionsBrowserWebOnly;
+
   /// Product key sessions.empty
   ///
   /// In en, this message translates to:
@@ -3414,6 +3462,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not end the session.'**
   String get sessionsEndFailed;
+
+  /// Product key mobile.settings.sessions_end_this_phone
+  ///
+  /// In en, this message translates to:
+  /// **'This signs this phone out of this phone system. You can sign in again later.'**
+  String get sessionsEndThisPhone;
 
   /// Product key sessions.last_seen
   ///
@@ -4099,6 +4153,12 @@ abstract class AppLocalizations {
   /// **'Sign in'**
   String get signIn;
 
+  /// Product key mobile.sign_in.address_not_allowed
+  ///
+  /// In en, this message translates to:
+  /// **'This phone system cannot be reached from your address.'**
+  String get signInAddressNotAllowed;
+
   /// Product key mobile.sign_in.code
   ///
   /// In en, this message translates to:
@@ -4117,11 +4177,77 @@ abstract class AppLocalizations {
   /// **'Enter the code'**
   String get signInCodeTitle;
 
+  /// Product key mobile.sign_in.enrol_account
+  ///
+  /// In en, this message translates to:
+  /// **'Account: {account}'**
+  String signInEnrolAccount(String account);
+
+  /// Product key mobile.sign_in.enrol_account_note
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure you trust this phone system before continuing. It will sign this phone into the account that created the code.'**
+  String get signInEnrolAccountNote;
+
+  /// Product key mobile.sign_in.enrol_camera_denied
+  ///
+  /// In en, this message translates to:
+  /// **'Allow camera access in your phone settings to scan a QR code, or import a setup file instead.'**
+  String get signInEnrolCameraDenied;
+
+  /// Product key mobile.sign_in.enrol_camera_unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'No camera is available on this device. Import a setup file instead.'**
+  String get signInEnrolCameraUnavailable;
+
+  /// Product key mobile.sign_in.enrol_confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to this phone system'**
+  String get signInEnrolConfirm;
+
+  /// Product key mobile.sign_in.enrol_expired
+  ///
+  /// In en, this message translates to:
+  /// **'This setup code has expired or was already used. Make a new one in the web console and try again.'**
+  String get signInEnrolExpired;
+
+  /// Product key mobile.sign_in.enrol_invalid
+  ///
+  /// In en, this message translates to:
+  /// **'That setup code or file is not valid.'**
+  String get signInEnrolInvalid;
+
+  /// Product key mobile.sign_in.enrol_replace_note
+  ///
+  /// In en, this message translates to:
+  /// **'This phone already has {account} on this phone system. Continuing replaces that sign-in.'**
+  String signInEnrolReplaceNote(String account);
+
+  /// Product key mobile.sign_in.enrol_server
+  ///
+  /// In en, this message translates to:
+  /// **'Phone system: {host}'**
+  String signInEnrolServer(String host);
+
+  /// Product key mobile.sign_in.enrol_title
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm setup'**
+  String get signInEnrolTitle;
+
   /// Product key mobile.sign_in.error_unknown
   ///
   /// In en, this message translates to:
   /// **'Something went wrong. Try again.'**
   String get signInErrorUnknown;
+
+  /// Product key mobile.sign_in.import_file
+  ///
+  /// In en, this message translates to:
+  /// **'Import setup file'**
+  String get signInImportFile;
 
   /// Product key mobile.sign_in.must_enrol
   ///
@@ -4129,11 +4255,35 @@ abstract class AppLocalizations {
   /// **'Your phone system asks for a second factor first. Set one up in the web console, then sign in here.'**
   String get signInMustEnrol;
 
+  /// Product key mobile.sign_in.no_methods
+  ///
+  /// In en, this message translates to:
+  /// **'This phone system offers no way for this app to sign in.'**
+  String get signInNoMethods;
+
   /// Product key mobile.sign_in.other_address
   ///
   /// In en, this message translates to:
   /// **'Use another address'**
   String get signInOtherAddress;
+
+  /// Product key auth.passkey_sign_in
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with a passkey'**
+  String get signInPasskey;
+
+  /// Product key auth.passkey_failed
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in with the passkey did not work.'**
+  String get signInPasskeyFailed;
+
+  /// Product key mobile.sign_in.passkey_none
+  ///
+  /// In en, this message translates to:
+  /// **'No passkey for this phone system was found on this phone.'**
+  String get signInPasskeyNone;
 
   /// Product key mobile.sign_in.provider
   ///
@@ -4153,11 +4303,29 @@ abstract class AppLocalizations {
   /// **'This phone system cannot sign the app in through {name} yet. Sign in with your password, or ask your administrator.'**
   String signInProviderUnsupported(String name);
 
+  /// Product key mobile.sign_in.scan_qr
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get signInScanQr;
+
   /// Product key mobile.sign_in.server
   ///
   /// In en, this message translates to:
   /// **'{host}, NeoPBX {version}'**
   String signInServer(String host, String version);
+
+  /// Product key mobile.sign_in.session_ended
+  ///
+  /// In en, this message translates to:
+  /// **'Your session ended on the server, so you need to sign in again.'**
+  String get signInSessionEnded;
+
+  /// Product key mobile.sign_in.session_migrated
+  ///
+  /// In en, this message translates to:
+  /// **'This app updated how sign-in works, so you need to sign in again.'**
+  String get signInSessionMigrated;
 
   /// Product key mobile.sign_in.title
   ///

@@ -25,25 +25,42 @@ class RegisteredDeviceInfo {
   final String address;
 }
 
-/// Active sessions and registered devices as far as the server's routes show
-/// them for the signed-in account.
+/// Active app sessions, browser sessions, and registered devices as far as the
+/// server's routes show them for the signed-in account.
 @immutable
 class SessionsAndDevicesSnapshot {
   const SessionsAndDevicesSnapshot({
+    this.appSessions = const [],
+    this.currentAppSessionId,
     required this.sessions,
+    this.browserSessionsUnavailable = false,
     required this.devices,
     this.devicesPermissionDenied = false,
   });
 
+  /// Native app sessions from `GET /api/me/app-sessions`.
+  final List<AppSession> appSessions;
+
+  /// The server's app session ID for this phone, when signed in with an app
+  /// session.
+  final String? currentAppSessionId;
+
+  /// Browser sessions from `GET /api/me/sessions`.
   final List<Session> sessions;
+
+  /// True when the server refuses `GET /api/me/sessions` to app sessions
+  /// (`403 token_not_allowed`).
+  final bool browserSessionsUnavailable;
+
   final List<RegisteredDeviceInfo> devices;
   final bool devicesPermissionDenied;
 }
 
-/// Reads and ends the person's own sessions, lists visible registered devices,
-/// and reads server versions per phone system.
+/// Reads and ends the person's own app and browser sessions, lists visible
+/// registered devices, and reads server versions per phone system.
 abstract interface class AccountSecurityRepository {
   Future<SessionsAndDevicesSnapshot> loadSessionsAndDevices();
+  Future<void> endAppSession(String sessionId);
   Future<void> endSession(String sessionId);
   Future<void> signOutEverywhere();
   Future<Map<String, String>> loadServerVersions(List<PhoneSystem> systems);
@@ -62,13 +79,49 @@ class ServerAccountSecurityRepository implements AccountSecurityRepository {
     if (conn == null) {
       return const SessionsAndDevicesSnapshot(sessions: [], devices: []);
     }
-    final sessionPage = await conn.api.listMySessions();
+    final appSessions = await _loadAppSessions(conn);
+    final (browserSessions, browserUnavailable) = await _loadBrowserSessions(conn);
     final (devices, denied) = await _loadDevices(conn);
     return SessionsAndDevicesSnapshot(
-      sessions: List.unmodifiable(sessionPage.items),
+      appSessions: List.unmodifiable(appSessions),
+      currentAppSessionId: conn.appSessionId,
+      sessions: List.unmodifiable(browserSessions),
+      browserSessionsUnavailable: browserUnavailable,
       devices: List.unmodifiable(devices),
       devicesPermissionDenied: denied,
     );
+  }
+
+  Future<List<AppSession>> _loadAppSessions(ServerConnection conn) async {
+    try {
+      final list = <AppSession>[];
+      var offset = 0;
+      const limit = 100;
+      while (true) {
+        final page = await conn.api.listMyAppSessions(limit: limit, offset: offset);
+        list.addAll(page.items);
+        offset += page.items.length;
+        if (page.items.isEmpty || offset >= page.total) break;
+      }
+      return list;
+    } on ApiException catch (e) {
+      if (e.status == 404 || e.status == 405 || e.status == 501) {
+        return const <AppSession>[];
+      }
+      rethrow;
+    }
+  }
+
+  Future<(List<Session>, bool)> _loadBrowserSessions(ServerConnection conn) async {
+    try {
+      final page = await conn.api.listMySessions();
+      return (page.items, false);
+    } on ApiException catch (e) {
+      if (e.status == 403 && (e.code == 'token_not_allowed' || e.code == 'permission_denied')) {
+        return (const <Session>[], true);
+      }
+      rethrow;
+    }
   }
 
   Future<(List<RegisteredDeviceInfo>, bool)> _loadDevices(ServerConnection conn) async {
@@ -101,6 +154,13 @@ class ServerAccountSecurityRepository implements AccountSecurityRepository {
   }
 
   @override
+  Future<void> endAppSession(String sessionId) async {
+    final conn = await getActiveConnection();
+    if (conn == null) throw const ApiException(ApiFailure.network);
+    await conn.api.removeMyAppSession(sessionId: sessionId);
+  }
+
+  @override
   Future<void> endSession(String sessionId) async {
     final conn = await getActiveConnection();
     if (conn == null) throw const ApiException(ApiFailure.network);
@@ -111,7 +171,23 @@ class ServerAccountSecurityRepository implements AccountSecurityRepository {
   Future<void> signOutEverywhere() async {
     final conn = await getActiveConnection();
     if (conn == null) throw const ApiException(ApiFailure.network);
-    await conn.api.signOutEverywhere();
+    try {
+      await conn.api.signOutEverywhere();
+      return;
+    } on ApiException catch (e) {
+      if (e.status != 403 || e.code != 'token_not_allowed') rethrow;
+    }
+    // Today's server restricts /api/auth/logout-everywhere to browser sessions:
+    // end every other app session first, then end this phone's session last.
+    final appSessions = await _loadAppSessions(conn);
+    final currentId = conn.appSessionId;
+    for (final s in appSessions) {
+      if (s.id == currentId) continue;
+      await conn.api.removeMyAppSession(sessionId: s.id);
+    }
+    if (currentId != null && currentId.isNotEmpty) {
+      await conn.api.removeMyAppSession(sessionId: currentId);
+    }
   }
 
   @override
@@ -144,38 +220,47 @@ class FakeAccountSecurityRepository implements AccountSecurityRepository {
   }) : _snapshot = initial ?? defaultSnapshot(),
        _serverVersions = {...?serverVersions};
 
-  static SessionsAndDevicesSnapshot defaultSnapshot({bool devicesPermissionDenied = false}) =>
-      SessionsAndDevicesSnapshot(
-        sessions: const [
-          Session(
-            id: 'sess-current',
-            createdAt: '2026-12-01T08:00:00.000Z',
-            lastSeenAt: '2026-12-07T09:15:00.000Z',
-            expiresAt: '2026-12-31T08:00:00.000Z',
-            remember: true,
-            ip: '198.51.100.12',
-            userAgent: 'NeoPBX Mobile (Android)',
-            current: true,
-          ),
-          Session(
-            id: 'sess-desktop',
-            createdAt: '2026-12-03T10:00:00.000Z',
-            lastSeenAt: '2026-12-06T17:40:00.000Z',
-            expiresAt: '2026-12-30T10:00:00.000Z',
-            remember: true,
-            ip: '198.51.100.25',
-            userAgent: 'Firefox on Linux',
-            current: false,
-          ),
-        ],
-        devices: devicesPermissionDenied
-            ? const []
-            : const [
-                RegisteredDeviceInfo(id: 'dev-1', name: 'Desk phone 200', deviceType: 'desk_phone', registered: true),
-                RegisteredDeviceInfo(id: 'dev-2', name: 'Web caller', deviceType: 'web', registered: false),
-              ],
-        devicesPermissionDenied: devicesPermissionDenied,
-      );
+  static SessionsAndDevicesSnapshot defaultSnapshot({
+    bool devicesPermissionDenied = false,
+    List<AppSession> appSessions = const [],
+    String? currentAppSessionId,
+    bool browserSessionsUnavailable = false,
+  }) => SessionsAndDevicesSnapshot(
+    appSessions: appSessions,
+    currentAppSessionId: currentAppSessionId,
+    sessions: browserSessionsUnavailable
+        ? const []
+        : const [
+            Session(
+              id: 'sess-current',
+              createdAt: '2026-12-01T08:00:00.000Z',
+              lastSeenAt: '2026-12-07T09:15:00.000Z',
+              expiresAt: '2026-12-31T08:00:00.000Z',
+              remember: true,
+              ip: '198.51.100.12',
+              userAgent: 'NeoPBX Mobile (Android)',
+              current: true,
+            ),
+            Session(
+              id: 'sess-desktop',
+              createdAt: '2026-12-03T10:00:00.000Z',
+              lastSeenAt: '2026-12-06T17:40:00.000Z',
+              expiresAt: '2026-12-30T10:00:00.000Z',
+              remember: true,
+              ip: '198.51.100.25',
+              userAgent: 'Firefox on Linux',
+              current: false,
+            ),
+          ],
+    browserSessionsUnavailable: browserSessionsUnavailable,
+    devices: devicesPermissionDenied
+        ? const []
+        : const [
+            RegisteredDeviceInfo(id: 'dev-1', name: 'Desk phone 200', deviceType: 'desk_phone', registered: true),
+            RegisteredDeviceInfo(id: 'dev-2', name: 'Web caller', deviceType: 'web', registered: false),
+          ],
+    devicesPermissionDenied: devicesPermissionDenied,
+  );
 
   SessionsAndDevicesSnapshot _snapshot;
   final Map<String, String> _serverVersions;
@@ -183,6 +268,7 @@ class FakeAccountSecurityRepository implements AccountSecurityRepository {
   ApiException? endError;
   ApiException? signOutEverywhereError;
 
+  final List<String> endedAppSessionIds = [];
   final List<String> endedSessionIds = [];
   int signOutEverywhereCount = 0;
 
@@ -193,11 +279,28 @@ class FakeAccountSecurityRepository implements AccountSecurityRepository {
   }
 
   @override
+  Future<void> endAppSession(String sessionId) async {
+    if (endError != null) throw endError!;
+    endedAppSessionIds.add(sessionId);
+    _snapshot = SessionsAndDevicesSnapshot(
+      appSessions: List.unmodifiable(_snapshot.appSessions.where((s) => s.id != sessionId)),
+      currentAppSessionId: _snapshot.currentAppSessionId == sessionId ? null : _snapshot.currentAppSessionId,
+      sessions: _snapshot.sessions,
+      browserSessionsUnavailable: _snapshot.browserSessionsUnavailable,
+      devices: _snapshot.devices,
+      devicesPermissionDenied: _snapshot.devicesPermissionDenied,
+    );
+  }
+
+  @override
   Future<void> endSession(String sessionId) async {
     if (endError != null) throw endError!;
     endedSessionIds.add(sessionId);
     _snapshot = SessionsAndDevicesSnapshot(
+      appSessions: _snapshot.appSessions,
+      currentAppSessionId: _snapshot.currentAppSessionId,
       sessions: List.unmodifiable(_snapshot.sessions.where((s) => s.id != sessionId)),
+      browserSessionsUnavailable: _snapshot.browserSessionsUnavailable,
       devices: _snapshot.devices,
       devicesPermissionDenied: _snapshot.devicesPermissionDenied,
     );
@@ -208,7 +311,9 @@ class FakeAccountSecurityRepository implements AccountSecurityRepository {
     if (signOutEverywhereError != null) throw signOutEverywhereError!;
     signOutEverywhereCount++;
     _snapshot = SessionsAndDevicesSnapshot(
+      appSessions: const [],
       sessions: const [],
+      browserSessionsUnavailable: _snapshot.browserSessionsUnavailable,
       devices: _snapshot.devices,
       devicesPermissionDenied: _snapshot.devicesPermissionDenied,
     );
@@ -246,13 +351,46 @@ class SessionsAndDevicesController extends AsyncNotifier<SessionsAndDevicesSnaps
     state = await AsyncValue.guard(repo.loadSessionsAndDevices);
   }
 
+  /// Ends one app session. Returns true when it ended this phone's own session
+  /// and signed this phone system out locally.
+  Future<bool> endAppSession(String sessionId) async {
+    final before = state.value;
+    final isCurrent = before?.currentAppSessionId == sessionId;
+    await ref.read(accountSecurityRepositoryProvider).endAppSession(sessionId);
+    if (isCurrent) {
+      final activeId = ref.read(activeSystemProvider)?.id;
+      if (activeId != null) {
+        await ref.read(phoneSystemsProvider.notifier).markSignedOut(activeId);
+      }
+      state = const AsyncData(SessionsAndDevicesSnapshot(sessions: [], devices: []));
+      return true;
+    }
+    final current = state.value;
+    if (current != null) {
+      state = AsyncData(
+        SessionsAndDevicesSnapshot(
+          appSessions: List.unmodifiable(current.appSessions.where((s) => s.id != sessionId)),
+          currentAppSessionId: current.currentAppSessionId,
+          sessions: current.sessions,
+          browserSessionsUnavailable: current.browserSessionsUnavailable,
+          devices: current.devices,
+          devicesPermissionDenied: current.devicesPermissionDenied,
+        ),
+      );
+    }
+    return false;
+  }
+
   Future<void> endSession(String sessionId) async {
     await ref.read(accountSecurityRepositoryProvider).endSession(sessionId);
     final current = state.value;
     if (current != null) {
       state = AsyncData(
         SessionsAndDevicesSnapshot(
+          appSessions: current.appSessions,
+          currentAppSessionId: current.currentAppSessionId,
           sessions: List.unmodifiable(current.sessions.where((s) => s.id != sessionId)),
+          browserSessionsUnavailable: current.browserSessionsUnavailable,
           devices: current.devices,
           devicesPermissionDenied: current.devicesPermissionDenied,
         ),

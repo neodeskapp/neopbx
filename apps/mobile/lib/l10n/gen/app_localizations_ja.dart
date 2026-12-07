@@ -16,6 +16,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addChecking => 'アドレスを確認中';
 
   @override
+  String get addErrorAppTooOld => 'このアプリは電話システムに対して古すぎます。アプリを更新してからやり直してください。';
+
+  @override
   String get addErrorCertificate => 'このアドレスの証明書が有効でないため、アプリは接続しません。';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'このアドレスで応答する NeoPBX はありません。';
+
+  @override
+  String get addErrorServerTooOld => 'この電話システムはアプリに対して古すぎます。管理者に更新を依頼してください。';
 
   @override
   String get addText => '電話システムのアドレスを入力してください。管理者に確認できます。';
@@ -1260,10 +1266,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dialStar => 'スター';
 
   @override
+  String get errorAddressBlocked => 'お使いのアドレスからのリクエストはブロックされています。';
+
+  @override
   String get errorNetwork => 'サーバーに接続できませんでした。接続を確認して、もう一度お試しください。';
 
   @override
   String get errorNoPermission => 'この操作を行う権限がありません。管理者に依頼してください。';
+
+  @override
+  String get errorRateLimited => 'リクエストが多すぎます。少し待ってからもう一度お試しください。';
+
+  @override
+  String get errorServer => 'サーバーでエラーが発生しました。もう一度お試しください。';
 
   @override
   String get errorTryAgain => '再試行';
@@ -1823,6 +1838,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get save => '保存';
 
   @override
+  String get sessionsAppHeading => 'アプリのセッション';
+
+  @override
+  String get sessionsBrowserHeading => 'ブラウザーのセッション';
+
+  @override
+  String get sessionsBrowserWebOnly => 'ブラウザーのセッションはウェブコンソールでのみ確認・終了できます。';
+
+  @override
   String get sessionsEmpty => 'セッションはありません。';
 
   @override
@@ -1830,6 +1854,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'セッションを終了できませんでした。';
+
+  @override
+  String get sessionsEndThisPhone => 'この端末はこの電話システムからサインアウトされます。あとでもう一度サインインできます。';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2194,6 +2221,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signIn => 'サインイン';
 
   @override
+  String get signInAddressNotAllowed => 'お使いのアドレスからはこの電話システムに接続できません。';
+
+  @override
   String get signInCode => 'コード';
 
   @override
@@ -2203,13 +2233,64 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signInCodeTitle => 'コードを入力';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'アカウント: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote => '続行する前に、この電話システムを信頼できるか確認してください。コードを作成したアカウントでこの端末にサインインします。';
+
+  @override
+  String get signInEnrolCameraDenied => 'QR コードをスキャンするには端末の設定でカメラへのアクセスを許可するか、代わりに設定ファイルを読み込んでください。';
+
+  @override
+  String get signInEnrolCameraUnavailable => 'この端末ではカメラを利用できません。代わりに設定ファイルを読み込んでください。';
+
+  @override
+  String get signInEnrolConfirm => 'この電話システムにサインイン';
+
+  @override
+  String get signInEnrolExpired => 'この設定コードは期限切れか、すでに使用されています。ウェブコンソールで新しく作成してからやり直してください。';
+
+  @override
+  String get signInEnrolInvalid => 'その設定コードまたはファイルは無効です。';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'この端末にはこの電話システムの $account がすでに登録されています。続行するとそのサインインを置き換えます。';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return '電話システム: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => '設定の確認';
+
+  @override
   String get signInErrorUnknown => '問題が発生しました。もう一度お試しください。';
+
+  @override
+  String get signInImportFile => '設定ファイルを読み込む';
 
   @override
   String get signInMustEnrol => '電話システムは先に第 2 要素を求めています。ウェブコンソールで設定してから、ここでサインインしてください。';
 
   @override
+  String get signInNoMethods => 'この電話システムには、このアプリからサインインする方法がありません。';
+
+  @override
   String get signInOtherAddress => '別のアドレスを使う';
+
+  @override
+  String get signInPasskey => 'パスキーでサインイン';
+
+  @override
+  String get signInPasskeyFailed => 'パスキーでのサインインに失敗しました。';
+
+  @override
+  String get signInPasskeyNone => 'この電話システム用のパスキーがこの端末に見つかりませんでした。';
 
   @override
   String signInProvider(String name) {
@@ -2227,9 +2308,18 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'QR コードをスキャン';
+
+  @override
   String signInServer(String host, String version) {
     return '$host、NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'サーバー上でセッションが終了したため、もう一度サインインする必要があります。';
+
+  @override
+  String get signInSessionMigrated => 'アプリのサインイン方式が更新されたため、もう一度サインインする必要があります。';
 
   @override
   String signInTitle(String name) {

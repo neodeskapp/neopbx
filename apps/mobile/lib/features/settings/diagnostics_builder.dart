@@ -101,23 +101,26 @@ String redactDiagnosticsText(String input, {Iterable<String> sensitiveValues = c
     out = out.replaceAll(RegExp(pattern, caseSensitive: false), '[redacted]');
   }
 
-  // API tokens, JWTs, Cookie headers, session cookies, bearer tokens and hex secrets.
-  out = out.replaceAll(RegExp(r'\bnpt_[A-Za-z0-9._-]+\b'), '[redacted-token]');
+  // API and app session tokens (npt_, npa_, npr_), JWTs, Cookie headers, bearer/DPoP tokens and hex secrets.
+  out = out.replaceAll(RegExp(r'\bnp[atr]_[A-Za-z0-9._-]+\b'), '[redacted-token]');
   out = out.replaceAll(RegExp(r'\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}(?:\.[A-Za-z0-9_-]*)?'), '[redacted-token]');
   out = out.replaceAll(RegExp(r'\b(?:Set-Cookie|Cookie)\s*:\s*[^\r\n]+', caseSensitive: false), 'Cookie: [redacted]');
   out = out.replaceAll(
     RegExp(
-      r'(neopbx\.sid|neopbx[._]csrf|session_id|csrf_token|refresh_token|access_token|id_token|api_key|challenge|code|token|secret|password|authorization)\s*[:=]\s*\S+',
+      r'(neopbx\.sid|neopbx[._]csrf|session_id|csrf_token|refresh_token|access_token|id_token|api_key|challenge|code|token|secret|password|authorization|dpop)\s*[:=]\s*\S+',
       caseSensitive: false,
     ),
     r'$1=[redacted]',
   );
-  out = out.replaceAll(RegExp(r'\bBearer\s+[A-Za-z0-9._~+/=-]+', caseSensitive: false), 'Bearer [redacted]');
+  out = out.replaceAll(RegExp(r'\b(Bearer|DPoP)\s+[A-Za-z0-9._~+/=-]+', caseSensitive: false), r'$1 [redacted]');
   out = out.replaceAll(RegExp(r'\b[0-9a-fA-F]{32,}\b'), '[redacted-token]');
 
-  // Web, WebSocket, SIP, STUN and TURN URLs/URIs and email addresses.
+  // Web, WebSocket, app deep-link, SIP, STUN and TURN URLs/URIs and email addresses.
   out = out.replaceAll(RegExp(r'(?:https?|wss?)://[^\s,;]+', caseSensitive: false), '[redacted-url]');
-  out = out.replaceAll(RegExp(r'\b(?:turns?|stuns?|sips?):[^\s,;]+', caseSensitive: false), '[redacted-uri]');
+  out = out.replaceAll(
+    RegExp(r'\b(?:neopbx|org\.neopbx\.app|turns?|stuns?|sips?):[^\s,;]+', caseSensitive: false),
+    '[redacted-uri]',
+  );
   out = out.replaceAll(RegExp(r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b'), '[redacted-email]');
 
   // IPv6 (full 8-group or :: compressed) and IPv4 addresses (preserving 3-part semver and HH:MM:SS).

@@ -1,26 +1,52 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../core/api/api_caller.dart';
-import '../../core/api/cookie_jar.dart';
+import '../../core/api/app_api_caller.dart';
+import '../../core/api/app_session.dart';
+import '../../core/api/dpop.dart';
 import '../../core/api/generated/neopbx_api.g.dart';
-import '../../core/api/http_api_caller.dart';
 import '../../core/api/server_address.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/phone_systems/phone_system.dart';
+import '../../core/platform/enrolment_platform.dart';
+import '../../core/platform/install_key.dart';
+import '../../core/platform/passkey_sign_in.dart';
+import 'enrolment_uri.dart';
 import 'provider_sign_in.dart';
+
+/// Return URL schemes this app handles for browser-based identity provider
+/// sign-in.
+const supportedAppReturnUrls = <String>['org.neopbx.app:/sign-in', 'org.neopbx.app:/oauth/callback'];
+
+/// Picks the first return URL advertised by the server that this app can
+/// handle, or null when the server offers none this app supports.
+String? pickSupportedReturnUrl(List<String> serverReturnUrls) {
+  for (final candidate in supportedAppReturnUrls) {
+    if (serverReturnUrls.contains(candidate)) return candidate;
+  }
+  return null;
+}
 
 /// Where the sign-in is.
 enum SignInStep {
   /// Typing the phone system's address.
   address,
 
-  /// Username and password, or a provider's button.
+  /// Choosing a sign-in method offered by the server (password, passkey, or
+  /// an identity provider).
   password,
 
   /// The code of the authenticator app or a recovery code.
   secondFactor,
+
+  /// Confirming the server (and account, when present) from a QR code, deep
+  /// link, or `.enrolment` file before sending anything over the network.
+  enrolConfirm,
 
   /// Signed in; the screen leaves.
   done,
@@ -32,14 +58,28 @@ enum SignInProblem {
   addressInvalid,
   plainHttp,
   notNeoPbx,
+
+  /// The server answered `/api/health` as NeoPBX but does not support app
+  /// sign-in (`/api/app/discovery`). Never falls back to cookies.
+  serverTooOld,
+
+  /// The server requires a newer app sign-in protocol version than this build
+  /// implements.
+  appTooOld,
   network,
   certificate,
 
   /// The server's own sentence is in [SignInState.serverMessage].
   refused,
   mustEnrol,
+  passkeyNoCredential,
+  passkeyFailed,
   providerUnsupported,
   providerFailed,
+  enrolInvalid,
+  enrolExpired,
+  cameraDenied,
+  cameraUnavailable,
   unknown,
 }
 
@@ -58,7 +98,10 @@ class SignInState {
     this.step = SignInStep.address,
     this.address,
     this.version = '',
+    this.passwordEnabled = true,
+    this.passkeyEnabled = false,
     this.providers = const [],
+    this.returnUrls = const [],
     this.methods = const [],
     this.useRecovery = false,
     this.busy = false,
@@ -66,16 +109,27 @@ class SignInState {
     this.serverMessage = '',
     this.problemProvider = '',
     this.username = '',
+    this.signedOutReason = AppSignOutReason.none,
+    this.pendingEnrolment,
+    this.existingEnrolAccount = '',
   });
 
   final SignInStep step;
   final ServerAddress? address;
 
-  /// The server's version from `GET /api/health`.
+  /// The server's version from `GET /api/app/discovery`.
   final String version;
-  final List<SignInProvider> providers;
 
-  /// The second factors the server takes: "totp", "recovery_code", "passkey".
+  /// Whether the server allows password sign-in for apps.
+  final bool passwordEnabled;
+
+  /// Whether the server allows passkey sign-in for this phone platform.
+  final bool passkeyEnabled;
+
+  final List<SignInProvider> providers;
+  final List<String> returnUrls;
+
+  /// The second factors the server takes: "totp", "recovery_code".
   final List<String> methods;
   final bool useRecovery;
   final bool busy;
@@ -86,11 +140,26 @@ class SignInState {
   final String problemProvider;
   final String username;
 
+  /// Why a resumed phone system was signed out, when applicable.
+  final AppSignOutReason signedOutReason;
+
+  /// Parsed one-time setup link awaiting confirmation before any network call.
+  final EnrolmentLink? pendingEnrolment;
+
+  /// Existing account label on this phone for [pendingEnrolment]'s server, if any.
+  final String existingEnrolAccount;
+
+  /// Whether discovery offered at least one sign-in method this app can use.
+  bool get hasAnyMethod => passwordEnabled || passkeyEnabled || providers.isNotEmpty;
+
   SignInState copyWith({
     SignInStep? step,
     ServerAddress? address,
     String? version,
+    bool? passwordEnabled,
+    bool? passkeyEnabled,
     List<SignInProvider>? providers,
+    List<String>? returnUrls,
     List<String>? methods,
     bool? useRecovery,
     bool? busy,
@@ -99,11 +168,18 @@ class SignInState {
     String? serverMessage,
     String? problemProvider,
     String? username,
+    AppSignOutReason? signedOutReason,
+    EnrolmentLink? pendingEnrolment,
+    bool clearPendingEnrolment = false,
+    String? existingEnrolAccount,
   }) => SignInState(
     step: step ?? this.step,
     address: address ?? this.address,
     version: version ?? this.version,
+    passwordEnabled: passwordEnabled ?? this.passwordEnabled,
+    passkeyEnabled: passkeyEnabled ?? this.passkeyEnabled,
     providers: providers ?? this.providers,
+    returnUrls: returnUrls ?? this.returnUrls,
     methods: methods ?? this.methods,
     useRecovery: useRecovery ?? this.useRecovery,
     busy: busy ?? this.busy,
@@ -111,6 +187,9 @@ class SignInState {
     serverMessage: clearProblem ? '' : (serverMessage ?? this.serverMessage),
     problemProvider: clearProblem ? '' : (problemProvider ?? this.problemProvider),
     username: username ?? this.username,
+    signedOutReason: signedOutReason ?? this.signedOutReason,
+    pendingEnrolment: clearPendingEnrolment ? null : (pendingEnrolment ?? this.pendingEnrolment),
+    existingEnrolAccount: clearPendingEnrolment ? '' : (existingEnrolAccount ?? this.existingEnrolAccount),
   );
 }
 
@@ -133,45 +212,83 @@ class SignInActiveCountNotifier extends Notifier<int> {
   }
 }
 
-/// The sign-in of one phone system: check the address, then password and
-/// second factor or an identity provider, then store the session.
-/// Passkeys and QR sign-in come with the mobile-sign-in workstream: they add
-/// a step here and buttons on the password step.
+/// The sign-in of one phone system: discover app sign-in methods first, create
+/// a per-system hardware install key on first sign-in attempt, sign in with
+/// DPoP over `/api/app/sign-in/*`, and store the resulting token pair.
 final signInProvider = NotifierProvider.autoDispose<SignInFlow, SignInState>(SignInFlow.new);
 
 class SignInFlow extends Notifier<SignInState> {
-  ServerConnection? _connection;
-  CookieJar? _cookies;
+  final _random = Random.secure();
+  ServerConnection? _publicConnection;
+  String? _pendingKeyId;
+  AppInstall? _pendingInstall;
   String _challenge = '';
   String? _systemId;
 
   @override
   SignInState build() {
-    ref.onDispose(_closeConnection);
+    ref.onDispose(_disposeResources);
     return const SignInState();
   }
 
-  void _closeConnection() {
-    _cookies?.clear();
-    _cookies = null;
-    _connection?.close();
-    _connection = null;
+  void _disposeResources() {
+    _closeConnection();
+    final keyId = _pendingKeyId;
+    _pendingKeyId = null;
+    _pendingInstall = null;
+    if (keyId != null) {
+      unawaited(_deleteKeyBestEffort(keyId));
+    }
   }
 
-  ConnectionFactory get _factory => ref.read(connectionFactoryProvider);
+  void _closeConnection() {
+    _publicConnection?.close();
+    _publicConnection = null;
+  }
 
-  /// Signing in again to a phone system the app has.
+  Future<void> _discardPendingKey() async {
+    final keyId = _pendingKeyId;
+    _pendingKeyId = null;
+    _pendingInstall = null;
+    if (keyId != null) {
+      await _deleteKeyBestEffort(keyId);
+    }
+  }
+
+  Future<void> _deleteKeyBestEffort(String keyId) async {
+    try {
+      await ref.read(installKeyStoreProvider).deleteKey(keyId);
+    } on Object {
+      // Best-effort cleanup when platform bindings are unavailable.
+    }
+  }
+
+  HttpConnectionFactory get _factory {
+    final factory = ref.read(connectionFactoryProvider);
+    if (factory is HttpConnectionFactory) return factory;
+    throw StateError('App sign-in requires HttpConnectionFactory');
+  }
+
+  static String _currentPasskeyPlatform() => switch (defaultTargetPlatform) {
+    TargetPlatform.iOS => 'ios',
+    TargetPlatform.android => 'android',
+    _ => 'desktop',
+  };
+
+  /// Signing in again to a phone system the app already has.
   Future<void> resume(String systemId) async {
     final systems = await ref.read(phoneSystemsProvider.future);
+    if (!ref.mounted) return;
     final system = systems.byId(systemId);
     if (system == null) return;
     _systemId = system.id;
-    state = state.copyWith(username: system.username);
+    state = state.copyWith(username: system.username, signedOutReason: system.signedOutReason);
     await checkAddress(system.address.origin);
   }
 
-  /// Reads the address, checks that a NeoPBX answers there and what it
-  /// offers, and goes on to the password.
+  /// Calls `GET /api/app/discovery` without cookies or credentials, checks
+  /// that a NeoPBX with app sign-in answers there, and shows only the methods
+  /// it offers. Never falls back to cookie sign-in.
   Future<void> checkAddress(String text) async {
     final (address, problem) = parseAddress(ref, text);
     if (address == null) {
@@ -186,125 +303,270 @@ class SignInFlow extends Notifier<SignInState> {
     }
     state = state.copyWith(busy: true, clearProblem: true);
     _closeConnection();
-    final cookies = CookieJar();
-    final connection = _factory.connect(address, cookies);
+    await _discardPendingKey();
+    if (!ref.mounted) return;
+    final connection = _factory.connectPublic(address: address);
     try {
-      final health = await connection.api.getHealth();
-      if (health.product != 'neopbx') throw const ApiException(ApiFailure.badAnswer);
-      final options = await connection.api.getSignInOptions();
-      _connection = connection;
-      _cookies = cookies;
+      final discovery = await connection.api.discoverAppSignIn();
+      if (!ref.mounted) {
+        connection.close();
+        return;
+      }
+      if (discovery.product.toLowerCase() != 'neopbx') {
+        connection.close();
+        state = state.copyWith(busy: false, problem: SignInProblem.notNeoPbx);
+        return;
+      }
+      if (discovery.minimumAppVersion > appSignInProtocolVersion) {
+        connection.close();
+        state = state.copyWith(busy: false, problem: SignInProblem.appTooOld);
+        return;
+      }
+      final platform = _currentPasskeyPlatform();
+      final passkeyEnabled = discovery.passkey && discovery.passkeyPlatforms.contains(platform);
+      final canUseProvider = pickSupportedReturnUrl(discovery.returnUrls) != null;
+      final providers = canUseProvider
+          ? [for (final p in discovery.providers) SignInProvider(p.id, p.name)]
+          : const <SignInProvider>[];
+
+      _publicConnection = connection;
       state = state.copyWith(
         step: SignInStep.password,
         address: address,
-        version: health.version,
-        providers: [for (final p in options.providers) SignInProvider(p.id, p.name)],
+        version: discovery.version,
+        passwordEnabled: discovery.password,
+        passkeyEnabled: passkeyEnabled,
+        providers: providers,
+        returnUrls: List.unmodifiable(discovery.returnUrls),
         busy: false,
       );
     } on ApiException catch (e) {
-      cookies.clear();
+      if (e.status == 404 || e.status == 405 || e.status == 501) {
+        final isOldNeoPbx = await _isOldNeoPbxServer(connection);
+        connection.close();
+        if (!ref.mounted) return;
+        state = state.copyWith(
+          busy: false,
+          problem: isOldNeoPbx ? SignInProblem.serverTooOld : SignInProblem.notNeoPbx,
+        );
+        return;
+      }
       connection.close();
+      if (!ref.mounted) return;
       state = _failed(e, notNeoPbx: true);
     } on Object {
-      cookies.clear();
       connection.close();
+      if (!ref.mounted) return;
       state = state.copyWith(busy: false, problem: SignInProblem.notNeoPbx);
     }
   }
 
-  SignInState _failed(ApiException e, {bool notNeoPbx = false}) => switch (e.failure) {
-    ApiFailure.network => state.copyWith(busy: false, problem: SignInProblem.network),
-    ApiFailure.certificate => state.copyWith(busy: false, problem: SignInProblem.certificate),
-    ApiFailure.plainHttp => state.copyWith(busy: false, problem: SignInProblem.plainHttp),
-    ApiFailure.badAnswer => state.copyWith(
-      busy: false,
-      problem: notNeoPbx ? SignInProblem.notNeoPbx : SignInProblem.unknown,
-    ),
-    ApiFailure.refused =>
-      notNeoPbx && e.message.isEmpty
-          ? state.copyWith(busy: false, problem: SignInProblem.notNeoPbx)
-          : state.copyWith(busy: false, problem: SignInProblem.refused, serverMessage: e.message),
-  };
+  Future<bool> _isOldNeoPbxServer(ServerConnection connection) async {
+    try {
+      final health = await connection.api.getHealth();
+      return health.product.toLowerCase() == 'neopbx';
+    } on Object {
+      return false;
+    }
+  }
 
-  /// Back to the address.
+  SignInState _failed(ApiException e, {bool notNeoPbx = false}) {
+    if (e.code == 'second_factor_enrolment_required') {
+      return state.copyWith(busy: false, problem: SignInProblem.mustEnrol);
+    }
+    if (e.code == 'app_update_required') {
+      return state.copyWith(busy: false, problem: SignInProblem.appTooOld);
+    }
+    if (e.code == 'app_https_required') {
+      return state.copyWith(busy: false, problem: SignInProblem.plainHttp);
+    }
+    return switch (e.failure) {
+      ApiFailure.network => state.copyWith(busy: false, problem: SignInProblem.network),
+      ApiFailure.certificate => state.copyWith(busy: false, problem: SignInProblem.certificate),
+      ApiFailure.plainHttp => state.copyWith(busy: false, problem: SignInProblem.plainHttp),
+      ApiFailure.badAnswer => state.copyWith(
+        busy: false,
+        problem: notNeoPbx ? SignInProblem.notNeoPbx : SignInProblem.unknown,
+      ),
+      ApiFailure.refused =>
+        notNeoPbx && e.message.isEmpty
+            ? state.copyWith(busy: false, problem: SignInProblem.notNeoPbx)
+            : state.copyWith(busy: false, problem: SignInProblem.refused, serverMessage: e.message),
+    };
+  }
+
+  /// Back to the address step; discards any uncommitted install key.
   void otherAddress() {
     _closeConnection();
+    unawaited(_discardPendingKey());
     _challenge = '';
     _systemId = null;
     state = const SignInState();
   }
 
+  /// Lazily generates this sign-in's hardware P-256 install key on first use
+  /// and binds it to the active [PublicAppApiCaller].
+  Future<(String keyId, AppInstall install)> _ensureSigningReady(ServerConnection connection) async {
+    final keyStore = ref.read(installKeyStoreProvider);
+    var keyId = _pendingKeyId;
+    var install = _pendingInstall;
+    if (keyId == null || install == null) {
+      keyId = _newKeyId();
+      await keyStore.ensureKey(keyId);
+      final rawName = await keyStore.installName();
+      install = AppInstall(name: sanitizeInstallName(rawName), kind: 'mobile');
+      _pendingKeyId = keyId;
+      _pendingInstall = install;
+    }
+    final caller = connection.caller;
+    if (caller is PublicAppApiCaller) {
+      caller.proofBuilder = DpopProofBuilder(keyStore: keyStore, keyId: keyId);
+    }
+    return (keyId, install);
+  }
+
+  /// Signs in with username and password via `POST /api/app/sign-in/password`.
   Future<void> signIn(String username, String password) async {
-    final connection = _connection;
-    if (connection == null) return;
-    state = state.copyWith(busy: true, clearProblem: true, username: username.trim());
+    final connection = _publicConnection;
+    if (connection == null || !state.passwordEnabled) return;
+    final trimmed = username.trim();
+    state = state.copyWith(busy: true, clearProblem: true, username: trimmed);
     try {
-      // remember: the session lasts 30 days instead of 12 hours; a phone
-      // stays signed in like the web caller with "Remember me".
-      final result = await connection.api.signIn(
-        body: SignInBody(username: username.trim(), password: password, remember: true),
+      final (_, install) = await _ensureSigningReady(connection);
+      final answer = await connection.api.signInAppWithPassword(
+        body: SignInAppWithPasswordBody(username: trimmed, password: password, install: install),
       );
-      await _afterLogin(result);
+      if (!ref.mounted) return;
+      if (answer.secondFactorRequired) {
+        _challenge = answer.challenge;
+        state = state.copyWith(
+          step: SignInStep.secondFactor,
+          methods: List.unmodifiable(answer.methods),
+          useRecovery: !answer.methods.contains('totp'),
+          busy: false,
+        );
+        return;
+      }
+      final pair = answer.session;
+      if (pair == null) {
+        state = state.copyWith(busy: false, problem: SignInProblem.unknown);
+        return;
+      }
+      await _finish(pair, username: trimmed);
     } on ApiException catch (e) {
+      if (!ref.mounted) return;
       state = _failed(e);
+    } on Object {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.unknown);
     }
   }
 
+  /// Submits a TOTP or recovery code via `POST /api/app/sign-in/second-factor`,
+  /// bound to the same install key and [AppInstall] used for the password step.
   Future<void> submitCode(String code) async {
-    final connection = _connection;
-    if (connection == null) return;
+    final connection = _publicConnection;
+    if (connection == null || _challenge.isEmpty) return;
     state = state.copyWith(busy: true, clearProblem: true);
     try {
-      final result = await connection.api.signInSecondFactor(
-        body: SignInSecondFactorBody(challenge: _challenge, code: code.replaceAll(' ', '').trim()),
+      final (_, install) = await _ensureSigningReady(connection);
+      final pair = await connection.api.finishAppSecondFactor(
+        body: FinishAppSecondFactorBody(challenge: _challenge, code: code.replaceAll(' ', '').trim(), install: install),
       );
-      await _afterLogin(result);
+      if (!ref.mounted) return;
+      await _finish(pair, username: state.username);
     } on ApiException catch (e) {
+      if (!ref.mounted) return;
+      if (e.code == 'challenge_ended') {
+        _challenge = '';
+        state = state.copyWith(
+          step: SignInStep.password,
+          busy: false,
+          problem: SignInProblem.refused,
+          serverMessage: e.message,
+        );
+        return;
+      }
       state = _failed(e);
+    } on Object {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.unknown);
     }
   }
 
   void useRecovery(bool recovery) => state = state.copyWith(useRecovery: recovery, clearProblem: true);
 
-  Future<void> _afterLogin(LoginResult result) async {
-    if (result.secondFactorRequired) {
-      _challenge = result.challenge;
-      state = state.copyWith(
-        step: SignInStep.secondFactor,
-        methods: result.methods,
-        useRecovery: !result.methods.contains('totp'),
-        busy: false,
-      );
-      return;
-    }
-    if (result.mustEnrol) {
-      // The account must set up a second factor in the console first; the
-      // session it got can do nothing else.
-      try {
-        await _connection?.api.signOut();
-      } on ApiException {
-        // signed out here anyway
-      } finally {
-        _cookies?.clear();
-        final c = _connection?.caller;
-        if (c is HttpApiCaller) c.resetCsrf();
-      }
-      state = state.copyWith(busy: false, problem: SignInProblem.mustEnrol);
-      return;
-    }
-    await _finish(result.user?.username ?? state.username);
-  }
-
-  /// Signs in through an identity provider in the system browser.
-  Future<void> provider(SignInProvider provider) async {
-    final connection = _connection;
-    if (connection == null) return;
+  /// Signs in with a passkey via `POST /api/app/sign-in/passkey/options`,
+  /// the platform's passkey API, and `POST /api/app/sign-in/passkey`.
+  Future<void> passkey() async {
+    final connection = _publicConnection;
+    if (connection == null || !state.passkeyEnabled) return;
     state = state.copyWith(busy: true, clearProblem: true);
     try {
-      final (outcome, _) = await ProviderSignIn(ref.read(browserSignInProvider)).run(connection, provider.id);
-      switch (outcome) {
+      final allowHttp = ref.read(appConfigProvider).allowPlainHttp;
+      if (!allowHttp && !connection.address.secure) {
+        state = state.copyWith(busy: false, problem: SignInProblem.plainHttp);
+        return;
+      }
+      final (_, install) = await _ensureSigningReady(connection);
+      final options = await connection.api.getAppPasskeyOptions(body: GetAppPasskeyOptionsBody(install: install));
+      if (!ref.mounted) return;
+      final requestOptions = extractPublicKeyRequestOptions(
+        options.options,
+        expectedHost: connection.address.uri.host,
+        allowPlainHttp: allowHttp,
+      );
+      if (requestOptions == null) {
+        state = state.copyWith(busy: false, problem: SignInProblem.passkeyFailed);
+        return;
+      }
+      final credential = await ref.read(passkeySignInProvider).getAssertion(requestOptions);
+      if (!ref.mounted) return;
+      if (credential == null) {
+        state = state.copyWith(busy: false);
+        return;
+      }
+      final pair = await connection.api.signInAppWithPasskey(
+        body: SignInAppWithPasskeyBody(install: install, ceremony: options.ceremony, credential: credential),
+      );
+      if (!ref.mounted) return;
+      await _finish(pair, username: '');
+    } on PasskeyException catch (e) {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        busy: false,
+        problem: e.failure == PasskeyFailure.noCredential
+            ? SignInProblem.passkeyNoCredential
+            : SignInProblem.passkeyFailed,
+      );
+    } on ApiException catch (e) {
+      if (!ref.mounted) return;
+      state = _failed(e);
+    } on Object {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.passkeyFailed);
+    }
+  }
+
+  /// Signs in through an identity provider in the system browser over
+  /// `/api/app/sign-in/provider/start` and `/api/app/sign-in/provider/exchange`.
+  Future<void> provider(SignInProvider provider) async {
+    final connection = _publicConnection;
+    if (connection == null) return;
+    final returnUrl = pickSupportedReturnUrl(state.returnUrls);
+    if (returnUrl == null) {
+      state = state.copyWith(busy: false, problem: SignInProblem.providerUnsupported, problemProvider: provider.name);
+      return;
+    }
+    state = state.copyWith(busy: true, clearProblem: true);
+    try {
+      final (_, install) = await _ensureSigningReady(connection);
+      final result = await ProviderSignIn(ref.read(browserSignInProvider))
+          .run(connection, providerId: provider.id, returnUrl: returnUrl, install: install);
+      if (!ref.mounted) return;
+      switch (result.outcome) {
         case ProviderOutcome.signedIn:
-          await _finish('');
+          await _finish(result.tokens!, username: '');
         case ProviderOutcome.cancelled:
           state = state.copyWith(busy: false);
         case ProviderOutcome.unsupported:
@@ -314,58 +576,287 @@ class SignInFlow extends Notifier<SignInState> {
             problemProvider: provider.name,
           );
         case ProviderOutcome.failed:
-          state = state.copyWith(busy: false, problem: SignInProblem.providerFailed, problemProvider: provider.name);
+          if (result.serverMessage.isNotEmpty) {
+            state = state.copyWith(busy: false, problem: SignInProblem.refused, serverMessage: result.serverMessage);
+          } else {
+            state = state.copyWith(busy: false, problem: SignInProblem.providerFailed, problemProvider: provider.name);
+          }
       }
     } on ApiException catch (e) {
+      if (!ref.mounted) return;
       state = _failed(e);
     } on Object {
+      if (!ref.mounted) return;
       state = state.copyWith(busy: false, problem: SignInProblem.providerFailed, problemProvider: provider.name);
     }
   }
 
-  /// Learns the server's name, the person's name and extension, and stores
-  /// the phone system with its session.
-  Future<void> _finish(String username) async {
-    final connection = _connection!;
+  /// Scans a QR code (requesting camera permission only on first use) and
+  /// opens the confirmation step without sending any network request yet.
+  Future<void> scanQrCode() async {
+    state = state.copyWith(busy: true, clearProblem: true);
+    try {
+      final raw = await ref.read(enrolmentPlatformProvider).scanQrCode();
+      if (!ref.mounted) return;
+      if (raw == null || raw.trim().isEmpty) {
+        state = state.copyWith(busy: false);
+        return;
+      }
+      await offerEnrolmentLink(raw);
+    } on EnrolmentPlatformException catch (e) {
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        busy: false,
+        problem: switch (e.failure) {
+          EnrolmentPlatformFailure.cameraDenied => SignInProblem.cameraDenied,
+          EnrolmentPlatformFailure.cameraUnavailable => SignInProblem.cameraUnavailable,
+          EnrolmentPlatformFailure.fileReadFailed => SignInProblem.enrolInvalid,
+        },
+      );
+    } on Object {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.enrolInvalid);
+    }
+  }
+
+  /// Picks a `.enrolment` setup file and opens the confirmation step without
+  /// sending any network request yet.
+  Future<void> importSetupFile() async {
+    state = state.copyWith(busy: true, clearProblem: true);
+    try {
+      final content = await ref.read(enrolmentPlatformProvider).pickSetupFile();
+      if (!ref.mounted) return;
+      if (content == null || content.trim().isEmpty) {
+        state = state.copyWith(busy: false);
+        return;
+      }
+      await offerEnrolmentFile(content);
+    } on EnrolmentPlatformException {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.enrolInvalid);
+    } on Object {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.enrolInvalid);
+    }
+  }
+
+  /// Validates a `neopbx://enrol#...` URI locally and shows the confirmation
+  /// step before any network call or install key creation.
+  Future<void> offerEnrolmentLink(String raw) async {
+    final allowHttp = ref.read(appConfigProvider).allowPlainHttp;
+    final (link, problem) = parseEnrolmentUri(raw, allowPlainHttp: allowHttp);
+    await _presentParsedEnrolment(link, problem);
+  }
+
+  /// Validates a `.enrolment` setup file locally and shows the confirmation
+  /// step before any network call or install key creation.
+  Future<void> offerEnrolmentFile(String content) async {
+    final allowHttp = ref.read(appConfigProvider).allowPlainHttp;
+    final (link, problem) = parseEnrolmentFile(content, allowPlainHttp: allowHttp);
+    await _presentParsedEnrolment(link, problem);
+  }
+
+  Future<void> _presentParsedEnrolment(EnrolmentLink? link, EnrolmentParseProblem? problem) async {
+    if (link == null) {
+      state = state.copyWith(
+        step: SignInStep.address,
+        busy: false,
+        clearPendingEnrolment: true,
+        problem: switch (problem) {
+          EnrolmentParseProblem.plainHttp => SignInProblem.plainHttp,
+          EnrolmentParseProblem.unsupportedVersion => SignInProblem.appTooOld,
+          EnrolmentParseProblem.invalidFormat || null => SignInProblem.enrolInvalid,
+        },
+      );
+      return;
+    }
+    String existingAccount = '';
+    try {
+      final systems = await ref.read(phoneSystemsProvider.future);
+      if (_systemId != null) {
+        final target = systems.byId(_systemId!);
+        if (target != null && target.address != link.server) {
+          if (!ref.mounted) return;
+          state = state.copyWith(
+            step: SignInStep.address,
+            busy: false,
+            clearPendingEnrolment: true,
+            problem: SignInProblem.enrolInvalid,
+          );
+          return;
+        }
+      }
+      final same = systems.byAddress(link.server);
+      if (same != null) {
+        existingAccount = same.displayName.isNotEmpty ? same.displayName : same.username;
+      }
+    } on Object {
+      // Ignore lookup failures before confirmation.
+    }
+    if (!ref.mounted) return;
+    _closeConnection();
+    await _discardPendingKey();
+    if (!ref.mounted) return;
+    state = state.copyWith(
+      step: SignInStep.enrolConfirm,
+      address: link.server,
+      pendingEnrolment: link,
+      existingEnrolAccount: existingAccount,
+      busy: false,
+      clearProblem: true,
+    );
+  }
+
+  /// Cancels an unconfirmed enrolment and discards the secret from memory.
+  void cancelEnrolment() {
+    _closeConnection();
+    unawaited(_discardPendingKey());
+    state = const SignInState();
+  }
+
+  /// Redeems the confirmed one-time enrolment code via
+  /// `POST /api/app/sign-in/enrolment`.
+  Future<void> confirmEnrolment() async {
+    final enrol = state.pendingEnrolment;
+    if (enrol == null) return;
+    state = state.copyWith(busy: true, clearProblem: true, address: enrol.server);
+    _closeConnection();
+    final connection = _factory.connectPublic(address: enrol.server);
+    _publicConnection = connection;
+    try {
+      final (_, install) = await _ensureSigningReady(connection);
+      final pair = await connection.api.redeemAppEnrolment(
+        body: RedeemAppEnrolmentBody(secret: enrol.secret, install: install),
+      );
+      if (!ref.mounted) return;
+      state = state.copyWith(clearPendingEnrolment: true);
+      await _finish(pair, username: enrol.account ?? '');
+    } on ApiException catch (e) {
+      if (!ref.mounted) return;
+      if (e.status == 404 || e.status == 405 || e.status == 501) {
+        final isOldNeoPbx = await _isOldNeoPbxServer(connection);
+        _closeConnection();
+        await _discardPendingKey();
+        if (!ref.mounted) return;
+        state = state.copyWith(
+          step: SignInStep.address,
+          busy: false,
+          clearPendingEnrolment: true,
+          problem: isOldNeoPbx ? SignInProblem.serverTooOld : SignInProblem.notNeoPbx,
+        );
+        return;
+      }
+      _closeConnection();
+      await _discardPendingKey();
+      if (!ref.mounted) return;
+      if (e.status == 401 && (e.code == 'invalid_credentials' || e.code == 'token_invalid')) {
+        state = state.copyWith(
+          step: SignInStep.address,
+          busy: false,
+          clearPendingEnrolment: true,
+          problem: SignInProblem.enrolExpired,
+        );
+        return;
+      }
+      state = _failed(e).copyWith(step: SignInStep.address, clearPendingEnrolment: true);
+    } on Object {
+      _closeConnection();
+      await _discardPendingKey();
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        step: SignInStep.address,
+        busy: false,
+        clearPendingEnrolment: true,
+        problem: SignInProblem.unknown,
+      );
+    }
+  }
+
+  /// Learns the server's name, the person's name and extension using the new
+  /// DPoP app session, and stores the phone system and token pair.
+  Future<void> _finish(AppTokenPair pair, {required String username}) async {
     final address = state.address!;
-    await connection.refreshSession();
+    final keyId = _pendingKeyId!;
+    final existing = (await ref.read(phoneSystemsProvider.future)).byAddress(address);
+    final id = _systemId ?? existing?.id ?? _newId();
+
+    var current = AppSessionCredentials.fromPair(pair, keyId: keyId);
+    final temp = _factory.connectApp(
+      systemId: id,
+      address: address,
+      session: current,
+      keyStore: ref.read(installKeyStoreProvider),
+      readStored: () async => current,
+      writeStored: (next) async => current = next,
+      onRevoked: (_, _) async {},
+      lock: ref.read(sessionRefreshLockProvider),
+    );
     var name = address.display;
     var displayName = '';
     var user = username;
     var extension = '';
+    var version = state.version;
     try {
-      final boot = await connection.api.getBootstrap();
-      if (boot.serverName.trim().isNotEmpty) name = boot.serverName.trim();
-      displayName = boot.user.displayName;
-      user = boot.user.username;
-    } on Object {
-      // The name stays the host; the switcher shows it.
+      try {
+        final boot = await temp.api.getBootstrap();
+        if (boot.serverName.trim().isNotEmpty) name = boot.serverName.trim();
+        displayName = boot.user.displayName;
+        user = boot.user.username;
+      } on Object {
+        // The name stays the host; the switcher shows it.
+      }
+      if (version.isEmpty) {
+        try {
+          version = (await temp.api.getHealth()).version;
+        } on Object {
+          // Version stays empty when offline.
+        }
+      }
+      try {
+        extension = (await temp.api.getWebCallerProfile()).extension?.number ?? '';
+      } on Object {
+        // No extension, or not allowed: the dial pad says nothing about it.
+      }
+    } finally {
+      temp.close();
     }
-    try {
-      extension = (await connection.api.getWebCallerProfile()).extension?.number ?? '';
-    } on Object {
-      // No extension, or not allowed: the dial pad says nothing about it.
-    }
-    final existing = (await ref.read(phoneSystemsProvider.future)).byAddress(address);
-    final id = _systemId ?? existing?.id ?? _newId();
+
     await ref
         .read(phoneSystemsProvider.notifier)
-        .add(
+        .addAppSession(
           PhoneSystem(
             id: id,
             address: address,
             name: name,
-            version: state.version,
+            version: version,
             username: user,
             displayName: displayName,
             extension: extension,
             signedIn: true,
+            installKeyId: keyId,
           ),
-          _cookies!,
+          current,
         );
+    // The key now belongs to the stored phone system; do not delete on dispose.
+    _pendingKeyId = null;
+    _pendingInstall = null;
     _challenge = '';
     _closeConnection();
-    state = state.copyWith(step: SignInStep.done, busy: false);
+    if (!ref.mounted) return;
+    state = state.copyWith(
+      step: SignInStep.done,
+      busy: false,
+      signedOutReason: AppSignOutReason.none,
+      clearPendingEnrolment: true,
+    );
+  }
+
+  String _newKeyId() {
+    final hex = List<int>.generate(
+      16,
+      (_) => _random.nextInt(256),
+    ).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    return 'k_$hex';
   }
 
   static String _newId() => DateTime.now().microsecondsSinceEpoch.toRadixString(36);

@@ -16,6 +16,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addChecking => '正在检查地址';
 
   @override
+  String get addErrorAppTooOld => '此应用版本过旧，无法连接该电话系统。请更新应用后重试。';
+
+  @override
   String get addErrorCertificate => '此地址的证书无效，因此应用不会连接。';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => '此地址没有 NeoPBX 应答。';
+
+  @override
+  String get addErrorServerTooOld => '此电话系统版本过旧，无法使用此应用。请联系管理员更新。';
 
   @override
   String get addText => '输入你的电话系统的地址。你的管理员可以告诉你。';
@@ -1260,10 +1266,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dialStar => '星号';
 
   @override
+  String get errorAddressBlocked => '来自你的地址的请求已被阻止。';
+
+  @override
   String get errorNetwork => '无法连接到服务器。请检查网络连接后重试。';
 
   @override
   String get errorNoPermission => '您没有执行此操作的权限。请联系管理员。';
+
+  @override
+  String get errorRateLimited => '请求过多。请稍候再试。';
+
+  @override
+  String get errorServer => '服务器出错。请重试。';
 
   @override
   String get errorTryAgain => '重试';
@@ -1823,6 +1838,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get save => '保存';
 
   @override
+  String get sessionsAppHeading => '应用会话';
+
+  @override
+  String get sessionsBrowserHeading => '浏览器会话';
+
+  @override
+  String get sessionsBrowserWebOnly => '浏览器会话只能在网页控制台中查看和结束。';
+
+  @override
   String get sessionsEmpty => '没有会话。';
 
   @override
@@ -1830,6 +1854,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => '无法结束会话。';
+
+  @override
+  String get sessionsEndThisPhone => '这会将此手机从此电话系统退出登录。你可以稍后重新登录。';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2194,6 +2221,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signIn => '登录';
 
   @override
+  String get signInAddressNotAllowed => '无法从您当前的地址访问此电话系统。';
+
+  @override
   String get signInCode => '验证码';
 
   @override
@@ -2203,13 +2233,64 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInCodeTitle => '输入验证码';
 
   @override
+  String signInEnrolAccount(String account) {
+    return '账号：$account';
+  }
+
+  @override
+  String get signInEnrolAccountNote => '继续前请确认你信任此电话系统。此手机将登录到创建该代码的账号。';
+
+  @override
+  String get signInEnrolCameraDenied => '请在手机设置中允许访问相机以扫描二维码，或改用导入设置文件。';
+
+  @override
+  String get signInEnrolCameraUnavailable => '此设备没有可用相机。请改用导入设置文件。';
+
+  @override
+  String get signInEnrolConfirm => '登录到此电话系统';
+
+  @override
+  String get signInEnrolExpired => '此设置代码已过期或已使用。请在网页控制台中重新生成后再试。';
+
+  @override
+  String get signInEnrolInvalid => '该设置代码或文件无效。';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return '此手机上已有此电话系统的 $account。继续将替换该登录。';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return '电话系统：$host';
+  }
+
+  @override
+  String get signInEnrolTitle => '确认设置';
+
+  @override
   String get signInErrorUnknown => '出了点问题。请重试。';
+
+  @override
+  String get signInImportFile => '导入设置文件';
 
   @override
   String get signInMustEnrol => '你的电话系统要求先设置第二因素。请在网页控制台中设置，然后在这里登录。';
 
   @override
+  String get signInNoMethods => '此电话系统未提供适用于此应用的登录方式。';
+
+  @override
   String get signInOtherAddress => '使用其他地址';
+
+  @override
+  String get signInPasskey => '用通行密钥登录';
+
+  @override
+  String get signInPasskeyFailed => '用通行密钥登录未成功。';
+
+  @override
+  String get signInPasskeyNone => '此手机上未找到此电话系统的通行密钥。';
 
   @override
   String signInProvider(String name) {
@@ -2227,9 +2308,18 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => '扫描二维码';
+
+  @override
   String signInServer(String host, String version) {
     return '$host，NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => '你的会话已在服务器上结束，因此需要重新登录。';
+
+  @override
+  String get signInSessionMigrated => '应用已更新登录方式，因此需要重新登录。';
 
   @override
   String signInTitle(String name) {
@@ -2873,6 +2963,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get addChecking => '正在檢查位址';
 
   @override
+  String get addErrorAppTooOld => '這個 App 版本過舊，無法連線至電話系統。請更新 App 後再試一次。';
+
+  @override
   String get addErrorCertificate => '這個位址的憑證無效，因此 App 不會連線。';
 
   @override
@@ -2889,6 +2982,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get addErrorNotNeopbx => '這個位址沒有 NeoPBX 回應。';
+
+  @override
+  String get addErrorServerTooOld => '這個電話系統版本過舊，無法使用此 App。請聯絡管理員更新。';
 
   @override
   String get addText => '輸入你的電話系統位址。你的管理員可以告訴你。';
@@ -4117,10 +4213,19 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get dialStar => '星號';
 
   @override
+  String get errorAddressBlocked => '來自你的位址的請求已被封鎖。';
+
+  @override
   String get errorNetwork => '無法連線到伺服器。請檢查網路連線後再試一次。';
 
   @override
   String get errorNoPermission => '您沒有執行此操作的權限。請聯絡管理員。';
+
+  @override
+  String get errorRateLimited => '請求過多。請稍候再試。';
+
+  @override
+  String get errorServer => '伺服器發生錯誤。請再試一次。';
 
   @override
   String get errorTryAgain => '重試';
@@ -4680,6 +4785,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get save => '儲存';
 
   @override
+  String get sessionsAppHeading => '應用程式工作階段';
+
+  @override
+  String get sessionsBrowserHeading => '瀏覽器工作階段';
+
+  @override
+  String get sessionsBrowserWebOnly => '瀏覽器工作階段只能在網頁主控台中檢視和結束。';
+
+  @override
   String get sessionsEmpty => '沒有會話。';
 
   @override
@@ -4687,6 +4801,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get sessionsEndFailed => '無法結束會話。';
+
+  @override
+  String get sessionsEndThisPhone => '這會將這支手機從這個電話系統登出。你可以稍後重新登入。';
 
   @override
   String sessionsLastSeen(String time) {
@@ -5051,6 +5168,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get signIn => '登入';
 
   @override
+  String get signInAddressNotAllowed => '無法從您目前的位址連線到這個電話系統。';
+
+  @override
   String get signInCode => '驗證碼';
 
   @override
@@ -5060,13 +5180,64 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get signInCodeTitle => '輸入驗證碼';
 
   @override
+  String signInEnrolAccount(String account) {
+    return '帳號：$account';
+  }
+
+  @override
+  String get signInEnrolAccountNote => '繼續前請確認你信任這個電話系統。這支手機會登入建立該代碼的帳號。';
+
+  @override
+  String get signInEnrolCameraDenied => '請在手機設定中允許相機權限以掃描 QR 碼，或改為匯入設定檔。';
+
+  @override
+  String get signInEnrolCameraUnavailable => '這個裝置沒有可用的相機。請改為匯入設定檔。';
+
+  @override
+  String get signInEnrolConfirm => '登入這個電話系統';
+
+  @override
+  String get signInEnrolExpired => '這個設定代碼已過期或已使用。請在網頁主控台重新建立後再試一次。';
+
+  @override
+  String get signInEnrolInvalid => '該設定代碼或檔案無效。';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return '這支手機上已有這個電話系統的 $account。繼續會取代該登入。';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return '電話系統：$host';
+  }
+
+  @override
+  String get signInEnrolTitle => '確認設定';
+
+  @override
   String get signInErrorUnknown => '發生錯誤。請再試一次。';
+
+  @override
+  String get signInImportFile => '匯入設定檔';
 
   @override
   String get signInMustEnrol => '你的電話系統要求先設定第二因素。請在網頁主控台設定，然後在這裡登入。';
 
   @override
+  String get signInNoMethods => '這個電話系統未提供適用於此 App 的登入方式。';
+
+  @override
   String get signInOtherAddress => '使用其他位址';
+
+  @override
+  String get signInPasskey => '用通行金鑰登入';
+
+  @override
+  String get signInPasskeyFailed => '用通行金鑰登入未成功。';
+
+  @override
+  String get signInPasskeyNone => '此手機上找不到此電話系統的通行金鑰。';
 
   @override
   String signInProvider(String name) {
@@ -5084,9 +5255,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
+  String get signInScanQr => '掃描 QR 碼';
+
+  @override
   String signInServer(String host, String version) {
     return '$host，NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => '你的工作階段已在伺服器上結束，因此需要重新登入。';
+
+  @override
+  String get signInSessionMigrated => 'App 已更新登入方式，因此需要重新登入。';
 
   @override
   String signInTitle(String name) {

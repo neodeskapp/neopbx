@@ -16,6 +16,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String get addChecking => 'Sjekker adressen';
 
   @override
+  String get addErrorAppTooOld => 'Appen er for gammel for telefonsystemet. Oppdater appen og prøv igjen.';
+
+  @override
   String get addErrorCertificate => 'Sertifikatet for denne adressen er ikke gyldig, så appen kobler ikke til.';
 
   @override
@@ -32,6 +35,10 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Ingen NeoPBX svarer på denne adressen.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'Telefonsystemet er for gammelt for appen. Be administratoren din om å oppdatere det.';
 
   @override
   String get addText => 'Skriv adressen til telefonsystemet ditt. Administratoren din kan fortelle deg hva den er.';
@@ -1264,10 +1271,19 @@ class AppLocalizationsNb extends AppLocalizations {
   String get dialStar => 'Stjerne';
 
   @override
+  String get errorAddressBlocked => 'Forespørsler fra adressen din er blokkert.';
+
+  @override
   String get errorNetwork => 'Får ikke kontakt med serveren. Sjekk tilkoblingen og prøv igjen.';
 
   @override
   String get errorNoPermission => 'Du har ikke tillatelse til dette. Spør en administrator.';
+
+  @override
+  String get errorRateLimited => 'For mange forespørsler. Vent litt og prøv igjen.';
+
+  @override
+  String get errorServer => 'Noe gikk galt på serveren. Prøv igjen.';
 
   @override
   String get errorTryAgain => 'Prøv igjen';
@@ -1836,6 +1852,15 @@ class AppLocalizationsNb extends AppLocalizations {
   String get save => 'Lagre';
 
   @override
+  String get sessionsAppHeading => 'Appøkter';
+
+  @override
+  String get sessionsBrowserHeading => 'Nettleserøkter';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Nettleserøkter kan bare vises og avsluttes i nettkonsollen.';
+
+  @override
   String get sessionsEmpty => 'Ingen økter.';
 
   @override
@@ -1843,6 +1868,10 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Kunne ikke avslutte økten.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Dette logger denne telefonen ut av dette telefonsystemet. Du kan logge inn igjen senere.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2214,6 +2243,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String get signIn => 'Logg inn';
 
   @override
+  String get signInAddressNotAllowed => 'Telefonsystemet kan ikke nås fra adressen din.';
+
+  @override
   String get signInCode => 'Kode';
 
   @override
@@ -2224,14 +2256,69 @@ class AppLocalizationsNb extends AppLocalizations {
   String get signInCodeTitle => 'Skriv inn koden';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Konto: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Kontroller at du stoler på dette telefonsystemet før du fortsetter. Telefonen logges inn på kontoen som opprettet koden.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Tillat kameratilgang i telefoninnstillingene for å skanne en QR-kode, eller importer en oppsettsfil i stedet.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Ingen kamera er tilgjengelig på denne enheten. Importer en oppsettsfil i stedet.';
+
+  @override
+  String get signInEnrolConfirm => 'Logg inn på dette telefonsystemet';
+
+  @override
+  String get signInEnrolExpired =>
+      'Denne oppsettskoden har utløpt eller er allerede brukt. Lag en ny i nettkonsollen og prøv igjen.';
+
+  @override
+  String get signInEnrolInvalid => 'Oppsettskoden eller filen er ikke gyldig.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Denne telefonen har allerede $account på dette telefonsystemet. Hvis du fortsetter, erstattes den innloggingen.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Telefonsystem: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Bekreft oppsett';
+
+  @override
   String get signInErrorUnknown => 'Noe gikk galt. Prøv igjen.';
+
+  @override
+  String get signInImportFile => 'Importer oppsettsfil';
 
   @override
   String get signInMustEnrol =>
       'Telefonsystemet ditt krever først en annen faktor. Sett den opp i nettkonsollen, og logg deretter inn her.';
 
   @override
+  String get signInNoMethods => 'Telefonsystemet tilbyr ingen måte å logge inn fra denne appen.';
+
+  @override
   String get signInOtherAddress => 'Bruk en annen adresse';
+
+  @override
+  String get signInPasskey => 'Logg inn med en tilgangsnøkkel';
+
+  @override
+  String get signInPasskeyFailed => 'Innloggingen med tilgangsnøkkelen virket ikke.';
+
+  @override
+  String get signInPasskeyNone => 'Ingen passnøkkel for dette telefonsystemet ble funnet på denne telefonen.';
 
   @override
   String signInProvider(String name) {
@@ -2249,9 +2336,18 @@ class AppLocalizationsNb extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'Skann QR-kode';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Økten din ble avsluttet på serveren, så du må logge inn igjen.';
+
+  @override
+  String get signInSessionMigrated => 'Appen har oppdatert hvordan innlogging fungerer, så du må logge inn igjen.';
 
   @override
   String signInTitle(String name) {

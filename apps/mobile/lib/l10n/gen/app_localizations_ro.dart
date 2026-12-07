@@ -16,6 +16,10 @@ class AppLocalizationsRo extends AppLocalizations {
   String get addChecking => 'Se verifică adresa';
 
   @override
+  String get addErrorAppTooOld =>
+      'Această aplicație este prea veche pentru centrală. Actualizează aplicația și încearcă din nou.';
+
+  @override
   String get addErrorCertificate => 'Certificatul acestei adrese nu este valid, așa că aplicația nu se conectează.';
 
   @override
@@ -32,6 +36,10 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Niciun NeoPBX nu răspunde la această adresă.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'Această centrală este prea veche pentru aplicație. Roagă administratorul să o actualizeze.';
 
   @override
   String get addText => 'Scrie adresa centralei tale telefonice. Administratorul ți-o poate spune.';
@@ -1268,10 +1276,19 @@ class AppLocalizationsRo extends AppLocalizations {
   String get dialStar => 'Stea';
 
   @override
+  String get errorAddressBlocked => 'Cererile de la adresa ta sunt blocate.';
+
+  @override
   String get errorNetwork => 'Serverul nu poate fi accesat. Verifică conexiunea și încearcă din nou.';
 
   @override
   String get errorNoPermission => 'Nu aveți permisiunea să faceți acest lucru. Cereți-o unui administrator.';
+
+  @override
+  String get errorRateLimited => 'Prea multe cereri. Așteptați puțin și încercați din nou.';
+
+  @override
+  String get errorServer => 'A apărut o eroare pe server. Încearcă din nou.';
 
   @override
   String get errorTryAgain => 'Încercați din nou';
@@ -1843,6 +1860,15 @@ class AppLocalizationsRo extends AppLocalizations {
   String get save => 'Salvează';
 
   @override
+  String get sessionsAppHeading => 'Sesiuni ale aplicațiilor';
+
+  @override
+  String get sessionsBrowserHeading => 'Sesiuni de browser';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Sesiunile de browser pot fi văzute și încheiate doar în consola web.';
+
+  @override
   String get sessionsEmpty => 'Nu există sesiuni.';
 
   @override
@@ -1850,6 +1876,10 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Sesiunea nu a putut fi încheiată.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Aceasta deconectează acest telefon de la această centrală. Te poți conecta din nou mai târziu.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2221,6 +2251,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get signIn => 'Conectare';
 
   @override
+  String get signInAddressNotAllowed => 'Această centrală nu poate fi accesată de la adresa ta.';
+
+  @override
   String get signInCode => 'Cod';
 
   @override
@@ -2231,14 +2264,69 @@ class AppLocalizationsRo extends AppLocalizations {
   String get signInCodeTitle => 'Introdu codul';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Cont: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Asigură-te că ai încredere în această centrală înainte de a continua. Telefonul se va conecta la contul care a creat codul.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Permite accesul la cameră în setările telefonului pentru a scana un cod QR sau importă un fișier de configurare.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Nu există nicio cameră disponibilă pe acest dispozitiv. Importă în schimb un fișier de configurare.';
+
+  @override
+  String get signInEnrolConfirm => 'Conectează-te la această centrală';
+
+  @override
+  String get signInEnrolExpired =>
+      'Acest cod de configurare a expirat sau a fost deja folosit. Creează unul nou în consola web și încearcă din nou.';
+
+  @override
+  String get signInEnrolInvalid => 'Acel cod sau fișier de configurare nu este valid.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Acest telefon are deja contul $account pe această centrală. Continuarea înlocuiește acea conectare.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Centrală: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Confirmă configurarea';
+
+  @override
   String get signInErrorUnknown => 'Ceva nu a mers. Încearcă din nou.';
+
+  @override
+  String get signInImportFile => 'Importă fișierul de configurare';
 
   @override
   String get signInMustEnrol =>
       'Centrala ta cere mai întâi un al doilea factor. Configurează-l în consola web, apoi conectează-te aici.';
 
   @override
+  String get signInNoMethods => 'Această centrală nu oferă nicio metodă de conectare pentru această aplicație.';
+
+  @override
   String get signInOtherAddress => 'Folosește altă adresă';
+
+  @override
+  String get signInPasskey => 'Conectează-te cu o cheie de acces';
+
+  @override
+  String get signInPasskeyFailed => 'Conectarea cu cheia de acces nu a funcționat.';
+
+  @override
+  String get signInPasskeyNone => 'Nu a fost găsită nicio cheie de acces pentru această centrală pe acest telefon.';
 
   @override
   String signInProvider(String name) {
@@ -2256,9 +2344,19 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'Scanează codul QR';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Sesiunea ta s-a încheiat pe server, așa că trebuie să te conectezi din nou.';
+
+  @override
+  String get signInSessionMigrated =>
+      'Aplicația a actualizat modul de conectare, așa că trebuie să te conectezi din nou.';
 
   @override
   String signInTitle(String name) {

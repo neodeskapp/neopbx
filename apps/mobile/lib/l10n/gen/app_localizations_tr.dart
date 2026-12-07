@@ -16,6 +16,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get addChecking => 'Adres kontrol ediliyor';
 
   @override
+  String get addErrorAppTooOld => 'Bu uygulama telefon sistemi için çok eski. Uygulamayı güncelle ve tekrar dene.';
+
+  @override
   String get addErrorCertificate => 'Bu adresin sertifikası geçerli değil, bu yüzden uygulama bağlanmaz.';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Bu adreste yanıt veren bir NeoPBX yok.';
+
+  @override
+  String get addErrorServerTooOld => 'Bu telefon sistemi uygulama için çok eski. Yöneticinden güncellemesini iste.';
 
   @override
   String get addText => 'Telefon sisteminin adresini yaz. Yöneticin sana söyleyebilir.';
@@ -1267,10 +1273,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String get dialStar => 'Yıldız';
 
   @override
+  String get errorAddressBlocked => 'Adresinizden gelen istekler engellendi.';
+
+  @override
   String get errorNetwork => 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.';
 
   @override
   String get errorNoPermission => 'Bunu yapma izniniz yok. Bir yöneticiye başvurun.';
+
+  @override
+  String get errorRateLimited => 'Çok fazla istek. Biraz bekleyip tekrar deneyin.';
+
+  @override
+  String get errorServer => 'Sunucuda bir hata oluştu. Tekrar dene.';
 
   @override
   String get errorTryAgain => 'Tekrar dene';
@@ -1840,6 +1855,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get save => 'Kaydet';
 
   @override
+  String get sessionsAppHeading => 'Uygulama oturumları';
+
+  @override
+  String get sessionsBrowserHeading => 'Tarayıcı oturumları';
+
+  @override
+  String get sessionsBrowserWebOnly =>
+      'Tarayıcı oturumları yalnızca web konsolunda görüntülenebilir ve sonlandırılabilir.';
+
+  @override
   String get sessionsEmpty => 'Oturum yok.';
 
   @override
@@ -1847,6 +1872,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'Oturum sonlandırılamadı.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Bu işlem bu telefonu bu telefon sisteminden çıkarır. Daha sonra tekrar oturum açabilirsin.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2217,6 +2246,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signIn => 'Oturum aç';
 
   @override
+  String get signInAddressNotAllowed => 'Bu telefon sistemine adresinden ulaşılamıyor.';
+
+  @override
   String get signInCode => 'Kod';
 
   @override
@@ -2226,14 +2258,69 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signInCodeTitle => 'Kodu gir';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Hesap: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Devam etmeden önce bu telefon sistemine güvendiğinden emin ol. Bu telefon, kodu oluşturan hesapta oturum açar.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'QR kod taramak için telefon ayarlarından kamera izni ver veya bunun yerine bir kurulum dosyası içe aktar.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Bu cihazda kullanılabilir kamera yok. Bunun yerine bir kurulum dosyası içe aktar.';
+
+  @override
+  String get signInEnrolConfirm => 'Bu telefon sisteminde oturum aç';
+
+  @override
+  String get signInEnrolExpired =>
+      'Bu kurulum kodunun süresi doldu veya zaten kullanıldı. Web konsolunda yenisini oluştur ve tekrar dene.';
+
+  @override
+  String get signInEnrolInvalid => 'Bu kurulum kodu veya dosyası geçerli değil.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Bu telefonda bu telefon sistemi için zaten $account var. Devam etmek o oturumu değiştirir.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Telefon sistemi: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Kurulumu onayla';
+
+  @override
   String get signInErrorUnknown => 'Bir şeyler ters gitti. Yeniden dene.';
+
+  @override
+  String get signInImportFile => 'Kurulum dosyası içe aktar';
 
   @override
   String get signInMustEnrol =>
       'Telefon sistemin önce ikinci bir faktör istiyor. Web konsolunda kur, sonra burada oturum aç.';
 
   @override
+  String get signInNoMethods => 'Bu telefon sistemi bu uygulama için bir oturum açma yöntemi sunmuyor.';
+
+  @override
   String get signInOtherAddress => 'Başka bir adres kullan';
+
+  @override
+  String get signInPasskey => 'Geçiş anahtarıyla oturum aç';
+
+  @override
+  String get signInPasskeyFailed => 'Geçiş anahtarıyla oturum açma çalışmadı.';
+
+  @override
+  String get signInPasskeyNone => 'Bu telefonda bu telefon sistemi için geçiş anahtarı bulunamadı.';
 
   @override
   String signInProvider(String name) {
@@ -2251,9 +2338,18 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'QR kodu tara';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Oturumun sunucuda sona erdiği için tekrar oturum açman gerekiyor.';
+
+  @override
+  String get signInSessionMigrated => 'Uygulama oturum açma yöntemini güncellediği için tekrar oturum açman gerekiyor.';
 
   @override
   String signInTitle(String name) {

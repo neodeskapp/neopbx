@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../core/api/app_session.dart';
 import '../../core/phone_systems/phone_system.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
@@ -155,6 +156,16 @@ class HomeShell extends ConsumerWidget {
             );
     }
 
+    final activeSystem = ref.watch(activeSystemProvider);
+    final reachabilityBlock = ref.watch(activeReachabilityBlockProvider);
+    final reachabilityBannerText = activeSystem != null && activeSystem.signedIn && reachabilityBlock != null
+        ? phoneSystemReachabilityText(l10n, reachabilityBlock)
+        : null;
+    final signedOutBannerText =
+        activeSystem != null && !activeSystem.signedIn && activeSystem.signedOutReason != AppSignOutReason.none
+        ? phoneSystemSignedOutReason(l10n, activeSystem.signedOutReason)
+        : null;
+
     return CallSessionHost(
       child: ChatLifecycleObserver(
         child: Scaffold(
@@ -164,6 +175,29 @@ class HomeShell extends ConsumerWidget {
             child: Column(
               children: [
                 const AppTopBar(),
+                if (reachabilityBannerText != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(NeoSpace.s4, NeoSpace.s2, NeoSpace.s4, NeoSpace.s2),
+                    child: NoticeBox(text: reachabilityBannerText, icon: NeoIcons.problem),
+                  ),
+                if (signedOutBannerText != null && activeSystem != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(NeoSpace.s4, NeoSpace.s2, NeoSpace.s4, NeoSpace.s2),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        NoticeBox(text: signedOutBannerText, icon: NeoIcons.problem),
+                        const SizedBox(height: NeoSpace.s2),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: NeoButton(
+                            label: l10n.settingsSignInAgain,
+                            onPressed: () => context.push('/add?system=${Uri.encodeComponent(activeSystem.id)}'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 Expanded(child: body),
                 if (!layout.isTablet)
                   NeoTabBar(
@@ -248,6 +282,24 @@ class AppTopBar extends ConsumerWidget {
     );
   }
 }
+
+/// One sentence explaining why a signed-in phone system temporarily cannot be
+/// reached from here while keeping its install key and tokens intact.
+String phoneSystemReachabilityText(AppLocalizations l10n, AppReachabilityBlock block) => switch (block.kind) {
+  AppReachabilityKind.addressNotAllowed => l10n.signInAddressNotAllowed,
+  AppReachabilityKind.addressBlocked => l10n.errorAddressBlocked,
+  AppReachabilityKind.rateLimited => l10n.errorRateLimited,
+  AppReachabilityKind.serverError => l10n.errorServer,
+};
+
+/// One sentence explaining why a phone system was signed out, or null when
+/// signed out deliberately by the person.
+String? phoneSystemSignedOutReason(AppLocalizations l10n, AppSignOutReason reason) => switch (reason) {
+  AppSignOutReason.none => null,
+  AppSignOutReason.refreshRefused => l10n.signInSessionEnded,
+  AppSignOutReason.updateRequired => l10n.addErrorAppTooOld,
+  AppSignOutReason.sessionMigrated => l10n.signInSessionMigrated,
+};
 
 /// "Clara Fernhill, extension 200", or "Signed out".
 String phoneSystemDetail(AppLocalizations l10n, PhoneSystem s) {

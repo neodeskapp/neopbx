@@ -16,6 +16,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get addChecking => 'Adres controleren';
 
   @override
+  String get addErrorAppTooOld =>
+      'Deze app is te oud voor de telefooncentrale. Werk de app bij en probeer het opnieuw.';
+
+  @override
   String get addErrorCertificate => 'Het certificaat van dit adres is niet geldig, dus de app maakt geen verbinding.';
 
   @override
@@ -32,6 +36,10 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'Op dit adres antwoordt geen NeoPBX.';
+
+  @override
+  String get addErrorServerTooOld =>
+      'Deze telefooncentrale is te oud voor de app. Vraag je beheerder om hem bij te werken.';
 
   @override
   String get addText => 'Typ het adres van je telefooncentrale. Je beheerder kan je zeggen wat het is.';
@@ -1268,10 +1276,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dialStar => 'Ster';
 
   @override
+  String get errorAddressBlocked => 'Verzoeken vanaf je adres zijn geblokkeerd.';
+
+  @override
   String get errorNetwork => 'De server is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.';
 
   @override
   String get errorNoPermission => 'U hebt geen toestemming om dit te doen. Vraag het een beheerder.';
+
+  @override
+  String get errorRateLimited => 'Te veel verzoeken. Wacht even en probeer het opnieuw.';
+
+  @override
+  String get errorServer => 'Er is iets misgegaan op de server. Probeer het opnieuw.';
 
   @override
   String get errorTryAgain => 'Opnieuw proberen';
@@ -1842,6 +1859,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get save => 'Opslaan';
 
   @override
+  String get sessionsAppHeading => 'Appsessies';
+
+  @override
+  String get sessionsBrowserHeading => 'Browsersessies';
+
+  @override
+  String get sessionsBrowserWebOnly => 'Browsersessies kunnen alleen in de webconsole worden bekeken en beëindigd.';
+
+  @override
   String get sessionsEmpty => 'Geen sessies.';
 
   @override
@@ -1849,6 +1875,10 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'De sessie kon niet worden beëindigd.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'Hiermee meld je deze telefoon af bij deze telefooncentrale. Je kunt je later opnieuw aanmelden.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2220,6 +2250,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get signIn => 'Inloggen';
 
   @override
+  String get signInAddressNotAllowed => 'Deze telefooncentrale is niet bereikbaar vanaf je adres.';
+
+  @override
   String get signInCode => 'Code';
 
   @override
@@ -2230,14 +2263,69 @@ class AppLocalizationsNl extends AppLocalizations {
   String get signInCodeTitle => 'Voer de code in';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'Account: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'Controleer of je deze telefooncentrale vertrouwt voordat je doorgaat. Deze telefoon wordt aangemeld bij het account dat de code maakte.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'Geef toegang tot de camera in de telefooninstellingen om een QR-code te scannen, of importeer een installatiebestand.';
+
+  @override
+  String get signInEnrolCameraUnavailable =>
+      'Er is geen camera beschikbaar op dit apparaat. Importeer in plaats daarvan een installatiebestand.';
+
+  @override
+  String get signInEnrolConfirm => 'Aanmelden bij deze telefooncentrale';
+
+  @override
+  String get signInEnrolExpired =>
+      'Deze instelcode is verlopen of al gebruikt. Maak een nieuwe in de webconsole en probeer het opnieuw.';
+
+  @override
+  String get signInEnrolInvalid => 'Die instelcode of dat bestand is niet geldig.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'Op deze telefoon staat al $account voor deze telefooncentrale. Doorgaan vervangt die aanmelding.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'Telefooncentrale: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'Instellen bevestigen';
+
+  @override
   String get signInErrorUnknown => 'Er ging iets mis. Probeer het opnieuw.';
+
+  @override
+  String get signInImportFile => 'Installatiebestand importeren';
 
   @override
   String get signInMustEnrol =>
       'Je telefooncentrale vraagt eerst om een tweede factor. Stel die in de webconsole in en meld je dan hier aan.';
 
   @override
+  String get signInNoMethods => 'Deze telefooncentrale biedt geen manier om met deze app aan te melden.';
+
+  @override
   String get signInOtherAddress => 'Ander adres gebruiken';
+
+  @override
+  String get signInPasskey => 'Aanmelden met een passkey';
+
+  @override
+  String get signInPasskeyFailed => 'Aanmelden met de passkey is niet gelukt.';
+
+  @override
+  String get signInPasskeyNone => 'Er is geen toegangssleutel voor deze telefooncentrale gevonden op deze telefoon.';
 
   @override
   String signInProvider(String name) {
@@ -2255,9 +2343,18 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'QR-code scannen';
+
+  @override
   String signInServer(String host, String version) {
     return '$host, NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'Je sessie is op de server beëindigd, dus je moet je opnieuw aanmelden.';
+
+  @override
+  String get signInSessionMigrated => 'De app heeft het aanmelden vernieuwd, dus je moet je opnieuw aanmelden.';
 
   @override
   String signInTitle(String name) {

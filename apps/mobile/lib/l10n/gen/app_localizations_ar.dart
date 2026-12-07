@@ -16,6 +16,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get addChecking => 'جارٍ التحقق من العنوان';
 
   @override
+  String get addErrorAppTooOld => 'هذا التطبيق قديم جدًا لنظام الهاتف. حدّث التطبيق وحاول مجددًا.';
+
+  @override
   String get addErrorCertificate => 'شهادة هذا العنوان غير صالحة، لذلك لا يتصل التطبيق.';
 
   @override
@@ -32,6 +35,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get addErrorNotNeopbx => 'لا يجيب أي NeoPBX على هذا العنوان.';
+
+  @override
+  String get addErrorServerTooOld => 'نظام الهاتف هذا قديم جدًا للتطبيق. اطلب من المسؤول تحديثه.';
 
   @override
   String get addText => 'اكتب عنوان نظام الهاتف الخاص بك. يمكن لمسؤولك أن يخبرك به.';
@@ -1264,10 +1270,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dialStar => 'نجمة';
 
   @override
+  String get errorAddressBlocked => 'الطلبات من عنوانك محظورة.';
+
+  @override
   String get errorNetwork => 'تعذّر الوصول إلى الخادم. تحقّق من اتصالك وحاول مرة أخرى.';
 
   @override
   String get errorNoPermission => 'ليست لديك صلاحية للقيام بذلك. اطلب ذلك من مسؤول.';
+
+  @override
+  String get errorRateLimited => 'طلبات كثيرة جدًا. انتظر قليلًا ثم حاول مرة أخرى.';
+
+  @override
+  String get errorServer => 'حدث خطأ في الخادم. حاول مرة أخرى.';
 
   @override
   String get errorTryAgain => 'حاول مرة أخرى';
@@ -1833,6 +1848,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get save => 'حفظ';
 
   @override
+  String get sessionsAppHeading => 'جلسات التطبيق';
+
+  @override
+  String get sessionsBrowserHeading => 'جلسات المتصفح';
+
+  @override
+  String get sessionsBrowserWebOnly => 'لا يمكن عرض جلسات المتصفح أو إنهاؤها إلا في وحدة التحكم على الويب.';
+
+  @override
   String get sessionsEmpty => 'لا توجد جلسات.';
 
   @override
@@ -1840,6 +1864,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sessionsEndFailed => 'تعذّر إنهاء الجلسة.';
+
+  @override
+  String get sessionsEndThisPhone =>
+      'سيُخرج هذا الإجراء هذا الهاتف من نظام الهاتف هذا. يمكنك تسجيل الدخول مجددًا لاحقًا.';
 
   @override
   String sessionsLastSeen(String time) {
@@ -2209,6 +2237,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signIn => 'تسجيل الدخول';
 
   @override
+  String get signInAddressNotAllowed => 'لا يمكن الوصول إلى نظام الهاتف هذا من عنوانك الحالي.';
+
+  @override
   String get signInCode => 'الرمز';
 
   @override
@@ -2218,14 +2249,68 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInCodeTitle => 'أدخل الرمز';
 
   @override
+  String signInEnrolAccount(String account) {
+    return 'الحساب: $account';
+  }
+
+  @override
+  String get signInEnrolAccountNote =>
+      'تأكّد من أنك تثق بنظام الهاتف هذا قبل المتابعة. سيُسجّل دخول هذا الهاتف إلى الحساب الذي أنشأ الرمز.';
+
+  @override
+  String get signInEnrolCameraDenied =>
+      'اسمح بالوصول إلى الكاميرا في إعدادات الهاتف لمسح رمز QR، أو استورد ملف إعداد بدلًا من ذلك.';
+
+  @override
+  String get signInEnrolCameraUnavailable => 'لا تتوفر كاميرا على هذا الجهاز. استورد ملف إعداد بدلًا من ذلك.';
+
+  @override
+  String get signInEnrolConfirm => 'تسجيل الدخول إلى نظام الهاتف هذا';
+
+  @override
+  String get signInEnrolExpired =>
+      'انتهت صلاحية رمز الإعداد هذا أو استُخدم مسبقًا. أنشئ رمزًا جديدًا في وحدة التحكم على الويب وحاول مجددًا.';
+
+  @override
+  String get signInEnrolInvalid => 'رمز الإعداد أو الملف هذا غير صالح.';
+
+  @override
+  String signInEnrolReplaceNote(String account) {
+    return 'يحتوي هذا الهاتف بالفعل على $account في نظام الهاتف هذا. المتابعة تستبدل تسجيل الدخول هذا.';
+  }
+
+  @override
+  String signInEnrolServer(String host) {
+    return 'نظام الهاتف: $host';
+  }
+
+  @override
+  String get signInEnrolTitle => 'تأكيد الإعداد';
+
+  @override
   String get signInErrorUnknown => 'حدث خطأ ما. حاول مرة أخرى.';
+
+  @override
+  String get signInImportFile => 'استيراد ملف الإعداد';
 
   @override
   String get signInMustEnrol =>
       'يطلب نظام الهاتف عاملًا ثانيًا أولًا. اضبطه في وحدة التحكم على الويب، ثم سجّل الدخول هنا.';
 
   @override
+  String get signInNoMethods => 'لا يوفّر نظام الهاتف هذا طريقة لتسجيل الدخول من هذا التطبيق.';
+
+  @override
   String get signInOtherAddress => 'استخدام عنوان آخر';
+
+  @override
+  String get signInPasskey => 'تسجيل الدخول بمفتاح مرور';
+
+  @override
+  String get signInPasskeyFailed => 'لم ينجح تسجيل الدخول بمفتاح المرور.';
+
+  @override
+  String get signInPasskeyNone => 'لم يُعثر على مفتاح مرور لنظام الهاتف هذا على هذا الهاتف.';
 
   @override
   String signInProvider(String name) {
@@ -2243,9 +2328,18 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get signInScanQr => 'مسح رمز QR';
+
+  @override
   String signInServer(String host, String version) {
     return '$host، NeoPBX $version';
   }
+
+  @override
+  String get signInSessionEnded => 'انتهت جلستك على الخادم، لذا تحتاج إلى تسجيل الدخول مجددًا.';
+
+  @override
+  String get signInSessionMigrated => 'حدّث التطبيق طريقة تسجيل الدخول، لذا تحتاج إلى تسجيل الدخول مجددًا.';
 
   @override
   String signInTitle(String name) {

@@ -1,35 +1,76 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/app_session.dart';
+import 'package:neopbx/core/api/dpop.dart';
+import 'package:neopbx/core/api/generated/neopbx_api.g.dart' hide Provider;
+import 'package:neopbx/core/api/server_address.dart';
+import 'package:neopbx/core/phone_systems/connection.dart';
 import 'package:neopbx/core/platform/browser_sign_in.dart';
+import 'package:neopbx/core/platform/enrolment_platform.dart';
+import 'package:neopbx/core/platform/passkey_sign_in.dart';
 import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/sign_in/provider_sign_in.dart';
 import 'package:neopbx/features/sign_in/sign_in_controller.dart';
 
 import '../../../tool/src/fake_server.dart';
 import '../../../tool/src/paths.dart';
+import '../../support/harness.dart';
+import '../../support/memory_install_key.dart';
 
-/// The system browser, played by following the fake server's redirect.
-class _Browser implements BrowserSignIn {
+/// Plays the system browser by following the fake server's redirect to the
+/// custom-scheme return URL (preserving its `#fragment`).
+class _FakeBrowser implements BrowserSignIn {
   Uri? opened;
   bool cancel = false;
+  bool hangForever = false;
   Uri? Function(Uri redirect)? tamper;
 
   @override
   Future<Uri?> authenticate(Uri start) async {
     opened = start;
+    if (hangForever) return Completer<Uri?>().future;
     if (cancel) return null;
     final client = HttpClient();
-    final request = await client.getUrl(start);
-    request.followRedirects = false;
-    final response = await request.close();
-    await response.drain<void>();
-    client.close();
-    final location = response.headers.value(HttpHeaders.locationHeader);
-    if (location == null) return null;
-    final uri = Uri.parse(location);
-    return tamper == null ? uri : tamper!(uri);
+    try {
+      final request = await client.getUrl(start);
+      request.followRedirects = false;
+      final response = await request.close();
+      await response.drain<void>();
+      final location = response.headers.value(HttpHeaders.locationHeader);
+      if (location == null) return null;
+      final uri = Uri.parse(location);
+      return tamper == null ? uri : tamper!(uri);
+    } finally {
+      client.close();
+    }
+  }
+}
+
+class _FakePasskey implements PasskeySignIn {
+  Map<String, Object?>? lastRequest;
+  bool cancel = false;
+  PasskeyFailure? throwFailure;
+
+  @override
+  Future<Map<String, Object?>?> getAssertion(Map<String, Object?> requestOptions) async {
+    lastRequest = requestOptions;
+    if (throwFailure != null) throw PasskeyException(throwFailure!);
+    if (cancel) return null;
+    return {
+      'id': 'cred-1',
+      'rawId': 'cred-1',
+      'type': 'public-key',
+      'response': {
+        'clientDataJSON': 'Y2xpZW50LWRhdGE',
+        'authenticatorData': 'YXV0aC1kYXRh',
+        'signature': 'c2lnbmF0dXJl',
+        'userHandle': 'MQ',
+      },
+    };
   }
 }
 
@@ -38,26 +79,37 @@ void main() {
   late String url;
   late ProviderContainer container;
   late MemorySecretStore secrets;
-  late _Browser browser;
+  late MemoryInstallKeyStore keys;
+  late _FakeBrowser browser;
+  late _FakePasskey passkey;
+  late FakeEnrolmentPlatform enrolment;
 
   setUp(() async {
     HttpOverrides.global = null;
     server = FakeNeoPbx(goldenDir: goldenCasesDir);
     url = (await server.start()).toString();
     secrets = MemorySecretStore();
-    browser = _Browser();
+    keys = MemoryInstallKeyStore();
+    browser = _FakeBrowser();
+    passkey = _FakePasskey();
+    enrolment = FakeEnrolmentPlatform();
     container = ProviderContainer(
       retry: (_, _) => null,
       overrides: [
         appConfigProvider.overrideWithValue(const AppConfig(allowPlainHttp: true)),
         secretStoreProvider.overrideWithValue(secrets),
         preferencesProvider.overrideWithValue(MemoryPreferencesStore()),
+        installKeyStoreProvider.overrideWithValue(keys),
+        sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
         browserSignInProvider.overrideWithValue(browser),
+        passkeySignInProvider.overrideWithValue(passkey),
+        enrolmentPlatformProvider.overrideWithValue(enrolment),
       ],
     );
     container.listen(signInProvider, (_, _) {});
   });
   tearDown(() async {
+    await enrolment.dispose();
     container.dispose();
     await server.close();
   });
@@ -65,12 +117,43 @@ void main() {
   SignInFlow flow() => container.read(signInProvider.notifier);
   SignInState state() => container.read(signInProvider);
 
-  test('checks that a NeoPBX answers and offers its providers', () async {
+  test('discovery runs first without cookies or key creation and exposes only offered methods', () async {
+    server.passwordSignIn = false;
+    server.passkeySignIn = true;
+    server.passkeyPlatforms = const ['desktop']; // non-matching on iOS/Android, matching on Linux test runner
     await flow().checkAddress(url);
     expect(state().step, SignInStep.password);
     expect(state().version, '0.0.0-fake');
+    expect(state().passwordEnabled, isFalse);
     expect(state().providers.single.name, 'Fernhill Login');
-    expect(server.requests, containsAllInOrder(['GET /api/health', 'GET /api/auth/sign-in-options']));
+    expect(server.requests, ['GET /api/app/discovery']);
+    expect(server.sawCookieOnAppRequest, isFalse);
+    expect(keys.keyIds, isEmpty, reason: 'install key is created on first sign-in use, not discovery');
+  });
+
+  test('discovery hides providers when server offers no return URL this app handles', () async {
+    server.returnUrls = const ['https://pbx.example.com/app/return'];
+    await flow().checkAddress(url);
+    expect(state().step, SignInStep.password);
+    expect(state().providers, isEmpty);
+  });
+
+  test('a NeoPBX server too old for app sessions reports serverTooOld without falling back to cookies', () async {
+    server.oldServer = true;
+    await flow().checkAddress(url);
+    expect(state().step, SignInStep.address);
+    expect(state().problem, SignInProblem.serverTooOld);
+    expect(server.requests, ['GET /api/app/discovery', 'GET /api/health']);
+    expect(server.requests, isNot(contains('GET /api/auth/sign-in-options')));
+    expect(server.requests, isNot(contains('POST /api/auth/login')));
+    expect(secrets.values, isEmpty);
+  });
+
+  test('a server requiring a newer app protocol reports appTooOld', () async {
+    server.minimumAppVersion = 2;
+    await flow().checkAddress(url);
+    expect(state().step, SignInStep.address);
+    expect(state().problem, SignInProblem.appTooOld);
   });
 
   test('an address without a NeoPBX, or none at all, is said so', () async {
@@ -87,6 +170,7 @@ void main() {
       overrides: [
         secretStoreProvider.overrideWithValue(MemorySecretStore()),
         preferencesProvider.overrideWithValue(MemoryPreferencesStore()),
+        installKeyStoreProvider.overrideWithValue(MemoryInstallKeyStore()),
       ],
     );
     addTearDown(strict.dispose);
@@ -96,97 +180,511 @@ void main() {
     expect(server.requests, isEmpty);
   });
 
-  test('password sign-in stores the phone system with its session, name and extension', () async {
+  test('password sign-in uses /api/app/sign-in/password with DPoP and stores token pair without cookies', () async {
     await flow().checkAddress(url);
     await flow().signIn('e2e_owner', server.password);
     expect(state().step, SignInStep.done);
+    expect(server.requests, contains('POST /api/app/sign-in/password'));
+    expect(server.requests, isNot(contains('POST /api/auth/login')));
+    expect(server.sawCookieOnAppRequest, isFalse);
+
     final systems = container.read(phoneSystemsProvider).value!;
     final s = systems.active!;
     expect(s.name, 'Fernhill IT head office');
     expect(s.displayName, 'Clara Fernhill');
     expect(s.extension, '200');
     expect(s.signedIn, isTrue);
-    expect(await secrets.read(s.sessionKey), contains('neopbx.sid'));
+    expect(s.installKeyId, isNotEmpty);
+    expect(await keys.hasKey(s.installKeyId), isTrue);
+
+    final rawSecret = await secrets.read(s.sessionKey);
+    expect(rawSecret, isNotNull);
+    final creds = AppSessionCredentials.decode(rawSecret);
+    expect(creds, isNotNull);
+    expect(creds!.keyId, s.installKeyId);
+    expect(creds.accessToken, startsWith('at_'));
+    expect(creds.refreshToken, startsWith('rt_'));
+    expect(rawSecret, isNot(contains('neopbx.sid')));
   });
 
-  test('a wrong password shows the server sentence and stores nothing', () async {
+  test(
+    'a wrong password shows the server sentence, stores nothing, and abandoning cleans up the pending key',
+    () async {
+      await flow().checkAddress(url);
+      await flow().signIn('e2e_owner', 'wrong');
+      expect(state().problem, SignInProblem.refused);
+      expect(state().serverMessage, 'Wrong username or password.');
+      expect(secrets.values, isEmpty);
+      expect(keys.keyIds, isNotEmpty);
+
+      flow().otherAddress();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(keys.keyIds, isEmpty, reason: 'uncommitted install key is removed when leaving sign-in');
+    },
+  );
+
+  test('account requiring second-factor enrolment shows mustEnrol and stores nothing', () async {
     await flow().checkAddress(url);
-    await flow().signIn('e2e_owner', 'wrong');
-    expect(state().problem, SignInProblem.refused);
-    expect(state().serverMessage, 'Wrong username or password.');
+    await flow().signIn('e2e_must_enrol', server.password);
+    expect(state().problem, SignInProblem.mustEnrol);
     expect(secrets.values, isEmpty);
   });
 
-  test('the second factor takes the app code or a recovery code', () async {
+  test('second factor uses /api/app/sign-in/second-factor bound to the same install key', () async {
     await flow().checkAddress(url);
     await flow().signIn('e2e_second_factor', server.password);
     expect(state().step, SignInStep.secondFactor);
     expect(state().methods, ['totp', 'recovery_code']);
+
     await flow().submitCode('000000');
+    expect(state().step, SignInStep.secondFactor);
     expect(state().problem, SignInProblem.refused);
     expect(state().serverMessage, 'The code is wrong or was used already.');
+
     flow().useRecovery(true);
     await flow().submitCode(server.recoveryCode);
     expect(state().step, SignInStep.done);
-    expect(container.read(phoneSystemsProvider).value!.active!.signedIn, isTrue);
+    expect(
+      server.requests,
+      containsAllInOrder(['POST /api/app/sign-in/password', 'POST /api/app/sign-in/second-factor']),
+    );
+    expect(server.sawCookieOnAppRequest, isFalse);
+
+    final active = container.read(phoneSystemsProvider).value!.active!;
+    expect(active.signedIn, isTrue);
+    expect(active.username, 'e2e_second_factor');
+    expect(active.displayName, 'Ada Kim');
   });
 
-  test('an identity provider signs in through the browser with PKCE when the server can', () async {
-    server.appSignIn = true;
+  test('signing out ends the app session on the server, deletes its key, and signing in again keeps the id', () async {
+    await flow().checkAddress(url);
+    await flow().signIn('e2e_owner', server.password);
+    final first = container.read(phoneSystemsProvider).value!.active!;
+    final firstKeyId = first.installKeyId;
+    final firstSessionId = server.activeAppSessionIds.single;
+
+    await container.read(phoneSystemsProvider.notifier).signOut(first.id);
+    expect(server.requests, contains('DELETE /api/me/app-sessions/$firstSessionId'));
+    expect(server.activeAppSessionIds, isEmpty);
+    expect(await keys.hasKey(firstKeyId), isFalse);
+    expect(container.read(phoneSystemsProvider).value!.active!.signedIn, isFalse);
+
+    container.invalidate(signInProvider);
+    container.listen(signInProvider, (_, _) {});
+    await flow().resume(first.id);
+    expect(state().username, 'e2e_owner');
+    await flow().signIn('e2e_owner', server.password);
+
+    final systems = container.read(phoneSystemsProvider).value!.systems;
+    expect(systems, hasLength(1));
+    expect(systems.single.id, first.id);
+    expect(systems.single.signedIn, isTrue);
+    expect(systems.single.installKeyId, isNot(firstKeyId));
+    expect(await keys.hasKey(systems.single.installKeyId), isTrue);
+  });
+
+  test('identity provider signs in via /api/app/sign-in/provider/start and exchange with PKCE and fragment', () async {
     await flow().checkAddress(url);
     await flow().provider(state().providers.single);
     expect(state().step, SignInStep.done);
-    final start = browser.opened!;
-    expect(start.path, '/api/auth/oidc/1/start');
-    expect(start.queryParameters['app_redirect_uri'], appRedirectUri);
-    expect(start.queryParameters['app_code_challenge_method'], 'S256');
-    expect(server.requests, contains('POST /api/auth/app/exchange'));
+    expect(browser.opened?.path, '/api/app/sign-in/provider/browser');
+    expect(browser.opened?.queryParameters['ticket'], isNotEmpty);
+    expect(
+      server.requests,
+      containsAllInOrder([
+        'GET /api/app/discovery',
+        'POST /api/app/sign-in/provider/start',
+        'GET /api/app/sign-in/provider/browser',
+        'POST /api/app/sign-in/provider/exchange',
+      ]),
+    );
+    expect(server.sawCookieOnAppRequest, isFalse);
+
+    final active = container.read(phoneSystemsProvider).value!.active!;
+    expect(active.signedIn, isTrue);
+    expect(active.displayName, 'Clara Fernhill');
+    expect(AppSessionCredentials.decode(await secrets.read(active.sessionKey)), isNotNull);
   });
 
-  test('without the server side it says so; closing the browser changes nothing', () async {
+  test('identity provider cancel leaves the screen ready without an error or exchange call', () async {
     await flow().checkAddress(url);
-    await flow().provider(state().providers.single);
-    expect(state().problem, SignInProblem.providerUnsupported);
-    expect(browser.opened, isNull, reason: 'the browser does not open for a server that cannot finish');
-    server.appSignIn = true;
     browser.cancel = true;
     await flow().provider(state().providers.single);
     expect(state().step, SignInStep.password);
     expect(state().problem, isNull);
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
+    expect(secrets.values, isEmpty);
   });
 
-  test('a forged OIDC app_state or wrong callback path is refused without exchanging the code', () async {
-    server.appSignIn = true;
+  test(
+    'identity provider confirmation page shows recognizable install name and treats sign_in_cancelled as cancel',
+    () async {
+      keys = MemoryInstallKeyStore(deviceLabel: 'NeoPBX on Pixel 9');
+      container = ProviderContainer(
+        overrides: [
+          appConfigProvider.overrideWithValue(const AppConfig(allowPlainHttp: true)),
+          secretStoreProvider.overrideWithValue(secrets),
+          preferencesProvider.overrideWithValue(MemoryPreferencesStore()),
+          installKeyStoreProvider.overrideWithValue(keys),
+          browserSignInProvider.overrideWithValue(browser),
+          passkeySignInProvider.overrideWithValue(passkey),
+          enrolmentPlatformProvider.overrideWithValue(enrolment),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.listen(signInProvider, (_, _) {});
+
+      await flow().checkAddress(url);
+
+      // Server confirmation page Cancel returns #error=sign_in_cancelled&state=...:
+      // treated as person cancelling (no error banner, no exchange call).
+      server.providerBrowserError = 'sign_in_cancelled';
+      await flow().provider(state().providers.single);
+      expect(server.lastProviderInstallName, 'NeoPBX on Pixel 9');
+      expect(state().step, SignInStep.password);
+      expect(state().busy, isFalse);
+      expect(state().problem, isNull);
+      expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
+      expect(secrets.values, isEmpty);
+
+      // Forged state with error=sign_in_cancelled is still rejected as a failure.
+      browser.tamper = (u) => u.replace(fragment: 'error=sign_in_cancelled&state=forged');
+      await flow().provider(state().providers.single);
+      expect(state().problem, SignInProblem.providerFailed);
+      browser.tamper = null;
+
+      // Refusal tampered browser_url (another host, extra query param, fragment or userInfo)
+      // is never opened in the system browser.
+      for (final badUrl in [
+        'https://evil.example/api/app/sign-in/provider/browser?ticket=t1',
+        '$url/login?ticket=t1',
+        '$url/api/app/sign-in/provider/browser',
+        '$url/api/app/sign-in/provider/browser?ticket=t1&extra=1',
+        '$url/api/app/sign-in/provider/browser?ticket=t1#frag',
+      ]) {
+        browser.opened = null;
+        server.providerBrowserUrlOverride = badUrl;
+        await flow().provider(state().providers.single);
+        expect(browser.opened, isNull, reason: 'must not open $badUrl');
+        expect(state().problem, SignInProblem.providerFailed);
+      }
+
+      // Approving on the confirmation page completes sign-in with the recognizable install name.
+      server.providerBrowserUrlOverride = null;
+      server.providerBrowserError = null;
+      await flow().provider(state().providers.single);
+      expect(state().step, SignInStep.done);
+      expect(server.lastProviderInstallName, 'NeoPBX on Pixel 9');
+    },
+  );
+
+  test('forged state, query return, duplicate fragment keys, wrong path or provider error skip exchange', () async {
     await flow().checkAddress(url);
 
-    browser.tamper = (u) => u.replace(queryParameters: {...u.queryParameters, 'app_state': 'forged'});
+    // Forged state in fragment.
+    browser.tamper = (u) => u.replace(fragment: '${u.fragment.split('&').first}&state=forged');
     await flow().provider(state().providers.single);
     expect(state().problem, SignInProblem.providerFailed);
-    expect(server.requests, isNot(contains('POST /api/auth/app/exchange')));
-    expect(secrets.values, isEmpty);
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
 
+    // Code passed in query instead of fragment.
+    browser.tamper = (u) => Uri.parse('${u.scheme}:${u.path}?${u.fragment}');
+    await flow().provider(state().providers.single);
+    expect(state().problem, SignInProblem.providerFailed);
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
+
+    // Duplicate state key in fragment.
+    browser.tamper = (u) => u.replace(fragment: '${u.fragment}&state=extra');
+    await flow().provider(state().providers.single);
+    expect(state().problem, SignInProblem.providerFailed);
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
+
+    // Wrong callback path.
     browser.tamper = (u) => u.replace(path: '/elsewhere');
     await flow().provider(state().providers.single);
     expect(state().problem, SignInProblem.providerFailed);
-    expect(server.requests, isNot(contains('POST /api/auth/app/exchange')));
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
+
+    // Error fragment from server.
+    browser.tamper = null;
+    server.providerBrowserError = 'account_disabled';
+    await flow().provider(state().providers.single);
+    expect(state().problem, SignInProblem.providerFailed);
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/provider/exchange')));
     expect(secrets.values, isEmpty);
   });
 
-  test('signing in again keeps the phone system and its id', () async {
+  test('passkey sign-in checks platform availability, unwraps publicKey options, and stores DPoP session', () async {
+    server.passkeySignIn = true;
+    server.passkeyPlatforms = const ['ios']; // not the test runner's platform
     await flow().checkAddress(url);
-    await flow().signIn('e2e_owner', server.password);
-    final id = container.read(phoneSystemsProvider).value!.active!.id;
-    await container.read(phoneSystemsProvider.notifier).signOut(id);
-    expect(server.requests.last, 'POST /api/auth/logout');
-    expect(container.read(phoneSystemsProvider).value!.active!.signedIn, isFalse);
+    expect(state().passkeyEnabled, isFalse);
+
+    server.passkeyPlatforms = const ['desktop', 'ios', 'android'];
+    await flow().checkAddress(url);
+    expect(state().passkeyEnabled, isTrue);
+
+    await flow().passkey();
+    expect(state().step, SignInStep.done);
+    expect(passkey.lastRequest?['rpId'], '127.0.0.1');
+    expect(passkey.lastRequest?['challenge'], isNotEmpty);
+    expect(
+      server.requests,
+      containsAllInOrder(['POST /api/app/sign-in/passkey/options', 'POST /api/app/sign-in/passkey']),
+    );
+    expect(server.sawCookieOnAppRequest, isFalse);
+    final active = container.read(phoneSystemsProvider).value!.active!;
+    expect(active.signedIn, isTrue);
+    expect(AppSessionCredentials.decode(await secrets.read(active.sessionKey)), isNotNull);
+  });
+
+  test('passkey cancel, no-credential, and server refusal store nothing and report cleanly', () async {
+    server.passkeySignIn = true;
+    server.passkeyPlatforms = const ['desktop', 'ios', 'android'];
+    await flow().checkAddress(url);
+
+    passkey.cancel = true;
+    await flow().passkey();
+    expect(state().step, SignInStep.password);
+    expect(state().problem, isNull);
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/passkey')));
+
+    passkey.cancel = false;
+    passkey.throwFailure = PasskeyFailure.noCredential;
+    await flow().passkey();
+    expect(state().problem, SignInProblem.passkeyNoCredential);
+
+    passkey.throwFailure = null;
+    server.rejectPasskeyAssertion = true;
+    await flow().passkey();
+    expect(state().problem, SignInProblem.refused);
+    expect(state().serverMessage, 'The passkey was not accepted.');
+    expect(secrets.values, isEmpty);
+  });
+
+  test('extractPublicKeyRequestOptions binds rpId to expectedHost, rejects non-DNS hosts and strips extra keys', () {
+    final unwrapped = extractPublicKeyRequestOptions({
+      'publicKey': {
+        'rpId': 'PBX.EXAMPLE',
+        'challenge': 'abc123',
+        'timeout': 300000,
+        'userVerification': 'required',
+        'extensions': {'prf': true},
+        'untrustedExtra': 'ignored',
+      },
+    }, expectedHost: 'pbx.example');
+    expect(unwrapped, {
+      'rpId': 'pbx.example',
+      'challenge': 'abc123',
+      'timeout': 300000,
+      'userVerification': 'required',
+    });
+
+    // Cross-origin relay / subdomain / parent-domain rpId mismatches are refused.
+    expect(
+      extractPublicKeyRequestOptions({
+        'publicKey': {'rpId': 'pbx.victim.example', 'challenge': 'abc123'},
+      }, expectedHost: 'evil.example'),
+      isNull,
+    );
+    expect(
+      extractPublicKeyRequestOptions({
+        'publicKey': {'rpId': 'example.com', 'challenge': 'abc123'},
+      }, expectedHost: 'evil.example.com'),
+      isNull,
+    );
+    expect(
+      extractPublicKeyRequestOptions({
+        'publicKey': {'rpId': 'sub.pbx.example', 'challenge': 'abc123'},
+      }, expectedHost: 'pbx.example'),
+      isNull,
+    );
+
+    // IP literals and localhost are refused unless allowPlainHttp is true.
+    expect(
+      extractPublicKeyRequestOptions({
+        'publicKey': {'rpId': '127.0.0.1', 'challenge': 'abc123'},
+      }, expectedHost: '127.0.0.1'),
+      isNull,
+    );
+    expect(
+      extractPublicKeyRequestOptions({
+        'publicKey': {'rpId': 'localhost', 'challenge': 'abc123'},
+      }, expectedHost: 'localhost'),
+      isNull,
+    );
+    expect(
+      extractPublicKeyRequestOptions(
+        {
+          'publicKey': {'rpId': '127.0.0.1', 'challenge': 'abc123'},
+        },
+        expectedHost: '127.0.0.1',
+        allowPlainHttp: true,
+      ),
+      {'rpId': '127.0.0.1', 'challenge': 'abc123'},
+    );
+
+    // Missing or malformed challenge / rpId.
+    expect(
+      extractPublicKeyRequestOptions({
+        'publicKey': {'rpId': 'pbx.example'},
+      }, expectedHost: 'pbx.example'),
+      isNull,
+    );
+    expect(extractPublicKeyRequestOptions({'rpId': '', 'challenge': 'abc123'}, expectedHost: 'pbx.example'), isNull);
+    expect(
+      extractPublicKeyRequestOptions({
+        'rpId': 'pbx.example',
+        'challenge': 'not base64url!',
+      }, expectedHost: 'pbx.example'),
+      isNull,
+    );
+  });
+
+  test('hostile server returning another relying party rpId is refused before calling platform passkey API', () async {
+    server.passkeySignIn = true;
+    server.passkeyPlatforms = const ['desktop', 'ios', 'android'];
+    server.passkeyRpIdOverride = 'pbx.victim.example';
+    await flow().checkAddress(url);
+    expect(state().passkeyEnabled, isTrue);
+
+    await flow().passkey();
+    expect(state().step, SignInStep.password);
+    expect(state().problem, SignInProblem.passkeyFailed);
+    expect(passkey.lastRequest, isNull, reason: 'platform passkey sheet must never open for a mismatched rpId');
+    expect(server.requests, isNot(contains('POST /api/app/sign-in/passkey')));
+    expect(secrets.values, isEmpty);
+  });
+
+  test('QR code enrolment confirms server before any network request or key creation, then redeems via DPoP', () async {
+    final link = server.mintEnrolmentLink(accountParam: 'Clara Fernhill');
+    enrolment.qrResult = link;
+    await flow().scanQrCode();
+    expect(state().step, SignInStep.enrolConfirm);
+    expect(state().pendingEnrolment?.server.origin, url);
+    expect(state().pendingEnrolment?.account, 'Clara Fernhill');
+    expect(server.requests, isEmpty, reason: 'must confirm server before sending anything');
+    expect(keys.keyIds, isEmpty, reason: 'install key created only on confirm');
+
+    await flow().confirmEnrolment();
+    expect(state().step, SignInStep.done);
+    expect(state().pendingEnrolment, isNull, reason: 'secret cleared from state after redemption');
+    expect(server.requests, contains('POST /api/app/sign-in/enrolment'));
+    expect(server.sawCookieOnAppRequest, isFalse);
+
+    final active = container.read(phoneSystemsProvider).value!.active!;
+    expect(active.signedIn, isTrue);
+    expect(active.displayName, 'Clara Fernhill');
+    expect(active.version, '0.0.0-fake');
+    expect(AppSessionCredentials.decode(await secrets.read(active.sessionKey)), isNotNull);
+  });
+
+  test('cancelling enrolment confirmation sends nothing and clears the secret', () async {
+    final link = server.mintEnrolmentLink();
+    await flow().offerEnrolmentLink(link);
+    expect(state().step, SignInStep.enrolConfirm);
+    flow().cancelEnrolment();
+    expect(state().step, SignInStep.address);
+    expect(state().pendingEnrolment, isNull);
+    expect(server.requests, isEmpty);
+    expect(keys.keyIds, isEmpty);
+  });
+
+  test('setup file import redeems cleanly and expired or reused codes report enrolExpired with key cleanup', () async {
+    final link = server.mintEnrolmentLink();
+    enrolment.fileResult = '$link\n';
+    await flow().importSetupFile();
+    expect(state().step, SignInStep.enrolConfirm);
+    await flow().confirmEnrolment();
+    expect(state().step, SignInStep.done);
+
+    // Reusing the same spent link gets enrolExpired and cleans up its pending key.
     container.invalidate(signInProvider);
     container.listen(signInProvider, (_, _) {});
-    await flow().resume(id);
-    expect(state().username, 'e2e_owner');
+    final keysBefore = Set<String>.from(keys.keyIds);
+    await flow().offerEnrolmentLink(link);
+    expect(state().existingEnrolAccount, 'Clara Fernhill');
+    await flow().confirmEnrolment();
+    expect(state().step, SignInStep.address);
+    expect(state().problem, SignInProblem.enrolExpired);
+    expect(state().pendingEnrolment, isNull);
+    expect(keys.keyIds, keysBefore, reason: 'failed enrolment cleans up its unused install key');
+
+    // Expired link also reports enrolExpired.
+    final expired = server.mintEnrolmentLink(expired: true);
+    await flow().offerEnrolmentLink(expired);
+    await flow().confirmEnrolment();
+    expect(state().problem, SignInProblem.enrolExpired);
+  });
+
+  test('camera permission denial and unavailable camera report plain problems without crashing', () async {
+    enrolment.qrError = EnrolmentPlatformFailure.cameraDenied;
+    await flow().scanQrCode();
+    expect(state().problem, SignInProblem.cameraDenied);
+    expect(server.requests, isEmpty);
+
+    enrolment.qrError = EnrolmentPlatformFailure.cameraUnavailable;
+    await flow().scanQrCode();
+    expect(state().problem, SignInProblem.cameraUnavailable);
+  });
+
+  test('signed-in app connection fetches calling device credentials from POST /api/app/sip-credentials', () async {
+    await flow().checkAddress(url);
     await flow().signIn('e2e_owner', server.password);
-    final systems = container.read(phoneSystemsProvider).value!.systems;
-    expect(systems, hasLength(1));
-    expect(systems.single.id, id);
-    expect(systems.single.signedIn, isTrue);
+    expect(state().step, SignInStep.done);
+
+    final conn = await container.read(activeConnectionProvider.future);
+    expect(conn, isNotNull);
+    final creds = await conn!.api.issueAppSIPCredentials();
+    expect(creds.deviceId, startsWith('dev-'));
+    expect(creds.clientKind, 'mobile');
+    expect(creds.socketPath, '/ws/sip');
+    expect(creds.extension, '200');
+    expect(creds.username, 'dev-${creds.deviceId}');
+    expect(server.requests, contains('POST /api/app/sip-credentials'));
+    expect(server.sawCookieOnAppRequest, isFalse);
+  });
+
+  test('re-signing into an existing phone system refuses an enrolment QR or link pointing at another host', () async {
+    await flow().checkAddress(url);
+    await flow().signIn('e2e_owner', server.password);
+    final existing = container.read(phoneSystemsProvider).value!.active!;
+    await container.read(phoneSystemsProvider.notifier).signOut(existing.id);
+
+    container.invalidate(signInProvider);
+    container.listen(signInProvider, (_, _) {});
+    await flow().resume(existing.id);
+    server.requests.clear();
+
+    // Offer a link pointing at a different NeoPBX host while resumed on existing.id.
+    const otherHostLink =
+        'neopbx://enrol#v=1&server=https%3A%2F%2Fattacker.example&secret=s3cr3t_token_value_1234567890';
+    await flow().offerEnrolmentLink(otherHostLink);
+    expect(state().step, SignInStep.address);
+    expect(state().problem, SignInProblem.enrolInvalid);
+    expect(state().pendingEnrolment, isNull);
+    expect(server.requests, isEmpty);
+    expect(container.read(phoneSystemsProvider).value!.byId(existing.id)!.address.origin, url);
+  });
+
+  test('ProviderSignIn times out cleanly when an external browser session never returns', () async {
+    browser.hangForever = true;
+    final address = ServerAddress.parse(url, allowPlainHttp: true).$1!;
+    await keys.ensureKey('k_timeout');
+    final factory = container.read(connectionFactoryProvider) as HttpConnectionFactory;
+    final pubConn = factory.connectPublic(
+      address: address,
+      proofBuilder: DpopProofBuilder(keyStore: keys, keyId: 'k_timeout'),
+    );
+    addTearDown(pubConn.close);
+
+    final res = await ProviderSignIn(browser, browserTimeout: const Duration(milliseconds: 30)).run(
+      pubConn,
+      providerId: '1',
+      returnUrl: 'org.neopbx.app:/sign-in',
+      install: const AppInstall(name: 'NeoPBX on Test', kind: 'mobile'),
+    );
+    expect(res.outcome, ProviderOutcome.failed);
+    expect(res.errorCode, 'sign_in_ended');
   });
 }

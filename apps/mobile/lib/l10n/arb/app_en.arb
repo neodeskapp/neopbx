@@ -8,6 +8,10 @@
   "@addChecking": {
     "description": "Product key mobile.add.checking"
   },
+  "addErrorAppTooOld": "This app is too old for the phone system. Update the app and try again.",
+  "@addErrorAppTooOld": {
+    "description": "Product key mobile.add.error_app_too_old"
+  },
   "addErrorCertificate": "The certificate of this address is not valid, so the app does not connect.",
   "@addErrorCertificate": {
     "description": "Product key mobile.add.error_certificate"
@@ -31,6 +35,10 @@
   "addErrorNotNeopbx": "No NeoPBX answers at this address.",
   "@addErrorNotNeopbx": {
     "description": "Product key mobile.add.error_not_neopbx"
+  },
+  "addErrorServerTooOld": "This phone system is too old for the app. Ask your administrator to update it.",
+  "@addErrorServerTooOld": {
+    "description": "Product key mobile.add.error_server_too_old"
   },
   "addText": "Type the address of your phone system. Your administrator can tell you what it is.",
   "@addText": {
@@ -1892,6 +1900,10 @@
   "@dialStar": {
     "description": "Product key mobile.dial.star"
   },
+  "errorAddressBlocked": "Requests from your address are blocked.",
+  "@errorAddressBlocked": {
+    "description": "Product key api_errors.address_blocked"
+  },
   "errorNetwork": "Could not reach the server. Check your connection and try again.",
   "@errorNetwork": {
     "description": "Product key errors.network"
@@ -1899,6 +1911,14 @@
   "errorNoPermission": "You don't have permission to do this. Ask an administrator.",
   "@errorNoPermission": {
     "description": "Product key errors.no_permission"
+  },
+  "errorRateLimited": "Too many requests. Wait a moment and try again.",
+  "@errorRateLimited": {
+    "description": "Product key api_errors.widget_rate_limited"
+  },
+  "errorServer": "Something went wrong on the server. Try again.",
+  "@errorServer": {
+    "description": "Product key api_errors.internal"
   },
   "errorTryAgain": "Try again",
   "@errorTryAgain": {
@@ -2692,6 +2712,18 @@
   "@save": {
     "description": "Product key webcaller.contacts.save"
   },
+  "sessionsAppHeading": "App sessions",
+  "@sessionsAppHeading": {
+    "description": "Product key app_sign_in.sessions"
+  },
+  "sessionsBrowserHeading": "Browser sessions",
+  "@sessionsBrowserHeading": {
+    "description": "Product key mobile.settings.sessions_browser_heading"
+  },
+  "sessionsBrowserWebOnly": "Browser sessions can only be viewed and ended in the web console.",
+  "@sessionsBrowserWebOnly": {
+    "description": "Product key mobile.settings.sessions_browser_web_only"
+  },
   "sessionsEmpty": "No sessions.",
   "@sessionsEmpty": {
     "description": "Product key sessions.empty"
@@ -2703,6 +2735,10 @@
   "sessionsEndFailed": "Could not end the session.",
   "@sessionsEndFailed": {
     "description": "Product key sessions.end_failed"
+  },
+  "sessionsEndThisPhone": "This signs this phone out of this phone system. You can sign in again later.",
+  "@sessionsEndThisPhone": {
+    "description": "Product key mobile.settings.sessions_end_this_phone"
   },
   "sessionsLastSeen": "Last seen: {time}",
   "@sessionsLastSeen": {
@@ -3219,6 +3255,10 @@
   "@signIn": {
     "description": "Product key auth.sign_in"
   },
+  "signInAddressNotAllowed": "This phone system cannot be reached from your address.",
+  "@signInAddressNotAllowed": {
+    "description": "Product key mobile.sign_in.address_not_allowed"
+  },
   "signInCode": "Code",
   "@signInCode": {
     "description": "Product key mobile.sign_in.code"
@@ -3231,17 +3271,92 @@
   "@signInCodeTitle": {
     "description": "Product key mobile.sign_in.code_title"
   },
+  "signInEnrolAccount": "Account: {account}",
+  "@signInEnrolAccount": {
+    "description": "Product key mobile.sign_in.enrol_account",
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "signInEnrolAccountNote": "Make sure you trust this phone system before continuing. It will sign this phone into the account that created the code.",
+  "@signInEnrolAccountNote": {
+    "description": "Product key mobile.sign_in.enrol_account_note"
+  },
+  "signInEnrolCameraDenied": "Allow camera access in your phone settings to scan a QR code, or import a setup file instead.",
+  "@signInEnrolCameraDenied": {
+    "description": "Product key mobile.sign_in.enrol_camera_denied"
+  },
+  "signInEnrolCameraUnavailable": "No camera is available on this device. Import a setup file instead.",
+  "@signInEnrolCameraUnavailable": {
+    "description": "Product key mobile.sign_in.enrol_camera_unavailable"
+  },
+  "signInEnrolConfirm": "Sign in to this phone system",
+  "@signInEnrolConfirm": {
+    "description": "Product key mobile.sign_in.enrol_confirm"
+  },
+  "signInEnrolExpired": "This setup code has expired or was already used. Make a new one in the web console and try again.",
+  "@signInEnrolExpired": {
+    "description": "Product key mobile.sign_in.enrol_expired"
+  },
+  "signInEnrolInvalid": "That setup code or file is not valid.",
+  "@signInEnrolInvalid": {
+    "description": "Product key mobile.sign_in.enrol_invalid"
+  },
+  "signInEnrolReplaceNote": "This phone already has {account} on this phone system. Continuing replaces that sign-in.",
+  "@signInEnrolReplaceNote": {
+    "description": "Product key mobile.sign_in.enrol_replace_note",
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "signInEnrolServer": "Phone system: {host}",
+  "@signInEnrolServer": {
+    "description": "Product key mobile.sign_in.enrol_server",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "signInEnrolTitle": "Confirm setup",
+  "@signInEnrolTitle": {
+    "description": "Product key mobile.sign_in.enrol_title"
+  },
   "signInErrorUnknown": "Something went wrong. Try again.",
   "@signInErrorUnknown": {
     "description": "Product key mobile.sign_in.error_unknown"
+  },
+  "signInImportFile": "Import setup file",
+  "@signInImportFile": {
+    "description": "Product key mobile.sign_in.import_file"
   },
   "signInMustEnrol": "Your phone system asks for a second factor first. Set one up in the web console, then sign in here.",
   "@signInMustEnrol": {
     "description": "Product key mobile.sign_in.must_enrol"
   },
+  "signInNoMethods": "This phone system offers no way for this app to sign in.",
+  "@signInNoMethods": {
+    "description": "Product key mobile.sign_in.no_methods"
+  },
   "signInOtherAddress": "Use another address",
   "@signInOtherAddress": {
     "description": "Product key mobile.sign_in.other_address"
+  },
+  "signInPasskey": "Sign in with a passkey",
+  "@signInPasskey": {
+    "description": "Product key auth.passkey_sign_in"
+  },
+  "signInPasskeyFailed": "Signing in with the passkey did not work.",
+  "@signInPasskeyFailed": {
+    "description": "Product key auth.passkey_failed"
+  },
+  "signInPasskeyNone": "No passkey for this phone system was found on this phone.",
+  "@signInPasskeyNone": {
+    "description": "Product key mobile.sign_in.passkey_none"
   },
   "signInProvider": "Sign in with {name}",
   "@signInProvider": {
@@ -3270,6 +3385,10 @@
       }
     }
   },
+  "signInScanQr": "Scan QR code",
+  "@signInScanQr": {
+    "description": "Product key mobile.sign_in.scan_qr"
+  },
   "signInServer": "{host}, NeoPBX {version}",
   "@signInServer": {
     "description": "Product key mobile.sign_in.server",
@@ -3281,6 +3400,14 @@
         "type": "String"
       }
     }
+  },
+  "signInSessionEnded": "Your session ended on the server, so you need to sign in again.",
+  "@signInSessionEnded": {
+    "description": "Product key mobile.sign_in.session_ended"
+  },
+  "signInSessionMigrated": "This app updated how sign-in works, so you need to sign in again.",
+  "@signInSessionMigrated": {
+    "description": "Product key mobile.sign_in.session_migrated"
   },
   "signInTitle": "Sign in to {name}",
   "@signInTitle": {
