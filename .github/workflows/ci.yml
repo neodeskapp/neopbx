@@ -1197,10 +1197,12 @@ jobs:
           flutter test
           flutter build apk --debug
 
-      - name: Kotlin unit tests
+      - name: Kotlin unit tests and optional FCM source set check
         if: steps.changed.outputs.run == 'true'
         working-directory: apps/mobile/packages/telecom/example/android
-        run: ./gradlew :telecom:testDebugUnitTest --no-daemon
+        run: |
+          ./gradlew :telecom:testDebugUnitTest --no-daemon
+          ./gradlew :telecom:compileDebugKotlin -PneopbxEnableFcm=true --no-daemon
 
       - name: Enable KVM group perms for the Android emulator
         if: steps.changed.outputs.run == 'true'
