@@ -24,6 +24,11 @@ class Diagnostics(private val activity: Activity) {
             try {
                 val dir = File(activity.cacheDir, "diagnostics")
                 dir.mkdirs()
+                dir.listFiles()?.forEach { existing ->
+                    if (existing.isFile && existing.name.startsWith("neopbx-diagnostics")) {
+                        existing.delete()
+                    }
+                }
                 val file = File(dir, safeName)
                 file.writeText(content, Charsets.UTF_8)
                 val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)

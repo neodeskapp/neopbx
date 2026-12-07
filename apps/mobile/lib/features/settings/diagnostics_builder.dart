@@ -45,9 +45,10 @@ String buildRedactedDiagnostics({
   for (var i = 0; i < systems.systems.length; i++) {
     final s = systems.systems[i];
     final version = serverVersions[s.id] ?? s.version;
+    final safeVersion = version.isEmpty ? 'unknown' : redactDiagnosticsText(version, sensitiveValues: sensitive);
     buf.writeln(
       'System ${i + 1}: signed_in=${s.signedIn}, has_extension=${s.extension.isNotEmpty}, '
-      'server_version=${version.isEmpty ? 'unknown' : version}',
+      'server_version=$safeVersion',
     );
   }
 
@@ -74,13 +75,7 @@ String buildRedactedDiagnostics({
     }
   }
 
-  return redactDiagnosticsText(
-    buf.toString(),
-    sensitiveValues: [
-      for (final v in sensitive)
-        if (!RegExp(r'^\d+$').hasMatch(v.trim())) v,
-    ],
-  );
+  return buf.toString();
 }
 
 int _activeIndex(PhoneSystems systems) {
@@ -90,8 +85,9 @@ int _activeIndex(PhoneSystems systems) {
   return idx < 0 ? 0 : idx + 1;
 }
 
-/// Strips tokens, cookies, bearer secrets, email addresses, IP addresses,
-/// phone numbers and any caller-supplied sensitive strings from [input].
+/// Strips tokens, cookies, bearer secrets, email addresses, URLs, URIs, IPv4
+/// and IPv6 addresses, phone numbers and any caller-supplied sensitive strings
+/// from [input].
 String redactDiagnosticsText(String input, {Iterable<String> sensitiveValues = const []}) {
   var out = input;
 
@@ -99,31 +95,44 @@ String redactDiagnosticsText(String input, {Iterable<String> sensitiveValues = c
   final exact = sensitiveValues.map((v) => v.trim()).where((v) => v.length >= 2).toSet().toList()
     ..sort((a, b) => b.length.compareTo(a.length));
   for (final value in exact) {
-    out = out.replaceAll(RegExp(RegExp.escape(value), caseSensitive: false), '[redacted]');
+    final escaped = RegExp.escape(value);
+    final pattern = value.length < 4 ? '\\b$escaped\\b' : escaped;
+    out = out.replaceAll(RegExp(pattern, caseSensitive: false), '[redacted]');
   }
 
-  // Session cookies, bearer tokens, API keys, CSRF tokens.
+  // API tokens, JWTs, Cookie headers, session cookies, bearer tokens and hex secrets.
   out = out.replaceAll(RegExp(r'\bnpt_[A-Za-z0-9._-]+\b'), '[redacted-token]');
+  out = out.replaceAll(RegExp(r'\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}(?:\.[A-Za-z0-9_-]*)?'), '[redacted-token]');
+  out = out.replaceAll(RegExp(r'\b(?:Set-Cookie|Cookie)\s*:\s*[^\r\n]+', caseSensitive: false), 'Cookie: [redacted]');
   out = out.replaceAll(
     RegExp(
-      r'(neopbx\.sid|neopbx_csrf|session_id|token|secret|password|authorization)\s*[:=]\s*\S+',
+      r'(neopbx\.sid|neopbx[._]csrf|session_id|csrf_token|refresh_token|access_token|id_token|api_key|challenge|code|token|secret|password|authorization)\s*[:=]\s*\S+',
       caseSensitive: false,
     ),
     r'$1=[redacted]',
   );
-  out = out.replaceAll(RegExp(r'\bBearer\s+[A-Za-z0-9._~+/=-]+\b', caseSensitive: false), 'Bearer [redacted]');
+  out = out.replaceAll(RegExp(r'\bBearer\s+[A-Za-z0-9._~+/=-]+', caseSensitive: false), 'Bearer [redacted]');
   out = out.replaceAll(RegExp(r'\b[0-9a-fA-F]{32,}\b'), '[redacted-token]');
 
-  // Email addresses and URLs with hosts.
+  // Web, WebSocket, SIP, STUN and TURN URLs/URIs and email addresses.
+  out = out.replaceAll(RegExp(r'(?:https?|wss?)://[^\s,;]+', caseSensitive: false), '[redacted-url]');
+  out = out.replaceAll(RegExp(r'\b(?:turns?|stuns?|sips?):[^\s,;]+', caseSensitive: false), '[redacted-uri]');
   out = out.replaceAll(RegExp(r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b'), '[redacted-email]');
-  out = out.replaceAll(RegExp(r'https?://[^\s,;]+', caseSensitive: false), '[redacted-url]');
 
-  // IPv4 addresses (protecting semantic versions like 0.0.92 which have 3 parts, not 4).
+  // IPv6 (full 8-group or :: compressed) and IPv4 addresses (preserving 3-part semver and HH:MM:SS).
+  out = out.replaceAll(
+    RegExp(
+      r'\[?(?:\b[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}\]?'
+      r'|\[?(?:[0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{0,4}\]?'
+      r'|\[?(?:[0-9a-fA-F]{1,4})?::(?:[0-9a-fA-F]{1,4}:){0,5}[0-9a-fA-F]{1,4}\]?',
+    ),
+    '[redacted-ip]',
+  );
   out = out.replaceAll(RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}\b'), '[redacted-ip]');
 
-  // Phone numbers: E.164 or formatted dial strings with 7+ digits (preserving ISO timestamps).
-  out = out.replaceAll(RegExp(r'(?<!\d)\+\d[\d\s\-().]{5,}\d'), '[redacted-number]');
-  out = out.replaceAll(RegExp(r'(?<![\dT:\-.])\b0\d[\d\s\-()]{5,}\d\b'), '[redacted-number]');
+  // Phone numbers: E.164, 00-prefixed international or national dial strings (including German 030/...).
+  out = out.replaceAll(RegExp(r'(?<!\d)\+\d[\d\s\-()./]{5,}\d'), '[redacted-number]');
+  out = out.replaceAll(RegExp(r'(?<![\dT:\-.])\b0\d[\d\s\-()/]{5,}\d\b'), '[redacted-number]');
 
   return out;
 }

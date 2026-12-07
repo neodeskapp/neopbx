@@ -197,7 +197,13 @@ class DiagnosticsPlugin: NSObject, FlutterPlugin {
     }
     let rawName = (args["filename"] as? String) ?? "neopbx-diagnostics.txt"
     let safeName = rawName.replacingOccurrences(of: "[^A-Za-z0-9._-]", with: "_", options: .regularExpression)
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent(safeName)
+    let tempDir = FileManager.default.temporaryDirectory
+    if let items = try? FileManager.default.contentsOfDirectory(at: tempDir, includingPropertiesForKeys: nil) {
+      for item in items where item.lastPathComponent.hasPrefix("neopbx-diagnostics") {
+        try? FileManager.default.removeItem(at: item)
+      }
+    }
+    let url = tempDir.appendingPathComponent(safeName)
     do {
       try content.write(to: url, atomically: true, encoding: .utf8)
       DispatchQueue.main.async {
