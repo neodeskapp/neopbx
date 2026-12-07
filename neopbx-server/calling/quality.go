@@ -187,14 +187,32 @@ func SaveQuality(ctx context.Context, db *store.DB, deviceID string, s QualitySu
 			return ErrQualityNoCall
 		}
 		callID = best
-		_, err = tx.Exec(ctx, `INSERT INTO call_quality (call_id, channel_id, device_id, reported_at, level, summary)
-			VALUES (?, ?, ?, ?, ?, ?)`, best, bestChannel, deviceID, store.TimeValue(now), s.Level, string(body))
-		return err
+		return insertQuality(ctx, tx, best, bestChannel, deviceID, now, s.Level, body)
 	})
 	if err != nil {
 		return out, "", err
 	}
 	return out, callID, nil
+}
+
+func insertQuality(ctx context.Context, q store.Querier, callID, channelID, deviceID string, at time.Time, level string, body []byte) error {
+	_, err := q.Exec(ctx, `INSERT INTO call_quality (call_id, channel_id, device_id, reported_at, level, summary)
+		VALUES (?, ?, ?, ?, ?, ?)`, callID, channelID, deviceID, store.TimeValue(at), level, string(body))
+	return err
+}
+
+// StoreQuality keeps a summary on a leg the caller names, checked as
+// SaveQuality checks it. For the sample data of cmd/devseed; devices send
+// theirs through SaveQuality, which finds the leg.
+func StoreQuality(ctx context.Context, q store.Querier, callID, channelID, deviceID string, at time.Time, s QualitySummary) error {
+	if err := s.Check(); err != nil {
+		return err
+	}
+	body, err := json.Marshal(s)
+	if err != nil {
+		return err
+	}
+	return insertQuality(ctx, q, callID, channelID, deviceID, at, s.Level, body)
 }
 
 // qualityOfLegs reads the summaries of a call's legs by channel.

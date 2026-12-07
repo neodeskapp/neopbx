@@ -28,6 +28,9 @@ interface Profile {
 interface Settings {
 	kinds: { desk_phone: Profile } & Record<string, Profile>;
 	stun_server: string;
+	turn_server: string;
+	turn_transports: string[];
+	turn_tls_server: string;
 }
 
 async function openMedia(page: import('@playwright/test').Page): Promise<void> {
@@ -121,4 +124,48 @@ test.describe('as a manager', () => {
 		await page.goto(`${UI}/settings?tab=media`);
 		await expect(page.getByRole('heading', { level: 1, name: /permission|access/i })).toBeVisible();
 	});
+});
+
+test('TURN over TLS: the ways to reach the relay and its TLS address save and stay after a reload', async ({
+	page,
+	baseURL
+}) => {
+	await keepSettings(
+		baseURL!,
+		'/api/media/settings',
+		(s: Settings) => ({
+			turn_server: s.turn_server,
+			turn_transports: s.turn_transports,
+			turn_tls_server: s.turn_tls_server
+		}),
+		async () => {
+			await openMedia(page);
+			const ways = page.getByRole('group', { name: 'Ways to reach the TURN server' });
+			await expect(ways.getByRole('checkbox', { name: 'UDP' })).toBeChecked();
+			await expect(ways.getByRole('checkbox', { name: 'TCP' })).toBeChecked();
+			await expect(page.getByRole('textbox', { name: 'TLS address of the TURN server' })).toHaveCount(0);
+			// None at all is not a choice
+			await ways.getByRole('checkbox', { name: 'UDP' }).uncheck();
+			await ways.getByRole('checkbox', { name: 'TCP' }).uncheck();
+			await expect(page.getByText('Choose at least one way.')).toBeVisible();
+			await ways.getByRole('checkbox', { name: 'TLS (turns:)' }).check();
+			await ways.getByRole('checkbox', { name: 'UDP' }).check();
+			await page.getByRole('textbox', { name: 'TURN server' }).fill('turn.example.net:3478');
+			await page
+				.getByRole('textbox', { name: 'TLS address of the TURN server' })
+				.fill('turn.example.net:443');
+			const sent = nextRequest(page, 'PATCH', /^\/api\/media\/settings$/);
+			await saveChanges(page);
+			const body = bodyOf(await sent);
+			expect(body.turn_transports).toEqual(['udp', 'tls']);
+			expect(body.turn_tls_server).toBe('turn.example.net:443');
+			await page.reload();
+			await expect(ways.getByRole('checkbox', { name: 'TLS (turns:)' })).toBeChecked();
+			await expect(ways.getByRole('checkbox', { name: 'TCP' })).not.toBeChecked();
+			await expect(page.getByRole('textbox', { name: 'TLS address of the TURN server' })).toHaveValue(
+				'turn.example.net:443'
+			);
+			await expectNoAxeViolations(page);
+		}
+	);
 });
