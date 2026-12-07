@@ -57,6 +57,9 @@ func Register(d *kit.Deps, a *authn.Service) {
 		return
 	}
 	h := &handlers{d: d, a: a, s: d.Voicemail}
+	if d.Bus != nil {
+		h.s.SetBus(d.Bus)
+	}
 	h.s.SetAudit(func(ctx context.Context, q store.Querier, action string, b vm.Box, details map[string]any) error {
 		return auditlog.Write(ctx, q, auditlog.Actor{Via: auditlog.ViaSystem}, auditlog.Entry{Action: action, TargetType: "voicemail_box",
 			TargetID: routeutil.IDText(b.ID), DepartmentID: b.DepartmentID, Details: details})
@@ -359,6 +362,7 @@ func (h *handlers) createBox(w http.ResponseWriter, r *http.Request) {
 	}) {
 		return
 	}
+	h.s.PublishBoxUpdated(ctx, id)
 	h.answerBox(w, r, id, true)
 }
 
@@ -464,6 +468,7 @@ func (h *handlers) updateBox(w http.ResponseWriter, r *http.Request) {
 	}) {
 		return
 	}
+	h.s.PublishBoxUpdated(ctx, b.ID)
 	h.answerBox(w, r, b.ID, false)
 }
 
@@ -522,6 +527,7 @@ func (h *handlers) deleteBox(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.s.RemoveFiles(files...)
+	h.s.PublishBoxDeleted(b)
 	kit.OK(w, r, nil)
 }
 
@@ -544,6 +550,7 @@ func (h *handlers) setPIN(w http.ResponseWriter, r *http.Request) {
 	}) {
 		return
 	}
+	h.s.PublishBoxUpdated(r.Context(), b.ID)
 	h.answerBox(w, r, b.ID, false)
 }
 
@@ -560,6 +567,7 @@ func (h *handlers) unlock(w http.ResponseWriter, r *http.Request) {
 	}) {
 		return
 	}
+	h.s.PublishBoxUpdated(r.Context(), b.ID)
 	h.answerBox(w, r, b.ID, false)
 }
 
@@ -619,6 +627,7 @@ func (h *handlers) updateMessage(w http.ResponseWriter, r *http.Request) {
 		}) {
 			return
 		}
+		h.s.PublishMessageUpdated(r.Context(), b.ID, m.ID)
 	}
 	h.answerMessage(w, r, m.ID)
 }
@@ -651,6 +660,7 @@ func (h *handlers) deleteMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.s.RemoveFiles(file)
+	h.s.PublishMessageDeleted(r.Context(), b.ID, m.ID)
 	kit.OK(w, r, nil)
 }
 
@@ -763,6 +773,8 @@ func (h *handlers) moveMessage(w http.ResponseWriter, r *http.Request) {
 	}) {
 		return
 	}
+	h.s.PublishMessageDeleted(r.Context(), from.ID, m.ID)
+	h.s.PublishMessageCreated(r.Context(), to.ID, m.ID)
 	h.answerMessage(w, r, m.ID)
 }
 
@@ -805,6 +817,7 @@ func (h *handlers) forwardMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.s.Changed()
+	h.s.PublishMessageCreated(ctx, to.ID, copied.ID)
 	kit.Created(w, r, copied)
 }
 
@@ -881,6 +894,7 @@ func (h *handlers) uploadGreeting(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.s.RemoveFiles(old)
+	h.s.PublishBoxUpdated(r.Context(), b.ID)
 	g, err := vm.GetGreeting(r.Context(), h.d.Store, b.ID, kind)
 	if err != nil {
 		fail(w, r, "read the greeting", err)
@@ -946,6 +960,7 @@ func (h *handlers) deleteGreeting(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.s.RemoveFiles(folder)
+	h.s.PublishBoxUpdated(r.Context(), b.ID)
 	kit.OK(w, r, nil)
 }
 

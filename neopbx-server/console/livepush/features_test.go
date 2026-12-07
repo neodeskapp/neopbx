@@ -125,3 +125,69 @@ func TestParkingConferenceAndHotDeskMessagesReachWhoMaySeeThem(t *testing.T) {
 		t.Error("a logout in the viewer's department did not reach device.view")
 	}
 }
+
+func TestVoicemailEventsReachOnlyAuthorizedAccounts(t *testing.T) {
+	dept7View := access.TestGrants(map[int64][]string{7: {"voicemail.view"}})
+	dept7EditOnly := access.TestGrants(map[int64][]string{7: {"voicemail.edit"}})
+	dept8View := access.TestGrants(map[int64][]string{8: {"voicemail.view"}})
+	plain := access.TestGrants(map[int64][]string{7: {"presence.view"}})
+
+	heard := true
+	msgs := published(t, func(bus *events.Bus) {
+		live.PublishVoicemail(bus, live.TypeVoicemailMessageUpdated, live.Voicemail{
+			BoxID: "4", DepartmentID: "7", MessageID: "19",
+			NewMessages: 1, TotalMessages: 3, Heard: &heard, TranscriptStatus: "done",
+		}, []string{"11", "12"})
+	})
+	if len(msgs) != 1 || msgs[0].Type != live.TypeVoicemailMessageUpdated {
+		t.Fatalf("voicemail published %+v", msgs)
+	}
+
+	// Owner/member extensions and voicemail.view / voicemail.edit in dept 7 receive it.
+	for _, tc := range []struct {
+		name string
+		g    *access.Grants
+		ext  string
+		want bool
+	}{
+		{"box owner extension", plain, "11", true},
+		{"shared box member extension", plain, "12", true},
+		{"voicemail.view in same department", dept7View, "99", true},
+		{"voicemail.edit only in same department", dept7EditOnly, "99", true},
+		{"other plain user in same department", plain, "13", false},
+		{"voicemail.view in another department", dept8View, "99", false},
+		{"nil grants with matching extension", nil, "11", false},
+	} {
+		f := frameOf(t, tc.g, tc.ext, msgs)
+		if (f != "") != tc.want {
+			t.Errorf("%s: frame %q, want non-empty=%v", tc.name, f, tc.want)
+		}
+		if tc.want && f != "" {
+			var got struct {
+				Type      string         `json:"type"`
+				Voicemail live.Voicemail `json:"voicemail"`
+			}
+			if err := json.Unmarshal([]byte(f), &got); err != nil || got.Type != live.TypeVoicemailMessageUpdated ||
+				got.Voicemail.BoxID != "4" || got.Voicemail.MessageID != "19" || got.Voicemail.NewMessages != 1 ||
+				got.Voicemail.Heard == nil || !*got.Voicemail.Heard || got.Voicemail.TranscriptStatus != "done" {
+				t.Errorf("%s: unexpected payload %q", tc.name, f)
+			}
+		}
+	}
+
+	// Extension-only audience without Permission must not broadcast to everyone.
+	extOnly := []*live.Message{{
+		Type:     live.TypeQueue,
+		Queue:    &live.Queue{ID: "5", DepartmentID: "7", Waiting: 2},
+		Audience: live.Audience{Extensions: []string{"11"}},
+	}}
+	if f := frameOf(t, plain, "11", extOnly); f == "" {
+		t.Error("matching extension missed extension-only message")
+	}
+	if f := frameOf(t, plain, "13", extOnly); f != "" {
+		t.Errorf("non-matching extension got extension-only message: %s", f)
+	}
+	if f := frameOf(t, dept7View, "", extOnly); f != "" {
+		t.Errorf("account without extension got extension-only message: %s", f)
+	}
+}

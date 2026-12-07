@@ -146,6 +146,9 @@ func (s *Service) saveRecorded(ctx context.Context, r recorded) (int64, error) {
 	}
 	s.wakeMail()
 	s.Changed()
+	if keep {
+		s.PublishMessageCreated(ctx, box.ID, id)
+	}
 	if keep && push != nil {
 		push(box.ID, id, s.Now())
 	}
@@ -280,6 +283,7 @@ func (s *Service) FinishTranscript(ctx context.Context, id int64, text, state st
 		text = ""
 	}
 	var remove string
+	var boxID int64
 	err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
 		m, err := GetMessage(ctx, tx, id)
 		if errors.Is(err, ErrMessageNotFound) {
@@ -288,6 +292,7 @@ func (s *Service) FinishTranscript(ctx context.Context, id int64, text, state st
 		if err != nil {
 			return err
 		}
+		boxID = m.BoxID
 		var waits int
 		if err := tx.QueryRow(ctx, `SELECT mail_waits FROM voicemail_messages WHERE id = ?`, id).Scan(&waits); err != nil {
 			return err
@@ -338,6 +343,13 @@ func (s *Service) FinishTranscript(ctx context.Context, id int64, text, state st
 	}
 	s.wakeMail()
 	s.Changed()
+	if boxID != 0 {
+		if remove != "" {
+			s.PublishMessageDeleted(ctx, boxID, id)
+		} else {
+			s.PublishMessageUpdated(ctx, boxID, id)
+		}
+	}
 	return nil
 }
 

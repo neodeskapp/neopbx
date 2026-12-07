@@ -75,6 +75,7 @@ is about.
 | `parking.changed` | `slot` | `parking.view` in the slot's department |
 | `conference.changed` | `room` | `conference.view` in the room's department, and the people of its moderator extensions |
 | `hotdesk.changed` | `desk` | `device.view` in the phone's department, and the person logged in |
+| `voicemail.message_created`, `voicemail.message_updated`, `voicemail.message_deleted`, `voicemail.box_updated` | `voicemail` | the box's owner extension, the member extensions of a shared box, and `voicemail.view` or `voicemail.edit` in the box's department |
 
 A call in which a supervisor listens to another call goes, instead of the call audience, to
 `call.listen` in the department of the call listened to and to the supervisor.
@@ -198,6 +199,22 @@ who is logged in at the phone ("" after a logout) and `by` is `phone`, `api`, `a
 ```
 
 Sent when the link to Asterisk is lost or comes back. A page that shows calls loads them again.
+
+### voicemail
+
+Sent when a voicemail message arrives, changes (heard state or transcript status), is deleted, moved or forwarded, or when a mailbox changes or is deleted.
+
+```json
+{"type": "voicemail.message_created", "at": "…", "voicemail": {"box_id": "4", "department_id": "1", "message_id": "19", "new_messages": 2, "total_messages": 5, "heard": false}}
+{"type": "voicemail.message_updated", "at": "…", "voicemail": {"box_id": "4", "department_id": "1", "message_id": "19", "new_messages": 1, "total_messages": 5, "heard": true, "transcript_status": "done"}}
+{"type": "voicemail.message_deleted", "at": "…", "voicemail": {"box_id": "4", "department_id": "1", "message_id": "19", "new_messages": 1, "total_messages": 4}}
+{"type": "voicemail.box_updated", "at": "…", "voicemail": {"box_id": "4", "department_id": "1", "new_messages": 1, "total_messages": 4}}
+```
+
+- `new_messages` and `total_messages` are the box's counts after the change.
+- `message_id`, `heard` and `transcript_status` are omitted on `voicemail.box_updated` and when empty; `deleted` is true on `voicemail.box_updated` when a box was deleted.
+- Moving a message between boxes publishes `voicemail.message_deleted` for the source box (to its audience) and `voicemail.message_created` for the destination box (to its audience).
+- Delivered only to accounts that may open the box over HTTP: the box's owner extension, shared box members, and accounts with `voicemail.view` or `voicemail.edit` in the box's department.
 
 ## For the parts that build on it
 

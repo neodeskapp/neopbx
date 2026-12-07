@@ -305,7 +305,7 @@ func New(o Options) (*Server, error) {
 			o.Supervisor = supervisor.New(o.Store, nil, "")
 		}
 		if o.Voicemail == nil {
-			if o.Voicemail, err = voicemail.New(voicemail.Options{DB: o.Store, Secret: o.Secret, MediaDir: cfg.MediaDir, Now: o.Now,
+			if o.Voicemail, err = voicemail.New(voicemail.Options{DB: o.Store, Secret: o.Secret, Bus: o.Bus, MediaDir: cfg.MediaDir, Now: o.Now,
 				DefaultLanguage: func() string { return cfg.DefaultLanguage }}); err != nil {
 				return nil, err
 			}

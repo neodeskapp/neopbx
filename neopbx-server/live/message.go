@@ -44,6 +44,11 @@ const (
 	TypeChatConversation = "chat.conversation"
 	TypeChatRead         = "chat.read"
 	TypeChatTyping       = "chat.typing"
+	// The voicemail's messages (package voicemail, docs/live-events.md).
+	TypeVoicemailMessageCreated = "voicemail.message_created"
+	TypeVoicemailMessageUpdated = "voicemail.message_updated"
+	TypeVoicemailMessageDeleted = "voicemail.message_deleted"
+	TypeVoicemailBoxUpdated     = "voicemail.box_updated"
 )
 
 // Message is one change of the live state, as the browsers get it. Only
@@ -63,6 +68,7 @@ type Message struct {
 	HotDesk    *HotDesk        `json:"desk,omitempty"`
 	Queue      *Queue          `json:"queue,omitempty"`
 	Move       *Move           `json:"move,omitempty"`
+	Voicemail  *Voicemail      `json:"voicemail,omitempty"`
 	Audience   Audience        `json:"-"`
 }
 
@@ -90,17 +96,23 @@ func (m *Message) Key() string {
 		return "room:" + m.Conference.ID
 	case m.HotDesk != nil:
 		return "desk:" + m.HotDesk.DeviceID
+	case m.Voicemail != nil:
+		return m.Type + ":" + m.Voicemail.BoxID + ":" + m.Voicemail.MessageID
 	}
 	return m.Type
 }
 
 // Audience says who may get a message. A person gets it when they hold
-// Permission in Department (in one of Departments when that is set), when
-// their own extension is one of Extensions, or when their account is one
-// of Accounts. An empty Permission is for everyone signed in, unless
-// Accounts is set: then only those accounts get it.
+// Permission (or any of Permissions) in Department (in one of Departments
+// when that is set), when their own extension is one of Extensions, or
+// when their account is one of Accounts. Empty Permission and Permissions
+// reach everyone signed in, unless Accounts or Extensions is set: then
+// only those accounts or extensions get it.
 type Audience struct {
 	Permission string
+	// Permissions, when set, are additional permissions any of which
+	// matches alongside Permission in Department or Departments.
+	Permissions []string
 	// Department 0 is reached only by a permission of a system role.
 	Department int64
 	// Departments, when set, replace Department: holding Permission in any

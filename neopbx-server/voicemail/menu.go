@@ -438,6 +438,7 @@ func (m *menu) markHeard(c *engine.Call, msg Message) {
 			return
 		}
 		m.s.Changed()
+		m.s.PublishMessageUpdated(context.Background(), box.ID, msg.ID)
 	})
 }
 
@@ -459,6 +460,7 @@ func (m *menu) deleteMessage(c *engine.Call, msg Message) {
 			return
 		}
 		m.s.RemoveFiles(file)
+		m.s.PublishMessageDeleted(context.Background(), box.ID, msg.ID)
 		m.list = append(m.list[:m.idx], m.list[m.idx+1:]...)
 		m.idx--
 		m.say(c, m.next, say("voicemail.message_deleted"))
@@ -474,6 +476,7 @@ func (m *menu) forward(c *engine.Call, msg Message) {
 		}
 		from := m.box
 		var file string
+		var copiedID int64
 		m.s.background(c, 10*time.Second, func(ctx context.Context) error {
 			return m.s.o.DB.InTx(ctx, func(tx *store.Tx) error {
 				copied, f, err := m.s.CopyMessage(ctx, tx, msg, to, m.s.Now())
@@ -481,6 +484,7 @@ func (m *menu) forward(c *engine.Call, msg Message) {
 				if err != nil {
 					return err
 				}
+				copiedID = copied.ID
 				return m.s.writeAudit(ctx, tx, "voicemail.message_forwarded", from, map[string]any{"message_id": idText(msg.ID),
 					"to_box_id": idText(to.ID), "copy_id": idText(copied.ID), "by": "phone"})
 			})
@@ -498,6 +502,7 @@ func (m *menu) forward(c *engine.Call, msg Message) {
 				return
 			}
 			m.s.Changed()
+			m.s.PublishMessageCreated(context.Background(), to.ID, copiedID)
 			m.say(c, func(c *engine.Call) { m.playMessage(c, false) }, say("voicemail.message_forwarded"))
 		})
 	}, say("voicemail.forward_enter_box"))
@@ -630,6 +635,7 @@ func (m *menu) temporaryOff(c *engine.Call) {
 		}
 		m.box.TemporaryGreeting = false
 		m.s.Changed()
+		m.s.PublishBoxUpdated(context.Background(), box.ID)
 		m.greetingsMenu(c, say("general.disabled"))
 	})
 }
@@ -684,6 +690,7 @@ func (m *menu) askNewPIN(c *engine.Call) {
 					m.settingsMenu(c, say("error.technical"))
 					return
 				}
+				m.s.PublishBoxUpdated(context.Background(), box.ID)
 				m.mainMenu(c, say("voicemail.pin_changed"))
 			})
 		}, say("voicemail.repeat_pin"))
@@ -764,6 +771,7 @@ func (s *Service) checkPIN(ctx context.Context, boxID int64, pin string) (pinRes
 		if err == nil {
 			_ = s.writeAudit(ctx, s.o.DB, "voicemail.box_locked", b, map[string]any{"failures": set.PINMaxFailures})
 		}
+		s.PublishBoxUpdated(ctx, boxID)
 		return pinLocked, nil
 	}
 	return pinWrong, nil

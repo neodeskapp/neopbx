@@ -123,21 +123,38 @@ func Sees(a live.Audience, g *access.Grants, extension string) bool {
 	if g != nil && slices.Contains(a.Accounts, g.AccountID) {
 		return true
 	}
-	if a.Permission == "" {
-		return len(a.Accounts) == 0
+	if a.Permission == "" && len(a.Permissions) == 0 {
+		if len(a.Accounts) == 0 && len(a.Extensions) == 0 {
+			return true
+		}
+		return g != nil && extension != "" && slices.Contains(a.Extensions, extension)
 	}
-	if extension != "" && slices.Contains(a.Extensions, extension) {
+	if g != nil && extension != "" && slices.Contains(a.Extensions, extension) {
 		return true
 	}
-	if len(a.Departments) > 0 {
-		for _, d := range a.Departments {
-			if g.HasIn(a.Permission, d) {
+	if g == nil {
+		return false
+	}
+	has := func(dept int64) bool {
+		if a.Permission != "" && g.HasIn(a.Permission, dept) {
+			return true
+		}
+		for _, p := range a.Permissions {
+			if p != "" && g.HasIn(p, dept) {
 				return true
 			}
 		}
 		return false
 	}
-	return g.HasIn(a.Permission, a.Department)
+	if len(a.Departments) > 0 {
+		for _, d := range a.Departments {
+			if has(d) {
+				return true
+			}
+		}
+		return false
+	}
+	return has(a.Department)
 }
 
 // client is one open socket.
