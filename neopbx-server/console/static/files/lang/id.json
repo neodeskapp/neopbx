@@ -3381,6 +3381,12 @@
     "try_again": "Coba lagi"
   },
   "extension": {
+    "ask_cancel": "Batal",
+    "ask_emergency": "Ini nomor darurat. Telepon hanya dalam keadaan darurat.",
+    "ask_ended": "Permintaan ini sudah berakhir. Klik nomor di halaman sekali lagi.",
+    "ask_from": "Dari {site}",
+    "ask_title": "Telepon nomor ini?",
+    "ask_title_emergency": "Telepon nomor darurat?",
     "call_failed": "Panggilan tidak dimulai.",
     "calling": "Telepon Anda berdering. Jawab untuk menelepon {number}.",
     "description": "Klik nomor telepon di halaman web untuk meneleponnya dari ekstensi NeoPBX Anda.",

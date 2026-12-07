@@ -3381,6 +3381,12 @@
     "try_again": "重试"
   },
   "extension": {
+    "ask_cancel": "取消",
+    "ask_emergency": "这是紧急电话号码。仅在紧急情况下拨打。",
+    "ask_ended": "此请求已结束。请再次点击页面上的号码。",
+    "ask_from": "来自 {site}",
+    "ask_title": "拨打这个号码吗?",
+    "ask_title_emergency": "拨打紧急电话号码吗?",
     "call_failed": "通话没有开始。",
     "calling": "你的电话正在响铃。接听后即可拨打 {number}。",
     "description": "点击网页上的电话号码，从你的 NeoPBX 分机拨打。",

@@ -3381,6 +3381,12 @@
     "try_again": "Prøv igen"
   },
   "extension": {
+    "ask_cancel": "Annuller",
+    "ask_emergency": "Dette er et alarmnummer. Ring kun til det i en nødsituation.",
+    "ask_ended": "Denne anmodning er afsluttet. Klik på nummeret på siden igen.",
+    "ask_from": "Fra {site}",
+    "ask_title": "Ring til dette nummer?",
+    "ask_title_emergency": "Ring til et alarmnummer?",
     "call_failed": "Opkaldet startede ikke.",
     "calling": "Din telefon ringer. Tag den for at ringe til {number}.",
     "description": "Klik på telefonnumre på websider for at ringe til dem fra dit NeoPBX-lokalnummer.",

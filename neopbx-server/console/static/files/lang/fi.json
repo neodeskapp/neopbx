@@ -3381,6 +3381,12 @@
     "try_again": "Yritä uudelleen"
   },
   "extension": {
+    "ask_cancel": "Peruuta",
+    "ask_emergency": "Tämä on hätänumero. Soita siihen vain hätätilanteessa.",
+    "ask_ended": "Tämä pyyntö on päättynyt. Napsauta sivulla olevaa numeroa uudelleen.",
+    "ask_from": "Sivustolta {site}",
+    "ask_title": "Soitetaanko tähän numeroon?",
+    "ask_title_emergency": "Soitetaanko hätänumeroon?",
     "call_failed": "Puhelu ei alkanut.",
     "calling": "Puhelimesi soi. Vastaa, niin soitetaan numeroon {number}.",
     "description": "Napsauta verkkosivujen puhelinnumeroita soittaaksesi niihin NeoPBX-alanumerostasi.",

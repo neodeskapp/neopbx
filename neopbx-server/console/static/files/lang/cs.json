@@ -3381,6 +3381,12 @@
     "try_again": "Zkusit znovu"
   },
   "extension": {
+    "ask_cancel": "Zrušit",
+    "ask_emergency": "Toto je tísňové číslo. Volej ho jen v nouzi.",
+    "ask_ended": "Tato žádost skončila. Klikni na číslo na stránce znovu.",
+    "ask_from": "Z {site}",
+    "ask_title": "Zavolat na toto číslo?",
+    "ask_title_emergency": "Zavolat na tísňové číslo?",
     "call_failed": "Hovor nezačal.",
     "calling": "Váš telefon zvoní. Přijměte ho a zavolá se na {number}.",
     "description": "Klikněte na telefonní čísla na webových stránkách a volejte je ze své linky NeoPBX.",

@@ -3381,6 +3381,12 @@
     "try_again": "Opnieuw proberen"
   },
   "extension": {
+    "ask_cancel": "Annuleren",
+    "ask_emergency": "Dit is een alarmnummer. Bel het alleen in een noodgeval.",
+    "ask_ended": "Dit verzoek is beëindigd. Klik nogmaals op het nummer op de pagina.",
+    "ask_from": "Van {site}",
+    "ask_title": "Dit nummer bellen?",
+    "ask_title_emergency": "Een alarmnummer bellen?",
     "call_failed": "Het gesprek is niet gestart.",
     "calling": "Je telefoon gaat over. Neem op om {number} te bellen.",
     "description": "Klik op telefoonnummers op webpagina's om ze te bellen vanaf je NeoPBX-toestel.",

@@ -3381,6 +3381,12 @@
     "try_again": "Tentar novamente"
   },
   "extension": {
+    "ask_cancel": "Cancelar",
+    "ask_emergency": "Este é um número de emergência. Liga apenas em caso de emergência.",
+    "ask_ended": "Este pedido terminou. Clica novamente no número na página.",
+    "ask_from": "De {site}",
+    "ask_title": "Ligar para este número?",
+    "ask_title_emergency": "Ligar para um número de emergência?",
     "call_failed": "A chamada não começou.",
     "calling": "O seu telefone está a tocar. Atenda para ligar para {number}.",
     "description": "Clique nos números de telefone das páginas web para lhes ligar a partir do seu ramal NeoPBX.",

@@ -3381,6 +3381,12 @@
     "try_again": "Try again"
   },
   "extension": {
+    "ask_cancel": "Cancel",
+    "ask_emergency": "This is an emergency number. Call it only in an emergency.",
+    "ask_ended": "This request has ended. Click the number on the page again.",
+    "ask_from": "From {site}",
+    "ask_title": "Call this number?",
+    "ask_title_emergency": "Call an emergency number?",
     "call_failed": "The call did not start.",
     "calling": "Your phone rings. Answer it to call {number}.",
     "description": "Click phone numbers on web pages to call them from your NeoPBX extension.",
