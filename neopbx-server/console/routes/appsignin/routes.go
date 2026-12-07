@@ -38,8 +38,8 @@ func Register(d *kit.Deps, a *authn.Service, id *identity.Service) func(http.Res
 	rt.Post("/api/app/sign-in/passkey/options", h.passkeyOptions(false), login, kit.MachineCall, appVersion)
 	rt.Post("/api/app/sign-in/passkey", h.passkey, login, kit.MachineCall, appVersion)
 	rt.Post("/api/app/sign-in/provider/start", h.providerStart, login, kit.MachineCall, appVersion)
-	rt.Get("/api/app/sign-in/provider/browser", h.providerBrowser, login)
-	rt.Post("/api/app/sign-in/provider/exchange", h.providerExchange, login, kit.MachineCall, appVersion)
+	rt.Get("/api/app/sign-in/provider/browser", h.providerBrowser)
+	rt.Post("/api/app/sign-in/provider/exchange", h.providerExchange, kit.MachineCall, appVersion)
 	rt.Post("/api/app/sign-in/enrolment", h.enrol, login, kit.MachineCall, appVersion)
 	rt.Post("/api/app/refresh", h.refresh, kit.MachineCall, appVersion)
 	rt.Post("/api/app/step-up", h.stepUp, d.RequireAuth, requireApp, second, appVersion)
@@ -81,6 +81,23 @@ func requireApp(next http.Handler) http.Handler {
 
 func fail(w http.ResponseWriter, r *http.Request, status int, code string) {
 	routeutil.Fail(w, r, status, "api_errors."+code, code)
+}
+
+func (h *handlers) loginRefused(w http.ResponseWriter, r *http.Request) bool {
+	return h.d.Limits != nil && h.d.Limits.Login != nil && h.d.Limits.Login.Refused(w, r)
+}
+
+func (h *handlers) chargeLogin(w http.ResponseWriter, r *http.Request) bool {
+	if h.d.Limits == nil || h.d.Limits.Login == nil {
+		return true
+	}
+	return h.d.Limits.Login.Allow(w, r)
+}
+
+func (h *handlers) countLogin(r *http.Request) {
+	if h.d.Limits != nil && h.d.Limits.Login != nil {
+		h.d.Limits.Login.Count(r)
+	}
 }
 
 func (h *handlers) proof(w http.ResponseWriter, r *http.Request) (string, bool) {

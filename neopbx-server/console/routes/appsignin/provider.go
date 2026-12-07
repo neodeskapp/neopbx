@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
@@ -201,6 +202,9 @@ func (h *handlers) providerComplete(w http.ResponseWriter, r *http.Request, f id
 func constantTime(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
 
 func (h *handlers) providerExchange(w http.ResponseWriter, r *http.Request) {
+	if h.loginRefused(w, r) {
+		return
+	}
 	var in struct {
 		Code      string `json:"code"`
 		Verifier  string `json:"code_verifier"`
@@ -208,18 +212,39 @@ func (h *handlers) providerExchange(w http.ResponseWriter, r *http.Request) {
 		ReturnURL string `json:"return_url"`
 	}
 	if !kit.Bind(w, r, &in) {
+		h.countLogin(r)
 		return
 	}
 	if len(in.Verifier) < 43 || len(in.Verifier) > 128 || !pkceText.MatchString(in.Verifier) {
+		if !h.chargeLogin(w, r) {
+			return
+		}
 		h.signInFailure(w, r, appsession.ErrInvalid, "provider")
 		return
 	}
-	key, ok := h.proof(w, r)
-	if !ok {
+	origin := routeutil.BaseURL(r, "")
+	secureOrigin, secure := appsession.SecureOrigin(origin)
+	if !secure {
+		if !h.chargeLogin(w, r) {
+			return
+		}
+		fail(w, r, http.StatusBadRequest, "app_https_required")
 		return
 	}
+	scheme, _, _ := strings.Cut(origin, ":")
 	ctx := r.Context()
-	origin, _ := appsession.SecureOrigin(routeutil.BaseURL(r, ""))
+	key, err := h.s.Prove(ctx, r.Header.Get("DPoP"), r.Method, appsession.Target(r, scheme, kit.Host(r)), "")
+	if errors.Is(err, appsession.ErrInvalid) {
+		if !h.chargeLogin(w, r) {
+			return
+		}
+		fail(w, r, http.StatusUnauthorized, "token_invalid")
+		return
+	}
+	if err != nil {
+		routeutil.Internal(w, r, "app proof", err)
+		return
+	}
 	s, err := h.settings(ctx)
 	if err != nil {
 		routeutil.Internal(w, r, "app settings", err)
@@ -227,6 +252,9 @@ func (h *handlers) providerExchange(w http.ResponseWriter, r *http.Request) {
 	}
 	returnURL, ok := normalizeReturn(in.ReturnURL)
 	if !ok || !slices.Contains(s.ReturnURLs, returnURL) {
+		if !h.chargeLogin(w, r) {
+			return
+		}
 		fail(w, r, http.StatusBadRequest, "app_return_invalid")
 		return
 	}
@@ -239,11 +267,28 @@ func (h *handlers) providerExchange(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			if !constantTime(flow.Thumbprint, key) || !constantTime(flow.Challenge, challenge) ||
-				!constantTime(flow.State, in.State) || flow.ReturnURL != returnURL || flow.Origin != origin {
+				!constantTime(flow.State, in.State) || flow.ReturnURL != returnURL || flow.Origin != secureOrigin {
 				return appsession.ErrInvalid
 			}
 			signIn.Install = flow.Install
 			return nil
 		})
+	if err != nil && isClientSignInError(err) && !h.chargeLogin(w, r) {
+		return
+	}
 	h.answerPair(w, r, pair, err, "provider")
+}
+
+func isClientSignInError(err error) bool {
+	var locked *authn.LockedError
+	return errors.As(err, &locked) ||
+		errors.Is(err, authn.ErrChallenge) ||
+		errors.Is(err, authn.ErrCode) ||
+		errors.Is(err, errMustEnrol) ||
+		errors.Is(err, authn.ErrCredentials) ||
+		errors.Is(err, authn.ErrDisabled) ||
+		errors.Is(err, authn.ErrNoAccount) ||
+		errors.Is(err, authn.ErrCollision) ||
+		errors.Is(err, authn.ErrDirectoryDown) ||
+		errors.Is(err, appsession.ErrInvalid)
 }

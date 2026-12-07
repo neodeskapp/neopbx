@@ -40,7 +40,7 @@ func Register(d *kit.Deps, a *authn.Service, id *identity.Service, appComplete f
 	d.Router.Get("/api/auth/sign-in-options", h.options)
 	d.Router.Get("/api/auth/oidc/{id}/icon", h.getIcon(true))
 	d.Router.Get("/api/auth/oidc/{id}/start", h.start, login)
-	d.Router.Get("/api/auth/oidc/callback", h.callback, login)
+	d.Router.Get("/api/auth/oidc/callback", h.callback)
 	d.Router.Get("/api/auth/oidc/step-up", h.stepUp, d.RequireAuth, a.SessionOnly)
 
 	view, edit := d.RequirePermission("integration.view"), d.RequirePermission("integration.edit")

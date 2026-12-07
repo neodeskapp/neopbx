@@ -26,6 +26,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/apptest"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/fakeoidc"
 	"github.com/neodeskapp/neopbx/neopbx-server/mobilepush"
 	"github.com/neodeskapp/neopbx/relay"
 	"github.com/neodeskapp/neopbx/relay/protocol"
@@ -1422,6 +1423,117 @@ func TestAppReturnPageHeadersLanguageAndFragmentSafety(t *testing.T) {
 		custom := anon.do("GET", "/app/return", nil).want(t, 200, "custom scheme return page")
 		if !strings.Contains(string(custom.raw), `href="com.fernhill.pbx:/sign-in"`) {
 			t.Fatalf("return page did not use registered custom scheme:\n%s", custom.raw)
+		}
+	})
+}
+
+func TestAppProviderSignInRateLimit(t *testing.T) {
+	clara := fakeoidc.Person{
+		Subject: "sub-clara", Username: "clara.weber", Email: "clara.weber@fernhill.test",
+		EmailVerified: true, Name: "Clara Weber", Groups: []string{"staff"},
+	}
+	const scheme = "org.neopbx.app:/sign-in"
+
+	startFlow := func(t *testing.T, s *server, provider *fakeoidc.Provider, providerID, ip string, person fakeoidc.Person, tag string) (*phoneApp, string, string, string) {
+		t.Helper()
+		a := newPhoneApp(s)
+		a.client = secureClient(s, ip)
+		verifier := strings.Repeat("v", 43) + tag
+		digest := sha256.Sum256([]byte(verifier))
+		state := "state-rate-limit-" + tag
+		start := a.request("POST", "/api/app/sign-in/provider/start", "", "", map[string]any{
+			"provider_id":    providerID,
+			"return_url":     scheme,
+			"state":          state,
+			"code_challenge": base64.RawURLEncoding.EncodeToString(digest[:]),
+			"install":        map[string]string{"name": "Phone " + tag, "kind": "mobile"},
+		}).want(t, 200, "provider start "+tag)
+		u, err := url.Parse(start.data()["browser_url"].(string))
+		if err != nil {
+			t.Fatal(err)
+		}
+		browser := secureClient(s, ip)
+		next := browser.do("GET", u.RequestURI(), nil).want(t, 302, "browser ticket "+tag)
+		provider.Next(person)
+		callback := browse(t, next.header.Get("Location"))
+		res := browser.do("GET", callback.RequestURI(), nil).want(t, 302, "oidc callback "+tag)
+		raw := res.header.Get("Location")
+		params, err := url.ParseQuery(strings.TrimPrefix(raw, scheme+"#"))
+		if err != nil || params.Get("code") == "" || params.Get("state") != state {
+			t.Fatalf("unexpected return location %q for %s", raw, tag)
+		}
+		return a, params.Get("code"), verifier, state
+	}
+
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		// Under the default login budget (10 per 15 minutes), three people behind one
+		// NAT address can sign in sequentially via OIDC without tripping 429.
+		sDefault := newServer(t, db, map[string]string{"NEOPBX_RATE_LIMIT_LOGIN": "10"})
+		owner := sDefault.setup()
+		owner.https = true
+		owner.stepUp(ownerPassword)
+		provider := fakeoidc.Start("neopbx-test", clientSecret, mira, ben, clara)
+		provider.SetClock(sDefault.clock.Now)
+		t.Cleanup(provider.Close)
+		providerID := addProvider(t, owner, provider, nil)
+
+		const officeIP = "198.51.100.88"
+		for i, person := range []fakeoidc.Person{mira, ben, clara} {
+			tag := fmt.Sprintf("default-%d", i+1)
+			a, code, verifier, state := startFlow(t, sDefault, provider, providerID, officeIP, person, tag)
+			pair := phoneTokens(t, a.request("POST", "/api/app/sign-in/provider/exchange", "", "", map[string]any{
+				"return_url": scheme, "state": state, "code": code, "code_verifier": verifier,
+			}).want(t, 200, "exchange "+tag).data())
+			a.request("GET", "/api/me", pair.AccessToken, "", nil).want(t, 200, "signed in "+tag)
+		}
+
+		// With a tight budget of 3, each sign-in counts once (on start): all three
+		// complete their exchange even at hits == Max, and the 4th start is refused.
+		sTight := newServer(t, db, map[string]string{"NEOPBX_RATE_LIMIT_LOGIN": "3"})
+		provider.SetClock(sTight.clock.Now)
+		const tightIP = "198.51.100.89"
+		for i, person := range []fakeoidc.Person{mira, ben, clara} {
+			tag := fmt.Sprintf("tight-%d", i+1)
+			a, code, verifier, state := startFlow(t, sTight, provider, providerID, tightIP, person, tag)
+			pair := phoneTokens(t, a.request("POST", "/api/app/sign-in/provider/exchange", "", "", map[string]any{
+				"return_url": scheme, "state": state, "code": code, "code_verifier": verifier,
+			}).want(t, 200, "tight exchange "+tag).data())
+			a.request("GET", "/api/me", pair.AccessToken, "", nil).want(t, 200, "tight signed in "+tag)
+		}
+		fourth := newPhoneApp(sTight)
+		fourth.client = secureClient(sTight, tightIP)
+		d4 := sha256.Sum256([]byte(strings.Repeat("w", 43)))
+		res4 := fourth.request("POST", "/api/app/sign-in/provider/start", "", "", map[string]any{
+			"provider_id": providerID, "return_url": scheme, "state": "state-rate-limit-fourth",
+			"code_challenge": base64.RawURLEncoding.EncodeToString(d4[:]), "install": appInstall,
+		})
+		if res4.status != 429 || res4.code() != "login_rate_limited" {
+			t.Fatalf("4th provider start = %d %s, want 429 login_rate_limited", res4.status, res4.raw)
+		}
+
+		// Failed exchanges still charge the login limiter and refuse once over budget.
+		const failIP = "198.51.100.90"
+		a, code, verifier, state := startFlow(t, sTight, provider, providerID, failIP, mira, "fail-1")
+		// Budget is 3: start took slot 1. Two failed exchanges take slots 2 and 3.
+		a.request("POST", "/api/app/sign-in/provider/exchange", "", "", map[string]any{
+			"return_url": scheme, "state": state, "code": code, "code_verifier": strings.Repeat("y", 43),
+		}).want(t, 401, "failed exchange 1 (wrong verifier)")
+		a.request("POST", "/api/app/sign-in/provider/exchange", "", "", map[string]any{
+			"return_url": scheme, "state": "wrong-state-value-1234", "code": code, "code_verifier": verifier,
+		}).want(t, 401, "failed exchange 2 (wrong state)")
+		// Third failed exchange crosses Max (slot 4 > 3) and trips 429.
+		over := a.request("POST", "/api/app/sign-in/provider/exchange", "", "", map[string]any{
+			"return_url": scheme, "state": "wrong-state-value-5678", "code": code, "code_verifier": verifier,
+		})
+		if over.status != 429 || over.code() != "login_rate_limited" {
+			t.Fatalf("3rd failed exchange = %d %s, want 429 login_rate_limited", over.status, over.raw)
+		}
+		// While already over budget, even a subsequent exchange with valid credentials is refused.
+		blocked := a.request("POST", "/api/app/sign-in/provider/exchange", "", "", map[string]any{
+			"return_url": scheme, "state": state, "code": code, "code_verifier": verifier,
+		})
+		if blocked.status != 429 || blocked.code() != "login_rate_limited" {
+			t.Fatalf("exchange while already rate-limited = %d %s, want 429 login_rate_limited", blocked.status, blocked.raw)
 		}
 	})
 }
