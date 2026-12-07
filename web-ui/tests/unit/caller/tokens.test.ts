@@ -98,3 +98,24 @@ describe('the caller tokens', () => {
 		expect(reduced.get('--np-press-scale')).toBe('1');
 	});
 });
+
+describe('the installable app', () => {
+	test('takes its colours from the caller tokens and opens on the dial pad', () => {
+		const manifest = JSON.parse(
+			fs.readFileSync(path.resolve(__dirname, '../../../static/manifest.webmanifest'), 'utf8')
+		) as Record<string, string>;
+		expect(manifest.theme_color).toBe(json.color.light.bg);
+		expect(manifest.background_color).toBe(json.color.light.bg);
+		expect(manifest.start_url).toBe('phone');
+		const layout = fs.readFileSync(
+			path.resolve(__dirname, '../../../src/routes/(caller)/+layout.svelte'),
+			'utf8'
+		);
+		expect(layout).toContain(
+			`<meta name="theme-color" content="${json.color.light.bg}" media="(prefers-color-scheme: light)" />`
+		);
+		expect(layout).toContain(
+			`<meta name="theme-color" content="${json.color.dark.bg}" media="(prefers-color-scheme: dark)" />`
+		);
+	});
+});

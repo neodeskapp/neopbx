@@ -40,7 +40,7 @@
 	aria-haspopup={haspopup ? 'dialog' : undefined}
 	aria-describedby={tip?.id}
 	aria-keyshortcuts={tip?.key}
-	aria-label={recording ? label : undefined}
+	aria-label={label}
 	{disabled}
 	{onclick}
 >

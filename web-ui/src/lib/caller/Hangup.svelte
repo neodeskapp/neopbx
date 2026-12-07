@@ -19,6 +19,7 @@
 <button
 	type="button"
 	class={['np-hangup', tip && 'np-has-tip']}
+	aria-label={label}
 	aria-describedby={tip?.id}
 	aria-keyshortcuts={tip ? 'Escape' : undefined}
 	{onclick}
