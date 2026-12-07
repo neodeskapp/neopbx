@@ -388,7 +388,7 @@
 			</div>
 
 			<div class="group">
-				<PhoneSetup />
+				<PhoneSetup surface="caller" />
 			</div>
 
 			<div class="group">

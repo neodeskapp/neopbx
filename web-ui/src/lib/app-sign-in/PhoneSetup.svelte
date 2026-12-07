@@ -1,15 +1,19 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import Btn from '#lib/caller/Btn.svelte';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import QR from '#lib/ui/QR.svelte';
 	import { EnrolmentState, enrolmentFile } from './enrolment.svelte.ts';
 
+	let { surface = 'console' }: { surface?: 'console' | 'caller' } = $props();
+
 	const enrolment = new EnrolmentState();
 	const heading = $props.id();
 	let message = $state('');
 	let error = $state(false);
+	const statusMessage = $derived(enrolment.expired ? t('app_sign_in.expired') : message);
 	onDestroy(() => enrolment.clear());
 
 	async function create() {
@@ -44,35 +48,62 @@
 	}
 </script>
 
-<section class="section account-part" id="phone-app" aria-labelledby={heading}>
-	<div class="section-head"><h2 id={heading}>{t('app_sign_in.setup')}</h2></div>
-	{#if enrolment.current}
-		<p class="note">{t('app_sign_in.scan')}</p>
-		<QR text={enrolment.current.link} label={t('app_sign_in.qr')} />
-		<input
-			class="input setup-link"
-			aria-label={t('app_sign_in.link')}
-			readonly
-			value={enrolment.current.link}
-		/>
-		<div class="actions">
-			<Button onclick={() => enrolment.current && copy(enrolment.current.link)}
-				>{t('app_sign_in.copy')}</Button
-			>
-			<Button onclick={() => enrolment.current && download(enrolment.current.link)}
-				>{t('app_sign_in.file')}</Button
-			>
-		</div>
-	{:else}
-		<div class="actions">
-			<Button busy={enrolment.busy} onclick={() => void create()}>{t('app_sign_in.show')}</Button>
-		</div>
-	{/if}
-	<FormStatus
-		message={enrolment.expired ? t('app_sign_in.expired') : message}
-		tone={error ? 'error' : 'neutral'}
-	/>
-</section>
+{#if surface === 'caller'}
+	<section class="np-phone-setup" id="phone-app" aria-labelledby={heading}>
+		<h2 id={heading} class="np-label">{t('app_sign_in.setup')}</h2>
+		{#if enrolment.current}
+			<p class="np-quiet">{t('app_sign_in.scan')}</p>
+			<div class="np-qr">
+				<QR text={enrolment.current.link} label={t('app_sign_in.qr')} />
+			</div>
+			<input class="np-link" aria-label={t('app_sign_in.link')} readonly value={enrolment.current.link} />
+			<div class="np-actions">
+				<Btn onclick={() => enrolment.current && copy(enrolment.current.link)}>{t('app_sign_in.copy')}</Btn>
+				<Btn onclick={() => enrolment.current && download(enrolment.current.link)}
+					>{t('app_sign_in.file')}</Btn
+				>
+			</div>
+		{:else}
+			<div class="np-actions">
+				<Btn glyph="mobile" disabled={enrolment.busy} onclick={() => void create()}
+					>{t('app_sign_in.show')}</Btn
+				>
+			</div>
+		{/if}
+		{#if statusMessage}
+			<p class={['np-status', error && 'err']} role={error ? 'alert' : 'status'} aria-live="polite">
+				{statusMessage}
+			</p>
+		{/if}
+	</section>
+{:else}
+	<section class="section account-part" id="phone-app" aria-labelledby={heading}>
+		<div class="section-head"><h2 id={heading}>{t('app_sign_in.setup')}</h2></div>
+		{#if enrolment.current}
+			<p class="note">{t('app_sign_in.scan')}</p>
+			<QR text={enrolment.current.link} label={t('app_sign_in.qr')} />
+			<input
+				class="input setup-link"
+				aria-label={t('app_sign_in.link')}
+				readonly
+				value={enrolment.current.link}
+			/>
+			<div class="actions">
+				<Button onclick={() => enrolment.current && copy(enrolment.current.link)}
+					>{t('app_sign_in.copy')}</Button
+				>
+				<Button onclick={() => enrolment.current && download(enrolment.current.link)}
+					>{t('app_sign_in.file')}</Button
+				>
+			</div>
+		{:else}
+			<div class="actions">
+				<Button busy={enrolment.busy} onclick={() => void create()}>{t('app_sign_in.show')}</Button>
+			</div>
+		{/if}
+		<FormStatus message={statusMessage} tone={error ? 'error' : 'neutral'} />
+	</section>
+{/if}
 
 <style>
 	.section {
@@ -90,5 +121,66 @@
 	}
 	.setup-link {
 		width: min(100%, 32rem);
+	}
+
+	/* Quiet caller surface (docs/caller-design.md): --np-* tokens only, no lime buttons */
+	.np-phone-setup {
+		display: block;
+	}
+	.np-label {
+		margin: 0;
+		padding: var(--np-space-4) var(--np-space-1) var(--np-space-2);
+		border-bottom: 1px solid var(--np-line);
+		color: var(--np-ink-2);
+		font-size: var(--np-size-1);
+		font-weight: 500;
+		line-height: var(--np-line-1);
+	}
+	.np-quiet {
+		margin: var(--np-space-3) 0 0;
+		color: var(--np-ink-2);
+		font-size: var(--np-size-2);
+		line-height: var(--np-line-2);
+	}
+	.np-qr {
+		margin-top: var(--np-space-3);
+	}
+	.np-qr :global(.qr) {
+		border-color: var(--np-line);
+		border-radius: var(--np-radius-s);
+	}
+	.np-link {
+		box-sizing: border-box;
+		display: block;
+		width: min(100%, 32rem);
+		min-height: var(--np-touch);
+		margin-top: var(--np-space-3);
+		padding: 0 var(--np-space-3);
+		border: 1px solid var(--np-line-strong);
+		border-radius: var(--np-radius-s);
+		background: var(--np-fill);
+		color: var(--np-ink);
+		font-family: var(--np-font-text);
+		font-size: var(--np-size-2);
+		line-height: var(--np-line-2);
+	}
+	.np-link:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: 2px;
+	}
+	.np-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--np-space-2);
+		padding-top: var(--np-space-3);
+	}
+	.np-status {
+		margin: var(--np-space-3) 0 0;
+		color: var(--np-ink-2);
+		font-size: var(--np-size-2);
+		line-height: var(--np-line-2);
+	}
+	.np-status.err {
+		color: var(--np-red);
 	}
 </style>
