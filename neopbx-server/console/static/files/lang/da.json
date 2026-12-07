@@ -1526,6 +1526,211 @@
     "transport_hint": "UDP virker næsten overalt; TLS krypterer signaleringen.",
     "use": "Brug"
   },
+  "caller": {
+    "add": {
+      "add": "Føj til opkaldet",
+      "title": "Føj en person til opkaldet"
+    },
+    "call": {
+      "add": "Tilføj person",
+      "audio": "Lyd",
+      "called_you": "Ringede til dig fra {number}",
+      "controls": "Opkaldsknapper",
+      "duration": "Opkaldets varighed",
+      "ended_after": "Opkald afsluttet efter {time}",
+      "escape_again": "Tryk Escape igen for at lægge på",
+      "good_connection": "God forbindelse",
+      "hangup": "Læg på",
+      "hold": "Parkér",
+      "hold_and_answer": "Parkér og besvar",
+      "incoming_call": "Indgående opkald",
+      "join": "Saml",
+      "joined": "{name} kom med i opkaldet",
+      "keypad": "Tastatur",
+      "label": "Opkald med {name}",
+      "mute": "Slå lyd fra",
+      "noise": "Støjdæmpning",
+      "on_hold": "Parkeret {time}",
+      "outgoing_call": "Udgående opkald",
+      "parked_swap": "{name}, parkeret. Skift til dette opkald",
+      "reconnecting": "Genopretter forbindelse, {seconds} s",
+      "record": "Optag",
+      "resume": "Genoptag",
+      "second_call": "Andet opkald",
+      "swap": "Skift",
+      "transfer": "Viderestil",
+      "weak_connection": "Svag forbindelse",
+      "weak_delay": "Svag forbindelse: din stemme kommer for sent frem",
+      "weak_loss": "Svag forbindelse: dit netværk mister lyd",
+      "you_called": "Du ringede til {number}"
+    },
+    "close": "Luk",
+    "close_settings": "Luk indstillinger",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "I dag",
+      "yesterday": "I går"
+    },
+    "dial": {
+      "call": "Ring op",
+      "call_again": "Ring til {name} igen, {number}",
+      "call_match": "Ring til {name}, {number}",
+      "call_name": "Ring til {name}",
+      "empty": "Skriv et navn eller nummer",
+      "erase": "Slet det sidste tegn",
+      "extension": "Lokalnummer {number}",
+      "fill_redial": "Ring op, udfylder {name}",
+      "keys": "Taster",
+      "nothing_typed": "Intet skrevet",
+      "plus": "Tilføj et plustegn",
+      "title": "Taltastatur",
+      "tones_sent": "Sendte toner",
+      "tones_to": "Tasterne sender toner til {name}"
+    },
+    "done": "Færdig",
+    "incoming": {
+      "declined": "Afvist"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "Firkant",
+      "star": "Stjerne"
+    },
+    "loading": "Indlæser",
+    "mic": {
+      "allowed": "Mikrofon tilladt",
+      "ask_again": "Spørg igen",
+      "missing_text": "Tilslut en mikrofon, eller luk det program der bruger den, og prøv igen.",
+      "missing_title": "Ingen mikrofon fundet",
+      "text": "NeoPBX har brug for mikrofonen for at ringe og tage opkald. Vælg Tillad, når browseren spørger, eller tillad den med ikonet ved siden af adressen.",
+      "title": "Tillad mikrofonen"
+    },
+    "mini": {
+      "empty": "Vises under et opkald",
+      "open": "Minivindue",
+      "with_parked": "{state}, {name} parkeret"
+    },
+    "move": {
+      "back_computer": "Flyt tilbage til denne computer",
+      "back_phone": "Flyt tilbage til denne telefon",
+      "devices": "Enheder",
+      "here_now": "Opkaldet er her nu",
+      "now_on": "Nu på {device}",
+      "on_device": "I et opkald på din {device}",
+      "take_here": "Tag det her",
+      "title": "Flyt dette opkald"
+    },
+    "pick": {
+      "colleagues": "Kolleger",
+      "find": "Find en kollega eller skriv et nummer",
+      "nobody": "Ingen passer."
+    },
+    "player": {
+      "pause": "Pause",
+      "play": "Afspil",
+      "position": "Position",
+      "position_of": "{position} af {length}"
+    },
+    "recent": {
+      "back": "Tilbage til seneste opkald",
+      "empty_text": "Opkald, du foretager og tager på dine enheder, vises her.",
+      "empty_title": "Ingen opkald endnu",
+      "fact_call": "Opkald",
+      "fact_length": "Varighed",
+      "fact_when": "Hvornår",
+      "filter": "Vis opkald",
+      "line_incoming": "Indgående, {number}",
+      "line_missed": "Ubesvaret, {number}",
+      "line_outgoing": "Udgående, {number}",
+      "no_extension_title": "Intet lokalnummer endnu",
+      "none_incoming": "Ingen indgående opkald.",
+      "none_missed": "Ingen ubesvarede opkald.",
+      "none_outgoing": "Ingen udgående opkald.",
+      "open_dial_pad": "Åbn taltastaturet",
+      "recording": "Optagelse"
+    },
+    "search": {
+      "call_number": "Ring til {number}",
+      "label": "Søg efter personer, numre og opkald",
+      "nothing": "Intet passer.",
+      "numbers": "Numre",
+      "open": "Åbn",
+      "people": "Personer",
+      "recent": "Seneste opkald",
+      "results": "Søgeresultater"
+    },
+    "sections": "Afsnit",
+    "settings": {
+      "console": "Åbn konsollen",
+      "input_level": "Indgangsniveau",
+      "last_sent": "Seneste besked {when}",
+      "sound": "Lyd",
+      "status_forwarding": "Status og viderestilling",
+      "systems": "Telefonsystemer",
+      "title": "Indstillinger"
+    },
+    "setup": {
+      "skip": "Spring over",
+      "start": "Start",
+      "step": "Trin {n} af {total}",
+      "test_sound": "Afspil en testlyd",
+      "text": "Sig noget. Bjælken bevæger sig, når mikrofonen hører dig.",
+      "title": "Test din lyd"
+    },
+    "status": {
+      "button": "Din status: {status}. Skift status",
+      "title": "Din status"
+    },
+    "system": {
+      "button": "Telefonsystem: {name}",
+      "detail": "{name}, lokalnummer {number}",
+      "title": "Telefonsystem"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "dial": "Taltastatur",
+      "recent": "Seneste",
+      "team": "Team",
+      "voicemail": "Telefonsvarer"
+    },
+    "team": {
+      "back": "Tilbage til teamet",
+      "choose_favourites": "Vælg dem under Team",
+      "everyone": "Alle",
+      "extension": "Lokalnummer",
+      "favourite": "Favorit",
+      "favourites_only": "Vis kun favoritter",
+      "nobody": "Ingen i teamet passer.",
+      "phonebook": "Telefonbog",
+      "search": "Søg i teamet"
+    },
+    "transfer": {
+      "done": "{name} er nu hos {target}",
+      "send_now": "Viderestil nu",
+      "sent": "Viderestiller {name} til {target}"
+    },
+    "voicemail": {
+      "back": "Tilbage til telefonsvareren",
+      "delete": "Slet",
+      "delete_ask": "Slet…",
+      "delete_message": "Beskeden fjernes fra din telefonsvarer.",
+      "delete_title": "Slet beskeden fra {name}?",
+      "deleted": "Beskeden blev slettet.",
+      "filter": "Vis beskeder",
+      "heard": "Hørt",
+      "load_failed": "Beskederne kunne ikke indlæses.",
+      "new": "Nye",
+      "no_box_text": "Bed en administrator om en telefonsvarer.",
+      "no_box_title": "Ingen telefonsvarer",
+      "none": "Ingen beskeder.",
+      "none_heard": "Ingen hørte beskeder.",
+      "none_new": "Ingen nye beskeder.",
+      "transcript": "Udskrift",
+      "transcript_pending": "Udskriften bliver skrevet.",
+      "when_from": "{when}, {number}"
+    }
+  },
   "callflows": {
     "action_failed": "Det lykkedes ikke. Prøv igen.",
     "actions": "Handlinger",
@@ -9228,22 +9433,7 @@
   "webcaller": {
     "back_to_call": "Tilbage til opkaldet",
     "call": {
-      "add": "Tilføj opkald",
-      "controls": "Opkaldsknapper",
-      "duration": "Opkaldets varighed",
-      "end": "Læg på",
-      "hold": "Parkér",
-      "keypad": "Tastatur",
-      "merge": "Flet opkald",
-      "mute": "Slå lyd fra",
-      "other_calls": "Andre opkald",
-      "record": "Optag",
-      "record_not_found": "Telefonsystemet kender ikke opkaldet endnu. Prøv igen om et øjeblik.",
-      "recording_off": "Optagelsen af opkaldet er stoppet.",
-      "recording_on": "Opkaldet optages.",
-      "switch": "Skift",
-      "title": "Opkald",
-      "transfer_ask": "Viderestil…"
+      "record_not_found": "Telefonsystemet kender ikke opkaldet endnu. Prøv igen om et øjeblik."
     },
     "call_button": "Ring op",
     "call_failed": "Opkaldet kunne ikke startes.",
@@ -9301,13 +9491,10 @@
       "skipped_one": "{count} sprunget over, linje {line}: {reason}",
       "skipped_other": "Sprunget over: {count}. Den første, linje {line}: {reason}"
     },
-    "delete_digit": "Slet det sidste ciffer",
-    "dial_pad": "Opkaldstastatur",
     "favourites": {
       "add": "Føj til favoritter",
       "added": "{name} er nu en favorit.",
       "call_name": "Ring til {name}",
-      "choose": "Vælg dem under Kontakter",
       "empty": "Ingen favoritter endnu.",
       "failed": "Favoritterne kunne ikke gemmes.",
       "pickup": "Overtag",
@@ -9319,11 +9506,7 @@
     "history": {
       "all": "Alle",
       "call_back": "Ring tilbage",
-      "call_back_name": "Ring tilbage til {name}",
       "elsewhere": "Besvaret af en anden",
-      "empty": "Ingen opkald endnu.",
-      "empty_missed": "Ingen ubesvarede opkald på denne side.",
-      "filter": "Vis",
       "hidden_number": "Skjult nummer",
       "incoming": "Indgående",
       "load_failed": "Opkaldene kunne ikke indlæses.",
@@ -9337,7 +9520,6 @@
       "holds_current": "Når du besvarer, parkeres dit nuværende opkald.",
       "title": "Indgående opkald"
     },
-    "key_zero": "0, hold nede for plus",
     "lamp": {
       "away": "Væk",
       "busy": "I et opkald",
@@ -9348,17 +9530,10 @@
       "ringing": "Ringer"
     },
     "merge_not_found": "Telefonsystemet kender endnu ikke begge opkald. Prøv igen om et øjeblik.",
-    "merged": "Opkaldene blev flettet. I kan nu tale sammen tre.",
     "nav": {
-      "chat": "Chat",
-      "contacts": "Kontakter",
-      "history": "Historik",
-      "phone": "Telefon",
-      "settings": "Indstillinger"
+      "contacts": "Kontakter"
     },
-    "number_label": "Nummer eller navn",
     "number_needed": "Indtast et nummer, eller vælg en kontakt på listen.",
-    "open_console": "Konsol",
     "other_tab": "Telefonen er åben i en anden fane i denne browser. Opkald ringer der.",
     "push": {
       "browsers": "Browsere, der får dine opkald",
@@ -9371,7 +9546,6 @@
       "explain": "Få en notifikation om indgående opkald, når ingen fane med telefonen er åben. Et klik åbner telefonen og besvarer opkaldet, hvis det stadig ringer.",
       "failed": "Push kunne ikke skiftes. Prøv igen.",
       "install_first": "På iPhone og iPad skal du først føje telefonen til hjemmeskærmen (Del, derefter Føj til hjemmeskærm) og åbne den derfra.",
-      "last_sent": "Seneste notifikation",
       "missed": "Ubesvaret opkald",
       "off": "Denne browser får ikke længere dine opkald via push.",
       "on": "Denne browser får nu dine opkald via push.",
@@ -9388,21 +9562,14 @@
       "test_sent": "Browsere, der fik testen: {count}.",
       "test_title": "Notifikationer virker",
       "this_browser": "Få opkald i denne browser, når ingen fane er åben",
-      "title": "Opkald uden åben fane",
       "unsupported": "Denne browser kan ikke få push-notifikationer."
     },
     "push_call": {
       "ended": "Det åbnede opkald er allerede slut.",
       "taken": "En anden tog opkaldet."
     },
-    "search": {
-      "colleague": "Kollega",
-      "results": "Resultater"
-    },
     "settings": {
-      "allow_mic": "Tillad mikrofonen",
       "allow_notifications": "Tillad notifikationer",
-      "applies_now": "Gælder med det samme",
       "audio": "Lyd",
       "default_device": "Systemets standard",
       "install": "Installér appen",
@@ -9411,21 +9578,15 @@
       "install_manual": "Brug browserens menu til at installere telefonen eller føje den til hjemmeskærmen.",
       "installed": "Telefonen kører som en installeret app.",
       "microphone": "Mikrofon",
-      "microphone_access": "Adgang til mikrofonen",
       "microphone_n": "Mikrofon {n}",
       "no_speaker_choice": "Denne browser afspiller opkald i systemets højttaler. Vælg en anden i systemets lydindstillinger.",
       "notifications": "Notifikationer",
       "notifications_unsupported": "Denne browser kan ikke vise notifikationer.",
       "notify_hidden_tab": "Vis en notifikation om indgående opkald, mens denne fane er i baggrunden",
-      "permission": "Notifikationer i denne browser",
-      "permission_default": "Ikke spurgt endnu",
-      "permission_denied": "Blokeret",
       "permission_denied_hint": "Tillad notifikationer for dette websted i browserens webstedsindstillinger.",
-      "permission_granted": "Tilladt",
       "play_tone": "Afspil ringetonen",
       "ring_tone": "Ringetone",
       "ringer": "Ringeenhed",
-      "ringer_hint": "Hvor indgående opkald ringer, for eksempel i højttalerne, mens headsettet afspiller opkaldet.",
       "save_failed": "Indstillingen kunne ikke gemmes.",
       "saved": "Gemt.",
       "server": "Push på denne server",
@@ -9448,20 +9609,12 @@
       "changed": "Din status er nu {status}.",
       "custom_1": "Frokost",
       "custom_2": "Forretningsrejse",
-      "forwarding": "Viderestillingsregler",
-      "label": "Status: {status}"
+      "forwarding": "Viderestillingsregler"
     },
     "take_over": "Brug telefonen her",
     "title": "Telefon",
     "transfer": {
       "ask_first": "Spørg først",
-      "asking": "Ringer til {number}. Dit andet opkald venter parkeret.",
-      "complete": "Fuldfør viderestillingen",
-      "completing": "Opkaldet overdrages.",
-      "hint": "Viderestil nu giver opkaldet videre med det samme. Spørg først ringer til modtageren, mens den, der ringer, venter.",
-      "now": "Viderestil nu",
-      "number_needed": "Indtast nummeret, der skal viderestilles til.",
-      "sent": "Opkaldet viderestilles til {number}.",
       "title": "Viderestil {name}"
     }
   },

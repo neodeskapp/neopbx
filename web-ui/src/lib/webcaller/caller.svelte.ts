@@ -140,6 +140,12 @@ class Caller {
 			.filter((c): c is PresenceEntry => !!c);
 	}
 
+	/** The colleagues without one's own extension */
+	get others(): PresenceEntry[] {
+		const own = this.profile?.extension?.id;
+		return own ? this.colleagues.filter((c) => c.extension_id !== own) : this.colleagues;
+	}
+
 	isFavourite(extensionId: string): boolean {
 		return favouriteIds(this.favKeys).includes(extensionId);
 	}

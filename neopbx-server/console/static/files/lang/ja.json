@@ -1526,6 +1526,211 @@
     "transport_hint": "UDP はほぼどこでも使えます。TLS はシグナリングを暗号化します。",
     "use": "使用"
   },
+  "caller": {
+    "add": {
+      "add": "通話に追加",
+      "title": "通話に人を追加"
+    },
+    "call": {
+      "add": "人を追加",
+      "audio": "オーディオ",
+      "called_you": "{number} から着信",
+      "controls": "通話の操作",
+      "duration": "通話時間",
+      "ended_after": "{time} で通話を終了しました",
+      "escape_again": "もう一度 Escape を押すと通話を終了します",
+      "good_connection": "良好な接続",
+      "hangup": "通話を終了",
+      "hold": "保留",
+      "hold_and_answer": "保留して応答",
+      "incoming_call": "着信",
+      "join": "まとめる",
+      "joined": "{name} が通話に参加しました",
+      "keypad": "キーパッド",
+      "label": "{name} との通話",
+      "mute": "ミュート",
+      "noise": "ノイズ抑制",
+      "on_hold": "保留中 {time}",
+      "outgoing_call": "発信",
+      "parked_swap": "{name}、保留中。この通話に切り替え",
+      "reconnecting": "再接続中、{seconds} 秒",
+      "record": "録音",
+      "resume": "再開",
+      "second_call": "2 件目の通話",
+      "swap": "切り替え",
+      "transfer": "転送",
+      "weak_connection": "接続が弱い",
+      "weak_delay": "接続が弱い: 声が遅れて届いています",
+      "weak_loss": "接続が弱い: ネットワークで音声が失われています",
+      "you_called": "{number} に発信しました"
+    },
+    "close": "閉じる",
+    "close_settings": "設定を閉じる",
+    "day": {
+      "at": "{day} {time}",
+      "today": "今日",
+      "yesterday": "昨日"
+    },
+    "dial": {
+      "call": "発信",
+      "call_again": "{name} にもう一度発信、{number}",
+      "call_match": "{name} に発信、{number}",
+      "call_name": "{name} に発信",
+      "empty": "名前または番号を入力",
+      "erase": "最後の文字を削除",
+      "extension": "内線 {number}",
+      "fill_redial": "発信、{name} を入力",
+      "keys": "キー",
+      "nothing_typed": "何も入力されていません",
+      "plus": "プラス記号を追加",
+      "title": "ダイヤルパッド",
+      "tones_sent": "送信したトーン",
+      "tones_to": "キーで {name} にトーンを送信"
+    },
+    "done": "完了",
+    "incoming": {
+      "declined": "拒否しました"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "シャープ",
+      "star": "アスタリスク"
+    },
+    "loading": "読み込み中",
+    "mic": {
+      "allowed": "マイクを許可しました",
+      "ask_again": "もう一度確認",
+      "missing_text": "マイクを接続するか、マイクを使っているプログラムを閉じてから、もう一度お試しください。",
+      "missing_title": "マイクが見つかりません",
+      "text": "NeoPBX で通話するにはマイクが必要です。ブラウザーに聞かれたら「許可」を選ぶか、アドレスの横のアイコンから許可してください。",
+      "title": "マイクを許可"
+    },
+    "mini": {
+      "empty": "通話中に表示されます",
+      "open": "ミニウィンドウ",
+      "with_parked": "{state}、{name} 保留中"
+    },
+    "move": {
+      "back_computer": "このコンピューターに戻す",
+      "back_phone": "この電話に戻す",
+      "devices": "デバイス",
+      "here_now": "この通話は今ここにあります",
+      "now_on": "現在 {device} にあります",
+      "on_device": "{device} で通話中",
+      "take_here": "ここで受ける",
+      "title": "この通話を移す"
+    },
+    "pick": {
+      "colleagues": "同僚",
+      "find": "同僚を探すか番号を入力",
+      "nobody": "一致する人はいません。"
+    },
+    "player": {
+      "pause": "一時停止",
+      "play": "再生",
+      "position": "位置",
+      "position_of": "{position} / {length}"
+    },
+    "recent": {
+      "back": "最近の通話に戻る",
+      "empty_text": "どのデバイスで発信・着信した通話もここに表示されます。",
+      "empty_title": "まだ通話はありません",
+      "fact_call": "通話",
+      "fact_length": "長さ",
+      "fact_when": "日時",
+      "filter": "通話を表示",
+      "line_incoming": "着信、{number}",
+      "line_missed": "不在着信、{number}",
+      "line_outgoing": "発信、{number}",
+      "no_extension_title": "まだ内線がありません",
+      "none_incoming": "着信はありません。",
+      "none_missed": "不在着信はありません。",
+      "none_outgoing": "発信はありません。",
+      "open_dial_pad": "ダイヤルパッドを開く",
+      "recording": "録音"
+    },
+    "search": {
+      "call_number": "{number} に発信",
+      "label": "人、番号、通話を検索",
+      "nothing": "一致するものはありません。",
+      "numbers": "番号",
+      "open": "開く",
+      "people": "人",
+      "recent": "最近の通話",
+      "results": "検索結果"
+    },
+    "sections": "セクション",
+    "settings": {
+      "console": "コンソールを開く",
+      "input_level": "入力レベル",
+      "last_sent": "最終通知 {when}",
+      "sound": "サウンド",
+      "status_forwarding": "ステータスと転送",
+      "systems": "電話システム",
+      "title": "設定"
+    },
+    "setup": {
+      "skip": "スキップ",
+      "start": "開始",
+      "step": "ステップ {n}/{total}",
+      "test_sound": "テスト音を再生",
+      "text": "何か話してください。マイクが音を拾うとバーが動きます。",
+      "title": "オーディオをテスト"
+    },
+    "status": {
+      "button": "ステータス: {status}。ステータスを変更",
+      "title": "あなたのステータス"
+    },
+    "system": {
+      "button": "電話システム: {name}",
+      "detail": "{name}、内線 {number}",
+      "title": "電話システム"
+    },
+    "tabs": {
+      "chat": "チャット",
+      "dial": "ダイヤル",
+      "recent": "最近",
+      "team": "チーム",
+      "voicemail": "ボイスメール"
+    },
+    "team": {
+      "back": "チームに戻る",
+      "choose_favourites": "チームで選んでください",
+      "everyone": "全員",
+      "extension": "内線",
+      "favourite": "お気に入り",
+      "favourites_only": "お気に入りのみ表示",
+      "nobody": "一致するチームメンバーはいません。",
+      "phonebook": "電話帳",
+      "search": "チームを検索"
+    },
+    "transfer": {
+      "done": "{name} は {target} とつながりました",
+      "send_now": "今すぐ転送",
+      "sent": "{name} を {target} に転送中"
+    },
+    "voicemail": {
+      "back": "ボイスメールに戻る",
+      "delete": "削除",
+      "delete_ask": "削除…",
+      "delete_message": "メッセージはボイスメールから削除されます。",
+      "delete_title": "{name} からのメッセージを削除しますか?",
+      "deleted": "メッセージを削除しました。",
+      "filter": "メッセージを表示",
+      "heard": "再生済み",
+      "load_failed": "メッセージを読み込めませんでした。",
+      "new": "新着",
+      "no_box_text": "管理者にボイスメールボックスを依頼してください。",
+      "no_box_title": "ボイスメールボックスがありません",
+      "none": "メッセージはありません。",
+      "none_heard": "再生済みのメッセージはありません。",
+      "none_new": "新着メッセージはありません。",
+      "transcript": "文字起こし",
+      "transcript_pending": "文字起こしを作成中です。",
+      "when_from": "{when}、{number}"
+    }
+  },
   "callflows": {
     "action_failed": "うまくいきませんでした。もう一度お試しください。",
     "actions": "操作",
@@ -9228,22 +9433,7 @@
   "webcaller": {
     "back_to_call": "通話に戻る",
     "call": {
-      "add": "通話を追加",
-      "controls": "通話の操作",
-      "duration": "通話時間",
-      "end": "通話を終了",
-      "hold": "保留",
-      "keypad": "キーパッド",
-      "merge": "通話を統合",
-      "mute": "ミュート",
-      "other_calls": "ほかの通話",
-      "record": "録音",
-      "record_not_found": "電話システムはまだこの通話を認識していません。少し待ってからもう一度お試しください。",
-      "recording_off": "録音を停止しました。",
-      "recording_on": "通話を録音しています。",
-      "switch": "切り替え",
-      "title": "通話",
-      "transfer_ask": "転送…"
+      "record_not_found": "電話システムはまだこの通話を認識していません。少し待ってからもう一度お試しください。"
     },
     "call_button": "発信",
     "call_failed": "通話を開始できませんでした。",
@@ -9301,13 +9491,10 @@
       "skipped_one": "{count} 件を飛ばしました。{line} 行目: {reason}",
       "skipped_other": "飛ばした件数: {count}。最初は {line} 行目: {reason}"
     },
-    "delete_digit": "最後の数字を削除",
-    "dial_pad": "ダイヤルパッド",
     "favourites": {
       "add": "お気に入りに追加",
       "added": "{name} をお気に入りにしました。",
       "call_name": "{name} に発信",
-      "choose": "連絡先から選んでください",
       "empty": "お気に入りはまだありません。",
       "failed": "お気に入りを保存できませんでした。",
       "pickup": "代理応答",
@@ -9319,11 +9506,7 @@
     "history": {
       "all": "すべて",
       "call_back": "折り返す",
-      "call_back_name": "{name} に折り返す",
       "elsewhere": "ほかの人が応答",
-      "empty": "通話はまだありません。",
-      "empty_missed": "このページに不在着信はありません。",
-      "filter": "表示",
       "hidden_number": "非通知",
       "incoming": "着信",
       "load_failed": "通話を読み込めませんでした。",
@@ -9337,7 +9520,6 @@
       "holds_current": "応答すると今の通話は保留になります。",
       "title": "着信"
     },
-    "key_zero": "0、長押しでプラス",
     "lamp": {
       "away": "離席中",
       "busy": "通話中",
@@ -9348,17 +9530,10 @@
       "ringing": "呼び出し中"
     },
     "merge_not_found": "電話システムはまだ両方の通話を把握していません。少し待ってからもう一度試してください。",
-    "merged": "通話を統合しました。3 人で話せます。",
     "nav": {
-      "chat": "チャット",
-      "contacts": "連絡先",
-      "history": "履歴",
-      "phone": "電話",
-      "settings": "設定"
+      "contacts": "連絡先"
     },
-    "number_label": "番号または名前",
     "number_needed": "番号を入力するか、一覧から連絡先を選んでください。",
-    "open_console": "コンソール",
     "other_tab": "電話はこのブラウザの別のタブで開いています。着信はそちらで鳴ります。",
     "push": {
       "browsers": "通話を受け取るブラウザ",
@@ -9371,7 +9546,6 @@
       "explain": "電話のタブが開いていないときに、着信の通知を受け取ります。クリックすると電話が開き、まだ鳴っていれば応答します。",
       "failed": "プッシュを切り替えられませんでした。もう一度試してください。",
       "install_first": "iPhone と iPad では、先に電話をホーム画面に追加し（共有、ホーム画面に追加）、そこから開いてください。",
-      "last_sent": "最後の通知",
       "missed": "不在着信",
       "off": "このブラウザはもうプッシュで通話を受け取りません。",
       "on": "このブラウザはプッシュで通話を受け取るようになりました。",
@@ -9388,21 +9562,14 @@
       "test_sent": "テストを受け取ったブラウザ: {count}",
       "test_title": "通知は機能しています",
       "this_browser": "タブが開いていないときにこのブラウザで通話を受け取る",
-      "title": "タブを開いていないときの通話",
       "unsupported": "このブラウザはプッシュ通知を受け取れません。"
     },
     "push_call": {
       "ended": "開いた通話はすでに終了しています。",
       "taken": "ほかの人が通話に応答しました。"
     },
-    "search": {
-      "colleague": "同僚",
-      "results": "一致"
-    },
     "settings": {
-      "allow_mic": "マイクを許可",
       "allow_notifications": "通知を許可",
-      "applies_now": "すぐに反映",
       "audio": "オーディオ",
       "default_device": "システムの既定",
       "install": "アプリをインストール",
@@ -9411,21 +9578,15 @@
       "install_manual": "ブラウザのメニューから電話をインストールするか、ホーム画面に追加してください。",
       "installed": "電話はインストールされたアプリとして動いています。",
       "microphone": "マイク",
-      "microphone_access": "マイクへのアクセス",
       "microphone_n": "マイク {n}",
       "no_speaker_choice": "このブラウザはシステムのスピーカーで通話を再生します。別のスピーカーはシステムのサウンド設定で選んでください。",
       "notifications": "通知",
       "notifications_unsupported": "このブラウザは通知を表示できません。",
       "notify_hidden_tab": "このタブがバックグラウンドのときに着信の通知を表示する",
-      "permission": "このブラウザでの通知",
-      "permission_default": "まだ確認していません",
-      "permission_denied": "ブロック",
       "permission_denied_hint": "ブラウザのサイト設定でこのサイトの通知を許可してください。",
-      "permission_granted": "許可",
       "play_tone": "着信音を再生",
       "ring_tone": "着信音",
       "ringer": "着信音の出力先",
-      "ringer_hint": "着信を鳴らす場所。たとえばヘッドセットで通話しながらスピーカーで鳴らします。",
       "save_failed": "設定を保存できませんでした。",
       "saved": "保存しました。",
       "server": "このサーバーのプッシュ",
@@ -9448,20 +9609,12 @@
       "changed": "状態は {status} になりました。",
       "custom_1": "昼休み",
       "custom_2": "出張",
-      "forwarding": "転送ルール",
-      "label": "状態: {status}"
+      "forwarding": "転送ルール"
     },
     "take_over": "ここで電話を使う",
     "title": "電話",
     "transfer": {
       "ask_first": "先に確認",
-      "asking": "{number} に発信中。もう一方の通話は保留で待っています。",
-      "complete": "転送を完了",
-      "completing": "通話を引き渡しています。",
-      "hint": "すぐ転送は通話をすぐに引き渡します。先に確認は、発信者を保留にしたまま転送先に電話します。",
-      "now": "すぐ転送",
-      "number_needed": "転送先の番号を入力してください。",
-      "sent": "通話を {number} に転送しています。",
       "title": "{name} を転送"
     }
   },

@@ -120,6 +120,10 @@ The console self-hosts these fonts in `web-ui/static/fonts/`:
   at commit 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7 (font version 2.978), instanced at optical size
   20 by `web-ui/scripts/build-material-symbols.py`; see
   `web-ui/static/fonts/MATERIAL_SYMBOLS_VERSION.txt`.
+- Funnel Display (variable weight), SIL Open Font License 1.1, copyright 2024 The Funnel Project
+  Authors (https://github.com/Dicotype/Funnel), taken unchanged from neodeskapp/branding
+  (`fonts/FunnelDisplay.ttf`). Only the web caller loads it. License text:
+  `web-ui/static/fonts/FunnelDisplay-OFL.txt`.
 
 Language flags in `web-ui/static/img/flags/` are from Twemoji (https://github.com/jdecked/twemoji),
 taken from the `@twemoji/svg` 15.0.0 package. Graphics licensed under CC-BY 4.0

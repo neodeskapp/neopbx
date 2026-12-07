@@ -65,6 +65,7 @@ export const WebCallerProfile = v.object({
 		status: v.boolean(),
 		record: v.boolean(),
 		merge: v.boolean(),
+		transfer: v.boolean(),
 		pickup_code: v.string()
 	}),
 	push: WebCallerPush

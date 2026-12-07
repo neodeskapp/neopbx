@@ -1,10 +1,10 @@
 <!--
-  Settings of the web caller (/phone/settings), each applies right away:
-  audio devices (microphone with a level meter, speaker and ringing
-  device with a test tone), the ring tone, notifications (the browser's
-  permission, notifications in a hidden tab, push for incoming calls when
-  no tab is open, the browsers that get them), installing the app, and
-  for people with server.config the server's push settings.
+  Settings of the web caller (/phone/settings, the gear), each applies
+  right away: audio (speaker, microphone with its level, the ringing
+  device, a test sound), the ring tone, the phone system, the status and
+  the forwarding rules, notifications and push for incoming calls when no
+  tab is open, installing the app, the console, and for people with
+  server.config the server's push settings. Two columns on the desktop.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
@@ -19,32 +19,34 @@
 		type PushSubscription as PushSub,
 		type WebCallerSettings
 	} from '#lib/api/webcaller.ts';
-	import { formatNumber } from '#lib/i18n/format.ts';
+	import Btn from '#lib/caller/Btn.svelte';
+	import DeviceSelect from '#lib/caller/DeviceSelect.svelte';
+	import LevelMeter from '#lib/caller/LevelMeter.svelte';
+	import LineRow from '#lib/caller/LineRow.svelte';
+	import ListState from '#lib/caller/ListState.svelte';
+	import Option from '#lib/caller/Option.svelte';
+	import { statusMark } from '#lib/caller/people.ts';
+	import PresenceMark from '#lib/caller/PresenceMark.svelte';
+	import Rows from '#lib/caller/Rows.svelte';
+	import { myStatus } from '#lib/caller/status.svelte.ts';
+	import { ui } from '#lib/caller/ui.svelte.ts';
+	import { viewport } from '#lib/caller/viewport.svelte.ts';
+	import { formatRelative } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
-	import { browserMedia, RING_TONE_IDS } from '#lib/softphone/media.ts';
-	import { MICROPHONE_LABEL } from '#lib/softphone/labels.ts';
+	import { link } from '#lib/nav.ts';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { StepUpCancelled, withStepUp } from '#lib/people/step-up.svelte.ts';
-	import { can } from '#lib/state/session.svelte.ts';
-	import Button from '#lib/ui/Button.svelte';
+	import { browserMedia, RING_TONE_IDS } from '#lib/softphone/media.ts';
+	import { can, session } from '#lib/state/session.svelte.ts';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
-	import Field from '#lib/ui/Field.svelte';
-	import FormStatus from '#lib/ui/FormStatus.svelte';
-	import Select from '#lib/ui/Select.svelte';
-	import States from '#lib/ui/States.svelte';
-	import Status from '#lib/ui/Status.svelte';
-	import Switch from '#lib/ui/Switch.svelte';
-	import Time from '#lib/ui/Time.svelte';
 	import { readPref, writePref } from '#lib/util/storage.ts';
 	import { caller, CALLER_PREF } from '#lib/webcaller/caller.svelte.ts';
 	import { install, promptInstall, registration } from '#lib/webcaller/install.svelte.ts';
-	import MicLevel from '#lib/webcaller/MicLevel.svelte';
 	import { NOTIFY_PREF } from '#lib/webcaller/notify.ts';
 	import { browserLabel, enablePush, pushSupport } from '#lib/webcaller/push.ts';
 
 	const phone = $derived(caller.phone);
 	const snap = $derived(phone?.snapshot ?? null);
-	const mic = $derived(snap ? MICROPHONE_LABEL[snap.microphone] : null);
 
 	const RING_KEY: Record<string, string> = {
 		chord: 'webcaller.settings.tone_chord',
@@ -53,23 +55,8 @@
 		soft: 'webcaller.settings.tone_soft'
 	};
 
-	function deviceOptions(list: { id: string; label: string }[], unnamed: string) {
-		return [
-			{ value: '', label: t('webcaller.settings.default_device') },
-			...list.map((d, i) => ({ value: d.id, label: d.label || t(unnamed, { n: formatNumber(i + 1) }) }))
-		];
-	}
-
 	/** The id the server gave this browser's subscription, to remove it when push is switched off here */
 	const PUSH_ID_PREF = 'neopbx_push_subscription';
-
-	/* Audio */
-	let audioMessage = $state('');
-	async function allowMic() {
-		audioMessage = '';
-		const state = await phone?.phone.requestMicrophone();
-		if (state === 'denied' || state === 'unavailable') audioMessage = t(MICROPHONE_LABEL[state].key);
-	}
 
 	let testing: { stop(): void } | null = null;
 	function playTone(kind: 'test' | 'ring', deviceId: string) {
@@ -114,8 +101,6 @@
 	let subsState = $state<'loading' | 'ready' | 'error'>('loading');
 	let thisEndpoint = $state<string | null>(null);
 	let pushBusy = $state(false);
-	let pushMessage = $state('');
-	let pushTone = $state<'ok' | 'error' | 'neutral'>('neutral');
 
 	async function loadSubs() {
 		try {
@@ -132,7 +117,6 @@
 
 	async function togglePush(on: boolean) {
 		pushBusy = true;
-		pushMessage = '';
 		try {
 			if (on) {
 				const reg = await registration();
@@ -152,19 +136,19 @@
 				permission = Notification.permission;
 				if (res.ok) {
 					writePref(PUSH_ID_PREF, res.id);
-					pushMessage = t('webcaller.push.on');
-					pushTone = 'ok';
+					ui.say(t('webcaller.push.on'));
 				} else {
-					pushMessage = t(
-						res.reason === 'denied'
-							? 'webcaller.push.denied'
-							: res.reason === 'push_off'
-								? 'webcaller.push.server_off'
-								: res.reason === 'dismissed'
-									? 'webcaller.push.dismissed'
-									: 'webcaller.push.failed'
+					ui.say(
+						t(
+							res.reason === 'denied'
+								? 'webcaller.push.denied'
+								: res.reason === 'push_off'
+									? 'webcaller.push.server_off'
+									: res.reason === 'dismissed'
+										? 'webcaller.push.dismissed'
+										: 'webcaller.push.failed'
+						)
 					);
-					pushTone = 'error';
 				}
 			} else {
 				const reg = await registration();
@@ -174,12 +158,10 @@
 				const id = readPref(PUSH_ID_PREF);
 				if (id) await unsubscribePush(id).catch(() => undefined);
 				writePref(PUSH_ID_PREF, null);
-				pushMessage = t('webcaller.push.off');
-				pushTone = 'ok';
+				ui.say(t('webcaller.push.off'));
 			}
 		} catch (err) {
-			pushMessage = err instanceof ApiError && err.message ? err.message : t('webcaller.push.failed');
-			pushTone = 'error';
+			ui.say(err instanceof ApiError && err.message ? err.message : t('webcaller.push.failed'));
 		} finally {
 			pushBusy = false;
 			await loadSubs();
@@ -187,15 +169,11 @@
 	}
 
 	async function sendTest() {
-		pushMessage = '';
 		try {
 			const r = await testPush();
-			pushMessage =
-				r.sent > 0 ? t('webcaller.push.test_sent', { count: r.sent }) : t('webcaller.push.test_none');
-			pushTone = r.sent > 0 ? 'ok' : 'error';
+			ui.say(r.sent > 0 ? t('webcaller.push.test_sent', { count: r.sent }) : t('webcaller.push.test_none'));
 		} catch (err) {
-			pushMessage = err instanceof ApiError ? err.message : t('webcaller.push.failed');
-			pushTone = 'error';
+			ui.say(err instanceof ApiError ? err.message : t('webcaller.push.failed'));
 		}
 		await loadSubs();
 	}
@@ -210,33 +188,25 @@
 		if (!yes) return;
 		try {
 			await unsubscribePush(s.id);
-			pushMessage = t('webcaller.push.removed', { name: s.label || s.service });
-			pushTone = 'ok';
+			ui.say(t('webcaller.push.removed', { name: s.label || s.service }));
 		} catch (err) {
-			pushMessage = err instanceof ApiError ? err.message : t('webcaller.push.failed');
-			pushTone = 'error';
+			ui.say(err instanceof ApiError ? err.message : t('webcaller.push.failed'));
 		}
 		await loadSubs();
 	}
 
 	/* Server push settings */
 	let server = $state.raw<WebCallerSettings | null>(null);
-	let serverMessage = $state('');
-	let serverTone = $state<'ok' | 'error'>('ok');
 	async function saveServer(patch: Partial<WebCallerSettings>) {
-		serverMessage = '';
 		try {
 			// A browser session proves the password first (decision P26)
 			server = await withStepUp(() => saveWebCallerSettings(patch));
-			serverMessage = t('webcaller.settings.saved');
-			serverTone = 'ok';
+			ui.say(t('webcaller.settings.saved'));
 			void caller.loadProfile();
 		} catch (err) {
-			// The switches show the saved state again
 			if (server) server = { ...server };
 			if (err instanceof StepUpCancelled) return;
-			serverMessage = err instanceof ApiError ? err.message : t('webcaller.settings.save_failed');
-			serverTone = 'error';
+			ui.say(err instanceof ApiError ? err.message : t('webcaller.settings.save_failed'));
 		}
 	}
 
@@ -250,250 +220,329 @@
 	});
 </script>
 
-<div class="page-head"><h1>{t('webcaller.nav.settings')}</h1></div>
-
-<section class="section" aria-labelledby="audio-head">
-	<div class="section-head"><h2 id="audio-head">{t('webcaller.settings.audio')}</h2></div>
-	{#if snap}
-		<p class="line">
-			{t('webcaller.settings.microphone_access')}
-			{#if mic}<Status tone={mic.tone} label={t(mic.key)} />{/if}
-			{#if snap.microphone !== 'granted'}<Button size="sm" icon="mic" onclick={() => void allowMic()}
-					>{t('webcaller.settings.allow_mic')}</Button
-				>{/if}
-		</p>
-		{#if audioMessage}<FormStatus message={audioMessage} tone="error" />{/if}
-		<Field label={t('webcaller.settings.microphone')} effect={t('webcaller.settings.applies_now')}>
-			{#snippet children(c)}
-				<Select
-					id={c.id}
-					describedby={c.describedby}
-					options={deviceOptions(snap.microphones, 'webcaller.settings.microphone_n')}
-					value={snap.microphone_id}
-					onchange={(e) => void phone?.phone.selectMicrophone((e.currentTarget as HTMLSelectElement).value)}
-				/>
-			{/snippet}
-		</Field>
-		<MicLevel deviceId={snap.microphone_id} />
-		{#if snap.can_choose_speaker}
-			<Field label={t('webcaller.settings.speaker')} effect={t('webcaller.settings.applies_now')}>
-				{#snippet children(c)}
-					<Select
-						id={c.id}
-						describedby={c.describedby}
-						options={deviceOptions(snap.speakers, 'webcaller.settings.speaker_n')}
-						value={snap.speaker_id}
-						onchange={(e) => void phone?.phone.selectSpeaker((e.currentTarget as HTMLSelectElement).value)}
+<section class={['np-settings', viewport.layout === 'wide' && 'wide']}>
+	<h1 class="title" tabindex="-1">{t('caller.settings.title')}</h1>
+	<div class="columns">
+		<div>
+			<div class="group">
+				<h2 class="label">{t('webcaller.settings.audio')}</h2>
+				{#if snap && phone}
+					{#if snap.can_choose_speaker}
+						<DeviceSelect
+							label={t('webcaller.settings.speaker')}
+							devices={snap.speakers}
+							value={snap.speaker_id}
+							unnamed="webcaller.settings.speaker_n"
+							onchange={(id) => void phone.phone.selectSpeaker(id)}
+						/>
+					{/if}
+					<DeviceSelect
+						label={t('webcaller.settings.microphone')}
+						devices={snap.microphones}
+						value={snap.microphone_id}
+						unnamed="webcaller.settings.microphone_n"
+						onchange={(id) => void phone.phone.selectMicrophone(id)}
 					/>
-				{/snippet}
-			</Field>
-			<div>
-				<Button size="sm" icon="volume_up" onclick={() => playTone('test', snap.speaker_id)}
-					>{t('webcaller.settings.test_speaker')}</Button
-				>
+					<LevelMeter deviceId={snap.microphone_id} />
+					<div class="actions">
+						<Btn glyph="audio" onclick={() => playTone('test', snap.speaker_id)}
+							>{t('webcaller.settings.test_speaker')}</Btn
+						>
+					</div>
+					{#if !snap.can_choose_speaker}<p class="quiet">{t('webcaller.settings.no_speaker_choice')}</p>{/if}
+				{/if}
 			</div>
-			<Field
-				label={t('webcaller.settings.ringer')}
-				hint={t('webcaller.settings.ringer_hint')}
-				effect={t('webcaller.settings.applies_now')}
-			>
-				{#snippet children(c)}
-					<Select
-						id={c.id}
-						describedby={c.describedby}
-						options={deviceOptions(snap.speakers, 'webcaller.settings.speaker_n')}
-						value={snap.ringer_id}
-						onchange={(e) => phone?.phone.selectRinger((e.currentTarget as HTMLSelectElement).value)}
-					/>
-				{/snippet}
-			</Field>
-		{:else}
-			<p class="muted">{t('webcaller.settings.no_speaker_choice')}</p>
-		{/if}
-		<Field label={t('webcaller.settings.ring_tone')} effect={t('webcaller.settings.applies_now')}>
-			{#snippet children(c)}
-				<Select
-					id={c.id}
-					describedby={c.describedby}
+
+			<div class="group">
+				<h2 class="label">{t('webcaller.settings.ring_tone')}</h2>
+				<DeviceSelect
+					label={t('caller.settings.sound')}
+					value={ringTone}
 					options={RING_TONE_IDS.map((id) => ({
 						value: id,
 						label: t(RING_KEY[id] ?? 'webcaller.settings.tone_chord')
 					}))}
-					bind:value={ringTone}
-					onchange={() => caller.chooseRingTone(ringTone)}
+					onchange={(id) => {
+						ringTone = id;
+						caller.chooseRingTone(id);
+					}}
 				/>
-			{/snippet}
-		</Field>
-		<div>
-			<Button size="sm" icon="play_arrow" onclick={() => playTone('ring', snap.ringer_id)}
-				>{t('webcaller.settings.play_tone')}</Button
-			>
-		</div>
-	{/if}
-</section>
-
-<section class="section" aria-labelledby="notify-head">
-	<div class="section-head"><h2 id="notify-head">{t('webcaller.settings.notifications')}</h2></div>
-	{#if !supported}
-		<p class="muted">{t('webcaller.settings.notifications_unsupported')}</p>
-	{:else}
-		<p class="line">
-			{t('webcaller.settings.permission')}
-			<Status
-				tone={permission === 'granted' ? 'good' : permission === 'denied' ? 'danger' : 'neutral'}
-				label={t(
-					permission === 'granted'
-						? 'webcaller.settings.permission_granted'
-						: permission === 'denied'
-							? 'webcaller.settings.permission_denied'
-							: 'webcaller.settings.permission_default'
-				)}
-			/>
-			{#if permission === 'default'}<Button
-					size="sm"
-					icon="notifications"
-					onclick={() => void askPermission()}>{t('webcaller.settings.allow_notifications')}</Button
-				>{/if}
-		</p>
-		{#if permission === 'denied'}<p class="muted">{t('webcaller.settings.permission_denied_hint')}</p>{/if}
-		<Switch
-			label={t('webcaller.settings.notify_hidden_tab')}
-			effect={t('webcaller.settings.applies_now')}
-			bind:checked={notifyInTab}
-			onchange={() => writePref(NOTIFY_PREF, notifyInTab ? null : 'off')}
-		/>
-	{/if}
-
-	<h3>{t('webcaller.push.title')}</h3>
-	{#if caller.profile && !caller.profile.push.enabled}
-		<p class="muted">{t('webcaller.push.server_off')}</p>
-	{:else if support === 'install_first'}
-		<p class="muted">{t('webcaller.push.install_first')}</p>
-	{:else if support === 'unsupported'}
-		<p class="muted">{t('webcaller.push.unsupported')}</p>
-	{:else}
-		<p class="muted">{t('webcaller.push.explain')}</p>
-		<Switch
-			label={t('webcaller.push.this_browser')}
-			effect={t('webcaller.settings.applies_now')}
-			checked={pushOn}
-			disabled={pushBusy}
-			onchange={(e) => void togglePush((e.currentTarget as HTMLInputElement).checked)}
-		/>
-		<div>
-			<Button size="sm" icon="notifications" disabled={!subs.length} onclick={() => void sendTest()}
-				>{t('webcaller.push.send_test')}</Button
-			>
-		</div>
-	{/if}
-	{#if pushMessage}<FormStatus message={pushMessage} tone={pushTone} />{/if}
-
-	<h3>{t('webcaller.push.browsers')}</h3>
-	{#if subsState === 'loading'}
-		<States kind="loading" lines={2} />
-	{:else if subsState === 'error'}
-		<States kind="error" message={t('webcaller.push.browsers_failed')} onretry={() => void loadSubs()} />
-	{:else if subs.length === 0}
-		<States kind="empty" message={t('webcaller.push.browsers_empty')} />
-	{:else}
-		<ul class="rows">
-			{#each subs as s (s.id)}
-				<li class="row">
-					<div class="what">
-						<span>{s.label || s.service}</span>
-						<span class="meta">
-							<span>{s.service}</span>
-							{#if s.last_sent_at}<span
-									>{t('webcaller.push.last_sent')} <Time value={s.last_sent_at} relative /></span
-								>{/if}
-							{#if s.last_error}<span class="err">{s.last_error}</span>{/if}
-						</span>
-					</div>
-					<Button size="sm" variant="danger-quiet" icon="delete" onclick={() => void removeSub(s)}
-						>{t('webcaller.push.remove_ask')}</Button
+				{#if snap?.can_choose_speaker && phone}
+					<DeviceSelect
+						label={t('webcaller.settings.ringer')}
+						devices={snap.speakers}
+						value={snap.ringer_id}
+						unnamed="webcaller.settings.speaker_n"
+						onchange={(id) => phone.phone.selectRinger(id)}
+					/>
+				{/if}
+				<div class="actions">
+					<Btn glyph="bell" onclick={() => playTone('ring', snap?.ringer_id ?? '')}
+						>{t('webcaller.settings.play_tone')}</Btn
 					>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-</section>
+				</div>
+			</div>
 
-<section class="section" aria-labelledby="install-head">
-	<div class="section-head"><h2 id="install-head">{t('webcaller.settings.install')}</h2></div>
-	{#if install.installed}
-		<p class="muted">{t('webcaller.settings.installed')}</p>
-	{:else if install.offer}
-		<p class="muted">{t('webcaller.settings.install_hint')}</p>
-		<div>
-			<Button icon="download" onclick={() => void promptInstall()}
-				>{t('webcaller.settings.install_button')}</Button
-			>
+			<div class="group">
+				<h2 class="label">{t('webcaller.settings.notifications')}</h2>
+				{#if !supported}
+					<p class="quiet">{t('webcaller.settings.notifications_unsupported')}</p>
+				{:else}
+					{#if permission === 'default'}
+						<LineRow
+							label={t('webcaller.settings.allow_notifications')}
+							glyph="bell"
+							onclick={() => void askPermission()}
+						/>
+					{:else if permission === 'denied'}
+						<p class="quiet">{t('webcaller.settings.permission_denied_hint')}</p>
+					{/if}
+					<LineRow
+						label={t('webcaller.settings.notify_hidden_tab')}
+						glyph="bell"
+						checked={notifyInTab}
+						onclick={() => {
+							notifyInTab = !notifyInTab;
+							writePref(NOTIFY_PREF, notifyInTab ? null : 'off');
+						}}
+					/>
+				{/if}
+				{#if caller.profile && !caller.profile.push.enabled}
+					<p class="quiet">{t('webcaller.push.server_off')}</p>
+				{:else if support === 'install_first'}
+					<p class="quiet">{t('webcaller.push.install_first')}</p>
+				{:else if support === 'unsupported'}
+					<p class="quiet">{t('webcaller.push.unsupported')}</p>
+				{:else}
+					<LineRow
+						label={t('webcaller.push.this_browser')}
+						glyph="bell"
+						checked={pushOn}
+						disabled={pushBusy}
+						onclick={() => void togglePush(!pushOn)}
+					/>
+					<p class="quiet">{t('webcaller.push.explain')}</p>
+					<div class="actions">
+						<Btn glyph="bell" disabled={!subs.length} onclick={() => void sendTest()}
+							>{t('webcaller.push.send_test')}</Btn
+						>
+					</div>
+				{/if}
+				<h3 class="label">{t('webcaller.push.browsers')}</h3>
+				{#if subsState === 'loading'}
+					<ListState state="loading" />
+				{:else if subsState === 'error'}
+					<ListState
+						state="error"
+						message={t('webcaller.push.browsers_failed')}
+						onretry={() => void loadSubs()}
+					/>
+				{:else if subs.length === 0}
+					<p class="quiet">{t('webcaller.push.browsers_empty')}</p>
+				{:else}
+					<div class="rows">
+						{#each subs as s (s.id)}
+							<div class="sub">
+								<span class="copy">
+									<strong>{s.label || s.service}</strong>
+									<span
+										>{s.last_sent_at
+											? t('caller.settings.last_sent', { when: formatRelative(s.last_sent_at) })
+											: s.service}</span
+									>
+									{#if s.last_error}<span class="err">{s.last_error}</span>{/if}
+								</span>
+								<Btn variant="text" onclick={() => void removeSub(s)}>{t('webcaller.push.remove_ask')}</Btn>
+							</div>
+						{/each}
+					</div>
+				{/if}
+			</div>
 		</div>
-	{:else}
-		<p class="muted">{t('webcaller.settings.install_manual')}</p>
-	{/if}
-</section>
 
-{#if server}
-	<section class="section" aria-labelledby="server-head">
-		<div class="section-head"><h2 id="server-head">{t('webcaller.settings.server')}</h2></div>
-		<Switch
-			label={t('webcaller.settings.server_push')}
-			effect={t('webcaller.settings.applies_now')}
-			checked={server.enabled}
-			onchange={(e) => void saveServer({ enabled: (e.currentTarget as HTMLInputElement).checked })}
-		/>
-		<Switch
-			label={t('webcaller.settings.server_show_caller')}
-			effect={t('webcaller.settings.applies_now')}
-			checked={server.show_caller}
-			onchange={(e) => void saveServer({ show_caller: (e.currentTarget as HTMLInputElement).checked })}
-		/>
-		<p class="muted">{t('webcaller.settings.server_show_caller_hint')}</p>
-		{#if serverMessage}<FormStatus message={serverMessage} tone={serverTone} />{/if}
-	</section>
-	<StepUpHost />
-{/if}
+		<div>
+			<div class="group">
+				<h2 class="label">{t('caller.settings.systems')}</h2>
+				<Rows role="radiogroup" name={t('caller.settings.systems')}>
+					<Option
+						title={session.appName}
+						detail={caller.profile?.extension
+							? t('caller.system.detail', {
+									name: session.raw?.user.display_name ?? '',
+									number: caller.profile.extension.number
+								})
+							: ''}
+						checked
+						onpick={() => undefined}
+					/>
+				</Rows>
+			</div>
+
+			<div class="group">
+				<h2 class="label">{t('caller.settings.status_forwarding')}</h2>
+				<div class="rows">
+					{#if caller.profile?.features.status && myStatus.current}
+						{@const s = myStatus.current.status}
+						<button
+							type="button"
+							class="option"
+							aria-haspopup="dialog"
+							onclick={(e) => ui.openSheet('status', e.currentTarget)}
+						>
+							<span class="copy"
+								><strong>{t('caller.status.title')}</strong><span
+									><PresenceMark mark={statusMark(s)} label={myStatus.word(s)} /></span
+								></span
+							>
+						</button>
+					{/if}
+					<LineRow label={t('webcaller.status.forwarding')} glyph="transfer" href={link('/status')} />
+				</div>
+			</div>
+
+			<div class="group">
+				<h2 class="label">{t('webcaller.settings.install')}</h2>
+				{#if install.installed}
+					<p class="quiet">{t('webcaller.settings.installed')}</p>
+				{:else if install.offer}
+					<p class="quiet">{t('webcaller.settings.install_hint')}</p>
+					<div class="actions">
+						<Btn glyph="open" onclick={() => void promptInstall()}
+							>{t('webcaller.settings.install_button')}</Btn
+						>
+					</div>
+				{:else}
+					<p class="quiet">{t('webcaller.settings.install_manual')}</p>
+				{/if}
+				<div class="console">
+					<LineRow label={t('caller.settings.console')} glyph="open" href={link('/')} />
+				</div>
+			</div>
+
+			{#if server}
+				<div class="group">
+					<h2 class="label">{t('webcaller.settings.server')}</h2>
+					<LineRow
+						label={t('webcaller.settings.server_push')}
+						glyph="bell"
+						checked={server.enabled}
+						onclick={() => server && void saveServer({ enabled: !server.enabled })}
+					/>
+					<LineRow
+						label={t('webcaller.settings.server_show_caller')}
+						glyph="bell"
+						checked={server.show_caller}
+						onclick={() => server && void saveServer({ show_caller: !server.show_caller })}
+					/>
+					<p class="quiet">{t('webcaller.settings.server_show_caller_hint')}</p>
+				</div>
+				<StepUpHost />
+			{/if}
+		</div>
+	</div>
+</section>
 
 <style>
-	.line {
+	.np-settings {
+		padding: 0 var(--np-space-5) var(--np-space-6);
+	}
+	.np-settings.wide {
+		padding: 0 var(--np-space-6) var(--np-space-6);
+	}
+	.title {
+		display: flex;
+		align-items: center;
+		height: 64px;
+		margin: 0;
+		font: 500 var(--np-size-4) / var(--np-line-4) var(--np-font-display);
+		letter-spacing: -0.015em;
+		outline: none;
+	}
+	.columns {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.wide .columns {
+		grid-template-columns: 1fr 1fr;
+		gap: var(--np-space-7);
+	}
+	.group {
+		margin-top: var(--np-space-4);
+	}
+	.wide .columns > div > .group:first-child {
+		margin-top: 0;
+	}
+	.label {
+		margin: 0;
+		padding: var(--np-space-4) var(--np-space-1) var(--np-space-2);
+		border-bottom: 1px solid var(--np-line);
+		color: var(--np-ink-2);
+		font-size: var(--np-size-1);
+		font-weight: 500;
+		line-height: var(--np-line-1);
+	}
+	.actions {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2) var(--space-3);
+		gap: var(--np-space-2);
+		padding-top: var(--np-space-3);
 	}
-	.muted,
-	.meta {
-		color: var(--text-muted);
+	.quiet {
+		margin: var(--np-space-3) 0 0;
+		color: var(--np-ink-2);
 	}
 	.rows {
-		margin: 0;
-		padding: 0;
-		list-style: none;
+		border-top: 1px solid var(--np-line);
 	}
-	.row {
+	.label + .rows,
+	.label + :global(.np-rows) {
+		border-top: 0;
+	}
+	.console {
+		margin-top: var(--np-space-3);
+		border-top: 1px solid var(--np-line);
+	}
+	.sub,
+	.option {
 		display: flex;
 		align-items: center;
-		gap: var(--space-3);
-		min-height: 56px;
-		border-bottom: 1px solid var(--rule);
+		gap: var(--np-space-3);
+		width: 100%;
+		min-height: var(--np-row);
+		padding: var(--np-space-2) var(--np-space-1);
+		border: 0;
+		border-bottom: 1px solid var(--np-line);
+		background: none;
+		color: var(--np-ink);
+		font: inherit;
+		text-align: start;
 	}
-	.what {
-		display: flex;
+	.option {
+		cursor: pointer;
+	}
+	.option:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: -2px;
+	}
+	.copy {
+		display: grid;
 		flex: 1;
-		flex-direction: column;
 		min-width: 0;
 	}
-	.meta {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0 var(--space-3);
-		font-size: var(--text-sm);
+	.copy strong {
+		font-size: var(--np-size-3);
+		font-weight: 500;
+		line-height: var(--np-line-3);
 	}
-	.err {
-		color: var(--danger);
+	.copy span {
+		color: var(--np-ink-2);
 	}
-	h3 {
-		margin-top: var(--space-3);
+	.copy .err {
+		color: var(--np-red);
+	}
+	@media (hover: hover) {
+		.option:hover {
+			background: var(--np-hover);
+		}
 	}
 </style>

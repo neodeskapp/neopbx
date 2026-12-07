@@ -211,6 +211,15 @@ export async function mergeCalls(id: string, other: string): Promise<void> {
 	await api(Ok, `/api/calls/${encodeURIComponent(id)}/merge`, { method: 'POST', body: { call_id: other } });
 }
 
+/**
+ * Transfers a call of one's own extension: blind to `number`, or attended
+ * to the party of the extension's other call `call_id` (both leave this
+ * extension). POST /api/calls/{id}/transfer.
+ */
+export async function transferCall(id: string, to: { number?: string; call_id?: string }): Promise<void> {
+	await api(Ok, `/api/calls/${encodeURIComponent(id)}/transfer`, { method: 'POST', body: to });
+}
+
 export const OverviewDevice = v.object({
 	id: v.string(),
 	name: v.string(),

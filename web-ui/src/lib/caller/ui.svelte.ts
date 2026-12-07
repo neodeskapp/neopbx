@@ -1,0 +1,353 @@
+/**
+ * What the caller's screens share beyond the softphone (lib/webcaller/caller.svelte.ts):
+ * the number on the dial pad, the open sheet, the short notice, what the
+ * side column shows, a transfer that asks first, recordings, and since
+ * when a call is on hold or reconnecting. The layout starts it once and
+ * every screen reads it, so the dial pad in the left column and the call
+ * in the right one act on the same state.
+ *
+ *   ui.type('2'); await ui.dial();        // the dial pad
+ *   ui.openSheet('transfer', button);     // a sheet next to its control
+ */
+
+import { ApiError } from '#lib/api/client.ts';
+import { liveCalls, transferCall, type Call } from '#lib/api/calls.ts';
+import type { Message } from '#lib/api/voicemail.ts';
+import { t } from '#lib/i18n/i18n.svelte.ts';
+import { formatClock } from '#lib/i18n/format.ts';
+import { ERROR_KEY } from '#lib/softphone/labels.ts';
+import { SoftphoneError, type CallSnapshot, type Snapshot } from '#lib/softphone/types.ts';
+import { readPref, writePref } from '#lib/util/storage.ts';
+import { caller } from '#lib/webcaller/caller.svelte.ts';
+import { engineCallFor } from '#lib/webcaller/callmatch.ts';
+import { appendKey, cleanNumber, pasted } from '#lib/webcaller/dial.ts';
+import type { HistoryRow } from '#lib/webcaller/history.ts';
+
+/** The sheets of the caller, one at a time */
+export type SheetKind = 'transfer' | 'add' | 'audio' | 'keypad' | 'status' | 'system' | 'move';
+
+/** What the side column (wide layout) or the page (phone) shows besides a list */
+export type Selection =
+	| { kind: 'recent'; row: HistoryRow; call: Call | null }
+	| { kind: 'person'; extensionId: string }
+	| { kind: 'voicemail'; message: Message };
+
+/** Calls that are up: not ringing here and not over */
+export function upCalls(s: Snapshot | null): CallSnapshot[] {
+	return s?.calls.filter((c) => c.state !== 'ended' && c.state !== 'ringing_in') ?? [];
+}
+
+/** Calls that ring here */
+export function ringingCalls(s: Snapshot | null): CallSnapshot[] {
+	return s?.calls.filter((c) => c.state === 'ringing_in') ?? [];
+}
+
+/** A copy of a record without some keys */
+function without<T>(rec: Record<string, T>, ...ids: string[]): Record<string, T> {
+	return Object.fromEntries(Object.entries(rec).filter(([k]) => !ids.includes(k)));
+}
+
+/** The per-browser mark that the first run (the audio test) is done */
+export const FIRST_RUN_PREF = 'neopbx_caller_first_run';
+
+class CallerUi {
+	/** What is typed on the dial pad */
+	number = $state('');
+	/** The key typed on the keyboard just now, for the pressed look */
+	pressed = $state<string | null>(null);
+	/** Tones sent in the current call */
+	dtmf = $state('');
+	/** Phone and split layout: the person looks at a tab while a call is up */
+	browsing = $state(false);
+	selected = $state.raw<Selection | null>(null);
+	sheet = $state.raw<{ kind: SheetKind; anchor: HTMLElement | null } | null>(null);
+	notice = $state('');
+	/** A transfer that asks first: the call that waits, and the call to the target */
+	consult = $state.raw<{ original: string; consult: string } | null>(null);
+	/** Since when a call records, by the softphone's call id (ms) */
+	recordingSince = $state.raw<Record<string, number>>({});
+	/** Since when a call is on hold or reconnecting, by call id (ms) */
+	heldSince = $state.raw<Record<string, number>>({});
+	recoveringSince = $state.raw<Record<string, number>>({});
+	/** The microphone is blocked and the person tried to call: say what to do */
+	micPrompt = $state(false);
+	firstRun = $state(false);
+	/** A second Escape within 2 seconds hangs up */
+	escapeAt = $state(0);
+
+	private noticeTimer: ReturnType<typeof setTimeout> | null = null;
+	private pressTimer: ReturnType<typeof setTimeout> | null = null;
+	private seen = new Map<string, string>();
+
+	/** Shows the short notice near the bottom, gone after 2.8 seconds */
+	say(text: string): void {
+		this.notice = text;
+		if (this.noticeTimer) clearTimeout(this.noticeTimer);
+		this.noticeTimer = setTimeout(() => (this.notice = ''), 2800);
+	}
+
+	/** The words of a softphone or server error */
+	errorText(err: unknown): string {
+		if (err instanceof SoftphoneError) return t(ERROR_KEY[err.code]);
+		if (err instanceof ApiError && err.message) return err.message;
+		return t('webcaller.call_failed');
+	}
+
+	startFirstRun(): void {
+		this.firstRun = readPref(FIRST_RUN_PREF) !== 'done';
+	}
+
+	finishFirstRun(): void {
+		writePref(FIRST_RUN_PREF, 'done');
+		this.firstRun = false;
+	}
+
+	/* The dial pad */
+
+	type(key: string): void {
+		if (this.number.length >= 32) return;
+		this.number = key === '+' ? (this.number ? this.number : '+') : appendKey(this.number, key);
+		this.flash(key);
+	}
+
+	typeLetter(ch: string): void {
+		if (this.number.length < 32) this.number += ch;
+	}
+
+	erase(): void {
+		this.number = this.number.slice(0, -1);
+	}
+
+	paste(text: string): void {
+		this.number = pasted('', text).slice(0, 32);
+	}
+
+	flash(key: string): void {
+		this.pressed = key;
+		if (this.pressTimer) clearTimeout(this.pressTimer);
+		this.pressTimer = setTimeout(() => (this.pressed = null), 140);
+	}
+
+	/** Places a call to a number or a name's number; says why when it cannot */
+	async dial(input: string): Promise<boolean> {
+		const n = cleanNumber(input);
+		if (!n) {
+			this.say(t('webcaller.number_needed'));
+			return false;
+		}
+		try {
+			await caller.dial(n);
+			this.number = '';
+			this.dtmf = '';
+			this.browsing = false;
+			this.micPrompt = false;
+			return true;
+		} catch (err) {
+			if (
+				err instanceof SoftphoneError &&
+				(err.code === 'microphone_denied' || err.code === 'microphone_unavailable')
+			) {
+				this.micPrompt = true;
+				return false;
+			}
+			this.say(this.errorText(err));
+			return false;
+		}
+	}
+
+	/* Calls */
+
+	tone(key: string): void {
+		const c = caller.phone?.currentCall;
+		if (!c) return;
+		try {
+			caller.phone?.phone.sendDTMF(c.id, key);
+			this.dtmf = (this.dtmf + key).slice(-24);
+			this.flash(key);
+		} catch {
+			/* a key the pad does not have */
+		}
+	}
+
+	toggleMute(): void {
+		const p = caller.phone;
+		if (p) p.phone.setMuted(!p.snapshot.muted);
+	}
+
+	toggleHold(call: CallSnapshot): void {
+		const p = caller.phone;
+		if (!p) return;
+		if (call.state === 'held') p.phone.resume(call.id);
+		else p.phone.hold(call.id);
+	}
+
+	hangup(call: CallSnapshot): void {
+		const seconds = call.answered_at ? Math.floor((Date.now() - call.answered_at) / 1000) : null;
+		caller.phone?.phone.hangup(call.id);
+		this.sheet = null;
+		if (seconds !== null)
+			this.say(t('caller.call.ended_after', { time: formatClock(seconds, { pad: true }) }));
+	}
+
+	async answer(call: CallSnapshot): Promise<void> {
+		try {
+			await caller.phone?.phone.answer(call.id);
+			this.browsing = false;
+		} catch (err) {
+			this.say(this.errorText(err));
+		}
+	}
+
+	decline(call: CallSnapshot): void {
+		caller.phone?.phone.hangup(call.id);
+		this.say(t('caller.incoming.declined'));
+	}
+
+	/** Transfer now: the call goes to the number at once */
+	sendNow(call: CallSnapshot, number: string, name: string): void {
+		try {
+			caller.phone?.phone.blindTransfer(call.id, number);
+			this.say(
+				t('caller.transfer.sent', {
+					name: caller.nameOf(call.remote.number, call.remote.name) || call.remote.number,
+					target: name || number
+				})
+			);
+		} catch (err) {
+			this.say(this.errorText(err));
+		}
+	}
+
+	/** Ask first: the call waits on hold while the target is called */
+	async askFirst(call: CallSnapshot, number: string): Promise<void> {
+		try {
+			const id = await caller.dial(number);
+			this.consult = { original: call.id, consult: id };
+		} catch (err) {
+			this.say(this.errorText(err));
+		}
+	}
+
+	/**
+	 * Completes a transfer that asked first: the waiting caller and the
+	 * target talk, and this phone leaves both. With the call engine it goes
+	 * through POST /api/calls/{id}/transfer (an attended transfer the engine
+	 * carries out); without it the softphone sends a REFER with Replaces.
+	 */
+	async completeTransfer(): Promise<void> {
+		const c = this.consult;
+		const p = caller.phone;
+		if (!c || !p) return;
+		const original = p.snapshot.calls.find((x) => x.id === c.original);
+		const consult = p.snapshot.calls.find((x) => x.id === c.consult);
+		if (!original || !consult) return;
+		const label = {
+			name: caller.nameOf(original.remote.number, original.remote.name) || original.remote.number,
+			target: caller.nameOf(consult.remote.number, consult.remote.name) || consult.remote.number
+		};
+		try {
+			const device = caller.deviceId;
+			if (caller.profile?.features.transfer && device) {
+				const live = (await liveCalls()).items;
+				const a = engineCallFor(original, live, device);
+				const b = engineCallFor(consult, live, device);
+				if (!a || !b) throw new ApiError('', 404, { code: 'call_not_found' });
+				await transferCall(a, { call_id: b });
+			} else {
+				p.phone.attendedTransfer(c.original, c.consult);
+			}
+			this.consult = null;
+			this.say(t('caller.transfer.done', label));
+		} catch (err) {
+			this.say(
+				err instanceof ApiError && err.status === 404 ? t('webcaller.merge_not_found') : this.errorText(err)
+			);
+		}
+	}
+
+	/** Swaps to the call on hold */
+	swap(to: CallSnapshot): void {
+		caller.phone?.phone.switchTo(to.id);
+	}
+
+	/** Joins the two calls into one with all three (the engine) */
+	async join(first: CallSnapshot, second: CallSnapshot): Promise<void> {
+		try {
+			await caller.merge(first, second);
+			this.consult = null;
+			this.say(
+				t('caller.call.joined', {
+					name: caller.nameOf(second.remote.number, second.remote.name) || second.remote.number
+				})
+			);
+		} catch (err) {
+			this.say(
+				err instanceof ApiError && err.status === 404 ? t('webcaller.merge_not_found') : this.errorText(err)
+			);
+		}
+	}
+
+	async toggleRecord(call: CallSnapshot): Promise<void> {
+		const on = !this.recordingSince[call.id];
+		try {
+			const recording = await caller.record(call, on);
+			this.recordingSince = recording
+				? { ...this.recordingSince, [call.id]: this.recordingSince[call.id] ?? Date.now() }
+				: without(this.recordingSince, call.id);
+		} catch (err) {
+			this.say(
+				err instanceof ApiError && err.status === 404 && err.code === 'call_not_found'
+					? t('webcaller.call.record_not_found')
+					: this.errorText(err)
+			);
+		}
+	}
+
+	openSheet(kind: SheetKind, anchor: HTMLElement | null): void {
+		this.sheet = { kind, anchor };
+	}
+
+	closeSheet(): void {
+		this.sheet = null;
+	}
+
+	/**
+	 * Follows the softphone: since when calls hold or reconnect, the end of
+	 * a transfer that asked first, the tones of a call that ended. The
+	 * layout subscribes it to the softphone.
+	 */
+	follow(s: Snapshot): void {
+		const now = Date.now();
+		let held = this.heldSince;
+		let recovering = this.recoveringSince;
+		for (const c of s.calls) {
+			if (this.seen.get(c.id) === c.state) continue;
+			this.seen.set(c.id, c.state);
+			held = c.state === 'held' ? { ...held, [c.id]: now } : without(held, c.id);
+			recovering =
+				c.state === 'recovering'
+					? { ...recovering, [c.id]: recovering[c.id] ?? now }
+					: without(recovering, c.id);
+		}
+		const gone = [...this.seen.keys()].filter((id) => !s.calls.some((c) => c.id === id));
+		for (const id of gone) this.seen.delete(id);
+		if (gone.length) {
+			held = without(held, ...gone);
+			recovering = without(recovering, ...gone);
+		}
+		if (held !== this.heldSince) this.heldSince = held;
+		if (recovering !== this.recoveringSince) this.recoveringSince = recovering;
+		const up = upCalls(s);
+		if (!up.length) {
+			this.dtmf = '';
+			this.browsing = false;
+			if (this.sheet && ['transfer', 'add', 'keypad', 'move'].includes(this.sheet.kind)) this.sheet = null;
+		}
+		const c = this.consult;
+		if (c && !up.some((x) => x.id === c.consult)) this.consult = null;
+		const ended = Object.keys(this.recordingSince).filter((id) => !up.some((x) => x.id === id));
+		if (ended.length) this.recordingSince = without(this.recordingSince, ...ended);
+	}
+}
+
+export const ui = new CallerUi();

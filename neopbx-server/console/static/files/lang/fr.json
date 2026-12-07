@@ -1526,6 +1526,211 @@
     "transport_hint": "UDP fonctionne presque partout ; TLS chiffre la signalisation.",
     "use": "Utilisation"
   },
+  "caller": {
+    "add": {
+      "add": "Ajouter à l’appel",
+      "title": "Ajouter une personne à l’appel"
+    },
+    "call": {
+      "add": "Ajouter une personne",
+      "audio": "Audio",
+      "called_you": "Vous a appelé depuis le {number}",
+      "controls": "Commandes de l’appel",
+      "duration": "Durée de l’appel",
+      "ended_after": "Appel terminé après {time}",
+      "escape_again": "Appuyez encore sur Échap pour raccrocher",
+      "good_connection": "Bonne connexion",
+      "hangup": "Raccrocher",
+      "hold": "Attente",
+      "hold_and_answer": "Mettre en attente et répondre",
+      "incoming_call": "Appel entrant",
+      "join": "Réunir",
+      "joined": "{name} a rejoint l’appel",
+      "keypad": "Clavier",
+      "label": "Appel avec {name}",
+      "mute": "Muet",
+      "noise": "Réduction du bruit",
+      "on_hold": "En attente {time}",
+      "outgoing_call": "Appel sortant",
+      "parked_swap": "{name}, en attente. Passer à cet appel",
+      "reconnecting": "Reconnexion, {seconds} s",
+      "record": "Enregistrer",
+      "resume": "Reprendre",
+      "second_call": "Deuxième appel",
+      "swap": "Basculer",
+      "transfer": "Transférer",
+      "weak_connection": "Connexion faible",
+      "weak_delay": "Connexion faible : votre voix arrive en retard",
+      "weak_loss": "Connexion faible : votre réseau perd du son",
+      "you_called": "Vous avez appelé le {number}"
+    },
+    "close": "Fermer",
+    "close_settings": "Fermer les paramètres",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "Aujourd’hui",
+      "yesterday": "Hier"
+    },
+    "dial": {
+      "call": "Appeler",
+      "call_again": "Rappeler {name}, {number}",
+      "call_match": "Appeler {name}, {number}",
+      "call_name": "Appeler {name}",
+      "empty": "Saisissez un nom ou un numéro",
+      "erase": "Supprimer le dernier caractère",
+      "extension": "Poste {number}",
+      "fill_redial": "Appeler, remplit {name}",
+      "keys": "Touches",
+      "nothing_typed": "Rien de saisi",
+      "plus": "Ajouter un signe plus",
+      "title": "Clavier de numérotation",
+      "tones_sent": "Tonalités envoyées",
+      "tones_to": "Les touches envoient des tonalités à {name}"
+    },
+    "done": "Terminé",
+    "incoming": {
+      "declined": "Refusé"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Entrée",
+      "hash": "Dièse",
+      "star": "Étoile"
+    },
+    "loading": "Chargement",
+    "mic": {
+      "allowed": "Microphone autorisé",
+      "ask_again": "Redemander",
+      "missing_text": "Branchez un microphone ou fermez le programme qui l’utilise, puis réessayez.",
+      "missing_title": "Aucun microphone trouvé",
+      "text": "NeoPBX a besoin du microphone pour passer et recevoir des appels. Choisissez Autoriser quand le navigateur le demande, ou autorisez-le avec l’icône à côté de l’adresse.",
+      "title": "Autoriser le microphone"
+    },
+    "mini": {
+      "empty": "S’affiche pendant un appel",
+      "open": "Mini-fenêtre",
+      "with_parked": "{state}, {name} en attente"
+    },
+    "move": {
+      "back_computer": "Revenir sur cet ordinateur",
+      "back_phone": "Revenir sur ce téléphone",
+      "devices": "Appareils",
+      "here_now": "Cet appel est ici maintenant",
+      "now_on": "Maintenant sur {device}",
+      "on_device": "En appel sur votre {device}",
+      "take_here": "Le reprendre ici",
+      "title": "Déplacer cet appel"
+    },
+    "pick": {
+      "colleagues": "Collègues",
+      "find": "Chercher un collègue ou saisir un numéro",
+      "nobody": "Aucun résultat."
+    },
+    "player": {
+      "pause": "Pause",
+      "play": "Lire",
+      "position": "Position",
+      "position_of": "{position} sur {length}"
+    },
+    "recent": {
+      "back": "Retour aux appels récents",
+      "empty_text": "Les appels que vous passez et recevez sur vos appareils apparaissent ici.",
+      "empty_title": "Aucun appel pour l’instant",
+      "fact_call": "Appel",
+      "fact_length": "Durée",
+      "fact_when": "Quand",
+      "filter": "Afficher les appels",
+      "line_incoming": "Entrant, {number}",
+      "line_missed": "Manqué, {number}",
+      "line_outgoing": "Sortant, {number}",
+      "no_extension_title": "Pas encore de poste",
+      "none_incoming": "Aucun appel entrant.",
+      "none_missed": "Aucun appel manqué.",
+      "none_outgoing": "Aucun appel sortant.",
+      "open_dial_pad": "Ouvrir le clavier",
+      "recording": "Enregistrement"
+    },
+    "search": {
+      "call_number": "Appeler le {number}",
+      "label": "Chercher des personnes, des numéros et des appels",
+      "nothing": "Aucun résultat.",
+      "numbers": "Numéros",
+      "open": "Ouvrir",
+      "people": "Personnes",
+      "recent": "Appels récents",
+      "results": "Résultats de la recherche"
+    },
+    "sections": "Sections",
+    "settings": {
+      "console": "Ouvrir la console",
+      "input_level": "Niveau d’entrée",
+      "last_sent": "Dernière notification {when}",
+      "sound": "Son",
+      "status_forwarding": "Statut et renvoi",
+      "systems": "Systèmes téléphoniques",
+      "title": "Paramètres"
+    },
+    "setup": {
+      "skip": "Passer",
+      "start": "Commencer",
+      "step": "Étape {n} sur {total}",
+      "test_sound": "Jouer un son de test",
+      "text": "Dites quelque chose. La barre bouge quand le microphone vous entend.",
+      "title": "Tester votre audio"
+    },
+    "status": {
+      "button": "Votre statut : {status}. Changer de statut",
+      "title": "Votre statut"
+    },
+    "system": {
+      "button": "Système téléphonique : {name}",
+      "detail": "{name}, poste {number}",
+      "title": "Système téléphonique"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "dial": "Clavier",
+      "recent": "Récents",
+      "team": "Équipe",
+      "voicemail": "Messagerie"
+    },
+    "team": {
+      "back": "Retour à l’équipe",
+      "choose_favourites": "Choisissez-les dans Équipe",
+      "everyone": "Tout le monde",
+      "extension": "Poste",
+      "favourite": "Favori",
+      "favourites_only": "Afficher seulement les favoris",
+      "nobody": "Personne dans l’équipe ne correspond.",
+      "phonebook": "Annuaire",
+      "search": "Chercher dans l’équipe"
+    },
+    "transfer": {
+      "done": "{name} est maintenant avec {target}",
+      "send_now": "Transférer maintenant",
+      "sent": "Transfert de {name} vers {target}"
+    },
+    "voicemail": {
+      "back": "Retour à la messagerie",
+      "delete": "Supprimer",
+      "delete_ask": "Supprimer…",
+      "delete_message": "Le message est retiré de votre messagerie.",
+      "delete_title": "Supprimer le message de {name} ?",
+      "deleted": "Le message a été supprimé.",
+      "filter": "Afficher les messages",
+      "heard": "Écoutés",
+      "load_failed": "Les messages n’ont pas pu être chargés.",
+      "new": "Nouveaux",
+      "no_box_text": "Demandez une messagerie vocale à un administrateur.",
+      "no_box_title": "Aucune messagerie vocale",
+      "none": "Aucun message.",
+      "none_heard": "Aucun message écouté.",
+      "none_new": "Aucun nouveau message.",
+      "transcript": "Transcription",
+      "transcript_pending": "La transcription est en cours.",
+      "when_from": "{when}, {number}"
+    }
+  },
   "callflows": {
     "action_failed": "Cela n'a pas marché. Réessayez.",
     "actions": "Actions",
@@ -9228,22 +9433,7 @@
   "webcaller": {
     "back_to_call": "Retour à l'appel",
     "call": {
-      "add": "Ajouter",
-      "controls": "Commandes de l'appel",
-      "duration": "Durée de l'appel",
-      "end": "Raccrocher",
-      "hold": "Attente",
-      "keypad": "Clavier",
-      "merge": "Fusionner",
-      "mute": "Muet",
-      "other_calls": "Autres appels",
-      "record": "Enregistrer",
-      "record_not_found": "Le standard ne connaît pas encore cet appel. Réessayez dans un instant.",
-      "recording_off": "L'enregistrement est arrêté.",
-      "recording_on": "L'appel est enregistré.",
-      "switch": "Basculer",
-      "title": "Appel",
-      "transfer_ask": "Transférer…"
+      "record_not_found": "Le standard ne connaît pas encore cet appel. Réessayez dans un instant."
     },
     "call_button": "Appeler",
     "call_failed": "L'appel n'a pas pu être lancé.",
@@ -9301,13 +9491,10 @@
       "skipped_one": "{count} ignoré, ligne {line} : {reason}",
       "skipped_other": "{count} ignorés. Le premier, ligne {line} : {reason}"
     },
-    "delete_digit": "Effacer le dernier chiffre",
-    "dial_pad": "Clavier de numérotation",
     "favourites": {
       "add": "Ajouter aux favoris",
       "added": "{name} est maintenant un favori.",
       "call_name": "Appeler {name}",
-      "choose": "Choisissez-les dans Contacts",
       "empty": "Pas encore de favoris.",
       "failed": "Les favoris n'ont pas pu être enregistrés.",
       "pickup": "Intercepter",
@@ -9319,11 +9506,7 @@
     "history": {
       "all": "Tous",
       "call_back": "Rappeler",
-      "call_back_name": "Rappeler {name}",
       "elsewhere": "Pris par quelqu'un d'autre",
-      "empty": "Aucun appel pour l'instant.",
-      "empty_missed": "Aucun appel manqué sur cette page.",
-      "filter": "Afficher",
       "hidden_number": "Numéro masqué",
       "incoming": "Entrant",
       "load_failed": "Les appels n'ont pas pu être chargés.",
@@ -9337,7 +9520,6 @@
       "holds_current": "Répondre met votre appel en cours en attente.",
       "title": "Appel entrant"
     },
-    "key_zero": "0, maintenir pour plus",
     "lamp": {
       "away": "Absent",
       "busy": "En ligne",
@@ -9348,17 +9530,10 @@
       "ringing": "Sonne"
     },
     "merge_not_found": "Le standard ne connaît pas encore les deux appels. Réessayez dans un instant.",
-    "merged": "Les appels ont été fusionnés. Vous pouvez maintenant parler à trois.",
     "nav": {
-      "chat": "Chat",
-      "contacts": "Contacts",
-      "history": "Historique",
-      "phone": "Téléphone",
-      "settings": "Paramètres"
+      "contacts": "Contacts"
     },
-    "number_label": "Numéro ou nom",
     "number_needed": "Saisissez un numéro ou choisissez un contact dans la liste.",
-    "open_console": "Console",
     "other_tab": "Le téléphone est ouvert dans un autre onglet de ce navigateur. Les appels y sonnent.",
     "push": {
       "browsers": "Navigateurs qui reçoivent vos appels",
@@ -9371,7 +9546,6 @@
       "explain": "Recevez une notification pour les appels entrants quand aucun onglet du téléphone n'est ouvert. Un clic ouvre le téléphone et prend l'appel s'il sonne encore.",
       "failed": "Le push n'a pas pu être modifié. Réessayez.",
       "install_first": "Sur iPhone et iPad, ajoutez d'abord le téléphone à l'écran d'accueil (Partager, puis Sur l'écran d'accueil), puis ouvrez-le depuis là.",
-      "last_sent": "Dernière notification",
       "missed": "Appel manqué",
       "off": "Ce navigateur ne reçoit plus vos appels par push.",
       "on": "Ce navigateur reçoit maintenant vos appels par push.",
@@ -9388,21 +9562,14 @@
       "test_sent": "Navigateurs ayant reçu le test : {count}.",
       "test_title": "Les notifications fonctionnent",
       "this_browser": "Recevoir les appels dans ce navigateur quand aucun onglet n'est ouvert",
-      "title": "Appels sans onglet ouvert",
       "unsupported": "Ce navigateur ne peut pas recevoir de notifications push."
     },
     "push_call": {
       "ended": "L'appel ouvert est déjà terminé.",
       "taken": "Quelqu'un d'autre a pris l'appel."
     },
-    "search": {
-      "colleague": "Collègue",
-      "results": "Résultats"
-    },
     "settings": {
-      "allow_mic": "Autoriser le microphone",
       "allow_notifications": "Autoriser les notifications",
-      "applies_now": "S'applique tout de suite",
       "audio": "Audio",
       "default_device": "Valeur par défaut du système",
       "install": "Installer l'application",
@@ -9411,21 +9578,15 @@
       "install_manual": "Utilisez le menu de votre navigateur pour installer le téléphone ou l'ajouter à l'écran d'accueil.",
       "installed": "Le téléphone fonctionne comme une application installée.",
       "microphone": "Microphone",
-      "microphone_access": "Accès au microphone",
       "microphone_n": "Microphone {n}",
       "no_speaker_choice": "Ce navigateur joue les appels sur le haut-parleur du système. Choisissez-en un autre dans les réglages du son du système.",
       "notifications": "Notifications",
       "notifications_unsupported": "Ce navigateur ne peut pas afficher de notifications.",
       "notify_hidden_tab": "Afficher une notification pour les appels entrants quand cet onglet est en arrière-plan",
-      "permission": "Notifications dans ce navigateur",
-      "permission_default": "Pas encore demandé",
-      "permission_denied": "Bloquées",
       "permission_denied_hint": "Autorisez les notifications pour ce site dans les paramètres du site du navigateur.",
-      "permission_granted": "Autorisées",
       "play_tone": "Écouter la sonnerie",
       "ring_tone": "Sonnerie",
       "ringer": "Appareil de sonnerie",
-      "ringer_hint": "Où sonnent les appels entrants, par exemple les haut-parleurs pendant que le casque joue l'appel.",
       "save_failed": "Le réglage n'a pas pu être enregistré.",
       "saved": "Enregistré.",
       "server": "Push sur ce serveur",
@@ -9448,20 +9609,12 @@
       "changed": "Votre statut est maintenant : {status}.",
       "custom_1": "Déjeuner",
       "custom_2": "Déplacement",
-      "forwarding": "Règles de renvoi",
-      "label": "Statut : {status}"
+      "forwarding": "Règles de renvoi"
     },
     "take_over": "Utiliser le téléphone ici",
     "title": "Téléphone",
     "transfer": {
       "ask_first": "Demander d'abord",
-      "asking": "Appel de {number}. Votre autre appel attend en attente.",
-      "complete": "Terminer le transfert",
-      "completing": "L'appel est transmis.",
-      "hint": "Transférer maintenant passe l'appel tout de suite. Demander d'abord appelle la cible pendant que l'appelant attend.",
-      "now": "Transférer maintenant",
-      "number_needed": "Saisissez le numéro vers lequel transférer.",
-      "sent": "L'appel est transféré vers {number}.",
       "title": "Transférer {name}"
     }
   },
