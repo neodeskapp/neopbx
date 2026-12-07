@@ -413,8 +413,10 @@ go test -tags browsercalls -v ./calls/browsercalls/ -calls.grep 'holds' -calls.r
 CI runs them in the job "browser calls through Asterisk". Before the first part was handed back the
 set ran 20 times in a row on one stack, twice: 160 of 160 calls passed in one run and 159 of 160 in
 the other, where one answered call stayed silent in the browser (#266). Such a call now heals itself
-(the audio that stops starts a recovery) and logs its connection; see #266 for what the loop of 300
-calls showed.
+(the audio that stops starts a recovery) and logs its connection. The two call specs then ran 150
+times each on one stack (300 answered calls): all heard the tones both ways and none stalled, so
+the cause of #266 is still unknown; the next occurrence leaves its candidate pairs, ICE and DTLS
+states in the test's output.
 
 ## Not built yet
 

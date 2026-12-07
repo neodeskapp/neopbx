@@ -3,6 +3,7 @@ import { expectNoAxeViolations } from '../fixtures.ts';
 import {
 	BROWSER_TONE,
 	browserHearsOnly,
+	cutSockets,
 	deviceState,
 	expectCallState,
 	logConsole,
@@ -209,4 +210,28 @@ test.fixme('Ask first calls the target while the first call waits, then Complete
 	await expectCallState(page, id, 'ended');
 	await toCleo.do('hangup');
 	await far.do('wait-ended');
+});
+
+test('the call screen shows how good the connection is, and how long a call has been reconnecting', async ({
+	page
+}) => {
+	await openApp(page);
+	const { id, far, farTone } = await dialFromPad(page, '202', 'b1');
+	const quality = page.getByTestId('call-quality');
+	await expect(quality).toHaveAttribute('data-level', 'good', { timeout: 15_000 });
+	await expect(quality).toHaveText('Good connection');
+
+	expect(await cutSockets(6)).toBe(1);
+	const recovering = page.getByTestId('call-recovering');
+	await expect(recovering).toHaveText(/^Trying again for 0:0\d$/);
+	await expect(page.getByText('Reconnecting', { exact: true }).first()).toBeVisible();
+	await expect(quality).toHaveCount(0);
+	await expectNoAxeViolations(page);
+
+	await expect(recovering).toHaveCount(0, { timeout: 20_000 });
+	await expectCallState(page, id, 'active');
+	await expect(quality).toBeVisible({ timeout: 10_000 });
+	await browserHearsOnly(page, id, farTone);
+	await far.do('hangup');
+	await expectCallState(page, id, 'ended');
 });
