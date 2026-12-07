@@ -524,15 +524,14 @@
 				<h2 id="fax-mail-check-title">{t('settings.fax.mail_check_title')}</h2>
 				<p class="note">
 					{#if mailSaved.last_poll_at}
-						{t('settings.fax.mail_last_poll')}
-						<Time value={mailSaved.last_poll_at} />
-						{#if mailSaved.last_error}
-							{t(`api_errors.${mailSaved.last_error}`)}
-						{/if}
+						{t('settings.fax.mail_last_poll')} <Time value={mailSaved.last_poll_at} />
 					{:else}
 						{t('settings.fax.mail_never_polled')}
 					{/if}
 				</p>
+				{#if mailSaved.last_error}
+					<p class="note last-error">{t(`api_errors.${mailSaved.last_error}`)}</p>
+				{/if}
 				<div class="controls">
 					<Button busy={checkBusy} disabled={!mailSaved.password_set} onclick={() => void checkMailbox()}
 						>{t('settings.fax.mail_check')}</Button
@@ -576,6 +575,9 @@
 		margin: 0;
 		color: var(--text-muted);
 		max-width: var(--measure);
+	}
+	.last-error {
+		color: var(--danger);
 	}
 	.fax-mail-check {
 		display: flex;
