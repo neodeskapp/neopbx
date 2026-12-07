@@ -1,8 +1,9 @@
+#if NEOPBX_CAR_SWIFTPM_SPLIT || NEOPBX_CARPLAY_ENABLED || NEOPBX_CARPLAY_POD
 import CarPlay
 import Foundation
 import UIKit
 
-#if NEOPBX_CAR_SWIFTPM_SPLIT
+#if NEOPBX_CAR_SWIFTPM_SPLIT || NEOPBX_CARPLAY_ENABLED
 import neopbx_car
 #endif
 
@@ -312,3 +313,4 @@ enum CarPlayTemplateBuilder {
         return UIImage(systemName: name) ?? UIImage()
     }
 }
+#endif

@@ -20,7 +20,8 @@ CarPlay communication templates, Siri call intents and contact donation for NeoP
   s.subspec 'CarPlay' do |cp|
     cp.dependency 'neopbx_car/Core'
     cp.source_files = 'neopbx_car/Sources/neopbx_car_carplay/**/*'
-    cp.weak_frameworks = 'CarPlay', 'Intents'
+    cp.frameworks = 'CarPlay', 'Intents'
+    cp.pod_target_xcconfig = { 'SWIFT_ACTIVE_COMPILATION_CONDITIONS' => '$(inherited) NEOPBX_CARPLAY_POD' }
   end
 
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386' }

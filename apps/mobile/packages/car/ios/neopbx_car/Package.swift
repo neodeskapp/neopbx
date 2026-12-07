@@ -8,7 +8,8 @@ let package = Package(
         .iOS("15.0")
     ],
     products: [
-        .library(name: "neopbx-car", targets: ["neopbx_car", "neopbx_car_carplay"])
+        .library(name: "neopbx-car", targets: ["neopbx_car"]),
+        .library(name: "neopbx-car-carplay", targets: ["neopbx_car_carplay"]),
     ],
     dependencies: [
         .package(name: "FlutterFramework", path: "../FlutterFramework")

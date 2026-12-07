@@ -1532,6 +1532,9 @@ jobs:
             build
           plist="$RUNNER_TEMP/car-ios-carplay/Build/Products/Debug-iphonesimulator/Runner.app/Info.plist"
           bin="$RUNNER_TEMP/car-ios-carplay/Build/Products/Debug-iphonesimulator/Runner.app/Runner"
+          if [ -f "${bin}.debug.dylib" ]; then
+            bin="${bin}.debug.dylib"
+          fi
           for key in \
             CPTemplateApplicationSceneSessionRoleApplication \
             NeoPbxCarPlayEnabled \
@@ -1543,6 +1546,7 @@ jobs:
           done
           otool -L "$bin" | grep -q "CarPlay.framework"
           otool -L "$bin" | grep -q "Intents.framework"
+          nm "$bin" | grep -q "NeoPbxCarPlaySceneDelegate"
           ent=$(xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator NEOPBX_ENABLE_CARPLAY=1 -showBuildSettings | awk -F ' = ' '/^ *CODE_SIGN_ENTITLEMENTS =/{print $2; exit}')
           test "$ent" = "Runner/Runner-CarPlay.entitlements"
 

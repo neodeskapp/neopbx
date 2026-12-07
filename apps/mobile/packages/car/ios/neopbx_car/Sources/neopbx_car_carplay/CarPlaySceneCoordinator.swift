@@ -1,7 +1,8 @@
+#if NEOPBX_CAR_SWIFTPM_SPLIT || NEOPBX_CARPLAY_ENABLED || NEOPBX_CARPLAY_POD
 import CarPlay
 import Foundation
 
-#if NEOPBX_CAR_SWIFTPM_SPLIT
+#if NEOPBX_CAR_SWIFTPM_SPLIT || NEOPBX_CARPLAY_ENABLED
 import neopbx_car
 #endif
 
@@ -241,3 +242,4 @@ final class CarPlaySceneCoordinator {
         )
     }
 }
+#endif

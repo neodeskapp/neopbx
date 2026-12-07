@@ -1,7 +1,8 @@
+#if NEOPBX_CAR_SWIFTPM_SPLIT || NEOPBX_CARPLAY_ENABLED || NEOPBX_CARPLAY_POD
 import Foundation
 import Intents
 
-#if NEOPBX_CAR_SWIFTPM_SPLIT
+#if NEOPBX_CAR_SWIFTPM_SPLIT || NEOPBX_CARPLAY_ENABLED
 import neopbx_car
 #endif
 
@@ -49,3 +50,4 @@ public final class NeoPbxCarPlayIntegration: CarHostIntegration {
         siriHandler.donateContacts(contacts)
     }
 }
+#endif

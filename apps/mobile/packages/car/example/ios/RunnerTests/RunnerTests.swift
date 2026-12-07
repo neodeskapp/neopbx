@@ -6,7 +6,7 @@ import UIKit
 #if NEOPBX_CARPLAY_ENABLED
 import CarPlay
 import Intents
-@testable import neopbx_car_carplay
+@testable import Runner
 
 private final class FakeCarPlayInterfaceController: CarPlayInterfaceControlling {
     var rootTemplate: CPTemplate?
@@ -176,6 +176,7 @@ struct RunnerTests {
         #expect(info["INIntentsSupported"] == nil)
         #expect(info["NSSiriUsageDescription"] == nil)
         #expect(info["NSUserActivityTypes"] == nil)
+        #expect(NSClassFromString("NeoPbxCarPlaySceneDelegate") == nil)
         #expect(CarDataStore.shared.currentHostIntegration() == nil)
 
         let plugin = NeopbxCarPlugin(

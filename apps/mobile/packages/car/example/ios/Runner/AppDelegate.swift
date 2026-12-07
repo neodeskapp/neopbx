@@ -1,10 +1,8 @@
 import Flutter
 import UIKit
-import neopbx_car
 
 #if NEOPBX_CARPLAY_ENABLED
 import Intents
-import neopbx_car_carplay
 #endif
 
 @main
