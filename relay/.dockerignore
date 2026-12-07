@@ -1,0 +1,11 @@
+*
+!*.go
+!go.mod
+!protocol/
+protocol/*
+!protocol/*.go
+!cmd/
+cmd/*
+!cmd/neopbx-relay/
+cmd/neopbx-relay/*
+!cmd/neopbx-relay/*.go

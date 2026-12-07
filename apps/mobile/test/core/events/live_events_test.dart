@@ -97,6 +97,7 @@ void main() {
     await _until(() => sockets.opened.length == 1);
     await sockets.opened.first.close(1011);
     await _until(() => sockets.opened.length == 2);
+    await _until(() => live.state.status == LiveStatus.open);
     expect(attempts, [1]);
     expect(live.state.status, LiveStatus.open);
     await live.dispose();

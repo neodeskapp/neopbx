@@ -108,10 +108,10 @@ void main() {
 
     await tester.tap(find.text('Your status'));
     await tester.pumpAndSettle();
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
 
     repo.loadError = null;
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Do not disturb'), findsOneWidget);
 

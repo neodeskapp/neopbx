@@ -419,6 +419,8 @@
 			}
 		],
 		"warnings": [],
-		"held": []
+		"held": [],
+		"turn_transports": ["udp", "tcp"],
+		"turn_tls_server": ""
 	}
 }

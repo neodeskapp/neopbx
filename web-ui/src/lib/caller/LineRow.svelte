@@ -1,0 +1,108 @@
+<!--
+  A quiet row under the call controls or in a detail: an icon, a label,
+  and at the end a switch (`checked`, role switch) or a chevron (opens
+  something). 48 px high, a hairline under it.
+-->
+<script lang="ts">
+	import Glyph, { type GlyphName } from './Glyph.svelte';
+
+	interface Props {
+		label: string;
+		glyph: GlyphName;
+		/** A switch: on or off */
+		checked?: boolean;
+		haspopup?: boolean;
+		disabled?: boolean;
+		href?: string;
+		onclick?: (e: MouseEvent) => void;
+	}
+
+	let { label, glyph, checked, haspopup = false, disabled = false, href, onclick }: Props = $props();
+</script>
+
+{#if href}
+	<a class="np-line-row" {href}
+		><Glyph name={glyph} /><span class="label">{label}</span><Glyph name="next" /></a
+	>
+{:else}
+	<button
+		type="button"
+		class="np-line-row"
+		role={checked === undefined ? undefined : 'switch'}
+		aria-checked={checked}
+		aria-haspopup={haspopup ? 'dialog' : undefined}
+		{disabled}
+		{onclick}
+	>
+		<Glyph name={glyph} /><span class="label">{label}</span>
+		{#if checked === undefined}<Glyph name="next" />{:else}<span class="switch" aria-hidden="true"
+			></span>{/if}
+	</button>
+{/if}
+
+<style>
+	.np-line-row {
+		display: grid;
+		grid-template-columns: 24px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--np-space-3);
+		width: 100%;
+		min-height: 48px;
+		padding: 0 var(--np-space-1);
+		border: 0;
+		border-bottom: 1px solid var(--np-line);
+		background: none;
+		color: var(--np-ink);
+		font: inherit;
+		text-align: start;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.np-line-row > :global(.np-glyph) {
+		color: var(--np-ink-2);
+	}
+	.np-line-row:disabled {
+		opacity: 0.38;
+		cursor: default;
+	}
+	.np-line-row:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: -2px;
+	}
+	.switch {
+		display: flex;
+		flex: none;
+		width: 40px;
+		height: 24px;
+		padding: 2px;
+		border: 1px solid var(--np-line-strong);
+		border-radius: var(--np-radius-round);
+		transition: background-color var(--np-motion-fill);
+	}
+	.switch::before {
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		background: var(--np-ink-2);
+		content: '';
+		transition:
+			transform var(--np-motion-fill) var(--np-ease-out),
+			background-color var(--np-motion-fill);
+	}
+	[aria-checked='true'] > .switch {
+		border-color: var(--np-ink);
+		background: var(--np-ink);
+	}
+	[aria-checked='true'] > .switch::before {
+		background: var(--np-inverse);
+		transform: translateX(16px);
+	}
+	:global([dir='rtl']) [aria-checked='true'] > .switch::before {
+		transform: translateX(-16px);
+	}
+	@media (hover: hover) {
+		.np-line-row:not(:disabled):hover {
+			background: var(--np-hover);
+		}
+	}
+</style>

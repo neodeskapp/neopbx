@@ -1,12 +1,87 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/providers.dart';
+import '../../core/events/live_events.dart';
 import 'dial_contacts.dart';
 import 'matching.dart';
 import 'number_format.dart';
+import 'real_dial_contacts.dart';
 
-/// The people the dial pad matches against. Override it with the real lists.
-final dialContactsProvider = Provider<DialContactsRepository>((ref) => const FakeDialContacts());
+class _ContactsLifecycleObserver with WidgetsBindingObserver {
+  _ContactsLifecycleObserver(this._onResume);
+
+  final VoidCallback _onResume;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _onResume();
+  }
+}
+
+/// The people the dial pad matches against: colleagues, server phonebooks,
+/// recent calls and on-device contacts (when granted).
+final Provider<DialContactsRepository> dialContactsProvider = Provider<DialContactsRepository>((ref) {
+  final system = ref.watch(activeSystemProvider);
+  final connection = (system == null || !system.signedIn) ? null : ref.watch(connectionProvider(system.id)).value;
+  final deviceContacts = ref.watch(deviceContactsProvider);
+  final repo = RealDialContactsRepository(
+    connection: connection,
+    deviceContacts: deviceContacts,
+    ownExtensionNumber: system?.extension,
+  );
+  try {
+    final binding = WidgetsBinding.instance;
+    final observer = _ContactsLifecycleObserver(() {
+      unawaited(
+        repo.refreshOnPermissionChange().then((changed) {
+          if (changed) {
+            ref
+              ..invalidate(dialMatchesProvider)
+              ..invalidate(lastDialledProvider);
+          }
+        }),
+      );
+    });
+    binding.addObserver(observer);
+    ref.onDispose(() => binding.removeObserver(observer));
+  } on FlutterError {
+    // Pure Dart unit tests run without a WidgetsBinding.
+  }
+  ref.listen(liveEventMessagesProvider, (prev, next) {
+    final msg = next.value;
+    if (msg == null) return;
+    if (msg.type == 'extension.presence') {
+      final ext = msg.member('extension');
+      final id = ext?['id'];
+      final state = ext?['state'];
+      if (id is String && state is String) {
+        repo.applyPresenceUpdate(extensionId: id, line: state, ringing: state == 'ringing');
+        ref.invalidate(dialMatchesProvider);
+      }
+      return;
+    }
+    if (msg.type == 'call.ended' || msg.type == LiveMessage.resync) {
+      repo.invalidate();
+      ref
+        ..invalidate(dialMatchesProvider)
+        ..invalidate(lastDialledProvider);
+    }
+  });
+  return repo;
+});
+
+/// Reloads cached dial pad contacts (for example after contacts permission is
+/// granted or a new contact is saved).
+void invalidateDialContacts(WidgetRef ref) {
+  final repo = ref.read(dialContactsProvider);
+  if (repo is RealDialContactsRepository) repo.invalidate();
+  ref
+    ..invalidate(dialMatchesProvider)
+    ..invalidate(lastDialledProvider);
+}
 
 /// What is typed on the dial pad.
 @immutable
@@ -63,7 +138,7 @@ class DialController extends Notifier<DialState> {
 }
 
 /// Up to three matches for what is typed.
-final dialMatchesProvider = FutureProvider<List<DialContact>>((ref) async {
+final FutureProvider<List<DialContact>> dialMatchesProvider = FutureProvider<List<DialContact>>((ref) async {
   final typed = ref.watch(dialProvider.select((s) => s.typed));
   if (typed.isEmpty) return const [];
   final repo = ref.watch(dialContactsProvider);
@@ -71,4 +146,6 @@ final dialMatchesProvider = FutureProvider<List<DialContact>>((ref) async {
 });
 
 /// The last number dialled, for the redial row.
-final lastDialledProvider = FutureProvider<DialContact?>((ref) => ref.watch(dialContactsProvider).lastDialled());
+final FutureProvider<DialContact?> lastDialledProvider = FutureProvider<DialContact?>(
+  (ref) => ref.watch(dialContactsProvider).lastDialled(),
+);

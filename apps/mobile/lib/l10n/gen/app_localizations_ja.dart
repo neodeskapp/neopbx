@@ -206,6 +206,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get callWeak => '弱い接続';
 
   @override
+  String get callWeakDelay => '接続が弱い: 声が遅れて届いています';
+
+  @override
   String get callWeakNote => '接続が弱い: ネットワークで音声が途切れています';
 
   @override
@@ -222,10 +225,643 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cancel => 'キャンセル';
 
   @override
+  String get chatActionFailed => '操作に失敗しました。再試行してください。';
+
+  @override
+  String get chatAddMember => '追加';
+
+  @override
+  String get chatAddPeople => 'メンバーを追加';
+
+  @override
+  String get chatAttach => 'ファイルを添付';
+
+  @override
+  String get chatAttachedFiles => '添付ファイル';
+
+  @override
+  String get chatBackToList => '会話一覧に戻る';
+
+  @override
+  String get chatCameraUnavailable => 'この端末ではカメラを利用できません。';
+
+  @override
+  String get chatCancelEdit => '編集を中止';
+
+  @override
+  String get chatCancelReply => '返信を中止';
+
+  @override
+  String get chatChooseFile => 'ファイルを選択';
+
+  @override
+  String get chatChooseMembers => 'メンバーを選択';
+
+  @override
+  String get chatChoosePerson => '相手を選択';
+
+  @override
+  String get chatChoosePhoto => '写真を選択';
+
+  @override
+  String get chatClose => '対応済みにする';
+
+  @override
+  String get chatCloseText => '対応中の一覧から外れます。相手から新しいメッセージが届くと新しい会話が始まります。';
+
+  @override
+  String chatCloseTitle(String title) {
+    return '$title を対応済みにしますか？';
+  }
+
+  @override
+  String get chatClosedDone => '会話を対応済みにしました。';
+
+  @override
+  String get chatClosedNotice => 'この会話は対応済みです。返信するには再開してください。';
+
+  @override
+  String get chatContactOptedOut => '受信停止中（STOP）';
+
+  @override
+  String get chatConversationActions => '会話の操作';
+
+  @override
+  String get chatConversations => '会話';
+
+  @override
+  String get chatCopied => 'クリップボードにコピーしました';
+
+  @override
+  String get chatCopy => 'コピー';
+
+  @override
+  String get chatDayToday => '今日';
+
+  @override
+  String get chatDayYesterday => '昨日';
+
+  @override
+  String get chatDelete => '削除';
+
+  @override
+  String get chatDeleteMessage => 'メッセージを削除';
+
+  @override
+  String get chatDeleteMessageText => 'メッセージが削除されたことは会話の全員に表示されます。本文とファイルは消去されます。';
+
+  @override
+  String get chatDeleteMessageTitle => 'このメッセージを削除しますか？';
+
+  @override
+  String get chatDeleteText => 'この会話のすべてのメッセージとファイルが全員から削除されます。';
+
+  @override
+  String chatDeleteTitle(String title) {
+    return '$title を削除しますか？';
+  }
+
+  @override
+  String get chatDeliveryDelivered => '配信済み';
+
+  @override
+  String get chatDeliveryFailed => '未配信';
+
+  @override
+  String get chatDeliveryQueued => '送信待ち';
+
+  @override
+  String get chatDeliverySent => '送信済み';
+
+  @override
+  String get chatDepartment => '部署';
+
+  @override
+  String get chatDepartmentConversation => '部署の全員';
+
+  @override
+  String chatDraftPrefix(String text) {
+    return '下書き: $text';
+  }
+
+  @override
+  String get chatEdit => '編集';
+
+  @override
+  String get chatEdited => '編集済み';
+
+  @override
+  String get chatEditing => 'メッセージを編集中';
+
+  @override
   String get chatEmptyText => '同僚とのチャットや外部からのメッセージがここに表示されます。';
 
   @override
   String get chatEmptyTitle => 'まだ会話はありません';
+
+  @override
+  String get chatExtension => '内線';
+
+  @override
+  String get chatFileOpenFailed => 'ファイルを開けませんでした。';
+
+  @override
+  String chatFileTooLarge(String max) {
+    return 'ファイルが $max を超えています。';
+  }
+
+  @override
+  String get chatFileTypeNotAllowed => 'このファイル形式は許可されていません。';
+
+  @override
+  String chatFilesCount(String count) {
+    return 'ファイル: $count 件';
+  }
+
+  @override
+  String chatFilesLimit(String max) {
+    return '1件のメッセージに添付できるファイルは最大 $max 件です。';
+  }
+
+  @override
+  String get chatForbidden => 'この操作の権限がありません。';
+
+  @override
+  String get chatGroupTitle => 'グループ名';
+
+  @override
+  String get chatLeave => '退出';
+
+  @override
+  String get chatLeaveText => 'このグループとメッセージは表示されなくなります。';
+
+  @override
+  String chatLeaveTitle(String title) {
+    return '$title を退出しますか？';
+  }
+
+  @override
+  String get chatLinkOpenFailed => 'リンクを開けませんでした。';
+
+  @override
+  String get chatLoadFailed => 'チャットを読み込めませんでした。';
+
+  @override
+  String get chatLoadOlder => '以前のメッセージを読み込む';
+
+  @override
+  String get chatLoadingConversations => '会話を読み込み中。';
+
+  @override
+  String get chatLoadingMembers => 'メンバーを読み込み中。';
+
+  @override
+  String get chatLoadingMessages => 'メッセージを読み込み中。';
+
+  @override
+  String get chatLoadingPeople => 'ユーザーを読み込み中。';
+
+  @override
+  String chatLost(String title) {
+    return '会話 $title を表示できなくなりました。';
+  }
+
+  @override
+  String get chatMakeAdmin => '管理者にする';
+
+  @override
+  String get chatMakeMember => 'メンバーにする';
+
+  @override
+  String get chatMakeOwner => 'グループを引き継ぐ';
+
+  @override
+  String chatMemberActions(String name) {
+    return '$name の操作';
+  }
+
+  @override
+  String get chatMembers => 'メンバー';
+
+  @override
+  String chatMembersCount(String count) {
+    return 'メンバー: $count 人';
+  }
+
+  @override
+  String get chatMembersFailed => 'メンバーを読み込めませんでした。';
+
+  @override
+  String chatMembersTitle(String title) {
+    return '$title のメンバー';
+  }
+
+  @override
+  String get chatMessageActions => 'メッセージの操作';
+
+  @override
+  String get chatMessageDeleted => 'このメッセージは削除されました。';
+
+  @override
+  String chatMessageTo(String title) {
+    return '$title へのメッセージ';
+  }
+
+  @override
+  String chatMessagesLabel(String title) {
+    return '$title とのメッセージ';
+  }
+
+  @override
+  String get chatMessagesMatching => 'メッセージ';
+
+  @override
+  String get chatMute => 'ミュート';
+
+  @override
+  String get chatMuted => 'ミュート中です。メンションされたときのみ通知されます。';
+
+  @override
+  String get chatNew => '新しい会話';
+
+  @override
+  String get chatNewDirect => '1 対 1';
+
+  @override
+  String get chatNewGroup => 'グループ';
+
+  @override
+  String get chatNewKind => '会話の種類';
+
+  @override
+  String get chatNewMessage => '新しいメッセージ';
+
+  @override
+  String chatNewMessageFrom(String name) {
+    return '$name からの新着メッセージ';
+  }
+
+  @override
+  String get chatNewSms => 'SMS';
+
+  @override
+  String get chatNewTitle => '新しい会話';
+
+  @override
+  String get chatNoConversation => '会話が開かれていません';
+
+  @override
+  String get chatNoConversationsFiltered => '一致する会話がありません。';
+
+  @override
+  String get chatNoMembers => 'メンバーがいません。';
+
+  @override
+  String get chatNoMessages => 'メッセージはまだありません。最初のメッセージを書きましょう。';
+
+  @override
+  String get chatNoPeople => 'チャットできる相手がまだいません。';
+
+  @override
+  String get chatNoPeopleFound => '一致する相手がいません。';
+
+  @override
+  String get chatNoPermission => 'この操作を行う権限がありません。管理者に依頼してください。';
+
+  @override
+  String get chatNoSmsNumbers => 'SMS を受信できる番号がまだありません。';
+
+  @override
+  String get chatNotificationChannel => 'チャットメッセージ';
+
+  @override
+  String get chatNotificationReply => '返信';
+
+  @override
+  String get chatNotificationReplyHint => '返信を入力';
+
+  @override
+  String get chatNumbersFailed => 'SMS 番号を読み込めませんでした。';
+
+  @override
+  String get chatOffline => 'オフライン';
+
+  @override
+  String get chatOfflineQueued => '接続を待機中';
+
+  @override
+  String get chatOnline => 'オンライン';
+
+  @override
+  String get chatOpen => '開く';
+
+  @override
+  String get chatOpenFile => 'ファイルを開く';
+
+  @override
+  String get chatPeopleFailed => 'ユーザーを読み込めませんでした。';
+
+  @override
+  String chatPersonInfo(String name) {
+    return '$name の詳細';
+  }
+
+  @override
+  String get chatPick => '一覧から会話を選んでください。';
+
+  @override
+  String chatPreviewBy(String name, String text) {
+    return '$name: $text';
+  }
+
+  @override
+  String get chatQuickReplies => 'クイック返信';
+
+  @override
+  String get chatReadOnlyNotice => '返信するにはこの会話を引き受けてください。';
+
+  @override
+  String chatRemoveFile(String name) {
+    return '$name を削除';
+  }
+
+  @override
+  String get chatRemoveMember => '削除';
+
+  @override
+  String get chatRemoveMemberText => 'このユーザーはグループとメッセージを見られなくなります。';
+
+  @override
+  String chatRemoveMemberTitle(String name) {
+    return '$name を削除しますか？';
+  }
+
+  @override
+  String get chatRename => '名前を変更';
+
+  @override
+  String get chatRenameTitle => 'グループ名を変更';
+
+  @override
+  String get chatReopen => '再開';
+
+  @override
+  String get chatReply => '返信';
+
+  @override
+  String chatReplyingTo(String name) {
+    return '$name への返信';
+  }
+
+  @override
+  String get chatRetry => '再試行';
+
+  @override
+  String get chatRoleAdmin => '管理者';
+
+  @override
+  String get chatRoleMember => 'メンバー';
+
+  @override
+  String get chatRoleOwner => 'オーナー';
+
+  @override
+  String get chatSaveEdit => '保存';
+
+  @override
+  String get chatSaveFile => 'ファイルを保存';
+
+  @override
+  String get chatSearchConversations => '会話を検索';
+
+  @override
+  String get chatSearchPeople => 'ユーザーを検索';
+
+  @override
+  String get chatSeen => '既読';
+
+  @override
+  String get chatSend => '送信';
+
+  @override
+  String get chatSendFailed => 'メッセージを送信できませんでした。';
+
+  @override
+  String get chatSending => '送信中';
+
+  @override
+  String get chatShowAll => 'すべて';
+
+  @override
+  String get chatShowClosed => '完了';
+
+  @override
+  String get chatShowExternal => '顧客';
+
+  @override
+  String get chatShowLabel => '表示';
+
+  @override
+  String get chatShowMine => '自分';
+
+  @override
+  String get chatShowTeam => 'チーム';
+
+  @override
+  String get chatShowWaiting => '待機中';
+
+  @override
+  String get chatSignedOut => 'メッセージの閲覧と送信には再度サインインしてください。';
+
+  @override
+  String get chatSmsFirstMessage => '最初のメッセージ';
+
+  @override
+  String get chatSmsFrom => '送信元番号';
+
+  @override
+  String get chatSmsTo => '宛先番号';
+
+  @override
+  String get chatSmsToHint => 'ダイヤルする形式で入力（例: 030 23125821）。';
+
+  @override
+  String chatSmsVia(String number) {
+    return '$number への SMS';
+  }
+
+  @override
+  String get chatSomeone => '不明なユーザー';
+
+  @override
+  String get chatStart => '開始';
+
+  @override
+  String get chatStartFailed => '会話を開始できませんでした。';
+
+  @override
+  String get chatStateActive => '対応中';
+
+  @override
+  String get chatStateClosed => '完了';
+
+  @override
+  String get chatStateWaiting => '待機中';
+
+  @override
+  String chatSystemClosed(String name) {
+    return '$name が会話を対応済みにしました。';
+  }
+
+  @override
+  String chatSystemClosedIdle(String days) {
+    return '$days 日間メッセージがなかったため閉じられました。';
+  }
+
+  @override
+  String chatSystemContactOptedIn(String name) {
+    return '$name がメッセージ受信を再開しました。';
+  }
+
+  @override
+  String chatSystemContactOptedOut(String name) {
+    return '$name がメッセージ受信の停止を希望しました。';
+  }
+
+  @override
+  String chatSystemGroupCreated(String name, String title) {
+    return '$name がグループ $title を作成しました。';
+  }
+
+  @override
+  String chatSystemGroupRenamed(String name, String title) {
+    return '$name がグループ名を $title に変更しました。';
+  }
+
+  @override
+  String chatSystemMemberAdded(String member, String name) {
+    return '$name が $member を追加しました。';
+  }
+
+  @override
+  String chatSystemMemberLeft(String name) {
+    return '$name がグループを退出しました。';
+  }
+
+  @override
+  String chatSystemMemberRemoved(String member, String name) {
+    return '$name が $member を削除しました。';
+  }
+
+  @override
+  String chatSystemMemberRoleAdmin(String member, String name) {
+    return '$name が $member を管理者にしました。';
+  }
+
+  @override
+  String chatSystemMemberRoleMember(String member, String name) {
+    return '$name が $member をメンバーにしました。';
+  }
+
+  @override
+  String chatSystemMemberRoleOwner(String member, String name) {
+    return '$name がグループを $member に引き継ぎました。';
+  }
+
+  @override
+  String chatSystemReopened(String name) {
+    return '$name が会話を再開しました。';
+  }
+
+  @override
+  String chatSystemTaken(String name) {
+    return '$name が会話を引き受けました。';
+  }
+
+  @override
+  String chatSystemTransferredToDestination(String name, String to) {
+    return '$name が会話を $to へ戻しました。';
+  }
+
+  @override
+  String chatSystemTransferredToPerson(String name, String to) {
+    return '$name が会話を $to へ引き継ぎました。';
+  }
+
+  @override
+  String chatTabUnread(String count, String label) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get chatTake => '担当する';
+
+  @override
+  String get chatTakePhoto => '写真を撮る';
+
+  @override
+  String chatTakenBy(String name) {
+    return '担当: $name';
+  }
+
+  @override
+  String chatTooLong(String max) {
+    return 'メッセージが $max 文字を超えています。';
+  }
+
+  @override
+  String get chatTranscriptHint => 'メールを送らない場合は空のままにしてください。';
+
+  @override
+  String get chatTranscriptTo => '会話の記録をメール送信する宛先';
+
+  @override
+  String get chatTransfer => '引き継ぐ';
+
+  @override
+  String chatTransferBack(String name) {
+    return '$name に戻す（最初に応答した担当者が引き受けます）';
+  }
+
+  @override
+  String get chatTransferFailed => '会話を引き継げませんでした。';
+
+  @override
+  String chatTransferTitle(String title) {
+    return '$title を引き継ぐ';
+  }
+
+  @override
+  String chatTypingMany(String count) {
+    return '入力中: $count 人';
+  }
+
+  @override
+  String chatTypingOne(String name) {
+    return '$name が入力中です。';
+  }
+
+  @override
+  String get chatUnmute => 'ミュート解除';
+
+  @override
+  String get chatUploadFailed => 'ファイルをアップロードできませんでした。';
+
+  @override
+  String chatUploading(String percent) {
+    return 'アップロード中、$percent%';
+  }
+
+  @override
+  String get chatWriteMessage => 'メッセージを入力';
+
+  @override
+  String get chatYou => 'あなた';
+
+  @override
+  String chatYouNamed(String name) {
+    return '$name（自分）';
+  }
 
   @override
   String get close => '閉じる';
@@ -235,6 +871,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get commonContinue => '続行';
+
+  @override
+  String get commonCopied => 'クリップボードにコピーしました';
 
   @override
   String get commonDone => '完了';
@@ -264,28 +903,52 @@ class AppLocalizationsJa extends AppLocalizations {
   String get commonRetry => '再試行';
 
   @override
-  String get dayFriday => 'Friday';
+  String get commonToday => '今日';
 
   @override
-  String get dayMonday => 'Monday';
+  String get commonYesterday => '昨日';
 
   @override
-  String get daySaturday => 'Saturday';
+  String get contactKindFax => 'FAX';
 
   @override
-  String get daySunday => 'Sunday';
+  String get contactKindHome => '自宅';
 
   @override
-  String get dayThursday => 'Thursday';
+  String get contactKindMobile => '携帯';
 
   @override
-  String get dayTuesday => 'Tuesday';
+  String get contactKindOther => 'その他';
 
   @override
-  String get dayWednesday => 'Wednesday';
+  String get contactKindWork => '勤務先';
+
+  @override
+  String get dayFriday => '金曜日';
+
+  @override
+  String get dayMonday => '月曜日';
+
+  @override
+  String get daySaturday => '土曜日';
+
+  @override
+  String get daySunday => '日曜日';
+
+  @override
+  String get dayThursday => '木曜日';
+
+  @override
+  String get dayTuesday => '火曜日';
+
+  @override
+  String get dayWednesday => '水曜日';
 
   @override
   String get decline => '拒否';
+
+  @override
+  String get deleteLabel => '削除';
 
   @override
   String dialCallAgain(String name, String number) {
@@ -670,19 +1333,226 @@ class AppLocalizationsJa extends AppLocalizations {
   String get password => 'パスワード';
 
   @override
+  String get queuesActionFailed => 'うまくいきませんでした。もう一度お試しください。';
+
+  @override
+  String get queuesEndBreak => '休憩を終了';
+
+  @override
+  String get queuesLogInAll => 'すべてにログイン';
+
+  @override
+  String get queuesLogOutAll => 'すべてからログアウト';
+
+  @override
+  String get queuesLoggedIn => 'ログイン中';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return '$name にログイン中';
+  }
+
+  @override
+  String get queuesMineFailed => 'キューを読み込めませんでした。';
+
+  @override
+  String get queuesOnBreakSince => '休憩開始';
+
+  @override
+  String get queuesStateAvailable => '空き';
+
+  @override
+  String get queuesStateBusy => '通話中';
+
+  @override
+  String get queuesStateLoggedOut => 'ログアウト中';
+
+  @override
+  String get queuesStateOnBreak => '休憩中';
+
+  @override
+  String get queuesStateRinging => '呼び出し中';
+
+  @override
+  String get queuesStateWrapUp => '後処理中';
+
+  @override
+  String get queuesTakeBreak => '休憩する';
+
+  @override
+  String get queuesTitle => '自分のキュー';
+
+  @override
+  String get readOnlyPage => 'このページは表示できますが、変更はできません。';
+
+  @override
+  String get recentAddContact => '連絡先に追加';
+
+  @override
+  String get recentAll => 'すべて';
+
+  @override
+  String get recentCallBack => '折り返す';
+
+  @override
+  String get recentContactsDenied => 'この番号を保存するには、端末の設定で連絡先を許可してください。';
+
+  @override
+  String get recentCopyNumber => '番号をコピー';
+
+  @override
+  String get recentDetailFailed => '通話の詳細を読み込めませんでした。';
+
+  @override
+  String get recentEarpiece => '受話口';
+
+  @override
+  String get recentElsewhere => 'ほかの人が応答';
+
+  @override
+  String get recentEmptyIncoming => '着信はありません。';
+
+  @override
+  String get recentEmptyMissed => '不在着信はありません。';
+
+  @override
+  String get recentEmptyOutgoing => '発信はありません。';
+
+  @override
   String get recentEmptyText => 'どのデバイスでかけた通話も受けた通話もここに表示されます。';
 
   @override
   String get recentEmptyTitle => 'まだ通話はありません';
 
   @override
+  String get recentFactCall => '通話';
+
+  @override
+  String get recentFactDevice => 'デバイス';
+
+  @override
+  String get recentFactLength => '長さ';
+
+  @override
+  String get recentFactLine => '回線';
+
+  @override
+  String get recentFactQuality => '品質';
+
+  @override
+  String get recentFactQueue => 'キュー';
+
+  @override
+  String get recentFactWhen => '日時';
+
+  @override
+  String get recentHiddenNumber => '非通知';
+
+  @override
+  String get recentIncoming => '着信';
+
+  @override
+  String recentKindIncoming(String number) {
+    return '着信、$number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return '$line への着信';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return '不在着信、$number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return '発信、$number';
+  }
+
+  @override
+  String get recentLoadFailed => '通話を読み込めませんでした。';
+
+  @override
+  String get recentLoadMore => 'さらに読み込む';
+
+  @override
+  String get recentMissed => '不在着信';
+
+  @override
+  String get recentNoExtension => 'アカウントに内線番号がまだありません。';
+
+  @override
   String get recentOpenDialPad => 'ダイヤルパッドを開く';
+
+  @override
+  String get recentOutgoing => '発信';
+
+  @override
+  String get recentPause => '一時停止';
+
+  @override
+  String get recentPlay => '再生';
+
+  @override
+  String get recentPlayerFailed => '音声を再生できませんでした。';
+
+  @override
+  String get recentPosition => '再生位置';
+
+  @override
+  String get recentRecordingForbidden => 'このサーバーでは録音を再生できません。';
+
+  @override
+  String get recentRecordingProcessing => '録音を準備しています。';
+
+  @override
+  String get recentRecordingTitle => '録音';
+
+  @override
+  String get recentSavedContact => '連絡先に保存しました';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return '話者 $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => '要約';
+
+  @override
+  String get recentTranscribe => '文字起こし';
+
+  @override
+  String get recentTranscriptLoadFailed => '文字起こしを読み込めませんでした。';
+
+  @override
+  String get recentTranscriptNone => '文字起こしはありません。';
+
+  @override
+  String get recentTranscriptPending => '文字起こしを作成中です。';
+
+  @override
+  String get recentTranscriptSilent => '誰も話していません。';
+
+  @override
+  String get recentTranscriptTitle => '文字起こし';
 
   @override
   String get record => '録音';
 
   @override
   String get recoveryCode => 'リカバリーコード';
+
+  @override
+  String get refresh => '更新';
+
+  @override
+  String get retry => '再試行';
+
+  @override
+  String get save => '保存';
 
   @override
   String get sessionsEmpty => 'セッションはありません。';
@@ -876,10 +1746,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsPermissionDefault => 'まだ確認していません';
 
   @override
-  String get settingsPermissionDenied => 'ブロック';
+  String get settingsPermissionDenied => 'ブロック中';
 
   @override
-  String get settingsPermissionGranted => '許可';
+  String get settingsPermissionGranted => '許可済み';
 
   @override
   String get settingsPhoneCallList => '端末の通話履歴に通話を表示する';
@@ -1099,6 +1969,35 @@ class AppLocalizationsJa extends AppLocalizations {
   String get speaker => 'スピーカー';
 
   @override
+  String get speechMakeTranscript => '文字起こし';
+
+  @override
+  String get speechMakeTranscriptAgain => 'もう一度文字起こし';
+
+  @override
+  String get speechSummaryPending => '要約を作成中です。';
+
+  @override
+  String get speechSummaryTitle => '要約';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return '文字起こしなし：$reason';
+  }
+
+  @override
+  String get speechTranscriptPending => '文字起こしを作成中です。';
+
+  @override
+  String get speechTranscriptSilent => '誰も話していません。';
+
+  @override
+  String get speechTranscriptTitle => '文字起こし';
+
+  @override
+  String get statusActive => '有効';
+
+  @override
   String get statusAvailable => '在席';
 
   @override
@@ -1160,6 +2059,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get stop => '停止';
+
+  @override
   String get systemsAdd => '電話システムを追加';
 
   @override
@@ -1183,10 +2085,34 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tabsRecent => '履歴';
 
   @override
+  String tabsRecentCount(String count) {
+    return '履歴 ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return '履歴、不在着信 $count 件';
+  }
+
+  @override
   String get tabsTeam => 'チーム';
 
   @override
   String get tabsVoicemail => 'ボイスメール';
+
+  @override
+  String get teamAllDepartments => 'すべての部署';
+
+  @override
+  String get teamChatAction => 'チャット';
+
+  @override
+  String get teamDepartment => '部署';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department、内線 $number';
+  }
 
   @override
   String get teamEmptyText => '同僚とそのステータスがここに表示されます。';
@@ -1195,17 +2121,460 @@ class AppLocalizationsJa extends AppLocalizations {
   String get teamEmptyTitle => '表示する同僚はいません';
 
   @override
+  String get teamEveryone => '全員';
+
+  @override
+  String teamExtensionLine(String number) {
+    return '内線 $number';
+  }
+
+  @override
+  String get teamFavourite => 'お気に入り';
+
+  @override
+  String get teamFavouriteFailed => 'お気に入りを保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get teamFavourites => 'お気に入り';
+
+  @override
+  String get teamFavouritesOnly => 'お気に入りのみ表示';
+
+  @override
+  String get teamLoadFailed => '同僚を読み込めませんでした。';
+
+  @override
+  String get teamNobodyMatches => '一致するメンバーはいません。';
+
+  @override
+  String get teamNumbers => '番号';
+
+  @override
+  String get teamPresenceOffline => 'オフライン';
+
+  @override
+  String get teamPresenceOnCall => '通話中';
+
+  @override
+  String get teamPresenceOnHold => '保留中';
+
+  @override
+  String get teamPresenceRinging => '呼び出し中';
+
+  @override
+  String get teamQueueBreak => '休憩中';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state、待機なし';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state、$count 件待機中';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$total 件中 $active 件が有効';
+  }
+
+  @override
+  String get teamSearch => 'チームを検索';
+
+  @override
+  String get teamStatusCustom1 => '昼休み';
+
+  @override
+  String get teamStatusCustom2 => '出張';
+
+  @override
+  String get teamStatusNote => 'ステータス';
+
+  @override
   String get themeDark => 'ダーク';
 
   @override
   String get themeLight => 'ライト';
 
   @override
+  String get today => '今日';
+
+  @override
+  String get undo => '元に戻す';
+
+  @override
   String get username => 'ユーザー名';
+
+  @override
+  String get voicemailAccessDenied => 'このボイスメールボックスを表示または変更する権限がありません。';
+
+  @override
+  String get voicemailActionFailed => 'うまくいきませんでした。もう一度試してください。';
+
+  @override
+  String get voicemailActiveGreeting => '有効な応答メッセージ';
+
+  @override
+  String get voicemailAudioFailed => '録音を再生できませんでした。もう一度試してください。';
+
+  @override
+  String get voicemailAudioOutput => '音声出力';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return '音声出力: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'オフ: 発信者はメッセージを残せません';
+
+  @override
+  String get voicemailBoxPicker => 'ボイスメールボックス';
+
+  @override
+  String get voicemailCallBack => '折り返し電話';
+
+  @override
+  String get voicemailChatUnavailable => 'この同僚とのチャットを開けませんでした。';
+
+  @override
+  String get voicemailColCaller => '発信者';
+
+  @override
+  String get voicemailColLength => '長さ';
+
+  @override
+  String get voicemailColReceived => '受信日時';
+
+  @override
+  String get voicemailDelete => 'メッセージを削除';
+
+  @override
+  String get voicemailDeletedDone => 'メッセージを削除しました。';
+
+  @override
+  String get voicemailDeliveryAttach => '録音を添付したメール';
+
+  @override
+  String get voicemailDeliveryAttachDelete => '録音を添付したメール、その後削除';
+
+  @override
+  String get voicemailDeliveryNone => 'メールなし';
+
+  @override
+  String get voicemailDeliveryNotify => 'リンク付きのメール';
+
+  @override
+  String get voicemailEarpiece => '受話口';
+
+  @override
+  String get voicemailEmptyFiltered => 'フィルターに一致するメッセージはありません。';
 
   @override
   String get voicemailEmptyText => 'あなた宛てのメッセージと、聞くことができるボックスがここに表示されます。';
 
   @override
   String get voicemailEmptyTitle => 'メッセージはありません';
+
+  @override
+  String get voicemailFilterAll => 'すべて';
+
+  @override
+  String get voicemailFilterHeard => '再生済み';
+
+  @override
+  String get voicemailFilterNew => '新着';
+
+  @override
+  String get voicemailForward => '転送';
+
+  @override
+  String get voicemailForwardHint => '転送先にコピーが届き、このボックスにもメッセージは残ります。';
+
+  @override
+  String get voicemailForwardPick => 'ボイスメールボックスを選択';
+
+  @override
+  String get voicemailForwardTitle => 'メッセージを転送';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return '$box にコピーを送りました。';
+  }
+
+  @override
+  String get voicemailGreetingBusy => '通話中';
+
+  @override
+  String get voicemailGreetingBusyHint => '別の通話中に流れます。';
+
+  @override
+  String get voicemailGreetingByPhone => '電話で録音';
+
+  @override
+  String get voicemailGreetingDefault => '既定のアナウンス';
+
+  @override
+  String get voicemailGreetingDelete => '挨拶を削除';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return '挨拶「$greeting」を削除しますか？既定のアナウンスが再び流れます。';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'この挨拶を削除しますか？';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return '挨拶「$greeting」を削除しました。';
+  }
+
+  @override
+  String get voicemailGreetingName => 'あなたの名前';
+
+  @override
+  String get voicemailGreetingNameHint => '既定のアナウンスで番号の代わりに読み上げられます。';
+
+  @override
+  String get voicemailGreetingTemporary => '一時的';
+
+  @override
+  String get voicemailGreetingTemporaryHint => 'オンの間はほかの挨拶の代わりに流れます。休暇中などに使います。';
+
+  @override
+  String get voicemailGreetingUnavailable => '不在';
+
+  @override
+  String get voicemailGreetingUnavailableHint => '誰も出ないとき、またはオンラインの電話がないときに流れます。';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return '挨拶「$greeting」を保存しました。';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'アップロード済み';
+
+  @override
+  String get voicemailGreetingsFailed => '挨拶を読み込めませんでした。';
+
+  @override
+  String get voicemailGreetingsIntro => '発信者は発信音の前に挨拶を聞きます。自分の挨拶がなければ既定のアナウンスが流れます。';
+
+  @override
+  String get voicemailGroupAdmin => 'ボイスメールボックス';
+
+  @override
+  String get voicemailGroupMenu => 'ダイヤルインメニュー';
+
+  @override
+  String get voicemailGroupMenuDesc => '電話で *97 をダイヤルするか、外部から電話してボイスメールボックスと PIN を入力します。';
+
+  @override
+  String get voicemailGroupTemporary => '一時的な挨拶';
+
+  @override
+  String get voicemailHeadphones => 'ヘッドホン';
+
+  @override
+  String get voicemailLanguageDe => 'ドイツ語';
+
+  @override
+  String get voicemailLanguageDefault => '部署と同じ';
+
+  @override
+  String get voicemailLanguageEn => '英語';
+
+  @override
+  String get voicemailListFailed => 'メッセージを読み込めませんでした。';
+
+  @override
+  String get voicemailListen => '聞く';
+
+  @override
+  String get voicemailLoadFailed => 'あなたのボイスメールボックスを読み込めませんでした。';
+
+  @override
+  String get voicemailLoadMore => 'さらに表示';
+
+  @override
+  String get voicemailLockedUntil => 'PIN の誤りによりロック中、解除予定:';
+
+  @override
+  String get voicemailMailAddressInvalid => '有効なメールアドレスを入力するか、空のままにしてください。';
+
+  @override
+  String get voicemailMarkHeard => '再生済みにする';
+
+  @override
+  String get voicemailMarkNew => '新着にする';
+
+  @override
+  String get voicemailMicDeniedText => '応答メッセージを録音するには NeoPBX にマイクの許可が必要です。端末の設定で NeoPBX のマイクをオンにして、もう一度試してください。';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '新着 $count 件';
+  }
+
+  @override
+  String get voicemailNoBox => 'あなたのアカウントには内線がないため、ボイスメールボックスもありません。';
+
+  @override
+  String get voicemailNoForwardTargets => '転送できる他のボイスメールボックスがありません。';
+
+  @override
+  String get voicemailPause => '一時停止';
+
+  @override
+  String get voicemailPinAgain => '同じ PIN をもう一度';
+
+  @override
+  String get voicemailPinChange => 'PIN を変更…';
+
+  @override
+  String get voicemailPinChoose => 'PIN を設定…';
+
+  @override
+  String get voicemailPinInvalid => '4〜12桁の数字を入力してください。';
+
+  @override
+  String get voicemailPinMismatch => '2 つの PIN が一致しません。';
+
+  @override
+  String get voicemailPinNew => '新しい PIN';
+
+  @override
+  String get voicemailPinRules => '数字のみ、4 桁以上。同じ数字の繰り返し、1234 のような並び、内線番号は使えません。';
+
+  @override
+  String get voicemailPinSave => 'PIN を保存';
+
+  @override
+  String get voicemailPinSaved => 'PIN を保存しました。';
+
+  @override
+  String get voicemailPinSetHelp => 'このボイスメールボックスには PIN があります。';
+
+  @override
+  String get voicemailPinUnsetHelp => 'PIN がない場合、ボイスメールボックスは自分の電話からのみ開けます。';
+
+  @override
+  String get voicemailPlay => '再生';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return '再生速度: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'もう一度録音';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return '$greetingを録音';
+  }
+
+  @override
+  String get voicemailRecording => '録音中';
+
+  @override
+  String get voicemailScrubPosition => 'メッセージ内の再生位置';
+
+  @override
+  String get voicemailSelectMessage => 'メッセージを選択すると再生と文字起こしを表示します。';
+
+  @override
+  String get voicemailSetDelivery => '新着メッセージのメール';
+
+  @override
+  String get voicemailSetDeliveryHelp => '下のアドレスに送られます。なければアカウントのアドレスに送られます。';
+
+  @override
+  String get voicemailSetEnabled => '発信者がメッセージを残せる';
+
+  @override
+  String get voicemailSetEnabledHelp => 'オフ: 誰もボイスメールボックスに届かず、メッセージランプは消えたままです。';
+
+  @override
+  String get voicemailSetLanguage => 'アナウンスの言語';
+
+  @override
+  String get voicemailSetLanguageHelp => '発信者とダイヤルインメニューが聞く言語です。';
+
+  @override
+  String get voicemailSetLocked => 'ロック';
+
+  @override
+  String get voicemailSetMailAddress => 'メールアドレス';
+
+  @override
+  String get voicemailSetMailAddressHelp => '空欄: あなたのアカウントのアドレス。';
+
+  @override
+  String get voicemailSetPin => 'PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => 'メッセージの前に発信者を読み上げる';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'メッセージの受信日時を読み上げる';
+
+  @override
+  String get voicemailSetSkipPin => '自分の電話からは PIN 不要';
+
+  @override
+  String get voicemailSetSkipPinHelp => '自分の端末で *97 をダイヤルすると、すぐにボイスメールボックスが開きます。';
+
+  @override
+  String get voicemailSetTakeUnanswered => '応答のない通話を受ける';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp => '応答なし、話し中、電話が見つからない通話をどの転送ルールも受けないとき、ここに届きます。';
+
+  @override
+  String get voicemailSetTemporary => '一時的な挨拶を流す';
+
+  @override
+  String get voicemailSetTemporaryHelp => '発信者はほかの挨拶の代わりにこれを聞きます。';
+
+  @override
+  String get voicemailSetTemporaryMissing => '先に一時的な挨拶を録音またはアップロードしてください。';
+
+  @override
+  String get voicemailSettingsSaved => 'ボイスメールの設定を保存しました。';
+
+  @override
+  String get voicemailStateHeard => '再生済み';
+
+  @override
+  String get voicemailStateNew => '新着';
+
+  @override
+  String get voicemailTabGreetings => '挨拶';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'ボイスメール、新着 $count 件';
+  }
+
+  @override
+  String get voicemailTabSettings => '設定';
+
+  @override
+  String get voicemailUnknownCaller => '不明な発信者';
+
+  @override
+  String get voicemailUnlock => 'ロックを解除';
+
+  @override
+  String get voicemailUnlocked => 'ロックを解除しました。';
+
+  @override
+  String get yesterday => '昨日';
 }

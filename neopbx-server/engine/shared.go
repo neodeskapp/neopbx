@@ -194,6 +194,8 @@ func (c *Call) ReleaseHold() {
 type Ringer struct {
 	Extension Extension
 	Legs      []*Leg
+	wake      []string
+	declined  bool
 }
 
 // RingOutcome is what an event meant for a Ringer.
@@ -230,12 +232,18 @@ func (c *Call) RingDevices(x Extension, timeout time.Duration) *Ringer {
 		if err != nil {
 			if !on {
 				c.dropLeg(leg)
+				if c.OfferWake(dev) {
+					r.wake = append(r.wake, dev.ID)
+				}
 			}
 			continue
 		}
 		r.Legs = append(r.Legs, leg)
 	}
-	if len(r.Legs) == 0 {
+	if len(r.wake) != 0 {
+		c.publish(LiveCallChanged)
+	}
+	if len(r.Legs) == 0 && len(r.wake) == 0 {
 		return nil
 	}
 	return r
@@ -262,15 +270,31 @@ func (r *Ringer) Update(c *Call) (RingOutcome, *Leg, LegResult) {
 		}
 	}
 	alive := 0
+	rejected := false
 	for _, l := range r.Legs {
 		if !l.Gone && l.DialStatus.Final() && l.DialStatus != asterisk.DialAnswer {
 			c.Hangup(l, asterisk.CauseNormal, resultFor(l))
+		}
+		if l.Gone && l.Result == LegRejected {
+			rejected = true
 		}
 		if !l.Gone {
 			alive++
 		}
 	}
-	if alive > 0 {
+	if rejected && !r.declined {
+		r.declined = true
+		r.wake = nil
+		c.DeclineWake(r.Extension.ID)
+		DeclineElsewhere(c, r.Legs)
+		alive = 0
+		for _, l := range r.Legs {
+			if !l.Gone {
+				alive++
+			}
+		}
+	}
+	if alive > 0 || len(r.wake) != 0 {
 		return RingPending, nil, ""
 	}
 	result := LegUnavailable
@@ -293,6 +317,9 @@ func (r *Ringer) Update(c *Call) (RingOutcome, *Leg, LegResult) {
 
 // Stop hangs up every leg that still rings, except keep, with result.
 func (r *Ringer) Stop(c *Call, keep *Leg, cause asterisk.Cause, result LegResult) {
+	if keep == nil && result != LegAnsweredElsewhere {
+		c.EndWake(r.wake)
+	}
 	for _, l := range r.Legs {
 		if l == keep || l.Gone {
 			continue

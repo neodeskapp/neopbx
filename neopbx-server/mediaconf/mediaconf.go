@@ -142,25 +142,26 @@ func invalid(code string) error { return &Problem{Status: 400, Code: code} }
 
 // The refusals.
 var (
-	ErrCodecs       = invalid("media_codecs_invalid")
-	ErrMode         = invalid("media_mode_invalid")
-	ErrDTMF         = invalid("media_dtmf_invalid")
-	ErrNAT          = invalid("media_nat_invalid")
-	ErrSRTPNeedsTLS = invalid("media_srtp_needs_tls")
-	ErrWebFixed     = invalid("media_web_fixed")
-	ErrBrowserCodec = invalid("media_browser_codec")
-	ErrTarget       = invalid("media_target_invalid")
-	ErrServer       = invalid("media_server_invalid")
-	ErrTURN         = invalid("media_turn_incomplete")
-	ErrCandidate    = invalid("media_candidate_invalid")
-	ErrToneZone     = invalid("media_tone_zone_invalid")
-	ErrNotFound     = &Problem{Status: 404, Code: "media_override_not_found"}
-	ErrEmpty        = invalid("media_override_empty")
+	ErrCodecs        = invalid("media_codecs_invalid")
+	ErrMode          = invalid("media_mode_invalid")
+	ErrDTMF          = invalid("media_dtmf_invalid")
+	ErrNAT           = invalid("media_nat_invalid")
+	ErrSRTPNeedsTLS  = invalid("media_srtp_needs_tls")
+	ErrWebFixed      = invalid("media_web_fixed")
+	ErrBrowserCodec  = invalid("media_browser_codec")
+	ErrTarget        = invalid("media_target_invalid")
+	ErrServer        = invalid("media_server_invalid")
+	ErrTURN          = invalid("media_turn_incomplete")
+	ErrTURNTransport = invalid("media_turn_transport_invalid")
+	ErrCandidate     = invalid("media_candidate_invalid")
+	ErrToneZone      = invalid("media_tone_zone_invalid")
+	ErrNotFound      = &Problem{Status: 404, Code: "media_override_not_found"}
+	ErrEmpty         = invalid("media_override_empty")
 )
 
 // Refusals lists every refusal, for the test that each has its text.
 var Refusals = []error{ErrCodecs, ErrMode, ErrDTMF, ErrNAT, ErrSRTPNeedsTLS, ErrWebFixed, ErrBrowserCodec, ErrTarget, ErrServer,
-	ErrTURN, ErrCandidate, ErrToneZone, ErrNotFound, ErrEmpty}
+	ErrTURN, ErrTURNTransport, ErrCandidate, ErrToneZone, ErrNotFound, ErrEmpty}
 
 // Check refuses a profile of a target whose fields do not read, or that
 // no device of the kind could follow. inherit allows empty fields, as an

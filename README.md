@@ -16,6 +16,7 @@ It is being built and has no release yet. Don't run it for real calls.
 | Folder | What it is |
 |---|---|
 | `neopbx-server/` | The server: call engine, API, command line and console in one Go binary |
+| `relay/` | The [mobile push relay](docs/push-relay.md) and its local Apple and Google fakes |
 | `web-ui/` | The web console: SvelteKit app, components, shell and their tests ([web-ui/README.md](web-ui/README.md)) |
 | `apps/` | The desktop app (`apps/desktop`) and the click to call browser extension (`apps/browser-extension`) ([docs](docs/apps.md)) |
 | `docker/` | Container builds: the server's image, and `docker/asterisk/`, NeoPBX's own Asterisk build ([docs](docs/asterisk-build.md)) |

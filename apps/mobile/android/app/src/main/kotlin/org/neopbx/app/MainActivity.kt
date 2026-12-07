@@ -1,6 +1,7 @@
 package org.neopbx.app
 
 import android.content.Intent
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 
@@ -9,6 +10,15 @@ class MainActivity : FlutterFragmentActivity() {
     private val permissions = Permissions(this)
     private val appSecurity = AppSecurity(this)
     private val diagnostics = Diagnostics(this)
+    private val chatPlatform = ChatPlatform(this)
+    private val chatNotifications = ChatNotifications(this)
+    private val deviceContacts = DeviceContacts(this)
+    private val recordingAudio by lazy { RecordingAudio(applicationContext) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        chatNotifications.handleIntent(intent)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -18,11 +28,23 @@ class MainActivity : FlutterFragmentActivity() {
         permissions.attach(messenger)
         appSecurity.attach(messenger)
         diagnostics.attach(messenger)
+        chatPlatform.attach(messenger)
+        chatNotifications.attach(messenger)
+        deviceContacts.attach(messenger)
+        recordingAudio.attach(messenger)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         browserSignIn.handleRedirect(intent)
+        chatNotifications.handleIntent(intent)
+    }
+
+    @Deprecated("Overrides FlutterFragmentActivity.onActivityResult for document/camera pickers.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (chatPlatform.handleActivityResult(requestCode, resultCode, data)) return
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     override fun onRequestPermissionsResult(
@@ -30,7 +52,15 @@ class MainActivity : FlutterFragmentActivity() {
         permissions: Array<out String>,
         grantResults: IntArray,
     ) {
+        if (deviceContacts.handlePermissionsResult(requestCode, permissions, grantResults)) return
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         this.permissions.handleRequestResult(requestCode, grantResults)
+    }
+
+    override fun onDestroy() {
+        chatNotifications.detach()
+        recordingAudio.releasePlayer()
+        deviceContacts.dispose()
+        super.onDestroy()
     }
 }

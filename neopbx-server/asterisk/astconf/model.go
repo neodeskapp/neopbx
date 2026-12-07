@@ -88,6 +88,17 @@ func TrunkEndpoint(id string) string { return "trk-" + id }
 // browser does not look at it.
 const WebRTCFromDomain = "neopbx.invalid"
 
+// How a web caller's endpoint keeps a call alive across the network
+// (docs/web-caller.md, "Asterisk's side"). The browser restarts ICE within
+// 30 seconds when its network changes, so Asterisk hangs up only a call
+// that sent no audio for longer: a tab that closed or a laptop that went
+// to sleep. On hold the browser still sends audio, but the far end may
+// hold it for long.
+const (
+	WebRTCRTPTimeoutSeconds     = 45
+	WebRTCRTPTimeoutHoldSeconds = 300
+)
+
 // TransportName returns the name of the PJSIP transport for a protocol.
 func TransportName(t Transport) string { return "transport-" + string(t) }
 

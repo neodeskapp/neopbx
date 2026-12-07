@@ -183,6 +183,17 @@ func AppliesTo(p Provider, department int64, multiCompany bool) bool {
 // For lists the providers that are on and serve one of the departments,
 // in their order.
 func (s *Service) For(ctx context.Context, departments []int64) ([]Provider, error) {
+	return s.ForScope(ctx, access.Scope{IDs: departments})
+}
+
+// ForScope lists the enabled providers that serve any department in scope,
+// in their order. A system-wide scope (scope.All) reaches every enabled
+// provider that serves at least one department (in multi-company mode, an
+// unassigned provider still serves none).
+func (s *Service) ForScope(ctx context.Context, scope access.Scope) ([]Provider, error) {
+	if scope.None() {
+		return nil, nil
+	}
 	list, multi, err := s.all(ctx)
 	if err != nil {
 		return nil, err
@@ -192,7 +203,13 @@ func (s *Service) For(ctx context.Context, departments []int64) ([]Provider, err
 		if !p.Enabled {
 			continue
 		}
-		for _, d := range departments {
+		if scope.All {
+			if len(p.Departments) > 0 || !multi {
+				out = append(out, p)
+			}
+			continue
+		}
+		for _, d := range scope.IDs {
 			if AppliesTo(p, d, multi) {
 				out = append(out, p)
 				break
@@ -465,7 +482,13 @@ func (s *Service) Test(ctx context.Context, p Provider, e164 string) TestResult 
 // Search finds contacts by a text at the providers of the departments
 // that can search, at most limit from each.
 func (s *Service) Search(ctx context.Context, departments []int64, query string, limit int) ([]Contact, error) {
-	list, err := s.For(ctx, departments)
+	return s.SearchScope(ctx, access.Scope{IDs: departments}, query, limit)
+}
+
+// SearchScope finds contacts by a text at the providers that serve scope
+// and can search, at most limit from each.
+func (s *Service) SearchScope(ctx context.Context, scope access.Scope, query string, limit int) ([]Contact, error) {
+	list, err := s.ForScope(ctx, scope)
 	if err != nil {
 		return nil, err
 	}

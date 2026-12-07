@@ -72,9 +72,29 @@
         "kind": "desk_phone",
         "name": "Desk phone",
         "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "301",
+        "extension_id": "<id>",
+        "extension_name": "Ben Schulz",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Firefox on Linux",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "301",
+        "extension_id": "<id>",
+        "extension_name": "Ben Schulz",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Desktop app on fernhill-ben",
+        "registered": false
        }
       ],
-      "devices_on": 1,
+      "devices_on": 3,
       "devices_registered": 0,
       "trunks": null
      },
@@ -310,11 +330,31 @@
         "extension_name": "Ben Schulz",
         "id": "<id>",
         "kind": "web",
+        "name": "Firefox on Linux",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "301",
+        "extension_id": "<id>",
+        "extension_name": "Ben Schulz",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Desktop app on fernhill-ben",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "301",
+        "extension_id": "<id>",
+        "extension_name": "Ben Schulz",
+        "id": "<id>",
+        "kind": "web",
         "name": "Web caller",
         "registered": false
        }
       ],
-      "devices_on": 7,
+      "devices_on": 9,
       "devices_registered": 0,
       "trunks": [
        {
@@ -576,6 +616,26 @@
         "extension_name": "Ben Schulz",
         "id": "<id>",
         "kind": "web",
+        "name": "Firefox on Linux",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "301",
+        "extension_id": "<id>",
+        "extension_name": "Ben Schulz",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Desktop app on fernhill-ben",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "301",
+        "extension_id": "<id>",
+        "extension_name": "Ben Schulz",
+        "id": "<id>",
+        "kind": "web",
         "name": "Web caller",
         "registered": false
        },
@@ -590,7 +650,7 @@
         "registered": false
        }
       ],
-      "devices_on": 22,
+      "devices_on": 24,
       "devices_registered": 0,
       "trunks": [
        {
@@ -860,6 +920,26 @@
         "extension_name": "Ben Schulz",
         "id": "<id>",
         "kind": "web",
+        "name": "Firefox on Linux",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "301",
+        "extension_id": "<id>",
+        "extension_name": "Ben Schulz",
+        "id": "<id>",
+        "kind": "web",
+        "name": "Desktop app on fernhill-ben",
+        "registered": false
+       },
+       {
+        "enabled": true,
+        "extension": "301",
+        "extension_id": "<id>",
+        "extension_name": "Ben Schulz",
+        "id": "<id>",
+        "kind": "web",
         "name": "Web caller",
         "registered": false
        },
@@ -884,7 +964,7 @@
         "registered": false
        }
       ],
-      "devices_on": 23,
+      "devices_on": 25,
       "devices_registered": 0,
       "trunks": [
        {

@@ -259,7 +259,7 @@ abstract class AppLocalizations {
   /// **'Called you from {number}'**
   String callCalledYou(String number);
 
-  /// Product key webcaller.call.controls
+  /// Product key caller.call.controls
   ///
   /// In en, this message translates to:
   /// **'Call controls'**
@@ -487,6 +487,12 @@ abstract class AppLocalizations {
   /// **'Weak connection'**
   String get callWeak;
 
+  /// Product key caller.call.weak_delay
+  ///
+  /// In en, this message translates to:
+  /// **'Weak connection: your voice arrives late'**
+  String get callWeakDelay;
+
   /// Product key mobile.call.weak_note
   ///
   /// In en, this message translates to:
@@ -511,6 +517,252 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get cancel;
 
+  /// Product key chat.action_failed
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Try again.'**
+  String get chatActionFailed;
+
+  /// Product key chat.add_member
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get chatAddMember;
+
+  /// Product key chat.add_people
+  ///
+  /// In en, this message translates to:
+  /// **'Add people'**
+  String get chatAddPeople;
+
+  /// Product key chat.attach
+  ///
+  /// In en, this message translates to:
+  /// **'Attach files'**
+  String get chatAttach;
+
+  /// Product key chat.attached_files
+  ///
+  /// In en, this message translates to:
+  /// **'Attached files'**
+  String get chatAttachedFiles;
+
+  /// Product key chat.back_to_list
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the conversations'**
+  String get chatBackToList;
+
+  /// Product key mobile.chat.camera_unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'No camera is available on this device.'**
+  String get chatCameraUnavailable;
+
+  /// Product key chat.cancel_edit
+  ///
+  /// In en, this message translates to:
+  /// **'Stop editing'**
+  String get chatCancelEdit;
+
+  /// Product key chat.cancel_reply
+  ///
+  /// In en, this message translates to:
+  /// **'Stop replying'**
+  String get chatCancelReply;
+
+  /// Product key mobile.chat.choose_file
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get chatChooseFile;
+
+  /// Product key chat.choose_members
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the members'**
+  String get chatChooseMembers;
+
+  /// Product key chat.choose_person
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a person'**
+  String get chatChoosePerson;
+
+  /// Product key mobile.chat.choose_photo
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a photo'**
+  String get chatChoosePhoto;
+
+  /// Product key chat.close
+  ///
+  /// In en, this message translates to:
+  /// **'Mark dealt with'**
+  String get chatClose;
+
+  /// Product key chat.close_text
+  ///
+  /// In en, this message translates to:
+  /// **'It leaves the open lists. A new message of the person starts a new conversation.'**
+  String get chatCloseText;
+
+  /// Product key chat.close_title
+  ///
+  /// In en, this message translates to:
+  /// **'Mark {title} dealt with?'**
+  String chatCloseTitle(String title);
+
+  /// Product key chat.closed_done
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation was marked dealt with.'**
+  String get chatClosedDone;
+
+  /// Product key chat.closed_notice
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation was dealt with. Open it again to answer.'**
+  String get chatClosedNotice;
+
+  /// Product key chat.contact_opted_out
+  ///
+  /// In en, this message translates to:
+  /// **'Does not want messages (STOP)'**
+  String get chatContactOptedOut;
+
+  /// Product key chat.conversation_actions
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation actions'**
+  String get chatConversationActions;
+
+  /// Product key chat.conversations
+  ///
+  /// In en, this message translates to:
+  /// **'Conversations'**
+  String get chatConversations;
+
+  /// Product key common.copied
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard'**
+  String get chatCopied;
+
+  /// Product key mobile.chat.copy
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get chatCopy;
+
+  /// Product key mobile.chat.day_today
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get chatDayToday;
+
+  /// Product key mobile.chat.day_yesterday
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get chatDayYesterday;
+
+  /// Product key chat.delete
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get chatDelete;
+
+  /// Product key chat.delete_message
+  ///
+  /// In en, this message translates to:
+  /// **'Delete message'**
+  String get chatDeleteMessage;
+
+  /// Product key chat.delete_message_text
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in the conversation sees that a message was deleted. Its text and files are gone.'**
+  String get chatDeleteMessageText;
+
+  /// Product key chat.delete_message_title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this message?'**
+  String get chatDeleteMessageTitle;
+
+  /// Product key chat.delete_text
+  ///
+  /// In en, this message translates to:
+  /// **'Every message and file of the conversation is deleted for everyone.'**
+  String get chatDeleteText;
+
+  /// Product key chat.delete_title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {title}?'**
+  String chatDeleteTitle(String title);
+
+  /// Product key chat.delivery.delivered
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get chatDeliveryDelivered;
+
+  /// Product key chat.delivery.failed
+  ///
+  /// In en, this message translates to:
+  /// **'Not delivered'**
+  String get chatDeliveryFailed;
+
+  /// Product key chat.delivery.queued
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to go out'**
+  String get chatDeliveryQueued;
+
+  /// Product key chat.delivery.sent
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get chatDeliverySent;
+
+  /// Product key mobile.chat.department
+  ///
+  /// In en, this message translates to:
+  /// **'Department'**
+  String get chatDepartment;
+
+  /// Product key chat.department_conversation
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in the department'**
+  String get chatDepartmentConversation;
+
+  /// Product key mobile.chat.draft_prefix
+  ///
+  /// In en, this message translates to:
+  /// **'Draft: {text}'**
+  String chatDraftPrefix(String text);
+
+  /// Product key chat.edit
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get chatEdit;
+
+  /// Product key chat.edited
+  ///
+  /// In en, this message translates to:
+  /// **'changed'**
+  String get chatEdited;
+
+  /// Product key chat.editing
+  ///
+  /// In en, this message translates to:
+  /// **'Editing your message'**
+  String get chatEditing;
+
   /// Product key mobile.chat.empty_text
   ///
   /// In en, this message translates to:
@@ -522,6 +774,846 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No conversations yet'**
   String get chatEmptyTitle;
+
+  /// Product key mobile.chat.extension
+  ///
+  /// In en, this message translates to:
+  /// **'Extension'**
+  String get chatExtension;
+
+  /// Product key mobile.chat.file_open_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be opened.'**
+  String get chatFileOpenFailed;
+
+  /// Product key mobile.chat.file_too_large
+  ///
+  /// In en, this message translates to:
+  /// **'The file is larger than {max}.'**
+  String chatFileTooLarge(String max);
+
+  /// Product key mobile.chat.file_type_not_allowed
+  ///
+  /// In en, this message translates to:
+  /// **'This file type is not allowed.'**
+  String get chatFileTypeNotAllowed;
+
+  /// Product key chat.files_count
+  ///
+  /// In en, this message translates to:
+  /// **'Files: {count}'**
+  String chatFilesCount(String count);
+
+  /// Product key mobile.chat.files_limit
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} files per message.'**
+  String chatFilesLimit(String max);
+
+  /// Product key mobile.chat.forbidden
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission for this.'**
+  String get chatForbidden;
+
+  /// Product key chat.group_title
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the group'**
+  String get chatGroupTitle;
+
+  /// Product key chat.leave
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get chatLeave;
+
+  /// Product key chat.leave_text
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer see the group and its messages.'**
+  String get chatLeaveText;
+
+  /// Product key chat.leave_title
+  ///
+  /// In en, this message translates to:
+  /// **'Leave {title}?'**
+  String chatLeaveTitle(String title);
+
+  /// Product key mobile.chat.link_open_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The link could not be opened.'**
+  String get chatLinkOpenFailed;
+
+  /// Product key chat.load_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The chat could not be loaded.'**
+  String get chatLoadFailed;
+
+  /// Product key chat.load_older
+  ///
+  /// In en, this message translates to:
+  /// **'Load older messages'**
+  String get chatLoadOlder;
+
+  /// Product key chat.loading_conversations
+  ///
+  /// In en, this message translates to:
+  /// **'Loading conversations.'**
+  String get chatLoadingConversations;
+
+  /// Product key chat.loading_members
+  ///
+  /// In en, this message translates to:
+  /// **'Loading members.'**
+  String get chatLoadingMembers;
+
+  /// Product key chat.loading_messages
+  ///
+  /// In en, this message translates to:
+  /// **'Loading messages.'**
+  String get chatLoadingMessages;
+
+  /// Product key chat.loading_people
+  ///
+  /// In en, this message translates to:
+  /// **'Loading people.'**
+  String get chatLoadingPeople;
+
+  /// Product key chat.lost
+  ///
+  /// In en, this message translates to:
+  /// **'You no longer see the conversation {title}.'**
+  String chatLost(String title);
+
+  /// Product key chat.make_admin
+  ///
+  /// In en, this message translates to:
+  /// **'Make admin'**
+  String get chatMakeAdmin;
+
+  /// Product key chat.make_member
+  ///
+  /// In en, this message translates to:
+  /// **'Make member'**
+  String get chatMakeMember;
+
+  /// Product key chat.make_owner
+  ///
+  /// In en, this message translates to:
+  /// **'Hand the group on'**
+  String get chatMakeOwner;
+
+  /// Product key chat.member_actions
+  ///
+  /// In en, this message translates to:
+  /// **'Actions for {name}'**
+  String chatMemberActions(String name);
+
+  /// Product key chat.members
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get chatMembers;
+
+  /// Product key chat.members_count
+  ///
+  /// In en, this message translates to:
+  /// **'Members: {count}'**
+  String chatMembersCount(String count);
+
+  /// Product key chat.members_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The members could not be loaded.'**
+  String get chatMembersFailed;
+
+  /// Product key chat.members_title
+  ///
+  /// In en, this message translates to:
+  /// **'Members of {title}'**
+  String chatMembersTitle(String title);
+
+  /// Product key chat.message_actions
+  ///
+  /// In en, this message translates to:
+  /// **'Message actions'**
+  String get chatMessageActions;
+
+  /// Product key chat.message_deleted
+  ///
+  /// In en, this message translates to:
+  /// **'This message was deleted.'**
+  String get chatMessageDeleted;
+
+  /// Product key chat.message_to
+  ///
+  /// In en, this message translates to:
+  /// **'Message to {title}'**
+  String chatMessageTo(String title);
+
+  /// Product key chat.messages_label
+  ///
+  /// In en, this message translates to:
+  /// **'Messages with {title}'**
+  String chatMessagesLabel(String title);
+
+  /// Product key mobile.chat.messages_matching
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get chatMessagesMatching;
+
+  /// Product key chat.mute
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get chatMute;
+
+  /// Product key chat.muted
+  ///
+  /// In en, this message translates to:
+  /// **'Muted. You hear of it only when a message names you.'**
+  String get chatMuted;
+
+  /// Product key chat.new
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get chatNew;
+
+  /// Product key chat.new_direct
+  ///
+  /// In en, this message translates to:
+  /// **'One person'**
+  String get chatNewDirect;
+
+  /// Product key chat.new_group
+  ///
+  /// In en, this message translates to:
+  /// **'A group'**
+  String get chatNewGroup;
+
+  /// Product key chat.new_kind
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation with'**
+  String get chatNewKind;
+
+  /// Product key chat.new_message
+  ///
+  /// In en, this message translates to:
+  /// **'New message'**
+  String get chatNewMessage;
+
+  /// Product key chat.new_message_from
+  ///
+  /// In en, this message translates to:
+  /// **'New message from {name}'**
+  String chatNewMessageFrom(String name);
+
+  /// Product key chat.new_sms
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get chatNewSms;
+
+  /// Product key chat.new_title
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get chatNewTitle;
+
+  /// Product key chat.no_conversation
+  ///
+  /// In en, this message translates to:
+  /// **'No conversation open'**
+  String get chatNoConversation;
+
+  /// Product key chat.no_conversations_filtered
+  ///
+  /// In en, this message translates to:
+  /// **'No conversation matches.'**
+  String get chatNoConversationsFiltered;
+
+  /// Product key chat.no_members
+  ///
+  /// In en, this message translates to:
+  /// **'No members.'**
+  String get chatNoMembers;
+
+  /// Product key chat.no_messages
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet. Write the first one.'**
+  String get chatNoMessages;
+
+  /// Product key chat.no_people
+  ///
+  /// In en, this message translates to:
+  /// **'There is nobody you can chat with yet.'**
+  String get chatNoPeople;
+
+  /// Product key chat.no_people_found
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody matches.'**
+  String get chatNoPeopleFound;
+
+  /// Product key errors.no_permission
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have permission to do this. Ask an administrator.'**
+  String get chatNoPermission;
+
+  /// Product key chat.no_sms_numbers
+  ///
+  /// In en, this message translates to:
+  /// **'No number of yours takes SMS yet.'**
+  String get chatNoSmsNumbers;
+
+  /// Product key mobile.chat.notification_channel
+  ///
+  /// In en, this message translates to:
+  /// **'Chat messages'**
+  String get chatNotificationChannel;
+
+  /// Product key mobile.chat.notification_reply
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get chatNotificationReply;
+
+  /// Product key mobile.chat.notification_reply_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Write a reply'**
+  String get chatNotificationReplyHint;
+
+  /// Product key chat.numbers_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The SMS numbers could not be loaded.'**
+  String get chatNumbersFailed;
+
+  /// Product key chat.presence_offline
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get chatOffline;
+
+  /// Product key mobile.chat.offline_queued
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for connection'**
+  String get chatOfflineQueued;
+
+  /// Product key chat.presence_online
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get chatOnline;
+
+  /// Product key chat.open
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get chatOpen;
+
+  /// Product key mobile.chat.open_file
+  ///
+  /// In en, this message translates to:
+  /// **'Open file'**
+  String get chatOpenFile;
+
+  /// Product key chat.people_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The people could not be loaded.'**
+  String get chatPeopleFailed;
+
+  /// Product key mobile.chat.person_info
+  ///
+  /// In en, this message translates to:
+  /// **'Details for {name}'**
+  String chatPersonInfo(String name);
+
+  /// Product key chat.pick
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a conversation from the list.'**
+  String get chatPick;
+
+  /// Product key chat.preview_by
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {text}'**
+  String chatPreviewBy(String name, String text);
+
+  /// Product key chat.quick_replies
+  ///
+  /// In en, this message translates to:
+  /// **'Quick replies'**
+  String get chatQuickReplies;
+
+  /// Product key chat.read_only_notice
+  ///
+  /// In en, this message translates to:
+  /// **'Take the conversation to answer.'**
+  String get chatReadOnlyNotice;
+
+  /// Product key chat.remove_file
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String chatRemoveFile(String name);
+
+  /// Product key chat.remove_member
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get chatRemoveMember;
+
+  /// Product key chat.remove_member_text
+  ///
+  /// In en, this message translates to:
+  /// **'They no longer see the group and its messages.'**
+  String get chatRemoveMemberText;
+
+  /// Product key chat.remove_member_title
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String chatRemoveMemberTitle(String name);
+
+  /// Product key chat.rename
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get chatRename;
+
+  /// Product key chat.rename_title
+  ///
+  /// In en, this message translates to:
+  /// **'Rename the group'**
+  String get chatRenameTitle;
+
+  /// Product key chat.reopen
+  ///
+  /// In en, this message translates to:
+  /// **'Open again'**
+  String get chatReopen;
+
+  /// Product key chat.reply
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get chatReply;
+
+  /// Product key chat.replying_to
+  ///
+  /// In en, this message translates to:
+  /// **'Replying to {name}'**
+  String chatReplyingTo(String name);
+
+  /// Product key mobile.chat.retry
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get chatRetry;
+
+  /// Product key chat.role_admin
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get chatRoleAdmin;
+
+  /// Product key chat.role_member
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get chatRoleMember;
+
+  /// Product key chat.role_owner
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get chatRoleOwner;
+
+  /// Product key chat.save_edit
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get chatSaveEdit;
+
+  /// Product key mobile.chat.save_file
+  ///
+  /// In en, this message translates to:
+  /// **'Save file'**
+  String get chatSaveFile;
+
+  /// Product key chat.search_conversations
+  ///
+  /// In en, this message translates to:
+  /// **'Search conversations'**
+  String get chatSearchConversations;
+
+  /// Product key chat.search_people
+  ///
+  /// In en, this message translates to:
+  /// **'Search people'**
+  String get chatSearchPeople;
+
+  /// Product key chat.seen
+  ///
+  /// In en, this message translates to:
+  /// **'Seen'**
+  String get chatSeen;
+
+  /// Product key chat.send
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get chatSend;
+
+  /// Product key chat.send_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The message could not be sent.'**
+  String get chatSendFailed;
+
+  /// Product key chat.sending
+  ///
+  /// In en, this message translates to:
+  /// **'Sending'**
+  String get chatSending;
+
+  /// Product key chat.show.all
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get chatShowAll;
+
+  /// Product key chat.show.closed
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get chatShowClosed;
+
+  /// Product key chat.show.external
+  ///
+  /// In en, this message translates to:
+  /// **'Customers'**
+  String get chatShowExternal;
+
+  /// Product key chat.show_label
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get chatShowLabel;
+
+  /// Product key chat.show.mine
+  ///
+  /// In en, this message translates to:
+  /// **'Mine'**
+  String get chatShowMine;
+
+  /// Product key chat.show.team
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get chatShowTeam;
+
+  /// Product key chat.show.waiting
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get chatShowWaiting;
+
+  /// Product key mobile.chat.signed_out
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again to read and send messages.'**
+  String get chatSignedOut;
+
+  /// Product key chat.sms_first_message
+  ///
+  /// In en, this message translates to:
+  /// **'First message'**
+  String get chatSmsFirstMessage;
+
+  /// Product key chat.sms_from
+  ///
+  /// In en, this message translates to:
+  /// **'Send from'**
+  String get chatSmsFrom;
+
+  /// Product key chat.sms_to
+  ///
+  /// In en, this message translates to:
+  /// **'To number'**
+  String get chatSmsTo;
+
+  /// Product key chat.sms_to_hint
+  ///
+  /// In en, this message translates to:
+  /// **'As you dial it, such as 030 23125821.'**
+  String get chatSmsToHint;
+
+  /// Product key chat.sms_via
+  ///
+  /// In en, this message translates to:
+  /// **'SMS to {number}'**
+  String chatSmsVia(String number);
+
+  /// Product key chat.someone
+  ///
+  /// In en, this message translates to:
+  /// **'Someone'**
+  String get chatSomeone;
+
+  /// Product key chat.start
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get chatStart;
+
+  /// Product key chat.start_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation could not be started.'**
+  String get chatStartFailed;
+
+  /// Product key chat.state.active
+  ///
+  /// In en, this message translates to:
+  /// **'Taken'**
+  String get chatStateActive;
+
+  /// Product key chat.state.closed
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get chatStateClosed;
+
+  /// Product key chat.state.waiting
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get chatStateWaiting;
+
+  /// Product key chat.system.closed
+  ///
+  /// In en, this message translates to:
+  /// **'{name} marked the conversation dealt with.'**
+  String chatSystemClosed(String name);
+
+  /// Product key chat.system.closed_idle
+  ///
+  /// In en, this message translates to:
+  /// **'Closed after {days} days without a message.'**
+  String chatSystemClosedIdle(String days);
+
+  /// Product key chat.system.contact_opted_in
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants messages again.'**
+  String chatSystemContactOptedIn(String name);
+
+  /// Product key chat.system.contact_opted_out
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asked for no more messages.'**
+  String chatSystemContactOptedOut(String name);
+
+  /// Product key chat.system.group_created
+  ///
+  /// In en, this message translates to:
+  /// **'{name} started the group {title}.'**
+  String chatSystemGroupCreated(String name, String title);
+
+  /// Product key chat.system.group_renamed
+  ///
+  /// In en, this message translates to:
+  /// **'{name} renamed the group to {title}.'**
+  String chatSystemGroupRenamed(String name, String title);
+
+  /// Product key chat.system.member_added
+  ///
+  /// In en, this message translates to:
+  /// **'{name} added {member}.'**
+  String chatSystemMemberAdded(String member, String name);
+
+  /// Product key chat.system.member_left
+  ///
+  /// In en, this message translates to:
+  /// **'{name} left the group.'**
+  String chatSystemMemberLeft(String name);
+
+  /// Product key chat.system.member_removed
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed {member}.'**
+  String chatSystemMemberRemoved(String member, String name);
+
+  /// Product key chat.system.member_role_admin
+  ///
+  /// In en, this message translates to:
+  /// **'{name} made {member} an admin.'**
+  String chatSystemMemberRoleAdmin(String member, String name);
+
+  /// Product key chat.system.member_role_member
+  ///
+  /// In en, this message translates to:
+  /// **'{name} made {member} a member.'**
+  String chatSystemMemberRoleMember(String member, String name);
+
+  /// Product key chat.system.member_role_owner
+  ///
+  /// In en, this message translates to:
+  /// **'{name} handed the group to {member}.'**
+  String chatSystemMemberRoleOwner(String member, String name);
+
+  /// Product key chat.system.reopened
+  ///
+  /// In en, this message translates to:
+  /// **'{name} opened the conversation again.'**
+  String chatSystemReopened(String name);
+
+  /// Product key chat.system.taken
+  ///
+  /// In en, this message translates to:
+  /// **'{name} took the conversation.'**
+  String chatSystemTaken(String name);
+
+  /// Product key chat.system.transferred_to_destination
+  ///
+  /// In en, this message translates to:
+  /// **'{name} sent the conversation back to {to}.'**
+  String chatSystemTransferredToDestination(String name, String to);
+
+  /// Product key chat.system.transferred_to_person
+  ///
+  /// In en, this message translates to:
+  /// **'{name} handed the conversation to {to}.'**
+  String chatSystemTransferredToPerson(String name, String to);
+
+  /// Product key mobile.chat.tab_unread
+  ///
+  /// In en, this message translates to:
+  /// **'{label} ({count})'**
+  String chatTabUnread(String count, String label);
+
+  /// Product key chat.take
+  ///
+  /// In en, this message translates to:
+  /// **'Take'**
+  String get chatTake;
+
+  /// Product key mobile.chat.take_photo
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get chatTakePhoto;
+
+  /// Product key chat.taken_by
+  ///
+  /// In en, this message translates to:
+  /// **'with {name}'**
+  String chatTakenBy(String name);
+
+  /// Product key chat.too_long
+  ///
+  /// In en, this message translates to:
+  /// **'The message is longer than {max} characters.'**
+  String chatTooLong(String max);
+
+  /// Product key chat.transcript_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it empty to send no mail.'**
+  String get chatTranscriptHint;
+
+  /// Product key chat.transcript_to
+  ///
+  /// In en, this message translates to:
+  /// **'Mail the transcript to'**
+  String get chatTranscriptTo;
+
+  /// Product key chat.transfer
+  ///
+  /// In en, this message translates to:
+  /// **'Hand on'**
+  String get chatTransfer;
+
+  /// Product key chat.transfer_back
+  ///
+  /// In en, this message translates to:
+  /// **'Back to {name}, where the first who answers takes it'**
+  String chatTransferBack(String name);
+
+  /// Product key chat.transfer_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation could not be handed on.'**
+  String get chatTransferFailed;
+
+  /// Product key chat.transfer_title
+  ///
+  /// In en, this message translates to:
+  /// **'Hand on {title}'**
+  String chatTransferTitle(String title);
+
+  /// Product key chat.typing_many
+  ///
+  /// In en, this message translates to:
+  /// **'People typing: {count}'**
+  String chatTypingMany(String count);
+
+  /// Product key chat.typing_one
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is typing.'**
+  String chatTypingOne(String name);
+
+  /// Product key chat.unmute
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get chatUnmute;
+
+  /// Product key chat.upload_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be uploaded.'**
+  String get chatUploadFailed;
+
+  /// Product key mobile.chat.uploading
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading, {percent}%'**
+  String chatUploading(String percent);
+
+  /// Product key mobile.chat.write_message
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message'**
+  String get chatWriteMessage;
+
+  /// Product key chat.you
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get chatYou;
+
+  /// Product key chat.you_named
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (you)'**
+  String chatYouNamed(String name);
 
   /// Product key common.close
   ///
@@ -540,6 +1632,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue'**
   String get commonContinue;
+
+  /// Product key common.copied
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard'**
+  String get commonCopied;
 
   /// Product key mobile.common.done
   ///
@@ -589,11 +1687,53 @@ abstract class AppLocalizations {
   /// **'Refresh'**
   String get commonRefresh;
 
-  /// Product key actions.retry
+  /// Product key errors.try_again
   ///
   /// In en, this message translates to:
-  /// **'Retry'**
+  /// **'Try again'**
   String get commonRetry;
+
+  /// Product key reports.period_today
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get commonToday;
+
+  /// Product key reports.period_yesterday
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get commonYesterday;
+
+  /// Product key webcaller.contacts.kind_fax
+  ///
+  /// In en, this message translates to:
+  /// **'Fax'**
+  String get contactKindFax;
+
+  /// Product key webcaller.contacts.kind_home
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get contactKindHome;
+
+  /// Product key webcaller.contacts.kind_mobile
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile'**
+  String get contactKindMobile;
+
+  /// Product key webcaller.contacts.kind_other
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get contactKindOther;
+
+  /// Product key webcaller.contacts.kind_work
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get contactKindWork;
 
   /// Product key officehours.day_friday
   ///
@@ -643,6 +1783,12 @@ abstract class AppLocalizations {
   /// **'Decline'**
   String get decline;
 
+  /// Product key chat.delete
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteLabel;
+
   /// Product key mobile.dial.call_again
   ///
   /// In en, this message translates to:
@@ -685,7 +1831,7 @@ abstract class AppLocalizations {
   /// **'Nothing typed'**
   String get dialNothingTyped;
 
-  /// Product key webcaller.dial_pad
+  /// Product key caller.dial.title
   ///
   /// In en, this message translates to:
   /// **'Dial pad'**
@@ -1321,13 +2467,13 @@ abstract class AppLocalizations {
   /// **'When none of your phones, apps or web callers is signed in.'**
   String get forwardingWhenUnregisteredHint;
 
-  /// Product key webcaller.call.hold
+  /// Product key caller.call.hold
   ///
   /// In en, this message translates to:
   /// **'Hold'**
   String get hold;
 
-  /// Product key webcaller.call.keypad
+  /// Product key caller.call.keypad
   ///
   /// In en, this message translates to:
   /// **'Keypad'**
@@ -1339,7 +2485,7 @@ abstract class AppLocalizations {
   /// **'Microphone'**
   String get microphone;
 
-  /// Product key webcaller.call.mute
+  /// Product key caller.call.mute
   ///
   /// In en, this message translates to:
   /// **'Mute'**
@@ -1350,6 +2496,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Password'**
   String get password;
+
+  /// Product key queues.action_failed
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Try again.'**
+  String get queuesActionFailed;
+
+  /// Product key queues.end_break
+  ///
+  /// In en, this message translates to:
+  /// **'End break'**
+  String get queuesEndBreak;
+
+  /// Product key queues.log_in_all
+  ///
+  /// In en, this message translates to:
+  /// **'Log into all'**
+  String get queuesLogInAll;
+
+  /// Product key queues.log_out_all
+  ///
+  /// In en, this message translates to:
+  /// **'Log out of all'**
+  String get queuesLogOutAll;
+
+  /// Product key queues.logged_in
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in'**
+  String get queuesLoggedIn;
+
+  /// Product key queues.logged_in_to
+  ///
+  /// In en, this message translates to:
+  /// **'Logged into {name}'**
+  String queuesLoggedInTo(String name);
+
+  /// Product key queues.mine_failed
+  ///
+  /// In en, this message translates to:
+  /// **'Your queues could not be loaded.'**
+  String get queuesMineFailed;
+
+  /// Product key queues.on_break_since
+  ///
+  /// In en, this message translates to:
+  /// **'On a break since'**
+  String get queuesOnBreakSince;
+
+  /// Product key queues.state_available
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get queuesStateAvailable;
+
+  /// Product key queues.state_busy
+  ///
+  /// In en, this message translates to:
+  /// **'On a call'**
+  String get queuesStateBusy;
+
+  /// Product key queues.state_logged_out
+  ///
+  /// In en, this message translates to:
+  /// **'Logged out'**
+  String get queuesStateLoggedOut;
+
+  /// Product key queues.state_on_break
+  ///
+  /// In en, this message translates to:
+  /// **'On a break'**
+  String get queuesStateOnBreak;
+
+  /// Product key queues.state_ringing
+  ///
+  /// In en, this message translates to:
+  /// **'Ringing'**
+  String get queuesStateRinging;
+
+  /// Product key queues.state_wrap_up
+  ///
+  /// In en, this message translates to:
+  /// **'Wrapping up'**
+  String get queuesStateWrapUp;
+
+  /// Product key queues.take_break
+  ///
+  /// In en, this message translates to:
+  /// **'Take a break'**
+  String get queuesTakeBreak;
+
+  /// Product key server.nav.my_queues
+  ///
+  /// In en, this message translates to:
+  /// **'My queues'**
+  String get queuesTitle;
+
+  /// Product key common.read_only_page
+  ///
+  /// In en, this message translates to:
+  /// **'You can view this page but not change it.'**
+  String get readOnlyPage;
+
+  /// Product key mobile.recent.add_contact
+  ///
+  /// In en, this message translates to:
+  /// **'Add to contacts'**
+  String get recentAddContact;
+
+  /// Product key webcaller.history.all
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get recentAll;
+
+  /// Product key webcaller.history.call_back
+  ///
+  /// In en, this message translates to:
+  /// **'Call back'**
+  String get recentCallBack;
+
+  /// Product key mobile.recent.contacts_denied
+  ///
+  /// In en, this message translates to:
+  /// **'Allow contacts in the phone\'s settings to save this number.'**
+  String get recentContactsDenied;
+
+  /// Product key mobile.recent.copy_number
+  ///
+  /// In en, this message translates to:
+  /// **'Copy number'**
+  String get recentCopyNumber;
+
+  /// Product key calls.detail_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The call\'s details could not be loaded.'**
+  String get recentDetailFailed;
+
+  /// Product key mobile.recent.earpiece
+  ///
+  /// In en, this message translates to:
+  /// **'Earpiece'**
+  String get recentEarpiece;
+
+  /// Product key webcaller.history.elsewhere
+  ///
+  /// In en, this message translates to:
+  /// **'Answered by someone else'**
+  String get recentElsewhere;
+
+  /// Product key mobile.recent.empty_incoming
+  ///
+  /// In en, this message translates to:
+  /// **'No incoming calls.'**
+  String get recentEmptyIncoming;
+
+  /// Product key mobile.recent.empty_missed
+  ///
+  /// In en, this message translates to:
+  /// **'No missed calls.'**
+  String get recentEmptyMissed;
+
+  /// Product key mobile.recent.empty_outgoing
+  ///
+  /// In en, this message translates to:
+  /// **'No outgoing calls.'**
+  String get recentEmptyOutgoing;
 
   /// Product key mobile.recent.empty_text
   ///
@@ -1363,13 +2677,217 @@ abstract class AppLocalizations {
   /// **'No calls yet'**
   String get recentEmptyTitle;
 
+  /// Product key mobile.recent.fact_call
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get recentFactCall;
+
+  /// Product key home.col_device
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get recentFactDevice;
+
+  /// Product key recordings.fact_duration
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get recentFactLength;
+
+  /// Product key presence.line
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get recentFactLine;
+
+  /// Product key mobile.recent.fact_quality
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get recentFactQuality;
+
+  /// Product key mobile.recent.fact_queue
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get recentFactQueue;
+
+  /// Product key meetings.field_when
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get recentFactWhen;
+
+  /// Product key webcaller.history.hidden_number
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden number'**
+  String get recentHiddenNumber;
+
+  /// Product key webcaller.history.incoming
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming'**
+  String get recentIncoming;
+
+  /// Product key mobile.recent.kind_incoming
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming, {number}'**
+  String recentKindIncoming(String number);
+
+  /// Product key mobile.recent.kind_incoming_line
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming on {line}'**
+  String recentKindIncomingLine(String line);
+
+  /// Product key mobile.recent.kind_missed
+  ///
+  /// In en, this message translates to:
+  /// **'Missed, {number}'**
+  String recentKindMissed(String number);
+
+  /// Product key mobile.recent.kind_outgoing
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing, {number}'**
+  String recentKindOutgoing(String number);
+
+  /// Product key webcaller.history.load_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The calls could not be loaded.'**
+  String get recentLoadFailed;
+
+  /// Product key mobile.recent.load_more
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get recentLoadMore;
+
+  /// Product key webcaller.history.missed
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get recentMissed;
+
+  /// Product key mobile.recent.no_extension
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has no extension yet.'**
+  String get recentNoExtension;
+
   /// Product key mobile.recent.open_dial_pad
   ///
   /// In en, this message translates to:
   /// **'Open the dial pad'**
   String get recentOpenDialPad;
 
-  /// Product key webcaller.call.record
+  /// Product key webcaller.history.outgoing
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing'**
+  String get recentOutgoing;
+
+  /// Product key mobile.recent.pause
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get recentPause;
+
+  /// Product key voicemail.play
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get recentPlay;
+
+  /// Product key recordings.player_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The audio could not be played.'**
+  String get recentPlayerFailed;
+
+  /// Product key mobile.recent.position
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get recentPosition;
+
+  /// Product key mobile.recent.recording_forbidden
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot listen to recordings on this server.'**
+  String get recentRecordingForbidden;
+
+  /// Product key mobile.recent.recording_processing
+  ///
+  /// In en, this message translates to:
+  /// **'The recording is being prepared.'**
+  String get recentRecordingProcessing;
+
+  /// Product key audit.target_recording
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get recentRecordingTitle;
+
+  /// Product key mobile.recent.saved_contact
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to contacts'**
+  String get recentSavedContact;
+
+  /// Product key speech.speaker_channel
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker {channel}'**
+  String recentSpeakerChannel(String channel);
+
+  /// Product key speech.summary_title
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get recentSummaryTitle;
+
+  /// Product key speech.make_transcript
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribe'**
+  String get recentTranscribe;
+
+  /// Product key speech.transcript_load_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The transcript could not be loaded.'**
+  String get recentTranscriptLoadFailed;
+
+  /// Product key speech.transcript_none
+  ///
+  /// In en, this message translates to:
+  /// **'There is no transcript.'**
+  String get recentTranscriptNone;
+
+  /// Product key speech.transcript_pending
+  ///
+  /// In en, this message translates to:
+  /// **'The transcript is being made.'**
+  String get recentTranscriptPending;
+
+  /// Product key speech.transcript_silent
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody spoke in it.'**
+  String get recentTranscriptSilent;
+
+  /// Product key speech.transcript_title
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript'**
+  String get recentTranscriptTitle;
+
+  /// Product key caller.call.record
   ///
   /// In en, this message translates to:
   /// **'Record'**
@@ -1380,6 +2898,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Recovery code'**
   String get recoveryCode;
+
+  /// Product key common.refresh
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refresh;
+
+  /// Product key actions.retry
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// Product key webcaller.contacts.save
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
 
   /// Product key sessions.empty
   ///
@@ -1741,19 +3277,19 @@ abstract class AppLocalizations {
   /// **'Open phone settings'**
   String get settingsOpenPhoneSettings;
 
-  /// Product key webcaller.settings.permission_default
+  /// Product key softphone.microphone.unknown
   ///
   /// In en, this message translates to:
   /// **'Not asked yet'**
   String get settingsPermissionDefault;
 
-  /// Product key webcaller.settings.permission_denied
+  /// Product key softphone.microphone.denied
   ///
   /// In en, this message translates to:
   /// **'Blocked'**
   String get settingsPermissionDenied;
 
-  /// Product key webcaller.settings.permission_granted
+  /// Product key softphone.microphone.granted
   ///
   /// In en, this message translates to:
   /// **'Allowed'**
@@ -2149,6 +3685,60 @@ abstract class AppLocalizations {
   /// **'Speaker'**
   String get speaker;
 
+  /// Product key speech.make_transcript
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribe'**
+  String get speechMakeTranscript;
+
+  /// Product key speech.make_transcript_again
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribe again'**
+  String get speechMakeTranscriptAgain;
+
+  /// Product key speech.summary_pending
+  ///
+  /// In en, this message translates to:
+  /// **'The summary is being written.'**
+  String get speechSummaryPending;
+
+  /// Product key speech.summary_title
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get speechSummaryTitle;
+
+  /// Product key speech.transcript_failed
+  ///
+  /// In en, this message translates to:
+  /// **'No transcript: {reason}'**
+  String speechTranscriptFailed(String reason);
+
+  /// Product key speech.transcript_pending
+  ///
+  /// In en, this message translates to:
+  /// **'The transcript is being made.'**
+  String get speechTranscriptPending;
+
+  /// Product key speech.transcript_silent
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody spoke in it.'**
+  String get speechTranscriptSilent;
+
+  /// Product key speech.transcript_title
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript'**
+  String get speechTranscriptTitle;
+
+  /// Product key users.status_active
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get statusActive;
+
   /// Product key webcaller.status.available
   ///
   /// In en, this message translates to:
@@ -2263,6 +3853,12 @@ abstract class AppLocalizations {
   /// **'until {time}'**
   String statusUntilShort(String time);
 
+  /// Product key webcaller.settings.stop_test
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stop;
+
   /// Product key mobile.systems.add
   ///
   /// In en, this message translates to:
@@ -2305,6 +3901,18 @@ abstract class AppLocalizations {
   /// **'Recent'**
   String get tabsRecent;
 
+  /// Product key mobile.tabs.recent_count
+  ///
+  /// In en, this message translates to:
+  /// **'Recent ({count})'**
+  String tabsRecentCount(String count);
+
+  /// Product key mobile.tabs.recent_missed_label
+  ///
+  /// In en, this message translates to:
+  /// **'Recent, {count} missed'**
+  String tabsRecentMissedLabel(String count);
+
   /// Product key mobile.tabs.team
   ///
   /// In en, this message translates to:
@@ -2316,6 +3924,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voicemail'**
   String get tabsVoicemail;
+
+  /// Product key calls.department_any
+  ///
+  /// In en, this message translates to:
+  /// **'All departments'**
+  String get teamAllDepartments;
+
+  /// Product key chat.title
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get teamChatAction;
+
+  /// Product key calls.department
+  ///
+  /// In en, this message translates to:
+  /// **'Department'**
+  String get teamDepartment;
+
+  /// Product key mobile.team.department_extension
+  ///
+  /// In en, this message translates to:
+  /// **'{department}, extension {number}'**
+  String teamDepartmentExtension(String department, String number);
 
   /// Product key mobile.team.empty_text
   ///
@@ -2329,6 +3961,132 @@ abstract class AppLocalizations {
   /// **'No colleagues to show'**
   String get teamEmptyTitle;
 
+  /// Product key paging.intercom_scope_everyone
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get teamEveryone;
+
+  /// Product key mobile.team.extension_line
+  ///
+  /// In en, this message translates to:
+  /// **'Extension {number}'**
+  String teamExtensionLine(String number);
+
+  /// Product key mobile.team.favourite
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get teamFavourite;
+
+  /// Product key mobile.team.favourite_failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the favourite. Try again.'**
+  String get teamFavouriteFailed;
+
+  /// Product key webcaller.favourites.title
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get teamFavourites;
+
+  /// Product key mobile.team.favourites_only
+  ///
+  /// In en, this message translates to:
+  /// **'Show favourites only'**
+  String get teamFavouritesOnly;
+
+  /// Product key webcaller.contacts.colleagues_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The colleagues could not be loaded.'**
+  String get teamLoadFailed;
+
+  /// Product key mobile.team.nobody_matches
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody in the team matches.'**
+  String get teamNobodyMatches;
+
+  /// Product key mobile.team.numbers
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers'**
+  String get teamNumbers;
+
+  /// Product key webcaller.lamp.offline
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get teamPresenceOffline;
+
+  /// Product key webcaller.lamp.busy
+  ///
+  /// In en, this message translates to:
+  /// **'On a call'**
+  String get teamPresenceOnCall;
+
+  /// Product key webcaller.lamp.held
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get teamPresenceOnHold;
+
+  /// Product key webcaller.lamp.ringing
+  ///
+  /// In en, this message translates to:
+  /// **'Ringing'**
+  String get teamPresenceRinging;
+
+  /// Product key mobile.team.queue_break
+  ///
+  /// In en, this message translates to:
+  /// **'On a break'**
+  String get teamQueueBreak;
+
+  /// Product key mobile.team.queue_none_waiting
+  ///
+  /// In en, this message translates to:
+  /// **'{state}, nobody waiting'**
+  String teamQueueNoneWaiting(String state);
+
+  /// Product key mobile.team.queue_waiting
+  ///
+  /// In en, this message translates to:
+  /// **'{state}, {count} waiting'**
+  String teamQueueWaiting(String count, String state);
+
+  /// Product key mobile.team.queues_summary
+  ///
+  /// In en, this message translates to:
+  /// **'{active} of {total} active'**
+  String teamQueuesSummary(String active, String total);
+
+  /// Product key mobile.team.search
+  ///
+  /// In en, this message translates to:
+  /// **'Search the team'**
+  String get teamSearch;
+
+  /// Product key webcaller.status.custom_1
+  ///
+  /// In en, this message translates to:
+  /// **'Lunch'**
+  String get teamStatusCustom1;
+
+  /// Product key webcaller.status.custom_2
+  ///
+  /// In en, this message translates to:
+  /// **'Business trip'**
+  String get teamStatusCustom2;
+
+  /// Product key mobile.team.status_note
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get teamStatusNote;
+
   /// Product key theme.dark
   ///
   /// In en, this message translates to:
@@ -2341,11 +4099,155 @@ abstract class AppLocalizations {
   /// **'Light'**
   String get themeLight;
 
+  /// Product key reports.period_today
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// Product key settings_ui.undo
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
   /// Product key auth.username
   ///
   /// In en, this message translates to:
   /// **'Username'**
   String get username;
+
+  /// Product key mobile.voicemail.access_denied
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission to view or change this mailbox.'**
+  String get voicemailAccessDenied;
+
+  /// Product key voicemail.action_failed
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Try again.'**
+  String get voicemailActionFailed;
+
+  /// Product key mobile.voicemail.active_greeting
+  ///
+  /// In en, this message translates to:
+  /// **'Active greeting'**
+  String get voicemailActiveGreeting;
+
+  /// Product key mobile.voicemail.audio_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The recording could not be played. Try again.'**
+  String get voicemailAudioFailed;
+
+  /// Product key mobile.voicemail.audio_output
+  ///
+  /// In en, this message translates to:
+  /// **'Audio output'**
+  String get voicemailAudioOutput;
+
+  /// Product key mobile.voicemail.audio_output_current
+  ///
+  /// In en, this message translates to:
+  /// **'Audio output: {output}'**
+  String voicemailAudioOutputCurrent(String output);
+
+  /// Product key mobile.voicemail.bluetooth
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth'**
+  String get voicemailBluetooth;
+
+  /// Product key voicemail.box_off
+  ///
+  /// In en, this message translates to:
+  /// **'Off: callers cannot leave messages'**
+  String get voicemailBoxOff;
+
+  /// Product key voicemail.box_picker
+  ///
+  /// In en, this message translates to:
+  /// **'Mailbox'**
+  String get voicemailBoxPicker;
+
+  /// Product key voicemail.call_back
+  ///
+  /// In en, this message translates to:
+  /// **'Call back'**
+  String get voicemailCallBack;
+
+  /// Product key mobile.voicemail.chat_unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open chat with this colleague.'**
+  String get voicemailChatUnavailable;
+
+  /// Product key voicemail.col_caller
+  ///
+  /// In en, this message translates to:
+  /// **'Caller'**
+  String get voicemailColCaller;
+
+  /// Product key voicemail.col_length
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get voicemailColLength;
+
+  /// Product key voicemail.col_received
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get voicemailColReceived;
+
+  /// Product key voicemail.delete
+  ///
+  /// In en, this message translates to:
+  /// **'Delete message'**
+  String get voicemailDelete;
+
+  /// Product key voicemail.deleted_done
+  ///
+  /// In en, this message translates to:
+  /// **'The message was deleted.'**
+  String get voicemailDeletedDone;
+
+  /// Product key voicemail.delivery_attach
+  ///
+  /// In en, this message translates to:
+  /// **'A mail with the recording'**
+  String get voicemailDeliveryAttach;
+
+  /// Product key voicemail.delivery_attach_delete
+  ///
+  /// In en, this message translates to:
+  /// **'A mail with the recording, then delete it'**
+  String get voicemailDeliveryAttachDelete;
+
+  /// Product key voicemail.delivery_none
+  ///
+  /// In en, this message translates to:
+  /// **'No mail'**
+  String get voicemailDeliveryNone;
+
+  /// Product key voicemail.delivery_notify
+  ///
+  /// In en, this message translates to:
+  /// **'A mail with a link'**
+  String get voicemailDeliveryNotify;
+
+  /// Product key mobile.voicemail.earpiece
+  ///
+  /// In en, this message translates to:
+  /// **'Earpiece'**
+  String get voicemailEarpiece;
+
+  /// Product key voicemail.empty_filtered
+  ///
+  /// In en, this message translates to:
+  /// **'No message matches the filter.'**
+  String get voicemailEmptyFiltered;
 
   /// Product key mobile.voicemail.empty_text
   ///
@@ -2358,6 +4260,570 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No messages'**
   String get voicemailEmptyTitle;
+
+  /// Product key voicemail.filter_all
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get voicemailFilterAll;
+
+  /// Product key voicemail.filter_heard
+  ///
+  /// In en, this message translates to:
+  /// **'Heard'**
+  String get voicemailFilterHeard;
+
+  /// Product key voicemail.filter_new
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get voicemailFilterNew;
+
+  /// Product key voicemail.forward
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get voicemailForward;
+
+  /// Product key voicemail.forward_hint
+  ///
+  /// In en, this message translates to:
+  /// **'The mailbox gets a copy; this one keeps the message.'**
+  String get voicemailForwardHint;
+
+  /// Product key voicemail.forward_pick
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a mailbox'**
+  String get voicemailForwardPick;
+
+  /// Product key voicemail.forward_title
+  ///
+  /// In en, this message translates to:
+  /// **'Forward the message'**
+  String get voicemailForwardTitle;
+
+  /// Product key voicemail.forwarded_done
+  ///
+  /// In en, this message translates to:
+  /// **'A copy went to {box}.'**
+  String voicemailForwardedDone(String box);
+
+  /// Product key voicemail.greeting_busy
+  ///
+  /// In en, this message translates to:
+  /// **'On a call'**
+  String get voicemailGreetingBusy;
+
+  /// Product key voicemail.greeting_busy_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Plays while you are on another call.'**
+  String get voicemailGreetingBusyHint;
+
+  /// Product key voicemail.greeting_by_phone
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded by phone'**
+  String get voicemailGreetingByPhone;
+
+  /// Product key voicemail.greeting_default
+  ///
+  /// In en, this message translates to:
+  /// **'Default prompt'**
+  String get voicemailGreetingDefault;
+
+  /// Product key voicemail.greeting_delete
+  ///
+  /// In en, this message translates to:
+  /// **'Delete greeting'**
+  String get voicemailGreetingDelete;
+
+  /// Product key voicemail.greeting_delete_confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the greeting {greeting}? The default prompt plays again.'**
+  String voicemailGreetingDeleteConfirm(String greeting);
+
+  /// Product key voicemail.greeting_delete_title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this greeting?'**
+  String get voicemailGreetingDeleteTitle;
+
+  /// Product key voicemail.greeting_deleted
+  ///
+  /// In en, this message translates to:
+  /// **'The greeting {greeting} was deleted.'**
+  String voicemailGreetingDeleted(String greeting);
+
+  /// Product key voicemail.greeting_name
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get voicemailGreetingName;
+
+  /// Product key voicemail.greeting_name_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Said in the default prompt instead of the number.'**
+  String get voicemailGreetingNameHint;
+
+  /// Product key voicemail.greeting_temporary
+  ///
+  /// In en, this message translates to:
+  /// **'For a while'**
+  String get voicemailGreetingTemporary;
+
+  /// Product key voicemail.greeting_temporary_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Plays instead of the others while it is switched on, for holidays.'**
+  String get voicemailGreetingTemporaryHint;
+
+  /// Product key voicemail.greeting_unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'Not available'**
+  String get voicemailGreetingUnavailable;
+
+  /// Product key voicemail.greeting_unavailable_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Plays when nobody answers or no phone is online.'**
+  String get voicemailGreetingUnavailableHint;
+
+  /// Product key voicemail.greeting_uploaded
+  ///
+  /// In en, this message translates to:
+  /// **'The greeting {greeting} was saved.'**
+  String voicemailGreetingUploaded(String greeting);
+
+  /// Product key voicemail.greeting_uploaded_state
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded'**
+  String get voicemailGreetingUploadedState;
+
+  /// Product key voicemail.greetings_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The greetings could not be loaded.'**
+  String get voicemailGreetingsFailed;
+
+  /// Product key voicemail.greetings_intro
+  ///
+  /// In en, this message translates to:
+  /// **'Callers hear a greeting before the tone. Without one of your own the default prompt plays.'**
+  String get voicemailGreetingsIntro;
+
+  /// Product key voicemail.group_admin
+  ///
+  /// In en, this message translates to:
+  /// **'Mailbox'**
+  String get voicemailGroupAdmin;
+
+  /// Product key voicemail.group_menu
+  ///
+  /// In en, this message translates to:
+  /// **'Dial-in menu'**
+  String get voicemailGroupMenu;
+
+  /// Product key voicemail.group_menu_desc
+  ///
+  /// In en, this message translates to:
+  /// **'Dial *97 on a phone, or call in from outside and enter the mailbox and its PIN.'**
+  String get voicemailGroupMenuDesc;
+
+  /// Product key voicemail.group_temporary
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary greeting'**
+  String get voicemailGroupTemporary;
+
+  /// Product key mobile.voicemail.headphones
+  ///
+  /// In en, this message translates to:
+  /// **'Headphones'**
+  String get voicemailHeadphones;
+
+  /// Product key voicemail.language_de
+  ///
+  /// In en, this message translates to:
+  /// **'German'**
+  String get voicemailLanguageDe;
+
+  /// Product key voicemail.language_default
+  ///
+  /// In en, this message translates to:
+  /// **'Like the department'**
+  String get voicemailLanguageDefault;
+
+  /// Product key voicemail.language_en
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get voicemailLanguageEn;
+
+  /// Product key voicemail.list_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The messages could not be loaded.'**
+  String get voicemailListFailed;
+
+  /// Product key voicemail.listen
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get voicemailListen;
+
+  /// Product key voicemail.load_failed
+  ///
+  /// In en, this message translates to:
+  /// **'Your mailboxes could not be loaded.'**
+  String get voicemailLoadFailed;
+
+  /// Product key mobile.voicemail.load_more
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get voicemailLoadMore;
+
+  /// Product key voicemail.locked_until
+  ///
+  /// In en, this message translates to:
+  /// **'Locked after wrong PINs until'**
+  String get voicemailLockedUntil;
+
+  /// Product key mobile.voicemail.mail_address_invalid
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid mail address or leave it empty.'**
+  String get voicemailMailAddressInvalid;
+
+  /// Product key voicemail.mark_heard
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as heard'**
+  String get voicemailMarkHeard;
+
+  /// Product key voicemail.mark_new
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as new'**
+  String get voicemailMarkNew;
+
+  /// Product key mobile.voicemail.mic_denied_text
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX needs the microphone to record a greeting. Turn on Microphone for NeoPBX in the phone\'s settings, then try again.'**
+  String get voicemailMicDeniedText;
+
+  /// Product key mobile.voicemail.new_count
+  ///
+  /// In en, this message translates to:
+  /// **'{count} new'**
+  String voicemailNewCount(String count);
+
+  /// Product key voicemail.no_box
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has no extension, so it has no mailbox.'**
+  String get voicemailNoBox;
+
+  /// Product key mobile.voicemail.no_forward_targets
+  ///
+  /// In en, this message translates to:
+  /// **'No other mailbox is available to forward to.'**
+  String get voicemailNoForwardTargets;
+
+  /// Product key mobile.voicemail.pause
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get voicemailPause;
+
+  /// Product key voicemail.pin_again
+  ///
+  /// In en, this message translates to:
+  /// **'The same PIN again'**
+  String get voicemailPinAgain;
+
+  /// Product key voicemail.pin_change
+  ///
+  /// In en, this message translates to:
+  /// **'Change PIN…'**
+  String get voicemailPinChange;
+
+  /// Product key voicemail.pin_choose
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PIN…'**
+  String get voicemailPinChoose;
+
+  /// Product key mobile.voicemail.pin_invalid
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 4 to 12 digits.'**
+  String get voicemailPinInvalid;
+
+  /// Product key voicemail.pin_mismatch
+  ///
+  /// In en, this message translates to:
+  /// **'The two PINs are not the same.'**
+  String get voicemailPinMismatch;
+
+  /// Product key voicemail.pin_new
+  ///
+  /// In en, this message translates to:
+  /// **'New PIN'**
+  String get voicemailPinNew;
+
+  /// Product key voicemail.pin_rules
+  ///
+  /// In en, this message translates to:
+  /// **'Only digits, at least four. Repeated digits, runs like 1234 and the extension\'s number are refused.'**
+  String get voicemailPinRules;
+
+  /// Product key voicemail.pin_save
+  ///
+  /// In en, this message translates to:
+  /// **'Save PIN'**
+  String get voicemailPinSave;
+
+  /// Product key voicemail.pin_saved
+  ///
+  /// In en, this message translates to:
+  /// **'The PIN was saved.'**
+  String get voicemailPinSaved;
+
+  /// Product key voicemail.pin_set_help
+  ///
+  /// In en, this message translates to:
+  /// **'The mailbox has a PIN.'**
+  String get voicemailPinSetHelp;
+
+  /// Product key voicemail.pin_unset_help
+  ///
+  /// In en, this message translates to:
+  /// **'Without a PIN the mailbox opens only from its own phones.'**
+  String get voicemailPinUnsetHelp;
+
+  /// Product key voicemail.play
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get voicemailPlay;
+
+  /// Product key mobile.voicemail.playback_speed
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed: {speed}'**
+  String voicemailPlaybackSpeed(String speed);
+
+  /// Product key mobile.voicemail.record_again
+  ///
+  /// In en, this message translates to:
+  /// **'Record again'**
+  String get voicemailRecordAgain;
+
+  /// Product key mobile.voicemail.record_greeting
+  ///
+  /// In en, this message translates to:
+  /// **'Record {greeting}'**
+  String voicemailRecordGreeting(String greeting);
+
+  /// Product key mobile.voicemail.recording
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get voicemailRecording;
+
+  /// Product key mobile.voicemail.scrub_position
+  ///
+  /// In en, this message translates to:
+  /// **'Position in message'**
+  String get voicemailScrubPosition;
+
+  /// Product key mobile.voicemail.select_message
+  ///
+  /// In en, this message translates to:
+  /// **'Select a message to listen and read the transcript.'**
+  String get voicemailSelectMessage;
+
+  /// Product key voicemail.set_delivery
+  ///
+  /// In en, this message translates to:
+  /// **'Mail about new messages'**
+  String get voicemailSetDelivery;
+
+  /// Product key voicemail.set_delivery_help
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to the address below, else to the account\'s address.'**
+  String get voicemailSetDeliveryHelp;
+
+  /// Product key voicemail.set_enabled
+  ///
+  /// In en, this message translates to:
+  /// **'Callers can leave messages'**
+  String get voicemailSetEnabled;
+
+  /// Product key voicemail.set_enabled_help
+  ///
+  /// In en, this message translates to:
+  /// **'Off: nobody reaches the mailbox and the message lamp stays dark.'**
+  String get voicemailSetEnabledHelp;
+
+  /// Product key voicemail.set_language
+  ///
+  /// In en, this message translates to:
+  /// **'Language of the prompts'**
+  String get voicemailSetLanguage;
+
+  /// Product key voicemail.set_language_help
+  ///
+  /// In en, this message translates to:
+  /// **'What callers and the dial-in menu hear.'**
+  String get voicemailSetLanguageHelp;
+
+  /// Product key voicemail.set_locked
+  ///
+  /// In en, this message translates to:
+  /// **'Lockout'**
+  String get voicemailSetLocked;
+
+  /// Product key voicemail.set_mail_address
+  ///
+  /// In en, this message translates to:
+  /// **'Mail address'**
+  String get voicemailSetMailAddress;
+
+  /// Product key voicemail.set_mail_address_help
+  ///
+  /// In en, this message translates to:
+  /// **'Empty: the address of your account.'**
+  String get voicemailSetMailAddressHelp;
+
+  /// Product key voicemail.set_pin
+  ///
+  /// In en, this message translates to:
+  /// **'PIN'**
+  String get voicemailSetPin;
+
+  /// Product key voicemail.set_play_caller_id
+  ///
+  /// In en, this message translates to:
+  /// **'Say who called before a message'**
+  String get voicemailSetPlayCallerId;
+
+  /// Product key voicemail.set_play_received_at
+  ///
+  /// In en, this message translates to:
+  /// **'Say when a message came'**
+  String get voicemailSetPlayReceivedAt;
+
+  /// Product key voicemail.set_skip_pin
+  ///
+  /// In en, this message translates to:
+  /// **'No PIN from my own phones'**
+  String get voicemailSetSkipPin;
+
+  /// Product key voicemail.set_skip_pin_help
+  ///
+  /// In en, this message translates to:
+  /// **'*97 on one of your devices opens the mailbox at once.'**
+  String get voicemailSetSkipPinHelp;
+
+  /// Product key voicemail.set_take_unanswered
+  ///
+  /// In en, this message translates to:
+  /// **'Take calls nobody answers'**
+  String get voicemailSetTakeUnanswered;
+
+  /// Product key voicemail.set_take_unanswered_help
+  ///
+  /// In en, this message translates to:
+  /// **'When no forwarding rule takes a call that is not answered, busy or finds no phone, it ends here.'**
+  String get voicemailSetTakeUnansweredHelp;
+
+  /// Product key voicemail.set_temporary
+  ///
+  /// In en, this message translates to:
+  /// **'Play the temporary greeting'**
+  String get voicemailSetTemporary;
+
+  /// Product key voicemail.set_temporary_help
+  ///
+  /// In en, this message translates to:
+  /// **'Callers hear it instead of the other greetings.'**
+  String get voicemailSetTemporaryHelp;
+
+  /// Product key voicemail.set_temporary_missing
+  ///
+  /// In en, this message translates to:
+  /// **'Record or upload a temporary greeting first.'**
+  String get voicemailSetTemporaryMissing;
+
+  /// Product key mobile.voicemail.settings_saved
+  ///
+  /// In en, this message translates to:
+  /// **'Mailbox settings saved.'**
+  String get voicemailSettingsSaved;
+
+  /// Product key voicemail.state_heard
+  ///
+  /// In en, this message translates to:
+  /// **'Heard'**
+  String get voicemailStateHeard;
+
+  /// Product key voicemail.state_new
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get voicemailStateNew;
+
+  /// Product key voicemail.tab_greetings
+  ///
+  /// In en, this message translates to:
+  /// **'Greetings'**
+  String get voicemailTabGreetings;
+
+  /// Product key mobile.voicemail.tab_new_label
+  ///
+  /// In en, this message translates to:
+  /// **'Voicemail, {count} new'**
+  String voicemailTabNewLabel(String count);
+
+  /// Product key voicemail.tab_settings
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get voicemailTabSettings;
+
+  /// Product key voicemail.unknown_caller
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown caller'**
+  String get voicemailUnknownCaller;
+
+  /// Product key voicemail.unlock
+  ///
+  /// In en, this message translates to:
+  /// **'End lockout'**
+  String get voicemailUnlock;
+
+  /// Product key voicemail.unlocked
+  ///
+  /// In en, this message translates to:
+  /// **'The lockout ended.'**
+  String get voicemailUnlocked;
+
+  /// Product key reports.period_yesterday
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterday;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -73,7 +73,16 @@ fake until the real one exists:
 | `CallStarter` | `callStarterProvider` | `NoCallStarter` | Places a call from the dial pad and rows |
 | `ConnectionFactory` | `connectionFactoryProvider` | the fake server in tests | `ServerConnection`: the API and the live event socket of one phone system |
 | `BrowserSignIn` | `browserSignInProvider` | test fakes | The system browser for an identity provider |
+| `ChatRepository` | `chatSystemRepositoryProvider` | `FakeChatRepository` | Conversations, messages, files, search and live chat events for one phone system |
+| `ChatCacheStore` | `chatCacheStoreProvider` | `MemoryChatCacheStore` | Per-phone-system local cache for conversations, last messages, drafts, outbox and files |
+| `ChatPlatform` | `chatPlatformProvider` | `FakeChatPlatform` | System browser links, file and photo pickers, camera, open/save and cache folder |
+| `ChatLocalNotifier` | `chatLocalNotifierProvider` | `FakeChatLocalNotifier` | Local OS notifications with inline reply and tap-to-open |
+| `ChatNotificationHandler` | `chatNotificationHandlerProvider` | `DefaultChatNotificationHandler` | Entry point for push wakes and background live chat notifications |
 | `SecretStore`, `PreferencesStore` | `secretStoreProvider`, `preferencesProvider` | `MemorySecretStore`, `MemoryPreferencesStore` | Storage |
+| `VoicemailRepository` | `voicemailRepositoryProvider` | `FakeVoicemailRepository` | Mailboxes, messages, transcripts, greetings, settings and live refreshes |
+| `VoicemailAudioPlatform` | `voicemailAudioPlatformProvider` | `FakeVoicemailAudioPlatform` | Output route switching, proximity sensor monitoring and screen-off keep-alive |
+| `VoicemailAudioPlayer` | `voicemailPlayerProvider` | `FakeVoicemailAudioPlayer` | In-memory WAV playback with scrub, speed and route control |
+| `VoicemailGreetingRecorder` | `voicemailRecorderProvider` | `FakeVoicemailGreetingRecorder` | Microphone recording to in-memory 16 kHz mono PCM WAV with live level meter |
 
 A real repository reads the server through `ref.watch(activeConnectionProvider)`, which is the
 `ServerConnection` of the active phone system (null while it is signed out), and its `api` (the
@@ -256,6 +265,124 @@ place.
   `org.neopbx.app/diagnostics` (`Diagnostics.kt` with `FileProvider`, `DiagnosticsPlugin` in
   `AppDelegate.swift`).
 
+## Chat
+
+`lib/features/chat/` holds team chat and external SMS conversations (direct, group, department and
+SMS where the server and permissions allow it).
+
+- **Screens and layout.** `ChatScreen` shows the conversation list, search across conversations
+  and messages, filters when external SMS conversations exist, and a new-conversation sheet. When
+  the tab is at least 600 px wide (tablet landscape), the list and the open `ChatConversationView`
+  sit side by side. On narrower screens tapping a row pushes `/chat/:id`. Messages use alignment
+  and monochrome surfaces (`fill` for own messages, `bg` with a hairline border for others), never
+  coloured bubbles.
+- **Calls and person sheet.** The conversation header dials a colleague's extension or an external
+  SMS phone number through `callStarterProvider`, disabled while another call is up. Tapping the
+  header opens the person sheet (or members sheet for a group or department).
+- **Offline queue and drafts.** Unsent text is kept per conversation. Messages written offline
+  enter a per-system ordered outbox (`OutboxMessage`) with visible state, Cancel and Retry, and
+  flush in order when the live socket reconnects, checking recent messages and incoming live events
+  by `client_id` so interrupted sends do not post twice.
+- **Local cache.** `FileChatCacheStore` writes atomic JSON files (temp file plus rename) and
+  downloaded attachments inside one directory per phone system under the app's cache folder
+  (`<cache>/neopbx_chat/<encodedSystemId>/`). Files were chosen over an embedded database so chat
+  adds no native dependency or licence notice, and signing out or removing a phone system removes
+  all of its cached conversations, last 100 messages per thread, drafts, outbox items and
+  downloaded files in one recursive delete without leftover database pages. Two phone systems
+  never share a folder.
+- **Notifications and push handoff.** The push workstream calls `ChatNotificationHandler`
+  (`chatNotificationHandlerProvider`): `handleIncomingWake(systemId:, conversationId:, messageId:)`
+  fetches the conversation and newest messages from that phone system, updates its cache and shows
+  a local notification with inline reply unless the person is already looking at that conversation
+  in the foreground. When the app is backgrounded while still connected to `/ws/console-events`,
+  incoming `chat.message` events call `handleBackgroundLiveMessage`. Inline replies send directly
+  when online or enter that phone system's outbox when offline.
+- **Platform channels.** `org.neopbx.app/chat_platform` handles system browser links, file and
+  photo pickers, camera capture, opening or saving received files, and the cache folder.
+  `org.neopbx.app/chat_notifications` shows and cancels local notifications and returns tap and
+  inline-reply actions. Both live in `ios/Runner/AppDelegate.swift` and
+  `android/app/src/main/kotlin/org/neopbx/app/{ChatPlatform,ChatNotifications}.kt`.
+
+## Voicemail
+
+`lib/features/voicemail/` implements the Voicemail tab (`/voicemail`), greeting management and
+recording (`/voicemail/greetings`) and mailbox settings (`/voicemail/settings`), all nested under
+the voicemail tab branch in `router.dart`.
+
+- **Mailboxes and messages**: `ServerVoicemailRepository` loads the person's own and shared
+  mailboxes from `GET /api/voicemail/my-boxes` and permissions from `GET /api/console/bootstrap`.
+  When the person has more than one mailbox, a switcher chooses the active box and the tab bar
+  shows the total new count across every reachable mailbox. Messages list in pages from
+  `GET /api/voicemail/boxes/{id}/messages`, filter by all, new or heard, and expand inline on a
+  phone or open in the end column on a tablet. Swipe actions (call back, delete with a 5 second
+  undo bar) have matching buttons in the detail view for screen readers and keyboards. Starting a
+  call back goes through `callStarterProvider`; opening a chat with a colleague uses
+  `GET /api/chat/people` and `POST /api/chat/conversations`.
+- **Private audio in memory only**: voicemail recordings (`GET /api/voicemail/messages/{id}/audio`)
+  are private and the server marks them `Cache-Control: private, no-store`.
+  `JustAudioVoicemailPlayer` keeps downloaded WAV bytes in RAM only and serves them to `just_audio`
+  through a `StreamAudioSource` over its in-process loopback proxy; it never writes recordings to
+  storage. The byte buffer is zero-filled on stop, when switching messages or phone systems, on
+  sign-out and on dispose. `android/app/src/main/res/xml/network_security_config.xml` leaves
+  cleartext off globally and permits only `127.0.0.1` for that loopback stream.
+- **Audio routing, proximity and background playback**: playback starts through the earpiece and
+  lets the person switch to the speaker or a connected Bluetooth headset, change speed (1, 1.5, 2)
+  and scrub. `VoicemailAudioPlatform` is the seam for output routes, phone-call proximity behaviour
+  (active only while playing through the earpiece) and screen-off playback (`UIBackgroundModes`
+  `audio` on iOS, `WAKE_LOCK` and audio session on Android). `AudioSessionVoicemailPlatform`
+  handles OS output routing through `audio_session`; override `voicemailAudioPlatformProvider` with
+  an adapter over `packages/telecom` once the calling workstream connects it. Playback pauses when
+  a phone call starts.
+- **Transcripts, greetings and settings**: full selectable transcripts load from
+  `GET /api/speech/voicemail/{id}` with retry through `POST /api/speech/voicemail/{id}/transcribe`.
+  Greeting recording captures 16 kHz mono 16-bit PCM into memory with a live level meter, encodes a
+  RIFF/WAVE buffer (`wav_encoder.dart`) for preview before saving, uploads it as multipart `file`
+  to `PUT /api/voicemail/boxes/{id}/greetings/{kind}` and wipes the buffer afterwards. Temporary
+  greeting toggling, email delivery and PIN changes use `PATCH /api/voicemail/boxes/{id}`,
+  `PUT /api/voicemail/boxes/{id}/pin` and `POST /api/voicemail/boxes/{id}/unlock` when the account
+  is allowed to edit the selected mailbox.
+- **Live updates**: `ServerVoicemailRepository` listens on `/ws/console-events` and refreshes
+  mailboxes and messages on `voicemail.*` events, `call.ended` with `outcome` `"voicemail"` and
+  `resync`.
+
+## Recent calls, team, queues and dial pad matches
+
+- **Dial pad matches** (`lib/features/dialpad/real_dial_contacts.dart`, `matching.dart`):
+  `RealDialContactsRepository` merges colleagues (`GET /api/presence`), personal and company
+  phonebooks (`GET /api/phonebook`), the person's recent calls (`GET /api/calls`) and the phone's
+  own contacts (`DeviceContacts`, read only after permission is granted and never uploaded). Entries
+  are deduplicated by canonical number (colleague, phonebook, device, recent) and indexed in
+  `ContactSearchIndex` so every key press searches digits, T9 names and letters without regex work
+  in the inner loop. All phone numbers shown in the app go through `formatNumber` in
+  `lib/features/dialpad/number_format.dart`.
+- **Recent calls** (`lib/features/recent/`): `ServerRecentRepository` loads the person's own calls
+  page by page (`GET /api/calls?extension_id=...`), classifies them from the person's extension as
+  missed, incoming or outgoing, groups rows by day and refreshes on `call.ended` and `resync` live
+  events. Unseen missed calls are counted on the Recent tab using a per-system timestamp in
+  `PreferencesStore`. The call detail (`/recent/:id` on phones and narrow panes, split view on wide
+  tablet panes) reads `GET /api/calls/{id}` (including `legs[].quality` when the server sends it),
+  resolves device, line and queue names from `/api/overview`, `/api/calls/filters` and
+  `/api/me/queues`, and loads recordings (`/api/recordings`, `/api/recordings/{id}/audio`) and
+  transcripts (`/api/speech/recordings/{id}`, `POST /api/speech/recordings/{id}/transcribe`). Call
+  back always goes through `callStarterProvider`; Chat navigates to `/chat`.
+- **Team and queues** (`lib/features/team/`): `ServerTeamRepository` loads colleagues and their
+  presence (`GET /api/presence`, `GET /api/status-settings`) and keeps line states live over
+  `extension.presence` events. Only departments present on visible colleagues are shown; when
+  `GET /api/departments` returns 403 for plain users, names fall back to `GET /api/chat/people`.
+  Favourites are stored on the server in `GET`/`PUT /api/devices/{web_device_id}/keys` (kind `blf`,
+  preserving other keys) when the account has an editable web device, and fall back to
+  `PreferencesStore` on the phone when it does not. A colleague's sheet (`showPersonSheet` on phones
+  or split view on wide tablet panes) offers Call (`callStarterProvider`), Chat (`/chat`), Video
+  (`videoCallStarterProvider`, delegating to `callStarterProvider`), formatted numbers and the
+  favourite switch. When the person is an agent of one or more queues, My queues (`GET /api/me/queues`,
+  `PATCH /api/me/queues/{id}`, `GET`/`PATCH /api/me/agent`) shows waiting counts, per-queue login,
+  log in/out of all and taking or ending a break.
+- **Native channels**: `org.neopbx.app/contacts` (`lib/core/platform/device_contacts.dart`,
+  `DeviceContacts.kt`, `AppDelegate.swift`) checks permission, reads on-device contacts and saves a
+  new contact locally. `org.neopbx.app/recording_audio` (`lib/core/platform/recording_audio.dart`,
+  `RecordingAudio.kt`, `AppDelegate.swift`) plays recording WAV bytes with seeking and earpiece or
+  speaker routing.
+
 ## The fake server
 
 `tool/src/fake_server.dart` is a NeoPBX for tests, in plain Dart. It answers the routes the app
@@ -329,3 +456,9 @@ flutter run --dart-define=NEOPBX_ALLOW_HTTP=true   # debug build that may use th
 
 Golden pictures are made and compared on Linux, because text is drawn slightly differently on
 each system; on other systems those tests mark themselves skipped.
+
+## Push notifications
+
+The phone app uses the server for sign-in, calls and pending items. It registers tokens against
+its app device. [Mobile push relay](push-relay.md) describes the device API, wake payloads and
+how to run delivery against local push services for testing.

@@ -92,7 +92,7 @@
   },
   "callControls": "Call controls",
   "@callControls": {
-    "description": "Product key webcaller.call.controls"
+    "description": "Product key caller.call.controls"
   },
   "callFindColleague": "Find a colleague",
   "@callFindColleague": {
@@ -290,6 +290,10 @@
   "@callWeak": {
     "description": "Product key mobile.call.weak"
   },
+  "callWeakDelay": "Weak connection: your voice arrives late",
+  "@callWeakDelay": {
+    "description": "Product key caller.call.weak_delay"
+  },
   "callWeakNote": "Weak connection: your network is losing audio",
   "@callWeakNote": {
     "description": "Product key mobile.call.weak_note"
@@ -316,6 +320,185 @@
   "@cancel": {
     "description": "Product key common.cancel"
   },
+  "chatActionFailed": "That did not work. Try again.",
+  "@chatActionFailed": {
+    "description": "Product key chat.action_failed"
+  },
+  "chatAddMember": "Add",
+  "@chatAddMember": {
+    "description": "Product key chat.add_member"
+  },
+  "chatAddPeople": "Add people",
+  "@chatAddPeople": {
+    "description": "Product key chat.add_people"
+  },
+  "chatAttach": "Attach files",
+  "@chatAttach": {
+    "description": "Product key chat.attach"
+  },
+  "chatAttachedFiles": "Attached files",
+  "@chatAttachedFiles": {
+    "description": "Product key chat.attached_files"
+  },
+  "chatBackToList": "Back to the conversations",
+  "@chatBackToList": {
+    "description": "Product key chat.back_to_list"
+  },
+  "chatCameraUnavailable": "No camera is available on this device.",
+  "@chatCameraUnavailable": {
+    "description": "Product key mobile.chat.camera_unavailable"
+  },
+  "chatCancelEdit": "Stop editing",
+  "@chatCancelEdit": {
+    "description": "Product key chat.cancel_edit"
+  },
+  "chatCancelReply": "Stop replying",
+  "@chatCancelReply": {
+    "description": "Product key chat.cancel_reply"
+  },
+  "chatChooseFile": "Choose a file",
+  "@chatChooseFile": {
+    "description": "Product key mobile.chat.choose_file"
+  },
+  "chatChooseMembers": "Choose the members",
+  "@chatChooseMembers": {
+    "description": "Product key chat.choose_members"
+  },
+  "chatChoosePerson": "Choose a person",
+  "@chatChoosePerson": {
+    "description": "Product key chat.choose_person"
+  },
+  "chatChoosePhoto": "Choose a photo",
+  "@chatChoosePhoto": {
+    "description": "Product key mobile.chat.choose_photo"
+  },
+  "chatClose": "Mark dealt with",
+  "@chatClose": {
+    "description": "Product key chat.close"
+  },
+  "chatCloseText": "It leaves the open lists. A new message of the person starts a new conversation.",
+  "@chatCloseText": {
+    "description": "Product key chat.close_text"
+  },
+  "chatCloseTitle": "Mark {title} dealt with?",
+  "@chatCloseTitle": {
+    "description": "Product key chat.close_title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatClosedDone": "The conversation was marked dealt with.",
+  "@chatClosedDone": {
+    "description": "Product key chat.closed_done"
+  },
+  "chatClosedNotice": "This conversation was dealt with. Open it again to answer.",
+  "@chatClosedNotice": {
+    "description": "Product key chat.closed_notice"
+  },
+  "chatContactOptedOut": "Does not want messages (STOP)",
+  "@chatContactOptedOut": {
+    "description": "Product key chat.contact_opted_out"
+  },
+  "chatConversationActions": "Conversation actions",
+  "@chatConversationActions": {
+    "description": "Product key chat.conversation_actions"
+  },
+  "chatConversations": "Conversations",
+  "@chatConversations": {
+    "description": "Product key chat.conversations"
+  },
+  "chatCopied": "Copied to clipboard",
+  "@chatCopied": {
+    "description": "Product key common.copied"
+  },
+  "chatCopy": "Copy",
+  "@chatCopy": {
+    "description": "Product key mobile.chat.copy"
+  },
+  "chatDayToday": "Today",
+  "@chatDayToday": {
+    "description": "Product key mobile.chat.day_today"
+  },
+  "chatDayYesterday": "Yesterday",
+  "@chatDayYesterday": {
+    "description": "Product key mobile.chat.day_yesterday"
+  },
+  "chatDelete": "Delete",
+  "@chatDelete": {
+    "description": "Product key chat.delete"
+  },
+  "chatDeleteMessage": "Delete message",
+  "@chatDeleteMessage": {
+    "description": "Product key chat.delete_message"
+  },
+  "chatDeleteMessageText": "Everyone in the conversation sees that a message was deleted. Its text and files are gone.",
+  "@chatDeleteMessageText": {
+    "description": "Product key chat.delete_message_text"
+  },
+  "chatDeleteMessageTitle": "Delete this message?",
+  "@chatDeleteMessageTitle": {
+    "description": "Product key chat.delete_message_title"
+  },
+  "chatDeleteText": "Every message and file of the conversation is deleted for everyone.",
+  "@chatDeleteText": {
+    "description": "Product key chat.delete_text"
+  },
+  "chatDeleteTitle": "Delete {title}?",
+  "@chatDeleteTitle": {
+    "description": "Product key chat.delete_title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDeliveryDelivered": "Delivered",
+  "@chatDeliveryDelivered": {
+    "description": "Product key chat.delivery.delivered"
+  },
+  "chatDeliveryFailed": "Not delivered",
+  "@chatDeliveryFailed": {
+    "description": "Product key chat.delivery.failed"
+  },
+  "chatDeliveryQueued": "Waiting to go out",
+  "@chatDeliveryQueued": {
+    "description": "Product key chat.delivery.queued"
+  },
+  "chatDeliverySent": "Sent",
+  "@chatDeliverySent": {
+    "description": "Product key chat.delivery.sent"
+  },
+  "chatDepartment": "Department",
+  "@chatDepartment": {
+    "description": "Product key mobile.chat.department"
+  },
+  "chatDepartmentConversation": "Everyone in the department",
+  "@chatDepartmentConversation": {
+    "description": "Product key chat.department_conversation"
+  },
+  "chatDraftPrefix": "Draft: {text}",
+  "@chatDraftPrefix": {
+    "description": "Product key mobile.chat.draft_prefix",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "chatEdit": "Edit",
+  "@chatEdit": {
+    "description": "Product key chat.edit"
+  },
+  "chatEdited": "changed",
+  "@chatEdited": {
+    "description": "Product key chat.edited"
+  },
+  "chatEditing": "Editing your message",
+  "@chatEditing": {
+    "description": "Product key chat.editing"
+  },
   "chatEmptyText": "Chats with your colleagues and messages from outside show up here.",
   "@chatEmptyText": {
     "description": "Product key mobile.chat.empty_text"
@@ -323,6 +506,809 @@
   "chatEmptyTitle": "No conversations yet",
   "@chatEmptyTitle": {
     "description": "Product key mobile.chat.empty_title"
+  },
+  "chatExtension": "Extension",
+  "@chatExtension": {
+    "description": "Product key mobile.chat.extension"
+  },
+  "chatFileOpenFailed": "The file could not be opened.",
+  "@chatFileOpenFailed": {
+    "description": "Product key mobile.chat.file_open_failed"
+  },
+  "chatFileTooLarge": "The file is larger than {max}.",
+  "@chatFileTooLarge": {
+    "description": "Product key mobile.chat.file_too_large",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "chatFileTypeNotAllowed": "This file type is not allowed.",
+  "@chatFileTypeNotAllowed": {
+    "description": "Product key mobile.chat.file_type_not_allowed"
+  },
+  "chatFilesCount": "Files: {count}",
+  "@chatFilesCount": {
+    "description": "Product key chat.files_count",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chatFilesLimit": "At most {max} files per message.",
+  "@chatFilesLimit": {
+    "description": "Product key mobile.chat.files_limit",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "chatForbidden": "You do not have permission for this.",
+  "@chatForbidden": {
+    "description": "Product key mobile.chat.forbidden"
+  },
+  "chatGroupTitle": "Name of the group",
+  "@chatGroupTitle": {
+    "description": "Product key chat.group_title"
+  },
+  "chatLeave": "Leave",
+  "@chatLeave": {
+    "description": "Product key chat.leave"
+  },
+  "chatLeaveText": "You no longer see the group and its messages.",
+  "@chatLeaveText": {
+    "description": "Product key chat.leave_text"
+  },
+  "chatLeaveTitle": "Leave {title}?",
+  "@chatLeaveTitle": {
+    "description": "Product key chat.leave_title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatLinkOpenFailed": "The link could not be opened.",
+  "@chatLinkOpenFailed": {
+    "description": "Product key mobile.chat.link_open_failed"
+  },
+  "chatLoadFailed": "The chat could not be loaded.",
+  "@chatLoadFailed": {
+    "description": "Product key chat.load_failed"
+  },
+  "chatLoadOlder": "Load older messages",
+  "@chatLoadOlder": {
+    "description": "Product key chat.load_older"
+  },
+  "chatLoadingConversations": "Loading conversations.",
+  "@chatLoadingConversations": {
+    "description": "Product key chat.loading_conversations"
+  },
+  "chatLoadingMembers": "Loading members.",
+  "@chatLoadingMembers": {
+    "description": "Product key chat.loading_members"
+  },
+  "chatLoadingMessages": "Loading messages.",
+  "@chatLoadingMessages": {
+    "description": "Product key chat.loading_messages"
+  },
+  "chatLoadingPeople": "Loading people.",
+  "@chatLoadingPeople": {
+    "description": "Product key chat.loading_people"
+  },
+  "chatLost": "You no longer see the conversation {title}.",
+  "@chatLost": {
+    "description": "Product key chat.lost",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMakeAdmin": "Make admin",
+  "@chatMakeAdmin": {
+    "description": "Product key chat.make_admin"
+  },
+  "chatMakeMember": "Make member",
+  "@chatMakeMember": {
+    "description": "Product key chat.make_member"
+  },
+  "chatMakeOwner": "Hand the group on",
+  "@chatMakeOwner": {
+    "description": "Product key chat.make_owner"
+  },
+  "chatMemberActions": "Actions for {name}",
+  "@chatMemberActions": {
+    "description": "Product key chat.member_actions",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMembers": "Members",
+  "@chatMembers": {
+    "description": "Product key chat.members"
+  },
+  "chatMembersCount": "Members: {count}",
+  "@chatMembersCount": {
+    "description": "Product key chat.members_count",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMembersFailed": "The members could not be loaded.",
+  "@chatMembersFailed": {
+    "description": "Product key chat.members_failed"
+  },
+  "chatMembersTitle": "Members of {title}",
+  "@chatMembersTitle": {
+    "description": "Product key chat.members_title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMessageActions": "Message actions",
+  "@chatMessageActions": {
+    "description": "Product key chat.message_actions"
+  },
+  "chatMessageDeleted": "This message was deleted.",
+  "@chatMessageDeleted": {
+    "description": "Product key chat.message_deleted"
+  },
+  "chatMessageTo": "Message to {title}",
+  "@chatMessageTo": {
+    "description": "Product key chat.message_to",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMessagesLabel": "Messages with {title}",
+  "@chatMessagesLabel": {
+    "description": "Product key chat.messages_label",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMessagesMatching": "Messages",
+  "@chatMessagesMatching": {
+    "description": "Product key mobile.chat.messages_matching"
+  },
+  "chatMute": "Mute",
+  "@chatMute": {
+    "description": "Product key chat.mute"
+  },
+  "chatMuted": "Muted. You hear of it only when a message names you.",
+  "@chatMuted": {
+    "description": "Product key chat.muted"
+  },
+  "chatNew": "New conversation",
+  "@chatNew": {
+    "description": "Product key chat.new"
+  },
+  "chatNewDirect": "One person",
+  "@chatNewDirect": {
+    "description": "Product key chat.new_direct"
+  },
+  "chatNewGroup": "A group",
+  "@chatNewGroup": {
+    "description": "Product key chat.new_group"
+  },
+  "chatNewKind": "Conversation with",
+  "@chatNewKind": {
+    "description": "Product key chat.new_kind"
+  },
+  "chatNewMessage": "New message",
+  "@chatNewMessage": {
+    "description": "Product key chat.new_message"
+  },
+  "chatNewMessageFrom": "New message from {name}",
+  "@chatNewMessageFrom": {
+    "description": "Product key chat.new_message_from",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatNewSms": "SMS",
+  "@chatNewSms": {
+    "description": "Product key chat.new_sms"
+  },
+  "chatNewTitle": "New conversation",
+  "@chatNewTitle": {
+    "description": "Product key chat.new_title"
+  },
+  "chatNoConversation": "No conversation open",
+  "@chatNoConversation": {
+    "description": "Product key chat.no_conversation"
+  },
+  "chatNoConversationsFiltered": "No conversation matches.",
+  "@chatNoConversationsFiltered": {
+    "description": "Product key chat.no_conversations_filtered"
+  },
+  "chatNoMembers": "No members.",
+  "@chatNoMembers": {
+    "description": "Product key chat.no_members"
+  },
+  "chatNoMessages": "No messages yet. Write the first one.",
+  "@chatNoMessages": {
+    "description": "Product key chat.no_messages"
+  },
+  "chatNoPeople": "There is nobody you can chat with yet.",
+  "@chatNoPeople": {
+    "description": "Product key chat.no_people"
+  },
+  "chatNoPeopleFound": "Nobody matches.",
+  "@chatNoPeopleFound": {
+    "description": "Product key chat.no_people_found"
+  },
+  "chatNoPermission": "You don't have permission to do this. Ask an administrator.",
+  "@chatNoPermission": {
+    "description": "Product key errors.no_permission"
+  },
+  "chatNoSmsNumbers": "No number of yours takes SMS yet.",
+  "@chatNoSmsNumbers": {
+    "description": "Product key chat.no_sms_numbers"
+  },
+  "chatNotificationChannel": "Chat messages",
+  "@chatNotificationChannel": {
+    "description": "Product key mobile.chat.notification_channel"
+  },
+  "chatNotificationReply": "Reply",
+  "@chatNotificationReply": {
+    "description": "Product key mobile.chat.notification_reply"
+  },
+  "chatNotificationReplyHint": "Write a reply",
+  "@chatNotificationReplyHint": {
+    "description": "Product key mobile.chat.notification_reply_hint"
+  },
+  "chatNumbersFailed": "The SMS numbers could not be loaded.",
+  "@chatNumbersFailed": {
+    "description": "Product key chat.numbers_failed"
+  },
+  "chatOffline": "Offline",
+  "@chatOffline": {
+    "description": "Product key chat.presence_offline"
+  },
+  "chatOfflineQueued": "Waiting for connection",
+  "@chatOfflineQueued": {
+    "description": "Product key mobile.chat.offline_queued"
+  },
+  "chatOnline": "Online",
+  "@chatOnline": {
+    "description": "Product key chat.presence_online"
+  },
+  "chatOpen": "Open",
+  "@chatOpen": {
+    "description": "Product key chat.open"
+  },
+  "chatOpenFile": "Open file",
+  "@chatOpenFile": {
+    "description": "Product key mobile.chat.open_file"
+  },
+  "chatPeopleFailed": "The people could not be loaded.",
+  "@chatPeopleFailed": {
+    "description": "Product key chat.people_failed"
+  },
+  "chatPersonInfo": "Details for {name}",
+  "@chatPersonInfo": {
+    "description": "Product key mobile.chat.person_info",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPick": "Pick a conversation from the list.",
+  "@chatPick": {
+    "description": "Product key chat.pick"
+  },
+  "chatPreviewBy": "{name}: {text}",
+  "@chatPreviewBy": {
+    "description": "Product key chat.preview_by",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "chatQuickReplies": "Quick replies",
+  "@chatQuickReplies": {
+    "description": "Product key chat.quick_replies"
+  },
+  "chatReadOnlyNotice": "Take the conversation to answer.",
+  "@chatReadOnlyNotice": {
+    "description": "Product key chat.read_only_notice"
+  },
+  "chatRemoveFile": "Remove {name}",
+  "@chatRemoveFile": {
+    "description": "Product key chat.remove_file",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRemoveMember": "Remove",
+  "@chatRemoveMember": {
+    "description": "Product key chat.remove_member"
+  },
+  "chatRemoveMemberText": "They no longer see the group and its messages.",
+  "@chatRemoveMemberText": {
+    "description": "Product key chat.remove_member_text"
+  },
+  "chatRemoveMemberTitle": "Remove {name}?",
+  "@chatRemoveMemberTitle": {
+    "description": "Product key chat.remove_member_title",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRename": "Rename",
+  "@chatRename": {
+    "description": "Product key chat.rename"
+  },
+  "chatRenameTitle": "Rename the group",
+  "@chatRenameTitle": {
+    "description": "Product key chat.rename_title"
+  },
+  "chatReopen": "Open again",
+  "@chatReopen": {
+    "description": "Product key chat.reopen"
+  },
+  "chatReply": "Reply",
+  "@chatReply": {
+    "description": "Product key chat.reply"
+  },
+  "chatReplyingTo": "Replying to {name}",
+  "@chatReplyingTo": {
+    "description": "Product key chat.replying_to",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRetry": "Try again",
+  "@chatRetry": {
+    "description": "Product key mobile.chat.retry"
+  },
+  "chatRoleAdmin": "Admin",
+  "@chatRoleAdmin": {
+    "description": "Product key chat.role_admin"
+  },
+  "chatRoleMember": "Member",
+  "@chatRoleMember": {
+    "description": "Product key chat.role_member"
+  },
+  "chatRoleOwner": "Owner",
+  "@chatRoleOwner": {
+    "description": "Product key chat.role_owner"
+  },
+  "chatSaveEdit": "Save",
+  "@chatSaveEdit": {
+    "description": "Product key chat.save_edit"
+  },
+  "chatSaveFile": "Save file",
+  "@chatSaveFile": {
+    "description": "Product key mobile.chat.save_file"
+  },
+  "chatSearchConversations": "Search conversations",
+  "@chatSearchConversations": {
+    "description": "Product key chat.search_conversations"
+  },
+  "chatSearchPeople": "Search people",
+  "@chatSearchPeople": {
+    "description": "Product key chat.search_people"
+  },
+  "chatSeen": "Seen",
+  "@chatSeen": {
+    "description": "Product key chat.seen"
+  },
+  "chatSend": "Send",
+  "@chatSend": {
+    "description": "Product key chat.send"
+  },
+  "chatSendFailed": "The message could not be sent.",
+  "@chatSendFailed": {
+    "description": "Product key chat.send_failed"
+  },
+  "chatSending": "Sending",
+  "@chatSending": {
+    "description": "Product key chat.sending"
+  },
+  "chatShowAll": "All",
+  "@chatShowAll": {
+    "description": "Product key chat.show.all"
+  },
+  "chatShowClosed": "Closed",
+  "@chatShowClosed": {
+    "description": "Product key chat.show.closed"
+  },
+  "chatShowExternal": "Customers",
+  "@chatShowExternal": {
+    "description": "Product key chat.show.external"
+  },
+  "chatShowLabel": "Show",
+  "@chatShowLabel": {
+    "description": "Product key chat.show_label"
+  },
+  "chatShowMine": "Mine",
+  "@chatShowMine": {
+    "description": "Product key chat.show.mine"
+  },
+  "chatShowTeam": "Team",
+  "@chatShowTeam": {
+    "description": "Product key chat.show.team"
+  },
+  "chatShowWaiting": "Waiting",
+  "@chatShowWaiting": {
+    "description": "Product key chat.show.waiting"
+  },
+  "chatSignedOut": "Sign in again to read and send messages.",
+  "@chatSignedOut": {
+    "description": "Product key mobile.chat.signed_out"
+  },
+  "chatSmsFirstMessage": "First message",
+  "@chatSmsFirstMessage": {
+    "description": "Product key chat.sms_first_message"
+  },
+  "chatSmsFrom": "Send from",
+  "@chatSmsFrom": {
+    "description": "Product key chat.sms_from"
+  },
+  "chatSmsTo": "To number",
+  "@chatSmsTo": {
+    "description": "Product key chat.sms_to"
+  },
+  "chatSmsToHint": "As you dial it, such as 030 23125821.",
+  "@chatSmsToHint": {
+    "description": "Product key chat.sms_to_hint"
+  },
+  "chatSmsVia": "SMS to {number}",
+  "@chatSmsVia": {
+    "description": "Product key chat.sms_via",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSomeone": "Someone",
+  "@chatSomeone": {
+    "description": "Product key chat.someone"
+  },
+  "chatStart": "Start",
+  "@chatStart": {
+    "description": "Product key chat.start"
+  },
+  "chatStartFailed": "The conversation could not be started.",
+  "@chatStartFailed": {
+    "description": "Product key chat.start_failed"
+  },
+  "chatStateActive": "Taken",
+  "@chatStateActive": {
+    "description": "Product key chat.state.active"
+  },
+  "chatStateClosed": "Closed",
+  "@chatStateClosed": {
+    "description": "Product key chat.state.closed"
+  },
+  "chatStateWaiting": "Waiting",
+  "@chatStateWaiting": {
+    "description": "Product key chat.state.waiting"
+  },
+  "chatSystemClosed": "{name} marked the conversation dealt with.",
+  "@chatSystemClosed": {
+    "description": "Product key chat.system.closed",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemClosedIdle": "Closed after {days} days without a message.",
+  "@chatSystemClosedIdle": {
+    "description": "Product key chat.system.closed_idle",
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemContactOptedIn": "{name} wants messages again.",
+  "@chatSystemContactOptedIn": {
+    "description": "Product key chat.system.contact_opted_in",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemContactOptedOut": "{name} asked for no more messages.",
+  "@chatSystemContactOptedOut": {
+    "description": "Product key chat.system.contact_opted_out",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemGroupCreated": "{name} started the group {title}.",
+  "@chatSystemGroupCreated": {
+    "description": "Product key chat.system.group_created",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemGroupRenamed": "{name} renamed the group to {title}.",
+  "@chatSystemGroupRenamed": {
+    "description": "Product key chat.system.group_renamed",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemMemberAdded": "{name} added {member}.",
+  "@chatSystemMemberAdded": {
+    "description": "Product key chat.system.member_added",
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemMemberLeft": "{name} left the group.",
+  "@chatSystemMemberLeft": {
+    "description": "Product key chat.system.member_left",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemMemberRemoved": "{name} removed {member}.",
+  "@chatSystemMemberRemoved": {
+    "description": "Product key chat.system.member_removed",
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemMemberRoleAdmin": "{name} made {member} an admin.",
+  "@chatSystemMemberRoleAdmin": {
+    "description": "Product key chat.system.member_role_admin",
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemMemberRoleMember": "{name} made {member} a member.",
+  "@chatSystemMemberRoleMember": {
+    "description": "Product key chat.system.member_role_member",
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemMemberRoleOwner": "{name} handed the group to {member}.",
+  "@chatSystemMemberRoleOwner": {
+    "description": "Product key chat.system.member_role_owner",
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemReopened": "{name} opened the conversation again.",
+  "@chatSystemReopened": {
+    "description": "Product key chat.system.reopened",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemTaken": "{name} took the conversation.",
+  "@chatSystemTaken": {
+    "description": "Product key chat.system.taken",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemTransferredToDestination": "{name} sent the conversation back to {to}.",
+  "@chatSystemTransferredToDestination": {
+    "description": "Product key chat.system.transferred_to_destination",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSystemTransferredToPerson": "{name} handed the conversation to {to}.",
+  "@chatSystemTransferredToPerson": {
+    "description": "Product key chat.system.transferred_to_person",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTabUnread": "{label} ({count})",
+  "@chatTabUnread": {
+    "description": "Product key mobile.chat.tab_unread",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTake": "Take",
+  "@chatTake": {
+    "description": "Product key chat.take"
+  },
+  "chatTakePhoto": "Take a photo",
+  "@chatTakePhoto": {
+    "description": "Product key mobile.chat.take_photo"
+  },
+  "chatTakenBy": "with {name}",
+  "@chatTakenBy": {
+    "description": "Product key chat.taken_by",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTooLong": "The message is longer than {max} characters.",
+  "@chatTooLong": {
+    "description": "Product key chat.too_long",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTranscriptHint": "Leave it empty to send no mail.",
+  "@chatTranscriptHint": {
+    "description": "Product key chat.transcript_hint"
+  },
+  "chatTranscriptTo": "Mail the transcript to",
+  "@chatTranscriptTo": {
+    "description": "Product key chat.transcript_to"
+  },
+  "chatTransfer": "Hand on",
+  "@chatTransfer": {
+    "description": "Product key chat.transfer"
+  },
+  "chatTransferBack": "Back to {name}, where the first who answers takes it",
+  "@chatTransferBack": {
+    "description": "Product key chat.transfer_back",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTransferFailed": "The conversation could not be handed on.",
+  "@chatTransferFailed": {
+    "description": "Product key chat.transfer_failed"
+  },
+  "chatTransferTitle": "Hand on {title}",
+  "@chatTransferTitle": {
+    "description": "Product key chat.transfer_title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTypingMany": "People typing: {count}",
+  "@chatTypingMany": {
+    "description": "Product key chat.typing_many",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTypingOne": "{name} is typing.",
+  "@chatTypingOne": {
+    "description": "Product key chat.typing_one",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatUnmute": "Unmute",
+  "@chatUnmute": {
+    "description": "Product key chat.unmute"
+  },
+  "chatUploadFailed": "The file could not be uploaded.",
+  "@chatUploadFailed": {
+    "description": "Product key chat.upload_failed"
+  },
+  "chatUploading": "Uploading, {percent}%",
+  "@chatUploading": {
+    "description": "Product key mobile.chat.uploading",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWriteMessage": "Write a message",
+  "@chatWriteMessage": {
+    "description": "Product key mobile.chat.write_message"
+  },
+  "chatYou": "You",
+  "@chatYou": {
+    "description": "Product key chat.you"
+  },
+  "chatYouNamed": "{name} (you)",
+  "@chatYouNamed": {
+    "description": "Product key chat.you_named",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "close": "Close",
   "@close": {
@@ -335,6 +1321,10 @@
   "commonContinue": "Continue",
   "@commonContinue": {
     "description": "Product key mobile.common.continue"
+  },
+  "commonCopied": "Copied to clipboard",
+  "@commonCopied": {
+    "description": "Product key common.copied"
   },
   "commonDone": "Done",
   "@commonDone": {
@@ -368,9 +1358,37 @@
   "@commonRefresh": {
     "description": "Product key common.refresh"
   },
-  "commonRetry": "Retry",
+  "commonRetry": "Try again",
   "@commonRetry": {
-    "description": "Product key actions.retry"
+    "description": "Product key errors.try_again"
+  },
+  "commonToday": "Today",
+  "@commonToday": {
+    "description": "Product key reports.period_today"
+  },
+  "commonYesterday": "Yesterday",
+  "@commonYesterday": {
+    "description": "Product key reports.period_yesterday"
+  },
+  "contactKindFax": "Fax",
+  "@contactKindFax": {
+    "description": "Product key webcaller.contacts.kind_fax"
+  },
+  "contactKindHome": "Home",
+  "@contactKindHome": {
+    "description": "Product key webcaller.contacts.kind_home"
+  },
+  "contactKindMobile": "Mobile",
+  "@contactKindMobile": {
+    "description": "Product key webcaller.contacts.kind_mobile"
+  },
+  "contactKindOther": "Other",
+  "@contactKindOther": {
+    "description": "Product key webcaller.contacts.kind_other"
+  },
+  "contactKindWork": "Work",
+  "@contactKindWork": {
+    "description": "Product key webcaller.contacts.kind_work"
   },
   "dayFriday": "Friday",
   "@dayFriday": {
@@ -403,6 +1421,10 @@
   "decline": "Decline",
   "@decline": {
     "description": "Product key webcaller.incoming.decline"
+  },
+  "deleteLabel": "Delete",
+  "@deleteLabel": {
+    "description": "Product key chat.delete"
   },
   "dialCallAgain": "Call {name} again, {number}",
   "@dialCallAgain": {
@@ -457,7 +1479,7 @@
   },
   "dialPad": "Dial pad",
   "@dialPad": {
-    "description": "Product key webcaller.dial_pad"
+    "description": "Product key caller.dial.title"
   },
   "dialPlaceholder": "Type a name or number",
   "@dialPlaceholder": {
@@ -943,11 +1965,11 @@
   },
   "hold": "Hold",
   "@hold": {
-    "description": "Product key webcaller.call.hold"
+    "description": "Product key caller.call.hold"
   },
   "keypad": "Keypad",
   "@keypad": {
-    "description": "Product key webcaller.call.keypad"
+    "description": "Product key caller.call.keypad"
   },
   "microphone": "Microphone",
   "@microphone": {
@@ -955,11 +1977,128 @@
   },
   "mute": "Mute",
   "@mute": {
-    "description": "Product key webcaller.call.mute"
+    "description": "Product key caller.call.mute"
   },
   "password": "Password",
   "@password": {
     "description": "Product key auth.password"
+  },
+  "queuesActionFailed": "That did not work. Try again.",
+  "@queuesActionFailed": {
+    "description": "Product key queues.action_failed"
+  },
+  "queuesEndBreak": "End break",
+  "@queuesEndBreak": {
+    "description": "Product key queues.end_break"
+  },
+  "queuesLogInAll": "Log into all",
+  "@queuesLogInAll": {
+    "description": "Product key queues.log_in_all"
+  },
+  "queuesLogOutAll": "Log out of all",
+  "@queuesLogOutAll": {
+    "description": "Product key queues.log_out_all"
+  },
+  "queuesLoggedIn": "Logged in",
+  "@queuesLoggedIn": {
+    "description": "Product key queues.logged_in"
+  },
+  "queuesLoggedInTo": "Logged into {name}",
+  "@queuesLoggedInTo": {
+    "description": "Product key queues.logged_in_to",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "queuesMineFailed": "Your queues could not be loaded.",
+  "@queuesMineFailed": {
+    "description": "Product key queues.mine_failed"
+  },
+  "queuesOnBreakSince": "On a break since",
+  "@queuesOnBreakSince": {
+    "description": "Product key queues.on_break_since"
+  },
+  "queuesStateAvailable": "Free",
+  "@queuesStateAvailable": {
+    "description": "Product key queues.state_available"
+  },
+  "queuesStateBusy": "On a call",
+  "@queuesStateBusy": {
+    "description": "Product key queues.state_busy"
+  },
+  "queuesStateLoggedOut": "Logged out",
+  "@queuesStateLoggedOut": {
+    "description": "Product key queues.state_logged_out"
+  },
+  "queuesStateOnBreak": "On a break",
+  "@queuesStateOnBreak": {
+    "description": "Product key queues.state_on_break"
+  },
+  "queuesStateRinging": "Ringing",
+  "@queuesStateRinging": {
+    "description": "Product key queues.state_ringing"
+  },
+  "queuesStateWrapUp": "Wrapping up",
+  "@queuesStateWrapUp": {
+    "description": "Product key queues.state_wrap_up"
+  },
+  "queuesTakeBreak": "Take a break",
+  "@queuesTakeBreak": {
+    "description": "Product key queues.take_break"
+  },
+  "queuesTitle": "My queues",
+  "@queuesTitle": {
+    "description": "Product key server.nav.my_queues"
+  },
+  "readOnlyPage": "You can view this page but not change it.",
+  "@readOnlyPage": {
+    "description": "Product key common.read_only_page"
+  },
+  "recentAddContact": "Add to contacts",
+  "@recentAddContact": {
+    "description": "Product key mobile.recent.add_contact"
+  },
+  "recentAll": "All",
+  "@recentAll": {
+    "description": "Product key webcaller.history.all"
+  },
+  "recentCallBack": "Call back",
+  "@recentCallBack": {
+    "description": "Product key webcaller.history.call_back"
+  },
+  "recentContactsDenied": "Allow contacts in the phone's settings to save this number.",
+  "@recentContactsDenied": {
+    "description": "Product key mobile.recent.contacts_denied"
+  },
+  "recentCopyNumber": "Copy number",
+  "@recentCopyNumber": {
+    "description": "Product key mobile.recent.copy_number"
+  },
+  "recentDetailFailed": "The call's details could not be loaded.",
+  "@recentDetailFailed": {
+    "description": "Product key calls.detail_failed"
+  },
+  "recentEarpiece": "Earpiece",
+  "@recentEarpiece": {
+    "description": "Product key mobile.recent.earpiece"
+  },
+  "recentElsewhere": "Answered by someone else",
+  "@recentElsewhere": {
+    "description": "Product key webcaller.history.elsewhere"
+  },
+  "recentEmptyIncoming": "No incoming calls.",
+  "@recentEmptyIncoming": {
+    "description": "Product key mobile.recent.empty_incoming"
+  },
+  "recentEmptyMissed": "No missed calls.",
+  "@recentEmptyMissed": {
+    "description": "Product key mobile.recent.empty_missed"
+  },
+  "recentEmptyOutgoing": "No outgoing calls.",
+  "@recentEmptyOutgoing": {
+    "description": "Product key mobile.recent.empty_outgoing"
   },
   "recentEmptyText": "Calls you make and take on any of your devices show up here.",
   "@recentEmptyText": {
@@ -969,17 +2108,190 @@
   "@recentEmptyTitle": {
     "description": "Product key mobile.recent.empty_title"
   },
+  "recentFactCall": "Call",
+  "@recentFactCall": {
+    "description": "Product key mobile.recent.fact_call"
+  },
+  "recentFactDevice": "Device",
+  "@recentFactDevice": {
+    "description": "Product key home.col_device"
+  },
+  "recentFactLength": "Length",
+  "@recentFactLength": {
+    "description": "Product key recordings.fact_duration"
+  },
+  "recentFactLine": "Line",
+  "@recentFactLine": {
+    "description": "Product key presence.line"
+  },
+  "recentFactQuality": "Quality",
+  "@recentFactQuality": {
+    "description": "Product key mobile.recent.fact_quality"
+  },
+  "recentFactQueue": "Queue",
+  "@recentFactQueue": {
+    "description": "Product key mobile.recent.fact_queue"
+  },
+  "recentFactWhen": "When",
+  "@recentFactWhen": {
+    "description": "Product key meetings.field_when"
+  },
+  "recentHiddenNumber": "Hidden number",
+  "@recentHiddenNumber": {
+    "description": "Product key webcaller.history.hidden_number"
+  },
+  "recentIncoming": "Incoming",
+  "@recentIncoming": {
+    "description": "Product key webcaller.history.incoming"
+  },
+  "recentKindIncoming": "Incoming, {number}",
+  "@recentKindIncoming": {
+    "description": "Product key mobile.recent.kind_incoming",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recentKindIncomingLine": "Incoming on {line}",
+  "@recentKindIncomingLine": {
+    "description": "Product key mobile.recent.kind_incoming_line",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "recentKindMissed": "Missed, {number}",
+  "@recentKindMissed": {
+    "description": "Product key mobile.recent.kind_missed",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recentKindOutgoing": "Outgoing, {number}",
+  "@recentKindOutgoing": {
+    "description": "Product key mobile.recent.kind_outgoing",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recentLoadFailed": "The calls could not be loaded.",
+  "@recentLoadFailed": {
+    "description": "Product key webcaller.history.load_failed"
+  },
+  "recentLoadMore": "Load more",
+  "@recentLoadMore": {
+    "description": "Product key mobile.recent.load_more"
+  },
+  "recentMissed": "Missed",
+  "@recentMissed": {
+    "description": "Product key webcaller.history.missed"
+  },
+  "recentNoExtension": "Your account has no extension yet.",
+  "@recentNoExtension": {
+    "description": "Product key mobile.recent.no_extension"
+  },
   "recentOpenDialPad": "Open the dial pad",
   "@recentOpenDialPad": {
     "description": "Product key mobile.recent.open_dial_pad"
   },
+  "recentOutgoing": "Outgoing",
+  "@recentOutgoing": {
+    "description": "Product key webcaller.history.outgoing"
+  },
+  "recentPause": "Pause",
+  "@recentPause": {
+    "description": "Product key mobile.recent.pause"
+  },
+  "recentPlay": "Play",
+  "@recentPlay": {
+    "description": "Product key voicemail.play"
+  },
+  "recentPlayerFailed": "The audio could not be played.",
+  "@recentPlayerFailed": {
+    "description": "Product key recordings.player_failed"
+  },
+  "recentPosition": "Position",
+  "@recentPosition": {
+    "description": "Product key mobile.recent.position"
+  },
+  "recentRecordingForbidden": "You cannot listen to recordings on this server.",
+  "@recentRecordingForbidden": {
+    "description": "Product key mobile.recent.recording_forbidden"
+  },
+  "recentRecordingProcessing": "The recording is being prepared.",
+  "@recentRecordingProcessing": {
+    "description": "Product key mobile.recent.recording_processing"
+  },
+  "recentRecordingTitle": "Recording",
+  "@recentRecordingTitle": {
+    "description": "Product key audit.target_recording"
+  },
+  "recentSavedContact": "Saved to contacts",
+  "@recentSavedContact": {
+    "description": "Product key mobile.recent.saved_contact"
+  },
+  "recentSpeakerChannel": "Speaker {channel}",
+  "@recentSpeakerChannel": {
+    "description": "Product key speech.speaker_channel",
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "recentSummaryTitle": "Summary",
+  "@recentSummaryTitle": {
+    "description": "Product key speech.summary_title"
+  },
+  "recentTranscribe": "Transcribe",
+  "@recentTranscribe": {
+    "description": "Product key speech.make_transcript"
+  },
+  "recentTranscriptLoadFailed": "The transcript could not be loaded.",
+  "@recentTranscriptLoadFailed": {
+    "description": "Product key speech.transcript_load_failed"
+  },
+  "recentTranscriptNone": "There is no transcript.",
+  "@recentTranscriptNone": {
+    "description": "Product key speech.transcript_none"
+  },
+  "recentTranscriptPending": "The transcript is being made.",
+  "@recentTranscriptPending": {
+    "description": "Product key speech.transcript_pending"
+  },
+  "recentTranscriptSilent": "Nobody spoke in it.",
+  "@recentTranscriptSilent": {
+    "description": "Product key speech.transcript_silent"
+  },
+  "recentTranscriptTitle": "Transcript",
+  "@recentTranscriptTitle": {
+    "description": "Product key speech.transcript_title"
+  },
   "record": "Record",
   "@record": {
-    "description": "Product key webcaller.call.record"
+    "description": "Product key caller.call.record"
   },
   "recoveryCode": "Recovery code",
   "@recoveryCode": {
     "description": "Product key auth.recovery_code"
+  },
+  "refresh": "Refresh",
+  "@refresh": {
+    "description": "Product key common.refresh"
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "Product key actions.retry"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Product key webcaller.contacts.save"
   },
   "sessionsEmpty": "No sessions.",
   "@sessionsEmpty": {
@@ -1246,15 +2558,15 @@
   },
   "settingsPermissionDefault": "Not asked yet",
   "@settingsPermissionDefault": {
-    "description": "Product key webcaller.settings.permission_default"
+    "description": "Product key softphone.microphone.unknown"
   },
   "settingsPermissionDenied": "Blocked",
   "@settingsPermissionDenied": {
-    "description": "Product key webcaller.settings.permission_denied"
+    "description": "Product key softphone.microphone.denied"
   },
   "settingsPermissionGranted": "Allowed",
   "@settingsPermissionGranted": {
-    "description": "Product key webcaller.settings.permission_granted"
+    "description": "Product key softphone.microphone.granted"
   },
   "settingsPhoneCallList": "Show calls in the phone’s own call list",
   "@settingsPhoneCallList": {
@@ -1580,6 +2892,47 @@
   "@speaker": {
     "description": "Product key webcaller.settings.speaker"
   },
+  "speechMakeTranscript": "Transcribe",
+  "@speechMakeTranscript": {
+    "description": "Product key speech.make_transcript"
+  },
+  "speechMakeTranscriptAgain": "Transcribe again",
+  "@speechMakeTranscriptAgain": {
+    "description": "Product key speech.make_transcript_again"
+  },
+  "speechSummaryPending": "The summary is being written.",
+  "@speechSummaryPending": {
+    "description": "Product key speech.summary_pending"
+  },
+  "speechSummaryTitle": "Summary",
+  "@speechSummaryTitle": {
+    "description": "Product key speech.summary_title"
+  },
+  "speechTranscriptFailed": "No transcript: {reason}",
+  "@speechTranscriptFailed": {
+    "description": "Product key speech.transcript_failed",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "speechTranscriptPending": "The transcript is being made.",
+  "@speechTranscriptPending": {
+    "description": "Product key speech.transcript_pending"
+  },
+  "speechTranscriptSilent": "Nobody spoke in it.",
+  "@speechTranscriptSilent": {
+    "description": "Product key speech.transcript_silent"
+  },
+  "speechTranscriptTitle": "Transcript",
+  "@speechTranscriptTitle": {
+    "description": "Product key speech.transcript_title"
+  },
+  "statusActive": "Active",
+  "@statusActive": {
+    "description": "Product key users.status_active"
+  },
   "statusAvailable": "Available",
   "@statusAvailable": {
     "description": "Product key webcaller.status.available"
@@ -1666,6 +3019,10 @@
       }
     }
   },
+  "stop": "Stop",
+  "@stop": {
+    "description": "Product key webcaller.settings.stop_test"
+  },
   "systemsAdd": "Add a phone system",
   "@systemsAdd": {
     "description": "Product key mobile.systems.add"
@@ -1702,6 +3059,24 @@
   "@tabsRecent": {
     "description": "Product key mobile.tabs.recent"
   },
+  "tabsRecentCount": "Recent ({count})",
+  "@tabsRecentCount": {
+    "description": "Product key mobile.tabs.recent_count",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "tabsRecentMissedLabel": "Recent, {count} missed",
+  "@tabsRecentMissedLabel": {
+    "description": "Product key mobile.tabs.recent_missed_label",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "tabsTeam": "Team",
   "@tabsTeam": {
     "description": "Product key mobile.tabs.team"
@@ -1709,6 +3084,30 @@
   "tabsVoicemail": "Voicemail",
   "@tabsVoicemail": {
     "description": "Product key mobile.tabs.voicemail"
+  },
+  "teamAllDepartments": "All departments",
+  "@teamAllDepartments": {
+    "description": "Product key calls.department_any"
+  },
+  "teamChatAction": "Chat",
+  "@teamChatAction": {
+    "description": "Product key chat.title"
+  },
+  "teamDepartment": "Department",
+  "@teamDepartment": {
+    "description": "Product key calls.department"
+  },
+  "teamDepartmentExtension": "{department}, extension {number}",
+  "@teamDepartmentExtension": {
+    "description": "Product key mobile.team.department_extension",
+    "placeholders": {
+      "department": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
   },
   "teamEmptyText": "Your colleagues and their status show up here.",
   "@teamEmptyText": {
@@ -1718,6 +3117,116 @@
   "@teamEmptyTitle": {
     "description": "Product key mobile.team.empty_title"
   },
+  "teamEveryone": "Everyone",
+  "@teamEveryone": {
+    "description": "Product key paging.intercom_scope_everyone"
+  },
+  "teamExtensionLine": "Extension {number}",
+  "@teamExtensionLine": {
+    "description": "Product key mobile.team.extension_line",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "teamFavourite": "Favourite",
+  "@teamFavourite": {
+    "description": "Product key mobile.team.favourite"
+  },
+  "teamFavouriteFailed": "Could not save the favourite. Try again.",
+  "@teamFavouriteFailed": {
+    "description": "Product key mobile.team.favourite_failed"
+  },
+  "teamFavourites": "Favourites",
+  "@teamFavourites": {
+    "description": "Product key webcaller.favourites.title"
+  },
+  "teamFavouritesOnly": "Show favourites only",
+  "@teamFavouritesOnly": {
+    "description": "Product key mobile.team.favourites_only"
+  },
+  "teamLoadFailed": "The colleagues could not be loaded.",
+  "@teamLoadFailed": {
+    "description": "Product key webcaller.contacts.colleagues_failed"
+  },
+  "teamNobodyMatches": "Nobody in the team matches.",
+  "@teamNobodyMatches": {
+    "description": "Product key mobile.team.nobody_matches"
+  },
+  "teamNumbers": "Numbers",
+  "@teamNumbers": {
+    "description": "Product key mobile.team.numbers"
+  },
+  "teamPresenceOffline": "Offline",
+  "@teamPresenceOffline": {
+    "description": "Product key webcaller.lamp.offline"
+  },
+  "teamPresenceOnCall": "On a call",
+  "@teamPresenceOnCall": {
+    "description": "Product key webcaller.lamp.busy"
+  },
+  "teamPresenceOnHold": "On hold",
+  "@teamPresenceOnHold": {
+    "description": "Product key webcaller.lamp.held"
+  },
+  "teamPresenceRinging": "Ringing",
+  "@teamPresenceRinging": {
+    "description": "Product key webcaller.lamp.ringing"
+  },
+  "teamQueueBreak": "On a break",
+  "@teamQueueBreak": {
+    "description": "Product key mobile.team.queue_break"
+  },
+  "teamQueueNoneWaiting": "{state}, nobody waiting",
+  "@teamQueueNoneWaiting": {
+    "description": "Product key mobile.team.queue_none_waiting",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "teamQueueWaiting": "{state}, {count} waiting",
+  "@teamQueueWaiting": {
+    "description": "Product key mobile.team.queue_waiting",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "teamQueuesSummary": "{active} of {total} active",
+  "@teamQueuesSummary": {
+    "description": "Product key mobile.team.queues_summary",
+    "placeholders": {
+      "active": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "teamSearch": "Search the team",
+  "@teamSearch": {
+    "description": "Product key mobile.team.search"
+  },
+  "teamStatusCustom1": "Lunch",
+  "@teamStatusCustom1": {
+    "description": "Product key webcaller.status.custom_1"
+  },
+  "teamStatusCustom2": "Business trip",
+  "@teamStatusCustom2": {
+    "description": "Product key webcaller.status.custom_2"
+  },
+  "teamStatusNote": "Status",
+  "@teamStatusNote": {
+    "description": "Product key mobile.team.status_note"
+  },
   "themeDark": "Dark",
   "@themeDark": {
     "description": "Product key theme.dark"
@@ -1726,9 +3235,110 @@
   "@themeLight": {
     "description": "Product key theme.light"
   },
+  "today": "Today",
+  "@today": {
+    "description": "Product key reports.period_today"
+  },
+  "undo": "Undo",
+  "@undo": {
+    "description": "Product key settings_ui.undo"
+  },
   "username": "Username",
   "@username": {
     "description": "Product key auth.username"
+  },
+  "voicemailAccessDenied": "You do not have permission to view or change this mailbox.",
+  "@voicemailAccessDenied": {
+    "description": "Product key mobile.voicemail.access_denied"
+  },
+  "voicemailActionFailed": "That did not work. Try again.",
+  "@voicemailActionFailed": {
+    "description": "Product key voicemail.action_failed"
+  },
+  "voicemailActiveGreeting": "Active greeting",
+  "@voicemailActiveGreeting": {
+    "description": "Product key mobile.voicemail.active_greeting"
+  },
+  "voicemailAudioFailed": "The recording could not be played. Try again.",
+  "@voicemailAudioFailed": {
+    "description": "Product key mobile.voicemail.audio_failed"
+  },
+  "voicemailAudioOutput": "Audio output",
+  "@voicemailAudioOutput": {
+    "description": "Product key mobile.voicemail.audio_output"
+  },
+  "voicemailAudioOutputCurrent": "Audio output: {output}",
+  "@voicemailAudioOutputCurrent": {
+    "description": "Product key mobile.voicemail.audio_output_current",
+    "placeholders": {
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailBluetooth": "Bluetooth",
+  "@voicemailBluetooth": {
+    "description": "Product key mobile.voicemail.bluetooth"
+  },
+  "voicemailBoxOff": "Off: callers cannot leave messages",
+  "@voicemailBoxOff": {
+    "description": "Product key voicemail.box_off"
+  },
+  "voicemailBoxPicker": "Mailbox",
+  "@voicemailBoxPicker": {
+    "description": "Product key voicemail.box_picker"
+  },
+  "voicemailCallBack": "Call back",
+  "@voicemailCallBack": {
+    "description": "Product key voicemail.call_back"
+  },
+  "voicemailChatUnavailable": "Could not open chat with this colleague.",
+  "@voicemailChatUnavailable": {
+    "description": "Product key mobile.voicemail.chat_unavailable"
+  },
+  "voicemailColCaller": "Caller",
+  "@voicemailColCaller": {
+    "description": "Product key voicemail.col_caller"
+  },
+  "voicemailColLength": "Length",
+  "@voicemailColLength": {
+    "description": "Product key voicemail.col_length"
+  },
+  "voicemailColReceived": "Received",
+  "@voicemailColReceived": {
+    "description": "Product key voicemail.col_received"
+  },
+  "voicemailDelete": "Delete message",
+  "@voicemailDelete": {
+    "description": "Product key voicemail.delete"
+  },
+  "voicemailDeletedDone": "The message was deleted.",
+  "@voicemailDeletedDone": {
+    "description": "Product key voicemail.deleted_done"
+  },
+  "voicemailDeliveryAttach": "A mail with the recording",
+  "@voicemailDeliveryAttach": {
+    "description": "Product key voicemail.delivery_attach"
+  },
+  "voicemailDeliveryAttachDelete": "A mail with the recording, then delete it",
+  "@voicemailDeliveryAttachDelete": {
+    "description": "Product key voicemail.delivery_attach_delete"
+  },
+  "voicemailDeliveryNone": "No mail",
+  "@voicemailDeliveryNone": {
+    "description": "Product key voicemail.delivery_none"
+  },
+  "voicemailDeliveryNotify": "A mail with a link",
+  "@voicemailDeliveryNotify": {
+    "description": "Product key voicemail.delivery_notify"
+  },
+  "voicemailEarpiece": "Earpiece",
+  "@voicemailEarpiece": {
+    "description": "Product key mobile.voicemail.earpiece"
+  },
+  "voicemailEmptyFiltered": "No message matches the filter.",
+  "@voicemailEmptyFiltered": {
+    "description": "Product key voicemail.empty_filtered"
   },
   "voicemailEmptyText": "Messages for you and the mailboxes you may hear show up here.",
   "@voicemailEmptyText": {
@@ -1737,5 +3347,421 @@
   "voicemailEmptyTitle": "No messages",
   "@voicemailEmptyTitle": {
     "description": "Product key mobile.voicemail.empty_title"
+  },
+  "voicemailFilterAll": "All",
+  "@voicemailFilterAll": {
+    "description": "Product key voicemail.filter_all"
+  },
+  "voicemailFilterHeard": "Heard",
+  "@voicemailFilterHeard": {
+    "description": "Product key voicemail.filter_heard"
+  },
+  "voicemailFilterNew": "New",
+  "@voicemailFilterNew": {
+    "description": "Product key voicemail.filter_new"
+  },
+  "voicemailForward": "Forward",
+  "@voicemailForward": {
+    "description": "Product key voicemail.forward"
+  },
+  "voicemailForwardHint": "The mailbox gets a copy; this one keeps the message.",
+  "@voicemailForwardHint": {
+    "description": "Product key voicemail.forward_hint"
+  },
+  "voicemailForwardPick": "Choose a mailbox",
+  "@voicemailForwardPick": {
+    "description": "Product key voicemail.forward_pick"
+  },
+  "voicemailForwardTitle": "Forward the message",
+  "@voicemailForwardTitle": {
+    "description": "Product key voicemail.forward_title"
+  },
+  "voicemailForwardedDone": "A copy went to {box}.",
+  "@voicemailForwardedDone": {
+    "description": "Product key voicemail.forwarded_done",
+    "placeholders": {
+      "box": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailGreetingBusy": "On a call",
+  "@voicemailGreetingBusy": {
+    "description": "Product key voicemail.greeting_busy"
+  },
+  "voicemailGreetingBusyHint": "Plays while you are on another call.",
+  "@voicemailGreetingBusyHint": {
+    "description": "Product key voicemail.greeting_busy_hint"
+  },
+  "voicemailGreetingByPhone": "Recorded by phone",
+  "@voicemailGreetingByPhone": {
+    "description": "Product key voicemail.greeting_by_phone"
+  },
+  "voicemailGreetingDefault": "Default prompt",
+  "@voicemailGreetingDefault": {
+    "description": "Product key voicemail.greeting_default"
+  },
+  "voicemailGreetingDelete": "Delete greeting",
+  "@voicemailGreetingDelete": {
+    "description": "Product key voicemail.greeting_delete"
+  },
+  "voicemailGreetingDeleteConfirm": "Delete the greeting {greeting}? The default prompt plays again.",
+  "@voicemailGreetingDeleteConfirm": {
+    "description": "Product key voicemail.greeting_delete_confirm",
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailGreetingDeleteTitle": "Delete this greeting?",
+  "@voicemailGreetingDeleteTitle": {
+    "description": "Product key voicemail.greeting_delete_title"
+  },
+  "voicemailGreetingDeleted": "The greeting {greeting} was deleted.",
+  "@voicemailGreetingDeleted": {
+    "description": "Product key voicemail.greeting_deleted",
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailGreetingName": "Your name",
+  "@voicemailGreetingName": {
+    "description": "Product key voicemail.greeting_name"
+  },
+  "voicemailGreetingNameHint": "Said in the default prompt instead of the number.",
+  "@voicemailGreetingNameHint": {
+    "description": "Product key voicemail.greeting_name_hint"
+  },
+  "voicemailGreetingTemporary": "For a while",
+  "@voicemailGreetingTemporary": {
+    "description": "Product key voicemail.greeting_temporary"
+  },
+  "voicemailGreetingTemporaryHint": "Plays instead of the others while it is switched on, for holidays.",
+  "@voicemailGreetingTemporaryHint": {
+    "description": "Product key voicemail.greeting_temporary_hint"
+  },
+  "voicemailGreetingUnavailable": "Not available",
+  "@voicemailGreetingUnavailable": {
+    "description": "Product key voicemail.greeting_unavailable"
+  },
+  "voicemailGreetingUnavailableHint": "Plays when nobody answers or no phone is online.",
+  "@voicemailGreetingUnavailableHint": {
+    "description": "Product key voicemail.greeting_unavailable_hint"
+  },
+  "voicemailGreetingUploaded": "The greeting {greeting} was saved.",
+  "@voicemailGreetingUploaded": {
+    "description": "Product key voicemail.greeting_uploaded",
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailGreetingUploadedState": "Uploaded",
+  "@voicemailGreetingUploadedState": {
+    "description": "Product key voicemail.greeting_uploaded_state"
+  },
+  "voicemailGreetingsFailed": "The greetings could not be loaded.",
+  "@voicemailGreetingsFailed": {
+    "description": "Product key voicemail.greetings_failed"
+  },
+  "voicemailGreetingsIntro": "Callers hear a greeting before the tone. Without one of your own the default prompt plays.",
+  "@voicemailGreetingsIntro": {
+    "description": "Product key voicemail.greetings_intro"
+  },
+  "voicemailGroupAdmin": "Mailbox",
+  "@voicemailGroupAdmin": {
+    "description": "Product key voicemail.group_admin"
+  },
+  "voicemailGroupMenu": "Dial-in menu",
+  "@voicemailGroupMenu": {
+    "description": "Product key voicemail.group_menu"
+  },
+  "voicemailGroupMenuDesc": "Dial *97 on a phone, or call in from outside and enter the mailbox and its PIN.",
+  "@voicemailGroupMenuDesc": {
+    "description": "Product key voicemail.group_menu_desc"
+  },
+  "voicemailGroupTemporary": "Temporary greeting",
+  "@voicemailGroupTemporary": {
+    "description": "Product key voicemail.group_temporary"
+  },
+  "voicemailHeadphones": "Headphones",
+  "@voicemailHeadphones": {
+    "description": "Product key mobile.voicemail.headphones"
+  },
+  "voicemailLanguageDe": "German",
+  "@voicemailLanguageDe": {
+    "description": "Product key voicemail.language_de"
+  },
+  "voicemailLanguageDefault": "Like the department",
+  "@voicemailLanguageDefault": {
+    "description": "Product key voicemail.language_default"
+  },
+  "voicemailLanguageEn": "English",
+  "@voicemailLanguageEn": {
+    "description": "Product key voicemail.language_en"
+  },
+  "voicemailListFailed": "The messages could not be loaded.",
+  "@voicemailListFailed": {
+    "description": "Product key voicemail.list_failed"
+  },
+  "voicemailListen": "Listen",
+  "@voicemailListen": {
+    "description": "Product key voicemail.listen"
+  },
+  "voicemailLoadFailed": "Your mailboxes could not be loaded.",
+  "@voicemailLoadFailed": {
+    "description": "Product key voicemail.load_failed"
+  },
+  "voicemailLoadMore": "Show more",
+  "@voicemailLoadMore": {
+    "description": "Product key mobile.voicemail.load_more"
+  },
+  "voicemailLockedUntil": "Locked after wrong PINs until",
+  "@voicemailLockedUntil": {
+    "description": "Product key voicemail.locked_until"
+  },
+  "voicemailMailAddressInvalid": "Enter a valid mail address or leave it empty.",
+  "@voicemailMailAddressInvalid": {
+    "description": "Product key mobile.voicemail.mail_address_invalid"
+  },
+  "voicemailMarkHeard": "Mark as heard",
+  "@voicemailMarkHeard": {
+    "description": "Product key voicemail.mark_heard"
+  },
+  "voicemailMarkNew": "Mark as new",
+  "@voicemailMarkNew": {
+    "description": "Product key voicemail.mark_new"
+  },
+  "voicemailMicDeniedText": "NeoPBX needs the microphone to record a greeting. Turn on Microphone for NeoPBX in the phone's settings, then try again.",
+  "@voicemailMicDeniedText": {
+    "description": "Product key mobile.voicemail.mic_denied_text"
+  },
+  "voicemailNewCount": "{count} new",
+  "@voicemailNewCount": {
+    "description": "Product key mobile.voicemail.new_count",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailNoBox": "Your account has no extension, so it has no mailbox.",
+  "@voicemailNoBox": {
+    "description": "Product key voicemail.no_box"
+  },
+  "voicemailNoForwardTargets": "No other mailbox is available to forward to.",
+  "@voicemailNoForwardTargets": {
+    "description": "Product key mobile.voicemail.no_forward_targets"
+  },
+  "voicemailPause": "Pause",
+  "@voicemailPause": {
+    "description": "Product key mobile.voicemail.pause"
+  },
+  "voicemailPinAgain": "The same PIN again",
+  "@voicemailPinAgain": {
+    "description": "Product key voicemail.pin_again"
+  },
+  "voicemailPinChange": "Change PIN…",
+  "@voicemailPinChange": {
+    "description": "Product key voicemail.pin_change"
+  },
+  "voicemailPinChoose": "Choose a PIN…",
+  "@voicemailPinChoose": {
+    "description": "Product key voicemail.pin_choose"
+  },
+  "voicemailPinInvalid": "Enter 4 to 12 digits.",
+  "@voicemailPinInvalid": {
+    "description": "Product key mobile.voicemail.pin_invalid"
+  },
+  "voicemailPinMismatch": "The two PINs are not the same.",
+  "@voicemailPinMismatch": {
+    "description": "Product key voicemail.pin_mismatch"
+  },
+  "voicemailPinNew": "New PIN",
+  "@voicemailPinNew": {
+    "description": "Product key voicemail.pin_new"
+  },
+  "voicemailPinRules": "Only digits, at least four. Repeated digits, runs like 1234 and the extension's number are refused.",
+  "@voicemailPinRules": {
+    "description": "Product key voicemail.pin_rules"
+  },
+  "voicemailPinSave": "Save PIN",
+  "@voicemailPinSave": {
+    "description": "Product key voicemail.pin_save"
+  },
+  "voicemailPinSaved": "The PIN was saved.",
+  "@voicemailPinSaved": {
+    "description": "Product key voicemail.pin_saved"
+  },
+  "voicemailPinSetHelp": "The mailbox has a PIN.",
+  "@voicemailPinSetHelp": {
+    "description": "Product key voicemail.pin_set_help"
+  },
+  "voicemailPinUnsetHelp": "Without a PIN the mailbox opens only from its own phones.",
+  "@voicemailPinUnsetHelp": {
+    "description": "Product key voicemail.pin_unset_help"
+  },
+  "voicemailPlay": "Play",
+  "@voicemailPlay": {
+    "description": "Product key voicemail.play"
+  },
+  "voicemailPlaybackSpeed": "Playback speed: {speed}",
+  "@voicemailPlaybackSpeed": {
+    "description": "Product key mobile.voicemail.playback_speed",
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailRecordAgain": "Record again",
+  "@voicemailRecordAgain": {
+    "description": "Product key mobile.voicemail.record_again"
+  },
+  "voicemailRecordGreeting": "Record {greeting}",
+  "@voicemailRecordGreeting": {
+    "description": "Product key mobile.voicemail.record_greeting",
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailRecording": "Recording",
+  "@voicemailRecording": {
+    "description": "Product key mobile.voicemail.recording"
+  },
+  "voicemailScrubPosition": "Position in message",
+  "@voicemailScrubPosition": {
+    "description": "Product key mobile.voicemail.scrub_position"
+  },
+  "voicemailSelectMessage": "Select a message to listen and read the transcript.",
+  "@voicemailSelectMessage": {
+    "description": "Product key mobile.voicemail.select_message"
+  },
+  "voicemailSetDelivery": "Mail about new messages",
+  "@voicemailSetDelivery": {
+    "description": "Product key voicemail.set_delivery"
+  },
+  "voicemailSetDeliveryHelp": "Goes to the address below, else to the account's address.",
+  "@voicemailSetDeliveryHelp": {
+    "description": "Product key voicemail.set_delivery_help"
+  },
+  "voicemailSetEnabled": "Callers can leave messages",
+  "@voicemailSetEnabled": {
+    "description": "Product key voicemail.set_enabled"
+  },
+  "voicemailSetEnabledHelp": "Off: nobody reaches the mailbox and the message lamp stays dark.",
+  "@voicemailSetEnabledHelp": {
+    "description": "Product key voicemail.set_enabled_help"
+  },
+  "voicemailSetLanguage": "Language of the prompts",
+  "@voicemailSetLanguage": {
+    "description": "Product key voicemail.set_language"
+  },
+  "voicemailSetLanguageHelp": "What callers and the dial-in menu hear.",
+  "@voicemailSetLanguageHelp": {
+    "description": "Product key voicemail.set_language_help"
+  },
+  "voicemailSetLocked": "Lockout",
+  "@voicemailSetLocked": {
+    "description": "Product key voicemail.set_locked"
+  },
+  "voicemailSetMailAddress": "Mail address",
+  "@voicemailSetMailAddress": {
+    "description": "Product key voicemail.set_mail_address"
+  },
+  "voicemailSetMailAddressHelp": "Empty: the address of your account.",
+  "@voicemailSetMailAddressHelp": {
+    "description": "Product key voicemail.set_mail_address_help"
+  },
+  "voicemailSetPin": "PIN",
+  "@voicemailSetPin": {
+    "description": "Product key voicemail.set_pin"
+  },
+  "voicemailSetPlayCallerId": "Say who called before a message",
+  "@voicemailSetPlayCallerId": {
+    "description": "Product key voicemail.set_play_caller_id"
+  },
+  "voicemailSetPlayReceivedAt": "Say when a message came",
+  "@voicemailSetPlayReceivedAt": {
+    "description": "Product key voicemail.set_play_received_at"
+  },
+  "voicemailSetSkipPin": "No PIN from my own phones",
+  "@voicemailSetSkipPin": {
+    "description": "Product key voicemail.set_skip_pin"
+  },
+  "voicemailSetSkipPinHelp": "*97 on one of your devices opens the mailbox at once.",
+  "@voicemailSetSkipPinHelp": {
+    "description": "Product key voicemail.set_skip_pin_help"
+  },
+  "voicemailSetTakeUnanswered": "Take calls nobody answers",
+  "@voicemailSetTakeUnanswered": {
+    "description": "Product key voicemail.set_take_unanswered"
+  },
+  "voicemailSetTakeUnansweredHelp": "When no forwarding rule takes a call that is not answered, busy or finds no phone, it ends here.",
+  "@voicemailSetTakeUnansweredHelp": {
+    "description": "Product key voicemail.set_take_unanswered_help"
+  },
+  "voicemailSetTemporary": "Play the temporary greeting",
+  "@voicemailSetTemporary": {
+    "description": "Product key voicemail.set_temporary"
+  },
+  "voicemailSetTemporaryHelp": "Callers hear it instead of the other greetings.",
+  "@voicemailSetTemporaryHelp": {
+    "description": "Product key voicemail.set_temporary_help"
+  },
+  "voicemailSetTemporaryMissing": "Record or upload a temporary greeting first.",
+  "@voicemailSetTemporaryMissing": {
+    "description": "Product key voicemail.set_temporary_missing"
+  },
+  "voicemailSettingsSaved": "Mailbox settings saved.",
+  "@voicemailSettingsSaved": {
+    "description": "Product key mobile.voicemail.settings_saved"
+  },
+  "voicemailStateHeard": "Heard",
+  "@voicemailStateHeard": {
+    "description": "Product key voicemail.state_heard"
+  },
+  "voicemailStateNew": "New",
+  "@voicemailStateNew": {
+    "description": "Product key voicemail.state_new"
+  },
+  "voicemailTabGreetings": "Greetings",
+  "@voicemailTabGreetings": {
+    "description": "Product key voicemail.tab_greetings"
+  },
+  "voicemailTabNewLabel": "Voicemail, {count} new",
+  "@voicemailTabNewLabel": {
+    "description": "Product key mobile.voicemail.tab_new_label",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "voicemailTabSettings": "Settings",
+  "@voicemailTabSettings": {
+    "description": "Product key voicemail.tab_settings"
+  },
+  "voicemailUnknownCaller": "Unknown caller",
+  "@voicemailUnknownCaller": {
+    "description": "Product key voicemail.unknown_caller"
+  },
+  "voicemailUnlock": "End lockout",
+  "@voicemailUnlock": {
+    "description": "Product key voicemail.unlock"
+  },
+  "voicemailUnlocked": "The lockout ended.",
+  "@voicemailUnlocked": {
+    "description": "Product key voicemail.unlocked"
+  },
+  "yesterday": "Yesterday",
+  "@yesterday": {
+    "description": "Product key reports.period_yesterday"
   }
 }

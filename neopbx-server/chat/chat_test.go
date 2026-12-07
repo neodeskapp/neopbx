@@ -50,7 +50,7 @@ func (n *notifier) Online(a int64) bool {
 	return n.online[a]
 }
 
-func (n *notifier) Push(_ context.Context, accounts []int64, _ string, _ time.Time) {
+func (n *notifier) Push(_ context.Context, accounts, _ []int64, _ string, _ time.Time) {
 	n.mu.Lock()
 	n.pushed = append(n.pushed, accounts...)
 	n.mu.Unlock()

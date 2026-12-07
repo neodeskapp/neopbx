@@ -63,9 +63,10 @@ department's range, else 100 to 999), `GET /api/numbers/{number}` says who owns 
   `devices.credential_expires_at`, 12 hours (`calling.CredentialTTL`) later. A password an admin
   makes (a new device, `POST /api/devices/{id}/password`) has no end, also on a web or app device,
   until the apps can renew theirs (decision P42); a new password from an admin empties
-  `credential_expires_at`. `Store.IssueWebCredential` gives an account's web
-  device its credentials and makes the device ("Web caller", transport `ws`) when the extension has
-  none; it hands out the current password again while more than 6 hours are left
+  `credential_expires_at`. `Store.IssueWebCredential` gives the device of one client of an
+  account (a browser, a desktop app, a phone app, found by its `client_id`) its credentials and
+  makes the device (named from the client, transport `ws`) when it has none, up to a limit per
+  person ([own-devices.md](own-devices.md)); it hands out the current password again while more than 6 hours are left
   (`calling.ReuseAbove`), else makes a new one and returns once Asterisk has it
   (`Store.SetApply`, the link's `Apply`). `Store.WebDevice` is the web caller socket's check: a web
   device of the account's own extension, on, with credentials that have not run out. The job

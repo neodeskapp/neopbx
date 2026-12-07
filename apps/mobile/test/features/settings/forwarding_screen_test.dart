@@ -215,9 +215,9 @@ void main() {
   testWidgets('handles load error with retry, no extension and permission denied states', (tester) async {
     final errorRepo = FakeForwardingRepository()..loadError = const ApiException(ApiFailure.network);
     await _openForwarding(tester, repo: errorRepo);
-    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     errorRepo.loadError = null;
-    await tester.tap(find.text('Retry'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Ring my devices'), findsOneWidget);
 

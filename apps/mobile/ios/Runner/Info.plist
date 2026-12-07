@@ -26,10 +26,18 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo to send in a conversation.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>NeoPBX reads your contacts on this phone to match names as you dial and saves a number when you ask. Contacts are never uploaded.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock NeoPBX with Face ID when app lock is turned on.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>NeoPBX uses the microphone for calls and audio tests.</string>
+	<string>NeoPBX uses the microphone for calls, recording voicemail greetings and audio tests.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

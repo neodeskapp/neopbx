@@ -30,6 +30,15 @@ const noticeFile = "/var/lib/neopbx/notice/notice"
 // given, with the recording service on a store of the test.
 func recordingPBX(t *testing.T, rules []recording.RuleRow, settings func(*recording.Settings)) (*calls.PBX, *recordingSvc) {
 	t.Helper()
+	return recordingPBXFor(t, []calls.Extension{
+		{ID: "1", Number: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1"}}},
+		{ID: "2", Number: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1"}}},
+	}, rules, settings)
+}
+
+// recordingPBXFor is recordingPBX with the extensions given.
+func recordingPBXFor(t *testing.T, exts []calls.Extension, rules []recording.RuleRow, settings func(*recording.Settings)) (*calls.PBX, *recordingSvc) {
+	t.Helper()
 	ctx := context.Background()
 	db := storetest.Migrated(t)
 	set := recording.DefaultSettings()
@@ -69,10 +78,7 @@ func recordingPBX(t *testing.T, rules []recording.RuleRow, settings func(*record
 	go func() { svc.Run(runCtx); close(done) }()
 	t.Cleanup(func() { cancel(); <-done })
 	pbx := calls.Start(t, calls.Setup{
-		Extensions: []calls.Extension{
-			{ID: "1", Number: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1"}}},
-			{ID: "2", Number: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1"}}},
-		},
+		Extensions: exts,
 		Companions: svc.Companions,
 		Observe:    svc.Observe,
 		Uploads: []sandbox.Upload{{Dir: "/var/lib", Files: map[string][]byte{

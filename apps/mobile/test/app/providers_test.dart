@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/cookie_jar.dart';
 
 import '../support/harness.dart';
 
@@ -44,5 +45,27 @@ void main() {
     final reloaded = await again.read(phoneSystemsProvider.future);
     expect(reloaded.active!.signedIn, isFalse);
     expect(await again.read(secretStoreProvider).read(fernhill().sessionKey), isNull);
+  });
+
+  test('signing in as another account on the same server reloads connectionProvider', () async {
+    final c = containerWith([fernhill()]);
+    final first = await c.read(connectionProvider('fernhill').future);
+    expect(first, isNotNull);
+    final firstHeader = first!.cookies.header;
+    expect(firstHeader, isNotEmpty);
+    expect(firstHeader, isNot('neopbx.sid=ada-session'));
+
+    // Keep connectionProvider alive while the user signs in as a second account
+    // on the same server address without signing out first.
+    final sub = c.listen(connectionProvider('fernhill'), (_, _) {});
+    addTearDown(sub.close);
+
+    final secondSystem = fernhill().copyWith(username: 'ada');
+    await c.read(phoneSystemsProvider.notifier).add(secondSystem, CookieJar({'neopbx.sid': 'ada-session'}));
+
+    final second = await c.read(connectionProvider('fernhill').future);
+    expect(second, isNotNull);
+    expect(second, isNot(same(first)));
+    expect(second!.cookies.header, 'neopbx.sid=ada-session');
   });
 }

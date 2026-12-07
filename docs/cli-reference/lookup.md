@@ -98,7 +98,7 @@ neopbx lookup create-contact <id> --number NUMBER [flags]
 | `--company COMPANY` | the company |
 | `--email EMAIL` | the e-mail address |
 
-Needs a signed-in account; changes something, so the token needs read and write access. Calls `POST /api/lookup/providers/{id}/contacts`.
+Needs the permission lookup.search; changes something, so the token needs read and write access. Calls `POST /api/lookup/providers/{id}/contacts`.
 
 ```sh
 neopbx lookup create-contact 2 --number 03023125799 --first-name Pia --last-name Krause --company 'Krause Bau'
@@ -194,7 +194,7 @@ neopbx lookup search --q Q [flags]
 | `--q Q` | two to 100 characters of a name or company (required) |
 | `--per-provider N` | how many contacts each provider may answer, up to 25 |
 
-Needs a signed-in account; only reads. Calls `GET /api/lookup/search`.
+Needs the permission lookup.search; only reads. Calls `GET /api/lookup/search`.
 
 ```sh
 neopbx lookup search --q vogel

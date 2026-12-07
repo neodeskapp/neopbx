@@ -3,6 +3,7 @@ package console
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
@@ -70,6 +71,8 @@ func TestPhonebookRoutesKeepPersonalBooksPrivateAndCompanyBooksToTheirPermission
 			t.Errorf("mia sees %d entries", got)
 		}
 		// The lookup of an incoming number: the personal book wins for Ben.
+		seedLookupCall(t, db, owner, main, "ben", "211", "+493023125501", time.Now())
+		seedLookupCall(t, db, owner, sales, "mia", "212", "+493023125200", time.Now())
 		look := ben.do("GET", "/api/phonebook/lookup?number=%2B493023125501", nil).want(t, 200, "lookup").data()
 		if look["source"] != "personal" || look["name"] != "Lena Vogt" || look["kind"] != "mobile" {
 			t.Errorf("lookup %v", look)

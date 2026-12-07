@@ -8,6 +8,7 @@ describe('the server address', () => {
 		expect(serverOrigin('pbx.fernhill.example')).toBe('https://pbx.fernhill.example');
 		expect(serverOrigin('https://pbx.fernhill.example:8443/phone')).toBe('https://pbx.fernhill.example:8443');
 		expect(serverOrigin('http://127.0.0.1:3376')).toBe('http://127.0.0.1:3376');
+		expect(serverOrigin('http://127.0.0.1.fernhill.example')).toBeNull();
 		expect(serverOrigin('http://pbx.fernhill.example')).toBeNull();
 		expect(serverOrigin('https://admin:pw@pbx.fernhill.example')).toBeNull();
 	});

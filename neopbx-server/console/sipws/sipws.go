@@ -8,7 +8,8 @@
 //
 // The route POST /api/webcaller/credentials hands a signed-in person the
 // SIP user and password of their own web device, which expire
-// (CredentialTTL). Devices is where they come from; core calling's store
+// (CredentialTTL); POST /api/webcaller/quality takes the quality summary
+// of a call from the person's own web or app device (quality.go). Devices is where they come from; core calling's store
 // provides it, MemoryDevices stands in for tests.
 //
 // What the socket enforces:
@@ -129,6 +130,8 @@ type Proxy struct {
 	mu    sync.Mutex
 	open  map[string]*link
 	nextN int64
+	// refuseUntil: until then every upgrade is refused (RefuseFor).
+	refuseUntil time.Time
 }
 
 // link is one browser socket and its connection to Asterisk.
@@ -172,6 +175,10 @@ func Register(d *kit.Deps, a *authn.Service, o Options) *Proxy {
 	}
 	if a != nil {
 		d.Router.Post("/api/webcaller/credentials", p.credentials, d.RequireAuth, a.SessionOnly)
+		// Sessions and API tokens: the phone apps send theirs too.
+		if d.Store != nil {
+			d.Router.Post(QualityPath, p.quality, d.RequireAuth)
+		}
 	}
 	if d.Sockets != nil {
 		d.Sockets.Handle(Path, p.socket)
@@ -190,6 +197,21 @@ func (p *Proxy) Connected(deviceID string) bool {
 	defer p.mu.Unlock()
 	_, ok := p.open[deviceID]
 	return ok
+}
+
+// Drop closes the socket of a device at once, as when the device was
+// removed (4403). It does nothing when the device has none.
+func (p *Proxy) Drop(deviceID string) {
+	if p == nil {
+		return
+	}
+	p.mu.Lock()
+	l := p.open[deviceID]
+	p.mu.Unlock()
+	if l != nil {
+		l.setReason("device")
+		l.browser.Close(CloseDeviceGone, "the device was removed")
+	}
 }
 
 // Open is the number of open sockets.
@@ -214,8 +236,28 @@ func (p *Proxy) DropAll() {
 	}
 }
 
+// RefuseFor ends every socket at once and refuses new ones for d, as a
+// network that is gone for a while. For the browser call tests: the web
+// caller must keep its call and come back when the time is over.
+func (p *Proxy) RefuseFor(d time.Duration) int {
+	p.mu.Lock()
+	p.refuseUntil = p.now().Add(d)
+	p.mu.Unlock()
+	n := p.Open()
+	p.DropAll()
+	return n
+}
+
+func (p *Proxy) refusing() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.now().Before(p.refuseUntil)
+}
+
 type credentialsAnswer struct {
 	DeviceID    string     `json:"device_id"`
+	DeviceName  string     `json:"device_name"`
+	ClientKind  string     `json:"client_kind"`
 	Username    string     `json:"username"`
 	Password    string     `json:"password"`
 	Extension   string     `json:"extension"`
@@ -230,8 +272,20 @@ type credentialsAnswer struct {
 // handing out the current one again does not.
 func (p *Proxy) credentials(w http.ResponseWriter, r *http.Request) {
 	pr := authn.From(r)
-	c, err := p.devices.Issue(r.Context(), pr.Account.ID)
+	var in clientIn
+	if !kit.BindOptional(w, r, &in) {
+		return
+	}
+	client, ok := clientOf(r, in)
+	if !ok {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.client_invalid", "client_invalid")
+		return
+	}
+	c, err := p.devices.Issue(r.Context(), pr.Account.ID, client)
 	switch {
+	case errors.Is(err, ErrLimit):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.device_limit", "device_limit")
+		return
 	case errors.Is(err, ErrNoExtension):
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.webcaller_no_extension", "no_extension")
 		return
@@ -241,6 +295,15 @@ func (p *Proxy) credentials(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		routeutil.Internal(w, r, "web caller credentials", err)
 		return
+	}
+	if c.Created && client.ID != "" && p.d.Store != nil {
+		if err := auditlog.Write(r.Context(), p.d.Store, authn.Actor(r), auditlog.Entry{
+			Action: "device.client_added", TargetType: "device", TargetID: c.DeviceID,
+			Details: map[string]any{"name": c.DeviceName, "client_kind": c.ClientKind},
+		}); err != nil {
+			routeutil.Internal(w, r, "web caller credentials", err)
+			return
+		}
 	}
 	if c.Issued && p.d.Store != nil {
 		if err := auditlog.Write(r.Context(), p.d.Store, authn.Actor(r), auditlog.Entry{
@@ -260,7 +323,7 @@ func (p *Proxy) credentials(w http.ResponseWriter, r *http.Request) {
 		host = "localhost"
 	}
 	kit.OK(w, r, credentialsAnswer{
-		DeviceID: c.DeviceID, Username: c.Username, Password: c.Password, Extension: c.Extension,
+		DeviceID: c.DeviceID, DeviceName: c.DeviceName, ClientKind: c.ClientKind, Username: c.Username, Password: c.Password, Extension: c.Extension,
 		DisplayName: c.DisplayName, Domain: host, SocketPath: Path, ExpiresAt: httpx.TimeOf(c.ExpiresAt),
 	})
 }
@@ -279,6 +342,10 @@ func offersSIP(r *http.Request) bool {
 
 func (p *Proxy) socket(u *ws.Upgrade) {
 	if !u.CheckOrigin() {
+		return
+	}
+	if p.refusing() {
+		p.refuse(u, http.StatusServiceUnavailable, "unavailable")
 		return
 	}
 	r := u.R
@@ -348,6 +415,7 @@ func (p *Proxy) socket(u *ws.Upgrade) {
 	}
 	defer conn.Wait()
 	l := p.add(dev.ID, conn, ast)
+	p.devices.Seen(r.Context(), dev.ID)
 	p.metrics.Opened()
 	logging.Logf("sipws", "device %s: socket open", dev.ID)
 	p.run(l, ss, dev)

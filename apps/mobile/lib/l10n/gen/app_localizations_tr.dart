@@ -207,6 +207,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callWeak => 'Zayıf bağlantı';
 
   @override
+  String get callWeakDelay => 'Zayıf bağlantı: sesin geç ulaşıyor';
+
+  @override
   String get callWeakNote => 'Zayıf bağlantı: ağın ses kaybediyor';
 
   @override
@@ -223,10 +226,644 @@ class AppLocalizationsTr extends AppLocalizations {
   String get cancel => 'İptal';
 
   @override
+  String get chatActionFailed => 'İşlem başarısız oldu. Yeniden dene.';
+
+  @override
+  String get chatAddMember => 'Ekle';
+
+  @override
+  String get chatAddPeople => 'Kişi ekle';
+
+  @override
+  String get chatAttach => 'Dosya ekle';
+
+  @override
+  String get chatAttachedFiles => 'Ekli dosyalar';
+
+  @override
+  String get chatBackToList => 'Konuşmalara dön';
+
+  @override
+  String get chatCameraUnavailable => 'Bu cihazda kamera kullanılamıyor.';
+
+  @override
+  String get chatCancelEdit => 'Düzenlemeyi bitir';
+
+  @override
+  String get chatCancelReply => 'Yanıtı iptal et';
+
+  @override
+  String get chatChooseFile => 'Dosya seç';
+
+  @override
+  String get chatChooseMembers => 'Üyeleri seç';
+
+  @override
+  String get chatChoosePerson => 'Bir kişi seç';
+
+  @override
+  String get chatChoosePhoto => 'Fotoğraf seç';
+
+  @override
+  String get chatClose => 'Tamamlandı olarak işaretle';
+
+  @override
+  String get chatCloseText => 'Açık listelerden çıkar. Kişiden gelen yeni bir mesaj yeni bir konuşma başlatır.';
+
+  @override
+  String chatCloseTitle(String title) {
+    return '$title tamamlandı olarak işaretlensin mi?';
+  }
+
+  @override
+  String get chatClosedDone => 'Konuşma tamamlandı olarak işaretlendi.';
+
+  @override
+  String get chatClosedNotice => 'Bu konuşma kapatıldı. Yanıtlamak için yeniden aç.';
+
+  @override
+  String get chatContactOptedOut => 'Mesaj istemiyor (STOP)';
+
+  @override
+  String get chatConversationActions => 'Konuşma işlemleri';
+
+  @override
+  String get chatConversations => 'Konuşmalar';
+
+  @override
+  String get chatCopied => 'Panoya kopyalandı';
+
+  @override
+  String get chatCopy => 'Kopyala';
+
+  @override
+  String get chatDayToday => 'Bugün';
+
+  @override
+  String get chatDayYesterday => 'Dün';
+
+  @override
+  String get chatDelete => 'Sil';
+
+  @override
+  String get chatDeleteMessage => 'Mesajı sil';
+
+  @override
+  String get chatDeleteMessageText =>
+      'Konuşmadaki herkes bir mesajın silindiğini görür. Metni ve dosyaları kaldırılır.';
+
+  @override
+  String get chatDeleteMessageTitle => 'Bu mesaj silinsin mi?';
+
+  @override
+  String get chatDeleteText => 'Konuşmanın tüm mesajları ve dosyaları herkes için silinir.';
+
+  @override
+  String chatDeleteTitle(String title) {
+    return '$title silinsin mi?';
+  }
+
+  @override
+  String get chatDeliveryDelivered => 'Teslim edildi';
+
+  @override
+  String get chatDeliveryFailed => 'Teslim edilmedi';
+
+  @override
+  String get chatDeliveryQueued => 'Gönderilmeyi bekliyor';
+
+  @override
+  String get chatDeliverySent => 'Gönderildi';
+
+  @override
+  String get chatDepartment => 'Departman';
+
+  @override
+  String get chatDepartmentConversation => 'Departmandaki herkes';
+
+  @override
+  String chatDraftPrefix(String text) {
+    return 'Taslak: $text';
+  }
+
+  @override
+  String get chatEdit => 'Düzenle';
+
+  @override
+  String get chatEdited => 'değiştirildi';
+
+  @override
+  String get chatEditing => 'Mesajını düzenliyorsun';
+
+  @override
   String get chatEmptyText => 'İş arkadaşlarınla sohbetler ve dışarıdan gelen mesajlar burada görünür.';
 
   @override
   String get chatEmptyTitle => 'Henüz konuşma yok';
+
+  @override
+  String get chatExtension => 'Dahili';
+
+  @override
+  String get chatFileOpenFailed => 'Dosya açılamadı.';
+
+  @override
+  String chatFileTooLarge(String max) {
+    return 'Dosya $max boyutundan büyük.';
+  }
+
+  @override
+  String get chatFileTypeNotAllowed => 'Bu dosya türüne izin verilmiyor.';
+
+  @override
+  String chatFilesCount(String count) {
+    return 'Dosyalar: $count';
+  }
+
+  @override
+  String chatFilesLimit(String max) {
+    return 'Mesaj başına en fazla $max dosya.';
+  }
+
+  @override
+  String get chatForbidden => 'Bunun için izniniz yok.';
+
+  @override
+  String get chatGroupTitle => 'Grup adı';
+
+  @override
+  String get chatLeave => 'Ayrıl';
+
+  @override
+  String get chatLeaveText => 'Artık grubu ve mesajlarını görmezsin.';
+
+  @override
+  String chatLeaveTitle(String title) {
+    return '$title grubundan ayrılınsın mı?';
+  }
+
+  @override
+  String get chatLinkOpenFailed => 'Bağlantı açılamadı.';
+
+  @override
+  String get chatLoadFailed => 'Sohbet yüklenemedi.';
+
+  @override
+  String get chatLoadOlder => 'Daha eski mesajları yükle';
+
+  @override
+  String get chatLoadingConversations => 'Konuşmalar yükleniyor.';
+
+  @override
+  String get chatLoadingMembers => 'Üyeler yükleniyor.';
+
+  @override
+  String get chatLoadingMessages => 'Mesajlar yükleniyor.';
+
+  @override
+  String get chatLoadingPeople => 'Kişiler yükleniyor.';
+
+  @override
+  String chatLost(String title) {
+    return '$title konuşmasını artık göremiyorsun.';
+  }
+
+  @override
+  String get chatMakeAdmin => 'Yönetici yap';
+
+  @override
+  String get chatMakeMember => 'Üye yap';
+
+  @override
+  String get chatMakeOwner => 'Grubu devret';
+
+  @override
+  String chatMemberActions(String name) {
+    return '$name için işlemler';
+  }
+
+  @override
+  String get chatMembers => 'Üyeler';
+
+  @override
+  String chatMembersCount(String count) {
+    return 'Üyeler: $count';
+  }
+
+  @override
+  String get chatMembersFailed => 'Üyeler yüklenemedi.';
+
+  @override
+  String chatMembersTitle(String title) {
+    return '$title üyeleri';
+  }
+
+  @override
+  String get chatMessageActions => 'Mesaj işlemleri';
+
+  @override
+  String get chatMessageDeleted => 'Bu mesaj silindi.';
+
+  @override
+  String chatMessageTo(String title) {
+    return '$title için mesaj';
+  }
+
+  @override
+  String chatMessagesLabel(String title) {
+    return '$title ile mesajlar';
+  }
+
+  @override
+  String get chatMessagesMatching => 'Mesajlar';
+
+  @override
+  String get chatMute => 'Sessize al';
+
+  @override
+  String get chatMuted => 'Sessize alındı. Yalnızca bir mesaj senden söz ettiğinde bildirim alırsın.';
+
+  @override
+  String get chatNew => 'Yeni konuşma';
+
+  @override
+  String get chatNewDirect => 'Tek kişi';
+
+  @override
+  String get chatNewGroup => 'Bir grup';
+
+  @override
+  String get chatNewKind => 'Konuşma türü';
+
+  @override
+  String get chatNewMessage => 'Yeni mesaj';
+
+  @override
+  String chatNewMessageFrom(String name) {
+    return '$name kişisinden yeni mesaj';
+  }
+
+  @override
+  String get chatNewSms => 'SMS';
+
+  @override
+  String get chatNewTitle => 'Yeni konuşma';
+
+  @override
+  String get chatNoConversation => 'Açık konuşma yok';
+
+  @override
+  String get chatNoConversationsFiltered => 'Eşleşen konuşma yok.';
+
+  @override
+  String get chatNoMembers => 'Üye yok.';
+
+  @override
+  String get chatNoMessages => 'Henüz mesaj yok. İlk mesajı yaz.';
+
+  @override
+  String get chatNoPeople => 'Henüz sohbet edebileceğin kimse yok.';
+
+  @override
+  String get chatNoPeopleFound => 'Eşleşen kimse yok.';
+
+  @override
+  String get chatNoPermission => 'Bunu yapma izniniz yok. Bir yöneticiye başvurun.';
+
+  @override
+  String get chatNoSmsNumbers => 'Numaralarından hiçbiri henüz SMS almıyor.';
+
+  @override
+  String get chatNotificationChannel => 'Sohbet mesajları';
+
+  @override
+  String get chatNotificationReply => 'Yanıtla';
+
+  @override
+  String get chatNotificationReplyHint => 'Yanıt yaz';
+
+  @override
+  String get chatNumbersFailed => 'SMS numaraları yüklenemedi.';
+
+  @override
+  String get chatOffline => 'Çevrimdışı';
+
+  @override
+  String get chatOfflineQueued => 'Bağlantı bekleniyor';
+
+  @override
+  String get chatOnline => 'Çevrimiçi';
+
+  @override
+  String get chatOpen => 'Aç';
+
+  @override
+  String get chatOpenFile => 'Dosyayı aç';
+
+  @override
+  String get chatPeopleFailed => 'Kişiler yüklenemedi.';
+
+  @override
+  String chatPersonInfo(String name) {
+    return '$name ayrıntıları';
+  }
+
+  @override
+  String get chatPick => 'Listeden bir konuşma seç.';
+
+  @override
+  String chatPreviewBy(String name, String text) {
+    return '$name: $text';
+  }
+
+  @override
+  String get chatQuickReplies => 'Hızlı yanıtlar';
+
+  @override
+  String get chatReadOnlyNotice => 'Yanıtlamak için konuşmayı devral.';
+
+  @override
+  String chatRemoveFile(String name) {
+    return '$name kaldır';
+  }
+
+  @override
+  String get chatRemoveMember => 'Çıkar';
+
+  @override
+  String get chatRemoveMemberText => 'Artık grubu ve mesajlarını göremez.';
+
+  @override
+  String chatRemoveMemberTitle(String name) {
+    return '$name çıkarılsın mı?';
+  }
+
+  @override
+  String get chatRename => 'Yeniden adlandır';
+
+  @override
+  String get chatRenameTitle => 'Grubu yeniden adlandır';
+
+  @override
+  String get chatReopen => 'Yeniden aç';
+
+  @override
+  String get chatReply => 'Yanıtla';
+
+  @override
+  String chatReplyingTo(String name) {
+    return '$name yanıtlanıyor';
+  }
+
+  @override
+  String get chatRetry => 'Tekrar dene';
+
+  @override
+  String get chatRoleAdmin => 'Yönetici';
+
+  @override
+  String get chatRoleMember => 'Üye';
+
+  @override
+  String get chatRoleOwner => 'Sahip';
+
+  @override
+  String get chatSaveEdit => 'Kaydet';
+
+  @override
+  String get chatSaveFile => 'Dosyayı kaydet';
+
+  @override
+  String get chatSearchConversations => 'Konuşmalarda ara';
+
+  @override
+  String get chatSearchPeople => 'Kişi ara';
+
+  @override
+  String get chatSeen => 'Görüldü';
+
+  @override
+  String get chatSend => 'Gönder';
+
+  @override
+  String get chatSendFailed => 'Mesaj gönderilemedi.';
+
+  @override
+  String get chatSending => 'Gönderiliyor';
+
+  @override
+  String get chatShowAll => 'Tümü';
+
+  @override
+  String get chatShowClosed => 'Kapatılan';
+
+  @override
+  String get chatShowExternal => 'Müşteriler';
+
+  @override
+  String get chatShowLabel => 'Göster';
+
+  @override
+  String get chatShowMine => 'Benimkiler';
+
+  @override
+  String get chatShowTeam => 'Ekip';
+
+  @override
+  String get chatShowWaiting => 'Bekleyen';
+
+  @override
+  String get chatSignedOut => 'Mesajları okumak ve göndermek için yeniden giriş yapın.';
+
+  @override
+  String get chatSmsFirstMessage => 'İlk mesaj';
+
+  @override
+  String get chatSmsFrom => 'Gönderen';
+
+  @override
+  String get chatSmsTo => 'Alıcı numara';
+
+  @override
+  String get chatSmsToHint => 'Tuşladığın gibi, örneğin 030 23125821.';
+
+  @override
+  String chatSmsVia(String number) {
+    return '$number numarasına SMS';
+  }
+
+  @override
+  String get chatSomeone => 'Biri';
+
+  @override
+  String get chatStart => 'Başlat';
+
+  @override
+  String get chatStartFailed => 'Konuşma başlatılamadı.';
+
+  @override
+  String get chatStateActive => 'Üstlenildi';
+
+  @override
+  String get chatStateClosed => 'Kapatıldı';
+
+  @override
+  String get chatStateWaiting => 'Bekliyor';
+
+  @override
+  String chatSystemClosed(String name) {
+    return '$name konuşmayı tamamlandı olarak işaretledi.';
+  }
+
+  @override
+  String chatSystemClosedIdle(String days) {
+    return '$days gün mesaj gelmediği için kapatıldı.';
+  }
+
+  @override
+  String chatSystemContactOptedIn(String name) {
+    return '$name yeniden mesaj almak istiyor.';
+  }
+
+  @override
+  String chatSystemContactOptedOut(String name) {
+    return '$name artık mesaj istemediğini bildirdi.';
+  }
+
+  @override
+  String chatSystemGroupCreated(String name, String title) {
+    return '$name, $title grubunu başlattı.';
+  }
+
+  @override
+  String chatSystemGroupRenamed(String name, String title) {
+    return '$name grubun adını $title olarak değiştirdi.';
+  }
+
+  @override
+  String chatSystemMemberAdded(String member, String name) {
+    return '$name, $member kişisini ekledi.';
+  }
+
+  @override
+  String chatSystemMemberLeft(String name) {
+    return '$name gruptan ayrıldı.';
+  }
+
+  @override
+  String chatSystemMemberRemoved(String member, String name) {
+    return '$name, $member kişisini çıkardı.';
+  }
+
+  @override
+  String chatSystemMemberRoleAdmin(String member, String name) {
+    return '$name, $member kişisini yönetici yaptı.';
+  }
+
+  @override
+  String chatSystemMemberRoleMember(String member, String name) {
+    return '$name, $member kişisini üye yaptı.';
+  }
+
+  @override
+  String chatSystemMemberRoleOwner(String member, String name) {
+    return '$name grubu $member kişisine devretti.';
+  }
+
+  @override
+  String chatSystemReopened(String name) {
+    return '$name konuşmayı yeniden açtı.';
+  }
+
+  @override
+  String chatSystemTaken(String name) {
+    return '$name konuşmayı devraldı.';
+  }
+
+  @override
+  String chatSystemTransferredToDestination(String name, String to) {
+    return '$name konuşmayı $to hedefine geri gönderdi.';
+  }
+
+  @override
+  String chatSystemTransferredToPerson(String name, String to) {
+    return '$name konuşmayı $to kişisine aktardı.';
+  }
+
+  @override
+  String chatTabUnread(String count, String label) {
+    return '$label ($count)';
+  }
+
+  @override
+  String get chatTake => 'Üstlen';
+
+  @override
+  String get chatTakePhoto => 'Fotoğraf çek';
+
+  @override
+  String chatTakenBy(String name) {
+    return '$name ilgileniyor';
+  }
+
+  @override
+  String chatTooLong(String max) {
+    return 'Mesaj $max karakterden uzun.';
+  }
+
+  @override
+  String get chatTranscriptHint => 'E-posta göndermemek için boş bırak.';
+
+  @override
+  String get chatTranscriptTo => 'Konuşma dökümünü şu adrese e-postayla gönder';
+
+  @override
+  String get chatTransfer => 'Devret';
+
+  @override
+  String chatTransferBack(String name) {
+    return '$name hedefine geri gönder, ilk yanıtlayan devralır';
+  }
+
+  @override
+  String get chatTransferFailed => 'Konuşma devredilemedi.';
+
+  @override
+  String chatTransferTitle(String title) {
+    return '$title konuşmasını devret';
+  }
+
+  @override
+  String chatTypingMany(String count) {
+    return 'Yazan kişi sayısı: $count';
+  }
+
+  @override
+  String chatTypingOne(String name) {
+    return '$name yazıyor.';
+  }
+
+  @override
+  String get chatUnmute => 'Sesi aç';
+
+  @override
+  String get chatUploadFailed => 'Dosya yüklenemedi.';
+
+  @override
+  String chatUploading(String percent) {
+    return 'Yükleniyor, %$percent';
+  }
+
+  @override
+  String get chatWriteMessage => 'Mesaj yaz';
+
+  @override
+  String get chatYou => 'Sen';
+
+  @override
+  String chatYouNamed(String name) {
+    return '$name (sen)';
+  }
 
   @override
   String get close => 'Kapat';
@@ -236,6 +873,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get commonContinue => 'Devam';
+
+  @override
+  String get commonCopied => 'Panoya kopyalandı';
 
   @override
   String get commonDone => 'Bitti';
@@ -262,31 +902,55 @@ class AppLocalizationsTr extends AppLocalizations {
   String get commonRefresh => 'Yenile';
 
   @override
-  String get commonRetry => 'Yeniden dene';
+  String get commonRetry => 'Tekrar dene';
 
   @override
-  String get dayFriday => 'Friday';
+  String get commonToday => 'Bugün';
 
   @override
-  String get dayMonday => 'Monday';
+  String get commonYesterday => 'Dün';
 
   @override
-  String get daySaturday => 'Saturday';
+  String get contactKindFax => 'Faks';
 
   @override
-  String get daySunday => 'Sunday';
+  String get contactKindHome => 'Ev';
 
   @override
-  String get dayThursday => 'Thursday';
+  String get contactKindMobile => 'Cep';
 
   @override
-  String get dayTuesday => 'Tuesday';
+  String get contactKindOther => 'Diğer';
 
   @override
-  String get dayWednesday => 'Wednesday';
+  String get contactKindWork => 'İş';
+
+  @override
+  String get dayFriday => 'Cuma';
+
+  @override
+  String get dayMonday => 'Pazartesi';
+
+  @override
+  String get daySaturday => 'Cumartesi';
+
+  @override
+  String get daySunday => 'Pazar';
+
+  @override
+  String get dayThursday => 'Perşembe';
+
+  @override
+  String get dayTuesday => 'Salı';
+
+  @override
+  String get dayWednesday => 'Çarşamba';
 
   @override
   String get decline => 'Reddet';
+
+  @override
+  String get deleteLabel => 'Sil';
 
   @override
   String dialCallAgain(String name, String number) {
@@ -681,19 +1345,226 @@ class AppLocalizationsTr extends AppLocalizations {
   String get password => 'Parola';
 
   @override
+  String get queuesActionFailed => 'Bu olmadı. Yeniden deneyin.';
+
+  @override
+  String get queuesEndBreak => 'Molayı bitir';
+
+  @override
+  String get queuesLogInAll => 'Hepsinde oturum aç';
+
+  @override
+  String get queuesLogOutAll => 'Hepsinden çık';
+
+  @override
+  String get queuesLoggedIn => 'Oturum açık';
+
+  @override
+  String queuesLoggedInTo(String name) {
+    return '$name oturumu açık';
+  }
+
+  @override
+  String get queuesMineFailed => 'Kuyruklarınız yüklenemedi.';
+
+  @override
+  String get queuesOnBreakSince => 'Mola başlangıcı';
+
+  @override
+  String get queuesStateAvailable => 'Boş';
+
+  @override
+  String get queuesStateBusy => 'Görüşmede';
+
+  @override
+  String get queuesStateLoggedOut => 'Oturum kapalı';
+
+  @override
+  String get queuesStateOnBreak => 'Molada';
+
+  @override
+  String get queuesStateRinging => 'Çalıyor';
+
+  @override
+  String get queuesStateWrapUp => 'Son işlem';
+
+  @override
+  String get queuesTakeBreak => 'Mola ver';
+
+  @override
+  String get queuesTitle => 'Kuyruklarım';
+
+  @override
+  String get readOnlyPage => 'Bu sayfayı görüntüleyebilirsiniz ama değiştiremezsiniz.';
+
+  @override
+  String get recentAddContact => 'Kişilere ekle';
+
+  @override
+  String get recentAll => 'Tümü';
+
+  @override
+  String get recentCallBack => 'Geri ara';
+
+  @override
+  String get recentContactsDenied => 'Bu numarayı kaydetmek için telefon ayarlarından kişilere izin verin.';
+
+  @override
+  String get recentCopyNumber => 'Numarayı kopyala';
+
+  @override
+  String get recentDetailFailed => 'Aramanın ayrıntıları yüklenemedi.';
+
+  @override
+  String get recentEarpiece => 'Ahize';
+
+  @override
+  String get recentElsewhere => 'Başka biri yanıtladı';
+
+  @override
+  String get recentEmptyIncoming => 'Gelen arama yok.';
+
+  @override
+  String get recentEmptyMissed => 'Cevapsız arama yok.';
+
+  @override
+  String get recentEmptyOutgoing => 'Giden arama yok.';
+
+  @override
   String get recentEmptyText => 'Cihazlarından yaptığın ve aldığın aramalar burada görünür.';
 
   @override
   String get recentEmptyTitle => 'Henüz arama yok';
 
   @override
+  String get recentFactCall => 'Arama';
+
+  @override
+  String get recentFactDevice => 'Cihaz';
+
+  @override
+  String get recentFactLength => 'Süre';
+
+  @override
+  String get recentFactLine => 'Hat';
+
+  @override
+  String get recentFactQuality => 'Kalite';
+
+  @override
+  String get recentFactQueue => 'Kuyruk';
+
+  @override
+  String get recentFactWhen => 'Ne zaman';
+
+  @override
+  String get recentHiddenNumber => 'Gizli numara';
+
+  @override
+  String get recentIncoming => 'Gelen';
+
+  @override
+  String recentKindIncoming(String number) {
+    return 'Gelen, $number';
+  }
+
+  @override
+  String recentKindIncomingLine(String line) {
+    return '$line üzerinden gelen';
+  }
+
+  @override
+  String recentKindMissed(String number) {
+    return 'Cevapsız, $number';
+  }
+
+  @override
+  String recentKindOutgoing(String number) {
+    return 'Giden, $number';
+  }
+
+  @override
+  String get recentLoadFailed => 'Aramalar yüklenemedi.';
+
+  @override
+  String get recentLoadMore => 'Daha fazla yükle';
+
+  @override
+  String get recentMissed => 'Cevapsız';
+
+  @override
+  String get recentNoExtension => 'Hesabınızın henüz bir dahili numarası yok.';
+
+  @override
   String get recentOpenDialPad => 'Tuş takımını aç';
+
+  @override
+  String get recentOutgoing => 'Giden';
+
+  @override
+  String get recentPause => 'Duraklat';
+
+  @override
+  String get recentPlay => 'Oynat';
+
+  @override
+  String get recentPlayerFailed => 'Ses çalınamadı.';
+
+  @override
+  String get recentPosition => 'Konum';
+
+  @override
+  String get recentRecordingForbidden => 'Bu sunucuda kayıtları dinleyemezsiniz.';
+
+  @override
+  String get recentRecordingProcessing => 'Kayıt hazırlanıyor.';
+
+  @override
+  String get recentRecordingTitle => 'Kayıt';
+
+  @override
+  String get recentSavedContact => 'Kişilere kaydedildi';
+
+  @override
+  String recentSpeakerChannel(String channel) {
+    return 'Konuşmacı $channel';
+  }
+
+  @override
+  String get recentSummaryTitle => 'Özet';
+
+  @override
+  String get recentTranscribe => 'Dök';
+
+  @override
+  String get recentTranscriptLoadFailed => 'Döküm yüklenemedi.';
+
+  @override
+  String get recentTranscriptNone => 'Döküm yok.';
+
+  @override
+  String get recentTranscriptPending => 'Döküm hazırlanıyor.';
+
+  @override
+  String get recentTranscriptSilent => 'Kimse konuşmadı.';
+
+  @override
+  String get recentTranscriptTitle => 'Döküm';
 
   @override
   String get record => 'Kaydet';
 
   @override
   String get recoveryCode => 'Kurtarma kodu';
+
+  @override
+  String get refresh => 'Yenile';
+
+  @override
+  String get retry => 'Yeniden dene';
+
+  @override
+  String get save => 'Kaydet';
 
   @override
   String get sessionsEmpty => 'Oturum yok.';
@@ -1117,6 +1988,35 @@ class AppLocalizationsTr extends AppLocalizations {
   String get speaker => 'Hoparlör';
 
   @override
+  String get speechMakeTranscript => 'Dök';
+
+  @override
+  String get speechMakeTranscriptAgain => 'Yeniden dök';
+
+  @override
+  String get speechSummaryPending => 'Özet yazılıyor.';
+
+  @override
+  String get speechSummaryTitle => 'Özet';
+
+  @override
+  String speechTranscriptFailed(String reason) {
+    return 'Döküm yok: $reason';
+  }
+
+  @override
+  String get speechTranscriptPending => 'Döküm hazırlanıyor.';
+
+  @override
+  String get speechTranscriptSilent => 'Kimse konuşmadı.';
+
+  @override
+  String get speechTranscriptTitle => 'Döküm';
+
+  @override
+  String get statusActive => 'Etkin';
+
+  @override
   String get statusAvailable => 'Müsait';
 
   @override
@@ -1178,6 +2078,9 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get stop => 'Durdur';
+
+  @override
   String get systemsAdd => 'Telefon sistemi ekle';
 
   @override
@@ -1201,10 +2104,34 @@ class AppLocalizationsTr extends AppLocalizations {
   String get tabsRecent => 'Son aramalar';
 
   @override
+  String tabsRecentCount(String count) {
+    return 'Son ($count)';
+  }
+
+  @override
+  String tabsRecentMissedLabel(String count) {
+    return 'Son, $count cevapsız';
+  }
+
+  @override
   String get tabsTeam => 'Ekip';
 
   @override
   String get tabsVoicemail => 'Sesli mesaj';
+
+  @override
+  String get teamAllDepartments => 'Tüm departmanlar';
+
+  @override
+  String get teamChatAction => 'Sohbet';
+
+  @override
+  String get teamDepartment => 'Departman';
+
+  @override
+  String teamDepartmentExtension(String department, String number) {
+    return '$department, dahili $number';
+  }
 
   @override
   String get teamEmptyText => 'İş arkadaşların ve durumları burada görünür.';
@@ -1213,17 +2140,465 @@ class AppLocalizationsTr extends AppLocalizations {
   String get teamEmptyTitle => 'Gösterilecek iş arkadaşı yok';
 
   @override
+  String get teamEveryone => 'Herkes';
+
+  @override
+  String teamExtensionLine(String number) {
+    return 'Dahili $number';
+  }
+
+  @override
+  String get teamFavourite => 'Favori';
+
+  @override
+  String get teamFavouriteFailed => 'Favori kaydedilemedi. Tekrar deneyin.';
+
+  @override
+  String get teamFavourites => 'Sık kullanılanlar';
+
+  @override
+  String get teamFavouritesOnly => 'Yalnızca favorileri göster';
+
+  @override
+  String get teamLoadFailed => 'İş arkadaşları yüklenemedi.';
+
+  @override
+  String get teamNobodyMatches => 'Ekipte eşleşen kimse yok.';
+
+  @override
+  String get teamNumbers => 'Numaralar';
+
+  @override
+  String get teamPresenceOffline => 'Çevrimdışı';
+
+  @override
+  String get teamPresenceOnCall => 'Görüşmede';
+
+  @override
+  String get teamPresenceOnHold => 'Beklemede';
+
+  @override
+  String get teamPresenceRinging => 'Çalıyor';
+
+  @override
+  String get teamQueueBreak => 'Molada';
+
+  @override
+  String teamQueueNoneWaiting(String state) {
+    return '$state, bekleyen yok';
+  }
+
+  @override
+  String teamQueueWaiting(String count, String state) {
+    return '$state, $count bekliyor';
+  }
+
+  @override
+  String teamQueuesSummary(String active, String total) {
+    return '$total kuyruktan $active tanesi etkin';
+  }
+
+  @override
+  String get teamSearch => 'Ekipte ara';
+
+  @override
+  String get teamStatusCustom1 => 'Öğle yemeği';
+
+  @override
+  String get teamStatusCustom2 => 'İş seyahati';
+
+  @override
+  String get teamStatusNote => 'Durum';
+
+  @override
   String get themeDark => 'Koyu';
 
   @override
   String get themeLight => 'Açık';
 
   @override
+  String get today => 'Bugün';
+
+  @override
+  String get undo => 'Geri al';
+
+  @override
   String get username => 'Kullanıcı adı';
+
+  @override
+  String get voicemailAccessDenied => 'Bu sesli mesaj kutusunu görüntüleme veya değiştirme iznin yok.';
+
+  @override
+  String get voicemailActionFailed => 'Bu işe yaramadı. Tekrar dene.';
+
+  @override
+  String get voicemailActiveGreeting => 'Etkin karşılama';
+
+  @override
+  String get voicemailAudioFailed => 'Kayıt oynatılamadı. Tekrar dene.';
+
+  @override
+  String get voicemailAudioOutput => 'Ses çıkışı';
+
+  @override
+  String voicemailAudioOutputCurrent(String output) {
+    return 'Ses çıkışı: $output';
+  }
+
+  @override
+  String get voicemailBluetooth => 'Bluetooth';
+
+  @override
+  String get voicemailBoxOff => 'Kapalı: arayanlar mesaj bırakamaz';
+
+  @override
+  String get voicemailBoxPicker => 'Posta kutusu';
+
+  @override
+  String get voicemailCallBack => 'Geri ara';
+
+  @override
+  String get voicemailChatUnavailable => 'Bu iş arkadaşıyla sohbet açılamadı.';
+
+  @override
+  String get voicemailColCaller => 'Arayan';
+
+  @override
+  String get voicemailColLength => 'Süre';
+
+  @override
+  String get voicemailColReceived => 'Alındı';
+
+  @override
+  String get voicemailDelete => 'Mesajı sil';
+
+  @override
+  String get voicemailDeletedDone => 'Mesaj silindi.';
+
+  @override
+  String get voicemailDeliveryAttach => 'Kayıtla birlikte bir e-posta';
+
+  @override
+  String get voicemailDeliveryAttachDelete => 'Kayıtla birlikte bir e-posta, sonra kaydı sil';
+
+  @override
+  String get voicemailDeliveryNone => 'E-posta yok';
+
+  @override
+  String get voicemailDeliveryNotify => 'Bağlantılı bir e-posta';
+
+  @override
+  String get voicemailEarpiece => 'Ahize';
+
+  @override
+  String get voicemailEmptyFiltered => 'Filtreyle eşleşen mesaj yok.';
 
   @override
   String get voicemailEmptyText => 'Sana gelen mesajlar ve dinleyebildiğin kutular burada görünür.';
 
   @override
   String get voicemailEmptyTitle => 'Mesaj yok';
+
+  @override
+  String get voicemailFilterAll => 'Tümü';
+
+  @override
+  String get voicemailFilterHeard => 'Dinlenen';
+
+  @override
+  String get voicemailFilterNew => 'Yeni';
+
+  @override
+  String get voicemailForward => 'İlet';
+
+  @override
+  String get voicemailForwardHint => 'Posta kutusu bir kopya alır; bu kutu mesajı saklar.';
+
+  @override
+  String get voicemailForwardPick => 'Bir posta kutusu seç';
+
+  @override
+  String get voicemailForwardTitle => 'Mesajı ilet';
+
+  @override
+  String voicemailForwardedDone(String box) {
+    return 'Bir kopya $box kutusuna gitti.';
+  }
+
+  @override
+  String get voicemailGreetingBusy => 'Görüşmede';
+
+  @override
+  String get voicemailGreetingBusyHint => 'Başka bir görüşmedeyken çalar.';
+
+  @override
+  String get voicemailGreetingByPhone => 'Telefonla kaydedildi';
+
+  @override
+  String get voicemailGreetingDefault => 'Varsayılan anons';
+
+  @override
+  String get voicemailGreetingDelete => 'Karşılamayı sil';
+
+  @override
+  String voicemailGreetingDeleteConfirm(String greeting) {
+    return '$greeting karşılaması silinsin mi? Varsayılan anons yeniden çalar.';
+  }
+
+  @override
+  String get voicemailGreetingDeleteTitle => 'Bu karşılama silinsin mi?';
+
+  @override
+  String voicemailGreetingDeleted(String greeting) {
+    return '$greeting karşılaması silindi.';
+  }
+
+  @override
+  String get voicemailGreetingName => 'Adın';
+
+  @override
+  String get voicemailGreetingNameHint => 'Varsayılan anonsta numara yerine söylenir.';
+
+  @override
+  String get voicemailGreetingTemporary => 'Geçici';
+
+  @override
+  String get voicemailGreetingTemporaryHint => 'Açık olduğu sürece diğerlerinin yerine çalar, örneğin tatilde.';
+
+  @override
+  String get voicemailGreetingUnavailable => 'Ulaşılamıyor';
+
+  @override
+  String get voicemailGreetingUnavailableHint => 'Kimse açmadığında veya hiçbir telefon çevrimiçi olmadığında çalar.';
+
+  @override
+  String voicemailGreetingUploaded(String greeting) {
+    return '$greeting karşılaması kaydedildi.';
+  }
+
+  @override
+  String get voicemailGreetingUploadedState => 'Yüklendi';
+
+  @override
+  String get voicemailGreetingsFailed => 'Karşılamalar yüklenemedi.';
+
+  @override
+  String get voicemailGreetingsIntro =>
+      'Arayanlar sinyal sesinden önce bir karşılama duyar. Kendi karşılaman yoksa varsayılan anons çalar.';
+
+  @override
+  String get voicemailGroupAdmin => 'Posta kutusu';
+
+  @override
+  String get voicemailGroupMenu => 'Arama menüsü';
+
+  @override
+  String get voicemailGroupMenuDesc =>
+      'Bir telefonda *97\'yi tuşla veya dışarıdan ara ve posta kutusunu ve PIN\'ini gir.';
+
+  @override
+  String get voicemailGroupTemporary => 'Geçici karşılama';
+
+  @override
+  String get voicemailHeadphones => 'Kulaklık';
+
+  @override
+  String get voicemailLanguageDe => 'Almanca';
+
+  @override
+  String get voicemailLanguageDefault => 'Departman gibi';
+
+  @override
+  String get voicemailLanguageEn => 'İngilizce';
+
+  @override
+  String get voicemailListFailed => 'Mesajlar yüklenemedi.';
+
+  @override
+  String get voicemailListen => 'Dinle';
+
+  @override
+  String get voicemailLoadFailed => 'Posta kutuların yüklenemedi.';
+
+  @override
+  String get voicemailLoadMore => 'Daha fazla göster';
+
+  @override
+  String get voicemailLockedUntil => 'Yanlış PIN\'lerden sonra şu zamana kadar kilitli:';
+
+  @override
+  String get voicemailMailAddressInvalid => 'Geçerli bir e-posta adresi gir veya boş bırak.';
+
+  @override
+  String get voicemailMarkHeard => 'Dinlendi olarak işaretle';
+
+  @override
+  String get voicemailMarkNew => 'Yeni olarak işaretle';
+
+  @override
+  String get voicemailMicDeniedText =>
+      'NeoPBX, karşılama kaydetmek için mikrofona ihtiyaç duyar. Telefon ayarlarından NeoPBX için Mikrofon iznini aç ve tekrar dene.';
+
+  @override
+  String voicemailNewCount(String count) {
+    return '$count yeni';
+  }
+
+  @override
+  String get voicemailNoBox => 'Hesabının dahilisi yok, bu yüzden posta kutusu da yok.';
+
+  @override
+  String get voicemailNoForwardTargets => 'Yönlendirilecek başka sesli mesaj kutusu yok.';
+
+  @override
+  String get voicemailPause => 'Duraklat';
+
+  @override
+  String get voicemailPinAgain => 'Aynı PIN bir kez daha';
+
+  @override
+  String get voicemailPinChange => 'PIN\'i değiştir…';
+
+  @override
+  String get voicemailPinChoose => 'PIN seç…';
+
+  @override
+  String get voicemailPinInvalid => '4 ile 12 arasında rakam gir.';
+
+  @override
+  String get voicemailPinMismatch => 'İki PIN aynı değil.';
+
+  @override
+  String get voicemailPinNew => 'Yeni PIN';
+
+  @override
+  String get voicemailPinRules =>
+      'Yalnızca rakam, en az dört. Tekrarlanan rakamlar, 1234 gibi diziler ve dahili numarası reddedilir.';
+
+  @override
+  String get voicemailPinSave => 'PIN\'i kaydet';
+
+  @override
+  String get voicemailPinSaved => 'PIN kaydedildi.';
+
+  @override
+  String get voicemailPinSetHelp => 'Posta kutusunun bir PIN\'i var.';
+
+  @override
+  String get voicemailPinUnsetHelp => 'PIN olmadan posta kutusu yalnızca kendi telefonlarından açılır.';
+
+  @override
+  String get voicemailPlay => 'Oynat';
+
+  @override
+  String voicemailPlaybackSpeed(String speed) {
+    return 'Oynatma hızı: $speed';
+  }
+
+  @override
+  String get voicemailRecordAgain => 'Tekrar kaydet';
+
+  @override
+  String voicemailRecordGreeting(String greeting) {
+    return '$greeting kaydet';
+  }
+
+  @override
+  String get voicemailRecording => 'Kaydediliyor';
+
+  @override
+  String get voicemailScrubPosition => 'Mesajdaki konum';
+
+  @override
+  String get voicemailSelectMessage => 'Dinlemek ve dökümü okumak için bir mesaj seç.';
+
+  @override
+  String get voicemailSetDelivery => 'Yeni mesajlar hakkında e-posta';
+
+  @override
+  String get voicemailSetDeliveryHelp => 'Aşağıdaki adrese, yoksa hesabın adresine gider.';
+
+  @override
+  String get voicemailSetEnabled => 'Arayanlar mesaj bırakabilir';
+
+  @override
+  String get voicemailSetEnabledHelp => 'Kapalı: kimse posta kutusuna ulaşamaz ve mesaj lambası sönük kalır.';
+
+  @override
+  String get voicemailSetLanguage => 'Anonsların dili';
+
+  @override
+  String get voicemailSetLanguageHelp => 'Arayanların ve arama menüsünün duyduğu.';
+
+  @override
+  String get voicemailSetLocked => 'Kilit';
+
+  @override
+  String get voicemailSetMailAddress => 'E-posta adresi';
+
+  @override
+  String get voicemailSetMailAddressHelp => 'Boş: hesabının adresi.';
+
+  @override
+  String get voicemailSetPin => 'PIN';
+
+  @override
+  String get voicemailSetPlayCallerId => 'Mesajdan önce kimin aradığını söyle';
+
+  @override
+  String get voicemailSetPlayReceivedAt => 'Mesajın ne zaman geldiğini söyle';
+
+  @override
+  String get voicemailSetSkipPin => 'Kendi telefonlarımdan PIN yok';
+
+  @override
+  String get voicemailSetSkipPinHelp => 'Cihazlarından birinde *97 posta kutusunu hemen açar.';
+
+  @override
+  String get voicemailSetTakeUnanswered => 'Cevapsız aramaları al';
+
+  @override
+  String get voicemailSetTakeUnansweredHelp =>
+      'Hiçbir yönlendirme kuralı cevaplanmayan, meşgul olan veya telefon bulamayan bir aramayı almazsa arama burada biter.';
+
+  @override
+  String get voicemailSetTemporary => 'Geçici karşılamayı çal';
+
+  @override
+  String get voicemailSetTemporaryHelp => 'Arayanlar onu diğer karşılamaların yerine duyar.';
+
+  @override
+  String get voicemailSetTemporaryMissing => 'Önce geçici bir karşılama kaydet veya yükle.';
+
+  @override
+  String get voicemailSettingsSaved => 'Sesli mesaj kutusu ayarları kaydedildi.';
+
+  @override
+  String get voicemailStateHeard => 'Dinlendi';
+
+  @override
+  String get voicemailStateNew => 'Yeni';
+
+  @override
+  String get voicemailTabGreetings => 'Karşılamalar';
+
+  @override
+  String voicemailTabNewLabel(String count) {
+    return 'Sesli mesaj, $count yeni';
+  }
+
+  @override
+  String get voicemailTabSettings => 'Ayarlar';
+
+  @override
+  String get voicemailUnknownCaller => 'Bilinmeyen arayan';
+
+  @override
+  String get voicemailUnlock => 'Kilidi bitir';
+
+  @override
+  String get voicemailUnlocked => 'Kilit bitti.';
+
+  @override
+  String get yesterday => 'Dün';
 }
