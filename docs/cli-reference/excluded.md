@@ -51,6 +51,10 @@ First-run setup makes the owner once and signs that browser in with a cookie, wh
 
 - `POST /api/setup`
 
+Lists configured break reasons for the signed-in agent's own department in the caller apps; admins manage break reasons with neopbx queues break-reasons.
+
+- `GET /api/me/agent/break-reasons`
+
 Making API tokens needs a browser session: a token never makes another token. Make one in the console under Your account, API tokens.
 
 - `POST /api/tokens`

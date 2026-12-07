@@ -381,3 +381,141 @@ func TestQueueChangedLiveEventsForAgentsAndSupervisors(t *testing.T) {
 		assertNoLiveEvent(t, saleMgrSock, 400*time.Millisecond, isQ, "manager in Sales")
 	})
 }
+
+// Queue break reasons are scoped by department (plus server-wide reasons):
+// plain agents see and may choose only server-wide and own-department reasons,
+// free-text reasons work, ending a break clears the reason, and managers may
+// manage only their own department's reasons.
+func TestQueueBreakReasonsAndDepartmentIsolation(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		support := s.department(owner, "Support")
+		sales := s.department(owner, "Sales")
+
+		aliceID := s.addUser(owner, "alice", support, "user")
+		bobID := s.addUser(owner, "bob", sales, "user")
+		s.addUser(owner, "noext", support, "user")
+		s.addUser(owner, "supmgr", support, "manager")
+		s.addUser(owner, "salemgr", sales, "manager")
+
+		owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Alice", "department_id": support, "account_id": aliceID}).want(t, 201, "alice ext")
+		owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Bob", "department_id": sales, "account_id": bobID}).want(t, 201, "bob ext")
+
+		alice := s.login("alice", "alice-password", "192.0.2.41")
+		bob := s.login("bob", "bob-password", "192.0.2.42")
+		noext := s.login("noext", "noext-password", "192.0.2.43")
+		supMgr := s.login("supmgr", "supmgr-password", "192.0.2.44")
+		saleMgr := s.login("salemgr", "salemgr-password", "192.0.2.45")
+
+		// Account without extension gets 409 queue_no_extension.
+		if a := noext.do("GET", "/api/me/agent/break-reasons", nil); a.status != 409 || a.code() != "queue_no_extension" {
+			t.Fatalf("noext break reasons: %d %s", a.status, a.raw)
+		}
+
+		// Plain users cannot call admin break reason routes.
+		if a := alice.do("GET", "/api/queues/break-reasons", nil); a.status != 403 {
+			t.Fatalf("plain user admin list: %d %s", a.status, a.raw)
+		}
+		if a := alice.do("POST", "/api/queues/break-reasons", map[string]any{"name": "Hack", "department_id": support}); a.status != 403 {
+			t.Fatalf("plain user admin create: %d %s", a.status, a.raw)
+		}
+
+		// Owner creates a server-wide break reason.
+		globalID := owner.do("POST", "/api/queues/break-reasons", map[string]any{
+			"name": "Lunch", "position": 1,
+		}).want(t, 201, "global reason").data()["id"].(string)
+
+		// Support manager cannot create server-wide (403) or Sales (404) reasons.
+		if a := supMgr.do("POST", "/api/queues/break-reasons", map[string]any{"name": "Global try"}); a.status != 403 {
+			t.Fatalf("dept manager created global reason: %d %s", a.status, a.raw)
+		}
+		if a := supMgr.do("POST", "/api/queues/break-reasons", map[string]any{"name": "Sales try", "department_id": sales}); a.status != 404 {
+			t.Fatalf("support manager created sales reason: %d %s", a.status, a.raw)
+		}
+
+		// Each manager creates a reason in their own department.
+		supReasonID := supMgr.do("POST", "/api/queues/break-reasons", map[string]any{
+			"name": "Ticket triage", "department_id": support, "position": 2,
+		}).want(t, 201, "support reason").data()["id"].(string)
+		salesReasonID := saleMgr.do("POST", "/api/queues/break-reasons", map[string]any{
+			"name": "Field visit", "department_id": sales, "position": 2,
+		}).want(t, 201, "sales reason").data()["id"].(string)
+
+		reasonNames := func(a answer) []string {
+			var out []string
+			for _, it := range a.items() {
+				out = append(out, it.(map[string]any)["name"].(string))
+			}
+			return out
+		}
+
+		// Support manager sees server-wide + Support only, and cannot edit/delete global or Sales reasons.
+		if got := strings.Join(reasonNames(supMgr.do("GET", "/api/queues/break-reasons", nil).want(t, 200, "supmgr list")), ","); got != "Lunch,Ticket triage" {
+			t.Fatalf("supmgr break reasons = %q, want Lunch,Ticket triage", got)
+		}
+		if got := supMgr.do("GET", "/api/queues/break-reasons?department_id="+sales, nil).want(t, 200, "supmgr sales filter").items(); len(got) != 0 {
+			t.Fatalf("supmgr saw sales reasons via filter: %v", got)
+		}
+		if a := supMgr.do("PATCH", "/api/queues/break-reasons/"+globalID, map[string]any{"name": "Nope"}); a.status != 403 {
+			t.Fatalf("supmgr patched global reason: %d %s", a.status, a.raw)
+		}
+		if a := supMgr.do("PATCH", "/api/queues/break-reasons/"+salesReasonID, map[string]any{"name": "Nope"}); a.status != 404 {
+			t.Fatalf("supmgr patched sales reason: %d %s", a.status, a.raw)
+		}
+		if a := supMgr.do("DELETE", "/api/queues/break-reasons/"+salesReasonID, nil); a.status != 404 {
+			t.Fatalf("supmgr deleted sales reason: %d %s", a.status, a.raw)
+		}
+
+		// Plain agents see only server-wide + their own department's break reasons.
+		if got := strings.Join(reasonNames(alice.do("GET", "/api/me/agent/break-reasons", nil).want(t, 200, "alice reasons")), ","); got != "Lunch,Ticket triage" {
+			t.Fatalf("alice break reasons = %q, want Lunch,Ticket triage", got)
+		}
+		if got := strings.Join(reasonNames(bob.do("GET", "/api/me/agent/break-reasons", nil).want(t, 200, "bob reasons")), ","); got != "Lunch,Field visit" {
+			t.Fatalf("bob break reasons = %q, want Lunch,Field visit", got)
+		}
+
+		// Alice cannot start a break with Sales' reason_id (404).
+		if a := alice.do("PATCH", "/api/me/agent", map[string]any{"on_break": true, "reason_id": salesReasonID}); a.status != 404 {
+			t.Fatalf("alice took sales break reason: %d %s", a.status, a.raw)
+		}
+		// Updating reason while not on break is refused (400).
+		if a := alice.do("PATCH", "/api/me/agent", map[string]any{"reason": "Coffee"}); a.status != 400 {
+			t.Fatalf("alice set reason while not on break: %d %s", a.status, a.raw)
+		}
+
+		// Alice starts a break with Support's reason.
+		ag := alice.do("PATCH", "/api/me/agent", map[string]any{"on_break": true, "reason_id": supReasonID}).want(t, 200, "alice break").data()
+		if ag["on_break"] != true || ag["break_reason"] != "Ticket triage" || ag["break_reason_id"] != supReasonID {
+			t.Fatalf("alice on break: %v", ag)
+		}
+		startedAt := ag["break_started_at"]
+
+		// Updating active break to free-text keeps started_at and clears break_reason_id.
+		ag = alice.do("PATCH", "/api/me/agent", map[string]any{"reason": "Coffee run"}).want(t, 200, "alice free text").data()
+		if ag["on_break"] != true || ag["break_reason"] != "Coffee run" || ag["break_reason_id"] != nil || ag["break_started_at"] != startedAt {
+			t.Fatalf("alice free-text update: %v", ag)
+		}
+		got := alice.do("GET", "/api/me/agent", nil).want(t, 200, "alice get").data()
+		if got["break_reason"] != "Coffee run" || got["break_reason_id"] != nil {
+			t.Fatalf("alice GET after update: %v", got)
+		}
+
+		// Ending break clears break_reason and break_reason_id.
+		ag = alice.do("PATCH", "/api/me/agent", map[string]any{"on_break": false}).want(t, 200, "alice end break").data()
+		if ag["on_break"] != false || ag["break_started_at"] != nil || ag["break_reason"] != "" || ag["break_reason_id"] != nil {
+			t.Fatalf("alice after ending break: %v", ag)
+		}
+
+		// Bob starts a break with Sales' reason; deleting that reason preserves Bob's text and nulls break_reason_id.
+		bobAg := bob.do("PATCH", "/api/me/agent", map[string]any{"on_break": true, "reason_id": salesReasonID}).want(t, 200, "bob break").data()
+		if bobAg["break_reason"] != "Field visit" || bobAg["break_reason_id"] != salesReasonID {
+			t.Fatalf("bob on break: %v", bobAg)
+		}
+		saleMgr.do("DELETE", "/api/queues/break-reasons/"+salesReasonID, nil).want(t, 200, "delete sales reason")
+		bobAfter := bob.do("GET", "/api/me/agent", nil).want(t, 200, "bob get after delete").data()
+		if bobAfter["on_break"] != true || bobAfter["break_reason"] != "Field visit" || bobAfter["break_reason_id"] != nil {
+			t.Fatalf("bob after reason deleted: %v", bobAfter)
+		}
+	})
+}
