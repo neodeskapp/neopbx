@@ -95,6 +95,11 @@ func TestLookupProvidersNeedTheIntegrationPermissionAndAStepUp(t *testing.T) {
 		// Order and delete.
 		second := owner.do("POST", "/api/lookup/providers", map[string]any{"name": "CRM", "template": "rest_json", "base_url": "https://crm.example",
 			"secret": "k"}).want(t, 201, "second").data()["id"].(string)
+		// Nor may the secret given for https go over plain http.
+		if a := owner.do("PATCH", "/api/lookup/providers/"+second, map[string]any{"base_url": "http://crm.example",
+			"allowed_networks": []string{"10.20.0.0/16"}}); a.status != 400 || a.code() != "lookup_secret_host" {
+			t.Errorf("https to http: %d %s", a.status, a.raw)
+		}
 		list := owner.do("PUT", "/api/lookup/providers/order", map[string]any{"ids": []string{second, id}}).want(t, 200, "order").items()
 		if list[0].(map[string]any)["id"] != second {
 			t.Errorf("order %v", list)
@@ -135,6 +140,46 @@ func TestLookupProvidersRefuseWhatDoesNotCheckOut(t *testing.T) {
 		owner.do("POST", "/api/lookup/providers", map[string]any{"name": "Same", "template": "neodesk", "base_url": "https://desk.example"}).want(t, 201, "first")
 		if a := owner.do("POST", "/api/lookup/providers", map[string]any{"name": "same", "template": "neodesk", "base_url": "https://desk.example"}); a.status != 409 || a.code() != "lookup_name_taken" {
 			t.Errorf("a taken name: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+func TestLookupProvidersStayInTheirDepartments(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		main := defaultDepartment(t, owner)
+		sales := s.department(owner, "Sales")
+		s.addUser(owner, "mia", main, "manager")
+		s.addUser(owner, "sam", sales, "manager")
+		mia := s.login("mia", "mia-password", "192.0.2.181")
+		sam := s.login("sam", "sam-password", "192.0.2.182")
+		nd := fakeneodesk.Start("nd-token", fakeneodesk.People...)
+		defer nd.Close()
+		body := neoDeskProvider(nd.URL)
+		body["department_ids"] = []string{sales}
+		id := owner.do("POST", "/api/lookup/providers", body).want(t, 201, "create").data()["id"].(string)
+
+		// Sales finds Nora; the other department neither names nor finds her.
+		if look := sam.do("GET", "/api/phonebook/lookup?number=%2B493023125700", nil).want(t, 200, "sales lookup").data(); look["source"] != "provider" {
+			t.Errorf("sales lookup %v", look)
+		}
+		if look := mia.do("GET", "/api/phonebook/lookup?number=%2B493023125700", nil).want(t, 200, "lookup").data(); look["source"] != "" || look["contact"] != nil {
+			t.Errorf("another department's lookup %v", look)
+		}
+		if found := sam.do("GET", "/api/lookup/search?q=hart", nil).want(t, 200, "sales search").items(); len(found) != 1 {
+			t.Errorf("sales search %v", found)
+		}
+		if found := mia.do("GET", "/api/lookup/search?q=hart", nil).want(t, 200, "search").items(); len(found) != 0 {
+			t.Errorf("another department's search %v", found)
+		}
+		// The provider of Sales is not there for others to make contacts at.
+		if a := mia.do("POST", "/api/lookup/providers/"+id+"/contacts", map[string]any{"number": "+493023125799", "first_name": "Pia"}); a.status != 404 || a.code() != "lookup_provider_not_found" {
+			t.Errorf("another department makes a contact: %d %s", a.status, a.raw)
+		}
+		if a := sam.do("POST", "/api/lookup/providers/"+id+"/contacts", map[string]any{"number": "+493023125799", "first_name": "Pia"}); a.status != 409 {
+			t.Errorf("sales makes a contact: %d %s", a.status, a.raw)
 		}
 	})
 }

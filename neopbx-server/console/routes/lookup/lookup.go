@@ -264,7 +264,7 @@ func (h *handlers) apply(in providerInput, p *lookup.Provider) ([]string, error)
 			changed = append(changed, name)
 		}
 	}
-	oldHost := lookup.Host(p.BaseURL)
+	oldHost, wasHTTPS := lookup.Host(p.BaseURL), strings.HasPrefix(strings.ToLower(p.BaseURL), "https:")
 	str("name", in.Name, &p.Name)
 	str("template", in.Template, &p.Template)
 	if in.Enabled != nil && *in.Enabled != p.Enabled {
@@ -329,8 +329,8 @@ func (h *handlers) apply(in providerInput, p *lookup.Provider) ([]string, error)
 		}
 		p.SealedSecret = sealed
 		changed = append(changed, "secret")
-	case p.SealedSecret != "" && lookup.Host(p.BaseURL) != oldHost:
-		// The stored secret was given for the old host.
+	case p.SealedSecret != "" && (lookup.Host(p.BaseURL) != oldHost || wasHTTPS && !strings.HasPrefix(strings.ToLower(p.BaseURL), "https:")):
+		// The stored secret was given for the old host, or for https.
 		return nil, lookup.ErrSecretHost
 	}
 	if p.AuthKind == lookup.AuthNone && p.SealedSecret != "" {
