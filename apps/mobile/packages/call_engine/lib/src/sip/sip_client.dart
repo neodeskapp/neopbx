@@ -183,6 +183,7 @@ class SipClient implements SipUserAgent {
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
     _reconnectAttempt = 0;
+    _connecting = false;
     _connectGeneration++;
     unawaited(_reconnectSequence(_connectGeneration));
   }
@@ -204,7 +205,11 @@ class SipClient implements SipUserAgent {
   }
 
   @override
-  Future<SipCallSession> invite(String target, String localSdpOffer) async {
+  Future<SipCallSession> invite(
+    String target,
+    String localSdpOffer, {
+    void Function(SipCallSession session)? onCreated,
+  }) async {
     if (_stopped || _socket == null || !_socket!.isOpen) {
       throw const SipTransactionException('SIP WebSocket is not connected');
     }
@@ -224,6 +229,7 @@ class SipClient implements SipUserAgent {
       remoteTarget: targetUri,
     );
     _sessionsByCallId[callId] = session;
+    onCreated?.call(session);
     session._sendInitialInvite(localSdpOffer);
     return session;
   }
@@ -259,14 +265,18 @@ class SipClient implements SipUserAgent {
         }),
       );
     } on SipSocketConnectException catch (e) {
-      _connecting = false;
+      if (generation == _connectGeneration) {
+        _connecting = false;
+      }
       if (_stopped || generation != _connectGeneration) {
         return;
       }
       final code = _closeCodeFromHttpStatus(e.httpStatus);
       _handleSocketClosed(SipSocketCloseEvent(code: code, reason: e.message));
     } catch (e) {
-      _connecting = false;
+      if (generation == _connectGeneration) {
+        _connecting = false;
+      }
       if (_stopped || generation != _connectGeneration) {
         return;
       }
@@ -976,7 +986,7 @@ class _SipClientSession implements SipCallSession {
   void Function(int statusCode, String? remoteSdp)? onProgress;
 
   @override
-  void Function(String remoteSdp)? onAccepted;
+  FutureOr<void> Function(String remoteSdp)? onAccepted;
 
   @override
   void Function()? onConfirmed;
@@ -1072,10 +1082,13 @@ class _SipClientSession implements SipCallSession {
       if (response.isSuccess) {
         _updateDialogFromResponse(response);
         _answered = true;
-        _confirmed = true;
         _last2xxCSeq = response.cseq?.sequence;
-        onAccepted?.call(response.body);
         _send2xxAck(response);
+        await onAccepted?.call(response.body);
+        if (_ended) {
+          return;
+        }
+        _confirmed = true;
         if (_cancelPending) {
           unawaited(hangup());
           return;
@@ -1131,10 +1144,14 @@ class _SipClientSession implements SipCallSession {
     }
     final pai = response.pAssertedIdentity;
     if (pai != null && (pai.uri.user ?? '').isNotEmpty) {
-      _remote = CallParty(
+      final nextParty = CallParty(
         number: pai.uri.user!,
         displayName: pai.displayName,
       );
+      if (nextParty != _remote) {
+        _remote = nextParty;
+        onRemoteIdentityUpdate?.call(nextParty);
+      }
     }
   }
 

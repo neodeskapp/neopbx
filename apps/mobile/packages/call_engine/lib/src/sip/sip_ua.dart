@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:meta/meta.dart';
 
 import '../models/call_snapshot.dart';
@@ -117,7 +119,7 @@ abstract interface class SipCallSession {
   set onProgress(void Function(int statusCode, String? remoteSdp)? handler);
 
   /// `200 OK` received on an outgoing INVITE with the remote SDP answer.
-  set onAccepted(void Function(String remoteSdp)? handler);
+  set onAccepted(FutureOr<void> Function(String remoteSdp)? handler);
 
   /// Dialog confirmed (ACK sent for outgoing, or ACK received for incoming).
   set onConfirmed(void Function()? handler);
@@ -198,7 +200,15 @@ abstract interface class SipUserAgent {
   void reconnectNow();
 
   /// Places a new outgoing call with [localSdpOffer].
-  Future<SipCallSession> invite(String target, String localSdpOffer);
+  ///
+  /// When [onCreated] is provided, it runs synchronously after the session
+  /// object is created and before the initial INVITE is written to the socket,
+  /// so callers can wire session callbacks without racing fast responses.
+  Future<SipCallSession> invite(
+    String target,
+    String localSdpOffer, {
+    void Function(SipCallSession session)? onCreated,
+  });
 }
 
 /// Factory creating a [SipUserAgent] from [SipUaConfig].
