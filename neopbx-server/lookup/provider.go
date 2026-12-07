@@ -278,6 +278,10 @@ func guardedClient(p Provider) *http.Client {
 		if strings.ToLower(req.URL.Host) != host {
 			return &Failure{Code: FailRedirect, Err: errors.New("lookup: a redirect to another host")}
 		}
+		// Nor from https to http, which would send the secret in clear.
+		if len(via) > 0 && via[0].URL.Scheme == "https" && req.URL.Scheme != "https" {
+			return &Failure{Code: FailRedirect, Err: errors.New("lookup: a redirect from https to http")}
+		}
 		return next(req, via)
 	}
 	return c
@@ -369,11 +373,17 @@ func (c *conn) send(req *http.Request, format string) (any, int, error) {
 	return v, res.StatusCode, nil
 }
 
-// classify names a transport error.
+// classify names a transport error. The request's URL is left out of the
+// error, because it may hold an API key in its query and errors reach the
+// server's log.
 func classify(err error) error {
 	var f *Failure
 	if errors.As(err, &f) {
 		return f
+	}
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		err = ue.Err
 	}
 	if errors.Is(err, ssrfguard.ErrBlocked) {
 		return &Failure{Code: FailBlocked, Err: err}
@@ -446,7 +456,7 @@ func (c *conn) search(ctx context.Context, query string, limit int) ([]Contact, 
 // an id and a name or company.
 func (c *conn) read(v any) (Contact, bool) {
 	m := c.p.Mapping.Contact
-	ct := Contact{ProviderID: c.p.ID, ProviderName: c.p.Name, ID: PickText(v, m.ID)}
+	ct := Contact{ProviderID: c.p.ID, ProviderName: c.p.Name, ID: clip(PickText(v, m.ID), 201)}
 	ct.Name = clip(PickText(v, m.Name), 120)
 	if ct.Name == "" {
 		ct.Name = clip(strings.TrimSpace(PickText(v, m.FirstName)+" "+PickText(v, m.LastName)), 120)
@@ -470,11 +480,15 @@ func (c *conn) read(v any) (Contact, bool) {
 		}
 	}
 	if d := m.Devices; d != nil {
+		seen := map[string]bool{}
 		for _, it := range list(v, d.Items) {
 			dev := Device{ID: clip(PickText(it, d.ID), 100), Name: clip(PickText(it, d.Name), 120)}
-			if dev.ID == "" || dev.Name == "" {
+			// A device id the answer repeats is shown once: pages key the
+			// list by it.
+			if dev.ID == "" || dev.Name == "" || seen[dev.ID] {
 				continue
 			}
+			seen[dev.ID] = true
 			if d.Online != "" {
 				if raw := Pick(it, d.Online); raw != nil {
 					on := truthy(text(raw))

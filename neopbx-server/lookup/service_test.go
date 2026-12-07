@@ -357,7 +357,8 @@ func TestTheTestShowsRequestsWithoutTheSecret(t *testing.T) {
 func TestAnswersCannotSmuggleLinks(t *testing.T) {
 	f := newFixture(t)
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = io.WriteString(w, `{"items":[{"id":"1","name":"Eve\u0007","open_url":"javascript:alert(1)","devices":[{"id":"d","name":"PC","connect_url":"data:text/html,x"}]}]}`)
+		_, _ = io.WriteString(w, `{"items":[{"id":"1","name":"Eve\u0007","open_url":"javascript://desk.example/%0aalert(1)","devices":[`+
+			`{"id":"d","name":"PC","connect_url":"data:text/html,x"},{"id":"d","name":"PC again","connect_url":"https://desk.example/remote/d"}]}]}`)
 	}))
 	defer api.Close()
 	tpl, _ := Shipped(TemplateNeoDesk)
@@ -367,6 +368,8 @@ func TestAnswersCannotSmuggleLinks(t *testing.T) {
 		AllowedNetworks: []string{"127.0.0.0/8"}, TimeoutMS: 1000, Mapping: m})
 	res := f.s.Test(context.Background(), p, nora)
 	c := res.Contact
+	// A device id that comes twice is kept once: the web caller keys its
+	// list by it.
 	if c == nil || c.OpenURL != "" || c.Name != "Eve" || len(c.Devices) != 1 || c.Devices[0].OpenURL != "" {
 		t.Fatalf("contact %+v", c)
 	}
@@ -589,5 +592,43 @@ func TestANewContactIsMadeAtTheProviderAndFoundAfterwards(t *testing.T) {
 	q.Mapping.Create = nil
 	if _, err := f.s.Create(ctx, q, NewContact{E164: nobody, FirstName: "Pia"}); !errors.Is(err, ErrNoCreate) {
 		t.Errorf("without a create request: %v", err)
+	}
+}
+
+func TestErrorsNeverHoldTheSecret(t *testing.T) {
+	f := newFixture(t)
+	// Nothing listens there: the request fails with the address in the
+	// error, and errors reach the server's log.
+	dead := httptest.NewServer(http.NotFoundHandler())
+	url := dead.URL
+	dead.Close()
+	tpl, _ := Shipped(TemplateRESTJSON)
+	p := Provider{Name: "Down", Template: tpl.ID, Enabled: true, BaseURL: url, AuthKind: AuthAPIKey, AuthQuery: "apikey",
+		AllowedNetworks: []string{"127.0.0.0/8"}, TimeoutMS: 1000, Mapping: tpl.Mapping}
+	p.SealedSecret, _ = f.s.SealSecret("k-secret-123", url)
+	p = f.save(p)
+	c, err := f.s.conn(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = c.lookup(context.Background(), nil, nora)
+	if FailureCode(err) != FailUnreachable {
+		t.Fatalf("error %v", err)
+	}
+	if strings.Contains(err.Error(), "k-secret-123") {
+		t.Errorf("the error holds the key: %v", err)
+	}
+}
+
+func TestARedirectFromHTTPSToHTTPIsRefused(t *testing.T) {
+	c := guardedClient(Provider{BaseURL: "https://desk.example", TimeoutMS: 1000})
+	first, _ := http.NewRequest(http.MethodGet, "https://desk.example/a", nil)
+	plain, _ := http.NewRequest(http.MethodGet, "http://desk.example/b", nil)
+	if err := c.CheckRedirect(plain, []*http.Request{first}); FailureCode(err) != FailRedirect {
+		t.Errorf("https to http: %v", err)
+	}
+	same, _ := http.NewRequest(http.MethodGet, "https://desk.example/b", nil)
+	if err := c.CheckRedirect(same, []*http.Request{first}); err != nil {
+		t.Errorf("https to https: %v", err)
 	}
 }
