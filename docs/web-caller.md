@@ -286,67 +286,78 @@ fake clock.
 ## The app
 
 The web caller is its own part of the web app: `web-ui/src/routes/(caller)`, at `/phone` and below,
-for every signed-in person with an extension. Its layout is made for calling, phone screens first:
-a bar with the connection's state, the four places Phone, History, Contacts and Settings (tabs at the
-bottom on a phone, a column from 900 px), and an incoming call above every page. "Console" in the bar
-goes to the console; "Phone" in the console's account menu comes back. A person without an
-extension gets the softphone's sentence (`softphone.error.no_extension`).
+for every signed-in person with an extension. Its look is the caller's own design, Quiet
+([caller-design.md](caller-design.md)): a dial pad first, phone screens first. On a phone it is one
+column with the tab bar Dial pad, Recent, Team, Chat and Voicemail; from 720 px the dial pad has
+its own column; from 1100 px a third column holds the live call, the chosen item or the team's
+favourites, and the top bar has the search (Ctrl+K). The gear opens the settings, which also lead
+to the console. A person without an extension gets the softphone's sentence
+(`softphone.error.no_extension`).
 
 `lib/webcaller/caller.svelte.ts` holds one softphone for the tab, the person's profile
 (`GET /api/webcaller/me`), the names of the numbers calls show (`GET /api/phonebook/lookup`), the
 colleagues with their presence (`GET /api/presence`, again every 15 seconds and after each
 `extension.presence` or `presence_changed` event of the console's socket) and the favourites.
+`lib/caller/ui.svelte.ts` holds what the screens share: the typed number, the open sheet, the short
+notice, what the side column shows, a transfer that asks first, recordings and since when a call
+is on hold or reconnecting.
 
 | Page | What it does |
 |---|---|
-| Phone (`/phone`) | The number field takes typing and pasting (a pasted "+49 (0)30 231 25-000" becomes `+493023125000`) and searches colleagues and both phonebooks as people type. The dial pad has 64 px keys; holding 0 gives +. Favourites below with their BLF lamps: Call, or Pick up while a call rings there. |
-| The call screen | Who (the looked-up name), the state as a word, the time since the answer; Mute, Hold, Keypad (keys as RFC 4733 events), Transfer…, Add call, Merge calls, Record; the other calls with Switch; End call. |
-| History (`/phone/history`) | The journal of one's own extension (`GET /api/calls?extension_id=`), all or missed, with Call back. |
-| Contacts (`/phone/contacts`) | Colleagues with lamps, Call or Pick up, Add to favourites; the personal and the company phonebook. |
-| Settings (`/phone/settings`) | Microphone (with a level meter), speaker and ringing device (with a test tone), ring tone, Your devices (rename and remove the browsers and apps), notifications, push for this browser and the list of browsers, installing, and the server's push settings for server.config. |
+| Dial pad (`/phone`) | The typed number, large, written as people read it. Up to three matches from the colleagues (with their presence), both phonebooks (searched on the server) and the recent calls, the best first: digits match numbers, extensions and names spelled on the keys, letters typed on a desktop keyboard match names; Enter calls the best match. With nothing typed the last number dialled waits as a redial row. The status and one's extension at the top on a phone. A pasted "+49 (0)30 231 25-000" becomes `+493023125000`. On a desktop `/phone` shows the recent calls next to the dial pad. |
+| The call | Who, how the call came ("Called you from 030 23125 417"), the time since the answer with the quality bars; Mute, Hold, Keypad, Audio, Transfer, Add person, Record and Mini window as round controls; Move this call; Hang up at the bottom. On hold the time says "On hold 00:42" and Resume is the action. A second call: the one on hold at the top with Swap, and Join where the engine can join; a call that rings during another shows a card with Decline and Hold and answer. While the socket recovers the controls are dimmed and Hang up still works. |
+| Recent (`/phone/recent`) | The journal of one's own extension (`GET /api/calls?extension_id=`) by day, filtered All, Missed, Incoming or Outgoing; a call's detail with Call back, what kind of call, when, how long, and its recording when there is one (`GET /api/recordings?call_id=`). `/phone/history` leads here. |
+| Team (`/phone/team`) | Colleagues with their presence, favourites first, search and favourites only; a person with Call (Pick up while a call rings there) and the favourite switch. The phonebook (`/phone/contacts`) is one row under the search. |
+| Chat (`/phone/chat`) | The console's chat, one column at a time, in the caller's colours. |
+| Voicemail (`/phone/voicemail`) | The messages of one's own box (`GET /api/voicemail/my-boxes`, then its messages), all, new or heard; a message with its play bar (playing marks it heard), the transcript the speech part made (docs/speech.md), Call back and Delete. |
+| Settings (`/phone/settings`) | Speaker, microphone with its level and a test, the ringing device and ring tone, the phone system, Your devices (rename and remove the browsers and apps), the status and the forwarding rules (`/status`), notifications, push for this browser and the list of browsers, installing, the console, and the server's push settings for server.config. |
+
+The first time a browser opens the caller it offers an audio test (speaker, microphone with its
+level, a test sound, Skip or Start). When the browser blocks the microphone, a call shows what to
+do and one button that asks again.
 
 What the call screen offers follows the server (`features` of `GET /api/webcaller/me`); a control the
 server cannot carry out is not shown:
 
-- Transfer: Transfer now is a blind transfer (REFER); Ask first places a consultation call while
-  the first waits on hold, and Complete the transfer connects the two (REFER with Replaces).
-- Merge calls: while two calls are up and the call engine runs (`POST /api/calls/{id}/merge` and
-  the link to Asterisk). The page finds the engine's ids of the two SIP calls in
-  `GET /api/calls/live` (`callmatch.ts`: the live calls of the web device, told apart by the far
-  end's number), merges, and resumes the first call, where the three now talk.
-- Record: only when the server has `POST /api/calls/{id}/recording` (the recording part,
-  [recording.md](recording.md)) and a link to Asterisk. The page finds the engine's id of the call
-  the same way as for Merge and sends `start` or `stop`; the button is pressed while the call
-  records. What the recording rules allow (a call that may not be recorded) the server refuses,
-  and the page says why.
-- Move this call: when the server moves calls (`features.move`), a menu with the person's other
-  connected devices and the mobile; the line under the controls says how the move goes. A call on
-  another device of the person shows above every page as "In a call with … on Desk phone." with
-  Take it here ([own-devices.md](own-devices.md)).
-- The own status in short: when the statuses part's `GET /api/me/status` exists, the bar has a menu
-  with the five statuses and a link to the forwarding rules (`/status`).
+- Transfer: Send now is a blind transfer (REFER). Ask first places a call to the target while the
+  first waits on hold; Transfer between the two calls connects them. With the call engine
+  (`features.transfer`) the app completes it through `POST /api/calls/{id}/transfer` with the
+  other call's `call_id`, finding the engine's ids in `GET /api/calls/live` (`callmatch.ts`); without
+  it the softphone sends a REFER with Replaces (#403).
+- Join: while two calls are up and the call engine runs (`features.merge`,
+  `POST /api/calls/{id}/merge`); the first call goes on with all three.
+- Record: only when the server has `POST /api/calls/{id}/recording` and a link to Asterisk
+  (`features.record`); the control is pressed and shows the recording's own time while it records.
+  What the recording rules allow the server decides, and the page says why it refused.
+- Move this call: when the server moves calls (`features.move`), a sheet (`MoveCallSheet`) lists
+  the person's other connected devices and the mobile next to the current device; the line under
+  the controls says how the move goes. A call on another device of the person shows above the
+  caller as a strip (`DeskCallStrip`) with Take it here ([own-devices.md](own-devices.md)).
+- Status: when the statuses part's `GET /api/me/status` exists (`features.status`), the status shows
+  on the dial pad (phone) or in the top bar (desktop) and opens the status sheet.
+- Mini window: where the browser has Document Picture-in-Picture, or in the desktop app.
 
 Favourites are the BLF keys of the person's web device (`PUT /api/devices/{id}/keys`, kind `blf`),
 the model desk phones use, so they live on the server and follow the person to every browser.
 
 Incoming calls: the softphone rings with the chosen ring tone on the chosen device; the call is
 looked up, announced to screen readers at once (`webcaller.incoming.announce`, assertive), and while
-the tab is hidden shown as a notification when the person allowed them (Settings, "Show a
-notification for incoming calls while this tab is in the background"). Answer takes the focus, so
-Enter answers. A call that rings during another call shows the same screen; Answer puts the current
-call on hold.
+the tab is hidden shown as a notification when the person allowed them. Answer takes the focus, so
+Enter answers; Escape declines. Not built yet on the incoming call: Send to voicemail and Reply with
+a message (#668).
 
 One owner across tabs stays the core's: a second tab says that the phone is open in another tab
 and offers "Use the phone here" (`takeOver()`).
 
-`/phone?dial=<number>` puts a number into the dial field, ready to call with Enter. In the desktop
+`/phone?dial=<number>` puts a number on the dial pad, ready to call with Enter. In the desktop
 app the web caller connects to the app's bridge (`lib/desktop/bridge.ts`): phone links and the
 shortcut dial through it, the incoming call window answers through it, and the web caller reports
 its state to the tray ([apps.md](apps.md)).
 
 Accessibility: every control is a button with a name, toggles carry `aria-pressed`, the call timer
-is a `timer`, touch targets are at least 44 px (the pad's keys 64 px), lamps say their state in a
-word next to the mark, and the layout uses logical properties for right-to-left.
+is a `timer`, touch targets are at least 44 px (the keys 72 px), presence marks have their word
+next to them, the keyboard map is in [caller-design.md](caller-design.md), and the layout uses
+logical properties for right-to-left (the dial pad keeps its order).
 
 ## The test page
 
@@ -415,10 +426,11 @@ sandbox network (internal: no route out)
 | Move this call, Take it here (`devices.spec.ts`) | the browser's call moves to Ada's desk phone, and a call on the desk phone comes to the browser, which answers by itself; audio checked both ways. The page's own calls and devices are answered by the spec, because the harness's console has no store of Ada's devices; the moves go through the harness's engine |
 | (the first spec) | axe finds no violation on the test page during a call |
 
-`e2e/calls/app.spec.ts` runs the app (`/phone`) the same way, through its buttons: a call from the
-dial pad with Mute, Hold and End call; an incoming call answered with Enter on the focused Answer
-button and keys from the keypad; Decline; a second call during the first, answered and switched;
-Transfer now; Ask first and Complete the transfer (fixme until #403). Builds with the component kit expose the app's
+`e2e/calls/app.spec.ts` runs the app (`/phone`, at 1280 px) the same way, through its buttons: a
+call from the dial pad with Mute, Hold and Hang up; an incoming call answered with Enter on the
+focused Answer button and keys from the left column; Decline; a second call during the first,
+taken with Hold and answer and swapped; Send now; Ask first and Transfer (fixme until #403 in this
+harness, which runs without the engine's link). Builds with the component kit expose the app's
 softphone as `window.neopbxWebCaller`, so the specs use the same audio checks.
 
 Run them (Linux, Docker, the Asterisk image, about 3.6 GB for the Playwright image):
@@ -446,5 +458,6 @@ states in the test's output.
 ## Not built yet
 
 - Video calls between users (#396) and QR sign-in for the phone apps (#397).
-- A pop-out dialer, choosing the calling device or outbound number, banners and branding (#402).
+- Choosing the calling device or outbound number, banners and branding (#402). The mini window
+  covers the pop-out dialer.
 - Push per status for the statuses part (#400).

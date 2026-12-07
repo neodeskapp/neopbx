@@ -1575,6 +1575,208 @@
     "transport_hint": "UDP funguje skoro všude; TLS šifruje signalizaci.",
     "use": "Použití"
   },
+  "caller": {
+    "add": {
+      "add": "Přidat do hovoru",
+      "title": "Přidat osobu do hovoru"
+    },
+    "call": {
+      "add": "Přidat osobu",
+      "audio": "Zvuk",
+      "called_you": "Volal(a) vám z {number}",
+      "controls": "Ovládání hovoru",
+      "duration": "Délka hovoru",
+      "ended_after": "Hovor skončil po {time}",
+      "escape_again": "Stiskněte znovu Escape a zavěsíte",
+      "good_connection": "Dobré spojení",
+      "hangup": "Zavěsit",
+      "hold": "Podržet",
+      "hold_and_answer": "Podržet a přijmout",
+      "incoming_call": "Příchozí hovor",
+      "join": "Spojit",
+      "joined": "{name} se připojil(a) k hovoru",
+      "keypad": "Klávesnice",
+      "label": "Hovor s {name}",
+      "mute": "Ztlumit",
+      "noise": "Potlačení šumu",
+      "on_hold": "Podrženo {time}",
+      "outgoing_call": "Odchozí hovor",
+      "reconnecting": "Znovu se připojuje, {seconds} s",
+      "record": "Nahrávat",
+      "resume": "Pokračovat",
+      "second_call": "Druhý hovor",
+      "swap": "Přepnout",
+      "transfer": "Přepojit",
+      "weak_connection": "Slabé spojení",
+      "weak_delay": "Slabé spojení: váš hlas přichází pozdě",
+      "weak_loss": "Slabé spojení: vaše síť ztrácí zvuk",
+      "you_called": "Volali jste na {number}"
+    },
+    "close": "Zavřít",
+    "close_settings": "Zavřít nastavení",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "Dnes",
+      "yesterday": "Včera"
+    },
+    "dial": {
+      "call": "Volat",
+      "call_name": "Volat {name}",
+      "empty": "Napište jméno nebo číslo",
+      "erase": "Smazat poslední znak",
+      "extension": "Linka {number}",
+      "fill_redial": "Volat, doplní {name}",
+      "keys": "Klávesy",
+      "nothing_typed": "Nic nenapsáno",
+      "plus": "Přidat znak plus",
+      "title": "Číselník",
+      "tones_sent": "Odeslané tóny",
+      "tones_to": "Klávesy posílají tóny na {name}"
+    },
+    "done": "Hotovo",
+    "incoming": {
+      "declined": "Odmítnuto"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Enter",
+      "hash": "Mřížka",
+      "star": "Hvězdička"
+    },
+    "loading": "Načítání",
+    "mic": {
+      "allowed": "Mikrofon povolen",
+      "ask_again": "Zeptat se znovu",
+      "missing_text": "Připojte mikrofon nebo zavřete program, který ho používá, a zkuste to znovu.",
+      "missing_title": "Nenalezen žádný mikrofon",
+      "text": "NeoPBX potřebuje mikrofon k volání a přijímání hovorů. Až se prohlížeč zeptá, zvolte Povolit, nebo ho povolte ikonou vedle adresy.",
+      "title": "Povolit mikrofon"
+    },
+    "mini": {
+      "empty": "Zobrazí se během hovoru",
+      "open": "Mini okno",
+      "with_parked": "{state}, {name} podrženo"
+    },
+    "move": {
+      "back_computer": "Přesunout zpět na tento počítač",
+      "back_phone": "Přesunout zpět na tento telefon",
+      "devices": "Zařízení",
+      "here_now": "Tento hovor je teď tady",
+      "now_on": "Teď na: {device}",
+      "on_device": "Hovor na zařízení {device}",
+      "take_here": "Převzít tady",
+      "title": "Přesunout tento hovor"
+    },
+    "pick": {
+      "colleagues": "Kolegové",
+      "find": "Najděte kolegu nebo napište číslo",
+      "nobody": "Nikdo neodpovídá."
+    },
+    "player": {
+      "pause": "Pozastavit",
+      "play": "Přehrát",
+      "position": "Pozice",
+      "position_of": "{position} z {length}"
+    },
+    "recent": {
+      "back": "Zpět na poslední hovory",
+      "empty_text": "Hovory, které uskutečníte a přijmete na svých zařízeních, se zobrazí tady.",
+      "empty_title": "Zatím žádné hovory",
+      "fact_call": "Hovor",
+      "fact_length": "Délka",
+      "fact_when": "Kdy",
+      "filter": "Zobrazit hovory",
+      "line_incoming": "Příchozí, {number}",
+      "line_missed": "Zmeškaný, {number}",
+      "line_outgoing": "Odchozí, {number}",
+      "no_extension_title": "Zatím žádná linka",
+      "none_incoming": "Žádné příchozí hovory.",
+      "none_missed": "Žádné zmeškané hovory.",
+      "none_outgoing": "Žádné odchozí hovory.",
+      "open_dial_pad": "Otevřít číselník",
+      "recording": "Nahrávka"
+    },
+    "search": {
+      "call_number": "Volat {number}",
+      "label": "Hledat lidi, čísla a hovory",
+      "nothing": "Nic neodpovídá.",
+      "numbers": "Čísla",
+      "open": "Otevřít",
+      "people": "Lidé",
+      "recent": "Poslední hovory",
+      "results": "Výsledky hledání"
+    },
+    "sections": "Oddíly",
+    "settings": {
+      "console": "Otevřít konzoli",
+      "input_level": "Vstupní úroveň",
+      "last_sent": "Poslední oznámení {when}",
+      "sound": "Zvuk",
+      "status_forwarding": "Stav a přesměrování",
+      "systems": "Telefonní ústředny",
+      "title": "Nastavení"
+    },
+    "setup": {
+      "skip": "Přeskočit",
+      "start": "Začít",
+      "step": "Krok {n} z {total}",
+      "test_sound": "Přehrát zkušební zvuk",
+      "text": "Něco řekněte. Pruh se pohne, když vás mikrofon slyší.",
+      "title": "Vyzkoušejte zvuk"
+    },
+    "status": {
+      "button": "Váš stav: {status}. Změnit stav",
+      "title": "Váš stav"
+    },
+    "system": {
+      "button": "Ústředna: {name}",
+      "detail": "{name}, linka {number}",
+      "title": "Ústředna"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "dial": "Číselník",
+      "recent": "Poslední",
+      "team": "Tým",
+      "voicemail": "Hlasová schránka"
+    },
+    "team": {
+      "back": "Zpět na tým",
+      "choose_favourites": "Vyberte je v části Tým",
+      "everyone": "Všichni",
+      "extension": "Linka",
+      "favourite": "Oblíbený",
+      "favourites_only": "Zobrazit jen oblíbené",
+      "nobody": "Nikdo z týmu neodpovídá.",
+      "phonebook": "Telefonní seznam",
+      "search": "Hledat v týmu"
+    },
+    "transfer": {
+      "done": "{name} je teď s {target}",
+      "send_now": "Přepojit hned",
+      "sent": "Přepojuje se {name} na {target}"
+    },
+    "voicemail": {
+      "back": "Zpět na hlasovou schránku",
+      "delete": "Smazat",
+      "delete_ask": "Smazat…",
+      "delete_message": "Zpráva bude odstraněna z vaší hlasové schránky.",
+      "delete_title": "Smazat zprávu od {name}?",
+      "deleted": "Zpráva byla smazána.",
+      "filter": "Zobrazit zprávy",
+      "heard": "Poslechnuté",
+      "load_failed": "Zprávy se nepodařilo načíst.",
+      "new": "Nové",
+      "no_box_text": "Požádejte správce o hlasovou schránku.",
+      "no_box_title": "Žádná hlasová schránka",
+      "none": "Žádné zprávy.",
+      "none_heard": "Žádné poslechnuté zprávy.",
+      "none_new": "Žádné nové zprávy.",
+      "transcript": "Přepis",
+      "transcript_pending": "Přepis se připravuje.",
+      "when_from": "{when}, {number}"
+    }
+  },
   "callflows": {
     "action_failed": "Nepovedlo se. Zkus to znovu.",
     "actions": "Akce",
@@ -3062,7 +3264,6 @@
     "settings_call_page_invalid": "Zadejte webovou adresu, která začíná https:// a obsahuje {number} právě jednou.",
     "settings_call_page_label": "Otevřít tuto stránku, když zvoní hovor",
     "settings_call_page_title": "Stránka pro příchozí hovory",
-    "settings_change_server": "Změnit server…",
     "settings_hotkey": "Klávesová zkratka",
     "settings_hotkey_hint_copy": "Zkopírujte číslo v libovolném programu a stiskněte zkratku. Nechte pole prázdné, pokud zkratku nechcete.",
     "settings_hotkey_hint_select": "Označte číslo v libovolném programu a stiskněte zkratku. Nechte pole prázdné, pokud zkratku nechcete.",
@@ -9487,23 +9688,7 @@
   "webcaller": {
     "back_to_call": "Zpět k hovoru",
     "call": {
-      "add": "Přidat hovor",
-      "controls": "Ovládání hovoru",
-      "duration": "Délka hovoru",
-      "end": "Zavěsit",
-      "hold": "Podržet",
-      "keypad": "Klávesnice",
-      "merge": "Spojit hovory",
-      "mute": "Ztlumit",
-      "other_calls": "Další hovory",
-      "record": "Nahrávat",
-      "record_not_found": "Ústředna tento hovor zatím nezná. Zkuste to za chvíli znovu.",
-      "recording_off": "Nahrávání hovoru skončilo.",
-      "recording_on": "Hovor se nahrává.",
-      "recovering_for": "Nový pokus už {time}",
-      "switch": "Přepnout",
-      "title": "Hovor",
-      "transfer_ask": "Přepojit…"
+      "record_not_found": "Ústředna tento hovor zatím nezná. Zkuste to za chvíli znovu."
     },
     "call_button": "Volat",
     "call_failed": "Hovor se nepodařilo zahájit.",
@@ -9574,11 +9759,7 @@
       "skipped_one": "Vynecháno {count}, řádek {line}: {reason}",
       "skipped_other": "Vynecháno: {count}. První, řádek {line}: {reason}"
     },
-    "delete_digit": "Smazat poslední číslici",
-    "dial_pad": "Číselník",
     "elsewhere": {
-      "banner": "Hovor s {name} na {device}.",
-      "take": "Převzít zde",
       "take_failed": "Hovor se nepodařilo převzít. Zůstává na {device}.",
       "taking": "Přebírání hovoru…"
     },
@@ -9586,7 +9767,6 @@
       "add": "Přidat do oblíbených",
       "added": "{name} je teď v oblíbených.",
       "call_name": "Volat: {name}",
-      "choose": "Vyberte je v Kontaktech",
       "empty": "Zatím žádní oblíbení.",
       "failed": "Oblíbené se nepodařilo uložit.",
       "pickup": "Převzít",
@@ -9598,11 +9778,7 @@
     "history": {
       "all": "Vše",
       "call_back": "Zavolat zpět",
-      "call_back_name": "Zavolat zpět: {name}",
       "elsewhere": "Přijal někdo jiný",
-      "empty": "Zatím žádné hovory.",
-      "empty_missed": "Na této stránce nejsou žádné zmeškané hovory.",
-      "filter": "Zobrazit",
       "hidden_number": "Skryté číslo",
       "incoming": "Příchozí",
       "load_failed": "Hovory se nepodařilo načíst.",
@@ -9616,7 +9792,6 @@
       "holds_current": "Přijetím se probíhající hovor podrží.",
       "title": "Příchozí hovor"
     },
-    "key_zero": "0, podržením plus",
     "lamp": {
       "away": "Pryč",
       "busy": "Telefonuje",
@@ -9627,7 +9802,6 @@
       "ringing": "Zvoní"
     },
     "merge_not_found": "Ústředna zatím nezná oba hovory. Zkuste to za chvíli znovu.",
-    "merged": "Hovory byly spojeny. Teď můžete mluvit ve třech.",
     "move": {
       "done": "Hovor přešel na {device}.",
       "failed": "Hovor se nepodařilo přesunout. Zůstává zde.",
@@ -9636,21 +9810,14 @@
       "failed_no_answer": "{device} nepřijalo. Hovor zůstává zde.",
       "failed_not_confirmed": "Na {device} nikdo nestiskl 1. Hovor zůstává zde.",
       "failed_unavailable": "{device} není dostupné. Hovor zůstává zde.",
-      "menu": "Přesunout tento hovor",
       "mobile": "Můj mobil",
       "none": "Žádné z vašich dalších zařízení není připojené.",
       "ringing": "Zvoní na {device}…"
     },
     "nav": {
-      "chat": "Chat",
-      "contacts": "Kontakty",
-      "history": "Historie",
-      "phone": "Telefon",
-      "settings": "Nastavení"
+      "contacts": "Kontakty"
     },
-    "number_label": "Číslo nebo jméno",
     "number_needed": "Zadejte číslo nebo vyberte kontakt ze seznamu.",
-    "open_console": "Konzole",
     "other_tab": "Telefon je otevřený v jiné kartě tohoto prohlížeče. Hovory zvoní tam.",
     "push": {
       "browsers": "Prohlížeče, které dostávají vaše hovory",
@@ -9663,7 +9830,6 @@
       "explain": "Dostávejte oznámení o příchozích hovorech, když není otevřená žádná karta telefonu. Kliknutí otevře telefon a přijme hovor, pokud ještě zvoní.",
       "failed": "Push se nepodařilo přepnout. Zkuste to znovu.",
       "install_first": "Na iPhonu a iPadu nejprve přidejte telefon na plochu (Sdílet, pak Přidat na plochu) a otevírejte ho odtud.",
-      "last_sent": "Poslední oznámení",
       "missed": "Zmeškaný hovor",
       "off": "Tento prohlížeč už nedostává vaše hovory přes push.",
       "on": "Tento prohlížeč teď dostává vaše hovory přes push.",
@@ -9680,21 +9846,14 @@
       "test_sent": "Prohlížeče, které dostaly test: {count}.",
       "test_title": "Oznámení fungují",
       "this_browser": "Dostávat hovory v tomto prohlížeči, když není otevřená žádná karta",
-      "title": "Hovory bez otevřené karty",
       "unsupported": "Tento prohlížeč nemůže dostávat oznámení push."
     },
     "push_call": {
       "ended": "Otevřený hovor už skončil.",
       "taken": "Hovor přijal někdo jiný."
     },
-    "search": {
-      "colleague": "Kolega",
-      "results": "Výsledky"
-    },
     "settings": {
-      "allow_mic": "Povolit mikrofon",
       "allow_notifications": "Povolit oznámení",
-      "applies_now": "Platí hned",
       "audio": "Zvuk",
       "default_device": "Výchozí v systému",
       "install": "Nainstalovat aplikaci",
@@ -9703,21 +9862,15 @@
       "install_manual": "Telefon nainstalujete nebo přidáte na plochu přes nabídku prohlížeče.",
       "installed": "Telefon běží jako nainstalovaná aplikace.",
       "microphone": "Mikrofon",
-      "microphone_access": "Přístup k mikrofonu",
       "microphone_n": "Mikrofon {n}",
       "no_speaker_choice": "Tento prohlížeč přehrává hovory reproduktorem systému. Jiný vyberte v nastavení zvuku systému.",
       "notifications": "Oznámení",
       "notifications_unsupported": "Tento prohlížeč neumí zobrazovat oznámení.",
       "notify_hidden_tab": "Zobrazit oznámení o příchozích hovorech, když je tato karta na pozadí",
-      "permission": "Oznámení v tomto prohlížeči",
-      "permission_default": "Zatím nedotázáno",
-      "permission_denied": "Blokováno",
       "permission_denied_hint": "Povolte oznámení pro tento web v nastavení webu v prohlížeči.",
-      "permission_granted": "Povoleno",
       "play_tone": "Přehrát vyzvánění",
       "ring_tone": "Vyzvánění",
       "ringer": "Zařízení pro vyzvánění",
-      "ringer_hint": "Kde zvoní příchozí hovory, například reproduktory, zatímco sluchátka přehrávají hovor.",
       "save_failed": "Nastavení se nepodařilo uložit.",
       "saved": "Uloženo.",
       "server": "Push na tomto serveru",
@@ -9740,20 +9893,12 @@
       "changed": "Váš stav je teď: {status}.",
       "custom_1": "Oběd",
       "custom_2": "Služební cesta",
-      "forwarding": "Pravidla přesměrování",
-      "label": "Stav: {status}"
+      "forwarding": "Pravidla přesměrování"
     },
     "take_over": "Používat telefon zde",
     "title": "Telefon",
     "transfer": {
       "ask_first": "Nejdřív se zeptat",
-      "asking": "Volám {number}. Druhý hovor čeká podržený.",
-      "complete": "Dokončit přepojení",
-      "completing": "Hovor se předává.",
-      "hint": "Přepojit hned předá hovor okamžitě. Nejdřív se zeptat zavolá cíli, zatímco volající čeká podržený.",
-      "now": "Přepojit hned",
-      "number_needed": "Zadejte číslo, kam přepojit.",
-      "sent": "Hovor se přepojuje na {number}.",
       "title": "Přepojit: {name}"
     }
   },

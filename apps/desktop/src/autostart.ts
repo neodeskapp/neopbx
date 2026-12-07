@@ -17,15 +17,17 @@ export function autostartFile(env: NodeJS.ProcessEnv, home: string): string {
 
 /** Quotes a path for the Exec line of a desktop entry. */
 function quote(arg: string): string {
-	return /^[A-Za-z0-9_./-]+$/.test(arg) ? arg : `"${arg.replace(/(["`$\\])/g, '\\$1')}"`;
+	const clean = arg.replace(/[\r\n\0]/g, '').replace(/%/g, '%%');
+	return /^[A-Za-z0-9_./-]+$/.test(clean) ? clean : `"${clean.replace(/(["`$\\])/g, '\\$1')}"`;
 }
 
 /** The autostart entry that starts the app hidden in the tray. */
 export function autostartEntry(exec: string, name = 'NeoPBX'): string {
+	const cleanName = name.replace(/[\r\n\0]/g, '');
 	return [
 		'[Desktop Entry]',
 		'Type=Application',
-		`Name=${name}`,
+		`Name=${cleanName}`,
 		`Exec=${quote(exec)} --hidden`,
 		'Icon=neopbx',
 		'Terminal=false',

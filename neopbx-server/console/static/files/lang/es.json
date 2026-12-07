@@ -1575,6 +1575,208 @@
     "transport_hint": "UDP funciona casi en todas partes; TLS cifra la señalización.",
     "use": "Uso"
   },
+  "caller": {
+    "add": {
+      "add": "Añadir a la llamada",
+      "title": "Añadir una persona a la llamada"
+    },
+    "call": {
+      "add": "Añadir persona",
+      "audio": "Audio",
+      "called_you": "Te llamó desde {number}",
+      "controls": "Controles de la llamada",
+      "duration": "Duración de la llamada",
+      "ended_after": "Llamada terminada tras {time}",
+      "escape_again": "Pulsa Escape otra vez para colgar",
+      "good_connection": "Buena conexión",
+      "hangup": "Colgar",
+      "hold": "Retener",
+      "hold_and_answer": "Retener y contestar",
+      "incoming_call": "Llamada entrante",
+      "join": "Unir",
+      "joined": "{name} se unió a la llamada",
+      "keypad": "Teclado",
+      "label": "Llamada con {name}",
+      "mute": "Silenciar",
+      "noise": "Supresión de ruido",
+      "on_hold": "En espera {time}",
+      "outgoing_call": "Llamada saliente",
+      "reconnecting": "Reconectando, {seconds} s",
+      "record": "Grabar",
+      "resume": "Reanudar",
+      "second_call": "Segunda llamada",
+      "swap": "Cambiar",
+      "transfer": "Transferir",
+      "weak_connection": "Conexión débil",
+      "weak_delay": "Conexión débil: tu voz llega tarde",
+      "weak_loss": "Conexión débil: tu red está perdiendo audio",
+      "you_called": "Llamaste al {number}"
+    },
+    "close": "Cerrar",
+    "close_settings": "Cerrar ajustes",
+    "day": {
+      "at": "{day}, {time}",
+      "today": "Hoy",
+      "yesterday": "Ayer"
+    },
+    "dial": {
+      "call": "Llamar",
+      "call_name": "Llamar a {name}",
+      "empty": "Escribe un nombre o un número",
+      "erase": "Borrar el último carácter",
+      "extension": "Extensión {number}",
+      "fill_redial": "Llamar, rellena {name}",
+      "keys": "Teclas",
+      "nothing_typed": "Nada escrito",
+      "plus": "Añadir un signo más",
+      "title": "Teclado de marcación",
+      "tones_sent": "Tonos enviados",
+      "tones_to": "Las teclas envían tonos a {name}"
+    },
+    "done": "Listo",
+    "incoming": {
+      "declined": "Rechazada"
+    },
+    "key": {
+      "ctrl": "Ctrl",
+      "enter": "Intro",
+      "hash": "Almohadilla",
+      "star": "Asterisco"
+    },
+    "loading": "Cargando",
+    "mic": {
+      "allowed": "Micrófono permitido",
+      "ask_again": "Volver a preguntar",
+      "missing_text": "Conecta un micrófono o cierra el programa que lo usa y vuelve a intentarlo.",
+      "missing_title": "No se encontró ningún micrófono",
+      "text": "NeoPBX necesita el micrófono para hacer y recibir llamadas. Elige Permitir cuando el navegador pregunte, o permítelo con el icono junto a la dirección.",
+      "title": "Permitir el micrófono"
+    },
+    "mini": {
+      "empty": "Aparece durante una llamada",
+      "open": "Miniventana",
+      "with_parked": "{state}, {name} en espera"
+    },
+    "move": {
+      "back_computer": "Volver a este ordenador",
+      "back_phone": "Volver a este teléfono",
+      "devices": "Dispositivos",
+      "here_now": "Esta llamada está aquí ahora",
+      "now_on": "Ahora en {device}",
+      "on_device": "En una llamada en tu {device}",
+      "take_here": "Tomarla aquí",
+      "title": "Mover esta llamada"
+    },
+    "pick": {
+      "colleagues": "Compañeros",
+      "find": "Busca un compañero o escribe un número",
+      "nobody": "Nadie coincide."
+    },
+    "player": {
+      "pause": "Pausa",
+      "play": "Reproducir",
+      "position": "Posición",
+      "position_of": "{position} de {length}"
+    },
+    "recent": {
+      "back": "Volver a las llamadas recientes",
+      "empty_text": "Las llamadas que haces y recibes en cualquiera de tus dispositivos aparecen aquí.",
+      "empty_title": "Todavía no hay llamadas",
+      "fact_call": "Llamada",
+      "fact_length": "Duración",
+      "fact_when": "Cuándo",
+      "filter": "Mostrar llamadas",
+      "line_incoming": "Entrante, {number}",
+      "line_missed": "Perdida, {number}",
+      "line_outgoing": "Saliente, {number}",
+      "no_extension_title": "Todavía sin extensión",
+      "none_incoming": "No hay llamadas entrantes.",
+      "none_missed": "No hay llamadas perdidas.",
+      "none_outgoing": "No hay llamadas salientes.",
+      "open_dial_pad": "Abrir el teclado",
+      "recording": "Grabación"
+    },
+    "search": {
+      "call_number": "Llamar al {number}",
+      "label": "Buscar personas, números y llamadas",
+      "nothing": "Nada coincide.",
+      "numbers": "Números",
+      "open": "Abrir",
+      "people": "Personas",
+      "recent": "Llamadas recientes",
+      "results": "Resultados de la búsqueda"
+    },
+    "sections": "Secciones",
+    "settings": {
+      "console": "Abrir la consola",
+      "input_level": "Nivel de entrada",
+      "last_sent": "Última notificación {when}",
+      "sound": "Sonido",
+      "status_forwarding": "Estado y desvío",
+      "systems": "Centralitas",
+      "title": "Ajustes"
+    },
+    "setup": {
+      "skip": "Omitir",
+      "start": "Empezar",
+      "step": "Paso {n} de {total}",
+      "test_sound": "Reproducir un sonido de prueba",
+      "text": "Di algo. La barra se mueve cuando el micrófono te oye.",
+      "title": "Prueba tu audio"
+    },
+    "status": {
+      "button": "Tu estado: {status}. Cambiar estado",
+      "title": "Tu estado"
+    },
+    "system": {
+      "button": "Centralita: {name}",
+      "detail": "{name}, extensión {number}",
+      "title": "Centralita"
+    },
+    "tabs": {
+      "chat": "Chat",
+      "dial": "Teclado",
+      "recent": "Recientes",
+      "team": "Equipo",
+      "voicemail": "Buzón de voz"
+    },
+    "team": {
+      "back": "Volver al equipo",
+      "choose_favourites": "Elígelos en Equipo",
+      "everyone": "Todos",
+      "extension": "Extensión",
+      "favourite": "Favorito",
+      "favourites_only": "Mostrar solo favoritos",
+      "nobody": "Nadie del equipo coincide.",
+      "phonebook": "Agenda",
+      "search": "Buscar en el equipo"
+    },
+    "transfer": {
+      "done": "{name} está ahora con {target}",
+      "send_now": "Transferir ahora",
+      "sent": "Transfiriendo a {name} a {target}"
+    },
+    "voicemail": {
+      "back": "Volver al buzón de voz",
+      "delete": "Eliminar",
+      "delete_ask": "Eliminar…",
+      "delete_message": "El mensaje se quita de tu buzón de voz.",
+      "delete_title": "¿Eliminar el mensaje de {name}?",
+      "deleted": "El mensaje se eliminó.",
+      "filter": "Mostrar mensajes",
+      "heard": "Escuchados",
+      "load_failed": "No se pudieron cargar los mensajes.",
+      "new": "Nuevos",
+      "no_box_text": "Pide un buzón de voz a un administrador.",
+      "no_box_title": "Sin buzón de voz",
+      "none": "No hay mensajes.",
+      "none_heard": "No hay mensajes escuchados.",
+      "none_new": "No hay mensajes nuevos.",
+      "transcript": "Transcripción",
+      "transcript_pending": "Se está escribiendo la transcripción.",
+      "when_from": "{when}, {number}"
+    }
+  },
   "callflows": {
     "action_failed": "No ha funcionado. Inténtalo de nuevo.",
     "actions": "Acciones",
@@ -3062,7 +3264,6 @@
     "settings_call_page_invalid": "Escribe una dirección web que empiece por https:// y contenga {number} una sola vez.",
     "settings_call_page_label": "Abrir esta página cuando suene una llamada",
     "settings_call_page_title": "Página para llamadas entrantes",
-    "settings_change_server": "Cambiar de servidor…",
     "settings_hotkey": "Atajo",
     "settings_hotkey_hint_copy": "Copia un número en cualquier programa y pulsa el atajo. Deja el campo vacío para no tener atajo.",
     "settings_hotkey_hint_select": "Selecciona un número en cualquier programa y pulsa el atajo. Deja el campo vacío para no tener atajo.",
@@ -9484,23 +9685,7 @@
   "webcaller": {
     "back_to_call": "Volver a la llamada",
     "call": {
-      "add": "Añadir llamada",
-      "controls": "Controles de la llamada",
-      "duration": "Duración de la llamada",
-      "end": "Colgar",
-      "hold": "Retener",
-      "keypad": "Teclado",
-      "merge": "Unir llamadas",
-      "mute": "Silenciar",
-      "other_calls": "Otras llamadas",
-      "record": "Grabar",
-      "record_not_found": "La centralita aún no conoce esta llamada. Inténtalo de nuevo en un momento.",
-      "recording_off": "La grabación se ha detenido.",
-      "recording_on": "La llamada se está grabando.",
-      "recovering_for": "Reintentando desde hace {time}",
-      "switch": "Cambiar",
-      "title": "Llamada",
-      "transfer_ask": "Transferir…"
+      "record_not_found": "La centralita aún no conoce esta llamada. Inténtalo de nuevo en un momento."
     },
     "call_button": "Llamar",
     "call_failed": "No se pudo iniciar la llamada.",
@@ -9571,11 +9756,7 @@
       "skipped_one": "Se omitió {count}, línea {line}: {reason}",
       "skipped_other": "Omitidos: {count}. El primero, línea {line}: {reason}"
     },
-    "delete_digit": "Borrar el último dígito",
-    "dial_pad": "Teclado de marcación",
     "elsewhere": {
-      "banner": "En llamada con {name} en {device}.",
-      "take": "Tomarla aquí",
       "take_failed": "No se pudo tomar la llamada. Sigue en {device}.",
       "taking": "Tomando la llamada…"
     },
@@ -9583,7 +9764,6 @@
       "add": "Añadir a favoritos",
       "added": "{name} es ahora un favorito.",
       "call_name": "Llamar a {name}",
-      "choose": "Elígelos en Contactos",
       "empty": "Todavía no hay favoritos.",
       "failed": "No se pudieron guardar los favoritos.",
       "pickup": "Capturar",
@@ -9595,11 +9775,7 @@
     "history": {
       "all": "Todas",
       "call_back": "Devolver la llamada",
-      "call_back_name": "Devolver la llamada a {name}",
       "elsewhere": "Atendida por otra persona",
-      "empty": "Todavía no hay llamadas.",
-      "empty_missed": "No hay llamadas perdidas en esta página.",
-      "filter": "Mostrar",
       "hidden_number": "Número oculto",
       "incoming": "Entrante",
       "load_failed": "No se pudieron cargar las llamadas.",
@@ -9613,7 +9789,6 @@
       "holds_current": "Al contestar, tu llamada actual queda en espera.",
       "title": "Llamada entrante"
     },
-    "key_zero": "0, mantener para más",
     "lamp": {
       "away": "Ausente",
       "busy": "En una llamada",
@@ -9624,7 +9799,6 @@
       "ringing": "Sonando"
     },
     "merge_not_found": "La centralita aún no conoce las dos llamadas. Inténtalo de nuevo en un momento.",
-    "merged": "Las llamadas se unieron. Ahora podéis hablar los tres.",
     "move": {
       "done": "La llamada pasó a {device}.",
       "failed": "La llamada no pudo cambiar de dispositivo. Sigue aquí.",
@@ -9633,21 +9807,14 @@
       "failed_no_answer": "{device} no contestó. La llamada sigue aquí.",
       "failed_not_confirmed": "Nadie pulsó 1 en {device}. La llamada sigue aquí.",
       "failed_unavailable": "No se puede localizar {device}. La llamada sigue aquí.",
-      "menu": "Mover esta llamada",
       "mobile": "Mi móvil",
       "none": "Ninguno de tus otros dispositivos está conectado.",
       "ringing": "Sonando en {device}…"
     },
     "nav": {
-      "chat": "Chat",
-      "contacts": "Contactos",
-      "history": "Historial",
-      "phone": "Teléfono",
-      "settings": "Ajustes"
+      "contacts": "Contactos"
     },
-    "number_label": "Número o nombre",
     "number_needed": "Escribe un número o elige un contacto de la lista.",
-    "open_console": "Consola",
     "other_tab": "El teléfono está abierto en otra pestaña de este navegador. Las llamadas suenan allí.",
     "push": {
       "browsers": "Navegadores que reciben tus llamadas",
@@ -9660,7 +9827,6 @@
       "explain": "Recibe una notificación de las llamadas entrantes cuando no hay ninguna pestaña del teléfono abierta. Un clic abre el teléfono y contesta si aún suena.",
       "failed": "No se pudo cambiar el push. Inténtalo de nuevo.",
       "install_first": "En iPhone y iPad, añade primero el teléfono a la pantalla de inicio (Compartir, luego Añadir a pantalla de inicio) y ábrelo desde allí.",
-      "last_sent": "Última notificación",
       "missed": "Llamada perdida",
       "off": "Este navegador ya no recibe tus llamadas por push.",
       "on": "Este navegador recibe ahora tus llamadas por push.",
@@ -9677,21 +9843,14 @@
       "test_sent": "Navegadores que recibieron la prueba: {count}.",
       "test_title": "Las notificaciones funcionan",
       "this_browser": "Recibir llamadas en este navegador cuando no hay ninguna pestaña abierta",
-      "title": "Llamadas sin pestaña abierta",
       "unsupported": "Este navegador no puede recibir notificaciones push."
     },
     "push_call": {
       "ended": "La llamada que abriste ya terminó.",
       "taken": "Otra persona atendió la llamada."
     },
-    "search": {
-      "colleague": "Compañero",
-      "results": "Coincidencias"
-    },
     "settings": {
-      "allow_mic": "Permitir el micrófono",
       "allow_notifications": "Permitir notificaciones",
-      "applies_now": "Se aplica al instante",
       "audio": "Audio",
       "default_device": "El predeterminado del sistema",
       "install": "Instalar la aplicación",
@@ -9700,21 +9859,15 @@
       "install_manual": "Usa el menú del navegador para instalar el teléfono o añadirlo a la pantalla de inicio.",
       "installed": "El teléfono funciona como aplicación instalada.",
       "microphone": "Micrófono",
-      "microphone_access": "Acceso al micrófono",
       "microphone_n": "Micrófono {n}",
       "no_speaker_choice": "Este navegador reproduce las llamadas por el altavoz del sistema. Elige otro en los ajustes de sonido del sistema.",
       "notifications": "Notificaciones",
       "notifications_unsupported": "Este navegador no puede mostrar notificaciones.",
       "notify_hidden_tab": "Mostrar una notificación de las llamadas entrantes mientras esta pestaña está en segundo plano",
-      "permission": "Notificaciones en este navegador",
-      "permission_default": "Aún no se ha preguntado",
-      "permission_denied": "Bloqueadas",
       "permission_denied_hint": "Permite las notificaciones de este sitio en los ajustes del sitio del navegador.",
-      "permission_granted": "Permitidas",
       "play_tone": "Reproducir el tono de llamada",
       "ring_tone": "Tono de llamada",
       "ringer": "Dispositivo de timbre",
-      "ringer_hint": "Dónde suenan las llamadas entrantes, por ejemplo los altavoces mientras los auriculares reproducen la llamada.",
       "save_failed": "No se pudo guardar el ajuste.",
       "saved": "Guardado.",
       "server": "Push en este servidor",
@@ -9737,20 +9890,12 @@
       "changed": "Tu estado es ahora {status}.",
       "custom_1": "Comida",
       "custom_2": "Viaje de trabajo",
-      "forwarding": "Reglas de desvío",
-      "label": "Estado: {status}"
+      "forwarding": "Reglas de desvío"
     },
     "take_over": "Usar el teléfono aquí",
     "title": "Teléfono",
     "transfer": {
       "ask_first": "Preguntar antes",
-      "asking": "Llamando a {number}. Tu otra llamada espera retenida.",
-      "complete": "Completar la transferencia",
-      "completing": "La llamada se está pasando.",
-      "hint": "Transferir ahora pasa la llamada al momento. Preguntar antes llama al destino mientras quien llama espera retenido.",
-      "now": "Transferir ahora",
-      "number_needed": "Escribe el número al que transferir.",
-      "sent": "La llamada se está transfiriendo a {number}.",
       "title": "Transferir a {name}"
     }
   },

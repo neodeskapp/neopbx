@@ -720,8 +720,11 @@ export function formatDuration(seconds: unknown, options: { largest?: 'hour' } =
 		: unit(first[1], first[0]);
 }
 
-/** A running clock (a call timer, a recording position): "1:02:03", "4:07" */
-export function formatClock(seconds: unknown): string {
+/**
+ * A running clock (a call timer, a recording position): "1:02:03", "4:07".
+ * `pad` writes the minutes with two digits as the web caller does: "04:07".
+ */
+export function formatClock(seconds: unknown, o: { pad?: boolean } = {}): string {
 	const n = Math.floor(Number(seconds));
 	if (isBlank(seconds) || !Number.isFinite(n) || n < 0) return '';
 	const h = Math.floor(n / 3600);
@@ -729,7 +732,74 @@ export function formatClock(seconds: unknown): string {
 	const s = n % 60;
 	const plain = (v: number) => formatNumber(v, { useGrouping: false });
 	const two = (v: number) => formatNumber(v, { useGrouping: false, minimumIntegerDigits: 2 });
-	return h > 0 ? `${plain(h)}:${two(m)}:${two(s)}` : `${plain(m)}:${two(s)}`;
+	if (h > 0) return `${plain(h)}:${two(m)}:${two(s)}`;
+	return `${o.pad ? two(m) : plain(m)}:${two(s)}`;
+}
+
+/* ── Phone numbers ─────────────────────────────────────────────────── */
+
+/** Country calling codes of one digit; the rest of the table is the two-digit ones, anything else has three */
+const CC_ONE = new Set(['1', '7']);
+const CC_TWO = new Set(
+	(
+		'20 27 30 31 32 33 34 36 39 40 41 43 44 45 46 47 48 49 51 52 53 54 55 56 57 58 ' +
+		'60 61 62 63 64 65 66 81 82 84 86 90 91 92 93 94 95 98'
+	).split(' ')
+);
+/** German area codes of two digits (Berlin, Hamburg, Frankfurt, Munich) */
+const DE_TWO = new Set(['30', '40', '69', '89']);
+
+/** The length of a German area code at the start of `d` (digits after 0 or +49) */
+function germanAreaLength(d: string): number {
+	if (DE_TWO.has(d.slice(0, 2))) return 2;
+	// Mobile networks (15x, 16x, 17x) and the larger cities (xy1: 211, 511, 911) have three
+	if (d.startsWith('1') || d[2] === '1') return 3;
+	return 4;
+}
+
+/** A subscriber number in two groups, the last three digits apart: "23125 417" */
+function subscriber(d: string): string {
+	return d.length >= 7 ? `${d.slice(0, -3)} ${d.slice(-3)}` : d;
+}
+
+/** Digits in groups of three, a last single digit kept with the group before */
+function groups(d: string): string {
+	const out: string[] = [];
+	for (let i = 0; i < d.length; i += 3) out.push(d.slice(i, i + 3));
+	const last = out.at(-1);
+	if (out.length > 1 && last && last.length === 1) out.splice(-2, 2, (out.at(-2) ?? '') + last);
+	return out.join(' ');
+}
+
+/**
+ * A phone number as people read it, one space between groups and nothing
+ * else: "+49 30 23125 417", "030 23125 417". Extensions and short numbers
+ * stay plain ("202"), and so does anything with letters, * or #. German
+ * numbers get their area code; other countries their calling code and the
+ * rest in groups of three. Takes what people typed as well as E.164.
+ */
+export function formatPhone(value: string): string {
+	const text = value.trim().replace(/^(\+\d{1,3})\s*\(0\)/, '$1');
+	if (!text || /[^\d\s+()./-]/.test(text)) return text;
+	const plus = text.startsWith('+') || text.startsWith('00');
+	let d = text.replace(/\D/g, '');
+	if (text.startsWith('00')) d = d.slice(2);
+	if (!plus) {
+		if (d.length <= 6 || !d.startsWith('0')) return d;
+		const rest = d.slice(1);
+		const area = germanAreaLength(rest);
+		if (rest.length <= area) return d;
+		return `0${rest.slice(0, area)} ${subscriber(rest.slice(area))}`;
+	}
+	const cc = CC_ONE.has(d.slice(0, 1)) ? 1 : CC_TWO.has(d.slice(0, 2)) ? 2 : 3;
+	const code = d.slice(0, cc);
+	const rest = d.slice(cc);
+	if (!rest) return `+${code}`;
+	if (code === '49' && rest.length > 4) {
+		const area = germanAreaLength(rest);
+		return `+49 ${rest.slice(0, area)} ${subscriber(rest.slice(area))}`.trimEnd();
+	}
+	return `+${code} ${groups(rest)}`;
 }
 
 /* ── Money ─────────────────────────────────────────────────────────── */
