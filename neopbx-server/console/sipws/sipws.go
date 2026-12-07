@@ -89,8 +89,10 @@ const (
 	CloseReplaced = ws.CloseReplaced
 	// CloseSignedOut: the session ended or the account was disabled.
 	CloseSignedOut = 4401
-	// CloseDeviceGone: the device was disabled or removed.
+	// CloseDeviceGone: the device was disabled.
 	CloseDeviceGone = 4403
+	// CloseDeviceRemoved: the device was removed.
+	CloseDeviceRemoved = 4404
 	// ClosePolicy: a message broke a rule (1008).
 	ClosePolicy = 1008
 	// CloseAsterisk: Asterisk closed its side or went away (1013, try
@@ -203,7 +205,7 @@ func (p *Proxy) Connected(deviceID string) bool {
 }
 
 // Drop closes the socket of a device at once, as when the device was
-// removed (4403). It does nothing when the device has none.
+// removed (4404). It does nothing when the device has none.
 func (p *Proxy) Drop(deviceID string) {
 	if p == nil {
 		return
@@ -213,7 +215,7 @@ func (p *Proxy) Drop(deviceID string) {
 	p.mu.Unlock()
 	if l != nil {
 		l.setReason("device")
-		l.browser.Close(CloseDeviceGone, "the device was removed")
+		l.browser.Close(CloseDeviceRemoved, "the device was removed")
 	}
 }
 
@@ -552,9 +554,13 @@ func (p *Proxy) run(l *link, ss authn.SocketSession, dev Device) {
 					l.browser.Close(CloseSignedOut, "signed out")
 					return
 				}
-				if _, err := p.socketDevice(ctx, ss, dev.ID); errors.Is(err, ErrNotYours) || errors.Is(err, ErrDisabled) {
+				if _, err := p.socketDevice(ctx, ss, dev.ID); errors.Is(err, ErrDisabled) {
 					l.setReason("device")
 					l.browser.Close(CloseDeviceGone, "the device was disabled")
+					return
+				} else if errors.Is(err, ErrNotYours) {
+					l.setReason("device")
+					l.browser.Close(CloseDeviceRemoved, "the device was removed")
 					return
 				}
 			}

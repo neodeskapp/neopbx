@@ -95,21 +95,18 @@ class _RecentDetailViewState extends ConsumerState<RecentDetailView> {
   Future<void> _addToContacts(RecentCallItem call) async {
     final l10n = context.l10n;
     final contacts = ref.read(deviceContactsProvider);
-    var perm = await contacts.permissionStatus();
-    if (perm != ContactsPermission.granted) {
-      perm = await contacts.requestPermission();
-    }
-    if (!mounted) return;
-    if (perm != ContactsPermission.granted) {
-      setState(() => _notice = l10n.recentContactsDenied);
-      return;
-    }
     final displayName = call.name.isNotEmpty ? call.name : formatNumber(call.callbackNumber);
-    final saved = await contacts.addContact(name: displayName, number: call.callbackNumber);
+    final outcome = await contacts.addContact(name: displayName, number: call.callbackNumber);
     if (!mounted) return;
-    if (saved) {
-      invalidateDialContacts(ref);
-      setState(() => _notice = l10n.recentSavedContact);
+    switch (outcome) {
+      case AddContactResult.saved:
+        invalidateDialContacts(ref);
+        setState(() => _notice = l10n.recentSavedContact);
+      case AddContactResult.denied:
+        setState(() => _notice = l10n.recentContactsDenied);
+      case AddContactResult.cancelled:
+      case AddContactResult.unavailable:
+        break;
     }
   }
 

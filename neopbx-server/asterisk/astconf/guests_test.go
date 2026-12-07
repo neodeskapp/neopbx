@@ -35,7 +35,7 @@ func TestGuestEndpointsReachOnlyTheGuestTargetFromLoopback(t *testing.T) {
 	if got := guestValues(lines, sec, "deny"); len(got) != 2 || got[0] != "0.0.0.0/0.0.0.0" || got[1] != "::/0" {
 		t.Errorf("deny %v", got)
 	}
-	if got := guestValues(lines, sec, "permit"); len(got) != 2 || got[0] != "127.0.0.1/255.255.255.255" || got[1] != "::1/128" {
+	if got := guestValues(lines, sec, "permit"); len(got) != 2 || got[0] != "127.0.0.1/32" || got[1] != "::1/128" {
 		t.Errorf("permit %v", got)
 	}
 	for _, name := range []string{"auth", "aors", "outbound_auth", "transport"} {
@@ -76,5 +76,40 @@ func TestGuestNamesAreChecked(t *testing.T) {
 	cfg.Guests = []Guest{{Name: "gst-w1-1", CallerName: `Evil" <sip:x>`}}
 	if err := Validate(cfg); err == nil {
 		t.Error("a caller name with quotes passed")
+	}
+}
+
+// TestWebCallerEndpointsTakeRequestsOnlyFromTheServer: the login of a web
+// caller or app device works only over the server's socket, from the
+// loopback addresses or the peers named, while a desk phone's works from
+// anywhere.
+func TestWebCallerEndpointsTakeRequestsOnlyFromTheServer(t *testing.T) {
+	for _, tc := range []struct {
+		peers []string
+		want  []string
+	}{
+		{nil, []string{"127.0.0.1/32", "::1/128"}},
+		{[]string{"172.20.0.5/32"}, []string{"172.20.0.5/32"}},
+	} {
+		files := renderSample(t, func(c *Config) { c.System.HTTP.Peers = tc.peers })
+		lines := parseConf(t, files[FilePJSIPDevices])
+		var web, phone string
+		for _, d := range sampleConfig().Devices {
+			if d.WebRTC && web == "" {
+				web = DeviceEndpoint(d.ID)
+			}
+			if !d.WebRTC && phone == "" {
+				phone = DeviceEndpoint(d.ID)
+			}
+		}
+		if got := guestValues(lines, web, "deny"); len(got) != 2 || got[0] != "0.0.0.0/0.0.0.0" || got[1] != "::/0" {
+			t.Errorf("%s deny %v", web, got)
+		}
+		if got := guestValues(lines, web, "permit"); strings.Join(got, " ") != strings.Join(tc.want, " ") {
+			t.Errorf("%s permit %v, want %v", web, got, tc.want)
+		}
+		if got := guestValues(lines, phone, "deny"); len(got) != 0 {
+			t.Errorf("the desk phone %s has deny %v", phone, got)
+		}
 	}
 }

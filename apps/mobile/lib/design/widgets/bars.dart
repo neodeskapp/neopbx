@@ -136,8 +136,13 @@ class NeoTopBar extends StatelessWidget implements PreferredSizeWidget {
       child: Row(
         children: [
           NeoLogo(semanticLabel: logoLabel, height: 25),
-          const Spacer(),
-          if (system != null) Flexible(child: system!),
+          if (system != null) ...[
+            const SizedBox(width: NeoSpace.s2),
+            Expanded(
+              child: Align(alignment: AlignmentDirectional.centerEnd, child: system),
+            ),
+          ] else
+            const Spacer(),
           if (settings != null) ...[const SizedBox(width: NeoSpace.s2), settings!],
         ],
       ),

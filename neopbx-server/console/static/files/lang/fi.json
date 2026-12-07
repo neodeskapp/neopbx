@@ -789,6 +789,8 @@
     "redirect_not_set_up": "Tämän uudelleenohjauspalvelun tiliä ei ole määritetty. Anna se käyttöönottoasetuksissa.",
     "refused_range_not_found": "Tätä aluetta ei ole.",
     "refused_range_taken": "Tämä alue on jo estetty.",
+    "reply_body_invalid": "Kirjoita 1–500 merkin vastaus.",
+    "reply_unavailable": "Tälle soittajalle ei voi lähettää viestiä.",
     "report_filter_invalid": "Raportin suodatin ei kelpaa: {param}.",
     "report_not_found": "Tätä raporttia ei ole, tai et saa ajaa sitä.",
     "report_schedule_invalid": "Tarkista, kuinka usein, mihin aikaan ja missä muodossa raportti lähtee.",
@@ -968,6 +970,7 @@
     "voicemail_no_box": "Tällä alanumerolla ei ole vielä vastaajaa.",
     "voicemail_no_extension": "Tililläsi ei ole alanumeroa, jonka puhelin voisi soida.",
     "voicemail_no_phone": "Puhelinjärjestelmä ei voi soittaa puheluita juuri nyt.",
+    "voicemail_off": "Vastaajasi on pois päältä.",
     "voicemail_pin_digits_invalid": "PIN-koodissa saa olla vain numeroita.",
     "voicemail_pin_length_invalid": "PIN-koodi on liian lyhyt tai liian pitkä.",
     "voicemail_pin_rules_invalid": "PIN-säännöt ovat sallitun alueen ulkopuolella: 4–12 numeroa, 1–20 yritystä, esto 60 sekunnista vuorokauteen.",
@@ -1640,6 +1643,9 @@
       "weak_loss": "Heikko yhteys: verkkosi kadottaa ääntä",
       "you_called": "Soitit numeroon {number}"
     },
+    "chat": {
+      "write": "Kirjoita viesti"
+    },
     "close": "Sulje",
     "close_settings": "Sulje asetukset",
     "day": {
@@ -1663,7 +1669,19 @@
     },
     "done": "Valmis",
     "incoming": {
-      "declined": "Hylätty"
+      "declined": "Hylätty",
+      "replied": "Vastaus lähetetty.",
+      "reply": "Vastaa viestillä",
+      "reply_custom_label": "Oma vastaus",
+      "reply_group": "Vastaus",
+      "reply_placeholder": "Tai kirjoita oma",
+      "reply_preset_1": "Soitan takaisin muutaman minuutin kuluttua.",
+      "reply_preset_2": "Olen toisessa puhelussa. Jätäthän viestin.",
+      "reply_preset_3": "Voitko lähettää minulle chat-viestin?",
+      "reply_send": "Lähetä ja hylkää",
+      "reply_title": "Vastaa henkilölle {name}",
+      "send_voicemail": "Ohjaa vastaajaan",
+      "sent_voicemail": "Ohjattu vastaajaan."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1707,7 +1725,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "Lisää yhteystietoihin",
       "back": "Takaisin viimeisimpiin puheluihin",
+      "chat_failed": "Keskustelua ei voitu avata.",
       "empty_text": "Puhelut, jotka soitat ja otat vastaan laitteillasi, näkyvät täällä.",
       "empty_title": "Ei vielä puheluita",
       "fact_call": "Puhelu",
@@ -1715,7 +1735,9 @@
       "fact_when": "Milloin",
       "filter": "Näytä puhelut",
       "line_incoming": "Saapuva, {number}",
+      "line_incoming_on": "Saapuva linjalla {line}",
       "line_missed": "Vastaamaton, {number}",
+      "line_missed_on": "Vastaamaton linjalla {line}",
       "line_outgoing": "Lähtevä, {number}",
       "no_extension_title": "Ei vielä alanumeroa",
       "none_incoming": "Ei saapuvia puheluita.",
@@ -1759,7 +1781,9 @@
     "system": {
       "button": "Puhelinjärjestelmä: {name}",
       "detail": "{name}, alanumero {number}",
-      "title": "Puhelinjärjestelmä"
+      "manage": "Hallitse puhelinjärjestelmiä",
+      "title": "Puhelinjärjestelmä",
+      "unread": "{count} lukematonta"
     },
     "tabs": {
       "chat": "Chat",
@@ -5286,6 +5310,7 @@
       "offline_queued": "Odottaa yhteyttä",
       "open_file": "Avaa tiedosto",
       "person_info": "Henkilön {name} tiedot",
+      "photo_unsupported": "Sijaintitietoja ei voitu poistaa tästä kuvasta. Tallenna se JPEG- tai PNG-muodossa tai käytä vaihtoehtoa {chooseFile}.",
       "retry": "Yritä uudelleen",
       "save_file": "Tallenna tiedosto",
       "signed_out": "Kirjaudu sisään uudelleen lukeaksesi ja lähettääksesi viestejä.",
@@ -5380,6 +5405,8 @@
       "noise_default": "Melunvaimennus oletuksena",
       "notify_calls": "Saapuvat puhelut",
       "notify_calls_hint": "Aina päällä, jotta et menetä puheluita.",
+      "notify_hide_preview": "Piilota lähettäjä ja viestin teksti",
+      "notify_hide_preview_hint": "Näyttää vain NeoPBX ja Uusi viesti, ilman pikavastausta.",
       "notify_messages": "Viestit",
       "notify_missed": "Vastaamattomat puhelut",
       "notify_permission_off": "Ilmoitukset ovat pois päältä puhelimen asetuksissa.",
@@ -5837,7 +5864,8 @@
   },
   "own_devices": {
     "actions_for": "Toiminnot: {name}",
-    "connected": "Yhteydessä",
+    "detail_connected": "{kind}, yhteydessä",
+    "detail_not_connected": "{kind}, ei yhteydessä",
     "empty": "Sinulle ei ole vielä määritetty laitetta.",
     "failed": "Laitteitasi ei voitu ladata.",
     "kind_app": "Puhelinsovellus",
@@ -5849,11 +5877,11 @@
     "loading": "Ladataan laitteitasi…",
     "managed": "Ylläpitäjän määrittämä",
     "name": "Nimi",
-    "not_connected": "Ei yhteydessä",
     "remove": "Poista…",
     "remove_confirm": "Poista",
     "remove_failed": "Laitetta ei voitu poistaa.",
     "remove_message": "Se lakkaa heti soimasta ja kirjautuu ulos alanumerostasi. Jos soitat sieltä taas, se palaa uutena laitteena.",
+    "remove_this_message": "Tämä selain lakkaa soimasta puheluissa, kunnes yhdistät sen uudelleen tai lataat sivun uudelleen.",
     "remove_title": "Poistetaanko {name}?",
     "removed": "{name} poistettiin.",
     "rename": "Nimeä uudelleen…",
@@ -8716,6 +8744,7 @@
     "error": {
       "device_disabled": "Selainpuhelimesi on pois päältä. Pyydä ylläpitäjää kytkemään se päälle.",
       "device_limit": "Käytät jo niin monta laitetta kuin saat. Poista yksi asetusten kohdassa Omat laitteet.",
+      "device_removed": "Tämä laite poistettiin. Yhdistä uudelleen, jotta voit soittaa ja vastata puheluihin täällä.",
       "microphone_denied": "Selain estää mikrofonin. Salli se sivuston asetuksista.",
       "microphone_unavailable": "Mikrofonia ei löytynyt, tai toinen ohjelma käyttää sitä.",
       "network": "Palvelimeen ei saada yhteyttä.",
@@ -10034,7 +10063,6 @@
       "colleagues": "Kollegat",
       "colleagues_failed": "Kollegoita ei voitu ladata.",
       "company": "Yritys",
-      "company_book": "Yrityksen puhelinluettelo",
       "delete": "Poista",
       "delete_ask": "Poista…",
       "delete_failed": "Yhteystietoa ei voitu poistaa.",
@@ -10070,9 +10098,7 @@
       "more_than_shown": "Näytetään ensimmäiset {count}. Hae löytääksesi muut.",
       "no_colleagues": "Näkyviä kollegoita ei vielä ole.",
       "no_match": "Haulla ei löytynyt mitään.",
-      "number_hint": "Kirjoita numerot niin kuin valitset ne; ne tallennetaan maatunnuksen kanssa.",
       "personal": "Oma",
-      "personal_book": "Puhelinluettelosi",
       "save": "Tallenna",
       "save_failed": "Yhteystietoa ei voitu tallentaa.",
       "saved": "{name} tallennettiin.",

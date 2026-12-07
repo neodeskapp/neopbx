@@ -45,8 +45,10 @@
        "move": false,
        "pickup_code": "*20*",
        "record": false,
+       "reply": false,
        "status": true,
-       "transfer": false
+       "transfer": false,
+       "voicemail": false
       },
       "push": {
        "enabled": true,

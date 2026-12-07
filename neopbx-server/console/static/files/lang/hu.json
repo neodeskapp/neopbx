@@ -789,6 +789,8 @@
     "redirect_not_set_up": "Ennek az átirányító szolgáltatásnak a fiókja nincs beállítva. Add meg a kiépítési beállításokban.",
     "refused_range_not_found": "Ez a tartomány nem létezik.",
     "refused_range_taken": "Ez a tartomány már tiltva van.",
+    "reply_body_invalid": "Írjon 1 és 500 karakter közötti választ.",
+    "reply_unavailable": "Ennek a hívónak nem küldhető üzenet.",
     "report_filter_invalid": "A jelentés egyik szűrője érvénytelen: {param}.",
     "report_not_found": "Ez a jelentés nem létezik, vagy nem futtathatod.",
     "report_schedule_invalid": "Ellenőrizd, milyen gyakran, hánykor és milyen formátumban megy ki a jelentés.",
@@ -968,6 +970,7 @@
     "voicemail_no_box": "Ennek a melléknek még nincs hangpostája.",
     "voicemail_no_extension": "A fiókodhoz nem tartozik mellék, amelynek a telefonja csöröghetne.",
     "voicemail_no_phone": "A telefonrendszer most nem tud hívást indítani.",
+    "voicemail_off": "A hangpostája ki van kapcsolva.",
     "voicemail_pin_digits_invalid": "A PIN csak számjegyeket tartalmazhat.",
     "voicemail_pin_length_invalid": "A PIN túl rövid vagy túl hosszú.",
     "voicemail_pin_rules_invalid": "A PIN-szabályok a tartományon kívül esnek: 4–12 számjegy, 1–20 próbálkozás, 60 másodperctől egy napig tartó zárolás.",
@@ -1640,6 +1643,9 @@
       "weak_loss": "Gyenge kapcsolat: a hálózatod hangot veszít",
       "you_called": "Felhívtad: {number}"
     },
+    "chat": {
+      "write": "Írjon üzenetet"
+    },
     "close": "Bezárás",
     "close_settings": "Beállítások bezárása",
     "day": {
@@ -1663,7 +1669,19 @@
     },
     "done": "Kész",
     "incoming": {
-      "declined": "Elutasítva"
+      "declined": "Elutasítva",
+      "replied": "Válasz elküldve.",
+      "reply": "Válasz üzenettel",
+      "reply_custom_label": "Saját válasz",
+      "reply_group": "Válasz",
+      "reply_placeholder": "Vagy írjon sajátot",
+      "reply_preset_1": "Pár perc múlva visszahívom.",
+      "reply_preset_2": "Másik hívásban vagyok. Kérem, hagyjon üzenetet.",
+      "reply_preset_3": "Tudna küldeni egy chatüzenetet?",
+      "reply_send": "Küldés és elutasítás",
+      "reply_title": "Válasz: {name}",
+      "send_voicemail": "Küldés hangpostára",
+      "sent_voicemail": "Hangpostára küldve."
     },
     "key": {
       "ctrl": "Ctrl",
@@ -1707,7 +1725,9 @@
       "position_of": "{position} / {length}"
     },
     "recent": {
+      "add_contact": "Hozzáadás a névjegyekhez",
       "back": "Vissza a legutóbbi hívásokhoz",
+      "chat_failed": "A csevegés nem nyitható meg.",
       "empty_text": "Az eszközeiden indított és fogadott hívások itt jelennek meg.",
       "empty_title": "Még nincsenek hívások",
       "fact_call": "Hívás",
@@ -1715,7 +1735,9 @@
       "fact_when": "Mikor",
       "filter": "Hívások megjelenítése",
       "line_incoming": "Bejövő, {number}",
+      "line_incoming_on": "Bejövő itt: {line}",
       "line_missed": "Nem fogadott, {number}",
+      "line_missed_on": "Nem fogadott itt: {line}",
       "line_outgoing": "Kimenő, {number}",
       "no_extension_title": "Még nincs mellék",
       "none_incoming": "Nincsenek bejövő hívások.",
@@ -1759,7 +1781,9 @@
     "system": {
       "button": "Telefonrendszer: {name}",
       "detail": "{name}, mellék {number}",
-      "title": "Telefonrendszer"
+      "manage": "Telefonrendszerek kezelése",
+      "title": "Telefonrendszer",
+      "unread": "{count} olvasatlan"
     },
     "tabs": {
       "chat": "Csevegés",
@@ -5286,6 +5310,7 @@
       "offline_queued": "Kapcsolatra vár",
       "open_file": "Fájl megnyitása",
       "person_info": "{name} adatai",
+      "photo_unsupported": "Nem sikerült eltávolítani a helyadatokat erről a fényképről. Mentsd JPEG vagy PNG formátumban, vagy használd ezt: {chooseFile}.",
       "retry": "Próbáld újra",
       "save_file": "Fájl mentése",
       "signed_out": "Jelentkezz be újra az üzenetek olvasásához és küldéséhez.",
@@ -5380,6 +5405,8 @@
       "noise_default": "Zajcsökkentés alapértelmezés szerint",
       "notify_calls": "Bejövő hívások",
       "notify_calls_hint": "Mindig be van kapcsolva, hogy ne maradj le egy hívásról sem.",
+      "notify_hide_preview": "Feladó és üzenetszöveg elrejtése",
+      "notify_hide_preview_hint": "Csak a NeoPBX és az Új üzenet jelenik meg, gyors válasz nélkül.",
       "notify_messages": "Üzenetek",
       "notify_missed": "Nem fogadott hívások",
       "notify_permission_off": "Az értesítések ki vannak kapcsolva a telefon beállításaiban.",
@@ -5837,7 +5864,8 @@
   },
   "own_devices": {
     "actions_for": "Műveletek: {name}",
-    "connected": "Csatlakozva",
+    "detail_connected": "{kind}, csatlakozva",
+    "detail_not_connected": "{kind}, nincs csatlakozva",
     "empty": "Még nincs számodra beállított eszköz.",
     "failed": "Az eszközeidet nem sikerült betölteni.",
     "kind_app": "Telefonos alkalmazás",
@@ -5849,11 +5877,11 @@
     "loading": "Eszközök betöltése…",
     "managed": "Rendszergazda állította be",
     "name": "Név",
-    "not_connected": "Nincs csatlakozva",
     "remove": "Eltávolítás…",
     "remove_confirm": "Eltávolítás",
     "remove_failed": "Az eszközt nem sikerült eltávolítani.",
     "remove_message": "Azonnal abbahagyja a csengést, és kijelentkezik a mellékedről. Ha onnan újra telefonálsz, új eszközként jelenik meg.",
+    "remove_this_message": "Ez a böngésző nem csörög többé hívásoknál, amíg újra nem csatlakoztatja vagy újra nem tölti az oldalt.",
     "remove_title": "Eltávolítod: {name}?",
     "removed": "{name} eltávolítva.",
     "rename": "Átnevezés…",
@@ -8716,6 +8744,7 @@
     "error": {
       "device_disabled": "A webes telefonod ki van kapcsolva. Kérd meg egy rendszergazdát, hogy kapcsolja be.",
       "device_limit": "Már annyi eszközt használsz, amennyit szabad. Távolíts el egyet a beállítások Saját eszközök részében.",
+      "device_removed": "Ez az eszköz el lett távolítva. Csatlakozzon újra, ha innen szeretne hívásokat indítani és fogadni.",
       "microphone_denied": "A böngésző letiltja a mikrofont. Engedélyezd a webhely beállításaiban.",
       "microphone_unavailable": "Nem található mikrofon, vagy egy másik program használja.",
       "network": "A szerver nem érhető el.",
@@ -10034,7 +10063,6 @@
       "colleagues": "Kollégák",
       "colleagues_failed": "A kollégákat nem sikerült betölteni.",
       "company": "Cég",
-      "company_book": "Céges telefonkönyv",
       "delete": "Törlés",
       "delete_ask": "Törlés…",
       "delete_failed": "A névjegyet nem sikerült törölni.",
@@ -10070,9 +10098,7 @@
       "more_than_shown": "Az első {count} látszik. Keress a többiért.",
       "no_colleagues": "Még nincsenek látható kollégáid.",
       "no_match": "Semmi sem felel meg a keresésnek.",
-      "number_hint": "Írd a számokat úgy, ahogy tárcsázod őket; országkóddal mentődnek.",
       "personal": "Személyes",
-      "personal_book": "A telefonkönyved",
       "save": "Mentés",
       "save_failed": "A névjegyet nem sikerült menteni.",
       "saved": "{name} mentve.",

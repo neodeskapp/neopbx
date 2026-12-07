@@ -789,6 +789,8 @@
     "redirect_not_set_up": "Das Konto dieses Umleitungsdienstes ist nicht eingerichtet. Trage es in den Einstellungen der Telefoneinrichtung ein.",
     "refused_range_not_found": "Diesen Bereich gibt es nicht.",
     "refused_range_taken": "Dieser Bereich ist schon gesperrt.",
+    "reply_body_invalid": "Schreib eine Antwort mit 1 bis 500 Zeichen.",
+    "reply_unavailable": "An diese Person kann keine Nachricht gesendet werden.",
     "report_filter_invalid": "Ein Filter des Berichts ist ungültig: {param}.",
     "report_not_found": "Diesen Bericht gibt es nicht, oder du darfst ihn nicht abrufen.",
     "report_schedule_invalid": "Prüfe, wie oft, zu welcher Stunde und in welchem Format der Bericht verschickt wird.",
@@ -968,6 +970,7 @@
     "voicemail_no_box": "Diese Nebenstelle hat noch keine Mailbox.",
     "voicemail_no_extension": "Dein Konto hat keine Nebenstelle, deren Telefon klingeln könnte.",
     "voicemail_no_phone": "Die Telefonanlage kann gerade keine Anrufe aufbauen.",
+    "voicemail_off": "Deine Mailbox ist ausgeschaltet.",
     "voicemail_pin_digits_invalid": "Die PIN darf nur Ziffern enthalten.",
     "voicemail_pin_length_invalid": "Die PIN ist zu kurz oder zu lang.",
     "voicemail_pin_rules_invalid": "Die PIN-Regeln liegen außerhalb des Bereichs: 4 bis 12 Ziffern, 1 bis 20 Versuche, eine Sperre von 60 Sekunden bis zu einem Tag.",
@@ -1640,6 +1643,9 @@
       "weak_loss": "Schwache Verbindung: dein Netz verliert Audio",
       "you_called": "Du hast {number} angerufen"
     },
+    "chat": {
+      "write": "Nachricht schreiben"
+    },
     "close": "Schließen",
     "close_settings": "Einstellungen schließen",
     "day": {
@@ -1663,7 +1669,19 @@
     },
     "done": "Fertig",
     "incoming": {
-      "declined": "Abgelehnt"
+      "declined": "Abgelehnt",
+      "replied": "Antwort gesendet.",
+      "reply": "Mit Nachricht antworten",
+      "reply_custom_label": "Eigene Antwort",
+      "reply_group": "Antwort",
+      "reply_placeholder": "Oder schreib selbst",
+      "reply_preset_1": "Ich rufe dich in ein paar Minuten zurück.",
+      "reply_preset_2": "Ich bin gerade in einem Gespräch. Hinterlass mir gern eine Nachricht.",
+      "reply_preset_3": "Kannst du mir eine Chat-Nachricht schreiben?",
+      "reply_send": "Senden und ablehnen",
+      "reply_title": "Antwort an {name}",
+      "send_voicemail": "An Mailbox leiten",
+      "sent_voicemail": "An Mailbox geleitet."
     },
     "key": {
       "ctrl": "Strg",
@@ -1707,7 +1725,9 @@
       "position_of": "{position} von {length}"
     },
     "recent": {
+      "add_contact": "Zu Kontakten hinzufügen",
       "back": "Zurück zu den letzten Anrufen",
+      "chat_failed": "Der Chat konnte nicht geöffnet werden.",
       "empty_text": "Anrufe, die du auf einem deiner Geräte tätigst und annimmst, erscheinen hier.",
       "empty_title": "Noch keine Anrufe",
       "fact_call": "Anruf",
@@ -1715,7 +1735,9 @@
       "fact_when": "Wann",
       "filter": "Anrufe zeigen",
       "line_incoming": "Eingehend, {number}",
+      "line_incoming_on": "Eingehend über {line}",
       "line_missed": "Verpasst, {number}",
+      "line_missed_on": "Verpasst über {line}",
       "line_outgoing": "Ausgehend, {number}",
       "no_extension_title": "Noch keine Durchwahl",
       "none_incoming": "Keine eingehenden Anrufe.",
@@ -1759,7 +1781,9 @@
     "system": {
       "button": "Telefonanlage: {name}",
       "detail": "{name}, Durchwahl {number}",
-      "title": "Telefonanlage"
+      "manage": "Telefonanlagen verwalten",
+      "title": "Telefonanlage",
+      "unread": "{count} ungelesen"
     },
     "tabs": {
       "chat": "Chat",
@@ -5286,6 +5310,7 @@
       "offline_queued": "Wartet auf Verbindung",
       "open_file": "Datei öffnen",
       "person_info": "Details zu {name}",
+      "photo_unsupported": "Standortdaten konnten aus diesem Foto nicht entfernt werden. Speichere es als JPEG oder PNG oder nutze {chooseFile}.",
       "retry": "Erneut versuchen",
       "save_file": "Datei speichern",
       "signed_out": "Melde dich erneut an, um Nachrichten zu lesen und zu senden.",
@@ -5380,6 +5405,8 @@
       "noise_default": "Rauschunterdrückung standardmäßig an",
       "notify_calls": "Eingehende Anrufe",
       "notify_calls_hint": "Immer an, damit du keinen Anruf verpasst.",
+      "notify_hide_preview": "Absender und Nachrichtentext ausblenden",
+      "notify_hide_preview_hint": "Zeigt nur NeoPBX und Neue Nachricht, ohne Direktantwort.",
       "notify_messages": "Nachrichten",
       "notify_missed": "Verpasste Anrufe",
       "notify_permission_off": "Benachrichtigungen sind in den Telefoneinstellungen aus.",
@@ -5837,7 +5864,8 @@
   },
   "own_devices": {
     "actions_for": "Aktionen für {name}",
-    "connected": "Verbunden",
+    "detail_connected": "{kind}, verbunden",
+    "detail_not_connected": "{kind}, nicht verbunden",
     "empty": "Für dich ist noch kein Gerät eingerichtet.",
     "failed": "Deine Geräte konnten nicht geladen werden.",
     "kind_app": "Handy-App",
@@ -5849,11 +5877,11 @@
     "loading": "Deine Geräte werden geladen…",
     "managed": "Von einem Administrator eingerichtet",
     "name": "Name",
-    "not_connected": "Nicht verbunden",
     "remove": "Entfernen…",
     "remove_confirm": "Entfernen",
     "remove_failed": "Das Gerät konnte nicht entfernt werden.",
     "remove_message": "Es hört sofort auf zu klingeln und wird von deiner Nebenstelle abgemeldet. Wenn du dort wieder telefonierst, kommt es als neues Gerät zurück.",
+    "remove_this_message": "Dieser Browser klingelt erst wieder für Anrufe, wenn du ihn erneut verbindest oder die Seite neu lädst.",
     "remove_title": "{name} entfernen?",
     "removed": "{name} wurde entfernt.",
     "rename": "Umbenennen…",
@@ -8716,6 +8744,7 @@
     "error": {
       "device_disabled": "Dein Web-Telefon ist ausgeschaltet. Bitte einen Administrator, es einzuschalten.",
       "device_limit": "Du nutzt schon so viele Geräte, wie du darfst. Entferne eines unter „Deine Geräte“ in den Einstellungen.",
+      "device_removed": "Dieses Gerät wurde entfernt. Verbinde dich erneut, um hier anzurufen und Anrufe anzunehmen.",
       "microphone_denied": "Der Browser blockiert das Mikrofon. Erlaube es in den Website-Einstellungen.",
       "microphone_unavailable": "Es wurde kein Mikrofon gefunden, oder ein anderes Programm benutzt es.",
       "network": "Der Server ist nicht erreichbar.",
@@ -10034,7 +10063,6 @@
       "colleagues": "Kollegen",
       "colleagues_failed": "Die Kollegen konnten nicht geladen werden.",
       "company": "Firma",
-      "company_book": "Firmentelefonbuch",
       "delete": "Löschen",
       "delete_ask": "Löschen…",
       "delete_failed": "Der Kontakt konnte nicht gelöscht werden.",
@@ -10070,9 +10098,7 @@
       "more_than_shown": "Die ersten {count} werden gezeigt. Suche, um die anderen zu finden.",
       "no_colleagues": "Es gibt noch keine Kollegen, die du sehen kannst.",
       "no_match": "Nichts passt zur Suche.",
-      "number_hint": "Schreib Nummern so, wie du sie wählst; sie werden mit Ländervorwahl gespeichert.",
       "personal": "Persönlich",
-      "personal_book": "Dein Telefonbuch",
       "save": "Speichern",
       "save_failed": "Der Kontakt konnte nicht gespeichert werden.",
       "saved": "{name} wurde gespeichert.",

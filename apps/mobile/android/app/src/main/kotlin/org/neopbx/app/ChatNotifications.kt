@@ -54,6 +54,7 @@ class ChatNotifications(private val activity: Activity) {
                     val replyHint = call.argument<String>("replyHint") ?: "Write a reply"
                     val channelName = call.argument<String>("channelName") ?: "Chat messages"
                     val publicBody = call.argument<String>("publicBody") ?: "New message"
+                    val hidePreview = call.argument<Boolean>("hidePreview") ?: false
                     if (systemId.isNotEmpty() && conversationId.isNotEmpty()) {
                         showNotification(
                             context = activity,
@@ -66,6 +67,7 @@ class ChatNotifications(private val activity: Activity) {
                             replyHint = replyHint,
                             channelName = channelName,
                             publicBody = publicBody,
+                            hidePreview = hidePreview,
                         )
                     }
                     result.success(null)
@@ -146,6 +148,7 @@ class ChatNotifications(private val activity: Activity) {
             replyHint: String,
             channelName: String,
             publicBody: String,
+            hidePreview: Boolean,
         ) {
             ensureChannel(context, channelName)
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -159,26 +162,6 @@ class ChatNotifications(private val activity: Activity) {
             val openFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             val contentPending = PendingIntent.getActivity(context, id, openIntent, openFlags)
 
-            val replyIntent = Intent(context, ChatNotificationReplyReceiver::class.java).apply {
-                action = ACTION_CHAT_REPLY
-                putExtra(EXTRA_SYSTEM_ID, systemId)
-                putExtra(EXTRA_CONVERSATION_ID, conversationId)
-            }
-            val replyFlags = PendingIntent.FLAG_UPDATE_CURRENT or
-                (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
-            val replyPending = PendingIntent.getBroadcast(context, id xor 0x55aa, replyIntent, replyFlags)
-
-            val remoteInput = RemoteInput.Builder(KEY_REPLY_TEXT).setLabel(replyHint).build()
-            val replyAction = Notification.Action.Builder(null as Icon?, replyLabel, replyPending)
-                .addRemoteInput(remoteInput)
-                .setAllowGeneratedReplies(false)
-                .build()
-
-            val sender = Person.Builder().setName(senderName.ifEmpty { title }).build()
-            val style = Notification.MessagingStyle(sender)
-                .setConversationTitle(if (title != senderName) title else null)
-                .addMessage(body, System.currentTimeMillis(), sender)
-
             val publicNotification = Notification.Builder(context, NOTIF_CHANNEL_ID)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle("NeoPBX")
@@ -189,18 +172,51 @@ class ChatNotifications(private val activity: Activity) {
                 .setContentIntent(contentPending)
                 .build()
 
-            val notification = Notification.Builder(context, NOTIF_CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle(title)
-                .setContentText(body)
-                .setStyle(style)
-                .setCategory(Notification.CATEGORY_MESSAGE)
-                .setVisibility(Notification.VISIBILITY_PRIVATE)
-                .setPublicVersion(publicNotification)
-                .setAutoCancel(true)
-                .setContentIntent(contentPending)
-                .addAction(replyAction)
-                .build()
+            val notification = if (hidePreview) {
+                Notification.Builder(context, NOTIF_CHANNEL_ID)
+                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentTitle("NeoPBX")
+                    .setContentText(publicBody)
+                    .setCategory(Notification.CATEGORY_MESSAGE)
+                    .setVisibility(Notification.VISIBILITY_PRIVATE)
+                    .setPublicVersion(publicNotification)
+                    .setAutoCancel(true)
+                    .setContentIntent(contentPending)
+                    .build()
+            } else {
+                val replyIntent = Intent(context, ChatNotificationReplyReceiver::class.java).apply {
+                    action = ACTION_CHAT_REPLY
+                    putExtra(EXTRA_SYSTEM_ID, systemId)
+                    putExtra(EXTRA_CONVERSATION_ID, conversationId)
+                }
+                val replyFlags = PendingIntent.FLAG_UPDATE_CURRENT or
+                    (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
+                val replyPending = PendingIntent.getBroadcast(context, id xor 0x55aa, replyIntent, replyFlags)
+
+                val remoteInput = RemoteInput.Builder(KEY_REPLY_TEXT).setLabel(replyHint).build()
+                val replyAction = Notification.Action.Builder(null as Icon?, replyLabel, replyPending)
+                    .addRemoteInput(remoteInput)
+                    .setAllowGeneratedReplies(false)
+                    .build()
+
+                val sender = Person.Builder().setName(senderName.ifEmpty { title }).build()
+                val style = Notification.MessagingStyle(sender)
+                    .setConversationTitle(if (title != senderName) title else null)
+                    .addMessage(body, System.currentTimeMillis(), sender)
+
+                Notification.Builder(context, NOTIF_CHANNEL_ID)
+                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setStyle(style)
+                    .setCategory(Notification.CATEGORY_MESSAGE)
+                    .setVisibility(Notification.VISIBILITY_PRIVATE)
+                    .setPublicVersion(publicNotification)
+                    .setAutoCancel(true)
+                    .setContentIntent(contentPending)
+                    .addAction(replyAction)
+                    .build()
+            }
 
             manager.notify(notificationTag(systemId), id, notification)
         }
