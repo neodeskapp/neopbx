@@ -42,11 +42,24 @@ func TestSeesByPermissionDepartmentOrOwnExtension(t *testing.T) {
 		{"none of the accounts", live.Audience{Accounts: []int64{3, 4}}, "", false},
 		{"not one of the accounts, but the permission", live.Audience{Permission: "call.view", Department: 7, Accounts: []int64{3}}, "", true},
 		{"one of the accounts, without the permission", live.Audience{Permission: "chat.edit", Department: 7, Accounts: []int64{42}}, "", true},
+		{"member department match", live.Audience{Permission: "presence.view", Department: 8, MemberDepartments: []int64{7}}, "", true},
+		{"member department mismatch", live.Audience{Permission: "presence.view", Department: 8, MemberDepartments: []int64{8}}, "", false},
+		{"published department", live.Audience{Permission: "presence.view", Department: 8, PublishedDepartment: true}, "", true},
 	}
 	for _, c := range cases {
 		if got := Sees(c.a, g, c.ext); got != c.want {
 			t.Errorf("%s: %v, want %v", c.name, got, c.want)
 		}
+	}
+	restricted := &access.Grants{AccountID: 99, Restricted: true}
+	if Sees(live.Audience{PublishedDepartment: true}, restricted, "") {
+		t.Error("restricted socket saw published department")
+	}
+	if Sees(live.Audience{MemberDepartments: []int64{7}}, restricted, "") {
+		t.Error("restricted socket saw member department")
+	}
+	if !Sees(live.Audience{}, restricted, "") {
+		t.Error("restricted socket did not see broadcast")
 	}
 	if Sees(live.Audience{Permission: "call.view", Department: 7}, nil, "") {
 		t.Error("no grants see a call")

@@ -75138,7 +75138,9 @@
         "required": [
           "id",
           "username",
-          "name"
+          "name",
+          "extension",
+          "extension_id"
         ],
         "additionalProperties": false,
         "properties": {
@@ -75151,6 +75153,14 @@
           },
           "name": {
             "type": "string"
+          },
+          "extension": {
+            "type": "string",
+            "description": "The extension number, empty for none."
+          },
+          "extension_id": {
+            "type": "string",
+            "description": "The extension id as digits, empty for none."
           }
         }
       },
@@ -75690,6 +75700,8 @@
           "id",
           "username",
           "name",
+          "extension",
+          "extension_id",
           "role",
           "online",
           "last_read_id",
@@ -75706,6 +75718,14 @@
           },
           "name": {
             "type": "string"
+          },
+          "extension": {
+            "type": "string",
+            "description": "The extension number, empty for none."
+          },
+          "extension_id": {
+            "type": "string",
+            "description": "The extension id as digits, empty for none."
           },
           "role": {
             "type": "string",
@@ -75798,8 +75818,9 @@
           "id",
           "username",
           "name",
-          "online",
           "extension",
+          "extension_id",
+          "online",
           "departments"
         ],
         "additionalProperties": false,
@@ -75820,6 +75841,10 @@
           "extension": {
             "type": "string",
             "description": "The extension number, empty for none."
+          },
+          "extension_id": {
+            "type": "string",
+            "description": "The extension id as digits, empty for none."
           },
           "departments": {
             "type": "string",

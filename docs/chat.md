@@ -188,7 +188,9 @@ tests and screenshots have SMS without a provider.
 ## Live events and notifications
 
 The chat uses the console's events socket (`/ws/console-events`, [live-events.md](live-events.md))
-with four message types, each sent only to the conversation's readers:
+with five message types. Conversation events go only to the conversation's readers; `chat.online`
+goes only to accounts that may see the person in `GET /api/chat/people` or share a direct or group
+conversation:
 
 | Type | `chat` holds |
 |---|---|
@@ -196,6 +198,7 @@ with four message types, each sent only to the conversation's readers:
 | `chat.conversation` | `conversation_id`: the page loads it as the reader sees it; `gone: true` for a reader who lost it |
 | `chat.read` | `conversation_id`, `account_id`, `last_read_id` |
 | `chat.typing` | `conversation_id`, `account_id`, `name`; at most every three seconds per person, not to the typist |
+| `chat.online` | `account_id`, `online` (`true` when the first active socket opens, `false` when the last closes) |
 
 The audience is a list of accounts (`live.Audience.Accounts`); for external conversations
 supervisors get them by `chat.edit` in the department too.

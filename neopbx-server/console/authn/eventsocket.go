@@ -162,7 +162,7 @@ func (s *Service) checkConsoleSocket(ctx context.Context, cs *ConsoleSocket, ope
 // while the session must enrol a second factor first.
 func (s *Service) ConsoleSocketGrants(ctx context.Context, cs ConsoleSocket) (*access.Grants, error) {
 	if cs.Restricted {
-		return &access.Grants{AccountID: cs.AccountID}, nil
+		return &access.Grants{AccountID: cs.AccountID, Restricted: true}, nil
 	}
 	return access.Load(ctx, s.db, cs.AccountID)
 }

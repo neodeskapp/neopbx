@@ -72,6 +72,9 @@ type Options struct {
 	Auth Auth
 	// Extension is the id of an account's extension, "" for none.
 	Extension func(ctx context.Context, accountID int64) (string, error)
+	// OnOnline runs when an account's count of active non-restricted
+	// sockets moves between zero and one.
+	OnOnline func(accountID int64, online bool)
 	// Dropped counts the live messages lost on the way (the bus's and
 	// the hub's); when it grows every socket gets resync. Nil counts the
 	// bus's.
@@ -90,6 +93,9 @@ type Service struct {
 	clients map[*client]struct{}
 	// recheck asks every socket's watch to check now.
 	recheck chan struct{}
+
+	onlineMu   sync.Mutex
+	lastOnline map[int64]bool
 
 	sent, frames int64
 }
@@ -123,16 +129,26 @@ func Sees(a live.Audience, g *access.Grants, extension string) bool {
 	if g != nil && slices.Contains(a.Accounts, g.AccountID) {
 		return true
 	}
-	if a.Permission == "" && len(a.Permissions) == 0 {
-		if len(a.Accounts) == 0 && len(a.Extensions) == 0 {
-			return true
-		}
-		return g != nil && extension != "" && slices.Contains(a.Extensions, extension)
-	}
 	if g != nil && extension != "" && slices.Contains(a.Extensions, extension) {
 		return true
 	}
+	if a.Permission == "" && len(a.Permissions) == 0 && len(a.MemberDepartments) == 0 && !a.PublishedDepartment {
+		return len(a.Accounts) == 0 && len(a.Extensions) == 0
+	}
 	if g == nil {
+		return false
+	}
+	if !g.Restricted {
+		if a.PublishedDepartment {
+			return true
+		}
+		for _, d := range a.MemberDepartments {
+			if g.Member(d) {
+				return true
+			}
+		}
+	}
+	if a.Permission == "" && len(a.Permissions) == 0 {
 		return false
 	}
 	has := func(dept int64) bool {
@@ -275,7 +291,11 @@ func (s *Service) serve(u *ws.Upgrade) {
 	defer conn.Wait()
 	c := &client{send: func(b []byte) { conn.SendText(string(b)) }, grants: g, extension: ext}
 	s.add(c)
-	defer s.remove(c)
+	defer func() {
+		s.remove(c)
+		s.notifyOnline(cs.AccountID)
+	}()
+	s.notifyOnline(cs.AccountID)
 	stop := s.watch(conn, c, cs)
 	defer stop()
 	if err := conn.Discard(); err != nil {
@@ -305,16 +325,40 @@ func (s *Service) remove(c *client) {
 	s.mu.Unlock()
 }
 
-// Connected reports whether the account holds an open socket: a tab of
-// the console or the web caller that gets its live messages (the chat
-// pushes to browsers only when none is open).
+// Connected reports whether the account holds an active non-restricted
+// socket: a tab of the console or the web caller that gets its live
+// messages (the chat pushes to browsers only when none is open).
 func (s *Service) Connected(accountID int64) bool {
 	for _, c := range s.list() {
-		if g, _ := c.who(); g != nil && g.AccountID == accountID {
+		if g, _ := c.who(); g != nil && !g.Restricted && g.AccountID == accountID {
 			return true
 		}
 	}
 	return false
+}
+
+// notifyOnline reports a 0 <-> 1 online transition to Options.OnOnline.
+// Serialising on onlineMu guarantees concurrent connects and disconnects
+// never publish out of order.
+func (s *Service) notifyOnline(accountID int64) {
+	if s.o.OnOnline == nil || accountID == 0 {
+		return
+	}
+	s.onlineMu.Lock()
+	defer s.onlineMu.Unlock()
+	now := s.Connected(accountID)
+	if s.lastOnline == nil {
+		s.lastOnline = map[int64]bool{}
+	}
+	if s.lastOnline[accountID] == now {
+		return
+	}
+	if now {
+		s.lastOnline[accountID] = true
+	} else {
+		delete(s.lastOnline, accountID)
+	}
+	s.o.OnOnline(accountID, now)
 }
 
 // Clients counts the open sockets.
@@ -373,6 +417,7 @@ func (s *Service) check(parent context.Context, c *client, cs authn.ConsoleSocke
 		return true
 	}
 	c.set(g, ext)
+	s.notifyOnline(cs.AccountID)
 	return true
 }
 

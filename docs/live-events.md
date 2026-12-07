@@ -70,11 +70,14 @@ is about.
 | `device.registration` | `device` | `device.view` in the device's department, and the owner of its extension |
 | `trunk.state` | `trunk` | `trunk.view` in a department the trunk is assigned to, as `GET /api/trunks` lists it; a trunk without departments only for system roles |
 | `extension.presence` | `extension` | `presence.view` in the extension's department, and its owner |
+| `extension.status` | `status` | the extension's owner, members of its department, `presence.view`/`extension.view`/`status.edit`/`extension.edit` in its department, and outside multi-company mode members of departments it is shared with or everyone signed in (non-restricted) when its department is published |
 | `pbx.link` | `link` | everyone signed in |
 | `queue.changed` | `queue` | `queue.view` in the queue's department, the queue's supervisors (full view), and the queue's own agents (only `id`, `waiting`, `logged_in`, `state`) ([supervisor.md](supervisor.md#live-events)) |
 | `parking.changed` | `slot` | `parking.view` in the slot's department |
 | `conference.changed` | `room` | `conference.view` in the room's department, and the people of its moderator extensions |
 | `hotdesk.changed` | `desk` | `device.view` in the phone's department, and the person logged in |
+| `chat.message`, `chat.conversation`, `chat.read`, `chat.typing` | `chat` | the conversation's readers (members, candidates or assignee, plus `chat.edit` supervisors for external conversations) ([chat.md](chat.md#live-events-and-notifications)) |
+| `chat.online` | `chat` | accounts that may see the person in `GET /api/chat/people` (own departments, `presence.view`, or published departments outside multi-company mode) or share a direct/group conversation |
 | `voicemail.message_created`, `voicemail.message_updated`, `voicemail.message_deleted`, `voicemail.box_updated` | `voicemail` | the box's owner extension, the member extensions of a shared box, and `voicemail.view` or `voicemail.edit` in the box's department |
 | `calls.missed_seen` | `missed_calls` | only the signed-in account whose missed calls were marked seen |
 
@@ -173,8 +176,27 @@ that does not register; `reachable` is null when Asterisk does not check the pro
 | `on_call` | the extension calls out or talks |
 | `on_hold` | its only calls are held |
 
-Statuses people set (away, do not disturb) come with the statuses part and will be a member of
-their own; they do not change these states.
+Statuses people set (away, do not disturb) are sent separately as `extension.status` and do not change these line states.
+
+### status
+
+Sent when an extension's user-selected status changes (through the API, a dial code, the status schedule or the expiry of a temporary status).
+
+```json
+{"type": "extension.status", "at": "…", "status": {"extension_id": "6", "extension": "301", "department_id": "2", "status": "away", "message": "Back at 14:00", "until": "2026-12-07T13:00:00.000Z"}}
+```
+
+`until` is null when the status has no expiry. Delivered only to accounts that may read that extension's status over HTTP (its owner, its department's members, holders of `presence.view`/`extension.view`/`status.edit`/`extension.edit` in its department, and outside multi-company mode viewer departments in `presence_shares` or every non-restricted signed-in account when the department is published).
+
+### chat.online
+
+Sent when an account's count of active non-restricted `/ws/console-events` sockets moves between zero and one.
+
+```json
+{"type": "chat.online", "at": "…", "chat": {"account_id": "7", "online": true}}
+```
+
+Delivered only to accounts that may see the person in `GET /api/chat/people` or share a direct or group conversation with them.
 
 ### slot, room and desk
 

@@ -624,7 +624,7 @@ func (s *Store) Publish(info StatusInfo, by string) {
 		until = httpx.ISOTime(info.Until.Time)
 	}
 	s.bus.Publish(events.Event{Type: EventStatusChanged, Data: map[string]string{
-		"extension_id": idText(info.ExtensionID), "department_id": idText(info.DepartmentID),
+		"extension_id": idText(info.ExtensionID), "extension": info.Number, "department_id": idText(info.DepartmentID),
 		"status": string(info.Status), "message": info.Message, "until": until, "by": by,
 	}})
 }
