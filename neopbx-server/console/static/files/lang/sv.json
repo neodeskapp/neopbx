@@ -5553,6 +5553,11 @@
       "smart_paste_label": "Nummer från urklipp",
       "star": "Stjärna"
     },
+    "push": {
+      "new_voicemail": "Nytt röstmeddelande",
+      "only_while_open": "Den här versionen har ingen push-tjänst, så samtal kommer bara fram medan NeoPBX är öppet.",
+      "provisional_caller": "NeoPBX-samtal"
+    },
     "recent": {
       "add_contact": "Lägg till i kontakter",
       "contacts_denied": "Tillåt kontakter i telefonens inställningar för att spara numret.",

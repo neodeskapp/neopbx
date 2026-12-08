@@ -2426,6 +2426,18 @@
   "@password": {
     "description": "Product key auth.password"
   },
+  "pushNewVoicemail": "New voicemail",
+  "@pushNewVoicemail": {
+    "description": "Product key mobile.push.new_voicemail"
+  },
+  "pushOnlyWhileOpen": "This build has no push service, so calls arrive only while NeoPBX is open.",
+  "@pushOnlyWhileOpen": {
+    "description": "Product key mobile.push.only_while_open"
+  },
+  "pushProvisionalCaller": "NeoPBX call",
+  "@pushProvisionalCaller": {
+    "description": "Product key mobile.push.provisional_caller"
+  },
   "queuesActionFailed": "That did not work. Try again.",
   "@queuesActionFailed": {
     "description": "Product key queues.action_failed"

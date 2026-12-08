@@ -5,6 +5,7 @@ go 1.26.0
 require (
 	github.com/gobwas/ws v1.5.0
 	github.com/neodeskapp/neopbx/neopbx-server v0.0.0
+	github.com/neodeskapp/neopbx/relay v0.0.0
 )
 
 require (
@@ -23,3 +24,5 @@ require (
 )
 
 replace github.com/neodeskapp/neopbx/neopbx-server => ../../../../../../neopbx-server
+
+replace github.com/neodeskapp/neopbx/relay => ../../../../../../relay

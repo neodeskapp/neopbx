@@ -34,6 +34,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/owndevices"
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/sipws"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/ssrfguard"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
@@ -495,7 +496,8 @@ func New(o Options) (*Server, error) {
 	madeMobile := false
 	if auth != nil && o.MobilePush == nil {
 		madeMobile = true
-		o.MobilePush, err = mobilepush.New(mobilepush.Options{DB: o.Store, Secret: o.Secret, Now: o.Now, Registered: o.Live.Registered})
+		relayNets, _ := ssrfguard.ParseNetworks(cfg.PushRelayNetworks)
+		o.MobilePush, err = mobilepush.New(mobilepush.Options{DB: o.Store, Secret: o.Secret, Now: o.Now, Registered: o.Live.Registered, RelayNetworks: relayNets})
 		if err != nil {
 			return nil, err
 		}

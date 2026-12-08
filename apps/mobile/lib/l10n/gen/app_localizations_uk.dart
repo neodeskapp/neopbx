@@ -1649,6 +1649,16 @@ class AppLocalizationsUk extends AppLocalizations {
   String get password => 'Пароль';
 
   @override
+  String get pushNewVoicemail => 'Нове голосове повідомлення';
+
+  @override
+  String get pushOnlyWhileOpen =>
+      'У цій версії немає служби push-сповіщень, тому дзвінки надходять лише тоді, коли NeoPBX відкрито.';
+
+  @override
+  String get pushProvisionalCaller => 'Дзвінок NeoPBX';
+
+  @override
   String get queuesActionFailed => 'Не вдалося. Спробуйте ще раз.';
 
   @override

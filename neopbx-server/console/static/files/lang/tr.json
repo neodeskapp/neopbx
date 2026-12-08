@@ -5553,6 +5553,11 @@
       "smart_paste_label": "Panodaki numara",
       "star": "Yıldız"
     },
+    "push": {
+      "new_voicemail": "Yeni sesli mesaj",
+      "only_while_open": "Bu sürümde anlık bildirim hizmeti yok, bu yüzden aramalar yalnızca NeoPBX açıkken gelir.",
+      "provisional_caller": "NeoPBX araması"
+    },
     "recent": {
       "add_contact": "Kişilere ekle",
       "contacts_denied": "Bu numarayı kaydetmek için telefon ayarlarından kişilere izin verin.",

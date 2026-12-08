@@ -157,6 +157,33 @@ protocol PushRegistryProtocol: AnyObject {
   func registerForAlertRemoteNotifications()
 }
 
+/// Keeps the name a pushed call shows before Dart runs ("NeoPBX call" in the person's
+/// language), so a VoIP push that starts the app reports it in that language.
+protocol ProvisionalNameStoreProtocol: AnyObject {
+  func load() -> String?
+  func save(_ name: String)
+}
+
+/// [ProvisionalNameStoreProtocol] in the app's user defaults.
+final class UserDefaultsProvisionalNameStore: ProvisionalNameStoreProtocol {
+  private let key = "org.neopbx.telecom.provisionalCallerName"
+
+  func load() -> String? {
+    let name = UserDefaults.standard.string(forKey: key)
+    return (name?.isEmpty ?? true) ? nil : name
+  }
+
+  func save(_ name: String) {
+    UserDefaults.standard.set(name, forKey: key)
+  }
+}
+
+/// A store that keeps nothing, for hosts and tests without one.
+final class NoProvisionalNameStore: ProvisionalNameStoreProtocol {
+  func load() -> String? { nil }
+  func save(_ name: String) {}
+}
+
 /// Starts a headless Flutter engine when a VoIP push wakes the app before Dart runs.
 @MainActor
 protocol BackgroundEngineStarterProtocol: AnyObject {
@@ -207,10 +234,12 @@ enum PushPayloadParser {
       kind = .incomingCall
     case "ended_elsewhere", "call_ended_elsewhere", "cancel":
       kind = .callEndedElsewhere
-    case "alert", "chat", "missed":
+    case "message", "voicemail", "alert", "chat", "missed":
       kind = .alert
     default:
-      kind = .incomingCall
+      // The relay's kinds are incoming_call, ended_elsewhere, message and voicemail
+      // (docs/push-relay.md). A kind this app does not know never rings.
+      kind = .alert
     }
 
     let callId = sanitizeField(payload["call_id"]) ?? sanitizeField(payload["callId"])

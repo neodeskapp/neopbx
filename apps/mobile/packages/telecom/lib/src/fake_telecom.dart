@@ -443,6 +443,16 @@ class FakeTelecom implements Telecom {
   /// Whether [playCallTone] reports a native player (as on Android).
   bool nativeTones = true;
 
+  /// Wakes [takeRecentWakes] hands out once, as the Android side keeps them.
+  List<PushWakeReceivedEvent> recentWakes = <PushWakeReceivedEvent>[];
+
+  @override
+  Future<List<PushWakeReceivedEvent>> takeRecentWakes() async {
+    final out = recentWakes;
+    recentWakes = <PushWakeReceivedEvent>[];
+    return out;
+  }
+
   /// Lines [callDiagnostics] returns.
   List<String> diagnosticsLines = const <String>[];
 

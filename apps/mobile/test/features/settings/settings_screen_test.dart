@@ -18,6 +18,7 @@ import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/chat/chat_notifications.dart';
 import 'package:neopbx/features/chat/chat_providers.dart';
 import 'package:neopbx/features/chat/chat_repository.dart';
+import 'package:neopbx/features/push/push_providers.dart';
 import 'package:neopbx/features/settings/account_security_repository.dart';
 import 'package:neopbx/features/settings/call_audio_service.dart';
 import 'package:neopbx/features/settings/settings_providers.dart';
@@ -135,6 +136,21 @@ void main() {
     expect(container.read(notificationSettingsProvider).value!.messages, isFalse);
     expect(container.read(notificationSettingsProvider).value!.incomingCalls, isTrue);
   });
+
+  for (final available in [false, true]) {
+    testWidgets(
+      'notifications say calls arrive only while open in a build without push: push ${available ? 'on' : 'off'}',
+      (tester) async {
+        await pumpApp(tester, overrides: [pushAvailableProvider.overrideWith((ref) => Stream.value(available))]);
+        await tester.tap(find.bySemanticsLabel('Settings'));
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(find.text('Messages'), 200);
+        await tester.pumpAndSettle();
+        const sentence = 'This build has no push service, so calls arrive only while NeoPBX is open.';
+        expect(find.text(sentence), available ? findsNothing : findsOneWidget);
+      },
+    );
+  }
 
   testWidgets('hiding notification previews persists and redacts chat notifications', (tester) async {
     final notifier = FakeChatLocalNotifier();

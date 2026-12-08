@@ -214,6 +214,39 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('PlatformTelecom', () {
+    test('tells Android it listens once its event handlers are set up', () async {
+      const channel = MethodChannel('org.neopbx.telecom/android');
+      final calls = <String>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        if (call.method == 'takeRecentWakes') {
+          return <Object?>[
+            <String, Object?>{
+              'handle': 'h-1',
+              'serverId': 'srv',
+              'kind': 'INCOMING_CALL',
+              'hasVideo': false,
+              'provisionalCallId': 'call-1',
+            },
+          ];
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+      final telecom = PlatformTelecom(hostApi: _RecordingHostApi());
+      addTearDown(telecom.dispose);
+      await Future<void>.delayed(Duration.zero);
+      expect(calls, contains('listen'));
+
+      final wakes = await telecom.takeRecentWakes();
+      expect(wakes.single.payload.handle, 'h-1');
+      expect(wakes.single.payload.kind, PushWakeKind.incomingCall);
+      expect(wakes.single.provisionalCallId, 'call-1');
+    });
+
     late _RecordingHostApi hostApi;
     late PlatformTelecom telecom;
 

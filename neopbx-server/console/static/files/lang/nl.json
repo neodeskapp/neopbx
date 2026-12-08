@@ -5553,6 +5553,11 @@
       "smart_paste_label": "Nummer van klembord",
       "star": "Ster"
     },
+    "push": {
+      "new_voicemail": "Nieuw voicemailbericht",
+      "only_while_open": "Deze versie heeft geen pushdienst, dus oproepen komen alleen binnen terwijl NeoPBX open is.",
+      "provisional_caller": "NeoPBX-oproep"
+    },
     "recent": {
       "add_contact": "Toevoegen aan contacten",
       "contacts_denied": "Geef toegang tot contacten in de telefooninstellingen om dit nummer op te slaan.",

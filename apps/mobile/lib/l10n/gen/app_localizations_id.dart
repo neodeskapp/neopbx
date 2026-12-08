@@ -1653,6 +1653,16 @@ class AppLocalizationsId extends AppLocalizations {
   String get password => 'Kata sandi';
 
   @override
+  String get pushNewVoicemail => 'Pesan suara baru';
+
+  @override
+  String get pushOnlyWhileOpen =>
+      'Versi ini tidak memiliki layanan push, jadi panggilan hanya masuk saat NeoPBX terbuka.';
+
+  @override
+  String get pushProvisionalCaller => 'Panggilan NeoPBX';
+
+  @override
   String get queuesActionFailed => 'Itu tidak berhasil. Coba lagi.';
 
   @override

@@ -5553,6 +5553,11 @@
       "smart_paste_label": "Numer ze schowka",
       "star": "Gwiazdka"
     },
+    "push": {
+      "new_voicemail": "Nowa wiadomość głosowa",
+      "only_while_open": "Ta wersja nie ma usługi push, więc połączenia docierają tylko wtedy, gdy NeoPBX jest otwarty.",
+      "provisional_caller": "Połączenie NeoPBX"
+    },
     "recent": {
       "add_contact": "Dodaj do kontaktów",
       "contacts_denied": "Zezwól na dostęp do kontaktów w ustawieniach telefonu, aby zapisać ten numer.",
