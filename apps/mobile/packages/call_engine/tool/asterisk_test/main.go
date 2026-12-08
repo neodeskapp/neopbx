@@ -156,6 +156,7 @@ func run() error {
 		phoneB:  phoneB,
 		phoneC:  phoneC,
 		speaker: speaker,
+		audio:   newAudioKeeper(),
 	}
 	ctlURL, ctlPort, closeCtl, err := ctl.start(controlListen)
 	if err != nil {
@@ -208,6 +209,8 @@ func startPulseAudioStreams(ctx context.Context, speaker *speakerAnalyser) error
 		"--channels=1",
 		"--format=s16le",
 		"--latency-msec=120",
+		// Says "Stream underrun." when the microphone ran dry
+		"--verbose",
 	)
 	micPipe, err := pacat.StdinPipe()
 	if err != nil {
@@ -254,6 +257,7 @@ type controlServer struct {
 	phoneB  *phonefarm.Phone
 	phoneC  *phonefarm.Phone
 	speaker *speakerAnalyser
+	audio   *audioKeeper
 
 	mu              sync.Mutex
 	activeCallB     *phonefarm.Call
@@ -458,6 +462,11 @@ func (c *controlServer) checkTwoWay(ctx context.Context) error {
 	for err := range errCh {
 		errs = append(errs, err.Error())
 	}
+	bBlocks, bRate := callBlocks(callB)
+	sBlocks, sRate := speakerBlocks(c.speaker)
+	c.audio.keep("two-way", len(errs) == 0,
+		party{name: "phone-b", blocks: bBlocks, rate: bRate, want: engineToneHz},
+		party{name: "speaker", blocks: sBlocks, rate: sRate, want: phoneBToneHz})
 	if len(errs) > 0 {
 		return errors.New(strings.Join(errs, "; "))
 	}

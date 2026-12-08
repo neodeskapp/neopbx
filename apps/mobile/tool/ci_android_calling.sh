@@ -97,6 +97,8 @@ export NEOPBX_PORT
 export NEOPBX_SIP_ADDR="${NEOPBX_SIP_ADDR:-127.0.0.1:5060}"
 export CALL_ENGINE_CONTROL_LISTEN="0.0.0.0:${control_port}"
 export CALL_ENGINE_DRIVER_CMD="bash '$driver_script'"
+# What each party heard at the audio checks, kept with the screenshots
+export CALL_ENGINE_AUDIO_DIR="$mobile_dir/build/screenshots/audio"
 
 cd "$repo_root/apps/mobile/packages/call_engine/tool/asterisk_test"
 go run .
