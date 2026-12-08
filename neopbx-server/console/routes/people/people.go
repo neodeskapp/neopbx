@@ -405,7 +405,10 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 }
 
 // matches says whether a person matches the search: the name, the
-// username, the address, the extension's number or a direct number.
+// username, the address, the extension's number or a direct number. A
+// direct number matches by its digits when the search is written as a
+// number ("+49 30 23125-201", "(030) 23125201"); digits inside a word, such
+// as a username's, do not.
 func matches(p Person, text string) bool {
 	u := p.User
 	for _, s := range []string{u.DisplayName, u.FirstName + " " + u.LastName, u.Username, u.Email} {
@@ -416,21 +419,33 @@ func matches(p Person, text string) bool {
 	if p.Extension != nil && strings.Contains(p.Extension.Number, text) {
 		return true
 	}
-	digits := strings.Map(func(r rune) rune {
-		if r >= '0' && r <= '9' {
-			return r
-		}
-		return -1
-	}, text)
-	if digits == "" {
+	digits, ok := numberDigits(text)
+	if !ok {
 		return false
 	}
 	for _, n := range p.DirectNumbers {
-		if strings.Contains(n, digits) {
+		if d, _ := numberDigits(n); strings.Contains(d, digits) {
 			return true
 		}
 	}
 	return false
+}
+
+// numberDigits gives the digits of text when text is written as a phone
+// number: digits with spaces, dashes, dots, slashes, brackets and a leading
+// plus, and at least one digit.
+func numberDigits(text string) (string, bool) {
+	var b strings.Builder
+	for i, r := range text {
+		switch {
+		case r >= '0' && r <= '9':
+			b.WriteRune(r)
+		case r == '+' && i == 0, r == ' ', r == '-', r == '.', r == '/', r == '(', r == ')':
+		default:
+			return "", false
+		}
+	}
+	return b.String(), b.Len() > 0
 }
 
 func (h *handlers) get(w http.ResponseWriter, r *http.Request) {

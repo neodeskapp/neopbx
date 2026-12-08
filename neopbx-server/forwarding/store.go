@@ -95,6 +95,10 @@ type Store struct {
 	dirty  bool
 
 	onChange []func()
+
+	// scheduleOff stops the status schedule (NEOPBX_STATUS_SCHEDULE=off);
+	// temporary statuses still end.
+	scheduleOff bool
 }
 
 var (
@@ -105,6 +109,14 @@ var (
 // New returns the store. bus gets EventStatusChanged; nil drops it.
 func New(db *store.DB, bus *events.Bus) *Store {
 	return &Store{db: db, bus: bus, now: time.Now, dirty: true}
+}
+
+// SetSchedule turns the status schedule on or off (NEOPBX_STATUS_SCHEDULE).
+// Off, Run applies no schedule entry; temporary statuses still end.
+func (s *Store) SetSchedule(on bool) {
+	s.mu.Lock()
+	s.scheduleOff = !on
+	s.mu.Unlock()
 }
 
 // SetClock replaces the store's clock, for tests.

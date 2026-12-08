@@ -7,7 +7,7 @@
  * window and no other table tone more than 5 %.
  */
 
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
 
 export const CONTROL = process.env.CALLS_CONTROL ?? 'http://localhost:4000';
 export const BROWSER_TONE = Number(process.env.CALLS_TONE_HZ ?? 2700);
@@ -27,6 +27,33 @@ export async function signIn(page: Page): Promise<void> {
 		headers: { 'X-CSRF-Token': state.data.csrf_token, Accept: 'application/json' }
 	});
 	expect(res.ok(), `sign-in: ${res.status()}`).toBe(true);
+}
+
+const profiled = new WeakSet<Page>();
+
+/**
+ * Answers the web caller's profile (GET /api/webcaller/me) with Ada's
+ * extension. The harness's console keeps Ada's extension and web devices in
+ * memory for the SIP socket, not in its store, so the server's own answer
+ * says she has none, and the caller asks for no credentials then (#828).
+ * Only the first call for a page counts.
+ */
+export async function serveAdasProfile(
+	page: Page,
+	extra: { move?: boolean; webDeviceId?: string } = {}
+): Promise<void> {
+	if (profiled.has(page)) return;
+	profiled.add(page);
+	await page.route('**/api/webcaller/me', async (route: Route) => {
+		const res = await route.fetch();
+		const body = (await res.json()) as {
+			data: { features: Record<string, unknown>; extension: unknown; web_device_id: string | null };
+		};
+		body.data.extension = { id: 'ada', number: '201', name: 'Ada Lang', department_id: '1', enabled: true };
+		if (extra.move) body.data.features.move = true;
+		if (extra.webDeviceId) body.data.web_device_id = extra.webDeviceId;
+		await route.fulfill({ response: res, json: body });
+	});
 }
 
 /** Signs the browser's session out through the API. */

@@ -86,6 +86,8 @@ call came in on (or empty), and the time lies in its `hours` (ISO weekdays, `fro
 
 An entry changes the extension's status at a time of the week, in the zone of the department (the
 server's when the department has none). An entry runs once per minute it names.
+`NEOPBX_STATUS_SCHEDULE=off` stops the schedule: no entry changes a status, and temporary statuses
+still end. The test stack sets it, so a run gives the same answers at every hour.
 
 ## How the engine rings an extension
 

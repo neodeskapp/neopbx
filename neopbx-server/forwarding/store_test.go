@@ -166,6 +166,39 @@ func TestScheduleChangesTheStatusInTheDepartmentsZone(t *testing.T) {
 	})
 }
 
+func TestScheduleOffChangesNoStatusButTemporaryStatusesStillEnd(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		f.s.SetSchedule(false)
+		f.tx(func(tx *store.Tx) error {
+			if _, err := f.s.CreateScheduleEntry(f.ctx, tx, forwarding.ScheduleEntry{ExtensionID: f.alice, Days: []int{1, 2, 3, 4, 5}, Time: "12:00", Status: forwarding.Custom1}); err != nil {
+				return err
+			}
+			_, err := f.s.SetStatus(f.ctx, tx, f.bob, forwarding.StatusChange{Status: forwarding.Away, Until: start.Add(30 * time.Minute)})
+			return err
+		})
+		done := map[int64]string{}
+		// Monday 12:00 in Berlin, the entry's minute; bob's Away ended
+		f.now = start.Add(time.Hour)
+		if err := f.s.Tick(f.ctx, done); err != nil {
+			t.Fatal(err)
+		}
+		if info, _ := f.s.GetStatus(f.ctx, db, f.alice); info.Status != forwarding.Available {
+			t.Fatalf("the schedule ran while off: %s", info.Status)
+		}
+		if info, _ := f.s.GetStatus(f.ctx, db, f.bob); info.Status != forwarding.Available {
+			t.Fatalf("a temporary status did not end: %s", info.Status)
+		}
+		// On again, the next minute it names runs
+		f.s.SetSchedule(true)
+		f.now = start.AddDate(0, 0, 1).Add(time.Hour)
+		_ = f.s.Tick(f.ctx, done)
+		if info, _ := f.s.GetStatus(f.ctx, db, f.alice); info.Status != forwarding.Custom1 {
+			t.Fatalf("on again at 12:00 Berlin: %s", info.Status)
+		}
+	})
+}
+
 func TestForwardingSettingsRoundTrip(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		f := newFixture(t, db)

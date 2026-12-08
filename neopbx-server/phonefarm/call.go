@@ -1212,6 +1212,29 @@ func (c *Call) Levels() []Level {
 	return out
 }
 
+// Block is one 20 ms block of audio the phone received, decoded.
+type Block struct {
+	At      time.Time
+	Samples []int16
+}
+
+// Received returns the blocks of the last five seconds the phone received in
+// this call, oldest first, and their sample rate. A test keeps them to show
+// what the phone heard when a check failed.
+func (c *Call) Received() ([]Block, int) {
+	m := c.currentMedia()
+	if m == nil {
+		return nil, 0
+	}
+	m.an.mu.Lock()
+	defer m.an.mu.Unlock()
+	out := make([]Block, len(m.an.frames))
+	for i, f := range m.an.frames {
+		out[i] = Block{At: f.at, Samples: append([]int16(nil), f.samples...)}
+	}
+	return out, int(m.an.rate)
+}
+
 // SetTone changes the frequency this phone plays in this call.
 func (c *Call) SetTone(freq float64) { c.PlayTones(freq) }
 

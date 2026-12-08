@@ -46,6 +46,7 @@ import type { CallSnapshot, Snapshot } from '#lib/softphone/types.ts';
 import { readPref, writePref } from '#lib/util/storage.ts';
 import { engineCallFor } from './callmatch.ts';
 import { favouriteIds, toggleFavourite } from './favourites.ts';
+import { afterProfile } from './profile-gate.ts';
 
 /** Per-browser preferences of the web caller. */
 export const CALLER_PREF = {
@@ -100,7 +101,10 @@ class Caller {
 		if (this.phone) return;
 		this.hooks = hooks;
 		setRingTone(readPref(CALLER_PREF.ringTone) ?? 'chord');
-		const phone = new SoftphoneState(deps ?? browserSoftphoneDeps());
+		const profileRead = this.loadProfile();
+		const phone = new SoftphoneState(
+			afterProfile(deps ?? browserSoftphoneDeps(), () => profileRead.then(() => this.profile))
+		);
 		this.phone = phone;
 		const own = new OwnCalls(
 			{
@@ -116,7 +120,7 @@ class Caller {
 		this.stops.push(own.subscribe((s) => (this.own = s)));
 		this.stops.push(phone.phone.subscribe((s) => this.follow(s)));
 		phone.start();
-		void this.loadProfile().then(() => this.ownCalls?.refresh());
+		void profileRead.then(() => this.ownCalls?.refresh());
 		startLiveEvents();
 		this.stops.push(poll(() => this.loadColleagues(), { every: 15_000 }));
 		this.stops.push(poll(() => this.ownCalls?.refresh() ?? Promise.resolve(), { every: 30_000 }));

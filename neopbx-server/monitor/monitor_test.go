@@ -448,16 +448,17 @@ func TestToneTellsThePartiesWhenTheSettingAsks(t *testing.T) {
 	h.tone = true
 	caller, _, sup := h.talking()
 	sup.Dial("*80201")
-	h.settleAsync(func() bool { return audible(sup) != "" })
-	found := false
-	for _, a := range h.ast.Actions() {
-		if strings.HasPrefix(a, "play") && strings.Contains(a, "tone.monitor") {
-			found = true
+	// The supervisor is bridged before the tone is played: wait for the play
+	// itself, not for the supervisor hearing the call
+	tone := func() bool {
+		for _, a := range h.ast.Actions() {
+			if strings.HasPrefix(a, "play") && strings.Contains(a, "tone.monitor") {
+				return true
+			}
 		}
+		return false
 	}
-	if !found {
-		t.Fatalf("no tone into the call: %v", h.ast.Actions())
-	}
+	h.settleAsync(func() bool { return audible(sup) != "" && tone() })
 	sup.HangUp()
 	caller.HangUp()
 	h.assertClean()
