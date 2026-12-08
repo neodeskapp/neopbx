@@ -9065,6 +9065,7 @@
   "shell": {
     "areas": "Áreas",
     "loading_console": "A carregar a consola",
+    "rate_limited": "O servidor recusa pedidos por um momento: chegaram demasiados da sua conta. Nova tentativa dentro de {seconds} s.",
     "skip_to_content": "Ir para o conteúdo principal",
     "start_failed": "Não foi possível iniciar a consola."
   },

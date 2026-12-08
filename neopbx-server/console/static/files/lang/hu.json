@@ -9065,6 +9065,7 @@
   "shell": {
     "areas": "Területek",
     "loading_console": "A konzol betöltése",
+    "rate_limited": "A szerver egy ideig elutasítja a kéréseket: túl sok érkezett a fiókodból. Következő próba {seconds} mp múlva.",
     "skip_to_content": "Ugrás a fő tartalomhoz",
     "start_failed": "A konzol nem tudott elindulni."
   },

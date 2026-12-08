@@ -9065,6 +9065,7 @@
   "shell": {
     "areas": "Areas",
     "loading_console": "Loading the console",
+    "rate_limited": "The server refuses requests for a moment: too many came from your account. Next try in {seconds} s.",
     "skip_to_content": "Skip to main content",
     "start_failed": "The console could not start."
   },

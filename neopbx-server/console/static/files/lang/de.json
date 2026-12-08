@@ -9065,6 +9065,7 @@
   "shell": {
     "areas": "Arbeitsbereiche",
     "loading_console": "Die Konsole wird geladen",
+    "rate_limited": "Der Server lehnt Anfragen kurz ab: Von deinem Konto kamen zu viele. Nächster Versuch in {seconds} s.",
     "skip_to_content": "Zum Hauptinhalt springen",
     "start_failed": "Die Konsole konnte nicht starten."
   },

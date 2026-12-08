@@ -9065,6 +9065,7 @@
   "shell": {
     "areas": "Gebieden",
     "loading_console": "De console wordt geladen",
+    "rate_limited": "De server weigert even verzoeken: er kwamen er te veel van je account. Volgende poging over {seconds} s.",
     "skip_to_content": "Naar de hoofdinhoud",
     "start_failed": "De console kon niet starten."
   },

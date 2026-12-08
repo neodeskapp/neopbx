@@ -9065,6 +9065,7 @@
   "shell": {
     "areas": "工作区",
     "loading_console": "正在加载控制台",
+    "rate_limited": "服务器暂时拒绝请求：来自你账户的请求过多。{seconds} 秒后再次尝试。",
     "skip_to_content": "跳到主要内容",
     "start_failed": "控制台无法启动。"
   },

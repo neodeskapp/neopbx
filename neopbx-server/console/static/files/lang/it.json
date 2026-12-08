@@ -9065,6 +9065,7 @@
   "shell": {
     "areas": "Aree",
     "loading_console": "Caricamento della console",
+    "rate_limited": "Il server rifiuta le richieste per un momento: dal tuo account ne sono arrivate troppe. Prossimo tentativo tra {seconds} s.",
     "skip_to_content": "Vai al contenuto principale",
     "start_failed": "Impossibile avviare la console."
   },

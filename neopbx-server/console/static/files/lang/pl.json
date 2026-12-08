@@ -9069,6 +9069,7 @@
   "shell": {
     "areas": "Obszary",
     "loading_console": "Wczytywanie konsoli",
+    "rate_limited": "Serwer chwilowo odrzuca żądania: z twojego konta przyszło ich za dużo. Kolejna próba za {seconds} s.",
     "skip_to_content": "Przejdź do głównej treści",
     "start_failed": "Nie udało się uruchomić konsoli."
   },

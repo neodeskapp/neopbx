@@ -9065,6 +9065,7 @@
   "shell": {
     "areas": "영역",
     "loading_console": "콘솔을 불러오는 중",
+    "rate_limited": "서버가 잠시 요청을 거부하고 있습니다. 계정에서 요청이 너무 많이 왔습니다. {seconds}초 후 다시 시도합니다.",
     "skip_to_content": "본문으로 건너뛰기",
     "start_failed": "콘솔을 시작할 수 없습니다."
   },

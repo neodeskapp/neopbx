@@ -7,7 +7,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { LOADING_CONSOLE, loadingConsoleText } from '../../src/lib/i18n/loading.ts';
+import {
+	LOADING_CONSOLE,
+	RATE_LIMITED,
+	loadingConsoleText,
+	rateLimitedText
+} from '../../src/lib/i18n/loading.ts';
 
 const langDir = path.resolve(__dirname, '../../../neopbx-server/console/static/files/lang');
 
@@ -28,5 +33,17 @@ describe('Loading the console before the strings load', () => {
 		expect(loadingConsoleText(null, ['zh-CN'])).toBe('正在加载控制台');
 		expect(loadingConsoleText(null, ['xx'])).toBe('Loading the console');
 		expect(loadingConsoleText('', [])).toBe('Loading the console');
+	});
+
+	test('a start the rate limit refused says so in every language, also before the strings load (#802)', () => {
+		const files = fs.readdirSync(langDir).filter((f) => f.endsWith('.json'));
+		const want: Record<string, string> = {};
+		for (const f of files)
+			want[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(langDir, f), 'utf8')).shell.rate_limited;
+		expect(RATE_LIMITED).toEqual(want);
+		expect(rateLimitedText(null, ['de-DE'], 30)).toBe(
+			'Der Server lehnt Anfragen kurz ab: Von deinem Konto kamen zu viele. Nächster Versuch in 30 s.'
+		);
+		expect(rateLimitedText(null, ['xx'], 5)).toContain('Next try in 5 s.');
 	});
 });

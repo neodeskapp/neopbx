@@ -9067,6 +9067,7 @@
   "shell": {
     "areas": "Oblasti",
     "loading_console": "Načítání konzole",
+    "rate_limited": "Server na chvíli odmítá požadavky: z tvého účtu jich přišlo příliš mnoho. Další pokus za {seconds} s.",
     "skip_to_content": "Přejít na hlavní obsah",
     "start_failed": "Konzoli se nepodařilo spustit."
   },

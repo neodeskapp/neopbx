@@ -9065,6 +9065,7 @@
   "shell": {
     "areas": "Alanlar",
     "loading_console": "Konsol yükleniyor",
+    "rate_limited": "Sunucu istekleri kısa bir süre reddediyor: hesabınızdan çok fazla istek geldi. Sonraki deneme {seconds} sn sonra.",
     "skip_to_content": "Ana içeriğe geç",
     "start_failed": "Konsol başlatılamadı."
   },

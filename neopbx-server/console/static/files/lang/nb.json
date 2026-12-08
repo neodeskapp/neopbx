@@ -9065,6 +9065,7 @@
   "shell": {
     "areas": "Områder",
     "loading_console": "Laster inn konsollen",
+    "rate_limited": "Serveren avviser forespørsler en liten stund: det kom for mange fra kontoen din. Neste forsøk om {seconds} s.",
     "skip_to_content": "Gå til hovedinnholdet",
     "start_failed": "Konsollen kunne ikke starte."
   },

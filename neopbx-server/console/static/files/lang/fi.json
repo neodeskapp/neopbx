@@ -9065,6 +9065,7 @@
   "shell": {
     "areas": "Alueet",
     "loading_console": "Ladataan konsolia",
+    "rate_limited": "Palvelin hylkää pyyntöjä hetken: tililtäsi tuli liian monta. Seuraava yritys {seconds} s kuluttua.",
     "skip_to_content": "Siirry pääsisältöön",
     "start_failed": "Konsolia ei voitu käynnistää."
   },

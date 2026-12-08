@@ -159,6 +159,12 @@ uploads sets a later deadline with `http.NewResponseController(w).SetReadDeadlin
 read only after the rate limits, the CSRF gate and the JSON rule, and only when a route takes the
 request.
 
+A rate limit that refuses a person or an address answers 429 with `Retry-After`, counts the refusal
+in `neopbx_rate_limit_refusals_total{limit}` and writes a line to the server's log at most once a
+minute per person or address: the limit, how many it refused since the last line and the route asked
+most (`console/limits/refusals.go`). A console or caller whose start is refused says so with the
+wait and starts again by itself after it.
+
 The seams in `console.Seams` are where the sign-in part plugs in: `Identify` sets `kit.Who`,
 `Access` checks the account, `CookieAuth` tells the CSRF gate a session cookie came,
 `CSRFBinding` binds the CSRF token to the session, `Permitted` answers the permission guards,

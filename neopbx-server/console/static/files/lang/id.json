@@ -9065,6 +9065,7 @@
   "shell": {
     "areas": "Area",
     "loading_console": "Memuat konsol",
+    "rate_limited": "Server menolak permintaan sebentar: terlalu banyak datang dari akun Anda. Coba lagi dalam {seconds} dtk.",
     "skip_to_content": "Langsung ke konten utama",
     "start_failed": "Konsol tidak dapat dimulai."
   },

@@ -9065,6 +9065,7 @@
   "shell": {
     "areas": "Områder",
     "loading_console": "Indlæser konsollen",
+    "rate_limited": "Serveren afviser forespørgsler et øjeblik: der kom for mange fra din konto. Næste forsøg om {seconds} s.",
     "skip_to_content": "Gå til hovedindholdet",
     "start_failed": "Konsollen kunne ikke starte."
   },

@@ -9067,6 +9067,7 @@
   "shell": {
     "areas": "Zone",
     "loading_console": "Se încarcă consola",
+    "rate_limited": "Serverul refuză cererile pentru moment: au venit prea multe din contul tău. Următoarea încercare în {seconds} s.",
     "skip_to_content": "Salt la conținutul principal",
     "start_failed": "Consola nu a putut porni."
   },
