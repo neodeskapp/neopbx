@@ -376,12 +376,11 @@
 	{#if !trunk || !status}
 		{t('lines.state_loading')}
 	{:else if status.state === 'up'}
-		{#if status.since}{t('lines.up_since')}
-			<Time value={status.since} relative={false} kind={sinceKind(status.since)} />.&#32;{/if}{tn(
-			'lines.calls_now_one',
-			'lines.calls_now_other',
-			status.calls_up
-		)}.
+		{#if status.since}<span
+				>{t('lines.up_since')}
+				<Time value={status.since} relative={false} kind={sinceKind(status.since)} />.</span
+			>{/if}
+		<span>{tn('lines.calls_now_one', 'lines.calls_now_other', status.calls_up)}.</span>
 	{:else if status.state === 'down'}
 		{#if words.reasonKey}{t(words.reasonKey)}.{/if}
 		{#if status.since}{t('lines.down_since')}

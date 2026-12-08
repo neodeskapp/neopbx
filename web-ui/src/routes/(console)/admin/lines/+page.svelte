@@ -122,7 +122,8 @@
 		<Status tone={w.tone} label={t(w.key)} />
 		<span class="line-meta">
 			{#if s?.state === 'down'}
-				{#if w.reasonKey}{t(w.reasonKey)}{/if}{#if s.since}&#32;<span class="since"
+				{#if w.reasonKey}<span>{t(w.reasonKey)}</span>{/if}
+				{#if s.since}<span class="since"
 						>{t('lines.since')} <Time value={s.since} relative={false} kind={sinceKind(s.since)} /></span
 					>{/if}
 			{:else if s?.state === 'up'}
