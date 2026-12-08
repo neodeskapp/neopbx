@@ -66,20 +66,25 @@ start_vm() {
 	pid=$(cat "$work/qemu.pid")
 }
 
-# stop_vm: a clean shutdown, as the hypervisor's "shut down" button asks
+# stop_vm: a clean shutdown, as the hypervisor's "shut down" button asks.
+# logind ignores the power button for 30 seconds after it starts, so the
+# button is pressed again every 15 seconds until the VM is off.
 stop_vm() {
-	exec 3<>"/dev/tcp/127.0.0.1/$P_MON"
-	printf 'system_powerdown\n' >&3
-	exec 3>&-
 	local i
-	for i in $(seq 1 120); do
+	for i in $(seq 0 179); do
+		if [ $((i % 15)) = 0 ]; then
+			exec 3<>"/dev/tcp/127.0.0.1/$P_MON"
+			printf 'system_powerdown\n' >&3
+			sleep 1
+			exec 3>&-
+		fi
 		kill -0 "$pid" 2>/dev/null || {
 			pid=""
 			return 0
 		}
 		sleep 1
 	done
-	fail "the VM did not shut down within two minutes"
+	fail "the VM did not shut down within three minutes"
 }
 
 # wait_for WHAT SECONDS COMMAND...
