@@ -1,0 +1,113 @@
+{
+	"success": true,
+	"data": {
+		"live": true,
+		"own_extension": { "extension_id": "1", "number": "200", "name": "Clara Fernhill" },
+		"own_agent": null,
+		"sections": {
+			"calls": true,
+			"queues": true,
+			"ring_groups": true,
+			"agents": true,
+			"parking": true,
+			"wallboards": true
+		},
+		"may_edit_parking": true,
+		"calls": [],
+		"waiting": [],
+		"parked": [],
+		"park_slots": [
+			{
+				"id": "1",
+				"number": "70",
+				"name": "Front desk",
+				"department_id": "1",
+				"capacity": 1,
+				"may_retrieve": true
+			}
+		],
+		"queues": [
+			{
+				"id": "1",
+				"number": "700",
+				"name": "Support line",
+				"department_id": "1",
+				"sla_seconds": 30,
+				"supervised": false,
+				"may_change_agents": true,
+				"may_listen": true,
+				"may_edit_supervisors": true,
+				"waiting": 0,
+				"longest_waiting_since": null,
+				"answered": 12,
+				"abandoned": 1,
+				"service_level_percent": 92,
+				"free_agents": 2,
+				"total_agents": 3,
+				"callers": [],
+				"agents": []
+			}
+		],
+		"ring_groups": [
+			{
+				"id": "1",
+				"number": "600",
+				"name": "Front desk",
+				"department_id": "1",
+				"member_ids": ["1", "2"],
+				"free_members": 2,
+				"total_members": 2
+			}
+		],
+		"agents": [
+			{
+				"extension_id": "1",
+				"number": "200",
+				"name": "Clara Fernhill",
+				"department_id": "1",
+				"department_name": "Support",
+				"status": "available",
+				"status_message": "",
+				"line": "idle",
+				"devices_online": 1,
+				"calls": [],
+				"queues": [
+					{
+						"queue_id": "1",
+						"logged_in": true,
+						"on_break": false,
+						"state": "ready",
+						"answered": 5,
+						"may_change": true
+					}
+				],
+				"may_open_status": true
+			},
+			{
+				"extension_id": "2",
+				"number": "202",
+				"name": "Lea Brandt",
+				"department_id": "1",
+				"department_name": "Support",
+				"status": "available",
+				"status_message": "",
+				"line": "idle",
+				"devices_online": 1,
+				"calls": [],
+				"queues": [
+					{
+						"queue_id": "1",
+						"logged_in": true,
+						"on_break": false,
+						"state": "ready",
+						"answered": 7,
+						"may_change": true
+					}
+				],
+				"may_open_status": true
+			}
+		],
+		"sessions": [],
+		"at": "2026-12-08T10:00:00.000Z"
+	}
+}

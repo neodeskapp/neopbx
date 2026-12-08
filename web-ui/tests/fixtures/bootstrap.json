@@ -58,15 +58,8 @@
 						"id": "live",
 						"href": "/supervisor/live",
 						"text": "Live",
-						"keywords": "active monitor",
-						"tabs": [
-							{
-								"id": "calls",
-								"href": "/supervisor/live",
-								"text": "Calls",
-								"keywords": "live"
-							}
-						]
+						"keywords": "live calls queues agents switchboard parking statuses",
+						"tabs": []
 					},
 					{
 						"id": "calls",

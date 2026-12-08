@@ -68,6 +68,18 @@
         "number": "301"
        }
       ],
+      "queues": [
+       {
+        "id": "<id>",
+        "name": "Sales",
+        "number": "710"
+       },
+       {
+        "id": "<id>",
+        "name": "Billing questions",
+        "number": "720"
+       }
+      ],
       "trunks": []
      },
      "success": true
@@ -148,6 +160,13 @@
         "number": "290"
        }
       ],
+      "queues": [
+       {
+        "id": "<id>",
+        "name": "Support line",
+        "number": "700"
+       }
+      ],
       "trunks": [
        {
         "id": "<id>",
@@ -157,11 +176,6 @@
        {
         "id": "<id>",
         "name": "Plusnet main line",
-        "number": ""
-       },
-       {
-        "id": "<id>",
-        "name": "Telekom sales line",
         "number": ""
        }
       ]
@@ -209,15 +223,17 @@
         "number": "400"
        }
       ],
+      "queues": [
+       {
+        "id": "<id>",
+        "name": "Sales",
+        "number": "710"
+       }
+      ],
       "trunks": [
        {
         "id": "<id>",
         "name": "Fernhill backup line",
-        "number": ""
-       },
-       {
-        "id": "<id>",
-        "name": "Plusnet main line",
         "number": ""
        },
        {
@@ -285,6 +301,18 @@
         "number": "310"
        }
       ],
+      "queues": [
+       {
+        "id": "<id>",
+        "name": "Support line",
+        "number": "700"
+       },
+       {
+        "id": "<id>",
+        "name": "Sales",
+        "number": "710"
+       }
+      ],
       "trunks": [
        {
         "id": "<id>",
@@ -294,11 +322,6 @@
        {
         "id": "<id>",
         "name": "Plusnet main line",
-        "number": ""
-       },
-       {
-        "id": "<id>",
-        "name": "Telekom sales line",
         "number": ""
        }
       ]
@@ -427,6 +450,23 @@
         "id": "<id>",
         "name": "Nora Wagner",
         "number": "500"
+       }
+      ],
+      "queues": [
+       {
+        "id": "<id>",
+        "name": "Support line",
+        "number": "700"
+       },
+       {
+        "id": "<id>",
+        "name": "Sales",
+        "number": "710"
+       },
+       {
+        "id": "<id>",
+        "name": "Billing questions",
+        "number": "720"
        }
       ],
       "trunks": [

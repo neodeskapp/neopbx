@@ -119,14 +119,18 @@ test.describe('The kiosk screen', () => {
 	});
 });
 
-test.describe('Queue monitor', () => {
-	test('names the supervisors and logs an agent out and in', async ({ page }) => {
-		await openPage(page, '/supervisor/live/queues', /^(Live|Queues)$/);
-		await page.getByLabel('Queue', { exact: true }).selectOption({ label: '700 Support line' });
-		await expect(page.getByRole('row', { name: /Lea Brandt/ })).toBeVisible();
+test.describe('Supervisor live board: queues, supervisors and agents', () => {
+	test('names the supervisors, filters by queue and logs an agent out and in', async ({ page }) => {
+		await openPage(page, '/supervisor/live/queues', 'Live');
+		await expect(page).toHaveURL(/\/supervisor\/live$/);
+
+		await page.getByRole('button', { name: 'Support line', exact: true }).click();
+		const agents = page.getByRole('region', { name: 'Agents' });
+		await expect(agents.getByRole('link', { name: 'Lea Brandt' })).toBeVisible();
 		await expectNoAxeViolations(page);
 
-		await page.getByRole('button', { name: 'Supervisors' }).click();
+		const supportQueue = page.locator('.queue-row', { hasText: 'Support line' });
+		await supportQueue.getByRole('button', { name: 'Supervisors' }).click();
 		const sup = dialog(page, 'Supervisors of Support line');
 		await expect(sup.getByRole('checkbox', { name: /Lukas Meyer/ })).toBeChecked();
 		await expect(sup.getByRole('checkbox', { name: /Mira Novak/ })).toBeChecked();
@@ -141,37 +145,97 @@ test.describe('Queue monitor', () => {
 		await expect(page.getByText('Lea Brandt is logged in.').first()).toBeVisible();
 	});
 
+	test('redirects every merged live URL cleanly to /supervisor/live', async ({ page }) => {
+		for (const legacy of [
+			'/calls/live',
+			'/queue-monitor',
+			'/statuses',
+			'/switchboard',
+			'/parking',
+			'/supervisor/live/queues',
+			'/supervisor/live/statuses',
+			'/supervisor/live/switchboard',
+			'/supervisor/live/parking'
+		]) {
+			await page.goto(`${UI}${legacy}`);
+			await expect(page, legacy).toHaveURL(/\/supervisor\/live$/);
+			await expect(page.getByRole('heading', { level: 1, name: 'Live' })).toBeVisible();
+		}
+	});
+
+	test('stays quiet when idle without polling in a loop', async ({ page }) => {
+		const liveRequests: string[] = [];
+		await openPage(page, '/supervisor/live', 'Live');
+		await expect(page.getByRole('heading', { name: 'Active calls' })).toBeVisible();
+		// Let initial mount requests finish, then observe 6 seconds idle
+		await page.waitForTimeout(800);
+		page.on('request', (req) => {
+			if (req.url().includes('/api/')) liveRequests.push(`${req.method()} ${new URL(req.url()).pathname}`);
+		});
+		await page.waitForTimeout(6000);
+		expect(liveRequests, 'API requests while Live board is idle').toEqual([]);
+	});
+
+	test('renders cleanly in light, dark and phone widths with no axe violations', async ({ page }) => {
+		await openPage(page, '/supervisor/live', 'Live');
+		await expect(page.getByRole('heading', { name: 'Active calls' })).toBeVisible();
+		await expectNoAxeViolations(page);
+
+		// Dark mode on desktop
+		await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+		await expectNoAxeViolations(page);
+
+		// Phone viewport (390x844), both light and dark, zero horizontal overflow
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+		const overflowLight = await page.evaluate(
+			() => document.documentElement.scrollWidth > document.documentElement.clientWidth
+		);
+		expect(overflowLight).toBe(false);
+		await expectNoAxeViolations(page);
+
+		await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+		const overflowDark = await page.evaluate(
+			() => document.documentElement.scrollWidth > document.documentElement.clientWidth
+		);
+		expect(overflowDark).toBe(false);
+		await expectNoAxeViolations(page);
+	});
+
 	test.describe('as a supervisor', () => {
 		test.use({ role: 'manager' });
 
-		test('the manager watches the queues she supervises', async ({ page }) => {
-			await openPage(page, '/supervisor/live/queues', /^(Live|Queues)$/);
-			const queue = page.getByLabel('Queue', { exact: true });
-			await expect(queue.locator('option', { hasText: '700 Support line' })).toHaveCount(1);
-			await queue.selectOption({ label: '700 Support line' });
-			await expect(page.getByRole('row', { name: /Lea Brandt/ })).toBeVisible();
-			await rowMenu(page, 'Actions for Lea Brandt', 'Start break');
+		test('the manager watches her queues and pauses and resumes an agent', async ({ page }) => {
+			await openPage(page, '/supervisor/live', 'Live');
+			await expect(
+				page.locator('.queue-row', { hasText: 'Support line' }).filter({ hasText: '700' })
+			).toHaveCount(1);
+			await page.getByRole('button', { name: 'Support line', exact: true }).click();
+			const lea = page.locator('.agent-row', { hasText: 'Lea Brandt' });
+			await expect(lea).toBeVisible();
+			await lea.getByRole('button', { name: 'Pause' }).click();
 			await expect(page.getByText('Lea Brandt is on a break.').first()).toBeVisible();
-			await rowMenu(page, 'Actions for Lea Brandt', 'End break');
+			await lea.getByRole('button', { name: 'Resume' }).click();
 			await expect(page.getByText("Lea Brandt's break has ended.").first()).toBeVisible();
 		});
 	});
 });
 
-test.describe('Switchboard', () => {
+test.describe('Supervisor live board: receptionist agents and own queues', () => {
 	test.use({ role: 'receptionist' });
 
-	test('shows the extensions and the receptionist logs out of her queue and back in', async ({ page }) => {
-		await openPage(page, '/supervisor/live/switchboard', /^(Live|Switchboard)$/);
-		const list = page.getByRole('region', { name: 'Extensions' }).or(page.locator('.sb-extensions'));
+	test('shows the agents, filters by search and logs out of her queue and back in', async ({ page }) => {
+		await openPage(page, '/supervisor/live/switchboard', 'Live');
+		await expect(page).toHaveURL(/\/supervisor\/live$/);
+		const list = page.getByRole('region', { name: 'Agents' });
 		await expect(list.getByText('Clara Fernhill')).toBeVisible();
 		await page.getByLabel('Search extensions').fill('Lukas');
 		await expect(list.getByText('Clara Fernhill')).toHaveCount(0);
 		await expect(list.getByText('Lukas Meyer')).toBeVisible();
-		await expect(page.getByText('No call is waiting.')).toBeVisible();
+		await expect(page.getByText('No callers waiting')).toBeVisible();
 		await expectNoAxeViolations(page);
 
-		const agent = page.locator('.sb-agent');
+		const agent = page.locator('.own-agent-bar');
 		await expect(agent.getByText('Support line')).toBeVisible();
 		await agent
 			.getByRole('listitem')

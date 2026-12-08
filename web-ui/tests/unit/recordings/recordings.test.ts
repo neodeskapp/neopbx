@@ -69,7 +69,7 @@ describe('the list view in the address', () => {
 describe('recordings', () => {
 	test('read a party as name and number, or what there is', () => {
 		expect(partyText({ number: '300', name: 'Mira Novak', extension_id: '7' })).toBe('Mira Novak (300)');
-		expect(partyText({ number: '+493023125995', name: '', extension_id: '' })).toBe('+493023125995');
+		expect(partyText({ number: '+493023125995', name: '', extension_id: '' })).toBe('+49 30 23125 995');
 		expect(partyText({ number: '201', name: '201', extension_id: '' })).toBe('201');
 	});
 

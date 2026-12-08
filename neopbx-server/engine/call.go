@@ -1208,5 +1208,10 @@ func (c *Call) snapshot() CallSnapshot {
 			s.Held, s.HeldBy = true, &p
 		}
 	}
+	for _, seg := range c.rec.Segments {
+		if seg.Target.Kind == "queue" && seg.Target.ID != "" && (len(s.Queues) == 0 || s.Queues[len(s.Queues)-1] != seg.Target.ID) {
+			s.Queues = append(s.Queues, seg.Target.ID)
+		}
+	}
 	return s
 }

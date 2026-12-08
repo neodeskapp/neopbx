@@ -1,0 +1,793 @@
+package supervision
+
+import (
+	"errors"
+	"net/http"
+	"slices"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/monitor"
+	"github.com/neodeskapp/neopbx/neopbx-server/parking"
+	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
+	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
+)
+
+// liveSections says which parts of the unified live board the signed-in
+// person holds permission to view.
+type liveSections struct {
+	Calls      bool `json:"calls"`
+	Queues     bool `json:"queues"`
+	RingGroups bool `json:"ring_groups"`
+	Agents     bool `json:"agents"`
+	Parking    bool `json:"parking"`
+	Wallboards bool `json:"wallboards"`
+}
+
+// liveBoardCall is one active call on the supervisor live board, with the
+// actions the signed-in person may run on it.
+type liveBoardCall struct {
+	live.Call
+	Queue      *boardQueueRef `json:"queue"`
+	Recording  bool           `json:"recording"`
+	MayControl bool           `json:"may_control"`
+	MayListen  bool           `json:"may_listen"`
+	MayPark    bool           `json:"may_park"`
+}
+
+// liveBoardQueue is one queue's live summary and agents on the live board.
+type liveBoardQueue struct {
+	ID           string `json:"id"`
+	Number       string `json:"number"`
+	Name         string `json:"name"`
+	DepartmentID string `json:"department_id"`
+	SLASeconds   int    `json:"sla_seconds"`
+	supervisorRights
+	MayEditSupervisors  bool            `json:"may_edit_supervisors"`
+	Waiting             int             `json:"waiting"`
+	LongestWaitingSince *httpx.Time     `json:"longest_waiting_since"`
+	Answered            int             `json:"answered"`
+	Abandoned           int             `json:"abandoned"`
+	ServiceLevelPercent *int            `json:"service_level_percent"`
+	FreeAgents          int             `json:"free_agents"`
+	TotalAgents         int             `json:"total_agents"`
+	Callers             []monitorCaller `json:"callers"`
+	Agents              []monitorAgent  `json:"agents"`
+}
+
+// liveBoardRingGroup is one ring group shown alongside queues on the board.
+type liveBoardRingGroup struct {
+	ID           string   `json:"id"`
+	Number       string   `json:"number"`
+	Name         string   `json:"name"`
+	DepartmentID string   `json:"department_id"`
+	MemberIDs    []string `json:"member_ids"`
+	FreeMembers  int      `json:"free_members"`
+	TotalMembers int      `json:"total_members"`
+}
+
+// liveBoardAgentQueue is one queue membership of a person on the board.
+type liveBoardAgentQueue struct {
+	QueueID   string  `json:"queue_id"`
+	LoggedIn  bool    `json:"logged_in"`
+	OnBreak   bool    `json:"on_break"`
+	State     *string `json:"state"`
+	Answered  int     `json:"answered"`
+	MayChange bool    `json:"may_change"`
+}
+
+// liveBoardAgent is one person (extension) shown in the Agents list on the
+// live board, with their presence, visible active calls and queue state.
+type liveBoardAgent struct {
+	ExtensionID    string                `json:"extension_id"`
+	Number         string                `json:"number"`
+	Name           string                `json:"name"`
+	DepartmentID   string                `json:"department_id"`
+	DepartmentName string                `json:"department_name"`
+	Status         string                `json:"status"`
+	StatusMessage  string                `json:"status_message"`
+	Line           string                `json:"line"`
+	DevicesOnline  int                   `json:"devices_online"`
+	Calls          []boardCall           `json:"calls"`
+	Queues         []liveBoardAgentQueue `json:"queues"`
+	MayOpenStatus  bool                  `json:"may_open_status"`
+}
+
+// liveBoardParkSlot is one parking slot visible to the signed-in person.
+type liveBoardParkSlot struct {
+	ID           string `json:"id"`
+	Number       string `json:"number"`
+	Name         string `json:"name"`
+	DepartmentID string `json:"department_id"`
+	Capacity     int    `json:"capacity"`
+	MayRetrieve  bool   `json:"may_retrieve"`
+}
+
+// liveBoardParkedCall is one call currently parked on a visible slot.
+type liveBoardParkedCall struct {
+	CallID       string        `json:"call_id"`
+	SlotID       string        `json:"slot_id"`
+	SlotNumber   string        `json:"slot_number"`
+	SlotName     string        `json:"slot_name"`
+	DepartmentID string        `json:"department_id"`
+	Party        parking.Party `json:"party"`
+	Parker       parking.Party `json:"parker"`
+	ParkedAt     httpx.Time    `json:"parked_at"`
+	ReturnsAt    httpx.Time    `json:"returns_at"`
+	MayRetrieve  bool          `json:"may_retrieve"`
+}
+
+type liveBoardOut struct {
+	Live           bool                  `json:"live"`
+	OwnExtension   *boardParty           `json:"own_extension"`
+	OwnAgent       *agentPanel           `json:"own_agent"`
+	Sections       liveSections          `json:"sections"`
+	MayEditParking bool                  `json:"may_edit_parking"`
+	Calls          []liveBoardCall       `json:"calls"`
+	Waiting        []waitingCall         `json:"waiting"`
+	Parked         []liveBoardParkedCall `json:"parked"`
+	ParkSlots      []liveBoardParkSlot   `json:"park_slots"`
+	Queues         []liveBoardQueue      `json:"queues"`
+	RingGroups     []liveBoardRingGroup  `json:"ring_groups"`
+	Agents         []liveBoardAgent      `json:"agents"`
+	Sessions       []sessionOut          `json:"sessions"`
+	At             httpx.Time            `json:"at"`
+}
+
+// liveBoard answers GET /api/supervisor/live: one permission-scoped
+// snapshot of Supervisor > Live (active calls, waiting callers, parked
+// calls, queues, ring groups, agents and listen-in sessions).
+//
+// Each section enforces its own permission, panel access level, department
+// scope and multi-company boundary. A person with none of the live board
+// permissions and no supervised queue receives 403.
+func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	g := authn.Grants(r)
+
+	own, hasOwn, err := h.own(r)
+	if err != nil {
+		routeutil.Internal(w, r, "extension", err)
+		return
+	}
+	ownID := ""
+	if hasOwn {
+		ownID = idText(own.ID)
+	}
+
+	sup, err := h.supervisedBy(r)
+	if err != nil {
+		routeutil.Internal(w, r, "supervised", err)
+		return
+	}
+	multi, err := access.MultiCompany(ctx, h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+
+	hasSupRole := access.HasSupervisorRole(g)
+	canCalls := g.Has("call.view")
+	canQueues := g.Has("queue.view") || len(sup) > 0
+	canRingGroups := g.Has("ringgroup.view")
+	canPresence := g.Has("presence.view") && hasSupRole
+	canAgents := canPresence || canQueues
+	canParking := g.Has("parking.view")
+	canWallboards := g.Has("queue.view") || len(sup) > 0
+
+	if !canCalls && !canQueues && !canAgents && !canParking {
+		routeutil.Forbidden(w, r)
+		return
+	}
+
+	out := liveBoardOut{
+		Sections: liveSections{
+			Calls:      canCalls,
+			Queues:     canQueues,
+			RingGroups: canRingGroups,
+			Agents:     canAgents,
+			Parking:    canParking,
+			Wallboards: canWallboards,
+		},
+		MayEditParking: g.Has("parking.edit"),
+		Calls:          []liveBoardCall{},
+		Waiting:        []waitingCall{},
+		Parked:         []liveBoardParkedCall{},
+		ParkSlots:      []liveBoardParkSlot{},
+		Queues:         []liveBoardQueue{},
+		RingGroups:     []liveBoardRingGroup{},
+		Agents:         []liveBoardAgent{},
+		Sessions:       []sessionOut{},
+		At:             httpx.TimeOf(h.now()),
+	}
+	if hasOwn {
+		out.OwnExtension = &boardParty{ExtensionID: ownID, Number: own.Number, Name: own.Name}
+	}
+
+	var calls []engine.CallSnapshot
+	if h.d.PBX != nil {
+		calls, err = h.d.PBX.Calls(ctx)
+		out.Live = err == nil
+	}
+	callByID := make(map[string]engine.CallSnapshot, len(calls))
+	for _, c := range calls {
+		if c.Monitor == nil {
+			callByID[c.ID] = c
+		}
+	}
+
+	// 1. Presence entries (scoped by presence.List -> SeenBy(g), enforcing
+	// department and multi-company visibility).
+	var entries []presence.Entry
+	presenceByExt := map[string]presence.Entry{}
+	if canPresence && h.d.Presence != nil {
+		entries, _, err = h.d.Presence.List(ctx, g, presence.Filter{}, 2000, 0)
+		if err != nil {
+			routeutil.Internal(w, r, "presence", err)
+			return
+		}
+		for _, e := range entries {
+			presenceByExt[idText(e.ExtensionID)] = e
+		}
+	}
+
+	extDeptCache := map[string]int64{}
+	extDeptOf := func(extID string) int64 {
+		if extID == "" {
+			return 0
+		}
+		if d, ok := extDeptCache[extID]; ok {
+			return d
+		}
+		if pe, ok := presenceByExt[extID]; ok {
+			extDeptCache[extID] = pe.DepartmentID
+			return pe.DepartmentID
+		}
+		id, ok := routeutil.ParseID(extID)
+		if !ok {
+			extDeptCache[extID] = 0
+			return 0
+		}
+		var dept int64
+		if err := h.d.Store.QueryRow(ctx, `SELECT department_id FROM extensions WHERE id = ?`, id).Scan(&dept); err == nil {
+			extDeptCache[extID] = dept
+			return dept
+		}
+		extDeptCache[extID] = 0
+		return 0
+	}
+	mayOpenStatusOf := func(extID string, deptID int64) bool {
+		if hasOwn && extID == ownID {
+			return true
+		}
+		if deptID == 0 {
+			return false
+		}
+		return g.HasIn("status.edit", deptID) || g.HasIn("extension.view", deptID) || g.HasIn("extension.edit", deptID)
+	}
+
+	// 2. Queues (queue.view scope + queues the person's extension supervises)
+	// and callers currently waiting in those queues.
+	queueByID := map[string]queuestore.Queue{}
+	queueByNumber := map[string]queuestore.Queue{}
+	supervisedQueues := map[int64]bool{}
+	agentQueuesByExt := map[string][]liveBoardAgentQueue{}
+	supervisedAgentsByQueueID := map[string]map[string]bool{}
+	waitingInVisibleQueue := map[string]bool{}
+	if canQueues {
+		qList, _, err := queuestore.List(ctx, h.d.Store, g.Scope("queue.view"), queuestore.Filter{}, 500, 0)
+		if err != nil {
+			routeutil.Internal(w, r, "queues", err)
+			return
+		}
+		for _, id := range sup {
+			supervisedQueues[id] = true
+			if !slices.ContainsFunc(qList, func(q queuestore.Queue) bool { return q.ID == id }) {
+				x, err := queuestore.Get(ctx, h.d.Store, id)
+				if err == nil && (!multi || g.Member(x.DepartmentID) || (hasOwn && own.DepartmentID == x.DepartmentID)) {
+					qList = append(qList, x)
+				}
+			}
+		}
+		slices.SortStableFunc(qList, func(a, b queuestore.Queue) int {
+			if len(a.Number) != len(b.Number) {
+				return len(a.Number) - len(b.Number)
+			}
+			if a.Number < b.Number {
+				return -1
+			}
+			if a.Number > b.Number {
+				return 1
+			}
+			return 0
+		})
+		for _, x := range qList {
+			qid := idText(x.ID)
+			queueByID[qid] = x
+			queueByNumber[x.Number] = x
+			isSup := supervisedQueues[x.ID]
+			mq, err := h.monitorQueueOf(r, x, isSup)
+			if err != nil {
+				routeutil.Internal(w, r, "queue live", err)
+				return
+			}
+			free := 0
+			for i := range mq.Agents {
+				ma := &mq.Agents[i]
+				if ma.CallID != nil {
+					agentDept := extDeptOf(ma.ExtensionID)
+					allowedCall := agentDept != 0 && (g.HasIn("call.listen", agentDept) || g.HasIn("call.view", agentDept))
+					if !allowedCall {
+						if c, ok := callByID[*ma.CallID]; ok && !c.Emergency {
+							for _, cqid := range c.Queues {
+								if qidInt, ok := routeutil.ParseID(cqid); ok && supervisedQueues[qidInt] {
+									allowedCall = true
+									break
+								}
+							}
+						}
+					}
+					if !allowedCall {
+						ma.CallID = nil
+						ma.MonitorCallID = nil
+					}
+				}
+				if isSup {
+					if supervisedAgentsByQueueID[qid] == nil {
+						supervisedAgentsByQueueID[qid] = map[string]bool{}
+					}
+					supervisedAgentsByQueueID[qid][ma.ExtensionID] = true
+				}
+				agentQueuesByExt[ma.ExtensionID] = append(agentQueuesByExt[ma.ExtensionID], liveBoardAgentQueue{
+					QueueID:   mq.ID,
+					LoggedIn:  ma.LoggedIn,
+					OnBreak:   ma.OnBreak,
+					State:     ma.State,
+					Answered:  ma.Answered,
+					MayChange: mq.MayChangeAgents,
+				})
+				if isAgentFree(*ma, presenceByExt[ma.ExtensionID], mq.Live) {
+					free++
+				}
+			}
+			if h.d.Queues != nil && h.d.Queues.Manager != nil {
+				if lq, lqErr := h.d.Queues.Manager.Live(ctx, qid); lqErr == nil {
+					qRef := &boardQueueRef{ID: qid, Number: x.Number, Name: x.Name}
+					for _, cl := range lq.Callers {
+						if cl.CallID != "" && waitingInVisibleQueue[cl.CallID] {
+							continue
+						}
+						wc := waitingCall{
+							CallID:       cl.CallID,
+							Kind:         "queue",
+							From:         boardParty{Number: cl.Number, Name: cl.Name},
+							To:           boardParty{Number: x.Number, Name: x.Name},
+							Queue:        qRef,
+							DepartmentID: idText(x.DepartmentID),
+							Since:        httpx.TimeOf(cl.Since),
+						}
+						if cl.CallID != "" {
+							waitingInVisibleQueue[cl.CallID] = true
+							if c, ok := callByID[cl.CallID]; ok {
+								wc.From = partyOf(c.From)
+								callDept, _ := routeutil.ParseID(c.DepartmentID)
+								wc.DepartmentID = c.DepartmentID
+								wc.MayDivert = g.HasIn("call.control", callDept) || (ownID != "" && c.To.ExtensionID == ownID)
+							}
+						}
+						out.Waiting = append(out.Waiting, wc)
+					}
+				}
+			}
+			out.Queues = append(out.Queues, liveBoardQueue{
+				ID:                  mq.ID,
+				Number:              mq.Number,
+				Name:                mq.Name,
+				DepartmentID:        idText(x.DepartmentID),
+				SLASeconds:          mq.SLASeconds,
+				supervisorRights:    mq.supervisorRights,
+				MayEditSupervisors:  g.HasIn("queue.edit", x.DepartmentID),
+				Waiting:             mq.Waiting,
+				LongestWaitingSince: mq.LongestWaitingSince,
+				Answered:            mq.Answered,
+				Abandoned:           mq.Abandoned,
+				ServiceLevelPercent: mq.ServiceLevelPercent,
+				FreeAgents:          free,
+				TotalAgents:         len(mq.Agents),
+				Callers:             mq.Callers,
+				Agents:              mq.Agents,
+			})
+		}
+	}
+
+	// 3. Ring groups (ringgroup.view scope; free count only uses caller-visible presence).
+	if canRingGroups {
+		rgList, _, err := ringgroups.ListRingGroups(ctx, h.d.Store, g.Scope("ringgroup.view"), ringgroups.Filter{}, 500, 0)
+		if err != nil {
+			routeutil.Internal(w, r, "ring groups", err)
+			return
+		}
+		for _, rg := range rgList {
+			mids := make([]string, 0, len(rg.Members))
+			free := 0
+			for _, m := range rg.Members {
+				id := idText(m.ExtensionID)
+				mids = append(mids, id)
+				if pe, ok := presenceByExt[id]; ok && pe.Line == live.PresenceIdle && pe.Status == "available" {
+					free++
+				}
+			}
+			out.RingGroups = append(out.RingGroups, liveBoardRingGroup{
+				ID:           idText(rg.ID),
+				Number:       rg.Number,
+				Name:         rg.Name,
+				DepartmentID: idText(rg.DepartmentID),
+				MemberIDs:    mids,
+				FreeMembers:  free,
+				TotalMembers: len(rg.Members),
+			})
+		}
+	}
+
+	// 4. Parking slots and parked calls (parking.view scope).
+	parkSlotDepts := map[int64]bool{}
+	hasAnyParkSlot := false
+	if canParking {
+		slots, _, err := parking.List(ctx, h.d.Store, g.Scope("parking.view"), 500, 0)
+		if err != nil {
+			routeutil.Internal(w, r, "park slots", err)
+			return
+		}
+		var parked map[string][]engine.ParkedCall
+		if h.d.PBX != nil {
+			if eng := h.d.PBX.Engine(); eng != nil {
+				parked, _ = eng.Parked(ctx)
+			}
+		}
+		for _, s := range slots {
+			dept, _ := routeutil.ParseID(s.DepartmentID)
+			parkSlotDepts[dept] = true
+			hasAnyParkSlot = true
+			mayRetrieve := hasOwn && (!multi || dept == own.DepartmentID)
+			out.ParkSlots = append(out.ParkSlots, liveBoardParkSlot{
+				ID:           s.ID,
+				Number:       s.Number,
+				Name:         s.Name,
+				DepartmentID: s.DepartmentID,
+				Capacity:     s.Capacity,
+				MayRetrieve:  mayRetrieve,
+			})
+			for _, pc := range parked[s.ID] {
+				party := func(p engine.Party) parking.Party {
+					return parking.Party{ExtensionID: p.ExtensionID, Extension: p.Extension, Name: p.Name, Number: p.Number}
+				}
+				out.Parked = append(out.Parked, liveBoardParkedCall{
+					CallID:       pc.CallID,
+					SlotID:       s.ID,
+					SlotNumber:   s.Number,
+					SlotName:     s.Name,
+					DepartmentID: s.DepartmentID,
+					Party:        party(pc.Party),
+					Parker:       party(pc.Parker),
+					ParkedAt:     httpx.TimeOf(pc.ParkedAt),
+					ReturnsAt:    httpx.TimeOf(pc.ReturnsAt),
+					MayRetrieve:  mayRetrieve,
+				})
+			}
+		}
+	}
+
+	// 5. Active calls (talking and non-queue ringing calls) and per-extension call overlays.
+	byExt := map[string][]boardCall{}
+	if canCalls {
+		trunkNames, err := h.visibleTrunkNames(r, g)
+		if err != nil {
+			routeutil.Internal(w, r, "trunks", err)
+			return
+		}
+
+		for _, c := range calls {
+			if c.Monitor != nil {
+				continue
+			}
+			dept, _ := routeutil.ParseID(c.DepartmentID)
+			mine := ownID != "" && (c.From.ExtensionID == ownID || c.To.ExtensionID == ownID ||
+				(c.AnsweredBy != nil && c.AnsweredBy.ExtensionID == ownID) ||
+				slices.ContainsFunc(c.Parties, func(p engine.Party) bool { return p.ExtensionID == ownID }))
+			if !g.HasIn("call.view", dept) && !mine {
+				continue
+			}
+
+			addOverlay := func(ext string, peer engine.Party) {
+				if ext == "" {
+					return
+				}
+				byExt[ext] = append(byExt[ext], boardCall{
+					CallID: c.ID, State: string(c.State), Direction: string(c.Direction),
+					OnHold: c.Held, Emergency: c.Emergency, Peer: partyOf(peer), Since: httpx.TimeOf(c.StartedAt),
+				})
+			}
+			if c.State == engine.CallTalking && len(c.Parties) > 0 {
+				for i, p := range c.Parties {
+					peer := c.Parties[(i+1)%len(c.Parties)]
+					addOverlay(p.ExtensionID, peer)
+				}
+			} else {
+				addOverlay(c.From.ExtensionID, c.To)
+				if c.To.ExtensionID != c.From.ExtensionID {
+					addOverlay(c.To.ExtensionID, c.From)
+				}
+			}
+
+			// Callers currently waiting in a visible queue appear in out.Waiting,
+			// not duplicated in Active calls ("up now").
+			if waitingInVisibleQueue[c.ID] {
+				continue
+			}
+
+			var qRef *boardQueueRef
+			for i := len(c.Queues) - 1; i >= 0; i-- {
+				if q, ok := queueByID[c.Queues[i]]; ok {
+					qRef = &boardQueueRef{ID: idText(q.ID), Number: q.Number, Name: q.Name}
+					break
+				}
+			}
+			if qRef == nil && c.To.ExtensionID == "" {
+				if q, ok := queueByNumber[c.To.Number]; ok {
+					qRef = &boardQueueRef{ID: idText(q.ID), Number: q.Number, Name: q.Name}
+				}
+			}
+
+			lc := live.CallOf(c, func(id string) string { return trunkNames[id] })
+			if lc.AnsweredBy != nil && lc.AnsweredBy.ExtensionID != "" && h.d.Calling != nil {
+				if u, err := h.d.Calling.Directory().Extension(ctx, lc.AnsweredBy.ExtensionID); err == nil {
+					lc.AnsweredBy.Extension, lc.AnsweredBy.Name = u.Number, u.Name
+				}
+			}
+
+			mayControl := g.HasIn("call.control", dept) || isOwnedCall(c, ownID)
+			mayListen := false
+			if hasOwn && !c.Emergency && c.State == engine.CallTalking {
+				targetExt := listenTargetExtension(c, ownID)
+				if targetExt != "" && targetExt != ownID {
+					targetDept := extDeptOf(targetExt)
+					if targetDept != 0 && g.HasIn("call.listen", targetDept) {
+						mayListen = true
+					} else {
+						for _, qid := range c.Queues {
+							if agents, ok := supervisedAgentsByQueueID[qid]; ok && agents[targetExt] {
+								mayListen = true
+								break
+							}
+						}
+						if !mayListen && c.To.ExtensionID == "" {
+							if q, ok := queueByNumber[c.To.Number]; ok {
+								if agents, ok := supervisedAgentsByQueueID[idText(q.ID)]; ok && agents[targetExt] {
+									mayListen = true
+								}
+							}
+						}
+					}
+				}
+			}
+			mayPark := false
+			if canParking && hasAnyParkSlot && mayControl && !c.Emergency && c.State == engine.CallTalking {
+				if !multi {
+					mayPark = true
+				} else {
+					for _, p := range c.Parties {
+						if p.ExtensionID != "" && parkSlotDepts[extDeptOf(p.ExtensionID)] {
+							mayPark = true
+							break
+						}
+					}
+				}
+			}
+			recordingNow := false
+			if h.d.Recording != nil && h.d.PBX != nil && c.State == engine.CallTalking {
+				if st, err := h.d.Recording.CallState(ctx, h.d.PBX.WithCall, c.ID, ""); err == nil && st.Recording && !st.Paused {
+					recordingNow = true
+				}
+			}
+
+			out.Calls = append(out.Calls, liveBoardCall{
+				Call:       lc,
+				Queue:      qRef,
+				Recording:  recordingNow,
+				MayControl: mayControl,
+				MayListen:  mayListen,
+				MayPark:    mayPark,
+			})
+		}
+	}
+
+	// 6. Agents list.
+	if canPresence {
+		for _, e := range entries {
+			id := idText(e.ExtensionID)
+			agentCalls := byExt[id]
+			if agentCalls == nil {
+				agentCalls = []boardCall{}
+			}
+			qs := agentQueuesByExt[id]
+			if qs == nil {
+				qs = []liveBoardAgentQueue{}
+			}
+			out.Agents = append(out.Agents, liveBoardAgent{
+				ExtensionID:    id,
+				Number:         e.Number,
+				Name:           e.Name,
+				DepartmentID:   idText(e.DepartmentID),
+				DepartmentName: e.DepartmentName,
+				Status:         e.Status,
+				StatusMessage:  e.StatusMessage,
+				Line:           e.Line,
+				DevicesOnline:  e.DevicesOnline,
+				Calls:          agentCalls,
+				Queues:         qs,
+				MayOpenStatus:  mayOpenStatusOf(id, e.DepartmentID),
+			})
+		}
+	} else if canQueues {
+		// Queue-only viewers or queue supervisors without presence.view see
+		// only the agents of the queues they may watch.
+		seenAgent := map[string]bool{}
+		for _, q := range out.Queues {
+			for _, ma := range q.Agents {
+				if seenAgent[ma.ExtensionID] {
+					continue
+				}
+				seenAgent[ma.ExtensionID] = true
+				line := live.PresenceOffline
+				if ma.State != nil {
+					switch *ma.State {
+					case string(queues.AgentAvailable), "ready":
+						line = live.PresenceIdle
+					case string(queues.AgentBusy), string(queues.AgentWrapUp), "on_call":
+						line = live.PresenceOnCall
+					case string(queues.AgentRinging):
+						line = live.PresenceRinging
+					}
+				}
+				qs := agentQueuesByExt[ma.ExtensionID]
+				if qs == nil {
+					qs = []liveBoardAgentQueue{}
+				}
+				agentDept := extDeptOf(ma.ExtensionID)
+				agentDeptStr := q.DepartmentID
+				if agentDept != 0 {
+					agentDeptStr = idText(agentDept)
+				}
+				out.Agents = append(out.Agents, liveBoardAgent{
+					ExtensionID:   ma.ExtensionID,
+					Number:        ma.Number,
+					Name:          ma.Name,
+					DepartmentID:  agentDeptStr,
+					Status:        "available",
+					Line:          line,
+					Calls:         []boardCall{},
+					Queues:        qs,
+					MayOpenStatus: mayOpenStatusOf(ma.ExtensionID, agentDept),
+				})
+			}
+		}
+		slices.SortStableFunc(out.Agents, func(a, b liveBoardAgent) int {
+			if len(a.Number) != len(b.Number) {
+				return len(a.Number) - len(b.Number)
+			}
+			if a.Number < b.Number {
+				return -1
+			}
+			if a.Number > b.Number {
+				return 1
+			}
+			return 0
+		})
+	}
+
+	// 7. Active monitor sessions visible to caller.
+	sessList, sessOwn, err := h.visibleSessions(r)
+	if err != nil && !errors.Is(err, monitor.ErrNotRunning) && !errors.Is(err, engine.ErrStopped) {
+		routeutil.Internal(w, r, "sessions", err)
+		return
+	}
+	for _, s := range sessList {
+		out.Sessions = append(out.Sessions, h.sessionOut(r, s, sessOwn))
+	}
+
+	// 8. Own agent panel (for signed-in receptionists/supervisors who are
+	// also queue agents themselves).
+	if hasOwn {
+		panel, err := h.agentPanel(r, own.ID)
+		if err != nil {
+			routeutil.Internal(w, r, "agent", err)
+			return
+		}
+		out.OwnAgent = panel
+	}
+
+	kit.OK(w, r, out)
+}
+
+func (h *handlers) visibleTrunkNames(r *http.Request, g *access.Grants) (map[string]string, error) {
+	scope := unionScopes(g.Scope("trunk.view"), g.Scope("call.view"))
+	out := map[string]string{}
+	if scope.None() {
+		return out, nil
+	}
+	trunks, _, err := calling.ListTrunks(r.Context(), h.d.Store, scope, 500, 0)
+	if err != nil {
+		return nil, err
+	}
+	for _, t := range trunks {
+		out[idText(t.ID)] = t.Name
+	}
+	return out, nil
+}
+
+func unionScopes(a, b access.Scope) access.Scope {
+	if a.All || b.All {
+		return access.Scope{All: true}
+	}
+	seen := map[int64]bool{}
+	var ids []int64
+	for _, list := range [][]int64{a.IDs, b.IDs} {
+		for _, id := range list {
+			if !seen[id] {
+				seen[id] = true
+				ids = append(ids, id)
+			}
+		}
+	}
+	slices.Sort(ids)
+	return access.Scope{IDs: ids}
+}
+
+func isAgentFree(ma monitorAgent, pe presence.Entry, isLive bool) bool {
+	if !ma.LoggedIn || ma.OnBreak {
+		return false
+	}
+	if isLive && ma.State != nil {
+		if *ma.State != string(queues.AgentAvailable) && *ma.State != "ready" {
+			return false
+		}
+		if pe.ExtensionID != 0 {
+			return pe.Line == live.PresenceIdle && pe.Status == "available"
+		}
+		return true
+	}
+	if pe.ExtensionID != 0 {
+		return pe.Line == live.PresenceIdle && pe.Status == "available"
+	}
+	return false
+}
+
+func isOwnedCall(c engine.CallSnapshot, ownID string) bool {
+	if ownID == "" {
+		return false
+	}
+	if c.AnsweredBy == nil {
+		return c.From.ExtensionID == ownID || c.To.ExtensionID == ownID
+	}
+	return slices.ContainsFunc(c.Parties, func(p engine.Party) bool { return p.ExtensionID == ownID })
+}
+
+func listenTargetExtension(c engine.CallSnapshot, ownID string) string {
+	if c.AnsweredBy != nil && c.AnsweredBy.ExtensionID != "" && c.AnsweredBy.ExtensionID != ownID {
+		return c.AnsweredBy.ExtensionID
+	}
+	for _, p := range c.Parties {
+		if p.ExtensionID != "" && p.ExtensionID != ownID {
+			return p.ExtensionID
+		}
+	}
+	return ""
+}

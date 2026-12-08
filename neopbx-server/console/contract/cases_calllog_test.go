@@ -15,6 +15,10 @@ func init() {
 	contract.Group("calllog",
 		contract.Case{Name: "calls-by-end", Path: "/api/calls",
 			Query: url.Values{"direction": {"inbound"}, "ended_by": {"caller"}, "limit": {"2"}}},
+		contract.Case{Name: "calls-recorded", Path: "/api/calls",
+			Query: url.Values{"recorded": {"true"}, "limit": {"2"}}},
+		contract.Case{Name: "calls-missed", Path: "/api/calls",
+			Query: url.Values{"missed": {"true"}, "limit": {"2"}}},
 		contract.Case{Name: "calls-bad-department", Path: "/api/calls", Query: url.Values{"department_id": {"sales"}}},
 		contract.Case{Name: "filters", Path: "/api/calls/filters"},
 		// The CSV holds the seed's times, which move with the day the

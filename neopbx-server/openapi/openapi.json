@@ -22254,6 +22254,42 @@
             "description": "caller, callee or system."
           },
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search caller or callee name, number, DID or party extension."
+          },
+          {
+            "name": "missed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Keep only ended unanswered calls."
+          },
+          {
+            "name": "recorded",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Keep only calls with a recording visible to the caller."
+          },
+          {
+            "name": "queue_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Calls that passed through this queue (only queues the caller may see)."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -30573,6 +30609,42 @@
               "type": "string"
             },
             "description": "Started before; RFC 3339."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search caller or callee name, number, DID or party extension."
+          },
+          {
+            "name": "missed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Keep only ended unanswered calls."
+          },
+          {
+            "name": "recorded",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Keep only calls with a recording visible to the caller."
+          },
+          {
+            "name": "queue_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Calls that passed through this queue (only queues the caller may see)."
           }
         ],
         "responses": {
@@ -59267,6 +59339,58 @@
           }
         }
       }
+    },
+    "/api/supervisor/live": {
+      "get": {
+        "operationId": "getSupervisorLiveBoard",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "Read the supervisor live board",
+        "description": "One permission-scoped snapshot of active calls, waiting callers, parked calls, queues, ring groups, agents and listen-in sessions. Each section enforces its own permission, department scope and multi-company boundary.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SupervisorLiveBoard"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -67981,6 +68105,14 @@
           "recording_id": {
             "type": "string",
             "description": "The recording of a recorded span (kinds recording and recording_paused), empty for other segments."
+          },
+          "target_name": {
+            "type": "string",
+            "description": "Display name of the segment's routing target (queue, ring group, voice menu, office hours schedule or voicemail box) when visible to the caller; omitted otherwise."
+          },
+          "target_number": {
+            "type": "string",
+            "description": "Internal number of the segment's routing target when applicable and visible to the caller; omitted otherwise."
           }
         }
       },
@@ -68017,67 +68149,159 @@
         ],
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string" },
-          "department_id": { "type": "string" },
-          "direction": { "type": "string", "enum": ["internal", "inbound", "outbound", "emergency"] },
-          "from_number": { "type": "string" },
-          "from_name": { "type": "string" },
-          "from_extension_id": { "type": "string" },
-          "from_device_id": { "type": "string" },
+          "id": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "internal",
+              "inbound",
+              "outbound",
+              "emergency"
+            ]
+          },
+          "from_number": {
+            "type": "string"
+          },
+          "from_name": {
+            "type": "string"
+          },
+          "from_extension_id": {
+            "type": "string"
+          },
+          "from_device_id": {
+            "type": "string"
+          },
           "from_device_name": {
             "type": "string",
             "description": "Display name of the originating device on GET /api/calls/{id} when it belongs to the caller's own extension or a department where the caller holds device.view; omitted otherwise."
           },
-          "to_number": { "type": "string" },
-          "to_name": { "type": "string" },
-          "to_extension_id": { "type": "string" },
-          "answered_extension_id": { "type": "string" },
-          "answered_device_id": { "type": "string" },
+          "to_number": {
+            "type": "string"
+          },
+          "to_name": {
+            "type": "string"
+          },
+          "to_extension_id": {
+            "type": "string"
+          },
+          "answered_extension_id": {
+            "type": "string"
+          },
+          "answered_device_id": {
+            "type": "string"
+          },
           "answered_device_name": {
             "type": "string",
             "description": "Display name of the answering device on GET /api/calls/{id} when it belongs to the caller's own extension or a department where the caller holds device.view; omitted otherwise."
           },
-          "trunk_id": { "type": "string" },
+          "trunk_id": {
+            "type": "string"
+          },
           "trunk_name": {
             "type": "string",
             "description": "Display name of the call's trunk on GET /api/calls/{id} when visible to the caller's trunk.view or call.view departments; omitted otherwise."
           },
-          "did": { "type": "string" },
-          "outbound_rule_id": { "type": "string" },
-          "caller_id_received": { "type": "string", "description": "The caller's number as the provider sent it." },
+          "did": {
+            "type": "string"
+          },
+          "outbound_rule_id": {
+            "type": "string"
+          },
+          "caller_id_received": {
+            "type": "string",
+            "description": "The caller's number as the provider sent it."
+          },
           "caller_id_presented": {
             "type": "string",
             "description": "What the call presented to the provider; anonymous for a hidden number."
           },
-          "anonymous": { "type": "boolean" },
-          "emergency": { "type": "boolean" },
+          "anonymous": {
+            "type": "boolean"
+          },
+          "emergency": {
+            "type": "boolean"
+          },
           "started_at": {
             "type": "string",
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
           },
           "answered_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
           },
           "ended_at": {
-            "type": ["string", "null"],
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
           },
-          "ring_ms": { "type": "integer" },
-          "talk_ms": { "type": "integer" },
-          "outcome": { "type": "string" },
-          "ended_by": { "type": "string" },
-          "cause": { "type": "integer", "description": "Q.850 cause." },
+          "ring_ms": {
+            "type": "integer"
+          },
+          "talk_ms": {
+            "type": "integer"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "ended_by": {
+            "type": "string"
+          },
+          "cause": {
+            "type": "integer",
+            "description": "Q.850 cause."
+          },
           "legs": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/CallLeg" }
+            "items": {
+              "$ref": "#/components/schemas/CallLeg"
+            }
           },
           "segments": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/CallSegment" }
+            "items": {
+              "$ref": "#/components/schemas/CallSegment"
+            }
+          },
+          "has_recording": {
+            "type": "boolean",
+            "description": "True when the call has at least one recording visible to the caller; omitted otherwise."
+          },
+          "has_transcript": {
+            "type": "boolean",
+            "description": "True when a caller-visible recording of this call has a completed transcript; omitted otherwise."
+          },
+          "queue_name": {
+            "type": "string",
+            "description": "Display name of the queue the call passed through when visible to the caller; omitted otherwise."
+          },
+          "queue_number": {
+            "type": "string",
+            "description": "Internal number of the queue the call passed through when visible to the caller; omitted otherwise."
+          },
+          "ring_group_name": {
+            "type": "string",
+            "description": "Display name of the ring group the call passed through when visible to the caller; omitted otherwise."
+          },
+          "ring_group_number": {
+            "type": "string",
+            "description": "Internal number of the ring group the call passed through when visible to the caller; omitted otherwise."
+          },
+          "menu_name": {
+            "type": "string",
+            "description": "Display name of the voice menu the call passed through when visible to the caller; omitted otherwise."
           }
         },
         "description": "A call of the journal. Legs and segments come with a single call."
@@ -70834,7 +71058,8 @@
         "required": [
           "departments",
           "extensions",
-          "trunks"
+          "trunks",
+          "queues"
         ],
         "additionalProperties": false,
         "properties": {
@@ -70851,6 +71076,12 @@
             }
           },
           "trunks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallFilterChoice"
+            }
+          },
+          "queues": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CallFilterChoice"
@@ -85044,6 +85275,622 @@
           }
         },
         "description": "An account's favourite colleague extensions in order."
+      },
+      "SupervisorLiveBoard": {
+        "type": "object",
+        "required": [
+          "live",
+          "own_extension",
+          "own_agent",
+          "sections",
+          "may_edit_parking",
+          "calls",
+          "waiting",
+          "parked",
+          "park_slots",
+          "queues",
+          "ring_groups",
+          "agents",
+          "sessions",
+          "at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "live": {
+            "type": "boolean"
+          },
+          "own_extension": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SwitchboardParty"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "own_agent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SwitchboardAgent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sections": {
+            "$ref": "#/components/schemas/SupervisorLiveSections"
+          },
+          "may_edit_parking": {
+            "type": "boolean"
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupervisorLiveCall"
+            }
+          },
+          "waiting": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SwitchboardWaiting"
+            }
+          },
+          "parked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupervisorLiveParkedCall"
+            }
+          },
+          "park_slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupervisorLiveParkSlot"
+            }
+          },
+          "queues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupervisorLiveQueue"
+            }
+          },
+          "ring_groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupervisorLiveRingGroup"
+            }
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupervisorLiveAgent"
+            }
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonitorSession"
+            }
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "The unified supervisor live board."
+      },
+      "SupervisorLiveParkedCall": {
+        "type": "object",
+        "required": [
+          "call_id",
+          "slot_id",
+          "slot_number",
+          "slot_name",
+          "department_id",
+          "party",
+          "parker",
+          "parked_at",
+          "returns_at",
+          "may_retrieve"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "call_id": {
+            "type": "string"
+          },
+          "slot_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "slot_number": {
+            "type": "string"
+          },
+          "slot_name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "party": {
+            "$ref": "#/components/schemas/ParkedParty"
+          },
+          "parker": {
+            "$ref": "#/components/schemas/ParkedParty"
+          },
+          "parked_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "returns_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "may_retrieve": {
+            "type": "boolean"
+          }
+        },
+        "description": "A call parked on a slot visible on the supervisor live board."
+      },
+      "SupervisorLiveParkSlot": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name",
+          "department_id",
+          "capacity",
+          "may_retrieve"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "capacity": {
+            "type": "integer"
+          },
+          "may_retrieve": {
+            "type": "boolean"
+          }
+        },
+        "description": "One parking slot visible on the supervisor live board."
+      },
+      "SupervisorLiveAgent": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "number",
+          "name",
+          "department_id",
+          "department_name",
+          "status",
+          "status_message",
+          "line",
+          "devices_online",
+          "calls",
+          "queues",
+          "may_open_status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "department_name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "status_message": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "devices_online": {
+            "type": "integer"
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SwitchboardCall"
+            }
+          },
+          "queues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupervisorLiveAgentQueue"
+            }
+          },
+          "may_open_status": {
+            "type": "boolean"
+          }
+        },
+        "description": "One person on the supervisor live board."
+      },
+      "SupervisorLiveAgentQueue": {
+        "type": "object",
+        "required": [
+          "queue_id",
+          "logged_in",
+          "on_break",
+          "state",
+          "answered",
+          "may_change"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "queue_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "logged_in": {
+            "type": "boolean"
+          },
+          "on_break": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "answered": {
+            "type": "integer"
+          },
+          "may_change": {
+            "type": "boolean"
+          }
+        },
+        "description": "One queue membership of a person on the supervisor live board."
+      },
+      "SupervisorLiveRingGroup": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name",
+          "department_id",
+          "member_ids",
+          "free_members",
+          "total_members"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "member_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "free_members": {
+            "type": "integer"
+          },
+          "total_members": {
+            "type": "integer"
+          }
+        },
+        "description": "One ring group on the supervisor live board."
+      },
+      "SupervisorLiveQueue": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name",
+          "department_id",
+          "sla_seconds",
+          "supervised",
+          "may_change_agents",
+          "may_listen",
+          "may_edit_supervisors",
+          "waiting",
+          "longest_waiting_since",
+          "answered",
+          "abandoned",
+          "service_level_percent",
+          "free_agents",
+          "total_agents",
+          "callers",
+          "agents"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "sla_seconds": {
+            "type": "integer"
+          },
+          "supervised": {
+            "type": "boolean"
+          },
+          "may_change_agents": {
+            "type": "boolean"
+          },
+          "may_listen": {
+            "type": "boolean"
+          },
+          "may_edit_supervisors": {
+            "type": "boolean"
+          },
+          "waiting": {
+            "type": "integer"
+          },
+          "longest_waiting_since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "answered": {
+            "type": "integer"
+          },
+          "abandoned": {
+            "type": "integer"
+          },
+          "service_level_percent": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "free_agents": {
+            "type": "integer"
+          },
+          "total_agents": {
+            "type": "integer"
+          },
+          "callers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonitorCaller"
+            }
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonitorAgent"
+            }
+          }
+        },
+        "description": "One queue on the supervisor live board."
+      },
+      "SupervisorLiveCall": {
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "direction",
+          "department_id",
+          "trunk_id",
+          "trunk_name",
+          "emergency",
+          "on_hold",
+          "from",
+          "to",
+          "answered_by",
+          "ringing_device_ids",
+          "started_at",
+          "answered_at",
+          "ended_at",
+          "outcome",
+          "ended_by",
+          "parties",
+          "held_by",
+          "queue",
+          "recording",
+          "may_control",
+          "may_listen",
+          "may_park"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "routing",
+              "ringing",
+              "talking",
+              "ended"
+            ]
+          },
+          "direction": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "trunk_id": {
+            "type": "string"
+          },
+          "trunk_name": {
+            "type": "string"
+          },
+          "emergency": {
+            "type": "boolean"
+          },
+          "on_hold": {
+            "type": "boolean"
+          },
+          "from": {
+            "$ref": "#/components/schemas/LiveParty"
+          },
+          "to": {
+            "$ref": "#/components/schemas/LiveParty"
+          },
+          "answered_by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LiveParty"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ringing_device_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "answered_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "ended_by": {
+            "type": "string"
+          },
+          "parties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LiveParty"
+            }
+          },
+          "held_by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LiveParty"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "queue": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SwitchboardQueueRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recording": {
+            "type": "boolean"
+          },
+          "may_control": {
+            "type": "boolean"
+          },
+          "may_listen": {
+            "type": "boolean"
+          },
+          "may_park": {
+            "type": "boolean"
+          }
+        },
+        "description": "An active call on the supervisor live board."
+      },
+      "SupervisorLiveSections": {
+        "type": "object",
+        "required": [
+          "calls",
+          "queues",
+          "ring_groups",
+          "agents",
+          "parking",
+          "wallboards"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "calls": {
+            "type": "boolean"
+          },
+          "queues": {
+            "type": "boolean"
+          },
+          "ring_groups": {
+            "type": "boolean"
+          },
+          "agents": {
+            "type": "boolean"
+          },
+          "parking": {
+            "type": "boolean"
+          },
+          "wallboards": {
+            "type": "boolean"
+          }
+        },
+        "description": "Which parts of the supervisor live board the signed-in person may view."
       }
     }
   }

@@ -111,6 +111,22 @@ export function formatLocale(): string {
 	return resolved.locale;
 }
 
+/**
+ * Locale for natural-language words (relative times, duration units): uses
+ * the Formats locale when its language matches the console language, else
+ * the console language's default region so an English UI with German Formats
+ * writes "2 hours ago" and "32 secs", never "vor 2 Stunden".
+ */
+function textLocale(): string {
+	const formats = formatLocale();
+	const lang = i18n.lang || 'en';
+	if (formats.split('-')[0]?.toLowerCase() === lang.split('-')[0]?.toLowerCase()) {
+		return formats;
+	}
+	const own = LANGUAGE_FORMATS[lang] ?? LANGUAGE_FORMATS[lang.split('-')[0] ?? ''];
+	return own && supported(own) ? own : lang;
+}
+
 function hourCycle(): 'h12' | 'h23' | undefined {
 	const clock = formatPrefs.clock === 'auto' ? formatPrefs.serverClock : formatPrefs.clock;
 	return clock === '12h' ? 'h12' : clock === '24h' ? 'h23' : undefined;
@@ -490,7 +506,7 @@ export function formatRelative(value: unknown, o: { empty?: string; now?: number
 	if (days >= 7) return formatDate(date);
 	const [count, unit]: [number, Intl.RelativeTimeFormatUnit] =
 		minutes < 60 ? [minutes, 'minute'] : hours < 24 ? [hours, 'hour'] : [days, 'day'];
-	const locale = formatLocale();
+	const locale = textLocale();
 	let fmt = relativeFormats.get(locale);
 	if (!fmt) {
 		fmt = new Intl.RelativeTimeFormat(locale, { style: 'long' });
@@ -687,7 +703,13 @@ export function formatFrameRate(fps: unknown): string {
 /* ── Durations ─────────────────────────────────────────────────────── */
 
 const unit = (n: number, name: string) =>
-	formatNumber(n, { style: 'unit', unit: name, unitDisplay: 'short', maximumFractionDigits: 0 });
+	formatNumber(n, {
+		locale: textLocale(),
+		style: 'unit',
+		unit: name,
+		unitDisplay: 'short',
+		maximumFractionDigits: 0
+	});
 
 /**
  * Elapsed or remaining seconds as the largest unit and the next one when
