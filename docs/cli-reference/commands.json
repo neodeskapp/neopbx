@@ -27672,6 +27672,29 @@
           ]
         },
         {
+          "name": "updates go-back",
+          "action": "go-back",
+          "summary": "On the VM image: go back to the version before the last update, with the database as it was before it.",
+          "description": "Changes made since the update are lost. Only while the version the last update installed runs; other installs answer update_by_manager.",
+          "usage": "neopbx updates go-back [flags]",
+          "method": "POST",
+          "path": "/api/system/updates/go-back",
+          "args": [],
+          "flags": [],
+          "permission": "server.config",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx updates go-back --yes"
+          ]
+        },
+        {
           "name": "updates install",
           "action": "install",
           "summary": "Install the newest release: the server checks its signature, swaps its binary and restarts.",
@@ -28655,6 +28678,10 @@
       "reason": "Signing in and out, second factors, passwords and step-up happen in the browser; API tokens cannot use them."
     },
     {
+      "route": "POST /api/system/updates/upload",
+      "reason": "Takes an update file of the VM image (up to 2 GiB) as the raw body; a script sends it with curl --data-binary @FILE -H 'Content-Type: application/x-tar'. The console's System page uploads it too."
+    },
+    {
       "route": "POST /api/backups/upload",
       "reason": "Takes a backup file as the raw body. On the server, neopbx-server restore FILE takes it directly; a script sends it with curl --data-binary @FILE -H 'Content-Type: application/x-tar'."
     },
@@ -28864,8 +28891,8 @@
     }
   ],
   "counts": {
-    "commands": 674,
-    "excluded": 129,
+    "commands": 675,
+    "excluded": 130,
     "groups": 74
   }
 }

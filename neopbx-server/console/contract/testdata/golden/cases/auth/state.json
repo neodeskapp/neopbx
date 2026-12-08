@@ -33,6 +33,7 @@
       "csrf_token": "<token>",
       "must_enrol": false,
       "passkey_sign_in": false,
+      "setup_code_required": false,
       "password_reset": true,
       "setup_needed": false,
       "signed_in": false
@@ -74,6 +75,7 @@
       "csrf_token": "<token>",
       "must_enrol": false,
       "passkey_sign_in": false,
+      "setup_code_required": false,
       "password_reset": true,
       "setup_needed": false,
       "signed_in": true

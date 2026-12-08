@@ -34,6 +34,9 @@ const (
 	OutcomeInstalled  = "installed"
 	OutcomeRolledBack = "rolled_back"
 	OutcomeFailed     = "failed"
+	// OutcomeWentBack: the VM image went back to the version before, as
+	// an admin asked.
+	OutcomeWentBack = "went_back"
 )
 
 // Result is the outcome of the last install, DATA_DIR/updates/result.json.

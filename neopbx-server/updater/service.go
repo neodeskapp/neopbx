@@ -18,13 +18,20 @@ const (
 	KindBinary = "binary"
 	KindNative = "native"
 	KindDocker = "docker"
+	// KindAppliance is the VM image (docs/vm-image.md): a native install
+	// whose root unit installs the whole appliance.
+	KindAppliance = "appliance"
 )
 
-// ResolveKind turns the setting (auto, binary, native, docker) into a
-// kind: auto is docker inside a container, else binary.
+// ByRootUnit reports whether a root unit installs what the console asks
+// for: the server writes a request and does not touch its binary.
+func ByRootUnit(kind string) bool { return kind == KindNative || kind == KindAppliance }
+
+// ResolveKind turns the setting (auto, binary, native, docker, appliance)
+// into a kind: auto is docker inside a container, else binary.
 func ResolveKind(setting string, inContainer func() bool) string {
 	switch setting {
-	case KindBinary, KindNative, KindDocker:
+	case KindBinary, KindNative, KindDocker, KindAppliance:
 		return setting
 	}
 	if inContainer != nil && inContainer() {
@@ -45,6 +52,8 @@ const (
 	StateDownloading = "downloading"
 	StateRestarting  = "restarting"
 	StateRequested   = "requested"
+	// StateInstalling: the VM image's root unit is installing (Progress).
+	StateInstalling = "installing"
 )
 
 // Errors of an install the routes answer with their own codes.
@@ -55,6 +64,7 @@ var (
 	ErrNotWritable   = errors.New("the binary's folder cannot be written")
 	ErrNotNewer      = errors.New("the release is not newer than the running version")
 	ErrRequestExists = errors.New("an update is already requested")
+	ErrNoPrevious    = errors.New("there is no version before the last update to go back to")
 )
 
 // Options configure a Service.
@@ -118,6 +128,11 @@ type Status struct {
 	// Requested is the version a native install was asked for and has not
 	// installed yet, "" for none.
 	Requested string
+	// RequestedAction is the action of that request (install, go_back).
+	RequestedAction string
+	// Progress is the step the VM image's root unit is at, nil when it
+	// runs nothing.
+	Progress *Progress
 }
 
 // Status answers the state without asking the source.
@@ -135,12 +150,64 @@ func (s *Service) Status() Status {
 	}
 	st.Last = LastResult(s.o.DataDir)
 	if r, err := ReadRequest(s.o.DataDir); err == nil {
-		st.Requested = r.Version
+		st.Requested, st.RequestedAction = r.Version, r.Action
 		if st.State == StateIdle {
 			st.State = StateRequested
 		}
 	}
+	if s.o.Kind == KindAppliance {
+		if p := ReadProgress(s.o.DataDir); p != nil {
+			st.Progress = p
+			st.State = StateInstalling
+		}
+	}
 	return st
+}
+
+// RequestFile asks the VM image's root unit to install an uploaded
+// bundle (WriteUpload stored it as file).
+func (s *Service) RequestFile(by, version, file string) error {
+	if s.o.Kind != KindAppliance {
+		return ErrByManager
+	}
+	return s.request(Request{Version: version, By: by, At: s.o.Now().UTC(), File: file})
+}
+
+// RequestGoBack asks the VM image's root unit to put the version before
+// the last update back.
+func (s *Service) RequestGoBack(by string) error {
+	if s.o.Kind != KindAppliance {
+		return ErrByManager
+	}
+	last := LastResult(s.o.DataDir)
+	if last == nil || last.Outcome != OutcomeInstalled || last.To != s.o.Version {
+		return ErrNoPrevious
+	}
+	return s.request(Request{Version: last.From, By: by, At: s.o.Now().UTC(), Action: ActionGoBack})
+}
+
+func (s *Service) request(r Request) error {
+	s.mu.Lock()
+	busy := s.state != StateIdle
+	s.mu.Unlock()
+	if busy || ReadProgress(s.o.DataDir) != nil {
+		return ErrBusy
+	}
+	return WriteRequest(s.o.DataDir, r)
+}
+
+// Previous is the version Go back would put back on the VM image: the
+// one the last install replaced, while that install's version runs. ""
+// for none.
+func (s *Service) Previous() string {
+	if s.o.Kind != KindAppliance {
+		return ""
+	}
+	last := LastResult(s.o.DataDir)
+	if last == nil || last.Outcome != OutcomeInstalled || last.To != s.o.Version {
+		return ""
+	}
+	return last.From
 }
 
 // Check asks the source for the newest release of the channel.
@@ -174,7 +241,7 @@ func (s *Service) Install(ctx context.Context, by string) (*Release, error) {
 	switch {
 	case err != nil:
 		s.state = StateIdle
-	case s.o.Kind == KindNative:
+	case ByRootUnit(s.o.Kind):
 		s.state = StateIdle
 	default:
 		s.state = StateRestarting
@@ -193,6 +260,9 @@ func (s *Service) install(ctx context.Context, by string) (*Release, error) {
 	if _, err := ReadRequest(s.o.DataDir); err == nil {
 		return nil, ErrRequestExists
 	}
+	if s.o.Kind == KindAppliance && ReadProgress(s.o.DataDir) != nil {
+		return nil, ErrBusy
+	}
 	rel, err := s.o.Source.Newest(ctx, s.o.Channel, s.o.Version)
 	if err != nil {
 		return nil, err
@@ -203,7 +273,7 @@ func (s *Service) install(ctx context.Context, by string) (*Release, error) {
 	if _, err := rel.Manifest.For(s.o.GOOS, s.o.GOARCH); err != nil {
 		return rel, err
 	}
-	if s.o.Kind == KindNative {
+	if ByRootUnit(s.o.Kind) {
 		return rel, WriteRequest(s.o.DataDir, Request{Version: rel.Version, By: by, At: s.o.Now().UTC()})
 	}
 	exe, err := s.o.Exe()
@@ -240,6 +310,11 @@ type Request struct {
 	Version string    `json:"version"`
 	By      string    `json:"by"`
 	At      time.Time `json:"at"`
+	// Action is install ("" too) or go_back (the VM image only).
+	Action string `json:"action,omitempty"`
+	// File is the name of an uploaded bundle in UploadDir (the VM image
+	// only); "" downloads the release.
+	File string `json:"file,omitempty"`
 }
 
 // RequestPath is where the request is written.
@@ -273,6 +348,12 @@ func WriteRequest(dataDir string, r Request) error {
 func ReadRequest(dataDir string) (Request, error) {
 	var r Request
 	err := readJSON(RequestPath(dataDir), &r)
+	if err == nil && r.Action == ActionGoBack {
+		return r, nil
+	}
+	if err == nil && r.Action != "" && r.Action != ActionInstall {
+		return r, fmt.Errorf("%w: action %q", ErrBadManifest, r.Action)
+	}
 	if err == nil && !versionPattern.MatchString(r.Version) {
 		return r, fmt.Errorf("%w: version %q", ErrBadManifest, r.Version)
 	}

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"os"
+	"runtime"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
@@ -49,7 +51,26 @@ type UpdateStatus struct {
 	Command          string        `json:"command"`
 	RequestedVersion string        `json:"requested_version"`
 	LastResult       *UpdateResult `json:"last_result"`
+	// Progress is the step the VM image's root unit is at, null when it
+	// runs nothing (docs/vm-image.md).
+	Progress *UpdateProgress `json:"progress"`
+	// PreviousVersion is the version Go back puts back on the VM image,
+	// "" when there is none.
+	PreviousVersion string `json:"previous_version"`
+	// CanUpload says the page takes an update file (the VM image).
+	CanUpload bool `json:"can_upload"`
 }
+
+// UpdateProgress is a running install of the VM image.
+type UpdateProgress struct {
+	Action    string     `json:"action"`
+	Version   string     `json:"version"`
+	Step      string     `json:"step"`
+	StartedAt httpx.Time `json:"started_at"`
+}
+
+// The media types an update file may have.
+var updateUploadTypes = []string{"application/x-tar", "application/octet-stream"}
 
 // AvailableRelease is a newer release.
 type AvailableRelease struct {
@@ -101,6 +122,13 @@ func (h *handlers) updateStatus(ctx context.Context, st updater.Status) UpdateSt
 	if st.Last != nil {
 		out.LastResult = &UpdateResult{From: st.Last.From, To: st.Last.To, Outcome: st.Last.Outcome, At: httpx.TimeOf(st.Last.At)}
 	}
+	if p := st.Progress; p != nil {
+		out.Progress = &UpdateProgress{Action: p.Action, Version: p.Version, Step: p.Step, StartedAt: httpx.TimeOf(p.StartedAt)}
+	}
+	if st.Kind == updater.KindAppliance {
+		out.PreviousVersion = h.updates.Previous()
+		out.CanUpload = st.KeyConfigured && st.State == updater.StateIdle
+	}
 	switch st.Kind {
 	case updater.KindDocker:
 		out.Command = "sudo /opt/neopbx/neopbx-docker.sh update"
@@ -137,6 +165,10 @@ func updateErrorCode(err error) string {
 		return "update_requested"
 	case errors.Is(err, updater.ErrSource):
 		return "update_source_failed"
+	case errors.Is(err, updater.ErrNoPrevious):
+		return "update_no_previous"
+	case errors.Is(err, updater.ErrBadBundle):
+		return "update_bad_file"
 	}
 	return "update_failed"
 }
@@ -180,7 +212,7 @@ func (h *handlers) installUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	action := "update.installed"
-	if before.Kind == updater.KindNative {
+	if updater.ByRootUnit(before.Kind) {
 		action = "update.requested"
 	}
 	if err := auditlog.Write(context.WithoutCancel(ctx), h.d.Store, actor, auditlog.Entry{Action: action, TargetType: "server",
@@ -333,4 +365,74 @@ func (h *handlers) runUpdateChecks(ctx context.Context) {
 		}
 		h.announce(ctx, st)
 	}
+}
+
+// goBack asks the VM image's root unit to put the version before the last
+// update back, with the database as it was before that update.
+func (h *handlers) goBack(w http.ResponseWriter, r *http.Request) {
+	actor := authn.Actor(r)
+	from, to := h.d.Version, h.updates.Previous()
+	if err := h.updates.RequestGoBack(actor.Name); err != nil {
+		code := updateErrorCode(err)
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors."+code, code)
+		return
+	}
+	if err := auditlog.Write(r.Context(), h.d.Store, actor, auditlog.Entry{Action: "update.go_back_requested", TargetType: "server",
+		Details: map[string]any{"from": from, "to": to}}); err != nil {
+		log.Printf("WARN: update: audit entry: %v", err)
+	}
+	kit.JSON(w, r, http.StatusAccepted, struct {
+		Success bool         `json:"success"`
+		Data    UpdateStatus `json:"data"`
+	}{true, h.updateStatus(r.Context(), h.updates.Status())})
+}
+
+// uploadUpdate takes an update file (the VM image's bundle) for a machine
+// without internet access: it checks the file's signature before it keeps
+// it, then asks the root unit to install it, which checks it again.
+func (h *handlers) uploadUpdate(w http.ResponseWriter, r *http.Request) {
+	st := h.updates.Status()
+	if st.Kind != updater.KindAppliance {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.update_by_manager", "update_by_manager")
+		return
+	}
+	if st.State != updater.StateIdle {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.update_busy", "update_busy")
+		return
+	}
+	if r.ContentLength > updater.MaxBundleBytes+(1<<20) {
+		routeutil.Fail(w, r, http.StatusRequestEntityTooLarge, "api_errors.update_bad_file", "update_bad_file")
+		return
+	}
+	// A large file takes longer than the pipeline's body deadline
+	_ = http.NewResponseController(w).SetReadDeadline(time.Time{})
+	m, file, err := updater.WriteUpload(h.d.Config.DataDir, r.Body, ReleaseKeys(), runtime.GOARCH)
+	if err == nil {
+		if c, ok := updater.Compare(m.Version, h.d.Version); ok && c <= 0 {
+			_ = os.RemoveAll(updater.UploadDir(h.d.Config.DataDir))
+			routeutil.Fail(w, r, http.StatusConflict, "api_errors.update_none", "update_none")
+			return
+		}
+		err = h.updates.RequestFile(authn.Actor(r).Name, m.Version, file)
+	}
+	if err != nil {
+		code := updateErrorCode(err)
+		status := http.StatusConflict
+		if code == "update_bad_file" || code == "update_bad_signature" {
+			status = http.StatusUnprocessableEntity
+		}
+		if code == "update_failed" {
+			log.Printf("WARN: update: upload: %v", err)
+		}
+		routeutil.Fail(w, r, status, "api_errors."+code, code)
+		return
+	}
+	if err := auditlog.Write(r.Context(), h.d.Store, authn.Actor(r), auditlog.Entry{Action: "update.uploaded", TargetType: "server",
+		Details: map[string]any{"from": h.d.Version, "to": m.Version}}); err != nil {
+		log.Printf("WARN: update: audit entry: %v", err)
+	}
+	kit.JSON(w, r, http.StatusAccepted, struct {
+		Success bool         `json:"success"`
+		Data    UpdateStatus `json:"data"`
+	}{true, h.updateStatus(r.Context(), h.updates.Status())})
 }

@@ -13,6 +13,9 @@
 		"can_install": false,
 		"command": "",
 		"requested_version": "",
-		"last_result": null
+		"last_result": null,
+		"progress": null,
+		"previous_version": "",
+		"can_upload": false
 	}
 }

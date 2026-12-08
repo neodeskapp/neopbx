@@ -1,0 +1,319 @@
+#!/bin/bash
+#
+# The NeoPBX appliance's root tasks (docs/vm-image.md). The units and the
+# console screen call it; an admin with a shell may too:
+#
+#   neopbx-appliance boot                 grow the disk, make the setup code (at every start)
+#   neopbx-appliance start-asterisk       start Asterisk once the server wrote its configuration
+#   neopbx-appliance address              the addresses to open NeoPBX on, one per line
+#   neopbx-appliance setup-code           the first-run code while no owner exists
+#   neopbx-appliance network show|dhcp
+#   neopbx-appliance network static ADDRESS/PREFIX GATEWAY DNS[,DNS]
+#   neopbx-appliance timezone show|set ZONE
+#   neopbx-appliance new-password USER    a new random password for USER, printed once
+#
+# Everything a person types reaches this script as an argument and is
+# checked here; nothing is passed to a shell.
+
+set -Eeuo pipefail
+
+# Tests point ROOT at a scratch folder and stub the programs
+ROOT=${NEOPBX_APPLIANCE_ROOT:-}
+NETWORK_FILE=$ROOT/etc/systemd/network/10-neopbx.network
+SETUP_CODE=$ROOT/etc/neopbx/setup-code
+SETUP_DONE=$ROOT/var/lib/neopbx-appliance/setup-done
+# The step of an update the root unit writes for the console
+UPDATE_PROGRESS=$ROOT/var/lib/neopbx/updates/progress.json
+AST_CONF=$ROOT/etc/asterisk/asterisk.conf
+SERVER=${NEOPBX_APPLIANCE_SERVER:-http://127.0.0.1:3376}
+SERVER_USER=neopbx
+# Letters and digits that cannot be read as one another
+CODE_ALPHABET=ACDEFGHJKMNPQRTUVWXY34679
+
+die() {
+	printf 'neopbx-appliance: %s\n' "$*" >&2
+	exit 1
+}
+
+usage() {
+	sed -n '3,16s/^# \{0,1\}//p' "$0"
+	exit 2
+}
+
+# ---- At every start ----
+
+# grow_root: the root partition and file system to the end of the disk, so
+# a disk the admin made bigger is used. Nothing to grow is no error.
+grow_root() {
+	local src name disk part out
+	[ -z "$ROOT" ] || return 0
+	src=$(findmnt -n -o SOURCE /) || return 0
+	name=$(basename "$(readlink -f "$src")")
+	[ -r "/sys/class/block/$name/partition" ] || return 0
+	part=$(cat "/sys/class/block/$name/partition")
+	disk=/dev/$(lsblk -n -o PKNAME "/dev/$name" | head -n 1)
+	if out=$(growpart "$disk" "$part" 2>&1); then
+		echo "Grew $disk partition $part: $out"
+		resize2fs "/dev/$name"
+	fi
+}
+
+# random_code: eight characters of CODE_ALPHABET in two groups of four
+random_code() {
+	local code="" byte n=${#CODE_ALPHABET}
+	while [ ${#code} -lt 8 ]; do
+		byte=$(od -An -N1 -tu1 /dev/urandom | tr -d ' ')
+		# Only bytes below the largest multiple of n, so every character is
+		# as likely as the next
+		[ "$byte" -lt $((256 / n * n)) ] || continue
+		code+=${CODE_ALPHABET:byte%n:1}
+	done
+	printf '%s-%s\n' "${code:0:4}" "${code:4:4}"
+}
+
+# setup_needed: the server's first-run setup has not run. Unknown (server
+# not up) counts as needed.
+setup_needed() {
+	local state
+	state=$(curl -fsS --max-time 5 "$SERVER/api/auth/state" 2>/dev/null) || return 0
+	case "$state" in
+	*'"setup_needed":false'*) return 1 ;;
+	esac
+	return 0
+}
+
+# make_setup_code: a new code while the setup has not run and there is no
+# code yet. The server reads it (root:neopbx 0640); it is never logged.
+make_setup_code() {
+	[ ! -f "$SETUP_CODE" ] || return 0
+	[ ! -f "$SETUP_DONE" ] || return 0
+	install -d -m 0755 "$(dirname "$SETUP_CODE")"
+	(
+		umask 077
+		random_code >"$SETUP_CODE.tmp"
+	)
+	chown "root:$SERVER_USER" "$SETUP_CODE.tmp" 2>/dev/null || true
+	chmod 0640 "$SETUP_CODE.tmp"
+	mv "$SETUP_CODE.tmp" "$SETUP_CODE"
+}
+
+# cmd_boot: before the server starts, so whether the setup has run is not
+# known yet; the prompts show the code once start-asterisk knows
+cmd_boot() {
+	grow_root || echo "The root file system was not grown." >&2
+	# No update runs this early: a step left behind is of a run that lost
+	# its power, and would keep the console from starting another
+	rm -f "$UPDATE_PROGRESS"
+	make_setup_code
+	write_issue false
+}
+
+# write_issue SHOW_CODE: what the login prompts on the serial port show,
+# with the address agetty fills in, and the setup code when SHOW_CODE is
+# true. Running prompts show it again at once.
+write_issue() {
+	local f=$ROOT/etc/issue.d/neopbx.issue
+	install -d -m 0755 "$(dirname "$f")"
+	{
+		printf '\nNeoPBX: open https://\\4 in a browser.\n'
+		if [ "$1" = true ] && [ -f "$SETUP_CODE" ]; then
+			printf 'Setup code for the first owner: %s\n' "$(cat "$SETUP_CODE")"
+		fi
+		printf '\n'
+	} >"$f.tmp"
+	mv "$f.tmp" "$f"
+	[ -n "$ROOT" ] || agetty --reload 2>/dev/null || true
+}
+
+# cmd_start_asterisk: Asterisk's unit asserts its configuration file, which
+# the server writes at its first start. Wait for it, then start Asterisk.
+cmd_start_asterisk() {
+	for _ in $(seq 1 300); do
+		[ -f "$AST_CONF" ] && break
+		sleep 1
+	done
+	[ -f "$AST_CONF" ] || die "The server did not write $AST_CONF within five minutes."
+	if ! systemctl is-active -q neopbx-asterisk.service; then
+		systemctl reset-failed neopbx-asterisk.service 2>/dev/null || true
+		systemctl start neopbx-asterisk.service
+	fi
+	# The setup code goes with the first owner; the boot unit writes no new
+	# one from then on
+	for _ in $(seq 1 60); do
+		curl -fsS --max-time 5 "$SERVER/api/auth/state" >/dev/null 2>&1 && break
+		sleep 1
+	done
+	if setup_needed; then
+		write_issue true
+	else
+		finish_setup
+	fi
+}
+
+# finish_setup: the first owner exists, so the code is of no use any more
+finish_setup() {
+	install -d -m 0700 "$(dirname "$SETUP_DONE")"
+	rm -f "$SETUP_CODE"
+	: >"$SETUP_DONE"
+	write_issue false
+}
+
+# ---- What the console screen shows ----
+
+# cmd_address: https://ADDRESS for each global address of the machine,
+# IPv4 first
+cmd_address() {
+	local a
+	while read -r a; do
+		printf 'https://%s\n' "${a%/*}"
+	done < <(ip -4 -o addr show scope global 2>/dev/null | awk '{print $4}')
+	while read -r a; do
+		printf 'https://[%s]\n' "${a%/*}"
+	done < <(ip -6 -o addr show scope global -dadfailed -tentative 2>/dev/null | awk '{print $4}')
+}
+
+cmd_setup_code() {
+	if setup_needed; then
+		[ ! -f "$SETUP_CODE" ] || cat "$SETUP_CODE"
+	else
+		[ ! -f "$SETUP_CODE" ] || finish_setup
+	fi
+}
+
+# ---- Network ----
+
+valid_ipv4() {
+	local IFS=. part parts
+	[[ $1 =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || return 1
+	read -r -a parts <<<"$1"
+	for part in "${parts[@]}"; do
+		[ "$((10#$part))" -le 255 ] || return 1
+	done
+}
+
+valid_ipv6() {
+	[[ $1 =~ ^[0-9A-Fa-f:]{2,39}$ && $1 == *:* ]]
+}
+
+valid_address() {
+	valid_ipv4 "$1" || valid_ipv6 "$1"
+}
+
+# valid_cidr ADDRESS/PREFIX
+valid_cidr() {
+	local addr=${1%/*} prefix=${1##*/}
+	[[ $1 == */* && $prefix =~ ^[0-9]{1,3}$ ]] || return 1
+	if valid_ipv4 "$addr"; then
+		[ "$prefix" -ge 1 ] && [ "$prefix" -le 32 ]
+	elif valid_ipv6 "$addr"; then
+		[ "$prefix" -ge 1 ] && [ "$prefix" -le 128 ]
+	else
+		return 1
+	fi
+}
+
+network_header() {
+	printf '%s\n' "# Written by the NeoPBX appliance. The console screen's Network menu writes" \
+		"# it again; docs/vm-image.md describes it." "[Match]" "Type=ether" "Name=en* eth*" ""
+}
+
+apply_network() {
+	[ -z "$ROOT" ] || return 0
+	local links
+	networkctl reload
+	mapfile -t links < <(networkctl list --no-legend 2>/dev/null | awk '$3 == "ether" {print $2}')
+	[ ${#links[@]} -eq 0 ] || networkctl reconfigure "${links[@]}" 2>/dev/null || true
+}
+
+write_network() {
+	install -d -m 0755 "$(dirname "$NETWORK_FILE")"
+	cat >"$NETWORK_FILE.tmp"
+	chmod 0644 "$NETWORK_FILE.tmp"
+	mv "$NETWORK_FILE.tmp" "$NETWORK_FILE"
+	apply_network
+}
+
+cmd_network() {
+	case "${1:-show}" in
+	show)
+		if grep -q '^DHCP=yes' "$NETWORK_FILE" 2>/dev/null; then
+			echo "mode dhcp"
+		else
+			echo "mode static"
+			sed -n 's/^Address=/address /p; s/^Gateway=/gateway /p; s/^DNS=/dns /p' "$NETWORK_FILE"
+		fi
+		;;
+	dhcp)
+		{
+			network_header
+			printf '%s\n' "[Network]" "DHCP=yes" "IPv6AcceptRA=yes" "LinkLocalAddressing=ipv6"
+		} | write_network
+		;;
+	static)
+		[ $# -eq 4 ] || die "usage: network static ADDRESS/PREFIX GATEWAY DNS[,DNS]"
+		local cidr=$2 gw=$3 dns=$4 d list=()
+		valid_cidr "$cidr" || die "$cidr is no address with a prefix length, such as 192.168.1.20/24."
+		valid_address "$gw" || die "$gw is no IP address."
+		IFS=, read -r -a list <<<"${dns// /}"
+		[ ${#list[@]} -gt 0 ] || die "Name at least one DNS server."
+		for d in "${list[@]}"; do
+			valid_address "$d" || die "$d is no IP address."
+		done
+		{
+			network_header
+			printf '%s\n' "[Network]" "Address=$cidr" "Gateway=$gw"
+			for d in "${list[@]}"; do
+				printf 'DNS=%s\n' "$d"
+			done
+			printf '%s\n' "IPv6AcceptRA=yes" "LinkLocalAddressing=ipv6"
+		} | write_network
+		;;
+	*) usage ;;
+	esac
+}
+
+# ---- Time zone ----
+
+cmd_timezone() {
+	case "${1:-show}" in
+	show) timedatectl show -p Timezone --value ;;
+	set)
+		local zone=${2:-}
+		[[ $zone =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$ ]] || die "$zone is no time zone name, such as Europe/Berlin."
+		[ -f "$ROOT/usr/share/zoneinfo/$zone" ] || die "$zone is no time zone this system knows."
+		timedatectl set-timezone "$zone"
+		;;
+	*) usage ;;
+	esac
+}
+
+# ---- A new password ----
+
+# cmd_new_password USER: a random password for USER through the server's
+# own command, which also ends the account's sessions. It is printed once,
+# here, and goes into no file and no log.
+cmd_new_password() {
+	local user=${1:-} pw
+	[[ $user =~ ^[A-Za-z0-9._@-]{1,128}$ ]] || die "$user is no user name."
+	pw=$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')
+	printf '%s\n' "$pw" | /usr/local/bin/neopbx local reset-password "$user" --password-stdin >/dev/null ||
+		die "The server did not set a new password for $user."
+	printf '%s\n' "$pw"
+}
+
+main() {
+	local cmd=${1:-}
+	[ $# -eq 0 ] || shift
+	case "$cmd" in
+	boot) cmd_boot ;;
+	start-asterisk) cmd_start_asterisk ;;
+	address) cmd_address ;;
+	setup-code) cmd_setup_code ;;
+	network) cmd_network "$@" ;;
+	timezone) cmd_timezone "$@" ;;
+	new-password) cmd_new_password "$@" ;;
+	*) usage ;;
+	esac
+}
+
+main "$@"
