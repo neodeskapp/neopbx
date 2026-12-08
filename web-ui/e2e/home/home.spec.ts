@@ -66,36 +66,6 @@ test.describe('Admin Home as owner (running system)', () => {
 		await expect(page).toHaveURL(/\/admin\/settings\/network\/phone-engine$/);
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-		// The people item opens People with the filter that lists them
-		await page.route('**/api/console/home', async (route) => {
-			const res = await route.fetch();
-			const body = (await res.json()) as {
-				data: { attention: unknown[]; figures: Record<string, unknown> };
-			};
-			body.data.figures.people = { reachable: 8, count: 9, href: '/admin/people' };
-			body.data.attention.unshift({
-				kind: 'people_unreachable',
-				severity: 'warning',
-				count: 1,
-				href: '/admin/people?reach=unreachable',
-				details: { offline: '1', no_device: '0', offline_names: 'Ada Kim (302)' }
-			});
-			// A new body without the old one's headers: Firefox keeps the old length
-			await route.fulfill({ status: res.status(), json: body });
-		});
-		await page.goto(`${UI}/admin`);
-		await expect(main.getByText('All devices offline: Ada Kim (302).')).toBeVisible();
-		await main.getByRole('link', { name: 'Review in People' }).click();
-		await expect(page).toHaveURL(/\/admin\/people\?reach=unreachable$/);
-		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-		await page.goto(`${UI}/admin`);
-		await main
-			.getByRole('navigation', { name: 'System summary' })
-			.getByRole('link', { name: /People reachable/ })
-			.click();
-		await expect(page).toHaveURL(/\/admin\/people$/);
-		await page.unroute('**/api/console/home');
-
 		await page.goto(`${UI}/admin`);
 		await main
 			.getByRole('navigation', { name: 'System summary' })

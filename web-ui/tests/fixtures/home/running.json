@@ -17,7 +17,7 @@
 				"kind": "people_unreachable",
 				"severity": "warning",
 				"count": 2,
-				"href": "/admin/people",
+				"href": "/admin/people?reach=unreachable",
 				"details": {
 					"no_device": "1",
 					"no_device_names": "Tomasz Zielinski (400)",

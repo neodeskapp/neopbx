@@ -69,7 +69,7 @@ describe('Admin Home page', () => {
 		);
 		expect(screen.getByRole('link', { name: 'Review in People' })).toHaveAttribute(
 			'href',
-			'/app/admin/people'
+			'/app/admin/people?reach=unreachable'
 		);
 
 		const summary = screen.getByRole('navigation', { name: 'System summary' });
