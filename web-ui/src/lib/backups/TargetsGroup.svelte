@@ -18,7 +18,7 @@
 	} from '#lib/api/backups.ts';
 	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
 	import { failureText } from '#lib/people/step-up.svelte.ts';
-	import { canWrite } from '#lib/state/session.svelte.ts';
+	import { canWritePanel } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
@@ -32,7 +32,9 @@
 	import TargetSheet from './TargetSheet.svelte';
 	import { TARGET_KIND_KEY, targetBody, targetPlace, targetState, targetValues } from './backups.ts';
 
-	const canRun = canWrite('backup.run');
+	let { level = 2, onchanged }: { level?: 2 | 3; onchanged?: (targets: BackupTarget[]) => void } = $props();
+
+	const canRun = $derived(canWritePanel('backup.run', 'backup'));
 
 	let rows = $state.raw<BackupTarget[]>([]);
 	let loading = $state(true);
@@ -42,6 +44,7 @@
 		loading = true;
 		try {
 			rows = (await listBackupTargets()).items;
+			onchanged?.(rows);
 			loadError = null;
 		} catch (err) {
 			loadError = err instanceof ApiError && err.status === 403 ? err.message : t('backups.targets_failed');
@@ -139,10 +142,10 @@
 	{/if}
 {/snippet}
 
-<SettingsGroup id="backup-targets" title={t('backups.targets_title')} description={t('backups.targets_desc')}>
+<SettingsGroup id="backup-targets" title={t('backups.targets_title')} {level} class="is-wide-group">
 	{#snippet actions()}
 		{#if canRun}
-			<Button class="add-target" icon={ICONS.add} onclick={() => (editing = null)}
+			<Button class="add-target" size="sm" icon={ICONS.add} onclick={() => (editing = null)}
 				>{t('backups.target_add')}</Button
 			>
 		{/if}

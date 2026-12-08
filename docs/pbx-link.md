@@ -137,7 +137,7 @@ show the `config.nat_media_warning` message when calls may still advertise a pri
 `POST /api/pbx/apply` applies at once and answers what changed. The OpenAPI file describes every member.
 
 All three routes ask for the permission `server.config`, which the owner and system admins hold.
-The console shows the status on **Admin › Settings › Network and certificates › Phone engine** (`/admin/settings/network/phone-engine`), polled every few seconds, with
+The console shows the status on **Admin › Settings › Network and certificates**, part Phone engine (`/admin/settings/network#phone-engine`), loaded again when the live events say the link changed (`pbx.link`) and every few seconds only while a restart runs, with
 Apply now and the two restarts.
 Changes go into the audit log with the actions `pbx.config_applied`, `pbx.config_apply_failed` and
 `pbx.restart_requested`.

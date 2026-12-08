@@ -30,6 +30,7 @@
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import SettingsBody from '#lib/ui/settings/SettingsBody.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
+	import SettingsMore from '#lib/settings/SettingsMore.svelte';
 	import { SettingsDraft, saveAndConfirm } from '#lib/ui/settings/draft.svelte.ts';
 
 	type Values = {
@@ -169,78 +170,80 @@
 			</SettingRow>
 		</SettingsGroup>
 
-		<SettingsGroup
-			id="calling-journal-group"
-			title={t('settings.calling.journal_title')}
-			description={t('settings.calling.journal_desc')}
-			consequence={t('settings.calling.applies_now')}
-		>
-			<SettingRow
-				id="calling-retention"
-				label={t('settings.calling.retention')}
-				help={t('settings.calling.retention_help', { max: formatNumber(3650) })}
-				changed={draft.isChanged('journal_retention_days')}
-				error={retentionError}
+		<SettingsMore id="calling-more" title={t('settings.calling.more')}>
+			<SettingsGroup
+				id="calling-journal-group"
+				title={t('settings.calling.journal_title')}
+				description={t('settings.calling.journal_desc')}
+				consequence={t('settings.calling.applies_now')}
 			>
-				{#snippet control(f)}
-					<Input
-						id={f.id}
-						describedby={f.describedby}
-						invalid={f.invalid}
-						width="short"
-						type="number"
-						min={0}
-						max={3650}
-						value={draft.values.journal_retention_days}
-						oninput={(e) => draft.set('journal_retention_days', e.currentTarget.value)}
-					/>
-				{/snippet}
-			</SettingRow>
-		</SettingsGroup>
+				<SettingRow
+					id="calling-retention"
+					label={t('settings.calling.retention')}
+					help={t('settings.calling.retention_help', { max: formatNumber(3650) })}
+					changed={draft.isChanged('journal_retention_days')}
+					error={retentionError}
+				>
+					{#snippet control(f)}
+						<Input
+							id={f.id}
+							describedby={f.describedby}
+							invalid={f.invalid}
+							width="short"
+							type="number"
+							min={0}
+							max={3650}
+							value={draft.values.journal_retention_days}
+							oninput={(e) => draft.set('journal_retention_days', e.currentTarget.value)}
+						/>
+					{/snippet}
+				</SettingRow>
+			</SettingsGroup>
 
-		<SettingsGroup
-			id="calling-failsafe-group"
-			title={t('settings.calling.failsafe_title')}
-			description={t('settings.calling.failsafe_desc')}
-			consequence={t('settings.calling.applies_now')}
-		>
-			<SettingRow
-				id="calling-fallback"
-				label={t('settings.calling.fallback')}
-				help={t('settings.calling.fallback_help')}
-				changed={draft.isChanged('inbound_fallback_extension_id')}
+			<SettingsGroup
+				id="calling-failsafe-group"
+				title={t('settings.calling.failsafe_title')}
+				description={t('settings.calling.failsafe_desc')}
+				consequence={t('settings.calling.applies_now')}
 			>
-				{#snippet control(f)}
-					<Select
-						id={f.id}
-						describedby={f.describedby}
-						width="host"
-						options={[
-							{ value: '', label: t('settings.calling.fallback_none') },
-							...extensions.map((x) => ({ value: x.id, label: `${x.number} ${x.name}` }))
-						]}
-						value={draft.values.inbound_fallback_extension_id}
-						onchange={(e) => draft.set('inbound_fallback_extension_id', e.currentTarget.value)}
-					/>
-				{/snippet}
-			</SettingRow>
-		</SettingsGroup>
+				<SettingRow
+					id="calling-fallback"
+					label={t('settings.calling.fallback')}
+					help={t('settings.calling.fallback_help')}
+					changed={draft.isChanged('inbound_fallback_extension_id')}
+				>
+					{#snippet control(f)}
+						<Select
+							id={f.id}
+							describedby={f.describedby}
+							width="host"
+							options={[
+								{ value: '', label: t('settings.calling.fallback_none') },
+								...extensions.map((x) => ({ value: x.id, label: `${x.number} ${x.name}` }))
+							]}
+							value={draft.values.inbound_fallback_extension_id}
+							onchange={(e) => draft.set('inbound_fallback_extension_id', e.currentTarget.value)}
+						/>
+					{/snippet}
+				</SettingRow>
+			</SettingsGroup>
 
-		<SettingsGroup
-			id="calling-monitor-group"
-			title={t('supervisor.settings_title')}
-			description={t('supervisor.settings_desc')}
-			consequence={t('settings.calling.applies_now')}
-		>
-			<SettingRow
-				id="calling-monitor-tone"
-				label={t('supervisor.tone_setting')}
-				help={t('supervisor.tone_help')}
-				checked={draft.values.monitor_tone === 'on'}
-				onchange={(on) => draft.set('monitor_tone', on ? 'on' : 'off')}
-				changed={draft.isChanged('monitor_tone')}
-			/>
-		</SettingsGroup>
+			<SettingsGroup
+				id="calling-monitor-group"
+				title={t('supervisor.settings_title')}
+				description={t('supervisor.settings_desc')}
+				consequence={t('settings.calling.applies_now')}
+			>
+				<SettingRow
+					id="calling-monitor-tone"
+					label={t('supervisor.tone_setting')}
+					help={t('supervisor.tone_help')}
+					checked={draft.values.monitor_tone === 'on'}
+					onchange={(on) => draft.set('monitor_tone', on ? 'on' : 'off')}
+					changed={draft.isChanged('monitor_tone')}
+				/>
+			</SettingsGroup>
+		</SettingsMore>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>
 	<StepUpHost />

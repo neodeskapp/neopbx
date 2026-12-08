@@ -42,11 +42,11 @@ type StorageArea struct {
 var areaSettings = map[string]string{
 	"recordings":   "/admin/settings/recording#recording-retention",
 	"voicemail":    "/admin/incoming-calls/voicemail",
-	"fax":          "/admin/settings/mail/fax#fax-retention-days",
+	"fax":          "/admin/settings/mail#fax-retention-days",
 	"backups":      "/admin/settings/backup",
 	"prompts":      "/admin/incoming-calls/announcements",
-	"call_journal": "/admin/settings/server/calling#calling-retention",
-	"event_log":    "/admin/settings/logs/events?tab=retention",
+	"call_journal": "/admin/settings/server#calling-retention",
+	"event_log":    "/admin/settings/logs#logs-more",
 }
 
 func (h *handlers) storageAnswer(ctx context.Context, r storage.Report) StorageReport {

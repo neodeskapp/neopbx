@@ -30,7 +30,14 @@ async function openTab(page: Page, tab = '') {
 		tab ? `/admin/settings/security/protection?tab=${tab}` : '/admin/settings/security/protection',
 		'Settings'
 	);
-	await expect(page.getByRole('heading', { level: 2, name: 'Attack protection' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 2, name: 'Sign-in and security' })).toBeVisible();
+}
+
+async function openDisclosure(page: Page, id: string) {
+	const d = page.locator(`details#${id}`);
+	if ((await d.getAttribute('open')) === null) {
+		await d.locator('> summary').click();
+	}
 }
 
 const list = (page: Page) => page.getByRole('table', { name: 'Blocked and allowed addresses' });
@@ -88,6 +95,7 @@ test('refuses a block of its own address', async ({ page }) => {
 
 test('checks an address against the list', async ({ page }) => {
 	await openTab(page);
+	await openDisclosure(page, 'attack-protection-more');
 	await page.getByLabel('Address', { exact: true }).fill('203.0.113.99');
 	await page.getByRole('button', { name: 'Check' }).click();
 	await expect(page.getByText('203.0.113.99 is blocked.')).toBeVisible();
@@ -142,8 +150,10 @@ test('lists the events of the automatic blocks and filters them', async ({ page 
 test('shows the password rules and the call limits of each department', async ({ page }) => {
 	await openTab(page, 'passwords');
 	await expect(page.getByRole('spinbutton', { name: 'Fewest characters' })).toHaveValue('8');
+	await openDisclosure(page, 'password-more');
 	await expect(page.getByText('No account has a weak password.').first()).toBeVisible();
 	await openTab(page, 'limits');
+	await openDisclosure(page, 'call-limits-more');
 	const depts = page.getByRole('table', { name: 'Departments' });
 	await expect(depts.getByRole('row', { name: /Sales/ })).toContainText('Own limits');
 	await expect(depts.getByRole('row', { name: /Support/ })).toContainText("The server's limits");
@@ -152,6 +162,7 @@ test('shows the password rules and the call limits of each department', async ({
 
 test('gives a department its own limit and takes it away again', async ({ page }) => {
 	await openTab(page, 'limits');
+	await openDisclosure(page, 'call-limits-more');
 	await page
 		.getByRole('row', { name: /Accounting/ })
 		.getByRole('button', { name: /Change limits/ })

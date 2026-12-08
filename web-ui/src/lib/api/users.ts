@@ -93,6 +93,18 @@ export type Session = v.InferOutput<typeof Session>;
 
 export const SessionPage = pageOf(Session);
 
+export const ActiveSession = v.object({
+	...Session.entries,
+	account_id: v.string(),
+	username: v.string(),
+	display_name: v.string(),
+	can_end: v.boolean()
+});
+export type ActiveSession = v.InferOutput<typeof ActiveSession>;
+
+export const ActiveSessionPage = pageOf(ActiveSession);
+export type ActiveSessionPage = v.InferOutput<typeof ActiveSessionPage>;
+
 export const AppSession = v.object({
 	id: v.string(),
 	name: v.string(),
@@ -257,6 +269,17 @@ export function withdrawAppInvitation(id: string, invitationId: string): Promise
 /** Needs a step-up (the admin's own password) within five minutes */
 export function removeSecondFactor(id: string): Promise<User> {
 	return api(wrapped(User), `/api/users/${encodeURIComponent(id)}/second-factor`, { method: 'DELETE' });
+}
+
+export function listActiveSessions(
+	params: { limit?: number; offset?: number } = {},
+	signal?: AbortSignal
+): Promise<ActiveSessionPage> {
+	const q = new URLSearchParams();
+	if (params.limit !== undefined) q.set('limit', String(params.limit));
+	if (params.offset !== undefined) q.set('offset', String(params.offset));
+	const qs = q.toString();
+	return api(wrapped(ActiveSessionPage), `/api/sessions${qs ? `?${qs}` : ''}`, { signal });
 }
 
 export function listUserSessions(id: string, signal?: AbortSignal): Promise<Session[]> {

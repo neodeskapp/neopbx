@@ -105,7 +105,7 @@
 
 <section class="section route-points" aria-labelledby="route-points-title">
 	<div class="section-head">
-		<h2 id="route-points-title">{t('route_points.title')}</h2>
+		<h4 id="route-points-title">{t('route_points.title')}</h4>
 		{#if canEdit}
 			<Button class="add-route-point" icon={ICONS.add} onclick={() => (editing = 'new')}
 				>{t('route_points.add')}</Button

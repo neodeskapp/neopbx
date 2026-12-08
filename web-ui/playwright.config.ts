@@ -43,7 +43,7 @@ export default defineConfig({
 		{
 			name: 'firefox',
 			testMatch:
-				/(shell\/caller-shell|people\/people(-stack)?|incoming\/incoming|officehours\/office-hours|supervisor\/(supervisor|live)|call-pages\/(live|calllog)|home\/home)\.spec\.ts$/,
+				/(shell\/caller-shell|people\/people(-stack)?|incoming\/incoming|officehours\/office-hours|supervisor\/(supervisor|live)|call-pages\/(live|calllog)|home\/home|settings\/unified)\.spec\.ts$/,
 			use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } }
 		}
 	]

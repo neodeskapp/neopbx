@@ -13,7 +13,7 @@ import { e2ePassword } from '../roles.ts';
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 
 test('the event log filters by level and source and searches the values', async ({ page }) => {
-	await open(page, '/admin/settings/logs/events', 'Settings');
+	await open(page, '/admin/settings/logs?log=events', 'Settings');
 	await expect(rows(page).first()).toBeVisible();
 	await expectNoAxeViolations(page);
 
@@ -26,7 +26,7 @@ test('the event log filters by level and source and searches the values', async 
 	await page.getByRole('combobox', { name: 'Source' }).selectOption({ label: 'Trunks' });
 	await expect(rows(page).filter({ hasText: 'Plusnet main line is down' })).toBeVisible();
 	await page.getByRole('button', { name: 'Clear filters' }).click();
-	await expect(page).toHaveURL(/\/admin\/settings\/logs\/events$/);
+	await expect(page).toHaveURL(/\/admin\/settings\/logs\?log=events$/);
 
 	await page.getByRole('searchbox', { name: 'Search the events' }).fill('0.0.60');
 	await expect(page).toHaveURL(/search=0\.0\.60/);
@@ -38,7 +38,7 @@ test.describe('the retention', () => {
 	test.use({ allowProblems: /http 403: PUT .*\/api\/settings\/logs|status of 403/ });
 
 	test('is saved after the password is confirmed', async ({ page }) => {
-		await open(page, '/admin/settings/logs/events?tab=retention', 'Settings');
+		await open(page, '/admin/settings/logs?log=events#logs-more', 'Settings');
 		const days = page.getByLabel('Event log, in days');
 		await expect(days).toHaveValue(/\d+/);
 		await expectNoAxeViolations(page);
@@ -64,7 +64,14 @@ test.describe('the manager of Support', () => {
 	test.use({ role: 'manager' });
 
 	test('gets no event log', async ({ page }) => {
-		await page.goto('/admin/settings/logs/events');
-		await expect(page.getByRole('heading', { level: 2, name: 'Logs' })).toHaveCount(0);
+		const asked: string[] = [];
+		page.on('request', (r) => {
+			if (new URL(r.url()).pathname.startsWith('/api/event-log')) asked.push(r.url());
+		});
+		await page.goto('/admin/settings/logs?log=events');
+		// The audit log of the department shows; the event log does not
+		await expect(page.getByRole('heading', { level: 3, name: 'Audit log' })).toBeVisible();
+		await expect(page.locator('#event-log')).toHaveCount(0);
+		expect(asked).toEqual([]);
 	});
 });

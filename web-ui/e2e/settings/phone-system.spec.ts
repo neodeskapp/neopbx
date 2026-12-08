@@ -1,5 +1,5 @@
 /**
- * The phone system page against a seeded server. The test stack runs
+ * The phone engine on Settings > Network and certificates against a seeded server. The test stack runs
  * without Asterisk, so the page shows that state from the real server.
  * The states with Asterisk (connected and owing a restart, a file changed
  * by hand) come from answers recorded next to a real Asterisk
@@ -17,12 +17,13 @@ test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 const recorded = (name: string) => fs.readFileSync(`tests/fixtures/settings/${name}.json`, 'utf8');
 
 test('Asterisk switched off: the state says so, and there is nothing to apply', async ({ page }) => {
-	await page.goto(`${UI}/admin/settings/network/phone-engine`);
+	await page.goto(`${UI}/admin/settings/network#phone-engine`);
 	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-	await expect(page.getByRole('heading', { level: 2, name: 'Phone engine' })).toBeVisible();
-	await expect(page.getByText('Asterisk is switched off on this server')).toBeVisible();
-	await expect(page.getByText(/NEOPBX_ASTERISK is off/)).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Apply now' })).toHaveCount(0);
+	const engine = page.locator('#phone-engine');
+	await expect(engine.getByRole('heading', { level: 3, name: 'Phone engine' })).toBeVisible();
+	await expect(engine.getByText('Asterisk is switched off on this server')).toBeVisible();
+	await expect(engine.getByText(/NEOPBX_ASTERISK is off/)).toBeVisible();
+	await expect(engine.getByRole('button', { name: 'Apply now' })).toHaveCount(0);
 	await expectNoAxeViolations(page);
 });
 
@@ -36,33 +37,34 @@ test.describe('with Asterisk', () => {
 		await page.route('**/api/pbx/status', (r) =>
 			r.fulfill({ contentType: 'application/json', body: recorded('pbx-status-restart') })
 		);
-		await page.goto(`${UI}/admin/settings/network/phone-engine`);
-		await expect(page.getByText('Connected', { exact: true })).toBeVisible();
-		await expect(page.getByText('24.0.0')).toBeVisible();
+		await page.goto(`${UI}/admin/settings/network#phone-engine`);
+		const engine = page.locator('#phone-engine');
+		await expect(engine.getByText('Connected', { exact: true })).toBeVisible();
+		await expect(engine.getByText('24.0.0')).toBeVisible();
 		// SIP over TLS comes from the certificate's state (GET /api/certificates)
-		await expect(page.getByText('SIP over TLS', { exact: true })).toBeVisible();
-		await expect(page.getByText(/^On \(.?5061.?\)$/)).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Restart of Asterisk' })).toBeVisible();
-		await expect(page.getByText('pjsip_transports.conf')).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Changed by hand' })).toBeVisible();
-		await expect(page.getByText('rtp.conf', { exact: true })).toBeVisible();
-		await expect(page.getByText('changed since the server wrote them')).toBeVisible();
+		await expect(engine.getByText('SIP over TLS', { exact: true })).toBeVisible();
+		await expect(engine.getByText(/^On \(.?5061.?\)$/)).toBeVisible();
+		await expect(engine.getByRole('heading', { name: 'Restart of Asterisk' })).toBeVisible();
+		await expect(engine.getByText('pjsip_transports.conf')).toBeVisible();
+		await expect(engine.getByRole('heading', { name: 'Changed by hand' })).toBeVisible();
+		await expect(engine.getByText('rtp.conf', { exact: true })).toBeVisible();
+		await expect(engine.getByText('changed since the server wrote them')).toBeVisible();
 		await expectNoAxeViolations(page);
 
-		await page.getByRole('button', { name: 'Restart when no call is up' }).click();
-		await expect(page.getByText('This server runs without Asterisk.')).toBeVisible();
+		await engine.getByRole('button', { name: 'Restart when no call is up' }).click();
+		await expect(engine.getByText('This server runs without Asterisk.')).toBeVisible();
 
-		await page.getByRole('button', { name: 'Apply now' }).click();
-		await expect(page.getByText('This server runs without Asterisk.').nth(1)).toBeVisible();
+		await engine.getByRole('button', { name: 'Apply now' }).click();
+		await expect(engine.getByText('This server runs without Asterisk.').nth(1)).toBeVisible();
 
-		await page.getByRole('button', { name: 'Restart now…' }).click();
+		await engine.getByRole('button', { name: 'Restart now…' }).click();
 		const ask = page.getByRole('dialog', { name: 'Restart Asterisk now?' });
 		await expect(ask.getByText(/Every call that is up ends/)).toBeVisible();
 		await ask.getByRole('button', { name: 'Cancel' }).click();
 		await expect(ask).toBeHidden();
 	});
 
-	test('not reachable: the reason, and the page asks again', async ({ page }) => {
+	test('not reachable: the reason, and an idle page does not ask again and again', async ({ page }) => {
 		const down = JSON.parse(recorded('pbx-status-up')) as {
 			data: { link: { connected: boolean; error: string | null } };
 		};
@@ -73,10 +75,15 @@ test.describe('with Asterisk', () => {
 			asked++;
 			return r.fulfill({ contentType: 'application/json', body: JSON.stringify(down) });
 		});
-		await page.goto(`${UI}/admin/settings/network/phone-engine`);
-		await expect(page.getByText('Not reachable', { exact: true })).toBeVisible();
-		await expect(page.getByText('Asterisk does not answer')).toBeVisible();
-		await expect(page.getByText(/connection refused/)).toBeVisible();
-		await expect.poll(() => asked, { timeout: 10_000 }).toBeGreaterThan(1);
+		await page.goto(`${UI}/admin/settings/network#phone-engine`);
+		const engine = page.locator('#phone-engine');
+		await expect(engine.getByText('Not reachable', { exact: true })).toBeVisible();
+		await expect(engine.getByText('Asterisk does not answer')).toBeVisible();
+		await expect(engine.getByText(/connection refused/)).toBeVisible();
+		// It loads again when the live events say the link changed, never on a timer
+		await page.waitForTimeout(1_500);
+		const settled = asked;
+		await page.waitForTimeout(12_000);
+		expect(asked, 'status requests while idle').toBe(settled);
 	});
 });

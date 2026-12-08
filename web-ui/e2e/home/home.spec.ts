@@ -63,7 +63,7 @@ test.describe('Admin Home as owner (running system)', () => {
 
 		// Every action and summary link leads to a real working page
 		await main.getByRole('link', { name: 'Open phone engine' }).click();
-		await expect(page).toHaveURL(/\/admin\/settings\/network\/phone-engine$/);
+		await expect(page).toHaveURL(/\/admin\/settings\/network#phone-engine$/);
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
 		await page.goto(`${UI}/admin`);
@@ -141,7 +141,7 @@ test.describe('Admin Home as owner (running system)', () => {
 		await action.focus();
 		await expect(action).toBeFocused();
 		await page.keyboard.press('Enter');
-		await expect(page).toHaveURL(/\/admin\/settings\/network\/phone-engine$/);
+		await expect(page).toHaveURL(/\/admin\/settings\/network#phone-engine$/);
 	});
 });
 

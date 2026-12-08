@@ -38,6 +38,7 @@
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import SettingsBody from '#lib/ui/settings/SettingsBody.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
+	import SettingsMore from '#lib/settings/SettingsMore.svelte';
 	import { SettingsDraft, saveAndConfirm } from '#lib/ui/settings/draft.svelte.ts';
 	import Time from '#lib/ui/Time.svelte';
 	import {
@@ -380,191 +381,193 @@
 			</SettingRow>
 		</SettingsGroup>
 
-		{#if mailSaved}
-			<SettingsGroup
-				id="fax-mail-group"
-				title={t('settings.fax.mail_title')}
-				description={t('settings.fax.mail_desc')}
-				consequence={t('settings.applies_now')}
-			>
-				<SettingRow
-					id="fax-mail-enabled"
-					label={t('settings.fax.mail_enabled')}
-					help={t('settings.fax.mail_enabled_help')}
-					checked={draft.values.mail_enabled}
-					onchange={(on) => draft.set('mail_enabled', on)}
-					changed={draft.isChanged('mail_enabled')}
-				/>
-				{@render text(
-					'mail_address',
-					'fax-mail-address',
-					'settings.fax.mail_address',
-					'settings.fax.mail_address_help',
-					'email'
-				)}
-				<SettingRow
-					id="fax-mail-number-in"
-					label={t('settings.fax.mail_number_in')}
-					changed={draft.isChanged('mail_number_in')}
+		<SettingsMore id="fax-more" title={t('settings.fax.more')}>
+			{#if mailSaved}
+				<SettingsGroup
+					id="fax-mail-group"
+					title={t('settings.fax.mail_title')}
+					description={t('settings.fax.mail_desc')}
+					consequence={t('settings.applies_now')}
 				>
-					{#snippet control(f)}<Select
-							id={f.id}
-							describedby={f.describedby}
-							width="host"
-							options={numberInOptions}
-							value={draft.values.mail_number_in}
-							onchange={(e) =>
-								draft.set('mail_number_in', e.currentTarget.value === 'subject' ? 'subject' : 'address')}
-						/>{/snippet}
-				</SettingRow>
-				{@render text(
-					'mail_host',
-					'fax-mail-host',
-					'settings.fax.mail_host',
-					'settings.fax.mail_host_help',
-					'text'
-				)}
-				<SettingRow
-					id="fax-mail-security"
-					label={t('settings.fax.mail_security')}
-					changed={draft.isChanged('mail_security')}
-				>
-					{#snippet control(f)}<Select
-							id={f.id}
-							describedby={f.describedby}
-							width="medium"
-							options={securityOptions}
-							value={draft.values.mail_security}
-							onchange={(e) => {
-								const next = e.currentTarget.value === 'starttls' ? 'starttls' : 'tls';
-								if (Number(draft.values.mail_port) === MAIL_PORT[draft.values.mail_security])
-									draft.set('mail_port', MAIL_PORT[next]);
-								draft.set('mail_security', next);
-							}}
-						/>{/snippet}
-				</SettingRow>
-				<SettingRow
-					id="fax-mail-port"
-					label={t('settings.fax.mail_port')}
-					changed={draft.isChanged('mail_port')}
-					error={range('mail_port', 1, 65535)}
-				>
-					{#snippet control(f)}{@render number('mail_port', 1, 65535, f)}{/snippet}
-				</SettingRow>
-				{@render text('mail_username', 'fax-mail-username', 'settings.fax.mail_username', '', 'text')}
-				<SettingRow
-					id="fax-mail-password"
-					label={t('settings.fax.mail_password')}
-					help={mailSaved.password_set ? t('settings.fax.mail_password_stored') : ''}
-					changed={draft.isChanged('mail_password')}
-					error={passwordNeeded ? t('settings.fax.mail_password_needed') : ''}
-				>
-					{#snippet control(f)}<Input
-							id={f.id}
-							describedby={f.describedby}
-							invalid={f.invalid}
-							type="password"
-							autocomplete="new-password"
-							value={draft.values.mail_password}
-							oninput={(e) => draft.set('mail_password', e.currentTarget.value)}
-						/>{/snippet}
-				</SettingRow>
-				{@render text('mail_folder', 'fax-mail-folder', 'settings.fax.mail_folder', '', 'text')}
-				{@render text(
-					'mail_authserv_id',
-					'fax-mail-authserv-id',
-					'settings.fax.mail_authserv_id',
-					'settings.fax.mail_authserv_id_help',
-					'text'
-				)}
-				<SettingRow
-					id="fax-mail-secrets"
-					label={t('settings.fax.mail_secrets')}
-					help={t('settings.fax.mail_secrets_help')}
-					checked={draft.values.mail_secrets}
-					onchange={(on) => draft.set('mail_secrets', on)}
-					changed={draft.isChanged('mail_secrets')}
-				/>
-				<SettingRow
-					id="fax-mail-cover"
-					label={t('settings.fax.mail_cover')}
-					help={t('settings.fax.mail_cover_help')}
-					checked={draft.values.mail_cover}
-					onchange={(on) => draft.set('mail_cover', on)}
-					changed={draft.isChanged('mail_cover')}
-				/>
-				<SettingRow
-					id="fax-mail-max-per-hour"
-					label={t('settings.fax.mail_max_per_hour')}
-					help={t('settings.fax.mail_max_per_hour_help')}
-					changed={draft.isChanged('mail_max_per_hour')}
-					error={range('mail_max_per_hour', 1, 500)}
-				>
-					{#snippet control(f)}{@render number('mail_max_per_hour', 1, 500, f)}{/snippet}
-				</SettingRow>
-				<SettingRow
-					id="fax-mail-poll-seconds"
-					label={t('settings.fax.mail_poll_seconds')}
-					changed={draft.isChanged('mail_poll_seconds')}
-					error={range('mail_poll_seconds', 15, 3600)}
-				>
-					{#snippet control(f)}{@render number('mail_poll_seconds', 15, 3600, f)}{/snippet}
-				</SettingRow>
-				<SettingRow
-					id="fax-mail-delete"
-					label={t('settings.fax.mail_delete')}
-					help={t('settings.fax.mail_delete_help')}
-					checked={draft.values.mail_delete}
-					onchange={(on) => draft.set('mail_delete', on)}
-					changed={draft.isChanged('mail_delete')}
-				/>
-			</SettingsGroup>
-
-			<section class="section fax-mail-check" id="fax-mail-check" aria-labelledby="fax-mail-check-title">
-				<h2 id="fax-mail-check-title">{t('settings.fax.mail_check_title')}</h2>
-				<p class="note">
-					{#if mailSaved.last_poll_at}
-						{t('settings.fax.mail_last_poll')} <Time value={mailSaved.last_poll_at} />
-					{:else}
-						{t('settings.fax.mail_never_polled')}
-					{/if}
-				</p>
-				{#if mailSaved.last_error}
-					<p class="note last-error">{t(`api_errors.${mailSaved.last_error}`)}</p>
-				{/if}
-				<div class="controls">
-					<Button busy={checkBusy} disabled={!mailSaved.password_set} onclick={() => void checkMailbox()}
-						>{t('settings.fax.mail_check')}</Button
+					<SettingRow
+						id="fax-mail-enabled"
+						label={t('settings.fax.mail_enabled')}
+						help={t('settings.fax.mail_enabled_help')}
+						checked={draft.values.mail_enabled}
+						onchange={(on) => draft.set('mail_enabled', on)}
+						changed={draft.isChanged('mail_enabled')}
+					/>
+					{@render text(
+						'mail_address',
+						'fax-mail-address',
+						'settings.fax.mail_address',
+						'settings.fax.mail_address_help',
+						'email'
+					)}
+					<SettingRow
+						id="fax-mail-number-in"
+						label={t('settings.fax.mail_number_in')}
+						changed={draft.isChanged('mail_number_in')}
 					>
-				</div>
-				<FormStatus message={checkLine.message} tone={checkLine.tone} />
-			</section>
-		{/if}
+						{#snippet control(f)}<Select
+								id={f.id}
+								describedby={f.describedby}
+								width="host"
+								options={numberInOptions}
+								value={draft.values.mail_number_in}
+								onchange={(e) =>
+									draft.set('mail_number_in', e.currentTarget.value === 'subject' ? 'subject' : 'address')}
+							/>{/snippet}
+					</SettingRow>
+					{@render text(
+						'mail_host',
+						'fax-mail-host',
+						'settings.fax.mail_host',
+						'settings.fax.mail_host_help',
+						'text'
+					)}
+					<SettingRow
+						id="fax-mail-security"
+						label={t('settings.fax.mail_security')}
+						changed={draft.isChanged('mail_security')}
+					>
+						{#snippet control(f)}<Select
+								id={f.id}
+								describedby={f.describedby}
+								width="medium"
+								options={securityOptions}
+								value={draft.values.mail_security}
+								onchange={(e) => {
+									const next = e.currentTarget.value === 'starttls' ? 'starttls' : 'tls';
+									if (Number(draft.values.mail_port) === MAIL_PORT[draft.values.mail_security])
+										draft.set('mail_port', MAIL_PORT[next]);
+									draft.set('mail_security', next);
+								}}
+							/>{/snippet}
+					</SettingRow>
+					<SettingRow
+						id="fax-mail-port"
+						label={t('settings.fax.mail_port')}
+						changed={draft.isChanged('mail_port')}
+						error={range('mail_port', 1, 65535)}
+					>
+						{#snippet control(f)}{@render number('mail_port', 1, 65535, f)}{/snippet}
+					</SettingRow>
+					{@render text('mail_username', 'fax-mail-username', 'settings.fax.mail_username', '', 'text')}
+					<SettingRow
+						id="fax-mail-password"
+						label={t('settings.fax.mail_password')}
+						help={mailSaved.password_set ? t('settings.fax.mail_password_stored') : ''}
+						changed={draft.isChanged('mail_password')}
+						error={passwordNeeded ? t('settings.fax.mail_password_needed') : ''}
+					>
+						{#snippet control(f)}<Input
+								id={f.id}
+								describedby={f.describedby}
+								invalid={f.invalid}
+								type="password"
+								autocomplete="new-password"
+								value={draft.values.mail_password}
+								oninput={(e) => draft.set('mail_password', e.currentTarget.value)}
+							/>{/snippet}
+					</SettingRow>
+					{@render text('mail_folder', 'fax-mail-folder', 'settings.fax.mail_folder', '', 'text')}
+					{@render text(
+						'mail_authserv_id',
+						'fax-mail-authserv-id',
+						'settings.fax.mail_authserv_id',
+						'settings.fax.mail_authserv_id_help',
+						'text'
+					)}
+					<SettingRow
+						id="fax-mail-secrets"
+						label={t('settings.fax.mail_secrets')}
+						help={t('settings.fax.mail_secrets_help')}
+						checked={draft.values.mail_secrets}
+						onchange={(on) => draft.set('mail_secrets', on)}
+						changed={draft.isChanged('mail_secrets')}
+					/>
+					<SettingRow
+						id="fax-mail-cover"
+						label={t('settings.fax.mail_cover')}
+						help={t('settings.fax.mail_cover_help')}
+						checked={draft.values.mail_cover}
+						onchange={(on) => draft.set('mail_cover', on)}
+						changed={draft.isChanged('mail_cover')}
+					/>
+					<SettingRow
+						id="fax-mail-max-per-hour"
+						label={t('settings.fax.mail_max_per_hour')}
+						help={t('settings.fax.mail_max_per_hour_help')}
+						changed={draft.isChanged('mail_max_per_hour')}
+						error={range('mail_max_per_hour', 1, 500)}
+					>
+						{#snippet control(f)}{@render number('mail_max_per_hour', 1, 500, f)}{/snippet}
+					</SettingRow>
+					<SettingRow
+						id="fax-mail-poll-seconds"
+						label={t('settings.fax.mail_poll_seconds')}
+						changed={draft.isChanged('mail_poll_seconds')}
+						error={range('mail_poll_seconds', 15, 3600)}
+					>
+						{#snippet control(f)}{@render number('mail_poll_seconds', 15, 3600, f)}{/snippet}
+					</SettingRow>
+					<SettingRow
+						id="fax-mail-delete"
+						label={t('settings.fax.mail_delete')}
+						help={t('settings.fax.mail_delete_help')}
+						checked={draft.values.mail_delete}
+						onchange={(on) => draft.set('mail_delete', on)}
+						changed={draft.isChanged('mail_delete')}
+					/>
+				</SettingsGroup>
 
-		<SettingsGroup
-			id="fax-keeping-group"
-			title={t('settings.fax.keeping_title')}
-			description={t('settings.fax.keeping_desc')}
-		>
-			<SettingRow
-				id="fax-detect-seconds"
-				label={t('settings.fax.detect_seconds')}
-				help={t('settings.fax.detect_seconds_help')}
-				changed={draft.isChanged('detect_seconds')}
-				error={range('detect_seconds', 2, 15)}
+				<section class="section fax-mail-check" id="fax-mail-check" aria-labelledby="fax-mail-check-title">
+					<h3 id="fax-mail-check-title">{t('settings.fax.mail_check_title')}</h3>
+					<p class="note">
+						{#if mailSaved.last_poll_at}
+							{t('settings.fax.mail_last_poll')} <Time value={mailSaved.last_poll_at} />
+						{:else}
+							{t('settings.fax.mail_never_polled')}
+						{/if}
+					</p>
+					{#if mailSaved.last_error}
+						<p class="note last-error">{t(`api_errors.${mailSaved.last_error}`)}</p>
+					{/if}
+					<div class="controls">
+						<Button busy={checkBusy} disabled={!mailSaved.password_set} onclick={() => void checkMailbox()}
+							>{t('settings.fax.mail_check')}</Button
+						>
+					</div>
+					<FormStatus message={checkLine.message} tone={checkLine.tone} />
+				</section>
+			{/if}
+
+			<SettingsGroup
+				id="fax-keeping-group"
+				title={t('settings.fax.keeping_title')}
+				description={t('settings.fax.keeping_desc')}
 			>
-				{#snippet control(f)}{@render number('detect_seconds', 2, 15, f)}{/snippet}
-			</SettingRow>
-			<SettingRow
-				id="fax-retention-days"
-				label={t('settings.fax.retention_days')}
-				help={t('settings.fax.retention_days_help')}
-				changed={draft.isChanged('retention_days')}
-				error={range('retention_days', 0, 3650)}
-			>
-				{#snippet control(f)}{@render number('retention_days', 0, 3650, f)}{/snippet}
-			</SettingRow>
-		</SettingsGroup>
+				<SettingRow
+					id="fax-detect-seconds"
+					label={t('settings.fax.detect_seconds')}
+					help={t('settings.fax.detect_seconds_help')}
+					changed={draft.isChanged('detect_seconds')}
+					error={range('detect_seconds', 2, 15)}
+				>
+					{#snippet control(f)}{@render number('detect_seconds', 2, 15, f)}{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="fax-retention-days"
+					label={t('settings.fax.retention_days')}
+					help={t('settings.fax.retention_days_help')}
+					changed={draft.isChanged('retention_days')}
+					error={range('retention_days', 0, 3650)}
+				>
+					{#snippet control(f)}{@render number('retention_days', 0, 3650, f)}{/snippet}
+				</SettingRow>
+			</SettingsGroup>
+		</SettingsMore>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>
 	<StepUpHost />

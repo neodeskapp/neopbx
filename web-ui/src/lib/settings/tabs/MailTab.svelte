@@ -42,6 +42,7 @@
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import SettingsBody from '#lib/ui/settings/SettingsBody.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
+	import SettingsMore from '#lib/settings/SettingsMore.svelte';
 	import { SettingsDraft, saveAndConfirm } from '#lib/ui/settings/draft.svelte.ts';
 	import type { Column } from '#lib/ui/table.ts';
 	import {
@@ -318,27 +319,8 @@
 			</SettingRow>
 		</SettingsGroup>
 
-		<SettingsGroup
-			id="mail-notices-group"
-			title={t('settings.mail.notices_title')}
-			description={t('settings.mail.notices_desc')}
-			consequence={t('settings.applies_now')}
-		>
-			{#each NOTICES as n (n)}
-				<SettingRow
-					id={`mail-notice-${n}`}
-					label={t(NOTICE_KEY[n].label)}
-					help={t(NOTICE_KEY[n].help)}
-					keyName={`mail.notice.${n}`}
-					checked={draft.values[n]}
-					changed={draft.isChanged(n)}
-					onchange={(on) => draft.set(n, on)}
-				/>
-			{/each}
-		</SettingsGroup>
-
 		<section class="section mail-test" id="mail-test" aria-labelledby="mail-test-title">
-			<h2 id="mail-test-title">{t('settings.mail.test_title')}</h2>
+			<h3 id="mail-test-title">{t('settings.mail.test_title')}</h3>
 			<p class="note">{t('settings.mail.test_desc')}</p>
 			<form class="test-form" onsubmit={sendTest} novalidate>
 				<Field id="mail-test-to" label={t('settings.mail.test_to')} hint={t('settings.mail.test_to_hint')}>
@@ -358,33 +340,54 @@
 			<FormStatus message={testLine.message} tone={testLine.tone} />
 		</section>
 
-		<section class="section mail-outbox" id="mail-outbox" aria-labelledby="mail-outbox-title">
-			<h2 id="mail-outbox-title">{t('settings.mail.outbox_title')}</h2>
-			<p class="note">{t('settings.mail.outbox_desc')}</p>
-			<Table
-				rows={outbox}
-				{columns}
-				key={(e) => e.id}
-				label={t('settings.mail.outbox_title')}
-				loading={outboxLoading && !outbox.length}
-				loadingText={t('settings.mail.outbox_loading')}
-				error={outboxError}
-				onretry={() => void loadOutbox()}
-				emptyText={t('settings.mail.outbox_empty')}
-			/>
-			{#if outboxTotal > PAGE_SIZE}
-				<Pagination
-					page={outboxPage}
-					total={outboxTotal}
-					pageSize={PAGE_SIZE}
-					label={t('settings.mail.outbox_pages')}
-					onchange={(p) => {
-						outboxPage = p;
-						void loadOutbox();
-					}}
+		<SettingsMore id="mail-more" title={t('settings.mail.more')}>
+			<SettingsGroup
+				id="mail-notices-group"
+				title={t('settings.mail.notices_title')}
+				description={t('settings.mail.notices_desc')}
+				consequence={t('settings.applies_now')}
+			>
+				{#each NOTICES as n (n)}
+					<SettingRow
+						id={`mail-notice-${n}`}
+						label={t(NOTICE_KEY[n].label)}
+						help={t(NOTICE_KEY[n].help)}
+						keyName={`mail.notice.${n}`}
+						checked={draft.values[n]}
+						changed={draft.isChanged(n)}
+						onchange={(on) => draft.set(n, on)}
+					/>
+				{/each}
+			</SettingsGroup>
+
+			<section class="section mail-outbox" id="mail-outbox" aria-labelledby="mail-outbox-title">
+				<h3 id="mail-outbox-title">{t('settings.mail.outbox_title')}</h3>
+				<p class="note">{t('settings.mail.outbox_desc')}</p>
+				<Table
+					rows={outbox}
+					{columns}
+					key={(e) => e.id}
+					label={t('settings.mail.outbox_title')}
+					loading={outboxLoading && !outbox.length}
+					loadingText={t('settings.mail.outbox_loading')}
+					error={outboxError}
+					onretry={() => void loadOutbox()}
+					emptyText={t('settings.mail.outbox_empty')}
 				/>
-			{/if}
-		</section>
+				{#if outboxTotal > PAGE_SIZE}
+					<Pagination
+						page={outboxPage}
+						total={outboxTotal}
+						pageSize={PAGE_SIZE}
+						label={t('settings.mail.outbox_pages')}
+						onchange={(p) => {
+							outboxPage = p;
+							void loadOutbox();
+						}}
+					/>
+				{/if}
+			</section>
+		</SettingsMore>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>
 	<StepUpHost />

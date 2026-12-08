@@ -12,6 +12,7 @@ import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, confirm, dialog, nextRequest, open, rowMenu, stepUp } from '../people/actions.ts';
 import { e2ePassword } from '../roles.ts';
 import { expectToast, sheet } from './actions.ts';
+import { openMore } from '../settings/actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.describe.configure({ mode: 'serial' });
@@ -205,6 +206,7 @@ test.describe('as a manager of Support', () => {
 test.describe('Settings › Recordings', () => {
 	test('shows the storage and saves the retention after the password again', async ({ page }) => {
 		await open(page, '/settings?tab=recordings', 'Settings');
+		await openMore(page, 'More recording settings');
 		await expect(page.getByText(/^\d+ recordings take .* on the server\./)).toBeVisible();
 		const retention = page.getByRole('textbox', { name: 'Keep recordings for (days)' });
 		await expect(retention).toHaveValue('90');
@@ -225,6 +227,8 @@ test.describe('Settings › Recordings', () => {
 		await retention.fill('90');
 		await page.getByRole('button', { name: /^Save/ }).click();
 		await expect(retention).toHaveValue('90');
+		// Rows scrolled under the sticky top bar count as covered targets for axe
+		await page.evaluate(() => window.scrollTo(0, 0));
 		await expectNoAxeViolations(page);
 	});
 });

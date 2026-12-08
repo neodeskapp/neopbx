@@ -11,7 +11,7 @@ import { t } from '#lib/i18n/i18n.svelte.ts';
 import { DEPARTMENT_ROLES } from '#lib/people/labels.ts';
 import { roleName, sortRoles } from '#lib/people/people.ts';
 import { roleList } from '#lib/people/roles-cache.svelte.ts';
-import { session } from '#lib/state/session.svelte.ts';
+import { can, session } from '#lib/state/session.svelte.ts';
 
 export interface Option {
 	value: string;
@@ -36,8 +36,12 @@ class Choices {
 	departments = $state.raw<Department[]>([]);
 	loaded = $state(false);
 
+	/** Loads what the account may read: without department.view or role.view that list stays empty */
 	async load(): Promise<void> {
-		const [depts] = await Promise.all([allDepartments(), roleList.load()]);
+		const [depts] = await Promise.all([
+			can('department.view') ? allDepartments() : Promise.resolve([]),
+			can('role.view') ? roleList.load() : Promise.resolve()
+		]);
 		this.departments = depts;
 		this.loaded = true;
 	}

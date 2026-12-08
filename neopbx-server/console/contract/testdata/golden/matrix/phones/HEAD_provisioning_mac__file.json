@@ -1,8 +1,8 @@
 {
- "id": "HEAD /provisioning/{id}/{token}/{file}",
+ "id": "HEAD /provisioning/mac/{file}",
  "request": {
   "method": "HEAD",
-  "path": "/provisioning/999999999/999999999/999999999"
+  "path": "/provisioning/mac/999999999"
  },
  "answers": [
   {

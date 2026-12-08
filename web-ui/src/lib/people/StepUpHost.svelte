@@ -17,6 +17,9 @@
   ?step_up=done or ?step_up=failed. The page then says so once; the
   person does the change again within five minutes. Such an account with
   a passkey can use it instead.
+
+  Inside a Settings section built from several parts the section shows the
+  one dialog (own): the parts' hosts stay empty.
 -->
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
@@ -31,7 +34,13 @@
 	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import Input from '#lib/ui/Input.svelte';
 	import { createForm, FormError } from '#lib/ui/form.svelte.ts';
+	import { useSection } from '#lib/settings/section.svelte.ts';
 	import { stepUpRequest } from './step-up.svelte.ts';
+
+	/** The section's own host (lib/settings/section.svelte.ts) */
+	let { own = false }: { own?: boolean } = $props();
+	const inSection = !!useSection();
+	const active = $derived(!inSection || own);
 
 	/** null while it is not known; then whether the code field shows */
 	let needsCode = $state<boolean | null>(null);
@@ -57,7 +66,7 @@
 	}
 
 	$effect(() => {
-		if (!stepUpRequest.open) return;
+		if (!active || !stepUpRequest.open) return;
 		untrack(() => {
 			needsCode = null;
 			passkey = false;
@@ -91,6 +100,7 @@
 
 	/* Back from the provider: say how it went, once */
 	onMount(() => {
+		if (!active) return;
 		const url = new URL(location.href);
 		const result = url.searchParams.get('step_up');
 		if (result !== 'done' && result !== 'failed') return;
@@ -122,7 +132,7 @@
 	});
 </script>
 
-{#if stepUpRequest.open}
+{#if active && stepUpRequest.open}
 	<Dialog
 		class="step-up-dialog"
 		title={t('stepup.title')}

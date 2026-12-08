@@ -150,6 +150,7 @@ test.describe('Settings › Directory', () => {
 	test('shows the settings without the password and tests a person', async ({ page }) => {
 		await open(page, '/settings?tab=directory', 'Settings');
 		await expect(page.getByRole('textbox', { name: 'Host' })).toHaveValue('127.0.0.1');
+		await page.locator('details#ldap-more > summary').click();
 		await expect(page.getByLabel('Service account password')).toHaveValue('');
 		await expect(page.getByText('A password is stored. Type a new one to replace it.')).toBeVisible();
 		await page.getByLabel('Username to look up').fill('lena.richter');

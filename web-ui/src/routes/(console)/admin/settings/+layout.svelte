@@ -11,6 +11,7 @@
 	import { page } from '$app/state';
 	import { t, tf } from '#lib/i18n/i18n.svelte.ts';
 	import { appPath, link } from '#lib/nav.ts';
+	import { settingsAlerts } from '#lib/settings/alerts.svelte.ts';
 	import { anyDirty, mayLeave } from '#lib/settings/dirty.ts';
 	import {
 		clearAllReveals,
@@ -28,14 +29,14 @@
 	import { decodeHash } from '#lib/settings/tabs.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { setPageTitle } from '#lib/shell/page.svelte.ts';
-	import { can, sectionDenied } from '#lib/state/session.svelte.ts';
+	import { canPanel, sectionDenied } from '#lib/state/session.svelte.ts';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
 	import { warnOnLeave } from '#lib/ui/form.svelte.ts';
 
 	let { children }: { children: Snippet } = $props();
 
 	const path = $derived(appPath(page.url.pathname));
-	const sections = $derived(visibleSettingsSections(can, sectionDenied));
+	const sections = $derived(visibleSettingsSections(canPanel, sectionDenied));
 	const matched = $derived(matchSettingsPath(sections, path));
 	const allowed = $derived(isSettingsPathAllowed(sections, path));
 	const activeSection = $derived(matched.section ?? sections[0] ?? null);
@@ -158,7 +159,10 @@
 						href={link(sec.href)}
 						aria-current={sec.id === activeSection?.id ? 'page' : undefined}
 					>
-						{t(sec.labelKey)}
+						<span>{t(sec.labelKey)}</span>
+						{#if sec.id === 'backup' && settingsAlerts.backupFailed}
+							<span class="settings-nav-dot" aria-label={tf('settings.attention', 'Attention')}></span>
+						{/if}
 					</a>
 				{/each}
 			</nav>
@@ -225,6 +229,8 @@
 	.settings-nav-item {
 		display: flex;
 		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
 		min-height: 36px;
 		padding: 0 12px;
 		border-radius: 8px;
@@ -234,6 +240,13 @@
 		transition:
 			background-color var(--np-motion-fill),
 			color var(--np-motion-fill);
+	}
+	.settings-nav-dot {
+		flex: none;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--np-red);
 	}
 	.settings-nav-item[aria-current='page'] {
 		background: var(--np-fill);
@@ -319,6 +332,7 @@
 				.check-field,
 				.choice,
 				.facts,
+				.settings-group,
 				.settings-subgroup,
 				.section,
 				.danger-zone
@@ -329,7 +343,8 @@
 		transition: outline-color var(--motion);
 	}
 	.settings-page :global(.is-found) {
-		outline-color: var(--accent);
+		outline: 2px solid var(--accent);
+		outline-offset: 4px;
 		border-radius: var(--radius);
 	}
 

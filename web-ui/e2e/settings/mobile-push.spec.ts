@@ -1,11 +1,11 @@
 import path from 'node:path';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { UI } from '../roles.ts';
-import { keepSettings, openTab, ownerSteppedUp } from './actions.ts';
+import { keepSettings, ownerSteppedUp, saveChanges } from './actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 
-test('mobile push settings save and delivery is visible on the phone system page', async ({
+test('mobile push saves through the section Save bar and delivery is visible at the phone engine', async ({
 	page,
 	baseURL
 }, info) => {
@@ -15,7 +15,7 @@ test('mobile push settings save and delivery is visible on the phone system page
 		'/api/settings/push-relay',
 		(v: { mode: string; url: string }) => ({ mode: v.mode, url: v.url }),
 		async () => {
-			await openTab(page, 'general');
+			await page.goto(`${UI}/admin/settings/integrations`);
 			const section = page.getByRole('region', { name: 'Mobile push' });
 			const relay = section.getByLabel('Push relay');
 			await relay.selectOption('own');
@@ -24,8 +24,8 @@ test('mobile push settings save and delivery is visible on the phone system page
 			await section.getByLabel('Register this server').check();
 			await expect(section.getByLabel('Registration key (optional)')).toHaveAttribute('type', 'password');
 			await section.getByLabel('Register this server').uncheck();
-			await section.getByRole('button', { name: 'Save mobile push' }).click();
-			await expect(section.getByRole('status')).toHaveText('Mobile push settings saved.');
+			await saveChanges(page);
+			await expect(page.locator('.toast-message', { hasText: /Saved: Push relay Own relay/ })).toBeVisible();
 			await page.reload();
 			await expect(relay).toHaveValue('own');
 			await expect(section.getByLabel('Relay address')).toHaveValue('https://relay.example.com');
@@ -43,10 +43,9 @@ test('mobile push settings save and delivery is visible on the phone system page
 				}
 			}
 			await relay.selectOption('off');
-			await section.getByRole('button', { name: 'Save mobile push' }).click();
-			await expect(section.getByRole('status')).toHaveText('Mobile push settings saved.');
+			await saveChanges(page);
 			await page.goto(`${UI}/phone-system`);
-			const status = page.getByRole('region', { name: 'Mobile push' });
+			const status = page.locator('#phone-engine').getByRole('region', { name: 'Mobile push' });
 			await expect(status.getByText('Off', { exact: true })).toBeVisible();
 			await expect(status.getByText('Wakes failed or dropped')).toBeVisible();
 		}

@@ -1,7 +1,5 @@
 <script lang="ts">
-	import SpeechTab from '#lib/settings/tabs/SpeechTab.svelte';
-	import NoAccess from '#lib/shell/NoAccess.svelte';
-	import { can } from '#lib/state/session.svelte.ts';
+	import Redirect from '#lib/shell/Redirect.svelte';
 </script>
 
-{#if can('server.config')}<SpeechTab />{:else}<NoAccess />{/if}
+<Redirect />

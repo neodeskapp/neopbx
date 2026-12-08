@@ -50,8 +50,12 @@
 	let searchInput = $state(untrack(() => view.search));
 
 	function show(next: EventsView, push = true) {
+		const search = eventsViewSearch(next);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(link(`/admin/settings/logs/events${eventsViewSearch(next)}`), { replace: !push, reset: false });
+		void goto(link(`/admin/settings/logs?log=events${search ? `&${search.slice(1)}` : ''}`), {
+			replace: !push,
+			reset: false
+		});
 	}
 
 	$effect(() => {
@@ -146,8 +150,8 @@
 
 <section class="section" aria-labelledby="events-title">
 	<div class="section-head">
-		<h2 id="events-title">{t('logs.tab_events')}</h2>
-		<Button variant="primary" icon="download" onclick={exportCsv}>{t('logs.export')}</Button>
+		<h3 id="events-title" class="sr-only">{t('logs.tab_events')}</h3>
+		<Button icon="download" onclick={exportCsv}>{t('logs.export')}</Button>
 	</div>
 	<FormStatus message={actionMessage} tone={actionTone} />
 	<Toolbar>
