@@ -9,6 +9,7 @@
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { allDepartments, type Department } from '#lib/api/departments.ts';
 	import { listTrunks, type Trunk } from '#lib/api/trunks.ts';
@@ -42,8 +43,10 @@
 		return () => ctrl.abort();
 	});
 
-	// An old link to a tab of Call rules opens the page at its section
-	$effect(() => {
+	// An old link to a tab of Call rules opens the page at its section,
+	// also after a redirect: the router puts the page at the top after a
+	// navigation, so the scroll waits for it (#881)
+	afterNavigate(() => {
 		const tab = page.url.searchParams.get('tab');
 		if (tab !== 'inbound' && tab !== 'blocked') return;
 		void tick().then(() => document.getElementById(`rules-${tab}`)?.scrollIntoView({ block: 'start' }));

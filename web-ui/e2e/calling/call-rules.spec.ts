@@ -151,6 +151,18 @@ test.describe('Inbound rules, blocked numbers, emergency calls', () => {
 		}
 	});
 
+	test('an old link to a tab of Call rules lands at its section', async ({ page }) => {
+		await page.setViewportSize({ width: 1280, height: 600 });
+		for (const tab of ['blocked', 'inbound']) {
+			await open(page, `/call-rules?tab=${tab}`, /^(Lines|Outgoing rules)$/);
+			await expect(page).toHaveURL(new RegExp(`/admin/lines/outgoing-rules\\?tab=${tab}$`));
+			// The section starts at the top of the window, not below the rules
+			await expect
+				.poll(async () => (await page.locator(`#rules-${tab}`).boundingBox())?.y ?? 9999)
+				.toBeLessThan(200);
+		}
+	});
+
 	test('blocks a number pattern and unblocks it after asking', async ({ page, baseURL }) => {
 		const api = await ownerApi(baseURL!);
 		await open(page, '/admin/lines/outgoing-rules?tab=blocked', /^(Lines|Outgoing rules)$/);
