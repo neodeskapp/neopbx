@@ -2,6 +2,7 @@ package fake
 
 import (
 	"context"
+	"sort"
 	"strings"
 	"time"
 
@@ -411,7 +412,74 @@ func (f *Fake) Snoop(ctx context.Context, req asterisk.SnoopRequest) (asterisk.C
 	return c.Channel, nil
 }
 
-// ExternalMedia is not modelled by the fake.
+// ExternalMedia makes a channel that stands for an outside program's
+// audio: it is up at once, enters the application without arguments, and
+// in a mixing bridge its voice is "external:<host>" (Audible) while it
+// hears the bridge's other channels (ExternalHears).
 func (f *Fake) ExternalMedia(ctx context.Context, req asterisk.ExternalMediaRequest) (asterisk.Channel, error) {
-	return asterisk.Channel{}, asterisk.NotImplemented("external media")
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	const op = "external media"
+	if err := f.checkLocked(ctx, op); err != nil {
+		return asterisk.Channel{}, err
+	}
+	if req.Host == "" || req.Format == "" {
+		return asterisk.Channel{}, &asterisk.Error{Op: op, Kind: asterisk.ErrInvalid, Status: 400, Message: "external_host and format are required"}
+	}
+	if req.ID == "" {
+		req.ID = f.newIDLocked()
+	}
+	if _, ok := f.channels[req.ID]; ok {
+		return asterisk.Channel{}, &asterisk.Error{Op: op, Kind: asterisk.ErrConflict, Status: 409, Message: "Channel with given unique ID already exists"}
+	}
+	f.recordLocked("external media %s to %s as %s", req.ID, req.Host, req.Format)
+	c := &channel{
+		Channel: asterisk.Channel{
+			ID:        req.ID,
+			Name:      f.channelNameLocked("UnicastRTP/" + req.Host),
+			State:     asterisk.StateUp,
+			CreatedAt: f.clock.Now(),
+			Language:  "en",
+		},
+		inApp:    true,
+		subs:     1,
+		external: req.Host,
+		format:   req.Format,
+		vars:     map[string]string{},
+	}
+	f.channels[c.ID] = c
+	f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel})
+	return c.Channel, nil
+}
+
+// ExternalHears lists the phones an external media channel hears through
+// its bridge, sorted; nil when there is no such channel.
+func (f *Fake) ExternalHears(id asterisk.ChannelID) []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	c := f.channels[id]
+	if c == nil || c.external == "" {
+		return nil
+	}
+	set := f.heardLocked(c, 0)
+	out := make([]string, 0, len(set))
+	for k := range set {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// ExternalChannels lists the external media channels that exist, by id,
+// with their host and format.
+func (f *Fake) ExternalChannels() map[asterisk.ChannelID][2]string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := map[asterisk.ChannelID][2]string{}
+	for id, c := range f.channels {
+		if c.external != "" && !c.destroyed {
+			out[id] = [2]string{c.external, c.format}
+		}
+	}
+	return out
 }

@@ -57,6 +57,10 @@
    "about": "Dial-in to video meetings: the meeting number, the passcode and the lobby."
   },
   {
+   "name": "discord",
+   "about": "Calls into Discord voice channels: the PIN, connecting the bot, and why a call ends."
+  },
+  {
    "name": "recording",
    "about": "Call recording notices. German law (section 201 of the Criminal Code and the GDPR) asks that callers learn of a recording before it starts and can object."
   },
@@ -1106,6 +1110,74 @@
    "about": "Before dial-in hangs up."
   },
   {
+   "id": "discord.enter_pin",
+   "group": "discord",
+   "about": "Asks a caller from outside for the channel's PIN."
+  },
+  {
+   "id": "discord.wrong_pin",
+   "group": "discord",
+   "about": "A wrong PIN."
+  },
+  {
+   "id": "discord.not_allowed",
+   "group": "discord",
+   "about": "The caller may not enter the channel; the call ends."
+  },
+  {
+   "id": "discord.connecting",
+   "group": "discord",
+   "about": "While the bot joins the channel; music follows."
+  },
+  {
+   "id": "discord.joined",
+   "group": "discord",
+   "about": "The caller is in the channel.",
+   "vars": {
+    "key": "digits"
+   }
+  },
+  {
+   "id": "discord.alone",
+   "group": "discord",
+   "about": "Nobody is in the Discord channel yet."
+  },
+  {
+   "id": "discord.unavailable",
+   "group": "discord",
+   "about": "The bot could not join; the call ends."
+  },
+  {
+   "id": "discord.busy",
+   "group": "discord",
+   "about": "The bot is in another channel of the same Discord server; the call ends."
+  },
+  {
+   "id": "discord.full",
+   "group": "discord",
+   "about": "The Discord channel has no room; the call ends."
+  },
+  {
+   "id": "discord.time_up",
+   "group": "discord",
+   "about": "The longest time for a call is over; the call ends."
+  },
+  {
+   "id": "discord.removed",
+   "group": "discord",
+   "about": "The bot was taken out of the channel; the call ends."
+  },
+  {
+   "id": "discord.lost",
+   "group": "discord",
+   "about": "The connection to Discord broke; the call ends."
+  },
+  {
+   "id": "discord.ended",
+   "group": "discord",
+   "about": "An administrator ended the calls in the channel."
+  },
+  {
    "id": "recording.notice",
    "group": "recording",
    "about": "Before a recorded call, with how to object."
@@ -1355,6 +1427,48 @@
        1400
       ],
       "ms": 120
+     }
+    ]
+   }
+  },
+  {
+   "id": "tone.mute",
+   "group": "tone",
+   "about": "The caller muted itself in a Discord channel.",
+   "tone": {
+    "parts": [
+     {
+      "hz": [
+       880
+      ],
+      "ms": 100
+     },
+     {
+      "hz": [
+       587
+      ],
+      "ms": 140
+     }
+    ]
+   }
+  },
+  {
+   "id": "tone.unmute",
+   "group": "tone",
+   "about": "The caller unmuted itself in a Discord channel.",
+   "tone": {
+    "parts": [
+     {
+      "hz": [
+       587
+      ],
+      "ms": 100
+     },
+     {
+      "hz": [
+       880
+      ],
+      "ms": 140
      }
     ]
    }
