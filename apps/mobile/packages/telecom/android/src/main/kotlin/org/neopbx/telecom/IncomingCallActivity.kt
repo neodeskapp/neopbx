@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -33,6 +34,9 @@ class IncomingCallActivity : Activity() {
     private var listenerId: UUID? = null
     private var nameView: TextView? = null
     private var handleView: TextView? = null
+    private var isActivityStarted: Boolean = false
+    private var answeredIntent: Boolean = false
+    private var waitingForKeyguardDismiss: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,8 +48,12 @@ class IncomingCallActivity : Activity() {
             if (changedId != callId) return@addCallStateListener
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                if (snapshot == null || snapshot.isConnected) {
+                if (snapshot == null) {
                     finish()
+                } else if (snapshot.isConnected) {
+                    if (!waitingForKeyguardDismiss) {
+                        finish()
+                    }
                 } else {
                     val fallback = coordinator.currentConfig().provisionalCallerName
                     val updatedName = snapshot.resolvedDisplayName(fallback)
@@ -56,16 +64,42 @@ class IncomingCallActivity : Activity() {
         }
 
         renderFromIntent(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        isActivityStarted = true
+        // Run auto-answer from the notification only after super.onStart(), when
+        // AppVisibility.isVisible is true and CallForegroundService can promote to microphone.
         answerIfAsked(intent)
+    }
+
+    override fun onStop() {
+        isActivityStarted = false
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         if (intent != null) {
+            answeredIntent = false
             setIntent(intent)
             renderFromIntent(intent)
-            answerIfAsked(intent)
+            if (isActivityStarted) {
+                answerIfAsked(intent)
+            }
         }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
+            keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+            keyCode == KeyEvent.KEYCODE_VOLUME_MUTE
+        ) {
+            TelecomRuntime.getCoordinator(applicationContext).silenceRingingCalls()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     override fun onDestroy() {
@@ -77,7 +111,8 @@ class IncomingCallActivity : Activity() {
     }
 
     private fun answerIfAsked(intent: Intent) {
-        if (!isFinishing && callId != null && intent.getBooleanExtra(EXTRA_ANSWER, false)) {
+        if (!answeredIntent && !isFinishing && callId != null && intent.getBooleanExtra(EXTRA_ANSWER, false)) {
+            answeredIntent = true
             answerNow()
         }
     }
@@ -267,14 +302,42 @@ class IncomingCallActivity : Activity() {
      */
     private fun answerNow() {
         CallDiagnostics.record("incoming_screen_answer")
-        val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
-        keyguard?.requestDismissKeyguard(this@IncomingCallActivity, null)
+        // Ensure CallForegroundService adds FOREGROUND_SERVICE_TYPE_MICROPHONE while this
+        // showWhenLocked activity is started and visible, before finishing or dismissing keyguard.
+        CallForegroundService.onAppVisible()
         dispatchAction(CallActionReceiver.ACTION_ANSWER)
+        val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        if (keyguard?.isKeyguardLocked == true) {
+            waitingForKeyguardDismiss = true
+            keyguard.requestDismissKeyguard(
+                this@IncomingCallActivity,
+                object : KeyguardManager.KeyguardDismissCallback() {
+                    override fun onDismissSucceeded() = openMainAndFinish()
+                    override fun onDismissCancelled() = finishAfterKeyguard()
+                    override fun onDismissError() = openMainAndFinish()
+                },
+            )
+            return
+        }
+        openMainAndFinish()
+    }
+
+    private fun openMainAndFinish() {
+        waitingForKeyguardDismiss = false
         packageManager.getLaunchIntentForPackage(packageName)?.let { launchIntent ->
             launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             startActivity(launchIntent)
         }
-        finish()
+        if (!isFinishing && !isDestroyed) {
+            finish()
+        }
+    }
+
+    private fun finishAfterKeyguard() {
+        waitingForKeyguardDismiss = false
+        if (!isFinishing && !isDestroyed) {
+            finish()
+        }
     }
 
     private fun dispatchAction(action: String) {

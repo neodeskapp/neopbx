@@ -234,7 +234,12 @@ class CallNotificationManager(context: Context) : NotificationPort {
         notification: Notification,
         allowDirectFallback: Boolean,
     ) {
-        val started = CallForegroundService.startOrUpdate(appContext, notificationId, notification)
+        val started = CallForegroundService.startOrUpdate(
+            context = appContext,
+            notificationId = notificationId,
+            notification = notification,
+            wantsMicrophone = !allowDirectFallback,
+        )
         if (!started && allowDirectFallback) {
             try {
                 notificationManager.notify(notificationId, notification)
