@@ -2420,7 +2420,6 @@
     "order_note": "Træk en regel, eller brug dens pileknapper, for at ændre rækkefølgen.",
     "outbound_empty": "Ingen udgående regler. Opkald ud har ingen vej ud.",
     "outbound_note": "Den første regel, der passer til det kaldte nummer, bestemmer trunks. En afdelings regel gælder kun dens opkald.",
-    "outbound_title": "Udgående regler",
     "pattern_anonymous": "Opkaldere uden nummer",
     "pattern_any": "Alle opkaldere",
     "pattern_invalid": "Skriv anonymous, * eller cifre med en * i starten eller slutningen.",

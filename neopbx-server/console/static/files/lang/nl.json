@@ -2420,7 +2420,6 @@
     "order_note": "Sleep een regel, of gebruik de pijlknoppen, om de volgorde te wijzigen.",
     "outbound_empty": "Geen uitgaande regels. Gesprekken naar buiten hebben geen uitweg.",
     "outbound_note": "De eerste regel die bij het gekozen nummer past bepaalt de trunks. Een regel van een afdeling geldt alleen voor haar gesprekken.",
-    "outbound_title": "Uitgaande regels",
     "pattern_anonymous": "Bellers zonder nummer",
     "pattern_any": "Iedere beller",
     "pattern_invalid": "Vul anonymous, *, of cijfers met een * aan het begin of eind in.",

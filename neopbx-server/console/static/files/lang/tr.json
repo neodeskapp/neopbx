@@ -2420,7 +2420,6 @@
     "order_note": "Sırayı değiştirmek için bir kuralı sürükleyin veya ok düğmelerini kullanın.",
     "outbound_empty": "Giden kuralı yok. Dışarıya yapılan aramaların çıkış yolu yok.",
     "outbound_note": "Aranan numaraya uyan ilk kural trunk'ları belirler. Bir departmanın kuralı yalnızca onun aramaları için geçerlidir.",
-    "outbound_title": "Giden kuralları",
     "pattern_anonymous": "Numarasız arayanlar",
     "pattern_any": "Her arayan",
     "pattern_invalid": "anonymous, * ya da başında veya sonunda * olan rakamlar girin.",

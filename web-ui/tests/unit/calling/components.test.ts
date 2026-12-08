@@ -158,7 +158,7 @@ describe('OutboundTab', () => {
 			}))
 		);
 		render(OutboundTab, { trunks, departments: [] });
-		const list = await screen.findByRole('list', { name: 'Outbound rules' });
+		const list = await screen.findByRole('list', { name: 'Outgoing rules' });
 		expect(within(list).getAllByRole('listitem')[0]).toHaveAccessibleName(`Rule 1: ${rules[0]!.name}`);
 		await fireEvent.click(screen.getByRole('button', { name: `Move ${rules[0]!.name} down` }));
 		expect(await screen.findByText(`${rules[0]!.name} moved to place 2.`)).toBeInTheDocument();
@@ -183,7 +183,7 @@ describe('OutboundTab', () => {
 			)
 		);
 		render(OutboundTab, { trunks, departments: [] });
-		const list = await screen.findByRole('list', { name: 'Outbound rules' });
+		const list = await screen.findByRole('list', { name: 'Outgoing rules' });
 		await fireEvent.click(screen.getByRole('button', { name: `Move ${rules[0]!.name} down` }));
 		expect(await screen.findByText('You do not have the permission route.edit.')).toBeInTheDocument();
 		await waitFor(() =>
@@ -198,7 +198,7 @@ describe('OutboundTab', () => {
 			at('GET', '/api/destinations', () => destinations)
 		);
 		render(OutboundTab, { trunks, departments: [] });
-		await screen.findByRole('list', { name: 'Outbound rules' });
+		await screen.findByRole('list', { name: 'Outgoing rules' });
 		expect(screen.queryByRole('button', { name: /down$/ })).toBeNull();
 		expect(screen.queryByRole('button', { name: 'Add outbound rule' })).toBeNull();
 	});

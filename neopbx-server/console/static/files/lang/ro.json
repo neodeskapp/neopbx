@@ -2420,7 +2420,6 @@
     "order_note": "Trage o regulă sau folosește-i săgețile ca să schimbi ordinea.",
     "outbound_empty": "Nu există reguli de ieșire. Apelurile spre exterior nu au cale de ieșire.",
     "outbound_note": "Prima regulă care se potrivește cu numărul format decide trunkurile. O regulă a unui departament se aplică doar apelurilor lui.",
-    "outbound_title": "Reguli de ieșire",
     "pattern_anonymous": "Apelanți fără număr",
     "pattern_any": "Orice apelant",
     "pattern_invalid": "Introdu anonymous, * sau cifre cu un * la început sau la sfârșit.",

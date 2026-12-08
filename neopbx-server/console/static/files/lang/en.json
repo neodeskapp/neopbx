@@ -2420,7 +2420,6 @@
     "order_note": "Drag a rule, or use its arrow buttons, to change the order.",
     "outbound_empty": "No outbound rules. Calls to outside numbers have no way out.",
     "outbound_note": "The first rule that matches a dialled number decides the trunks. A rule of a department applies only to its calls.",
-    "outbound_title": "Outbound rules",
     "pattern_anonymous": "Callers without a number",
     "pattern_any": "Every caller",
     "pattern_invalid": "Enter anonymous, *, or digits with a * at the start or the end.",

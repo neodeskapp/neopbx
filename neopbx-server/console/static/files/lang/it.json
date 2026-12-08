@@ -2420,7 +2420,6 @@
     "order_note": "Trascina una regola, o usa le sue frecce, per cambiare l'ordine.",
     "outbound_empty": "Nessuna regola in uscita. Le chiamate verso l'esterno non hanno via d'uscita.",
     "outbound_note": "La prima regola che corrisponde al numero composto sceglie i trunk. Una regola di un reparto vale solo per le sue chiamate.",
-    "outbound_title": "Regole in uscita",
     "pattern_anonymous": "Chiamanti senza numero",
     "pattern_any": "Qualsiasi chiamante",
     "pattern_invalid": "Inserisci anonymous, *, o cifre con un * all'inizio o alla fine.",

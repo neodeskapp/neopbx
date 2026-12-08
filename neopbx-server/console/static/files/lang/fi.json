@@ -2420,7 +2420,6 @@
     "order_note": "Vedä sääntöä tai käytä sen nuolipainikkeita järjestyksen muuttamiseen.",
     "outbound_empty": "Ei lähtevien sääntöjä. Ulkopuheluilla ei ole reittiä ulos.",
     "outbound_note": "Ensimmäinen valittuun numeroon sopiva sääntö päättää trunkit. Osaston sääntö koskee vain sen puheluita.",
-    "outbound_title": "Lähtevien säännöt",
     "pattern_anonymous": "Soittajat ilman numeroa",
     "pattern_any": "Kaikki soittajat",
     "pattern_invalid": "Anna anonymous, * tai numeroita, joiden alussa tai lopussa on *.",

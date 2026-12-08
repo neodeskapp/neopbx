@@ -2420,7 +2420,6 @@
     "order_note": "Seret aturan, atau gunakan tombol panahnya, untuk mengubah urutan.",
     "outbound_empty": "Tidak ada aturan keluar. Panggilan ke luar tidak punya jalan keluar.",
     "outbound_note": "Aturan pertama yang cocok dengan nomor yang dipanggil menentukan trunk. Aturan departemen hanya berlaku untuk panggilannya.",
-    "outbound_title": "Aturan keluar",
     "pattern_anonymous": "Penelepon tanpa nomor",
     "pattern_any": "Setiap penelepon",
     "pattern_invalid": "Masukkan anonymous, *, atau digit dengan * di awal atau akhir.",

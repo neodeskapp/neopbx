@@ -2420,7 +2420,6 @@
     "order_note": "拖曳規則或使用其箭頭按鈕來調整順序。",
     "outbound_empty": "沒有撥出規則。外撥沒有出路。",
     "outbound_note": "第一條符合所撥號碼的規則決定中繼。部門規則只適用於該部門的通話。",
-    "outbound_title": "撥出規則",
     "pattern_anonymous": "沒有號碼的來電者",
     "pattern_any": "所有來電者",
     "pattern_invalid": "請輸入 anonymous、*,或開頭或結尾帶 * 的數字。",

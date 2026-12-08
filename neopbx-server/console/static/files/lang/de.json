@@ -2420,7 +2420,6 @@
     "order_note": "Zieh eine Regel oder nutz ihre Pfeiltasten, um die Reihenfolge zu ändern.",
     "outbound_empty": "Keine ausgehenden Regeln. Anrufe nach außen haben keinen Weg raus.",
     "outbound_note": "Die erste Regel, die zur gewählten Nummer passt, bestimmt die Trunks. Eine Regel einer Abteilung gilt nur für ihre Anrufe.",
-    "outbound_title": "Ausgehende Regeln",
     "pattern_anonymous": "Anrufer ohne Nummer",
     "pattern_any": "Jeder Anrufer",
     "pattern_invalid": "Gib anonymous, * oder Ziffern mit einem * am Anfang oder Ende ein.",

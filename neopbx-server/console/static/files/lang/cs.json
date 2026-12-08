@@ -2420,7 +2420,6 @@
     "order_note": "Přetáhněte pravidlo nebo použijte jeho šipky, abyste změnili pořadí.",
     "outbound_empty": "Žádná odchozí pravidla. Hovory ven nemají cestu ven.",
     "outbound_note": "O trunku rozhoduje první pravidlo, které odpovídá volenému číslu. Pravidlo oddělení platí jen pro jeho hovory.",
-    "outbound_title": "Odchozí pravidla",
     "pattern_anonymous": "Volající bez čísla",
     "pattern_any": "Každý volající",
     "pattern_invalid": "Zadejte anonymous, * nebo číslice s * na začátku nebo na konci.",

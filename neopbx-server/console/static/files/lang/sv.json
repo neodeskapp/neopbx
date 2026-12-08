@@ -2420,7 +2420,6 @@
     "order_note": "Dra en regel, eller använd dess pilknappar, för att ändra ordningen.",
     "outbound_empty": "Inga utgående regler. Samtal utåt har ingen väg ut.",
     "outbound_note": "Den första regeln som passar det slagna numret avgör trunkarna. En avdelnings regel gäller bara dess samtal.",
-    "outbound_title": "Utgående regler",
     "pattern_anonymous": "Uppringare utan nummer",
     "pattern_any": "Alla uppringare",
     "pattern_invalid": "Ange anonymous, *, eller siffror med en * i början eller slutet.",

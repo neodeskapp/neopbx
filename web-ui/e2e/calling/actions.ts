@@ -61,7 +61,7 @@ export async function removeRules(s: ApiSession, name: string): Promise<void> {
 
 /** The outbound rules' names in their order, as the list shows them */
 export async function ruleOrder(page: Page): Promise<string[]> {
-	const items = page.getByRole('list', { name: 'Outbound rules' }).getByRole('listitem');
+	const items = page.getByRole('list', { name: 'Outgoing rules' }).getByRole('listitem');
 	await expect(items.first()).toBeVisible();
 	return (await items.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''))).map((l) =>
 		l.replace(/^Rule \d+: /, '')

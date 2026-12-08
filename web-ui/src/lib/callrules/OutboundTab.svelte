@@ -159,7 +159,7 @@
 
 <section class="section" aria-labelledby="outbound-title">
 	<div class="section-head">
-		<h2 id="outbound-title">{t('callrules.outbound_title')}</h2>
+		<h2 id="outbound-title">{t('server.nav.outgoing_rules')}</h2>
 		{#if canEdit && trunks.length}
 			<Button class="add-rule" variant="primary" icon={ICONS.add} onclick={() => (editing = { rule: null })}
 				>{t('callrules.add_rule')}</Button
@@ -176,7 +176,7 @@
 	{:else if !rules.length}
 		<States kind="empty" message={t('callrules.outbound_empty')} />
 	{:else}
-		<ol class="rules" aria-label={t('callrules.outbound_title')} aria-busy={saving}>
+		<ol class="rules" aria-label={t('server.nav.outgoing_rules')} aria-busy={saving}>
 			{#each rules as r, i (r.id)}
 				<li
 					id={`rule-${r.id}`}

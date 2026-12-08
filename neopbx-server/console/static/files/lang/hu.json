@@ -2420,7 +2420,6 @@
     "order_note": "Húzz el egy szabályt, vagy használd a nyilait a sorrend módosításához.",
     "outbound_empty": "Nincs kimenő szabály. A külső hívásoknak nincs kiútja.",
     "outbound_note": "A tárcsázott számra először illeszkedő szabály dönti el a trönköket. Egy részleg szabálya csak a részleg hívásaira érvényes.",
-    "outbound_title": "Kimenő szabályok",
     "pattern_anonymous": "Szám nélküli hívók",
     "pattern_any": "Minden hívó",
     "pattern_invalid": "Adj meg anonymous értéket, *-ot, vagy számjegyeket *-gal az elején vagy a végén.",

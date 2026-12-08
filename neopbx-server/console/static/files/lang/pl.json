@@ -2420,7 +2420,6 @@
     "order_note": "Przeciągnij regułę albo użyj jej strzałek, aby zmienić kolejność.",
     "outbound_empty": "Brak reguł wychodzących. Połączenia na zewnątrz nie mają wyjścia.",
     "outbound_note": "Pierwsza reguła pasująca do wybranego numeru decyduje o trunkach. Reguła działu dotyczy tylko jego połączeń.",
-    "outbound_title": "Reguły wychodzące",
     "pattern_anonymous": "Dzwoniący bez numeru",
     "pattern_any": "Każdy dzwoniący",
     "pattern_invalid": "Wpisz anonymous, * albo cyfry z * na początku lub na końcu.",

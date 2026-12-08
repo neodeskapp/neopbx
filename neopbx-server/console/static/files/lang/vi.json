@@ -2420,7 +2420,6 @@
     "order_note": "Kéo một quy tắc, hoặc dùng các nút mũi tên, để đổi thứ tự.",
     "outbound_empty": "Không có quy tắc gọi đi. Cuộc gọi ra ngoài không có lối ra.",
     "outbound_note": "Quy tắc đầu tiên khớp với số đã quay quyết định trunk. Quy tắc của một phòng ban chỉ áp dụng cho cuộc gọi của phòng ban đó.",
-    "outbound_title": "Quy tắc gọi đi",
     "pattern_anonymous": "Người gọi không có số",
     "pattern_any": "Mọi người gọi",
     "pattern_invalid": "Nhập anonymous, *, hoặc các chữ số có * ở đầu hoặc cuối.",

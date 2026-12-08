@@ -2420,7 +2420,6 @@
     "order_note": "Arrastra una regla, o usa sus flechas, para cambiar el orden.",
     "outbound_empty": "No hay reglas salientes. Las llamadas hacia fuera no tienen salida.",
     "outbound_note": "La primera regla que coincide con el número marcado decide los trunks. Una regla de un departamento solo se aplica a sus llamadas.",
-    "outbound_title": "Reglas salientes",
     "pattern_anonymous": "Llamantes sin número",
     "pattern_any": "Cualquier llamante",
     "pattern_invalid": "Escribe anonymous, *, o dígitos con un * al principio o al final.",

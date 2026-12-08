@@ -2420,7 +2420,6 @@
     "order_note": "Dra en regel, eller bruk pilknappene, for å endre rekkefølgen.",
     "outbound_empty": "Ingen utgående regler. Anrop ut har ingen vei ut.",
     "outbound_note": "Den første regelen som passer det slåtte nummeret, bestemmer trunkene. En avdelings regel gjelder bare dens anrop.",
-    "outbound_title": "Utgående regler",
     "pattern_anonymous": "Innringere uten nummer",
     "pattern_any": "Alle innringere",
     "pattern_invalid": "Skriv inn anonymous, * eller sifre med en * i starten eller slutten.",

@@ -2420,7 +2420,6 @@
     "order_note": "Arraste uma regra, ou use as suas setas, para mudar a ordem.",
     "outbound_empty": "Nenhuma regra de saída. As chamadas para fora não têm saída.",
     "outbound_note": "A primeira regra que corresponde ao número marcado decide os trunks. Uma regra de um departamento só se aplica às suas chamadas.",
-    "outbound_title": "Regras de saída",
     "pattern_anonymous": "Chamadores sem número",
     "pattern_any": "Qualquer chamador",
     "pattern_invalid": "Introduza anonymous, *, ou dígitos com um * no início ou no fim.",
