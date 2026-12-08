@@ -30,7 +30,7 @@ import (
 func (h *handlers) registerInvitations() {
 	login, change := h.d.Limits.Login.Middleware, h.d.Limits.PasswordChange.Middleware
 	rt := h.d.Router
-	rt.Post("/api/app/invitation", h.peekInvitation, login, kit.MachineCall, appVersion)
+	rt.Post("/api/app/invitation", h.peekInvitation, login, kit.MachineCall)
 	rt.Post("/api/app/sign-in/invitation", h.redeemInvitation, login, kit.MachineCall, appVersion)
 	rt.Get("/api/app/setup", h.setupState, h.d.RequireAuth, requireApp)
 	rt.Post("/api/app/setup/password", h.setupPassword, h.d.RequireAuth, requireApp, change, appVersion)

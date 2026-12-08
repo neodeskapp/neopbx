@@ -447,18 +447,7 @@
         "summary": "Whose account an invitation is for",
         "description": "Needs no sign-in and does not use the invitation. 404 `invitation_invalid` for every invitation that does not work, whatever the reason.",
         "security": [],
-        "parameters": [
-          {
-            "name": "X-NeoPBX-App-Version",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "description": "The sign-in protocol version the app supports."
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {

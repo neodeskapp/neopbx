@@ -99,20 +99,20 @@
        },
        {
         "changed": 0,
-        "keys": 6,
-        "name": "backup_failed",
-        "subject": "Eine Sicherung hat nicht geklappt"
+        "keys": 5,
+        "name": "app_invitation",
+        "subject": "NeoPBX einrichten"
        },
        {
         "changed": 0,
-        "keys": 2,
-        "name": "fax_failed",
-        "subject": "Dein Fax an {to} konnte nicht gesendet werden"
+        "keys": 4,
+        "name": "app_invitation_used",
+        "subject": "Dein Konto wurde eingerichtet"
        }
       ],
       "limit": 3,
       "offset": 0,
-      "total": 21
+      "total": 23
      },
      "success": true
     }
