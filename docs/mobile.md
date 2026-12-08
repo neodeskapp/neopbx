@@ -770,8 +770,10 @@ Races: a second push for the same call rings once; a SIP call from the same call
 while the push call shows is joined to it, not shown twice; a wake for a phone system signed out
 meanwhile or unknown to the phone ends its call as soon as Dart reads it (the call screen shows it
 until then, a few seconds when the push starts the app) and asks no server; a wake that comes late
-finds the call gone and ends it. Declining a push call ends it on this phone only: the server has
-no route for a woken phone to decline yet, so it rings on the person's other devices.
+finds the call gone and ends it. Declining a push call, also before the app read the wake, sends
+`POST /api/me/devices/{id}/push/decline` with the device credential: the server stops offering the
+call to this phone, records no missed call here and keeps ringing the person's other devices (when
+none rings any more, the person declined the call).
 
 ### Off the screen
 
@@ -803,10 +805,28 @@ The relay sends Android high-priority data messages, which Doze and app standby 
 put the app on the temporary power allowlist, so it may start its call's foreground service. The
 full-screen call screen needs the full-screen intent permission on Android 14 and later (granted
 to calling apps from the Play Store, asked for in the phone's settings otherwise). Battery saving
-rules of a manufacturer can still hold back a wake; the app does not yet say so in its settings
-(see the open issue on battery rules and the test call). Do Not Disturb applies as for any call:
-the app's ringer stays silent unless calls from anyone may ring. On iOS, CallKit follows the Focus
+rules of a manufacturer can still hold back a wake. Do Not Disturb applies as for any call: the
+app's ringer stays silent unless calls from anyone may ring. On iOS, CallKit follows the Focus
 mode the person set for calls.
+
+### Calls when the app is closed
+
+Settings, Calls, "Calls when the app is closed" (`/settings/calls-closed`, and the last step of the
+first run) lists what on this phone keeps calls from ringing, each in one sentence with the button
+to the system's page for it (`PhoneChecks` in `lib/features/push/phone_checks.dart`): the
+microphone and notification permissions, the full-screen permission on Android 14 and later,
+battery rules (`PowerManager` and background restrictions) and Do Not Disturb when it holds back
+calls from anyone (`callsHeldByDoNotDisturb` on `org.neopbx.app/permissions`, the ringer's rule).
+The page reads them again when the app comes back from the system's settings.
+
+"Send a test call to this phone" asks `POST /api/me/devices/{id}/push/test` for a wake in 10
+seconds, so the person can close the app or lock the phone first. The phone rings with "NeoPBX test
+call"; Answer and Decline only end it, and it is no missed call. The request and whether the wake
+came are kept in the preferences (`push.test_call`), because the process that asked is often gone
+when the wake comes. Back in the app the page says what happened: it rang; it is on its way; the
+relay or the push service refused it (the pending item's `test_failed`); or it left the phone
+system and never arrived. A refusal of the request itself (push off, no registration for calls,
+once a minute) shows the server's sentence.
 
 ### A self-built app with push
 

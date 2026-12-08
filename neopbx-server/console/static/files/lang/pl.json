@@ -5578,9 +5578,26 @@
       "star": "Gwiazdka"
     },
     "push": {
+      "check_battery": "Oszczędzanie baterii może blokować dzwonienie połączeń, gdy NeoPBX działa w tle.",
+      "check_do_not_disturb": "Tryb Nie przeszkadzać wstrzymuje połączenia. Zezwól na połączenia od wszystkich, aby dzwoniły.",
+      "check_full_screen": "Połączenia nie mogą zająć ekranu, gdy telefon jest zablokowany.",
+      "check_microphone": "Mikrofon jest wyłączony dla NeoPBX. Rozmówca cię nie słyszy.",
+      "check_notifications": "Powiadomienia są wyłączone dla NeoPBX. Przy zamkniętej aplikacji połączenia mogą się nie pokazać.",
+      "checks_ok": "Nic w tym telefonie nie blokuje dzwonienia połączeń.",
+      "checks_text": "Sprawdź, czy połączenia docierają na ten telefon, gdy NeoPBX jest zamknięty.",
+      "checks_title": "Połączenia przy zamkniętej aplikacji",
+      "ended_offline": "Połączenie zakończyło się, gdy ten telefon był offline.",
       "new_voicemail": "Nowa wiadomość głosowa",
       "only_while_open": "Ta wersja nie ma usługi push, więc połączenia docierają tylko wtedy, gdy NeoPBX jest otwarty.",
-      "provisional_caller": "Połączenie NeoPBX"
+      "provisional_caller": "Połączenie NeoPBX",
+      "test_button": "Wyślij połączenie testowe na ten telefon",
+      "test_call_name": "Połączenie testowe NeoPBX",
+      "test_lost": "Połączenie testowe wyszło z centrali, ale nie dotarło na ten telefon. Sprawdź punkty powyżej.",
+      "test_rang": "Połączenie testowe zadzwoniło na tym telefonie.",
+      "test_refused": "Usługa push odrzuciła połączenie testowe. Poproś administratora o sprawdzenie przekaźnika push.",
+      "test_sent": "Zamknij teraz aplikację lub zablokuj telefon. Połączenie testowe zadzwoni za 10 sekund.",
+      "test_unknown": "Centrala nie może powiedzieć, co stało się z połączeniem testowym.",
+      "test_waiting": "Połączenie testowe jest w drodze."
     },
     "recent": {
       "add_contact": "Dodaj do kontaktów",

@@ -5578,9 +5578,26 @@
       "star": "Yıldız"
     },
     "push": {
+      "check_battery": "NeoPBX arka plandayken pil tasarrufu aramaların çalmasını engelleyebilir.",
+      "check_do_not_disturb": "Rahatsız Etmeyin aramaları tutuyor. Çaldığını duymak için herkesten gelen aramalara izin ver.",
+      "check_full_screen": "Telefon kilitliyken aramalar ekranı kaplayamaz.",
+      "check_microphone": "NeoPBX için mikrofon kapalı. Karşı taraf seni duyamaz.",
+      "check_notifications": "NeoPBX için bildirimler kapalı. Uygulama kapalıyken aramalar görünmeyebilir.",
+      "checks_ok": "Bu telefonda aramaların çalmasını engelleyen bir şey yok.",
+      "checks_text": "NeoPBX kapalıyken aramaların bu telefona ulaştığını kontrol et.",
+      "checks_title": "Uygulama kapalıyken aramalar",
+      "ended_offline": "Bu telefon çevrimdışıyken arama sona erdi.",
       "new_voicemail": "Yeni sesli mesaj",
       "only_while_open": "Bu sürümde anlık bildirim hizmeti yok, bu yüzden aramalar yalnızca NeoPBX açıkken gelir.",
-      "provisional_caller": "NeoPBX araması"
+      "provisional_caller": "NeoPBX araması",
+      "test_button": "Bu telefona test araması gönder",
+      "test_call_name": "NeoPBX test araması",
+      "test_lost": "Test araması telefon sisteminden çıktı ama bu telefona ulaşmadı. Yukarıdaki maddeleri kontrol et.",
+      "test_rang": "Test araması bu telefonda çaldı.",
+      "test_refused": "Anlık bildirim hizmeti test aramasını reddetti. Yöneticinden bildirim aktarıcısını kontrol etmesini iste.",
+      "test_sent": "Şimdi uygulamayı kapat veya telefonu kilitle. Test araması 10 saniye içinde çalar.",
+      "test_unknown": "Telefon sistemi test aramasına ne olduğunu söyleyemiyor.",
+      "test_waiting": "Test araması yolda."
     },
     "recent": {
       "add_contact": "Kişilere ekle",

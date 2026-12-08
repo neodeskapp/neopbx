@@ -41,6 +41,7 @@ final pushServiceProvider = Provider<PushService>((ref) {
     recordSecretKey: (systemId, key) =>
         PhoneSystemsController.registerSystemSecretKey(ref.read(preferencesProvider), systemId, key),
     alerts: ref.watch(pushAlertSinkProvider),
+    preferences: ref.watch(preferencesProvider),
   );
 
   calls.pushReachable = service.isRegistered;
@@ -53,7 +54,11 @@ final pushServiceProvider = Provider<PushService>((ref) {
     ]);
   }
 
-  void name(Locale? chosen) => calls.setProvisionalCallerName(pushL10n(chosen).pushProvisionalCaller);
+  void name(Locale? chosen) {
+    final l10n = pushL10n(chosen);
+    calls.setProvisionalCallerName(l10n.pushProvisionalCaller);
+    service.testCallName = l10n.pushTestCallName;
+  }
 
   sync(ref.read(phoneSystemsProvider).value);
   name(ref.read(localeProvider).value);

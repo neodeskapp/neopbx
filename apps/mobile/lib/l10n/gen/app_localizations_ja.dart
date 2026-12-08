@@ -1634,6 +1634,33 @@ class AppLocalizationsJa extends AppLocalizations {
   String get password => 'パスワード';
 
   @override
+  String get pushCheckBattery => 'NeoPBX がバックグラウンドにあると、バッテリー節約機能で着信音が鳴らないことがあります。';
+
+  @override
+  String get pushCheckDoNotDisturb => 'おやすみモードが着信を止めています。着信音を鳴らすには、すべての人からの着信を許可してください。';
+
+  @override
+  String get pushCheckFullScreen => '電話がロックされていると、着信を全画面で表示できません。';
+
+  @override
+  String get pushCheckMicrophone => 'NeoPBX のマイクがオフです。相手にあなたの声が聞こえません。';
+
+  @override
+  String get pushCheckNotifications => 'NeoPBX の通知がオフです。アプリを閉じていると着信が表示されないことがあります。';
+
+  @override
+  String get pushChecksOk => 'この電話には着信音を妨げる設定はありません。';
+
+  @override
+  String get pushChecksText => 'NeoPBX を閉じているときにも、この電話に着信が届くか確認します。';
+
+  @override
+  String get pushChecksTitle => 'アプリを閉じているときの着信';
+
+  @override
+  String get pushEndedOffline => 'この電話がオフラインの間に通話が終了しました。';
+
+  @override
   String get pushNewVoicemail => '新しいボイスメール';
 
   @override
@@ -1641,6 +1668,30 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'NeoPBX の通話';
+
+  @override
+  String get pushTestButton => 'この電話にテスト通話を送る';
+
+  @override
+  String get pushTestCallName => 'NeoPBX テスト通話';
+
+  @override
+  String get pushTestLost => 'テスト通話は電話システムから送信されましたが、この電話に届きませんでした。上の項目を確認してください。';
+
+  @override
+  String get pushTestRang => 'この電話でテスト通話が鳴りました。';
+
+  @override
+  String get pushTestRefused => 'プッシュサービスがテスト通話を拒否しました。管理者にプッシュリレーの確認を依頼してください。';
+
+  @override
+  String get pushTestSent => '今すぐアプリを閉じるか電話をロックしてください。10 秒後にテスト通話が鳴ります。';
+
+  @override
+  String get pushTestUnknown => 'テスト通話がどうなったか、電話システムから確認できません。';
+
+  @override
+  String get pushTestWaiting => 'テスト通話を送信しています。';
 
   @override
   String get queuesActionFailed => 'うまくいきませんでした。もう一度お試しください。';

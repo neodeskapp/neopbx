@@ -5578,9 +5578,26 @@
       "star": "星号"
     },
     "push": {
+      "check_battery": "NeoPBX 在后台时，省电功能可能让来电不响铃。",
+      "check_do_not_disturb": "勿扰模式拦住了来电。允许所有人的来电才能听到响铃。",
+      "check_full_screen": "手机锁定时，来电无法全屏显示。",
+      "check_microphone": "NeoPBX 的麦克风已关闭，对方听不到你的声音。",
+      "check_notifications": "NeoPBX 的通知已关闭。应用关闭时可能不会显示来电。",
+      "checks_ok": "此手机上没有阻止来电响铃的设置。",
+      "checks_text": "检查 NeoPBX 关闭时来电能否到达此手机。",
+      "checks_title": "应用关闭时的来电",
+      "ended_offline": "此手机离线时通话已结束。",
       "new_voicemail": "新语音留言",
       "only_while_open": "此版本没有推送服务，因此只有在 NeoPBX 打开时才能接到来电。",
-      "provisional_caller": "NeoPBX 来电"
+      "provisional_caller": "NeoPBX 来电",
+      "test_button": "向此手机发送测试来电",
+      "test_call_name": "NeoPBX 测试来电",
+      "test_lost": "测试来电已从电话系统发出，但没有到达此手机。请检查上面的各项。",
+      "test_rang": "测试来电已在此手机上响起。",
+      "test_refused": "推送服务拒绝了测试来电。请让管理员检查推送中继。",
+      "test_sent": "现在关闭应用或锁定手机。测试来电将在 10 秒后响起。",
+      "test_unknown": "电话系统无法说明测试来电的结果。",
+      "test_waiting": "测试来电正在路上。"
     },
     "recent": {
       "add_contact": "添加到联系人",

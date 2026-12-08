@@ -62,9 +62,14 @@ class PushService {
     required this._apiFor,
     required this._recordSecretKey,
     required this._alerts,
+    PreferencesStore? preferences,
     this.ringPoll = const Duration(seconds: 4),
+    this.testCallDelay = const Duration(seconds: 10),
+    DateTime Function()? clock,
     Random? random,
-  }) : _random = random ?? Random.secure();
+  }) : _random = random ?? Random.secure(),
+       _prefs = preferences ?? MemoryPreferencesStore(),
+       _clock = clock ?? DateTime.now;
 
   final tc.Telecom _telecom;
   final MobileCallService _calls;
@@ -72,7 +77,16 @@ class PushService {
   final PushApiResolver _apiFor;
   final SystemSecretKeyRecorder _recordSecretKey;
   final PushAlertSink _alerts;
+  final PreferencesStore _prefs;
+  final DateTime Function() _clock;
   final Random _random;
+
+  /// How long after the request a test call rings, so the person can close
+  /// the app or lock the phone first.
+  final Duration testCallDelay;
+
+  /// The name a test call shows on the call screen, in the person's language.
+  String testCallName = 'NeoPBX test call';
 
   /// How often the server is asked whether a call a push rang still rings.
   final Duration ringPoll;
@@ -82,6 +96,10 @@ class PushService {
   final Set<String> _registered = <String>{};
   final Map<String, Future<void>> _syncs = <String, Future<void>>{};
   final Map<String, String> _handles = <String, String>{};
+  // The phone system of each handle in _handles, for a decline.
+  final Map<String, String> _handleSystems = <String, String>{};
+  // Calls declined on the call screen before Dart knew their wake.
+  final Set<String> _declinedEarly = <String>{};
   final Map<String, Timer> _polls = <String, Timer>{};
   // Handles of wakes handled already: the event and the platform's list of
   // recent wakes can both bring one.
@@ -94,6 +112,10 @@ class PushService {
   bool _disposed = false;
 
   static String stateKey(String systemId) => 'push.$systemId';
+
+  /// Where the last test call this phone asked for is kept (PreferencesStore):
+  /// the process that asked is often gone when the wake comes.
+  static const testCallKey = 'push.test_call';
 
   // What happened to a wake, for `adb logcat` in debug builds: kinds,
   // states and error codes only, never a caller, a number or a token.
@@ -262,8 +284,17 @@ class PushService {
         _setTokens(tokens);
       case tc.PushWakeReceivedEvent(:final payload, :final provisionalCallId):
         unawaited(_onWake(payload, provisionalCallId));
-      case tc.CallEndedEvent(:final callId):
-        _handles.remove(callId);
+      case tc.CallEndedEvent(:final callId, :final reason):
+        final handle = _handles.remove(callId);
+        final systemId = _handleSystems.remove(callId);
+        if (reason == tc.TelecomEndReason.declined) {
+          if (handle != null && systemId != null) {
+            unawaited(_declineOnServer(systemId, handle));
+          } else {
+            _declinedEarly.add(callId);
+            if (_declinedEarly.length > 16) _declinedEarly.remove(_declinedEarly.first);
+          }
+        }
       default:
         break;
     }
@@ -296,7 +327,13 @@ class PushService {
       return;
     }
     final (systemId, _) = target;
+    if (_declinedEarly.remove(provisionalCallId)) {
+      // Declined on the call screen before the app read the wake (#860).
+      await _declineOnServer(systemId, payload.handle);
+      return;
+    }
     _handles[provisionalCallId] = payload.handle;
+    _handleSystems[provisionalCallId] = systemId;
     _calls.trackPushCall(systemId: systemId, provisionalTelecomId: provisionalCallId);
     await _resolveCall(systemId, provisionalCallId);
     _ensurePolling(systemId);
@@ -331,6 +368,15 @@ class PushService {
     }
     final item = items.where((i) => i.kind == 'incoming_call' && i.handle == handle).firstOrNull;
     _trace('call item ${item?.state ?? 'gone'}');
+    if (item != null && item.isTestCall) {
+      // A test call this phone asked for (#859): it rings, and the app
+      // remembers that it came.
+      _handles.remove(provisionalCallId);
+      _handleSystems.remove(provisionalCallId);
+      await _recordTestCallRang(handle);
+      await _calls.ringTestCall(provisionalCallId, name: testCallName);
+      return;
+    }
     await _calls.resolvePushCall(
       provisionalCallId,
       callId: item?.itemId,
@@ -380,6 +426,81 @@ class PushService {
     }
   }
 
+  Future<void> _declineOnServer(String systemId, String handle) async {
+    final state = await _state(systemId);
+    final api = await _apiFor(systemId);
+    if (state == null || api == null) return;
+    try {
+      await api.decline(deviceId: state.deviceId, deviceCredential: state.credential, handle: handle);
+      _trace('declined on the server');
+    } on ApiException catch (e) {
+      // The call stopped ringing meanwhile, or the network failed: the
+      // server ends the wake when the call ends.
+      _trace('decline: ${e.failure.name} ${e.status} ${e.code}');
+    }
+  }
+
+  // ---- Test calls (#859) ----------------------------------------------------
+
+  /// Asks [systemId] to ring this phone as a test after [testCallDelay].
+  /// Throws [ApiException] with the server's sentence when it refuses
+  /// (push off, no registration for calls, too soon).
+  Future<void> sendTestCall(String systemId) async {
+    final device = _calls.appDeviceOf(systemId);
+    final api = await _apiFor(systemId);
+    if (device == null || api == null) throw const ApiException(ApiFailure.network);
+    final handle = await api.testCall(
+      deviceId: device.deviceId,
+      sipPassword: device.sipPassword,
+      delaySeconds: testCallDelay.inSeconds,
+    );
+    final record = TestCallRecord(systemId: systemId, handle: handle, sendAt: _clock().add(testCallDelay));
+    await _prefs.setString(testCallKey, jsonEncode(record.toJson()));
+  }
+
+  Future<TestCallRecord?> _testCall() async {
+    try {
+      final raw = await _prefs.getString(testCallKey);
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      return decoded is Map<String, Object?> ? TestCallRecord.fromJson(decoded) : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<void> _recordTestCallRang(String handle) async {
+    final record = await _testCall();
+    if (record == null || record.handle != handle || record.rang) return;
+    await _prefs.setString(testCallKey, jsonEncode(record.copyWith(rang: true).toJson()));
+  }
+
+  /// What became of the last test call: null when there was none.
+  Future<TestCallOutcome?> testCallOutcome() async {
+    final record = await _testCall();
+    if (record == null) return null;
+    if (record.rang) return TestCallOutcome.rang;
+    // A wake needs a few seconds through the relay and the push service.
+    if (_clock().isBefore(record.sendAt.add(const Duration(seconds: 20)))) return TestCallOutcome.waiting;
+    final state = await _state(record.systemId);
+    final api = await _apiFor(record.systemId);
+    if (state == null || api == null) return TestCallOutcome.lost;
+    try {
+      final items = await api.pending(
+        deviceId: state.deviceId,
+        deviceCredential: state.credential,
+        handle: record.handle,
+      );
+      return switch (items.where((i) => i.handle == record.handle).firstOrNull?.state) {
+        'test_failed' => TestCallOutcome.refused,
+        'test_waiting' => TestCallOutcome.waiting,
+        _ => TestCallOutcome.lost,
+      };
+    } on ApiException {
+      return TestCallOutcome.unknown;
+    }
+  }
+
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
@@ -391,6 +512,51 @@ class PushService {
     await _devicesSub?.cancel();
     await _tokenChanges.close();
   }
+}
+
+/// What became of a test call (#859).
+enum TestCallOutcome {
+  /// The phone rang.
+  rang,
+
+  /// It is not due yet, or on its way.
+  waiting,
+
+  /// The relay or the push service refused it.
+  refused,
+
+  /// It left the phone system but never reached this phone.
+  lost,
+
+  /// The phone system could not be asked.
+  unknown,
+}
+
+/// The last test call this phone asked for.
+class TestCallRecord {
+  const TestCallRecord({required this.systemId, required this.handle, required this.sendAt, this.rang = false});
+
+  factory TestCallRecord.fromJson(Map<String, Object?> json) => TestCallRecord(
+    systemId: json['system_id'] as String? ?? '',
+    handle: json['handle'] as String? ?? '',
+    sendAt: DateTime.tryParse(json['send_at'] as String? ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    rang: json['rang'] as bool? ?? false,
+  );
+
+  final String systemId;
+  final String handle;
+  final DateTime sendAt;
+  final bool rang;
+
+  TestCallRecord copyWith({bool? rang}) =>
+      TestCallRecord(systemId: systemId, handle: handle, sendAt: sendAt, rang: rang ?? this.rang);
+
+  Map<String, Object?> toJson() => {
+    'system_id': systemId,
+    'handle': handle,
+    'send_at': sendAt.toUtc().toIso8601String(),
+    'rang': rang,
+  };
 }
 
 /// A device credential as docs/push-relay.md asks: two independent random

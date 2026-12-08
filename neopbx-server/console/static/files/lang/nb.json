@@ -5578,9 +5578,26 @@
       "star": "Stjerne"
     },
     "push": {
+      "check_battery": "Batterisparing kan hindre samtaler i å ringe når NeoPBX er i bakgrunnen.",
+      "check_do_not_disturb": "Ikke forstyrr holder samtaler tilbake. Slipp gjennom samtaler fra alle for å høre dem ringe.",
+      "check_full_screen": "Samtaler kan ikke fylle skjermen når telefonen er låst.",
+      "check_microphone": "Mikrofonen er slått av for NeoPBX. Den andre parten hører deg ikke.",
+      "check_notifications": "Varsler er slått av for NeoPBX. Samtaler vises kanskje ikke når appen er lukket.",
+      "checks_ok": "Ingenting på denne telefonen hindrer samtaler i å ringe.",
+      "checks_text": "Sjekk at samtaler kommer frem til denne telefonen når NeoPBX er lukket.",
+      "checks_title": "Samtaler når appen er lukket",
+      "ended_offline": "Samtalen ble avsluttet mens denne telefonen var frakoblet.",
       "new_voicemail": "Ny talemelding",
       "only_while_open": "Denne versjonen har ingen push-tjeneste, så anrop kommer bare frem mens NeoPBX er åpen.",
-      "provisional_caller": "NeoPBX-anrop"
+      "provisional_caller": "NeoPBX-anrop",
+      "test_button": "Send en testsamtale til denne telefonen",
+      "test_call_name": "NeoPBX-testsamtale",
+      "test_lost": "Testsamtalen forlot telefonsystemet, men kom ikke frem til denne telefonen. Sjekk punktene over.",
+      "test_rang": "Testsamtalen ringte på denne telefonen.",
+      "test_refused": "Push-tjenesten avviste testsamtalen. Be administratoren sjekke push-reléet.",
+      "test_sent": "Lukk appen eller lås telefonen nå. Testsamtalen ringer om 10 sekunder.",
+      "test_unknown": "Telefonsystemet kan ikke si hva som skjedde med testsamtalen.",
+      "test_waiting": "Testsamtalen er på vei."
     },
     "recent": {
       "add_contact": "Legg til i kontakter",

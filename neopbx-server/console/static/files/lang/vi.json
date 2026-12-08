@@ -5578,9 +5578,26 @@
       "star": "Dấu sao"
     },
     "push": {
+      "check_battery": "Tiết kiệm pin có thể khiến cuộc gọi không đổ chuông khi NeoPBX chạy nền.",
+      "check_do_not_disturb": "Không làm phiền đang chặn cuộc gọi. Cho phép cuộc gọi từ mọi người để nghe chuông.",
+      "check_full_screen": "Cuộc gọi không thể hiện toàn màn hình khi điện thoại đang khóa.",
+      "check_microphone": "Micrô đang tắt với NeoPBX. Người bên kia không nghe được bạn.",
+      "check_notifications": "Thông báo đang tắt với NeoPBX. Cuộc gọi có thể không hiện khi ứng dụng đã đóng.",
+      "checks_ok": "Không có gì trên điện thoại này ngăn cuộc gọi đổ chuông.",
+      "checks_text": "Kiểm tra rằng cuộc gọi đến được điện thoại này khi NeoPBX đã đóng.",
+      "checks_title": "Cuộc gọi khi ứng dụng đã đóng",
+      "ended_offline": "Cuộc gọi đã kết thúc khi điện thoại này ngoại tuyến.",
       "new_voicemail": "Thư thoại mới",
       "only_while_open": "Bản này không có dịch vụ đẩy, nên cuộc gọi chỉ đến khi NeoPBX đang mở.",
-      "provisional_caller": "Cuộc gọi NeoPBX"
+      "provisional_caller": "Cuộc gọi NeoPBX",
+      "test_button": "Gửi cuộc gọi thử đến điện thoại này",
+      "test_call_name": "Cuộc gọi thử NeoPBX",
+      "test_lost": "Cuộc gọi thử đã rời hệ thống điện thoại nhưng không đến được điện thoại này. Kiểm tra các mục ở trên.",
+      "test_rang": "Cuộc gọi thử đã đổ chuông trên điện thoại này.",
+      "test_refused": "Dịch vụ thông báo đẩy đã từ chối cuộc gọi thử. Hãy nhờ quản trị viên kiểm tra máy chuyển tiếp.",
+      "test_sent": "Hãy đóng ứng dụng hoặc khóa điện thoại ngay. Cuộc gọi thử sẽ đổ chuông sau 10 giây.",
+      "test_unknown": "Hệ thống điện thoại không cho biết cuộc gọi thử ra sao.",
+      "test_waiting": "Cuộc gọi thử đang được gửi."
     },
     "recent": {
       "add_contact": "Thêm vào danh bạ",

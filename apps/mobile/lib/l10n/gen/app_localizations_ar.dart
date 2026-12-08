@@ -1644,6 +1644,34 @@ class AppLocalizationsAr extends AppLocalizations {
   String get password => 'كلمة المرور';
 
   @override
+  String get pushCheckBattery => 'قد يمنع توفير البطارية رنين المكالمات عندما يعمل NeoPBX في الخلفية.';
+
+  @override
+  String get pushCheckDoNotDisturb => 'وضع عدم الإزعاج يحجب المكالمات. اسمح بالمكالمات من الجميع لتسمع رنينها.';
+
+  @override
+  String get pushCheckFullScreen => 'لا يمكن للمكالمات ملء الشاشة عندما يكون الهاتف مقفلًا.';
+
+  @override
+  String get pushCheckMicrophone => 'الميكروفون متوقف لتطبيق NeoPBX. لا يسمعك الطرف الآخر.';
+
+  @override
+  String get pushCheckNotifications =>
+      'الإشعارات متوقفة لتطبيق NeoPBX. قد لا تظهر المكالمات عندما يكون التطبيق مغلقًا.';
+
+  @override
+  String get pushChecksOk => 'لا شيء في هذا الهاتف يمنع رنين المكالمات.';
+
+  @override
+  String get pushChecksText => 'تحقق من أن المكالمات تصل إلى هذا الهاتف عندما يكون NeoPBX مغلقًا.';
+
+  @override
+  String get pushChecksTitle => 'المكالمات عندما يكون التطبيق مغلقًا';
+
+  @override
+  String get pushEndedOffline => 'انتهت المكالمة بينما كان هذا الهاتف غير متصل.';
+
+  @override
   String get pushNewVoicemail => 'بريد صوتي جديد';
 
   @override
@@ -1651,6 +1679,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'مكالمة NeoPBX';
+
+  @override
+  String get pushTestButton => 'أرسل مكالمة اختبار إلى هذا الهاتف';
+
+  @override
+  String get pushTestCallName => 'مكالمة اختبار NeoPBX';
+
+  @override
+  String get pushTestLost => 'خرجت مكالمة الاختبار من نظام الهاتف لكنها لم تصل إلى هذا الهاتف. تحقق من النقاط أعلاه.';
+
+  @override
+  String get pushTestRang => 'رنت مكالمة الاختبار على هذا الهاتف.';
+
+  @override
+  String get pushTestRefused => 'رفضت خدمة الإشعارات مكالمة الاختبار. اطلب من المسؤول التحقق من مرحّل الإشعارات.';
+
+  @override
+  String get pushTestSent => 'أغلق التطبيق أو اقفل الهاتف الآن. ترن مكالمة الاختبار بعد 10 ثوانٍ.';
+
+  @override
+  String get pushTestUnknown => 'لا يستطيع نظام الهاتف أن يخبر بما حدث لمكالمة الاختبار.';
+
+  @override
+  String get pushTestWaiting => 'مكالمة الاختبار في الطريق.';
 
   @override
   String get queuesActionFailed => 'لم ينجح ذلك. حاول مرة أخرى.';

@@ -5578,9 +5578,26 @@
       "star": "Hvězdička"
     },
     "push": {
+      "check_battery": "Úspora baterie může bránit vyzvánění hovorů, když běží NeoPBX na pozadí.",
+      "check_do_not_disturb": "Režim Nerušit zadržuje hovory. Aby zvonily, povolte hovory od kohokoli.",
+      "check_full_screen": "Hovory nemohou zaplnit obrazovku, když je telefon zamčený.",
+      "check_microphone": "Mikrofon je pro NeoPBX vypnutý. Druhá strana vás neuslyší.",
+      "check_notifications": "Oznámení jsou pro NeoPBX vypnutá. Při zavřené aplikaci se hovory nemusí zobrazit.",
+      "checks_ok": "Nic v tomto telefonu nebrání vyzvánění hovorů.",
+      "checks_text": "Ověřte, že hovory dorazí na tento telefon, i když je NeoPBX zavřený.",
+      "checks_title": "Hovory při zavřené aplikaci",
+      "ended_offline": "Hovor skončil, když byl tento telefon offline.",
       "new_voicemail": "Nová hlasová zpráva",
       "only_while_open": "Tato verze nemá službu push, proto hovory přicházejí jen tehdy, když je NeoPBX otevřený.",
-      "provisional_caller": "Hovor NeoPBX"
+      "provisional_caller": "Hovor NeoPBX",
+      "test_button": "Poslat zkušební hovor na tento telefon",
+      "test_call_name": "Zkušební hovor NeoPBX",
+      "test_lost": "Zkušební hovor opustil telefonní ústřednu, ale na tento telefon nedorazil. Zkontrolujte body výše.",
+      "test_rang": "Zkušební hovor na tomto telefonu zazvonil.",
+      "test_refused": "Služba oznámení push zkušební hovor odmítla. Požádejte správce, ať zkontroluje push relay.",
+      "test_sent": "Teď zavřete aplikaci nebo zamkněte telefon. Zkušební hovor zazvoní za 10 sekund.",
+      "test_unknown": "Telefonní ústředna nedokáže říct, co se se zkušebním hovorem stalo.",
+      "test_waiting": "Zkušební hovor je na cestě."
     },
     "recent": {
       "add_contact": "Přidat do kontaktů",

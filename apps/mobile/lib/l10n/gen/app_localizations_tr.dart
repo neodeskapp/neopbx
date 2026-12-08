@@ -1651,6 +1651,34 @@ class AppLocalizationsTr extends AppLocalizations {
   String get password => 'Parola';
 
   @override
+  String get pushCheckBattery => 'NeoPBX arka plandayken pil tasarrufu aramaların çalmasını engelleyebilir.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'Rahatsız Etmeyin aramaları tutuyor. Çaldığını duymak için herkesten gelen aramalara izin ver.';
+
+  @override
+  String get pushCheckFullScreen => 'Telefon kilitliyken aramalar ekranı kaplayamaz.';
+
+  @override
+  String get pushCheckMicrophone => 'NeoPBX için mikrofon kapalı. Karşı taraf seni duyamaz.';
+
+  @override
+  String get pushCheckNotifications => 'NeoPBX için bildirimler kapalı. Uygulama kapalıyken aramalar görünmeyebilir.';
+
+  @override
+  String get pushChecksOk => 'Bu telefonda aramaların çalmasını engelleyen bir şey yok.';
+
+  @override
+  String get pushChecksText => 'NeoPBX kapalıyken aramaların bu telefona ulaştığını kontrol et.';
+
+  @override
+  String get pushChecksTitle => 'Uygulama kapalıyken aramalar';
+
+  @override
+  String get pushEndedOffline => 'Bu telefon çevrimdışıyken arama sona erdi.';
+
+  @override
   String get pushNewVoicemail => 'Yeni sesli mesaj';
 
   @override
@@ -1659,6 +1687,32 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'NeoPBX araması';
+
+  @override
+  String get pushTestButton => 'Bu telefona test araması gönder';
+
+  @override
+  String get pushTestCallName => 'NeoPBX test araması';
+
+  @override
+  String get pushTestLost =>
+      'Test araması telefon sisteminden çıktı ama bu telefona ulaşmadı. Yukarıdaki maddeleri kontrol et.';
+
+  @override
+  String get pushTestRang => 'Test araması bu telefonda çaldı.';
+
+  @override
+  String get pushTestRefused =>
+      'Anlık bildirim hizmeti test aramasını reddetti. Yöneticinden bildirim aktarıcısını kontrol etmesini iste.';
+
+  @override
+  String get pushTestSent => 'Şimdi uygulamayı kapat veya telefonu kilitle. Test araması 10 saniye içinde çalar.';
+
+  @override
+  String get pushTestUnknown => 'Telefon sistemi test aramasına ne olduğunu söyleyemiyor.';
+
+  @override
+  String get pushTestWaiting => 'Test araması yolda.';
 
   @override
   String get queuesActionFailed => 'Bu olmadı. Yeniden deneyin.';

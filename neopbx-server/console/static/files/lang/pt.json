@@ -5578,9 +5578,26 @@
       "star": "Asterisco"
     },
     "push": {
+      "check_battery": "A poupança de bateria pode impedir as chamadas de tocar com o NeoPBX em segundo plano.",
+      "check_do_not_disturb": "O Não incomodar retém as chamadas. Permite chamadas de qualquer pessoa para as ouvires tocar.",
+      "check_full_screen": "As chamadas não podem ocupar o ecrã com o telefone bloqueado.",
+      "check_microphone": "O microfone está desativado para o NeoPBX. A outra pessoa não te ouve.",
+      "check_notifications": "As notificações estão desativadas para o NeoPBX. Com a app fechada, as chamadas podem não aparecer.",
+      "checks_ok": "Nada neste telefone impede as chamadas de tocar.",
+      "checks_text": "Verifica se as chamadas chegam a este telefone com o NeoPBX fechado.",
+      "checks_title": "Chamadas com a app fechada",
+      "ended_offline": "A chamada terminou enquanto este telefone estava offline.",
       "new_voicemail": "Nova mensagem de voz",
       "only_while_open": "Esta versão não tem serviço de push, por isso as chamadas só chegam enquanto o NeoPBX está aberto.",
-      "provisional_caller": "Chamada do NeoPBX"
+      "provisional_caller": "Chamada do NeoPBX",
+      "test_button": "Enviar uma chamada de teste para este telefone",
+      "test_call_name": "Chamada de teste NeoPBX",
+      "test_lost": "A chamada de teste saiu do sistema telefónico mas não chegou a este telefone. Verifica os pontos acima.",
+      "test_rang": "A chamada de teste tocou neste telefone.",
+      "test_refused": "O serviço push recusou a chamada de teste. Pede ao teu administrador para verificar o relay push.",
+      "test_sent": "Fecha a app ou bloqueia o telefone agora. A chamada de teste toca dentro de 10 segundos.",
+      "test_unknown": "O sistema telefónico não consegue dizer o que aconteceu à chamada de teste.",
+      "test_waiting": "A chamada de teste está a caminho."
     },
     "recent": {
       "add_contact": "Adicionar aos contatos",

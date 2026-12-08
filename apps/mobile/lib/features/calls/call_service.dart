@@ -69,6 +69,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     this.wakeRegistrationTimeout = const Duration(seconds: 10),
     this.expectedTakeTimeout = const Duration(seconds: 25),
     this.pushCallRingLimit = const Duration(seconds: 90),
+    this.testCallRingLimit = const Duration(seconds: 30),
     this.idleUnregisterAfter = const Duration(seconds: 5),
     this._screenShown = true,
     this.endToneHold = Duration.zero,
@@ -130,6 +131,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
 
   /// The longest a call a push rang may ring when the server says nothing more.
   final Duration pushCallRingLimit;
+
+  /// The longest a test call rings (#859).
+  final Duration testCallRingLimit;
 
   /// How long the app stays registered over SIP while it is not on the
   /// screen and no call is up, before it unregisters every phone system that
@@ -673,7 +677,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     String fromNumber = '',
   }) async {
     final pushCall = _pushCalls[provisionalTelecomId];
-    if (_disposed || pushCall == null) return;
+    if (_disposed || pushCall == null || pushCall.isTest) return;
     if (callId == null || callId.isEmpty) {
       _pushCalls.remove(provisionalTelecomId);
       pushCall.cancelTimer();
@@ -756,6 +760,33 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     return null;
   }
 
+  /// A test call the person asked for (#859) rang [provisionalTelecomId]: it
+  /// shows [name], rings at most [testCallRingLimit], and Answer or Decline
+  /// only ends it. It is no missed call.
+  Future<void> ringTestCall(String provisionalTelecomId, {required String name}) async {
+    final pushCall = _pushCalls[provisionalTelecomId];
+    if (_disposed || pushCall == null) return;
+    pushCall
+      ..isTest = true
+      ..cancelTimer();
+    if (pushCall.answerRequested) {
+      _pushCalls.remove(provisionalTelecomId);
+      await _endProvisional(provisionalTelecomId, tc.TelecomEndReason.localEnded);
+      return;
+    }
+    try {
+      await _telecom.updateCall(tc.CallUpdate(callId: provisionalTelecomId, displayName: name));
+    } on Object {
+      // The call may have left the call screen meanwhile.
+    }
+    pushCall.timer = Timer(testCallRingLimit, () {
+      if (identical(_pushCalls[provisionalTelecomId], pushCall)) {
+        _pushCalls.remove(provisionalTelecomId);
+        unawaited(_endProvisional(provisionalTelecomId, tc.TelecomEndReason.localEnded));
+      }
+    });
+  }
+
   /// The push came for a phone system this phone no longer has, or the
   /// person signed out meanwhile: the call leaves the call screen.
   Future<void> dropPushCall(String provisionalTelecomId) async {
@@ -774,6 +805,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     final pushCall = _pushCalls[telecomId];
     if (pushCall == null) {
       _rememberUntrackedCallAction(telecomId, answered: true);
+      return;
+    }
+    if (pushCall.isTest) {
+      _pushCalls.remove(telecomId);
+      pushCall.cancelTimer();
+      unawaited(_endProvisional(telecomId, tc.TelecomEndReason.localEnded));
       return;
     }
     pushCall.answerRequested = true;
@@ -3031,6 +3068,8 @@ class _PushCall {
   String? callId;
   CallParty? party;
   bool answerRequested = false;
+  // A test call the person asked for (#859).
+  bool isTest = false;
   Timer? timer;
 
   void cancelTimer() {

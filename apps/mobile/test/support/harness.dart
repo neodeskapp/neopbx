@@ -35,6 +35,7 @@ import 'package:neopbx/features/contacts/contacts_providers.dart';
 import 'package:neopbx/features/contacts/contacts_repository.dart';
 import 'package:neopbx/features/dialpad/dial_contacts.dart';
 import 'package:neopbx/features/dialpad/dial_controller.dart';
+import 'package:neopbx/features/push/phone_checks.dart';
 import 'package:neopbx/features/push/push_providers.dart';
 import 'package:neopbx/features/recent/recent_providers.dart';
 import 'package:neopbx/features/recent/recent_repository.dart';
@@ -276,6 +277,8 @@ Future<ProviderContainer> pumpApp(
     // A build with push: no push service runs, and screens do not change
     // with how fast it would answer (tests that need it override it).
     pushAvailableProvider.overrideWith((ref) => Stream.value(true)),
+    // No test call was asked for (tests that need one override it).
+    testCallOutcomeProvider.overrideWith((ref) async => null),
   ];
   final explicit = {for (final o in overrides) o.origin};
   final container = ProviderContainer(

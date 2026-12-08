@@ -1655,6 +1655,35 @@ class AppLocalizationsNl extends AppLocalizations {
   String get password => 'Wachtwoord';
 
   @override
+  String get pushCheckBattery => 'Batterijbesparing kan gesprekken tegenhouden als NeoPBX op de achtergrond is.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'Niet storen houdt gesprekken tegen. Laat gesprekken van iedereen door om ze te horen.';
+
+  @override
+  String get pushCheckFullScreen => 'Gesprekken kunnen het scherm niet vullen als de telefoon vergrendeld is.';
+
+  @override
+  String get pushCheckMicrophone => 'De microfoon staat uit voor NeoPBX. De ander hoort je niet.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Meldingen staan uit voor NeoPBX. Gesprekken verschijnen misschien niet als de app gesloten is.';
+
+  @override
+  String get pushChecksOk => 'Niets op deze telefoon houdt gesprekken tegen.';
+
+  @override
+  String get pushChecksText => 'Controleer of gesprekken deze telefoon bereiken als NeoPBX gesloten is.';
+
+  @override
+  String get pushChecksTitle => 'Gesprekken als de app gesloten is';
+
+  @override
+  String get pushEndedOffline => 'Het gesprek eindigde terwijl deze telefoon offline was.';
+
+  @override
   String get pushNewVoicemail => 'Nieuw voicemailbericht';
 
   @override
@@ -1663,6 +1692,31 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'NeoPBX-oproep';
+
+  @override
+  String get pushTestButton => 'Stuur een testoproep naar deze telefoon';
+
+  @override
+  String get pushTestCallName => 'NeoPBX-testoproep';
+
+  @override
+  String get pushTestLost =>
+      'De testoproep verliet de telefooncentrale maar bereikte deze telefoon niet. Controleer de punten hierboven.';
+
+  @override
+  String get pushTestRang => 'De testoproep ging over op deze telefoon.';
+
+  @override
+  String get pushTestRefused => 'De pushdienst weigerde de testoproep. Vraag je beheerder de pushrelay te controleren.';
+
+  @override
+  String get pushTestSent => 'Sluit nu de app of vergrendel de telefoon. De testoproep gaat over 10 seconden over.';
+
+  @override
+  String get pushTestUnknown => 'De telefooncentrale kan niet zeggen wat er met de testoproep is gebeurd.';
+
+  @override
+  String get pushTestWaiting => 'De testoproep is onderweg.';
 
   @override
   String get queuesActionFailed => 'Dat lukte niet. Probeer het opnieuw.';

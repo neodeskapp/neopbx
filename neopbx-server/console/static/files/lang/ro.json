@@ -5578,9 +5578,26 @@
       "star": "Stea"
     },
     "push": {
+      "check_battery": "Economisirea bateriei poate împiedica apelurile să sune când NeoPBX rulează în fundal.",
+      "check_do_not_disturb": "Nu deranja reține apelurile. Permite apelurile de la oricine ca să le auzi sunând.",
+      "check_full_screen": "Apelurile nu pot ocupa ecranul când telefonul este blocat.",
+      "check_microphone": "Microfonul este oprit pentru NeoPBX. Cealaltă persoană nu te aude.",
+      "check_notifications": "Notificările sunt oprite pentru NeoPBX. Cu aplicația închisă, apelurile s-ar putea să nu apară.",
+      "checks_ok": "Nimic pe acest telefon nu împiedică apelurile să sune.",
+      "checks_text": "Verifică dacă apelurile ajung pe acest telefon când NeoPBX este închis.",
+      "checks_title": "Apeluri când aplicația este închisă",
+      "ended_offline": "Apelul s-a încheiat cât timp acest telefon era offline.",
       "new_voicemail": "Mesaj vocal nou",
       "only_while_open": "Această versiune nu are serviciu push, așa că apelurile sosesc doar cât timp NeoPBX este deschis.",
-      "provisional_caller": "Apel NeoPBX"
+      "provisional_caller": "Apel NeoPBX",
+      "test_button": "Trimite un apel de test pe acest telefon",
+      "test_call_name": "Apel de test NeoPBX",
+      "test_lost": "Apelul de test a plecat din centrală, dar nu a ajuns pe acest telefon. Verifică punctele de mai sus.",
+      "test_rang": "Apelul de test a sunat pe acest telefon.",
+      "test_refused": "Serviciul push a refuzat apelul de test. Roagă administratorul să verifice releul push.",
+      "test_sent": "Închide acum aplicația sau blochează telefonul. Apelul de test sună în 10 secunde.",
+      "test_unknown": "Centrala nu poate spune ce s-a întâmplat cu apelul de test.",
+      "test_waiting": "Apelul de test este pe drum."
     },
     "recent": {
       "add_contact": "Adaugă la contacte",

@@ -5578,9 +5578,26 @@
       "star": "星號"
     },
     "push": {
+      "check_battery": "NeoPBX 在背景時，省電功能可能讓來電不響鈴。",
+      "check_do_not_disturb": "勿擾模式擋住了來電。允許所有人的來電才能聽到響鈴。",
+      "check_full_screen": "手機鎖定時，來電無法全螢幕顯示。",
+      "check_microphone": "NeoPBX 的麥克風已關閉，對方聽不到你的聲音。",
+      "check_notifications": "NeoPBX 的通知已關閉。App 關閉時可能不會顯示來電。",
+      "checks_ok": "這支手機上沒有阻止來電響鈴的設定。",
+      "checks_text": "檢查 NeoPBX 關閉時來電能否到達這支手機。",
+      "checks_title": "App 關閉時的來電",
+      "ended_offline": "這支手機離線時通話已結束。",
       "new_voicemail": "新語音留言",
       "only_while_open": "此版本沒有推播服務，因此只有在 NeoPBX 開啟時才會收到來電。",
-      "provisional_caller": "NeoPBX 來電"
+      "provisional_caller": "NeoPBX 來電",
+      "test_button": "向這支手機傳送測試來電",
+      "test_call_name": "NeoPBX 測試來電",
+      "test_lost": "測試來電已從電話系統送出，但沒有到達這支手機。請檢查上面的各項。",
+      "test_rang": "測試來電已在這支手機上響起。",
+      "test_refused": "推播服務拒絕了測試來電。請管理員檢查推播中繼。",
+      "test_sent": "現在關閉 App 或鎖定手機。測試來電將在 10 秒後響起。",
+      "test_unknown": "電話系統無法說明測試來電的結果。",
+      "test_waiting": "測試來電正在路上。"
     },
     "recent": {
       "add_contact": "加入聯絡人",

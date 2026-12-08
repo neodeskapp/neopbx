@@ -5578,9 +5578,26 @@
       "star": "Csillag"
     },
     "push": {
+      "check_battery": "Az akkumulátorkímélés megakadályozhatja a hívások csörgését, amikor a NeoPBX a háttérben fut.",
+      "check_do_not_disturb": "A Ne zavarjanak mód visszatartja a hívásokat. Engedélyezze mindenki hívását, hogy csörögjenek.",
+      "check_full_screen": "A hívások nem tölthetik ki a képernyőt, amikor a telefon zárolva van.",
+      "check_microphone": "A mikrofon ki van kapcsolva a NeoPBX számára. A másik fél nem hallja Önt.",
+      "check_notifications": "Az értesítések ki vannak kapcsolva a NeoPBX számára. Bezárt alkalmazásnál a hívások talán nem jelennek meg.",
+      "checks_ok": "Ezen a telefonon semmi sem akadályozza a hívások csörgését.",
+      "checks_text": "Ellenőrizze, hogy a hívások bezárt NeoPBX mellett is elérik ezt a telefont.",
+      "checks_title": "Hívások bezárt alkalmazásnál",
+      "ended_offline": "A hívás akkor ért véget, amikor ez a telefon offline volt.",
       "new_voicemail": "Új hangüzenet",
       "only_while_open": "Ebben a változatban nincs push szolgáltatás, ezért a hívások csak akkor érkeznek meg, amikor a NeoPBX nyitva van.",
-      "provisional_caller": "NeoPBX-hívás"
+      "provisional_caller": "NeoPBX-hívás",
+      "test_button": "Teszthívás küldése erre a telefonra",
+      "test_call_name": "NeoPBX teszthívás",
+      "test_lost": "A teszthívás elhagyta a telefonrendszert, de nem érte el ezt a telefont. Ellenőrizze a fenti pontokat.",
+      "test_rang": "A teszthívás csörgött ezen a telefonon.",
+      "test_refused": "A push szolgáltatás elutasította a teszthívást. Kérje meg a rendszergazdát, hogy ellenőrizze a push továbbítót.",
+      "test_sent": "Most zárja be az alkalmazást vagy zárolja a telefont. A teszthívás 10 másodperc múlva csörög.",
+      "test_unknown": "A telefonrendszer nem tudja megmondani, mi lett a teszthívással.",
+      "test_waiting": "A teszthívás úton van."
     },
     "recent": {
       "add_contact": "Hozzáadás a névjegyekhez",
