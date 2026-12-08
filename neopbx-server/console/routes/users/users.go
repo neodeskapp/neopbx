@@ -691,12 +691,21 @@ func (h *handlers) allSessions(w http.ResponseWriter, r *http.Request) {
 				if s.AccountID == g.AccountID {
 					allowed = true
 				} else {
-					tg, err := access.Load(ctx, h.d.Store, a.ID)
+					// The same checks as the per-account list: the caller must
+					// see the account and may manage its sessions.
+					see, err := routeutil.Reaches(ctx, h.d.Store, g, "account.view", a.ID)
 					if err != nil {
-						routeutil.Internal(w, r, "grants", err)
+						routeutil.Internal(w, r, "scope", err)
 						return
 					}
-					allowed = g.CanManage(tg, "account.sessions")
+					if see {
+						tg, err := access.Load(ctx, h.d.Store, a.ID)
+						if err != nil {
+							routeutil.Internal(w, r, "grants", err)
+							return
+						}
+						allowed = g.CanManage(tg, "account.sessions")
+					}
 				}
 			}
 			entry = cachedAccount{account: a, allowed: allowed}

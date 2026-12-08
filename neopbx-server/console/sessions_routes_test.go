@@ -134,3 +134,27 @@ func TestActiveSessionsMultiCompanyIsolation(t *testing.T) {
 		}
 	})
 }
+
+func TestActiveSessionsNeedAccountView(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sales := owner.do("POST", "/api/departments", map[string]any{"name": "Sales"}).want(t, 201, "dept sales").data()["id"].(string)
+		owner.do("POST", "/api/roles", map[string]any{
+			"key": "sessions_only", "name": "Sessions only", "base_role": "manager",
+			"permissions": []string{"account.sessions"},
+		}).want(t, 201, "sessions_only role")
+		s.addUser(owner, "nadia_sessions", sales, "sessions_only")
+		ulfID := s.addUser(owner, "ulf_sales", sales, "user")
+		nadia := s.login("nadia_sessions", "nadia_sessions-password", "192.0.2.31")
+		_ = s.login("ulf_sales", "ulf_sales-password", "192.0.2.32")
+
+		// The per-account list hides an account the caller may not view.
+		nadia.do("GET", "/api/users/"+ulfID+"/sessions", nil).want(t, 404, "per-account list without account.view")
+		// The list across accounts shows no more than the per-account list would.
+		got := sessionUsernames(t, nadia.do("GET", "/api/sessions", nil).want(t, 200, "sessions only").items())
+		if !slices.Equal(got, []string{"nadia_sessions"}) {
+			t.Fatalf("sessions without account.view = %v, want [nadia_sessions]", got)
+		}
+	})
+}
