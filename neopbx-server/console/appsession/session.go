@@ -24,6 +24,9 @@ const (
 	SessionLifetime    = 365 * 24 * time.Hour
 	EnrolLifetime      = 5 * time.Minute
 	MaxSessions        = 10
+	// SetupLifetime is how long a session an invitation made may wait for
+	// the person's own password or passkey (SignIn.Setup).
+	SetupLifetime = time.Hour
 )
 
 type Store struct {
@@ -82,8 +85,11 @@ type Session struct {
 	AccountID       int64      `json:"-"`
 	StepUpAt        httpx.Time `json:"-"`
 	AccessExpiresAt httpx.Time `json:"-"`
-	key             string
-	accessUsed      bool
+	// SetupRequired says the session came from an invitation and may only
+	// set the person's own password or passkey (FinishSetup).
+	SetupRequired bool `json:"-"`
+	key           string
+	accessUsed    bool
 }
 
 type Pair struct {
@@ -125,12 +131,36 @@ type SignIn struct {
 	Thumbprint  string
 	Method      string
 	IP          string
+	// Setup makes a session that may only set the person's own sign-in:
+	// it lasts SetupLifetime and does not count as the account's sign-in
+	// until FinishSetup.
+	Setup bool
 }
 
 func (s *Store) Create(ctx context.Context, in SignIn) (Pair, error) {
 	var pair Pair
 	var evicted bool
 	err := s.db.InTx(ctx, func(tx *store.Tx) error {
+		var err error
+		pair, _, _, evicted, err = s.create(ctx, tx, in)
+		return err
+	})
+	if err == nil && evicted {
+		s.notifyRevoked()
+	}
+	return pair, err
+}
+
+// CreateAfter is Create with a check that runs first in the same
+// transaction and may change the sign-in, such as using an invitation and
+// naming its account. An error from check makes no session.
+func (s *Store) CreateAfter(ctx context.Context, in SignIn, check func(*store.Tx, *SignIn) error) (Pair, error) {
+	var pair Pair
+	var evicted bool
+	err := s.db.InTx(ctx, func(tx *store.Tx) error {
+		if err := check(tx, &in); err != nil {
+			return err
+		}
 		var err error
 		pair, _, _, evicted, err = s.create(ctx, tx, in)
 		return err
@@ -169,7 +199,11 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, stri
 			return Pair{}, "", "", false, err
 		}
 	}
-	pair, err := newPair(id, now, now.Add(RefreshLifetime))
+	lifetime, setup := RefreshLifetime, 0
+	if in.Setup {
+		lifetime, setup = SetupLifetime, 1
+	}
+	pair, err := newPair(id, now, now.Add(lifetime))
 	if err != nil {
 		return Pair{}, "", "", false, err
 	}
@@ -183,12 +217,13 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, stri
 		}
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO app_sessions
-		(id, account_id, name, kind, thumbprint, access_hash, access_used, created_at, last_used_at, access_expires_at, expires_at)
-		VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET
+		(id, account_id, name, kind, thumbprint, access_hash, access_used, created_at, last_used_at, access_expires_at, expires_at, setup_required)
+		VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET
 		name = excluded.name, kind = excluded.kind, access_hash = excluded.access_hash, access_used = 0, created_at = excluded.created_at,
-		last_used_at = excluded.last_used_at, access_expires_at = excluded.access_expires_at, expires_at = excluded.expires_at, step_up_at = NULL`,
+		last_used_at = excluded.last_used_at, access_expires_at = excluded.access_expires_at, expires_at = excluded.expires_at, step_up_at = NULL,
+		setup_required = excluded.setup_required`,
 		id, in.AccountID, name, in.Install.Kind, in.Thumbprint, digest(pair.AccessToken),
-		store.TimeValue(now), store.TimeValue(now), store.TimeValue(pair.AccessExpiresAt.Time), store.TimeValue(pair.RefreshExpiresAt.Time)); err != nil {
+		store.TimeValue(now), store.TimeValue(now), store.TimeValue(pair.AccessExpiresAt.Time), store.TimeValue(pair.RefreshExpiresAt.Time), setup); err != nil {
 		return Pair{}, "", "", false, err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM app_refresh_tokens WHERE session_id = ?`, id); err != nil {
@@ -234,9 +269,11 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, stri
 			return Pair{}, "", "", false, err
 		}
 	}
-	if _, err := tx.Exec(ctx, `UPDATE accounts SET last_sign_in_at = ?, last_sign_in_ip = ? WHERE id = ?`,
-		store.TimeValue(now), in.IP, in.AccountID); err != nil {
-		return Pair{}, "", "", false, err
+	if !in.Setup {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET last_sign_in_at = ?, last_sign_in_ip = ? WHERE id = ?`,
+			store.TimeValue(now), in.IP, in.AccountID); err != nil {
+			return Pair{}, "", "", false, err
+		}
 	}
 	err = auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "app_session.signed_in", TargetType: "app_session",
 		TargetID: id, Details: map[string]any{"method": in.Method, "kind": in.Install.Kind}})
@@ -244,17 +281,17 @@ func (s *Store) create(ctx context.Context, tx *store.Tx, in SignIn) (Pair, stri
 }
 
 const columns = `s.id, s.account_id, s.name, s.kind, s.thumbprint, s.access_used, s.created_at, s.last_used_at,
-	s.expires_at, s.access_expires_at, s.step_up_at`
+	s.expires_at, s.access_expires_at, s.step_up_at, s.setup_required`
 
 func scan(row interface{ Scan(...any) error }) (Session, error) {
 	var sess Session
-	var used int
+	var used, setup int
 	err := row.Scan(&sess.ID, &sess.AccountID, &sess.Name, &sess.Kind, &sess.key, &used, &sess.CreatedAt,
-		&sess.LastUsed, &sess.ExpiresAt, &sess.AccessExpiresAt, &sess.StepUpAt)
+		&sess.LastUsed, &sess.ExpiresAt, &sess.AccessExpiresAt, &sess.StepUpAt, &setup)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrInvalid
 	}
-	sess.accessUsed = used != 0
+	sess.accessUsed, sess.SetupRequired = used != 0, setup != 0
 	return sess, err
 }
 
@@ -364,6 +401,10 @@ func (s *Store) Refresh(ctx context.Context, token, proof, method, target, ip st
 		if absolute := sess.CreatedAt.Add(SessionLifetime); end.After(absolute) {
 			end = absolute
 		}
+		if sess.SetupRequired && end.After(sess.ExpiresAt.Time) {
+			// A refresh never stretches the time to finish the setup.
+			end = sess.ExpiresAt.Time
+		}
 		if spent != 0 {
 			grace := false
 			if !spentAt.IsZero() && now.Before(spentAt.Add(RefreshGraceWindow)) && !sess.accessUsed && replacedBy.Valid && replacedBy.String != "" {
@@ -418,6 +459,29 @@ func (s *Store) Refresh(ctx context.Context, token, proof, method, target, ip st
 		err = ErrInvalid
 	}
 	return pair, err
+}
+
+// FinishSetup ends the setup of a session an invitation made, in the
+// transaction that stored the person's own password or passkey: the
+// session lasts like any other from now on, and the account counts as
+// signed in. ErrInvalid when the session is gone or was not waiting.
+func (s *Store) FinishSetup(ctx context.Context, tx *store.Tx, sess Session, ip string) error {
+	now := s.now()
+	end := now.Add(RefreshLifetime)
+	res, err := tx.Exec(ctx, `UPDATE app_sessions SET setup_required = 0, expires_at = ? WHERE id = ? AND account_id = ?
+		AND setup_required = 1 AND expires_at > ?`, store.TimeValue(end), sess.ID, sess.AccountID, store.TimeValue(now))
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil || n != 1 {
+		if err != nil {
+			return err
+		}
+		return ErrInvalid
+	}
+	_, err = tx.Exec(ctx, `UPDATE accounts SET last_sign_in_at = ?, last_sign_in_ip = ? WHERE id = ?`,
+		store.TimeValue(now), ip, sess.AccountID)
+	return err
 }
 
 func (s *Store) Active(ctx context.Context, sess Session) (bool, error) {

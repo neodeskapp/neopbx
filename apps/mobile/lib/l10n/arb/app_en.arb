@@ -3366,6 +3366,34 @@
   "@signInImportFile": {
     "description": "Product key mobile.sign_in.import_file"
   },
+  "signInInviteAccount": "Account: {name} ({username})",
+  "@signInInviteAccount": {
+    "description": "Product key mobile.sign_in.invite_account",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "signInInviteInvalid": "This code does not work. Ask the person who gave it to you for a new one.",
+  "@signInInviteInvalid": {
+    "description": "Product key mobile.sign_in.invite_invalid"
+  },
+  "signInInviteNeedsBrowser": "This phone system needs a second factor that this app cannot set up. Open the link in a browser to choose your password, then sign in here.",
+  "@signInInviteNeedsBrowser": {
+    "description": "Product key mobile.sign_in.invite_needs_browser"
+  },
+  "signInInviteNote": "Continue only if this is you and you trust this phone system. Next you choose how you sign in.",
+  "@signInInviteNote": {
+    "description": "Product key mobile.sign_in.invite_note"
+  },
+  "signInInviteTitle": "Your invitation",
+  "@signInInviteTitle": {
+    "description": "Product key mobile.sign_in.invite_title"
+  },
   "signInMustEnrol": "Your phone system asks for a second factor first. Set one up in the web console, then sign in here.",
   "@signInMustEnrol": {
     "description": "Product key mobile.sign_in.must_enrol"
@@ -3417,6 +3445,18 @@
       }
     }
   },
+  "signInRecoverySaved": "I saved them",
+  "@signInRecoverySaved": {
+    "description": "Product key mobile.sign_in.recovery_saved"
+  },
+  "signInRecoveryText": "Each code signs you in once if you lose this phone. Keep them somewhere safe. You see them only now.",
+  "@signInRecoveryText": {
+    "description": "Product key mobile.sign_in.recovery_text"
+  },
+  "signInRecoveryTitle": "Save your recovery codes",
+  "@signInRecoveryTitle": {
+    "description": "Product key mobile.sign_in.recovery_title"
+  },
   "signInScanQr": "Scan QR code",
   "@signInScanQr": {
     "description": "Product key mobile.sign_in.scan_qr"
@@ -3440,6 +3480,34 @@
   "signInSessionMigrated": "This app updated how sign-in works, so you need to sign in again.",
   "@signInSessionMigrated": {
     "description": "Product key mobile.sign_in.session_migrated"
+  },
+  "signInSetupNewPassword": "New password",
+  "@signInSetupNewPassword": {
+    "description": "Product key mobile.sign_in.setup_new_password"
+  },
+  "signInSetupPasskey": "Use a passkey on this phone",
+  "@signInSetupPasskey": {
+    "description": "Product key mobile.sign_in.setup_passkey"
+  },
+  "signInSetupPasswordMismatch": "The two passwords differ.",
+  "@signInSetupPasswordMismatch": {
+    "description": "Product key mobile.sign_in.setup_password_mismatch"
+  },
+  "signInSetupRepeatPassword": "Repeat the password",
+  "@signInSetupRepeatPassword": {
+    "description": "Product key mobile.sign_in.setup_repeat_password"
+  },
+  "signInSetupSavePassword": "Save password",
+  "@signInSetupSavePassword": {
+    "description": "Product key mobile.sign_in.setup_save_password"
+  },
+  "signInSetupText": "From now on you sign in with this. Nobody else learns it, not your administrator either.",
+  "@signInSetupText": {
+    "description": "Product key mobile.sign_in.setup_text"
+  },
+  "signInSetupTitle": "Choose how you sign in",
+  "@signInSetupTitle": {
+    "description": "Product key mobile.sign_in.setup_title"
   },
   "signInTitle": "Sign in to {name}",
   "@signInTitle": {

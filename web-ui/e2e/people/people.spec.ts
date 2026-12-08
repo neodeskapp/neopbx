@@ -131,13 +131,25 @@ test.describe('Add a person', () => {
 		expect(bodyOf(await ext)).toMatchObject({ number: '204', name: 'Ida Krause', account_id: '10' });
 		const sheet = dialog(page, 'Ready for Ida Krause');
 		await expect(sheet.getByText('Extension 204 created')).toBeVisible();
-		await expect(
-			sheet.getByRole('img', { name: 'QR code with the sign-in link for Ida Krause' })
-		).toBeVisible();
+		// The apps get an invitation; the password link stays for a browser
+		await expect(sheet.getByRole('button', { name: 'Invite to the app' })).toBeVisible();
 		await expect(
 			sheet.getByText('http://localhost:3376/set-password#example-link-token').first()
 		).toBeVisible();
 		await expect(sheet.getByText(/It works once, until /)).toBeVisible();
+		await expectNoAxeViolations(page);
+
+		const invite = nextRequest(page, 'POST', /^\/api\/users\/10\/app-invitations$/);
+		await sheet.getByRole('button', { name: 'Invite to the app' }).click();
+		expect(bodyOf(await invite)).toEqual({ hours: 24 });
+		await expect(
+			sheet.getByRole('img', { name: 'QR code of the app invitation for Ida Krause' })
+		).toBeVisible();
+		await expect(
+			sheet.getByText('http://localhost:3376/invite#secret=example-invitation-secret&v=1').first()
+		).toBeVisible();
+		await expect(sheet.getByText('Install the NeoPBX app on your phone.').first()).toBeVisible();
+		await expect(sheet.getByRole('button', { name: 'Print' })).toBeVisible();
 		await expectNoAxeViolations(page);
 		await sheet.getByRole('button', { name: 'Done' }).click();
 		await expect(sheet).toBeHidden();
@@ -235,6 +247,33 @@ test.describe('One person', () => {
 		await d.getByRole('button', { name: 'Change role' }).click();
 		expect(bodyOf(await sent)).toEqual({ role: 'receptionist' });
 		await expect(page.getByText(/is now Receptionist in Support\./).first()).toBeVisible();
+	});
+
+	test('lists the app invitations, makes one with a lifetime and withdraws an open one', async ({ page }) => {
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		const section = page.getByRole('region', { name: 'App invitations' });
+		await expect(section.getByText(/^Open until /)).toBeVisible();
+		await expect(section.getByText(/in the app NeoPBX on Pixel 9 from 198\.51\.100\.74$/)).toBeVisible();
+		await expectNoAxeViolations(page);
+
+		await section.getByRole('button', { name: 'Invite to the app' }).click();
+		const d = dialog(page, 'Invite to the app');
+		await d.getByLabel('Works for').selectOption({ label: '3 days' });
+		const made = nextRequest(page, 'POST', /^\/api\/users\/2\/app-invitations$/);
+		await d.getByRole('button', { name: 'Make invitation' }).click();
+		expect(bodyOf(await made)).toEqual({ hours: 72 });
+		await expect(
+			d.getByRole('img', { name: 'QR code of the app invitation for Jonas Becker' })
+		).toBeVisible();
+		await expect(d.getByRole('button', { name: 'Print' })).toBeVisible();
+		await expectNoAxeViolations(page);
+		await d.getByRole('button', { name: 'Done' }).click();
+
+		const gone = nextRequest(page, 'DELETE', /^\/api\/users\/2\/app-invitations\/8$/);
+		await section.getByRole('button', { name: 'Withdraw' }).click();
+		await confirm(page, 'Withdraw the invitation?', 'Withdraw');
+		await gone;
+		await expect(page.getByText('The invitation was withdrawn.').first()).toBeVisible();
 	});
 
 	test('makes a password link and shows it in a dialog', async ({ page }) => {

@@ -60,7 +60,7 @@ test('Add a person makes the account and the next free extension, and the page s
 		expect(number).toMatch(/^[1-9]\d+$/);
 		const sheet = dialog(page, 'Ready for Hannah Richter');
 		await expect(sheet.getByText(`Extension ${number} created`)).toBeVisible();
-		await expect(sheet.getByRole('img', { name: /QR code with the sign-in link/ })).toBeVisible();
+		await expect(sheet.getByRole('button', { name: 'Invite to the app' })).toBeVisible();
 		await sheet.getByRole('button', { name: 'Done' }).click();
 
 		await page.getByRole('searchbox', { name: 'Search name or extension' }).fill(username);

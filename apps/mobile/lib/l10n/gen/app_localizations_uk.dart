@@ -2327,6 +2327,25 @@ class AppLocalizationsUk extends AppLocalizations {
   String get signInImportFile => 'Імпортувати файл налаштування';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Обліковий запис: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'Цей код не працює. Попросіть нового в того, хто його дав.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'Ця телефонна система вимагає другого чинника, якого цей застосунок не налаштує. Відкрийте посилання в браузері, виберіть пароль, а потім увійдіть тут.';
+
+  @override
+  String get signInInviteNote =>
+      'Продовжуйте, лише якщо це ви і ви довіряєте цій телефонній системі. Далі ви виберете, як входити.';
+
+  @override
+  String get signInInviteTitle => 'Ваше запрошення';
+
+  @override
   String get signInMustEnrol =>
       'Твоя телефонна система спершу вимагає другий фактор. Налаштуй його у вебконсолі, а потім увійди тут.';
 
@@ -2361,6 +2380,16 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'Я їх зберіг';
+
+  @override
+  String get signInRecoveryText =>
+      'Кожен код дає змогу увійти один раз, якщо ви загубите цей телефон. Зберігайте їх у надійному місці. Ви бачите їх лише зараз.';
+
+  @override
+  String get signInRecoveryTitle => 'Збережіть коди відновлення';
+
+  @override
   String get signInScanQr => 'Сканувати QR-код';
 
   @override
@@ -2373,6 +2402,27 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'У застосунку оновлено спосіб входу, тому потрібно увійти ще раз.';
+
+  @override
+  String get signInSetupNewPassword => 'Новий пароль';
+
+  @override
+  String get signInSetupPasskey => 'Використати ключ доступу на цьому телефоні';
+
+  @override
+  String get signInSetupPasswordMismatch => 'Паролі не збігаються.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Повторіть пароль';
+
+  @override
+  String get signInSetupSavePassword => 'Зберегти пароль';
+
+  @override
+  String get signInSetupText => 'Відтепер ви входите саме так. Ніхто інший цього не дізнається, навіть адміністратор.';
+
+  @override
+  String get signInSetupTitle => 'Виберіть, як входити';
 
   @override
   String signInTitle(String name) {

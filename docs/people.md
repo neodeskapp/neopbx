@@ -30,8 +30,14 @@ the voicemail box.
   When the server refuses one, the page names it, the parts that saved stay saved, and the next
   Save sends only what is still unsaved.
 - Devices: their state, Add device, Show password, New password, switch off, delete (device.edit).
+- App invitations, for an account that never signed in and has no password or passkey: Invite to
+  the app (account.edit, a step-up the dialog asks for itself) with how long it works and, for a
+  person with an address, Send by mail; the invitations with where each stands (open until, used
+  when, from which address and in which install, withdrawn, replaced, expired) and Withdraw for an
+  open one ([app-sign-in.md](app-sign-in.md), Invitation). The new invitation's QR code, link,
+  steps and Print show once.
 - Sign-in and access: departments and roles, the system role, panel access, sessions.
-- The More menu: Password link, Remove second factor, Sign in as, all statuses and forwarding
+- The More menu: Password link, Invite to the app, Remove second factor, Sign in as, all statuses and forwarding
   rules (`/supervisor/live/statuses/<extension>`), the extension's other settings (outside calls,
   emergency caller ID, ring time, DIDs, in the extension sheet), the audit log.
 - Apart at the end: switch the extension off or on, delete it, disable or enable the account,
@@ -45,9 +51,11 @@ role, how they take calls (the apps, a desk phone or both), voicemail on or off 
 in. The server checks the extension's number first (`POST /api/extensions/bulk/check`): a number
 that is taken, outside the department's range or not allowed keeps the sheet open and makes
 nothing. Then it makes the account, the extension, a desk phone device when one is wanted (after a
-step-up) and switches the voicemail box off when asked. It ends with what the person needs: the
-one-time sign-in link as a QR code and as text with the time it stops working (admins cannot enrol
-another person's app, [app-sign-in.md](app-sign-in.md)), and the desk phone's steps. The link is
+step-up) and switches the voicemail box off when asked. It ends with what the person needs: for a
+person who gets the apps, Invite to the app, one code that sets up the phone app and lets them
+choose their own password ([app-sign-in.md](app-sign-in.md), Invitation), with the password link
+for a browser below it; for a person without the apps, the one-time password link as a QR code and
+as text with the time it stops working; and the desk phone's steps. The link is
 shown only there. A part the server refuses after the account was made (another admin took the
 number a moment earlier, the step-up was cancelled) is named there; what was made stays made, and
 the person's page has Add extension.

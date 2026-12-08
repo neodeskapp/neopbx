@@ -1,0 +1,61 @@
+{
+ "id": "users-invitations/invite-second",
+ "request": {
+  "method": "POST",
+  "path": "/api/users/{second}/app-invitations",
+  "body": {
+   "hours": 1
+  }
+ },
+ "answers": [
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.invitation.created_at",
+    "data.invitation.expires_at"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "invitation": {
+       "created_at": "<volatile>",
+       "created_by": "e2e_owner",
+       "ended_at": null,
+       "expires_at": "<volatile>",
+       "id": "{second_invitation}",
+       "mailed": false,
+       "state": "open",
+       "used_install": "",
+       "used_ip": "",
+       "used_via": ""
+      },
+      "link": "{secret:second_link}",
+      "mail_queued": false,
+      "server": "<base>"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

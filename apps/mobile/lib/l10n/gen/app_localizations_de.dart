@@ -2335,6 +2335,26 @@ class AppLocalizationsDe extends AppLocalizations {
   String get signInImportFile => 'Einrichtungsdatei importieren';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Konto: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid =>
+      'Dieser Code funktioniert nicht. Bitte die Person, die ihn dir gegeben hat, um einen neuen.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'Diese Telefonanlage verlangt einen zweiten Faktor, den diese App nicht einrichten kann. Öffne den Link in einem Browser, wähle dort dein Passwort und melde dich dann hier an.';
+
+  @override
+  String get signInInviteNote =>
+      'Mach nur weiter, wenn das du bist und du dieser Telefonanlage vertraust. Danach wählst du, wie du dich anmeldest.';
+
+  @override
+  String get signInInviteTitle => 'Deine Einladung';
+
+  @override
   String get signInMustEnrol =>
       'Deine Telefonanlage verlangt zuerst einen zweiten Faktor. Richte ihn in der Webkonsole ein und melde dich dann hier an.';
 
@@ -2369,6 +2389,16 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'Ich habe sie gespeichert';
+
+  @override
+  String get signInRecoveryText =>
+      'Jeder Code meldet dich einmal an, wenn du dieses Telefon verlierst. Bewahre sie sicher auf. Du siehst sie nur jetzt.';
+
+  @override
+  String get signInRecoveryTitle => 'Speichere deine Wiederherstellungscodes';
+
+  @override
   String get signInScanQr => 'QR-Code scannen';
 
   @override
@@ -2381,6 +2411,28 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Die Anmeldung in dieser App wurde aktualisiert, melde dich bitte neu an.';
+
+  @override
+  String get signInSetupNewPassword => 'Neues Passwort';
+
+  @override
+  String get signInSetupPasskey => 'Passkey auf diesem Telefon verwenden';
+
+  @override
+  String get signInSetupPasswordMismatch => 'Die beiden Passwörter sind verschieden.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Passwort wiederholen';
+
+  @override
+  String get signInSetupSavePassword => 'Passwort speichern';
+
+  @override
+  String get signInSetupText =>
+      'Damit meldest du dich ab jetzt an. Niemand sonst erfährt es, auch dein Administrator nicht.';
+
+  @override
+  String get signInSetupTitle => 'Wähle, wie du dich anmeldest';
 
   @override
   String signInTitle(String name) {

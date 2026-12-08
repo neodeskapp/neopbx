@@ -1,0 +1,204 @@
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/app_session.dart';
+import 'package:neopbx/core/platform/passkey_sign_in.dart';
+import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/sign_in/sign_in_controller.dart';
+
+import '../../../tool/src/fake_server.dart';
+import '../../../tool/src/paths.dart';
+import '../../support/harness.dart';
+import '../../support/memory_install_key.dart';
+
+class _FakePasskeyCreator implements PasskeyCreator {
+  Map<String, Object?>? lastOptions;
+  bool cancel = false;
+
+  @override
+  Future<Map<String, Object?>?> createCredential(Map<String, Object?> creationOptions) async {
+    lastOptions = creationOptions;
+    if (cancel) return null;
+    return {
+      'id': 'new-cred',
+      'rawId': 'new-cred',
+      'type': 'public-key',
+      'response': {'clientDataJSON': 'Y2xpZW50', 'attestationObject': 'YXR0ZXN0'},
+    };
+  }
+}
+
+void main() {
+  late FakeNeoPbx server;
+  late String url;
+  late ProviderContainer container;
+  late MemorySecretStore secrets;
+  late MemoryInstallKeyStore keys;
+  late _FakePasskeyCreator creator;
+  late FakeEnrolmentPlatform enrolment;
+
+  setUp(() async {
+    HttpOverrides.global = null;
+    server = FakeNeoPbx(goldenDir: goldenCasesDir);
+    url = (await server.start()).toString();
+    secrets = MemorySecretStore();
+    keys = MemoryInstallKeyStore();
+    creator = _FakePasskeyCreator();
+    enrolment = FakeEnrolmentPlatform();
+    container = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: [
+        appConfigProvider.overrideWithValue(const AppConfig(allowPlainHttp: true)),
+        secretStoreProvider.overrideWithValue(secrets),
+        preferencesProvider.overrideWithValue(MemoryPreferencesStore()),
+        installKeyStoreProvider.overrideWithValue(keys),
+        sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
+        passkeyCreatorProvider.overrideWithValue(creator),
+        enrolmentPlatformProvider.overrideWithValue(enrolment),
+      ],
+    );
+    container.listen(signInProvider, (_, _) {});
+  });
+  tearDown(() async {
+    await enrolment.dispose();
+    container.dispose();
+    await server.close();
+  });
+
+  SignInFlow flow() => container.read(signInProvider.notifier);
+  SignInState state() => container.read(signInProvider);
+
+  test('a scanned invitation names the account, signs in once and waits for the own password', () async {
+    final link = server.mintInvitationLink();
+    enrolment.qrResult = link;
+    await flow().scanQrCode();
+    expect(state().step, SignInStep.enrolConfirm);
+    expect(state().pendingEnrolment!.isInvitation, isTrue);
+    expect(state().invitation!.displayName, 'Nora Lindqvist');
+    expect(state().invitation!.username, 'e2e_newcomer');
+    expect(server.requests, ['POST /api/app/invitation'], reason: 'only whose account it is, before Continue');
+    expect(keys.keyIds, isEmpty, reason: 'no key before the person continues');
+
+    await flow().confirmEnrolment();
+    expect(state().step, SignInStep.setupSignIn);
+    expect(server.requests, contains('POST /api/app/sign-in/invitation'));
+    expect(
+      container.read(phoneSystemsProvider).value!.systems,
+      isEmpty,
+      reason: 'nothing is stored before the person has their own sign-in',
+    );
+
+    await flow().setupPassword('nora-own-password-7', 'nora-own-password-8');
+    expect(state().problem, SignInProblem.passwordMismatch);
+    expect(server.chosenPasswords, isEmpty);
+
+    await flow().setupPassword('short', 'short');
+    expect(state().step, SignInStep.setupSignIn);
+    expect(state().problem, SignInProblem.refused);
+
+    await flow().setupPassword('nora-own-password-7', 'nora-own-password-7');
+    expect(state().step, SignInStep.done);
+    expect(server.chosenPasswords['e2e_newcomer'], 'nora-own-password-7');
+    expect(server.requests, contains('POST /api/app/refresh'), reason: 'the full session replaces the setup one');
+    final active = container.read(phoneSystemsProvider).value!.active!;
+    expect(active.signedIn, isTrue);
+    expect(active.username, 'e2e_newcomer');
+    final stored = AppSessionCredentials.decode(await secrets.read(active.sessionKey))!;
+    expect(stored.refreshExpiresAt.difference(DateTime.now().toUtc()).inDays, greaterThan(80));
+
+    // The same code again does not work
+    container.invalidate(signInProvider);
+    container.listen(signInProvider, (_, _) {});
+    await flow().offerEnrolmentLink(link);
+    expect(state().step, SignInStep.address);
+    expect(state().problem, SignInProblem.inviteInvalid);
+  });
+
+  test('the session of an invitation can do nothing before the setup', () async {
+    await flow().offerEnrolmentLink(server.mintInvitationLink());
+    await flow().confirmEnrolment();
+    expect(state().step, SignInStep.setupSignIn);
+    final setup = server.activeAppSessionIds;
+    expect(setup, hasLength(1));
+    // The fake server refuses everything but the setup routes, like the real one
+    server.requests.clear();
+    await flow().setupPassword('nora-own-password-7', 'nora-own-password-7');
+    expect(
+      server.requests.where((r) => !r.contains('/api/app/setup') && r != 'POST /api/app/refresh').first,
+      'GET /api/console/bootstrap',
+      reason: 'the profile is read only after the setup',
+    );
+  });
+
+  test('a passkey made on the phone finishes the setup after the recovery codes', () async {
+    server.invitationPasskeyPlatforms = const ['android', 'ios'];
+    await flow().offerEnrolmentLink(server.mintInvitationLink());
+    expect(state().invitation!.passkey, isTrue);
+    await flow().confirmEnrolment();
+
+    creator.cancel = true;
+    await flow().setupPasskey();
+    expect(state().step, SignInStep.setupSignIn);
+    expect(server.chosenPasskeys, isEmpty);
+
+    creator.cancel = false;
+    await flow().setupPasskey();
+    final options = creator.lastOptions!;
+    expect((options['rp']! as Map)['id'], '127.0.0.1');
+    expect((options['authenticatorSelection']! as Map)['userVerification'], 'required');
+    expect(state().step, SignInStep.setupRecovery);
+    expect(state().recoveryCodes, ['QK4RA-7MZP2', 'TT9WX-3BHNE']);
+    expect(server.chosenPasskeys, contains('e2e_newcomer'));
+
+    await flow().recoveryCodesSaved();
+    expect(state().step, SignInStep.done);
+    expect(state().recoveryCodes, isEmpty);
+    expect(container.read(phoneSystemsProvider).value!.active!.signedIn, isTrue);
+  });
+
+  test('a passkey for another server is refused before the phone makes it', () async {
+    server.invitationPasskeyPlatforms = const ['android', 'ios'];
+    server.passkeyRpIdOverride = 'evil.example';
+    await flow().offerEnrolmentLink(server.mintInvitationLink());
+    await flow().confirmEnrolment();
+    await flow().setupPasskey();
+    expect(state().problem, SignInProblem.passkeyFailed);
+    expect(creator.lastOptions, isNull);
+  });
+
+  test('without a way to set up the sign-in in the app the code is kept for the browser', () async {
+    server.invitationPassword = false;
+    await flow().offerEnrolmentLink(server.mintInvitationLink());
+    expect(state().step, SignInStep.enrolConfirm);
+    expect(state().invitation!.anyMethod, isFalse);
+    await flow().confirmEnrolment();
+    expect(state().problem, SignInProblem.inviteNeedsBrowser);
+    expect(
+      server.requests,
+      isNot(contains('POST /api/app/sign-in/invitation')),
+      reason: 'the invitation stays unused for the browser',
+    );
+  });
+
+  test('an expired or unknown code says it does not work and makes no key', () async {
+    await flow().offerEnrolmentLink(server.mintInvitationLink(expired: true));
+    expect(state().step, SignInStep.address);
+    expect(state().problem, SignInProblem.inviteInvalid);
+    expect(keys.keyIds, isEmpty);
+    await flow().offerEnrolmentLink('$url/invite#v=1&secret=${'ab' * 32}');
+    expect(state().problem, SignInProblem.inviteInvalid);
+  });
+
+  test('leaving the setup signs the install out', () async {
+    await flow().offerEnrolmentLink(server.mintInvitationLink());
+    await flow().confirmEnrolment();
+    expect(server.activeAppSessionIds, hasLength(1));
+    await flow().cancelSetup();
+    expect(state().step, SignInStep.address);
+    expect(server.activeAppSessionIds, isEmpty);
+    expect(keys.keyIds, isEmpty);
+    expect(container.read(phoneSystemsProvider).value!.systems, isEmpty);
+  });
+}
