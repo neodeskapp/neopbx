@@ -1,0 +1,47 @@
+{
+ "id": "discord/create-bad-pin",
+ "request": {
+  "method": "POST",
+  "path": "/api/discord/channels",
+  "body": {
+   "bot_id": "999999999",
+   "channel_id": "1300000000000000001",
+   "guild_id": "1200000000000000001",
+   "name": "Support",
+   "number": "859",
+   "pin": "1111"
+  }
+ },
+ "answers": [
+  {
+   "roles": [
+    "owner"
+   ],
+   "status": 400,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "pin_too_simple",
+     "error": "This PIN is too simple. Choose one that is not one digit repeated or a run of digits.",
+     "success": false
+    }
+   }
+  }
+ ]
+}
