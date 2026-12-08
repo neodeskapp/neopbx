@@ -299,6 +299,7 @@ var panelPages = []PanelPage{
 	{Prefix: "/admin/people/phonebook", Section: "phonebook"},
 	// Admin > Incoming calls
 	{Path: "/admin/incoming-calls", Section: "numbers"},
+	{Prefix: "/admin/incoming-calls/numbers", Section: "numbers"},
 	{Prefix: "/admin/incoming-calls/office-hours", Section: "office_hours"},
 	{Prefix: "/admin/incoming-calls/menus", Section: "receptionists"},
 	{Prefix: "/admin/incoming-calls/ring-groups", Section: "ring_groups"},

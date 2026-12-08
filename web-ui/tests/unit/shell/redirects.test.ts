@@ -23,6 +23,7 @@ describe('resolveLegacyRedirect', () => {
 		['/departments', '/admin/people/departments'],
 		['/roles', '/admin/people/roles'],
 		['/numbers', '/admin/incoming-calls'],
+		['/admin/incoming-calls/numbers', '/admin/incoming-calls'],
 		['/office-hours', '/admin/incoming-calls/office-hours'],
 		['/receptionists', '/admin/incoming-calls/menus'],
 		['/ring-groups', '/admin/incoming-calls/ring-groups'],
@@ -135,6 +136,7 @@ describe('resolveLegacyRedirect', () => {
 		);
 		expect(resolveLegacyRedirect('/departments/3', '', '', owner)).toBe('/admin/people/departments/3');
 		expect(resolveLegacyRedirect('/roles/supervisor', '', '', owner)).toBe('/admin/people/roles/supervisor');
+		expect(resolveLegacyRedirect('/numbers/12', '', '', owner)).toBe('/admin/incoming-calls/numbers/12');
 		expect(resolveLegacyRedirect('/office-hours/5', '', '', owner)).toBe(
 			'/admin/incoming-calls/office-hours/5'
 		);

@@ -24,6 +24,9 @@
 		'aria-label'?: string;
 		describedby?: string | undefined;
 		invalid?: boolean;
+		disabled?: boolean;
+		/** The destinations to pick from, when the page loaded them once for several pickers */
+		choices?: DestinationOption[];
 		onchange?: (value: Destination | null) => void;
 	}
 
@@ -35,6 +38,8 @@
 		'aria-label': ariaLabel,
 		describedby,
 		invalid = false,
+		disabled = false,
+		choices: given,
 		onchange
 	}: Props = $props();
 
@@ -42,6 +47,7 @@
 	let failed = $state(false);
 
 	$effect(() => {
+		if (given) return;
 		const ctrl = new AbortController();
 		const dept = department;
 		listDestinations(dept ? { department_id: dept } : {}, ctrl.signal).then(
@@ -67,13 +73,15 @@
 		});
 	}
 
-	const choices = $derived.by(() => {
+	const from = $derived(given ?? options);
+
+	const items = $derived.by(() => {
 		const list: { value: string; label: string }[] = [];
 		if (none !== undefined || !value) list.push({ value: '', label: none ?? t('callrules.dest_pick') });
-		for (const o of options) list.push({ value: `${o.kind}:${o.id}`, label: label(o) });
+		for (const o of from) list.push({ value: `${o.kind}:${o.id}`, label: label(o) });
 		// A destination the person cannot see stays shown as it is
 		const v = value;
-		if (v && !options.some((o) => o.kind === v.kind && o.id === v.id))
+		if (v && !from.some((o) => o.kind === v.kind && o.id === v.id))
 			list.push({ value: key(v), label: t('callrules.dest_hidden', { kind: v.kind, id: v.id }) });
 		return list;
 	});
@@ -93,7 +101,8 @@
 	aria-label={ariaLabel}
 	{describedby}
 	invalid={invalid || failed}
-	options={choices}
+	{disabled}
+	options={items}
 	value={key(value)}
 	onchange={(e) => pick(e.currentTarget.value)}
 />
