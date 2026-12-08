@@ -1129,6 +1129,69 @@ class AppLocalizationsVi extends AppLocalizations {
   String get contactKindWork => 'Cơ quan';
 
   @override
+  String get contactsCompany => 'Công ty';
+
+  @override
+  String get contactsEmail => 'Email';
+
+  @override
+  String get contactsEmptyText => 'Các liên hệ từ danh bạ của tổng đài sẽ hiển thị tại đây.';
+
+  @override
+  String get contactsEmptyTitle => 'Chưa có liên hệ nào';
+
+  @override
+  String get contactsLoadFailed => 'Không thể tải danh bạ.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'Đang hiển thị $count mục đầu. Hãy tìm kiếm để thấy các mục khác.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Không có kết quả phù hợp.';
+
+  @override
+  String get contactsNotFound => 'Không tìm thấy liên hệ';
+
+  @override
+  String get contactsOnPhone => 'Trên điện thoại này';
+
+  @override
+  String get contactsPermissionAllow => 'Cho phép danh bạ';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'Quyền truy cập danh bạ đang tắt trong cài đặt điện thoại. Danh bạ chỉ ở trên thiết bị này và không bao giờ được tải lên.';
+
+  @override
+  String get contactsPermissionText => 'NeoPBX chỉ đọc danh bạ điện thoại trên thiết bị này và không bao giờ tải lên.';
+
+  @override
+  String get contactsPermissionTitle => 'Danh bạ trên điện thoại này';
+
+  @override
+  String get contactsPersonal => 'Cá nhân';
+
+  @override
+  String get contactsPhoneEmptyText => 'Các liên hệ có số điện thoại trong danh bạ máy sẽ hiển thị tại đây.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'Không có liên hệ nào trên điện thoại này';
+
+  @override
+  String get contactsPhonebook => 'Danh bạ';
+
+  @override
+  String get contactsSearch => 'Tìm liên hệ';
+
+  @override
+  String get contactsSourceCompany => 'Danh bạ công ty';
+
+  @override
+  String get contactsSourcePersonal => 'Danh bạ cá nhân';
+
+  @override
   String get dayFriday => 'Thứ Sáu';
 
   @override
@@ -1188,10 +1251,22 @@ class AppLocalizationsVi extends AppLocalizations {
   String get dialPad => 'Bàn phím quay số';
 
   @override
+  String get dialPaste => 'Dán';
+
+  @override
+  String get dialPasteNotANumber => 'Nội dung này không chứa số điện thoại.';
+
+  @override
   String get dialPlaceholder => 'Nhập tên hoặc số';
 
   @override
   String get dialPlus => 'Thêm dấu cộng';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Gọi số đã sao chép';
+
+  @override
+  String get dialSmartPasteLabel => 'Số từ bảng nhớ tạm';
 
   @override
   String get dialStar => 'Dấu sao';
@@ -2080,6 +2155,12 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get settingsSmartPaste => 'Dán thông minh';
+
+  @override
+  String get settingsSmartPasteHint => 'Gợi ý gọi hoặc dán khi bảng nhớ tạm có số điện thoại.';
+
+  @override
   String get settingsStopTest => 'Dừng';
 
   @override
@@ -2396,6 +2477,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get tabsChat => 'Trò chuyện';
+
+  @override
+  String get tabsContacts => 'Liên hệ';
 
   @override
   String get tabsRecent => 'Gần đây';

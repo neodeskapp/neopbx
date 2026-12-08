@@ -7,6 +7,7 @@ abstract final class NeoIcons {
   static const dialPad = Icons.dialpad;
   static const recent = Icons.history;
   static const team = Icons.group_outlined;
+  static const contacts = Icons.contacts_outlined;
   static const chat = Icons.chat_bubble_outline;
   static const voicemail = Icons.voicemail;
   static const settings = Icons.settings_outlined;
@@ -58,4 +59,6 @@ abstract final class NeoIcons {
   static const offline = Icons.wifi_off;
   static const notifications = Icons.notifications_none;
   static const copy = Icons.copy_outlined;
+  static const paste = Icons.content_paste_outlined;
+  static const email = Icons.mail_outline;
 }

@@ -17,6 +17,7 @@ import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/app_security.dart';
 import 'package:neopbx/core/platform/device_contacts.dart';
 import 'package:neopbx/core/platform/diagnostics_exporter.dart';
+import 'package:neopbx/core/platform/dial_clipboard.dart';
 import 'package:neopbx/core/platform/enrolment_platform.dart';
 import 'package:neopbx/core/platform/install_key.dart';
 import 'package:neopbx/core/platform/phone_platform.dart';
@@ -30,6 +31,8 @@ import 'package:neopbx/features/chat/chat_notifications.dart';
 import 'package:neopbx/features/chat/chat_platform.dart';
 import 'package:neopbx/features/chat/chat_providers.dart';
 import 'package:neopbx/features/chat/chat_repository.dart';
+import 'package:neopbx/features/contacts/contacts_providers.dart';
+import 'package:neopbx/features/contacts/contacts_repository.dart';
 import 'package:neopbx/features/dialpad/dial_contacts.dart';
 import 'package:neopbx/features/dialpad/dial_controller.dart';
 import 'package:neopbx/features/recent/recent_providers.dart';
@@ -161,6 +164,7 @@ Future<ProviderContainer> pumpApp(
   CallAudioService? callAudioService,
   InstallKeyStore? installKeyStore,
   EnrolmentPlatform? enrolmentPlatform,
+  DialClipboard? dialClipboard,
   Map<String, String> extraPrefs = const {},
   bool includeVoicemailDefaults = true,
   double textScale = 1,
@@ -196,9 +200,11 @@ Future<ProviderContainer> pumpApp(
     enrolmentPlatformProvider.overrideWithValue(enrolmentPlatform ?? defaultEnrolment!),
     sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
     deviceContactsProvider.overrideWithValue(FakeDeviceContacts()),
+    dialClipboardProvider.overrideWithValue(dialClipboard ?? FakeDialClipboard()),
     recordingAudioPlayerProvider.overrideWithValue(FakeRecordingAudioPlayer()),
     liveEventMessagesProvider.overrideWith((ref) => const Stream<LiveMessage>.empty()),
     dialContactsProvider.overrideWithValue(const FakeDialContacts()),
+    contactsRepositoryProvider.overrideWithValue(FakeContactsRepository.empty()),
     recentRepositoryProvider.overrideWithValue(FakeRecentRepository.empty()),
     teamRepositoryProvider.overrideWithValue(FakeTeamRepository.empty()),
     chatCacheStoreProvider.overrideWithValue(resolvedCache),

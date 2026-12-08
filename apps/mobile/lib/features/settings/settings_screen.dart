@@ -451,6 +451,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               .updateSettings((s) => s.copyWith(noiseSuppressionDefault: !s.noiseSuppressionDefault)),
         ),
       ),
+      LineRow(
+        icon: NeoIcons.paste,
+        label: l10n.settingsSmartPaste,
+        switchValue: callSettings.smartPaste,
+        onPressed: () => unawaited(
+          ref.read(callSettingsProvider.notifier).updateSettings((s) => s.copyWith(smartPaste: !s.smartPaste)),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s1),
+        child: Text(l10n.settingsSmartPasteHint, style: NeoText.caption.copyWith(color: c.ink2)),
+      ),
       const SizedBox(height: NeoSpace.s2),
       const AudioTestPanel(),
       const SizedBox(height: NeoSpace.s2),

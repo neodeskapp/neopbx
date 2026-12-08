@@ -114,6 +114,7 @@ class CallSettings {
     this.callWaiting = true,
     this.showInPhoneCallList = true,
     this.noiseSuppressionDefault = true,
+    this.smartPaste = true,
   });
 
   factory CallSettings.fromJson(Map<String, Object?> json) => CallSettings(
@@ -126,6 +127,7 @@ class CallSettings {
     noiseSuppressionDefault: json['noise_suppression_default'] is bool
         ? json['noise_suppression_default']! as bool
         : true,
+    smartPaste: json['smart_paste'] is bool ? json['smart_paste']! as bool : true,
   );
 
   final RingToneChoice ringTone;
@@ -134,6 +136,7 @@ class CallSettings {
   final bool callWaiting;
   final bool showInPhoneCallList;
   final bool noiseSuppressionDefault;
+  final bool smartPaste;
 
   CallSettings copyWith({
     RingToneChoice? ringTone,
@@ -142,6 +145,7 @@ class CallSettings {
     bool? callWaiting,
     bool? showInPhoneCallList,
     bool? noiseSuppressionDefault,
+    bool? smartPaste,
   }) => CallSettings(
     ringTone: ringTone ?? this.ringTone,
     vibration: vibration ?? this.vibration,
@@ -149,6 +153,7 @@ class CallSettings {
     callWaiting: callWaiting ?? this.callWaiting,
     showInPhoneCallList: showInPhoneCallList ?? this.showInPhoneCallList,
     noiseSuppressionDefault: noiseSuppressionDefault ?? this.noiseSuppressionDefault,
+    smartPaste: smartPaste ?? this.smartPaste,
   );
 
   Map<String, Object?> toJson() => {
@@ -158,6 +163,7 @@ class CallSettings {
     'call_waiting': callWaiting,
     'show_in_phone_call_list': showInPhoneCallList,
     'noise_suppression_default': noiseSuppressionDefault,
+    'smart_paste': smartPaste,
   };
 }
 

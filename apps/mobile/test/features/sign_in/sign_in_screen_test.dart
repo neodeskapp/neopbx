@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/core/api/app_session.dart';
 import 'package:neopbx/core/api/server_address.dart';
+import 'package:neopbx/design/design.dart';
 import 'package:neopbx/features/sign_in/enrolment_uri.dart';
 import 'package:neopbx/features/sign_in/sign_in_controller.dart';
 
@@ -209,5 +210,55 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Confirm setup'), findsOneWidget);
     expect(find.text('Phone system: pbx.fernhill.example'), findsOneWidget);
+  });
+
+  testWidgets('Scan QR code is the first primary way in on the start screen and opens the scanner', (tester) async {
+    final enrolment = FakeEnrolmentPlatform(
+      qrResult: 'neopbx://enrol#v=1&server=https%3A%2F%2Fpbx.fernhill.example&secret=qr_start_secret_1234567890',
+    );
+    addTearDown(enrolment.dispose);
+    await pumpApp(tester, systems: [], enrolmentPlatform: enrolment);
+
+    final qrButton = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Scan QR code'));
+    final continueButton = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Continue'));
+    expect(qrButton.kind, NeoButtonKind.primary);
+    expect(continueButton.kind, NeoButtonKind.outline);
+
+    final qrRect = tester.getRect(find.widgetWithText(NeoButton, 'Scan QR code'));
+    final addressRect = tester.getRect(find.byKey(const ValueKey('address')));
+    expect(qrRect.bottom, lessThan(addressRect.top), reason: 'Scan QR code comes before typing the address');
+
+    await tester.tap(find.widgetWithText(NeoButton, 'Scan QR code'));
+    await tester.pumpAndSettle();
+    expect(enrolment.scanCalls, 1);
+    expect(find.text('Confirm setup'), findsOneWidget);
+    expect(find.text('Phone system: pbx.fernhill.example'), findsOneWidget);
+  });
+
+  testWidgets('Scan QR code is also the first primary way in inside Add a phone system', (tester) async {
+    final enrolment = FakeEnrolmentPlatform(
+      qrResult: 'neopbx://enrol#v=1&server=https%3A%2F%2Fpbx.fernhill.example&secret=qr_add_secret_1234567890',
+    );
+    addTearDown(enrolment.dispose);
+    await pumpApp(tester, enrolmentPlatform: enrolment);
+
+    await tester.tap(find.bySemanticsLabel('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add a phone system'));
+    await tester.pumpAndSettle();
+
+    final qrButton = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Scan QR code'));
+    final continueButton = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Continue'));
+    expect(qrButton.kind, NeoButtonKind.primary);
+    expect(continueButton.kind, NeoButtonKind.outline);
+    expect(
+      tester.getRect(find.widgetWithText(NeoButton, 'Scan QR code')).bottom,
+      lessThan(tester.getRect(find.byKey(const ValueKey('address'))).top),
+    );
+
+    await tester.tap(find.widgetWithText(NeoButton, 'Scan QR code'));
+    await tester.pumpAndSettle();
+    expect(enrolment.scanCalls, 1);
+    expect(find.text('Confirm setup'), findsOneWidget);
   });
 }

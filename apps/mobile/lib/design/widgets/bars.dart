@@ -208,8 +208,9 @@ class NeoTab {
   final String? semanticLabel;
 }
 
-/// The tab bar at the bottom of the phone: five places, the current one in
-/// ink and 600 with a 24 by 2 px mark on its top edge.
+/// The tab bar at the bottom of the phone: the current tab is in ink and 600
+/// with a 24 by 2 px mark on its top edge. Fits up to six tabs on a 320 px
+/// wide phone while keeping each touch target at least 48 by 48 px.
 class NeoTabBar extends StatelessWidget {
   const NeoTabBar({required this.tabs, required this.current, required this.onSelected, super.key});
 
@@ -228,8 +229,8 @@ class NeoTabBar extends StatelessWidget {
         border: Border(top: BorderSide(color: c.line)),
       ),
       padding: EdgeInsets.only(
-        left: NeoSpace.s2,
-        right: NeoSpace.s2,
+        left: NeoSpace.s1,
+        right: NeoSpace.s1,
         bottom: NeoSpace.s1 + MediaQuery.viewPaddingOf(context).bottom,
       ),
       child: Semantics(
@@ -262,7 +263,7 @@ class NeoTabBar extends StatelessWidget {
                               ),
                             ),
                           Padding(
-                            padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
+                            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: NeoSpace.s2),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -273,7 +274,7 @@ class NeoTabBar extends StatelessWidget {
                                     if (tab.badgeCount > 0)
                                       PositionedDirectional(
                                         top: -4,
-                                        end: -14,
+                                        end: -10,
                                         child: NeoCountPill(key: tab.badgeKey, count: tab.badgeCount),
                                       ),
                                   ],
@@ -282,7 +283,9 @@ class NeoTabBar extends StatelessWidget {
                                 Text(
                                   tab.label,
                                   maxLines: 1,
+                                  softWrap: false,
                                   overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
                                   // Tab labels grow to 150 %; more would push
                                   // the icons off the bar.
                                   textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5),
@@ -307,7 +310,7 @@ class NeoTabBar extends StatelessWidget {
   }
 }
 
-/// The tabs over the list column on a tablet: Recent, Team, Chat, Voicemail.
+/// The tabs over the list column on a tablet: Team, Contacts, Recent, Chat, Voicemail.
 class NeoListTabs extends StatelessWidget {
   const NeoListTabs({
     required this.tabs,

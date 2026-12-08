@@ -18,6 +18,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val recordingAudio by lazy { RecordingAudio(applicationContext) }
     private val installKey by lazy { InstallKey(applicationContext) }
     private val phonePlatform by lazy { PhonePlatform(this) }
+    private val dialClipboard by lazy { DialClipboard(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Telecom owns Android audio focus, mode and communication device routing;
@@ -51,6 +52,7 @@ class MainActivity : FlutterFragmentActivity() {
         recordingAudio.attach(messenger)
         installKey.attach(messenger)
         phonePlatform.attach(messenger)
+        dialClipboard.attach(messenger)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -104,6 +106,7 @@ class MainActivity : FlutterFragmentActivity() {
         deviceContacts.dispose()
         installKey.dispose()
         phonePlatform.detach()
+        dialClipboard.detach()
         super.onDestroy()
     }
 }

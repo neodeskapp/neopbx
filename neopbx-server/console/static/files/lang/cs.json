@@ -5362,6 +5362,20 @@
       "done": "Hotovo",
       "nobody_matches": "Nikdo neodpovídá."
     },
+    "contacts": {
+      "empty_text": "Zde se zobrazí kontakty z telefonního seznamu vaší ústředny.",
+      "empty_title": "Zatím žádné kontakty",
+      "not_found": "Kontakt nebyl nalezen",
+      "on_phone": "V tomto telefonu",
+      "permission_allow": "Povolit kontakty",
+      "permission_denied_text": "Přístup ke kontaktům je v nastavení telefonu vypnutý. Kontakty zůstávají v tomto zařízení a nikdy se nenahrávají.",
+      "permission_text": "NeoPBX čte kontakty telefonu pouze v tomto zařízení a nikdy je nenahrává.",
+      "permission_title": "Kontakty v tomto telefonu",
+      "phone_empty_text": "Zde se zobrazí kontakty s telefonním číslem z adresáře tohoto telefonu.",
+      "phone_empty_title": "V tomto telefonu nejsou žádné kontakty",
+      "source_company": "Firemní telefonní seznam",
+      "source_personal": "Osobní telefonní seznam"
+    },
     "dial": {
       "call_again": "Znovu zavolat {name}, {number}",
       "call_target": "Zavolat {name}",
@@ -5370,8 +5384,12 @@
       "fills_in": "Zavolat, doplní {name}",
       "hash": "Mřížka",
       "nothing_typed": "Nic nezadáno",
+      "paste": "Vložit",
+      "paste_not_a_number": "Text neobsahuje telefonní číslo.",
       "placeholder": "Zadej jméno nebo číslo",
       "plus": "Přidat znaménko plus",
+      "smart_paste_call_copied": "Zavolat zkopírované číslo",
+      "smart_paste_label": "Číslo ze schránky",
       "star": "Hvězdička"
     },
     "recent": {
@@ -5474,6 +5492,8 @@
       "sign_in_again": "Znovu se přihlásit",
       "sign_out_phone": "Odhlásit se v tomto telefonu",
       "sign_out_phone_confirm": "Na tomto telefonu nebudete dostávat hovory z {name}, dokud se znovu nepřihlásíte.",
+      "smart_paste": "Chytré vkládání",
+      "smart_paste_hint": "Nabídnout volání nebo vložení, když je ve schránce telefonní číslo.",
       "text_size": "Velikost textu",
       "text_size_hint": "Řídí se nastavením velikosti textu v telefonu.",
       "title": "Nastavení",

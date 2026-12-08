@@ -5362,6 +5362,20 @@
       "done": "Ferdig",
       "nobody_matches": "Ingen passer."
     },
+    "contacts": {
+      "empty_text": "Kontakter fra telefonsystemets telefonbok vises her.",
+      "empty_title": "Ingen kontakter ennå",
+      "not_found": "Kontakten ble ikke funnet",
+      "on_phone": "På denne telefonen",
+      "permission_allow": "Tillat kontakter",
+      "permission_denied_text": "Tilgang til kontakter er slått av i telefonens innstillinger. Kontakter blir på denne enheten og lastes aldri opp.",
+      "permission_text": "NeoPBX leser telefonens kontakter kun på denne enheten og laster dem aldri opp.",
+      "permission_title": "Kontakter på denne telefonen",
+      "phone_empty_text": "Kontakter med telefonnummer i telefonens adressebok vises her.",
+      "phone_empty_title": "Ingen kontakter på denne telefonen",
+      "source_company": "Firmatelefonbok",
+      "source_personal": "Personlig telefonbok"
+    },
     "dial": {
       "call_again": "Ring {name} igjen, {number}",
       "call_target": "Ring {name}",
@@ -5370,8 +5384,12 @@
       "fills_in": "Ring, fyller inn {name}",
       "hash": "Firkant",
       "nothing_typed": "Ingenting skrevet",
+      "paste": "Lim inn",
+      "paste_not_a_number": "Dette inneholder ikke et telefonnummer.",
       "placeholder": "Skriv et navn eller nummer",
       "plus": "Legg til et plusstegn",
+      "smart_paste_call_copied": "Ring kopiert nummer",
+      "smart_paste_label": "Nummer fra utklippstavlen",
       "star": "Stjerne"
     },
     "recent": {
@@ -5474,6 +5492,8 @@
       "sign_in_again": "Logg inn igjen",
       "sign_out_phone": "Logg ut på denne telefonen",
       "sign_out_phone_confirm": "Du vil ikke lenger motta anrop fra {name} på denne telefonen før du logger inn igjen.",
+      "smart_paste": "Smart innliming",
+      "smart_paste_hint": "Tilby å ringe eller lime inn når utklippstavlen inneholder et telefonnummer.",
       "text_size": "Tekststørrelse",
       "text_size_hint": "Følger telefonens innstilling for tekststørrelse.",
       "title": "Innstillinger",

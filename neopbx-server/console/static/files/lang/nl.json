@@ -5362,6 +5362,20 @@
       "done": "Klaar",
       "nobody_matches": "Niemand komt overeen."
     },
+    "contacts": {
+      "empty_text": "Contacten uit het telefoonboek van je telefoonsysteem verschijnen hier.",
+      "empty_title": "Nog geen contacten",
+      "not_found": "Contact niet gevonden",
+      "on_phone": "Op deze telefoon",
+      "permission_allow": "Contacten toestaan",
+      "permission_denied_text": "Toegang tot contacten staat uit in de instellingen van je telefoon. Contacten blijven op dit apparaat en worden nooit geüpload.",
+      "permission_text": "NeoPBX leest de contacten van je telefoon alleen op dit apparaat en uploadt ze nooit.",
+      "permission_title": "Contacten op deze telefoon",
+      "phone_empty_text": "Contacten met een telefoonnummer uit het adresboek van je telefoon verschijnen hier.",
+      "phone_empty_title": "Geen contacten op deze telefoon",
+      "source_company": "Bedrijfstelefoonboek",
+      "source_personal": "Persoonlijk telefoonboek"
+    },
     "dial": {
       "call_again": "{name} opnieuw bellen, {number}",
       "call_target": "{name} bellen",
@@ -5370,8 +5384,12 @@
       "fills_in": "Bellen, vult {name} in",
       "hash": "Hekje",
       "nothing_typed": "Niets getypt",
+      "paste": "Plakken",
+      "paste_not_a_number": "Dit bevat geen telefoonnummer.",
       "placeholder": "Typ een naam of nummer",
       "plus": "Plusteken toevoegen",
+      "smart_paste_call_copied": "Gekopieerd nummer bellen",
+      "smart_paste_label": "Nummer van klembord",
       "star": "Ster"
     },
     "recent": {
@@ -5474,6 +5492,8 @@
       "sign_in_again": "Opnieuw aanmelden",
       "sign_out_phone": "Uitloggen op deze telefoon",
       "sign_out_phone_confirm": "Je ontvangt geen oproepen meer van {name} op deze telefoon totdat je weer inlogt.",
+      "smart_paste": "Slim plakken",
+      "smart_paste_hint": "Aanbieden om te bellen of te plakken als er een telefoonnummer op het klembord staat.",
       "text_size": "Tekstgrootte",
       "text_size_hint": "Volgt de tekstgrootte van de telefoon.",
       "title": "Instellingen",

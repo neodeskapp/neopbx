@@ -5362,6 +5362,20 @@
       "done": "Kész",
       "nobody_matches": "Senki sem egyezik."
     },
+    "contacts": {
+      "empty_text": "A telefonrendszer telefonkönyvének névjegyei itt jelennek meg.",
+      "empty_title": "Még nincsenek névjegyek",
+      "not_found": "A névjegy nem található",
+      "on_phone": "Ezen a telefonon",
+      "permission_allow": "Névjegyek engedélyezése",
+      "permission_denied_text": "A névjegyekhez való hozzáférés ki van kapcsolva a telefon beállításaiban. A névjegyek ezen az eszközön maradnak, és sosem töltődnek fel.",
+      "permission_text": "A NeoPBX csak ezen az eszközön olvassa a telefon névjegyeit, és sosem tölti fel őket.",
+      "permission_title": "Névjegyek ezen a telefonon",
+      "phone_empty_text": "A telefon címjegyzékének telefonszámmal rendelkező névjegyei itt jelennek meg.",
+      "phone_empty_title": "Nincsenek névjegyek ezen a telefonon",
+      "source_company": "Céges telefonkönyv",
+      "source_personal": "Személyes telefonkönyv"
+    },
     "dial": {
       "call_again": "{name} újrahívása, {number}",
       "call_target": "{name} hívása",
@@ -5370,8 +5384,12 @@
       "fills_in": "Hívás, kitölti: {name}",
       "hash": "Kettőskereszt",
       "nothing_typed": "Nincs beírva semmi",
+      "paste": "Beillesztés",
+      "paste_not_a_number": "Ez nem tartalmaz telefonszámot.",
       "placeholder": "Írj be egy nevet vagy számot",
       "plus": "Pluszjel hozzáadása",
+      "smart_paste_call_copied": "Másolt szám hívása",
+      "smart_paste_label": "Szám a vágólapról",
       "star": "Csillag"
     },
     "recent": {
@@ -5474,6 +5492,8 @@
       "sign_in_again": "Bejelentkezés újra",
       "sign_out_phone": "Kijelentkezés ezen a telefonon",
       "sign_out_phone_confirm": "Amíg újra be nem jelentkezel, nem kapsz hívásokat innen: {name}.",
+      "smart_paste": "Intelligens beillesztés",
+      "smart_paste_hint": "Hívás vagy beillesztés felajánlása, ha telefonszám van a vágólapon.",
       "text_size": "Szövegméret",
       "text_size_hint": "A telefon szövegméret-beállítását követi.",
       "title": "Beállítások",

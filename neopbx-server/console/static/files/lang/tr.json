@@ -5362,6 +5362,20 @@
       "done": "Bitti",
       "nobody_matches": "Eşleşen kimse yok."
     },
+    "contacts": {
+      "empty_text": "Telefon sisteminin rehberindeki kişiler burada görünür.",
+      "empty_title": "Henüz kişi yok",
+      "not_found": "Kişi bulunamadı",
+      "on_phone": "Bu telefonda",
+      "permission_allow": "Kişilere izin ver",
+      "permission_denied_text": "Kişilere erişim telefon ayarlarında kapalı. Kişiler yalnızca bu cihazda kalır ve asla yüklenmez.",
+      "permission_text": "NeoPBX telefonundaki kişileri yalnızca bu cihazda okur ve asla yüklemez.",
+      "permission_title": "Bu telefondaki kişiler",
+      "phone_empty_text": "Telefonun adres defterinde numarası olan kişiler burada görünür.",
+      "phone_empty_title": "Bu telefonda kişi yok",
+      "source_company": "Şirket rehberi",
+      "source_personal": "Kişisel rehber"
+    },
     "dial": {
       "call_again": "{name} yeniden ara, {number}",
       "call_target": "{name} ara",
@@ -5370,8 +5384,12 @@
       "fills_in": "Ara, {name} doldurulur",
       "hash": "Kare",
       "nothing_typed": "Hiçbir şey yazılmadı",
+      "paste": "Yapıştır",
+      "paste_not_a_number": "Bu metin bir telefon numarası içermiyor.",
       "placeholder": "Bir ad veya numara yaz",
       "plus": "Artı işareti ekle",
+      "smart_paste_call_copied": "Kopyalanan numarayı ara",
+      "smart_paste_label": "Panodaki numara",
       "star": "Yıldız"
     },
     "recent": {
@@ -5474,6 +5492,8 @@
       "sign_in_again": "Yeniden oturum aç",
       "sign_out_phone": "Bu telefondan çıkış yap",
       "sign_out_phone_confirm": "Tekrar giriş yapana kadar bu telefonda {name} üzerinden arama almayacaksın.",
+      "smart_paste": "Akıllı yapıştırma",
+      "smart_paste_hint": "Panoda telefon numarası olduğunda aramayı veya yapıştırmayı öner.",
       "text_size": "Metin boyutu",
       "text_size_hint": "Telefonun metin boyutu ayarını takip eder.",
       "title": "Ayarlar",
