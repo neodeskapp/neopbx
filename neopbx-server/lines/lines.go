@@ -31,6 +31,9 @@ const (
 	// StateNoEngine: the phone engine is off or not connected, so nothing
 	// is known.
 	StateNoEngine = "no_engine"
+	// StateTesting: a connection test of the line runs; the line still
+	// carries calls.
+	StateTesting = "testing"
 )
 
 // The reasons of a state.
@@ -53,7 +56,7 @@ type State struct {
 	State   string `json:"state"`
 	Reason  string `json:"reason"`
 	// Since is when the server first saw the line in this state since it
-	// started; nil for off, waiting and no engine.
+	// started; nil for off, waiting, testing and no engine.
 	Since *httpx.Time `json:"since"`
 	// CallsUp counts the live calls on the line.
 	CallsUp int `json:"calls_up"`
@@ -87,6 +90,9 @@ func Decide(trunkID string, enabled bool, eng Engine, lt live.Trunk, known bool)
 		return s
 	case eng == EngineLost:
 		s.State, s.Reason = StateNoEngine, ReasonEngineLost
+		return s
+	case known && lt.Testing:
+		s.State = StateTesting
 		return s
 	case !known || lt.State == live.TrunkUnknown:
 		s.State = StateWaiting

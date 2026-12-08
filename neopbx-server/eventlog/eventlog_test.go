@@ -88,6 +88,34 @@ func TestTheWatcherWritesLinkAndTrunkChangesOnce(t *testing.T) {
 	}
 }
 
+// A line Asterisk has not heard from yet says Unregistered (a new line,
+// or every line after a start): that is no outage, and its first answer
+// is no recovery. A provider that never answers turns it into Rejected,
+// which is (#877). A testing message changes nothing.
+func TestTheWatcherWaitsForTheFirstAnswerOfANewLine(t *testing.T) {
+	db := storetest.Migrated(t)
+	ctx := context.Background()
+	w := &Watcher{DB: db}
+	trunk := func(id, state, reg string, testing bool) events.Event {
+		return events.Event{Type: live.BusType, Payload: &live.Message{Type: live.TypeTrunk,
+			Trunk: &live.Trunk{ID: id, Name: "Line " + id, State: state, Registration: reg, Testing: testing}}}
+	}
+	for _, ev := range []events.Event{
+		trunk("1", live.TrunkDown, "Unregistered", false), trunk("1", live.TrunkUp, "Registered", false),
+		trunk("1", live.TrunkUp, "Registered", true), trunk("1", live.TrunkUp, "Registered", false),
+		trunk("2", live.TrunkDown, "Unregistered", false), trunk("2", live.TrunkDown, "Rejected", false),
+	} {
+		w.Observe(ctx, ev)
+	}
+	list, _, err := List(ctx, db, Filter{}, 10, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || list[0].Code != CodeTrunkDown || list[0].Details["trunk_id"] != "2" || list[0].Details["registration"] != "Rejected" {
+		t.Errorf("events %+v, want one trunk.down of line 2", list)
+	}
+}
+
 func TestTheWatcherWritesTheStartAndTheStop(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		if _, err := db.Migrate(context.Background()); err != nil {

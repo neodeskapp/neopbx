@@ -38,7 +38,10 @@ const (
 	// TypeTrunkCalls carries a trunk's state when its number of calls
 	// changed; the console's lists of lines count with it.
 	TypeTrunkCalls = "trunk.calls"
-	TypePresence   = "extension.presence"
+	// TypeTrunkTesting carries a trunk's state when a connection test of
+	// it started or ended (Trunk.Testing); its state does not change.
+	TypeTrunkTesting = "trunk.testing"
+	TypePresence     = "extension.presence"
 	// TypeStatus carries a change to an extension's user-selected status
 	// (available, away, dnd, custom_1, custom_2).
 	TypeStatus = "extension.status"
@@ -288,6 +291,9 @@ type Trunk struct {
 	Since *httpx.Time `json:"since"`
 	// CallsUp counts the live calls on the trunk.
 	CallsUp int `json:"calls_up"`
+	// Testing is true while a connection test of the trunk runs; State,
+	// Registration, Reachable and Since keep what they were before it.
+	Testing bool `json:"testing"`
 }
 
 // The presence states of an extension.

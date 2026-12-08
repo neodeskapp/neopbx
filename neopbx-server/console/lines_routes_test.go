@@ -67,6 +67,10 @@ func TestLineRoutesKeepDepartmentsApart(t *testing.T) {
 		if res["result"] != "engine_off" || res["host"] != "sip.sales.example.com" {
 			t.Errorf("test without the engine: %v", res)
 		}
+		// The same line again right away waits its turn (#880)
+		if a := owner.do("POST", "/api/trunks/"+salesLine+"/test", nil); a.status != 429 || a.code() != "trunk_test_too_soon" {
+			t.Errorf("a second test right away: %d %s", a.status, a.raw)
+		}
 		// A line from a provider's template: its address comes from the
 		// template, without the saved password, and only a role that reads
 		// the account's fields gets it

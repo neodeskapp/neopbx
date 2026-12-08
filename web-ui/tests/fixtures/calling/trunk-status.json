@@ -15,6 +15,7 @@
 		"since": null,
 		"host": "sip.ipfonie.de",
 		"port": 0,
-		"transport": "udp"
+		"transport": "udp",
+		"registers": true
 	}
 }

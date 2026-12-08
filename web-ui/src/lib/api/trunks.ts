@@ -154,7 +154,9 @@ export const TrunkStatus = v.object({
 	/** The provider's address the line uses */
 	host: v.string(),
 	port: v.number(),
-	transport: v.string()
+	transport: v.string(),
+	/** Whether the line signs in at the provider, so that Test connection signs it in again */
+	registers: v.boolean()
 });
 export type TrunkStatus = v.InferOutput<typeof TrunkStatus>;
 
@@ -184,6 +186,8 @@ export const TrunkTest = v.object({
 	result: v.string(),
 	registration: v.string(),
 	reachable: v.nullable(v.boolean()),
+	/** How long the test waited for the provider */
+	waited_ms: v.number(),
 	host: v.string(),
 	port: v.number(),
 	transport: v.string(),

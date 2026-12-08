@@ -55,7 +55,8 @@ describe('a line in words', () => {
 			'warning',
 			'The phone engine is not connected'
 		],
-		[{ state: 'waiting', reason: '' }, 'Waiting for the phone engine', 'waiting', '']
+		[{ state: 'waiting', reason: '' }, 'Waiting for the phone engine', 'waiting', ''],
+		[{ state: 'testing', reason: '' }, 'Testing', 'waiting', '']
 	])('%o is %s', (s, label, tone, reason) => {
 		const w = lineWords(state(s));
 		expect(t(w.key)).toBe(label);
@@ -85,6 +86,11 @@ describe('what a connection test found', () => {
 		);
 		expect(testWords('rejected').tone).toBe('error');
 		expect(testWords('signed_in').tone).toBe('ok');
+		// The answer has not come within the test's time: said plainly, not as a failure
+		expect(t(testWords('still_trying').key, { host: 'sip.provider.example.com' })).toContain(
+			'has not answered the new sign-in yet'
+		);
+		expect(testWords('still_trying').tone).toBe('neutral');
 	});
 
 	test('a result it does not know says the test could not run', () => {
@@ -110,6 +116,7 @@ describe('the live events', () => {
 
 	test('a change of state, of the phone engine or a resync loads the states again', () => {
 		expect(changesState('trunk.state')).toBe(true);
+		expect(changesState('trunk.testing')).toBe(true);
 		expect(changesState('pbx.link')).toBe(true);
 		expect(changesState('resync')).toBe(true);
 		expect(changesState('trunk.calls')).toBe(false);

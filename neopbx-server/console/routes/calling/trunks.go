@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"net/http"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
@@ -363,6 +364,9 @@ type trunkStatus struct {
 	Host      string `json:"host"`
 	Port      int    `json:"port"`
 	Transport string `json:"transport"`
+	// Registers is whether the line signs in at the provider, so that
+	// Test connection signs it in again.
+	Registers bool `json:"registers"`
 }
 
 // trunkStatus answers what Asterisk and the engine know of a trunk:
@@ -378,8 +382,11 @@ func (h *handlers) trunkStatus(w http.ResponseWriter, r *http.Request) {
 	out.State, out.Reason, out.Since = st.State, st.Reason, st.Since
 	// A template builds the address from the account's fields, which only
 	// trunk.edit of a system role reads (hideLogin)
-	if at, err := lineAddress(t); err == nil && (t.TemplateID == calling.GenericTemplate || authn.Grants(r).Scope("trunk.edit").All) {
-		out.Host, out.Port, out.Transport = at.Host, at.Port, string(at.Transport)
+	if at, err := lineAddress(t); err == nil {
+		out.Registers = at.Mode != astconf.TrunkAddress
+		if t.TemplateID == calling.GenericTemplate || authn.Grants(r).Scope("trunk.edit").All {
+			out.Host, out.Port, out.Transport = at.Host, at.Port, string(at.Transport)
+		}
 	}
 	if h.d.PBX != nil {
 		out.Asterisk = "disconnected"

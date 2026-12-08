@@ -25,7 +25,8 @@ const (
 	TestEngineLost = "engine_lost"
 	// TestLineOff: the line is turned off.
 	TestLineOff = "line_off"
-	// TestAddressUnknown: the provider's address does not resolve.
+	// TestAddressUnknown: the provider's address does not resolve, by
+	// name or by its SIP service records.
 	TestAddressUnknown = "address_unknown"
 	// TestRejected: the provider refused the sign-in (user name or
 	// password).
@@ -33,6 +34,10 @@ const (
 	// TestNoAnswer: the provider did not answer the sign-in or is not
 	// reached (address, port, transport or a firewall).
 	TestNoAnswer = "no_answer"
+	// TestStillTrying: the provider answers Asterisk's checks but has not
+	// answered the new sign-in within the test's time; the line keeps
+	// trying, and its state says when the answer comes.
+	TestStillTrying = "still_trying"
 )
 
 // Probe is what a connection test needs from the running server.
@@ -41,24 +46,47 @@ type Probe struct {
 	Enabled bool
 	// Registers is whether the line signs in at the provider.
 	Registers bool
-	// Host is the provider's address the line uses.
-	Host string
-	// Resolve looks an address up; nil skips the look.
-	Resolve func(ctx context.Context, host string) error
-	// Register has Asterisk send the line's sign-in again now.
-	Register func(ctx context.Context) error
-	// Read asks Asterisk about the line now.
-	Read func(ctx context.Context) (pbx.Registration, error)
-	// Wait is how long the test waits for the provider's answer; zero is
-	// TestWait. Every is the step; zero is half a second.
-	Wait, Every time.Duration
-	// Sleep stands in for time.Sleep in tests; nil waits for real.
+	// Host is the provider's address the line uses, Transport its
+	// transport (udp, tcp, tls).
+	Host      string
+	Transport string
+	// Resolve looks an address up (ResolveAddress); nil skips the look.
+	Resolve func(ctx context.Context, host, transport string) error
+	// Hold marks the line as under test until the function it returns
+	// is called (pbx.Service.HoldTrunk); nil holds nothing.
+	Hold func() func()
+	// Qualify has Asterisk send the provider an OPTIONS request now;
+	// Contact reads what Asterisk knows of the provider now.
+	Qualify func(ctx context.Context) error
+	Contact func(ctx context.Context) (pbx.Contact, error)
+	// Register has Asterisk send the line's sign-in again now;
+	// Registration reads the line's registration now.
+	Register     func(ctx context.Context) error
+	Registration func(ctx context.Context) (pbx.RegistrationLine, error)
+	// Limit is how long the test waits for the provider's answer to the
+	// sign-in; zero is TestLimit. QualifyWait is how long it waits for
+	// the answer to the OPTIONS request; zero is TestQualifyWait. Every
+	// is the step between two looks; zero is 250 ms.
+	Limit, QualifyWait, Every time.Duration
+	// Now and Sleep stand in for the clock in tests; nil takes the real
+	// one.
+	Now   func() time.Time
 	Sleep func(ctx context.Context, d time.Duration) error
 }
 
-// TestWait is how long a test waits for the provider's answer to the
-// sign-in.
-const TestWait = 8 * time.Second
+// TestLimit is how long a test waits for the provider's answer to the
+// sign-in. Asterisk sends the sign-in again 1 to 11 seconds after it was
+// told to (res_pjsip_outbound_registration, max_random_initial_delay), and
+// a provider asks for the password once more before it answers.
+const TestLimit = 30 * time.Second
+
+// TestQualifyWait is how long a test waits for the provider's answer to
+// an OPTIONS request: Asterisk calls a provider that has not answered
+// within 3 seconds unavailable (qualify_timeout).
+const TestQualifyWait = 4 * time.Second
+
+// MaxTestTime is the longest a test can take, for the request's deadline.
+const MaxTestTime = TestLimit + TestQualifyWait + 10*time.Second
 
 // Result is what a connection test found.
 type Result struct {
@@ -68,9 +96,18 @@ type Result struct {
 	// (nil when not checked).
 	Registration string `json:"registration"`
 	Reachable    *bool  `json:"reachable"`
+	// WaitedMS is how long the test waited for the provider.
+	WaitedMS int64 `json:"waited_ms"`
 }
 
-// Test tries a line's connection and says what failed first.
+// Test tries a line's connection and says what failed first. Nothing in
+// it drops a working registration on its own: the sign-in Asterisk sends
+// again unregisters first (Asterisk 24 has no other way to send it now),
+// so the test holds the line meanwhile (Probe.Hold), and the engine keeps
+// using it, and the hold keeps the moment out of the line's state, its
+// since and its history. It waits for Asterisk's answer to the new
+// sign-in, not for a fixed time (fresh), and says so honestly when the
+// answer has not come.
 func Test(ctx context.Context, p Probe) (Result, error) {
 	switch {
 	case p.Engine == EngineOff:
@@ -82,15 +119,192 @@ func Test(ctx context.Context, p Probe) (Result, error) {
 	}
 	if p.Resolve != nil && p.Host != "" && net.ParseIP(p.Host) == nil {
 		rctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		err := p.Resolve(rctx, p.Host)
+		err := p.Resolve(rctx, p.Host, p.Transport)
 		cancel()
 		if err != nil {
 			return Result{Result: TestAddressUnknown}, nil
 		}
 	}
-	sleep := p.Sleep
-	if sleep == nil {
-		sleep = func(ctx context.Context, d time.Duration) error {
+	c := newClock(p)
+	if p.Hold != nil {
+		defer p.Hold()()
+	}
+	before, err := p.Contact(ctx)
+	if err != nil {
+		return engineErr(err)
+	}
+	start := c.now()
+	if err := p.Qualify(ctx); err != nil && !errors.Is(err, pbx.ErrNoRegistration) {
+		return engineErr(err)
+	}
+	if !p.Registers {
+		return testAddress(ctx, p, c, before, start)
+	}
+	return testSignIn(ctx, p, c, start)
+}
+
+// engineErr turns a failure to reach Asterisk into the test's answer.
+func engineErr(err error) (Result, error) {
+	if errors.Is(err, pbx.ErrNotRunning) || errors.Is(err, pbx.ErrOff) {
+		return Result{Result: TestEngineLost}, nil
+	}
+	return Result{}, err
+}
+
+// testAddress waits for the provider's answer to the OPTIONS request of a
+// line that does not sign in: a new round trip, or a change of the
+// contact's state, is the answer; the state at the end is the answer
+// otherwise.
+func testAddress(ctx context.Context, p Probe, c clock, before pbx.Contact, start time.Time) (Result, error) {
+	var now pbx.Contact
+	for {
+		if err := c.sleep(ctx); err != nil {
+			return Result{}, err
+		}
+		var err error
+		if now, err = p.Contact(ctx); err != nil {
+			return engineErr(err)
+		}
+		fresh := now.Status != before.Status || (now.Status == "Avail" && now.RTT != before.RTT)
+		if (fresh && (now.Status == "Avail" || now.Status == "Unavail")) || c.since(start) >= c.qualifyWait {
+			break
+		}
+	}
+	res := Result{Reachable: reachable(now), WaitedMS: c.since(start).Milliseconds()}
+	switch now.Status {
+	case "Avail":
+		res.Result = TestAnswers
+	case "Unavail":
+		res.Result = TestNoAnswer
+	default:
+		res.Result = TestNotChecked
+	}
+	return res, nil
+}
+
+// testSignIn has Asterisk send the line's sign-in again and waits for the
+// provider's answer to it.
+func testSignIn(ctx context.Context, p Probe, c clock, start time.Time) (Result, error) {
+	first, err := p.Registration(ctx)
+	if err != nil {
+		return engineErr(err)
+	}
+	sent := c.now()
+	if err := p.Register(ctx); err != nil && !errors.Is(err, pbx.ErrNoRegistration) {
+		// ErrNoRegistration: Asterisk has no sign-in for the line yet (its
+		// configuration has not reached Asterisk); the looks say the rest.
+		return engineErr(err)
+	}
+	f := freshness{sent: sent, prev: first, low: deadline(sent, first)}
+	var reg pbx.RegistrationLine
+	for {
+		if err := c.sleep(ctx); err != nil {
+			return Result{}, err
+		}
+		if reg, err = p.Registration(ctx); err != nil {
+			return engineErr(err)
+		}
+		if f.answer(c.now(), reg) {
+			break
+		}
+		if c.since(start) >= c.limit {
+			break
+		}
+	}
+	res := Result{Registration: reg.Status, WaitedMS: c.since(start).Milliseconds()}
+	contact, err := p.Contact(ctx)
+	if err != nil {
+		return engineErr(err)
+	}
+	res.Reachable = reachable(contact)
+	switch {
+	case f.answered && reg.Status == "Registered":
+		res.Result = TestSignedIn
+	case contact.Status == "Unavail":
+		// Asterisk also says Rejected when the provider never answered.
+		res.Result = TestNoAnswer
+	case f.answered:
+		res.Result = TestRejected
+	default:
+		res.Result = TestStillTrying
+	}
+	return res, nil
+}
+
+// freshness tells the answer to the sign-in the test sent from what
+// Asterisk said before it. Asterisk drops the registration first
+// (Unregistered), then registers again: a change of the state since the
+// test sent the sign-in, ending in Registered or Rejected, is the answer.
+// When a look misses the short drop, the time of the next registration
+// tells: Asterisk sets it on each answer (the provider's expiry, or the
+// retry after a refusal), later than the 1 to 11 seconds it waits before
+// it sends the new sign-in.
+type freshness struct {
+	sent     time.Time
+	prev     pbx.RegistrationLine
+	changed  bool
+	low      time.Time
+	answered bool
+}
+
+// rescheduleMax is the latest Asterisk sends a sign-in it was told to send
+// again (1 second plus max_random_initial_delay, 10 by default), with a
+// second for the rounding of "exp.".
+const rescheduleMax = 12 * time.Second
+
+func (f *freshness) answer(at time.Time, r pbx.RegistrationLine) bool {
+	if !r.Known {
+		return false
+	}
+	if r.Status != f.prev.Status {
+		f.changed = true
+	}
+	f.prev = r
+	next := deadline(at, r)
+	final := r.Status == "Registered" || r.Status == "Rejected"
+	moved := next.After(f.low.Add(2*time.Second)) && next.After(f.sent.Add(rescheduleMax))
+	if next.Before(f.low) {
+		f.low = next
+	}
+	if final && (f.changed || moved) {
+		f.answered = true
+	}
+	return f.answered
+}
+
+// deadline is when Asterisk sends the registration next, as seen at at.
+func deadline(at time.Time, r pbx.RegistrationLine) time.Time {
+	return at.Add(time.Duration(r.Next) * time.Second)
+}
+
+// reachable is whether the provider answers Asterisk's checks, nil when
+// they do not tell.
+func reachable(c pbx.Contact) *bool {
+	switch c.Status {
+	case "Avail":
+		v := true
+		return &v
+	case "Unavail":
+		v := false
+		return &v
+	}
+	return nil
+}
+
+// clock is the test's clock with its waits.
+type clock struct {
+	now                       func() time.Time
+	sleepFn                   func(ctx context.Context, d time.Duration) error
+	every, limit, qualifyWait time.Duration
+}
+
+func newClock(p Probe) clock {
+	c := clock{now: p.Now, sleepFn: p.Sleep, every: p.Every, limit: p.Limit, qualifyWait: p.QualifyWait}
+	if c.now == nil {
+		c.now = time.Now
+	}
+	if c.sleepFn == nil {
+		c.sleepFn = func(ctx context.Context, d time.Duration) error {
 			t := time.NewTimer(d)
 			defer t.Stop()
 			select {
@@ -101,68 +315,61 @@ func Test(ctx context.Context, p Probe) (Result, error) {
 			}
 		}
 	}
-	wait, every := p.Wait, p.Every
-	if wait <= 0 {
-		wait = TestWait
+	if c.every <= 0 {
+		c.every = 250 * time.Millisecond
 	}
-	if every <= 0 {
-		every = 500 * time.Millisecond
+	if c.limit <= 0 {
+		c.limit = TestLimit
 	}
-	if p.Registers {
-		err := p.Register(ctx)
-		switch {
-		case errors.Is(err, pbx.ErrNotRunning):
-			return Result{Result: TestEngineLost}, nil
-		case errors.Is(err, pbx.ErrNoRegistration):
-			// Asterisk has no sign-in for it: the configuration has not
-			// reached Asterisk yet; read what it knows.
-		case err != nil:
-			return Result{}, err
-		}
+	if c.qualifyWait <= 0 {
+		c.qualifyWait = TestQualifyWait
 	}
-	for waited := time.Duration(0); ; waited += every {
-		if err := sleep(ctx, every); err != nil {
-			return Result{}, err
-		}
-		reg, err := p.Read(ctx)
-		if err != nil {
-			return Result{}, err
-		}
-		if res, done := judge(p.Registers, reg, waited+every >= wait); done {
-			return res, nil
-		}
-	}
+	return c
 }
 
-// judge reads one look at a line during a test: whether the answer is
-// final, and which. final is set on the last look.
-func judge(registers bool, reg pbx.Registration, final bool) (Result, bool) {
-	res := Result{Registration: reg.Status, Reachable: reg.Reachable}
-	if registers {
-		switch reg.Status {
-		case "Registered":
-			res.Result = TestSignedIn
-			return res, true
-		case "Rejected":
-			res.Result = TestRejected
-			return res, true
-		}
-		if final {
-			res.Result = TestNoAnswer
-			return res, true
-		}
-		return res, false
+func (c clock) sleep(ctx context.Context) error     { return c.sleepFn(ctx, c.every) }
+func (c clock) since(start time.Time) time.Duration { return c.now().Sub(start) }
+
+// Resolver is what ResolveAddress looks addresses up with;
+// *net.Resolver is one.
+type Resolver interface {
+	LookupHost(ctx context.Context, host string) ([]string, error)
+	LookupSRV(ctx context.Context, service, proto, name string) (string, []*net.SRV, error)
+}
+
+// ResolveAddress says whether a provider's address can be reached by name:
+// its A or AAAA records, or the SIP service records Asterisk follows for a
+// name without a port (_sip._udp, _sip._tcp, _sips._tcp; the transport's
+// first). A provider that publishes only service records is found.
+func ResolveAddress(ctx context.Context, r Resolver, host, transport string) error {
+	_, hostErr := r.LookupHost(ctx, host)
+	if hostErr == nil {
+		return nil
 	}
-	switch {
-	case reg.Reachable != nil && *reg.Reachable:
-		res.Result = TestAnswers
-		return res, true
-	case !final:
-		return res, false
-	case reg.Reachable == nil:
-		res.Result = TestNotChecked
-	default:
-		res.Result = TestNoAnswer
+	services := [][2]string{{"sip", "udp"}, {"sip", "tcp"}, {"sips", "tcp"}}
+	switch transport {
+	case "tcp":
+		services[0], services[1] = services[1], services[0]
+	case "tls":
+		services = [][2]string{{"sips", "tcp"}, {"sip", "tcp"}, {"sip", "udp"}}
 	}
-	return res, true
+	for _, s := range services {
+		if _, srv, err := r.LookupSRV(ctx, s[0], s[1], host); err == nil && len(srv) > 0 {
+			return nil
+		}
+	}
+	return hostErr
+}
+
+// ServiceProbe fills in the phone engine's side of a probe from the
+// running service, for the line whose endpoint is resource (trk-<id>):
+// the hold, the OPTIONS request, the sign-in and the looks at both. The
+// connection test route and the test against a real Asterisk use it.
+func ServiceProbe(p Probe, svc *pbx.Service, resource string) Probe {
+	p.Hold = func() func() { return svc.HoldTrunk(resource) }
+	p.Qualify = func(ctx context.Context) error { return svc.Qualify(ctx, resource) }
+	p.Contact = func(ctx context.Context) (pbx.Contact, error) { return svc.ContactNow(ctx, resource) }
+	p.Register = func(ctx context.Context) error { return svc.RefreshRegistration(ctx, resource) }
+	p.Registration = func(ctx context.Context) (pbx.RegistrationLine, error) { return svc.RegistrationNow(ctx, resource) }
+	return p
 }

@@ -68,7 +68,7 @@ is about.
 | `call.started`, `call.ringing`, `call.answered`, `call.held`, `call.resumed`, `call.changed`, `call.transferred`, `call.ended` | `call` | `call.view` in the call's department, and the people whose extension takes part |
 | `call.move` | `move` | the person whose call moves, and `call.view` in the call's department ([own-devices.md](own-devices.md)) |
 | `device.registration` | `device` | `device.view` in the device's department, and the owner of its extension |
-| `trunk.state`, `trunk.calls` | `trunk` | `trunk.view` in a department the trunk is assigned to, as `GET /api/trunks` lists it; a trunk without departments only for system roles |
+| `trunk.state`, `trunk.calls`, `trunk.testing` | `trunk` | `trunk.view` in a department the trunk is assigned to, as `GET /api/trunks` lists it; a trunk without departments only for system roles |
 | `extension.presence` | `extension` | `presence.view` in the extension's department, and its owner |
 | `extension.status` | `status` | the extension's owner, members of its department, `presence.view`/`extension.view`/`status.edit`/`extension.edit` in its department, and outside multi-company mode members of departments it is shared with or everyone signed in (non-restricted) when its department is published |
 | `pbx.link` | `link` | everyone signed in |
@@ -153,7 +153,7 @@ device asked for the call. A done move also changes the call's parties (`call.ch
 ### trunk
 
 ```json
-{"type": "trunk.state", "at": "…", "trunk": {"id": "1", "name": "Plusnet main line", "state": "up", "registration": "Registered", "reachable": true, "since": "…", "calls_up": 2}}
+{"type": "trunk.state", "at": "…", "trunk": {"id": "1", "name": "Plusnet main line", "state": "up", "registration": "Registered", "reachable": true, "since": "…", "calls_up": 2, "testing": false}}
 ```
 
 `state` is `up` (the registration holds, or Asterisk reaches a provider that takes no
@@ -161,7 +161,9 @@ registration), `down` (the registration was refused or lapsed, or the provider i
 `unknown` (Asterisk has said nothing yet). `registration` is Asterisk's word, empty for a trunk
 that does not register; `reachable` is null when Asterisk does not check the provider. `since` is
 when the server first saw the trunk in this state since it started (null while unknown), and
-`calls_up` counts its live calls. `trunk.calls` has the same member and comes when a call on the
+`calls_up` counts its live calls. `testing` is true while a connection test of the trunk runs;
+the other members keep what they were before it, and `trunk.testing` comes when such a test starts
+and ends. `trunk.calls` has the same member and comes when a call on the
 trunk starts or ends, so a list of lines shows its calls without asking; the Lines pages load a
 line's state in words again on `trunk.state` ([lines.md](lines.md)). Webhooks hear only
 `trunk.state`.

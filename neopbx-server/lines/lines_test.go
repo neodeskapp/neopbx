@@ -34,6 +34,8 @@ func TestDecideNamesTheStateAndWhy(t *testing.T) {
 		{"no answer to the sign-in", true, EngineConnected, live.Trunk{State: live.TrunkDown, Registration: "Unregistered", Since: &since}, true, StateDown, ReasonNotRegistered, true},
 		{"not reached and not signed in", true, EngineConnected, live.Trunk{State: live.TrunkDown, Registration: "Unregistered", Reachable: &no, Since: &since}, true, StateDown, ReasonUnreachable, true},
 		{"not reached", true, EngineConnected, live.Trunk{State: live.TrunkDown, Reachable: &no, Since: &since}, true, StateDown, ReasonUnreachable, true},
+		{"under a connection test", true, EngineConnected, live.Trunk{State: live.TrunkUp, Registration: "Registered", Since: &since, Testing: true}, true, StateTesting, "", false},
+		{"off while a test ends", false, EngineConnected, live.Trunk{State: live.TrunkUp, Testing: true}, true, StateOff, "", false},
 	}
 	for _, c := range cases {
 		c.lt.CallsUp = 2

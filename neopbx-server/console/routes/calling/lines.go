@@ -2,9 +2,11 @@ package calling
 
 import (
 	"context"
+	"errors"
+	"math"
 	"net"
 	"net/http"
-	"time"
+	"strconv"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
@@ -14,9 +16,9 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/eventlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/lines"
-	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
 
 // The routes of the Lines pages (docs/lines.md): the state of every line
@@ -57,10 +59,11 @@ type trunkTest struct {
 	State     lines.State `json:"state"`
 }
 
-// testTrunk tries a line's connection: the phone engine, the line being
-// on, its provider's address, then the sign-in (sent again now) or
-// whether the provider answers. It waits for the provider up to
-// lines.TestWait and names the first thing that failed.
+// testTrunk tries a line's connection (lines.Test): the phone engine, the
+// line being on, its provider's address, whether the provider answers an
+// OPTIONS request, then for a line that signs in the sign-in, sent again
+// now, waiting for the provider's answer up to lines.TestLimit. One test
+// of a line runs at a time and tests are rate limited (lines.TestGate).
 func (h *handlers) testTrunk(w http.ResponseWriter, r *http.Request) {
 	t, ok := h.trunk(w, r, "trunk.edit")
 	if !ok {
@@ -72,20 +75,29 @@ func (h *handlers) testTrunk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rd := h.lineReader()
-	name := "trk-" + idText(t.ID)
+	done, err := h.tests.Start(idText(t.ID))
+	var soon lines.TooSoon
+	switch {
+	case errors.Is(err, lines.ErrTestRunning):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.trunk_test_running", "trunk_test_running")
+		return
+	case errors.As(err, &soon):
+		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(soon.RetryAfter.Seconds()))))
+		routeutil.Fail(w, r, http.StatusTooManyRequests, "api_errors.trunk_test_too_soon", "trunk_test_too_soon")
+		return
+	}
+	defer done()
 	probe := lines.Probe{
 		Engine: rd.Engine(), Enabled: t.Enabled, Registers: at.Mode != astconf.TrunkAddress, Host: at.Host,
-		Resolve: func(ctx context.Context, host string) error {
-			_, err := net.DefaultResolver.LookupHost(ctx, host)
-			return err
-		},
-		Register: func(ctx context.Context) error { return h.d.PBX.RefreshRegistration(ctx, name) },
-		Read: func(ctx context.Context) (pbx.Registration, error) {
-			regs, err := h.d.PBX.TrunkRegistrations(ctx, []string{name})
-			return regs[name], err
+		Transport: string(at.Transport),
+		Resolve: func(ctx context.Context, host, transport string) error {
+			return lines.ResolveAddress(ctx, net.DefaultResolver, host, transport)
 		},
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), lines.TestWait+10*time.Second)
+	if h.d.PBX != nil {
+		probe = lines.ServiceProbe(probe, h.d.PBX, engine.TrunkEndpointPrefix+idText(t.ID))
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), lines.MaxTestTime)
 	defer cancel()
 	res, err := lines.Test(ctx, probe)
 	if err != nil {

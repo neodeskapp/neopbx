@@ -45,6 +45,8 @@
 	import { GENERIC, TRANSPORTS, fieldLabelKey, toE164 } from '#lib/trunks/trunks.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Disclosure from '#lib/ui/Disclosure.svelte';
+	import Facts from '#lib/ui/Facts.svelte';
 	import Input from '#lib/ui/Input.svelte';
 	import SaveBar from '#lib/ui/SaveBar.svelte';
 	import Select from '#lib/ui/Select.svelte';
@@ -271,11 +273,12 @@
 		if (form.dirty && !form.busy && !window.confirm(t('lines.leave_unsaved'))) nav.cancel();
 	});
 
-	const words = $derived(lineWords(status));
+	let testing = $state(false);
+	/* While a test runs the line says Testing, also before the live event comes */
+	const words = $derived(lineWords(testing && status ? { state: 'testing', reason: '' } : status));
 
 	/* ── Test connection ── */
 
-	let testing = $state(false);
 	let testLine = $state<{ message: string; tone: 'ok' | 'error' | 'neutral' }>({
 		message: '',
 		tone: 'neutral'
@@ -467,6 +470,8 @@
 				<p>{@render bandText()}</p>
 				{#if testLine.message}
 					<p class={['test-line', `is-${testLine.tone}`]}>{testLine.message}</p>
+				{:else if canEdit && status?.registers && status.state !== 'off'}
+					<p class="test-note">{t('lines.test_note_register')}</p>
 				{/if}
 			</div>
 			{#if canEdit}
@@ -715,6 +720,27 @@
 			{/if}
 		</section>
 
+		{#if status}
+			<!-- Asterisk's own words, for whoever debugs a provider (#877) -->
+			<Disclosure class="more-facts" title={t('lines.more')}>
+				<Facts
+					label={t('lines.more')}
+					items={[
+						{ label: t('lines.raw_registration'), value: status.registration || t('lines.raw_none') },
+						{
+							label: t('lines.raw_reachable'),
+							value:
+								status.reachable === null
+									? t('lines.raw_not_checked')
+									: status.reachable
+										? t('lines.raw_yes')
+										: t('lines.raw_no')
+						}
+					]}
+				/>
+			</Disclosure>
+		{/if}
+
 		{#if canEdit}
 			<div class="danger-row">
 				<Button
@@ -832,6 +858,12 @@
 	}
 	.band .test-line.is-error {
 		color: var(--danger);
+	}
+	.band .test-note {
+		color: var(--np-ink-2);
+	}
+	.more-facts {
+		margin-block-start: 12px;
 	}
 	.section-title {
 		margin: 0;

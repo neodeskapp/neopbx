@@ -16,10 +16,11 @@ Admin home read it from there, so they say the same thing. The pages are describ
 | `down` | `not_registered` | Down: no answer to the sign-in | the registration lapsed and nothing says the provider is unreachable |
 | `off` | | Off | the line is turned off; it carries no calls |
 | `waiting` | | Waiting for the phone engine | Asterisk has said nothing about the line yet |
+| `testing` | | Testing | a connection test of the line runs; the line still carries calls |
 | `no_engine` | `engine_off`, `engine_lost` | Not known | the phone engine is off (`NEOPBX_ASTERISK`) or not connected; an old registration is not shown as the line's state |
 
 `since` is when the server first saw the line in its state since it started (the live hub keeps
-it); it is null for `off`, `waiting` and `no_engine`. A server restart starts it again. `calls_up`
+it); it is null for `off`, `waiting`, `testing` and `no_engine`. A server restart starts it again. `calls_up`
 counts the live calls on the line.
 
 A number whose line is off or carries no incoming calls refuses its calls
@@ -32,9 +33,9 @@ A number whose line is off or carries no incoming calls refuses its calls
 | `POST /api/trunks/{id}/test` | trunk.edit (system role) | the connection test |
 | `GET /api/trunks/{id}/history` | trunk.view | when the line went down and came back up, from the event log |
 
-The live events `trunk.state` and `trunk.calls` ([live-events.md](live-events.md)) carry each
-change; the pages load the states again on `trunk.state`, `pbx.link` and `resync` and take the
-calls from `trunk.calls`. They never ask on a timer.
+The live events `trunk.state`, `trunk.testing` and `trunk.calls` ([live-events.md](live-events.md))
+carry each change; the pages load the states again on `trunk.state`, `trunk.testing`, `pbx.link`
+and `resync` and take the calls from `trunk.calls`. They never ask on a timer.
 
 ## Test connection
 
@@ -42,13 +43,43 @@ calls from `trunk.calls`. They never ask on a timer.
 
 1. The phone engine: `engine_off` or `engine_lost`.
 2. The line is on: `line_off`.
-3. The provider's address resolves, unless it is an IP address: `address_unknown`.
-4. For a line that signs in, Asterisk sends the registration again and the server waits up to
-   eight seconds for the provider: `signed_in`, `rejected` or `no_answer`.
-5. For a line that does not sign in: `answers`, `no_answer`, or `not_checked` when Asterisk does not
-   check the provider (a contact without qualify); only a call shows more then.
+3. The provider's address resolves, unless it is an IP address: its A or AAAA records, else the
+   SIP service records Asterisk follows (`_sip._udp`, `_sip._tcp`, `_sips._tcp`, the line's
+   transport first): `address_unknown` when none answers (`lines.ResolveAddress`).
+4. Asterisk sends the provider an OPTIONS request now (`pjsip qualify`), which changes nothing on
+   the line.
+5. For a line that does not sign in: `answers` when the provider answers it (a new round trip, or
+   the contact turning available), `no_answer` when Asterisk calls it unavailable (after 3
+   seconds), `not_checked` when Asterisk does not check the provider (a contact without qualify);
+   only a call shows more then.
+6. For a line that signs in, Asterisk sends the sign-in again (`pjsip send register`) and the test
+   waits for the provider's answer to it, up to 30 seconds: `signed_in`, `rejected` (refused while
+   the provider answers its checks), `no_answer` (the provider does not answer its checks), or
+   `still_trying` when no answer came in time; the line keeps trying and its state says when the
+   answer comes.
 
-Nothing is dialled. The test writes `trunk.connection_tested` to the audit log.
+Asterisk 24 has no command that sends a registration without unregistering first
+(`res_pjsip_outbound_registration`: `pjsip send register` and the manager action `PJSIPRegister`
+both queue an unregister and then the registration, which goes out 1 to 11 seconds later; an
+auth change re-registers only lines that were refused for good). So the test holds the line while
+it runs (`pbx.Service.HoldTrunk`): the engine keeps using it, its state reads `testing` (the live
+event `trunk.testing` says when a test starts and ends), and what Asterisk says meanwhile reaches neither the
+line's state, its since, its history nor Admin home's lines down. When the test ends, what Asterisk
+says then counts as usual. The page says before the click that new incoming calls may not reach the
+line for a few seconds; calls that are up stay up.
+
+The answer to the new sign-in is told from a stale state two ways: Asterisk first answers
+Unregistered (the unregister) and then Registered or Rejected, and each answer sets the time of the
+next registration (the provider's expiry, or the retry after a refusal) later than the 1 to 11
+seconds Asterisk waits before it sends the sign-in (`lines.freshness`).
+
+One test of a line runs at a time (409 `trunk_test_running`); a line is tested again only 10
+seconds after its last test started, and at most 4 tests run on the server at once (429
+`trunk_test_too_soon`, with `Retry-After`). Nothing is dialled. The test writes
+`trunk.connection_tested` to the audit log.
+
+The event log leaves out a line's first state while it is Unregistered (a new line, or every line
+after a start, before the provider first answers), so a new line does not start with "Went down".
 
 ## Emergency calls
 

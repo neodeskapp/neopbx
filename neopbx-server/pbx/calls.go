@@ -201,6 +201,11 @@ func (s *Service) watchRegistrations(ctx context.Context) {
 // trunkDown reports a trunk whose registration Asterisk names as failed
 // or not registered. Trunks that do not register are never down here.
 func (s *Service) trunkDown(trunkID string) bool {
+	// A connection test sends the sign-in again, which drops it for a
+	// moment: the engine keeps using the line meanwhile.
+	if s.underTest(engine.TrunkEndpointPrefix + trunkID) {
+		return false
+	}
 	m := s.regs.Load()
 	if m == nil {
 		return false

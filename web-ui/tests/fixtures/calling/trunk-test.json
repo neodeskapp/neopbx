@@ -4,6 +4,7 @@
 		"result": "engine_off",
 		"registration": "",
 		"reachable": null,
+		"waited_ms": 0,
 		"host": "sip.ipfonie.de",
 		"port": 0,
 		"transport": "udp",

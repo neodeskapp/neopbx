@@ -23,12 +23,15 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/lines"
 )
 
 type handlers struct {
 	d *kit.Deps
 	a *authn.Service
 	s *calling.Store
+	// tests lets one connection test of a line run at a time.
+	tests lines.TestGate
 }
 
 // Register adds the group's routes.

@@ -331,3 +331,38 @@ func TestTrunkStateKeepsItsSinceAndCountsItsCalls(t *testing.T) {
 		t.Errorf("trunk after the call: %+v", st)
 	}
 }
+
+// A connection test marks a trunk as testing and back without moving its
+// state or its since.
+func TestATrunkUnderTestKeepsItsStateAndSince(t *testing.T) {
+	bus := events.NewBus()
+	now := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
+	h := NewHub(Options{Bus: bus, Lookup: lookup{}, Now: func() time.Time { return now }})
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go h.Run(ctx)
+	ht := &hubTest{t: t, hub: h, bus: bus, sub: bus.SubscribeBuffered(BusType, 1000)}
+
+	h.TrunksRegistered(map[string]Registration{"trk-3": {Status: "Registered"}})
+	ht.messages()
+	since := now
+	now = now.Add(time.Hour)
+	h.TrunkTesting("trk-3", true)
+	ms := ht.messages()
+	if len(ms) != 1 || ms[0].Type != TypeTrunkTesting || !ms[0].Trunk.Testing || ms[0].Trunk.State != TrunkUp || !ms[0].Trunk.Since.Time.Equal(since) {
+		t.Fatalf("test started: %+v", ms)
+	}
+	// Whatever the registration says meanwhile keeps the testing mark
+	h.TrunksRegistered(map[string]Registration{"trk-3": {Status: "Registered", Reachable: new(true)}})
+	if ms := ht.messages(); len(ms) != 1 || !ms[0].Trunk.Testing {
+		t.Errorf("during the test: %+v", ms)
+	}
+	h.TrunkTesting("trk-3", false)
+	ms = ht.messages()
+	if len(ms) != 1 || ms[0].Trunk.Testing || ms[0].Trunk.State != TrunkUp || !ms[0].Trunk.Since.Time.Equal(since) {
+		t.Fatalf("test ended: %+v", ms)
+	}
+	if got, _ := h.TrunkOf("3"); got.Testing || !got.Since.Time.Equal(since) {
+		t.Errorf("the hub keeps %+v", got)
+	}
+}

@@ -318,7 +318,32 @@ func (h *Hub) trunk(resource string, reg Registration) {
 	ctx, cancel := context.WithTimeout(context.Background(), lookupTimeout)
 	defer cancel()
 	t := Trunk{ID: id, State: trunkState(reg), Registration: reg.Status, Reachable: reg.Reachable}
+	h.mu.Lock()
+	t.Testing = h.trunks[id].Testing
+	h.mu.Unlock()
 	h.publishTrunk(ctx, TypeTrunk, t)
+}
+
+// TrunkTesting marks a trunk (its endpoint name) as under a connection
+// test, or no longer. The trunk keeps its state and since when; the
+// message says only that the test runs.
+func (h *Hub) TrunkTesting(resource string, testing bool) {
+	id, ok := strings.CutPrefix(resource, engine.TrunkEndpointPrefix)
+	if !ok {
+		return
+	}
+	h.enqueue(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), lookupTimeout)
+		defer cancel()
+		h.mu.Lock()
+		t, had := h.trunks[id]
+		h.mu.Unlock()
+		if !had {
+			t = Trunk{ID: id, State: TrunkUnknown}
+		}
+		t.Testing = testing
+		h.publishTrunk(ctx, TypeTrunkTesting, t)
+	})
 }
 
 // trunkCalls publishes a trunk's number of calls when a call on it
@@ -398,7 +423,7 @@ func trunkState(reg Registration) string {
 }
 
 func sameTrunk(a, b Trunk) bool {
-	if a.Name != b.Name || a.State != b.State || a.Registration != b.Registration || a.CallsUp != b.CallsUp {
+	if a.Name != b.Name || a.State != b.State || a.Registration != b.Registration || a.CallsUp != b.CallsUp || a.Testing != b.Testing {
 		return false
 	}
 	if (a.Reachable == nil) != (b.Reachable == nil) {

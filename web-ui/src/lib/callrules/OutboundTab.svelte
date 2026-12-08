@@ -69,6 +69,11 @@
 	});
 
 	const trunkName = (id: string) => trunks.find((x) => x.id === id)?.name ?? id;
+	/* A line that is off says so in a rule's sentence: the engine skips it (#878) */
+	const ruleLineName = (id: string) => {
+		const line = trunks.find((x) => x.id === id);
+		return line && !line.enabled ? t('callrules.trunk_off_name', { name: line.name }) : trunkName(id);
+	};
 	const deptName = (id: string | null) =>
 		id ? (departments.find((d) => d.id === id)?.name ?? id) : t('callrules.whole_server');
 	/** The rest of what a rule matches and what it does to the number, besides its prefix */
@@ -197,7 +202,7 @@
 				>
 					<span class="place" aria-hidden="true">{formatNumber(i + 1)}</span>
 					<div class="body">
-						<p class="sentence">{ruleSentence(r, trunkName, t)}</p>
+						<p class="sentence">{ruleSentence(r, ruleLineName, t)}</p>
 						<p class="line">
 							<span class="name">{r.name}</span>
 							<span>{deptName(r.department_id)}</span>

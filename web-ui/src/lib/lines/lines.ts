@@ -40,6 +40,8 @@ export function lineWords(s: Pick<LineState, 'state' | 'reason'> | null): LineWo
 			return { key: 'lines.state_down', tone: 'danger', reasonKey: REASON_KEY[s.reason] ?? '' };
 		case 'off':
 			return { key: 'lines.state_off', tone: 'neutral', reasonKey: '' };
+		case 'testing':
+			return { key: 'lines.state_testing', tone: 'waiting', reasonKey: '' };
 		case 'no_engine':
 			return {
 				key: 'lines.state_no_engine',
@@ -61,7 +63,8 @@ export const TEST_RESULT: Readonly<Record<string, { key: string; tone: 'ok' | 'e
 	line_off: { key: 'lines.test_line_off', tone: 'error' },
 	address_unknown: { key: 'lines.test_address_unknown', tone: 'error' },
 	rejected: { key: 'lines.test_rejected', tone: 'error' },
-	no_answer: { key: 'lines.test_no_answer', tone: 'error' }
+	no_answer: { key: 'lines.test_no_answer', tone: 'error' },
+	still_trying: { key: 'lines.test_still_trying', tone: 'neutral' }
 };
 
 export function testWords(result: string): { key: string; tone: 'ok' | 'error' | 'neutral' } {
@@ -76,7 +79,7 @@ export function sinceKind(value: string, now: Date = new Date()): 'time' | 'date
 
 /** The live events that change a line's state: the page loads the states again */
 export function changesState(type: string): boolean {
-	return type === 'trunk.state' || type === 'pbx.link' || type === 'resync';
+	return type === 'trunk.state' || type === 'trunk.testing' || type === 'pbx.link' || type === 'resync';
 }
 
 /**
