@@ -2,7 +2,10 @@
  "id": "console/home",
  "request": {
   "method": "GET",
-  "path": "/api/console/home"
+  "path": "/api/console/home",
+  "notes": [
+   "header Accept-Encoding: identity"
+  ]
  },
  "answers": [
   {
@@ -321,7 +324,6 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
