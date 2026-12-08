@@ -479,8 +479,8 @@ func TestNavShowsWhatTheAccountMaySee(t *testing.T) {
 		if got := entryIDs(sup, "supervisor"); !slices.Equal(got, []string{"live", "wallboard", "calls", "reports"}) {
 			t.Errorf("department supervisor entries: %v", got)
 		}
-		if got := tabIDs(sup, "supervisor", "live"); !slices.Equal(got, []string{"live-calls", "queue-monitor", "statuses", "switchboard", "parking"}) {
-			t.Errorf("department supervisor live tabs: %v", got)
+		if got := tabIDs(sup, "supervisor", "live"); len(got) != 0 {
+			t.Errorf("department supervisor live tabs: %v, want empty", got)
 		}
 		if got := tabIDs(sup, "supervisor", "calls"); !slices.Equal(got, []string{"call-log", "recordings", "transcripts", "faxes"}) {
 			t.Errorf("department supervisor calls tabs: %v", got)
@@ -601,8 +601,8 @@ func TestNavRoleAndPanelSectionParity(t *testing.T) {
 		if got := entryIDs(rg, "supervisor"); !slices.Equal(got, []string{"live", "wallboard", "calls"}) {
 			t.Errorf("receptionist supervisor entries: %v", got)
 		}
-		if got := tabIDs(rg, "supervisor", "live"); !slices.Equal(got, []string{"live-calls", "queue-monitor", "statuses", "switchboard", "parking"}) {
-			t.Errorf("receptionist live tabs: %v", got)
+		if got := tabIDs(rg, "supervisor", "live"); len(got) != 0 {
+			t.Errorf("receptionist live tabs: %v, want empty", got)
 		}
 		if got := tabIDs(rg, "supervisor", "calls"); !slices.Equal(got, []string{"call-log", "faxes"}) {
 			t.Errorf("receptionist calls tabs: %v", got)

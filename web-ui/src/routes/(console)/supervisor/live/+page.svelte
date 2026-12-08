@@ -1,297 +1,1900 @@
 <!--
-  Live calls (/calls/live, call.view): the calls up now, who talks to
-  whom, on which trunk, since when. The list loads from GET /api/calls/live
-  and then follows the console's live events (lib/calls/live.ts,
-  docs/live-events.md) without a reload; "resync" and a change of the link
-  to Asterisk load it again. While live updates are paused the list stays
-  as it is, says that changes wait, and the call timers stand still.
-
-  End call (call.control) asks first and ends the call for every side
-  (POST /api/calls/{id}/hangup). The server decides which calls a person
-  may end; a refusal says why in a toast. Listen, Whisper and Barge in
-  (call.listen, docs/supervisor.md) ring the person's own phone, which
-  then joins an answered call; never an emergency call.
+  Supervisor > Live (/supervisor/live): one live board uniting active calls,
+  waiting callers, parked calls, queues, ring groups, agents and listen-in
+  controls. Loads once from GET /api/supervisor/live and updates exclusively
+  from /ws/console-events (no polling loop).
 -->
 <script lang="ts">
-	import EntryTabs from '#lib/shell/EntryTabs.svelte';
-	import { entryTitle } from '#lib/shell/nav-model.ts';
 	import { untrack } from 'svelte';
-	import { hangUpCall, liveCalls, type LiveCall } from '#lib/api/calls.ts';
 	import { ApiError } from '#lib/api/client.ts';
+	import { hangUpCall } from '#lib/api/calls.ts';
+	import { parkCall, retrieveCall } from '#lib/api/parking.ts';
 	import {
-		applyEvent,
-		isCallEvent,
-		mapOf,
-		ordered,
-		runningSeconds,
-		sideText,
-		stateOf
-	} from '#lib/calls/live.ts';
-	import { textDir } from '#lib/calls/calllog.ts';
-	import { formatClock } from '#lib/i18n/format.ts';
-	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
+		divertCall,
+		endMonitorSession,
+		getSupervisorLiveBoard,
+		setMonitorAgent,
+		setMonitorMode,
+		setOwnBreak,
+		setOwnQueueLogin,
+		transferCall,
+		type Mode,
+		type MonitorSession,
+		type SupervisorLiveAgent,
+		type SupervisorLiveBoard,
+		type SupervisorLiveCall,
+		type SwitchboardWaiting
+	} from '#lib/api/supervisor.ts';
+	import { formatNumber } from '#lib/i18n/format.ts';
+	import { i18n, t, tn } from '#lib/i18n/i18n.svelte.ts';
+	import { link } from '#lib/nav.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
+	import RailIcon from '#lib/shell/RailIcon.svelte';
 	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
+	import { navHasHref } from '#lib/shell/nav-model.ts';
 	import { HeldPushes } from '#lib/state/held-pushes.svelte.ts';
-	import { liveUpdates, markUpdated } from '#lib/state/live-updates.svelte.ts';
-	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
-	import CountLine from '#lib/ui/CountLine.svelte';
-	import Empty from '#lib/ui/Empty.svelte';
+	import { liveUpdates, markUpdated, registerPoller } from '#lib/state/live-updates.svelte.ts';
+	import { can, canAny, session } from '#lib/state/session.svelte.ts';
+	import TransferSheet from '#lib/supervisor/TransferSheet.svelte';
+	import { MODE_KEY } from '#lib/supervisor/forms.ts';
+	import { listenIn } from '#lib/supervisor/listen.ts';
+	import {
+		activeCallsForBoard,
+		agentAvailability,
+		agentPresenceKind,
+		applyBoardEvent,
+		callCounterparty,
+		callTargetExtension,
+		filterActiveCalls,
+		filterBoardAgents,
+		filterWaitingCalls,
+		formatTimer,
+		isLiveBoardEvent,
+		longestWaitSeconds,
+		partyLabel,
+		partyNumber,
+		secondsSince,
+		sessionsForCall,
+		shouldRefreshBoard
+	} from '#lib/supervisor/live-board.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import LiveStatus from '#lib/ui/LiveStatus.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
 	import NewEntries from '#lib/ui/NewEntries.svelte';
-	import SearchField from '#lib/ui/SearchField.svelte';
-	import Status from '#lib/ui/Status.svelte';
-	import Table from '#lib/ui/Table.svelte';
-	import Time from '#lib/ui/Time.svelte';
-	import Toolbar from '#lib/ui/Toolbar.svelte';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
-	import type { Column } from '#lib/ui/table.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
-	import { ICONS } from '#lib/util/display.ts';
-	import { MODES } from '#lib/api/supervisor.ts';
-	import { MODE_ACTION_KEY, MODE_ICON } from '#lib/supervisor/forms.ts';
-	import { listenIn } from '#lib/supervisor/listen.ts';
-	import MenuDivider from '#lib/ui/MenuDivider.svelte';
+	import { initials } from '#lib/util/display.ts';
+	import SupervisorsDialog from './queues/SupervisorsDialog.svelte';
 
-	const allowed = can('call.view');
-	const canEnd = canWrite('call.control');
-	const canListen = can('call.listen');
-	const mayListen = (c: LiveCall) => canListen && c.state === 'talking' && !c.emergency;
+	const allowed = $derived(
+		session.isOwner ||
+			navHasHref(session.nav, '/supervisor/live') ||
+			canAny('call.view', 'queue.view', 'parking.view', 'status.edit')
+	);
 
-	let calls = $state.raw<Map<string, LiveCall>>(new Map());
+	let board = $state.raw<SupervisorLiveBoard | null>(null);
 	let loading = $state(true);
+	let forbidden = $state(false);
 	let loadError = $state<string | null>(null);
-	let generation = 0;
+	let now = $state(Date.now());
 
-	async function load() {
-		const gen = ++generation;
-		const from = held.begin();
+	let callQuery = $state('');
+	let agentQuery = $state('');
+	let queueFilter = $state<string>('all');
+	let busyKey = $state<string | null>(null);
+
+	let activeCallsEl = $state<HTMLElement | null>(null);
+	let supervisorsFor = $state<{ id: string; name: string } | null>(null);
+	let transferState = $state<
+		| { kind: 'waiting'; call: SwitchboardWaiting }
+		| { kind: 'active'; call: SupervisorLiveCall; actingExtensionId: string }
+		| null
+	>(null);
+
+	let syncTimer: ReturnType<typeof setTimeout> | null = null;
+	let inFlight: AbortController | null = null;
+
+	async function loadBoard(silent = false): Promise<void> {
+		inFlight?.abort();
+		const ctrl = new AbortController();
+		inFlight = ctrl;
+		if (!silent && !board) {
+			loading = true;
+			loadError = null;
+		}
 		try {
-			const page = await liveCalls();
-			if (gen !== generation) return;
-			calls = mapOf(page.items);
+			const next = await getSupervisorLiveBoard(ctrl.signal);
+			if (ctrl.signal.aborted) return;
+			board = next;
+			forbidden = false;
 			loadError = null;
 			markUpdated();
-			held.loaded(from);
+			// Keep queue filter valid if a queue was removed
+			if (queueFilter !== 'all' && !next.queues.some((q) => q.id === queueFilter)) {
+				queueFilter = 'all';
+			}
 		} catch (err) {
-			if (gen !== generation) return;
-			loadError = err instanceof ApiError && err.status !== 500 ? err.message : t('live_calls.list_failed');
+			if (ctrl.signal.aborted) return;
+			if (err instanceof ApiError && err.status === 403) {
+				forbidden = true;
+				loadError = null;
+			} else if (!silent || !board) {
+				loadError = err instanceof Error && err.message ? err.message : t('supervisor.live_load_failed');
+			}
 		} finally {
-			if (gen === generation) loading = false;
+			if (!ctrl.signal.aborted) loading = false;
 		}
 	}
 
-	// While paused, a change only says that it waits; showing it loads the list
-	const held = new HeldPushes(load);
+	function scheduleSync() {
+		if (syncTimer) clearTimeout(syncTimer);
+		syncTimer = setTimeout(() => {
+			syncTimer = null;
+			void loadBoard(true);
+		}, 400);
+	}
 
+	const held = new HeldPushes(() => loadBoard(true));
+
+	// Initial load + console event subscription (zero polling loop)
 	$effect(() => {
-		if (!allowed) return;
-		untrack(() => void load());
-		return onConsoleEvents((e) => {
-			if (!isCallEvent(e)) return;
-			if (liveUpdates.paused) {
-				held.push();
-				return;
-			}
-			const applied = applyEvent(calls, e);
-			if (applied.kind === 'resync') void load();
-			else if (applied.kind === 'changed') {
-				calls = applied.calls;
-				markUpdated();
-			}
+		if (!allowed) {
+			loading = false;
+			return;
+		}
+		return untrack(() => {
+			void loadBoard(false);
+			const unreg = registerPoller({
+				refresh: () => loadBoard(true),
+				resume: () => {
+					void held.show();
+				}
+			});
+			const unsub = onConsoleEvents((event) => {
+				if (!isLiveBoardEvent(event)) return;
+				if (liveUpdates.paused) {
+					held.push();
+					return;
+				}
+				if (board) {
+					board = applyBoardEvent(board, event, {
+						canControl: can('call.control'),
+						canListen: can('call.listen')
+					});
+				}
+				if (shouldRefreshBoard(event)) scheduleSync();
+			});
+			return () => {
+				if (syncTimer) clearTimeout(syncTimer);
+				inFlight?.abort();
+				unreg();
+				unsub();
+			};
 		});
 	});
 
-	/* ── The timers: a second's tick, standing still while paused ── */
-
-	let now = $state(Date.now());
+	// Local 1-second clock tick for call/wait/park durations (no network requests)
 	$effect(() => {
-		if (liveUpdates.paused) return;
+		const hasTimers =
+			!!board &&
+			(board.calls.length > 0 ||
+				board.waiting.length > 0 ||
+				board.parked.length > 0 ||
+				board.queues.some((q) => q.waiting > 0));
+		if (!hasTimers) return;
 		now = Date.now();
-		const timer = setInterval(() => (now = Date.now()), 1000);
-		return () => clearInterval(timer);
+		const id = setInterval(() => {
+			now = Date.now();
+		}, 1000);
+		return () => clearInterval(id);
 	});
 
-	/* ── Search, in the browser: the list is what is up now ── */
-
-	let query = $state('');
-	const list = $derived(ordered(calls));
-	const shown = $derived.by(() => {
-		const q = query.trim().toLowerCase();
-		if (!q) return list;
-		return list.filter((c) =>
-			[
-				c.from.name,
-				c.from.extension,
-				c.from.number,
-				c.to.name,
-				c.to.extension,
-				c.to.number,
-				c.trunk_name
-			].some((s) => s.toLowerCase().includes(q))
-		);
+	// Derived views
+	const allActiveCalls = $derived(board ? activeCallsForBoard(board.calls, board.waiting) : []);
+	const visibleWaiting = $derived(board ? filterWaitingCalls(board.waiting, callQuery) : []);
+	const visibleActive = $derived(filterActiveCalls(allActiveCalls, callQuery));
+	const visibleAgents = $derived(board ? filterBoardAgents(board.agents, queueFilter, agentQuery) : []);
+	const selectedQueue = $derived(
+		board && queueFilter !== 'all' ? (board.queues.find((q) => q.id === queueFilter) ?? null) : null
+	);
+	const availability = $derived(
+		board ? agentAvailability(board.agents, board.queues, queueFilter) : { free: 0, total: 0 }
+	);
+	const longestWait = $derived(board ? longestWaitSeconds(board.waiting, board.queues, now) : 0);
+	const totalWaitingCount = $derived.by(() => {
+		if (!board) return 0;
+		const queueWaiting = board.queues.reduce((sum, q) => sum + q.waiting, 0);
+		return Math.max(board.waiting.length, queueWaiting);
 	});
 
-	/* ── End a call ── */
+	// Standalone listen-in sessions whose target call is not in the visible active calls list
+	const orphanSessions = $derived.by(() => {
+		if (!board) return [] as MonitorSession[];
+		const visibleIds = new Set(allActiveCalls.map((c) => c.id));
+		return board.sessions.filter((s) => !visibleIds.has(s.target_call_id));
+	});
 
-	let ending = $state<string | null>(null);
-	let tableBox = $state<HTMLElement | null>(null);
+	// Figure count for responsive grid
+	const figureCount = $derived.by(() => {
+		if (!board) return 4;
+		let n = 0;
+		if (board.sections.calls) n += 2;
+		if (board.sections.agents) n += 1;
+		if (board.sections.parking) n += 1;
+		return Math.max(1, n);
+	});
 
-	async function end(c: LiveCall) {
-		const from = sideText(c.from).name || t('calls.anonymous');
-		const to = sideText(c.answered_by ?? c.to).name;
+	const hasLeftColumn = $derived(
+		!!board && (board.sections.calls || board.sections.parking || orphanSessions.length > 0)
+	);
+	const hasRightColumn = $derived(
+		!!board && (board.sections.queues || board.sections.ring_groups || board.sections.agents)
+	);
+
+	function callTitle(c: SupervisorLiveCall): string {
+		const from = partyLabel(c.from) || t('switchboard.anonymous');
+		const to = partyLabel(callCounterparty(c)) || t('switchboard.anonymous');
+		if (c.state === 'talking') return t('supervisor.live_call_with', { from, to });
+		return t('supervisor.live_call_calling', { from, to });
+	}
+
+	function callSubtitle(c: SupervisorLiveCall): string {
+		const parts: string[] = [];
+		const fromNum = partyNumber(c.from);
+		if (fromNum && fromNum !== c.from.name) parts.push(fromNum);
+		const other = callCounterparty(c);
+		const extNum = other.extension || (other.extension_id ? other.number : '');
+		if (extNum) parts.push(t('supervisor.live_ext_short', { number: extNum }));
+		if (c.queue?.name) parts.push(c.queue.name);
+		else if (c.trunk_name) parts.push(c.trunk_name);
+		else if (c.direction === 'internal') parts.push(t('live_calls.internal'));
+		if (c.on_hold) parts.push(t('live_calls.state_on_hold'));
+		else if (c.state === 'ringing') parts.push(t('live_calls.state_ringing'));
+		else if (c.state === 'routing') parts.push(t('live_calls.state_routing'));
+		else if (c.state === 'talking') parts.push(t('live_calls.state_talking'));
+		return parts.join(', ');
+	}
+
+	function agentQueueForRow(a: SupervisorLiveAgent) {
+		if (queueFilter !== 'all') {
+			return a.queues.find((q) => q.queue_id === queueFilter) ?? null;
+		}
+		return a.queues.find((q) => q.may_change) ?? a.queues[0] ?? null;
+	}
+
+	function queueNameById(id: string): string {
+		return board?.queues.find((q) => q.id === id)?.name ?? '';
+	}
+
+	function agentStatusWord(a: SupervisorLiveAgent): string {
+		if (a.calls.length > 0 || a.line === 'on_call' || a.line === 'on_hold' || a.line === 'ringing') {
+			return t('supervisor.live_agent_on_call');
+		}
+		if (a.line === 'offline') return t('supervisor.live_agent_offline');
+		if (a.status === 'dnd') return t('supervisor.live_agent_dnd');
+		if (a.status !== 'available') return t('supervisor.live_agent_away');
+		return t('supervisor.live_agent_free');
+	}
+
+	function agentSubline(a: SupervisorLiveAgent): string {
+		const activeCall = a.calls[0];
+		if (activeCall) {
+			const peer = activeCall.peer.name || activeCall.peer.number || t('switchboard.anonymous');
+			const dur = formatTimer(secondsSince(activeCall.since, now));
+			const key = activeCall.on_hold
+				? 'switchboard.call_held'
+				: activeCall.state === 'ringing' || activeCall.state === 'routing'
+					? 'switchboard.call_ringing'
+					: 'switchboard.call_talking';
+			return t(key, { name: peer, duration: dur });
+		}
+		const qm = agentQueueForRow(a);
+		if (qm?.on_break) {
+			const qn = queueNameById(qm.queue_id);
+			return qn ? t('supervisor.live_paused_in', { name: qn }) : t('supervisor.live_agent_away');
+		}
+		if (qm && !qm.logged_in) {
+			return t('switchboard.agent_off');
+		}
+		const base = agentStatusWord(a);
+		if (a.status_message) return `${base}, ${a.status_message}`;
+		if (queueFilter === 'all' && a.department_name) return `${base}, ${a.department_name}`;
+		return base;
+	}
+
+	function sessionNote(s: MonitorSession): string {
+		const target = s.party.name || s.party.number;
+		if (!s.own) {
+			const supName = s.supervisor.name || s.supervisor.number;
+			return t('supervisor.live_other_listening', { supervisor: supName, name: target });
+		}
+		if (s.mode === 'whisper') return t('supervisor.live_whispering_note', { name: target });
+		if (s.mode === 'barge') return t('supervisor.live_joined_note', { name: target });
+		return t('supervisor.live_listening_note', { name: target });
+	}
+
+	/* ── Actions ── */
+
+	async function onStartListen(c: SupervisorLiveCall, mode: Mode) {
+		const targetExt = callTargetExtension(c, board?.own_extension?.extension_id ?? '');
+		const targetName = partyLabel(callCounterparty(c));
+		busyKey = `listen:${c.id}`;
+		try {
+			const started = await listenIn(c.id, mode, targetName, targetExt);
+			if (started) scheduleSync();
+		} finally {
+			busyKey = null;
+		}
+	}
+
+	async function onSwitchMode(s: MonitorSession, mode: Mode) {
+		if (s.mode === mode) return;
+		busyKey = `session:${s.call_id}`;
+		try {
+			const updated = await setMonitorMode(s.call_id, mode);
+			if (board) {
+				board = { ...board, sessions: board.sessions.map((x) => (x.call_id === s.call_id ? updated : x)) };
+			}
+			toast.success(
+				t('queue_monitor.mode_done', { mode: t(MODE_KEY[mode]), name: s.party.name || s.party.number })
+			);
+		} catch (err) {
+			toast.error(
+				err instanceof ApiError && err.status !== 500 ? err.message : t('queue_monitor.action_failed')
+			);
+		} finally {
+			busyKey = null;
+		}
+	}
+
+	async function onStopSession(s: MonitorSession) {
+		const partyName = s.party.name || s.party.number;
+		const supName = s.supervisor.name || s.supervisor.number;
+		const ok = await confirm({
+			title: t('queue_monitor.stop_title'),
+			message: t('queue_monitor.stop_confirm', { supervisor: supName, name: partyName }),
+			confirmLabel: t('queue_monitor.stop'),
+			danger: true
+		});
+		if (!ok) return;
+		busyKey = `session:${s.call_id}`;
+		try {
+			await endMonitorSession(s.call_id);
+			if (board) {
+				board = { ...board, sessions: board.sessions.filter((x) => x.call_id !== s.call_id) };
+			}
+			toast.success(t('queue_monitor.stopped', { name: partyName }));
+		} catch (err) {
+			toast.error(
+				err instanceof ApiError && err.status !== 500 ? err.message : t('queue_monitor.action_failed')
+			);
+		} finally {
+			busyKey = null;
+		}
+	}
+
+	async function onEndCall(c: SupervisorLiveCall) {
+		const from = partyLabel(c.from) || t('switchboard.anonymous');
+		const to = partyLabel(callCounterparty(c)) || t('switchboard.anonymous');
 		const ok = await confirm({
 			title: t('live_calls.end_title'),
 			message: t('live_calls.end_message', { from, to }),
 			confirmLabel: t('live_calls.end_confirm'),
-			confirmIcon: ICONS.stop,
 			danger: true
 		});
 		if (!ok) return;
-		ending = c.id;
+		busyKey = `end:${c.id}`;
 		try {
 			await hangUpCall(c.id);
 			toast.success(t('live_calls.ended', { from, to }));
+			scheduleSync();
 		} catch (err) {
 			toast.error(err instanceof ApiError && err.status !== 500 ? err.message : t('live_calls.end_failed'));
 		} finally {
-			ending = null;
+			busyKey = null;
 		}
 	}
 
-	const columns = $derived<Column<LiveCall>[]>([
-		{ id: 'from', label: t('live_calls.col_from'), cell: fromCell, primary: true, minWidth: '9rem' },
-		{ id: 'to', label: t('live_calls.col_to'), cell: toCell, minWidth: '9rem' },
-		{ id: 'state', label: t('live_calls.col_state'), cell: stateCell },
-		{ id: 'trunk', label: t('live_calls.col_trunk'), cell: trunkCell },
-		{ id: 'since', label: t('live_calls.col_since'), cell: sinceCell, class: 'col-nowrap' },
-		{
-			id: 'running',
-			label: t('live_calls.col_running'),
-			cell: runningCell,
-			align: 'num',
-			class: 'col-nowrap'
-		},
-		...(canEnd || canListen
-			? [
-					{
-						id: 'actions',
-						label: t('live_calls.col_actions'),
-						labelHidden: true,
-						cell: actionsCell,
-						align: 'actions' as const
-					}
-				]
-			: [])
-	]);
+	async function onPickUpWaiting(w: SwitchboardWaiting) {
+		const own = board?.own_extension;
+		if (!own) return;
+		const caller = w.from.name || w.from.number || t('switchboard.anonymous');
+		busyKey = `pickup:${w.call_id}`;
+		try {
+			await divertCall(w.call_id, own.number);
+			toast.success(t('switchboard.picked_up', { call: caller }));
+			scheduleSync();
+		} catch (err) {
+			toast.error(
+				err instanceof ApiError && err.status !== 500 ? err.message : t('switchboard.action_failed')
+			);
+		} finally {
+			busyKey = null;
+		}
+	}
+
+	async function onParkCall(c: SupervisorLiveCall) {
+		const targetExt = callTargetExtension(c, board?.own_extension?.extension_id ?? '');
+		const caller = partyLabel(c.from) || t('switchboard.anonymous');
+		busyKey = `park:${c.id}`;
+		try {
+			const parked = await parkCall(c.id, targetExt);
+			const slot = board?.park_slots.find((s) => s.id === parked.slot_id);
+			toast.success(t('supervisor.live_parked_done', { caller, slot: slot?.number ?? parked.slot_id }));
+			scheduleSync();
+		} catch (err) {
+			toast.error(
+				err instanceof ApiError && err.status !== 500 ? err.message : t('supervisor.live_park_failed')
+			);
+		} finally {
+			busyKey = null;
+		}
+	}
+
+	async function onRetrieveParked(slotId: string, callId: string, callerName: string) {
+		busyKey = `retrieve:${callId}`;
+		try {
+			await retrieveCall(slotId, callId);
+			toast.success(t('parking.take_done', { name: callerName }));
+			scheduleSync();
+		} catch (err) {
+			toast.error(err instanceof ApiError && err.status !== 500 ? err.message : t('parking.take_failed'));
+		} finally {
+			busyKey = null;
+		}
+	}
+
+	function openTransferForCall(c: SupervisorLiveCall) {
+		const actingExtensionId = callTargetExtension(c, board?.own_extension?.extension_id ?? '');
+		transferState = { kind: 'active', call: c, actingExtensionId };
+	}
+
+	async function onTransferSelect(number: string, targetLabel: string) {
+		const current = transferState;
+		if (!current) return;
+		busyKey = 'transfer';
+		try {
+			if (current.kind === 'waiting') {
+				const caller = current.call.from.name || current.call.from.number || t('switchboard.anonymous');
+				await divertCall(current.call.call_id, number);
+				toast.success(t('switchboard.sent_done', { call: caller, name: targetLabel }));
+			} else {
+				const caller = partyLabel(current.call.from) || t('switchboard.anonymous');
+				await transferCall(current.call.id, current.actingExtensionId, number);
+				toast.success(t('supervisor.transfer_done', { call: caller, target: targetLabel }));
+			}
+			transferState = null;
+			scheduleSync();
+		} catch (err) {
+			toast.error(
+				err instanceof ApiError && err.status !== 500 ? err.message : t('supervisor.transfer_failed')
+			);
+		} finally {
+			busyKey = null;
+		}
+	}
+
+	async function onToggleAgentBreak(queueId: string, a: SupervisorLiveAgent, onBreak: boolean) {
+		busyKey = `agent:${a.extension_id}`;
+		try {
+			await setMonitorAgent(queueId, a.extension_id, { on_break: onBreak });
+			toast.success(
+				t(onBreak ? 'queue_monitor.break_started' : 'queue_monitor.break_ended', { name: a.name })
+			);
+			await loadBoard(true);
+		} catch (err) {
+			toast.error(
+				err instanceof ApiError && err.status !== 500 ? err.message : t('queue_monitor.action_failed')
+			);
+		} finally {
+			busyKey = null;
+		}
+	}
+
+	async function onToggleAgentLogin(queueId: string, a: SupervisorLiveAgent, loggedIn: boolean) {
+		busyKey = `agent:${a.extension_id}`;
+		try {
+			await setMonitorAgent(queueId, a.extension_id, { logged_in: loggedIn });
+			toast.success(
+				t(loggedIn ? 'queues.agent_logged_in_done' : 'queues.agent_logged_out_done', { name: a.name })
+			);
+			await loadBoard(true);
+		} catch (err) {
+			toast.error(
+				err instanceof ApiError && err.status !== 500 ? err.message : t('queue_monitor.action_failed')
+			);
+		} finally {
+			busyKey = null;
+		}
+	}
+
+	async function onOwnQueueLogin(queueId: string, queueName: string, loggedIn: boolean) {
+		busyKey = `own-q:${queueId}`;
+		try {
+			await setOwnQueueLogin(queueId, loggedIn);
+			toast.success(
+				t(loggedIn ? 'switchboard.logged_in_done' : 'switchboard.logged_out_done', { name: queueName })
+			);
+			await loadBoard(true);
+		} catch (err) {
+			toast.error(
+				err instanceof ApiError && err.status !== 500 ? err.message : t('switchboard.action_failed')
+			);
+		} finally {
+			busyKey = null;
+		}
+	}
+
+	async function onOwnBreak(onBreak: boolean) {
+		busyKey = 'own-break';
+		try {
+			await setOwnBreak(onBreak);
+			toast.success(t(onBreak ? 'switchboard.break_started' : 'switchboard.break_ended'));
+			await loadBoard(true);
+		} catch (err) {
+			toast.error(
+				err instanceof ApiError && err.status !== 500 ? err.message : t('switchboard.action_failed')
+			);
+		} finally {
+			busyKey = null;
+		}
+	}
 </script>
 
-{#snippet side(p: { name: string; extension: string; number: string })}{#if sideText(p).name}<bdi
-			dir={textDir(sideText(p).name)}>{sideText(p).name}</bdi
-		>{:else}{t('calls.anonymous')}{/if}{#if sideText(p).detail}<span class="cell-sub"
-			><bdi dir="ltr">{sideText(p).detail}</bdi></span
-		>{/if}{/snippet}
-{#snippet fromCell(c: LiveCall)}{@render side(c.from)}{/snippet}
-{#snippet toCell(c: LiveCall)}{@render side(
-		c.answered_by && c.answered_by.name ? c.answered_by : c.to
-	)}{/snippet}
-{#snippet stateCell(c: LiveCall)}<Status tone={stateOf(c).tone} label={t(stateOf(c).key)} />{/snippet}
-{#snippet trunkCell(c: LiveCall)}{#if c.trunk_name || c.trunk_id}{c.trunk_name || c.trunk_id}{:else}<Empty
-			word={t('live_calls.internal')}
-		/>{/if}{/snippet}
-{#snippet sinceCell(c: LiveCall)}<Time
-		value={c.answered_at ?? c.started_at}
-		kind="time"
-		seconds
-		relative={false}
-	/>{/snippet}
-{#snippet runningCell(c: LiveCall)}<bdi class="timer" dir="ltr">{formatClock(runningSeconds(c, now))}</bdi
-	>{/snippet}
-{#snippet actionsCell(c: LiveCall)}
-	{#if canEnd || mayListen(c)}<MenuButton
-			label={t('live_calls.actions_for', { name: sideText(c.from).name || t('calls.anonymous') })}
-			kebab
-		>
-			{#if mayListen(c)}
-				{#each MODES as m (m)}
-					<MenuItem
-						class="act-{m}"
-						icon={MODE_ICON[m]}
-						onselect={() => void listenIn(c.id, m, sideText(c.answered_by ?? c.to).name)}
-						>{t(MODE_ACTION_KEY[m])}</MenuItem
-					>
-				{/each}
-				{#if canEnd}<MenuDivider />{/if}
-			{/if}
-			{#if canEnd}
-				<MenuItem icon={ICONS.stop} danger disabled={ending === c.id} onselect={() => void end(c)}
-					>{t('live_calls.end')}</MenuItem
-				>
-			{/if}
-		</MenuButton>{/if}
-{/snippet}
-
-{#if !allowed}
+{#if !allowed || forbidden}
 	<NoAccess />
 {:else}
-	<div class="page page-wide live-calls-page">
+	<div class="page page-wide live-page">
 		<div class="page-head">
-			<h1>{entryTitle(session.nav, 'supervisor', 'live', t('server.nav.live_calls'))}</h1>
-			<LiveStatus />
-		</div>
-		<EntryTabs area="supervisor" entry="live" />
-
-		<section class="section" aria-labelledby="live-title">
-			<h2 id="live-title" class="sr-only">{t('server.nav.live_calls')}</h2>
-			<Toolbar>
-				{#snippet search()}
-					<SearchField label={t('live_calls.search')} bind:value={query} small />
-				{/snippet}
-			</Toolbar>
-			{#if !loading && !loadError}
-				<div class="list-count" aria-live="polite">
-					<CountLine
-						text={t(pluralKey('live_calls.count_one', 'live_calls.count_other', list.length))}
-						values={{ count: list.length }}
-					/>
-				</div>
-			{/if}
-			<NewEntries {held} focus={() => tableBox} />
-			<div class="live-table" bind:this={tableBox}>
-				<Table
-					rows={shown}
-					{columns}
-					key={(c) => c.id}
-					label={t('server.nav.live_calls')}
-					loading={loading && !list.length}
-					loadingText={t('live_calls.loading')}
-					error={loadError}
-					onretry={() => void load()}
-					emptyText={query.trim() ? t('live_calls.none_match') : t('live_calls.empty')}
-					virtualThreshold={100}
-					scrollX
-				/>
+			<h1>{t('supervisor.live_title')}</h1>
+			<div class="page-actions">
+				{#if board}
+					{#if liveUpdates.paused}
+						<span class="status-label warn">
+							<span class="pm pm-offline" aria-hidden="true"></span>
+							{t('live.paused')}
+						</span>
+					{:else if board.live}
+						<span class="status-label ok">
+							<span class="pm pm-available" aria-hidden="true"></span>
+							{t('supervisor.live_status_live')}
+						</span>
+					{:else}
+						<span class="status-label warn">
+							<span class="pm pm-offline" aria-hidden="true"></span>
+							{t('supervisor.live_status_offline')}
+						</span>
+					{/if}
+					{#if board.sections.wallboards}
+						<a class="rail-btn" href={link('/supervisor/wallboard')}>
+							<Icon name="open_in_new" />
+							{t('supervisor.live_wallboard')}
+						</a>
+					{/if}
+				{/if}
 			</div>
-		</section>
+			{#if liveUpdates.paused}
+				<LiveStatus />
+			{/if}
+		</div>
+
+		<NewEntries {held} focus={() => activeCallsEl} />
+
+		{#if loading && !board}
+			<div class="figures" style="--fig-cols: 4" aria-busy="true">
+				{#each [0, 1, 2, 3] as idx (idx)}
+					<div class="figure">
+						<span class="skel-bar skel-val"></span>
+						<span class="skel-bar skel-lbl"></span>
+					</div>
+				{/each}
+			</div>
+			<div class="live-board">
+				<div class="live-col">
+					<div class="skel-card"></div>
+					<div class="skel-card"></div>
+				</div>
+				<div class="live-col">
+					<div class="skel-row"></div>
+					<div class="skel-row"></div>
+					<div class="skel-row"></div>
+				</div>
+			</div>
+		{:else if loadError && !board}
+			<div class="state-box" role="alert">
+				<div class="state-circle" aria-hidden="true">
+					<RailIcon name="supervisor" size={24} />
+				</div>
+				<h2>{t('supervisor.live_load_failed')}</h2>
+				<p class="state-msg">{loadError}</p>
+				<Button variant="primary" onclick={() => void loadBoard(false)}>{t('errors.try_again')}</Button>
+			</div>
+		{:else if board}
+			<div class="figures" style={`--fig-cols: ${figureCount}`} aria-label={t('supervisor.live_title')}>
+				{#if board.sections.calls}
+					<div class="figure">
+						<span class="figure-val num">
+							{#if allActiveCalls.length > 0}<span class="pm pm-available" aria-hidden="true"></span>{/if}
+							{allActiveCalls.length}
+						</span>
+						<span class="figure-label">{t('supervisor.live_active_calls')}</span>
+					</div>
+					<div class="figure">
+						<span class={['figure-val', 'num', totalWaitingCount > 0 && 'warn']}>{totalWaitingCount}</span>
+						<span class="figure-label">
+							{#if totalWaitingCount > 0}
+								{t('supervisor.live_waiting_longest', { duration: formatTimer(longestWait) })}
+							{:else}
+								{t('supervisor.live_no_waiting')}
+							{/if}
+						</span>
+					</div>
+				{/if}
+				{#if board.sections.agents}
+					<div class="figure">
+						<span class="figure-val num">
+							{t('supervisor.live_agents_ratio', { free: availability.free, total: availability.total })}
+						</span>
+						<span class="figure-label">
+							{selectedQueue
+								? t('supervisor.live_queue_agents_free', { name: selectedQueue.name })
+								: t('supervisor.live_agents_free')}
+						</span>
+					</div>
+				{/if}
+				{#if board.sections.parking}
+					<div class="figure">
+						<span class="figure-val num">{board.parked.length}</span>
+						<span class="figure-label">{t('supervisor.live_parked_calls')}</span>
+					</div>
+				{/if}
+			</div>
+
+			<div class={['live-board', (!hasLeftColumn || !hasRightColumn) && 'single-col']}>
+				{#if hasLeftColumn}
+					<div class="live-col">
+						{#if orphanSessions.length > 0}
+							<section class="board-section" aria-labelledby="sec-sessions">
+								<div class="board-section-head">
+									<h2 id="sec-sessions" class="board-section-title">{t('queue_monitor.sessions_title')}</h2>
+									<span class="board-section-sub num">{orphanSessions.length}</span>
+								</div>
+								<div class="call-stack">
+									{#each orphanSessions as s (s.call_id)}
+										<div class="call-card">
+											<div class="call-card-top">
+												<div class="call-parties">
+													<strong>{s.party.name || s.party.number}</strong>
+													<span class="num">{sessionNote(s)}</span>
+												</div>
+												<div class="call-timer-col">
+													<span class="call-timer num">{formatTimer(secondsSince(s.started_at, now))}</span>
+												</div>
+											</div>
+											{#if s.own}
+												<div
+													class="call-actions-row"
+													role="group"
+													aria-label={t('queue_monitor.mode_for', { name: s.party.name || s.party.number })}
+												>
+													<button
+														type="button"
+														class={['rail-btn', 'sm', s.mode === 'listen' && 'active-action']}
+														aria-pressed={s.mode === 'listen'}
+														disabled={busyKey === `session:${s.call_id}`}
+														onclick={() => void onSwitchMode(s, 'listen')}
+													>
+														{t('supervisor.mode_listen')}
+													</button>
+													<button
+														type="button"
+														class={['rail-btn', 'sm', s.mode === 'whisper' && 'active-action']}
+														aria-pressed={s.mode === 'whisper'}
+														disabled={busyKey === `session:${s.call_id}`}
+														onclick={() => void onSwitchMode(s, 'whisper')}
+													>
+														{t('supervisor.live_whisper_short')}
+													</button>
+													<button
+														type="button"
+														class={['rail-btn', 'sm', s.mode === 'barge' && 'active-action']}
+														aria-pressed={s.mode === 'barge'}
+														disabled={busyKey === `session:${s.call_id}`}
+														onclick={() => void onSwitchMode(s, 'barge')}
+													>
+														{t('supervisor.live_join')}
+													</button>
+													<button
+														type="button"
+														class="rail-btn sm danger"
+														disabled={busyKey === `session:${s.call_id}`}
+														onclick={() => void onStopSession(s)}
+													>
+														{t('supervisor.live_stop')}
+													</button>
+												</div>
+											{/if}
+										</div>
+									{/each}
+								</div>
+							</section>
+						{/if}
+
+						{#if board.sections.calls && visibleWaiting.length > 0}
+							<section class="board-section" aria-labelledby="sec-waiting">
+								<div class="board-section-head">
+									<h2 id="sec-waiting" class="board-section-title">{t('supervisor.live_waiting_title')}</h2>
+									<span class="board-section-sub num">
+										{t('supervisor.live_waiting_count', { count: formatNumber(visibleWaiting.length) })}
+									</span>
+								</div>
+								<div class="call-stack">
+									{#each visibleWaiting as w (w.call_id)}
+										{@const caller = w.from.name || w.from.number || t('switchboard.anonymous')}
+										{@const targetText = w.queue
+											? t('supervisor.live_waiting_on', { name: w.queue.name })
+											: t('supervisor.live_ringing_at', { name: w.to.name || w.to.number })}
+										<div class="call-card waiting-card" data-call-id={w.call_id}>
+											<div class="call-card-top">
+												<div class="call-parties">
+													<strong>{caller}</strong>
+													<span class="num">
+														{w.from.number && w.from.number !== caller
+															? `${w.from.number}, `
+															: ''}{targetText}
+													</span>
+												</div>
+												<div class="call-timer-col">
+													<span class="call-timer warn num">{formatTimer(secondsSince(w.since, now))}</span>
+												</div>
+											</div>
+											{#if w.may_divert}
+												<div class="call-actions-row">
+													{#if board.own_extension}
+														<button
+															type="button"
+															class="rail-btn sm lime"
+															disabled={busyKey === `pickup:${w.call_id}`}
+															onclick={() => void onPickUpWaiting(w)}
+														>
+															{t('switchboard.pick_up')}
+														</button>
+													{/if}
+													<button
+														type="button"
+														class="rail-btn sm"
+														onclick={() => (transferState = { kind: 'waiting', call: w })}
+													>
+														{t('supervisor.live_transfer')}
+													</button>
+												</div>
+											{/if}
+										</div>
+									{/each}
+								</div>
+							</section>
+						{/if}
+
+						{#if board.sections.calls}
+							<section class="board-section" aria-labelledby="sec-active" bind:this={activeCallsEl}>
+								<div class="board-section-head">
+									<h2 id="sec-active" class="board-section-title">{t('supervisor.live_active_calls')}</h2>
+									<span class="board-section-sub num">
+										{tn('live_calls.count_one', 'live_calls.count_other', allActiveCalls.length)}
+									</span>
+									{#if board.calls.length > 0 || callQuery}
+										<div class="head-search">
+											<label class="sr-only" for="live-calls-search">{t('live_calls.search')}</label>
+											<input
+												id="live-calls-search"
+												type="search"
+												bind:value={callQuery}
+												placeholder={t('live_calls.search')}
+												autocomplete="off"
+											/>
+										</div>
+									{/if}
+								</div>
+
+								{#if visibleActive.length > 0}
+									<div class="call-stack">
+										{#each visibleActive as c (c.id)}
+											{@const callSessions = sessionsForCall(board.sessions, c.id)}
+											{@const ownSess = callSessions.find((s) => s.own) ?? null}
+											{@const otherSess = callSessions.filter((s) => !s.own)}
+											{@const hasActions =
+												!!ownSess || c.may_listen || c.may_control || c.may_park || otherSess.length > 0}
+											<article class={['call-card', c.emergency && 'emergency-card']} data-call-id={c.id}>
+												<div class="call-card-top">
+													<div class="call-parties">
+														<strong>{callTitle(c)}</strong>
+														<span class="num">{callSubtitle(c)}</span>
+													</div>
+													<div class="call-timer-col">
+														<span class="call-timer num">
+															{formatTimer(secondsSince(c.answered_at ?? c.started_at, now))}
+														</span>
+														{#if c.recording}
+															<span class="rec-pill">
+																<span class="rec-dot" aria-hidden="true"></span>
+																{t('supervisor.live_recording')}
+															</span>
+														{/if}
+													</div>
+												</div>
+
+												{#if hasActions}
+													<div class="call-actions-row">
+														{#if ownSess}
+															<div
+																class="mode-group"
+																role="group"
+																aria-label={t('queue_monitor.mode_for', {
+																	name: ownSess.party.name || ownSess.party.number
+																})}
+															>
+																<button
+																	type="button"
+																	class={['rail-btn', 'sm', ownSess.mode === 'listen' && 'active-action']}
+																	aria-pressed={ownSess.mode === 'listen'}
+																	disabled={busyKey === `session:${ownSess.call_id}`}
+																	onclick={() => void onSwitchMode(ownSess, 'listen')}
+																>
+																	{t('supervisor.mode_listen')}
+																</button>
+																<button
+																	type="button"
+																	class={['rail-btn', 'sm', ownSess.mode === 'whisper' && 'active-action']}
+																	aria-pressed={ownSess.mode === 'whisper'}
+																	disabled={busyKey === `session:${ownSess.call_id}`}
+																	onclick={() => void onSwitchMode(ownSess, 'whisper')}
+																>
+																	{t('supervisor.live_whisper_short')}
+																</button>
+																<button
+																	type="button"
+																	class={['rail-btn', 'sm', ownSess.mode === 'barge' && 'active-action']}
+																	aria-pressed={ownSess.mode === 'barge'}
+																	disabled={busyKey === `session:${ownSess.call_id}`}
+																	onclick={() => void onSwitchMode(ownSess, 'barge')}
+																>
+																	{t('supervisor.live_join')}
+																</button>
+															</div>
+															<button
+																type="button"
+																class="rail-btn sm"
+																disabled={busyKey === `session:${ownSess.call_id}`}
+																onclick={() => void onStopSession(ownSess)}
+															>
+																{t('supervisor.live_stop')}
+															</button>
+														{:else if c.may_listen}
+															<button
+																type="button"
+																class="rail-btn sm"
+																disabled={busyKey === `listen:${c.id}`}
+																onclick={() => void onStartListen(c, 'listen')}
+															>
+																{t('supervisor.mode_listen')}
+															</button>
+															<button
+																type="button"
+																class="rail-btn sm"
+																disabled={busyKey === `listen:${c.id}`}
+																onclick={() => void onStartListen(c, 'whisper')}
+															>
+																{t('supervisor.live_whisper_short')}
+															</button>
+															<button
+																type="button"
+																class="rail-btn sm"
+																disabled={busyKey === `listen:${c.id}`}
+																onclick={() => void onStartListen(c, 'barge')}
+															>
+																{t('supervisor.live_join')}
+															</button>
+														{/if}
+
+														{#if c.may_control && c.state === 'talking'}
+															<button
+																type="button"
+																class="rail-btn sm"
+																onclick={() => openTransferForCall(c)}
+															>
+																{t('supervisor.live_transfer')}
+															</button>
+														{/if}
+
+														{#if c.may_park && c.state === 'talking'}
+															<button
+																type="button"
+																class="rail-btn sm"
+																disabled={busyKey === `park:${c.id}`}
+																onclick={() => void onParkCall(c)}
+															>
+																{t('supervisor.live_park')}
+															</button>
+														{/if}
+
+														{#if c.may_control}
+															<button
+																type="button"
+																class="rail-btn sm danger"
+																disabled={busyKey === `end:${c.id}`}
+																onclick={() => void onEndCall(c)}
+															>
+																{t('supervisor.live_end')}
+															</button>
+														{/if}
+
+														{#if ownSess}
+															<span class="supervising-note">{sessionNote(ownSess)}</span>
+														{:else if otherSess[0]}
+															<span class="supervising-note other">{sessionNote(otherSess[0])}</span>
+														{/if}
+													</div>
+												{/if}
+											</article>
+										{/each}
+									</div>
+								{:else if callQuery}
+									<p class="empty-line">{t('live_calls.none_match')}</p>
+								{:else if visibleWaiting.length === 0}
+									<p class="empty-line">{t('live_calls.empty')}</p>
+								{/if}
+							</section>
+						{/if}
+
+						{#if board.sections.parking}
+							<section class="board-section" aria-labelledby="sec-parked">
+								<div class="board-section-head">
+									<h2 id="sec-parked" class="board-section-title">{t('supervisor.live_parked_calls')}</h2>
+									<span class="board-section-sub num">
+										{board.parked.length > 0
+											? board.parked.length
+											: tn('parking.count_one', 'parking.count_other', board.park_slots.length)}
+									</span>
+									{#if board.may_edit_parking}
+										<a class="head-link" href={link('/admin/devices/parking')}>
+											{t('supervisor.live_manage_slots')}
+										</a>
+									{/if}
+								</div>
+
+								{#if board.parked.length > 0}
+									<div class="call-stack">
+										{#each board.parked as pk (pk.call_id)}
+											{@const caller = pk.party.name || pk.party.number || t('switchboard.anonymous')}
+											{@const parker = [pk.parker.name || pk.parker.number, pk.parker.extension]
+												.filter(Boolean)
+												.join(' ')}
+											<div class="call-card parked-card">
+												<div class="call-card-top">
+													<div class="call-parties">
+														<strong class="num">
+															{t('supervisor.live_slot_caller', { slot: pk.slot_number, caller })}
+														</strong>
+														<span>{t('supervisor.live_parked_by', { name: parker })}</span>
+													</div>
+													<div class="call-timer-col">
+														<span class="call-timer num">
+															{formatTimer(secondsSince(pk.parked_at, now))}
+														</span>
+													</div>
+												</div>
+												{#if pk.may_retrieve}
+													<div class="call-actions-row">
+														<button
+															type="button"
+															class="rail-btn sm"
+															disabled={busyKey === `retrieve:${pk.call_id}`}
+															onclick={() => void onRetrieveParked(pk.slot_id, pk.call_id, caller)}
+														>
+															{t('switchboard.pick_up')}
+														</button>
+													</div>
+												{/if}
+											</div>
+										{/each}
+									</div>
+								{:else}
+									<p class="empty-line">{t('parking.waiting_empty')}</p>
+									{#if board.park_slots.length > 0}
+										<p class="slots-summary num">
+											{t('supervisor.live_slots_line', {
+												list: board.park_slots.map((s) => `${s.number} ${s.name}`).join(', ')
+											})}
+										</p>
+									{/if}
+								{/if}
+							</section>
+						{/if}
+					</div>
+				{/if}
+
+				{#if hasRightColumn}
+					<div class="live-col">
+						{#if board.sections.queues || board.sections.ring_groups}
+							<section class="board-section" aria-labelledby="sec-queues">
+								<div class="board-section-head">
+									<h2 id="sec-queues" class="board-section-title">{t('supervisor.live_queues_title')}</h2>
+								</div>
+								{#if board.queues.length > 0 || board.ring_groups.length > 0}
+									<div class="rail-list">
+										{#each board.queues as q (q.id)}
+											{@const selected = queueFilter === q.id}
+											<div class={['rail-row', 'queue-row', selected && 'is-selected']}>
+												<button
+													type="button"
+													class="row-main row-pick"
+													aria-pressed={selected}
+													onclick={() => (queueFilter = selected ? 'all' : q.id)}
+												>
+													<span class="row-title-line">
+														<span class="row-title">{q.name}</span>
+														<span class="row-ext num">{q.number}</span>
+													</span>
+													<span class="row-sub num">
+														{#if q.service_level_percent !== null}
+															{t('supervisor.live_queue_summary_sla', {
+																waiting: q.waiting,
+																free: q.free_agents,
+																percent: q.service_level_percent
+															})}
+														{:else}
+															{t('supervisor.live_queue_summary', {
+																waiting: q.waiting,
+																free: q.free_agents
+															})}
+														{/if}
+													</span>
+												</button>
+												<div class="row-end-group">
+													{#if q.waiting > 0}
+														<span class="status-label warn">{t('supervisor.live_waiting_badge')}</span>
+													{:else if q.free_agents > 0}
+														<span class="status-label ok">{t('supervisor.live_clear')}</span>
+													{:else}
+														<span class="status-label">{t('supervisor.live_no_agents_free')}</span>
+													{/if}
+													{#if q.may_edit_supervisors}
+														<button
+															type="button"
+															class="rail-btn sm ghost"
+															onclick={() => (supervisorsFor = { id: q.id, name: q.name })}
+														>
+															{t('queue_monitor.supervisors')}
+														</button>
+													{/if}
+												</div>
+											</div>
+										{/each}
+
+										{#each board.ring_groups as rg (rg.id)}
+											<div class="rail-row queue-row">
+												<div class="row-main">
+													<span class="row-title-line">
+														<span class="row-title">{rg.name}</span>
+														<span class="row-ext num">{rg.number}</span>
+													</span>
+													<span class="row-sub num">
+														{t('supervisor.live_ring_group_summary', { free: rg.free_members })}
+													</span>
+												</div>
+												<div class="row-end-group">
+													<span class={['status-label', rg.free_members > 0 && 'ok']}>
+														{rg.free_members > 0 ? t('supervisor.live_clear') : t('supervisor.live_busy')}
+													</span>
+												</div>
+											</div>
+										{/each}
+									</div>
+								{:else}
+									<p class="empty-line">{t('supervisor.live_no_queues')}</p>
+								{/if}
+							</section>
+						{/if}
+
+						{#if board.sections.agents}
+							<section class="board-section" aria-labelledby="sec-agents">
+								<div class="board-section-head">
+									<h2 id="sec-agents" class="board-section-title">{t('supervisor.live_agents_title')}</h2>
+									{#if board.queues.length > 0}
+										<div class="agent-chips" role="group" aria-label={t('supervisor.live_queues_title')}>
+											{#each board.queues as q (q.id)}
+												<button
+													type="button"
+													class="chip"
+													aria-pressed={queueFilter === q.id}
+													onclick={() => (queueFilter = q.id)}
+												>
+													{q.name}
+												</button>
+											{/each}
+											<button
+												type="button"
+												class="chip"
+												aria-pressed={queueFilter === 'all'}
+												onclick={() => (queueFilter = 'all')}
+											>
+												{t('supervisor.live_everyone')}
+											</button>
+										</div>
+									{/if}
+								</div>
+
+								{#if board.own_agent && board.own_agent.queues.length > 0}
+									<div class="own-agent-bar" aria-label={t('switchboard.agent_title')}>
+										<div class="own-agent-head">
+											<span class="own-agent-title">{t('switchboard.agent_title')}</span>
+											<button
+												type="button"
+												class="rail-btn sm"
+												disabled={busyKey === 'own-break'}
+												onclick={() => void onOwnBreak(!board?.own_agent?.on_break)}
+											>
+												{board.own_agent.on_break ? t('switchboard.end_break') : t('switchboard.start_break')}
+											</button>
+										</div>
+										<ul class="own-queue-list">
+											{#each board.own_agent.queues as aq (aq.queue_id)}
+												<li class="own-queue-item">
+													<span class="own-queue-name">
+														{aq.name}
+														<span class="row-ext num">{aq.number}</span>
+													</span>
+													<button
+														type="button"
+														class="rail-btn sm"
+														disabled={busyKey === `own-q:${aq.queue_id}`}
+														onclick={() => void onOwnQueueLogin(aq.queue_id, aq.name, !aq.logged_in)}
+													>
+														{aq.logged_in ? t('switchboard.log_out') : t('switchboard.log_in')}
+													</button>
+												</li>
+											{/each}
+										</ul>
+									</div>
+								{/if}
+
+								{#if board.agents.length > 5 || agentQuery}
+									<div class="agent-search">
+										<label class="sr-only" for="live-agents-search">{t('switchboard.search')}</label>
+										<input
+											id="live-agents-search"
+											type="search"
+											bind:value={agentQuery}
+											placeholder={t('switchboard.search')}
+											autocomplete="off"
+										/>
+									</div>
+								{/if}
+
+								{#if visibleAgents.length > 0}
+									<div
+										class="rail-list agents-list"
+										role="region"
+										aria-label={t('supervisor.live_agents_title')}
+									>
+										{#each visibleAgents as a (a.extension_id)}
+											{@const kind = agentPresenceKind(a, queueFilter)}
+											{@const qm = agentQueueForRow(a)}
+											<div class="rail-row agent-row" data-extension={a.number}>
+												<span class="rail-avatar" aria-hidden="true">
+													{initials(a.name, i18n.lang)}
+													<span class={`pm pm-${kind}`}></span>
+												</span>
+												<div class="row-main">
+													<span class="row-title-line">
+														{#if a.may_open_status}
+															<a
+																class="agent-link"
+																href={link(`/supervisor/live/statuses/${a.extension_id}`)}
+															>
+																{a.name}
+															</a>
+														{:else}
+															<span class="row-title">{a.name}</span>
+														{/if}
+														<span class="row-ext num">{a.number}</span>
+													</span>
+													<span class="row-sub">{agentSubline(a)}</span>
+												</div>
+												<div class="agent-actions">
+													{#if qm?.may_change}
+														<button
+															type="button"
+															class="rail-btn sm"
+															disabled={busyKey === `agent:${a.extension_id}`}
+															onclick={() => void onToggleAgentBreak(qm.queue_id, a, !qm.on_break)}
+														>
+															{qm.on_break ? t('supervisor.live_resume') : t('supervisor.live_pause')}
+														</button>
+														<MenuButton kebab label={t('queue_monitor.actions_for', { name: a.name })}>
+															<MenuItem
+																onselect={() => void onToggleAgentBreak(qm.queue_id, a, !qm.on_break)}
+															>
+																{qm.on_break ? t('queue_monitor.end_break') : t('queue_monitor.start_break')}
+															</MenuItem>
+															<MenuItem
+																onselect={() => void onToggleAgentLogin(qm.queue_id, a, !qm.logged_in)}
+															>
+																{qm.logged_in ? t('switchboard.log_out') : t('switchboard.log_in')}
+															</MenuItem>
+															{#if a.may_open_status}
+																<MenuItem href={link(`/supervisor/live/statuses/${a.extension_id}`)}>
+																	{t('supervisor.live_edit_status')}
+																</MenuItem>
+															{/if}
+														</MenuButton>
+													{:else}
+														<span class="status-label">{agentStatusWord(a)}</span>
+													{/if}
+												</div>
+											</div>
+										{/each}
+									</div>
+								{:else if agentQuery}
+									<p class="empty-line">{t('switchboard.none_match')}</p>
+								{:else}
+									<p class="empty-line">{t('switchboard.no_extensions')}</p>
+								{/if}
+							</section>
+						{/if}
+					</div>
+				{/if}
+			</div>
+		{/if}
 	</div>
+
+	{#if supervisorsFor}
+		<SupervisorsDialog
+			queueId={supervisorsFor.id}
+			queueName={supervisorsFor.name}
+			onclose={() => {
+				supervisorsFor = null;
+				void loadBoard(true);
+			}}
+		/>
+	{/if}
+
+	{#if transferState && board}
+		{@const callerLabel =
+			transferState.kind === 'waiting'
+				? transferState.call.from.name || transferState.call.from.number || t('switchboard.anonymous')
+				: partyLabel(transferState.call.from) || t('switchboard.anonymous')}
+		{@const callerSub =
+			transferState.kind === 'waiting'
+				? transferState.call.from.number !== callerLabel
+					? transferState.call.from.number
+					: ''
+				: partyNumber(transferState.call.from) !== callerLabel
+					? partyNumber(transferState.call.from)
+					: ''}
+		{@const excludeIds =
+			transferState.kind === 'waiting'
+				? []
+				: [
+						transferState.call.from.extension_id,
+						transferState.call.to.extension_id,
+						transferState.call.answered_by?.extension_id ?? '',
+						...transferState.call.parties.map((p) => p.extension_id)
+					]}
+		<TransferSheet
+			{callerLabel}
+			{callerSub}
+			agents={board.agents}
+			excludeExtensionIds={excludeIds}
+			busy={busyKey === 'transfer'}
+			onselect={onTransferSelect}
+			onclose={() => (transferState = null)}
+		/>
+	{/if}
 {/if}
 
 <style>
-	.list-count {
-		margin: 0;
+	.live-page {
+		gap: 20px;
 	}
-	.live-table :global(.cell-sub) {
-		display: block;
-		color: var(--text-muted);
-		font-size: var(--text-sm);
+
+	.num {
+		font-variant-numeric: var(--np-numbers);
 	}
-	.live-table :global(td.col-nowrap),
-	.live-table :global(th.col-nowrap) {
+
+	/* Typographic metric ribbon (no boxy KPI cards) */
+	.figures {
+		display: grid;
+		grid-template-columns: repeat(var(--fig-cols, 4), minmax(0, 1fr));
+		border-top: 1px solid var(--np-line);
+		border-bottom: 1px solid var(--np-line);
+	}
+	.figure {
+		display: flex;
+		flex-direction: column;
+		gap: 3px;
+		padding: 14px 18px 14px 0;
+		text-align: start;
+		min-width: 0;
+	}
+	.figure + .figure {
+		padding-inline-start: 18px;
+		border-inline-start: 1px solid var(--np-line);
+	}
+	.figure-val {
+		font: 500 28px/32px var(--np-font-display);
+		letter-spacing: -0.02em;
+		color: var(--np-ink);
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.figure-val.warn {
+		color: var(--np-amber);
+	}
+	.figure-label {
+		font-size: 13px;
+		color: var(--np-ink-2);
+	}
+
+	/* Two-column live board */
+	.live-board {
+		display: grid;
+		grid-template-columns: minmax(0, 1.48fr) minmax(300px, 1fr);
+		gap: 36px;
+		align-items: start;
+	}
+	.live-board.single-col {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.live-col {
+		display: grid;
+		gap: 24px;
+		min-width: 0;
+	}
+	.board-section {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.board-section-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+		padding-bottom: 10px;
+		border-bottom: 1px solid var(--np-line);
+	}
+	.board-section-title {
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--np-ink-2);
+		letter-spacing: 0.01em;
+		margin-inline-end: auto;
+	}
+	.board-section-sub {
+		font-size: 12px;
+		color: var(--np-ink-2);
+	}
+	.head-link {
+		font-size: 13px;
+		font-weight: 500;
+		color: var(--np-ink-2);
+		text-decoration: none;
+	}
+	.head-link:hover {
+		color: var(--np-ink);
+		text-decoration: underline;
+	}
+	.head-search {
+		width: 210px;
+		max-width: 100%;
+	}
+	.head-search input,
+	.agent-search input {
+		width: 100%;
+		height: 32px;
+		padding: 0 10px;
+		border: 1px solid var(--np-line-strong);
+		border-radius: 8px;
+		background: var(--np-bg);
+		color: var(--np-ink);
+		font: inherit;
+		font-size: 13px;
+	}
+	.head-search input:focus-visible,
+	.agent-search input:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: 1px;
+	}
+	.agent-search {
+		margin-top: 10px;
+	}
+
+	/* Call cards (Waiting, Active, Parked) */
+	.call-stack {
+		display: grid;
+		gap: 10px;
+		margin-top: 12px;
+	}
+	.call-card {
+		position: relative;
+		overflow: hidden;
+		display: grid;
+		gap: 10px;
+		padding: 13px 16px 13px 19px;
+		border: 1px solid var(--np-line);
+		border-radius: 10px;
+		background: var(--np-tint);
+	}
+	.call-card::before {
+		content: '';
+		position: absolute;
+		inset-inline-start: 0;
+		top: 0;
+		bottom: 0;
+		width: 3px;
+		background: var(--np-lime);
+	}
+	.call-card.waiting-card {
+		background: var(--np-amber-tint);
+	}
+	.call-card.waiting-card::before {
+		background: var(--np-amber);
+	}
+	.call-card.parked-card {
+		background: var(--np-bg);
+	}
+	.call-card.parked-card::before {
+		background: var(--np-line-strong);
+	}
+	.call-card.emergency-card {
+		background: var(--np-red-tint);
+	}
+	.call-card.emergency-card::before {
+		background: var(--np-red);
+	}
+	.call-card-top {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 16px;
+	}
+	.call-parties {
+		display: grid;
+		gap: 3px;
+		min-width: 0;
+	}
+	.call-parties strong {
+		font-size: 15px;
+		font-weight: 600;
+		color: var(--np-ink);
+		overflow-wrap: anywhere;
+	}
+	.call-parties span {
+		font-size: 13px;
+		color: var(--np-ink-2);
+	}
+	.call-timer-col {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 4px;
+		flex: none;
+	}
+	.call-timer {
+		font-size: 16px;
+		font-weight: 600;
+		color: var(--np-ink);
+	}
+	.call-timer.warn {
+		color: var(--np-amber);
+	}
+	.rec-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		font-size: 12px;
+		color: var(--np-ink-2);
+	}
+	.rec-dot {
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--np-red);
+	}
+	.call-actions-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+		padding-top: 4px;
+	}
+	.mode-group {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.supervising-note {
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--np-ink);
+		margin-inline-start: auto;
+	}
+	.supervising-note.other {
+		color: var(--np-ink-2);
+		font-weight: 500;
+	}
+
+	/* Rail buttons matching the approved mock-up */
+	.rail-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 7px;
+		min-height: 36px;
+		padding: 0 14px;
+		border: 1px solid var(--np-line-strong);
+		border-radius: 10px;
+		background: var(--np-bg);
+		color: var(--np-ink);
+		font: inherit;
+		font-size: 14px;
+		font-weight: 500;
+		text-decoration: none;
+		white-space: nowrap;
+		cursor: pointer;
+		transition:
+			background-color var(--np-motion-press),
+			border-color var(--np-motion-press);
+	}
+	.rail-btn:hover:not(:disabled) {
+		background: var(--np-hover);
+		color: var(--np-ink);
+	}
+	.rail-btn:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+	.rail-btn.sm {
+		min-height: 32px;
+		padding: 0 11px;
+		font-size: 13px;
+		border-radius: 8px;
+	}
+	.rail-btn.lime {
+		background: var(--np-lime-btn);
+		border-color: var(--np-lime-btn);
+		color: var(--np-on-lime-btn);
+		font-weight: 600;
+	}
+	.rail-btn.lime:hover:not(:disabled) {
+		background: var(--np-lime-btn-hover);
+		border-color: var(--np-lime-btn-hover);
+		color: var(--np-on-lime-btn);
+	}
+	.rail-btn.danger {
+		color: var(--np-red-ink);
+		border-color: color-mix(in srgb, var(--np-red) 35%, var(--np-line-strong));
+	}
+	.rail-btn.danger:hover:not(:disabled) {
+		background: var(--np-red-tint);
+		color: var(--np-red-ink);
+	}
+	.rail-btn.ghost {
+		border-color: transparent;
+		background: transparent;
+		color: var(--np-ink-2);
+		padding: 0 8px;
+	}
+	.rail-btn.active-action {
+		background: var(--np-ink);
+		border-color: var(--np-ink);
+		color: var(--np-inverse);
+	}
+	.rail-btn.active-action:hover:not(:disabled) {
+		background: var(--np-ink);
+		color: var(--np-inverse);
+	}
+
+	/* Presence & status marks */
+	.pm {
+		display: inline-block;
+		width: 9px;
+		height: 9px;
+		border-radius: 50%;
+		flex: none;
+	}
+	.pm-available {
+		background: var(--np-lime-ink);
+	}
+	.pm-on-call {
+		background: var(--np-ink);
+	}
+	.pm-away {
+		background: var(--np-bg);
+		box-shadow: inset 0 0 0 1.6px var(--np-ink-2);
+	}
+	.pm-offline {
+		background: var(--np-amber);
+	}
+	.status-label {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		font-size: 13px;
+		white-space: nowrap;
+		color: var(--np-ink-2);
+	}
+	.status-label.ok {
+		color: var(--np-lime-ink);
+		font-weight: 500;
+	}
+	.status-label.warn {
+		color: var(--np-amber);
+		font-weight: 500;
+	}
+
+	/* Queues & Agents lists */
+	.rail-list {
+		display: flex;
+		flex-direction: column;
+	}
+	.rail-row {
+		display: grid;
+		align-items: center;
+		gap: 12px;
+		min-height: 58px;
+		padding: 10px 0;
+		border-bottom: 1px solid var(--np-line);
+	}
+	.queue-row {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+	.queue-row.is-selected {
+		background: var(--np-fill);
+		margin-inline: -8px;
+		padding-inline: 8px;
+		border-radius: 8px;
+	}
+	.agent-row {
+		grid-template-columns: 32px minmax(0, 1fr) auto;
+		min-height: 56px;
+	}
+	.row-main {
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+		text-align: start;
+	}
+	.row-pick {
+		border: 0;
+		background: none;
+		padding: 0;
+		font: inherit;
+		color: inherit;
+		cursor: pointer;
+	}
+	.row-title-line {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+		min-width: 0;
+	}
+	.row-title,
+	.agent-link {
+		font-size: 14px;
+		font-weight: 500;
+		color: var(--np-ink);
+		overflow: hidden;
+		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.timer {
-		font-variant-numeric: tabular-nums;
+	.agent-link {
+		text-decoration: none;
+	}
+	.agent-link:hover {
+		color: var(--np-ink);
+		text-decoration: underline;
+	}
+	.row-ext {
+		font-size: 13px;
+		color: var(--np-ink-2);
+		flex: none;
+	}
+	.row-sub {
+		font-size: 13px;
+		color: var(--np-ink-2);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.row-end-group,
+	.agent-actions {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		flex: none;
+	}
+
+	/* Circular avatar with presence mark */
+	.rail-avatar {
+		position: relative;
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 32px;
+		height: 32px;
+		border-radius: 50%;
+		border: 1px solid var(--np-line-strong);
+		color: var(--np-ink-2);
+		font-size: 11px;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+	}
+	.rail-avatar .pm {
+		position: absolute;
+		inset-inline-end: -1px;
+		bottom: -1px;
+		width: 10px;
+		height: 10px;
+		border: 2px solid var(--np-bg);
+	}
+
+	/* Agent filter chips */
+	.agent-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+	}
+	.chip {
+		min-height: 28px;
+		padding: 0 10px;
+		border: 0;
+		border-radius: var(--np-radius-round);
+		background: transparent;
+		color: var(--np-ink-2);
+		font: inherit;
+		font-size: 12px;
+		font-weight: 500;
+		cursor: pointer;
+	}
+	.chip:hover:not([aria-pressed='true']) {
+		background: var(--np-hover);
+	}
+	.chip[aria-pressed='true'] {
+		background: var(--np-fill);
+		color: var(--np-ink);
+		box-shadow: inset 0 0 0 1px var(--np-line-strong);
+	}
+
+	/* Signed-in agent's own queue membership bar */
+	.own-agent-bar {
+		margin-top: 12px;
+		padding: 10px 12px;
+		border: 1px solid var(--np-line);
+		border-radius: 10px;
+		background: var(--np-fill);
+		display: grid;
+		gap: 8px;
+	}
+	.own-agent-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+	}
+	.own-agent-title {
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--np-ink);
+	}
+	.own-queue-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 6px;
+	}
+	.own-queue-item {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		font-size: 13px;
+	}
+	.own-queue-name {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 6px;
+		color: var(--np-ink);
+		font-weight: 500;
+	}
+
+	/* Empty, error and skeleton states */
+	.empty-line {
+		color: var(--np-ink-2);
+		padding: 16px 0 4px;
+		font-size: 14px;
+	}
+	.slots-summary {
+		color: var(--np-ink-2);
+		font-size: 13px;
+		padding-top: 4px;
+	}
+	.state-box {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 12px;
+		max-width: 440px;
+		margin: 40px auto;
+		padding: 32px 24px;
+		text-align: center;
+	}
+	.state-circle {
+		display: grid;
+		place-items: center;
+		width: 60px;
+		height: 60px;
+		border: 1px solid var(--np-line-strong);
+		border-radius: 50%;
+		color: var(--np-ink-2);
+	}
+	.state-msg {
+		color: var(--np-ink-2);
+	}
+	.skel-bar,
+	.skel-card,
+	.skel-row {
+		border-radius: 8px;
+		background: var(--np-fill);
+	}
+	.skel-val {
+		display: block;
+		width: 64px;
+		height: 30px;
+	}
+	.skel-lbl {
+		display: block;
+		width: 110px;
+		height: 14px;
+		margin-top: 6px;
+	}
+	.skel-card {
+		height: 96px;
+	}
+	.skel-row {
+		height: 56px;
+	}
+
+	@media (max-width: 1024px) {
+		.live-board {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 24px;
+		}
+	}
+
+	@media (max-width: 767px) {
+		.figures {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.figure:nth-child(odd) {
+			padding-inline-start: 0;
+			border-inline-start: 0;
+		}
+		.figure:nth-child(n + 3) {
+			border-top: 1px solid var(--np-line);
+		}
+		.head-search {
+			width: 100%;
+		}
+		.supervising-note {
+			margin-inline-start: 0;
+			flex-basis: 100%;
+		}
 	}
 </style>

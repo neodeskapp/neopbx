@@ -399,18 +399,6 @@
          "section": "logs"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
-        },
-        {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
-        },
-        {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
         },
@@ -1235,18 +1223,6 @@
          "section": "logs"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
-        },
-        {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
-        },
-        {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
         },
@@ -1631,38 +1607,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {
@@ -2228,18 +2173,6 @@
          "section": "logs"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
-        },
-        {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
-        },
-        {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
         },
@@ -2624,38 +2557,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {
@@ -3414,18 +3316,6 @@
          "section": "logs"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
-        },
-        {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
-        },
-        {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
         },
@@ -3810,38 +3700,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {
@@ -4647,18 +4506,6 @@
          "section": "logs"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
-        },
-        {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
-        },
-        {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
         },
@@ -5043,38 +4890,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {
@@ -5909,38 +5725,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {

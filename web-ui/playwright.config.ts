@@ -42,7 +42,7 @@ export default defineConfig({
 		{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
 		{
 			name: 'firefox',
-			testMatch: /shell\/caller-shell\.spec\.ts$/,
+			testMatch: /(?:shell\/caller-shell|supervisor\/(?:supervisor|live)|call-pages\/live)\.spec\.ts$/,
 			use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } }
 		}
 	]

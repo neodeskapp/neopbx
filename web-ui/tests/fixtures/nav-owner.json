@@ -87,39 +87,8 @@
 				"id": "live",
 				"href": "/supervisor/live",
 				"text": "Live",
-				"keywords": "active monitor",
-				"tabs": [
-					{
-						"id": "calls",
-						"href": "/supervisor/live",
-						"text": "Calls",
-						"keywords": "live active"
-					},
-					{
-						"id": "queues",
-						"href": "/supervisor/live/queues",
-						"text": "Queues",
-						"keywords": "queue monitor agents"
-					},
-					{
-						"id": "statuses",
-						"href": "/supervisor/live/statuses",
-						"text": "Statuses",
-						"keywords": "presence team"
-					},
-					{
-						"id": "switchboard",
-						"href": "/supervisor/live/switchboard",
-						"text": "Switchboard",
-						"keywords": "receptionist panel"
-					},
-					{
-						"id": "parking",
-						"href": "/supervisor/live/parking",
-						"text": "Parking",
-						"keywords": "parked calls"
-					}
-				]
+				"keywords": "live calls queues agents switchboard parking statuses",
+				"tabs": []
 			},
 			{
 				"id": "wallboard",

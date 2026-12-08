@@ -1,13 +1,17 @@
 package console
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 )
@@ -364,4 +368,156 @@ func TestEverySupervisorRefusalHasItsText(t *testing.T) {
 			t.Errorf("no text for %s", code)
 		}
 	}
+}
+
+// TestSupervisorLiveBoardEnforcesPermissionsDepartmentsAndCompanies proves
+// GET /api/supervisor/live refuses plain users, scopes queues, ring groups,
+// parking slots and agents across two departments and two companies in
+// multi-company mode, and respects panel access levels.
+func TestSupervisorLiveBoardEnforcesPermissionsDepartmentsAndCompanies(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		deptA := defaultDepartment(t, owner)
+		deptB := s.department(owner, "Company B")
+
+		// Accounts in both departments.
+		plainID := s.addUser(owner, "plain", deptA, "user")
+		supID := s.addUser(owner, "qsup", deptA, "user")
+		mgrAID := s.addUser(owner, "mgra", deptA, "manager")
+		mgrBID := s.addUser(owner, "mgrb", deptB, "manager")
+
+		extPlain := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Plain User", "department_id": deptA, "account_id": plainID}).want(t, 201, "ext plain").data()["id"].(string)
+		extSup := owner.do("POST", "/api/extensions", map[string]any{"number": "202", "name": "Queue Sup", "department_id": deptA, "account_id": supID}).want(t, 201, "ext sup").data()["id"].(string)
+		extMgrA := owner.do("POST", "/api/extensions", map[string]any{"number": "203", "name": "Manager A", "department_id": deptA, "account_id": mgrAID}).want(t, 201, "ext mgrA").data()["id"].(string)
+		extMgrB := owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Manager B", "department_id": deptB, "account_id": mgrBID}).want(t, 201, "ext mgrB").data()["id"].(string)
+
+		// Queues, ring groups and parking slots in both departments.
+		qA := owner.do("POST", "/api/queues", map[string]any{
+			"number": "701", "name": "Support A", "department_id": deptA,
+			"agents": []any{map[string]any{"extension_id": extPlain}},
+		}).want(t, 201, "qA").data()["id"].(string)
+		owner.do("POST", "/api/queues", map[string]any{
+			"number": "702", "name": "Other A", "department_id": deptA,
+			"agents": []any{map[string]any{"extension_id": extMgrA}},
+		}).want(t, 201, "qA2")
+		owner.do("POST", "/api/queues", map[string]any{
+			"number": "801", "name": "Support B", "department_id": deptB,
+			"agents": []any{map[string]any{"extension_id": extMgrB}},
+		}).want(t, 201, "qB")
+		owner.do("PUT", "/api/queues/"+qA+"/supervisors", map[string]any{"extension_ids": []string{extSup}}).want(t, 200, "set sup")
+
+		owner.do("POST", "/api/ring-groups", map[string]any{
+			"number": "601", "name": "Front A", "department_id": deptA, "member_ids": []string{extPlain},
+		}).want(t, 201, "rgA")
+		owner.do("POST", "/api/ring-groups", map[string]any{
+			"number": "602", "name": "Front B", "department_id": deptB, "member_ids": []string{extMgrB},
+		}).want(t, 201, "rgB")
+
+		owner.do("POST", "/api/park-slots", map[string]any{"number": "70", "name": "Lot A", "department_id": deptA}).want(t, 201, "slotA")
+		owner.do("POST", "/api/park-slots", map[string]any{"number": "71", "name": "Lot B", "department_id": deptB}).want(t, 201, "slotB")
+
+		// 1. Plain user without supervisor role or supervised queue gets 403.
+		plain := s.login("plain", "plain-password", "192.0.2.210")
+		if r := plain.do("GET", "/api/supervisor/live", nil); r.status != 403 {
+			t.Fatalf("plain user on live board: %d %s", r.status, r.raw)
+		}
+
+		// 2. Plain user who supervises qA sees ONLY qA and its agent (extPlain),
+		// never qA2, qB, ring groups, parking slots or unrelated extensions.
+		qsup := s.login("qsup", "qsup-password", "192.0.2.211")
+		supBoard := qsup.do("GET", "/api/supervisor/live", nil).want(t, 200, "qsup board").data()
+		supSecs := supBoard["sections"].(map[string]any)
+		if supSecs["queues"] != true || supSecs["agents"] != true || supSecs["calls"] != false || supSecs["parking"] != false || supSecs["ring_groups"] != false {
+			t.Fatalf("qsup sections %v", supSecs)
+		}
+		supQueues := supBoard["queues"].([]any)
+		if len(supQueues) != 1 || supQueues[0].(map[string]any)["name"] != "Support A" {
+			t.Fatalf("qsup queues %v", supQueues)
+		}
+		supAgents := supBoard["agents"].([]any)
+		if len(supAgents) != 1 || supAgents[0].(map[string]any)["number"] != "201" {
+			t.Fatalf("qsup agents %v", supAgents)
+		}
+		if len(supBoard["ring_groups"].([]any)) != 0 || len(supBoard["park_slots"].([]any)) != 0 {
+			t.Fatalf("qsup saw ring groups or park slots: %v", supBoard)
+		}
+
+		// 3. Manager of Dept A sees ONLY Dept A's queues, ring groups and parking slots.
+		mgrA := s.login("mgra", "mgra-password", "192.0.2.212")
+		mgrB := s.login("mgrb", "mgrb-password", "192.0.2.213")
+		namesOf := func(list []any) []string {
+			out := make([]string, 0, len(list))
+			for _, it := range list {
+				out = append(out, it.(map[string]any)["name"].(string))
+			}
+			return out
+		}
+		bA := mgrA.do("GET", "/api/supervisor/live", nil).want(t, 200, "mgrA board").data()
+		if got := strings.Join(namesOf(bA["queues"].([]any)), ","); got != "Support A,Other A" {
+			t.Errorf("mgrA queues: %s", got)
+		}
+		if got := strings.Join(namesOf(bA["ring_groups"].([]any)), ","); got != "Front A" {
+			t.Errorf("mgrA ring groups: %s", got)
+		}
+		if got := strings.Join(namesOf(bA["park_slots"].([]any)), ","); got != "Lot A" {
+			t.Errorf("mgrA park slots: %s", got)
+		}
+		if strings.Contains(string(mgrA.do("GET", "/api/supervisor/live", nil).raw), "Support B") {
+			t.Error("mgrA response mentions Support B")
+		}
+
+		// 4. Multi-company mode: departments become separate companies; even presence
+		// must never cross between Company A and Company B.
+		if _, err := db.Exec(context.Background(), `INSERT INTO server_config (key, value, updated_at) VALUES (?, '1', ?)`,
+			access.MultiCompanyKey, store.TimeValue(time.Now())); err != nil {
+			t.Fatal(err)
+		}
+		bAMulti := mgrA.do("GET", "/api/supervisor/live", nil).want(t, 200, "mgrA multi").data()
+		for _, a := range bAMulti["agents"].([]any) {
+			if a.(map[string]any)["number"] == "301" {
+				t.Errorf("mgrA saw Company B extension 301 in multi-company mode: %v", bAMulti["agents"])
+			}
+		}
+		bBMulti := mgrB.do("GET", "/api/supervisor/live", nil).want(t, 200, "mgrB multi").data()
+		if got := strings.Join(namesOf(bBMulti["queues"].([]any)), ","); got != "Support B" {
+			t.Errorf("mgrB queues in multi-company: %s", got)
+		}
+		if got := strings.Join(namesOf(bBMulti["ring_groups"].([]any)), ","); got != "Front B" {
+			t.Errorf("mgrB ring groups in multi-company: %s", got)
+		}
+		if got := strings.Join(namesOf(bBMulti["park_slots"].([]any)), ","); got != "Lot B" {
+			t.Errorf("mgrB park slots in multi-company: %s", got)
+		}
+		for _, a := range bBMulti["agents"].([]any) {
+			num := a.(map[string]any)["number"].(string)
+			if num == "201" || num == "202" || num == "203" {
+				t.Errorf("mgrB saw Company A extension %s in multi-company mode", num)
+			}
+		}
+
+		// 5. Panel access cap: stripping queues and live_calls leaves only parking visible.
+		if err := db.InTx(context.Background(), func(tx *store.Tx) error {
+			uid, _ := strconv.ParseInt(mgrBID, 10, 64)
+			return access.SetPanelRows(context.Background(), tx, access.AccountSubject(uid), map[string]string{
+				"live_calls":  "none",
+				"queues":      "none",
+				"ring_groups": "none",
+				"parking":     "read",
+			})
+		}); err != nil {
+			t.Fatal(err)
+		}
+		bBCapped := mgrB.do("GET", "/api/supervisor/live", nil).want(t, 200, "mgrB capped").data()
+		secsCapped := bBCapped["sections"].(map[string]any)
+		if secsCapped["calls"] != false || secsCapped["queues"] != false || secsCapped["ring_groups"] != false || secsCapped["parking"] != true {
+			t.Fatalf("mgrB capped sections: %v", secsCapped)
+		}
+		if len(bBCapped["queues"].([]any)) != 0 || len(bBCapped["ring_groups"].([]any)) != 0 {
+			t.Errorf("mgrB capped saw queues or ring groups: %v", bBCapped)
+		}
+		if len(bBCapped["park_slots"].([]any)) != 1 {
+			t.Errorf("mgrB capped park slots: %v", bBCapped["park_slots"])
+		}
+	})
 }
