@@ -1655,6 +1655,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get password => 'Wachtwoord';
 
   @override
+  String get pushNewVoicemail => 'Nieuw voicemailbericht';
+
+  @override
+  String get pushOnlyWhileOpen =>
+      'Deze versie heeft geen pushdienst, dus oproepen komen alleen binnen terwijl NeoPBX open is.';
+
+  @override
+  String get pushProvisionalCaller => 'NeoPBX-oproep';
+
+  @override
   String get queuesActionFailed => 'Dat lukte niet. Probeer het opnieuw.';
 
   @override

@@ -12,3 +12,6 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Firebase settings of a self-built app with push (docs/mobile.md, "Push")
+google-services.json

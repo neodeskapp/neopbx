@@ -9,5 +9,17 @@
     <application
         android:usesCleartextTraffic="true"
         android:networkSecurityConfig="@xml/network_security_config"
-        tools:replace="android:usesCleartextTraffic" />
+        tools:replace="android:usesCleartextTraffic">
+        <!-- Debug builds only: delivers a push data message the way Firebase would, for the
+             emulator test in CI (docs/mobile.md, "Push"). Only adb's shell holds DUMP. -->
+        <receiver
+            android:name=".DebugPushReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="org.neopbx.app.debug.PUSH_TOKEN" />
+                <action android:name="org.neopbx.app.debug.PUSH" />
+            </intent-filter>
+        </receiver>
+    </application>
 </manifest>

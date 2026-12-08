@@ -1655,6 +1655,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get password => 'Passwort';
 
   @override
+  String get pushNewVoicemail => 'Neue Mailbox-Nachricht';
+
+  @override
+  String get pushOnlyWhileOpen =>
+      'Diese Version hat keinen Push-Dienst, daher kommen Anrufe nur an, während NeoPBX geöffnet ist.';
+
+  @override
+  String get pushProvisionalCaller => 'NeoPBX-Anruf';
+
+  @override
   String get queuesActionFailed => 'Das hat nicht geklappt. Versuch es noch einmal.';
 
   @override

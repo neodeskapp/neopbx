@@ -5,7 +5,9 @@
 NeoPBX wakes the phone app for calls, chat and voicemail. The app reads the details from the phone
 system that sent the wake. NeoPBX selects `https://push.neopbx.org` by default. Change the mode in
 Settings → General → Mobile push. Off stops sending new wakes. Own relay uses an HTTPS origin you
-provide. The Phone system page shows registration and delivery counts since this server started.
+provide. The Phone system page shows registration and delivery counts since this server started. An own relay in a private network, such as `10.0.0.0/8`, is reached only when that
+network is listed in `NEOPBX_PUSH_RELAY_NETWORKS` (CIDR, comma separated); the server reaches no
+other private address for push.
 
 ## What the relay sees
 
@@ -78,6 +80,19 @@ ringing call untouched ([own-devices.md](own-devices.md)). Desk phones and the w
 directed pickup as before. Each mobile device gets one incoming wake per call. Delivery runs
 through bounded queues outside the call engine. The device reports a missed call via its pending
 list if nobody answered it.
+
+### The app's side
+
+The phone app (`apps/mobile/lib/features/push/`, [mobile.md](mobile.md#push)) registers with
+every signed-in phone system once the server issued its calling device and SIP password, and
+again when the platform gives it a new token. It keeps one device credential per sign-in in the
+phone's secure storage, and the server id the registration answers to find the phone system a
+wake belongs to. A wake for a server id the app does not know (any more) ends its call as soon
+as Dart reads it; until then the call screen shows it, as on iOS every VoIP push must. For a
+call, the app reads the pending item by its handle, shows the caller, follows the item while the
+call rings and answers with `POST /api/me/calls/{id}/answer`. Signing out or removing the phone
+system ends the app session, and the server removes the registration with it; the app deletes
+its credential.
 
 ### Device integration
 
@@ -257,5 +272,7 @@ rate-limit state. Run one active instance per relay origin.
 runs a party with many server ids in twelve networks next to an honest phone system and checks
 that every one of the honest system's call wakes arrives. The console tests
 `TestMobilePushThroughConsoleRelayAndProviders` and `TestMobilePushNotifierDiscardsOnlyGoneTokensAndReportsErrors`
-check a fake Asterisk, a real relay and local providers, plus a separate fake relay. Set
+check a fake Asterisk, a real relay and local providers, plus a separate fake relay. The CI job `mobile push (Android)` runs the
+relay with the fake Google service next to a real server and Asterisk, and rings the phone app on
+an emulator with its process gone ([mobile.md](mobile.md#push)). Set
 `NEOPBX_TEST_POSTGRES_DSN` to run the same server tests on PostgreSQL as well as SQLite.
