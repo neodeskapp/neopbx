@@ -90,6 +90,8 @@ describe('the steps of a path', () => {
 		expect(nextText(step({ kind: 'end', when: 'no_answer', after_seconds: 30 }), t)).toBe(
 			'After 30 s, The call ends'
 		);
+		// The menu plays again before it gives up, so its wait for a key is no time to promise
+		expect(nextText({ ...box, when: 'no_key', after_seconds: 5 }, t)).toBe("Clara Fernhill's voicemail");
 	});
 
 	test('a menu key that sends the call nowhere says what it does', () => {

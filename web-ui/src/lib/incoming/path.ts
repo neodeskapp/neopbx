@@ -110,7 +110,9 @@ export function stepText(s: IncomingStep, t: Translate): string {
 export function nextText(s: IncomingStep, t: Translate): string {
 	const text = stepText(s, t);
 	if (s.when === 'at_once') return t('incoming.next_at_once', { step: text });
-	if ((s.when === 'no_answer' || s.when === 'no_key') && s.after_seconds > 0)
+	// A menu plays again before it takes the step without a key, so its wait
+	// for a key is not the time until the call goes on
+	if (s.when === 'no_answer' && s.after_seconds > 0)
 		return t('incoming.next_after', { seconds: s.after_seconds, step: text });
 	return text;
 }
