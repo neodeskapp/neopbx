@@ -207,7 +207,7 @@ func startPulseAudioStreams(ctx context.Context, speaker *speakerAnalyser) error
 		fmt.Sprintf("--rate=%d", audioRate),
 		"--channels=1",
 		"--format=s16le",
-		"--latency-msec=40",
+		"--latency-msec=120",
 	)
 	micPipe, err := pacat.StdinPipe()
 	if err != nil {

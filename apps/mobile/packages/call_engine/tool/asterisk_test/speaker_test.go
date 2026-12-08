@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"io"
 	"math"
 	"testing"
 	"time"
@@ -156,9 +157,9 @@ func TestToneBurstRejectsNeighbourBinsAndBroadbandNoise(t *testing.T) {
 }
 
 func TestToneBurstHandlesEmulatorResamplingJitterAndRejectsChoppedClicks(t *testing.T) {
-	// QEMU's 44.1 kHz PulseAudio resampling and software-rendering buffer jitter
-	// can bend a 20 ms window's apparent peak by up to 20 Hz and drop an isolated
-	// frame inside a 300 ms burst.
+	// QEMU's 44.1 kHz PulseAudio resampling and software-rendering stalls can
+	// bend a 20 ms window's apparent peak by up to 20 Hz and insert 40-60 ms
+	// (2-3 frame) zero-fill underruns inside a 1 s ring-back burst.
 	a := newSpeakerAnalyser()
 	since := time.Now()
 	mixedShifted := func(freq float64) []int16 {
@@ -170,9 +171,9 @@ func TestToneBurstHandlesEmulatorResamplingJitterAndRejectsChoppedClicks(t *test
 		}
 		return out
 	}
-	for i := range 16 {
-		if i == 7 {
-			// One isolated 20 ms DMA dropout mid-burst.
+	for i := range 20 {
+		if i == 7 || i == 8 || i == 15 || i == 16 || i == 17 {
+			// Two multi-frame (40 ms and 60 ms) DMA underruns mid-burst, leaving 15 tone frames.
 			a.push(make([]int16, blockSamples), time.Now())
 			continue
 		}
@@ -187,7 +188,7 @@ func TestToneBurstHandlesEmulatorResamplingJitterAndRejectsChoppedClicks(t *test
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	if err := a.HearsToneBurst(ctx, since, 425, 15); err != nil {
-		t.Fatalf("expected jittered 425 Hz burst with one 20 ms dropout to pass: %v", err)
+		t.Fatalf("expected jittered 425 Hz burst with multi-frame emulator underruns to pass: %v", err)
 	}
 
 	// Alternating 20 ms clicks separated by silence must never accumulate a burst.
@@ -201,5 +202,41 @@ func TestToneBurstHandlesEmulatorResamplingJitterAndRejectsChoppedClicks(t *test
 	defer shortCancel()
 	if err := chopped.HearsToneBurst(shortCtx, sinceChopped, 425, 15); err == nil {
 		t.Fatal("alternating 20 ms clicks falsely passed as a continuous 300 ms burst")
+	}
+
+	// Two separate short bursts separated by > 120 ms (7 silent frames) must not merge.
+	split := newSpeakerAnalyser()
+	sinceSplit := time.Now()
+	for range 8 {
+		split.push(synthBlock(425, toneAmp), time.Now())
+	}
+	for range 7 {
+		split.push(make([]int16, blockSamples), time.Now())
+	}
+	for range 8 {
+		split.push(synthBlock(425, toneAmp), time.Now())
+	}
+	shortCtx2, shortCancel2 := context.WithTimeout(context.Background(), 60*time.Millisecond)
+	defer shortCancel2()
+	if err := split.HearsToneBurst(shortCtx2, sinceSplit, 425, 15); err == nil {
+		t.Fatal("two short bursts separated by 140 ms silence falsely merged")
+	}
+}
+
+func TestWriteToneStreamMaintainsPhaseContinuousLead(t *testing.T) {
+	a := newSpeakerAnalyser()
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	pr, pw := io.Pipe()
+	go func() {
+		defer pw.Close()
+		writeToneStream(ctx, pw, 2700)
+	}()
+	go func() {
+		defer pr.Close()
+		a.readFrom(ctx, pr)
+	}()
+	if err := a.HearsOnly(ctx, 2700); err != nil {
+		t.Fatalf("expected continuous 2700 Hz stream from writeToneStream: %v", err)
 	}
 }

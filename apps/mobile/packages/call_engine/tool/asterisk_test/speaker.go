@@ -24,7 +24,8 @@ const (
 	toneAmp        = 8000.0
 	burstShare     = 0.25
 	minTargetShare = 0.10
-	maxBurstGaps   = 2
+	maxBurstGap    = 6 // up to 120 ms emulator audio underrun inside a 1 s burst
+	minBurstCore   = 5 // at least 100 ms unbroken tone inside the burst
 )
 
 type pcmFrame struct {
@@ -183,30 +184,51 @@ func (a *speakerAnalyser) describe(frames []pcmFrame) string {
 	return fmt.Sprintf("frames=%d last_rms=%.1f max_rms=%.1f tones=[%s]", len(frames), last.level, maxLevel, strings.Join(parts, " "))
 }
 
-// writeToneStream writes a continuous 48 kHz mono s16le sine wave at freqHz to w
-// paced in 20 ms chunks until ctx is cancelled or writing fails.
+// writeToneStream writes a continuous 48 kHz mono s16le sine wave at freqHz to w,
+// keeping an 80 ms wall-clock lead so host scheduling stalls do not underrun pacat.
 func writeToneStream(ctx context.Context, w io.Writer, freqHz float64) {
+	const (
+		leadBlocks = 4  // 80 ms prefill lead
+		maxCatchup = 12 // cap burst catch-up at 240 ms after a long host stall
+		blockDur   = 20 * time.Millisecond
+	)
 	buf := make([]byte, blockSamples*2)
 	phase := 0.0
-	tick := time.NewTicker(20 * time.Millisecond)
-	defer tick.Stop()
+	started := time.Now()
+	var written int64
+	timer := time.NewTimer(blockDur)
+	defer timer.Stop()
 	for {
-		for i := range blockSamples {
-			t := (phase + float64(i)) / audioRate
-			sample := int16(math.Round(toneAmp * math.Sin(2*math.Pi*freqHz*t)))
-			binary.LittleEndian.PutUint16(buf[i*2:], uint16(sample))
-		}
-		phase += blockSamples
-		if phase >= audioRate*60 {
-			phase -= audioRate * 60
-		}
-		if _, err := w.Write(buf); err != nil {
+		if ctx.Err() != nil {
 			return
 		}
+		target := int64(time.Since(started)/blockDur) + leadBlocks
+		if target-written > maxCatchup {
+			started = time.Now().Add(-time.Duration(written) * blockDur)
+			target = written + leadBlocks
+		}
+		for written < target {
+			for i := range blockSamples {
+				t := (phase + float64(i)) / audioRate
+				sample := int16(math.Round(toneAmp * math.Sin(2*math.Pi*freqHz*t)))
+				binary.LittleEndian.PutUint16(buf[i*2:], uint16(sample))
+			}
+			phase += blockSamples
+			if phase >= audioRate*60 {
+				phase -= audioRate * 60
+			}
+			if _, err := w.Write(buf); err != nil {
+				return
+			}
+			written++
+		}
+		nextAt := started.Add(time.Duration(written-leadBlocks+1) * blockDur)
+		wait := max(time.Millisecond, time.Until(nextAt))
+		timer.Reset(wait)
 		select {
 		case <-ctx.Done():
 			return
-		case <-tick.C:
+		case <-timer.C:
 		}
 	}
 }
@@ -247,39 +269,57 @@ func blockRMS(samples []int16) float64 {
 	return math.Sqrt(blockEnergy(samples) / float64(len(samples)))
 }
 
-// HearsToneBurst waits until, among the frames captured since since, there
-// is a run of at least minBlocks loud frames whose strongest frequency
+// HearsToneBurst waits until, among the frames captured since since, a burst
+// accumulates at least minBlocks loud frames whose strongest frequency
 // (scanned from 200 Hz to 3.4 kHz) lies within 20 Hz of freqHz, carries at
 // least burstShare of the frame's energy, and leaves at least minTargetShare
-// at freqHz itself (allowing up to maxBurstGaps isolated single-frame
-// dropouts inside the burst). Ring-back has a cadence of 1 s on and 4 s off,
-// so 15 blocks (300 ms) proves it plays while rejecting silence, clicks,
-// broadband noise and neighbouring 50 Hz DFT bins such as 400 Hz or 450 Hz.
+// at freqHz itself, including an unbroken 100 ms core (minBurstCore frames)
+// and tolerating emulator audio DMA underruns up to maxBurstGap frames
+// (120 ms). Ring-back has a cadence of 1 s on and 4 s off, so 15 matching
+// blocks (300 ms) proves it plays while rejecting silence, clicks, broadband
+// noise and neighbouring 50 Hz DFT bins such as 400 Hz or 450 Hz.
 func (a *speakerAnalyser) HearsToneBurst(ctx context.Context, since time.Time, freqHz float64, minBlocks int) error {
 	what := fmt.Sprintf("speaker hears a burst of %.0f Hz", freqHz)
+	coreNeeded := min(minBurstCore, minBlocks)
 	return a.wait(ctx, what, func(frames []pcmFrame) bool {
-		run := 0
-		totalGaps := 0
-		inGap := false
+		matches := 0
+		contig := 0
+		bestContig := 0
+		gap := 0
+		otherLoud := 0
 		for _, f := range frames {
 			if f.at.Before(since) {
 				continue
 			}
-			peak, share := peakFrequency(f.samples, a.rate)
-			targetShare := toneShare(f.samples, a.rate, freqHz)
-			if f.level >= silenceRMS && math.Abs(peak-freqHz) <= 20 && share >= burstShare && targetShare >= minTargetShare {
-				run++
-				inGap = false
-				if run >= minBlocks {
+			isLoud := f.level >= silenceRMS
+			isMatch := false
+			if isLoud {
+				peak, share := peakFrequency(f.samples, a.rate)
+				targetShare := toneShare(f.samples, a.rate, freqHz)
+				isMatch = math.Abs(peak-freqHz) <= 20 && share >= burstShare && targetShare >= minTargetShare
+			}
+			if isMatch {
+				matches++
+				contig++
+				if contig > bestContig {
+					bestContig = contig
+				}
+				gap = 0
+				if matches >= minBlocks && bestContig >= coreNeeded && matches >= otherLoud {
 					return true
 				}
-			} else if run > 0 && !inGap && totalGaps < maxBurstGaps {
-				inGap = true
-				totalGaps++
-			} else {
-				run = 0
-				totalGaps = 0
-				inGap = false
+			} else if matches > 0 {
+				contig = 0
+				gap++
+				if isLoud {
+					otherLoud++
+				}
+				if gap > maxBurstGap {
+					matches = 0
+					bestContig = 0
+					gap = 0
+					otherLoud = 0
+				}
 			}
 		}
 		return false
