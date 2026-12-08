@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/prompts/sets/{id}/sounds/{sound}/original",
+ "id": "HEAD /api/phones/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/prompts/sets/999999999/sounds/999999999/original"
+  "path": "/api/phones/999999999"
  },
  "answers": [
   {

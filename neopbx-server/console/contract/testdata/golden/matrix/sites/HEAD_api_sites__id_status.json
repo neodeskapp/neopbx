@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/phones/{id}/config",
+ "id": "HEAD /api/sites/{id}/status",
  "request": {
   "method": "HEAD",
-  "path": "/api/phones/999999999/config"
+  "path": "/api/sites/999999999/status"
  },
  "answers": [
   {
