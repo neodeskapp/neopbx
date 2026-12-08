@@ -57,9 +57,9 @@ describe('resolveLegacyRedirect', () => {
 		['/parking', '/supervisor/live/parking'],
 		['/wallboard', '/supervisor/wallboard'],
 		['/reports', '/supervisor/reports'],
-		['/phone-system', '/admin/settings/network/phone-engine'],
+		['/phone-system', '/admin/settings/network#phone-engine'],
 		['/security', '/admin/settings/security#attack-protection'],
-		['/recording-rules', '/admin/settings/recording/rules'],
+		['/recording-rules', '/admin/settings/recording#recording-rules'],
 		['/system', '/admin/settings/backup#system-updates'],
 		['/backups', '/admin/settings/backup'],
 		['/admin/settings/security/sso', '/admin/settings/security#sso-directory'],
@@ -67,30 +67,43 @@ describe('resolveLegacyRedirect', () => {
 		['/admin/settings/security/protection', '/admin/settings/security#attack-protection'],
 		['/admin/settings/backup/system', '/admin/settings/backup#system-updates'],
 		['/integrations', '/admin/settings/integrations'],
-		['/lookup-providers', '/admin/settings/integrations/lookup'],
-		['/tokens', '/admin/settings/integrations/tokens'],
-		['/developer', '/admin/settings/integrations/api'],
+		['/lookup-providers', '/admin/settings/integrations#caller-lookup'],
+		['/tokens', '/admin/settings/integrations#api-tokens'],
+		['/developer', '/admin/settings/integrations#api-reference'],
 		['/audit', '/admin/settings/logs'],
-		['/logs', '/admin/settings/logs/events']
+		['/logs', '/admin/settings/logs?log=events'],
+		['/admin/settings/server/appearance', '/admin/settings/server#brand-group'],
+		['/admin/settings/server/calling', '/admin/settings/server#calling-numbers-group'],
+		['/admin/settings/network/media', '/admin/settings/network#media-desk_phone'],
+		['/admin/settings/network/certificates', '/admin/settings/network#certificate-in-use'],
+		['/admin/settings/network/phone-engine', '/admin/settings/network#phone-engine'],
+		['/admin/settings/mail/fax', '/admin/settings/mail#fax-transfer-group'],
+		['/admin/settings/recording/speech', '/admin/settings/recording#speech-transcripts-group'],
+		['/admin/settings/recording/rules', '/admin/settings/recording#recording-rules'],
+		['/admin/settings/integrations/lookup', '/admin/settings/integrations#caller-lookup'],
+		['/admin/settings/integrations/tokens', '/admin/settings/integrations#api-tokens'],
+		['/admin/settings/integrations/api', '/admin/settings/integrations#api-reference'],
+		['/admin/settings/integrations/click-to-call', '/admin/settings/integrations#click-to-call'],
+		['/admin/settings/logs/events', '/admin/settings/logs?log=events']
 	])('exact legacy path %s redirects to %s', (oldPath, expected) => {
 		expect(resolveLegacyRedirect(oldPath, '', '', owner)).toBe(expected);
 	});
 
 	test.each([
 		['general', '/admin/settings/server'],
-		['appearance', '/admin/settings/server/appearance'],
-		['calling', '/admin/settings/server/calling'],
+		['appearance', '/admin/settings/server'],
+		['calling', '/admin/settings/server'],
 		['network', '/admin/settings/network'],
-		['media', '/admin/settings/network/media'],
-		['certificates', '/admin/settings/network/certificates'],
+		['media', '/admin/settings/network'],
+		['certificates', '/admin/settings/network'],
 		['sign-in', '/admin/settings/security'],
 		['signin', '/admin/settings/security'],
 		['sso', '/admin/settings/security'],
 		['directory', '/admin/settings/security'],
 		['mail', '/admin/settings/mail'],
-		['fax', '/admin/settings/mail/fax'],
+		['fax', '/admin/settings/mail'],
 		['recordings', '/admin/settings/recording'],
-		['speech', '/admin/settings/recording/speech'],
+		['speech', '/admin/settings/recording'],
 		['backups', '/admin/settings/backup'],
 		['backup', '/admin/settings/backup']
 	])('/settings?tab=%s redirects to %s and preserves hash and extra params', (tab, expected) => {
@@ -158,7 +171,22 @@ describe('resolveLegacyRedirect', () => {
 			'/admin/messaging?tab=quick-replies'
 		);
 		expect(resolveLegacyRedirect('/logs', '?tab=retention', '#days', owner)).toBe(
-			'/admin/settings/logs/events?tab=retention#days'
+			'/admin/settings/logs?log=events#days'
+		);
+		expect(resolveLegacyRedirect('/admin/settings/logs/events', '?tab=retention', '', owner)).toBe(
+			'/admin/settings/logs?log=events#logs-more'
+		);
+		expect(resolveLegacyRedirect('/logs', '?level=error&page=2', '', owner)).toBe(
+			'/admin/settings/logs?log=events&level=error&page=2'
+		);
+		expect(resolveLegacyRedirect('/tokens', '?all=1&page=3', '', owner)).toBe(
+			'/admin/settings/integrations?tokens=all&tokens_page=3#api-tokens'
+		);
+		expect(resolveLegacyRedirect('/admin/settings/integrations/tokens', '?all=1', '', owner)).toBe(
+			'/admin/settings/integrations?tokens=all#api-tokens'
+		);
+		expect(resolveLegacyRedirect('/integrations', '?page=2', '', owner)).toBe(
+			'/admin/settings/integrations?webhooks_page=2'
 		);
 		expect(resolveLegacyRedirect('/voicemail/boxes', '?tab=settings', '', owner)).toBe(
 			'/admin/incoming-calls/voicemail?tab=settings'
@@ -237,7 +265,7 @@ describe('resolveLegacyRedirect', () => {
 			'/phone/click-to-call?code=AB12'
 		);
 		expect(resolveLegacyRedirect('/click-to-call', '', '', [])).toBe(
-			'/admin/settings/integrations/click-to-call'
+			'/admin/settings/integrations#click-to-call'
 		);
 	});
 });

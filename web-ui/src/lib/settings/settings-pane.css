@@ -243,3 +243,54 @@
 		gap: 8px;
 	}
 }
+
+/* A list or a status shown as one part of a section (webhooks, API tokens,
+   the phone engine): its title reads like a group's, its actions sit beside it */
+.settings-unified .settings-part {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+	max-width: 920px;
+	scroll-margin-top: var(--space-7);
+}
+
+.settings-unified .settings-part > .page-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	min-height: 28px;
+	margin: 0;
+	padding-bottom: 6px;
+	border-bottom: 1px solid var(--np-line);
+}
+
+.settings-unified .part-title {
+	margin: 0;
+	font-family: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.35;
+	color: var(--np-ink-2);
+}
+
+.settings-unified .settings-part .section {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.settings-unified .settings-part .section > h4:not(.sr-only),
+.settings-unified .settings-part .section-head > h4,
+.settings-unified .settings-part .section > h3:not(.sr-only) {
+	margin: 4px 0;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--np-ink);
+}
+
+.settings-unified .log-choice {
+	align-self: flex-start;
+}

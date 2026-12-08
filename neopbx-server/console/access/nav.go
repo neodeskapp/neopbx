@@ -256,7 +256,7 @@ var navigation = []navAreaDef{
 						id: "settings-recording", href: "/admin/settings/recording", textKey: "server.nav.settings_recording", keywords: "recordings rules speech transcription",
 						anyOf: []navCheck{
 							{permission: "server.config", panel: "settings", href: "/admin/settings/recording"},
-							{permission: "recording.edit", panel: "recordings", href: "/admin/settings/recording/rules"},
+							{permission: "recording.edit", panel: "recordings", href: "/admin/settings/recording"},
 						},
 					},
 					{
@@ -270,15 +270,15 @@ var navigation = []navAreaDef{
 						id: "settings-integrations", href: "/admin/settings/integrations", textKey: "server.nav.settings_integrations", keywords: "webhooks lookup providers api tokens developer mcp click to call",
 						anyOf: []navCheck{
 							{permission: "integration.view", panel: "integrations", href: "/admin/settings/integrations"},
-							{permission: "token.create", panel: "tokens", href: "/admin/settings/integrations/tokens"},
-							{permission: "server.config", panel: "settings", href: "/admin/settings/integrations/api"},
+							{permission: "token.create", panel: "tokens", href: "/admin/settings/integrations"},
+							{permission: "server.config", panel: "settings", href: "/admin/settings/integrations"},
 						},
 					},
 					{
 						id: "settings-logs", href: "/admin/settings/logs", textKey: "server.nav.settings_logs", keywords: "audit log event log retention",
 						anyOf: []navCheck{
 							{permission: "audit.view", panel: "audit", href: "/admin/settings/logs"},
-							{permission: "log.view", panel: "logs", href: "/admin/settings/logs/events"},
+							{permission: "log.view", panel: "logs", href: "/admin/settings/logs"},
 						},
 					},
 				},
@@ -327,14 +327,6 @@ var panelPages = []PanelPage{
 	{Prefix: "/admin/settings/server", Section: "settings"},
 	{Prefix: "/admin/settings/network", Section: "settings"},
 	{Prefix: "/admin/settings/mail", Section: "settings"},
-	{Path: "/admin/settings/recording", Section: "settings"},
-	{Prefix: "/admin/settings/recording/speech", Section: "settings"},
-	{Prefix: "/admin/settings/recording/rules", Section: "recordings"},
-	{Path: "/admin/settings/integrations", Section: "integrations"},
-	{Prefix: "/admin/settings/integrations/lookup", Section: "integrations"},
-	{Prefix: "/admin/settings/integrations/tokens", Section: "tokens"},
-	{Path: "/admin/settings/logs", Section: "audit"},
-	{Prefix: "/admin/settings/logs/events", Section: "logs"},
 	// Supervisor
 	{Path: "/supervisor/live", Section: "live_calls"},
 	{Prefix: "/supervisor/live/queues", Section: "queues"},

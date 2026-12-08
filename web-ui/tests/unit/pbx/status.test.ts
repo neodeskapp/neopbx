@@ -5,14 +5,7 @@
  */
 import { expect, test } from 'vitest';
 import type { PBXStatus } from '../../../src/lib/api/pbx.ts';
-import {
-	driftFiles,
-	hasDrift,
-	linkState,
-	linkStatus,
-	pollEvery,
-	restartOwed
-} from '../../../src/lib/pbx/status.ts';
+import { driftFiles, hasDrift, linkState, linkStatus, restartOwed } from '../../../src/lib/pbx/status.ts';
 import off from '../../fixtures/settings/pbx-status-off.json';
 import restart from '../../fixtures/settings/pbx-status-restart.json';
 import up from '../../fixtures/settings/pbx-status-up.json';
@@ -44,11 +37,4 @@ test('files changed by hand, removed ones marked', () => {
 	};
 	expect(driftFiles(missing, (f) => `${f} gone`)).toEqual(['rtp.conf gone']);
 	expect(driftFiles(OFF, (f) => f)).toEqual([]);
-});
-
-test('the page asks more often while the link is down or a restart runs', () => {
-	expect(pollEvery(UP)).toBe(10_000);
-	expect(pollEvery(DOWN)).toBe(3_000);
-	expect(pollEvery({ ...UP, restart: { ...UP.restart!, scheduled: 'now' } })).toBe(3_000);
-	expect(pollEvery(null)).toBe(5_000);
 });

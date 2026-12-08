@@ -438,6 +438,7 @@
 {#snippet eventDetailCell(e: SecurityEvent)}{eventDetail(e)}{/snippet}
 
 <div id="attack-protection" class="attack-block">
+	<h3 class="attack-title">{t('settings.attack_protection')}</h3>
 	{#if status}
 		{#if status.sip_events === 'disconnected'}
 			<Notice tone="warning" message={t('security.sip_events_disconnected')} />
@@ -753,5 +754,12 @@
 	}
 	.check-result {
 		margin: 0;
+	}
+	.attack-title {
+		margin: 0;
+		font-size: 13px;
+		font-weight: 600;
+		line-height: 1.35;
+		color: var(--np-ink-2);
 	}
 </style>

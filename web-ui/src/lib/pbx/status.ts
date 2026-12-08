@@ -41,10 +41,3 @@ export function restartOwed(s: PBXStatus): boolean {
 export function driftFiles(s: PBXStatus, missingWord: (file: string) => string): string[] {
 	return (s.config?.drift ?? []).map((d) => (d.kind === 'missing' ? missingWord(d.file) : d.file));
 }
-
-/** How often the page asks: often while a restart is on its way or the link is down, else calmly */
-export function pollEvery(s: PBXStatus | null): number {
-	if (!s) return 5_000;
-	if (s.restart?.scheduled || linkState(s) === 'down') return 3_000;
-	return 10_000;
-}

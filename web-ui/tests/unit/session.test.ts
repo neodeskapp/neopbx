@@ -160,15 +160,20 @@ describe('panel access policies (as the server applies them)', () => {
 		session.access = access;
 	});
 
-	test('a read-only section turns off its write permission on its pages only', () => {
+	test('a read-only section turns off its write permission on its pages and wherever else it is used', () => {
 		session.path = '/extensions';
 		expect(can('extension.view')).toBe(true);
 		expect(can('extension.edit')).toBe(false);
 		session.path = '/extensions/201';
 		expect(can('extension.edit')).toBe(false);
-		// A page outside any section: the role decides
+		// A page outside any section (a Settings section of several parts): the
+		// permission's own section caps it, as the server does for every request
 		session.path = '/calls';
-		expect(can('extension.edit')).toBe(true);
+		expect(can('extension.view')).toBe(true);
+		expect(can('extension.edit')).toBe(false);
+		// A permission of no section: the role decides
+		session.permissions = [...session.permissions, 'call.make'];
+		expect(can('call.make')).toBe(true);
 	});
 
 	test('a section with one permission for read and write: read opens the page, write is asked by canWrite', () => {
@@ -195,8 +200,10 @@ describe('panel access policies (as the server applies them)', () => {
 		expect(canWrite('extension.view')).toBe(false);
 		expect(canWrite('extension.edit')).toBe(false);
 		session.path = '/calls';
-		expect(canWrite('extension.edit')).toBe(true);
+		expect(canWrite('extension.edit')).toBe(false);
 		expect(canWrite('user.edit')).toBe(false);
+		session.access = { ...access, sections: { ...access.sections, extensions: 'write' } };
+		expect(canWrite('extension.edit')).toBe(true);
 	});
 
 	test('canPanel and canWritePanel enforce per-panel caps on multi-panel pages', () => {

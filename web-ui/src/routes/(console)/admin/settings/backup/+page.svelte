@@ -479,171 +479,111 @@
 					canRun={canBackupRun}
 					canRestore={canBackupRestore}
 					onstatus={(st) => (backupStatus = st)}
-				/>
-
-				{#if schedule}
-					<SettingsGroup
-						id="backup-schedule"
-						title={t('backups.schedule_title')}
-						consequence={schedule.next_run_at && schedule.enabled
-							? t('backups.next_run', { at: formatDateTime(schedule.next_run_at) })
-							: t('backups.schedule_off')}
-						level={3}
-					>
-						<SettingRow
-							id="backup-schedule-enabled"
-							label={t('backups.schedule_enabled')}
-							help={t('backups.schedule_enabled_help')}
-							changed={draft.isChanged('sched_enabled')}
-						>
-							{#snippet control(f)}
-								<RailToggle
-									id={f.id}
-									describedby={f.describedby}
-									checked={draft.values.sched_enabled}
-									disabled={!canBackupRun}
-									onLabel={draft.values.sched_time}
-									offLabel={t('settings_ui.off')}
-									onchange={(on) => draft.set('sched_enabled', on)}
-								/>
-							{/snippet}
-						</SettingRow>
-						<SettingRow
-							id="backup-frequency"
-							label={t('backups.frequency')}
-							changed={draft.isChanged('sched_frequency')}
-						>
-							{#snippet control(f)}
-								<Select
-									id={f.id}
-									describedby={f.describedby}
-									disabled={!canBackupRun}
-									options={frequencies}
-									value={draft.values.sched_frequency}
-									{...showWhenControl('backup-weekday-fields', draft.values.sched_frequency === 'weekly', {
-										expanded: false
-									})}
-									onchange={(e) =>
-										draft.set(
-											'sched_frequency',
-											(e.currentTarget as HTMLSelectElement).value as BackupSchedule['frequency']
-										)}
-								/>
-							{/snippet}
-						</SettingRow>
-						<ShowWhen
-							id="backup-weekday-fields"
-							when={draft.values.sched_frequency === 'weekly'}
-							whenLabel={t(FREQUENCY_KEY.weekly)}
-						>
-							<SettingRow
-								id="backup-weekday"
-								label={t('backups.weekday')}
-								changed={draft.isChanged('sched_weekday')}
-							>
-								{#snippet control(f)}
-									<Select
-										id={f.id}
-										describedby={f.describedby}
-										disabled={!canBackupRun}
-										options={weekdays}
-										value={draft.values.sched_weekday}
-										onchange={(e) =>
-											draft.set('sched_weekday', Number((e.currentTarget as HTMLSelectElement).value))}
-									/>
-								{/snippet}
-							</SettingRow>
-						</ShowWhen>
-						<SettingRow
-							id="backup-time"
-							label={draft.values.sched_frequency === 'hourly' ? t('backups.minute') : t('backups.time')}
-							help={t('backups.time_help', { zone: schedule.time_zone })}
-							changed={draft.isChanged('sched_time')}
-							error={schedErr('time')}
-						>
-							{#snippet control(f)}
-								<Input
-									id={f.id}
-									describedby={f.describedby}
-									invalid={f.invalid}
-									type="time"
-									width="medium"
-									disabled={!canBackupRun}
-									value={draft.values.sched_time}
-									oninput={(e) => draft.set('sched_time', (e.currentTarget as HTMLInputElement).value)}
-								/>
-							{/snippet}
-						</SettingRow>
-						<SettingRow
-							id="backup-keep-count"
-							label={t('backups.keep_count')}
-							help={t('backups.keep_count_help')}
-							changed={draft.isChanged('sched_keep_count')}
-							error={schedErr('keep_count')}
-						>
-							{#snippet control(f)}
-								<Input
-									id={f.id}
-									describedby={f.describedby}
-									invalid={f.invalid}
-									type="number"
-									width="short"
-									min={0}
-									max={1000}
-									disabled={!canBackupRun}
-									value={draft.values.sched_keep_count}
-									oninput={(e) => draft.set('sched_keep_count', Number(e.currentTarget.value))}
-								/>
-							{/snippet}
-						</SettingRow>
-						<SettingRow
-							id="backup-schedule-passphrase"
-							label={t('backups.schedule_passphrase')}
-							help={schedule.passphrase_set
-								? t('backups.schedule_passphrase_set')
-								: t('backups.schedule_passphrase_none')}
-							changed={draft.isChanged('sched_passphrase') || draft.isChanged('sched_remove_passphrase')}
-							error={schedErr('passphrase')}
-						>
-							{#snippet control(f)}
-								<Input
-									id={f.id}
-									describedby={f.describedby}
-									invalid={f.invalid}
-									type="password"
-									autocomplete="new-password"
-									disabled={!canBackupRun || draft.values.sched_remove_passphrase}
-									value={draft.values.sched_passphrase}
-									oninput={(e) => draft.set('sched_passphrase', (e.currentTarget as HTMLInputElement).value)}
-								/>
-							{/snippet}
-							{#if schedule.passphrase_set && canBackupRun}
-								<Checkbox
-									label={t('backups.schedule_passphrase_remove')}
-									checked={draft.values.sched_remove_passphrase}
-									onchange={(e) => draft.set('sched_remove_passphrase', e.currentTarget.checked)}
-								/>
-							{/if}
-						</SettingRow>
-					</SettingsGroup>
-
-					<Disclosure
-						id="backup-schedule-more"
-						title={tf('settings.backup.more_schedule', 'More backup options')}
-						level={4}
-					>
-						<div class="disclosure-body">
+				>
+					{#snippet between()}
+						{#if schedule}
 							<SettingsGroup
-								id="backup-retention-more"
-								title={tf('settings.backup.retention_targets', 'Age limit and copy targets')}
+								id="backup-schedule"
+								title={t('backups.schedule_title')}
+								consequence={schedule.next_run_at && schedule.enabled
+									? t('backups.next_run', { at: formatDateTime(schedule.next_run_at) })
+									: t('backups.schedule_off')}
 								level={3}
 							>
 								<SettingRow
-									id="backup-keep-days"
-									label={t('backups.keep_days')}
-									help={t('backups.keep_days_help')}
-									changed={draft.isChanged('sched_keep_days')}
-									error={schedErr('keep_days')}
+									id="backup-schedule-enabled"
+									label={t('backups.schedule_enabled')}
+									help={t('backups.schedule_enabled_help')}
+									changed={draft.isChanged('sched_enabled')}
+								>
+									{#snippet control(f)}
+										<RailToggle
+											id={f.id}
+											describedby={f.describedby}
+											checked={draft.values.sched_enabled}
+											disabled={!canBackupRun}
+											onLabel={draft.values.sched_time}
+											offLabel={t('settings_ui.off')}
+											onchange={(on) => draft.set('sched_enabled', on)}
+										/>
+									{/snippet}
+								</SettingRow>
+								<SettingRow
+									id="backup-frequency"
+									label={t('backups.frequency')}
+									changed={draft.isChanged('sched_frequency')}
+								>
+									{#snippet control(f)}
+										<Select
+											id={f.id}
+											describedby={f.describedby}
+											disabled={!canBackupRun}
+											options={frequencies}
+											value={draft.values.sched_frequency}
+											{...showWhenControl(
+												'backup-weekday-fields',
+												draft.values.sched_frequency === 'weekly',
+												{
+													expanded: false
+												}
+											)}
+											onchange={(e) =>
+												draft.set(
+													'sched_frequency',
+													(e.currentTarget as HTMLSelectElement).value as BackupSchedule['frequency']
+												)}
+										/>
+									{/snippet}
+								</SettingRow>
+								<ShowWhen
+									id="backup-weekday-fields"
+									when={draft.values.sched_frequency === 'weekly'}
+									whenLabel={t(FREQUENCY_KEY.weekly)}
+								>
+									<SettingRow
+										id="backup-weekday"
+										label={t('backups.weekday')}
+										changed={draft.isChanged('sched_weekday')}
+									>
+										{#snippet control(f)}
+											<Select
+												id={f.id}
+												describedby={f.describedby}
+												disabled={!canBackupRun}
+												options={weekdays}
+												value={draft.values.sched_weekday}
+												onchange={(e) =>
+													draft.set('sched_weekday', Number((e.currentTarget as HTMLSelectElement).value))}
+											/>
+										{/snippet}
+									</SettingRow>
+								</ShowWhen>
+								<SettingRow
+									id="backup-time"
+									label={draft.values.sched_frequency === 'hourly' ? t('backups.minute') : t('backups.time')}
+									help={t('backups.time_help', { zone: schedule.time_zone })}
+									changed={draft.isChanged('sched_time')}
+									error={schedErr('time')}
+								>
+									{#snippet control(f)}
+										<Input
+											id={f.id}
+											describedby={f.describedby}
+											invalid={f.invalid}
+											type="time"
+											width="medium"
+											disabled={!canBackupRun}
+											value={draft.values.sched_time}
+											oninput={(e) => draft.set('sched_time', (e.currentTarget as HTMLInputElement).value)}
+										/>
+									{/snippet}
+								</SettingRow>
+								<SettingRow
+									id="backup-keep-count"
+									label={t('backups.keep_count')}
+									help={t('backups.keep_count_help')}
+									changed={draft.isChanged('sched_keep_count')}
+									error={schedErr('keep_count')}
 								>
 									{#snippet control(f)}
 										<Input
@@ -653,40 +593,107 @@
 											type="number"
 											width="short"
 											min={0}
-											max={3650}
+											max={1000}
 											disabled={!canBackupRun}
-											value={draft.values.sched_keep_days}
-											oninput={(e) => draft.set('sched_keep_days', Number(e.currentTarget.value))}
+											value={draft.values.sched_keep_count}
+											oninput={(e) => draft.set('sched_keep_count', Number(e.currentTarget.value))}
 										/>
 									{/snippet}
 								</SettingRow>
-								{#if targets.length}
-									<SettingRow
-										id="backup-schedule-targets"
-										label={t('backups.schedule_targets')}
-										group
-										changed={draft.isChanged('sched_target_ids')}
-									>
-										{#snippet control()}
-											<div class="choices">
-												{#each targets as tg (tg.id)}
-													<Checkbox
-														label={tg.name}
-														disabled={!canBackupRun}
-														checked={draft.values.sched_target_ids.includes(tg.id)}
-														onchange={(e) => toggleScheduleTarget(tg.id, e.currentTarget.checked)}
-													/>
-												{/each}
-											</div>
-										{/snippet}
-									</SettingRow>
-								{/if}
+								<SettingRow
+									id="backup-schedule-passphrase"
+									label={t('backups.schedule_passphrase')}
+									help={schedule.passphrase_set
+										? t('backups.schedule_passphrase_set')
+										: t('backups.schedule_passphrase_none')}
+									changed={draft.isChanged('sched_passphrase') || draft.isChanged('sched_remove_passphrase')}
+									error={schedErr('passphrase')}
+								>
+									{#snippet control(f)}
+										<Input
+											id={f.id}
+											describedby={f.describedby}
+											invalid={f.invalid}
+											type="password"
+											autocomplete="new-password"
+											disabled={!canBackupRun || draft.values.sched_remove_passphrase}
+											value={draft.values.sched_passphrase}
+											oninput={(e) =>
+												draft.set('sched_passphrase', (e.currentTarget as HTMLInputElement).value)}
+										/>
+									{/snippet}
+									{#if schedule.passphrase_set && canBackupRun}
+										<Checkbox
+											label={t('backups.schedule_passphrase_remove')}
+											checked={draft.values.sched_remove_passphrase}
+											onchange={(e) => draft.set('sched_remove_passphrase', e.currentTarget.checked)}
+										/>
+									{/if}
+								</SettingRow>
 							</SettingsGroup>
-						</div>
-					</Disclosure>
-				{/if}
 
-				<TargetsGroup level={3} onchanged={(list) => (targets = list)} />
+							<Disclosure
+								id="backup-schedule-more"
+								title={tf('settings.backup.more_schedule', 'More backup options')}
+								level={4}
+							>
+								<div class="disclosure-body">
+									<SettingsGroup
+										id="backup-retention-more"
+										title={tf('settings.backup.retention_targets', 'Age limit and copy targets')}
+										level={3}
+									>
+										<SettingRow
+											id="backup-keep-days"
+											label={t('backups.keep_days')}
+											help={t('backups.keep_days_help')}
+											changed={draft.isChanged('sched_keep_days')}
+											error={schedErr('keep_days')}
+										>
+											{#snippet control(f)}
+												<Input
+													id={f.id}
+													describedby={f.describedby}
+													invalid={f.invalid}
+													type="number"
+													width="short"
+													min={0}
+													max={3650}
+													disabled={!canBackupRun}
+													value={draft.values.sched_keep_days}
+													oninput={(e) => draft.set('sched_keep_days', Number(e.currentTarget.value))}
+												/>
+											{/snippet}
+										</SettingRow>
+										{#if targets.length}
+											<SettingRow
+												id="backup-schedule-targets"
+												label={t('backups.schedule_targets')}
+												group
+												changed={draft.isChanged('sched_target_ids')}
+											>
+												{#snippet control()}
+													<div class="choices">
+														{#each targets as tg (tg.id)}
+															<Checkbox
+																label={tg.name}
+																disabled={!canBackupRun}
+																checked={draft.values.sched_target_ids.includes(tg.id)}
+																onchange={(e) => toggleScheduleTarget(tg.id, e.currentTarget.checked)}
+															/>
+														{/each}
+													</div>
+												{/snippet}
+											</SettingRow>
+										{/if}
+									</SettingsGroup>
+								</div>
+							</Disclosure>
+						{/if}
+
+						<TargetsGroup level={3} onchanged={(list) => (targets = list)} />
+					{/snippet}
+				</RecentBackupsBlock>
 			{/if}
 
 			{#if hasConfig}
@@ -695,207 +702,6 @@
 					<UpdatesTab />
 				</div>
 
-				{#if storage}
-					<div id="system-storage" class="sub-block">
-						<SettingsGroup id="storage-disks" title={t('system.storage.disks_title')} level={3}>
-							<div class="group-body">
-								{#if storage.disks.length === 0}
-									<p class="note">{t('system.storage.no_disks')}</p>
-								{:else}
-									<ul class="disks">
-										{#each storage.disks as d (d.path)}{@render diskItem(d)}{/each}
-									</ul>
-								{/if}
-							</div>
-						</SettingsGroup>
-
-						<SettingsGroup
-							id="storage-areas"
-							title={t('system.storage.areas_title')}
-							level={3}
-							class="is-wide-group"
-						>
-							{#snippet actions()}
-								<Button size="sm" icon="refresh" busy={measuring} onclick={() => void measure()}
-									>{t('system.storage.measure')}</Button
-								>
-							{/snippet}
-							<div class="group-body">
-								<p class="note">
-									{t('system.storage.areas_desc')}
-									<Time value={storage.measured_at} />
-								</p>
-								{#if measureLine.message}
-									<div class="inline-status">
-										<FormStatus message={measureLine.message} tone={measureLine.tone} />
-									</div>
-								{/if}
-								<Table
-									rows={storage.areas}
-									columns={areaColumns}
-									key={(a) => a.key}
-									label={t('system.storage.areas_title')}
-									emptyText={t('system.storage.areas_empty')}
-								/>
-							</div>
-						</SettingsGroup>
-
-						<SettingsGroup id="storage-thresholds" title={t('system.storage.thresholds_title')} level={3}>
-							<SettingRow
-								id="storage-low-percent"
-								label={t('system.storage.low')}
-								help={t('system.storage.low_hint')}
-								changed={draft.isChanged('stor_low_free_percent')}
-								error={storageError}
-							>
-								{#snippet control(f)}
-									<Input
-										id={f.id}
-										describedby={f.describedby}
-										invalid={f.invalid}
-										type="number"
-										width="short"
-										min={2}
-										max={50}
-										disabled={!canWriteConfig}
-										value={draft.values.stor_low_free_percent}
-										oninput={(e) => draft.set('stor_low_free_percent', Number(e.currentTarget.value))}
-									/>
-								{/snippet}
-							</SettingRow>
-							<SettingRow
-								id="storage-full-percent"
-								label={t('system.storage.full')}
-								help={t('system.storage.full_hint')}
-								changed={draft.isChanged('stor_full_free_percent')}
-							>
-								{#snippet control(f)}
-									<Input
-										id={f.id}
-										describedby={f.describedby}
-										type="number"
-										width="short"
-										min={1}
-										max={49}
-										disabled={!canWriteConfig}
-										value={draft.values.stor_full_free_percent}
-										oninput={(e) => draft.set('stor_full_free_percent', Number(e.currentTarget.value))}
-									/>
-								{/snippet}
-							</SettingRow>
-						</SettingsGroup>
-					</div>
-				{/if}
-
-				{#if alerts}
-					<div id="system-alerts" class="sub-block">
-						<SettingsGroup id="alerts-group" title={t('system.alerts.title')} level={3}>
-							{#snippet actions()}
-								<Button
-									size="sm"
-									icon="send"
-									busy={testingAlert}
-									disabled={!alerts?.mail_ready}
-									onclick={() => void sendTestAlert()}>{t('system.alerts.test')}</Button
-								>
-							{/snippet}
-							{#snippet note()}
-								{#if alertTestLine.message}
-									<FormStatus message={alertTestLine.message} tone={alertTestLine.tone} />
-								{/if}
-								{#if !alerts?.mail_ready}
-									<Notice tone="warning">
-										{t('system.alerts.no_mail')}
-										<a href={link('/admin/settings/mail')}>{t('system.alerts.no_mail_link')}</a>
-									</Notice>
-								{/if}
-							{/snippet}
-							{#each alerts.topics as topic (topic.key)}
-								<SettingRow
-									id={`alert-topic-${topic.key}`}
-									label={t(TOPIC_KEY[topic.key].label)}
-									help={t(TOPIC_KEY[topic.key].hint)}
-									changed={draft.isChanged('alert_topics') &&
-										draft.values.alert_topics[topic.key] !== draft.loaded.alert_topics[topic.key]}
-								>
-									{#snippet control(f)}
-										<RailToggle
-											id={f.id}
-											describedby={f.describedby}
-											checked={!!draft.values.alert_topics[topic.key]}
-											disabled={!canWriteConfig}
-											onchange={(on) => toggleAlertTopic(topic.key, on)}
-										/>
-									{/snippet}
-								</SettingRow>
-							{/each}
-							<SettingRow
-								id="alert-to-admins"
-								label={t('system.alerts.to_admins')}
-								help={tn(
-									'system.alerts.to_admins_hint_one',
-									'system.alerts.to_admins_hint_other',
-									alerts.admin_recipients
-								)}
-								changed={draft.isChanged('alert_to_admins')}
-							>
-								{#snippet control(f)}
-									<RailToggle
-										id={f.id}
-										describedby={f.describedby}
-										checked={draft.values.alert_to_admins}
-										disabled={!canWriteConfig}
-										onchange={(on) => draft.set('alert_to_admins', on)}
-									/>
-								{/snippet}
-							</SettingRow>
-							<SettingRow
-								id="alert-addresses"
-								label={t('system.alerts.addresses')}
-								help={t('system.alerts.addresses_hint')}
-								changed={draft.isChanged('alert_addresses')}
-								error={alertAddressError}
-							>
-								{#snippet control(f)}
-									<Textarea
-										id={f.id}
-										describedby={f.describedby}
-										invalid={f.invalid}
-										rows={3}
-										spellcheck={false}
-										disabled={!canWriteConfig}
-										value={draft.values.alert_addresses}
-										oninput={(e) =>
-											draft.set('alert_addresses', (e.currentTarget as HTMLTextAreaElement).value)}
-									/>
-								{/snippet}
-							</SettingRow>
-							<SettingRow
-								id="alert-interval"
-								label={t('system.alerts.interval')}
-								help={t('system.alerts.interval_hint')}
-								changed={draft.isChanged('alert_interval_minutes')}
-								error={alertIntervalError}
-							>
-								{#snippet control(f)}
-									<Input
-										id={f.id}
-										describedby={f.describedby}
-										invalid={f.invalid}
-										type="number"
-										width="short"
-										min={5}
-										max={1440}
-										disabled={!canWriteConfig}
-										value={draft.values.alert_interval_minutes}
-										oninput={(e) => draft.set('alert_interval_minutes', Number(e.currentTarget.value))}
-									/>
-								{/snippet}
-							</SettingRow>
-						</SettingsGroup>
-					</div>
-				{/if}
-
 				<Disclosure
 					id="system-more"
 					title={tf('settings.backup.more_system', 'More system settings')}
@@ -903,6 +709,206 @@
 					class="is-wide-group"
 				>
 					<div class="disclosure-body">
+						{#if storage}
+							<div id="system-storage" class="sub-block">
+								<SettingsGroup id="storage-disks" title={t('system.storage.disks_title')} level={3}>
+									<div class="group-body">
+										{#if storage.disks.length === 0}
+											<p class="note">{t('system.storage.no_disks')}</p>
+										{:else}
+											<ul class="disks">
+												{#each storage.disks as d (d.path)}{@render diskItem(d)}{/each}
+											</ul>
+										{/if}
+									</div>
+								</SettingsGroup>
+
+								<SettingsGroup
+									id="storage-areas"
+									title={t('system.storage.areas_title')}
+									level={3}
+									class="is-wide-group"
+								>
+									{#snippet actions()}
+										<Button size="sm" icon="refresh" busy={measuring} onclick={() => void measure()}
+											>{t('system.storage.measure')}</Button
+										>
+									{/snippet}
+									<div class="group-body">
+										<p class="note">
+											{t('system.storage.areas_desc')}
+											<Time value={storage.measured_at} />
+										</p>
+										{#if measureLine.message}
+											<div class="inline-status">
+												<FormStatus message={measureLine.message} tone={measureLine.tone} />
+											</div>
+										{/if}
+										<Table
+											rows={storage.areas}
+											columns={areaColumns}
+											key={(a) => a.key}
+											label={t('system.storage.areas_title')}
+											emptyText={t('system.storage.areas_empty')}
+										/>
+									</div>
+								</SettingsGroup>
+
+								<SettingsGroup id="storage-thresholds" title={t('system.storage.thresholds_title')} level={3}>
+									<SettingRow
+										id="storage-low-percent"
+										label={t('system.storage.low')}
+										help={t('system.storage.low_hint')}
+										changed={draft.isChanged('stor_low_free_percent')}
+										error={storageError}
+									>
+										{#snippet control(f)}
+											<Input
+												id={f.id}
+												describedby={f.describedby}
+												invalid={f.invalid}
+												type="number"
+												width="short"
+												min={2}
+												max={50}
+												disabled={!canWriteConfig}
+												value={draft.values.stor_low_free_percent}
+												oninput={(e) => draft.set('stor_low_free_percent', Number(e.currentTarget.value))}
+											/>
+										{/snippet}
+									</SettingRow>
+									<SettingRow
+										id="storage-full-percent"
+										label={t('system.storage.full')}
+										help={t('system.storage.full_hint')}
+										changed={draft.isChanged('stor_full_free_percent')}
+									>
+										{#snippet control(f)}
+											<Input
+												id={f.id}
+												describedby={f.describedby}
+												type="number"
+												width="short"
+												min={1}
+												max={49}
+												disabled={!canWriteConfig}
+												value={draft.values.stor_full_free_percent}
+												oninput={(e) => draft.set('stor_full_free_percent', Number(e.currentTarget.value))}
+											/>
+										{/snippet}
+									</SettingRow>
+								</SettingsGroup>
+							</div>
+						{/if}
+
+						{#if alerts}
+							<div id="system-alerts" class="sub-block">
+								<SettingsGroup id="alerts-group" title={t('system.alerts.title')} level={3}>
+									{#snippet actions()}
+										<Button
+											size="sm"
+											icon="send"
+											busy={testingAlert}
+											disabled={!alerts?.mail_ready}
+											onclick={() => void sendTestAlert()}>{t('system.alerts.test')}</Button
+										>
+									{/snippet}
+									{#snippet note()}
+										{#if alertTestLine.message}
+											<FormStatus message={alertTestLine.message} tone={alertTestLine.tone} />
+										{/if}
+										{#if !alerts?.mail_ready}
+											<Notice tone="warning">
+												{t('system.alerts.no_mail')}
+												<a href={link('/admin/settings/mail')}>{t('system.alerts.no_mail_link')}</a>
+											</Notice>
+										{/if}
+									{/snippet}
+									{#each alerts.topics as topic (topic.key)}
+										<SettingRow
+											id={`alert-topic-${topic.key}`}
+											label={t(TOPIC_KEY[topic.key].label)}
+											help={t(TOPIC_KEY[topic.key].hint)}
+											changed={draft.isChanged('alert_topics') &&
+												draft.values.alert_topics[topic.key] !== draft.loaded.alert_topics[topic.key]}
+										>
+											{#snippet control(f)}
+												<RailToggle
+													id={f.id}
+													describedby={f.describedby}
+													checked={!!draft.values.alert_topics[topic.key]}
+													disabled={!canWriteConfig}
+													onchange={(on) => toggleAlertTopic(topic.key, on)}
+												/>
+											{/snippet}
+										</SettingRow>
+									{/each}
+									<SettingRow
+										id="alert-to-admins"
+										label={t('system.alerts.to_admins')}
+										help={tn(
+											'system.alerts.to_admins_hint_one',
+											'system.alerts.to_admins_hint_other',
+											alerts.admin_recipients
+										)}
+										changed={draft.isChanged('alert_to_admins')}
+									>
+										{#snippet control(f)}
+											<RailToggle
+												id={f.id}
+												describedby={f.describedby}
+												checked={draft.values.alert_to_admins}
+												disabled={!canWriteConfig}
+												onchange={(on) => draft.set('alert_to_admins', on)}
+											/>
+										{/snippet}
+									</SettingRow>
+									<SettingRow
+										id="alert-addresses"
+										label={t('system.alerts.addresses')}
+										help={t('system.alerts.addresses_hint')}
+										changed={draft.isChanged('alert_addresses')}
+										error={alertAddressError}
+									>
+										{#snippet control(f)}
+											<Textarea
+												id={f.id}
+												describedby={f.describedby}
+												invalid={f.invalid}
+												rows={3}
+												spellcheck={false}
+												disabled={!canWriteConfig}
+												value={draft.values.alert_addresses}
+												oninput={(e) =>
+													draft.set('alert_addresses', (e.currentTarget as HTMLTextAreaElement).value)}
+											/>
+										{/snippet}
+									</SettingRow>
+									<SettingRow
+										id="alert-interval"
+										label={t('system.alerts.interval')}
+										help={t('system.alerts.interval_hint')}
+										changed={draft.isChanged('alert_interval_minutes')}
+										error={alertIntervalError}
+									>
+										{#snippet control(f)}
+											<Input
+												id={f.id}
+												describedby={f.describedby}
+												invalid={f.invalid}
+												type="number"
+												width="short"
+												min={5}
+												max={1440}
+												disabled={!canWriteConfig}
+												value={draft.values.alert_interval_minutes}
+												oninput={(e) => draft.set('alert_interval_minutes', Number(e.currentTarget.value))}
+											/>
+										{/snippet}
+									</SettingRow>
+								</SettingsGroup>
+							</div>
+						{/if}
 						<div id="system-mail-texts" class="embedded-tab">
 							<MailTextsTab />
 						</div>

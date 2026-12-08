@@ -5,7 +5,7 @@
   backup or restore operation is actively running (zero idle polling).
 -->
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { ApiError } from '#lib/api/client.ts';
 	import {
 		backupDownloadHref,
@@ -48,9 +48,11 @@
 		canRun: boolean;
 		canRestore: boolean;
 		onstatus?: (st: BackupStatus) => void;
+		/** What shows between the notices and the list (the schedule and the targets) */
+		between?: Snippet;
 	}
 
-	let { canRun, canRestore, onstatus }: Props = $props();
+	let { canRun, canRestore, onstatus, between }: Props = $props();
 
 	let rows = $state.raw<Backup[]>([]);
 	let total = $state(0);
@@ -279,6 +281,8 @@
 	{/if}
 {/if}
 
+{@render between?.()}
+
 <SettingsGroup id="backups-list" title={t('backups.list_title')} level={3} class="is-wide-group">
 	{#snippet actions()}
 		{#if canRestore}
@@ -290,7 +294,6 @@
 			<Button
 				class="backup-now"
 				size="sm"
-				variant="primary"
 				icon={ICONS.add}
 				disabled={!!running}
 				onclick={() => (creating = true)}>{t('backups.backup_now')}</Button

@@ -34,6 +34,7 @@
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import SettingsBody from '#lib/ui/settings/SettingsBody.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
+	import SettingsMore from '#lib/settings/SettingsMore.svelte';
 	import { SettingsDraft, saveAndConfirm } from '#lib/ui/settings/draft.svelte.ts';
 
 	interface Values extends Record<string, unknown> {
@@ -253,109 +254,111 @@
 			</SettingRow>
 		</SettingsGroup>
 
-		<SettingsGroup
-			id="recording-storage-group"
-			title={t('settings.recordings.storage_title')}
-			description={storage
-				? t('settings.recordings.storage_desc', {
-						count: String(storage.count),
-						used: formatBytes(storage.used_bytes)
-					})
-				: ''}
-			consequence={t('settings.recordings.right_away')}
-		>
-			{#if share !== null}
-				<div class="quota-meter">
-					<Meter
-						value={share}
-						max={1}
-						text={t('settings.recordings.quota_used', { share: formatPercent(share, { fraction: true }) })}
-					/>
-				</div>
-			{/if}
-			<SettingRow
-				id="recording-retention"
-				label={t('settings.recordings.retention')}
-				help={t('settings.recordings.retention_help')}
-				changed={draft.isChanged('retention_days')}
-				error={daysError('retention_days')}
+		<SettingsMore id="recordings-more" title={t('settings.recordings.more')}>
+			<SettingsGroup
+				id="recording-storage-group"
+				title={t('settings.recordings.storage_title')}
+				description={storage
+					? t('settings.recordings.storage_desc', {
+							count: String(storage.count),
+							used: formatBytes(storage.used_bytes)
+						})
+					: ''}
+				consequence={t('settings.recordings.right_away')}
 			>
-				{#snippet control(f)}{@render text('retention_days', f, true)}{/snippet}
-			</SettingRow>
-			<SettingRow
-				id="recording-quota"
-				label={t('settings.recordings.quota')}
-				help={t('settings.recordings.quota_help')}
-				changed={draft.isChanged('quota_mb')}
-				error={mbError('quota_mb')}
-			>
-				{#snippet control(f)}{@render text('quota_mb', f, true)}{/snippet}
-			</SettingRow>
-			<SettingRow
-				id="recording-min-free"
-				label={t('settings.recordings.min_free')}
-				help={storage && storage.free_bytes >= 0
-					? t('settings.recordings.min_free_help_now', { free: formatBytes(storage.free_bytes) })
-					: t('settings.recordings.min_free_help')}
-				changed={draft.isChanged('min_free_mb')}
-				error={mbError('min_free_mb')}
-			>
-				{#snippet control(f)}{@render text('min_free_mb', f, true)}{/snippet}
-			</SettingRow>
-		</SettingsGroup>
+				{#if share !== null}
+					<div class="quota-meter">
+						<Meter
+							value={share}
+							max={1}
+							text={t('settings.recordings.quota_used', { share: formatPercent(share, { fraction: true }) })}
+						/>
+					</div>
+				{/if}
+				<SettingRow
+					id="recording-retention"
+					label={t('settings.recordings.retention')}
+					help={t('settings.recordings.retention_help')}
+					changed={draft.isChanged('retention_days')}
+					error={daysError('retention_days')}
+				>
+					{#snippet control(f)}{@render text('retention_days', f, true)}{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="recording-quota"
+					label={t('settings.recordings.quota')}
+					help={t('settings.recordings.quota_help')}
+					changed={draft.isChanged('quota_mb')}
+					error={mbError('quota_mb')}
+				>
+					{#snippet control(f)}{@render text('quota_mb', f, true)}{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="recording-min-free"
+					label={t('settings.recordings.min_free')}
+					help={storage && storage.free_bytes >= 0
+						? t('settings.recordings.min_free_help_now', { free: formatBytes(storage.free_bytes) })
+						: t('settings.recordings.min_free_help')}
+					changed={draft.isChanged('min_free_mb')}
+					error={mbError('min_free_mb')}
+				>
+					{#snippet control(f)}{@render text('min_free_mb', f, true)}{/snippet}
+				</SettingRow>
+			</SettingsGroup>
 
-		<SettingsGroup
-			id="recording-archive-group"
-			title={t('settings.recordings.archive_title')}
-			description={t('settings.recordings.archive_desc')}
-			consequence={t('settings.recordings.hourly')}
-		>
-			<SettingRow
-				id="recording-archive-target"
-				label={t('settings.recordings.archive_target')}
-				help={targets.length
-					? t('settings.recordings.archive_target_help')
-					: t('settings.recordings.archive_no_targets')}
-				changed={draft.isChanged('archive_target_id')}
+			<SettingsGroup
+				id="recording-archive-group"
+				title={t('settings.recordings.archive_title')}
+				description={t('settings.recordings.archive_desc')}
+				consequence={t('settings.recordings.hourly')}
 			>
-				{#snippet control(f)}
-					<Select
-						id={f.id}
-						describedby={f.describedby}
-						width="medium"
-						options={targetOptions}
-						value={draft.values.archive_target_id}
-						onchange={(e) => draft.set('archive_target_id', e.currentTarget.value)}
-					/>
-				{/snippet}
-			</SettingRow>
-			<SettingRow
-				id="recording-archive-after"
-				label={t('settings.recordings.archive_after')}
-				help={t('settings.recordings.archive_after_help')}
-				changed={draft.isChanged('archive_after_days')}
-				error={daysError('archive_after_days')}
-			>
-				{#snippet control(f)}{@render text('archive_after_days', f, true)}{/snippet}
-			</SettingRow>
-			<SettingRow
-				id="recording-archive-mode"
-				label={t('settings.recordings.archive_mode')}
-				help={t('settings.recordings.archive_mode_help')}
-				changed={draft.isChanged('archive_mode')}
-				group
-			>
-				{#snippet control(f)}
-					<ChoiceSegments
-						id={f.id}
-						labelledby={f.labelledby}
-						options={modeOptions}
-						value={draft.values.archive_mode}
-						onchange={(v) => draft.set('archive_mode', v)}
-					/>
-				{/snippet}
-			</SettingRow>
-		</SettingsGroup>
+				<SettingRow
+					id="recording-archive-target"
+					label={t('settings.recordings.archive_target')}
+					help={targets.length
+						? t('settings.recordings.archive_target_help')
+						: t('settings.recordings.archive_no_targets')}
+					changed={draft.isChanged('archive_target_id')}
+				>
+					{#snippet control(f)}
+						<Select
+							id={f.id}
+							describedby={f.describedby}
+							width="medium"
+							options={targetOptions}
+							value={draft.values.archive_target_id}
+							onchange={(e) => draft.set('archive_target_id', e.currentTarget.value)}
+						/>
+					{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="recording-archive-after"
+					label={t('settings.recordings.archive_after')}
+					help={t('settings.recordings.archive_after_help')}
+					changed={draft.isChanged('archive_after_days')}
+					error={daysError('archive_after_days')}
+				>
+					{#snippet control(f)}{@render text('archive_after_days', f, true)}{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="recording-archive-mode"
+					label={t('settings.recordings.archive_mode')}
+					help={t('settings.recordings.archive_mode_help')}
+					changed={draft.isChanged('archive_mode')}
+					group
+				>
+					{#snippet control(f)}
+						<ChoiceSegments
+							id={f.id}
+							labelledby={f.labelledby}
+							options={modeOptions}
+							value={draft.values.archive_mode}
+							onchange={(v) => draft.set('archive_mode', v)}
+						/>
+					{/snippet}
+				</SettingRow>
+			</SettingsGroup>
+		</SettingsMore>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>
 	<StepUpHost />

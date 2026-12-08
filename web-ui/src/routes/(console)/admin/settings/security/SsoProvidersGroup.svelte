@@ -111,7 +111,7 @@
 	{/if}
 {/snippet}
 
-<SettingsGroup id="sso-directory" title={t('identity.providers_title')} level={3} class="is-wide-group">
+<SettingsGroup id="sso-directory" title={t('settings.tab_sso')} level={3} class="is-wide-group">
 	{#snippet actions()}
 		{#if canEdit}
 			<Button class="add-provider" size="sm" icon={ICONS.add} onclick={() => (editing = null)}

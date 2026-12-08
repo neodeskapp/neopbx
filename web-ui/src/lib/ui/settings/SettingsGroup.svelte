@@ -12,9 +12,13 @@
 
   The rows sit in a size container (settings-rows): from 900 px of width
   each row is two columns, name and help left, the control right.
+  Inside a Settings section page (lib/settings/section.svelte.ts) the
+  heading is an h3 under the section's h2, the sentence about the group is
+  left out, and so is a consequence that the section's Save bar says once.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { useSection } from '#lib/settings/section.svelte.ts';
 	import { GroupRows, provideGroup, useFilter } from './filter.svelte.ts';
 
 	interface Props {
@@ -40,10 +44,14 @@
 		status,
 		actions,
 		note,
-		level = 2,
+		level,
 		class: cls = '',
 		children
 	}: Props = $props();
+	const section = useSection();
+	const heading = $derived(level ?? (section ? 3 : 2));
+	const about = $derived(section ? '' : description);
+	const when = $derived(section?.says(consequence) ? '' : consequence);
 
 	const rows = provideGroup(new GroupRows());
 	const filterOf = useFilter();
@@ -54,11 +62,11 @@
 <section class={['settings-group', cls]} {id} aria-labelledby={titleId} {hidden}>
 	<header class="group-head">
 		<div class="group-text">
-			<svelte:element this={`h${level}`} class="group-title" id={titleId}>{title}</svelte:element>
-			{#if description || consequence}
+			<svelte:element this={`h${heading}`} class="group-title" id={titleId}>{title}</svelte:element>
+			{#if about || when}
 				<p class="group-description">
-					{#if description}{description}{/if}
-					{#if consequence}<span class="group-consequence">{consequence}</span>{/if}
+					{#if about}{about}{/if}
+					{#if when}<span class="group-consequence">{when}</span>{/if}
 				</p>
 			{/if}
 		</div>

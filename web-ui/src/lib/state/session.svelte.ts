@@ -79,7 +79,25 @@ export function can(permission: string): boolean {
 	const here = sectionHere();
 	if (here?.entry?.read === permission) return RANK[here.level] >= RANK.read;
 	if (here?.entry?.write === permission) return RANK[here.level] >= RANK.write;
+	const own = sectionOf(permission);
+	if (own?.entry.read === permission) return RANK[own.level] >= RANK.read;
+	if (own?.entry.write === permission) return RANK[own.level] >= RANK.write;
 	return true;
+}
+
+/**
+ * The panel access section whose read or write permission this is, with the
+ * account's level there: the server caps a permission by its own section
+ * wherever it is used, so a page that shows parts of several sections (a
+ * Settings section) asks each part's permission this way.
+ */
+function sectionOf(permission: string) {
+	const access = session.access;
+	if (!access) return null;
+	const entry =
+		access.catalog.find((e) => e.read === permission) ?? access.catalog.find((e) => e.write === permission);
+	const level = entry ? access.sections[entry.key] : undefined;
+	return entry && level ? { entry, level } : null;
 }
 
 /** The account's panel access level for one section, or null without a policy */
@@ -143,10 +161,8 @@ export function canWrite(permission: string): boolean {
 	if (session.isOwner) return true;
 	const here = sectionHere();
 	if (here?.entry?.read === permission || here?.entry?.write === permission) return here.level === 'write';
-	if (!here && session.access) {
-		const own = session.access.catalog.find((e) => e.read === permission && e.write === permission);
-		if (own) return session.access.sections[own.key] === 'write';
-	}
+	const own = sectionOf(permission);
+	if (own) return own.level === 'write';
 	return true;
 }
 

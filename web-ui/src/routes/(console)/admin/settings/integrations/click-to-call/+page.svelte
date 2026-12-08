@@ -1,7 +1,5 @@
 <script lang="ts">
-	import NoAccess from '#lib/shell/NoAccess.svelte';
-	import { can } from '#lib/state/session.svelte.ts';
-	import ClickToCallPage from '../../../../phone/click-to-call/ClickToCallPage.svelte';
+	import Redirect from '#lib/shell/Redirect.svelte';
 </script>
 
-{#if can('server.config')}<ClickToCallPage inSettings />{:else}<NoAccess />{/if}
+<Redirect />

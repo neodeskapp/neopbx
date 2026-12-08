@@ -348,7 +348,7 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'directory',
 		'ldap-enabled',
 		'identity.ldap_enabled',
-		'identity.ldap_connection',
+		'settings.tab_directory',
 		['identity.ldap_enabled_help'],
 		'integration.view'
 	],
@@ -356,7 +356,7 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'directory',
 		'ldap-host',
 		'identity.host',
-		'identity.ldap_connection',
+		'settings.tab_directory',
 		['identity.host_help'],
 		'integration.view'
 	],
@@ -364,7 +364,7 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'directory',
 		'ldap-security',
 		'identity.security',
-		'identity.ldap_connection',
+		'settings.tab_directory',
 		['identity.security_help'],
 		'integration.view'
 	],
@@ -372,7 +372,7 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'directory',
 		'ldap-port',
 		'identity.port',
-		'identity.ldap_connection',
+		'settings.tab_directory',
 		['identity.port_help'],
 		'integration.view'
 	],
@@ -380,7 +380,7 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'directory',
 		'ldap-skip-verify',
 		'identity.skip_verify',
-		'identity.ldap_connection',
+		'settings.tab_directory',
 		['identity.skip_verify_help'],
 		'integration.view'
 	],
@@ -388,7 +388,7 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'directory',
 		'ldap-ca',
 		'identity.ca_certificate',
-		'identity.ldap_connection',
+		'settings.tab_directory',
 		['identity.ca_certificate_help'],
 		'integration.view'
 	],
@@ -396,7 +396,7 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'directory',
 		'ldap-timeout',
 		'identity.timeout',
-		'identity.ldap_connection',
+		'settings.tab_directory',
 		['identity.timeout_help'],
 		'integration.view'
 	],
@@ -404,7 +404,7 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'directory',
 		'ldap-networks',
 		'identity.allowed_networks',
-		'identity.ldap_connection',
+		'settings.tab_directory',
 		['identity.allowed_networks_hint'],
 		'integration.view'
 	],

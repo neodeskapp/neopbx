@@ -752,7 +752,7 @@
 
 				{#if ldap}
 					<div id="directory-sync" class="ldap-section">
-						<SettingsGroup id="ldap-connection" title={t('identity.ldap_connection')} level={3}>
+						<SettingsGroup id="ldap-connection" title={t('settings.tab_directory')} level={3}>
 							{#snippet actions()}
 								{#if canWriteIdentity}
 									<div class="ldap-test">
