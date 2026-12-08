@@ -273,6 +273,7 @@ test.describe('The listen-in setting', () => {
 		if (await ask.isVisible()) await stepUp(page, e2ePassword());
 		await expect(done).toBeVisible();
 		await page.reload();
+		await openMore(page, 'More calling settings');
 		await expect(tone).toBeChecked({ checked: !before });
 		await tone.setChecked(before);
 		await page.getByRole('button', { name: 'Save changes' }).click();

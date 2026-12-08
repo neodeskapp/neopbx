@@ -235,7 +235,7 @@ test('Admin Home says that the phone engine is switched off without Asterisk', a
 	).toBeVisible();
 	await expect(main(page).getByRole('link', { name: 'Open phone engine' })).toHaveAttribute(
 		'href',
-		/\/admin\/settings\/network\/phone-engine$/
+		/\/admin\/settings\/network#phone-engine$/
 	);
 	const summary = main(page).getByRole('navigation', { name: 'System summary' });
 	// Without the engine nobody's reach is known (the People page's rule): no figure
