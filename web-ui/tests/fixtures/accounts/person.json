@@ -1,84 +1,81 @@
 {
 	"success": true,
 	"data": {
-		"devices": [
-			{
-				"client_kind": "",
-				"enabled": true,
-				"id": "11",
-				"kind": "desk_phone",
-				"last_seen_at": null,
-				"name": "Desk phone",
-				"state": "unknown"
-			},
-			{
-				"client_kind": "web",
-				"enabled": true,
-				"id": "12",
-				"kind": "web",
-				"last_seen_at": "2026-12-05T09:00:00.000Z",
-				"name": "Firefox on Linux",
-				"state": "unknown"
-			},
-			{
-				"client_kind": "desktop",
-				"enabled": true,
-				"id": "13",
-				"kind": "web",
-				"last_seen_at": "2026-12-05T09:00:00.000Z",
-				"name": "Desktop app on fernhill-ben",
-				"state": "unknown"
-			}
-		],
-		"direct_numbers": ["+493023125004"],
-		"extension": {
-			"department_id": "4",
-			"department_name": "Support",
-			"enabled": true,
-			"id": "12",
-			"name": "Ben Schulz",
-			"number": "301",
-			"outbound_caller_id": ""
-		},
-		"presence": {
-			"line": "offline",
-			"status": "custom_1",
-			"status_message": "Back at 1 pm"
-		},
-		"reach": "unknown",
 		"user": {
-			"clock": "",
-			"created_at": "2026-12-05T09:00:00.000Z",
-			"disabled_at": null,
-			"display_name": "Ben Schulz",
-			"email": "ben.schulz@fernhill.example",
-			"first_name": "Ben",
+			"id": "2",
+			"username": "jonas",
+			"display_name": "Jonas Becker",
+			"email": "jonas@fernhill-it.example",
+			"first_name": "Jonas",
+			"last_name": "Becker",
+			"language": "",
+			"time_zone": "",
 			"formats": "",
-			"has_password": true,
-			"id": "7",
+			"clock": "",
+			"status": "active",
+			"identity_source": "local",
 			"identity_provider_id": "",
 			"identity_provider_name": "",
-			"identity_source": "local",
-			"language": "en",
-			"last_name": "Schulz",
-			"last_sign_in_at": "2026-12-05T09:00:00.000Z",
+			"system_role": "",
+			"system_role_label": "",
+			"second_factor": "",
+			"has_password": true,
 			"memberships": [
 				{
-					"department_id": "4",
+					"department_id": "3",
 					"department_name": "Support",
 					"role": "user",
 					"role_label": "User"
+				},
+				{
+					"department_id": "2",
+					"department_name": "Vertrieb",
+					"role": "manager",
+					"role_label": "Manager"
 				}
 			],
-			"password_changed_at": "2026-12-05T09:00:00.000Z",
-			"second_factor": "",
-			"status": "active",
-			"system_role": "",
-			"system_role_label": "",
-			"time_zone": "",
-			"updated_at": "2026-12-05T09:00:00.000Z",
-			"username": "e2e_user"
+			"last_sign_in_at": null,
+			"password_changed_at": "2026-12-05T02:47:26.251Z",
+			"disabled_at": null,
+			"created_at": "2026-12-05T02:47:26.251Z",
+			"updated_at": "2026-12-05T02:47:26.251Z"
 		},
-		"voicemail_box_id": "7"
+		"extension": {
+			"id": "102",
+			"number": "201",
+			"name": "Jonas Becker",
+			"department_id": "3",
+			"department_name": "Vertrieb",
+			"enabled": true,
+			"outbound_caller_id": ""
+		},
+		"devices": [
+			{
+				"id": "23",
+				"name": "Desk phone",
+				"kind": "desk_phone",
+				"client_kind": "",
+				"enabled": true,
+				"state": "online",
+				"last_seen_at": null
+			},
+			{
+				"id": "24",
+				"name": "Phone app",
+				"kind": "app",
+				"client_kind": "mobile",
+				"enabled": true,
+				"state": "online",
+				"last_seen_at": "2026-12-05T08:14:00.000Z"
+			}
+		],
+		"direct_numbers": ["+493023125201"],
+		"presence": {
+			"status": "available",
+			"status_message": "",
+			"line": "on_call"
+		},
+		"voicemail_box_id": "202",
+		"reach": "reachable"
 	}
 }

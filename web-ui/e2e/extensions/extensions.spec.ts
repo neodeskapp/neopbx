@@ -2,7 +2,8 @@
  * The extension pages against a seeded server (Fernhill IT, cmd/devseed):
  * the list with its filters, the sheet, Add several, Import CSV, Export
  * CSV, an extension's devices with their SIP login, the number plan and
- * the extension on an account's page. The test stack runs without
+ * the extension on a person's page. The list is Devices > Rooms and doors,
+ * opened with every extension (link=all). The test stack runs without
  * Asterisk, so every registration is "Not known". Each test uses numbers
  * of its own and cleans up after itself.
  *
@@ -20,7 +21,8 @@ test('lists the extensions, filters them in the address and opens one', async ({
 	await openExtensions(page);
 	await expect(page.getByRole('row', { name: /Clara Fernhill/ })).toBeVisible();
 	await page.getByRole('combobox', { name: 'Person' }).selectOption({ label: 'Without a person' });
-	await expect(page).toHaveURL(/link=none/);
+	// Without a person is the page's default: the address drops link=all
+	await expect(page).not.toHaveURL(/link=/);
 	await expect(page.getByRole('row', { name: /Clara Fernhill/ })).toHaveCount(0);
 	const door = page.getByRole('row', { name: /Door phone/ });
 	await expect(door.getByText('Off', { exact: true })).toBeVisible();
@@ -71,7 +73,7 @@ test('adds an extension with the next free number, a DID and its caller ID, then
 
 	await page.getByRole('button', { name: 'Delete…' }).click();
 	await confirm(page, 'Delete this extension?', 'Delete extension');
-	await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Devices' })).toBeVisible();
 	await expect(toast(page, 'Extension 260 deleted.')).toBeVisible();
 });
 
@@ -243,13 +245,13 @@ test('the number plan shows the space, the free runs and what owns each number',
 	await expect(page.getByRole('heading', { level: 1, name: '202 Lea Brandt' })).toBeVisible();
 });
 
-test("an account's page shows the person's extension", async ({ page }) => {
-	await page.goto(`${UI}/users?q=e2e_receptionist`);
-	await page.getByRole('button', { name: 'Lea Brandt e2e_receptionist' }).click();
+test("a person's page shows their extension and devices", async ({ page }) => {
+	await page.goto(`${UI}/admin/people?q=e2e_receptionist`);
+	await page.getByRole('link', { name: /Lea Brandt/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Lea Brandt' })).toBeVisible();
-	const section = page.locator('#extension');
-	await expect(section.getByText('3 devices')).toBeVisible();
-	await section.getByRole('link', { name: '202 Lea Brandt' }).click();
+	await expect(page.getByText('Extension 202')).toBeVisible();
+	await expect(page.getByRole('list', { name: 'Devices' }).getByRole('listitem')).toHaveCount(3);
+	await page.getByRole('link', { name: 'Extension page' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: '202 Lea Brandt' })).toBeVisible();
 });
 

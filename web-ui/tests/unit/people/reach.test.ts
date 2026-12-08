@@ -27,7 +27,7 @@ const page = v.parse(
 	v.object({ data: PersonPage }),
 	JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../fixtures/accounts/people.json'), 'utf8'))
 ).data;
-const ben: Person = page.items[0]!;
+const ben: Person = page.items.find((p) => p.user.username === 'jonas')!;
 
 /** Ben with his devices registered or not, as a connected engine reports them */
 function withStates(...states: ('online' | 'offline')[]): Person {
@@ -155,10 +155,10 @@ describe('console events', () => {
 	test('the line and the status of the extension follow their events', () => {
 		const onCall = applyEvent(
 			desk,
-			{ type: 'extension.presence', extension: { id: extensionId, state: 'on_call' } },
+			{ type: 'extension.presence', extension: { id: extensionId, state: 'ringing' } },
 			'connected'
 		);
-		expect(onCall?.presence?.line).toBe('on_call');
+		expect(onCall?.presence?.line).toBe('ringing');
 		const away = applyEvent(
 			desk,
 			{ type: 'extension.status', status: { extension_id: extensionId, status: 'away', message: 'Lunch' } },
@@ -188,11 +188,7 @@ describe('the state at the end of a row', () => {
 	});
 
 	test('the devices are named once each, without the ones that are off', () => {
-		expect(deviceWords(ben.devices!)).toEqual([
-			'own_devices.kind_desk_phone',
-			'own_devices.kind_web',
-			'own_devices.kind_desktop'
-		]);
+		expect(deviceWords(ben.devices!)).toEqual(['own_devices.kind_desk_phone', 'own_devices.kind_app']);
 		expect(deviceWords(ben.devices!.map((d) => ({ ...d, enabled: false })))).toEqual([]);
 	});
 });

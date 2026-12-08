@@ -1,100 +1,576 @@
 {
+	"success": true,
 	"data": {
-		"counts": {
-			"everyone": 1,
-			"no_device": 0,
-			"reachable": 0,
-			"unreachable": 0
-		},
-		"engine": "off",
 		"items": [
 			{
-				"devices": [
-					{
-						"client_kind": "",
-						"enabled": true,
-						"id": "11",
-						"kind": "desk_phone",
-						"last_seen_at": null,
-						"name": "Desk phone",
-						"state": "unknown"
-					},
-					{
-						"client_kind": "web",
-						"enabled": true,
-						"id": "12",
-						"kind": "web",
-						"last_seen_at": "2026-12-05T09:00:00.000Z",
-						"name": "Firefox on Linux",
-						"state": "unknown"
-					},
-					{
-						"client_kind": "desktop",
-						"enabled": true,
-						"id": "13",
-						"kind": "web",
-						"last_seen_at": "2026-12-05T09:00:00.000Z",
-						"name": "Desktop app on fernhill-ben",
-						"state": "unknown"
-					}
-				],
-				"direct_numbers": [
-					"+493023125004"
-				],
-				"extension": {
-					"department_id": "4",
-					"department_name": "Support",
-					"enabled": true,
-					"id": "12",
-					"name": "Ben Schulz",
-					"number": "301",
-					"outbound_caller_id": ""
-				},
-				"presence": {
-					"line": "offline",
-					"status": "custom_1",
-					"status_message": "Back at 1 pm"
-				},
-				"reach": "unknown",
 				"user": {
-					"clock": "",
-					"created_at": "2026-12-05T09:00:00.000Z",
-					"disabled_at": null,
-					"display_name": "Ben Schulz",
-					"email": "ben.schulz@fernhill.example",
-					"first_name": "Ben",
+					"id": "9",
+					"username": "emma",
+					"display_name": "Emma Neumann",
+					"email": "emma@fernhill-it.example",
+					"first_name": "Emma",
+					"last_name": "Neumann",
+					"language": "",
+					"time_zone": "",
 					"formats": "",
-					"has_password": true,
-					"id": "7",
+					"clock": "",
+					"status": "active",
+					"identity_source": "local",
 					"identity_provider_id": "",
 					"identity_provider_name": "",
-					"identity_source": "local",
-					"language": "en",
-					"last_name": "Schulz",
-					"last_sign_in_at": "2026-12-05T09:00:00.000Z",
+					"system_role": "",
+					"system_role_label": "",
+					"second_factor": "",
+					"has_password": true,
 					"memberships": [
 						{
 							"department_id": "4",
+							"department_name": "Buchhaltung",
+							"role": "manager",
+							"role_label": "Manager"
+						}
+					],
+					"last_sign_in_at": null,
+					"password_changed_at": "2026-12-05T02:47:30.537Z",
+					"disabled_at": null,
+					"created_at": "2026-12-05T02:47:30.537Z",
+					"updated_at": "2026-12-05T02:47:30.537Z"
+				},
+				"extension": null,
+				"devices": null,
+				"direct_numbers": null,
+				"presence": null,
+				"voicemail_box_id": "",
+				"reach": "no_extension"
+			},
+			{
+				"user": {
+					"id": "1",
+					"username": "erika",
+					"display_name": "Erika Mustermann",
+					"email": "erika@fernhill-it.example",
+					"first_name": "Erika",
+					"last_name": "Mustermann",
+					"language": "en",
+					"time_zone": "",
+					"formats": "",
+					"clock": "",
+					"status": "active",
+					"identity_source": "local",
+					"identity_provider_id": "",
+					"identity_provider_name": "",
+					"system_role": "owner",
+					"system_role_label": "Owner",
+					"second_factor": "",
+					"has_password": true,
+					"memberships": [
+						{
+							"department_id": "1",
+							"department_name": "Fernhill IT",
+							"role": "user",
+							"role_label": "User"
+						}
+					],
+					"last_sign_in_at": "2026-12-05T02:51:45.990Z",
+					"password_changed_at": "2026-12-05T02:47:25.635Z",
+					"disabled_at": null,
+					"created_at": "2026-12-05T02:47:25.635Z",
+					"updated_at": "2026-12-05T02:47:55.427Z"
+				},
+				"extension": {
+					"id": "101",
+					"number": "200",
+					"name": "Erika Mustermann",
+					"department_id": "3",
+					"department_name": "Fernhill IT",
+					"enabled": true,
+					"outbound_caller_id": ""
+				},
+				"devices": [
+					{
+						"id": "21",
+						"name": "Desk phone",
+						"kind": "desk_phone",
+						"client_kind": "",
+						"enabled": true,
+						"state": "online",
+						"last_seen_at": null
+					},
+					{
+						"id": "22",
+						"name": "Firefox on Linux",
+						"kind": "web",
+						"client_kind": "web",
+						"enabled": true,
+						"state": "online",
+						"last_seen_at": "2026-12-05T08:14:00.000Z"
+					}
+				],
+				"direct_numbers": ["+493023125200"],
+				"presence": {
+					"status": "available",
+					"status_message": "",
+					"line": "idle"
+				},
+				"voicemail_box_id": "201",
+				"reach": "reachable"
+			},
+			{
+				"user": {
+					"id": "2",
+					"username": "jonas",
+					"display_name": "Jonas Becker",
+					"email": "jonas@fernhill-it.example",
+					"first_name": "Jonas",
+					"last_name": "Becker",
+					"language": "",
+					"time_zone": "",
+					"formats": "",
+					"clock": "",
+					"status": "active",
+					"identity_source": "local",
+					"identity_provider_id": "",
+					"identity_provider_name": "",
+					"system_role": "",
+					"system_role_label": "",
+					"second_factor": "",
+					"has_password": true,
+					"memberships": [
+						{
+							"department_id": "3",
+							"department_name": "Support",
+							"role": "user",
+							"role_label": "User"
+						},
+						{
+							"department_id": "2",
+							"department_name": "Vertrieb",
+							"role": "manager",
+							"role_label": "Manager"
+						}
+					],
+					"last_sign_in_at": null,
+					"password_changed_at": "2026-12-05T02:47:26.251Z",
+					"disabled_at": null,
+					"created_at": "2026-12-05T02:47:26.251Z",
+					"updated_at": "2026-12-05T02:47:26.251Z"
+				},
+				"extension": {
+					"id": "102",
+					"number": "201",
+					"name": "Jonas Becker",
+					"department_id": "3",
+					"department_name": "Vertrieb",
+					"enabled": true,
+					"outbound_caller_id": ""
+				},
+				"devices": [
+					{
+						"id": "23",
+						"name": "Desk phone",
+						"kind": "desk_phone",
+						"client_kind": "",
+						"enabled": true,
+						"state": "online",
+						"last_seen_at": null
+					},
+					{
+						"id": "24",
+						"name": "Phone app",
+						"kind": "app",
+						"client_kind": "mobile",
+						"enabled": true,
+						"state": "online",
+						"last_seen_at": "2026-12-05T08:14:00.000Z"
+					}
+				],
+				"direct_numbers": ["+493023125201"],
+				"presence": {
+					"status": "available",
+					"status_message": "",
+					"line": "on_call"
+				},
+				"voicemail_box_id": "202",
+				"reach": "reachable"
+			},
+			{
+				"user": {
+					"id": "3",
+					"username": "lena",
+					"display_name": "Lena Hoffmann",
+					"email": "lena@fernhill-it.example",
+					"first_name": "Lena",
+					"last_name": "Hoffmann",
+					"language": "",
+					"time_zone": "",
+					"formats": "",
+					"clock": "",
+					"status": "active",
+					"identity_source": "local",
+					"identity_provider_id": "",
+					"identity_provider_name": "",
+					"system_role": "",
+					"system_role_label": "",
+					"second_factor": "",
+					"has_password": true,
+					"memberships": [
+						{
+							"department_id": "2",
+							"department_name": "Vertrieb",
+							"role": "user",
+							"role_label": "User"
+						}
+					],
+					"last_sign_in_at": null,
+					"password_changed_at": "2026-12-05T02:47:26.729Z",
+					"disabled_at": null,
+					"created_at": "2026-12-05T02:47:26.729Z",
+					"updated_at": "2026-12-05T02:47:26.729Z"
+				},
+				"extension": {
+					"id": "103",
+					"number": "400",
+					"name": "Lena Hoffmann",
+					"department_id": "3",
+					"department_name": "Vertrieb",
+					"enabled": true,
+					"outbound_caller_id": ""
+				},
+				"devices": [
+					{
+						"id": "25",
+						"name": "Desk phone",
+						"kind": "desk_phone",
+						"client_kind": "",
+						"enabled": true,
+						"state": "offline",
+						"last_seen_at": "2026-12-05T08:14:00.000Z"
+					}
+				],
+				"direct_numbers": ["+493023125203"],
+				"presence": {
+					"status": "available",
+					"status_message": "",
+					"line": "offline"
+				},
+				"voicemail_box_id": "203",
+				"reach": "unreachable"
+			},
+			{
+				"user": {
+					"id": "5",
+					"username": "mia",
+					"display_name": "Mia Wagner",
+					"email": "mia@fernhill-it.example",
+					"first_name": "Mia",
+					"last_name": "Wagner",
+					"language": "",
+					"time_zone": "",
+					"formats": "",
+					"clock": "",
+					"status": "active",
+					"identity_source": "local",
+					"identity_provider_id": "",
+					"identity_provider_name": "",
+					"system_role": "",
+					"system_role_label": "",
+					"second_factor": "",
+					"has_password": true,
+					"memberships": [
+						{
+							"department_id": "3",
 							"department_name": "Support",
 							"role": "user",
 							"role_label": "User"
 						}
 					],
-					"password_changed_at": "2026-12-05T09:00:00.000Z",
-					"second_factor": "",
+					"last_sign_in_at": null,
+					"password_changed_at": "2026-12-05T02:47:28.049Z",
+					"disabled_at": null,
+					"created_at": "2026-12-05T02:47:28.049Z",
+					"updated_at": "2026-12-05T02:47:28.049Z"
+				},
+				"extension": {
+					"id": "105",
+					"number": "301",
+					"name": "Mia Wagner",
+					"department_id": "3",
+					"department_name": "Support",
+					"enabled": true,
+					"outbound_caller_id": ""
+				},
+				"devices": [
+					{
+						"id": "26",
+						"name": "Desktop app",
+						"kind": "web",
+						"client_kind": "desktop",
+						"enabled": true,
+						"state": "online",
+						"last_seen_at": "2026-12-05T08:14:00.000Z"
+					}
+				],
+				"direct_numbers": [],
+				"presence": {
+					"status": "away",
+					"status_message": "",
+					"line": "idle"
+				},
+				"voicemail_box_id": "205",
+				"reach": "reachable"
+			},
+			{
+				"user": {
+					"id": "8",
+					"username": "noah",
+					"display_name": "Noah Wolf",
+					"email": "noah@fernhill-it.example",
+					"first_name": "Noah",
+					"last_name": "Wolf",
+					"language": "",
+					"time_zone": "",
+					"formats": "",
+					"clock": "",
 					"status": "active",
+					"identity_source": "local",
+					"identity_provider_id": "",
+					"identity_provider_name": "",
 					"system_role": "",
 					"system_role_label": "",
-					"time_zone": "",
-					"updated_at": "2026-12-05T09:00:00.000Z",
-					"username": "e2e_user"
+					"second_factor": "",
+					"has_password": false,
+					"memberships": [
+						{
+							"department_id": "1",
+							"department_name": "Fernhill IT",
+							"role": "user",
+							"role_label": "User"
+						}
+					],
+					"last_sign_in_at": null,
+					"password_changed_at": null,
+					"disabled_at": null,
+					"created_at": "2026-12-05T02:47:29.534Z",
+					"updated_at": "2026-12-05T02:47:29.534Z"
 				},
-				"voicemail_box_id": "7"
+				"extension": {
+					"id": "108",
+					"number": "202",
+					"name": "Noah Wolf",
+					"department_id": "3",
+					"department_name": "Fernhill IT",
+					"enabled": true,
+					"outbound_caller_id": ""
+				},
+				"devices": [],
+				"direct_numbers": [],
+				"presence": {
+					"status": "available",
+					"status_message": "",
+					"line": "offline"
+				},
+				"voicemail_box_id": "208",
+				"reach": "no_device"
+			},
+			{
+				"user": {
+					"id": "6",
+					"username": "paul",
+					"display_name": "Paul Richter",
+					"email": "paul@fernhill-it.example",
+					"first_name": "Paul",
+					"last_name": "Richter",
+					"language": "",
+					"time_zone": "",
+					"formats": "",
+					"clock": "",
+					"status": "active",
+					"identity_source": "local",
+					"identity_provider_id": "",
+					"identity_provider_name": "",
+					"system_role": "",
+					"system_role_label": "",
+					"second_factor": "",
+					"has_password": true,
+					"memberships": [
+						{
+							"department_id": "3",
+							"department_name": "Support",
+							"role": "receptionist",
+							"role_label": "Receptionist"
+						}
+					],
+					"last_sign_in_at": null,
+					"password_changed_at": "2026-12-05T02:47:28.714Z",
+					"disabled_at": null,
+					"created_at": "2026-12-05T02:47:28.714Z",
+					"updated_at": "2026-12-05T02:47:28.714Z"
+				},
+				"extension": {
+					"id": "106",
+					"number": "302",
+					"name": "Paul Richter",
+					"department_id": "3",
+					"department_name": "Support",
+					"enabled": true,
+					"outbound_caller_id": ""
+				},
+				"devices": [
+					{
+						"id": "27",
+						"name": "Desk phone",
+						"kind": "desk_phone",
+						"client_kind": "",
+						"enabled": true,
+						"state": "online",
+						"last_seen_at": null
+					}
+				],
+				"direct_numbers": [],
+				"presence": {
+					"status": "available",
+					"status_message": "",
+					"line": "idle"
+				},
+				"voicemail_box_id": "206",
+				"reach": "reachable"
+			},
+			{
+				"user": {
+					"id": "7",
+					"username": "sara",
+					"display_name": "Sara Klein",
+					"email": "sara@fernhill-it.example",
+					"first_name": "Sara",
+					"last_name": "Klein",
+					"language": "",
+					"time_zone": "",
+					"formats": "",
+					"clock": "",
+					"status": "disabled",
+					"identity_source": "local",
+					"identity_provider_id": "",
+					"identity_provider_name": "",
+					"system_role": "",
+					"system_role_label": "",
+					"second_factor": "",
+					"has_password": true,
+					"memberships": [
+						{
+							"department_id": "4",
+							"department_name": "Buchhaltung",
+							"role": "user",
+							"role_label": "User"
+						}
+					],
+					"last_sign_in_at": null,
+					"password_changed_at": "2026-12-05T02:47:29.525Z",
+					"disabled_at": "2026-12-05T02:47:30.564Z",
+					"created_at": "2026-12-05T02:47:29.525Z",
+					"updated_at": "2026-12-05T02:47:30.564Z"
+				},
+				"extension": {
+					"id": "107",
+					"number": "500",
+					"name": "Sara Klein",
+					"department_id": "3",
+					"department_name": "Buchhaltung",
+					"enabled": true,
+					"outbound_caller_id": ""
+				},
+				"devices": [
+					{
+						"id": "28",
+						"name": "Desk phone",
+						"kind": "desk_phone",
+						"client_kind": "",
+						"enabled": true,
+						"state": "offline",
+						"last_seen_at": "2026-12-05T08:14:00.000Z"
+					}
+				],
+				"direct_numbers": [],
+				"presence": {
+					"status": "available",
+					"status_message": "",
+					"line": "offline"
+				},
+				"voicemail_box_id": "207",
+				"reach": "disabled"
+			},
+			{
+				"user": {
+					"id": "4",
+					"username": "tim",
+					"display_name": "Tim Schulz",
+					"email": "tim@fernhill-it.example",
+					"first_name": "Tim",
+					"last_name": "Schulz",
+					"language": "",
+					"time_zone": "",
+					"formats": "",
+					"clock": "",
+					"status": "active",
+					"identity_source": "local",
+					"identity_provider_id": "",
+					"identity_provider_name": "",
+					"system_role": "",
+					"system_role_label": "",
+					"second_factor": "",
+					"has_password": true,
+					"memberships": [
+						{
+							"department_id": "3",
+							"department_name": "Support",
+							"role": "group_admin",
+							"role_label": "Group admin"
+						}
+					],
+					"last_sign_in_at": null,
+					"password_changed_at": "2026-12-05T02:47:27.368Z",
+					"disabled_at": null,
+					"created_at": "2026-12-05T02:47:27.368Z",
+					"updated_at": "2026-12-05T02:47:27.368Z"
+				},
+				"extension": {
+					"id": "104",
+					"number": "300",
+					"name": "Tim Schulz",
+					"department_id": "3",
+					"department_name": "Support",
+					"enabled": true,
+					"outbound_caller_id": ""
+				},
+				"devices": [
+					{
+						"id": "29",
+						"name": "Desk phone",
+						"kind": "desk_phone",
+						"client_kind": "",
+						"enabled": true,
+						"state": "online",
+						"last_seen_at": null
+					}
+				],
+				"direct_numbers": [],
+				"presence": {
+					"status": "available",
+					"status_message": "",
+					"line": "idle"
+				},
+				"voicemail_box_id": "204",
+				"reach": "reachable"
 			}
 		],
+		"total": 9,
 		"limit": 50,
 		"offset": 0,
-		"total": 1
-	},
-	"success": true
+		"counts": {
+			"everyone": 9,
+			"reachable": 5,
+			"unreachable": 1,
+			"no_device": 1
+		},
+		"engine": "connected"
+	}
 }
