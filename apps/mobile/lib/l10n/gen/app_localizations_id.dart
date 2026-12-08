@@ -380,6 +380,24 @@ class AppLocalizationsId extends AppLocalizations {
   String get callSwap => 'Tukar';
 
   @override
+  String get callSystemInCall => 'Dalam panggilan';
+
+  @override
+  String get callSystemIncoming => 'Panggilan masuk';
+
+  @override
+  String get callSystemIncomingVideo => 'Panggilan video masuk';
+
+  @override
+  String get callSystemMuted => 'Dibisukan';
+
+  @override
+  String get callSystemOnHold => 'Ditahan';
+
+  @override
+  String get callSystemOnHoldMuted => 'Ditahan, dibisukan';
+
+  @override
   String get callTonesSent => 'Nada terkirim';
 
   @override
@@ -1131,6 +1149,70 @@ class AppLocalizationsId extends AppLocalizations {
   String get contactKindWork => 'Kantor';
 
   @override
+  String get contactsCompany => 'Perusahaan';
+
+  @override
+  String get contactsEmail => 'Email';
+
+  @override
+  String get contactsEmptyText => 'Kontak dari buku telepon sistem telepon Anda muncul di sini.';
+
+  @override
+  String get contactsEmptyTitle => 'Belum ada kontak';
+
+  @override
+  String get contactsLoadFailed => 'Buku telepon tidak dapat dimuat.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'Menampilkan $count pertama. Cari untuk menemukan yang lain.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Tidak ada yang cocok dengan pencarian.';
+
+  @override
+  String get contactsNotFound => 'Kontak tidak ditemukan';
+
+  @override
+  String get contactsOnPhone => 'Di ponsel ini';
+
+  @override
+  String get contactsPermissionAllow => 'Izinkan kontak';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'Akses kontak dimatikan di pengaturan ponsel. Kontak tetap berada di perangkat ini dan tidak pernah diunggah.';
+
+  @override
+  String get contactsPermissionText =>
+      'NeoPBX membaca kontak ponsel hanya di perangkat ini dan tidak pernah mengunggahnya.';
+
+  @override
+  String get contactsPermissionTitle => 'Kontak di ponsel ini';
+
+  @override
+  String get contactsPersonal => 'Pribadi';
+
+  @override
+  String get contactsPhoneEmptyText => 'Kontak dengan nomor telepon di buku alamat ponsel muncul di sini.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'Tidak ada kontak di ponsel ini';
+
+  @override
+  String get contactsPhonebook => 'Buku telepon';
+
+  @override
+  String get contactsSearch => 'Cari kontak';
+
+  @override
+  String get contactsSourceCompany => 'Buku telepon perusahaan';
+
+  @override
+  String get contactsSourcePersonal => 'Buku telepon pribadi';
+
+  @override
   String get dayFriday => 'Jumat';
 
   @override
@@ -1190,10 +1272,22 @@ class AppLocalizationsId extends AppLocalizations {
   String get dialPad => 'Papan panggil';
 
   @override
+  String get dialPaste => 'Tempel';
+
+  @override
+  String get dialPasteNotANumber => 'Teks tersebut tidak berisi nomor telepon.';
+
+  @override
   String get dialPlaceholder => 'Ketik nama atau nomor';
 
   @override
   String get dialPlus => 'Tambahkan tanda plus';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Panggil nomor yang disalin';
+
+  @override
+  String get dialSmartPasteLabel => 'Nomor dari papan klip';
 
   @override
   String get dialStar => 'Bintang';
@@ -1929,6 +2023,10 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Jika panggilan bermasalah, simpan ini segera setelahnya dan kirim berkasnya ke orang yang mengelola sistem telepon Anda.';
+
+  @override
   String get settingsForwarding => 'Penerusan';
 
   @override
@@ -1981,6 +2079,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Panggilan tak terjawab';
+
+  @override
+  String get settingsNotifyOngoing => 'Panggilan berlangsung';
 
   @override
   String get settingsNotifyPermissionOff => 'Notifikasi dimatikan di pengaturan ponsel.';
@@ -2080,6 +2181,12 @@ class AppLocalizationsId extends AppLocalizations {
   String settingsSignOutPhoneConfirm(String name) {
     return 'Anda tidak akan menerima panggilan dari $name di ponsel ini hingga masuk kembali.';
   }
+
+  @override
+  String get settingsSmartPaste => 'Tempel cerdas';
+
+  @override
+  String get settingsSmartPasteHint => 'Tawarkan untuk memanggil atau menempel saat papan klip berisi nomor telepon.';
 
   @override
   String get settingsStopTest => 'Berhenti';
@@ -2402,6 +2509,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get tabsChat => 'Obrolan';
+
+  @override
+  String get tabsContacts => 'Kontak';
 
   @override
   String get tabsRecent => 'Terbaru';

@@ -177,11 +177,6 @@
         "id": "<id>",
         "name": "Plusnet main line",
         "number": ""
-       },
-       {
-        "id": "<id>",
-        "name": "Telekom sales line",
-        "number": ""
        }
       ]
      },
@@ -239,11 +234,6 @@
        {
         "id": "<id>",
         "name": "Fernhill backup line",
-        "number": ""
-       },
-       {
-        "id": "<id>",
-        "name": "Plusnet main line",
         "number": ""
        },
        {
@@ -332,11 +322,6 @@
        {
         "id": "<id>",
         "name": "Plusnet main line",
-        "number": ""
-       },
-       {
-        "id": "<id>",
-        "name": "Telekom sales line",
         "number": ""
        }
       ]

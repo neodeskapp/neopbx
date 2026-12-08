@@ -123,9 +123,28 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         final showEnrolBox = problem != null && _isEnrolNotice(s.problem);
         body = [
           PageTitle(l10n.systemsAdd),
-          const SizedBox(height: NeoSpace.s3),
-          Text(l10n.addText, style: NeoText.body.copyWith(color: context.neo.ink2)),
           const SizedBox(height: NeoSpace.s5),
+          NeoButton(
+            label: l10n.signInScanQr,
+            icon: NeoIcons.qrCode,
+            kind: NeoButtonKind.primary,
+            expand: true,
+            height: 48,
+            onPressed: s.busy ? null : flow.scanQrCode,
+          ),
+          if (showEnrolBox) ...[const SizedBox(height: NeoSpace.s3), NoticeBox(text: problem, icon: NeoIcons.problem)],
+          const SizedBox(height: NeoSpace.s2),
+          NeoButton(
+            label: l10n.signInImportFile,
+            expand: true,
+            height: 48,
+            onPressed: s.busy ? null : flow.importSetupFile,
+          ),
+          const SizedBox(height: NeoSpace.s5),
+          const Hairline(),
+          const SizedBox(height: NeoSpace.s4),
+          Text(l10n.addText, style: NeoText.body.copyWith(color: context.neo.ink2)),
+          const SizedBox(height: NeoSpace.s4),
           NeoTextField(
             fieldKey: const ValueKey('address'),
             label: l10n.addAddress,
@@ -140,29 +159,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             errorText: showEnrolBox ? null : problem,
             onSubmitted: flow.checkAddress,
           ),
-          const SizedBox(height: NeoSpace.s5),
+          const SizedBox(height: NeoSpace.s4),
           NeoButton(
             label: s.busy ? l10n.addChecking : l10n.commonContinue,
-            kind: NeoButtonKind.primary,
             expand: true,
             height: 48,
             onPressed: s.busy ? null : () => flow.checkAddress(_address.text),
-          ),
-          if (showEnrolBox) ...[const SizedBox(height: NeoSpace.s4), NoticeBox(text: problem, icon: NeoIcons.problem)],
-          const SizedBox(height: NeoSpace.s3),
-          NeoButton(
-            label: l10n.signInScanQr,
-            icon: NeoIcons.qrCode,
-            expand: true,
-            height: 48,
-            onPressed: s.busy ? null : flow.scanQrCode,
-          ),
-          const SizedBox(height: NeoSpace.s2),
-          NeoButton(
-            label: l10n.signInImportFile,
-            expand: true,
-            height: 48,
-            onPressed: s.busy ? null : flow.importSetupFile,
           ),
         ];
       case SignInStep.enrolConfirm:

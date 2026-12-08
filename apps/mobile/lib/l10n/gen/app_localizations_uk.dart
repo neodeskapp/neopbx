@@ -379,6 +379,24 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callSwap => 'Перемкнути';
 
   @override
+  String get callSystemInCall => 'Триває дзвінок';
+
+  @override
+  String get callSystemIncoming => 'Вхідний дзвінок';
+
+  @override
+  String get callSystemIncomingVideo => 'Вхідний відеодзвінок';
+
+  @override
+  String get callSystemMuted => 'Мікрофон вимкнено';
+
+  @override
+  String get callSystemOnHold => 'На утриманні';
+
+  @override
+  String get callSystemOnHoldMuted => 'На утриманні, мікрофон вимкнено';
+
+  @override
   String get callTonesSent => 'Надіслані тони';
 
   @override
@@ -1129,6 +1147,70 @@ class AppLocalizationsUk extends AppLocalizations {
   String get contactKindWork => 'Робочий';
 
   @override
+  String get contactsCompany => 'Компанія';
+
+  @override
+  String get contactsEmail => 'Ел. пошта';
+
+  @override
+  String get contactsEmptyText => 'Тут відображаються контакти з телефонної книги вашої телефонної системи.';
+
+  @override
+  String get contactsEmptyTitle => 'Контактів ще немає';
+
+  @override
+  String get contactsLoadFailed => 'Не вдалося завантажити телефонну книгу.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'Показано перші записи: $count. Шукайте, щоб знайти інші.';
+  }
+
+  @override
+  String get contactsNoMatch => 'За запитом нічого не знайдено.';
+
+  @override
+  String get contactsNotFound => 'Контакт не знайдено';
+
+  @override
+  String get contactsOnPhone => 'На цьому телефоні';
+
+  @override
+  String get contactsPermissionAllow => 'Дозволити контакти';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'Доступ до контактів вимкнено в налаштуваннях телефону. Контакти залишаються на цьому пристрої й ніколи не завантажуються.';
+
+  @override
+  String get contactsPermissionText =>
+      'NeoPBX читає контакти телефону лише на цьому пристрої й ніколи не завантажує їх.';
+
+  @override
+  String get contactsPermissionTitle => 'Контакти на цьому телефоні';
+
+  @override
+  String get contactsPersonal => 'Особисті';
+
+  @override
+  String get contactsPhoneEmptyText => 'Тут відображаються контакти з номером телефону з адресної книги телефону.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'На цьому телефоні немає контактів';
+
+  @override
+  String get contactsPhonebook => 'Телефонна книга';
+
+  @override
+  String get contactsSearch => 'Шукати контакти';
+
+  @override
+  String get contactsSourceCompany => 'Книга компанії';
+
+  @override
+  String get contactsSourcePersonal => 'Особиста книга';
+
+  @override
   String get dayFriday => 'П\'ятниця';
 
   @override
@@ -1188,10 +1270,22 @@ class AppLocalizationsUk extends AppLocalizations {
   String get dialPad => 'Номеронабирач';
 
   @override
+  String get dialPaste => 'Вставити';
+
+  @override
+  String get dialPasteNotANumber => 'Це не містить номера телефону.';
+
+  @override
   String get dialPlaceholder => 'Введи ім’я або номер';
 
   @override
   String get dialPlus => 'Додати знак плюс';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Зателефонувати на скопійований номер';
+
+  @override
+  String get dialSmartPasteLabel => 'Номер із буфера обміну';
 
   @override
   String get dialStar => 'Зірочка';
@@ -1924,6 +2018,10 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Якщо дзвінок пішов не так, збережіть це одразу після нього й надішліть файл тому, хто керує вашою телефонною системою.';
+
+  @override
   String get settingsForwarding => 'Переадресація';
 
   @override
@@ -1976,6 +2074,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Пропущені дзвінки';
+
+  @override
+  String get settingsNotifyOngoing => 'Поточні дзвінки';
 
   @override
   String get settingsNotifyPermissionOff => 'Сповіщення вимкнено в налаштуваннях телефону.';
@@ -2074,6 +2175,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String settingsSignOutPhoneConfirm(String name) {
     return 'Ти більше не отримуватимеш дзвінки з $name на цьому телефоні, доки не увійдеш знову.';
   }
+
+  @override
+  String get settingsSmartPaste => 'Розумне вставлення';
+
+  @override
+  String get settingsSmartPasteHint => 'Пропонувати дзвінок або вставлення, коли в буфері обміну є номер телефону.';
 
   @override
   String get settingsStopTest => 'Зупинити';
@@ -2396,6 +2503,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get tabsChat => 'Чат';
+
+  @override
+  String get tabsContacts => 'Контакти';
 
   @override
   String get tabsRecent => 'Останні';

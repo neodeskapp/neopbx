@@ -18,6 +18,7 @@ import '../core/phone_systems/phone_system.dart';
 import '../core/phone_systems/phone_systems_repository.dart';
 import '../core/platform/browser_sign_in.dart';
 import '../core/platform/device_contacts.dart';
+import '../core/platform/dial_clipboard.dart';
 import '../core/platform/enrolment_platform.dart';
 import '../core/platform/install_key.dart';
 import '../core/platform/passkey_sign_in.dart';
@@ -135,6 +136,9 @@ final activeReachabilityBlockProvider = Provider<AppReachabilityBlock?>((ref) {
 
 /// The phone's own address book, read on the device only with permission.
 final deviceContactsProvider = Provider<DeviceContacts>((ref) => const PlatformDeviceContacts());
+
+/// Clipboard access for dial pad paste and resume smart paste.
+final dialClipboardProvider = Provider<DialClipboard>((ref) => const PlatformDialClipboard());
 
 /// Plays call recordings through the earpiece or speaker with scrubbing.
 final recordingAudioPlayerProvider = Provider<RecordingAudioPlayer>((ref) {

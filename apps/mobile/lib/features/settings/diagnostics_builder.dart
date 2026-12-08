@@ -56,7 +56,8 @@ String buildRedactedDiagnostics({
     ..writeln(
       'Call settings: ring_tone=${callSettings.ringTone.name}, vibration=${callSettings.vibration}, '
       'default_route=${callSettings.defaultRoute.name}, call_waiting=${callSettings.callWaiting}, '
-      'phone_call_list=${callSettings.showInPhoneCallList}, noise_default=${callSettings.noiseSuppressionDefault}',
+      'phone_call_list=${callSettings.showInPhoneCallList}, noise_default=${callSettings.noiseSuppressionDefault}, '
+      'smart_paste=${callSettings.smartPaste}',
     )
     ..writeln(
       'Notifications: calls=true, messages=${notificationSettings.messages}, '
@@ -90,14 +91,24 @@ int _activeIndex(PhoneSystems systems) {
 /// and IPv6 addresses, phone numbers and any caller-supplied sensitive strings
 /// from [input].
 String redactDiagnosticsText(String input, {Iterable<String> sensitiveValues = const []}) {
+  // Preserve a leading ISO-8601 UTC timestamp so a 4-digit extension such as
+  // "2026" cannot corrupt event timestamps.
+  var prefix = '';
   var out = input;
+  final leadingStamp = RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\s+').firstMatch(out);
+  if (leadingStamp != null) {
+    prefix = leadingStamp.group(0)!;
+    out = out.substring(prefix.length);
+  }
 
-  // Replace known names, hostnames, usernames and extensions first (longest first).
+  // Replace known names, hostnames, usernames and extensions first (longest first),
+  // without corrupting structured numeric call metrics such as sip=200 or rtt_ms=31.
   final exact = sensitiveValues.map((v) => v.trim()).where((v) => v.length >= 2).toSet().toList()
     ..sort((a, b) => b.length.compareTo(a.length));
   for (final value in exact) {
     final escaped = RegExp.escape(value);
-    final pattern = value.length < 4 ? '\\b$escaped\\b' : escaped;
+    final isDigitsOnly = RegExp(r'^\d+$').hasMatch(value);
+    final pattern = isDigitsOnly ? '(?<![A-Za-z0-9_=])\\b$escaped\\b' : (value.length < 4 ? '\\b$escaped\\b' : escaped);
     out = out.replaceAll(RegExp(pattern, caseSensitive: false), '[redacted]');
   }
 
@@ -105,14 +116,21 @@ String redactDiagnosticsText(String input, {Iterable<String> sensitiveValues = c
   out = out.replaceAll(RegExp(r'\bnp[atr]_[A-Za-z0-9._-]+\b'), '[redacted-token]');
   out = out.replaceAll(RegExp(r'\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}(?:\.[A-Za-z0-9_-]*)?'), '[redacted-token]');
   out = out.replaceAll(RegExp(r'\b(?:Set-Cookie|Cookie)\s*:\s*[^\r\n]+', caseSensitive: false), 'Cookie: [redacted]');
-  out = out.replaceAll(
+  out = out.replaceAllMapped(
     RegExp(
-      r'(neopbx\.sid|neopbx[._]csrf|session_id|csrf_token|refresh_token|access_token|id_token|api_key|challenge|code|token|secret|password|authorization|dpop)\s*[:=]\s*\S+',
+      r'\b(neopbx\.sid|neopbx[._]csrf|session_id|csrf_token|refresh_token|access_token|id_token|api_key|challenge|token|secret|password|authorization|dpop)\s*[:=]\s*\S+',
       caseSensitive: false,
     ),
-    r'$1=[redacted]',
+    (m) => '${m[1]}=[redacted]',
   );
-  out = out.replaceAll(RegExp(r'\b(Bearer|DPoP)\s+[A-Za-z0-9._~+/=-]+', caseSensitive: false), r'$1 [redacted]');
+  out = out.replaceAllMapped(
+    RegExp(r'\b(code)\s*[:=]\s*(?![0-9]{1,3}\b)\S+', caseSensitive: false),
+    (m) => '${m[1]}=[redacted]',
+  );
+  out = out.replaceAllMapped(
+    RegExp(r'\b(Bearer|DPoP)\s+[A-Za-z0-9._~+/=-]+', caseSensitive: false),
+    (m) => '${m[1]} [redacted]',
+  );
   out = out.replaceAll(RegExp(r'\b[0-9a-fA-F]{32,}\b'), '[redacted-token]');
 
   // Web, WebSocket, app deep-link, SIP, STUN and TURN URLs/URIs and email addresses.
@@ -138,5 +156,5 @@ String redactDiagnosticsText(String input, {Iterable<String> sensitiveValues = c
   out = out.replaceAll(RegExp(r'(?<!\d)\+\d[\d\s\-()./]{5,}\d'), '[redacted-number]');
   out = out.replaceAll(RegExp(r'(?<![\dT:\-.])\b0\d[\d\s\-()/]{5,}\d\b'), '[redacted-number]');
 
-  return out;
+  return '$prefix$out';
 }

@@ -1,7 +1,19 @@
 package org.neopbx.telecom
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import org.neopbx.telecom.push.PlatformPushBackend
+
+private class AndroidMainTimeoutScheduler : CallTimeoutScheduler {
+    private val handler = Handler(Looper.getMainLooper())
+
+    override fun schedule(delayMs: Long, task: () -> Unit): AutoCloseable {
+        val runnable = Runnable { task() }
+        handler.postDelayed(runnable, delayMs)
+        return AutoCloseable { handler.removeCallbacks(runnable) }
+    }
+}
 
 /**
  * Process-level singleton holding the Android [TelecomCoordinator] and platform adapters.
@@ -39,6 +51,10 @@ object TelecomRuntime {
         synchronized(this) {
             if (initialized) return
             val appContext = context.applicationContext
+            AppVisibility.register(appContext)
+            AppVisibility.addListener { visible ->
+                if (visible) CallForegroundService.onAppVisible()
+            }
             val telecomAdapter = AndroidTelecomAdapter(appContext)
             val notificationManager = CallNotificationManager(appContext)
             val audioRouter = AndroidAudioRouter(appContext)
@@ -55,6 +71,10 @@ object TelecomRuntime {
                 proximityPort = proximityController,
                 permissionsPort = permissions,
                 pushBackend = push,
+                locksPort = AndroidCallLocks(appContext),
+                ringerPort = AndroidCallRinger(appContext),
+                tonePort = AndroidCallTonePlayer(appContext),
+                timeoutScheduler = AndroidMainTimeoutScheduler(),
             )
             initialized = true
         }

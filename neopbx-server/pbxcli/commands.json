@@ -1970,6 +1970,76 @@
       ]
     },
     {
+      "name": "users reach",
+      "summary": "List the people you may see with their extension and whether calls reach them now.",
+      "description": "reach is reachable (a device is registered), unreachable (none is), no_device, no_extension, extension_off, disabled or unknown (you may not see the devices, or the server has no connection to Asterisk). Each part shows only what the separate commands would show you.",
+      "route": "GET /api/people",
+      "permission": "account.view",
+      "list": true,
+      "flags": [
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "only people whose name, username, mail address, extension or direct number holds this",
+          "field": "q"
+        },
+        {
+          "name": "department-id",
+          "in": "query",
+          "type": "string",
+          "help": "only members of this department",
+          "field": "department_id"
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "type": "string",
+          "help": "only active or disabled accounts",
+          "enum": [
+            "active",
+            "disabled"
+          ]
+        },
+        {
+          "name": "reach",
+          "in": "query",
+          "type": "string",
+          "help": "only people with this reach",
+          "enum": [
+            "reachable",
+            "unreachable",
+            "no_device"
+          ]
+        }
+      ],
+      "columns": [
+        "user.id",
+        "user.display_name",
+        "extension.number",
+        "reach"
+      ],
+      "examples": [
+        "neopbx users reach --reach unreachable",
+        "neopbx users reach --reach no_device --all --value user.username"
+      ]
+    },
+    {
+      "name": "users reach-show",
+      "summary": "Show one person with their extension, devices and whether calls reach them now.",
+      "route": "GET /api/people/{id}",
+      "permission": "account.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "examples": [
+        "neopbx users reach-show 15"
+      ]
+    },
+    {
       "name": "users create",
       "summary": "Add an account to a department with a role.",
       "description": "Without --password the answer holds a one-time link (72 hours) with which the person sets a password. When the server can send mail and the account has an address, the link also goes there by mail (mail_queued); --send-mail=false only answers it. The password takes 8 to 128 characters. You may give only roles below your own rank.",
@@ -15271,6 +15341,22 @@
       ],
       "examples": [
         "neopbx supervisor queues"
+      ]
+    },
+    {
+      "name": "supervisor live",
+      "summary": "Show the live board: the calls up now you may see, with callers waiting, queues, agents and parked calls in the answer.",
+      "route": "GET /api/supervisor/live",
+      "rows": "data.calls",
+      "columns": [
+        "id",
+        "state",
+        "direction",
+        "started_at"
+      ],
+      "examples": [
+        "neopbx supervisor live",
+        "neopbx supervisor live --json"
       ]
     },
     {

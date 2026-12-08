@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:just_audio/just_audio.dart';
+import 'package:telecom/telecom.dart' as tc;
 
 import '../settings/call_audio_service.dart';
 
@@ -120,15 +121,134 @@ class CallToneGenerator {
   }
 }
 
+/// How a call ended, as a tone: the far side was busy, or the call ended.
+enum EndTone { busy, ended }
+
+/// Writes [choice] as a WAV file the phone's ringer can play and returns its
+/// path.
+typedef RingToneFileWriter = Future<String> Function(RingToneChoice choice);
+
+/// Writes the synthesized ring tone to the app's temporary folder (written
+/// again whenever the setting is applied, so a cleared cache does no harm).
+Future<String> writeRingToneFile(RingToneChoice choice) async {
+  final dir = Directory('${Directory.systemTemp.path}/neopbx-ring');
+  await dir.create(recursive: true);
+  final file = File('${dir.path}/${choice.name}.wav');
+  await file.writeAsBytes(CallToneGenerator.ringToneWav(choice), flush: true);
+  return file.path;
+}
+
 /// Plays ringback, in-app ringtone and speaker test tones.
 abstract interface class CallTonePlayer {
   Future<void> playRingback();
   Future<void> stopRingback();
+
+  /// Plays the busy or call-ended tone in the call's audio.
+  Future<void> playEndTone(EndTone tone);
+  Future<void> stopEndTone();
   Future<void> playRingtone(RingToneChoice tone, {bool loop = true});
   Future<void> stopRingtone();
   Future<void> playTestTone();
   Future<void> stopTestTone();
   Future<void> dispose();
+}
+
+/// Plays the tones of a call through the phone's call system where it can:
+/// on Android on the call's own voice stream, so the tone comes out where the
+/// call's audio does, at the call's volume. A player on the media stream is
+/// silent there once Telecom holds the call's audio focus. Elsewhere (iOS)
+/// it falls back to [fallback].
+class TelecomCallTonePlayer implements CallTonePlayer {
+  TelecomCallTonePlayer({required this._telecom, required this._fallback});
+
+  final tc.Telecom _telecom;
+  final CallTonePlayer _fallback;
+  tc.CallTone? _playing;
+  int _seq = 0;
+
+  Future<bool> _play(tc.CallTone tone) async {
+    final token = ++_seq;
+    _playing = tone;
+    try {
+      final played = await _telecom.playCallTone(tone);
+      if (token != _seq || _playing != tone) {
+        if (played) {
+          try {
+            await _telecom.stopCallTone();
+          } on Object {
+            // Hosts without the telecom plugin.
+          }
+        }
+        return true;
+      }
+      if (!played) {
+        _playing = null;
+      }
+      return played;
+    } on Object {
+      if (token == _seq && _playing == tone) {
+        _playing = null;
+      }
+      return false;
+    }
+  }
+
+  Future<void> _stop(Set<tc.CallTone> tones) async {
+    final playing = _playing;
+    if (playing == null || !tones.contains(playing)) return;
+    ++_seq;
+    _playing = null;
+    try {
+      await _telecom.stopCallTone();
+    } on Object {
+      // Hosts without the telecom plugin.
+    }
+  }
+
+  @override
+  Future<void> playRingback() async {
+    if (_playing == tc.CallTone.ringback) return;
+    if (!await _play(tc.CallTone.ringback)) await _fallback.playRingback();
+  }
+
+  @override
+  Future<void> stopRingback() async {
+    await _stop({tc.CallTone.ringback});
+    await _fallback.stopRingback();
+  }
+
+  @override
+  Future<void> playEndTone(EndTone tone) async {
+    final native = switch (tone) {
+      EndTone.busy => tc.CallTone.busy,
+      EndTone.ended => tc.CallTone.ended,
+    };
+    if (!await _play(native)) await _fallback.playEndTone(tone);
+  }
+
+  @override
+  Future<void> stopEndTone() async {
+    await _stop({tc.CallTone.busy, tc.CallTone.ended});
+    await _fallback.stopEndTone();
+  }
+
+  @override
+  Future<void> playRingtone(RingToneChoice tone, {bool loop = true}) => _fallback.playRingtone(tone, loop: loop);
+
+  @override
+  Future<void> stopRingtone() => _fallback.stopRingtone();
+
+  @override
+  Future<void> playTestTone() => _fallback.playTestTone();
+
+  @override
+  Future<void> stopTestTone() => _fallback.stopTestTone();
+
+  @override
+  Future<void> dispose() async {
+    await _stop(tc.CallTone.values.toSet());
+    await _fallback.dispose();
+  }
 }
 
 /// Production [CallTonePlayer] backed by `just_audio` playing synthesized WAVs.
@@ -183,6 +303,13 @@ class JustAudioCallTonePlayer implements CallTonePlayer {
       // Ignore stop errors.
     }
   }
+
+  // Busy and call-ended tones come from the phone's call system only.
+  @override
+  Future<void> playEndTone(EndTone tone) async {}
+
+  @override
+  Future<void> stopEndTone() async {}
 
   @override
   Future<void> playRingtone(RingToneChoice tone, {bool loop = true}) async {
@@ -255,6 +382,8 @@ class JustAudioCallTonePlayer implements CallTonePlayer {
 /// Deterministic [CallTonePlayer] fake for unit and widget tests.
 class FakeCallTonePlayer implements CallTonePlayer {
   bool ringbackPlaying = false;
+  EndTone? endTonePlaying;
+  final List<EndTone> endTones = <EndTone>[];
   RingToneChoice? ringtonePlaying;
   bool testTonePlaying = false;
   int ringbackStarts = 0;
@@ -270,6 +399,17 @@ class FakeCallTonePlayer implements CallTonePlayer {
   @override
   Future<void> stopRingback() async {
     ringbackPlaying = false;
+  }
+
+  @override
+  Future<void> playEndTone(EndTone tone) async {
+    endTonePlaying = tone;
+    endTones.add(tone);
+  }
+
+  @override
+  Future<void> stopEndTone() async {
+    endTonePlaying = null;
   }
 
   @override

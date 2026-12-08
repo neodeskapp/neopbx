@@ -6,7 +6,7 @@
  */
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { UI, e2ePassword } from '../roles.ts';
-import { addAccount, dialog, open, stepUp } from '../people/actions.ts';
+import { addPerson, dialog, open, stepUp } from '../people/actions.ts';
 import { linkIn, mailDir, uniqueName, waitForMail } from '../stack.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1' || !mailDir(), 'needs a seeded server with its mail folder');
@@ -70,8 +70,8 @@ test('a new account with an address gets its password link by mail', async ({ pa
 	const username = uniqueName('mailed');
 	const email = `${username}@fernhill.example`;
 	await open(page, '/admin/people', 'People');
-	await addAccount(page, { username, firstName: 'Lotte', lastName: 'Kramer', email });
-	const sheet = dialog(page, 'Account added');
+	await addPerson(page, { username, firstName: 'Lotte', lastName: 'Kramer', email });
+	const sheet = dialog(page, /^Ready for /);
 	await expect(sheet.getByText(`The link also went to ${email} by mail.`)).toBeVisible();
 	const shown =
 		(

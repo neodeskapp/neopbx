@@ -379,6 +379,24 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callSwap => 'Wisselen';
 
   @override
+  String get callSystemInCall => 'In gesprek';
+
+  @override
+  String get callSystemIncoming => 'Inkomend gesprek';
+
+  @override
+  String get callSystemIncomingVideo => 'Inkomend videogesprek';
+
+  @override
+  String get callSystemMuted => 'Gedempt';
+
+  @override
+  String get callSystemOnHold => 'In de wacht';
+
+  @override
+  String get callSystemOnHoldMuted => 'In de wacht, gedempt';
+
+  @override
   String get callTonesSent => 'Verstuurde tonen';
 
   @override
@@ -1131,6 +1149,71 @@ class AppLocalizationsNl extends AppLocalizations {
   String get contactKindWork => 'Werk';
 
   @override
+  String get contactsCompany => 'Bedrijf';
+
+  @override
+  String get contactsEmail => 'E-mail';
+
+  @override
+  String get contactsEmptyText => 'Contacten uit het telefoonboek van je telefoonsysteem verschijnen hier.';
+
+  @override
+  String get contactsEmptyTitle => 'Nog geen contacten';
+
+  @override
+  String get contactsLoadFailed => 'Het telefoonboek kon niet worden geladen.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'De eerste $count worden getoond. Zoek om de andere te vinden.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Niets komt overeen met de zoekopdracht.';
+
+  @override
+  String get contactsNotFound => 'Contact niet gevonden';
+
+  @override
+  String get contactsOnPhone => 'Op deze telefoon';
+
+  @override
+  String get contactsPermissionAllow => 'Contacten toestaan';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'Toegang tot contacten staat uit in de instellingen van je telefoon. Contacten blijven op dit apparaat en worden nooit geüpload.';
+
+  @override
+  String get contactsPermissionText =>
+      'NeoPBX leest de contacten van je telefoon alleen op dit apparaat en uploadt ze nooit.';
+
+  @override
+  String get contactsPermissionTitle => 'Contacten op deze telefoon';
+
+  @override
+  String get contactsPersonal => 'Persoonlijk';
+
+  @override
+  String get contactsPhoneEmptyText =>
+      'Contacten met een telefoonnummer uit het adresboek van je telefoon verschijnen hier.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'Geen contacten op deze telefoon';
+
+  @override
+  String get contactsPhonebook => 'Telefoonboek';
+
+  @override
+  String get contactsSearch => 'Contacten zoeken';
+
+  @override
+  String get contactsSourceCompany => 'Bedrijfstelefoonboek';
+
+  @override
+  String get contactsSourcePersonal => 'Persoonlijk telefoonboek';
+
+  @override
   String get dayFriday => 'Vrijdag';
 
   @override
@@ -1190,10 +1273,22 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dialPad => 'Kiesblok';
 
   @override
+  String get dialPaste => 'Plakken';
+
+  @override
+  String get dialPasteNotANumber => 'Dit bevat geen telefoonnummer.';
+
+  @override
   String get dialPlaceholder => 'Typ een naam of nummer';
 
   @override
   String get dialPlus => 'Plusteken toevoegen';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Gekopieerd nummer bellen';
+
+  @override
+  String get dialSmartPasteLabel => 'Nummer van klembord';
 
   @override
   String get dialStar => 'Ster';
@@ -1929,6 +2024,10 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Ging een gesprek mis, sla dit dan direct daarna op en stuur het bestand naar degene die jullie telefooncentrale beheert.';
+
+  @override
   String get settingsForwarding => 'Doorschakelen';
 
   @override
@@ -1981,6 +2080,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Gemiste oproepen';
+
+  @override
+  String get settingsNotifyOngoing => 'Lopende gesprekken';
 
   @override
   String get settingsNotifyPermissionOff => 'Meldingen staan uit in de telefooninstellingen.';
@@ -2080,6 +2182,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String settingsSignOutPhoneConfirm(String name) {
     return 'Je ontvangt geen oproepen meer van $name op deze telefoon totdat je weer inlogt.';
   }
+
+  @override
+  String get settingsSmartPaste => 'Slim plakken';
+
+  @override
+  String get settingsSmartPasteHint =>
+      'Aanbieden om te bellen of te plakken als er een telefoonnummer op het klembord staat.';
 
   @override
   String get settingsStopTest => 'Stoppen';
@@ -2401,6 +2510,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get tabsChat => 'Chat';
+
+  @override
+  String get tabsContacts => 'Contacten';
 
   @override
   String get tabsRecent => 'Recent';

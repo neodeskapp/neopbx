@@ -1,13 +1,17 @@
 package org.neopbx.telecom
 
+import android.bluetooth.BluetoothDevice
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.telecom.CallAudioState
 import android.telecom.CallEndpoint
 import android.telecom.Connection
 import android.telecom.DisconnectCause
 import android.telecom.TelecomManager
 import android.telecom.VideoProfile
+import java.util.concurrent.Executor
 
 /**
  * Self-managed Android Telecom Connection representing one NeoPBX call.
@@ -20,6 +24,9 @@ class TelecomCallConnection(
     private val coordinator: TelecomCoordinator,
     private val onDestroyed: (String, TelecomCallConnection) -> Unit,
 ) : Connection() {
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val bluetoothDevices = HashMap<String, BluetoothDevice>()
 
     init {
         connectionProperties = PROPERTY_SELF_MANAGED
@@ -62,9 +69,22 @@ class TelecomCallConnection(
             return
         }
         setDisconnected(DisconnectCause(mapDisconnectCause(reason)))
+        destroyConnection()
+    }
+
+    private fun destroyConnection() {
+        val remainingRoutes = TelecomAudioRoutes.clear(this)
         destroy()
         onDestroyed(callId, this)
+        if (remainingRoutes != null) {
+            coordinator.onTelecomAudioRoutesChanged(remainingRoutes)
+        }
     }
+
+    internal fun mainExecutor(): Executor = Executor { runnable -> mainHandler.post(runnable) }
+
+    internal fun bluetoothDeviceFor(address: String): BluetoothDevice? =
+        synchronized(bluetoothDevices) { bluetoothDevices[address] }
 
     override fun onShowIncomingCallUi() {
         TelecomConnectionService.attachAndSyncConnection(callId, this, coordinator)
@@ -72,6 +92,7 @@ class TelecomCallConnection(
     }
 
     override fun onAnswer() {
+        CallDiagnostics.record("telecom_answer")
         setActive()
         coordinator.onSystemAnswer(callId)
     }
@@ -83,9 +104,9 @@ class TelecomCallConnection(
     }
 
     override fun onReject() {
+        CallDiagnostics.record("telecom_reject")
         setDisconnected(DisconnectCause(DisconnectCause.REJECTED))
-        destroy()
-        onDestroyed(callId, this)
+        destroyConnection()
         coordinator.onSystemDecline(callId)
     }
 
@@ -98,25 +119,27 @@ class TelecomCallConnection(
     }
 
     override fun onDisconnect() {
+        CallDiagnostics.record("telecom_disconnect")
         setDisconnected(DisconnectCause(DisconnectCause.LOCAL))
-        destroy()
-        onDestroyed(callId, this)
+        destroyConnection()
         coordinator.onSystemDisconnect(callId, WireEndReason.LOCAL_ENDED)
     }
 
     override fun onAbort() {
+        CallDiagnostics.record("telecom_abort")
         setDisconnected(DisconnectCause(DisconnectCause.CANCELED))
-        destroy()
-        onDestroyed(callId, this)
+        destroyConnection()
         coordinator.onSystemDisconnect(callId, WireEndReason.FAILED)
     }
 
     override fun onHold() {
+        CallDiagnostics.record("telecom_hold")
         setOnHold()
         coordinator.onSystemHold(callId, true)
     }
 
     override fun onUnhold() {
+        CallDiagnostics.record("telecom_unhold")
         setActive()
         coordinator.onSystemHold(callId, false)
     }
@@ -126,24 +149,62 @@ class TelecomCallConnection(
     }
 
     override fun onSilence() {
-        // Silencing the ringtone keeps the incoming notification visible without stopping the call.
+        // The volume key while it rings: the ring stops, the call keeps ringing on screen.
+        CallDiagnostics.record("telecom_silence")
+        coordinator.onSystemSilence(callId)
     }
 
     override fun onCallEndpointChanged(callEndpoint: CallEndpoint) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             super.onCallEndpointChanged(callEndpoint)
+            val id = TelecomAudioRoutes.ENDPOINT_PREFIX + callEndpoint.identifier.toString()
+            val type = TelecomAudioRoutes.typeOfEndpoint(callEndpoint.endpointType)
+            val name = callEndpoint.endpointName.toString().trim()
+            val endpoint = TelecomAudioRoutes.Endpoint(
+                id = id,
+                type = type,
+                name = name.ifEmpty { TelecomAudioRoutes.defaultEndpointName(type) },
+            )
+            CallDiagnostics.record("telecom_endpoint", "type=${type.name.lowercase()}")
+            coordinator.onTelecomAudioRoutesChanged(
+                TelecomAudioRoutes.update(
+                    connection = this,
+                    newRoutes = null,
+                    newCurrentId = id,
+                    currentEndpoint = endpoint,
+                    currentNative = callEndpoint,
+                ),
+            )
         }
     }
 
     override fun onAvailableCallEndpointsChanged(availableEndpoints: MutableList<CallEndpoint>) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             super.onAvailableCallEndpointsChanged(availableEndpoints)
+            val natives = LinkedHashMap<String, Any>()
+            val mapped = availableEndpoints.map { endpoint ->
+                val id = TelecomAudioRoutes.ENDPOINT_PREFIX + endpoint.identifier.toString()
+                natives[id] = endpoint
+                val type = TelecomAudioRoutes.typeOfEndpoint(endpoint.endpointType)
+                val name = endpoint.endpointName.toString().trim()
+                TelecomAudioRoutes.Endpoint(
+                    id = id,
+                    type = type,
+                    name = name.ifEmpty { TelecomAudioRoutes.defaultEndpointName(type) },
+                )
+            }
+            CallDiagnostics.record(
+                "telecom_endpoints",
+                "types=" + mapped.joinToString(",") { it.type.name.lowercase() },
+            )
+            coordinator.onTelecomAudioRoutesChanged(TelecomAudioRoutes.update(this, mapped, null, natives))
         }
     }
 
     override fun onMuteStateChanged(isMuted: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             super.onMuteStateChanged(isMuted)
+            CallDiagnostics.record("telecom_mute", "muted=$isMuted")
             coordinator.onSystemMute(callId, isMuted)
         }
     }
@@ -153,7 +214,32 @@ class TelecomCallConnection(
     override fun onCallAudioStateChanged(state: CallAudioState?) {
         super.onCallAudioStateChanged(state)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE && state != null) {
+            val devices = state.supportedBluetoothDevices.toList()
+            synchronized(bluetoothDevices) {
+                bluetoothDevices.clear()
+                for (device in devices) bluetoothDevices[device.address] = device
+            }
+            val (routes, current) = TelecomAudioRoutes.fromAudioState(
+                supportedRouteMask = state.supportedRouteMask,
+                route = state.route,
+                bluetooth = devices.map { it.address to bluetoothName(it) },
+                activeBluetooth = state.activeBluetoothDevice?.address,
+            )
+            CallDiagnostics.record(
+                "telecom_audio_state",
+                "route=${state.route} mask=${state.supportedRouteMask} muted=${state.isMuted}",
+            )
+            coordinator.onTelecomAudioRoutesChanged(TelecomAudioRoutes.update(this, routes, current))
             coordinator.onSystemMute(callId, state.isMuted)
+        }
+    }
+
+    private fun bluetoothName(device: BluetoothDevice): String? {
+        return try {
+            device.name
+        } catch (_: SecurityException) {
+            // BLUETOOTH_CONNECT not granted (Android 12 and later).
+            null
         }
     }
 

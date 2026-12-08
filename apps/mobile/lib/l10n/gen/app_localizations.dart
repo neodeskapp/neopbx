@@ -787,6 +787,42 @@ abstract class AppLocalizations {
   /// **'Swap'**
   String get callSwap;
 
+  /// Product key mobile.call.system_in_call
+  ///
+  /// In en, this message translates to:
+  /// **'In a call'**
+  String get callSystemInCall;
+
+  /// Product key mobile.call.system_incoming
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming call'**
+  String get callSystemIncoming;
+
+  /// Product key mobile.call.system_incoming_video
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming video call'**
+  String get callSystemIncomingVideo;
+
+  /// Product key mobile.call.system_muted
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get callSystemMuted;
+
+  /// Product key mobile.call.system_on_hold
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get callSystemOnHold;
+
+  /// Product key mobile.call.system_on_hold_muted
+  ///
+  /// In en, this message translates to:
+  /// **'On hold, muted'**
+  String get callSystemOnHoldMuted;
+
   /// Product key mobile.call.tones_sent
   ///
   /// In en, this message translates to:
@@ -2083,6 +2119,126 @@ abstract class AppLocalizations {
   /// **'Work'**
   String get contactKindWork;
 
+  /// Product key webcaller.contacts.company
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get contactsCompany;
+
+  /// Product key webcaller.contacts.email
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get contactsEmail;
+
+  /// Product key mobile.contacts.empty_text
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts from your phone system\'s phonebook show up here.'**
+  String get contactsEmptyText;
+
+  /// Product key mobile.contacts.empty_title
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts yet'**
+  String get contactsEmptyTitle;
+
+  /// Product key webcaller.contacts.load_failed
+  ///
+  /// In en, this message translates to:
+  /// **'The phonebook could not be loaded.'**
+  String get contactsLoadFailed;
+
+  /// Product key webcaller.contacts.more_than_shown
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the first {count}. Search to find the others.'**
+  String contactsMoreThanShown(String count);
+
+  /// Product key webcaller.contacts.no_match
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches the search.'**
+  String get contactsNoMatch;
+
+  /// Product key mobile.contacts.not_found
+  ///
+  /// In en, this message translates to:
+  /// **'Contact not found'**
+  String get contactsNotFound;
+
+  /// Product key mobile.contacts.on_phone
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone'**
+  String get contactsOnPhone;
+
+  /// Product key mobile.contacts.permission_allow
+  ///
+  /// In en, this message translates to:
+  /// **'Allow contacts'**
+  String get contactsPermissionAllow;
+
+  /// Product key mobile.contacts.permission_denied_text
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts access is turned off in your phone\'s settings. Contacts stay on this device and are never uploaded.'**
+  String get contactsPermissionDeniedText;
+
+  /// Product key mobile.contacts.permission_text
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX reads your phone\'s contacts only on this device and never uploads them.'**
+  String get contactsPermissionText;
+
+  /// Product key mobile.contacts.permission_title
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts on this phone'**
+  String get contactsPermissionTitle;
+
+  /// Product key webcaller.contacts.personal
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get contactsPersonal;
+
+  /// Product key mobile.contacts.phone_empty_text
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts with a phone number in your phone\'s address book show up here.'**
+  String get contactsPhoneEmptyText;
+
+  /// Product key mobile.contacts.phone_empty_title
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts on this phone'**
+  String get contactsPhoneEmptyTitle;
+
+  /// Product key caller.team.phonebook
+  ///
+  /// In en, this message translates to:
+  /// **'Phonebook'**
+  String get contactsPhonebook;
+
+  /// Product key webcaller.contacts.search
+  ///
+  /// In en, this message translates to:
+  /// **'Search contacts'**
+  String get contactsSearch;
+
+  /// Product key mobile.contacts.source_company
+  ///
+  /// In en, this message translates to:
+  /// **'Company phonebook'**
+  String get contactsSourceCompany;
+
+  /// Product key mobile.contacts.source_personal
+  ///
+  /// In en, this message translates to:
+  /// **'Personal phonebook'**
+  String get contactsSourcePersonal;
+
   /// Product key officehours.day_friday
   ///
   /// In en, this message translates to:
@@ -2185,6 +2341,18 @@ abstract class AppLocalizations {
   /// **'Dial pad'**
   String get dialPad;
 
+  /// Product key mobile.dial.paste
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get dialPaste;
+
+  /// Product key mobile.dial.paste_not_a_number
+  ///
+  /// In en, this message translates to:
+  /// **'That does not contain a phone number.'**
+  String get dialPasteNotANumber;
+
   /// Product key mobile.dial.placeholder
   ///
   /// In en, this message translates to:
@@ -2196,6 +2364,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a plus sign'**
   String get dialPlus;
+
+  /// Product key mobile.dial.smart_paste_call_copied
+  ///
+  /// In en, this message translates to:
+  /// **'Call copied number'**
+  String get dialSmartPasteCallCopied;
+
+  /// Product key mobile.dial.smart_paste_label
+  ///
+  /// In en, this message translates to:
+  /// **'Number from clipboard'**
+  String get dialSmartPasteLabel;
 
   /// Product key mobile.dial.star
   ///
@@ -3553,6 +3733,12 @@ abstract class AppLocalizations {
   /// **'Diagnostics saved to {path}.'**
   String settingsDiagnosticsSaved(String path);
 
+  /// Product key mobile.settings.diagnostics_send
+  ///
+  /// In en, this message translates to:
+  /// **'If a call went wrong, save this right after it and send the file to the person who runs your phone system.'**
+  String get settingsDiagnosticsSend;
+
   /// Product key mobile.settings.forwarding
   ///
   /// In en, this message translates to:
@@ -3660,6 +3846,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Missed calls'**
   String get settingsNotifyMissed;
+
+  /// Product key mobile.settings.notify_ongoing
+  ///
+  /// In en, this message translates to:
+  /// **'Ongoing calls'**
+  String get settingsNotifyOngoing;
 
   /// Product key mobile.settings.notify_permission_off
   ///
@@ -3840,6 +4032,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You will stop getting calls from {name} on this phone until you sign in again.'**
   String settingsSignOutPhoneConfirm(String name);
+
+  /// Product key mobile.settings.smart_paste
+  ///
+  /// In en, this message translates to:
+  /// **'Smart paste'**
+  String get settingsSmartPaste;
+
+  /// Product key mobile.settings.smart_paste_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Offer to call or paste when the clipboard holds a phone number.'**
+  String get settingsSmartPasteHint;
 
   /// Product key webcaller.settings.stop_test
   ///
@@ -4410,6 +4614,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Chat'**
   String get tabsChat;
+
+  /// Product key webcaller.nav.contacts
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get tabsContacts;
 
   /// Product key mobile.tabs.recent
   ///

@@ -25,10 +25,13 @@ enum AvatarSize {
 /// Initials in a hairline circle. No tinted avatars: the design keeps colour
 /// for what it means.
 class Avatar extends StatelessWidget {
-  const Avatar({required this.name, super.key, this.size = AvatarSize.row, this.ringing = false});
+  const Avatar({required this.name, super.key, this.size = AvatarSize.row, this.diameter, this.ringing = false});
 
   final String name;
   final AvatarSize size;
+
+  /// Optional diameter override for scaled layouts such as call screens.
+  final double? diameter;
 
   /// Pulses while a call rings; still with reduced motion.
   final bool ringing;
@@ -49,9 +52,11 @@ class Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.neo;
+    final effectiveDiameter = diameter ?? size.diameter;
+    final fontSize = size.fontSize * (effectiveDiameter / size.diameter);
     final circle = Container(
-      width: size.diameter,
-      height: size.diameter,
+      width: effectiveDiameter,
+      height: effectiveDiameter,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
@@ -62,16 +67,16 @@ class Avatar extends StatelessWidget {
         textScaler: TextScaler.noScaling,
         style: NeoText.caption.copyWith(
           color: c.ink2,
-          fontSize: size.fontSize,
+          fontSize: fontSize,
           height: 1,
           fontWeight: size == AvatarSize.call ? FontWeight.w400 : FontWeight.w500,
-          letterSpacing: size.fontSize * 0.02,
+          letterSpacing: fontSize * 0.02,
         ),
       ),
     );
     final child = ExcludeSemantics(child: circle);
     if (!ringing || context.reduceMotion) return child;
-    return _Ring(color: c.lineStrong, diameter: size.diameter, child: child);
+    return _Ring(color: c.lineStrong, diameter: effectiveDiameter, child: child);
   }
 }
 

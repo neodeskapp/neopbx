@@ -31,6 +31,8 @@ import { Department, DepartmentPage, MemberPage, MemberSet } from '../../../src/
 import { MailSettings, OutboxPage } from '../../../src/lib/api/mail.ts';
 import { Me, StepUp, TotpStart } from '../../../src/lib/api/me.ts';
 import { PasskeyAdded, PasskeyPage } from '../../../src/lib/api/passkeys.ts';
+import { Person, PersonPage } from '../../../src/lib/api/people.ts';
+import { ExtensionStatusPage, Forwarding } from '../../../src/lib/api/forwarding.ts';
 import { PermissionCatalog, Role, RolePage } from '../../../src/lib/api/roles.ts';
 import { TokenCreated, TokenPage } from '../../../src/lib/api/tokens.ts';
 import {
@@ -53,6 +55,10 @@ const fixture = (name: string): Json =>
 const CASES: [string, string, string, v.GenericSchema][] = [
 	['users', 'get', '/api/users', UserPage],
 	['user', 'get', '/api/users/{id}', User],
+	['people', 'get', '/api/people', PersonPage],
+	['person', 'get', '/api/people/{id}', Person],
+	['forwarding', 'get', '/api/extensions/{id}/forwarding', Forwarding],
+	['statuses', 'get', '/api/statuses', ExtensionStatusPage],
 	['user-created', 'post', '/api/users', UserCreated],
 	['password-link', 'post', '/api/users/{id}/password-link', PasswordLink],
 	['user-sessions', 'get', '/api/users/{id}/sessions', SessionPage],

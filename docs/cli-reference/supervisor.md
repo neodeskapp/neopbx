@@ -2,6 +2,21 @@
 
 The live queue monitor: queues, their agents and who waits.
 
+### neopbx supervisor live
+
+Show the live board: the calls up now you may see, with callers waiting, queues, agents and parked calls in the answer.
+
+```sh
+neopbx supervisor live [flags]
+```
+
+Needs a signed-in account; only reads. Calls `GET /api/supervisor/live`.
+
+```sh
+neopbx supervisor live
+neopbx supervisor live --json
+```
+
 ### neopbx supervisor queue
 
 Show a queue's callers and agents with their calls.

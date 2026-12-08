@@ -20,6 +20,7 @@ import 'package:neopbx/features/calls/call_service.dart';
 import 'package:neopbx/features/calls/call_state.dart';
 import 'package:neopbx/features/calls/call_tones.dart';
 import 'package:neopbx/features/calls/emergency_numbers.dart';
+import 'package:neopbx/features/settings/call_audio_service.dart';
 import 'package:neopbx/features/settings/settings_providers.dart';
 import 'package:telecom/telecom.dart' as tc;
 
@@ -1091,6 +1092,7 @@ void main() {
       service.sendTone('5#');
       await _pumpMicrotasks();
       expect(media.peerConnections.last.sentDtmf, ['5#']);
+      expect(telecom.dtmfTones, ['5#'], reason: 'the person hears the keys');
 
       service.setHeld(true);
       await _pumpMicrotasks();
@@ -1114,6 +1116,71 @@ void main() {
       expect(service.current, isNull);
       expect(telecom.activeCalls, isEmpty);
       expect(telecom.isProximityEnabled, isFalse);
+    });
+
+    test('busy and ended tones: busy far side, far side hangs up; none when the person hangs up', () async {
+      final s1 = _system('fernhill');
+      callers['fernhill'] = _FakeApiCaller()..deviceId = 'dev-app-1';
+      await sync([s1]);
+
+      // The far side is busy: the busy tone plays, ring-back stops.
+      await service.call('201');
+      await _pumpMicrotasks();
+      final busy = uas['fernhill']!.sessions.last;
+      busy.simulateProgress(180);
+      await _pumpMicrotasks();
+      expect(tones.ringbackPlaying, isTrue);
+      busy.simulateRemoteEnd(statusCode: 486, cause: 'busy');
+      await _pumpMicrotasks();
+      expect(tones.ringbackPlaying, isFalse);
+      expect(tones.endTones, [EndTone.busy]);
+
+      // The far side hangs up a talking call: the call-ended tone plays.
+      await service.call('202');
+      await _pumpMicrotasks();
+      final talk = uas['fernhill']!.sessions.last;
+      await talk.simulateRemoteAnswer();
+      await _pumpMicrotasks();
+      talk.simulateRemoteEnd();
+      await _pumpMicrotasks();
+      expect(tones.endTones, [EndTone.busy, EndTone.ended]);
+
+      // The person hangs up: no tone.
+      await service.call('203');
+      await _pumpMicrotasks();
+      await uas['fernhill']!.sessions.last.simulateRemoteAnswer();
+      await _pumpMicrotasks();
+      service.hangUp();
+      await _pumpMicrotasks();
+      expect(tones.endTones, [EndTone.busy, EndTone.ended]);
+    });
+
+    test('ring preferences: the chosen ring tone as a file and the vibration setting reach the ringer', () async {
+      final written = <RingToneChoice>[];
+      final local = MobileCallService(
+        telecom: telecom,
+        permissions: permissions,
+        phoneDialer: dialer,
+        connectivity: connectivity,
+        tonePlayer: tones,
+        ringToneFile: (choice) async {
+          written.add(choice);
+          return '/tmp/neopbx-ring/${choice.name}.wav';
+        },
+      );
+      addTearDown(local.dispose);
+      await local.applySettings(const CallSettings(ringTone: RingToneChoice.classic, vibration: false));
+      await _pumpMicrotasks();
+      expect(written, contains(RingToneChoice.classic));
+      expect(telecom.ringPreferences, (soundPath: '/tmp/neopbx-ring/classic.wav', vibrate: false));
+
+      await local.applySettings(const CallSettings(ringTone: RingToneChoice.classic, vibration: true));
+      await _pumpMicrotasks();
+      expect(telecom.ringPreferences?.vibrate, isTrue);
+
+      await local.applySettings(const CallSettings(ringTone: RingToneChoice.system, vibration: true));
+      await _pumpMicrotasks();
+      expect(telecom.ringPreferences, (soundPath: null, vibrate: true), reason: "the phone's own ring tone");
     });
 
     test('incoming call failures: remote hangup records missed call; answeredElsewhere & decline do not; callWaiting=false rejects with 486', () async {

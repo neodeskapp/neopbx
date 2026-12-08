@@ -376,6 +376,24 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callSwap => 'สลับ';
 
   @override
+  String get callSystemInCall => 'กำลังโทร';
+
+  @override
+  String get callSystemIncoming => 'สายเรียกเข้า';
+
+  @override
+  String get callSystemIncomingVideo => 'วิดีโอคอลเข้า';
+
+  @override
+  String get callSystemMuted => 'ปิดเสียง';
+
+  @override
+  String get callSystemOnHold => 'พักสาย';
+
+  @override
+  String get callSystemOnHoldMuted => 'พักสาย ปิดเสียง';
+
+  @override
   String get callTonesSent => 'เสียงที่ส่งแล้ว';
 
   @override
@@ -1126,6 +1144,69 @@ class AppLocalizationsTh extends AppLocalizations {
   String get contactKindWork => 'ที่ทำงาน';
 
   @override
+  String get contactsCompany => 'บริษัท';
+
+  @override
+  String get contactsEmail => 'อีเมล';
+
+  @override
+  String get contactsEmptyText => 'รายชื่อติดต่อจากสมุดโทรศัพท์ของระบบโทรศัพท์จะแสดงที่นี่';
+
+  @override
+  String get contactsEmptyTitle => 'ยังไม่มีรายชื่อติดต่อ';
+
+  @override
+  String get contactsLoadFailed => 'ไม่สามารถโหลดสมุดโทรศัพท์ได้';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'แสดง $count รายการแรก ค้นหาเพื่อดูรายการอื่น';
+  }
+
+  @override
+  String get contactsNoMatch => 'ไม่มีรายการที่ตรงกับการค้นหา';
+
+  @override
+  String get contactsNotFound => 'ไม่พบรายชื่อติดต่อ';
+
+  @override
+  String get contactsOnPhone => 'ในโทรศัพท์เครื่องนี้';
+
+  @override
+  String get contactsPermissionAllow => 'อนุญาตรายชื่อติดต่อ';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'ปิดการเข้าถึงรายชื่อติดต่อในการตั้งค่าโทรศัพท์แล้ว รายชื่อติดต่อจะอยู่บนอุปกรณ์นี้เท่านั้นและไม่มีการอัปโหลด';
+
+  @override
+  String get contactsPermissionText => 'NeoPBX อ่านรายชื่อติดต่อของโทรศัพท์บนอุปกรณ์นี้เท่านั้นและไม่มีการอัปโหลด';
+
+  @override
+  String get contactsPermissionTitle => 'รายชื่อติดต่อในโทรศัพท์เครื่องนี้';
+
+  @override
+  String get contactsPersonal => 'ส่วนตัว';
+
+  @override
+  String get contactsPhoneEmptyText => 'รายชื่อติดต่อที่มีหมายเลขโทรศัพท์ในสมุดรายชื่อของโทรศัพท์จะแสดงที่นี่';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'ไม่มีรายชื่อติดต่อในโทรศัพท์เครื่องนี้';
+
+  @override
+  String get contactsPhonebook => 'สมุดโทรศัพท์';
+
+  @override
+  String get contactsSearch => 'ค้นหารายชื่อ';
+
+  @override
+  String get contactsSourceCompany => 'สมุดโทรศัพท์บริษัท';
+
+  @override
+  String get contactsSourcePersonal => 'สมุดโทรศัพท์ส่วนตัว';
+
+  @override
   String get dayFriday => 'วันศุกร์';
 
   @override
@@ -1185,10 +1266,22 @@ class AppLocalizationsTh extends AppLocalizations {
   String get dialPad => 'แป้นหมุนหมายเลข';
 
   @override
+  String get dialPaste => 'วาง';
+
+  @override
+  String get dialPasteNotANumber => 'ข้อความนี้ไม่มีหมายเลขโทรศัพท์';
+
+  @override
   String get dialPlaceholder => 'พิมพ์ชื่อหรือหมายเลข';
 
   @override
   String get dialPlus => 'เพิ่มเครื่องหมายบวก';
+
+  @override
+  String get dialSmartPasteCallCopied => 'โทรหาหมายเลขที่คัดลอกไว้';
+
+  @override
+  String get dialSmartPasteLabel => 'หมายเลขจากคลิปบอร์ด';
 
   @override
   String get dialStar => 'ดอกจัน';
@@ -1919,6 +2012,10 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'หากการโทรมีปัญหา ให้บันทึกสิ่งนี้ทันทีหลังจากนั้นและส่งไฟล์ให้ผู้ดูแลระบบโทรศัพท์ของคุณ';
+
+  @override
   String get settingsForwarding => 'การโอนสาย';
 
   @override
@@ -1971,6 +2068,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'สายที่ไม่ได้รับ';
+
+  @override
+  String get settingsNotifyOngoing => 'สายที่กำลังโทร';
 
   @override
   String get settingsNotifyPermissionOff => 'ปิดการแจ้งเตือนไว้ในการตั้งค่าโทรศัพท์';
@@ -2069,6 +2169,12 @@ class AppLocalizationsTh extends AppLocalizations {
   String settingsSignOutPhoneConfirm(String name) {
     return 'คุณจะไม่ได้รับสายจาก $name บนโทรศัพท์เครื่องนี้จนกว่าจะลงชื่อเข้าใช้อีกครั้ง';
   }
+
+  @override
+  String get settingsSmartPaste => 'วางอัจฉริยะ';
+
+  @override
+  String get settingsSmartPasteHint => 'เสนอให้โทรหรือวางเมื่อมีหมายเลขโทรศัพท์อยู่ในคลิปบอร์ด';
 
   @override
   String get settingsStopTest => 'หยุด';
@@ -2384,6 +2490,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get tabsChat => 'แชท';
+
+  @override
+  String get tabsContacts => 'รายชื่อ';
 
   @override
   String get tabsRecent => 'ล่าสุด';

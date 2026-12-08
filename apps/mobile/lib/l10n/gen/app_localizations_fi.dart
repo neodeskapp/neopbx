@@ -379,6 +379,24 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callSwap => 'Vaihda';
 
   @override
+  String get callSystemInCall => 'Puhelu käynnissä';
+
+  @override
+  String get callSystemIncoming => 'Saapuva puhelu';
+
+  @override
+  String get callSystemIncomingVideo => 'Saapuva videopuhelu';
+
+  @override
+  String get callSystemMuted => 'Mykistetty';
+
+  @override
+  String get callSystemOnHold => 'Pidossa';
+
+  @override
+  String get callSystemOnHoldMuted => 'Pidossa, mykistetty';
+
+  @override
   String get callTonesSent => 'Lähetetyt äänet';
 
   @override
@@ -1130,6 +1148,70 @@ class AppLocalizationsFi extends AppLocalizations {
   String get contactKindWork => 'Työ';
 
   @override
+  String get contactsCompany => 'Yritys';
+
+  @override
+  String get contactsEmail => 'Sähköposti';
+
+  @override
+  String get contactsEmptyText => 'Puhelinjärjestelmäsi puhelinluettelon yhteystiedot näkyvät täällä.';
+
+  @override
+  String get contactsEmptyTitle => 'Ei vielä yhteystietoja';
+
+  @override
+  String get contactsLoadFailed => 'Puhelinluetteloa ei voitu ladata.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'Näytetään ensimmäiset $count. Hae löytääksesi muut.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Haulla ei löytynyt mitään.';
+
+  @override
+  String get contactsNotFound => 'Yhteystietoa ei löytynyt';
+
+  @override
+  String get contactsOnPhone => 'Tässä puhelimessa';
+
+  @override
+  String get contactsPermissionAllow => 'Salli yhteystiedot';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'Yhteystietojen käyttö on pois päältä puhelimen asetuksissa. Yhteystiedot pysyvät tässä laitteessa eikä niitä koskaan lähetetä eteenpäin.';
+
+  @override
+  String get contactsPermissionText =>
+      'NeoPBX lukee puhelimen yhteystietoja vain tässä laitteessa eikä koskaan lähetä niitä eteenpäin.';
+
+  @override
+  String get contactsPermissionTitle => 'Yhteystiedot tässä puhelimessa';
+
+  @override
+  String get contactsPersonal => 'Oma';
+
+  @override
+  String get contactsPhoneEmptyText => 'Puhelimen osoitekirjan yhteystiedot, joilla on puhelinnumero, näkyvät täällä.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'Ei yhteystietoja tässä puhelimessa';
+
+  @override
+  String get contactsPhonebook => 'Puhelinluettelo';
+
+  @override
+  String get contactsSearch => 'Hae yhteystietoja';
+
+  @override
+  String get contactsSourceCompany => 'Yrityksen puhelinluettelo';
+
+  @override
+  String get contactsSourcePersonal => 'Henkilökohtainen puhelinluettelo';
+
+  @override
   String get dayFriday => 'Perjantai';
 
   @override
@@ -1189,10 +1271,22 @@ class AppLocalizationsFi extends AppLocalizations {
   String get dialPad => 'Numeronäppäimistö';
 
   @override
+  String get dialPaste => 'Liitä';
+
+  @override
+  String get dialPasteNotANumber => 'Se ei sisällä puhelinnumeroa.';
+
+  @override
   String get dialPlaceholder => 'Kirjoita nimi tai numero';
 
   @override
   String get dialPlus => 'Lisää plusmerkki';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Soita kopioituun numeroon';
+
+  @override
+  String get dialSmartPasteLabel => 'Numero leikepöydältä';
 
   @override
   String get dialStar => 'Tähti';
@@ -1928,6 +2022,10 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Jos puhelu meni pieleen, tallenna tämä heti sen jälkeen ja lähetä tiedosto puhelinjärjestelmänne ylläpitäjälle.';
+
+  @override
   String get settingsForwarding => 'Soitonsiirto';
 
   @override
@@ -1980,6 +2078,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Vastaamattomat puhelut';
+
+  @override
+  String get settingsNotifyOngoing => 'Käynnissä olevat puhelut';
 
   @override
   String get settingsNotifyPermissionOff => 'Ilmoitukset ovat pois päältä puhelimen asetuksissa.';
@@ -2079,6 +2180,12 @@ class AppLocalizationsFi extends AppLocalizations {
   String settingsSignOutPhoneConfirm(String name) {
     return 'Et saa enää puheluita järjestelmästä $name tähän puhelimeen ennen kuin kirjaudut uudelleen sisään.';
   }
+
+  @override
+  String get settingsSmartPaste => 'Älykäs liittäminen';
+
+  @override
+  String get settingsSmartPasteHint => 'Tarjoa soittamista tai liittämistä, kun leikepöydällä on puhelinnumero.';
 
   @override
   String get settingsStopTest => 'Lopeta';
@@ -2399,6 +2506,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get tabsChat => 'Chat';
+
+  @override
+  String get tabsContacts => 'Yhteystiedot';
 
   @override
   String get tabsRecent => 'Viimeisimmät';

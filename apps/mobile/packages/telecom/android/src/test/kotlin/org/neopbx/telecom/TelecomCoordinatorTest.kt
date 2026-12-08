@@ -1,6 +1,10 @@
 package org.neopbx.telecom
 
+import android.app.NotificationManager
 import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.telecom.CallAudioState
+import android.telecom.CallEndpoint
 import android.telecom.DisconnectCause
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -11,7 +15,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private class FakeTelecomPort : TelecomPlatformPort {
+internal class FakeTelecomPort : TelecomPlatformPort {
     var registeredConfig: WireTelecomConfig? = null
     var phoneAccountEnabled: Boolean = true
     val incomingCalls = mutableListOf<String>()
@@ -22,6 +26,11 @@ private class FakeTelecomPort : TelecomPlatformPort {
     val heldStates = mutableMapOf<String, Boolean>()
     val mutedStates = mutableMapOf<String, Boolean>()
     val disconnected = mutableMapOf<String, WireEndReason>()
+
+    // True: Telecom takes the calls, as on a phone. False: Telecom refuses them.
+    var handsToTelecom = false
+    var telecomRoutes: Pair<List<WireAudioRoute>, WireAudioRoute?>? = null
+    val requestedTelecomRoutes = mutableListOf<String>()
 
     override fun registerPhoneAccount(config: WireTelecomConfig) {
         registeredConfig = config
@@ -35,8 +44,9 @@ private class FakeTelecomPort : TelecomPlatformPort {
         handleType: WireHandleType,
         displayName: String?,
         hasVideo: Boolean,
-    ) {
+    ): Boolean {
         incomingCalls.add(callId)
+        return handsToTelecom
     }
 
     override fun placeOutgoingCall(
@@ -45,8 +55,18 @@ private class FakeTelecomPort : TelecomPlatformPort {
         handleType: WireHandleType,
         displayName: String?,
         hasVideo: Boolean,
-    ) {
+    ): Boolean {
         outgoingCalls.add(callId)
+        return handsToTelecom
+    }
+
+    override fun telecomAudioRoutes(): Pair<List<WireAudioRoute>, WireAudioRoute?>? = telecomRoutes
+
+    override fun requestTelecomAudioRoute(routeId: String): Boolean? {
+        val routes = telecomRoutes ?: return null
+        val known = routes.first.any { it.id == routeId || it.type.name.equals(routeId, ignoreCase = true) }
+        if (known) requestedTelecomRoutes.add(routeId)
+        return known
     }
 
     override fun updateConnection(
@@ -80,7 +100,7 @@ private class FakeTelecomPort : TelecomPlatformPort {
     }
 }
 
-private class FakeNotificationPort : NotificationPort {
+internal class FakeNotificationPort : NotificationPort {
     var channelsEnsured = 0
     val incomingNotifications = mutableMapOf<String, String>()
     val ongoingNotifications = mutableMapOf<String, String>()
@@ -126,12 +146,13 @@ private class FakeNotificationPort : NotificationPort {
     }
 }
 
-private class FakeAudioRouterPort : AudioRouterPort {
+internal class FakeAudioRouterPort : AudioRouterPort {
     private var routesListener: ((List<WireAudioRoute>, WireAudioRoute?) -> Unit)? = null
     private var focusListener: ((Boolean) -> Unit)? = null
 
     var focusAcquireCount = 0
     var focusAbandonCount = 0
+    var selectCount = 0
     var routes = mutableListOf(
         WireAudioRoute("earpiece", "Earpiece", WireAudioRouteType.EARPIECE, true),
         WireAudioRoute("speaker", "Speaker", WireAudioRouteType.SPEAKER, false),
@@ -160,6 +181,7 @@ private class FakeAudioRouterPort : AudioRouterPort {
     override fun getCurrentRoute(): WireAudioRoute? = routes.firstOrNull { it.isCurrent }
 
     override fun selectRoute(routeId: String): Boolean {
+        selectCount++
         if (routes.none { it.id == routeId }) return false
         routes = routes.map { it.copy(isCurrent = it.id == routeId) }.toMutableList()
         return true
@@ -174,7 +196,7 @@ private class FakeAudioRouterPort : AudioRouterPort {
     }
 }
 
-private class FakeProximityPort : ProximityPort {
+internal class FakeProximityPort : ProximityPort {
     private var listener: ((Boolean) -> Unit)? = null
     var isEnabledState: Boolean = false
 
@@ -191,7 +213,7 @@ private class FakeProximityPort : ProximityPort {
     }
 }
 
-private class FakePermissionsPort : PermissionsPort {
+internal class FakePermissionsPort : PermissionsPort {
     var notificationsGranted = true
     var fullScreenIntentGranted = false
     var bluetoothConnectGranted = true
@@ -231,7 +253,7 @@ private class FakePermissionsPort : PermissionsPort {
     }
 }
 
-private class FakePushBackend(
+internal class FakePushBackend(
     override val isCompiledIn: Boolean,
     private val tokenToReturn: String? = null,
 ) : AndroidPushBackend {
@@ -240,7 +262,210 @@ private class FakePushBackend(
     }
 }
 
+internal class FakeLocks : CallLocksPort {
+    var held = false
+    var acquires = 0
+    override fun acquire() {
+        held = true
+        acquires++
+    }
+    override fun release() {
+        held = false
+    }
+}
+
+internal class FakeRinger : RingerPort {
+    var ringing = false
+    var starts = 0
+    var preferences: Pair<String?, Boolean>? = null
+    override fun setPreferences(soundPath: String?, vibrate: Boolean) {
+        preferences = soundPath to vibrate
+    }
+    override fun start() {
+        if (!ringing) starts++
+        ringing = true
+    }
+    override fun stop() {
+        ringing = false
+    }
+}
+
+internal class FakeTones : CallTonePort {
+    var playing: CallTone? = null
+    val played = mutableListOf<CallTone>()
+    val dtmf = mutableListOf<Char>()
+    var routeChanges: Int = 0
+    override fun playDtmf(key: Char) {
+        dtmf.add(key)
+    }
+    override fun play(tone: CallTone) {
+        playing = tone
+        played.add(tone)
+    }
+    override fun stop() {
+        playing = null
+    }
+    override fun onRouteChanged() {
+        routeChanges++
+    }
+}
+
 class TelecomCoordinatorTest {
+
+    private class SoundHarness internal constructor(
+        val coordinator: TelecomCoordinator,
+        val telecomPort: FakeTelecomPort,
+        val locks: FakeLocks,
+        val ringer: FakeRinger,
+        val tones: FakeTones,
+    )
+
+    private fun createSoundHarness(): SoundHarness {
+        val telecomPort = FakeTelecomPort().apply { handsToTelecom = true }
+        val locks = FakeLocks()
+        val ringer = FakeRinger()
+        val tones = FakeTones()
+        val coordinator = TelecomCoordinator(
+            telecomPort = telecomPort,
+            notificationPort = FakeNotificationPort(),
+            audioRouterPort = FakeAudioRouterPort(),
+            proximityPort = FakeProximityPort(),
+            permissionsPort = FakePermissionsPort(),
+            pushBackend = FakePushBackend(false),
+            locksPort = locks,
+            ringerPort = ringer,
+            tonePort = tones,
+        )
+        return SoundHarness(coordinator, telecomPort, locks, ringer, tones)
+    }
+
+    private fun incoming(id: String) = WireIncomingCallRequest(
+        callId = id,
+        handle = "+493023125106",
+        handleType = WireHandleType.PHONE_NUMBER,
+        displayName = null,
+        hasVideo = false,
+        serverId = "pbx.example.org",
+    )
+
+    @Test
+    fun anIncomingCallRingsUntilAnsweredSilencedOrEnded() {
+        val h = createSoundHarness()
+        h.coordinator.reportIncomingCall(incoming("r1"))
+        assertTrue(h.ringer.ringing, "a ringing call rings")
+        assertTrue(h.locks.held, "a ringing call holds the wake and Wi-Fi locks")
+
+        h.coordinator.onSystemAnswer("r1")
+        assertFalse(h.ringer.ringing, "answered: the ring stops")
+        assertTrue(h.locks.held)
+
+        h.coordinator.endCall("r1", WireEndReason.REMOTE_ENDED)
+        assertFalse(h.locks.held, "no call: the locks are released")
+
+        h.coordinator.reportIncomingCall(incoming("r2"))
+        assertTrue(h.ringer.ringing)
+        h.coordinator.onSystemSilence("r2")
+        assertFalse(h.ringer.ringing, "the volume key silences the ring")
+        h.coordinator.onSystemDecline("r2")
+        assertFalse(h.ringer.ringing)
+        assertFalse(h.locks.held)
+
+        h.coordinator.reportIncomingCall(incoming("r3"))
+        h.coordinator.endCall("r3", WireEndReason.ANSWERED_ELSEWHERE)
+        assertFalse(h.ringer.ringing, "answered elsewhere: the ring stops")
+    }
+
+    @Test
+    fun aSecondCallDuringACallPlaysTheCallWaitingToneInsteadOfRinging() {
+        val h = createSoundHarness()
+        h.coordinator.startOutgoingCall(
+            WireOutgoingCallRequest("o1", "+493023125107", WireHandleType.PHONE_NUMBER, null, false, null),
+        )
+        h.coordinator.reportCallConnected("o1")
+        assertTrue(h.locks.held, "an outgoing call holds the locks")
+        h.coordinator.reportIncomingCall(incoming("w1"))
+        assertFalse(h.ringer.ringing, "no loud ring into a running call")
+        assertEquals(CallTone.CALL_WAITING, h.tones.playing)
+
+        h.coordinator.onSystemDecline("w1")
+        assertNull(h.tones.playing, "the waiting call left: the tone stops")
+
+        h.coordinator.setRingPreferences("/data/ring.wav", vibrate = false)
+        assertEquals("/data/ring.wav" to false, h.ringer.preferences)
+        h.coordinator.playTone(CallTone.BUSY)
+        assertEquals(CallTone.BUSY, h.tones.playing)
+        h.coordinator.stopTone()
+        assertNull(h.tones.playing)
+    }
+
+    @Test
+    fun theRingFollowsTheRingerModeAndDoNotDisturb() {
+        fun decide(
+            mode: Int = AudioManager.RINGER_MODE_NORMAL,
+            filter: Int = NotificationManager.INTERRUPTION_FILTER_ALL,
+            callsInPriority: Boolean = false,
+            volume: Int = 5,
+            vibrateWhenRinging: Boolean = false,
+            appVibrates: Boolean = true,
+            sdk: Int = 34,
+        ) = AndroidCallRinger.decide(
+            AndroidCallRinger.RingInputs(mode, filter, callsInPriority, volume, vibrateWhenRinging, appVibrates, sdk),
+        )
+
+        assertEquals(AndroidCallRinger.RingDecision(sound = true, vibrate = true), decide())
+        assertEquals(AndroidCallRinger.RingDecision(sound = false, vibrate = false), decide(mode = AudioManager.RINGER_MODE_SILENT))
+        assertEquals(AndroidCallRinger.RingDecision(sound = false, vibrate = true), decide(mode = AudioManager.RINGER_MODE_VIBRATE))
+        assertEquals(AndroidCallRinger.RingDecision(sound = false, vibrate = true), decide(volume = 0))
+        assertEquals(
+            AndroidCallRinger.RingDecision(sound = false, vibrate = false),
+            decide(filter = NotificationManager.INTERRUPTION_FILTER_NONE),
+        )
+        assertEquals(
+            AndroidCallRinger.RingDecision(sound = false, vibrate = false),
+            decide(filter = NotificationManager.INTERRUPTION_FILTER_PRIORITY, callsInPriority = false),
+        )
+        assertEquals(
+            AndroidCallRinger.RingDecision(sound = true, vibrate = true),
+            decide(filter = NotificationManager.INTERRUPTION_FILTER_PRIORITY, callsInPriority = true),
+        )
+        assertEquals(AndroidCallRinger.RingDecision(sound = true, vibrate = false), decide(appVibrates = false))
+        assertEquals(AndroidCallRinger.RingDecision(sound = true, vibrate = false), decide(sdk = 30))
+        assertEquals(AndroidCallRinger.RingDecision(sound = true, vibrate = true), decide(sdk = 30, vibrateWhenRinging = true))
+    }
+
+    @Test
+    fun callTonesFollowTheirCadenceAt425Hz() {
+        val ringback = CallTone.pcm(CallTone.RINGBACK)
+        assertEquals(5 * CallTone.SAMPLE_RATE, ringback.size)
+        val onePeriod = CallTone.SAMPLE_RATE
+        assertTrue(ringback.take(onePeriod).any { kotlin.math.abs(it.toInt()) > 5000 }, "1 s of tone")
+        assertTrue(ringback.drop(onePeriod + 10).all { it.toInt() == 0 }, "4 s of silence")
+        // Zero crossings of the tone part: 425 Hz gives 850 per second, a little
+        // fewer with the soft edges; 440 Hz would give 880.
+        val crossings = ringback.take(onePeriod).zipWithNext().count { (a, b) -> (a < 0) != (b < 0) && a.toInt() != 0 }
+        assertTrue(crossings in 810..860, "425 Hz: $crossings crossings")
+        assertEquals(960 * CallTone.SAMPLE_RATE / 1000, CallTone.pcm(CallTone.BUSY).size)
+        assertTrue(CallTone.RINGBACK.loops)
+        assertFalse(CallTone.ENDED.loops)
+        assertEquals(CallTone.CALL_WAITING, CallTone.fromName("call_waiting"))
+    }
+
+    @Test
+    fun keypadKeysMapToTheirDtmfTonesAndLabelsFollowTheApp() {
+        assertEquals(android.media.ToneGenerator.TONE_DTMF_5, dtmfToneFor('5'))
+        assertEquals(android.media.ToneGenerator.TONE_DTMF_P, dtmfToneFor('#'))
+        assertEquals(android.media.ToneGenerator.TONE_DTMF_S, dtmfToneFor('*'))
+        assertNull(dtmfToneFor('x'))
+        val h = createSoundHarness()
+        h.coordinator.playDtmf('7')
+        assertEquals(listOf('7'), h.tones.dtmf)
+
+        TelecomLabels.apply(mapOf("answer" to "Annehmen", "decline" to "", "onHold" to "Gehalten"))
+        assertEquals("Annehmen", TelecomLabels.answer)
+        assertEquals("Decline", TelecomLabels.decline, "an empty text keeps the current one")
+        assertEquals("Gehalten", TelecomLabels.onHold)
+        TelecomLabels.apply(mapOf("answer" to "Answer", "onHold" to "On hold"))
+    }
 
     private fun createHarness(pushCompiledIn: Boolean = false, fcmToken: String? = null): TestHarness {
         val telecomPort = FakeTelecomPort()
@@ -680,5 +905,379 @@ class TelecomCoordinatorTest {
         assertEquals(DisconnectCause.REJECTED, TelecomCallConnection.mapDisconnectCause(WireEndReason.DECLINED))
         assertEquals(DisconnectCause.MISSED, TelecomCallConnection.mapDisconnectCause(WireEndReason.UNANSWERED))
         assertEquals(DisconnectCause.ERROR, TelecomCallConnection.mapDisconnectCause(WireEndReason.FAILED))
+    }
+
+    @Test
+    fun callsTelecomCarriesUseTelecomsRoutesAndLeaveFocusAndModeToTelecom() {
+        val h = createHarness()
+        h.telecomPort.handsToTelecom = true
+        val events = mutableListOf<TelecomEvent>()
+        h.coordinator.attachEventSink(events::add)
+
+        h.coordinator.startOutgoingCall(
+            WireOutgoingCallRequest("t1", "+493023125104", WireHandleType.PHONE_NUMBER, "Fernhill IT", false, null),
+        )
+        h.coordinator.reportCallConnected("t1")
+        h.coordinator.setHeld("t1", true)
+        h.coordinator.setHeld("t1", false)
+        // Telecom sets the mode and takes focus for its calls; the app must not.
+        assertEquals(0, h.audioRouterPort.focusAcquireCount)
+
+        val earpiece = WireAudioRoute("ep:1", "Earpiece", WireAudioRouteType.EARPIECE, true)
+        val speaker = WireAudioRoute("ep:2", "Speaker", WireAudioRouteType.SPEAKER, false)
+        h.telecomPort.telecomRoutes = listOf(earpiece, speaker) to earpiece
+        events.clear()
+
+        // The person picks the speaker: Telecom is asked, AudioManager is not touched, and the
+        // app keeps showing the earpiece until Telecom reports the switch.
+        h.coordinator.setAudioRoute("speaker")
+        assertEquals(listOf("speaker"), h.telecomPort.requestedTelecomRoutes)
+        assertEquals(0, h.audioRouterPort.selectCount)
+        assertTrue(events.none { it is TelecomEvent.AudioRoutesChanged })
+        assertEquals("ep:1", h.coordinator.getCurrentAudioRoute()?.id)
+        assertEquals(listOf("ep:1", "ep:2"), h.coordinator.getAudioRoutes().map { it.id })
+
+        // AudioManager's own view is not the call's while Telecom reports routes.
+        h.audioRouterPort.emitExternalRouteChange()
+        assertTrue(events.none { it is TelecomEvent.AudioRoutesChanged })
+
+        val switched = listOf(earpiece.copy(isCurrent = false), speaker.copy(isCurrent = true)) to
+            speaker.copy(isCurrent = true)
+        h.telecomPort.telecomRoutes = switched
+        h.coordinator.onTelecomAudioRoutesChanged(switched)
+        assertEquals(
+            TelecomEvent.AudioRoutesChanged(switched.first, switched.second),
+            events.single { it is TelecomEvent.AudioRoutesChanged },
+        )
+        assertEquals("ep:2", h.coordinator.getCurrentAudioRoute()?.id)
+
+        assertFailsWith<TelecomError> { h.coordinator.setAudioRoute("ep:9") }
+        h.coordinator.endCall("t1", WireEndReason.LOCAL_ENDED)
+        assertEquals(0, h.audioRouterPort.focusAbandonCount)
+    }
+
+    @Test
+    fun callsTelecomRefusesKeepTheAppsOwnFocusAndRouting() {
+        val h = createHarness()
+        h.telecomPort.handsToTelecom = false
+        h.coordinator.startOutgoingCall(
+            WireOutgoingCallRequest("n1", "+493023125105", WireHandleType.PHONE_NUMBER, null, false, null),
+        )
+        assertEquals(1, h.audioRouterPort.focusAcquireCount)
+        h.coordinator.setAudioRoute("speaker")
+        assertEquals(1, h.audioRouterPort.selectCount)
+        assertEquals("speaker", h.coordinator.getCurrentAudioRoute()?.id)
+    }
+
+    @Test
+    fun telecomAudioStateMapsToRoutes() {
+        val mask = CallAudioState.ROUTE_EARPIECE or CallAudioState.ROUTE_SPEAKER or CallAudioState.ROUTE_BLUETOOTH
+        val (routes, current) = TelecomAudioRoutes.fromAudioState(
+            supportedRouteMask = mask,
+            route = CallAudioState.ROUTE_BLUETOOTH,
+            bluetooth = listOf("00:11" to "Car kit", "00:22" to null),
+            activeBluetooth = "00:22",
+        )
+        assertEquals(
+            listOf(
+                WireAudioRouteType.EARPIECE,
+                WireAudioRouteType.SPEAKER,
+                WireAudioRouteType.BLUETOOTH,
+                WireAudioRouteType.BLUETOOTH,
+            ),
+            routes.map { it.type },
+        )
+        assertEquals("bt:00:22", current)
+        assertEquals("Bluetooth", routes.last().name)
+        assertEquals("Car kit", routes[2].name)
+
+        val (speakerRoutes, speakerCurrent) = TelecomAudioRoutes.fromAudioState(
+            supportedRouteMask = CallAudioState.ROUTE_EARPIECE or CallAudioState.ROUTE_SPEAKER,
+            route = CallAudioState.ROUTE_SPEAKER,
+            bluetooth = emptyList(),
+            activeBluetooth = null,
+        )
+        val (wire, wireCurrent) = TelecomAudioRoutes.toWire(speakerRoutes, speakerCurrent)
+        assertEquals(WireAudioRouteType.SPEAKER, wireCurrent?.type)
+        assertEquals(1, wire.count { it.isCurrent })
+
+        assertEquals(CallAudioState.ROUTE_SPEAKER, TelecomAudioRoutes.legacyRouteFor("route:${CallAudioState.ROUTE_SPEAKER}"))
+        assertEquals(CallAudioState.ROUTE_BLUETOOTH, TelecomAudioRoutes.legacyRouteFor("bt:00:11"))
+        assertNull(TelecomAudioRoutes.legacyRouteFor("route:3"))
+        assertNull(TelecomAudioRoutes.legacyRouteFor("ep:1"))
+        assertEquals("route:8", TelecomAudioRoutes.resolve(speakerRoutes, "SPEAKER")?.id)
+
+        assertEquals(WireAudioRouteType.SPEAKER, TelecomAudioRoutes.typeOfEndpoint(CallEndpoint.TYPE_SPEAKER))
+        assertEquals(WireAudioRouteType.EARPIECE, TelecomAudioRoutes.typeOfEndpoint(CallEndpoint.TYPE_EARPIECE))
+        assertEquals(WireAudioRouteType.BLUETOOTH, TelecomAudioRoutes.typeOfEndpoint(CallEndpoint.TYPE_BLUETOOTH))
+        assertEquals(WireAudioRouteType.WIRED, TelecomAudioRoutes.typeOfEndpoint(CallEndpoint.TYPE_WIRED_HEADSET))
+    }
+
+    @Test
+    fun telecomSetupAndTeardownRouteRacesQueuePendingRouteAndRestoreIdleRoutes() {
+        val h = createHarness()
+        h.telecomPort.handsToTelecom = true
+        val events = mutableListOf<TelecomEvent>()
+        h.coordinator.attachEventSink(events::add)
+
+        // Start a Telecom-backed call before TelecomConnectionService has delivered endpoints.
+        h.coordinator.startOutgoingCall(
+            WireOutgoingCallRequest("t-setup", "+493023125108", WireHandleType.PHONE_NUMBER, "Setup Race", false, null),
+        )
+        // Early route selection during setup must NOT touch AudioManager; it queues for Telecom.
+        h.coordinator.setAudioRoute("speaker")
+        assertEquals(0, h.audioRouterPort.selectCount)
+        assertTrue(h.telecomPort.requestedTelecomRoutes.isEmpty())
+        h.audioRouterPort.emitExternalRouteChange()
+        assertTrue(events.none { it is TelecomEvent.AudioRoutesChanged })
+
+        // Telecom binds and reports initial endpoints: queued speaker request is sent immediately.
+        val earpiece = WireAudioRoute("ep:1", "Earpiece", WireAudioRouteType.EARPIECE, true)
+        val speaker = WireAudioRoute("ep:2", "Speaker", WireAudioRouteType.SPEAKER, false)
+        val initial = listOf(earpiece, speaker) to earpiece
+        h.telecomPort.telecomRoutes = initial
+        h.coordinator.onTelecomAudioRoutesChanged(initial)
+        assertEquals(listOf("speaker"), h.telecomPort.requestedTelecomRoutes)
+
+        // Call tears down and Telecom clears its routes: idle AudioManager routes are restored.
+        events.clear()
+        h.telecomPort.telecomRoutes = null
+        h.coordinator.endCall("t-setup", WireEndReason.LOCAL_ENDED)
+        val restored = events.filterIsInstance<TelecomEvent.AudioRoutesChanged>().single()
+        assertEquals("earpiece", restored.current?.id)
+    }
+
+    @Test
+    fun twoConnectionRouteTrackerKeepsActiveCallRoutesWhenSecondCallRingsOrEnds() {
+        val priorities = mutableMapOf("c1" to 4, "c2" to 2)
+        val tracker = TelecomAudioRoutes.RouteTracker<String> { key -> priorities[key] ?: 0 }
+        val ep1 = TelecomAudioRoutes.Endpoint("ep:ear", WireAudioRouteType.EARPIECE, "Earpiece")
+        val ep2 = TelecomAudioRoutes.Endpoint("ep:spk", WireAudioRouteType.SPEAKER, "Speaker")
+
+        // Call 1 is active on Speaker.
+        tracker.update("c1", listOf(ep1, ep2), "ep:spk")
+        assertEquals("ep:spk", tracker.snapshot()?.second?.id)
+
+        // Call 2 arrives ringing on Earpiece: active Call 1 remains the route owner.
+        tracker.update("c2", listOf(ep1, ep2), "ep:ear")
+        assertEquals("ep:spk", tracker.snapshot()?.second?.id)
+        assertEquals("c1", tracker.activeTarget("earpiece")?.first)
+
+        // Call 2 is declined and destroyed: Call 1's routes remain intact instead of wiping to null.
+        val afterDecline = tracker.clear("c2")
+        assertEquals("ep:spk", afterDecline?.second?.id)
+        assertEquals("c1", tracker.activeTarget("speaker")?.first)
+
+        // Call 1 ends: tracker clears completely.
+        assertNull(tracker.clear("c1"))
+        assertFalse(tracker.hasActiveRoutes())
+    }
+
+    @Test
+    fun unconnectedCallsTimeOutStoppingRingerTonesAndReleasingLocks() {
+        val scheduled = mutableListOf<Pair<Long, () -> Unit>>()
+        val scheduler = object : CallTimeoutScheduler {
+            override fun schedule(delayMs: Long, task: () -> Unit): AutoCloseable {
+                val entry = delayMs to task
+                scheduled.add(entry)
+                return AutoCloseable { scheduled.remove(entry) }
+            }
+        }
+        val telecomPort = FakeTelecomPort().apply { handsToTelecom = true }
+        val notifications = FakeNotificationPort()
+        val locks = FakeLocks()
+        val ringer = FakeRinger()
+        val tones = FakeTones()
+        val coordinator = TelecomCoordinator(
+            telecomPort = telecomPort,
+            notificationPort = notifications,
+            audioRouterPort = FakeAudioRouterPort(),
+            proximityPort = FakeProximityPort(),
+            permissionsPort = FakePermissionsPort(),
+            pushBackend = FakePushBackend(false),
+            locksPort = locks,
+            ringerPort = ringer,
+            tonePort = tones,
+            timeoutScheduler = scheduler,
+            unconnectedCallTimeoutMs = 120_000L,
+        )
+        val events = mutableListOf<TelecomEvent>()
+        coordinator.attachEventSink(events::add)
+
+        // Incoming call never answered (or Dart crashed while ringing): times out cleanly.
+        coordinator.reportIncomingCall(incoming("stuck-in"))
+        assertTrue(ringer.ringing)
+        assertTrue(locks.held)
+        assertEquals(1, scheduled.size)
+
+        // Silence via volume key helper works before timeout too.
+        assertTrue(coordinator.silenceRingingCalls())
+        assertFalse(ringer.ringing)
+
+        scheduled.removeAt(0).second.invoke()
+        assertFalse(locks.held)
+        assertEquals(WireEndReason.UNANSWERED, telecomPort.disconnected["stuck-in"])
+        assertTrue(events.contains(TelecomEvent.CallEnded("stuck-in", WireEndReason.UNANSWERED)))
+        assertEquals(1, notifications.stopForegroundCalls)
+
+        // Connected calls cancel their unconnected watchdog so long talks never time out at 2 min.
+        coordinator.startOutgoingCall(
+            WireOutgoingCallRequest("connected-out", "+493023125109", WireHandleType.PHONE_NUMBER, null, false, null),
+        )
+        coordinator.playTone(CallTone.RINGBACK)
+        assertEquals(1, scheduled.size)
+        coordinator.reportCallConnected("connected-out")
+        assertTrue(scheduled.isEmpty())
+        coordinator.endCall("connected-out", WireEndReason.LOCAL_ENDED)
+        assertFalse(locks.held)
+    }
+
+    @Test
+    fun telecomRouteActivationNotifiesTonePlayerOncePerDistinctActiveRoute() {
+        val h = createSoundHarness()
+        val speaker = WireAudioRoute("ep-spk", "Speaker", WireAudioRouteType.SPEAKER, true)
+        val bluetooth = WireAudioRoute("ep-bt", "Headset", WireAudioRouteType.BLUETOOTH, true)
+
+        h.coordinator.startOutgoingCall(
+            WireOutgoingCallRequest("out-route", "201", WireHandleType.GENERIC, "201", false, null),
+        )
+        h.coordinator.playTone(CallTone.RINGBACK)
+
+        // Endpoints list without an active endpoint yet does not trigger a reopen.
+        h.coordinator.onTelecomAudioRoutesChanged(listOf(speaker.copy(isCurrent = false)) to null)
+        assertEquals(0, h.tones.routeChanges)
+
+        // First active endpoint triggers one reopen; duplicate callbacks for the same route do not.
+        h.coordinator.onTelecomAudioRoutesChanged(listOf(speaker) to speaker)
+        h.coordinator.onTelecomAudioRoutesChanged(listOf(speaker) to speaker)
+        assertEquals(1, h.tones.routeChanges)
+
+        // Switching to Bluetooth triggers a second reopen.
+        h.coordinator.onTelecomAudioRoutesChanged(listOf(speaker.copy(isCurrent = false), bluetooth) to bluetooth)
+        assertEquals(2, h.tones.routeChanges)
+
+        // Ending all calls resets the route key for the next call.
+        h.coordinator.endCall("out-route", WireEndReason.LOCAL_ENDED)
+        h.coordinator.startOutgoingCall(
+            WireOutgoingCallRequest("out-route-2", "201", WireHandleType.GENERIC, "201", false, null),
+        )
+        h.coordinator.onTelecomAudioRoutesChanged(listOf(speaker) to speaker)
+        assertEquals(3, h.tones.routeChanges)
+    }
+
+    private class FakeToneTrack(
+        private val capacitySamples: Int = 24_000,
+    ) : ToneAudioTrack {
+        private val lock = Any()
+        private var buffered = 0
+        private var writtenSamples = 0L
+
+        @Volatile
+        var stalled = false
+
+        @Volatile
+        var started = false
+
+        @Volatile
+        var aborted = false
+
+        @Volatile
+        var released = false
+
+        fun totalWritten(): Long = synchronized(lock) { writtenSamples }
+
+        fun drainAll() {
+            synchronized(lock) { buffered = 0 }
+        }
+
+        override fun writeNonBlocking(samples: ShortArray, offset: Int, count: Int): Int {
+            synchronized(lock) {
+                if (stalled) return 0
+                val space = (capacitySamples - buffered).coerceAtLeast(0)
+                val accepted = minOf(count, space)
+                writtenSamples += accepted
+                buffered += accepted
+                return accepted
+            }
+        }
+
+        override fun start() {
+            started = true
+        }
+
+        override fun abort() {
+            aborted = true
+        }
+
+        override fun release() {
+            released = true
+        }
+    }
+
+    @Test
+    fun streamingTonePlayerLoopsAcrossRouteSwitchAndStallAndDrainsOneShot() {
+        val created = java.util.concurrent.CopyOnWriteArrayList<FakeToneTrack>()
+        val player = AndroidCallTonePlayer(
+            context = null,
+            trackFactory = { FakeToneTrack().also { created.add(it) } },
+            pollMs = 2L,
+            stallReopenMs = 30L,
+            oneShotDrainMs = 10L,
+        )
+
+        val ringbackSamples = CallTone.pcm(CallTone.RINGBACK).size.toLong()
+        player.play(CallTone.RINGBACK)
+        assertEquals(1, created.size)
+        assertTrue(created[0].started)
+
+        // Wait until the streaming loop wraps past one full 5-second period.
+        val wrapDeadline = System.currentTimeMillis() + 2_000L
+        while (created[0].totalWritten() <= ringbackSamples + 10_000L && System.currentTimeMillis() < wrapDeadline) {
+            created[0].drainAll()
+            Thread.sleep(2L)
+        }
+        assertTrue(created[0].totalWritten() > ringbackSamples, "Expected ring-back stream to loop past one period")
+
+        // Route change reopens a second track and releases the first.
+        player.onRouteChanged()
+        val routeDeadline = System.currentTimeMillis() + 2_000L
+        while (created.size < 2 && System.currentTimeMillis() < routeDeadline) {
+            created[0].drainAll()
+            Thread.sleep(2L)
+        }
+        assertEquals(2, created.size)
+        assertTrue(created[0].released)
+        assertTrue(created[1].started)
+
+        // Stalling the active track past stallReopenMs reopens a third track automatically.
+        created[1].stalled = true
+        val stallDeadline = System.currentTimeMillis() + 2_000L
+        while (created.size < 3 && System.currentTimeMillis() < stallDeadline) {
+            Thread.sleep(5L)
+        }
+        assertEquals(3, created.size)
+        assertTrue(created[1].released)
+        assertTrue(created[2].started)
+
+        player.stop()
+        val releaseDeadline = System.currentTimeMillis() + 1_000L
+        while (!created[2].released && System.currentTimeMillis() < releaseDeadline) {
+            Thread.sleep(5L)
+        }
+        assertTrue(created[2].aborted)
+        assertTrue(created[2].released)
+
+        // Non-looping ENDED writes one period and finishes without looping.
+        val endedSamples = CallTone.pcm(CallTone.ENDED).size.toLong()
+        player.play(CallTone.ENDED)
+        assertEquals(4, created.size)
+        val oneShotTrack = created[3]
+        val endDeadline = System.currentTimeMillis() + 2_000L
+        while (!oneShotTrack.released && System.currentTimeMillis() < endDeadline) {
+            oneShotTrack.drainAll()
+            Thread.sleep(2L)
+        }
+        assertTrue(oneShotTrack.released)
+        assertEquals(endedSamples, oneShotTrack.totalWritten())
     }
 }

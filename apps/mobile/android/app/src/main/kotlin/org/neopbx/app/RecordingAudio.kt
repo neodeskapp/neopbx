@@ -19,6 +19,7 @@ class RecordingAudio(private val context: Context) {
     private var player: MediaPlayer? = null
     private var dataSource: ByteArrayDataSource? = null
     private var useSpeaker: Boolean = false
+    private var routeActive: Boolean = false
     private val audioManager: AudioManager
         get() = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
@@ -131,6 +132,7 @@ class RecordingAudio(private val context: Context) {
 
     @Suppress("DEPRECATION")
     private fun applyRoute(speaker: Boolean) {
+        routeActive = true
         val am = audioManager
         am.mode = AudioManager.MODE_IN_COMMUNICATION
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -158,6 +160,8 @@ class RecordingAudio(private val context: Context) {
 
     @Suppress("DEPRECATION")
     private fun resetRoute() {
+        if (!routeActive) return
+        routeActive = false
         val am = audioManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             am.clearCommunicationDevice()

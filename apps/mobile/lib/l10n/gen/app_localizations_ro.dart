@@ -381,6 +381,24 @@ class AppLocalizationsRo extends AppLocalizations {
   String get callSwap => 'Comută';
 
   @override
+  String get callSystemInCall => 'În apel';
+
+  @override
+  String get callSystemIncoming => 'Apel primit';
+
+  @override
+  String get callSystemIncomingVideo => 'Apel video primit';
+
+  @override
+  String get callSystemMuted => 'Microfon oprit';
+
+  @override
+  String get callSystemOnHold => 'În așteptare';
+
+  @override
+  String get callSystemOnHoldMuted => 'În așteptare, microfon oprit';
+
+  @override
   String get callTonesSent => 'Tonuri trimise';
 
   @override
@@ -1132,6 +1150,70 @@ class AppLocalizationsRo extends AppLocalizations {
   String get contactKindWork => 'Serviciu';
 
   @override
+  String get contactsCompany => 'Firmă';
+
+  @override
+  String get contactsEmail => 'E-mail';
+
+  @override
+  String get contactsEmptyText => 'Contactele din agenda sistemului telefonic apar aici.';
+
+  @override
+  String get contactsEmptyTitle => 'Niciun contact încă';
+
+  @override
+  String get contactsLoadFailed => 'Agenda nu a putut fi încărcată.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'Sunt afișate primele $count. Caută ca să le găsești pe celelalte.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Nimic nu se potrivește căutării.';
+
+  @override
+  String get contactsNotFound => 'Contactul nu a fost găsit';
+
+  @override
+  String get contactsOnPhone => 'Pe acest telefon';
+
+  @override
+  String get contactsPermissionAllow => 'Permite contactele';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'Accesul la contacte este oprit în setările telefonului. Contactele rămân pe acest dispozitiv și nu sunt încărcate niciodată.';
+
+  @override
+  String get contactsPermissionText =>
+      'NeoPBX citește contactele telefonului doar pe acest dispozitiv și nu le încarcă niciodată.';
+
+  @override
+  String get contactsPermissionTitle => 'Contacte pe acest telefon';
+
+  @override
+  String get contactsPersonal => 'Personal';
+
+  @override
+  String get contactsPhoneEmptyText => 'Contactele cu număr de telefon din agenda telefonului apar aici.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'Niciun contact pe acest telefon';
+
+  @override
+  String get contactsPhonebook => 'Agendă';
+
+  @override
+  String get contactsSearch => 'Caută contacte';
+
+  @override
+  String get contactsSourceCompany => 'Agenda companiei';
+
+  @override
+  String get contactsSourcePersonal => 'Agenda personală';
+
+  @override
   String get dayFriday => 'Vineri';
 
   @override
@@ -1191,10 +1273,22 @@ class AppLocalizationsRo extends AppLocalizations {
   String get dialPad => 'Tastatură de apelare';
 
   @override
+  String get dialPaste => 'Lipește';
+
+  @override
+  String get dialPasteNotANumber => 'Nu conține un număr de telefon.';
+
+  @override
   String get dialPlaceholder => 'Scrie un nume sau un număr';
 
   @override
   String get dialPlus => 'Adaugă semnul plus';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Apelează numărul copiat';
+
+  @override
+  String get dialSmartPasteLabel => 'Număr din clipboard';
 
   @override
   String get dialStar => 'Stea';
@@ -1931,6 +2025,10 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Dacă un apel nu a mers bine, salvează asta imediat după și trimite fișierul persoanei care administrează sistemul telefonic.';
+
+  @override
   String get settingsForwarding => 'Redirecționare';
 
   @override
@@ -1983,6 +2081,9 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Apeluri pierdute';
+
+  @override
+  String get settingsNotifyOngoing => 'Apeluri în desfășurare';
 
   @override
   String get settingsNotifyPermissionOff => 'Notificările sunt dezactivate în setările telefonului.';
@@ -2082,6 +2183,12 @@ class AppLocalizationsRo extends AppLocalizations {
   String settingsSignOutPhoneConfirm(String name) {
     return 'Nu vei mai primi apeluri de la $name pe acest telefon până nu te conectezi din nou.';
   }
+
+  @override
+  String get settingsSmartPaste => 'Lipire inteligentă';
+
+  @override
+  String get settingsSmartPasteHint => 'Oferă apelarea sau lipirea când în clipboard se află un număr de telefon.';
 
   @override
   String get settingsStopTest => 'Oprește';
@@ -2405,6 +2512,9 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get tabsChat => 'Chat';
+
+  @override
+  String get tabsContacts => 'Contacte';
 
   @override
   String get tabsRecent => 'Recente';

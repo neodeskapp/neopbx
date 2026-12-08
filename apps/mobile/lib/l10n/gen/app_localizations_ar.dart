@@ -377,6 +377,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callSwap => 'تبديل';
 
   @override
+  String get callSystemInCall => 'في مكالمة';
+
+  @override
+  String get callSystemIncoming => 'مكالمة واردة';
+
+  @override
+  String get callSystemIncomingVideo => 'مكالمة فيديو واردة';
+
+  @override
+  String get callSystemMuted => 'مكتوم';
+
+  @override
+  String get callSystemOnHold => 'قيد الانتظار';
+
+  @override
+  String get callSystemOnHoldMuted => 'قيد الانتظار، مكتوم';
+
+  @override
   String get callTonesSent => 'النغمات المرسلة';
 
   @override
@@ -1127,6 +1145,69 @@ class AppLocalizationsAr extends AppLocalizations {
   String get contactKindWork => 'العمل';
 
   @override
+  String get contactsCompany => 'الشركة';
+
+  @override
+  String get contactsEmail => 'البريد الإلكتروني';
+
+  @override
+  String get contactsEmptyText => 'تظهر هنا جهات الاتصال من دليل نظام الهاتف.';
+
+  @override
+  String get contactsEmptyTitle => 'لا توجد جهات اتصال بعد';
+
+  @override
+  String get contactsLoadFailed => 'تعذر تحميل دليل الهاتف.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'تُعرض أول $count. ابحث للعثور على البقية.';
+  }
+
+  @override
+  String get contactsNoMatch => 'لا شيء يطابق البحث.';
+
+  @override
+  String get contactsNotFound => 'جهة الاتصال غير موجودة';
+
+  @override
+  String get contactsOnPhone => 'على هذا الهاتف';
+
+  @override
+  String get contactsPermissionAllow => 'السماح بجهات الاتصال';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'الوصول إلى جهات الاتصال متوقف في إعدادات الهاتف. تبقى جهات الاتصال على هذا الجهاز ولا تُرفع أبداً.';
+
+  @override
+  String get contactsPermissionText => 'يقرأ NeoPBX جهات اتصال هاتفك على هذا الجهاز فقط ولا يرفعها أبداً.';
+
+  @override
+  String get contactsPermissionTitle => 'جهات الاتصال على هذا الهاتف';
+
+  @override
+  String get contactsPersonal => 'شخصي';
+
+  @override
+  String get contactsPhoneEmptyText => 'تظهر هنا جهات الاتصال التي لها رقم هاتف في دفتر عناوين هاتفك.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'لا توجد جهات اتصال على هذا الهاتف';
+
+  @override
+  String get contactsPhonebook => 'دليل الهاتف';
+
+  @override
+  String get contactsSearch => 'البحث في جهات الاتصال';
+
+  @override
+  String get contactsSourceCompany => 'دليل الشركة';
+
+  @override
+  String get contactsSourcePersonal => 'الدليل الشخصي';
+
+  @override
   String get dayFriday => 'الجمعة';
 
   @override
@@ -1186,10 +1267,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get dialPad => 'لوحة الاتصال';
 
   @override
+  String get dialPaste => 'لصق';
+
+  @override
+  String get dialPasteNotANumber => 'لا يحتوي ذلك على رقم هاتف.';
+
+  @override
   String get dialPlaceholder => 'اكتب اسمًا أو رقمًا';
 
   @override
   String get dialPlus => 'إضافة علامة زائد';
+
+  @override
+  String get dialSmartPasteCallCopied => 'الاتصال بالرقم المنسوخ';
+
+  @override
+  String get dialSmartPasteLabel => 'رقم من الحافظة';
 
   @override
   String get dialStar => 'نجمة';
@@ -1920,6 +2013,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'إذا حدثت مشكلة في مكالمة، فاحفظ هذا مباشرة بعدها وأرسل الملف إلى الشخص المسؤول عن نظام الهاتف لديكم.';
+
+  @override
   String get settingsForwarding => 'التحويل';
 
   @override
@@ -1972,6 +2069,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'المكالمات الفائتة';
+
+  @override
+  String get settingsNotifyOngoing => 'المكالمات الجارية';
 
   @override
   String get settingsNotifyPermissionOff => 'الإشعارات متوقفة في إعدادات الهاتف.';
@@ -2070,6 +2170,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String settingsSignOutPhoneConfirm(String name) {
     return 'لن تتلقى مكالمات من $name على هذا الهاتف حتى تسجّل الدخول مرة أخرى.';
   }
+
+  @override
+  String get settingsSmartPaste => 'اللصق الذكي';
+
+  @override
+  String get settingsSmartPasteHint => 'عرض الاتصال أو اللصق عندما تحتوي الحافظة على رقم هاتف.';
 
   @override
   String get settingsStopTest => 'إيقاف';
@@ -2389,6 +2495,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tabsChat => 'الدردشة';
+
+  @override
+  String get tabsContacts => 'جهات الاتصال';
 
   @override
   String get tabsRecent => 'الأخيرة';

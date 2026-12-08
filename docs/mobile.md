@@ -5,9 +5,9 @@
 else. This page is for people who work on it: how it is built, where things are and how to add a
 screen, a feature, a text or a platform channel. Each part of the app adds its section here.
 
-The app opens on the dial pad. Recent calls, team, chat and voicemail are tabs next to it, and
-settings are behind the gear in the top bar. A tablet shows two columns: the dial pad on the
-start side and the tabs on the end side.
+The app opens on the dial pad in the middle of six tabs: Team, Contacts, Dial pad, Recent, Chat
+and Voicemail, with settings behind the gear in the top bar. A tablet shows two columns: the dial
+pad on the start side and the five list tabs on the end side.
 
 ## Versions and requirements
 
@@ -45,9 +45,9 @@ apps/mobile/
   l10n/keys.json           the product's text keys the app uses, with their names in the app
 ```
 
-`lib/features/` holds `dialpad`, `recent`, `team`, `chat`, `voicemail`, `settings`, `status`,
-`sign_in`, `calls`, `shell` and `gallery`. A feature imports `core/`, `design/` and `l10n/`, and
-other features only through their providers.
+`lib/features/` holds `dialpad`, `contacts`, `recent`, `team`, `chat`, `voicemail`, `settings`,
+`status`, `sign_in`, `calls`, `shell` and `gallery`. A feature imports `core/`, `design/` and
+`l10n/`, and other features only through their providers.
 
 ## State, data and navigation
 
@@ -64,6 +64,9 @@ fake until the real one exists:
 | Interface | Provider | Fake | What it gives |
 |---|---|---|---|
 | `DialContactsRepository` | `dialContactsProvider` | `FakeDialContacts` | People the dial pad matches, and the redial row |
+| `ContactsRepository` | `contactsRepositoryProvider` | `FakeContactsRepository` | Company and personal phonebooks (`ServerContactsRepository` on `/api/phonebook` and `/api/phonebook/{id}`) |
+| `DeviceContacts` | `deviceContactsProvider` | `FakeDeviceContacts` | On-device contacts and the native add-contact sheet (`org.neopbx.app/contacts`) |
+| `DialClipboard` | `dialClipboardProvider` | `FakeDialClipboard` | Privacy-preserving clipboard probe for smart paste and plain-text read on explicit paste (`org.neopbx.app/clipboard`) |
 | `StatusRepository` | `statusRepositoryProvider` | `FakeStatusRepository` | The person's status, text, temporary timer and custom names (`ServerStatusRepository`) |
 | `ForwardingRepository` | `forwardingRepositoryProvider` | `FakeForwardingRepository` | Own extension forwarding rules, ring time, mobile number and exceptions (`ServerForwardingRepository`) |
 | `AccountSecurityRepository` | `accountSecurityRepositoryProvider` | `FakeAccountSecurityRepository` | Own signed-in sessions and registered devices (`ServerAccountSecurityRepository`) |
@@ -102,12 +105,12 @@ one is up, the "Back to the call" strip while the person looks at a tab, and `El
 when the person is in a call on another own device.
 
 **Navigation: go_router.** `lib/app/router.dart` has every route. The tabs are a
-`StatefulShellRoute.indexedStack`, one branch per tab (`/dial`, `/recent`, `/team`, `/chat`,
-`/voicemail`), each with its own stack; `/setup` (first run after first sign-in), `/no-microphone`
-(blocked state when microphone permission is off), `/settings` (and `/settings/forwarding`,
-`/settings/sessions`, `/settings/licences`), `/add` (add a phone system or sign in again with
-`?system=<id>`) and `/gallery` (debug builds) lie over the shell. Without a phone system every
-route leads to `/add`. Sheets are not routes: `showNeoSheet` opens them.
+`StatefulShellRoute.indexedStack`, one branch per tab (`/team`, `/contacts`, `/dial`, `/recent`,
+`/chat`, `/voicemail`), each with its own stack; `/setup` (first run after first sign-in),
+`/no-microphone` (blocked state when microphone permission is off), `/settings` (and
+`/settings/forwarding`, `/settings/sessions`, `/settings/licences`), `/add` (add a phone system or
+sign in again with `?system=<id>`) and `/gallery` (debug builds) lie over the shell. Without a
+phone system every route leads to `/add`. Sheets are not routes: `showNeoSheet` opens them.
 
 ## How to add a screen
 
@@ -230,7 +233,9 @@ the app session removes the linked calling device and its push registration.
 
 ## Sign-in and phone systems
 
-`lib/features/sign_in/` is the flow, `SignInFlow`:
+`lib/features/sign_in/` is the flow, `SignInFlow`. On the start screen and in "Add a phone system",
+"Scan QR code" is the first, primary action, with manual server address entry and `.enrolment`
+setup file import right below it:
 
 1. **Discovery first**: `ServerAddress.parse` (https without a scheme, host and port only), then
    `GET /api/app/discovery` without cookies or credentials. Only methods enabled by the server are
@@ -298,9 +303,9 @@ because keys and sessions cannot move to another phone.
   with confirmation clearing the session and per-system keys), Appearance and language (system,
   light or dark, the phone's language or any of the 26 product languages, system text size),
   Status and forwarding, Calls (ring tone with preview, vibration, default audio route, call
-  waiting, phone call list, noise suppression default, audio test with live microphone level meter
-  and test tone, and Run setup again), Notifications (permission state with a link to phone
-  settings when off; calls stay on; toggles for messages, voicemail and missed calls), Security
+  waiting, phone call list, noise suppression default, smart paste, audio test with live microphone
+  level meter and test tone, and Run setup again), Notifications (permission state with a link to
+  phone settings when off; calls stay on; toggles for messages, voicemail and missed calls), Security
   (biometric or device-passcode app lock through `local_auth` with configurable timeout, refresh
   token guard and app switcher privacy cover, Sessions and devices via `GET /api/me/app-sessions`,
   `DELETE /api/me/app-sessions/{session_id}`, `GET /api/me/sessions`, `DELETE /api/me/sessions/{id}`,
@@ -425,8 +430,31 @@ the voicemail tab branch in `router.dart`.
   mailboxes and messages on `voicemail.*` events, `call.ended` with `outcome` `"voicemail"` and
   `resync`.
 
-## Recent calls, team, queues and dial pad matches
+## Contacts, recent calls, team, queues and dial pad
 
+- **Contacts** (`lib/features/contacts/`): `ServerContactsRepository` loads the active phone
+  system's company and personal phonebooks (`GET /api/phonebook` for `company` and `personal`
+  scopes, `GET /api/phonebook/{id}` for `/contacts/:id`) and shows only what the server permits for
+  that account (when `company` returns 403, the personal phonebook still loads). The "On this
+  phone" section checks and requests contacts permission (`READ_CONTACTS` on Android, without
+  `WRITE_CONTACTS`; `CNContactStore` on iOS) only after the person opens that section and taps
+  "Allow contacts". On-device contacts stay in memory only and are never uploaded or cached on
+  disk. Each contact detail view (`/contacts/:id`, or split pane on wide tablets) formats numbers
+  and offers Call (`callStarterProvider`) and Chat (`/chat`).
+- **Dial pad paste and smart paste** (`lib/features/dialpad/number_format.dart`,
+  `smart_paste.dart`, `lib/core/platform/dial_clipboard.dart`): pasting onto the dial pad (long
+  press on the number field, Paste action, or `Ctrl+V` / `Cmd+V`) strips formatting, `tel:` and
+  `sip:` URI wrappers and post-dial suffixes, extracts a phone number from short surrounding text,
+  and refuses URLs, dates, emails, lookalike digits from other scripts and non-numbers with a clear
+  notice. When the dial pad is visible and empty on app resume and Smart paste is enabled in
+  Settings -> Calls, `DialClipboard` (channel `org.neopbx.app/clipboard`, `DialClipboard.kt` and
+  `DialClipboardPlugin` in `AppDelegate.swift`) checks `UIPasteboard.general.detectPatterns` for
+  `phoneNumbers` on iOS without reading clipboard text until the person taps "Call copied number"
+  or "Paste", and on Android inspects `ClipDescription` first (skipping `EXTRA_IS_SENSITIVE`,
+  non-plain-text clips, unchanged timestamps and text over 160 characters). Clipboard contents and
+  in-memory deduplication fingerprints never reach logs, preferences, diagnostics or the network.
+  Emergency numbers pasted or chosen through smart paste go through the same native-dialer handoff
+  as typed ones.
 - **Dial pad matches** (`lib/features/dialpad/real_dial_contacts.dart`, `matching.dart`):
   `RealDialContactsRepository` merges colleagues (`GET /api/presence`), personal and company
   phonebooks (`GET /api/phonebook`), the person's recent calls (`GET /api/calls`) and the phone's
@@ -489,15 +517,40 @@ PushKit and Android self-managed `ConnectionService`).
   opens the phone's own dialer over `org.neopbx.app/phone` and shows an explanatory sheet without
   sending a SIP `INVITE` or `REFER`.
 - **System call integration and audio**: incoming and outgoing calls report to CallKit on iOS and
-  the self-managed `ConnectionService` foreground service on Android without placing SIP usernames,
-  tokens or passwords in handles or logs. On iOS, CallKit owns `AVAudioSession` activation and
-  bridges `didActivate`/`didDeactivate` to WebRTC's `RTCAudioSession`; ringback tones play without
-  activating `AVAudioSession` on their own. On Android, `Telecom` owns `AudioManager` focus and
-  `setCommunicationDevice` while `FlutterWebRTC`'s internal `AudioSwitch` is disabled.
-  `TelecomAudioRouteBridge` maps earpiece, speaker, wired, Bluetooth and car routes and enables the
-  proximity sensor only on the earpiece during an active call. `TelecomCallAudioService` powers
-  Settings -> Calls (synthesized ring tones and test chime in `call_tones.dart`, route list and
-  live PCM16 microphone meter).
+  the self-managed `ConnectionService` on Android without placing SIP usernames, tokens or
+  passwords in handles or logs. On iOS, CallKit owns `AVAudioSession` activation and bridges
+  `didActivate`/`didDeactivate` to WebRTC's `RTCAudioSession`; ringback tones play without
+  activating `AVAudioSession` on their own. On Android, Telecom owns the audio mode, audio focus
+  and the route of every call it carries (`FlutterWebRTC`'s internal `AudioSwitch` is disabled):
+  the routes come from the connection's endpoint callbacks, a change is asked of Telecom, and the
+  call screen shows a route only once Telecom reports it (`TelecomAudioRouteBridge`,
+  `TelecomAudioRoutes.kt`). The bridge maps earpiece, speaker, wired, Bluetooth and car routes
+  and enables the proximity sensor only on the earpiece during an active call.
+  `TelecomCallAudioService` powers Settings -> Calls (synthesized ring tones and test chime in
+  `call_tones.dart`, route list and live PCM16 microphone meter).
+- **Call sounds on Android**: Telecom does not ring for a self-managed call, so the app does
+  (`CallRinger.kt`): in a loop on the ring stream, with the ring tone of Settings -> Calls (the
+  app writes the synthesized tone to a file) or the phone's own, silent in silent mode, only
+  vibrating in vibrate mode, held back by Do Not Disturb unless it lets calls from anyone
+  through, vibrating as the phone vibrates for calls and only when the app's vibration setting is
+  on. It stops on answer, end, decline and a volume key. During a call a second call plays the
+  call-waiting tone instead. Ring-back while the other side rings, the busy tone and the
+  call-ended tone play on the call's own voice stream (`CallTones.kt`, 425 Hz as in Germany), so
+  they come out where the call's audio comes out; `TelecomCallTonePlayer` falls back to
+  `just_audio` on iOS. A call that ended busy or from the other side keeps its route for 1.5 s
+  for the tone.
+- **Calls in the background**: the call's foreground service has the type `phoneCall`, and
+  `microphone` whenever the app is visible during a call, which keeps the microphone once the app
+  leaves the screen (docs/mobile-telecom.md, rule 3). The notification's Answer opens the
+  incoming call screen, which answers while visible. A ringing or running call holds a partial
+  wake lock and a Wi-Fi lock. The Flutter engine that runs SIP and WebRTC belongs to the process
+  (`MainActivity` keeps it in `FlutterEngineCache`), so a destroyed activity does not end a call;
+  the next activity shows the same engine.
+- **Diagnostics**: `CallDiagnosticsLog` (`call_diagnostics.dart`) records registration and call
+  states with their reasons, routes and media statistics, and the Android side records Telecom
+  callbacks, focus, routes, the foreground service, the ringer and the locks
+  (`CallDiagnostics.kt`). Settings -> Save diagnostics puts both into the file, in time order,
+  without numbers, names, logins or tokens.
 - **In-call controls, move, take and push wakes**: `MobileCallService` drives mute, hold/resume,
   two-call swap, conference merge (`POST /api/calls/{id}/merge`), blind and attended transfer
   (`POST /api/calls/{id}/transfer` with SIP `REFER` fallback), RFC 4733 / SIP `INFO` DTMF, noise
@@ -521,6 +574,56 @@ PushKit and Android self-managed `ConnectionService`).
   on Android, `NWPathMonitor` on iOS) so `CallEngine` re-registers and runs ICE restarts on network
   switches. `org.neopbx.app/permissions` also checks and requests Android 12+ `BLUETOOTH_CONNECT`
   when the person picks a Bluetooth route.
+
+## Testing calls on a phone
+
+The CI job `mobile-calling-android` proves on an emulator: ring-back by frequency while the far
+phone rings; the route the app shows equals the device Android routes the call to
+(`dumpsys audio`) for each route Telecom offers; two-way audio after the home button, with
+another app in front, with the screen off, after a minute in the background and with the app's
+activity destroyed ("Don't keep activities"), with a wake lock held; an incoming call that rings
+out loud and keeps ringing while another app is in front, answered and hung up from the
+notification; an incoming call on a locked phone that turns the screen on and is answered over
+the lock screen. The emulator has no earpiece (Telecom offers it only the speaker), no Bluetooth
+or wired headset, no proximity sensor, no vibration motor and none of a manufacturer's battery
+rules. These need a phone. Install a debug build, sign in, allow microphone and notifications (and on a
+side-loaded Android 14 or later build, turn on Special app access -> Full screen notifications for
+NeoPBX), and call a colleague or the echo service; for each check, Settings -> Save diagnostics
+right after a failure and send the file.
+
+1. Earpiece: place a call with the phone at your ear. You hear the ring-back (a 425 Hz beep, one
+   second in five) until the other side answers, then both of you hear each other. The screen
+   turns off when the phone is at your ear and on again when you take it away.
+2. Speaker and back: open Audio in the call and pick Speaker, then Phone. The sound moves each
+   time, and the Audio sheet marks the route you hear. With a watch or a car that can switch the
+   route, switch it there: the app follows.
+3. Headsets: plug in a wired headset during a call, then connect a Bluetooth headset or car. The
+   sound moves to each, the Audio sheet lists it by name and shows it as the route. Unplug or
+   disconnect: the sound returns to the earpiece. On Android 12 and later the app asks for the
+   nearby devices permission the first time you pick Bluetooth.
+4. Leaving the app: during a call press Home, open another app, swipe NeoPBX away from the recent
+   apps list, lock the phone, wait two minutes. The other side hears you all the time and you hear
+   them. Tap the call notification: the call screen opens. Hang up from the notification: the call
+   ends on both sides.
+5. Incoming, phone locked: press Home, lock the phone, wait a minute, call it. The screen turns on
+   with the incoming call over the lock screen and the phone rings with your ring tone until you
+   answer. Answer: you talk in both directions, also after the screen goes off. (Waking from an app
+   that was swiped away while no call was running needs a build with Firebase push configured; see
+   `docs/mobile-telecom.md`.)
+6. Incoming, another app in front: the call shows as a notification and rings; Answer in the
+   notification opens the call screen and the microphone works.
+7. Ringer settings: set the phone to vibrate, then silent, then turn on Do Not Disturb; call it
+   each time. Vibrate: only vibration. Silent: neither sound nor vibration. Do Not Disturb: no
+   ring unless it lets calls from anyone through. Press a volume key while it rings: the ring
+   stops and the call keeps ringing on screen.
+8. Busy and ended: call a colleague who is busy (or declines): you hear the busy tone. Let the
+   other side hang up a call: you hear three short beeps.
+9. Battery rules: on a Samsung, Settings -> Apps -> NeoPBX -> Battery: try "Unrestricted" and
+   "Optimised", and "Put unused apps to sleep" in Battery -> Background usage limits. With the
+   app in the background for an hour, a call must still ring. If it does not with "Optimised",
+   say so with the diagnostics file.
+10. A second call: during a call, let a colleague call you. You hear the call-waiting beeps in the
+    call, not the ring. Answer: the first call is held; swap and end each one.
 
 ## The fake server
 

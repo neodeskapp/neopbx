@@ -12,8 +12,12 @@ import java.io.File
  * file into cache/diagnostics and opens Android's share chooser.
  */
 class Diagnostics(private val activity: Activity) {
+    private var channel: MethodChannel? = null
+
     fun attach(messenger: BinaryMessenger) {
-        MethodChannel(messenger, "org.neopbx.app/diagnostics").setMethodCallHandler { call, result ->
+        val ch = MethodChannel(messenger, "org.neopbx.app/diagnostics")
+        channel = ch
+        ch.setMethodCallHandler { call, result ->
             if (call.method != "export") {
                 result.notImplemented()
                 return@setMethodCallHandler
@@ -43,5 +47,10 @@ class Diagnostics(private val activity: Activity) {
                 result.error("export_failed", e.message, null)
             }
         }
+    }
+
+    fun detach() {
+        channel?.setMethodCallHandler(null)
+        channel = null
     }
 }

@@ -378,6 +378,24 @@ class AppLocalizationsSv extends AppLocalizations {
   String get callSwap => 'Växla';
 
   @override
+  String get callSystemInCall => 'I samtal';
+
+  @override
+  String get callSystemIncoming => 'Inkommande samtal';
+
+  @override
+  String get callSystemIncomingVideo => 'Inkommande videosamtal';
+
+  @override
+  String get callSystemMuted => 'Ljud av';
+
+  @override
+  String get callSystemOnHold => 'Parkerat';
+
+  @override
+  String get callSystemOnHoldMuted => 'Parkerat, ljud av';
+
+  @override
   String get callTonesSent => 'Skickade toner';
 
   @override
@@ -1130,6 +1148,70 @@ class AppLocalizationsSv extends AppLocalizations {
   String get contactKindWork => 'Arbete';
 
   @override
+  String get contactsCompany => 'Företag';
+
+  @override
+  String get contactsEmail => 'E-post';
+
+  @override
+  String get contactsEmptyText => 'Kontakter från telefonsystemets telefonbok visas här.';
+
+  @override
+  String get contactsEmptyTitle => 'Inga kontakter ännu';
+
+  @override
+  String get contactsLoadFailed => 'Telefonboken kunde inte läsas in.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'De första $count visas. Sök för att hitta de andra.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Inget matchar sökningen.';
+
+  @override
+  String get contactsNotFound => 'Kontakten hittades inte';
+
+  @override
+  String get contactsOnPhone => 'På den här telefonen';
+
+  @override
+  String get contactsPermissionAllow => 'Tillåt kontakter';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'Åtkomst till kontakter är avstängd i telefonens inställningar. Kontakter stannar på den här enheten och laddas aldrig upp.';
+
+  @override
+  String get contactsPermissionText =>
+      'NeoPBX läser bara telefonens kontakter på den här enheten och laddar aldrig upp dem.';
+
+  @override
+  String get contactsPermissionTitle => 'Kontakter på den här telefonen';
+
+  @override
+  String get contactsPersonal => 'Personlig';
+
+  @override
+  String get contactsPhoneEmptyText => 'Kontakter med ett telefonnummer i telefonens adressbok visas här.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'Inga kontakter på den här telefonen';
+
+  @override
+  String get contactsPhonebook => 'Telefonbok';
+
+  @override
+  String get contactsSearch => 'Sök kontakter';
+
+  @override
+  String get contactsSourceCompany => 'Företagstelefonbok';
+
+  @override
+  String get contactsSourcePersonal => 'Personlig telefonbok';
+
+  @override
   String get dayFriday => 'Fredag';
 
   @override
@@ -1189,10 +1271,22 @@ class AppLocalizationsSv extends AppLocalizations {
   String get dialPad => 'Knappsats';
 
   @override
+  String get dialPaste => 'Klistra in';
+
+  @override
+  String get dialPasteNotANumber => 'Det innehåller inget telefonnummer.';
+
+  @override
   String get dialPlaceholder => 'Skriv ett namn eller nummer';
 
   @override
   String get dialPlus => 'Lägg till ett plustecken';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Ring kopierat nummer';
+
+  @override
+  String get dialSmartPasteLabel => 'Nummer från urklipp';
 
   @override
   String get dialStar => 'Stjärna';
@@ -1926,6 +2020,10 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Om ett samtal gick fel, spara det här direkt efteråt och skicka filen till den som sköter ert telefonsystem.';
+
+  @override
   String get settingsForwarding => 'Vidarekoppling';
 
   @override
@@ -1978,6 +2076,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Missade samtal';
+
+  @override
+  String get settingsNotifyOngoing => 'Pågående samtal';
 
   @override
   String get settingsNotifyPermissionOff => 'Aviseringar är avstängda i telefonens inställningar.';
@@ -2077,6 +2178,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String settingsSignOutPhoneConfirm(String name) {
     return 'Du får inga fler samtal från $name på den här telefonen förrän du loggar in igen.';
   }
+
+  @override
+  String get settingsSmartPaste => 'Smart inklistring';
+
+  @override
+  String get settingsSmartPasteHint => 'Erbjud att ringa eller klistra in när urklipp innehåller ett telefonnummer.';
 
   @override
   String get settingsStopTest => 'Stoppa';
@@ -2399,6 +2506,9 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get tabsChat => 'Chatt';
+
+  @override
+  String get tabsContacts => 'Kontakter';
 
   @override
   String get tabsRecent => 'Senaste';

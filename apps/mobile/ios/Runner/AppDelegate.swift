@@ -76,6 +76,9 @@ final class AppSecurityState {
     if let registrar = registry.registrar(forPlugin: "PhonePlatform") {
       PhonePlatformPlugin.register(with: registrar)
     }
+    if let registrar = registry.registrar(forPlugin: "DialClipboard") {
+      DialClipboardPlugin.register(with: registrar)
+    }
   }
 }
 
@@ -1992,5 +1995,49 @@ class PhonePlatformPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     if path.usesInterfaceType(.cellular) { return "cellular" }
     if path.usesInterfaceType(.wiredEthernet) { return "ethernet" }
     return "unknown"
+  }
+}
+
+/// Channel `org.neopbx.app/clipboard`:
+/// on resume, uses `UIPasteboard.general.detectPatterns(for:)` to detect a
+/// probable phone number without reading clipboard contents or triggering the
+/// iOS paste banner/permission sheet. Reads `UIPasteboard.general.string` only
+/// on explicit user gesture (`readText`). Nothing is logged or persisted.
+class DialClipboardPlugin: NSObject, FlutterPlugin {
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "org.neopbx.app/clipboard", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(DialClipboardPlugin(), channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "probe":
+      let lastSeenToken = (call.arguments as? [String: Any])?["lastSeenToken"] as? String
+      let pasteboard = UIPasteboard.general
+      let token = String(pasteboard.changeCount)
+      if let lastSeenToken = lastSeenToken, lastSeenToken == token {
+        result(["status": "unchanged", "token": token])
+        return
+      }
+      guard pasteboard.hasStrings else {
+        result(["status": "none", "token": token])
+        return
+      }
+      let patterns: Set<PartialKeyPath<UIPasteboard.DetectedValues>> = [\UIPasteboard.DetectedValues.phoneNumbers]
+      pasteboard.detectPatterns(for: patterns) { detection in
+        DispatchQueue.main.async {
+          switch detection {
+          case .success(let matched) where matched.contains(\UIPasteboard.DetectedValues.phoneNumbers):
+            result(["status": "probable_phone_number", "token": token])
+          default:
+            result(["status": "none", "token": token])
+          }
+        }
+      }
+    case "readText":
+      result(UIPasteboard.general.string)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
   }
 }

@@ -231,10 +231,6 @@
          "section": "users"
         },
         {
-         "prefix": "/admin/people/extensions",
-         "section": "extensions"
-        },
-        {
          "prefix": "/admin/people/departments",
          "section": "departments"
         },
@@ -309,6 +305,10 @@
         {
          "prefix": "/admin/devices",
          "section": "phones"
+        },
+        {
+         "prefix": "/admin/devices/rooms",
+         "section": "extensions"
         },
         {
          "prefix": "/admin/devices/paging",
@@ -1047,10 +1047,6 @@
          "section": "users"
         },
         {
-         "prefix": "/admin/people/extensions",
-         "section": "extensions"
-        },
-        {
          "prefix": "/admin/people/departments",
          "section": "departments"
         },
@@ -1125,6 +1121,10 @@
         {
          "prefix": "/admin/devices",
          "section": "phones"
+        },
+        {
+         "prefix": "/admin/devices/rooms",
+         "section": "extensions"
         },
         {
          "prefix": "/admin/devices/paging",
@@ -1644,14 +1644,20 @@
            {
             "href": "/admin/people",
             "id": "<id>",
-            "keywords": "accounts login members",
-            "text": "Users"
+            "keywords": "users accounts login members extensions reachable offline devices voicemail forwarding",
+            "text": "People"
            },
            {
             "href": "/admin/people/departments",
             "id": "<id>",
             "keywords": "groups teams companies",
             "text": "Departments"
+           },
+           {
+            "href": "/admin/people/phonebook",
+            "id": "<id>",
+            "keywords": "contacts directory",
+            "text": "Phonebook"
            }
           ],
           "text": "People"
@@ -1983,10 +1989,6 @@
          "section": "users"
         },
         {
-         "prefix": "/admin/people/extensions",
-         "section": "extensions"
-        },
-        {
          "prefix": "/admin/people/departments",
          "section": "departments"
         },
@@ -2061,6 +2063,10 @@
         {
          "prefix": "/admin/devices",
          "section": "phones"
+        },
+        {
+         "prefix": "/admin/devices/rooms",
+         "section": "extensions"
         },
         {
          "prefix": "/admin/devices/paging",
@@ -2580,14 +2586,8 @@
            {
             "href": "/admin/people",
             "id": "<id>",
-            "keywords": "accounts login members",
-            "text": "Users"
-           },
-           {
-            "href": "/admin/people/extensions",
-            "id": "<id>",
-            "keywords": "numbers internal devices plan",
-            "text": "Extensions"
+            "keywords": "users accounts login members extensions reachable offline devices voicemail forwarding",
+            "text": "People"
            },
            {
             "href": "/admin/people/departments",
@@ -2600,6 +2600,12 @@
             "id": "<id>",
             "keywords": "permissions access",
             "text": "Roles"
+           },
+           {
+            "href": "/admin/people/phonebook",
+            "id": "<id>",
+            "keywords": "contacts directory",
+            "text": "Phonebook"
            }
           ],
           "text": "People"
@@ -2714,6 +2720,12 @@
             "id": "<id>",
             "keywords": "shared desk login",
             "text": "Hot desking"
+           },
+           {
+            "href": "/admin/devices/rooms",
+            "id": "<id>",
+            "keywords": "extensions without a person meeting room door station lobby number plan",
+            "text": "Rooms and doors"
            },
            {
             "href": "/admin/devices/paging",
@@ -3112,10 +3124,6 @@
          "section": "users"
         },
         {
-         "prefix": "/admin/people/extensions",
-         "section": "extensions"
-        },
-        {
          "prefix": "/admin/people/departments",
          "section": "departments"
         },
@@ -3190,6 +3198,10 @@
         {
          "prefix": "/admin/devices",
          "section": "phones"
+        },
+        {
+         "prefix": "/admin/devices/rooms",
+         "section": "extensions"
         },
         {
          "prefix": "/admin/devices/paging",
@@ -3716,14 +3728,8 @@
            {
             "href": "/admin/people",
             "id": "<id>",
-            "keywords": "accounts login members",
-            "text": "Users"
-           },
-           {
-            "href": "/admin/people/extensions",
-            "id": "<id>",
-            "keywords": "numbers internal devices plan",
-            "text": "Extensions"
+            "keywords": "users accounts login members extensions reachable offline devices voicemail forwarding",
+            "text": "People"
            },
            {
             "href": "/admin/people/departments",
@@ -3736,6 +3742,12 @@
             "id": "<id>",
             "keywords": "permissions access",
             "text": "Roles"
+           },
+           {
+            "href": "/admin/people/phonebook",
+            "id": "<id>",
+            "keywords": "contacts directory",
+            "text": "Phonebook"
            }
           ],
           "text": "People"
@@ -3856,6 +3868,12 @@
             "id": "<id>",
             "keywords": "shared desk login",
             "text": "Hot desking"
+           },
+           {
+            "href": "/admin/devices/rooms",
+            "id": "<id>",
+            "keywords": "extensions without a person meeting room door station lobby number plan",
+            "text": "Rooms and doors"
            },
            {
             "href": "/admin/devices/paging",
@@ -4276,10 +4294,6 @@
          "section": "users"
         },
         {
-         "prefix": "/admin/people/extensions",
-         "section": "extensions"
-        },
-        {
          "prefix": "/admin/people/departments",
          "section": "departments"
         },
@@ -4354,6 +4368,10 @@
         {
          "prefix": "/admin/devices",
          "section": "phones"
+        },
+        {
+         "prefix": "/admin/devices/rooms",
+         "section": "extensions"
         },
         {
          "prefix": "/admin/devices/paging",
@@ -4873,14 +4891,8 @@
            {
             "href": "/admin/people",
             "id": "<id>",
-            "keywords": "accounts login members",
-            "text": "Users"
-           },
-           {
-            "href": "/admin/people/extensions",
-            "id": "<id>",
-            "keywords": "numbers internal devices plan",
-            "text": "Extensions"
+            "keywords": "users accounts login members extensions reachable offline devices voicemail forwarding",
+            "text": "People"
            },
            {
             "href": "/admin/people/departments",
@@ -4893,6 +4905,12 @@
             "id": "<id>",
             "keywords": "permissions access",
             "text": "Roles"
+           },
+           {
+            "href": "/admin/people/phonebook",
+            "id": "<id>",
+            "keywords": "contacts directory",
+            "text": "Phonebook"
            }
           ],
           "text": "People"
@@ -5013,6 +5031,12 @@
             "id": "<id>",
             "keywords": "shared desk login",
             "text": "Hot desking"
+           },
+           {
+            "href": "/admin/devices/rooms",
+            "id": "<id>",
+            "keywords": "extensions without a person meeting room door station lobby number plan",
+            "text": "Rooms and doors"
            },
            {
             "href": "/admin/devices/paging",
@@ -5703,14 +5727,8 @@
            {
             "href": "/admin/people",
             "id": "<id>",
-            "keywords": "accounts login members",
-            "text": "Users"
-           },
-           {
-            "href": "/admin/people/extensions",
-            "id": "<id>",
-            "keywords": "numbers internal devices plan",
-            "text": "Extensions"
+            "keywords": "users accounts login members extensions reachable offline devices voicemail forwarding",
+            "text": "People"
            },
            {
             "href": "/admin/people/departments",
@@ -5723,6 +5741,12 @@
             "id": "<id>",
             "keywords": "permissions access",
             "text": "Roles"
+           },
+           {
+            "href": "/admin/people/phonebook",
+            "id": "<id>",
+            "keywords": "contacts directory",
+            "text": "Phonebook"
            }
           ],
           "text": "People"
@@ -5843,6 +5867,12 @@
             "id": "<id>",
             "keywords": "shared desk login",
             "text": "Hot desking"
+           },
+           {
+            "href": "/admin/devices/rooms",
+            "id": "<id>",
+            "keywords": "extensions without a person meeting room door station lobby number plan",
+            "text": "Rooms and doors"
            },
            {
             "href": "/admin/devices/paging",

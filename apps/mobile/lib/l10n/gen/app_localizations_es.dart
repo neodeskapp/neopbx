@@ -381,6 +381,24 @@ class AppLocalizationsEs extends AppLocalizations {
   String get callSwap => 'Alternar';
 
   @override
+  String get callSystemInCall => 'En una llamada';
+
+  @override
+  String get callSystemIncoming => 'Llamada entrante';
+
+  @override
+  String get callSystemIncomingVideo => 'Videollamada entrante';
+
+  @override
+  String get callSystemMuted => 'Silenciado';
+
+  @override
+  String get callSystemOnHold => 'En espera';
+
+  @override
+  String get callSystemOnHoldMuted => 'En espera, silenciado';
+
+  @override
   String get callTonesSent => 'Tonos enviados';
 
   @override
@@ -1132,6 +1150,71 @@ class AppLocalizationsEs extends AppLocalizations {
   String get contactKindWork => 'Trabajo';
 
   @override
+  String get contactsCompany => 'Empresa';
+
+  @override
+  String get contactsEmail => 'Correo';
+
+  @override
+  String get contactsEmptyText => 'Los contactos de la agenda de tu sistema telefónico aparecen aquí.';
+
+  @override
+  String get contactsEmptyTitle => 'Todavía no hay contactos';
+
+  @override
+  String get contactsLoadFailed => 'No se pudo cargar la agenda.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'Se muestran los primeros $count. Busca para encontrar los demás.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Nada coincide con la búsqueda.';
+
+  @override
+  String get contactsNotFound => 'Contacto no encontrado';
+
+  @override
+  String get contactsOnPhone => 'En este teléfono';
+
+  @override
+  String get contactsPermissionAllow => 'Permitir contactos';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'El acceso a los contactos está desactivado en los ajustes del teléfono. Los contactos permanecen en este dispositivo y nunca se suben.';
+
+  @override
+  String get contactsPermissionText =>
+      'NeoPBX lee los contactos de tu teléfono solo en este dispositivo y nunca los sube.';
+
+  @override
+  String get contactsPermissionTitle => 'Contactos en este teléfono';
+
+  @override
+  String get contactsPersonal => 'Personal';
+
+  @override
+  String get contactsPhoneEmptyText =>
+      'Los contactos con número de teléfono de la agenda de tu teléfono aparecen aquí.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'No hay contactos en este teléfono';
+
+  @override
+  String get contactsPhonebook => 'Agenda';
+
+  @override
+  String get contactsSearch => 'Buscar contactos';
+
+  @override
+  String get contactsSourceCompany => 'Agenda de la empresa';
+
+  @override
+  String get contactsSourcePersonal => 'Agenda personal';
+
+  @override
   String get dayFriday => 'Viernes';
 
   @override
@@ -1191,10 +1274,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get dialPad => 'Teclado de marcación';
 
   @override
+  String get dialPaste => 'Pegar';
+
+  @override
+  String get dialPasteNotANumber => 'No contiene un número de teléfono.';
+
+  @override
   String get dialPlaceholder => 'Escribe un nombre o número';
 
   @override
   String get dialPlus => 'Añadir un signo más';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Llamar al número copiado';
+
+  @override
+  String get dialSmartPasteLabel => 'Número del portapapeles';
 
   @override
   String get dialStar => 'Asterisco';
@@ -1931,6 +2026,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Si una llamada ha fallado, guarda esto justo después y envía el archivo a quien administra vuestra centralita.';
+
+  @override
   String get settingsForwarding => 'Desvío de llamadas';
 
   @override
@@ -1983,6 +2082,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Llamadas perdidas';
+
+  @override
+  String get settingsNotifyOngoing => 'Llamadas en curso';
 
   @override
   String get settingsNotifyPermissionOff => 'Las notificaciones están desactivadas en los ajustes del teléfono.';
@@ -2082,6 +2184,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String settingsSignOutPhoneConfirm(String name) {
     return 'Dejarás de recibir llamadas de $name en este teléfono hasta que vuelvas a iniciar sesión.';
   }
+
+  @override
+  String get settingsSmartPaste => 'Pegado inteligente';
+
+  @override
+  String get settingsSmartPasteHint => 'Ofrecer llamar o pegar cuando haya un número de teléfono en el portapapeles.';
 
   @override
   String get settingsStopTest => 'Detener';
@@ -2404,6 +2512,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tabsChat => 'Chat';
+
+  @override
+  String get tabsContacts => 'Contactos';
 
   @override
   String get tabsRecent => 'Recientes';

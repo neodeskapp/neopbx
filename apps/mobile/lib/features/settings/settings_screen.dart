@@ -13,6 +13,7 @@ import '../../core/platform/app_security.dart';
 import '../../core/platform/diagnostics_exporter.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import '../calls/call_providers.dart';
 import '../shell/home_shell.dart';
 import '../status/status_repository.dart';
 import '../status/status_view.dart';
@@ -268,6 +269,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  /// What happened to the last calls: why one had no sound or ended.
+  Future<List<String>> _callDiagnostics() async {
+    try {
+      return await ref.read(callDiagnosticsLinesProvider)().timeout(const Duration(seconds: 3));
+    } on Object {
+      return const <String>[];
+    }
+  }
+
   Future<void> _saveDiagnostics() async {
     final l10n = context.l10n;
     setState(() {
@@ -286,6 +296,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       notificationSettings: ref.read(notificationSettingsProvider).value ?? const NotificationSettings(),
       appLockSettings: ref.read(appLockSettingsProvider).value ?? const AppLockSettings(),
       permissions: ref.read(permissionsProvider).value,
+      recentEvents: await _callDiagnostics(),
     );
     final stamp = now.toUtc().toIso8601String().replaceAll(':', '-').split('.').first;
     try {
@@ -451,6 +462,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               .updateSettings((s) => s.copyWith(noiseSuppressionDefault: !s.noiseSuppressionDefault)),
         ),
       ),
+      LineRow(
+        icon: NeoIcons.paste,
+        label: l10n.settingsSmartPaste,
+        switchValue: callSettings.smartPaste,
+        onPressed: () => unawaited(
+          ref.read(callSettingsProvider.notifier).updateSettings((s) => s.copyWith(smartPaste: !s.smartPaste)),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s1),
+        child: Text(l10n.settingsSmartPasteHint, style: NeoText.caption.copyWith(color: c.ink2)),
+      ),
       const SizedBox(height: NeoSpace.s2),
       const AudioTestPanel(),
       const SizedBox(height: NeoSpace.s2),
@@ -604,7 +627,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       NeoRow(
         leading: const Icon(NeoIcons.send),
         title: l10n.settingsDiagnostics,
-        subtitle: l10n.settingsDiagnosticsHint,
+        subtitle: '${l10n.settingsDiagnosticsHint} ${l10n.settingsDiagnosticsSend}',
         trailing: const Icon(NeoIcons.next),
         onPressed: _exportingDiagnostics ? null : _saveDiagnostics,
       ),

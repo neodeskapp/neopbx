@@ -74,12 +74,12 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 		await expect(h1).toBeVisible();
 
 		const tabs = page.getByRole('navigation', { name: 'People', exact: true });
-		await expect(tabs.getByRole('link')).toHaveText(['Users', 'Extensions', 'Departments', 'Roles']);
-		await expect(tabs.getByRole('link', { name: 'Users' })).toHaveAttribute('aria-current', 'page');
+		await expect(tabs.getByRole('link')).toHaveText(['People', 'Departments', 'Roles']);
+		await expect(tabs.getByRole('link', { name: 'People' })).toHaveAttribute('aria-current', 'page');
 
-		await tabs.getByRole('link', { name: 'Extensions' }).click();
-		await expect(page).toHaveURL(/\/admin\/people\/extensions$/);
-		await expect(tabs.getByRole('link', { name: 'Extensions' })).toHaveAttribute('aria-current', 'page');
+		await tabs.getByRole('link', { name: 'Departments' }).click();
+		await expect(page).toHaveURL(/\/admin\/people\/departments$/);
+		await expect(tabs.getByRole('link', { name: 'Departments' })).toHaveAttribute('aria-current', 'page');
 		await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeFocused();
 		await expectNoAxeViolations(page);
 
@@ -175,11 +175,19 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 			.click();
 		await expect(page).toHaveURL(/\/admin\/people\/users\/\d+$/);
 
-		// Find an extension by number
+		// Find an extension by number: a person's opens the person's page, another Rooms and doors
 		await page.keyboard.press('Control+k');
 		await page.getByRole('dialog', { name: 'Search' }).getByRole('combobox').fill('202');
 		await page.getByRole('dialog', { name: 'Search' }).getByRole('option', { name: /202/ }).first().click();
-		await expect(page).toHaveURL(/\/admin\/people\/extensions\/\d+$/);
+		await expect(page).toHaveURL(/\/admin\/people\/users\/\d+$/);
+		await page.keyboard.press('Control+k');
+		await page.getByRole('dialog', { name: 'Search' }).getByRole('combobox').fill('Meeting room');
+		await page
+			.getByRole('dialog', { name: 'Search' })
+			.getByRole('option', { name: /Meeting room \(210\)/ })
+			.first()
+			.click();
+		await expect(page).toHaveURL(/\/admin\/devices\/rooms\/\d+$/);
 
 		// Find a setting and jump straight into unified Settings
 		await page.keyboard.press('Control+k');
@@ -191,7 +199,7 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 			.click();
 		await expect(page).toHaveURL(/\/admin\/settings\/mail/);
 
-		// Run action "Add a person": navigates to /admin/people and opens the Add account sheet
+		// Run action "Add a person": navigates to /admin/people and opens the Add a person sheet
 		await page.keyboard.press('Control+k');
 		await page.getByRole('dialog', { name: 'Search' }).getByRole('combobox').fill('Add a person');
 		await page
@@ -199,11 +207,11 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 			.getByRole('option', { name: /Add a person/ })
 			.click();
 		await expect(page).toHaveURL(/\/admin\/people$/);
-		await expect(page.getByRole('dialog', { name: 'Add account' })).toBeVisible();
+		await expect(page.getByRole('dialog', { name: 'Add a person' })).toBeVisible();
 
 		// Escape closes the sheet
 		await page.keyboard.press('Escape');
-		await expect(page.getByRole('dialog', { name: 'Add account' })).toBeHidden();
+		await expect(page.getByRole('dialog', { name: 'Add a person' })).toBeHidden();
 	});
 
 	test('Help panel opens from the rail bottom and Escape returns focus to the Help button', async ({
@@ -226,7 +234,7 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 		const checks: [string, RegExp][] = [
 			['/users', /\/admin\/people$/],
 			['/users/1', /\/admin\/people\/users\/1$/],
-			['/extensions/plan', /\/admin\/people\/extensions\/plan$/],
+			['/extensions/plan', /\/admin\/devices\/rooms\/plan$/],
 			['/trunks', /\/admin\/lines$/],
 			['/receptionists', /\/admin\/incoming-calls\/menus$/],
 			['/call-rules?tab=emergency', /\/admin\/lines\/emergency$/],

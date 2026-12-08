@@ -379,6 +379,24 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callSwap => 'Değiştir';
 
   @override
+  String get callSystemInCall => 'Görüşmede';
+
+  @override
+  String get callSystemIncoming => 'Gelen arama';
+
+  @override
+  String get callSystemIncomingVideo => 'Gelen görüntülü arama';
+
+  @override
+  String get callSystemMuted => 'Sessiz';
+
+  @override
+  String get callSystemOnHold => 'Beklemede';
+
+  @override
+  String get callSystemOnHoldMuted => 'Beklemede, sessiz';
+
+  @override
   String get callTonesSent => 'Gönderilen tonlar';
 
   @override
@@ -1130,6 +1148,69 @@ class AppLocalizationsTr extends AppLocalizations {
   String get contactKindWork => 'İş';
 
   @override
+  String get contactsCompany => 'Şirket';
+
+  @override
+  String get contactsEmail => 'E-posta';
+
+  @override
+  String get contactsEmptyText => 'Telefon sisteminin rehberindeki kişiler burada görünür.';
+
+  @override
+  String get contactsEmptyTitle => 'Henüz kişi yok';
+
+  @override
+  String get contactsLoadFailed => 'Rehber yüklenemedi.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'İlk $count kayıt gösteriliyor. Diğerlerini bulmak için ara.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Aramayla eşleşen bir şey yok.';
+
+  @override
+  String get contactsNotFound => 'Kişi bulunamadı';
+
+  @override
+  String get contactsOnPhone => 'Bu telefonda';
+
+  @override
+  String get contactsPermissionAllow => 'Kişilere izin ver';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'Kişilere erişim telefon ayarlarında kapalı. Kişiler yalnızca bu cihazda kalır ve asla yüklenmez.';
+
+  @override
+  String get contactsPermissionText => 'NeoPBX telefonundaki kişileri yalnızca bu cihazda okur ve asla yüklemez.';
+
+  @override
+  String get contactsPermissionTitle => 'Bu telefondaki kişiler';
+
+  @override
+  String get contactsPersonal => 'Kişisel';
+
+  @override
+  String get contactsPhoneEmptyText => 'Telefonun adres defterinde numarası olan kişiler burada görünür.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'Bu telefonda kişi yok';
+
+  @override
+  String get contactsPhonebook => 'Telefon rehberi';
+
+  @override
+  String get contactsSearch => 'Kişilerde ara';
+
+  @override
+  String get contactsSourceCompany => 'Şirket rehberi';
+
+  @override
+  String get contactsSourcePersonal => 'Kişisel rehber';
+
+  @override
   String get dayFriday => 'Cuma';
 
   @override
@@ -1189,10 +1270,22 @@ class AppLocalizationsTr extends AppLocalizations {
   String get dialPad => 'Tuş takımı';
 
   @override
+  String get dialPaste => 'Yapıştır';
+
+  @override
+  String get dialPasteNotANumber => 'Bu metin bir telefon numarası içermiyor.';
+
+  @override
   String get dialPlaceholder => 'Bir ad veya numara yaz';
 
   @override
   String get dialPlus => 'Artı işareti ekle';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Kopyalanan numarayı ara';
+
+  @override
+  String get dialSmartPasteLabel => 'Panodaki numara';
 
   @override
   String get dialStar => 'Yıldız';
@@ -1927,6 +2020,10 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Bir arama sorunlu geçtiyse, hemen ardından bunu kaydedin ve dosyayı telefon sisteminizi yöneten kişiye gönderin.';
+
+  @override
   String get settingsForwarding => 'Yönlendirme';
 
   @override
@@ -1979,6 +2076,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Cevapsız aramalar';
+
+  @override
+  String get settingsNotifyOngoing => 'Devam eden aramalar';
 
   @override
   String get settingsNotifyPermissionOff => 'Bildirimler telefon ayarlarında kapalı.';
@@ -2078,6 +2178,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String settingsSignOutPhoneConfirm(String name) {
     return 'Tekrar giriş yapana kadar bu telefonda $name üzerinden arama almayacaksın.';
   }
+
+  @override
+  String get settingsSmartPaste => 'Akıllı yapıştırma';
+
+  @override
+  String get settingsSmartPasteHint => 'Panoda telefon numarası olduğunda aramayı veya yapıştırmayı öner.';
 
   @override
   String get settingsStopTest => 'Durdur';
@@ -2399,6 +2505,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get tabsChat => 'Sohbet';
+
+  @override
+  String get tabsContacts => 'Kişiler';
 
   @override
   String get tabsRecent => 'Son aramalar';

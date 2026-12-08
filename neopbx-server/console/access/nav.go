@@ -191,8 +191,7 @@ var navigation = []navAreaDef{
 			{
 				id: "people", textKey: "server.nav.entry_people", keywords: "users accounts extensions departments roles phonebook",
 				tabs: []navTabDef{
-					{id: "users", href: "/admin/people", textKey: "server.nav.users", keywords: "accounts login members", permission: "account.view", panel: "users"},
-					{id: "extensions", href: "/admin/people/extensions", textKey: "server.nav.extensions", keywords: "numbers internal devices plan", permission: "extension.view", panel: "extensions"},
+					{id: "users", href: "/admin/people", textKey: "server.nav.entry_people", keywords: "users accounts login members extensions reachable offline devices voicemail forwarding", permission: "account.view", panel: "users"},
 					{id: "departments", href: "/admin/people/departments", textKey: "server.nav.departments", keywords: "groups teams companies", permission: "department.view", panel: "departments"},
 					{id: "roles", href: "/admin/people/roles", textKey: "server.nav.roles", keywords: "permissions access", permission: "role.view", panel: "roles"},
 					{id: "phonebook", href: "/admin/people/phonebook", textKey: "server.nav.phonebook", keywords: "contacts directory", permission: "phonebook.edit", panel: "phonebook"},
@@ -227,6 +226,7 @@ var navigation = []navAreaDef{
 				tabs: []navTabDef{
 					{id: "desk-phones", href: "/admin/devices", textKey: "server.nav.desk_phones", keywords: "phones provisioning yealink snom fanvil", permission: "device.view", panel: "phones"},
 					{id: "hot-desking", href: "/admin/devices/hot-desking", textKey: "server.nav.hot_desking", keywords: "shared desk login", permission: "device.view", panel: "phones"},
+					{id: "rooms", href: "/admin/devices/rooms", textKey: "server.nav.rooms_and_doors", keywords: "extensions without a person meeting room door station lobby number plan", permission: "extension.view", panel: "extensions"},
 					{id: "paging", href: "/admin/devices/paging", textKey: "server.nav.paging", keywords: "paging groups intercom broadcast", permission: "ringgroup.view", panel: "ring_groups"},
 					{id: "parking-slots", href: "/admin/devices/parking", textKey: "server.nav.parking_slots", keywords: "parking lots slots", permission: "parking.edit", panel: "parking"},
 					{id: "conference-rooms", href: "/admin/devices/conferences", textKey: "server.nav.conference_rooms", keywords: "audio conference bridge pin", permission: "conference.view", panel: "conferences"},
@@ -295,7 +295,6 @@ var panelPages = []PanelPage{
 	// Admin > People
 	{Path: "/admin/people", Section: "users"},
 	{Prefix: "/admin/people/users", Section: "users"},
-	{Prefix: "/admin/people/extensions", Section: "extensions"},
 	{Prefix: "/admin/people/departments", Section: "departments"},
 	{Prefix: "/admin/people/roles", Section: "roles"},
 	{Prefix: "/admin/people/phonebook", Section: "phonebook"},
@@ -318,6 +317,7 @@ var panelPages = []PanelPage{
 	{Prefix: "/admin/lines/links", Section: "trunks"},
 	// Admin > Devices (base prefix covers /admin/devices, /phones/[id], /[id]/keys, /hot-desking)
 	{Prefix: "/admin/devices", Section: "phones"},
+	{Prefix: "/admin/devices/rooms", Section: "extensions"},
 	{Prefix: "/admin/devices/paging", Section: "ring_groups"},
 	{Prefix: "/admin/devices/parking", Section: "parking"},
 	{Prefix: "/admin/devices/conferences", Section: "conferences"},

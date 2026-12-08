@@ -18,16 +18,34 @@ import io.flutter.plugin.common.MethodChannel
  * The channel org.neopbx.app/permissions: checks and asks for microphone and
  * notification permissions, and opens the phone's settings for NeoPBX.
  */
-class Permissions(private val activity: Activity) {
+class Permissions(context: Context) {
+    private val appContext: Context = context.applicationContext
     private val prefs by lazy {
-        activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     }
+    private var currentActivity: Activity? = null
     private var pendingMic: MethodChannel.Result? = null
     private var pendingNotifications: MethodChannel.Result? = null
     private var pendingBluetooth: MethodChannel.Result? = null
     private var askedMic = false
     private var askedNotifications = false
     private var askedBluetooth = false
+
+    fun bindActivity(activity: Activity) {
+        currentActivity = activity
+    }
+
+    fun unbindActivity(activity: Activity) {
+        if (currentActivity === activity) {
+            currentActivity = null
+            pendingMic?.success(microphoneState())
+            pendingMic = null
+            pendingNotifications?.success(notificationsState())
+            pendingNotifications = null
+            pendingBluetooth?.success(bluetoothState())
+            pendingBluetooth = null
+        }
+    }
 
     fun attach(messenger: BinaryMessenger) {
         MethodChannel(messenger, "org.neopbx.app/permissions").setMethodCallHandler { call, result ->
@@ -45,7 +63,7 @@ class Permissions(private val activity: Activity) {
     }
 
     private fun microphoneState(): String {
-        val granted = ContextCompat.checkSelfPermission(activity, Manifest.permission.RECORD_AUDIO) ==
+        val granted = ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
         if (granted) {
             if (prefs.getBoolean(KEY_MIC_DENIED, false)) {
@@ -53,10 +71,11 @@ class Permissions(private val activity: Activity) {
             }
             return "granted"
         }
+        val act = currentActivity
         return if (
             askedMic ||
             prefs.getBoolean(KEY_MIC_DENIED, false) ||
-            ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.RECORD_AUDIO)
+            (act != null && ActivityCompat.shouldShowRequestPermissionRationale(act, Manifest.permission.RECORD_AUDIO))
         ) {
             "denied"
         } else {
@@ -65,7 +84,7 @@ class Permissions(private val activity: Activity) {
     }
 
     private fun requestMicrophone(result: MethodChannel.Result) {
-        if (ContextCompat.checkSelfPermission(activity, Manifest.permission.RECORD_AUDIO) ==
+        if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
         ) {
             if (prefs.getBoolean(KEY_MIC_DENIED, false)) {
@@ -74,28 +93,34 @@ class Permissions(private val activity: Activity) {
             result.success("granted")
             return
         }
+        val act = currentActivity
+        if (act == null) {
+            result.success(microphoneState())
+            return
+        }
         askedMic = true
         pendingMic?.success("denied")
         pendingMic = result
-        ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC)
+        ActivityCompat.requestPermissions(act, arrayOf(Manifest.permission.RECORD_AUDIO), REQ_MIC)
     }
 
     private fun notificationsState(): String {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            return if (NotificationManagerCompat.from(activity).areNotificationsEnabled()) "granted" else "denied"
+            return if (NotificationManagerCompat.from(appContext).areNotificationsEnabled()) "granted" else "denied"
         }
-        val granted = ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) ==
+        val granted = ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         if (granted) {
             if (prefs.getBoolean(KEY_NOTIFICATIONS_DENIED, false)) {
                 prefs.edit().remove(KEY_NOTIFICATIONS_DENIED).apply()
             }
-            return if (NotificationManagerCompat.from(activity).areNotificationsEnabled()) "granted" else "denied"
+            return if (NotificationManagerCompat.from(appContext).areNotificationsEnabled()) "granted" else "denied"
         }
+        val act = currentActivity
         return if (
             askedNotifications ||
             prefs.getBoolean(KEY_NOTIFICATIONS_DENIED, false) ||
-            ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
+            (act != null && ActivityCompat.shouldShowRequestPermissionRationale(act, Manifest.permission.POST_NOTIFICATIONS))
         ) {
             "denied"
         } else {
@@ -108,23 +133,28 @@ class Permissions(private val activity: Activity) {
             result.success(notificationsState())
             return
         }
-        if (ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) ==
+        if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         ) {
+            result.success(notificationsState())
+            return
+        }
+        val act = currentActivity
+        if (act == null) {
             result.success(notificationsState())
             return
         }
         askedNotifications = true
         pendingNotifications?.success("denied")
         pendingNotifications = result
-        ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFICATIONS)
+        ActivityCompat.requestPermissions(act, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFICATIONS)
     }
 
     private fun bluetoothState(): String {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             return "granted"
         }
-        val granted = ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) ==
+        val granted = ContextCompat.checkSelfPermission(appContext, Manifest.permission.BLUETOOTH_CONNECT) ==
             PackageManager.PERMISSION_GRANTED
         if (granted) {
             if (prefs.getBoolean(KEY_BLUETOOTH_DENIED, false)) {
@@ -132,10 +162,11 @@ class Permissions(private val activity: Activity) {
             }
             return "granted"
         }
+        val act = currentActivity
         return if (
             askedBluetooth ||
             prefs.getBoolean(KEY_BLUETOOTH_DENIED, false) ||
-            ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.BLUETOOTH_CONNECT)
+            (act != null && ActivityCompat.shouldShowRequestPermissionRationale(act, Manifest.permission.BLUETOOTH_CONNECT))
         ) {
             "denied"
         } else {
@@ -148,7 +179,7 @@ class Permissions(private val activity: Activity) {
             result.success("granted")
             return
         }
-        if (ContextCompat.checkSelfPermission(activity, Manifest.permission.BLUETOOTH_CONNECT) ==
+        if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.BLUETOOTH_CONNECT) ==
             PackageManager.PERMISSION_GRANTED
         ) {
             if (prefs.getBoolean(KEY_BLUETOOTH_DENIED, false)) {
@@ -157,10 +188,15 @@ class Permissions(private val activity: Activity) {
             result.success("granted")
             return
         }
+        val act = currentActivity
+        if (act == null) {
+            result.success(bluetoothState())
+            return
+        }
         askedBluetooth = true
         pendingBluetooth?.success("denied")
         pendingBluetooth = result
-        ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.BLUETOOTH_CONNECT), REQ_BLUETOOTH)
+        ActivityCompat.requestPermissions(act, arrayOf(Manifest.permission.BLUETOOTH_CONNECT), REQ_BLUETOOTH)
     }
 
     fun handleRequestResult(requestCode: Int, grantResults: IntArray) {
@@ -200,10 +236,10 @@ class Permissions(private val activity: Activity) {
     private fun openSettings(): Boolean {
         val intent = Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-            Uri.fromParts("package", activity.packageName, null)
+            Uri.fromParts("package", appContext.packageName, null)
         ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
-            activity.startActivity(intent)
+            (currentActivity ?: appContext).startActivity(intent)
             true
         } catch (_: Exception) {
             false

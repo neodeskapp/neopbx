@@ -378,6 +378,24 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callSwap => 'बदलें';
 
   @override
+  String get callSystemInCall => 'कॉल पर';
+
+  @override
+  String get callSystemIncoming => 'आने वाली कॉल';
+
+  @override
+  String get callSystemIncomingVideo => 'आने वाली वीडियो कॉल';
+
+  @override
+  String get callSystemMuted => 'म्यूट';
+
+  @override
+  String get callSystemOnHold => 'होल्ड पर';
+
+  @override
+  String get callSystemOnHoldMuted => 'होल्ड पर, म्यूट';
+
+  @override
   String get callTonesSent => 'भेजी गई टोन';
 
   @override
@@ -1129,6 +1147,70 @@ class AppLocalizationsHi extends AppLocalizations {
   String get contactKindWork => 'काम';
 
   @override
+  String get contactsCompany => 'कंपनी';
+
+  @override
+  String get contactsEmail => 'ईमेल';
+
+  @override
+  String get contactsEmptyText => 'आपके फ़ोन सिस्टम की फ़ोनबुक के संपर्क यहाँ दिखते हैं।';
+
+  @override
+  String get contactsEmptyTitle => 'अभी कोई संपर्क नहीं';
+
+  @override
+  String get contactsLoadFailed => 'फ़ोनबुक लोड नहीं हो सकी।';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'पहले $count दिखाए जा रहे हैं। बाकी खोजने के लिए खोजें।';
+  }
+
+  @override
+  String get contactsNoMatch => 'खोज से कुछ मेल नहीं खाता।';
+
+  @override
+  String get contactsNotFound => 'संपर्क नहीं मिला';
+
+  @override
+  String get contactsOnPhone => 'इस फ़ोन पर';
+
+  @override
+  String get contactsPermissionAllow => 'संपर्कों की अनुमति दें';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'फ़ोन की सेटिंग में संपर्कों की अनुमति बंद है। संपर्क केवल इस डिवाइस पर रहते हैं और कभी अपलोड नहीं होते।';
+
+  @override
+  String get contactsPermissionText =>
+      'NeoPBX आपके फ़ोन के संपर्कों को केवल इस डिवाइस पर पढ़ता है और कभी अपलोड नहीं करता।';
+
+  @override
+  String get contactsPermissionTitle => 'इस फ़ोन पर संपर्क';
+
+  @override
+  String get contactsPersonal => 'निजी';
+
+  @override
+  String get contactsPhoneEmptyText => 'आपके फ़ोन की पता पुस्तिका में फ़ोन नंबर वाले संपर्क यहाँ दिखते हैं।';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'इस फ़ोन पर कोई संपर्क नहीं';
+
+  @override
+  String get contactsPhonebook => 'फ़ोनबुक';
+
+  @override
+  String get contactsSearch => 'संपर्क खोजें';
+
+  @override
+  String get contactsSourceCompany => 'कंपनी फ़ोनबुक';
+
+  @override
+  String get contactsSourcePersonal => 'व्यक्तिगत फ़ोनबुक';
+
+  @override
   String get dayFriday => 'शुक्रवार';
 
   @override
@@ -1188,10 +1270,22 @@ class AppLocalizationsHi extends AppLocalizations {
   String get dialPad => 'डायल पैड';
 
   @override
+  String get dialPaste => 'पेस्ट करें';
+
+  @override
+  String get dialPasteNotANumber => 'इसमें कोई फ़ोन नंबर नहीं है।';
+
+  @override
   String get dialPlaceholder => 'नाम या नंबर लिखें';
 
   @override
   String get dialPlus => 'प्लस चिह्न जोड़ें';
+
+  @override
+  String get dialSmartPasteCallCopied => 'कॉपी किए गए नंबर पर कॉल करें';
+
+  @override
+  String get dialSmartPasteLabel => 'क्लिपबोर्ड से नंबर';
 
   @override
   String get dialStar => 'स्टार';
@@ -1925,6 +2019,10 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'अगर कोई कॉल ठीक नहीं रही, तो उसके तुरंत बाद इसे सहेजें और फ़ाइल उस व्यक्ति को भेजें जो आपका फ़ोन सिस्टम चलाता है।';
+
+  @override
   String get settingsForwarding => 'कॉल अग्रेषण';
 
   @override
@@ -1977,6 +2075,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'मिस्ड कॉल';
+
+  @override
+  String get settingsNotifyOngoing => 'चल रही कॉल';
 
   @override
   String get settingsNotifyPermissionOff => 'फ़ोन की सेटिंग में सूचनाएँ बंद हैं।';
@@ -2075,6 +2176,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String settingsSignOutPhoneConfirm(String name) {
     return 'जब तक आप फिर से साइन इन नहीं करते, इस फ़ोन पर $name से कॉल नहीं आएँगी।';
   }
+
+  @override
+  String get settingsSmartPaste => 'स्मार्ट पेस्ट';
+
+  @override
+  String get settingsSmartPasteHint => 'क्लिपबोर्ड में फ़ोन नंबर होने पर कॉल करने या पेस्ट करने का विकल्प दें।';
 
   @override
   String get settingsStopTest => 'रोकें';
@@ -2396,6 +2503,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get tabsChat => 'चैट';
+
+  @override
+  String get tabsContacts => 'संपर्क';
 
   @override
   String get tabsRecent => 'हाल के';
