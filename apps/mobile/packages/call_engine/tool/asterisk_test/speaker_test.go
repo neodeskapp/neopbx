@@ -116,3 +116,41 @@ func TestToneBurstUnderOtherSound(t *testing.T) {
 		t.Fatalf("peak of 1550 Hz: %.0f", peak)
 	}
 }
+
+func TestToneBurstRejectsNeighbourBinsAndBroadbandNoise(t *testing.T) {
+	// 400 Hz and 450 Hz are exact 50 Hz DFT bins adjacent to 425 Hz (zeros of 425 Hz Goertzel);
+	// neither may pass as 425 Hz ring-back.
+	for _, wrongHz := range []float64{400, 450} {
+		a := newSpeakerAnalyser()
+		since := time.Now()
+		for range 20 {
+			a.push(synthBlock(wrongHz, toneAmp), time.Now())
+		}
+		shortCtx, cancel := context.WithTimeout(context.Background(), 60*time.Millisecond)
+		err := a.HearsToneBurst(shortCtx, since, 425, 15)
+		cancel()
+		if err == nil {
+			t.Fatalf("%.0f Hz falsely passed as 425 Hz ring-back", wrongHz)
+		}
+	}
+
+	// Broadband pseudo-random noise well above silenceRMS must not pass HearsToneBurst.
+	a := newSpeakerAnalyser()
+	since := time.Now()
+	var seed uint32 = 0x12345678
+	for range 20 {
+		block := make([]int16, blockSamples)
+		for i := range block {
+			seed ^= seed << 13
+			seed ^= seed >> 17
+			seed ^= seed << 5
+			block[i] = int16(int32(seed%8000) - 4000)
+		}
+		a.push(block, time.Now())
+	}
+	shortCtx, cancel := context.WithTimeout(context.Background(), 60*time.Millisecond)
+	defer cancel()
+	if err := a.HearsToneBurst(shortCtx, since, 425, 15); err == nil {
+		t.Fatal("broadband noise falsely passed as 425 Hz ring-back")
+	}
+}

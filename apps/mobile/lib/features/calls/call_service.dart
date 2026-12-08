@@ -163,6 +163,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   CallSettings _settings = const CallSettings();
   bool _telecomConfigured = false;
   bool _microphoneAllowed = true;
+  int _endToneSeq = 0;
   bool _disposed = false;
 
   CallViewState? _currentView;
@@ -2188,16 +2189,20 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   }
 
   Future<void> _playEndTone(EndTone tone) async {
+    final token = ++_endToneSeq;
     await _tonePlayer.stopRingback();
+    if (_disposed || token != _endToneSeq) return;
     await _tonePlayer.playEndTone(tone);
     final hold = endToneHold > Duration.zero ? endToneHold : const Duration(milliseconds: 1500);
     await Future<void>.delayed(hold);
+    if (_disposed || token != _endToneSeq) return;
     await _tonePlayer.stopEndTone();
   }
 
   void _syncRingbackTone() {
     final needsRingback = _allLiveCalls().any((c) => c.snapshot.state == ce.CallState.ringingOut);
     if (needsRingback) {
+      ++_endToneSeq;
       unawaited(_tonePlayer.playRingback());
     } else {
       unawaited(_tonePlayer.stopRingback());

@@ -164,13 +164,31 @@ class TelecomCallTonePlayer implements CallTonePlayer {
   final tc.Telecom _telecom;
   final CallTonePlayer _fallback;
   tc.CallTone? _playing;
+  int _seq = 0;
 
   Future<bool> _play(tc.CallTone tone) async {
+    final token = ++_seq;
+    _playing = tone;
     try {
       final played = await _telecom.playCallTone(tone);
-      _playing = played ? tone : null;
+      if (token != _seq || _playing != tone) {
+        if (played) {
+          try {
+            await _telecom.stopCallTone();
+          } on Object {
+            // Hosts without the telecom plugin.
+          }
+        }
+        return true;
+      }
+      if (!played) {
+        _playing = null;
+      }
       return played;
     } on Object {
+      if (token == _seq && _playing == tone) {
+        _playing = null;
+      }
       return false;
     }
   }
@@ -178,6 +196,7 @@ class TelecomCallTonePlayer implements CallTonePlayer {
   Future<void> _stop(Set<tc.CallTone> tones) async {
     final playing = _playing;
     if (playing == null || !tones.contains(playing)) return;
+    ++_seq;
     _playing = null;
     try {
       await _telecom.stopCallTone();

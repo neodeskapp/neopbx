@@ -241,10 +241,11 @@ func blockRMS(samples []int16) float64 {
 
 // HearsToneBurst waits until, among the frames captured since since, there
 // is a run of at least minBlocks loud frames whose strongest frequency
-// (scanned from 200 Hz to 3.4 kHz) lies within 25 Hz of freqHz. Ring-back
+// (scanned from 200 Hz to 3.4 kHz) lies within 15 Hz of freqHz and where
+// freqHz itself carries at least burstShare of the frame's energy. Ring-back
 // has a cadence of 1 s on and 4 s off, so a run of 15 blocks (300 ms) proves
-// it plays. The strongest frequency, not its share of all energy, counts:
-// the phone's output may carry other sound under the tone.
+// it plays while rejecting silence, clicks, broadband noise and neighbouring
+// 50 Hz DFT bins such as 400 Hz or 450 Hz.
 func (a *speakerAnalyser) HearsToneBurst(ctx context.Context, since time.Time, freqHz float64, minBlocks int) error {
 	what := fmt.Sprintf("speaker hears a burst of %.0f Hz", freqHz)
 	return a.wait(ctx, what, func(frames []pcmFrame) bool {
@@ -253,8 +254,9 @@ func (a *speakerAnalyser) HearsToneBurst(ctx context.Context, since time.Time, f
 			if f.at.Before(since) {
 				continue
 			}
-			peak, share := peakFrequency(f.samples, a.rate)
-			if f.level >= silenceRMS && math.Abs(peak-freqHz) <= 25 && share >= burstShare {
+			peak, _ := peakFrequency(f.samples, a.rate)
+			targetShare := toneShare(f.samples, a.rate, freqHz)
+			if f.level >= silenceRMS && math.Abs(peak-freqHz) <= 15 && targetShare >= burstShare {
 				run++
 				if run >= minBlocks {
 					return true

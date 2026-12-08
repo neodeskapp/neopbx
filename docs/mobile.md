@@ -586,25 +586,30 @@ out loud and keeps ringing while another app is in front, answered and hung up f
 notification; an incoming call on a locked phone that turns the screen on and is answered over
 the lock screen. The emulator has no earpiece (Telecom offers it only the speaker), no Bluetooth
 or wired headset, no proximity sensor, no vibration motor and none of a manufacturer's battery
-rules. These need a phone. Install a debug build, sign in, and call a colleague or the echo
-service; for each check, Settings -> Save diagnostics right after a failure and send the file.
+rules. These need a phone. Install a debug build, sign in, allow microphone and notifications (and on a
+side-loaded Android 14 or later build, turn on Special app access -> Full screen notifications for
+NeoPBX), and call a colleague or the echo service; for each check, Settings -> Save diagnostics
+right after a failure and send the file.
 
 1. Earpiece: place a call with the phone at your ear. You hear the ring-back (a 425 Hz beep, one
    second in five) until the other side answers, then both of you hear each other. The screen
    turns off when the phone is at your ear and on again when you take it away.
 2. Speaker and back: open Audio in the call and pick Speaker, then Phone. The sound moves each
-   time, and the call screen shows the route you hear. With a watch or a car that can switch the
+   time, and the Audio sheet marks the route you hear. With a watch or a car that can switch the
    route, switch it there: the app follows.
 3. Headsets: plug in a wired headset during a call, then connect a Bluetooth headset or car. The
    sound moves to each, the Audio sheet lists it by name and shows it as the route. Unplug or
    disconnect: the sound returns to the earpiece. On Android 12 and later the app asks for the
    nearby devices permission the first time you pick Bluetooth.
-4. Leaving the app: during a call press Home, open another app, lock the phone, wait two
-   minutes. The other side hears you all the time and you hear them. Tap the call notification:
-   the call screen opens. Hang up from the notification: the call ends on both sides.
-5. Incoming, app closed: close the app from the recent apps list, lock the phone, call it. The
-   screen turns on with the incoming call over the lock screen and the phone rings with your ring
-   tone until you answer. Answer: you talk in both directions, also after the screen goes off.
+4. Leaving the app: during a call press Home, open another app, swipe NeoPBX away from the recent
+   apps list, lock the phone, wait two minutes. The other side hears you all the time and you hear
+   them. Tap the call notification: the call screen opens. Hang up from the notification: the call
+   ends on both sides.
+5. Incoming, phone locked: press Home, lock the phone, wait a minute, call it. The screen turns on
+   with the incoming call over the lock screen and the phone rings with your ring tone until you
+   answer. Answer: you talk in both directions, also after the screen goes off. (Waking from an app
+   that was swiped away while no call was running needs a build with Firebase push configured; see
+   `docs/mobile-telecom.md`.)
 6. Incoming, another app in front: the call shows as a notification and rings; Answer in the
    notification opens the call screen and the microphone works.
 7. Ringer settings: set the phone to vibrate, then silent, then turn on Do Not Disturb; call it
