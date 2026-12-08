@@ -197,9 +197,7 @@ describe('resolveLegacyRedirect', () => {
 		expect(resolveLegacyRedirect('/recordings', '', '', user)).toBe('/phone/recordings');
 
 		expect(resolveLegacyRedirect('/transcripts', '', '', owner)).toBe('/supervisor/calls?transcript=1');
-		expect(resolveLegacyRedirect('/transcripts', '', '', supervisor)).toBe(
-			'/supervisor/calls?transcript=1'
-		);
+		expect(resolveLegacyRedirect('/transcripts', '', '', supervisor)).toBe('/supervisor/calls?transcript=1');
 		expect(resolveLegacyRedirect('/transcripts', '?q=VPN', '', owner)).toBe(
 			'/supervisor/calls?transcript=1&q=VPN'
 		);
