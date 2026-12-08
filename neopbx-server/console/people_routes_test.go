@@ -82,6 +82,7 @@ func TestPeopleSaysWhoCanBeReachedFromTheEndpointEvents(t *testing.T) {
 		counts["unreachable"] != float64(1) || counts["no_device"] != float64(1) {
 		t.Fatalf("counts %v engine %v", counts, got["engine"])
 	}
+	homeAgrees(t, owner, 1, 3, 1, 1)
 	wait("?reach=unreachable", "ben=unreachable")
 	wait("?reach=no_device", "cara=no_device")
 	wait("?q=202", "ben=unreachable")
@@ -100,6 +101,39 @@ func TestPeopleSaysWhoCanBeReachedFromTheEndpointEvents(t *testing.T) {
 	// Without a connection nobody's reach is known
 	link.out <- asterisk.ConnectionLost{}
 	wait("", "anna=unknown ben=unknown cara=no_device dora=no_extension emil=extension_off olivia=no_extension")
+	homeAgrees(t, owner, -1, -1, 0, 1)
+}
+
+// homeAgrees checks that Admin Home counts people by the People page's
+// rule: its figure (reachable of count, none while the reach is unknown)
+// and its item for those who cannot be reached, with the People filter
+// that lists them.
+func homeAgrees(t *testing.T, owner *client, reachable, count, offline, noDevice int) {
+	t.Helper()
+	home := owner.do("GET", "/api/console/home", nil).want(t, 200, "home").data()
+	fig, _ := home["figures"].(map[string]any)["people"].(map[string]any)
+	if reachable < 0 {
+		if fig != nil {
+			t.Fatalf("home people figure %v while the reach is unknown", fig)
+		}
+	} else if fig == nil || fig["reachable"] != float64(reachable) || fig["count"] != float64(count) {
+		t.Fatalf("home people figure %v, want %d of %d", fig, reachable, count)
+	}
+	var item map[string]any
+	for _, it := range home["attention"].([]any) {
+		if m := it.(map[string]any); m["kind"] == "people_unreachable" {
+			item = m
+		}
+	}
+	href := "/admin/people?reach=unreachable"
+	if offline == 0 {
+		href = "/admin/people?reach=no_device"
+	}
+	d, _ := item["details"].(map[string]any)
+	if item == nil || item["count"] != float64(offline+noDevice) || d["offline"] != fmt.Sprint(offline) ||
+		d["no_device"] != fmt.Sprint(noDevice) || item["href"] != href {
+		t.Fatalf("home people item %v, want %d offline and %d without a device, link %s", item, offline, noDevice, href)
+	}
 }
 
 // directNumber gives an extension a DID on a new trunk of the department.

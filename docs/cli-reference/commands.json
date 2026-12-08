@@ -28579,6 +28579,10 @@
       "reason": "What the web console loads for its own pages and layout."
     },
     {
+      "route": "GET /api/console/home",
+      "reason": "What Admin Home of the web console loads: attention items, setup steps, figures and recent activity."
+    },
+    {
       "route": "GET /api/console/strings/{lang}",
       "reason": "What the web console loads for its own pages and layout."
     },
@@ -28969,7 +28973,7 @@
   ],
   "counts": {
     "commands": 678,
-    "excluded": 130,
+    "excluded": 131,
     "groups": 74
   }
 }

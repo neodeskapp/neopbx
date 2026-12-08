@@ -1,0 +1,1354 @@
+package overview
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/backup"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/certs"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	pbxmail "github.com/neodeskapp/neopbx/neopbx-server/console/mail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/people"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/serversettings"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/incoming"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
+	"github.com/neodeskapp/neopbx/neopbx-server/storage"
+	"github.com/neodeskapp/neopbx/neopbx-server/updater"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
+)
+
+// HomeDisks lets tests replace storage.Disks when checking disk alerts.
+var HomeDisks func(*config.Config, storage.Thresholds) []storage.Disk
+
+// HomeDeps holds the services Admin Home reads alongside kit.Deps.
+type HomeDeps struct {
+	Backups *backup.Service
+	Updates *updater.Service
+	Now     func() time.Time
+}
+
+type homeHandlers struct {
+	d       *kit.Deps
+	backups *backup.Service
+	updates *updater.Service
+	now     func() time.Time
+}
+
+// RegisterHome adds GET /api/console/home for Admin > Home.
+func RegisterHome(d *kit.Deps, deps HomeDeps) {
+	if d.Store == nil {
+		return
+	}
+	now := deps.Now
+	if now == nil {
+		now = time.Now
+	}
+	h := &homeHandlers{d: d, backups: deps.Backups, updates: deps.Updates, now: now}
+	d.Router.Get("/api/console/home", h.get, d.RequireAuth)
+}
+
+// Home modes.
+const (
+	HomeModeRunning = "running"
+	HomeModeSetup   = "setup"
+)
+
+// Attention severities.
+const (
+	SeverityCritical = "critical"
+	SeverityWarning  = "warning"
+)
+
+// Attention item kinds.
+const (
+	AttentionPhoneEngineDown     = "phone_engine_down"
+	AttentionPhoneEngineOff      = "phone_engine_off"
+	AttentionLinesDown           = "lines_down"
+	AttentionPeopleUnreachable   = "people_unreachable"
+	AttentionVoicemailFull       = "voicemail_full"
+	AttentionBackupFailed        = "backup_failed"
+	AttentionBackupOverdue       = "backup_overdue"
+	AttentionDiskFull            = "disk_full"
+	AttentionDiskLow             = "disk_low"
+	AttentionCertificateExpired  = "certificate_expired"
+	AttentionCertificateExpiring = "certificate_expiring"
+	AttentionMailFailing         = "mail_failing"
+	AttentionUpdateReady         = "update_ready"
+)
+
+// Setup step keys.
+const (
+	StepConnectLine = "connect_line"
+	StepAddNumbers  = "add_numbers"
+	StepAddPeople   = "add_people"
+	StepRouteCalls  = "route_calls"
+)
+
+// HomeAnswer is the payload of GET /api/console/home.
+type HomeAnswer struct {
+	Mode           string          `json:"mode"`
+	ServerName     string          `json:"server_name"`
+	Attention      []AttentionItem `json:"attention"`
+	Figures        HomeFigures     `json:"figures"`
+	RecentActivity *[]ActivityItem `json:"recent_activity"`
+	Setup          SetupGuide      `json:"setup"`
+}
+
+// AttentionItem is one problem that needs an admin's attention now, with one
+// action leading to the page that fixes it.
+type AttentionItem struct {
+	Kind     string            `json:"kind"`
+	Severity string            `json:"severity"`
+	Count    int               `json:"count"`
+	Href     string            `json:"href"`
+	Details  map[string]string `json:"details"`
+}
+
+// HomeFigures holds the summary figures the signed-in admin may see. Any
+// figure outside the admin's permissions is null.
+type HomeFigures struct {
+	People    *PeopleFigure    `json:"people"`
+	Lines     *LinesFigure     `json:"lines"`
+	LiveCalls *LiveCallsFigure `json:"live_calls"`
+	Version   *VersionFigure   `json:"version"`
+}
+
+type PeopleFigure struct {
+	Reachable int    `json:"reachable"`
+	Count     int    `json:"count"`
+	Href      string `json:"href"`
+}
+
+type LinesFigure struct {
+	Registered int    `json:"registered"`
+	Count      int    `json:"count"`
+	Href       string `json:"href"`
+}
+
+type LiveCallsFigure struct {
+	Count int    `json:"count"`
+	Href  string `json:"href"`
+}
+
+type VersionFigure struct {
+	Current   string  `json:"current"`
+	Available *string `json:"available"`
+	Href      string  `json:"href"`
+}
+
+// ActivityItem is one recent administrative change from the audit log.
+type ActivityItem struct {
+	ID         string     `json:"id"`
+	At         httpx.Time `json:"at"`
+	ActorName  string     `json:"actor_name"`
+	Action     string     `json:"action"`
+	TargetType string     `json:"target_type"`
+	TargetID   string     `json:"target_id"`
+	Summary    string     `json:"summary"`
+}
+
+// SetupGuide is the server-evaluated setup progress for a new system.
+type SetupGuide struct {
+	Done  int         `json:"done"`
+	Count int         `json:"count"`
+	Steps []SetupStep `json:"steps"`
+}
+
+// SetupStep is one step of the setup guide.
+type SetupStep struct {
+	Key     string `json:"key"`
+	Done    bool   `json:"done"`
+	Href    string `json:"href"`
+	Summary string `json:"summary"`
+}
+
+func hasAdminArea(g *access.Grants) bool {
+	for _, area := range access.Nav(g, func(string) string { return "" }) {
+		if area.ID == "admin" {
+			return true
+		}
+	}
+	return false
+}
+
+// intersectScope returns the departments present in both a and b.
+func intersectScope(a, b access.Scope) access.Scope {
+	if a.None() || b.None() {
+		return access.Scope{}
+	}
+	if a.All {
+		return b
+	}
+	if b.All {
+		return a
+	}
+	var ids []int64
+	for _, id := range a.IDs {
+		if slices.Contains(b.IDs, id) {
+			ids = append(ids, id)
+		}
+	}
+	return access.Scope{IDs: ids}
+}
+
+func joinTop(names []string, limit int) string {
+	if len(names) == 0 {
+		return ""
+	}
+	if len(names) <= limit {
+		return strings.Join(names, ", ")
+	}
+	return fmt.Sprintf("%s (+%d)", strings.Join(names[:limit], ", "), len(names)-limit)
+}
+
+func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
+	g := authn.Grants(r)
+	if !hasAdminArea(g) {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.admin_area_required", "permission_denied")
+		return
+	}
+	ctx := r.Context()
+	now := h.now().UTC()
+
+	gen, err := serversettings.Read(ctx, h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "home settings", err)
+		return
+	}
+	serverName := strings.TrimSpace(gen.ServerName)
+	if serverName == "" {
+		serverName = "NeoPBX"
+	}
+
+	out := HomeAnswer{
+		Mode:       HomeModeRunning,
+		ServerName: serverName,
+		Attention:  []AttentionItem{},
+		Setup:      SetupGuide{Steps: []SetupStep{}},
+	}
+
+	var attention []AttentionItem
+
+	// 1. Server-level checks (server.config)
+	if g.Has("server.config") {
+		if h.d.PBX == nil {
+			attention = append(attention, AttentionItem{
+				Kind: AttentionPhoneEngineOff, Severity: SeverityWarning, Count: 1,
+				Href: "/admin/settings/network/phone-engine", Details: map[string]string{},
+			})
+		} else if !h.d.PBX.Connected() {
+			attention = append(attention, AttentionItem{
+				Kind: AttentionPhoneEngineDown, Severity: SeverityCritical, Count: 1,
+				Href: "/admin/settings/network/phone-engine", Details: map[string]string{},
+			})
+		}
+
+		if item, ok := h.diskAttention(ctx); ok {
+			attention = append(attention, item)
+		}
+		if item, ok := h.certificateAttention(now); ok {
+			attention = append(attention, item)
+		}
+		if item, ok, err := h.mailAttention(ctx, now); err != nil {
+			routeutil.Internal(w, r, "home mail", err)
+			return
+		} else if ok {
+			attention = append(attention, item)
+		}
+
+		var avail *string
+		if h.updates != nil {
+			if st := h.updates.Status(); st.Available != nil && st.Available.Version != "" {
+				v := st.Available.Version
+				avail = &v
+				attention = append(attention, AttentionItem{
+					Kind: AttentionUpdateReady, Severity: SeverityWarning, Count: 1,
+					Href:    "/admin/settings/backup/system",
+					Details: map[string]string{"current": h.d.Version, "available": v},
+				})
+			}
+		}
+		out.Figures.Version = &VersionFigure{
+			Current:   h.d.Version,
+			Available: avail,
+			Href:      "/admin/settings/backup/system",
+		}
+	}
+
+	// 2. Backups (backup.view)
+	if g.Has("backup.view") {
+		if item, ok, err := h.backupAttention(ctx, now); err != nil {
+			routeutil.Internal(w, r, "home backups", err)
+			return
+		} else if ok {
+			attention = append(attention, item)
+		}
+	}
+
+	// 3. Lines / trunks (trunk.view)
+	const maxHomeTrunks = 10000
+	if trunkScope := g.Scope("trunk.view"); !trunkScope.None() {
+		trunks, _, err := calling.ListTrunks(ctx, h.d.Store, trunkScope, maxHomeTrunks, 0)
+		if err != nil {
+			routeutil.Internal(w, r, "home trunks", err)
+			return
+		}
+		var downIDs []int64
+		var downNames []string
+		registeredCount := 0
+		enabledCount := 0
+		firstEnabledID := int64(0)
+		firstEnabledName := ""
+		firstUpName := ""
+		for _, t := range trunks {
+			id := idText(t.ID)
+			if !t.Enabled {
+				continue
+			}
+			enabledCount++
+			if firstEnabledID == 0 {
+				firstEnabledID = t.ID
+				firstEnabledName = t.Name
+			}
+			if st, ok := h.d.Live.TrunkOf(id); ok {
+				switch st.State {
+				case live.TrunkUp:
+					registeredCount++
+					if firstUpName == "" {
+						firstUpName = t.Name
+					}
+				case live.TrunkDown:
+					downIDs = append(downIDs, t.ID)
+					downNames = append(downNames, t.Name)
+				}
+			}
+		}
+		out.Figures.Lines = &LinesFigure{
+			Registered: registeredCount,
+			Count:      len(trunks),
+			Href:       "/admin/lines",
+		}
+		if len(downIDs) > 0 {
+			href := "/admin/lines"
+			if len(downIDs) == 1 {
+				href = "/admin/lines/providers/" + idText(downIDs[0])
+			}
+			details := map[string]string{"names": joinTop(downNames, 3)}
+			if len(downNames) == 1 {
+				details["name"] = downNames[0]
+			}
+			attention = append(attention, AttentionItem{
+				Kind: AttentionLinesDown, Severity: SeverityCritical, Count: len(downIDs),
+				Href: href, Details: details,
+			})
+		}
+		lineSummary := firstUpName
+		if lineSummary == "" {
+			lineSummary = firstEnabledName
+		}
+		lineHref := "/admin/lines"
+		if enabledCount == 1 && firstEnabledID != 0 {
+			lineHref = "/admin/lines/providers/" + idText(firstEnabledID)
+		}
+		out.Setup.Steps = append(out.Setup.Steps, SetupStep{
+			Key: StepConnectLine, Done: enabledCount > 0, Href: lineHref, Summary: lineSummary,
+		})
+	}
+
+	// 4. Numbers / DIDs (number.view)
+	didStepDone := false
+	if numScope := g.Scope("number.view"); !numScope.None() {
+		cond, args := numScope.SQL("department_id")
+		var didCount int
+		if err := h.d.Store.QueryRow(ctx, `SELECT COUNT(*) FROM dids WHERE `+cond, args...).Scan(&didCount); err != nil {
+			routeutil.Internal(w, r, "home dids", err)
+			return
+		}
+		didStepDone = didCount > 0
+		summary := ""
+		if didCount > 0 {
+			summary = strconv.Itoa(didCount)
+		}
+		out.Setup.Steps = append(out.Setup.Steps, SetupStep{
+			Key: StepAddNumbers, Done: didStepDone, Href: "/admin/incoming-calls", Summary: summary,
+		})
+	}
+
+	// 5. People reachability & Add people step
+	extScope := g.Scope("extension.view")
+	devScope := g.Scope("device.view")
+	acctScope := g.Scope("account.view")
+	peopleHref := "/admin/people"
+	if acctScope.None() {
+		peopleHref = "/admin/people/extensions"
+	}
+	if peopleScope := intersectScope(extScope, devScope); !acctScope.None() && !peopleScope.None() {
+		fig, item, err := h.peopleReachability(ctx, peopleScope, acctScope)
+		if err != nil {
+			routeutil.Internal(w, r, "home people", err)
+			return
+		}
+		out.Figures.People = fig
+		if item != nil {
+			attention = append(attention, *item)
+		}
+	}
+
+	peopleStepDone := false
+	enabledExtCount := 0
+	if !extScope.None() {
+		cond, args := extScope.SQL("department_id")
+		if err := h.d.Store.QueryRow(ctx, `SELECT COUNT(*) FROM extensions WHERE enabled = 1 AND `+cond, args...).Scan(&enabledExtCount); err != nil {
+			routeutil.Internal(w, r, "home extensions", err)
+			return
+		}
+		peopleStepDone = enabledExtCount > 0
+		summary := ""
+		if enabledExtCount > 0 {
+			summary = strconv.Itoa(enabledExtCount)
+		}
+		out.Setup.Steps = append(out.Setup.Steps, SetupStep{
+			Key: StepAddPeople, Done: peopleStepDone, Href: peopleHref, Summary: summary,
+		})
+	} else if !acctScope.None() {
+		acctCount, err := h.activeAccountCount(ctx, acctScope)
+		if err != nil {
+			routeutil.Internal(w, r, "home accounts", err)
+			return
+		}
+		peopleStepDone = acctCount > 1
+		summary := ""
+		if acctCount > 1 {
+			summary = strconv.Itoa(acctCount)
+		}
+		out.Setup.Steps = append(out.Setup.Steps, SetupStep{
+			Key: StepAddPeople, Done: peopleStepDone, Href: "/admin/people", Summary: summary,
+		})
+	}
+
+	// 6. Incoming call routing step (number/officehours/ringgroup/queue/ivr/callflow view)
+	routeStepDone := false
+	if routeHref, hasRoutePerm := firstRoutingHref(g); hasRoutePerm {
+		var err error
+		routeStepDone, err = h.hasIncomingRouting(ctx, g)
+		if err != nil {
+			routeutil.Internal(w, r, "home routing", err)
+			return
+		}
+		out.Setup.Steps = append(out.Setup.Steps, SetupStep{
+			Key: StepRouteCalls, Done: routeStepDone, Href: routeHref, Summary: "",
+		})
+	}
+
+	// 7. Voicemail capacity (voicemail.view)
+	if vmScope := g.Scope("voicemail.view"); !vmScope.None() {
+		if item, ok, err := h.voicemailAttention(ctx, vmScope, g.Has("server.config")); err != nil {
+			routeutil.Internal(w, r, "home voicemail", err)
+			return
+		} else if ok {
+			attention = append(attention, item)
+		}
+	}
+
+	// 8. Live calls figure (call.view)
+	if callScope := g.Scope("call.view"); !callScope.None() {
+		liveCount := 0
+		if h.d.PBX != nil {
+			calls, err := h.d.PBX.Calls(ctx)
+			if err != nil && !errors.Is(err, engine.ErrStopped) {
+				routeutil.Internal(w, r, "home live calls", err)
+				return
+			}
+			for _, c := range calls {
+				lc := live.CallOf(c, nil)
+				if g.HasIn("call.view", lc.Department()) {
+					liveCount++
+				}
+			}
+		}
+		out.Figures.LiveCalls = &LiveCallsFigure{Count: liveCount, Href: "/supervisor/live"}
+	}
+
+	// 9. Recent activity (audit.view)
+	if auditScope := g.Scope("audit.view"); !auditScope.None() {
+		items, err := h.recentActivity(ctx, auditScope, acctScope)
+		if err != nil {
+			routeutil.Internal(w, r, "home activity", err)
+			return
+		}
+		out.RecentActivity = &items
+	}
+
+	// Order attention: critical outages before warnings, telephony outages before background system items.
+	sort.SliceStable(attention, func(i, j int) bool {
+		si, sj := severityRank(attention[i].Severity), severityRank(attention[j].Severity)
+		if si != sj {
+			return si < sj
+		}
+		return kindRank(attention[i].Kind) < kindRank(attention[j].Kind)
+	})
+	if attention != nil {
+		out.Attention = attention
+	}
+
+	// Compute setup progress and whether the system is new (setup) or running.
+	out.Setup.Count = len(out.Setup.Steps)
+	for _, s := range out.Setup.Steps {
+		if s.Done {
+			out.Setup.Done++
+		}
+	}
+	running, err := h.serverIsRunning(ctx, adminDeptScope(g))
+	if err != nil {
+		routeutil.Internal(w, r, "home mode", err)
+		return
+	}
+	if out.Setup.Count > 0 && out.Setup.Done < out.Setup.Count && !running {
+		out.Mode = HomeModeSetup
+	} else {
+		out.Mode = HomeModeRunning
+	}
+
+	kit.OK(w, r, out)
+}
+
+func severityRank(s string) int {
+	if s == SeverityCritical {
+		return 0
+	}
+	return 1
+}
+
+func kindRank(kind string) int {
+	switch kind {
+	case AttentionPhoneEngineDown, AttentionPhoneEngineOff:
+		return 0
+	case AttentionLinesDown:
+		return 1
+	case AttentionPeopleUnreachable:
+		return 2
+	case AttentionVoicemailFull:
+		return 3
+	case AttentionBackupFailed, AttentionBackupOverdue:
+		return 4
+	case AttentionCertificateExpired, AttentionCertificateExpiring:
+		return 5
+	case AttentionDiskFull, AttentionDiskLow:
+		return 6
+	case AttentionMailFailing:
+		return 7
+	case AttentionUpdateReady:
+		return 8
+	default:
+		return 9
+	}
+}
+
+func adminDeptScope(g *access.Grants) access.Scope {
+	if g == nil {
+		return access.Scope{}
+	}
+	if g.Owner {
+		return access.Scope{All: true}
+	}
+	seen := map[int64]bool{}
+	for d := range g.Memberships() {
+		seen[d] = true
+	}
+	for _, p := range g.Permissions() {
+		s := g.Scope(p)
+		if s.All {
+			return access.Scope{All: true}
+		}
+		for _, id := range s.IDs {
+			seen[id] = true
+		}
+	}
+	ids := make([]int64, 0, len(seen))
+	for id := range seen {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return access.Scope{IDs: ids}
+}
+
+func (h *homeHandlers) hasRow(ctx context.Context, query string, args ...any) (bool, error) {
+	var one int
+	err := h.d.Store.QueryRow(ctx, query, args...).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func (h *homeHandlers) serverIsRunning(ctx context.Context, deptScope access.Scope) (bool, error) {
+	if deptScope.None() {
+		return false, nil
+	}
+	cond, args := deptScope.SQL("department_id")
+	hasExts, err := h.hasRow(ctx, `SELECT 1 FROM extensions WHERE enabled = 1 AND `+cond+` LIMIT 1`, args...)
+	if err != nil || !hasExts {
+		return false, err
+	}
+	hasCalls, err := h.hasRow(ctx, `SELECT 1 FROM calls WHERE `+cond+` LIMIT 1`, args...)
+	if err != nil || hasCalls {
+		return hasCalls, err
+	}
+	_, trunkTotal, err := calling.ListTrunks(ctx, h.d.Store, deptScope, 1, 0)
+	if err != nil || trunkTotal == 0 {
+		return false, err
+	}
+	hasDIDs, err := h.hasRow(ctx, `SELECT 1 FROM dids WHERE `+cond+` LIMIT 1`, args...)
+	if err != nil || !hasDIDs {
+		return false, err
+	}
+	routedDID, err := h.hasRow(ctx, `SELECT 1 FROM dids WHERE (destination_kind <> '' OR schedule_id <> '') AND `+cond+` LIMIT 1`, args...)
+	if err != nil || routedDID {
+		return routedDID, err
+	}
+	for _, table := range []string{"schedules", "ring_groups", "queues", "ivr_menus", "call_flows"} {
+		ok, err := h.hasRow(ctx, `SELECT 1 FROM `+table+` WHERE `+cond+` LIMIT 1`, args...)
+		if err != nil || ok {
+			return ok, err
+		}
+	}
+	return h.hasRow(ctx, `SELECT 1 FROM voicemail_boxes WHERE kind = 'shared' AND `+cond+` LIMIT 1`, args...)
+}
+
+func (h *homeHandlers) diskAttention(ctx context.Context) (AttentionItem, bool) {
+	if h.d.Config == nil {
+		return AttentionItem{}, false
+	}
+	fn := HomeDisks
+	if fn == nil {
+		fn = storage.Disks
+	}
+	disks := fn(h.d.Config, storage.ReadThresholds(ctx, h.d.Store))
+	var worst *storage.Disk
+	affected := 0
+	for i := range disks {
+		d := &disks[i]
+		if d.State != storage.StateLow && d.State != storage.StateFull {
+			continue
+		}
+		affected++
+		if worst == nil ||
+			(d.State == storage.StateFull && worst.State != storage.StateFull) ||
+			(d.State == worst.State && d.FreePercent < worst.FreePercent) {
+			worst = d
+		}
+	}
+	if worst == nil {
+		return AttentionItem{}, false
+	}
+	kind, sev := AttentionDiskLow, SeverityWarning
+	if worst.State == storage.StateFull {
+		kind, sev = AttentionDiskFull, SeverityCritical
+	}
+	details := map[string]string{
+		"free_percent": strconv.Itoa(worst.FreePercent),
+	}
+	if worst.TotalBytes > 0 {
+		details["free_bytes"] = strconv.FormatInt(worst.FreeBytes, 10)
+		details["total_bytes"] = strconv.FormatInt(worst.TotalBytes, 10)
+	}
+	return AttentionItem{
+		Kind: kind, Severity: sev, Count: affected,
+		Href:    "/admin/settings/backup/system",
+		Details: details,
+	}, true
+}
+
+func (h *homeHandlers) certificateAttention(now time.Time) (AttentionItem, bool) {
+	if h.d.Certs == nil {
+		return AttentionItem{}, false
+	}
+	st := h.d.Certs.Status()
+	if st.Active == nil || st.Active.NotAfter.IsZero() || st.ActiveSource != st.Source {
+		for _, ss := range st.Sources {
+			if ss.Source != st.Source {
+				continue
+			}
+			if ss.ErrorCode == certs.ProblemExpired || (ss.Certificate != nil && !ss.Certificate.NotAfter.IsZero() && now.After(ss.Certificate.NotAfter)) {
+				return AttentionItem{
+					Kind: AttentionCertificateExpired, Severity: SeverityCritical, Count: 1,
+					Href:    "/admin/settings/network/certificates",
+					Details: map[string]string{"host": st.PublicHost},
+				}, true
+			}
+		}
+	}
+	if st.Active == nil || st.Active.NotAfter.IsZero() {
+		return AttentionItem{}, false
+	}
+	if now.After(st.Active.NotAfter) {
+		return AttentionItem{
+			Kind: AttentionCertificateExpired, Severity: SeverityCritical, Count: 1,
+			Href:    "/admin/settings/network/certificates",
+			Details: map[string]string{"host": st.PublicHost},
+		}, true
+	}
+	if st.WarnDays > 0 && st.Active.NotAfter.Sub(now) <= time.Duration(st.WarnDays)*24*time.Hour {
+		days := int(st.Active.NotAfter.Sub(now).Hours() / 24)
+		if days < 0 {
+			days = 0
+		}
+		return AttentionItem{
+			Kind: AttentionCertificateExpiring, Severity: SeverityWarning, Count: 1,
+			Href: "/admin/settings/network/certificates",
+			Details: map[string]string{
+				"days": strconv.Itoa(days),
+				"host": st.PublicHost,
+			},
+		}, true
+	}
+	return AttentionItem{}, false
+}
+
+func (h *homeHandlers) mailAttention(ctx context.Context, now time.Time) (AttentionItem, bool, error) {
+	if h.d.Mail == nil {
+		return AttentionItem{}, false, nil
+	}
+	var lastSent httpx.Time
+	if err := h.d.Store.QueryRow(ctx, `SELECT MAX(sent_at) FROM mail_queue WHERE status = 'sent'`).Scan(&lastSent); err != nil {
+		return AttentionItem{}, false, err
+	}
+	since := now.Add(-7 * 24 * time.Hour)
+	if !lastSent.IsZero() && lastSent.After(since) {
+		since = lastSent.Time
+	}
+	if testRows, err := h.d.Store.Query(ctx, `SELECT at, details FROM audit_log WHERE action = 'settings.mail_test_sent' AND at > ? ORDER BY at DESC LIMIT 5`, store.TimeValue(since)); err == nil {
+		for testRows.Next() {
+			var at httpx.Time
+			var raw string
+			if testRows.Scan(&at, &raw) == nil && !at.IsZero() && at.After(since) {
+				var det struct {
+					OK bool `json:"ok"`
+				}
+				if json.Unmarshal([]byte(raw), &det) == nil && det.OK {
+					since = at.Time
+					break
+				}
+			}
+		}
+		testRows.Close()
+	}
+	var cfgRaw string
+	var cfgUpdated httpx.Time
+	if err := h.d.Store.QueryRow(ctx, `SELECT value, updated_at FROM server_config WHERE key = 'mail.settings'`).Scan(&cfgRaw, &cfgUpdated); err == nil {
+		var cfgSet pbxmail.Settings
+		if !cfgUpdated.IsZero() && cfgUpdated.After(since) && json.Unmarshal([]byte(cfgRaw), &cfgSet) == nil && !cfgSet.Configured() {
+			since = cfgUpdated.Time
+		}
+	}
+	rows, err := h.d.Store.Query(ctx, `SELECT status FROM mail_queue
+		WHERE updated_at > ? AND (status = 'failed' OR (status = 'pending' AND attempts > 0 AND last_error <> ''))`,
+		store.TimeValue(since))
+	if err != nil {
+		return AttentionItem{}, false, err
+	}
+	defer rows.Close()
+	failed, retrying := 0, 0
+	for rows.Next() {
+		var status string
+		if err := rows.Scan(&status); err != nil {
+			return AttentionItem{}, false, err
+		}
+		if status == "failed" {
+			failed++
+		} else {
+			retrying++
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return AttentionItem{}, false, err
+	}
+	total := failed + retrying
+	if total == 0 {
+		return AttentionItem{}, false, nil
+	}
+	sev := SeverityWarning
+	if failed > 0 {
+		sev = SeverityCritical
+	}
+	return AttentionItem{
+		Kind: AttentionMailFailing, Severity: sev, Count: total,
+		Href: "/admin/settings/mail",
+		Details: map[string]string{
+			"failed":   strconv.Itoa(failed),
+			"retrying": strconv.Itoa(retrying),
+		},
+	}, true, nil
+}
+
+func (h *homeHandlers) backupAttention(ctx context.Context, now time.Time) (AttentionItem, bool, error) {
+	var running, last *backup.Operation
+	if h.backups != nil {
+		running, last, _ = h.backups.Status()
+	}
+	if last == nil {
+		if raw, ok, err := h.d.Store.GetConfig(ctx, "backup.last_operation"); err != nil {
+			return AttentionItem{}, false, err
+		} else if ok {
+			var op backup.Operation
+			if json.Unmarshal([]byte(raw), &op) == nil {
+				last = &op
+			}
+		}
+	}
+	var latestArchive time.Time
+	if h.d.Config != nil && h.d.Config.BackupDir != "" {
+		if list, err := backup.List(h.d.Config.BackupDir); err == nil && len(list) > 0 {
+			latestArchive = list[0].Manifest.CreatedAt
+		}
+	}
+	if last != nil && last.Kind == "backup" {
+		uploadTarget := ""
+		uploadFailed := false
+		for _, u := range last.Uploads {
+			if !u.OK {
+				uploadFailed = true
+				if uploadTarget == "" {
+					uploadTarget = u.TargetName
+				}
+			}
+		}
+		if (last.State == "failed" || uploadFailed) && (latestArchive.IsZero() || !latestArchive.After(last.FinishedAt)) {
+			details := map[string]string{}
+			if last.ErrorCode != "" {
+				details["error_code"] = last.ErrorCode
+			}
+			if uploadTarget != "" {
+				details["target"] = uploadTarget
+			}
+			return AttentionItem{
+				Kind: AttentionBackupFailed, Severity: SeverityCritical, Count: 1,
+				Href: "/admin/settings/backup", Details: details,
+			}, true, nil
+		}
+	}
+
+	// Check whether an enabled schedule is overdue.
+	var schRaw string
+	var schUpdated httpx.Time
+	err := h.d.Store.QueryRow(ctx, `SELECT value, updated_at FROM server_config WHERE key = 'backup.schedule'`).Scan(&schRaw, &schUpdated)
+	if errors.Is(err, sql.ErrNoRows) {
+		return AttentionItem{}, false, nil
+	}
+	if err != nil {
+		return AttentionItem{}, false, err
+	}
+	var sch backup.Schedule
+	if json.Unmarshal([]byte(schRaw), &sch) != nil || !sch.Enabled {
+		return AttentionItem{}, false, nil
+	}
+	if running != nil && running.Kind == "backup" {
+		return AttentionItem{}, false, nil
+	}
+	var latestOK time.Time
+	if last != nil && last.Kind == "backup" && last.State == "succeeded" && !last.FinishedAt.IsZero() {
+		latestOK = last.FinishedAt
+	}
+	if latestArchive.After(latestOK) {
+		latestOK = latestArchive
+	}
+	threshold := backupOverdueAfter(sch.Frequency)
+	ref := latestOK
+	if !schUpdated.IsZero() && schUpdated.Time.After(ref) {
+		ref = schUpdated.Time
+	}
+	if ref.IsZero() || now.Sub(ref) <= threshold {
+		return AttentionItem{}, false, nil
+	}
+	return AttentionItem{
+		Kind: AttentionBackupOverdue, Severity: SeverityWarning, Count: 1,
+		Href:    "/admin/settings/backup",
+		Details: map[string]string{"frequency": sch.Frequency},
+	}, true, nil
+}
+
+func backupOverdueAfter(frequency string) time.Duration {
+	switch frequency {
+	case backup.Hourly:
+		return 2 * time.Hour
+	case backup.Weekly:
+		return 8 * 24 * time.Hour
+	default:
+		return 26 * time.Hour
+	}
+}
+
+// peopleReachability counts the people of the People page by its reach
+// rule (people.ReachOf): the accounts the reader may see with an extension
+// in scope whose devices the reader may see too. Disabled accounts and
+// extensions that are off are not counted; while the engine's registrations
+// are unknown nobody counts as reachable or offline.
+func (h *homeHandlers) peopleReachability(ctx context.Context, scope, acctScope access.Scope) (*PeopleFigure, *AttentionItem, error) {
+	engineState, online, err := people.EngineState(h.d.PBX)
+	if err != nil {
+		return nil, nil, err
+	}
+	cond, args := scope.SQL("e.department_id")
+	if !acctScope.All {
+		ac, aa := acctScope.SQL("m.department_id")
+		cond += ` AND EXISTS (SELECT 1 FROM memberships m WHERE m.account_id = a.id AND ` + ac + `)`
+		args = append(args, aa...)
+	}
+	rows, err := h.d.Store.Query(ctx, `SELECT e.id, e.number, e.name, e.enabled, a.status, COALESCE(a.first_name, ''), COALESCE(a.last_name, ''), COALESCE(a.username, '')
+		FROM extensions e
+		JOIN accounts a ON a.id = e.account_id
+		WHERE `+cond+`
+		ORDER BY length(e.number), e.number`, args...)
+	if err != nil {
+		return nil, nil, err
+	}
+	type person struct {
+		id       int64
+		label    string
+		disabled bool
+		enabled  bool
+	}
+	var list []person
+	for rows.Next() {
+		var id int64
+		var enabled int
+		var number, extName, status, first, last, username string
+		if err := rows.Scan(&id, &number, &extName, &enabled, &status, &first, &last, &username); err != nil {
+			rows.Close()
+			return nil, nil, err
+		}
+		name := access.DisplayName(first, last, username)
+		if name == "" {
+			name = extName
+		}
+		label := name
+		if number != "" {
+			label = fmt.Sprintf("%s (%s)", name, number)
+		}
+		list = append(list, person{id: id, label: label, disabled: status == "disabled", enabled: enabled != 0})
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, nil, err
+	}
+
+	devRows, err := h.d.Store.Query(ctx, `SELECT d.id, d.extension_id
+		FROM devices d
+		JOIN extensions e ON e.id = d.extension_id
+		JOIN accounts a ON a.id = e.account_id
+		WHERE d.enabled = 1 AND `+cond, args...)
+	if err != nil {
+		return nil, nil, err
+	}
+	on := map[int64]int{}
+	up := map[int64]int{}
+	for devRows.Next() {
+		var devID, extID int64
+		if err := devRows.Scan(&devID, &extID); err != nil {
+			devRows.Close()
+			return nil, nil, err
+		}
+		on[extID]++
+		if online[astconf.DeviceEndpoint(idText(devID))] {
+			up[extID]++
+		}
+	}
+	devRows.Close()
+	if err := devRows.Err(); err != nil {
+		return nil, nil, err
+	}
+
+	fig := &PeopleFigure{Href: "/admin/people"}
+	var offlineNames, noDeviceNames []string
+	for _, p := range list {
+		switch people.ReachOf(p.disabled, p.enabled, on[p.id], up[p.id], engineState) {
+		case people.ReachReachable:
+			fig.Reachable++
+			fig.Count++
+		case people.ReachUnreachable:
+			offlineNames = append(offlineNames, p.label)
+			fig.Count++
+		case people.ReachNoDevice:
+			noDeviceNames = append(noDeviceNames, p.label)
+			fig.Count++
+		case people.ReachUnknown:
+			fig.Count++
+		}
+	}
+	if engineState != "connected" {
+		// Who is reachable is not known: say nothing rather than "0 of 9".
+		fig = nil
+	}
+	unreachable := len(offlineNames) + len(noDeviceNames)
+	if unreachable == 0 {
+		return fig, nil, nil
+	}
+	details := map[string]string{
+		"offline":   strconv.Itoa(len(offlineNames)),
+		"no_device": strconv.Itoa(len(noDeviceNames)),
+	}
+	if len(offlineNames) > 0 {
+		details["offline_names"] = joinTop(offlineNames, 2)
+	}
+	if len(noDeviceNames) > 0 {
+		details["no_device_names"] = joinTop(noDeviceNames, 2)
+	}
+	// The People page's filter that lists them: those whose devices are all
+	// offline first, as the mock-up's "Review in People" does.
+	href := "/admin/people?reach=" + people.ReachUnreachable
+	if len(offlineNames) == 0 {
+		href = "/admin/people?reach=" + people.ReachNoDevice
+	}
+	item := &AttentionItem{
+		Kind: AttentionPeopleUnreachable, Severity: SeverityWarning, Count: unreachable,
+		Href: href, Details: details,
+	}
+	return fig, item, nil
+}
+
+func (h *homeHandlers) voicemailAttention(ctx context.Context, scope access.Scope, canServerConfig bool) (AttentionItem, bool, error) {
+	set, err := voicemail.LoadSettings(ctx, h.d.Store)
+	if err != nil {
+		return AttentionItem{}, false, err
+	}
+	warnPct := set.WarnPercent
+	if warnPct <= 0 {
+		warnPct = 80
+	}
+	scoped, args := scope.SQL("b.department_id")
+	rows, err := h.d.Store.Query(ctx, `SELECT COALESCE(e.number, n.number, ''),
+		CASE WHEN b.kind = 'extension' THEN COALESCE(e.name, '') ELSE b.name END,
+		b.max_messages, mc.cnt
+		FROM (SELECT box_id, COUNT(*) AS cnt FROM voicemail_messages GROUP BY box_id) mc
+		JOIN voicemail_boxes b ON b.id = mc.box_id
+		LEFT JOIN extensions e ON e.id = b.extension_id
+		LEFT JOIN numbers n ON n.kind = 'voicemail' AND n.owner_id = b.id
+		WHERE b.enabled = 1 AND (b.extension_id IS NOT NULL OR b.kind = 'shared') AND `+scoped+`
+		ORDER BY length(COALESCE(e.number, n.number, '')), COALESCE(e.number, n.number, ''), b.id`, args...)
+	if err != nil {
+		return AttentionItem{}, false, err
+	}
+	var fullNames, nearNames []string
+	for rows.Next() {
+		var num, name string
+		var maxMsgs, totalMsgs int
+		if err := rows.Scan(&num, &name, &maxMsgs, &totalMsgs); err != nil {
+			rows.Close()
+			return AttentionItem{}, false, err
+		}
+		limit := maxMsgs
+		if limit <= 0 {
+			limit = set.MaxMessages
+		}
+		if limit <= 0 {
+			continue
+		}
+		label := strings.TrimSpace(name)
+		if label == "" {
+			label = num
+		} else if num != "" {
+			label = fmt.Sprintf("%s (%s)", label, num)
+		}
+		if totalMsgs >= limit {
+			fullNames = append(fullNames, label)
+		} else if totalMsgs*100 >= limit*warnPct {
+			nearNames = append(nearNames, label)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return AttentionItem{}, false, err
+	}
+
+	quotaState := ""
+	if scope.All && canServerConfig && set.QuotaBytes > 0 {
+		var used int64
+		if err := h.d.Store.QueryRow(ctx, `SELECT COALESCE(SUM(size_bytes), 0) FROM voicemail_messages`).Scan(&used); err != nil {
+			return AttentionItem{}, false, err
+		}
+		if used >= set.QuotaBytes {
+			quotaState = "full"
+		} else if used*100 >= set.QuotaBytes*int64(warnPct) {
+			quotaState = "nearly_full"
+		}
+	}
+
+	total := len(fullNames) + len(nearNames)
+	if total == 0 && quotaState == "" {
+		return AttentionItem{}, false, nil
+	}
+	sev := SeverityWarning
+	if len(fullNames) > 0 || quotaState == "full" {
+		sev = SeverityCritical
+	}
+	count := total
+	if count == 0 {
+		count = 1
+	}
+	allNames := append(append([]string{}, fullNames...), nearNames...)
+	details := map[string]string{
+		"full":        strconv.Itoa(len(fullNames)),
+		"nearly_full": strconv.Itoa(len(nearNames)),
+	}
+	if len(allNames) > 0 {
+		details["names"] = joinTop(allNames, 3)
+	}
+	if quotaState != "" {
+		details["quota"] = quotaState
+	}
+	return AttentionItem{
+		Kind: AttentionVoicemailFull, Severity: sev, Count: count,
+		Href: "/admin/incoming-calls/voicemail", Details: details,
+	}, true, nil
+}
+
+func (h *homeHandlers) activeAccountCount(ctx context.Context, scope access.Scope) (int, error) {
+	if scope.All {
+		var n int
+		err := h.d.Store.QueryRow(ctx, `SELECT COUNT(*) FROM accounts WHERE status = 'active'`).Scan(&n)
+		return n, err
+	}
+	cond, args := scope.SQL("m.department_id")
+	var n int
+	err := h.d.Store.QueryRow(ctx, `SELECT COUNT(DISTINCT a.id) FROM accounts a
+		JOIN memberships m ON m.account_id = a.id
+		WHERE a.status = 'active' AND `+cond, args...).Scan(&n)
+	return n, err
+}
+
+func firstRoutingHref(g *access.Grants) (string, bool) {
+	for _, c := range []struct {
+		perm string
+		href string
+	}{
+		{"number.view", "/admin/incoming-calls"},
+		{"officehours.view", "/admin/incoming-calls/office-hours"},
+		{"ivr.view", "/admin/incoming-calls/menus"},
+		{"ringgroup.view", "/admin/incoming-calls/ring-groups"},
+		{"queue.edit", "/admin/incoming-calls/queues"},
+		{"callflow.view", "/admin/incoming-calls/call-flows"},
+		{"voicemail.view", "/admin/incoming-calls/voicemail"},
+	} {
+		if !g.Scope(c.perm).None() {
+			return c.href, true
+		}
+	}
+	return "", false
+}
+
+// hasIncomingRouting says whether a call from outside goes somewhere: with
+// number.view, whether a number's path (GET /api/incoming-paths, the
+// engine's own choice) takes calls while office hours are open; else
+// whether anything a call could be sent to is set up in the reader's scope.
+func (h *homeHandlers) hasIncomingRouting(ctx context.Context, g *access.Grants) (bool, error) {
+	if s := g.Scope("number.view"); !s.None() && h.d.Calling != nil {
+		// Whether a number refuses its calls is decided by its line and its
+		// first step, so the paths need only the routing data: not the
+		// statuses, presence or phone apps the Incoming calls page adds.
+		var src *incoming.Sources
+		const page = 50
+		for offset := 0; ; offset += page {
+			dids, total, err := calling.ListDIDsBy(ctx, h.d.Store, s, calling.DIDFilter{}, page, offset)
+			if err != nil || len(dids) == 0 {
+				return false, err
+			}
+			if src == nil {
+				view, err := h.d.Calling.Directory().Fresh(ctx)
+				if err != nil {
+					return false, err
+				}
+				routing, err := view.Routing(ctx)
+				if err != nil {
+					return false, err
+				}
+				src = &incoming.Sources{Q: h.d.Store, Routing: routing, Grants: g, Now: h.now()}
+			}
+			paths, err := incoming.Paths(ctx, *src, dids)
+			if err != nil {
+				return false, err
+			}
+			for _, p := range paths {
+				if !p.Refuses() {
+					return true, nil
+				}
+			}
+			if offset+page >= total {
+				return false, nil
+			}
+		}
+	}
+	for _, q := range []struct {
+		perm  string
+		table string
+	}{
+		{"officehours.view", "schedules"},
+		{"ringgroup.view", "ring_groups"},
+		{"queue.edit", "queues"},
+		{"ivr.view", "ivr_menus"},
+		{"callflow.view", "call_flows"},
+	} {
+		s := g.Scope(q.perm)
+		if s.None() {
+			continue
+		}
+		cond, args := s.SQL("department_id")
+		ok, err := h.hasRow(ctx, `SELECT 1 FROM `+q.table+` WHERE `+cond+` LIMIT 1`, args...)
+		if err != nil || ok {
+			return ok, err
+		}
+	}
+	if s := g.Scope("voicemail.view"); !s.None() {
+		cond, args := s.SQL("department_id")
+		ok, err := h.hasRow(ctx, `SELECT 1 FROM voicemail_boxes WHERE kind = 'shared' AND `+cond+` LIMIT 1`, args...)
+		if err != nil || ok {
+			return ok, err
+		}
+	}
+	return false, nil
+}
+
+func (h *homeHandlers) recentActivity(ctx context.Context, scope, acctScope access.Scope) ([]ActivityItem, error) {
+	f := auditlog.Filter{}
+	if !scope.All {
+		f.ScopeSQL, f.ScopeArgs = scope.SQL("department_id")
+	}
+	rows, _, err := auditlog.List(ctx, h.d.Store, f, 100, 0)
+	if err != nil {
+		return nil, err
+	}
+	actorIDs := map[int64]bool{}
+	var candidates []auditlog.Row
+	for _, r := range rows {
+		if isActivityNoise(r.Action) {
+			continue
+		}
+		candidates = append(candidates, r)
+		if !acctScope.None() && r.ActorID != nil {
+			if id, err := strconv.ParseInt(*r.ActorID, 10, 64); err == nil && id > 0 {
+				actorIDs[id] = true
+			}
+		}
+		if len(candidates) >= 30 {
+			break
+		}
+	}
+	displayNames := map[string]string{}
+	if len(actorIDs) > 0 && !acctScope.None() {
+		args := make([]any, 0, len(actorIDs))
+		for id := range actorIDs {
+			args = append(args, id)
+		}
+		ph := strings.TrimSuffix(strings.Repeat("?,", len(args)), ",")
+		query := `SELECT id, first_name, last_name, username FROM accounts WHERE id IN (` + ph + `)`
+		if !acctScope.All {
+			ac, aa := acctScope.SQL("m.department_id")
+			query += ` AND EXISTS (SELECT 1 FROM memberships m WHERE m.account_id = accounts.id AND ` + ac + `)`
+			args = append(args, aa...)
+		}
+		aRows, err := h.d.Store.Query(ctx, query, args...)
+		if err != nil {
+			return nil, err
+		}
+		for aRows.Next() {
+			var id int64
+			var first, last, username string
+			if err := aRows.Scan(&id, &first, &last, &username); err != nil {
+				aRows.Close()
+				return nil, err
+			}
+			displayNames[idText(id)] = access.DisplayName(first, last, username)
+		}
+		aRows.Close()
+		if err := aRows.Err(); err != nil {
+			return nil, err
+		}
+	}
+
+	out := make([]ActivityItem, 0, 5)
+	for _, r := range candidates {
+		actor := r.ActorName
+		if r.ActorID != nil {
+			if dn := displayNames[*r.ActorID]; dn != "" {
+				actor = dn
+			}
+		}
+		sum := activitySummary(r.Details)
+		if n := len(out); n > 0 {
+			prev := out[n-1]
+			if prev.ActorName == actor && prev.Action == r.Action && prev.TargetType == r.TargetType && prev.Summary == sum {
+				continue
+			}
+		}
+		out = append(out, ActivityItem{
+			ID:         r.ID,
+			At:         r.At,
+			ActorName:  actor,
+			Action:     r.Action,
+			TargetType: r.TargetType,
+			TargetID:   r.TargetID,
+			Summary:    sum,
+		})
+		if len(out) >= 5 {
+			break
+		}
+	}
+	return out, nil
+}
+
+func isActivityNoise(action string) bool {
+	if strings.HasPrefix(action, "devseed.") || strings.HasPrefix(action, "profile.") {
+		return true
+	}
+	if strings.HasPrefix(action, "call.") && action != "call.exported" {
+		return true
+	}
+	switch action {
+	case "auth.signed_in", "auth.signed_out", "auth.stepped_up", "auth.signed_out_everywhere",
+		"auth.passkey_sign_in", "auth.sign_in_failed", "auth.provider_sign_in_failed",
+		"app_session.signed_in", "app_session.stepped_up", "app_session.sip_credentials_issued",
+		"webcaller.credentials_issued",
+		"queue.agent_logged_in", "queue.agent_logged_out", "queue.break_started", "queue.break_ended",
+		"recording.played", "recording.downloaded",
+		"voicemail.message_listened", "speech.transcript_read",
+		"phone.config_fetched":
+		return true
+	}
+	return false
+}
+
+func activitySummary(details map[string]any) string {
+	for _, key := range []string{
+		"name", "label", "title", "number", "username", "email",
+		"target", "host", "domain", "address", "filename", "version",
+		"to", "from", "reason", "error",
+	} {
+		if v, ok := details[key]; ok {
+			if s := strings.TrimSpace(fmt.Sprint(v)); s != "" && s != "<nil>" && s != "[redacted]" {
+				return s
+			}
+		}
+	}
+	return ""
+}

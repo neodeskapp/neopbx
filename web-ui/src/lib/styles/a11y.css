@@ -81,6 +81,7 @@ html[data-a11y-readable-font='true']
 		--np-hover: rgba(255, 255, 255, 0.18);
 		--np-ink: #ffffff;
 		--np-ink-2: #f2f2f2;
+		--np-ink-3: #f2f2f2;
 		--np-inverse: #000000;
 		--np-line: #bdbdbd;
 		--np-line-strong: #ffffff;
@@ -130,6 +131,7 @@ html[data-a11y-readable-font='true']
 		--np-hover: rgba(0, 0, 0, 0.08);
 		--np-ink: #000000;
 		--np-ink-2: #1f2937;
+		--np-ink-3: #1f2937;
 		--np-inverse: #ffffff;
 		--np-line: #4b5563;
 		--np-line-strong: #000000;
