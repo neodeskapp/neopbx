@@ -50,8 +50,8 @@
 	let searchInput = $state(untrack(() => view.search));
 
 	function show(next: EventsView, push = true) {
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		const search = eventsViewSearch(next);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		void goto(link(`/admin/settings/logs?log=events${search ? `&${search.slice(1)}` : ''}`), {
 			replace: !push,
 			reset: false

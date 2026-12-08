@@ -75,12 +75,13 @@
 	});
 
 	function show(nextAll: boolean, nextPage = 1) {
-		const q = new URLSearchParams(page.url.searchParams.toString());
-		if (nextAll) q.set('tokens', 'all');
-		else q.delete('tokens');
-		if (nextPage > 1) q.set('tokens_page', String(nextPage));
-		else q.delete('tokens_page');
-		const s = q.toString();
+		const keep = [...page.url.searchParams].filter(([k]) => k !== 'tokens' && k !== 'tokens_page');
+		const own: [string, string][] = [
+			...(nextAll ? [['tokens', 'all'] as [string, string]] : []),
+			...(nextPage > 1 ? [['tokens_page', String(nextPage)] as [string, string]] : [])
+		];
+		const q = [...keep, ...own].map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
+		const s = q.join('&');
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		void goto(link(`/admin/settings/integrations${s ? `?${s}` : ''}${page.url.hash}`), {
 			replace: true,

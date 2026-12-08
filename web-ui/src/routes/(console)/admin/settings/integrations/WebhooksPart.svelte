@@ -91,10 +91,10 @@
 	});
 
 	function showPage(p: number) {
-		const q = new URLSearchParams(page.url.searchParams.toString());
-		if (p > 1) q.set('webhooks_page', String(p));
-		else q.delete('webhooks_page');
-		const s = q.toString();
+		const keep = [...page.url.searchParams].filter(([k]) => k !== 'webhooks_page');
+		const own: [string, string][] = p > 1 ? [['webhooks_page', String(p)]] : [];
+		const q = [...keep, ...own].map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
+		const s = q.join('&');
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		void goto(link(`/admin/settings/integrations${s ? `?${s}` : ''}${page.url.hash}`), {
 			replace: true,
