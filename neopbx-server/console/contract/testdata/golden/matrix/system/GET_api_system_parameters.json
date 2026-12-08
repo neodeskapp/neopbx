@@ -1114,6 +1114,17 @@
         "value": "<volatile>"
        },
        {
+        "about": "Off stops the status schedule, so statuses change only by hand, for test servers that must answer the same at every hour.",
+        "default": "on",
+        "name": "NEOPBX_STATUS_SCHEDULE",
+        "restart": true,
+        "saved_key": "",
+        "secret": false,
+        "set": false,
+        "source": "<volatile>",
+        "value": "<volatile>"
+       },
+       {
         "about": "How this server is installed and updated: auto, binary, native, docker or appliance.",
         "default": "auto",
         "name": "NEOPBX_INSTALL_KIND",
@@ -1281,7 +1292,7 @@
       ],
       "limit": 200,
       "offset": 0,
-      "total": 106
+      "total": 107
      },
      "success": true
     }

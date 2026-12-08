@@ -1159,6 +1159,9 @@ void main() {
     });
 
     test('ring preferences: the chosen ring tone as a file and the vibration setting reach the ringer', () async {
+      // Its own telecom: the group's service writes its default ring tone to
+      // the shared one whenever its file write finishes.
+      final telecom = tc.FakeTelecom();
       final written = <RingToneChoice>[];
       final local = MobileCallService(
         telecom: telecom,
@@ -1184,6 +1187,35 @@ void main() {
       await local.applySettings(const CallSettings(ringTone: RingToneChoice.system, vibration: true));
       await _pumpMicrotasks();
       expect(telecom.ringPreferences, (soundPath: null, vibrate: true), reason: "the phone's own ring tone");
+    });
+
+    test('ring preferences: a ring tone file still being written does not replace newer settings', () async {
+      final telecom = tc.FakeTelecom();
+      final pending = <RingToneChoice, Completer<String>>{};
+      final local = MobileCallService(
+        telecom: telecom,
+        permissions: permissions,
+        phoneDialer: dialer,
+        connectivity: connectivity,
+        tonePlayer: tones,
+        ringToneFile: (choice) => (pending[choice] = Completer<String>()).future,
+      );
+      addTearDown(local.dispose);
+      await _pumpMicrotasks();
+      pending.values.where((c) => !c.isCompleted).forEach((c) => c.complete('/tmp/neopbx-ring/start.wav'));
+      pending.clear();
+      await _pumpMicrotasks();
+
+      // The settings provider applies every change without waiting.
+      final classic = local.applySettings(const CallSettings(ringTone: RingToneChoice.classic, vibration: false));
+      await _pumpMicrotasks();
+      expect(pending.keys, contains(RingToneChoice.classic));
+      await local.applySettings(const CallSettings(ringTone: RingToneChoice.system, vibration: true));
+      expect(telecom.ringPreferences, (soundPath: null, vibrate: true));
+
+      pending[RingToneChoice.classic]!.complete('/tmp/neopbx-ring/classic.wav');
+      await classic;
+      expect(telecom.ringPreferences, (soundPath: null, vibrate: true), reason: 'the older write came in last');
     });
 
     test('incoming call failures: remote hangup records missed call; answeredElsewhere & decline do not; callWaiting=false rejects with 486', () async {

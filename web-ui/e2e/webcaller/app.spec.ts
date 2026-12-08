@@ -14,8 +14,8 @@
 import type { Page } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, confirm, dialog, nextRequest } from '../people/actions.ts';
-import { UI } from '../roles.ts';
-import { csrfOf } from '../stack.ts';
+import { UI, authFile } from '../roles.ts';
+import { csrfOf, keptSession, signInApi, uniqueName, write } from '../stack.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 // Without Asterisk the SIP socket is refused; the softphone says so on the page
@@ -51,6 +51,47 @@ test('an idle caller does not ask the server again and again', async ({ page }) 
 	const counts = [...asked.values()];
 	expect(counts.length).toBeGreaterThan(0);
 	for (const n of counts) expect(n).toBeLessThanOrEqual(3);
+});
+
+test.describe('a person without an extension', () => {
+	test.use({ role: 'anonymous' });
+
+	test('is told so, and the caller asks for no credentials and no calls (#828)', async ({
+		page,
+		baseURL
+	}) => {
+		const owner = await keptSession(baseURL!, authFile('owner'));
+		const username = uniqueName('noext');
+		const created = await write<{ user: { id: string } }>(owner, 'POST', '/api/users', {
+			username,
+			first_name: 'Nils',
+			last_name: 'Ohne',
+			role: 'user',
+			password: 'no-extension-1'
+		});
+		try {
+			const person = await signInApi(baseURL!, username, 'no-extension-1');
+			await page.context().addCookies((await person.ctx.storageState()).cookies);
+			await person.ctx.dispose();
+			const asked: string[] = [];
+			page.on('request', (r) => {
+				const path = new URL(r.url()).pathname;
+				if (/\/api\/(webcaller\/credentials|me\/calls)$/.test(path)) asked.push(path);
+			});
+			const profile = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/api/webcaller/me'));
+			await openCaller(page, '/phone');
+			await profile;
+			await expect(
+				page
+					.getByRole('status')
+					.filter({ hasText: 'Your account has no extension yet. Ask an administrator for one.' })
+			).toBeVisible();
+			expect(asked).toEqual([]);
+		} finally {
+			await write(owner, 'DELETE', `/api/users/${created.user.id}`);
+			await owner.ctx.dispose();
+		}
+	});
 });
 
 interface DemoSession {

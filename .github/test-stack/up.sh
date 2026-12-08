@@ -192,6 +192,12 @@ case "$cmd" in
             if grep -q '^#\? *NEOPBX_DISK_EVENTS=' <<<"$template"; then
                 echo "NEOPBX_DISK_EVENTS=off"
             fi
+            # No status schedule: the seed's schedule would change a status
+            # at 12:00, 13:00 and 18:00, so the answers would depend on the
+            # hour a run spans (#848)
+            if grep -q '^#\? *NEOPBX_STATUS_SCHEDULE=' <<<"$template"; then
+                echo "NEOPBX_STATUS_SCHEDULE=off"
+            fi
             # No sound packs: every stack hears the same, whatever the
             # machine has installed
             if grep -q '^#\? *NEOPBX_SOUND_PACKS_DIR=' <<<"$template"; then

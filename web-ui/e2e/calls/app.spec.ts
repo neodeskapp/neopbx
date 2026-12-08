@@ -9,6 +9,7 @@ import {
 	logConsole,
 	newestCallId,
 	phone,
+	serveAdasProfile,
 	shot,
 	signIn,
 	waitIdle,
@@ -34,6 +35,7 @@ test.afterEach(async () => {
 
 /** Opens the app and waits until its softphone is registered and Asterisk sees the device. */
 async function openApp(page: Page): Promise<void> {
+	await serveAdasProfile(page);
 	// The first run's audio test is done in this browser
 	await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
 	await page.goto('/phone');
