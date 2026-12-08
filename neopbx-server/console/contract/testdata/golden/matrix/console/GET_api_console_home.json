@@ -182,11 +182,7 @@
         "count": 0,
         "href": "/supervisor/live"
        },
-       "people": {
-        "count": 1,
-        "href": "/admin/people",
-        "reachable": 0
-       },
+       "people": null,
        "version": null
       },
       "mode": "running",
@@ -194,7 +190,7 @@
       "server_name": "Fernhill IT head office",
       "setup": {
        "count": 4,
-       "done": 4,
+       "done": 3,
        "steps": [
         {
          "done": true,
@@ -215,7 +211,7 @@
          "summary": "1"
         },
         {
-         "done": true,
+         "done": false,
          "href": "/admin/incoming-calls",
          "key": "route_calls",
          "summary": ""
@@ -234,7 +230,6 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -246,7 +241,6 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -270,11 +264,7 @@
         "count": 0,
         "href": "/supervisor/live"
        },
-       "people": {
-        "count": 3,
-        "href": "/admin/people",
-        "reachable": 0
-       },
+       "people": null,
        "version": null
       },
       "mode": "running",
@@ -282,7 +272,7 @@
       "server_name": "Fernhill IT head office",
       "setup": {
        "count": 4,
-       "done": 3,
+       "done": 2,
        "steps": [
         {
          "done": true,
@@ -303,7 +293,7 @@
          "summary": "4"
         },
         {
-         "done": true,
+         "done": false,
          "href": "/admin/incoming-calls",
          "key": "route_calls",
          "summary": ""
@@ -359,11 +349,7 @@
         "count": 0,
         "href": "/supervisor/live"
        },
-       "people": {
-        "count": 9,
-        "href": "/admin/people",
-        "reachable": 0
-       },
+       "people": null,
        "version": {
         "available": null,
         "current": "<volatile>",
@@ -375,7 +361,7 @@
       "server_name": "Fernhill IT head office",
       "setup": {
        "count": 4,
-       "done": 4,
+       "done": 3,
        "steps": [
         {
          "done": true,
@@ -396,7 +382,7 @@
          "summary": "13"
         },
         {
-         "done": true,
+         "done": false,
          "href": "/admin/incoming-calls",
          "key": "route_calls",
          "summary": ""

@@ -184,11 +184,7 @@
         "count": 0,
         "href": "/supervisor/live"
        },
-       "people": {
-        "count": 1,
-        "href": "/admin/people",
-        "reachable": 0
-       },
+       "people": null,
        "version": null
       },
       "mode": "running",
@@ -196,7 +192,7 @@
       "server_name": "Fernhill IT head office",
       "setup": {
        "count": 4,
-       "done": 4,
+       "done": 3,
        "steps": [
         {
          "done": true,
@@ -217,7 +213,7 @@
          "summary": "1"
         },
         {
-         "done": true,
+         "done": false,
          "href": "/admin/incoming-calls",
          "key": "route_calls",
          "summary": ""
@@ -272,11 +268,7 @@
         "count": 0,
         "href": "/supervisor/live"
        },
-       "people": {
-        "count": 3,
-        "href": "/admin/people",
-        "reachable": 0
-       },
+       "people": null,
        "version": null
       },
       "mode": "running",
@@ -284,7 +276,7 @@
       "server_name": "Fernhill IT head office",
       "setup": {
        "count": 4,
-       "done": 3,
+       "done": 2,
        "steps": [
         {
          "done": true,
@@ -305,7 +297,7 @@
          "summary": "4"
         },
         {
-         "done": true,
+         "done": false,
          "href": "/admin/incoming-calls",
          "key": "route_calls",
          "summary": ""
@@ -361,11 +353,7 @@
         "count": 0,
         "href": "/supervisor/live"
        },
-       "people": {
-        "count": 9,
-        "href": "/admin/people",
-        "reachable": 0
-       },
+       "people": null,
        "version": {
         "available": null,
         "current": "<volatile>",
@@ -377,7 +365,7 @@
       "server_name": "Fernhill IT head office",
       "setup": {
        "count": 4,
-       "done": 4,
+       "done": 3,
        "steps": [
         {
          "done": true,
@@ -398,7 +386,7 @@
          "summary": "13"
         },
         {
-         "done": true,
+         "done": false,
          "href": "/admin/incoming-calls",
          "key": "route_calls",
          "summary": ""
