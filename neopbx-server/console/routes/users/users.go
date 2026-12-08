@@ -300,7 +300,7 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		if hash == "" {
-			token, end, err := passwordlinks.Create(ctx, tx, id, g.AccountID, now)
+			token, end, err := passwordlinks.Create(ctx, tx, id, g.AccountID, passwordlinks.MadeWithCreate, now)
 			if err != nil {
 				return err
 			}
@@ -555,7 +555,7 @@ func (h *handlers) passwordLink(w http.ResponseWriter, r *http.Request) {
 	var out linkAnswer
 	sender := securitymail.New(h.d)
 	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
-		token, end, err := passwordlinks.Create(ctx, tx, a.ID, authn.Grants(r).AccountID, h.a.Now())
+		token, end, err := passwordlinks.Create(ctx, tx, a.ID, authn.Grants(r).AccountID, passwordlinks.MadeWithEdit, h.a.Now())
 		if err != nil {
 			return err
 		}

@@ -369,8 +369,15 @@ func seedPasswordLinks(ctx context.Context, s *seeder, tx *store.Tx) (string, er
 	if !found {
 		return "", fmt.Errorf("no account %s", colleagues[0].username)
 	}
-	// Made a day longer ago than a link lives
-	token, _, err := passwordlinks.Create(ctx, tx, a.ID, 0, s.now.Add(-passwordlinks.Lifetime-24*time.Hour))
+	owner, found, err := authn.FindAccount(ctx, tx, accounts[0].username)
+	if err != nil {
+		return "", err
+	}
+	if !found {
+		return "", fmt.Errorf("no account %s", accounts[0].username)
+	}
+	// Made by the owner a day longer ago than a link lives
+	token, _, err := passwordlinks.Create(ctx, tx, a.ID, owner.ID, passwordlinks.MadeWithEdit, s.now.Add(-passwordlinks.Lifetime-24*time.Hour))
 	if err != nil {
 		return "", err
 	}
