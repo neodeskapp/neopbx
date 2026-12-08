@@ -89,6 +89,7 @@ fake until the real one exists:
 | `VoicemailRepository` | `voicemailRepositoryProvider` | `FakeVoicemailRepository` | Mailboxes, messages, transcripts, greetings, settings and live refreshes |
 | `VoicemailAudioPlatform` | `voicemailAudioPlatformProvider` | `FakeVoicemailAudioPlatform` | Output route switching, proximity sensor monitoring and screen-off keep-alive (`TelecomVoicemailAudioPlatform`) |
 | `VoicemailAudioPlayer` | `voicemailPlayerProvider` | `FakeVoicemailAudioPlayer` | In-memory WAV playback with scrub, speed and route control |
+| `PushServerApi` | `pushServerApiProvider` | test fakes | Push registration and the pending items of a wake (`ServerPushApi`; `PushService` in `lib/features/push/`) |
 | `VoicemailGreetingRecorder` | `voicemailRecorderProvider` | `FakeVoicemailGreetingRecorder` | Microphone recording to in-memory 16 kHz mono PCM WAV with live level meter |
 
 A real repository reads the server through `ref.watch(activeConnectionProvider)`, which is the
@@ -620,9 +621,8 @@ right after a failure and send the file.
    ends on both sides.
 5. Incoming, phone locked: press Home, lock the phone, wait a minute, call it. The screen turns on
    with the incoming call over the lock screen and the phone rings with your ring tone until you
-   answer. Answer: you talk in both directions, also after the screen goes off. (Waking from an app
-   that was swiped away while no call was running needs a build with Firebase push configured; see
-   `docs/mobile-telecom.md`.)
+   answer. Answer: you talk in both directions, also after the screen goes off. (Waking an app
+   that was swiped away while no call was running needs a build with push; see "Push" below.)
 6. Incoming, another app in front: the call shows as a notification and rings; Answer in the
    notification opens the call screen and the microphone works.
 7. Ringer settings: set the phone to vibrate, then silent, then turn on Do Not Disturb; call it
@@ -720,8 +720,127 @@ flutter run --dart-define=NEOPBX_ALLOW_HTTP=true   # debug build that may use th
 Golden pictures are made and compared on Linux, because text is drawn slightly differently on
 each system; on other systems those tests mark themselves skipped.
 
-## Push notifications
+## Push
 
-The phone app uses the server for sign-in, calls and pending items. It registers tokens against
-its app device. [Mobile push relay](push-relay.md) describes the device API, wake payloads and
-how to run delivery against local push services for testing.
+A phone system wakes the app through the push relay ([push-relay.md](push-relay.md)) when a call
+rings for the person, a chat message or a voicemail arrives, and the app is not registered over
+SIP (closed, swiped away, asleep). The wake carries a random handle, the relay's id of the phone
+system and a kind, nothing about the caller or the message. The app reads those from the
+person's own server after the wake.
+
+### Registration
+
+`PushService` (`lib/features/push/push_service.dart`, started by `createAppContainer()` in
+`main.dart` before the first screen) asks `telecom` for the platform's tokens: the FCM token on
+Android, the PushKit VoIP token and the APNs alert token on iOS. For every signed-in phone system
+it sends them to `PUT /api/me/devices/{id}/push` once `MobileCallService` has the system's calling
+device and SIP password (`appDeviceChanges`), with one device credential per sign-in (two random
+16-byte values in base64url). It sends them again when the platform changes a token, and on the
+next start. The credential, the device and the relay's server id stay in `SecretStore` under
+`push.<system id>`, a key of the phone system, so signing out and removing the system delete them;
+the server removes the registration with the app session. Several phone systems each get their
+own registration and credential.
+
+A build without push (Android without `google-services.json`) has no token. Settings then says
+in one sentence that calls arrive only while the app is open (`pushAvailableProvider`).
+
+### A call wake
+
+1. The native side rings at once, before Dart runs: CallKit on iOS (Apple ends apps that report
+   no call for a VoIP push), the self-managed connection with the app's ringer and the
+   full-screen call screen on Android. It shows "NeoPBX call" in the person's language
+   (`mobile.push.provisional_caller`), which `telecom` keeps on the phone for the next cold
+   start.
+2. On Android a push that finds no Dart listener starts the app's process-wide Flutter engine
+   without a screen (`NeoPbxApplication` sets `TelecomRuntime.backgroundEngineStarter`); iOS
+   starts its background engine from PushKit.
+3. `PushService` finds the phone system by the server id and reads the item with
+   `GET /api/me/devices/{id}/push/pending?handle=` and `Authorization: Device <credential>`, which
+   needs no session. `MobileCallService.resolvePushCall` names the caller on the call screen, or
+   ends the call: missed (with the caller's name, as a missed call) when the item says so,
+   answered elsewhere when the item is gone.
+4. Answer on the call screen, the notification or the lock screen calls `handleWake`: SIP
+   registers, `POST /api/me/calls/{id}/answer` asks the server to ring this device with
+   `X-NeoPBX-Take`, and that INVITE is answered at once and bound to the ringing call.
+5. While it rings, the app asks for the item every 4 seconds and ends the call when it stops
+   ringing (the `ended_elsewhere` wake does the same at once on Android); after 90 seconds
+   without news it ends as unanswered.
+
+Races: a second push for the same call rings once; a SIP call from the same caller that rings
+while the push call shows is joined to it, not shown twice; a wake for a phone system signed out
+meanwhile or unknown to the phone ends its call at once and asks no server; a wake that comes late
+finds the call gone and ends it. Declining a push call ends it on this phone only: the server has
+no route for a woken phone to decline yet, so it rings on the person's other devices.
+
+### Message and voicemail wakes
+
+Both read their item the same way. A chat message goes to `ChatNotificationHandler.handleIncomingWake`,
+which updates the cache and shows a notification with reply, or with "New message" only when
+previews are hidden. Settings, Notifications, Messages off shows nothing. A voicemail shows "New
+voicemail" without the caller and without reply; tapping it opens the Voicemail tab. Voicemail
+off in the settings shows nothing.
+
+### Locked phones, Doze and Do Not Disturb
+
+The relay sends Android high-priority data messages, which Doze and app standby deliver and which
+put the app on the temporary power allowlist, so it may start its call's foreground service. The
+full-screen call screen needs the full-screen intent permission on Android 14 and later (granted
+to calling apps from the Play Store, asked for in the phone's settings otherwise). Battery saving
+rules of a manufacturer can still hold back a wake; the app does not yet say so in its settings
+(see the open issue on battery rules and the test call). Do Not Disturb applies as for any call:
+the app's ringer stays silent unless calls from anyone may ring. On iOS, CallKit follows the Focus
+mode the person set for calls.
+
+### A self-built app with push
+
+The repository holds no keys. A build with push needs:
+
+- Android: a Firebase project with an Android app for your application id. Put its
+  `google-services.json` in `apps/mobile/android/app/` (git ignores it). The build then applies
+  the Google services plugin and compiles in Firebase Messaging (`packages/telecom`,
+  `TelecomFirebaseMessagingService`); without the file both stay out. The relay needs a service
+  account of the same project with permission to send FCM messages.
+- iOS: an App ID with Push Notifications, an APNs key (`.p8`) with its key id and team id for the
+  relay, the `aps-environment` entitlement and your signing team, set in Xcode or an untracked
+  xcconfig. `Info.plist` already has the `voip` and `audio` background modes.
+- A relay that holds these keys ([push-relay.md](push-relay.md#run-your-own-relay)), and the phone
+  system set to it (or the default relay for the official app).
+
+### Testing push on a phone
+
+Once the keys exist, with a build from above, signed in to a phone system that uses the relay:
+
+1. Close the app (swipe it away), lock the phone, wait a minute and call it from a colleague. It
+   rings with "NeoPBX call", then shows the caller. Answer on the lock screen: you talk in both
+   directions.
+2. Call again and let the colleague hang up while it rings: the call leaves the screen within a
+   few seconds and shows as missed with the caller's name. Call again and answer on a desk phone:
+   it leaves the screen, not as missed.
+3. With the app closed, send the person a chat message from the web console: a notification
+   shows it, with reply. Turn Messages off in Settings, Notifications: no notification. Turn
+   hidden previews on: "New message" only.
+4. Leave a voicemail: "New voicemail" shows.
+5. Sign out of the phone system and call: the phone does not ring.
+6. Android: put the phone in battery saver and leave it for an hour, then call. With "Optimised"
+   battery use on a Samsung, also try "Unrestricted". Save diagnostics right after a failure.
+
+### Testing push in CI
+
+The job `mobile push (Android)` (`tool/ci_android_push.sh`) runs a seeded server with Asterisk
+and the phone farm, and the harness (`packages/call_engine/tool/asterisk_test/push_steps.go`)
+runs the relay with `pushfake`'s fake Firebase service on loopback; the server trusts its
+certificate and allows its network. On the emulator, `integration_test/push_test.dart` signs in
+and registers. The harness then kills the app's process, locks the phone and calls the person
+from phone B: the wake must reach the fake service, the phone must ring out loud with the screen
+on, show the caller's name from the server, be answered over the lock screen and carry two-way
+audio. Then a chat message must show its text in a notification of the closed app.
+
+Two links of the chain are faked: Firebase is the fake service (the real relay code signs in to
+it and sends the data message), and the fake's delivery to the phone is the harness, which hands
+the data message to the debug build's test entry (`DebugPushReceiver`, a broadcast only adb's
+shell may send, in `android/app/src/debug/` only) after putting the app on the temporary power
+allowlist as a high-priority message does. The emulator has no Play services. The same test
+entry gives the app a push token in place of Firebase.
+
+iOS is covered by the unit tests of the PushKit handler (`packages/telecom`) and the simulator
+build; the simulator delivers no VoIP push.
