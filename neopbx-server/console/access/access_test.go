@@ -482,7 +482,7 @@ func TestNavShowsWhatTheAccountMaySee(t *testing.T) {
 		if got := tabIDs(sup, "supervisor", "live"); len(got) != 0 {
 			t.Errorf("department supervisor live tabs: %v, want empty", got)
 		}
-		if got := tabIDs(sup, "supervisor", "calls"); !slices.Equal(got, []string{"call-log", "recordings", "transcripts", "faxes"}) {
+		if got := tabIDs(sup, "supervisor", "calls"); !slices.Equal(got, []string{"call-log", "faxes"}) {
 			t.Errorf("department supervisor calls tabs: %v", got)
 		}
 		if sup.Has("account.view") || sup.Has("server.config") || sup.HasIn("call.view", w.d3) {
@@ -643,7 +643,7 @@ func TestNavRoleAndPanelSectionParity(t *testing.T) {
 		if got := entryIDs(mg, "supervisor"); !slices.Equal(got, []string{"live", "wallboard", "calls", "reports"}) {
 			t.Errorf("manager supervisor entries: %v", got)
 		}
-		if got := tabIDs(mg, "supervisor", "calls"); !slices.Equal(got, []string{"call-log", "recordings", "transcripts", "faxes"}) {
+		if got := tabIDs(mg, "supervisor", "calls"); !slices.Equal(got, []string{"call-log", "faxes"}) {
 			t.Errorf("manager calls tabs: %v", got)
 		}
 		if got := tabIDs(mg, "admin", "incoming-calls"); len(got) != 9 {
@@ -661,8 +661,8 @@ func TestNavRoleAndPanelSectionParity(t *testing.T) {
 		if got := entryIDs(sg, "supervisor"); !slices.Equal(got, []string{"live", "wallboard", "calls"}) {
 			t.Errorf("system_admin supervisor entries: %v", got)
 		}
-		if got := tabIDs(sg, "supervisor", "calls"); !slices.Equal(got, []string{"call-log", "transcripts", "faxes"}) {
-			t.Errorf("system_admin calls tabs: %v, want [call-log transcripts faxes]", got)
+		if got := tabIDs(sg, "supervisor", "calls"); !slices.Equal(got, []string{"call-log", "faxes"}) {
+			t.Errorf("system_admin calls tabs: %v, want [call-log faxes]", got)
 		}
 		if got := tabIDs(sg, "admin", "settings"); len(got) != 8 {
 			t.Errorf("system_admin settings tabs: %v", got)

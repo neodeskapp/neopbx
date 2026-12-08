@@ -170,11 +170,10 @@ var navigation = []navAreaDef{
 			{
 				id: "calls", textKey: "server.nav.entry_calls", keywords: "call log history cdr recordings transcripts faxes",
 				tabs: []navTabDef{
-					{id: "call-log", href: "/supervisor/calls", textKey: "server.nav.call_log", keywords: "history cdr export", permission: "call.view", panel: "live_calls"},
-					{id: "recordings", href: "/supervisor/calls/recordings", textKey: "server.nav.recordings", keywords: "audio listen download", permission: "recording.view", panel: "recordings"},
 					{
-						id: "transcripts", href: "/supervisor/calls/transcripts", textKey: "server.nav.transcripts", keywords: "speech summary search",
+						id: "call-log", href: "/supervisor/calls", textKey: "server.nav.call_log", keywords: "history cdr export recordings transcripts speech summary",
 						anyOf: []navCheck{
+							{permission: "call.view", panel: "live_calls"},
 							{permission: "recording.view", panel: "recordings"},
 							{permission: "voicemail.view", panel: "voicemail"},
 						},
@@ -343,11 +342,9 @@ var panelPages = []PanelPage{
 	{Prefix: "/admin/settings/integrations/tokens", Section: "tokens"},
 	{Path: "/admin/settings/logs", Section: "audit"},
 	{Prefix: "/admin/settings/logs/events", Section: "logs"},
-	// Supervisor (Live combines calls, queues, statuses, switchboard and parking
-	// into one page, so each section enforces its own panel access.)
+	// Supervisor (Live and Calls combine multiple panel-controlled views,
+	// so each section enforces its own panel access.)
 	{Prefix: "/supervisor/wallboard", Section: "queues"},
-	{Path: "/supervisor/calls", Section: "live_calls"},
-	{Prefix: "/supervisor/calls/recordings", Section: "recordings"},
 	{Prefix: "/supervisor/calls/faxes", Section: "fax"},
 	{Prefix: "/supervisor/reports", Section: "reports"},
 }

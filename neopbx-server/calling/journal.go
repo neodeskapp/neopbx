@@ -338,6 +338,13 @@ type Call struct {
 	Outcome             string        `json:"outcome"`
 	EndedBy             string        `json:"ended_by"`
 	Cause               int           `json:"cause"`
+	HasRecording        bool          `json:"has_recording,omitempty"`
+	HasTranscript       bool          `json:"has_transcript,omitempty"`
+	QueueName           string        `json:"queue_name,omitempty"`
+	QueueNumber         string        `json:"queue_number,omitempty"`
+	RingGroupName       string        `json:"ring_group_name,omitempty"`
+	RingGroupNumber     string        `json:"ring_group_number,omitempty"`
+	MenuName            string        `json:"menu_name,omitempty"`
 	Legs                []CallLeg     `json:"legs,omitempty"`
 	Segments            []CallSegment `json:"segments,omitempty"`
 }
@@ -373,13 +380,15 @@ type CallSegment struct {
 	TrunkName   string `json:"trunk_name,omitempty"`
 	// TargetKind and TargetID name what the stretch was about: the IVR
 	// menu, the schedule of an office hours check, or a queue.
-	TargetKind string      `json:"target_kind"`
-	TargetID   string      `json:"target_id"`
-	QueueName  string      `json:"queue_name,omitempty"`
-	StartedAt  httpx.Time  `json:"started_at"`
-	EndedAt    *httpx.Time `json:"ended_at"`
-	DurationMS int64       `json:"duration_ms"`
-	Result     string      `json:"result"`
+	TargetKind   string      `json:"target_kind"`
+	TargetID     string      `json:"target_id"`
+	TargetName   string      `json:"target_name,omitempty"`
+	TargetNumber string      `json:"target_number,omitempty"`
+	QueueName    string      `json:"queue_name,omitempty"`
+	StartedAt    httpx.Time  `json:"started_at"`
+	EndedAt      *httpx.Time `json:"ended_at"`
+	DurationMS   int64       `json:"duration_ms"`
+	Result       string      `json:"result"`
 	// Detail is what happened there, such as the keys pressed in a menu.
 	Detail string `json:"detail"`
 	// RecordingID names the recording of a recorded span ("recording"
@@ -396,6 +405,15 @@ type CallFilter struct {
 	TrunkID     string
 	// Number matches the caller's or the called number.
 	Number string
+	// Query searches caller/callee name or number, DID and party extensions.
+	Query string
+	// Missed keeps ended unanswered calls (excluding feature codes and self-calls).
+	Missed bool
+	// Recorded keeps calls with a recording visible under RecordingScope or Own.
+	Recorded       bool
+	RecordingScope access.Scope
+	// QueueID keeps calls that passed through a queue segment for that queue.
+	QueueID string
 	// DepartmentID matches the call's department; EndedBy who ended it
 	// (caller, callee, system).
 	DepartmentID string
@@ -467,6 +485,27 @@ func ListCalls(ctx context.Context, q store.Querier, scope access.Scope, f CallF
 	if f.Number != "" {
 		like := "%" + store.EscapeLike(strings.TrimSpace(f.Number)) + "%"
 		add(`(c.from_number LIKE ? ESCAPE '\' OR c.to_number LIKE ? ESCAPE '\')`, like, like)
+	}
+	if qtext := strings.TrimSpace(f.Query); qtext != "" {
+		like := "%" + store.EscapeLike(strings.ToLower(qtext)) + "%"
+		add(`(LOWER(c.from_number) LIKE ? ESCAPE '\' OR LOWER(c.from_name) LIKE ? ESCAPE '\' OR LOWER(c.to_number) LIKE ? ESCAPE '\' OR LOWER(c.to_name) LIKE ? ESCAPE '\' OR LOWER(c.did) LIKE ? ESCAPE '\' OR EXISTS (SELECT 1 FROM extensions x WHERE CAST(x.id AS TEXT) IN (c.from_extension_id, c.to_extension_id, c.answered_extension_id) AND (LOWER(x.name) LIKE ? ESCAPE '\' OR LOWER(x.number) LIKE ? ESCAPE '\')))`,
+			like, like, like, like, like, like, like)
+	}
+	if f.Missed {
+		add(`c.answered_at IS NULL AND c.ended_at IS NOT NULL AND c.outcome NOT IN ('', 'answered', 'feature', 'nothing_to_pick_up', 'pickup_refused', 'self_call')`)
+	}
+	if f.Recorded {
+		recCond, recArgs := f.RecordingScope.SQL("r.department_id")
+		vis := "(" + recCond
+		if ownID, ok := parseID(f.Own); ok {
+			vis += " OR EXISTS (SELECT 1 FROM recording_parties rp WHERE rp.recording_id = r.id AND rp.extension_id = ?)"
+			recArgs = append(recArgs, ownID)
+		}
+		vis += ")"
+		add(`EXISTS (SELECT 1 FROM recordings r WHERE r.call_id = c.id AND `+vis+`)`, recArgs...)
+	}
+	if f.QueueID != "" {
+		add(`EXISTS (SELECT 1 FROM call_segments s WHERE s.call_id = c.id AND s.target_kind = 'queue' AND s.target_id = ?)`, f.QueueID)
 	}
 	if !f.From.IsZero() {
 		add("c.started_at >= ?", store.TimeValue(f.From))
@@ -587,18 +626,380 @@ func GetCall(ctx context.Context, q store.Querier, id string) (Call, bool, error
 	return c, true, rows.Err()
 }
 
-// CallNameAccess controls which display names ResolveCallNames fills on a
-// call detail so callers never learn trunk, queue or device names that the
+// CallNameAccess controls which display names and summary indicators
+// ResolveCallNames and ResolveCallListMeta fill so callers never learn
+// trunks, queues, routing targets, devices, or recordings that the
 // console would not show them.
 type CallNameAccess struct {
-	TrunkScope     access.Scope
-	OwnExtensionID int64
-	MaySeeQueue    func(queueID, deptID int64, isMember bool) bool
-	MaySeeDevice   func(extID, deptID int64) bool
+	TrunkScope      access.Scope
+	RecordingScope  access.Scope
+	OwnExtensionID  int64
+	MaySeeQueue     func(queueID, deptID int64, isMember bool) bool
+	MaySeeDevice    func(extID, deptID int64) bool
+	MaySeeRingGroup func(deptID int64) bool
+	MaySeeIVR       func(deptID int64) bool
+	MaySeeSchedule  func(deptID int64) bool
+	MaySeeVoicemail func(boxID, extID, deptID int64, isMember bool) bool
+}
+
+type targetInfo struct {
+	name   string
+	number string
+}
+
+func inPlaceholders(m map[int64]bool) (string, []any) {
+	args := make([]any, 0, len(m))
+	for id := range m {
+		args = append(args, id)
+	}
+	return strings.TrimSuffix(strings.Repeat("?,", len(args)), ","), args
+}
+
+func inStringPlaceholders(ids []string) (string, []any) {
+	args := make([]any, 0, len(ids))
+	for _, id := range ids {
+		args = append(args, id)
+	}
+	return strings.TrimSuffix(strings.Repeat("?,", len(args)), ","), args
+}
+
+// QueueChoice is a queue option for call log filtering.
+type QueueChoice struct {
+	ID     int64
+	Name   string
+	Number string
+}
+
+// ListVisibleQueues returns the queues permitted by maySee, ordered by number and name.
+func ListVisibleQueues(ctx context.Context, q store.Querier, ownExtID int64, maySee func(queueID, deptID int64, isMember bool) bool) ([]QueueChoice, error) {
+	if maySee == nil {
+		return []QueueChoice{}, nil
+	}
+	rows, err := q.Query(ctx,
+		`SELECT q.id, q.name, q.number, q.department_id,
+			CASE WHEN EXISTS (SELECT 1 FROM queue_agents qa WHERE qa.queue_id = q.id AND qa.extension_id = ?)
+			       OR EXISTS (SELECT 1 FROM queue_supervisors qs WHERE qs.queue_id = q.id AND qs.extension_id = ?)
+			THEN 1 ELSE 0 END
+		FROM queues q
+		ORDER BY q.number, q.name`, ownExtID, ownExtID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []QueueChoice{}
+	for rows.Next() {
+		var item QueueChoice
+		var deptID int64
+		var member int
+		if err := rows.Scan(&item.ID, &item.Name, &item.Number, &deptID, &member); err != nil {
+			return nil, err
+		}
+		if maySee(item.ID, deptID, member == 1) {
+			out = append(out, item)
+		}
+	}
+	return out, rows.Err()
+}
+
+// QueueVisible reports whether the given queue exists and is permitted by maySee.
+func QueueVisible(ctx context.Context, q store.Querier, queueID, ownExtID int64, maySee func(queueID, deptID int64, isMember bool) bool) (bool, error) {
+	if maySee == nil {
+		return false, nil
+	}
+	var deptID int64
+	var member int
+	err := q.QueryRow(ctx,
+		`SELECT q.department_id,
+			CASE WHEN EXISTS (SELECT 1 FROM queue_agents qa WHERE qa.queue_id = q.id AND qa.extension_id = ?)
+			       OR EXISTS (SELECT 1 FROM queue_supervisors qs WHERE qs.queue_id = q.id AND qs.extension_id = ?)
+			THEN 1 ELSE 0 END
+		FROM queues q
+		WHERE q.id = ?`, ownExtID, ownExtID, queueID).Scan(&deptID, &member)
+	if isNoRows(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return maySee(queueID, deptID, member == 1), nil
+}
+
+func loadPermittedQueues(ctx context.Context, q store.Querier, ids map[int64]bool, acc CallNameAccess) (map[string]targetInfo, error) {
+	out := map[string]targetInfo{}
+	if len(ids) == 0 || acc.MaySeeQueue == nil {
+		return out, nil
+	}
+	ph, args := inPlaceholders(ids)
+	qArgs := append([]any{acc.OwnExtensionID, acc.OwnExtensionID}, args...)
+	rows, err := q.Query(ctx,
+		`SELECT q.id, q.name, q.number, q.department_id,
+			CASE WHEN EXISTS (SELECT 1 FROM queue_agents qa WHERE qa.queue_id = q.id AND qa.extension_id = ?)
+			       OR EXISTS (SELECT 1 FROM queue_supervisors qs WHERE qs.queue_id = q.id AND qs.extension_id = ?)
+			THEN 1 ELSE 0 END
+		FROM queues q
+		WHERE q.id IN (`+ph+`)`, qArgs...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, deptID int64
+		var name, number string
+		var member int
+		if err := rows.Scan(&id, &name, &number, &deptID, &member); err != nil {
+			return nil, err
+		}
+		if acc.MaySeeQueue(id, deptID, member == 1) {
+			out[idText(id)] = targetInfo{name: name, number: number}
+		}
+	}
+	return out, rows.Err()
+}
+
+func loadPermittedRingGroups(ctx context.Context, q store.Querier, ids map[int64]bool, acc CallNameAccess) (map[string]targetInfo, error) {
+	out := map[string]targetInfo{}
+	if len(ids) == 0 || acc.MaySeeRingGroup == nil {
+		return out, nil
+	}
+	ph, args := inPlaceholders(ids)
+	rows, err := q.Query(ctx, `SELECT id, name, number, department_id FROM ring_groups WHERE id IN (`+ph+`)`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, deptID int64
+		var name, number string
+		if err := rows.Scan(&id, &name, &number, &deptID); err != nil {
+			return nil, err
+		}
+		if acc.MaySeeRingGroup(deptID) {
+			out[idText(id)] = targetInfo{name: name, number: number}
+		}
+	}
+	return out, rows.Err()
+}
+
+func loadPermittedIVRs(ctx context.Context, q store.Querier, ids map[int64]bool, acc CallNameAccess) (map[string]targetInfo, error) {
+	out := map[string]targetInfo{}
+	if len(ids) == 0 || acc.MaySeeIVR == nil {
+		return out, nil
+	}
+	ph, args := inPlaceholders(ids)
+	rows, err := q.Query(ctx, `SELECT id, name, number, department_id FROM ivr_menus WHERE id IN (`+ph+`)`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, deptID int64
+		var name, number string
+		if err := rows.Scan(&id, &name, &number, &deptID); err != nil {
+			return nil, err
+		}
+		if acc.MaySeeIVR(deptID) {
+			out[idText(id)] = targetInfo{name: name, number: number}
+		}
+	}
+	return out, rows.Err()
+}
+
+func loadPermittedSchedules(ctx context.Context, q store.Querier, ids map[int64]bool, acc CallNameAccess) (map[string]targetInfo, error) {
+	out := map[string]targetInfo{}
+	if len(ids) == 0 || acc.MaySeeSchedule == nil {
+		return out, nil
+	}
+	ph, args := inPlaceholders(ids)
+	rows, err := q.Query(ctx, `SELECT id, name, department_id FROM schedules WHERE id IN (`+ph+`)`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, deptID int64
+		var name string
+		if err := rows.Scan(&id, &name, &deptID); err != nil {
+			return nil, err
+		}
+		if acc.MaySeeSchedule(deptID) {
+			out[idText(id)] = targetInfo{name: name}
+		}
+	}
+	return out, rows.Err()
+}
+
+func loadPermittedVoicemails(ctx context.Context, q store.Querier, ids map[int64]bool, acc CallNameAccess) (map[string]targetInfo, error) {
+	out := map[string]targetInfo{}
+	if len(ids) == 0 || acc.MaySeeVoicemail == nil {
+		return out, nil
+	}
+	ph, args := inPlaceholders(ids)
+	qArgs := append([]any{acc.OwnExtensionID}, args...)
+	rows, err := q.Query(ctx,
+		`SELECT b.id, b.name, COALESCE(b.extension_id, 0), b.department_id,
+			COALESCE(n.number, x.number, ''),
+			CASE WHEN EXISTS (SELECT 1 FROM voicemail_box_members vm WHERE vm.box_id = b.id AND vm.extension_id = ?)
+			THEN 1 ELSE 0 END
+		FROM voicemail_boxes b
+		LEFT JOIN numbers n ON n.kind = 'voicemail' AND n.owner_id = b.id
+		LEFT JOIN extensions x ON x.id = b.extension_id
+		WHERE b.id IN (`+ph+`)`, qArgs...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, extID, deptID int64
+		var name, number string
+		var member int
+		if err := rows.Scan(&id, &name, &extID, &deptID, &number, &member); err != nil {
+			return nil, err
+		}
+		if acc.MaySeeVoicemail(id, extID, deptID, member == 1) {
+			out[idText(id)] = targetInfo{name: name, number: number}
+		}
+	}
+	return out, rows.Err()
+}
+
+// ResolveCallListMeta enriches a page of call rows with caller-permitted
+// recording/transcript indicators and routing target labels (queue, ring
+// group, menu).
+func ResolveCallListMeta(ctx context.Context, q store.Querier, calls []Call, acc CallNameAccess) error {
+	if len(calls) == 0 {
+		return nil
+	}
+	callIDs := make([]string, 0, len(calls))
+	for _, c := range calls {
+		callIDs = append(callIDs, c.ID)
+	}
+	ph, idArgs := inStringPlaceholders(callIDs)
+
+	// 1. Permitted recordings & transcripts per call.
+	hasRec := map[string]bool{}
+	hasTr := map[string]bool{}
+	if !acc.RecordingScope.None() || acc.OwnExtensionID > 0 {
+		recCond, recArgs := acc.RecordingScope.SQL("r.department_id")
+		vis := "(" + recCond
+		if acc.OwnExtensionID > 0 {
+			vis += " OR EXISTS (SELECT 1 FROM recording_parties rp WHERE rp.recording_id = r.id AND rp.extension_id = ?)"
+			recArgs = append(recArgs, acc.OwnExtensionID)
+		}
+		vis += ")"
+		qArgs := append(append([]any{}, idArgs...), recArgs...)
+		rows, err := q.Query(ctx,
+			`SELECT r.call_id, r.transcript_state FROM recordings r WHERE r.call_id IN (`+ph+`) AND `+vis, qArgs...)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var cid, tstate string
+			if err := rows.Scan(&cid, &tstate); err != nil {
+				rows.Close()
+				return err
+			}
+			hasRec[cid] = true
+			if tstate == "done" {
+				hasTr[cid] = true
+			}
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+	}
+
+	// 2. Routing segments (queue, ring_group, ivr_menu) per call.
+	type callTargets struct {
+		queueID string
+		rgID    string
+		ivrID   string
+	}
+	byCall := map[string]*callTargets{}
+	queueIDs := map[int64]bool{}
+	rgIDs := map[int64]bool{}
+	ivrIDs := map[int64]bool{}
+	rows, err := q.Query(ctx,
+		`SELECT call_id, target_kind, target_id FROM call_segments
+		WHERE call_id IN (`+ph+`) AND target_kind IN ('queue', 'ring_group', 'ivr_menu')
+		ORDER BY position`, idArgs...)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var cid, kind, tid string
+		if err := rows.Scan(&cid, &kind, &tid); err != nil {
+			rows.Close()
+			return err
+		}
+		ct := byCall[cid]
+		if ct == nil {
+			ct = &callTargets{}
+			byCall[cid] = ct
+		}
+		id, ok := parseID(tid)
+		if !ok {
+			continue
+		}
+		switch kind {
+		case "queue":
+			if ct.queueID == "" {
+				ct.queueID = tid
+			}
+			queueIDs[id] = true
+		case "ring_group":
+			if ct.rgID == "" {
+				ct.rgID = tid
+			}
+			rgIDs[id] = true
+		case "ivr_menu":
+			if ct.ivrID == "" {
+				ct.ivrID = tid
+			}
+			ivrIDs[id] = true
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	queues, err := loadPermittedQueues(ctx, q, queueIDs, acc)
+	if err != nil {
+		return err
+	}
+	ringGroups, err := loadPermittedRingGroups(ctx, q, rgIDs, acc)
+	if err != nil {
+		return err
+	}
+	ivrs, err := loadPermittedIVRs(ctx, q, ivrIDs, acc)
+	if err != nil {
+		return err
+	}
+
+	for i := range calls {
+		cid := calls[i].ID
+		calls[i].HasRecording = hasRec[cid]
+		calls[i].HasTranscript = hasTr[cid]
+		if ct := byCall[cid]; ct != nil {
+			if qi, ok := queues[ct.queueID]; ok {
+				calls[i].QueueName = qi.name
+				calls[i].QueueNumber = qi.number
+			}
+			if rg, ok := ringGroups[ct.rgID]; ok {
+				calls[i].RingGroupName = rg.name
+				calls[i].RingGroupNumber = rg.number
+			}
+			if m, ok := ivrs[ct.ivrID]; ok {
+				calls[i].MenuName = m.name
+			}
+		}
+	}
+	return nil
 }
 
 // ResolveCallNames fills display names on a single call detail for permitted
-// trunks, queue segments and devices according to acc.
+// trunks, routing segments and devices according to acc.
 func ResolveCallNames(ctx context.Context, q store.Querier, c *Call, acc CallNameAccess) error {
 	addID := func(seen map[int64]bool, raw string) {
 		if id, ok := parseID(raw); ok {
@@ -607,6 +1008,10 @@ func ResolveCallNames(ctx context.Context, q store.Querier, c *Call, acc CallNam
 	}
 	trunkIDs := map[int64]bool{}
 	queueIDs := map[int64]bool{}
+	rgIDs := map[int64]bool{}
+	ivrIDs := map[int64]bool{}
+	schedIDs := map[int64]bool{}
+	vmIDs := map[int64]bool{}
 	deviceIDs := map[int64]bool{}
 	addID(trunkIDs, c.TrunkID)
 	addID(deviceIDs, c.FromDeviceID)
@@ -618,22 +1023,23 @@ func ResolveCallNames(ctx context.Context, q store.Querier, c *Call, acc CallNam
 	for _, s := range c.Segments {
 		addID(trunkIDs, s.TrunkID)
 		addID(deviceIDs, s.DeviceID)
-		if s.TargetKind == "queue" {
+		switch s.TargetKind {
+		case "queue":
 			addID(queueIDs, s.TargetID)
+		case "ring_group":
+			addID(rgIDs, s.TargetID)
+		case "ivr_menu":
+			addID(ivrIDs, s.TargetID)
+		case "schedule":
+			addID(schedIDs, s.TargetID)
+		case "voicemail":
+			addID(vmIDs, s.TargetID)
 		}
-	}
-
-	inArgs := func(m map[int64]bool) (string, []any) {
-		args := make([]any, 0, len(m))
-		for id := range m {
-			args = append(args, id)
-		}
-		return strings.TrimSuffix(strings.Repeat("?,", len(args)), ","), args
 	}
 
 	trunkNames := map[string]string{}
 	if len(trunkIDs) > 0 && !acc.TrunkScope.None() {
-		ph, args := inArgs(trunkIDs)
+		ph, args := inPlaceholders(trunkIDs)
 		rows, err := q.Query(ctx, `SELECT id, name FROM trunks WHERE id IN (`+ph+`)`, args...)
 		if err != nil {
 			return err
@@ -671,41 +1077,30 @@ func ResolveCallNames(ctx context.Context, q store.Querier, c *Call, acc CallNam
 		}
 	}
 
-	queueNames := map[string]string{}
-	if len(queueIDs) > 0 && acc.MaySeeQueue != nil {
-		ph, args := inArgs(queueIDs)
-		qArgs := append([]any{acc.OwnExtensionID, acc.OwnExtensionID}, args...)
-		rows, err := q.Query(ctx,
-			`SELECT q.id, q.name, q.department_id,
-				CASE WHEN EXISTS (SELECT 1 FROM queue_agents qa WHERE qa.queue_id = q.id AND qa.extension_id = ?)
-				       OR EXISTS (SELECT 1 FROM queue_supervisors qs WHERE qs.queue_id = q.id AND qs.extension_id = ?)
-				THEN 1 ELSE 0 END
-			FROM queues q
-			WHERE q.id IN (`+ph+`)`, qArgs...)
-		if err != nil {
-			return err
-		}
-		for rows.Next() {
-			var id, deptID int64
-			var name string
-			var member int
-			if err := rows.Scan(&id, &name, &deptID, &member); err != nil {
-				rows.Close()
-				return err
-			}
-			if acc.MaySeeQueue(id, deptID, member == 1) {
-				queueNames[idText(id)] = name
-			}
-		}
-		rows.Close()
-		if err := rows.Err(); err != nil {
-			return err
-		}
+	queues, err := loadPermittedQueues(ctx, q, queueIDs, acc)
+	if err != nil {
+		return err
+	}
+	ringGroups, err := loadPermittedRingGroups(ctx, q, rgIDs, acc)
+	if err != nil {
+		return err
+	}
+	ivrs, err := loadPermittedIVRs(ctx, q, ivrIDs, acc)
+	if err != nil {
+		return err
+	}
+	schedules, err := loadPermittedSchedules(ctx, q, schedIDs, acc)
+	if err != nil {
+		return err
+	}
+	voicemails, err := loadPermittedVoicemails(ctx, q, vmIDs, acc)
+	if err != nil {
+		return err
 	}
 
 	deviceNames := map[string]string{}
 	if len(deviceIDs) > 0 && acc.MaySeeDevice != nil {
-		ph, args := inArgs(deviceIDs)
+		ph, args := inPlaceholders(deviceIDs)
 		rows, err := q.Query(ctx,
 			`SELECT d.id, d.name, d.extension_id, x.department_id
 			FROM devices d
@@ -741,10 +1136,45 @@ func ResolveCallNames(ctx context.Context, q store.Querier, c *Call, acc CallNam
 	for i := range c.Segments {
 		c.Segments[i].TrunkName = trunkNames[c.Segments[i].TrunkID]
 		c.Segments[i].DeviceName = deviceNames[c.Segments[i].DeviceID]
-		if c.Segments[i].TargetKind == "queue" {
-			c.Segments[i].QueueName = queueNames[c.Segments[i].TargetID]
+		switch c.Segments[i].TargetKind {
+		case "queue":
+			if info, ok := queues[c.Segments[i].TargetID]; ok {
+				c.Segments[i].QueueName = info.name
+				c.Segments[i].TargetName = info.name
+				c.Segments[i].TargetNumber = info.number
+			}
+		case "ring_group":
+			if info, ok := ringGroups[c.Segments[i].TargetID]; ok {
+				c.Segments[i].TargetName = info.name
+				c.Segments[i].TargetNumber = info.number
+			}
+		case "ivr_menu":
+			if info, ok := ivrs[c.Segments[i].TargetID]; ok {
+				c.Segments[i].TargetName = info.name
+				c.Segments[i].TargetNumber = info.number
+			}
+		case "schedule":
+			if info, ok := schedules[c.Segments[i].TargetID]; ok {
+				c.Segments[i].TargetName = info.name
+			}
+		case "voicemail":
+			if info, ok := voicemails[c.Segments[i].TargetID]; ok {
+				c.Segments[i].TargetName = info.name
+				c.Segments[i].TargetNumber = info.number
+			}
 		}
 	}
+	single := []Call{*c}
+	if err := ResolveCallListMeta(ctx, q, single, acc); err != nil {
+		return err
+	}
+	c.HasRecording = single[0].HasRecording
+	c.HasTranscript = single[0].HasTranscript
+	c.QueueName = single[0].QueueName
+	c.QueueNumber = single[0].QueueNumber
+	c.RingGroupName = single[0].RingGroupName
+	c.RingGroupNumber = single[0].RingGroupNumber
+	c.MenuName = single[0].MenuName
 	return nil
 }
 

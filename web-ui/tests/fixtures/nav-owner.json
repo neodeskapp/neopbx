@@ -101,25 +101,13 @@
 				"id": "calls",
 				"href": "/supervisor/calls",
 				"text": "Calls",
-				"keywords": "history cdr",
+				"keywords": "history cdr recordings transcripts faxes",
 				"tabs": [
 					{
 						"id": "log",
 						"href": "/supervisor/calls",
 						"text": "Call log",
-						"keywords": "history cdr"
-					},
-					{
-						"id": "recordings",
-						"href": "/supervisor/calls/recordings",
-						"text": "Recordings",
-						"keywords": "audio playback"
-					},
-					{
-						"id": "transcripts",
-						"href": "/supervisor/calls/transcripts",
-						"text": "Transcripts",
-						"keywords": "speech text"
+						"keywords": "history cdr recordings transcripts"
 					},
 					{
 						"id": "faxes",

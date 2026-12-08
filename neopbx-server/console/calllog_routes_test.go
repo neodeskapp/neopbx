@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/exportfile"
@@ -532,6 +533,236 @@ func TestCallDetailResolvesNamesWithPermissionBoundaries(t *testing.T) {
 		ownerCross := owner.do("GET", "/api/calls/call-cross-dept", nil).want(t, 200, "owner cross").data()
 		if ownerCross["from_device_name"] != "Alice Desk" || ownerCross["answered_device_name"] != "Bob Desk" {
 			t.Fatalf("owner missing device names: from=%v answered=%v", ownerCross["from_device_name"], ownerCross["answered_device_name"])
+		}
+	})
+}
+
+// Supervisor > Calls filters (q, missed, recorded, queue_id), summary indicators
+// (has_recording, has_transcript, queue_name, ring_group_name, menu_name),
+// /api/calls/filters queues, and CallSegment target_name/target_number respect
+// role permissions, department scoping, and multi-company mode.
+func TestSupervisorCallsFiltersMetaAndTargetIsolation(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		alpha := s.department(owner, "Alpha")
+		beta := s.department(owner, "Beta")
+
+		aliceID := s.addUser(owner, "alice", alpha, "user")
+		s.addUser(owner, "mgr_a", alpha, "manager")
+		s.addUser(owner, "mgr_b", beta, "manager")
+		sysID := s.addUser(owner, "sysadm", alpha, "user")
+		owner.stepUp(ownerPassword)
+		owner.do("PUT", "/api/users/"+sysID+"/system-role", map[string]any{"role": "system_admin"}).want(t, 200, "sysadm role")
+
+		aliceExt := owner.do("POST", "/api/extensions", map[string]any{
+			"number": "201", "name": "Alice Alpha", "department_id": alpha, "account_id": aliceID,
+		}).want(t, 201, "alice ext").data()["id"].(string)
+		bobExt := owner.do("POST", "/api/extensions", map[string]any{
+			"number": "301", "name": "Bob Beta", "department_id": beta,
+		}).want(t, 201, "bob ext").data()["id"].(string)
+
+		qAlpha := owner.do("POST", "/api/queues", map[string]any{
+			"number": "700", "name": "Alpha Support", "department_id": alpha,
+		}).want(t, 201, "q alpha").data()["id"].(string)
+		qBeta := owner.do("POST", "/api/queues", map[string]any{
+			"number": "710", "name": "Beta Support", "department_id": beta,
+		}).want(t, 201, "q beta").data()["id"].(string)
+		rgAlpha := owner.do("POST", "/api/ring-groups", map[string]any{
+			"number": "600", "name": "Alpha Desk", "department_id": alpha,
+		}).want(t, 201, "rg alpha").data()["id"].(string)
+		ivrAlpha := owner.do("POST", "/api/ivr-menus", map[string]any{
+			"number": "800", "name": "Alpha Menu", "department_id": alpha,
+		}).want(t, 201, "ivr alpha").data()["id"].(string)
+		schedAlpha := owner.do("POST", "/api/schedules", map[string]any{
+			"name": "Alpha Hours", "department_id": alpha, "time_zone": "Europe/Berlin",
+		}).want(t, 201, "sched alpha").data()["id"].(string)
+		vmAlpha := owner.do("POST", "/api/voicemail/boxes", map[string]any{
+			"number": "900", "name": "Alpha Voicemail", "department_id": alpha,
+		}).want(t, 201, "vm alpha").data()["id"].(string)
+
+		at := time.Date(2026, 12, 7, 11, 0, 0, 0, time.UTC)
+		recs := []engine.CallRecord{
+			{
+				ID: "alpha-rec-call", Direction: engine.DirectionInbound, DepartmentID: alpha,
+				StartedAt: at, AnsweredAt: at.Add(8 * time.Second), EndedAt: at.Add(2 * time.Minute),
+				From:       engine.Party{Number: "+493023125417", Name: "Nordlicht Bakery"},
+				To:         engine.Party{ExtensionID: aliceExt, Number: "201", Name: "Alice Alpha"},
+				AnsweredBy: &engine.Party{ExtensionID: aliceExt},
+				Outcome:    engine.OutcomeAnswered, EndedBy: engine.EndedByCaller,
+				Segments: []engine.Segment{
+					{Kind: "hours", Target: engine.Ref{Kind: "schedule", ID: schedAlpha}, StartedAt: at, EndedAt: at.Add(time.Second), Result: "open"},
+					{Kind: "ivr", Target: engine.Ref{Kind: "ivr_menu", ID: ivrAlpha}, StartedAt: at.Add(time.Second), EndedAt: at.Add(3 * time.Second), Result: "option", Detail: "1"},
+					{Kind: "queue", Target: engine.Ref{Kind: "queue", ID: qAlpha}, StartedAt: at.Add(3 * time.Second), EndedAt: at.Add(8 * time.Second), Result: "answered"},
+					{Kind: "ring_group", Target: engine.Ref{Kind: "ring_group", ID: rgAlpha}, StartedAt: at.Add(3 * time.Second), EndedAt: at.Add(8 * time.Second), Result: "answered"},
+					{Kind: "talk", ExtensionID: aliceExt, StartedAt: at.Add(8 * time.Second), EndedAt: at.Add(2 * time.Minute), Result: "answered"},
+				},
+			},
+			{
+				ID: "alpha-missed-call", Direction: engine.DirectionInbound, DepartmentID: alpha,
+				StartedAt: at.Add(10 * time.Minute), EndedAt: at.Add(10*time.Minute + 25*time.Second),
+				From:    engine.Party{Number: "+493023125234", Name: "Praxis Albrecht"},
+				To:      engine.Party{ExtensionID: aliceExt, Number: "201", Name: "Alice Alpha"},
+				Outcome: engine.Outcome("voicemail"), EndedBy: engine.EndedByCaller,
+				Segments: []engine.Segment{
+					{Kind: "queue", Target: engine.Ref{Kind: "queue", ID: qAlpha}, StartedAt: at.Add(10 * time.Minute), EndedAt: at.Add(10*time.Minute + 20*time.Second), Result: "timeout"},
+					{Kind: "voicemail", Target: engine.Ref{Kind: "voicemail", ID: vmAlpha}, StartedAt: at.Add(10*time.Minute + 20*time.Second), EndedAt: at.Add(10*time.Minute + 25*time.Second), Result: "message"},
+				},
+			},
+			{
+				ID: "beta-rec-call", Direction: engine.DirectionInbound, DepartmentID: beta,
+				StartedAt: at.Add(20 * time.Minute), AnsweredAt: at.Add(20*time.Minute + 5*time.Second), EndedAt: at.Add(21 * time.Minute),
+				From:       engine.Party{Number: "+493023125888", Name: "Beta Customer"},
+				To:         engine.Party{ExtensionID: bobExt, Number: "301", Name: "Bob Beta"},
+				AnsweredBy: &engine.Party{ExtensionID: bobExt},
+				Outcome:    engine.OutcomeAnswered, EndedBy: engine.EndedByCallee,
+				Segments: []engine.Segment{
+					{Kind: "queue", Target: engine.Ref{Kind: "queue", ID: qBeta}, StartedAt: at.Add(20 * time.Minute), EndedAt: at.Add(20*time.Minute + 5*time.Second), Result: "answered"},
+					{Kind: "talk", ExtensionID: bobExt, StartedAt: at.Add(20*time.Minute + 5*time.Second), EndedAt: at.Add(21 * time.Minute), Result: "answered"},
+				},
+			},
+		}
+		if err := db.InTx(context.Background(), func(tx *store.Tx) error {
+			if err := calling.WriteCalls(context.Background(), tx, recs); err != nil {
+				return err
+			}
+			// Insert one transcribed recording in Alpha and one ready recording in Beta.
+			if _, err := tx.Exec(context.Background(),
+				`INSERT INTO recordings (id, call_id, department_id, direction, from_number, from_name, to_number, to_name, reason, started_at, duration_ms, state, transcript_state, created_at)
+				VALUES ('rec-alpha-1', 'alpha-rec-call', ?, 'inbound', '+493023125417', 'Nordlicht Bakery', '201', 'Alice Alpha', 'rule', ?, 112000, 'ready', 'done', ?)`,
+				alpha, store.TimeValue(at), store.TimeValue(at)); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(context.Background(),
+				`INSERT INTO recording_parties (recording_id, extension_id) VALUES ('rec-alpha-1', ?)`, aliceExt); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(context.Background(),
+				`INSERT INTO recordings (id, call_id, department_id, direction, from_number, from_name, to_number, to_name, reason, started_at, duration_ms, state, transcript_state, created_at)
+				VALUES ('rec-beta-1', 'beta-rec-call', ?, 'inbound', '+493023125888', 'Beta Customer', '301', 'Bob Beta', 'rule', ?, 55000, 'ready', 'none', ?)`,
+				beta, store.TimeValue(at.Add(20*time.Minute)), store.TimeValue(at.Add(20*time.Minute))); err != nil {
+				return err
+			}
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		// Enable multi-company mode so Alpha and Beta are separate companies.
+		if _, err := db.Exec(context.Background(), `INSERT INTO server_config (key, value, updated_at) VALUES (?, '1', ?)`,
+			access.MultiCompanyKey, store.TimeValue(time.Now())); err != nil {
+			t.Fatal(err)
+		}
+
+		alice := s.login("alice", "alice-password", "192.0.2.41")
+		mgrA := s.login("mgr_a", "mgr_a-password", "192.0.2.42")
+		mgrB := s.login("mgr_b", "mgr_b-password", "192.0.2.43")
+		sysadm := s.login("sysadm", "sysadm-password", "192.0.2.44")
+
+		// Invalid query parameters return 400 filter_invalid.
+		for _, bad := range []string{"missed=maybe", "recorded=nope", "queue_id=abc"} {
+			if a := owner.do("GET", "/api/calls?"+bad, nil); a.status != 400 || a.code() != "filter_invalid" {
+				t.Errorf("%s: got %d %s", bad, a.status, a.raw)
+			}
+		}
+
+		// Unified q search matches caller name, extension name, and number.
+		if got := strings.Join(ids(mgrA.do("GET", "/api/calls?q=nordlicht", nil).want(t, 200, "q name")), ","); got != "alpha-rec-call" {
+			t.Errorf("q=nordlicht: got %s", got)
+		}
+		if got := strings.Join(ids(mgrA.do("GET", "/api/calls?q=alice", nil).want(t, 200, "q ext")), ","); got != "alpha-missed-call,alpha-rec-call" {
+			t.Errorf("q=alice: got %s", got)
+		}
+		// Alpha manager never sees Beta calls even via q search or Beta's queue_id.
+		if got := ids(mgrA.do("GET", "/api/calls?q=beta", nil).want(t, 200, "q beta")); len(got) != 0 {
+			t.Errorf("mgr_a saw beta call via q: %v", got)
+		}
+		if got := ids(mgrA.do("GET", "/api/calls?queue_id="+qBeta, nil).want(t, 200, "beta queue")); len(got) != 0 {
+			t.Errorf("mgr_a saw calls for unseen beta queue: %v", got)
+		}
+
+		// Missed and recorded filters + summary indicators.
+		if got := strings.Join(ids(mgrA.do("GET", "/api/calls?missed=true", nil).want(t, 200, "missed")), ","); got != "alpha-missed-call" {
+			t.Errorf("mgr_a missed=true: got %s", got)
+		}
+		recItems := mgrA.do("GET", "/api/calls?recorded=true", nil).want(t, 200, "recorded").items()
+		if len(recItems) != 1 {
+			t.Fatalf("mgr_a recorded=true: want 1, got %d", len(recItems))
+		}
+		recCall := recItems[0].(map[string]any)
+		if recCall["id"] != "alpha-rec-call" || recCall["has_recording"] != true || recCall["has_transcript"] != true ||
+			recCall["queue_name"] != "Alpha Support" || recCall["queue_number"] != "700" ||
+			recCall["ring_group_name"] != "Alpha Desk" || recCall["menu_name"] != "Alpha Menu" {
+			t.Errorf("mgr_a recorded call meta: %v", recCall)
+		}
+
+		// System admin has call.view everywhere but NO recording.view: never sees has_recording/has_transcript or recorded=true rows.
+		if got := ids(sysadm.do("GET", "/api/calls?recorded=true", nil).want(t, 200, "sysadm recorded")); len(got) != 0 {
+			t.Errorf("sysadm without recording.view saw recorded calls: %v", got)
+		}
+		sysDetail := sysadm.do("GET", "/api/calls/alpha-rec-call", nil).want(t, 200, "sysadm detail").data()
+		if _, leaked := sysDetail["has_recording"]; leaked {
+			t.Errorf("sysadm learned has_recording without recording.view: %v", sysDetail["has_recording"])
+		}
+		if _, leaked := sysDetail["has_transcript"]; leaked {
+			t.Errorf("sysadm learned has_transcript without recording.view: %v", sysDetail["has_transcript"])
+		}
+
+		// Filters endpoint exposes permitted queues only (multi-company isolation).
+		queueNames := func(c *client) []string {
+			var out []string
+			for _, it := range c.do("GET", "/api/calls/filters", nil).want(t, 200, "filters").data()["queues"].([]any) {
+				out = append(out, it.(map[string]any)["name"].(string))
+			}
+			return out
+		}
+		if got := strings.Join(queueNames(mgrA), ","); got != "Alpha Support" {
+			t.Errorf("mgr_a filter queues: %s", got)
+		}
+		if got := strings.Join(queueNames(mgrB), ","); got != "Beta Support" {
+			t.Errorf("mgr_b filter queues: %s", got)
+		}
+		if got := strings.Join(queueNames(owner), ","); got != "Alpha Support,Beta Support" {
+			t.Errorf("owner filter queues: %s", got)
+		}
+		if got := queueNames(alice); len(got) != 0 {
+			t.Errorf("plain user alice without queue membership saw queues: %v", got)
+		}
+
+		// Call detail resolves all routing target names for mgr_a, and hides them from plain user alice.
+		mgrDetail := mgrA.do("GET", "/api/calls/alpha-rec-call", nil).want(t, 200, "mgr_a detail").data()
+		mgrSegs := mgrDetail["segments"].([]any)
+		if mgrSegs[0].(map[string]any)["target_name"] != "Alpha Hours" ||
+			mgrSegs[1].(map[string]any)["target_name"] != "Alpha Menu" ||
+			mgrSegs[2].(map[string]any)["target_name"] != "Alpha Support" ||
+			mgrSegs[2].(map[string]any)["target_number"] != "700" ||
+			mgrSegs[3].(map[string]any)["target_name"] != "Alpha Desk" ||
+			mgrSegs[3].(map[string]any)["target_number"] != "600" {
+			t.Errorf("mgr_a segment target names: %v", mgrSegs)
+		}
+		mgrMissed := mgrA.do("GET", "/api/calls/alpha-missed-call", nil).want(t, 200, "mgr_a missed").data()
+		if vmSeg := mgrMissed["segments"].([]any)[1].(map[string]any); vmSeg["target_name"] != "Alpha Voicemail" || vmSeg["target_number"] != "900" {
+			t.Errorf("mgr_a voicemail segment target: %v", vmSeg)
+		}
+
+		// Plain user Alice sees her own call and own recording (party), but NOT admin routing target names.
+		aliceDetail := alice.do("GET", "/api/calls/alpha-rec-call", nil).want(t, 200, "alice detail").data()
+		if aliceDetail["has_recording"] != true || aliceDetail["has_transcript"] != true {
+			t.Errorf("alice missing own recording/transcript indicator: %v", aliceDetail)
+		}
+		for i, raw := range aliceDetail["segments"].([]any) {
+			seg := raw.(map[string]any)
+			if _, leaked := seg["target_name"]; leaked {
+				t.Errorf("plain user alice learned segment[%d] target_name: %v", i, seg)
+			}
+		}
+		// Beta manager gets 404 on Alpha's call and empty CSV export for Alpha's queue.
+		if a := mgrB.do("GET", "/api/calls/alpha-rec-call", nil); a.status != 404 {
+			t.Errorf("mgr_b read alpha call: %d", a.status)
+		}
+		expRows, err := exportfile.Read(mgrB.do("GET", "/api/calls/export?queue_id="+qAlpha, nil).want(t, 200, "mgr_b export").raw, ',')
+		if err != nil || len(expRows) != 1 {
+			t.Errorf("mgr_b export for unseen alpha queue: err=%v rows=%v", err, expRows)
 		}
 	})
 }

@@ -59,19 +59,19 @@
 				"id": "calls",
 				"href": "/supervisor/calls",
 				"text": "Calls",
-				"keywords": "history",
+				"keywords": "history recordings transcripts",
 				"tabs": [
 					{
 						"id": "log",
 						"href": "/supervisor/calls",
 						"text": "Call log",
-						"keywords": "history cdr"
+						"keywords": "history cdr recordings transcripts"
 					},
 					{
-						"id": "recordings",
-						"href": "/supervisor/calls/recordings",
-						"text": "Recordings",
-						"keywords": "audio"
+						"id": "faxes",
+						"href": "/supervisor/calls/faxes",
+						"text": "Faxes",
+						"keywords": "fax"
 					}
 				]
 			},

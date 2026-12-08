@@ -403,14 +403,6 @@
          "section": "queues"
         },
         {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
-        },
-        {
          "prefix": "/supervisor/calls/faxes",
          "section": "fax"
         },
@@ -1227,14 +1219,6 @@
          "section": "queues"
         },
         {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
-        },
-        {
          "prefix": "/supervisor/calls/faxes",
          "section": "fax"
         },
@@ -1625,7 +1609,7 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
            },
            {
@@ -1668,12 +1652,6 @@
             "id": "<id>",
             "keywords": "groups teams companies",
             "text": "Departments"
-           },
-           {
-            "href": "/admin/people/phonebook",
-            "id": "<id>",
-            "keywords": "contacts directory",
-            "text": "Phonebook"
            }
           ],
           "text": "People"
@@ -2177,14 +2155,6 @@
          "section": "queues"
         },
         {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
-        },
-        {
          "prefix": "/supervisor/calls/faxes",
          "section": "fax"
         },
@@ -2575,7 +2545,7 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
            },
            {
@@ -2630,12 +2600,6 @@
             "id": "<id>",
             "keywords": "permissions access",
             "text": "Roles"
-           },
-           {
-            "href": "/admin/people/phonebook",
-            "id": "<id>",
-            "keywords": "contacts directory",
-            "text": "Phonebook"
            }
           ],
           "text": "People"
@@ -3320,14 +3284,6 @@
          "section": "queues"
         },
         {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
-        },
-        {
          "prefix": "/supervisor/calls/faxes",
          "section": "fax"
         },
@@ -3718,20 +3674,8 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
-           },
-           {
-            "href": "/supervisor/calls/recordings",
-            "id": "<id>",
-            "keywords": "audio listen download",
-            "text": "Recordings"
-           },
-           {
-            "href": "/supervisor/calls/transcripts",
-            "id": "<id>",
-            "keywords": "speech summary search",
-            "text": "Transcripts"
            },
            {
             "href": "/supervisor/calls/faxes",
@@ -3792,12 +3736,6 @@
             "id": "<id>",
             "keywords": "permissions access",
             "text": "Roles"
-           },
-           {
-            "href": "/admin/people/phonebook",
-            "id": "<id>",
-            "keywords": "contacts directory",
-            "text": "Phonebook"
            }
           ],
           "text": "People"
@@ -4510,14 +4448,6 @@
          "section": "queues"
         },
         {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
-        },
-        {
          "prefix": "/supervisor/calls/faxes",
          "section": "fax"
         },
@@ -4908,14 +4838,8 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
-           },
-           {
-            "href": "/supervisor/calls/transcripts",
-            "id": "<id>",
-            "keywords": "speech summary search",
-            "text": "Transcripts"
            },
            {
             "href": "/supervisor/calls/faxes",
@@ -4969,12 +4893,6 @@
             "id": "<id>",
             "keywords": "permissions access",
             "text": "Roles"
-           },
-           {
-            "href": "/admin/people/phonebook",
-            "id": "<id>",
-            "keywords": "contacts directory",
-            "text": "Phonebook"
            }
           ],
           "text": "People"
@@ -5743,20 +5661,8 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
-           },
-           {
-            "href": "/supervisor/calls/recordings",
-            "id": "<id>",
-            "keywords": "audio listen download",
-            "text": "Recordings"
-           },
-           {
-            "href": "/supervisor/calls/transcripts",
-            "id": "<id>",
-            "keywords": "speech summary search",
-            "text": "Transcripts"
            },
            {
             "href": "/supervisor/calls/faxes",
@@ -5817,12 +5723,6 @@
             "id": "<id>",
             "keywords": "permissions access",
             "text": "Roles"
-           },
-           {
-            "href": "/admin/people/phonebook",
-            "id": "<id>",
-            "keywords": "contacts directory",
-            "text": "Phonebook"
            }
           ],
           "text": "People"

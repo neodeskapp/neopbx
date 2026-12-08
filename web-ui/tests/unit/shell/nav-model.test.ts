@@ -60,7 +60,8 @@ describe('findNavMatch', () => {
 		['/supervisor/live', '', 'supervisor', 'live', null],
 		['/supervisor/live/statuses/9', '', 'supervisor', 'live', null],
 		['/supervisor/wallboard/2', '', 'supervisor', 'wallboard', null],
-		['/supervisor/calls/recordings', '', 'supervisor', 'calls', 'recordings'],
+		['/supervisor/calls/seed0101', '', 'supervisor', 'calls', 'log'],
+		['/supervisor/calls/faxes', '', 'supervisor', 'calls', 'faxes'],
 		['/supervisor/reports', '?schedule=1', 'supervisor', 'reports', null],
 		['/phone', '', 'phone', 'phone', null],
 		['/phone/recent', '', 'phone', 'phone', null],
@@ -139,7 +140,8 @@ describe('activeAreaFor, findEntry, entryTitle, phoneMoreEntries, navHasHref', (
 
 	test('navHasHref checks both entries and tabs', () => {
 		expect(navHasHref(owner, '/supervisor/calls')).toBe(true);
-		expect(navHasHref(owner, '/supervisor/calls/recordings')).toBe(true);
+		expect(navHasHref(owner, '/supervisor/calls/faxes')).toBe(true);
+		expect(navHasHref(owner, '/supervisor/calls/recordings')).toBe(false);
 		expect(navHasHref(user, '/supervisor/calls')).toBe(false);
 		expect(navHasHref(user, '/phone/calls')).toBe(true);
 	});

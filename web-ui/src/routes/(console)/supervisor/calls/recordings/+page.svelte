@@ -1,7 +1,5 @@
 <script lang="ts">
-	import NoAccess from '#lib/shell/NoAccess.svelte';
-	import { can } from '#lib/state/session.svelte.ts';
-	import RecordingsPage from './RecordingsPage.svelte';
+	import Redirect from '#lib/shell/Redirect.svelte';
 </script>
 
-{#if can('recording.view')}<RecordingsPage area="supervisor" entry="calls" />{:else}<NoAccess />{/if}
+<Redirect />

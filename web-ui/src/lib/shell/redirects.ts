@@ -67,6 +67,8 @@ export const LEGACY_EXACT_MAP: Readonly<Record<string, string>> = {
 	'/supervisor/live/statuses': '/supervisor/live',
 	'/supervisor/live/switchboard': '/supervisor/live',
 	'/supervisor/live/parking': '/supervisor/live',
+	'/supervisor/calls/recordings': '/supervisor/calls?recorded=1',
+	'/supervisor/calls/transcripts': '/supervisor/calls?transcript=1',
 	'/wallboard': '/supervisor/wallboard',
 	'/reports': '/supervisor/reports',
 	'/phone-system': '/admin/settings/network/phone-engine',
@@ -166,14 +168,12 @@ export function resolveLegacyRedirect(
 		return appendRest(dest, params, hash);
 	}
 	if (clean === '/recordings') {
-		const dest = navHasHref(nav, '/supervisor/calls/recordings')
-			? '/supervisor/calls/recordings'
-			: '/phone/recordings';
+		const dest = navHasHref(nav, '/supervisor/calls') ? '/supervisor/calls?recorded=1' : '/phone/recordings';
 		return appendRest(dest, params, hash);
 	}
 	if (clean === '/transcripts') {
-		const dest = navHasHref(nav, '/supervisor/calls/transcripts')
-			? '/supervisor/calls/transcripts'
+		const dest = navHasHref(nav, '/supervisor/calls')
+			? '/supervisor/calls?transcript=1'
 			: '/phone/transcripts';
 		return appendRest(dest, params, hash);
 	}

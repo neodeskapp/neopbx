@@ -55,6 +55,8 @@ describe('resolveLegacyRedirect', () => {
 		['/supervisor/live/statuses', '/supervisor/live'],
 		['/supervisor/live/switchboard', '/supervisor/live'],
 		['/supervisor/live/parking', '/supervisor/live'],
+		['/supervisor/calls/recordings', '/supervisor/calls?recorded=1'],
+		['/supervisor/calls/transcripts', '/supervisor/calls?transcript=1'],
 		['/wallboard', '/supervisor/wallboard'],
 		['/reports', '/supervisor/reports'],
 		['/phone-system', '/admin/settings/network/phone-engine'],
@@ -184,10 +186,16 @@ describe('resolveLegacyRedirect', () => {
 			'/phone/calls?from=2026-12-01'
 		);
 
-		expect(resolveLegacyRedirect('/recordings', '', '', owner)).toBe('/supervisor/calls/recordings');
+		expect(resolveLegacyRedirect('/recordings', '', '', owner)).toBe('/supervisor/calls?recorded=1');
+		expect(resolveLegacyRedirect('/recordings', '?direction=outbound', '', owner)).toBe(
+			'/supervisor/calls?recorded=1&direction=outbound'
+		);
 		expect(resolveLegacyRedirect('/recordings', '', '', user)).toBe('/phone/recordings');
 
-		expect(resolveLegacyRedirect('/transcripts', '', '', owner)).toBe('/supervisor/calls/transcripts');
+		expect(resolveLegacyRedirect('/transcripts', '', '', owner)).toBe('/supervisor/calls?transcript=1');
+		expect(resolveLegacyRedirect('/transcripts', '?q=VPN', '', owner)).toBe(
+			'/supervisor/calls?transcript=1&q=VPN'
+		);
 		expect(resolveLegacyRedirect('/transcripts', '', '', user)).toBe('/phone/transcripts');
 
 		expect(resolveLegacyRedirect('/fax', '', '', owner)).toBe('/supervisor/calls/faxes');

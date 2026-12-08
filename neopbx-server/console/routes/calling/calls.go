@@ -41,6 +41,85 @@ func (h *handlers) ownExtension(r *http.Request) (calling.Extension, bool) {
 	return x, found && err == nil
 }
 
+func (h *handlers) callNameAccess(r *http.Request) (calling.CallNameAccess, error) {
+	g := authn.Grants(r)
+	own, hasOwn := h.ownExtension(r)
+	multi, err := access.MultiCompany(r.Context(), h.d.Store)
+	if err != nil {
+		return calling.CallNameAccess{}, err
+	}
+	var ownID int64
+	if hasOwn {
+		ownID = own.ID
+	}
+	return calling.CallNameAccess{
+		TrunkScope:     unionScope(g.Scope("trunk.view"), g.Scope("call.view")),
+		RecordingScope: g.Scope("recording.view"),
+		OwnExtensionID: ownID,
+		MaySeeQueue: func(_ int64, deptID int64, isMember bool) bool {
+			if g.HasIn("queue.view", deptID) || g.HasIn("queue.edit", deptID) {
+				return true
+			}
+			if !isMember {
+				return false
+			}
+			if multi {
+				return g.Member(deptID) || (hasOwn && own.DepartmentID == deptID)
+			}
+			return true
+		},
+		MaySeeDevice: func(extID, deptID int64) bool {
+			return (hasOwn && extID == own.ID) || g.HasIn("device.view", deptID) || g.HasIn("device.edit", deptID)
+		},
+		MaySeeRingGroup: func(deptID int64) bool {
+			return g.HasIn("ringgroup.view", deptID) || g.HasIn("ringgroup.edit", deptID) || g.HasIn("call.view", deptID)
+		},
+		MaySeeIVR: func(deptID int64) bool {
+			return g.HasIn("ivr.view", deptID) || g.HasIn("ivr.edit", deptID) || g.HasIn("call.view", deptID)
+		},
+		MaySeeSchedule: func(deptID int64) bool {
+			return g.HasIn("officehours.view", deptID) || g.HasIn("officehours.edit", deptID) || g.HasIn("call.view", deptID)
+		},
+		MaySeeVoicemail: func(_ int64, extID, deptID int64, isMember bool) bool {
+			if g.HasIn("voicemail.view", deptID) || g.HasIn("voicemail.edit", deptID) {
+				return true
+			}
+			if hasOwn && extID > 0 && extID == own.ID {
+				return true
+			}
+			if !isMember {
+				return false
+			}
+			if multi {
+				return g.Member(deptID) || (hasOwn && own.DepartmentID == deptID)
+			}
+			return true
+		},
+	}, nil
+}
+
+func (h *handlers) queueFilterAllowed(r *http.Request, queueID string, acc calling.CallNameAccess) (bool, error) {
+	if queueID == "" {
+		return true, nil
+	}
+	id, ok := routeutil.ParseID(queueID)
+	if !ok {
+		return false, nil
+	}
+	return calling.QueueVisible(r.Context(), h.d.Store, id, acc.OwnExtensionID, acc.MaySeeQueue)
+}
+
+func parseBoolFilter(raw string) (val bool, ok bool) {
+	switch raw {
+	case "", "false", "0":
+		return false, true
+	case "true", "1":
+		return true, true
+	default:
+		return false, false
+	}
+}
+
 func (h *handlers) listCalls(w http.ResponseWriter, r *http.Request) {
 	limit, offset, ok := kit.PageParams(w, r, 50, 500)
 	if !ok {
@@ -50,9 +129,27 @@ func (h *handlers) listCalls(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	acc, err := h.callNameAccess(r)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	allowedQueue, err := h.queueFilterAllowed(r, f.QueueID, acc)
+	if err != nil {
+		routeutil.Internal(w, r, "queue filter", err)
+		return
+	}
+	if !allowedQueue {
+		kit.OK(w, r, page([]calling.Call{}, 0, limit, offset))
+		return
+	}
 	items, total, err := calling.ListCalls(r.Context(), h.d.Store, authn.Grants(r).Scope("call.view"), f, limit, offset)
 	if err != nil {
 		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	if err := calling.ResolveCallListMeta(r.Context(), h.d.Store, items, acc); err != nil {
+		routeutil.Internal(w, r, "meta", err)
 		return
 	}
 	kit.OK(w, r, page(items, total, limit, offset))
@@ -63,13 +160,38 @@ func (h *handlers) listCalls(w http.ResponseWriter, r *http.Request) {
 // A filter that does not read answers 400.
 func (h *handlers) CallFilter(w http.ResponseWriter, r *http.Request) (calling.CallFilter, bool) {
 	q := r.URL.Query()
-	f := calling.CallFilter{ExtensionID: q.Get("extension_id"), Direction: q.Get("direction"), Outcome: q.Get("outcome"),
-		TrunkID: q.Get("trunk_id"), Number: q.Get("number"), DepartmentID: q.Get("department_id"), EndedBy: q.Get("ended_by")}
+	f := calling.CallFilter{
+		ExtensionID:    q.Get("extension_id"),
+		Direction:      q.Get("direction"),
+		Outcome:        q.Get("outcome"),
+		TrunkID:        q.Get("trunk_id"),
+		Number:         q.Get("number"),
+		Query:          q.Get("q"),
+		QueueID:        q.Get("queue_id"),
+		DepartmentID:   q.Get("department_id"),
+		EndedBy:        q.Get("ended_by"),
+		RecordingScope: authn.Grants(r).Scope("recording.view"),
+	}
 	if f.DepartmentID != "" {
 		if _, ok := routeutil.ParseID(f.DepartmentID); !ok {
 			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
 			return f, false
 		}
+	}
+	if f.QueueID != "" {
+		if _, ok := routeutil.ParseID(f.QueueID); !ok {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+			return f, false
+		}
+	}
+	var ok bool
+	if f.Missed, ok = parseBoolFilter(q.Get("missed")); !ok {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+		return f, false
+	}
+	if f.Recorded, ok = parseBoolFilter(q.Get("recorded")); !ok {
+		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+		return f, false
 	}
 	for _, t := range []struct {
 		name string
@@ -127,35 +249,10 @@ func (h *handlers) getCall(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.call_not_found", "call_not_found")
 		return
 	}
-	g := authn.Grants(r)
-	own, hasOwn := h.ownExtension(r)
-	multi, err := access.MultiCompany(r.Context(), h.d.Store)
+	acc, err := h.callNameAccess(r)
 	if err != nil {
 		routeutil.Internal(w, r, "settings", err)
 		return
-	}
-	var ownID int64
-	if hasOwn {
-		ownID = own.ID
-	}
-	acc := calling.CallNameAccess{
-		TrunkScope:     unionScope(g.Scope("trunk.view"), g.Scope("call.view")),
-		OwnExtensionID: ownID,
-		MaySeeQueue: func(_ int64, deptID int64, isMember bool) bool {
-			if g.HasIn("queue.view", deptID) || g.HasIn("queue.edit", deptID) {
-				return true
-			}
-			if !isMember {
-				return false
-			}
-			if multi {
-				return g.Member(deptID) || (hasOwn && own.DepartmentID == deptID)
-			}
-			return true
-		},
-		MaySeeDevice: func(extID, deptID int64) bool {
-			return (hasOwn && extID == own.ID) || g.HasIn("device.view", deptID) || g.HasIn("device.edit", deptID)
-		},
 	}
 	if err := calling.ResolveCallNames(r.Context(), h.d.Store, &c, acc); err != nil {
 		routeutil.Internal(w, r, "names", err)

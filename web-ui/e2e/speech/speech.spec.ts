@@ -29,15 +29,16 @@ async function stepUpIfAsked(page: Page): Promise<void> {
 }
 
 test.describe('Transcripts', () => {
-	test('finds a voicemail by what the caller said and shows its transcript and summary; axe finds nothing', async ({
+	test('redirects /supervisor/calls/transcripts, finds a voicemail by what the caller said and shows its transcript and summary; axe finds nothing', async ({
 		page
 	}) => {
-		await open(page, '/supervisor/calls/transcripts', /^(Calls|Transcripts)$/);
+		await open(page, '/supervisor/calls/transcripts', 'Calls');
+		await expect(page).toHaveURL(/\/supervisor\/calls\?transcript=1$/);
 		await expect(page.getByText('Enter at least 2 characters to search.')).toBeVisible();
 		await page.getByRole('searchbox', { name: 'Search transcripts' }).fill('VPN');
 		await expect(page).toHaveURL(/q=VPN/);
 		await expect(page.getByText('1 transcript', { exact: true })).toBeVisible();
-		const row = page.getByRole('row', { name: /Tobias Reuter/ });
+		const row = page.locator('.list-rows button.list-row', { hasText: 'Tobias Reuter' });
 		await expect(row).toContainText('Voicemail');
 		await expect(row).toContainText(/VPN/);
 		await expectNoAxeViolations(page);
@@ -53,33 +54,48 @@ test.describe('Transcripts', () => {
 		await expectNoAxeViolations(page);
 	});
 
-	test('keeps to recordings when asked, and names the speaker of each channel', async ({ page }) => {
-		await open(page, '/supervisor/calls/transcripts?q=printer&source=recording', /^(Calls|Transcripts)$/);
+	test('keeps to recordings when asked, names the speaker of each channel, and links to Call detail', async ({
+		page
+	}) => {
+		await open(page, '/supervisor/calls/transcripts?q=printer&source=recording', 'Calls');
+		await expect(page).toHaveURL(/transcript=1/);
+		await expect(page).toHaveURL(/source=recording/);
 		await expect(page.getByText('1 transcript', { exact: true })).toBeVisible();
-		await page.getByRole('row', { name: /guest network|printer/ }).click();
+		await page.locator('.list-rows button.list-row', { hasText: /guest network|printer/ }).click();
 		const s = page.getByRole('dialog');
 		const lines = s.getByRole('listitem');
 		await expect(lines.first()).toContainText('Mira Novak');
 		await expect(lines.first()).toContainText('Fernhill IT support, Mira Novak speaking.');
 		await expect(lines.nth(1)).toContainText('Hello, our new laptop does not find the printer');
 		await expect(s.getByText(/It was on the guest network/)).toBeVisible();
+		await expect(s.getByRole('link', { name: 'Open call' })).toHaveAttribute(
+			'href',
+			/\/supervisor\/calls\/seed0101$/
+		);
 	});
 
-	test("the recording's sheet shows its transcript under the player", async ({ page }) => {
-		await open(page, '/supervisor/calls/recordings', /^(Calls|Recordings)$/);
-		await page.getByRole('row', { name: /Caller from Berlin \(\+493023125992\)/ }).click();
-		const s = page.getByRole('dialog');
-		await expect(s.getByRole('heading', { name: 'Transcript' })).toBeVisible();
-		await expect(s.getByText('Then please switch it to the office network.', { exact: false })).toBeVisible();
-		await expect(s.getByRole('button', { name: 'Transcribe again' })).toBeVisible();
+	test('the Call detail shows its clickable transcript under the player and highlights the jumped line', async ({
+		page
+	}) => {
+		await open(page, '/supervisor/calls/recordings', 'Calls');
+		await page.locator('.list-rows a.list-row', { hasText: 'Caller from Berlin' }).click();
+		await expect(page).toHaveURL(/\/supervisor\/calls\/seed0101$/);
+		await expect(page.getByRole('heading', { name: 'Transcript' })).toBeVisible();
+		await expect(page.getByText('Click a line to jump')).toBeVisible();
+		await expect(
+			page.getByText('Then please switch it to the office network.', { exact: false })
+		).toBeVisible();
+		await expect(page.getByText(/It was on the guest network/)).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Transcribe again' })).toBeVisible();
+		const secondLine = page.locator('.transcript-list button.tr-line').nth(1);
+		await secondLine.click();
+		await expect(secondLine).toHaveClass(/is-active/);
 	});
 
 	test('asking for a transcript without an engine says why next to the button', async ({ page }) => {
-		await open(page, '/supervisor/calls/recordings', /^(Calls|Recordings)$/);
-		await page.getByRole('row', { name: /Caller from Berlin \(\+493023125992\)/ }).click();
-		const s = page.getByRole('dialog');
-		await s.getByRole('button', { name: 'Transcribe again' }).click();
-		await expect(s.getByText(/No speech engine is ready for this/)).toBeVisible();
+		await open(page, '/supervisor/calls/seed0101', 'Caller from Berlin');
+		await page.getByRole('button', { name: 'Transcribe again' }).click();
+		await expect(page.getByText(/No speech engine is ready for this/)).toBeVisible();
 	});
 });
 

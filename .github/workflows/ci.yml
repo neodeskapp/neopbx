@@ -599,7 +599,7 @@ jobs:
 
       - name: The web caller, shell and supervisor pages in Firefox
         working-directory: web-ui
-        run: npx playwright test e2e/shell/caller-shell.spec.ts e2e/supervisor/supervisor.spec.ts e2e/supervisor/live.spec.ts e2e/call-pages/live.spec.ts --project firefox --workers=1
+        run: npx playwright test e2e/shell/caller-shell.spec.ts e2e/supervisor/supervisor.spec.ts e2e/supervisor/live.spec.ts e2e/call-pages/live.spec.ts e2e/call-pages/calllog.spec.ts --project firefox --workers=1
 
       - name: The servers' logs
         if: failure()
