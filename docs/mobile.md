@@ -698,6 +698,14 @@ web caller). `dart run tool/gen_tokens.dart` writes `lib/design/tokens.g.dart` f
 The fonts are under the SIL Open Font License 1.1; their notices are in `assets/fonts/` and on
 the app's licence page. The icons are Flutter's Material icons (Apache-2.0).
 
+The app icon and the small icon of every notification on Android come unchanged from
+neodeskapp/branding (`neopbx/android/`, written by `neopbx/make_logo.py`). Android draws a
+notification's small icon from its alpha only, so it is the one-colour mark
+(`res/drawable/ic_stat_neopbx.xml`); the accent is the call button's lime from the tokens
+(`res/values*/colors.xml`). `packages/telecom` uses them for the call notifications through
+`TelecomRuntime.notificationSmallIcon` and `notificationAccentColor`, which `NeoPbxApplication`
+sets. `test/app_icon_test.dart` fails when a notification uses another small icon.
+
 ## Accounts and keys
 
 There are no Apple, Google or signing accounts for NeoPBX yet (decision P60). The app builds and

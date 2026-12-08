@@ -128,6 +128,28 @@ object TelecomRuntime {
     @Volatile
     var backgroundEngineStarter: ((Context) -> Unit)? = null
 
+    /**
+     * The host app's small icon for call notifications (a one-colour drawable) and the colour
+     * resource of their accent, set in its Application. Without them the system's call icons.
+     */
+    @Volatile
+    var notificationSmallIcon: Int? = null
+
+    @Volatile
+    var notificationAccentColor: Int? = null
+
+    /** The host app's small icon for notifications, or [fallback]. */
+    fun smallIcon(fallback: Int): Int = notificationSmallIcon ?: fallback
+
+    /** The host app's accent for notifications, null for the system's. */
+    fun accentColor(context: Context): Int? = notificationAccentColor?.let { color ->
+        try {
+            context.getColor(color)
+        } catch (_: android.content.res.Resources.NotFoundException) {
+            null
+        }
+    }
+
     fun getCoordinator(context: Context): TelecomCoordinator {
         ensureInitialized(context)
         return coordinator

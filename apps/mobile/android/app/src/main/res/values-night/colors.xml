@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The accent of the app's notifications: the call button's lime (design/quiet/tokens.json) -->
+    <color name="neopbx_notification_accent">#a3e635</color>
+</resources>
