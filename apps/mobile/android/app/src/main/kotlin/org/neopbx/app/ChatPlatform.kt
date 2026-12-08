@@ -1,9 +1,12 @@
 package org.neopbx.app
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
@@ -18,11 +21,32 @@ import java.util.UUID
  * file and photo pickers, camera capture, open/save for received files and
  * the private cache directory for per-system chat caches.
  */
-class ChatPlatform(private val activity: Activity) {
+class ChatPlatform(context: Context) {
+    private val appContext: Context = context.applicationContext
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var currentActivity: Activity? = null
     private var pendingResult: MethodChannel.Result? = null
     private var pendingRequestCode: Int = 0
     private var pendingCameraFile: File? = null
     private var pendingSaveSource: File? = null
+
+    fun bindActivity(activity: Activity) {
+        currentActivity = activity
+    }
+
+    fun unbindActivity(activity: Activity) {
+        if (currentActivity === activity) {
+            currentActivity = null
+            val pending = pendingResult
+            val code = pendingRequestCode
+            clearPending()
+            when (code) {
+                REQ_PICK_FILES -> pending?.success(emptyList<Map<String, Any>>())
+                REQ_SAVE_FILE -> pending?.success(false)
+                else -> pending?.success(null)
+            }
+        }
+    }
 
     fun attach(messenger: BinaryMessenger) {
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
@@ -39,11 +63,13 @@ class ChatPlatform(private val activity: Activity) {
                         result.success(false)
                         return@setMethodCallHandler
                     }
+                    val act = currentActivity
                     val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                         addCategory(Intent.CATEGORY_BROWSABLE)
+                        if (act == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                     try {
-                        activity.startActivity(intent)
+                        (act ?: appContext).startActivity(intent)
                         result.success(true)
                     } catch (_: Exception) {
                         result.success(false)
@@ -51,13 +77,13 @@ class ChatPlatform(private val activity: Activity) {
                 }
 
                 "cacheDir" -> {
-                    val dir = File(activity.cacheDir, "neopbx_chat")
+                    val dir = File(appContext.cacheDir, "neopbx_chat")
                     dir.mkdirs()
                     result.success(dir.absolutePath)
                 }
 
                 "persistentDir" -> {
-                    val dir = File(activity.noBackupFilesDir, "neopbx_chat")
+                    val dir = File(appContext.noBackupFilesDir, "neopbx_chat")
                     dir.mkdirs()
                     result.success(dir.absolutePath)
                 }
@@ -82,18 +108,19 @@ class ChatPlatform(private val activity: Activity) {
                 }
 
                 "takePhoto" -> {
-                    if (!activity.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
+                    val act = currentActivity
+                    if (act == null || !appContext.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
                         result.error("camera_unavailable", "Camera not available", null)
                         return@setMethodCallHandler
                     }
-                    val dir = File(activity.cacheDir, "chat_picked").apply { mkdirs() }
+                    val dir = File(appContext.cacheDir, "chat_picked").apply { mkdirs() }
                     val file = File(dir, "photo_${System.currentTimeMillis()}_${UUID.randomUUID()}.jpg")
-                    val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
+                    val uri = FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", file)
                     val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
                         putExtra(MediaStore.EXTRA_OUTPUT, uri)
                         addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    if (intent.resolveActivity(activity.packageManager) == null) {
+                    if (intent.resolveActivity(appContext.packageManager) == null) {
                         result.error("camera_unavailable", "Camera not available", null)
                         return@setMethodCallHandler
                     }
@@ -101,7 +128,7 @@ class ChatPlatform(private val activity: Activity) {
                     startPending(REQ_TAKE_PHOTO, result)
                     try {
                         @Suppress("DEPRECATION")
-                        activity.startActivityForResult(intent, REQ_TAKE_PHOTO)
+                        act.startActivityForResult(intent, REQ_TAKE_PHOTO)
                     } catch (e: Exception) {
                         clearPending()
                         result.error("camera_unavailable", e.message, null)
@@ -109,10 +136,11 @@ class ChatPlatform(private val activity: Activity) {
                 }
 
                 "openFile" -> {
+                    val act = currentActivity
                     val path = call.argument<String>("path")
                     val mimeType = call.argument<String>("mimeType") ?: "*/*"
                     val fileName = call.argument<String>("fileName") ?: ""
-                    if (path.isNullOrBlank()) {
+                    if (act == null || path.isNullOrBlank()) {
                         result.success(false)
                         return@setMethodCallHandler
                     }
@@ -122,12 +150,12 @@ class ChatPlatform(private val activity: Activity) {
                         return@setMethodCallHandler
                     }
                     try {
-                        val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
+                        val uri = FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", file)
                         val intent = Intent(Intent.ACTION_VIEW).apply {
                             setDataAndType(uri, mimeType)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                        activity.startActivity(Intent.createChooser(intent, null))
+                        act.startActivity(Intent.createChooser(intent, null))
                         result.success(true)
                     } catch (_: Exception) {
                         result.success(false)
@@ -209,11 +237,11 @@ class ChatPlatform(private val activity: Activity) {
                 }
                 Thread {
                     val stripped = try {
-                        PhotoMetadataStripper.stripUriToCache(activity, uri)
+                        PhotoMetadataStripper.stripUriToCache(appContext, uri)
                     } catch (_: Throwable) {
                         null
                     }
-                    activity.runOnUiThread {
+                    mainHandler.post {
                         if (stripped != null) {
                             callback?.success(stripped)
                         } else {
@@ -232,13 +260,13 @@ class ChatPlatform(private val activity: Activity) {
                 }
                 Thread {
                     val stripped = try {
-                        PhotoMetadataStripper.stripFileToCache(activity, cameraFile, cameraFile.name, "image/jpeg")
+                        PhotoMetadataStripper.stripFileToCache(appContext, cameraFile, cameraFile.name, "image/jpeg")
                     } catch (_: Throwable) {
                         null
                     } finally {
                         cameraFile.delete()
                     }
-                    activity.runOnUiThread {
+                    mainHandler.post {
                         if (stripped != null) {
                             callback?.success(stripped)
                         } else {
@@ -256,7 +284,7 @@ class ChatPlatform(private val activity: Activity) {
                     return true
                 }
                 try {
-                    activity.contentResolver.openOutputStream(destUri)?.use { out ->
+                    appContext.contentResolver.openOutputStream(destUri)?.use { out ->
                         saveSource.inputStream().use { input -> input.copyTo(out) }
                     }
                     callback?.success(true)
@@ -283,9 +311,16 @@ class ChatPlatform(private val activity: Activity) {
     }
 
     private fun launch(intent: Intent, code: Int, fallback: Any?) {
+        val act = currentActivity
+        if (act == null) {
+            val callback = pendingResult
+            clearPending()
+            callback?.success(fallback)
+            return
+        }
         try {
             @Suppress("DEPRECATION")
-            activity.startActivityForResult(intent, code)
+            act.startActivityForResult(intent, code)
         } catch (_: Exception) {
             val callback = pendingResult
             clearPending()
@@ -294,7 +329,7 @@ class ChatPlatform(private val activity: Activity) {
     }
 
     private fun copyUriToCache(uri: Uri): Map<String, Any>? {
-        val resolver = activity.contentResolver
+        val resolver = appContext.contentResolver
         var name = "file"
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) {
@@ -308,7 +343,7 @@ class ChatPlatform(private val activity: Activity) {
         val mime = resolver.getType(uri)
             ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
             ?: "application/octet-stream"
-        val dir = File(activity.cacheDir, "chat_picked").apply { mkdirs() }
+        val dir = File(appContext.cacheDir, "chat_picked").apply { mkdirs() }
         val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
         val dest = File(dir, "${UUID.randomUUID()}_$safe")
         return try {
@@ -329,7 +364,7 @@ class ChatPlatform(private val activity: Activity) {
 
     private fun deleteTempFile(path: String) {
         try {
-            val dir = File(activity.cacheDir, "chat_picked").canonicalFile
+            val dir = File(appContext.cacheDir, "chat_picked").canonicalFile
             val target = File(path).canonicalFile
             if (target.parentFile == dir && target.isFile) {
                 target.delete()
@@ -341,7 +376,7 @@ class ChatPlatform(private val activity: Activity) {
 
     private fun clearTempFiles() {
         try {
-            val dir = File(activity.cacheDir, "chat_picked")
+            val dir = File(appContext.cacheDir, "chat_picked")
             if (dir.exists()) {
                 dir.deleteRecursively()
             }

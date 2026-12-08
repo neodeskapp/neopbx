@@ -1,11 +1,14 @@
 package org.neopbx.telecom
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -15,11 +18,15 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Foreground service of type phoneCall keeping incoming and active calls alive in the background.
+ * Foreground service keeping incoming and active calls alive in the background.
  *
- * Uses FOREGROUND_SERVICE_TYPE_PHONE_CALL only (paired with FOREGROUND_SERVICE_PHONE_CALL and
- * MANAGE_OWN_CALLS) so incoming calls can start from background push wakes on Android 14+ without
- * requiring runtime RECORD_AUDIO permission before the call is answered.
+ * It always has the type phoneCall (paired with FOREGROUND_SERVICE_PHONE_CALL and
+ * MANAGE_OWN_CALLS), which Android allows from a background push wake on Android 14+. It adds
+ * the type microphone (FOREGROUND_SERVICE_MICROPHONE) whenever it may: RECORD_AUDIO is granted
+ * and the app is visible, which is the case when a call is placed or answered in the app, on the
+ * screen over the lock screen or from the notification (which opens that screen). Without the
+ * microphone type Android hands the app silence from the microphone as soon as it leaves the
+ * screen, and the other side hears nothing.
  *
  * Always satisfies startForeground() in onStartCommand() before stopping when a call ends while
  * startForegroundService() is still in flight, preventing ForegroundServiceDidNotStartInTimeException.
@@ -29,6 +36,9 @@ class CallForegroundService : Service() {
     private var lastStartId: Int = 0
     private var stoppedSelf: Boolean = false
     private var failedToStart: Boolean = false
+    private var hasMicrophoneType: Boolean = false
+    private var backgroundMicAttempted: Boolean = false
+    private var loggedStart: Boolean = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -110,7 +120,7 @@ class CallForegroundService : Service() {
     }
 
     internal fun updateNotification() {
-        mainHandler.post {
+        runOnMain {
             val latest = synchronized(stateLock) {
                 if (runningInstance === this && shouldRunForeground) {
                     activeNotification?.let { activeNotificationId to it }
@@ -136,6 +146,7 @@ class CallForegroundService : Service() {
                 }
             }
             if (stopStartId != null) {
+                CallDiagnostics.record("fgs_stop")
                 ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
                 stopSelfResult(stopStartId)
             }
@@ -143,15 +154,50 @@ class CallForegroundService : Service() {
     }
 
     private fun promoteToForeground(notificationId: Int, notification: Notification) {
+        val visibleAllowed = microphoneAllowed(this)
+        val tryBackgroundMic = !visibleAllowed &&
+            !hasMicrophoneType &&
+            !backgroundMicAttempted &&
+            synchronized(stateLock) { activeWantsMicrophone } &&
+            hasRecordAudioPermission(this)
+        if (tryBackgroundMic) {
+            backgroundMicAttempted = true
+        }
+        val withMicrophone = hasMicrophoneType || visibleAllowed || tryBackgroundMic
         try {
             ServiceCompat.startForeground(
                 this,
                 notificationId,
                 notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL,
+                foregroundTypes(withMicrophone),
             )
+            if (withMicrophone != hasMicrophoneType || !loggedStart) {
+                CallDiagnostics.record("fgs_foreground", "microphone=$withMicrophone")
+            }
+            hasMicrophoneType = withMicrophone
+            loggedStart = true
+            return
         } catch (error: RuntimeException) {
-            Log.e(TAG, "Failed to enter phoneCall foreground state", error)
+            if (withMicrophone) {
+                // Android refused the microphone type (app not visible any more): keep the call
+                // alive as a phone call and add the microphone when the app is visible again.
+                CallDiagnostics.record("fgs_microphone_refused", error.javaClass.simpleName)
+                try {
+                    ServiceCompat.startForeground(
+                        this,
+                        notificationId,
+                        notification,
+                        foregroundTypes(false),
+                    )
+                    hasMicrophoneType = false
+                    return
+                } catch (fallbackError: RuntimeException) {
+                    Log.e(TAG, "Failed to enter phoneCall foreground state", fallbackError)
+                }
+            } else {
+                Log.e(TAG, "Failed to enter phoneCall foreground state", error)
+            }
+            CallDiagnostics.record("fgs_failed", error.javaClass.simpleName)
             val stopStartId = synchronized(stateLock) {
                 if (runningInstance === this) {
                     runningInstance = null
@@ -168,11 +214,29 @@ class CallForegroundService : Service() {
         }
     }
 
+    /** Adds the microphone type once the app is visible again during a call. */
+    internal fun refreshForVisibility() {
+        runOnMain {
+            backgroundMicAttempted = false
+            if (hasMicrophoneType || !microphoneAllowed(this)) return@runOnMain
+            val latest = synchronized(stateLock) {
+                if (runningInstance === this && shouldRunForeground) {
+                    activeNotification?.let { activeNotificationId to it }
+                } else {
+                    null
+                }
+            }
+            if (latest != null) {
+                promoteToForeground(latest.first, latest.second)
+            }
+        }
+    }
+
     private fun buildFallbackNotification(): Notification {
         return NotificationCompat.Builder(this, CallNotificationManager.CHANNEL_ONGOING_CALLS)
             .setSmallIcon(android.R.drawable.sym_action_call)
             .setContentTitle("NeoPBX")
-            .setContentText("Call in progress")
+            .setContentText(TelecomLabels.inCall)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)
             .build()
@@ -191,17 +255,53 @@ class CallForegroundService : Service() {
         private var shouldRunForeground: Boolean = false
         private var activeNotificationId: Int = DEFAULT_NOTIFICATION_ID
         private var activeNotification: Notification? = null
+        private var activeWantsMicrophone: Boolean = false
+
+        private fun runOnMain(block: () -> Unit) {
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                block()
+            } else {
+                mainHandler.post(block)
+            }
+        }
+
+        /** The service's types: phone call, and the microphone when [withMicrophone]. */
+        fun foregroundTypes(withMicrophone: Boolean): Int {
+            var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
+            if (withMicrophone && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            }
+            return types
+        }
+
+        private fun hasRecordAudioPermission(context: Context): Boolean {
+            return context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+
+        /** Android lets the service add the microphone type while the app is visible. */
+        fun microphoneAllowed(context: Context): Boolean {
+            return hasRecordAudioPermission(context) && AppVisibility.isVisible
+        }
+
+        /** Called when the app becomes visible: a running call service adds the microphone. */
+        fun onAppVisible() {
+            val existing = synchronized(stateLock) { runningInstance }
+            existing?.refreshForVisibility()
+        }
 
         fun startOrUpdate(
             context: Context,
             notificationId: Int,
             notification: Notification,
+            wantsMicrophone: Boolean = false,
         ): Boolean {
             val existing: CallForegroundService?
             val needStart: Boolean
             synchronized(stateLock) {
                 activeNotificationId = notificationId
                 activeNotification = notification
+                activeWantsMicrophone = wantsMicrophone
                 shouldRunForeground = true
                 existing = runningInstance
                 if (existing == null && !startInFlight) {
@@ -226,6 +326,7 @@ class CallForegroundService : Service() {
             val existing: CallForegroundService?
             synchronized(stateLock) {
                 shouldRunForeground = false
+                activeWantsMicrophone = false
                 existing = runningInstance
             }
             // If startInFlight is true and existing is null, onStartCommand() will fulfill

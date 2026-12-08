@@ -374,6 +374,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get callSwap => '切り替え';
 
   @override
+  String get callSystemInCall => '通話中';
+
+  @override
+  String get callSystemIncoming => '着信';
+
+  @override
+  String get callSystemIncomingVideo => 'ビデオ通話の着信';
+
+  @override
+  String get callSystemMuted => 'ミュート中';
+
+  @override
+  String get callSystemOnHold => '保留中';
+
+  @override
+  String get callSystemOnHoldMuted => '保留中、ミュート中';
+
+  @override
   String get callTonesSent => '送信したトーン';
 
   @override
@@ -1981,6 +1999,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend => '通話に問題があったときは、その直後にこれを保存し、電話システムの管理者にファイルを送ってください。';
+
+  @override
   String get settingsForwarding => '着信転送';
 
   @override
@@ -2033,6 +2054,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => '不在着信';
+
+  @override
+  String get settingsNotifyOngoing => '通話中の通話';
 
   @override
   String get settingsNotifyPermissionOff => '端末の設定で通知がオフになっています。';

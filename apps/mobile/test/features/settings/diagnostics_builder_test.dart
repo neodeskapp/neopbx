@@ -43,15 +43,26 @@ void main() {
         notifications: PermissionState.denied,
       ),
       recentEvents: [
-        'Auth header Bearer $sampleJwt and raw $rawJwt for e2e_owner on https://pbx.fernhill.example',
+        'Auth header Bearer $sampleJwt, Bearer opaqueSecret123 and raw $rawJwt for e2e_owner on https://pbx.fernhill.example',
         'Standalone key $standaloneToken and Cookie: neopbx.sid=$sampleSid; neopbx.csrf=shortcsrf',
         'token=$sampleToken wss://sip.relay.example/ws/sip turn:turn.relay.example:3478 sips:200@sip.relay.example',
         'Call from Clara Fernhill (+49 30 23125 200) ext 200 to 030 23125 417 and 030/23125 999 at 198.51.100.42 and [2001:db8::42]:5061 clara@fernhill.example',
         'DPoP $sampleAccessToken refresh=$sampleRefreshToken standalone $sampleRefreshToken neopbx://enrol#v=1&secret=$enrolSecret org.neopbx.app:/sign-in#code=$oauthCode',
+        '2026-12-07T10:29:55.120Z call_state call=c1 direction=outgoing state=answered sip=200',
+        '2026-12-07T10:29:56.000Z rtp_stats call=c1 codec=opus rtt_ms=31 jitter_ms=4 loss_percent=0.0 packets_received=200 bytes_received=32000 relayed=false',
+        '2026-12-07T10:29:57.000Z route_request_failed code=3',
       ],
     );
 
-    // Safe operational details stay readable and uncorrupted by short 2-char usernames ("it").
+    // Safe operational details stay readable and uncorrupted by short 2-char usernames ("it") or extensions ("200", "31").
+    expect(report, isNot(contains(r'$1')));
+    expect(report, isNot(contains('opaqueSecret123')));
+    expect(report, contains('token=[redacted]'));
+    expect(report, contains('Bearer [redacted-token], Bearer [redacted]'));
+    expect(report, contains('2026-12-07T10:29:55.120Z call_state call=c1 direction=outgoing state=answered sip=200'));
+    expect(report, contains('rtt_ms=31 jitter_ms=4'));
+    expect(report, contains('packets_received=200'));
+    expect(report, contains('route_request_failed code=3'));
     expect(report, contains('NeoPBX diagnostics'));
     expect(report, contains('Generated: 2026-12-07T10:30:00.000Z'));
     expect(report, contains('Active system index: 1'));

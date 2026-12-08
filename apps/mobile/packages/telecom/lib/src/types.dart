@@ -28,6 +28,22 @@ enum TelecomAudioRouteType {
   unknown,
 }
 
+/// A tone of a call that the phone plays itself, on the call's own audio
+/// stream (ITU-T E.180, the German values: 425 Hz).
+enum CallTone {
+  /// The other side rings: 1 s on, 4 s off, until stopped.
+  ringback,
+
+  /// The other side is busy: 480 ms on, 480 ms off, until stopped.
+  busy,
+
+  /// A second call waits: two short beeps every 5 s, until stopped.
+  callWaiting,
+
+  /// The call ended: three short beeps, once.
+  ended,
+}
+
 /// Push payload kind received from the NeoPBX push relay.
 enum PushWakeKind {
   incomingCall,
