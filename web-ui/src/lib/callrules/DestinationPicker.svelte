@@ -83,11 +83,13 @@
 		for (const o of from) list.push({ value: `${o.kind}:${o.id}`, label: label(o) });
 		// A destination the person cannot see stays shown as it is
 		const v = value;
-		if (v && !from.some((o) => o.kind === v.kind && o.id === v.id))
+		if (v && !from.some((o) => o.kind === v.kind && o.id === v.id)) {
+			const kindKey = KIND_KEY[v.kind];
 			list.push({
 				value: key(v),
-				label: t('callrules.dest_hidden', { kind: KIND_KEY[v.kind] ? t(KIND_KEY[v.kind]) : v.kind, id: v.id })
+				label: t('callrules.dest_hidden', { kind: kindKey ? t(kindKey) : v.kind, id: v.id })
 			});
+		}
 		return list;
 	});
 
