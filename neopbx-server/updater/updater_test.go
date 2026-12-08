@@ -233,12 +233,25 @@ func TestInstallRefusesWithoutAKeyAndOnDocker(t *testing.T) {
 }
 
 func TestANativeInstallWritesARequestOnce(t *testing.T) {
+	for _, kind := range []string{updater.KindNative, updater.KindAppliance} {
+		t.Run(kind, func(t *testing.T) { testARequestOnce(t, kind) })
+	}
+}
+
+// testARequestOnce: an install a root unit carries out (native, the VM
+// image) writes the request and leaves the binary alone.
+func testARequestOnce(t *testing.T, kind string) {
 	src := updatertest.New(t)
 	src.Add("1.2.0", "", false, updatertest.Script("1.2.0", "", 0))
 	data := t.TempDir()
-	s := updater.New(updater.Options{Source: src.Source(), Kind: updater.KindNative, DataDir: data, Version: "1.0.0"})
+	exe := installBinary(t, "1.0.0")
+	s := updater.New(updater.Options{Source: src.Source(), Kind: kind, DataDir: data, Version: "1.0.0",
+		Exe: func() (string, error) { return exe, nil }})
 	if _, err := s.Install(context.Background(), "ada"); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := os.Stat(exe + ".prev"); err == nil {
+		t.Errorf("the server swapped its binary itself")
 	}
 	r, err := updater.ReadRequest(data)
 	if err != nil || r.Version != "1.2.0" || r.By != "ada" {

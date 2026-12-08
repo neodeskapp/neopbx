@@ -4,7 +4,8 @@
   it once (POST /api/setup); afterwards this page says the server is set
   up and leads to the sign-in. Saving signs the owner in and opens the
   console. The language the page is shown in becomes the owner's and the
-  department's.
+  department's. On the VM image the page first asks for the setup code the
+  VM's console screen shows (docs/vm-image.md).
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
@@ -31,12 +32,14 @@
 
 	let phase = $state<'loading' | 'failed' | 'form' | 'done'>('loading');
 	let heading = $state<HTMLElement | null>(null);
+	let codeRequired = $state(false);
 
 	async function load() {
 		phase = 'loading';
 		try {
 			const state = await getAuthState();
 			setCsrfToken(state.csrf_token);
+			codeRequired = state.setup_code_required;
 			phase = state.setup_needed ? 'form' : 'done';
 		} catch {
 			phase = 'failed';
@@ -47,6 +50,7 @@
 
 	/** The field each refusal of the server belongs to */
 	const FIELD_OF: Record<string, string> = {
+		setup_code_wrong: 'setup_code',
 		department_name_invalid: 'department_name',
 		department_name_taken: 'department_name',
 		username_invalid: 'username',
@@ -59,6 +63,7 @@
 
 	const form = createForm({
 		initial: {
+			setup_code: '',
 			department_name: '',
 			first_name: '',
 			last_name: '',
@@ -70,6 +75,7 @@
 		validate: (v) => {
 			const problem = passwordProblem(v.password);
 			return {
+				setup_code: !codeRequired || v.setup_code.trim() ? undefined : t('setup.enter_code'),
 				department_name: v.department_name.trim() ? undefined : t('setup.enter_company'),
 				username: v.username.trim() ? undefined : t('setup.enter_username'),
 				password: problem ? t(problem) : undefined,
@@ -85,7 +91,8 @@
 					username: v.username.trim(),
 					email: v.email.trim(),
 					password: v.password,
-					language: i18n.lang
+					language: i18n.lang,
+					...(codeRequired ? { setup_code: v.setup_code.trim() } : {})
 				});
 			} catch (err) {
 				if (err instanceof ApiError && err.code === 'setup_done') {
@@ -118,6 +125,19 @@
 	{:else}
 		<p class="setup-intro">{t('setup.intro')}</p>
 		<form id={form.id} class="setup-form" onsubmit={form.onsubmit} novalidate>
+			{#if codeRequired}
+				<Field label={t('setup.code')} hint={t('setup.code_hint')} error={form.errors.setup_code} required>
+					{#snippet children(f)}
+						<Input
+							{...f}
+							autocomplete="off"
+							autocapitalize="characters"
+							spellcheck="false"
+							bind:value={form.values.setup_code}
+						/>
+					{/snippet}
+				</Field>
+			{/if}
 			<Field
 				label={t('setup.company')}
 				hint={t('setup.company_hint')}

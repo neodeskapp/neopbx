@@ -1,8 +1,13 @@
 package console
 
 import (
+	"bytes"
 	"crypto/ed25519"
+	"os"
+	"path/filepath"
+	"runtime"
 	"testing"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/sysadmin"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -129,6 +134,119 @@ func TestUpdateSettingsSaveTheChannel(t *testing.T) {
 		}
 		if auditCount(t, db, "settings.updates_changed") != 1 {
 			t.Fatal("no audit entry")
+		}
+	})
+}
+
+// testBundle is an appliance bundle of version, signed with the test key.
+func testBundle(t *testing.T, version string) []byte {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "install"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "install", "neopbx.sh"), []byte("#!/bin/bash\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	m := updater.BundleManifestData{Version: version, Arch: runtime.GOARCH, CreatedAt: time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)}
+	if err := updater.WriteBundle(&b, dir, m, updatertest.TestKey()); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
+}
+
+// On the VM image an update file is checked before the server keeps it
+// and becomes a request for the root unit; Go back is there only after an
+// install of the running version. Both need a step-up.
+func TestTheVMImageTakesAnUpdateFileAndGoesBack(t *testing.T) {
+	trustTestKey(t)
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		data := t.TempDir()
+		s := newServer(t, db, map[string]string{"NEOPBX_INSTALL_KIND": "appliance", "NEOPBX_DATA_DIR": data, "NEOPBX_UPDATE_CHECK": "off"})
+		owner := s.setup()
+		st := owner.do("GET", "/api/system/updates", nil).want(t, 200, "status").data()
+		if st["install_kind"] != "appliance" || st["can_upload"] != true || st["previous_version"] != "" || st["progress"] != nil {
+			t.Fatalf("status: %v", st)
+		}
+		owner.headers = map[string]string{"Content-Type": "application/x-tar"}
+		if a := owner.do("POST", "/api/system/updates/upload", testBundle(t, "9.10.0")); a.status != 403 || a.code() != "step_up_required" {
+			t.Fatalf("upload without a step-up: %d %s", a.status, a.raw)
+		}
+		owner.headers = nil
+		if a := owner.do("POST", "/api/system/updates/go-back", nil); a.status != 403 || a.code() != "step_up_required" {
+			t.Fatalf("go back without a step-up: %d %s", a.status, a.raw)
+		}
+		owner.stepUp(ownerPassword)
+		owner.headers = map[string]string{"Content-Type": "application/x-tar"}
+		if a := owner.do("POST", "/api/system/updates/upload", []byte("not a bundle")); a.status != 422 || a.code() != "update_bad_file" {
+			t.Fatalf("a file that is no bundle: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("POST", "/api/system/updates/upload", testBundle(t, "9.9.9")); a.status != 409 || a.code() != "update_none" {
+			t.Fatalf("the running version: %d %s", a.status, a.raw)
+		}
+		st = owner.do("POST", "/api/system/updates/upload", testBundle(t, "9.10.0")).want(t, 202, "upload").data()
+		if st["state"] != "requested" || st["requested_version"] != "9.10.0" {
+			t.Fatalf("after the upload: %v", st)
+		}
+		req, err := updater.ReadRequest(data)
+		if err != nil || req.Version != "9.10.0" || req.File != updater.BundleName("9.10.0", runtime.GOARCH) {
+			t.Fatalf("request %+v, %v", req, err)
+		}
+		if _, err := os.Stat(filepath.Join(updater.UploadDir(data), req.File)); err != nil {
+			t.Fatalf("the upload: %v", err)
+		}
+		owner.do("DELETE", "/api/system/updates/request", nil).want(t, 200, "cancel")
+
+		if a := owner.do("POST", "/api/system/updates/go-back", nil); a.status != 409 || a.code() != "update_no_previous" {
+			t.Fatalf("go back without an install: %d %s", a.status, a.raw)
+		}
+		if err := updater.WriteResult(data, updater.Result{From: "9.8.0", To: "9.9.9", Outcome: updater.OutcomeInstalled, At: time.Now()}); err != nil {
+			t.Fatal(err)
+		}
+		if st := owner.do("GET", "/api/system/updates", nil).data(); st["previous_version"] != "9.8.0" {
+			t.Fatalf("previous version: %v", st)
+		}
+		owner.do("POST", "/api/system/updates/go-back", nil).want(t, 202, "go back")
+		if req, err := updater.ReadRequest(data); err != nil || req.Action != updater.ActionGoBack || req.Version != "9.8.0" {
+			t.Fatalf("go back request %+v, %v", req, err)
+		}
+		if n := auditCount(t, db, "update.uploaded") + auditCount(t, db, "update.go_back_requested"); n != 2 {
+			t.Fatalf("audit entries: %d", n)
+		}
+		// The root unit's progress shows, also after a restart of the server
+		owner.do("DELETE", "/api/system/updates/request", nil).want(t, 200, "cancel go back")
+		if err := updater.WriteProgress(data, updater.Progress{Action: "install", Version: "9.10.0", Step: updater.StepBackup, StartedAt: time.Now()}); err != nil {
+			t.Fatal(err)
+		}
+		st = owner.do("GET", "/api/system/updates", nil).data()
+		p, _ := st["progress"].(map[string]any)
+		if st["state"] != "installing" || p["step"] != "backup" || p["version"] != "9.10.0" || st["can_upload"] != false {
+			t.Fatalf("status while installing: %v", st)
+		}
+		if a := owner.do("POST", "/api/system/updates/upload", testBundle(t, "9.10.0")); a.status != 409 || a.code() != "update_busy" {
+			t.Fatalf("upload while installing: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+// Only the VM image takes update files.
+func TestANativeInstallTakesNoUpdateFile(t *testing.T) {
+	trustTestKey(t)
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		data := t.TempDir()
+		s := newServer(t, db, map[string]string{"NEOPBX_INSTALL_KIND": "native", "NEOPBX_UPDATE_CHECK": "off", "NEOPBX_DATA_DIR": data})
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		owner.headers = map[string]string{"Content-Type": "application/x-tar"}
+		if a := owner.do("POST", "/api/system/updates/upload", testBundle(t, "9.10.0")); a.status != 409 || a.code() != "update_by_manager" {
+			t.Fatalf("upload: %d %s", a.status, a.raw)
+		}
+		if _, err := os.Stat(updater.UploadDir(data)); !os.IsNotExist(err) {
+			t.Fatalf("the server kept the file: %v", err)
+		}
+		if a := owner.do("POST", "/api/system/updates/go-back", nil); a.status != 409 || a.code() != "update_by_manager" {
+			t.Fatalf("go back: %d %s", a.status, a.raw)
 		}
 	})
 }

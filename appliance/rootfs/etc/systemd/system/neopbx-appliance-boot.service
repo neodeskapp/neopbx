@@ -1,0 +1,17 @@
+# The NeoPBX appliance (docs/vm-image.md): at every start, before the
+# server, grow the root file system to the disk, make the SSH host keys and
+# the first-run setup code when they are missing.
+[Unit]
+Description=NeoPBX appliance start
+DefaultDependencies=no
+After=local-fs.target
+Before=neopbx-server.service ssh.service sysinit.target
+Wants=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/neopbx-appliance/neopbx-appliance boot
+
+[Install]
+WantedBy=sysinit.target

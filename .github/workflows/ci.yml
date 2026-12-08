@@ -649,7 +649,8 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
             koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
-            -x install/*.sh install/test/*.sh docker/entrypoint.sh docker/healthcheck.sh
+            -x install/*.sh install/test/*.sh docker/entrypoint.sh docker/healthcheck.sh \
+            appliance/*.sh appliance/test/*.sh appliance/rootfs/usr/lib/neopbx-appliance/*
 
       - name: The scripts' tests
         run: |
@@ -657,6 +658,7 @@ jobs:
           install/test/native-unit.sh
           install/test/remote-update.sh
           install/test/release.sh
+          appliance/test/unit.sh
 
       - name: The image builds the web app with the Node.js of .node-version
         run: |
@@ -865,6 +867,46 @@ jobs:
 
       - name: Install, sign in, update, roll back, stop the server, update Asterisk, uninstall, purge
         run: install/test/native-container.sh "${{ matrix.system }}" dist/first dist/second
+
+  # Whether a pull request changes what the VM image is made of or how it
+  # updates. The nightly run and a run by hand always build the image.
+  vm-image-changes:
+    name: VM image needed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.changed.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The merge commit and its first parent, the base it is tested on
+          fetch-depth: 2
+
+      - name: Did the image's parts change?
+        id: changed
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] ||
+            ! git diff --quiet HEAD^1 HEAD -- appliance install \
+              neopbx-server/updater neopbx-server/cmd/releasesign \
+              neopbx-server/subcommands_appliance.go neopbx-server/subcommands_update.go \
+              neopbx-server/console/routes/sysadmin/updates.go \
+              .github/workflows/vm-image.yml; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing the VM image is made of changed; the nightly run builds it."
+          fi
+
+  # The VM image, built, booted and updated (.github/workflows/vm-image.yml)
+  vm-image:
+    needs: vm-image-changes
+    if: needs.vm-image-changes.outputs.build == 'true'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/vm-image.yml
+    with:
+      keep-qcow2: ${{ github.event_name == 'workflow_dispatch' }}
 
   helm:
     name: kubernetes chart and kind install
@@ -2432,7 +2474,7 @@ jobs:
           pkill -f "Xvfb :99" >/dev/null 2>&1 || true
 
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, vm-image-changes, vm-image, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

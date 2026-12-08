@@ -20,10 +20,12 @@ const nullableTime = v.nullable(v.string());
 
 // Updates
 
-export const INSTALL_KINDS = ['binary', 'native', 'docker'] as const;
+export const INSTALL_KINDS = ['binary', 'native', 'docker', 'appliance'] as const;
 export const CHANNELS = ['stable', 'prerelease'] as const;
-export const UPDATE_STATES = ['idle', 'downloading', 'restarting', 'requested'] as const;
-export const OUTCOMES = ['installed', 'rolled_back', 'failed'] as const;
+export const UPDATE_STATES = ['idle', 'downloading', 'restarting', 'requested', 'installing'] as const;
+export const OUTCOMES = ['installed', 'rolled_back', 'failed', 'went_back'] as const;
+/** The steps of an install on the VM image (docs/vm-image.md) */
+export const UPDATE_STEPS = ['download', 'check', 'backup', 'install', 'go_back'] as const;
 
 export const AvailableRelease = v.object({
 	version: v.string(),
@@ -50,7 +52,20 @@ export const UpdateStatus = v.object({
 	can_install: v.boolean(),
 	command: v.string(),
 	requested_version: v.string(),
-	last_result: v.nullable(UpdateResult)
+	last_result: v.nullable(UpdateResult),
+	/** The VM image's root unit at work; it survives the server's restart */
+	progress: v.nullable(
+		v.object({
+			action: v.picklist(['install', 'go_back']),
+			version: v.string(),
+			step: v.picklist(UPDATE_STEPS),
+			started_at: v.string()
+		})
+	),
+	/** The version Go back puts back on the VM image, '' for none */
+	previous_version: v.string(),
+	/** The VM image takes an update file */
+	can_upload: v.boolean()
 });
 export type UpdateStatus = v.InferOutput<typeof UpdateStatus>;
 
@@ -65,6 +80,14 @@ export function checkUpdates(): Promise<UpdateStatus> {
 }
 export function installUpdate(): Promise<UpdateStatus> {
 	return api(wrapped(UpdateStatus), '/api/system/updates/install', { method: 'POST' });
+}
+/** The VM image: back to the version before the last update, with its database */
+export function goBackUpdate(): Promise<UpdateStatus> {
+	return api(wrapped(UpdateStatus), '/api/system/updates/go-back', { method: 'POST' });
+}
+/** The VM image without internet access: the release's appliance bundle */
+export function uploadUpdate(file: Blob): Promise<UpdateStatus> {
+	return api(wrapped(UpdateStatus), '/api/system/updates/upload', { method: 'POST', body: file });
 }
 export function cancelUpdate(): Promise<UpdateStatus> {
 	return api(wrapped(UpdateStatus), '/api/system/updates/request', { method: 'DELETE' });

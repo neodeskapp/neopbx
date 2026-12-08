@@ -83,7 +83,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [chat](chat.md) | Team chat, conversations with people outside the company, SMS numbers, quick replies and the chat settings. | 40 |
 | [lookup](lookup.md) | Lookup providers: the systems the server asks who a number belongs to, NeoDesk first. | 10 |
 | [live-chat](live-chat.md) | The live chat widget on websites: widgets, their embed code, visitors and department visitor blocks. | 14 |
-| [updates](updates.md) | Updates of the server: what is available, installing a signed release, the channel. | 6 |
+| [updates](updates.md) | Updates of the server: what is available, installing a signed release, the channel. | 7 |
 | [storage](storage.md) | What the server keeps on disk, how long, and how full the disks are. | 4 |
 | [alerts](alerts.md) | System notifications: which events of the event log are mailed to the admins. | 3 |
 | [mail-templates](mail-templates.md) | The texts of the mails the server sends, per mail and language. | 5 |

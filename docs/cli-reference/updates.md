@@ -30,6 +30,22 @@ Needs the permission server.config; changes something, so the token needs read a
 neopbx updates check
 ```
 
+### neopbx updates go-back
+
+On the VM image: go back to the version before the last update, with the database as it was before it.
+
+Changes made since the update are lost. Only while the version the last update installed runs; other installs answer update_by_manager.
+
+```sh
+neopbx updates go-back [flags]
+```
+
+Needs the permission server.config; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given. Calls `POST /api/system/updates/go-back`.
+
+```sh
+neopbx updates go-back --yes
+```
+
 ### neopbx updates install
 
 Install the newest release: the server checks its signature, swaps its binary and restarts.

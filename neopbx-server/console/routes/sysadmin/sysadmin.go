@@ -44,6 +44,8 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/system/updates/check", h.checkUpdates, view)
 	d.Router.Post("/api/system/updates/install", h.installUpdate, view, step)
 	d.Router.Delete("/api/system/updates/request", h.cancelUpdate, view, step)
+	d.Router.Post("/api/system/updates/go-back", h.goBack, view, step)
+	d.Router.Post("/api/system/updates/upload", h.uploadUpdate, view, step, kit.TakesUpload(updateUploadTypes...))
 	d.Router.Get("/api/settings/updates", h.getUpdateSettings, view)
 	d.Router.Put("/api/settings/updates", h.saveUpdateSettings, view, step)
 

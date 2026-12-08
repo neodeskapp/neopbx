@@ -72,6 +72,17 @@ jobs:
             exit 1
           fi
 
+  # The VM image of the tag, built, booted and updated as in CI. Its
+  # publishing waits for the release key (docs/vm-image.md).
+  vm-image:
+    needs: check
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/vm-image.yml
+    with:
+      ref: ${{ needs.check.outputs.tag }}
+
   build:
     name: build ${{ matrix.arch }}
     needs: check
