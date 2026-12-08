@@ -100,6 +100,14 @@ test.describe('Add a person', () => {
 		await page.route('**/api/numbers/free?*', (route) =>
 			route.fulfill({ json: { success: true, data: { department_id: '1', numbers: ['204'] } } })
 		);
+		await page.route('**/api/extensions/bulk/check', (route) =>
+			route.fulfill({
+				json: {
+					success: true,
+					data: { items: [{ index: 0, number: '204', ok: true, code: '', error: '' }], valid: 1 }
+				}
+			})
+		);
 		await page.route('**/api/extensions', (route) =>
 			route.request().method() === 'POST'
 				? route.fulfill({
@@ -129,9 +137,35 @@ test.describe('Add a person', () => {
 		await expect(
 			sheet.getByText('http://localhost:3376/set-password#example-link-token').first()
 		).toBeVisible();
+		await expect(sheet.getByText(/It works once, until /)).toBeVisible();
 		await expectNoAxeViolations(page);
 		await sheet.getByRole('button', { name: 'Done' }).click();
 		await expect(sheet).toBeHidden();
+	});
+
+	test('a number the server refuses keeps the sheet open and makes no account', async ({ page }) => {
+		await page.route('**/api/extensions/bulk/check', (route) =>
+			route.fulfill({
+				json: {
+					success: true,
+					data: {
+						items: [
+							{ index: 0, number: '204', ok: false, code: 'number_taken', error: 'This number is taken.' }
+						],
+						valid: 0
+					}
+				}
+			})
+		);
+		await open(page, '/admin/people', 'People');
+		let posted = false;
+		page.on('request', (r) => {
+			if (r.method() === 'POST' && /\/api\/(users|extensions)$/.test(r.url())) posted = true;
+		});
+		await addPerson(page, { firstName: 'Ida', lastName: 'Krause', email: 'ida@fernhill-it.example' });
+		const sheet = dialog(page, 'Add a person');
+		await expect(sheet.getByText('This number is taken.')).toBeVisible();
+		expect(posted).toBe(false);
 	});
 
 	test('without a name nothing is sent', async ({ page }) => {
@@ -296,5 +330,40 @@ test.describe('One person', () => {
 		await d.getByRole('button', { name: 'Start' }).click();
 		await expect(d.getByText('Enter the code.')).toBeVisible();
 		expect(steppedUp).toBe(false);
+	});
+});
+
+test.describe('One person, a part the server refuses', () => {
+	test.use({ allowProblems: /http 409: PATCH .*\/api\/extensions\/102|status of 409/ });
+
+	test('after a refused part a second save sends only what is still unsaved', async ({ page }) => {
+		let refuse = true;
+		await page.route('**/api/extensions/102', (route) => {
+			if (route.request().method() !== 'PATCH') return route.fallback();
+			if (refuse)
+				return route.fulfill({
+					status: 409,
+					json: { success: false, error: 'This number is taken.', code: 'number_taken' }
+				});
+			return route.fulfill({ json: { success: true, data: { ...extension, id: '102', number: '209' } } });
+		});
+		const sent: string[] = [];
+		page.on('request', (r) => {
+			if (r.method() === 'PATCH') sent.push(new URL(r.url()).pathname);
+		});
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		await page.getByLabel('Email', { exact: true }).fill('jonas.becker@fernhill-it.example');
+		await page.getByLabel('Extension', { exact: true }).fill('209');
+		const save = page.locator('#person-form').getByRole('button', { name: 'Save' });
+		await save.click();
+		await expect(page.getByText('This number is taken.')).toBeVisible();
+		expect(sent).toEqual(['/api/users/2', '/api/extensions/102']);
+		refuse = false;
+		sent.length = 0;
+		const again = nextRequest(page, 'PATCH', /^\/api\/extensions\/102$/);
+		await save.click();
+		expect(bodyOf(await again)).toMatchObject({ number: '209' });
+		await expect(page.getByText('This number is taken.')).toBeHidden();
+		expect(sent).toEqual(['/api/extensions/102']);
 	});
 });

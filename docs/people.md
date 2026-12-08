@@ -27,6 +27,8 @@ the voicemail box.
   busy or no device is online, for the status Available (status.edit or extension.edit,
   `PATCH /api/extensions/{id}/forwarding`); the voicemail box on or off and its mail
   (voicemail.edit, `PATCH /api/voicemail/boxes/{id}`). Only the parts that changed are sent.
+  When the server refuses one, the page names it, the parts that saved stay saved, and the next
+  Save sends only what is still unsaved.
 - Devices: their state, Add device, Show password, New password, switch off, delete (device.edit).
 - Sign-in and access: departments and roles, the system role, panel access, sessions.
 - The More menu: Password link, Remove second factor, Sign in as, all statuses and forwarding
@@ -40,11 +42,15 @@ the voicemail box.
 One sheet: first and last name, address, username (taken from the address or the name when left
 empty), department, extension (the next free number of the department, `GET /api/numbers/free`),
 role, how they take calls (the apps, a desk phone or both), voicemail on or off and how they sign
-in. It makes the account, the extension, a desk phone device when one is wanted (after a step-up)
-and switches the voicemail box off when asked. It ends with what the person needs: the one-time
-sign-in link as a QR code and as text (admins cannot enrol another person's app,
-[app-sign-in.md](app-sign-in.md)), and the desk phone's steps. A part the server refuses is named
-there; what was made stays made.
+in. The server checks the extension's number first (`POST /api/extensions/bulk/check`): a number
+that is taken, outside the department's range or not allowed keeps the sheet open and makes
+nothing. Then it makes the account, the extension, a desk phone device when one is wanted (after a
+step-up) and switches the voicemail box off when asked. It ends with what the person needs: the
+one-time sign-in link as a QR code and as text with the time it stops working (admins cannot enrol
+another person's app, [app-sign-in.md](app-sign-in.md)), and the desk phone's steps. The link is
+shown only there. A part the server refuses after the account was made (another admin took the
+number a moment earlier, the step-up was cancelled) is named there; what was made stays made, and
+the person's page has Add extension.
 
 ## What is not a person
 

@@ -15,14 +15,17 @@
   - Voicemail on or off: the box the voicemail part makes for every
     extension (PATCH /api/voicemail/boxes/{id}, voicemail.edit).
 
-  The second step shows the sign-in link as a QR code and as text, and
-  the desk phone's steps. A part the server refuses is named there; what
-  was made stays made.
+  The extension's number is checked with the server first
+  (POST /api/extensions/bulk/check), so a number that is taken, outside the
+  department's range or not allowed keeps the sheet open and makes nothing.
+  The second step shows the sign-in link as a QR code and as text, until
+  when it works, and the desk phone's steps. A part the server refuses
+  after the account was made is named there; what was made stays made.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Department } from '#lib/api/departments.ts';
-	import { createDevice, createExtension, freeNumbers } from '#lib/api/extensions.ts';
+	import { checkExtensions, createDevice, createExtension, freeNumbers } from '#lib/api/extensions.ts';
 	import { getPerson } from '#lib/api/people.ts';
 	import { createUser, type PasswordLink, type User } from '#lib/api/users.ts';
 	import { updateBox } from '#lib/api/voicemail.ts';
@@ -30,6 +33,7 @@
 	import { link } from '#lib/nav.ts';
 	import { assignableRoles, roleName } from '#lib/people/people.ts';
 	import { suggestUsername } from '#lib/people/add-person.ts';
+	import PasswordLinkView from '#lib/people/PasswordLinkView.svelte';
 	import { roleList } from '#lib/people/roles-cache.svelte.ts';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
@@ -45,8 +49,7 @@
 	import ShowWhen from '#lib/ui/ShowWhen.svelte';
 	import Steps from '#lib/ui/Steps.svelte';
 	import Switch from '#lib/ui/Switch.svelte';
-	import ValueField from '#lib/ui/ValueField.svelte';
-	import { createForm } from '#lib/ui/form.svelte.ts';
+	import { createForm, FormError } from '#lib/ui/form.svelte.ts';
 
 	interface Props {
 		departments: readonly Department[];
@@ -103,6 +106,15 @@
 		}),
 		submit: async (v) => {
 			const name = `${v.first_name.trim()} ${v.last_name.trim()}`.trim();
+			// A number the server would refuse stops here, before the account exists
+			if (canExtension) {
+				const check = await checkExtensions([
+					{ number: v.number.trim(), name, department_id: v.department_id || undefined }
+				]);
+				const verdict = check.items[0];
+				if (verdict && !verdict.ok)
+					throw new FormError(verdict.error || t('people.extension_failed'), 'number');
+			}
 			const answer = await createUser({
 				username: v.username.trim() || suggestUsername(v.email, v.first_name, v.last_name),
 				first_name: v.first_name.trim(),
@@ -264,10 +276,7 @@
 							/>
 							<div class="qr-copy">
 								<p>{t('people.ready_apps_link')}</p>
-								<ValueField value={done.link.url} label={t('users.link_label')} />
-								{#if done.link.mail_queued}<p class="muted">
-										{t('users.link_mailed', { email: done.user.email })}
-									</p>{/if}
+								<PasswordLinkView link={done.link} name={done.user.display_name} email={done.user.email} />
 							</div>
 						</div>
 					{:else}
@@ -455,10 +464,6 @@
 		display: inline-block;
 		margin-top: 8px;
 		color: var(--np-blue-ink);
-	}
-	.muted {
-		color: var(--np-ink-2);
-		font-size: 13px;
 	}
 	@media (max-width: 480px) {
 		.qr-card {
