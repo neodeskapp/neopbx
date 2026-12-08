@@ -1,0 +1,331 @@
+/**
+ * Admin Home presentation logic without a DOM: human-readable copy for every
+ * attention condition, first-run setup step and recent audit entry, plus the
+ * set of live events that trigger a refresh.
+ */
+
+import type {
+	ConsoleHome,
+	HomeActivityItem,
+	HomeAttentionItem,
+	HomeSetupGuide,
+	HomeSetupStep,
+	SetupStepKey
+} from '#lib/api/home.ts';
+import { formatNumber } from '#lib/i18n/format.ts';
+import { t, tn } from '#lib/i18n/i18n.svelte.ts';
+import { AUDIT_AREA_KEY } from '#lib/people/labels.ts';
+import { auditArea } from '#lib/people/people.ts';
+
+export interface AttentionCopy {
+	title: string;
+	detail: string;
+	actionLabel: string;
+}
+
+export interface SetupStepCopy {
+	title: string;
+	description: string;
+	actionLabel: string;
+}
+
+/** Live event types that change what Admin Home shows */
+const RELOAD_TYPES = new Set([
+	'call.started',
+	'call.ended',
+	'device.registration',
+	'trunk.state',
+	'pbx.link',
+	'voicemail.changed',
+	'resync'
+]);
+
+export function reloadsHome(type: string): boolean {
+	return RELOAD_TYPES.has(type);
+}
+
+/** Key of the first undone setup step (the only one that gets the primary action) */
+export function nextSetupStepKey(setup: HomeSetupGuide): SetupStepKey | null {
+	return setup.steps.find((step) => !step.done)?.key ?? null;
+}
+
+/** Setup completion percentage (0..100) */
+export function setupPercent(setup: HomeSetupGuide): number {
+	if (setup.count <= 0) return 0;
+	return Math.round((Math.min(setup.done, setup.count) / setup.count) * 100);
+}
+
+/** How many visible summary figures exist for the current admin */
+export function visibleFigureCount(home: ConsoleHome): number {
+	let n = 0;
+	if (home.figures.people) n++;
+	if (home.figures.lines) n++;
+	if (home.figures.live_calls) n++;
+	if (home.figures.version) n++;
+	return n;
+}
+
+function parseCount(raw: string | undefined): number {
+	const n = Number.parseInt(raw ?? '0', 10);
+	return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/** Plain title, detail sentence and action label for an attention item */
+export function attentionCopy(item: HomeAttentionItem): AttentionCopy {
+	const d = item.details;
+	switch (item.kind) {
+		case 'phone_engine_down':
+			return {
+				title: t('home.att_engine_down_title'),
+				detail: t('home.att_engine_down_detail'),
+				actionLabel: t('home.att_engine_action')
+			};
+		case 'phone_engine_off':
+			return {
+				title: t('home.att_engine_off_title'),
+				detail: t('home.att_engine_off_detail'),
+				actionLabel: t('home.att_engine_action')
+			};
+		case 'lines_down': {
+			const name = d.name ?? '';
+			const names = d.names ?? '';
+			const title =
+				item.count === 1 && name
+					? t('home.att_lines_down_named', { name })
+					: tn('home.att_lines_down_one', 'home.att_lines_down_other', item.count);
+			const detail = names
+				? item.count === 1
+					? t('home.att_lines_down_detail_single', { names })
+					: t('home.att_lines_down_detail_many', { names })
+				: t('home.att_lines_down_detail_generic');
+			return { title, detail, actionLabel: t('home.att_lines_action') };
+		}
+		case 'lines_off': {
+			const name = d.name ?? '';
+			const names = d.names ?? '';
+			const title =
+				item.count === 1 && name
+					? t('home.att_lines_off_named', { name })
+					: tn('home.att_lines_off_one', 'home.att_lines_off_other', item.count);
+			const detail = names
+				? t('home.att_lines_off_detail', { names })
+				: t('home.att_lines_off_detail_generic');
+			return { title, detail, actionLabel: t('home.att_lines_action') };
+		}
+		case 'people_unreachable': {
+			const offline = parseCount(d.offline);
+			const noDevice = parseCount(d.no_device);
+			const title = tn('home.att_people_title_one', 'home.att_people_title_other', item.count);
+			let detail: string;
+			if (noDevice > 0 && offline > 0) {
+				detail = t('home.att_people_detail_both', {
+					no_device: formatNumber(noDevice),
+					offline: formatNumber(offline)
+				});
+			} else if (noDevice > 0) {
+				detail = t('home.att_people_detail_no_device', {
+					names: d.no_device_names ?? formatNumber(noDevice)
+				});
+			} else {
+				detail = t('home.att_people_detail_offline', {
+					names: d.offline_names ?? formatNumber(offline || item.count)
+				});
+			}
+			return { title, detail, actionLabel: t('home.att_people_action') };
+		}
+		case 'voicemail_full': {
+			const full = parseCount(d.full);
+			const near = parseCount(d.nearly_full);
+			const quota = d.quota ?? '';
+			let title: string;
+			if (full === 0 && near === 0 && quota === 'full') {
+				title = t('home.att_voicemail_quota_full');
+			} else if (full === 0 && near === 0 && quota === 'nearly_full') {
+				title = t('home.att_voicemail_quota_near');
+			} else if (full > 0) {
+				title = tn('home.att_voicemail_full_one', 'home.att_voicemail_full_other', full);
+			} else {
+				title = tn('home.att_voicemail_near_one', 'home.att_voicemail_near_other', near || item.count);
+			}
+			const detail = d.names
+				? t('home.att_voicemail_detail_names', { names: d.names })
+				: t('home.att_voicemail_detail_generic');
+			return { title, detail, actionLabel: t('home.att_voicemail_action') };
+		}
+		case 'backup_failed': {
+			const detail = d.target
+				? t('home.att_backup_failed_target', { target: d.target })
+				: t('home.att_backup_failed_detail');
+			return {
+				title: t('home.att_backup_failed_title'),
+				detail,
+				actionLabel: t('home.att_backup_action')
+			};
+		}
+		case 'backup_overdue':
+			return {
+				title: t('home.att_backup_overdue_title'),
+				detail: t('home.att_backup_overdue_detail'),
+				actionLabel: t('home.att_backup_action')
+			};
+		case 'disk_full':
+			return {
+				title: t('home.att_disk_full_title'),
+				detail: t('home.att_disk_detail', {
+					percent: formatNumber(parseCount(d.free_percent)),
+					path: d.path ?? '/'
+				}),
+				actionLabel: t('home.att_disk_action')
+			};
+		case 'disk_low':
+			return {
+				title: t('home.att_disk_low_title'),
+				detail: t('home.att_disk_detail', {
+					percent: formatNumber(parseCount(d.free_percent)),
+					path: d.path ?? '/'
+				}),
+				actionLabel: t('home.att_disk_action')
+			};
+		case 'certificate_expired':
+			return {
+				title: t('home.att_cert_expired_title'),
+				detail: d.host
+					? t('home.att_cert_expired_host', { host: d.host })
+					: t('home.att_cert_expired_detail'),
+				actionLabel: t('home.att_cert_action')
+			};
+		case 'certificate_expiring': {
+			const days = Number.parseInt(d.days ?? '0', 10);
+			const title =
+				Number.isFinite(days) && days > 0
+					? tn('home.att_cert_expiring_one', 'home.att_cert_expiring_other', days)
+					: t('home.att_cert_expiring_today');
+			const detail = d.host
+				? t('home.att_cert_expiring_host', { host: d.host })
+				: t('home.att_cert_expiring_detail');
+			return { title, detail, actionLabel: t('home.att_cert_action') };
+		}
+		case 'mail_failing': {
+			const failed = parseCount(d.failed);
+			const retrying = parseCount(d.retrying);
+			const detail =
+				failed > 0
+					? tn('home.att_mail_failed_one', 'home.att_mail_failed_other', failed)
+					: tn('home.att_mail_retrying_one', 'home.att_mail_retrying_other', retrying || item.count);
+			return {
+				title: t('home.att_mail_title'),
+				detail,
+				actionLabel: t('home.att_mail_action')
+			};
+		}
+		case 'update_ready':
+			return {
+				title: t('home.att_update_title', { available: d.available ?? '' }),
+				detail: t('home.att_update_detail', { current: d.current ?? '' }),
+				actionLabel: t('home.att_update_action')
+			};
+	}
+}
+
+/** Plain title, current status/description and action button label for one setup step */
+export function setupStepCopy(step: HomeSetupStep): SetupStepCopy {
+	switch (step.key) {
+		case 'connect_line':
+			return {
+				title: t('home.step_connect_line_title'),
+				description: step.done
+					? step.summary
+						? t('home.step_connect_line_done', { name: step.summary })
+						: t('home.step_connect_line_done_generic')
+					: t('home.step_connect_line_desc'),
+				actionLabel: step.done ? t('home.step_connect_line_edit') : t('home.step_connect_line_action')
+			};
+		case 'add_numbers': {
+			const count = parseCount(step.summary);
+			return {
+				title: t('home.step_add_numbers_title'),
+				description:
+					step.done && count > 0
+						? tn('home.step_add_numbers_done_one', 'home.step_add_numbers_done_other', count)
+						: t('home.step_add_numbers_desc'),
+				actionLabel: step.done ? t('home.step_add_numbers_edit') : t('home.step_add_numbers_action')
+			};
+		}
+		case 'add_people': {
+			const count = parseCount(step.summary);
+			return {
+				title: t('home.step_add_people_title'),
+				description:
+					step.done && count > 0
+						? tn('home.step_add_people_done_one', 'home.step_add_people_done_other', count)
+						: t('home.step_add_people_desc'),
+				actionLabel: step.done ? t('home.step_add_people_edit') : t('home.step_add_people_action')
+			};
+		}
+		case 'route_calls':
+			return {
+				title: t('home.step_route_calls_title'),
+				description: step.done ? t('home.step_route_calls_done') : t('home.step_route_calls_desc'),
+				actionLabel: step.done ? t('home.step_route_calls_edit') : t('home.step_route_calls_action')
+			};
+	}
+}
+
+const ADDED_VERBS = new Set(['created', 'added', 'registered', 'uploaded', 'enrolled', 'imported']);
+const REMOVED_VERBS = new Set(['deleted', 'removed', 'revoked', 'purged', 'cleared']);
+const UPDATED_VERBS = new Set([
+	'updated',
+	'changed',
+	'set',
+	'edited',
+	'saved',
+	'enabled',
+	'disabled',
+	'assigned',
+	'reordered',
+	'renamed',
+	'configured',
+	'departments_set',
+	'members_set',
+	'permissions_set'
+]);
+const RAN_VERBS = new Set([
+	'completed',
+	'succeeded',
+	'finished',
+	'started',
+	'restored',
+	'tested',
+	'checked',
+	'installed',
+	'reloaded',
+	'run',
+	'sent'
+]);
+
+/** Human-readable one-line sentence for a recent audit log entry */
+export function activityHeadline(item: HomeActivityItem): string {
+	const areaCode = auditArea(item.action);
+	const areaKey = AUDIT_AREA_KEY[areaCode];
+	const area = areaKey ? t(areaKey) : areaCode.replaceAll('_', ' ');
+	const dot = item.action.indexOf('.');
+	const verb = dot >= 0 ? item.action.slice(dot + 1) : '';
+	const actor = item.actor_name.trim() || t('home.activity_system');
+
+	if (verb === 'failed' || verb.endsWith('_failed')) {
+		return t('home.activity_failed', { area });
+	}
+	if (ADDED_VERBS.has(verb) || verb.endsWith('_created') || verb.endsWith('_added')) {
+		return t('home.activity_added', { actor, area });
+	}
+	if (REMOVED_VERBS.has(verb) || verb.endsWith('_deleted') || verb.endsWith('_removed')) {
+		return t('home.activity_removed', { actor, area });
+	}
+	if (UPDATED_VERBS.has(verb) || verb.endsWith('_updated') || verb.endsWith('_changed')) {
+		return t('home.activity_updated', { actor, area });
+	}
+	if (RAN_VERBS.has(verb)) {
+		return t('home.activity_ran', { actor, area });
+	}
+	return t('home.activity_changed', { actor, area });
+}
