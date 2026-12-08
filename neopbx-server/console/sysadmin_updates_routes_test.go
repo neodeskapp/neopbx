@@ -174,6 +174,9 @@ func TestTheVMImageTakesAnUpdateFileAndGoesBack(t *testing.T) {
 			t.Fatalf("upload without a step-up: %d %s", a.status, a.raw)
 		}
 		owner.headers = nil
+		if a := owner.do("POST", "/api/system/updates/go-back", nil); a.status != 403 || a.code() != "step_up_required" {
+			t.Fatalf("go back without a step-up: %d %s", a.status, a.raw)
+		}
 		owner.stepUp(ownerPassword)
 		owner.headers = map[string]string{"Content-Type": "application/x-tar"}
 		if a := owner.do("POST", "/api/system/updates/upload", []byte("not a bundle")); a.status != 422 || a.code() != "update_bad_file" {
