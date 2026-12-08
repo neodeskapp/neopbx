@@ -106,6 +106,35 @@ func TestAddPersonMakesEveryPartOrNone(t *testing.T) {
 		if hasUser(t, owner, "novm") {
 			t.Fatal("the refused person's account exists")
 		}
+		// A role that may make accounts but not extensions, or extensions
+		// but not devices, makes nothing of a person it may not make whole
+		owner.do("POST", "/api/roles", map[string]any{"key": "hiring", "name": "Hiring", "base_role": "group_admin",
+			"permissions": []string{"account.view", "account.create", "role.assign"}}).want(t, 201, "hiring role")
+		owner.do("POST", "/api/roles", map[string]any{"key": "numbering", "name": "Numbering", "base_role": "group_admin",
+			"permissions": []string{"account.view", "account.create", "role.assign", "extension.view", "extension.edit"}}).want(t, 201, "numbering role")
+		s.addUser(owner, "hana", sales, "hiring")
+		hana := s.login("hana", "hana-password", "192.0.2.173")
+		s.addUser(owner, "nils", sales, "numbering")
+		nils := s.login("nils", "nils-password", "192.0.2.174")
+		if a := hana.do("POST", "/api/people", person("noext", "305", nil)); a.status != 403 || a.code() != "permission_denied" {
+			t.Fatalf("an extension without extension.edit: %d %s", a.status, a.raw)
+		}
+		nils.stepUp("nils-password")
+		if a := nils.do("POST", "/api/people", person("nodesk", "306", map[string]any{"desk_phone": true})); a.status != 403 ||
+			a.code() != "permission_denied" {
+			t.Fatalf("a desk phone without device.edit: %d %s", a.status, a.raw)
+		}
+		for _, u := range []string{"noext", "nodesk"} {
+			if hasUser(t, owner, u) {
+				t.Fatalf("the refused person %s's account exists", u)
+			}
+		}
+		// The same people without the part they may not make go through
+		nils.do("POST", "/api/people", person("withext", "306", nil)).want(t, 201, "withext")
+		alone := person("alone", "", nil)
+		delete(alone, "extension")
+		hana.do("POST", "/api/people", alone).want(t, 201, "alone")
+
 		// Without the extension part it is a plain account
 		plain := person("plain", "", nil)
 		delete(plain, "extension")
