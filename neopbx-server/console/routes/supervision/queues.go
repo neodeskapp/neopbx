@@ -365,7 +365,8 @@ type agentIn struct {
 
 // setAgent logs an agent of a queue in or out of it, or starts or ends
 // their break, on their behalf: with queue.agents in the queue's
-// department, or as the queue's supervisor.
+// department, or as the queue's supervisor. A break only for an agent
+// signed in to the queue.
 func (h *handlers) setAgent(w http.ResponseWriter, r *http.Request) {
 	var in agentIn
 	if !kit.Bind(w, r, &in) {
@@ -384,9 +385,23 @@ func (h *handlers) setAgent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ext, ok := routeutil.ParseID(r.PathValue("extension_id"))
-	if !ok || !slices.ContainsFunc(x.Agents, func(a queuestore.Agent) bool { return a.ExtensionID == ext }) {
+	i := slices.IndexFunc(x.Agents, func(a queuestore.Agent) bool { return a.ExtensionID == ext })
+	if !ok || i < 0 {
 		fail(w, r, "", queuestore.ErrNotAnAgent)
 		return
+	}
+	// A break holds in every queue of the agent, so it is started or ended
+	// only through a queue the agent is signed in to, never through one
+	// they take no calls from.
+	if in.OnBreak != nil {
+		loggedIn := x.Agents[i].LoggedIn
+		if in.LoggedIn != nil {
+			loggedIn = *in.LoggedIn
+		}
+		if !loggedIn {
+			fail(w, r, "", queuestore.ErrAgentSignedOut)
+			return
+		}
 	}
 	reason := "supervisor"
 	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {

@@ -99,6 +99,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Clara Fernhill",
@@ -106,11 +107,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": false,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "available",
@@ -122,6 +125,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Jonas Weber",
@@ -129,11 +133,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": false,
           "may_change": false,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "available",
@@ -145,6 +151,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Lea Brandt",
@@ -152,11 +159,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": false,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "away",
@@ -168,6 +177,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Lukas Meyer",
@@ -175,141 +185,17 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": false,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "custom_2",
         "status_message": "At a customer in Potsdam"
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Meeting room",
-        "number": "210",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Warehouse",
-        "number": "212",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Hot desk",
-        "number": "290",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Support",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Mira Novak",
-        "number": "300",
-        "queues": [],
-        "status": "dnd",
-        "status_message": "In the quarterly review"
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Support",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Ben Schulz",
-        "number": "301",
-        "queues": [],
-        "status": "custom_1",
-        "status_message": "Back at 1 pm"
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Support",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Ada Kim",
-        "number": "302",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Support",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Support hotline desk",
-        "number": "310",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Sales",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Tobias Lang",
-        "number": "400",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Accounting",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Nora Wagner",
-        "number": "500",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
        }
       ],
       "at": "<time>",
@@ -336,6 +222,10 @@
        "name": "Lea Brandt",
        "number": "202"
       },
+      "park_codes": {
+       "park_code": "*00*",
+       "retrieve_code": "*10*"
+      },
       "park_slots": [
        {
         "capacity": 1,
@@ -355,6 +245,177 @@
        }
       ],
       "parked": [],
+      "people": [
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Clara Fernhill",
+        "number": "200",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Jonas Weber",
+        "number": "201",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Lea Brandt",
+        "number": "202",
+        "status": "away",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Lukas Meyer",
+        "number": "203",
+        "status": "custom_2",
+        "status_message": "At a customer in Potsdam"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Meeting room",
+        "number": "210",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Warehouse",
+        "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Hot desk",
+        "number": "290",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Mira Novak",
+        "number": "300",
+        "status": "dnd",
+        "status_message": "In the quarterly review"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Ben Schulz",
+        "number": "301",
+        "status": "custom_1",
+        "status_message": "Back at 1 pm"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Ada Kim",
+        "number": "302",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Support hotline desk",
+        "number": "310",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Sales",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Tobias Lang",
+        "number": "400",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Accounting",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Nora Wagner",
+        "number": "500",
+        "status": "available",
+        "status_message": ""
+       }
+      ],
       "queues": [
        {
         "abandoned": 0,
@@ -473,107 +534,10 @@
        {
         "calls": [],
         "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Clara Fernhill",
-        "number": "200",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Jonas Weber",
-        "number": "201",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Lea Brandt",
-        "number": "202",
-        "queues": [],
-        "status": "away",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Lukas Meyer",
-        "number": "203",
-        "queues": [],
-        "status": "custom_2",
-        "status_message": "At a customer in Potsdam"
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Meeting room",
-        "number": "210",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Warehouse",
-        "number": "212",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Hot desk",
-        "number": "290",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
         "department_name": "Support",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": false,
         "name": "Mira Novak",
@@ -581,11 +545,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": false,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "dnd",
@@ -597,6 +563,7 @@
         "department_name": "Support",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": false,
         "name": "Ben Schulz",
@@ -604,11 +571,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": false,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "custom_1",
@@ -617,37 +586,10 @@
        {
         "calls": [],
         "department_id": "<id>",
-        "department_name": "Support",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Ada Kim",
-        "number": "302",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Support",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Support hotline desk",
-        "number": "310",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
         "department_name": "Sales",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Tobias Lang",
@@ -655,27 +597,15 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": false,
           "may_change": false,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Accounting",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Nora Wagner",
-        "number": "500",
-        "queues": [],
         "status": "available",
         "status_message": ""
        }
@@ -704,8 +634,183 @@
        "name": "Tobias Lang",
        "number": "400"
       },
+      "park_codes": {
+       "park_code": "*00*",
+       "retrieve_code": "*10*"
+      },
       "park_slots": [],
       "parked": [],
+      "people": [
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Clara Fernhill",
+        "number": "200",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Jonas Weber",
+        "number": "201",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Lea Brandt",
+        "number": "202",
+        "status": "away",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Lukas Meyer",
+        "number": "203",
+        "status": "custom_2",
+        "status_message": "At a customer in Potsdam"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Meeting room",
+        "number": "210",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Warehouse",
+        "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Hot desk",
+        "number": "290",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Mira Novak",
+        "number": "300",
+        "status": "dnd",
+        "status_message": "In the quarterly review"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Ben Schulz",
+        "number": "301",
+        "status": "custom_1",
+        "status_message": "Back at 1 pm"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Ada Kim",
+        "number": "302",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Support hotline desk",
+        "number": "310",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Sales",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Tobias Lang",
+        "number": "400",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Accounting",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Nora Wagner",
+        "number": "500",
+        "status": "available",
+        "status_message": ""
+       }
+      ],
       "queues": [
        {
         "abandoned": 0,
@@ -815,6 +920,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": false,
         "name": "Clara Fernhill",
@@ -822,11 +928,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "available",
@@ -838,6 +946,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": false,
         "name": "Jonas Weber",
@@ -845,11 +954,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": false,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "available",
@@ -861,6 +972,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": false,
         "name": "Lea Brandt",
@@ -868,11 +980,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "away",
@@ -884,6 +998,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": false,
         "name": "Lukas Meyer",
@@ -891,11 +1006,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "custom_2",
@@ -904,51 +1021,10 @@
        {
         "calls": [],
         "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Meeting room",
-        "number": "210",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Warehouse",
-        "number": "212",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Hot desk",
-        "number": "290",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
         "department_name": "Support",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Mira Novak",
@@ -956,11 +1032,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "dnd",
@@ -972,6 +1050,7 @@
         "department_name": "Support",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Ben Schulz",
@@ -979,11 +1058,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "custom_1",
@@ -992,37 +1073,10 @@
        {
         "calls": [],
         "department_id": "<id>",
-        "department_name": "Support",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Ada Kim",
-        "number": "302",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Support",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Support hotline desk",
-        "number": "310",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
         "department_name": "Sales",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": false,
         "name": "Tobias Lang",
@@ -1030,27 +1084,15 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": false,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Accounting",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": false,
-        "name": "Nora Wagner",
-        "number": "500",
-        "queues": [],
         "status": "available",
         "status_message": ""
        }
@@ -1079,6 +1121,10 @@
        "name": "Mira Novak",
        "number": "300"
       },
+      "park_codes": {
+       "park_code": "*00*",
+       "retrieve_code": "*10*"
+      },
       "park_slots": [
        {
         "capacity": 1,
@@ -1090,6 +1136,177 @@
        }
       ],
       "parked": [],
+      "people": [
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Clara Fernhill",
+        "number": "200",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Jonas Weber",
+        "number": "201",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Lea Brandt",
+        "number": "202",
+        "status": "away",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Lukas Meyer",
+        "number": "203",
+        "status": "custom_2",
+        "status_message": "At a customer in Potsdam"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Meeting room",
+        "number": "210",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Warehouse",
+        "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Hot desk",
+        "number": "290",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Mira Novak",
+        "number": "300",
+        "status": "dnd",
+        "status_message": "In the quarterly review"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Ben Schulz",
+        "number": "301",
+        "status": "custom_1",
+        "status_message": "Back at 1 pm"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Ada Kim",
+        "number": "302",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Support hotline desk",
+        "number": "310",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Sales",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Tobias Lang",
+        "number": "400",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Accounting",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": false,
+        "name": "Nora Wagner",
+        "number": "500",
+        "status": "available",
+        "status_message": ""
+       }
+      ],
       "queues": [
        {
         "abandoned": 0,
@@ -1282,6 +1499,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Clara Fernhill",
@@ -1289,11 +1507,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "available",
@@ -1305,6 +1525,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Jonas Weber",
@@ -1312,11 +1533,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": false,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "available",
@@ -1328,6 +1551,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Lea Brandt",
@@ -1335,11 +1559,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "away",
@@ -1351,6 +1577,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Lukas Meyer",
@@ -1358,11 +1585,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "custom_2",
@@ -1371,51 +1600,10 @@
        {
         "calls": [],
         "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Meeting room",
-        "number": "210",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Warehouse",
-        "number": "212",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Hot desk",
-        "number": "290",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
         "department_name": "Support",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Mira Novak",
@@ -1423,11 +1611,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "dnd",
@@ -1439,6 +1629,7 @@
         "department_name": "Support",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Ben Schulz",
@@ -1446,19 +1637,23 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          },
          {
           "answered": 0,
+          "free": false,
           "logged_in": false,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "custom_1",
@@ -1467,37 +1662,10 @@
        {
         "calls": [],
         "department_id": "<id>",
-        "department_name": "Support",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Ada Kim",
-        "number": "302",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Support",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Support hotline desk",
-        "number": "310",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
         "department_name": "Sales",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Tobias Lang",
@@ -1505,11 +1673,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": false,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "available",
@@ -1521,6 +1691,7 @@
         "department_name": "Accounting",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Nora Wagner",
@@ -1528,11 +1699,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "available",
@@ -1563,6 +1736,10 @@
        "name": "Jonas Weber",
        "number": "201"
       },
+      "park_codes": {
+       "park_code": "*00*",
+       "retrieve_code": "*10*"
+      },
       "park_slots": [
        {
         "capacity": 1,
@@ -1590,6 +1767,177 @@
        }
       ],
       "parked": [],
+      "people": [
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Clara Fernhill",
+        "number": "200",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Jonas Weber",
+        "number": "201",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Lea Brandt",
+        "number": "202",
+        "status": "away",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Lukas Meyer",
+        "number": "203",
+        "status": "custom_2",
+        "status_message": "At a customer in Potsdam"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Meeting room",
+        "number": "210",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Warehouse",
+        "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Hot desk",
+        "number": "290",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Mira Novak",
+        "number": "300",
+        "status": "dnd",
+        "status_message": "In the quarterly review"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Ben Schulz",
+        "number": "301",
+        "status": "custom_1",
+        "status_message": "Back at 1 pm"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Ada Kim",
+        "number": "302",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Support hotline desk",
+        "number": "310",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Sales",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Tobias Lang",
+        "number": "400",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Accounting",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Nora Wagner",
+        "number": "500",
+        "status": "available",
+        "status_message": ""
+       }
+      ],
       "queues": [
        {
         "abandoned": 0,
@@ -1840,6 +2188,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Clara Fernhill",
@@ -1847,11 +2196,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "available",
@@ -1863,6 +2214,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Jonas Weber",
@@ -1870,11 +2222,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": false,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "available",
@@ -1886,6 +2240,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Lea Brandt",
@@ -1893,11 +2248,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "away",
@@ -1909,6 +2266,7 @@
         "department_name": "Fernhill IT",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Lukas Meyer",
@@ -1916,11 +2274,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "custom_2",
@@ -1929,51 +2289,10 @@
        {
         "calls": [],
         "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Meeting room",
-        "number": "210",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Warehouse",
-        "number": "212",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Fernhill IT",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Hot desk",
-        "number": "290",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
         "department_name": "Support",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Mira Novak",
@@ -1981,11 +2300,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "dnd",
@@ -1997,6 +2318,7 @@
         "department_name": "Support",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Ben Schulz",
@@ -2004,19 +2326,23 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          },
          {
           "answered": 0,
+          "free": false,
           "logged_in": false,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "custom_1",
@@ -2025,37 +2351,10 @@
        {
         "calls": [],
         "department_id": "<id>",
-        "department_name": "Support",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Ada Kim",
-        "number": "302",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
-        "department_name": "Support",
-        "devices_online": 0,
-        "extension_id": "<id>",
-        "line": "offline",
-        "may_open_status": true,
-        "name": "Support hotline desk",
-        "number": "310",
-        "queues": [],
-        "status": "available",
-        "status_message": ""
-       },
-       {
-        "calls": [],
-        "department_id": "<id>",
         "department_name": "Sales",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Tobias Lang",
@@ -2063,11 +2362,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": false,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "available",
@@ -2079,6 +2380,7 @@
         "department_name": "Accounting",
         "devices_online": 0,
         "extension_id": "<id>",
+        "free": false,
         "line": "offline",
         "may_open_status": true,
         "name": "Nora Wagner",
@@ -2086,11 +2388,13 @@
         "queues": [
          {
           "answered": 0,
+          "free": false,
           "logged_in": true,
           "may_change": true,
           "on_break": false,
           "queue_id": "<id>",
-          "state": null
+          "state": null,
+          "wrap_up_until": null
          }
         ],
         "status": "available",
@@ -2121,6 +2425,10 @@
        "name": "Clara Fernhill",
        "number": "200"
       },
+      "park_codes": {
+       "park_code": "*00*",
+       "retrieve_code": "*10*"
+      },
       "park_slots": [
        {
         "capacity": 1,
@@ -2148,6 +2456,177 @@
        }
       ],
       "parked": [],
+      "people": [
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Clara Fernhill",
+        "number": "200",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Jonas Weber",
+        "number": "201",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Lea Brandt",
+        "number": "202",
+        "status": "away",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Lukas Meyer",
+        "number": "203",
+        "status": "custom_2",
+        "status_message": "At a customer in Potsdam"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Meeting room",
+        "number": "210",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Warehouse",
+        "number": "212",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Fernhill IT",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Hot desk",
+        "number": "290",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Mira Novak",
+        "number": "300",
+        "status": "dnd",
+        "status_message": "In the quarterly review"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Ben Schulz",
+        "number": "301",
+        "status": "custom_1",
+        "status_message": "Back at 1 pm"
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Ada Kim",
+        "number": "302",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Support",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Support hotline desk",
+        "number": "310",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Sales",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Tobias Lang",
+        "number": "400",
+        "status": "available",
+        "status_message": ""
+       },
+       {
+        "calls": [],
+        "department_id": "<id>",
+        "department_name": "Accounting",
+        "devices_online": 0,
+        "extension_id": "<id>",
+        "line": "offline",
+        "may_open_status": true,
+        "name": "Nora Wagner",
+        "number": "500",
+        "status": "available",
+        "status_message": ""
+       }
+      ],
       "queues": [
        {
         "abandoned": 0,

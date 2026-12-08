@@ -4,10 +4,10 @@
   typed number.
 -->
 <script lang="ts">
-	import type { SupervisorLiveAgent } from '#lib/api/supervisor.ts';
+	import type { SupervisorLivePerson } from '#lib/api/supervisor.ts';
 	import { formatPhone } from '#lib/i18n/format.ts';
 	import { i18n, t } from '#lib/i18n/i18n.svelte.ts';
-	import { agentPresenceKind, transferTargets } from '#lib/supervisor/live-board.ts';
+	import { personPresenceKind, transferTargets } from '#lib/supervisor/live-board.ts';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import { initials } from '#lib/util/display.ts';
 
@@ -15,7 +15,7 @@
 		open?: boolean;
 		callerLabel: string;
 		callerSub?: string;
-		agents: readonly SupervisorLiveAgent[];
+		people: readonly SupervisorLivePerson[];
 		excludeExtensionIds?: readonly string[];
 		busy?: boolean;
 		onselect: (number: string, label: string) => void | Promise<void>;
@@ -26,7 +26,7 @@
 		open = true,
 		callerLabel,
 		callerSub = '',
-		agents,
+		people,
 		excludeExtensionIds = [],
 		busy = false,
 		onselect,
@@ -34,13 +34,13 @@
 	}: Props = $props();
 
 	let query = $state('');
-	const targets = $derived(transferTargets(agents, excludeExtensionIds, query));
+	const targets = $derived(transferTargets(people, excludeExtensionIds, query));
 	const trimmed = $derived(query.trim());
 	const dialable = $derived(trimmed.length >= 2 && /^[+\d*#()\- ]+$/.test(trimmed));
 	const exactMatch = $derived(targets.some((a) => a.number === trimmed));
 
-	function presenceWord(agent: SupervisorLiveAgent): string {
-		const kind = agentPresenceKind(agent, 'all');
+	function presenceWord(person: SupervisorLivePerson): string {
+		const kind = personPresenceKind(person);
 		if (kind === 'available') return t('supervisor.live_agent_free');
 		if (kind === 'on-call') return t('supervisor.live_agent_on_call');
 		if (kind === 'away') return t('supervisor.live_agent_away');
@@ -83,7 +83,7 @@
 		{#if targets.length > 0}
 			<ul class="transfer-list" aria-label={t('supervisor.transfer_people')}>
 				{#each targets as a (a.extension_id)}
-					{@const kind = agentPresenceKind(a, 'all')}
+					{@const kind = personPresenceKind(a)}
 					<li class="transfer-row">
 						<span class="rail-avatar" aria-hidden="true">
 							{initials(a.name, i18n.lang)}
