@@ -77,8 +77,10 @@ void main() {
     expect(_controlUrl, isNotEmpty, reason: 'NEOPBX_CONTROL_URL is required');
 
     // The container main() makes: push and calls run with it.
+    // Not disposed at the end: that closes the app's connections while the
+    // dial pad may still be loading, and the late error fails the test. The
+    // harness ends the app's process next anyway.
     final container = app.createAppContainer();
-    addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const NeoPbxApp()));
     await tester.pump(const Duration(milliseconds: 500));
 
