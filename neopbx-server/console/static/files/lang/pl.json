@@ -4812,7 +4812,7 @@
     "test_line_off": "Linia jest wyłączona. Włącz ją, aby ją przetestować.",
     "test_no_answer": "Operator nie odpowiada pod {host}. Sprawdź port i transport oraz czy zapora nie blokuje drogi.",
     "test_not_checked": "Ta linia się nie loguje i nic nie sprawdza, czy {host} odpowiada. Wykonaj połączenie testowe.",
-    "test_note_register": "Test loguje linię ponownie. Rozmowy na linii trwają dalej, ale przez kilka sekund nowe połączenia przychodzące mogą do niej nie dotrzeć.",
+    "test_note_register": "Test ponownie loguje linię. Trwające połączenia pozostają, ale przez kilka sekund nowe połączenia przychodzące mogą do niej nie dotrzeć, a nowe połączenia wychodzące mogą wyjść przez następną linię.",
     "test_rejected": "Operator odrzucił logowanie. Sprawdź nazwę użytkownika i hasło.",
     "test_signed_in": "Operator pod {host} przyjął logowanie.",
     "test_still_trying": "Dostawca pod {host} jeszcze nie odpowiedział na nowe logowanie. Serwer przez kilka minut nadal loguje linię, a jej stan powyżej pokaże, kiedy dostawca odpowie.",

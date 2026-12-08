@@ -4812,7 +4812,7 @@
     "test_line_off": "Đường dây đang tắt. Hãy bật lên để kiểm tra.",
     "test_no_answer": "Nhà cung cấp không phản hồi tại {host}. Kiểm tra cổng và giao thức truyền, và xem có tường lửa nào chặn đường không.",
     "test_not_checked": "Đường dây này không đăng nhập và không có gì kiểm tra {host} có phản hồi không. Hãy gọi thử.",
-    "test_note_register": "Bài kiểm tra đăng ký lại đường dây. Các cuộc gọi trên đường dây vẫn tiếp tục, nhưng trong vài giây cuộc gọi đến mới có thể không tới được.",
+    "test_note_register": "Bài kiểm tra đăng ký lại đường dây. Các cuộc gọi đang diễn ra vẫn tiếp tục, nhưng trong vài giây các cuộc gọi đến mới có thể không tới được, và các cuộc gọi đi mới có thể đi qua đường dây tiếp theo.",
     "test_rejected": "Nhà cung cấp từ chối đăng nhập. Kiểm tra tên người dùng và mật khẩu.",
     "test_signed_in": "Nhà cung cấp tại {host} đã chấp nhận đăng nhập.",
     "test_still_trying": "Nhà cung cấp tại {host} chưa trả lời lần đăng ký mới. Máy chủ tiếp tục đăng ký đường dây trong vài phút, và trạng thái ở trên cho biết khi nhà cung cấp trả lời.",

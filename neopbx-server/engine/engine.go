@@ -100,6 +100,12 @@ type Config struct {
 	// calls skip it (emergency calls try it all the same). Nil treats
 	// every trunk as up.
 	TrunkDown func(trunkID string) bool
+	// TrunkHeld reports a trunk a connection test holds while it sends
+	// the trunk's sign-in again (pbx.Service.HoldTrunk): the provider may
+	// refuse calls on it for a few seconds, so an outside call refused on
+	// it tries the next trunk, as for a trunk that is down (#899). Nil
+	// holds none.
+	TrunkHeld func(trunkID string) bool
 	// OutboundRingTimeout is how long an outside number may ring. The
 	// default is two minutes.
 	OutboundRingTimeout time.Duration

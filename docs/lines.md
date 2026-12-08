@@ -67,8 +67,12 @@ auth change re-registers only lines that were refused for good). So the test hol
 it runs (`pbx.Service.HoldTrunk`): the engine keeps using it, its state reads `testing` (the live
 event `trunk.testing` says when a test starts and ends), and what Asterisk says meanwhile reaches neither the
 line's state, its since, its history nor Admin home's lines down. When the test ends, what Asterisk
-says then counts as usual. The page says before the click that new incoming calls may not reach the
-line for a few seconds; calls that are up stay up.
+says then counts as usual. For those seconds the provider may refuse calls on the line as it does
+for a line that is not signed in: an outside call refused on a held line (anything but busy or no
+answer) tries the outgoing rule's next line, as it would for a line that is down
+(`engine.Config.TrunkHeld`, #899). The page says before the click that new incoming calls may not
+reach the line for a few seconds and new outgoing calls may go out over the next line; calls that
+are up stay up.
 
 The answer to the new sign-in is told from a stale state two ways: Asterisk first answers
 Unregistered (the unregister) and then Registered or Rejected, and each answer sets the time of the

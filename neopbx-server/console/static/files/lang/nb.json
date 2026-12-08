@@ -4812,7 +4812,7 @@
     "test_line_off": "Linjen er av. Slå den på for å teste den.",
     "test_no_answer": "Leverandøren svarer ikke på {host}. Sjekk porten og transporten, og at ingen brannmur stenger veien.",
     "test_not_checked": "Denne linjen logger ikke på, og ingenting sjekker om {host} svarer. Ring et testanrop.",
-    "test_note_register": "Testen logger linjen på igjen. Samtaler på linjen fortsetter, men i noen sekunder kan nye innkommende anrop ikke nå den.",
+    "test_note_register": "Testen logger linjen på igjen. Pågående samtaler fortsetter, men i noen sekunder når nye innkommende anrop den kanskje ikke, og nye utgående anrop kan gå ut over neste linje.",
     "test_rejected": "Leverandøren avviste påloggingen. Sjekk brukernavnet og passordet.",
     "test_signed_in": "Leverandøren på {host} godtok påloggingen.",
     "test_still_trying": "Leverandøren på {host} har ikke svart på den nye påloggingen ennå. Serveren fortsetter å logge linjen på i noen minutter, og tilstanden over viser når leverandøren svarer.",

@@ -4812,7 +4812,7 @@
     "test_line_off": "Linja on pois päältä. Kytke se päälle testataksesi sitä.",
     "test_no_answer": "Operaattori ei vastaa osoitteessa {host}. Tarkista portti ja siirtotapa sekä se, ettei palomuuri estä yhteyttä.",
     "test_not_checked": "Tämä linja ei kirjaudu, eikä mikään tarkista, vastaako {host}. Soita testipuhelu.",
-    "test_note_register": "Testi kirjaa linjan uudelleen. Linjan puhelut jatkuvat, mutta muutaman sekunnin ajan uudet saapuvat puhelut eivät ehkä tavoita sitä.",
+    "test_note_register": "Testi kirjaa linjan uudelleen sisään. Käynnissä olevat puhelut jatkuvat, mutta muutaman sekunnin ajan uudet saapuvat puhelut eivät ehkä tavoita sitä, ja uudet lähtevät puhelut voivat lähteä seuraavan linjan kautta.",
     "test_rejected": "Operaattori hylkäsi kirjautumisen. Tarkista käyttäjätunnus ja salasana.",
     "test_signed_in": "Operaattori osoitteessa {host} hyväksyi kirjautumisen.",
     "test_still_trying": "Palveluntarjoaja osoitteessa {host} ei ole vielä vastannut uuteen kirjautumiseen. Palvelin kirjaa linjaa sisään vielä muutaman minuutin, ja sen tila yllä näyttää, kun palveluntarjoaja vastaa.",

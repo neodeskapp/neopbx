@@ -4812,7 +4812,7 @@
     "test_line_off": "Die Leitung ist ausgeschaltet. Schalte sie ein, um sie zu testen.",
     "test_no_answer": "Der Anbieter antwortet nicht unter {host}. Prüfe Port und Transport, und ob eine Firewall den Weg sperrt.",
     "test_not_checked": "Diese Leitung meldet sich nicht an, und nichts prüft, ob {host} antwortet. Mach einen Testanruf.",
-    "test_note_register": "Der Test meldet die Leitung neu an. Laufende Anrufe bleiben bestehen, aber für ein paar Sekunden erreichen neue eingehende Anrufe sie vielleicht nicht.",
+    "test_note_register": "Der Test meldet die Leitung neu an. Laufende Anrufe bleiben bestehen, aber für ein paar Sekunden erreichen neue eingehende Anrufe sie vielleicht nicht, und neue ausgehende Anrufe gehen vielleicht über die nächste Leitung raus.",
     "test_rejected": "Der Anbieter hat die Anmeldung abgelehnt. Prüfe Benutzername und Passwort.",
     "test_signed_in": "Der Anbieter unter {host} hat die Anmeldung angenommen.",
     "test_still_trying": "Der Anbieter unter {host} hat auf die neue Anmeldung noch nicht geantwortet. Der Server meldet die Leitung noch ein paar Minuten lang weiter an, und ihr Zustand oben zeigt, wann der Anbieter antwortet.",

@@ -4812,7 +4812,7 @@
     "test_line_off": "La linea è spenta. Accendila per provarla.",
     "test_no_answer": "Il provider non risponde a {host}. Controlla porta e trasporto, e che nessun firewall blocchi il passaggio.",
     "test_not_checked": "Questa linea non si registra e nulla controlla se {host} risponde. Fai una chiamata di prova.",
-    "test_note_register": "La prova registra di nuovo la linea. Le chiamate in corso restano attive, ma per qualche secondo le nuove chiamate in arrivo potrebbero non raggiungerla.",
+    "test_note_register": "Il test registra di nuovo la linea. Le chiamate in corso restano attive, ma per qualche secondo le nuove chiamate in arrivo potrebbero non raggiungerla e le nuove chiamate in uscita potrebbero uscire dalla linea successiva.",
     "test_rejected": "Il provider ha rifiutato l'accesso. Controlla nome utente e password.",
     "test_signed_in": "Il provider a {host} ha accettato l'accesso.",
     "test_still_trying": "Il provider su {host} non ha ancora risposto alla nuova registrazione. Il server continua a registrare la linea per qualche minuto, e il suo stato qui sopra mostra quando il provider risponde.",

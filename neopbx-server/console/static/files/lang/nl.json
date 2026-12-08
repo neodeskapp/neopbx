@@ -4812,7 +4812,7 @@
     "test_line_off": "De lijn staat uit. Zet hem aan om hem te testen.",
     "test_no_answer": "De provider antwoordt niet op {host}. Controleer de poort en het transport, en of een firewall de weg blokkeert.",
     "test_not_checked": "Deze lijn meldt zich niet aan en niets controleert of {host} antwoordt. Doe een testgesprek.",
-    "test_note_register": "De test meldt de lijn opnieuw aan. Gesprekken op de lijn blijven doorgaan, maar een paar seconden kunnen nieuwe inkomende oproepen haar misschien niet bereiken.",
+    "test_note_register": "De test meldt de lijn opnieuw aan. Lopende gesprekken blijven staan, maar een paar seconden lang bereiken nieuwe inkomende gesprekken haar misschien niet, en kunnen nieuwe uitgaande gesprekken via de volgende lijn gaan.",
     "test_rejected": "De provider weigerde de aanmelding. Controleer de gebruikersnaam en het wachtwoord.",
     "test_signed_in": "De provider op {host} nam de aanmelding aan.",
     "test_still_trying": "De provider op {host} heeft nog niet op de nieuwe aanmelding geantwoord. De server blijft de lijn nog een paar minuten aanmelden, en de status hierboven laat zien wanneer de provider antwoordt.",

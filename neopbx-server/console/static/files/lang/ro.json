@@ -4812,7 +4812,7 @@
     "test_line_off": "Linia e oprită. Pornește-o ca s-o testezi.",
     "test_no_answer": "Furnizorul nu răspunde la {host}. Verifică portul și transportul, și că niciun firewall nu blochează drumul.",
     "test_not_checked": "Această linie nu se autentifică și nimic nu verifică dacă {host} răspunde. Fă un apel de test.",
-    "test_note_register": "Testul înregistrează din nou linia. Apelurile de pe linie continuă, dar câteva secunde apelurile noi primite s-ar putea să nu ajungă la ea.",
+    "test_note_register": "Testul înregistrează din nou linia. Apelurile în curs rămân, dar timp de câteva secunde apelurile primite noi s-ar putea să nu ajungă la ea, iar apelurile efectuate noi pot ieși prin linia următoare.",
     "test_rejected": "Furnizorul a refuzat autentificarea. Verifică numele de utilizator și parola.",
     "test_signed_in": "Furnizorul de la {host} a acceptat autentificarea.",
     "test_still_trying": "Furnizorul de la {host} nu a răspuns încă la noua înregistrare. Serverul continuă să înregistreze linia câteva minute, iar starea ei de mai sus arată când răspunde furnizorul.",

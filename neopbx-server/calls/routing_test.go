@@ -11,6 +11,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/calls"
 	"github.com/neodeskapp/neopbx/neopbx-server/carriersim"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
 )
 
@@ -339,4 +340,59 @@ func TestEmergencyCallsTryTheCompanysOwnLinesFirst(t *testing.T) {
 		}
 	}
 	pbx.AssertIdle(ctx)
+}
+
+// While a connection test holds a line, the provider may refuse calls on
+// it for a few seconds (the test sends its sign-in again). An outside
+// call refused there with 403 tries the rule's next line, as it would for
+// a line that is down; without the hold a 403 ends the call, and a busy
+// number ends it under the hold too (#899).
+func TestARefusalOnALineUnderTestTakesTheNextLine(t *testing.T) {
+	t.Parallel()
+	holds := pbx.NewControlOnly(nil, nil)
+	setup := outsideSetup(func(r *engine.Routing) {
+		r.Outbound = []engine.OutboundRule{{ID: "r1", TrunkIDs: []string{calls.TrunkRegistration, calls.TrunkAddress}}}
+	})
+	setup.Engine = func(_ *calls.PBX, cfg *engine.Config) { cfg.TrunkHeld = holds.TrunkHeld }
+	p := calls.Start(t, setup)
+	ctx := p.WaitRegistered()
+	tried := func(number string) []carriersim.Trunk {
+		t.Helper()
+		recs, err := p.Carrier.Records(ctx)
+		must(t, err)
+		var out []carriersim.Trunk
+		for _, r := range recs {
+			if r.Source == "pbx" && r.Number == number {
+				out = append(out, r.Trunk)
+			}
+		}
+		return out
+	}
+	call := func(id, number string) engine.CallRecord {
+		t.Helper()
+		out, err := p.Phone("a1").Dial(ctx, carriersim.National(number))
+		must(t, err)
+		must(t, out.WaitEnded(ctx))
+		rec, err := p.WaitEnded(ctx, id)
+		must(t, err)
+		return rec
+	}
+	refused := carriersim.FailingNumber(403)
+	release := holds.HoldTrunk(engine.TrunkEndpointPrefix + calls.TrunkRegistration)
+	rec := call("c1", refused)
+	if got := tried(carriersim.National(refused)); !slices.Equal(got, []carriersim.Trunk{carriersim.Registration, carriersim.Address}) {
+		t.Errorf("a 403 on the held line tried %v (outcome %s)", got, rec.Outcome)
+	}
+	busy := carriersim.BusyNumber(2)
+	rec = call("c2", busy)
+	if got := tried(carriersim.National(busy)); !slices.Equal(got, []carriersim.Trunk{carriersim.Registration}) || rec.Outcome != engine.OutcomeBusy {
+		t.Errorf("a busy number on the held line tried %v (outcome %s)", got, rec.Outcome)
+	}
+	release()
+	before := len(tried(carriersim.National(refused)))
+	call("c3", refused)
+	if got := tried(carriersim.National(refused)); len(got) != before+1 || got[len(got)-1] != carriersim.Registration {
+		t.Errorf("a 403 without a hold tried %v", got[before:])
+	}
+	p.AssertIdle(ctx)
 }

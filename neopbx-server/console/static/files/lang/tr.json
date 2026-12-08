@@ -4812,7 +4812,7 @@
     "test_line_off": "Hat kapalı. Test etmek için açın.",
     "test_no_answer": "Sağlayıcı {host} adresinde yanıt vermiyor. Portu ve aktarımı kontrol edin; bir güvenlik duvarının yolu kapatmadığından emin olun.",
     "test_not_checked": "Bu hat oturum açmıyor ve {host} adresinin yanıt verip vermediğini hiçbir şey kontrol etmiyor. Bir test araması yapın.",
-    "test_note_register": "Test hattı yeniden kaydeder. Hattaki aramalar sürer, ancak birkaç saniye boyunca yeni gelen aramalar ona ulaşmayabilir.",
+    "test_note_register": "Test hattın oturumunu yeniden açar. Hattaki görüşmeler sürer, ancak birkaç saniye boyunca yeni gelen aramalar ona ulaşmayabilir ve yeni giden aramalar bir sonraki hattan çıkabilir.",
     "test_rejected": "Sağlayıcı oturum açmayı reddetti. Kullanıcı adını ve parolayı kontrol edin.",
     "test_signed_in": "{host} adresindeki sağlayıcı oturum açmayı kabul etti.",
     "test_still_trying": "{host} adresindeki sağlayıcı yeni oturum açmaya henüz yanıt vermedi. Sunucu hattı birkaç dakika daha oturum açtırmayı sürdürür ve yukarıdaki durum sağlayıcının ne zaman yanıt verdiğini gösterir.",

@@ -84,6 +84,15 @@ func (s *Service) HoldTrunk(resource string) (release func()) {
 	}
 }
 
+// TrunkHeld reports whether a connection test holds a trunk, by its id:
+// the engine moves an outside call refused on it to the next trunk.
+func (s *Service) TrunkHeld(trunkID string) bool {
+	if s == nil {
+		return false
+	}
+	return s.underTest(engine.TrunkEndpointPrefix + trunkID)
+}
+
 // underTest reports whether a connection test holds the trunk.
 func (s *Service) underTest(resource string) bool {
 	s.testMu.Lock()

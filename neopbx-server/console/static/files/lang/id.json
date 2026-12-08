@@ -4812,7 +4812,7 @@
     "test_line_off": "Saluran mati. Nyalakan untuk mengujinya.",
     "test_no_answer": "Penyedia tidak menjawab di {host}. Periksa port dan transport, dan pastikan tidak ada firewall yang menghalangi.",
     "test_not_checked": "Saluran ini tidak masuk dan tidak ada yang memeriksa apakah {host} menjawab. Lakukan panggilan uji.",
-    "test_note_register": "Pengujian mendaftarkan saluran lagi. Panggilan di saluran tetap berjalan, tetapi selama beberapa detik panggilan masuk baru mungkin tidak sampai.",
+    "test_note_register": "Tes mendaftarkan ulang saluran. Panggilan yang berlangsung tetap tersambung, tetapi selama beberapa detik panggilan masuk baru mungkin tidak sampai, dan panggilan keluar baru mungkin keluar lewat saluran berikutnya.",
     "test_rejected": "Penyedia menolak masuk. Periksa nama pengguna dan kata sandi.",
     "test_signed_in": "Penyedia di {host} menerima masuk.",
     "test_still_trying": "Penyedia di {host} belum menjawab pendaftaran baru. Server terus mendaftarkan saluran selama beberapa menit, dan statusnya di atas menunjukkan kapan penyedia menjawab.",

@@ -4812,7 +4812,7 @@
     "test_line_off": "A vonal ki van kapcsolva. Kapcsolja be a teszteléshez.",
     "test_no_answer": "A szolgáltató nem válaszol itt: {host}. Ellenőrizze a portot és az átvitelt, és hogy tűzfal nem zárja-e el az utat.",
     "test_not_checked": "Ez a vonal nem jelentkezik be, és semmi sem ellenőrzi, hogy {host} válaszol-e. Indítson teszthívást.",
-    "test_note_register": "A teszt újra bejelentkezteti a vonalat. A folyamatban lévő hívások megmaradnak, de néhány másodpercig az új bejövő hívások talán nem érik el.",
+    "test_note_register": "A teszt újra bejelentkezteti a vonalat. A folyamatban lévő hívások megmaradnak, de néhány másodpercig az új bejövő hívások talán nem érik el, és az új kimenő hívások a következő vonalon mehetnek ki.",
     "test_rejected": "A szolgáltató elutasította a bejelentkezést. Ellenőrizze a felhasználónevet és a jelszót.",
     "test_signed_in": "A szolgáltató ({host}) elfogadta a bejelentkezést.",
     "test_still_trying": "A(z) {host} szolgáltató még nem válaszolt az új bejelentkezésre. A szerver még néhány percig újra bejelentkezteti a vonalat, és fent az állapota mutatja, mikor válaszol a szolgáltató.",

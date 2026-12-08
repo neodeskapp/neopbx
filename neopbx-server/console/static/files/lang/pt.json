@@ -4812,7 +4812,7 @@
     "test_line_off": "A linha está desligada. Ligue-a para a testar.",
     "test_no_answer": "O fornecedor não responde em {host}. Verifique a porta e o transporte, e que nenhuma firewall bloqueia o caminho.",
     "test_not_checked": "Esta linha não se regista e nada verifica se {host} responde. Faça uma chamada de teste.",
-    "test_note_register": "O teste volta a registar a linha. As chamadas na linha continuam, mas durante alguns segundos as novas chamadas recebidas podem não chegar.",
+    "test_note_register": "O teste volta a registar a linha. As chamadas em curso continuam, mas durante alguns segundos as novas chamadas recebidas podem não a alcançar e as novas chamadas efetuadas podem sair pela linha seguinte.",
     "test_rejected": "O fornecedor recusou o registo. Verifique o nome de utilizador e a palavra-passe.",
     "test_signed_in": "O fornecedor em {host} aceitou o registo.",
     "test_still_trying": "O fornecedor em {host} ainda não respondeu ao novo registo. O servidor continua a registar a linha durante alguns minutos, e o estado acima mostra quando o fornecedor responde.",

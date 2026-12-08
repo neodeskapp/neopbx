@@ -4812,7 +4812,7 @@
     "test_line_off": "Linjen er slukket. Tænd den for at teste den.",
     "test_no_answer": "Udbyderen svarer ikke på {host}. Tjek porten og transporten, og at ingen firewall spærrer vejen.",
     "test_not_checked": "Denne linje tilmelder sig ikke, og intet tjekker, om {host} svarer. Foretag et testopkald.",
-    "test_note_register": "Testen tilmelder linjen igen. Opkald på linjen fortsætter, men i nogle sekunder når nye indgående opkald den måske ikke.",
+    "test_note_register": "Testen tilmelder linjen igen. Igangværende opkald fortsætter, men i nogle sekunder når nye indgående opkald den måske ikke, og nye udgående opkald går måske ud over den næste linje.",
     "test_rejected": "Udbyderen afviste tilmeldingen. Tjek brugernavnet og adgangskoden.",
     "test_signed_in": "Udbyderen på {host} tog imod tilmeldingen.",
     "test_still_trying": "Udbyderen på {host} har endnu ikke svaret på den nye tilmelding. Serveren bliver ved med at tilmelde linjen i et par minutter, og dens tilstand ovenfor viser, når udbyderen svarer.",

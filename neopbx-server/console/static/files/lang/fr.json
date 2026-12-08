@@ -4812,7 +4812,7 @@
     "test_line_off": "La ligne est désactivée. Activez-la pour la tester.",
     "test_no_answer": "Le fournisseur ne répond pas à {host}. Vérifiez le port et le transport, et qu'aucun pare-feu ne bloque le passage.",
     "test_not_checked": "Cette ligne ne se connecte pas et rien ne vérifie si {host} répond. Passez un appel de test.",
-    "test_note_register": "Le test réenregistre la ligne. Les appels en cours restent établis, mais pendant quelques secondes les nouveaux appels entrants peuvent ne pas l'atteindre.",
+    "test_note_register": "Le test réenregistre la ligne. Les appels en cours restent établis, mais pendant quelques secondes les nouveaux appels entrants peuvent ne pas l'atteindre, et les nouveaux appels sortants peuvent sortir par la ligne suivante.",
     "test_rejected": "Le fournisseur a refusé la connexion. Vérifiez le nom d'utilisateur et le mot de passe.",
     "test_signed_in": "Le fournisseur à {host} a accepté la connexion.",
     "test_still_trying": "Le fournisseur à {host} n'a pas encore répondu au nouvel enregistrement. Le serveur continue d'enregistrer la ligne pendant quelques minutes, et son état ci-dessus montre quand le fournisseur répond.",

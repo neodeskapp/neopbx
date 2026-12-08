@@ -4812,7 +4812,7 @@
     "test_line_off": "Linka je vypnutá. Zapněte ji, abyste ji mohli otestovat.",
     "test_no_answer": "Poskytovatel neodpovídá na {host}. Zkontrolujte port a transport a zda cestu neblokuje firewall.",
     "test_not_checked": "Tato linka se nepřihlašuje a nic neověřuje, zda {host} odpovídá. Proveďte zkušební hovor.",
-    "test_note_register": "Test linku znovu přihlásí. Hovory na lince zůstanou, ale několik sekund se na ni nemusí dovolat nové příchozí hovory.",
+    "test_note_register": "Test linku znovu přihlásí. Probíhající hovory zůstanou, ale na pár sekund se k ní nové příchozí hovory nemusí dostat a nové odchozí hovory mohou odejít přes další linku.",
     "test_rejected": "Poskytovatel odmítl přihlášení. Zkontrolujte uživatelské jméno a heslo.",
     "test_signed_in": "Poskytovatel na {host} přijal přihlášení.",
     "test_still_trying": "Poskytovatel na {host} zatím na nové přihlášení neodpověděl. Server linku ještě několik minut znovu přihlašuje a její stav výše ukáže, kdy poskytovatel odpoví.",

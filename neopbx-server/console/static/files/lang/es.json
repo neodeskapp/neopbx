@@ -4812,7 +4812,7 @@
     "test_line_off": "La línea está apagada. Enciéndela para probarla.",
     "test_no_answer": "El proveedor no responde en {host}. Comprueba el puerto y el transporte, y que ningún cortafuegos bloquee el paso.",
     "test_not_checked": "Esta línea no se registra y nada comprueba si {host} responde. Haz una llamada de prueba.",
-    "test_note_register": "La prueba vuelve a registrar la línea. Las llamadas en curso siguen, pero durante unos segundos puede que las nuevas llamadas entrantes no lleguen.",
+    "test_note_register": "La prueba vuelve a registrar la línea. Las llamadas en curso siguen, pero durante unos segundos puede que las nuevas llamadas entrantes no lleguen y que las nuevas llamadas salientes salgan por la siguiente línea.",
     "test_rejected": "El proveedor rechazó el registro. Comprueba el nombre de usuario y la contraseña.",
     "test_signed_in": "El proveedor en {host} aceptó el registro.",
     "test_still_trying": "El proveedor en {host} aún no ha respondido al nuevo registro. El servidor sigue registrando la línea durante unos minutos, y su estado arriba muestra cuándo responde el proveedor.",

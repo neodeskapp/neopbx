@@ -403,6 +403,7 @@ func New(o Options) (*Service, error) {
 		Asterisk:     s.tap,
 		Routing:      o.Routing,
 		TrunkDown:    s.trunkDown,
+		TrunkHeld:    s.TrunkHeld,
 		Directory:    dir,
 		Journal:      o.Journal,
 		Sink:         o.Sink,

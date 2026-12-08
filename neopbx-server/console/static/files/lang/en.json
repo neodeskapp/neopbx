@@ -4812,7 +4812,7 @@
     "test_line_off": "The line is turned off. Turn it on to test it.",
     "test_no_answer": "The provider does not answer at {host}. Check the port and the transport, and that no firewall blocks the way.",
     "test_not_checked": "This line does not sign in and nothing checks whether {host} answers. Make a test call.",
-    "test_note_register": "The test signs the line in again. Calls on the line stay up, but for a few seconds new incoming calls may not reach it.",
+    "test_note_register": "The test signs the line in again. Calls on the line stay up, but for a few seconds new incoming calls may not reach it, and new outgoing calls may go out over the next line.",
     "test_rejected": "The provider refused the sign-in. Check the user name and the password.",
     "test_signed_in": "The provider at {host} took the sign-in.",
     "test_still_trying": "The provider at {host} has not answered the new sign-in yet. The server keeps signing the line in for a few minutes, and its state above shows when the provider answers.",

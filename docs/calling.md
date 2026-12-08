@@ -266,7 +266,10 @@ At call time the engine tries the trunks in order (`engine.OutboundDial`):
 - A call that fails in a way that means "try elsewhere" falls over to the next trunk: 5xx, 408, no
   answer from the provider (Q.850 causes 18, 27, 34, 38, 41, 42, 47, 102, 127, and the dial
   statuses CONGESTION and CHANUNAVAIL). A busy (486, 600) or refused (603) call does not, nor a
-  number the provider does not know (404).
+  number the provider does not know (404). On a trunk a connection test holds (it sends the
+  trunk's sign-in again, [lines.md](lines.md#test-connection)) every failure but busy and no
+  answer falls over (`engine.Config.TrunkHeld`): the provider may refuse a line that is not
+  signed in for those seconds.
 - The trunk's leg is made without a caller channel, with the caller ID in `CONNECTEDLINE(...)`:
   chan_pjsip writes From and P-Asserted-Identity from the outgoing channel's connected line. A
   provider that reads P-Preferred-Identity gets it through `PJSIP_HEADER(add,...)`.
