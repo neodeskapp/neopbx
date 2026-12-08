@@ -34,7 +34,7 @@ type handlers struct {
 func (h *handlers) sealer() *auth.Sealer { return h.a.Sealer() }
 
 // Register adds the routes and the background jobs.
-func Register(d *kit.Deps, a *authn.Service) {
+func Register(d *kit.Deps, a *authn.Service) *updater.Service {
 	h := &handlers{d: d, a: a, updates: newUpdater(d), storage: &storage.Watcher{Config: d.Config, DB: d.Store}, alerts: newNotifier(d)}
 	view := d.RequirePermission("server.config")
 	restore := d.RequirePermission("backup.restore")
@@ -70,7 +70,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/system/standby/take-over", h.takeOver, restore, step)
 
 	if d.Store == nil {
-		return
+		return h.updates
 	}
 	h.standby = newStandby(d, a)
 	if saved, err := d.Store.AllConfig(context.Background()); err == nil {
@@ -87,6 +87,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	if d.Mail != nil && d.I18n != nil {
 		d.Job("system notifications", h.alerts.Run)
 	}
+	return h.updates
 }
 
 // setConfig saves a setting inside a transaction, like store.SetConfig.

@@ -108,7 +108,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	identity.Register(d, a, id, appsignin.Register(d, a, id))
 	lookuproutes.Register(d, a)
 	mailsettings.Register(d, a)
-	backups.Register(d, a)
+	backupSvc := backups.Register(d, a)
 	prompts.Register(d, d.Media)
 	recordings.Register(d, a)
 	provroutes.Register(d, a, phones)
@@ -116,7 +116,8 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	speechroutes.Register(d, a)
 	reportroutes.Register(d, a)
 	logs.Register(d, a)
-	sysadmin.Register(d, a)
+	updatesSvc := sysadmin.Register(d, a)
+	overview.RegisterHome(d, overview.HomeDeps{Backups: backupSvc, Updates: updatesSvc, Now: a.Now})
 	return chatroutes.Register(d, a, notifier)
 }
 

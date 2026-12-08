@@ -29,6 +29,7 @@ var matrixHeadInCases = map[string]bool{
 	"GET /app/return":                             true,
 	"GET /api/me/devices/{id}/push/pending":       true,
 	"GET /api/settings/push-relay":                true,
+	"GET /api/console/home":                       true,
 }
 
 // caseExclusions are the routes no case covers, each with its reason. The
@@ -123,6 +124,9 @@ var matrixVolatile = map[string][]string{
 	// The instance's port and folders, and the database's address on
 	// PostgreSQL
 	"GET /api/system/parameters": {"data.items[*].value", "data.items[*].set", "data.items[*].source"},
+	// Admin Home attention depends on the runner's disk space, version on the
+	// build, and recent activity on the seed's timestamps and earlier requests.
+	"GET /api/console/home": {"data.attention", "data.figures.version.current", "data.recent_activity"},
 }
 
 // certificateVolatile are the parts of a certificate status that differ
