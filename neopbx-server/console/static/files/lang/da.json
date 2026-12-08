@@ -5690,6 +5690,11 @@
       "smart_paste_label": "Nummer fra udklipsholder",
       "star": "Stjerne"
     },
+    "push": {
+      "new_voicemail": "Ny talebesked",
+      "only_while_open": "Denne version har ingen push-tjeneste, så opkald kommer kun igennem, mens NeoPBX er åben.",
+      "provisional_caller": "NeoPBX-opkald"
+    },
     "recent": {
       "add_contact": "Tilføj til kontakter",
       "contacts_denied": "Tillad kontakter i telefonens indstillinger for at gemme dette nummer.",

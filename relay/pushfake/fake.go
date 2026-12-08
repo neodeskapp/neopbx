@@ -151,17 +151,28 @@ func Apple(t testing.TB, now func() time.Time) (*Fake, relay.Delivery) {
 
 func Google(t testing.TB, now func() time.Time) (*Fake, relay.Delivery) {
 	t.Helper()
+	f, d, stop, err := NewGoogle(now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(stop)
+	return f, d
+}
+
+// NewGoogle runs a fake Firebase Cloud Messaging service (OAuth token and
+// messages:send) outside a test, for the phone app's emulator test, and
+// answers the relay's delivery to it. stop ends the service.
+func NewGoogle(now func() time.Time) (*Fake, relay.Delivery, func(), error) {
 	if now == nil {
 		now = time.Now
 	}
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
-		t.Fatal(err)
+		return nil, nil, nil, err
 	}
 	f := &Fake{auth: make(map[string]time.Time)}
 	m := http.NewServeMux()
 	srv := httptest.NewTLSServer(m)
-	t.Cleanup(srv.Close)
 	m.HandleFunc("POST /token", func(w http.ResponseWriter, r *http.Request) {
 		r.Body = http.MaxBytesReader(w, r.Body, 8192)
 		if r.ParseForm() != nil || r.Header.Get("Content-Type") != "application/x-www-form-urlencoded" || r.PostForm.Get("grant_type") != "urn:ietf:params:oauth:grant-type:jwt-bearer" {
@@ -221,12 +232,18 @@ func Google(t testing.TB, now func() time.Time) (*Fake, relay.Delivery) {
 		}
 		f.reply(w, r, body, `{"name":"projects/example-project/messages/1"}`)
 	})
-	jsonKey, _ := json.Marshal(map[string]string{"type": "service_account", "project_id": project, "client_email": email, "private_key_id": "example", "private_key": string(privatePEM(t, key))})
+	pemKey, err := pemOf(key)
+	if err != nil {
+		srv.Close()
+		return nil, nil, nil, err
+	}
+	jsonKey, _ := json.Marshal(map[string]string{"type": "service_account", "project_id": project, "client_email": email, "private_key_id": "example", "private_key": string(pemKey)})
 	d, err := relay.NewFCM(relay.FCMOptions{Client: srv.Client(), Endpoint: srv.URL, TokenEndpoint: srv.URL + "/token", ServiceAccount: jsonKey, Now: now})
 	if err != nil {
-		t.Fatal(err)
+		srv.Close()
+		return nil, nil, nil, err
 	}
-	return f, d
+	return f, d, srv.Close, nil
 }
 
 func validFields(data map[string]any) bool {
@@ -237,11 +254,19 @@ func validFields(data map[string]any) bool {
 
 func privatePEM(t testing.TB, key any) []byte {
 	t.Helper()
-	b, err := x509.MarshalPKCS8PrivateKey(key)
+	b, err := pemOf(key)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: b})
+	return b
+}
+
+func pemOf(key any) ([]byte, error) {
+	b, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		return nil, err
+	}
+	return pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: b}), nil
 }
 
 type jwtParts struct {

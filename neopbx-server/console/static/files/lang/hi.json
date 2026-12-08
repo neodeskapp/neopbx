@@ -5690,6 +5690,11 @@
       "smart_paste_label": "क्लिपबोर्ड से नंबर",
       "star": "स्टार"
     },
+    "push": {
+      "new_voicemail": "नया वॉइसमेल",
+      "only_while_open": "इस बिल्ड में पुश सेवा नहीं है, इसलिए कॉल केवल तभी आती हैं जब NeoPBX खुला हो।",
+      "provisional_caller": "NeoPBX कॉल"
+    },
     "recent": {
       "add_contact": "संपर्कों में जोड़ें",
       "contacts_denied": "इस नंबर को सहेजने के लिए फ़ोन की सेटिंग में संपर्कों की अनुमति दें।",

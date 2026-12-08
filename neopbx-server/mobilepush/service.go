@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
 	"regexp"
 	"strconv"
 	"strings"
@@ -40,6 +41,9 @@ type Options struct {
 	HTTP       *http.Client
 	Now        func() time.Time
 	Registered func(string) bool
+	// RelayNetworks are the private networks an own relay may be in
+	// (NEOPBX_PUSH_RELAY_NETWORKS); other private addresses stay refused.
+	RelayNetworks []netip.Prefix
 }
 
 type Service struct {
@@ -74,7 +78,7 @@ func New(o Options) (*Service, error) {
 	if o.Registered == nil {
 		o.Registered = func(string) bool { return false }
 	}
-	s := &Service{db: o.DB, sealer: seal, now: o.Now, http: clientWithNoRedirect(o.HTTP), registered: o.Registered, bootID: protocol.Handle(),
+	s := &Service{db: o.DB, sealer: seal, now: o.Now, http: clientWithNoRedirect(o.HTTP, o.RelayNetworks), registered: o.Registered, bootID: protocol.Handle(),
 		events: make(chan notification, 1024), refresh: make(chan struct{}, 1), active: make(map[string]map[int64]waitingCall)}
 	for i := range s.deliveries {
 		s.deliveries[i] = make(chan delivery, 64)

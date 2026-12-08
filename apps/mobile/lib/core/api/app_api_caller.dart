@@ -46,12 +46,30 @@ class AppApiCaller implements ApiCaller {
   Future<ApiResponse> raw(String method, String path, {Map<String, String>? query, ApiBody? body}) =>
       _sendAuthenticated(method, path, query, body, maxBytes: maxRawBytes);
 
+  /// [json] with request headers a route needs besides the session, such as
+  /// `X-Neopbx-Sip-Password` on the push routes. They never replace the
+  /// session's own headers.
+  Future<Object?> jsonWithHeaders(
+    String method,
+    String path, {
+    Object? body,
+    required Map<String, String> headers,
+  }) async {
+    final payload = body == null ? null : ApiBody.json(body);
+    final response = await _sendAuthenticated(method, path, null, payload, maxBytes: maxJsonBytes, extra: headers);
+    final error = readEnvelope(response);
+    if (error != null) throw error;
+    final decoded = response.body.isEmpty ? null : jsonDecode(response.text);
+    return decoded is Map<String, Object?> ? decoded['data'] : null;
+  }
+
   Future<ApiResponse> _sendAuthenticated(
     String method,
     String path,
     Map<String, String>? query,
     ApiBody? body, {
     required int maxBytes,
+    Map<String, String> extra = const {},
   }) async {
     final includeVersion = path.startsWith('/api/app/');
     final (authHeaders, creds, sentAt) = await sessionManager.buildAuthHeaders(
@@ -59,7 +77,7 @@ class AppApiCaller implements ApiCaller {
       path,
       includeAppVersion: includeVersion,
     );
-    var response = await _sendOnce(method, path, query, body, headers: authHeaders, maxBytes: maxBytes);
+    var response = await _sendOnce(method, path, query, body, headers: {...extra, ...authHeaders}, maxBytes: maxBytes);
     var env = readEnvelope(response);
 
     if (response.status == 401 && _isTokenAuth401(env)) {
@@ -71,7 +89,7 @@ class AppApiCaller implements ApiCaller {
           creds,
           includeAppVersion: includeVersion,
         );
-        response = await _sendOnce(method, path, query, body, headers: retryHeaders, maxBytes: maxBytes);
+        response = await _sendOnce(method, path, query, body, headers: {...extra, ...retryHeaders}, maxBytes: maxBytes);
         env = readEnvelope(response);
       }
       if (response.status == 401 && _isTokenAuth401(env)) {
@@ -82,7 +100,7 @@ class AppApiCaller implements ApiCaller {
           refreshed,
           includeAppVersion: includeVersion,
         );
-        response = await _sendOnce(method, path, query, body, headers: retryHeaders, maxBytes: maxBytes);
+        response = await _sendOnce(method, path, query, body, headers: {...extra, ...retryHeaders}, maxBytes: maxBytes);
         env = readEnvelope(response);
       }
     }

@@ -1644,6 +1644,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get password => 'كلمة المرور';
 
   @override
+  String get pushNewVoicemail => 'بريد صوتي جديد';
+
+  @override
+  String get pushOnlyWhileOpen => 'لا تحتوي هذه النسخة على خدمة إشعارات فورية، لذا تصل المكالمات فقط أثناء فتح NeoPBX.';
+
+  @override
+  String get pushProvisionalCaller => 'مكالمة NeoPBX';
+
+  @override
   String get queuesActionFailed => 'لم ينجح ذلك. حاول مرة أخرى.';
 
   @override

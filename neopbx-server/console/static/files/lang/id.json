@@ -5690,6 +5690,11 @@
       "smart_paste_label": "Nomor dari papan klip",
       "star": "Bintang"
     },
+    "push": {
+      "new_voicemail": "Pesan suara baru",
+      "only_while_open": "Versi ini tidak memiliki layanan push, jadi panggilan hanya masuk saat NeoPBX terbuka.",
+      "provisional_caller": "Panggilan NeoPBX"
+    },
     "recent": {
       "add_contact": "Tambahkan ke kontak",
       "contacts_denied": "Izinkan kontak di pengaturan ponsel untuk menyimpan nomor ini.",

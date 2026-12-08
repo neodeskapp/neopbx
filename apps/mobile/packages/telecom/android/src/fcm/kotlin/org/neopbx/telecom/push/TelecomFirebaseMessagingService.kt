@@ -13,7 +13,7 @@ class TelecomFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        TelecomRuntime.getCoordinator(applicationContext).onNewFcmToken(token)
+        TelecomRuntime.handleNewToken(applicationContext, token)
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
@@ -21,6 +21,6 @@ class TelecomFirebaseMessagingService : FirebaseMessagingService() {
         if (message.data.isEmpty()) {
             return
         }
-        TelecomRuntime.getCoordinator(applicationContext).handleFcmDataMessage(message.data)
+        TelecomRuntime.handlePushData(applicationContext, message.data)
     }
 }

@@ -1634,6 +1634,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get password => '密码';
 
   @override
+  String get pushNewVoicemail => '新语音留言';
+
+  @override
+  String get pushOnlyWhileOpen => '此版本没有推送服务，因此只有在 NeoPBX 打开时才能接到来电。';
+
+  @override
+  String get pushProvisionalCaller => 'NeoPBX 来电';
+
+  @override
   String get queuesActionFailed => '操作未成功，请重试。';
 
   @override
@@ -4650,6 +4659,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get password => '密碼';
+
+  @override
+  String get pushNewVoicemail => '新語音留言';
+
+  @override
+  String get pushOnlyWhileOpen => '此版本沒有推播服務，因此只有在 NeoPBX 開啟時才會收到來電。';
+
+  @override
+  String get pushProvisionalCaller => 'NeoPBX 來電';
 
   @override
   String get queuesActionFailed => '操作未成功，請再試一次。';
