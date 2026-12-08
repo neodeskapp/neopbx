@@ -538,6 +538,30 @@
   "@callSwap": {
     "description": "Product key mobile.call.swap"
   },
+  "callSystemInCall": "In a call",
+  "@callSystemInCall": {
+    "description": "Product key mobile.call.system_in_call"
+  },
+  "callSystemIncoming": "Incoming call",
+  "@callSystemIncoming": {
+    "description": "Product key mobile.call.system_incoming"
+  },
+  "callSystemIncomingVideo": "Incoming video call",
+  "@callSystemIncomingVideo": {
+    "description": "Product key mobile.call.system_incoming_video"
+  },
+  "callSystemMuted": "Muted",
+  "@callSystemMuted": {
+    "description": "Product key mobile.call.system_muted"
+  },
+  "callSystemOnHold": "On hold",
+  "@callSystemOnHold": {
+    "description": "Product key mobile.call.system_on_hold"
+  },
+  "callSystemOnHoldMuted": "On hold, muted",
+  "@callSystemOnHoldMuted": {
+    "description": "Product key mobile.call.system_on_hold_muted"
+  },
   "callTonesSent": "Tones sent",
   "@callTonesSent": {
     "description": "Product key mobile.call.tones_sent"
@@ -2915,6 +2939,10 @@
       }
     }
   },
+  "settingsDiagnosticsSend": "If a call went wrong, save this right after it and send the file to the person who runs your phone system.",
+  "@settingsDiagnosticsSend": {
+    "description": "Product key mobile.settings.diagnostics_send"
+  },
   "settingsForwarding": "Forwarding",
   "@settingsForwarding": {
     "description": "Product key mobile.settings.forwarding"
@@ -2986,6 +3014,10 @@
   "settingsNotifyMissed": "Missed calls",
   "@settingsNotifyMissed": {
     "description": "Product key mobile.settings.notify_missed"
+  },
+  "settingsNotifyOngoing": "Ongoing calls",
+  "@settingsNotifyOngoing": {
+    "description": "Product key mobile.settings.notify_ongoing"
   },
   "settingsNotifyPermissionOff": "Notifications are off in the phone settings.",
   "@settingsNotifyPermissionOff": {

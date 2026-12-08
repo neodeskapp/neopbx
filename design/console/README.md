@@ -37,10 +37,10 @@ Rail (hidden when the signed-in role has only one area)
 ├── Admin (/admin)
 │   ├── Home (/admin)
 │   ├── People (/admin/people)
-│   │   ├── Users (/admin/people)
-│   │   ├── Extensions (/admin/people/extensions)
+│   │   ├── People (/admin/people, a person's page /admin/people/users/<id>)
 │   │   ├── Departments (/admin/people/departments)
-│   │   └── Roles (/admin/people/roles)
+│   │   ├── Roles (/admin/people/roles)
+│   │   └── Phonebook (/admin/people/phonebook)
 │   ├── Incoming calls (/admin/incoming-calls)
 │   │   ├── Numbers (/admin/incoming-calls)
 │   │   ├── Office hours (/admin/incoming-calls/office-hours)
@@ -59,6 +59,7 @@ Rail (hidden when the signed-in role has only one area)
 │   │   └── Links (/admin/lines/links)
 │   ├── Devices (/admin/devices)
 │   │   ├── Desk phones (/admin/devices)
+│   │   ├── Rooms and doors (/admin/devices/rooms, extensions of no person and the number plan)
 │   │   ├── Hot desking (/admin/devices/hot-desking)
 │   │   ├── Paging (/admin/devices/paging)
 │   │   ├── Parking slots (/admin/devices/parking)
@@ -81,7 +82,7 @@ Rail (hidden when the signed-in role has only one area)
 └── Account (rail bottom: status, Your account, theme, language, accessibility, sign out)
 ```
 
-Entries whose pages are merged into one place in later rebuild steps use temporary plain-word tabs under the page title (for example Users and Extensions under People; Live calls, Queue monitor, Statuses, Switchboard and Parking under Live; Call log, Recordings, Transcripts and Faxes under Calls; Sites and Links under Lines).
+Entries whose pages are merged into one place in later rebuild steps use temporary plain-word tabs under the page title (for example Live calls, Queue monitor, Statuses, Switchboard and Parking under Live; Call log, Recordings, Transcripts and Faxes under Calls; Sites and Links under Lines).
 
 ## Rules for builders
 

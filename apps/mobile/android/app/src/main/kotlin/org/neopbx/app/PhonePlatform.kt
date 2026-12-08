@@ -1,6 +1,5 @@
 package org.neopbx.app
 
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -22,11 +21,11 @@ import java.util.Locale
  * emergency dialer handoff, country ISO code, readable phone model, and
  * real-time network changes for SIP/ICE recovery.
  */
-class PhonePlatform(private val activity: Activity) :
+class PhonePlatform(context: Context) :
     MethodChannel.MethodCallHandler,
     EventChannel.StreamHandler {
 
-    private val appContext: Context = activity.applicationContext
+    private val appContext: Context = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
     private var methodChannel: MethodChannel? = null
     private var eventChannel: EventChannel? = null
@@ -84,7 +83,7 @@ class PhonePlatform(private val activity: Activity) :
             val intent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            activity.startActivity(intent)
+            appContext.startActivity(intent)
             true
         } catch (_: Throwable) {
             false

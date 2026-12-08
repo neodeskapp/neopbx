@@ -377,6 +377,24 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callSwap => 'Přepnout';
 
   @override
+  String get callSystemInCall => 'Probíhá hovor';
+
+  @override
+  String get callSystemIncoming => 'Příchozí hovor';
+
+  @override
+  String get callSystemIncomingVideo => 'Příchozí videohovor';
+
+  @override
+  String get callSystemMuted => 'Ztlumeno';
+
+  @override
+  String get callSystemOnHold => 'Přidrženo';
+
+  @override
+  String get callSystemOnHoldMuted => 'Přidrženo, ztlumeno';
+
+  @override
   String get callTonesSent => 'Odeslané tóny';
 
   @override
@@ -1998,6 +2016,10 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Pokud se hovor nepovedl, uložte to hned po něm a pošlete soubor tomu, kdo spravuje vaši telefonní ústřednu.';
+
+  @override
   String get settingsForwarding => 'Přesměrování';
 
   @override
@@ -2050,6 +2072,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Zmeškané hovory';
+
+  @override
+  String get settingsNotifyOngoing => 'Probíhající hovory';
 
   @override
   String get settingsNotifyPermissionOff => 'Oznámení jsou v nastavení telefonu vypnutá.';

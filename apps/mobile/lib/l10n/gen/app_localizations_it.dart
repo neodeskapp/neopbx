@@ -378,6 +378,24 @@ class AppLocalizationsIt extends AppLocalizations {
   String get callSwap => 'Alterna';
 
   @override
+  String get callSystemInCall => 'In chiamata';
+
+  @override
+  String get callSystemIncoming => 'Chiamata in arrivo';
+
+  @override
+  String get callSystemIncomingVideo => 'Videochiamata in arrivo';
+
+  @override
+  String get callSystemMuted => 'Microfono disattivato';
+
+  @override
+  String get callSystemOnHold => 'In attesa';
+
+  @override
+  String get callSystemOnHoldMuted => 'In attesa, microfono disattivato';
+
+  @override
   String get callTonesSent => 'Toni inviati';
 
   @override
@@ -2005,6 +2023,10 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Se una chiamata è andata male, salva questo subito dopo e invia il file a chi gestisce il vostro centralino.';
+
+  @override
   String get settingsForwarding => 'Deviazione chiamate';
 
   @override
@@ -2057,6 +2079,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Chiamate perse';
+
+  @override
+  String get settingsNotifyOngoing => 'Chiamate in corso';
 
   @override
   String get settingsNotifyPermissionOff => 'Le notifiche sono disattivate nelle impostazioni del telefono.';

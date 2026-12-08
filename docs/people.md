@@ -1,0 +1,115 @@
+# People
+
+This page describes Admin > People in the console: the list of people, one person's page and
+Add a person. The model behind accounts is in [accounts.md](accounts.md), the one behind
+extensions and devices in [extensions.md](extensions.md).
+
+## The list
+
+`/admin/people` (account.view) has one row per person: the initials with a mark, the name and
+extension, the department and the devices (or in amber why calls do not reach them), and at the
+end what a caller meets now (Available, On a call, Away, Cannot be reached, No device) with the
+direct number or the role. Search, the department and the filters Cannot be reached and No device
+are in the address (`?q=&department=&reach=&page=`); the server filters, counts and pages. The page
+loads the list once and then follows the console events (`device.registration`,
+`extension.presence`, `extension.status`; `pbx.link` and `resync` load it again), so it never asks
+the server in a loop.
+
+## A person's page
+
+`/admin/people/users/<id>` holds what were four pages: the account, the extension, its devices and
+the voicemail box.
+
+- At the top, whether a call reaches them now and what happens to it.
+- One form with one Save: name, address, language and time zone (account.edit,
+  `PATCH /api/users/{id}`); the extension's number, department and outbound caller ID
+  (extension.edit, `PATCH /api/extensions/{id}`); where calls go when nobody answers, the line is
+  busy or no device is online, for the status Available (status.edit or extension.edit,
+  `PATCH /api/extensions/{id}/forwarding`); the voicemail box on or off and its mail
+  (voicemail.edit, `PATCH /api/voicemail/boxes/{id}`). Only the parts that changed are sent.
+  When the server refuses one, the page names it, the parts that saved stay saved, and the next
+  Save sends only what is still unsaved.
+- Devices: their state, Add device, Show password, New password, switch off, delete (device.edit).
+- Sign-in and access: departments and roles, the system role, panel access, sessions.
+- The More menu: Password link, Remove second factor, Sign in as, all statuses and forwarding
+  rules (`/supervisor/live/statuses/<extension>`), the extension's other settings (outside calls,
+  emergency caller ID, ring time, DIDs, in the extension sheet), the audit log.
+- Apart at the end: switch the extension off or on, delete it, disable or enable the account,
+  delete it.
+
+## Add a person
+
+One sheet: first and last name, address, username (taken from the address or the name when left
+empty), department, extension (the next free number of the department, `GET /api/numbers/free`),
+role, how they take calls (the apps, a desk phone or both), voicemail on or off and how they sign
+in. The server checks the extension's number first (`POST /api/extensions/bulk/check`): a number
+that is taken, outside the department's range or not allowed keeps the sheet open and makes
+nothing. Then it makes the account, the extension, a desk phone device when one is wanted (after a
+step-up) and switches the voicemail box off when asked. It ends with what the person needs: the
+one-time sign-in link as a QR code and as text with the time it stops working (admins cannot enrol
+another person's app, [app-sign-in.md](app-sign-in.md)), and the desk phone's steps. The link is
+shown only there. A part the server refuses after the account was made (another admin took the
+number a moment earlier, the step-up was cancelled) is named there; what was made stays made, and
+the person's page has Add extension.
+
+## What is not a person
+
+| Kind | Where |
+|---|---|
+| Meeting room phone, door station, lobby phone, any extension without a person | Admin > Devices > Rooms and doors (`/admin/devices/rooms`, extension.view), the old extension list and pages; `?link=all` lists every extension |
+| Hot desk | Admin > Devices > Hot desking |
+| Shared mailbox | Admin > Incoming calls > Shared voicemail |
+| Number plan, Add several, Import CSV, Export CSV | Rooms and doors (More menu) |
+
+The old addresses `/users`, `/extensions`, `/admin/people/extensions` and their sub-pages redirect
+(`web-ui/src/lib/shell/redirects.ts`).
+
+## The API
+
+| Route | Needs | What it answers |
+|---|---|---|
+| `GET /api/people?q=&department_id=&status=&reach=&limit=&offset=` | account.view | The accounts of the departments account.view reaches, each with its extension, devices, direct numbers, status, voicemail box and reach; `counts` per reach before the reach filter; `engine` says whether registrations are known |
+| `GET /api/people/{id}` | account.view | One person as the list shows them; 404 for an account the caller may not see |
+
+The answer joins what the separate routes answer, and each part follows the permission of the
+route it comes from, so the People page shows nobody more than the old pages did:
+
+| Part | Shown when the caller has | Same as |
+|---|---|---|
+| `user` | account.view in one of the person's departments | `GET /api/users/{id}` |
+| `extension` | extension.view in the extension's department | `GET /api/extensions?account_id=` |
+| `devices` with `state` | device.view there | `GET /api/devices`, `GET /api/devices/registrations` |
+| `direct_numbers` | number.view there | `GET /api/dids` |
+| `presence` | the extension in the caller's presence directory | `GET /api/presence` |
+| `voicemail_box_id` | voicemail.view there | `GET /api/voicemail/boxes` |
+
+A hidden part is `null` (`""` for the box). The reach is:
+
+| Reach | When |
+|---|---|
+| `reachable` | at least one device of the extension that is on is registered |
+| `unreachable` | the extension has devices that are on and none is registered |
+| `no_device` | the extension has no device that is on |
+| `no_extension` | the caller sees no extension of the person |
+| `extension_off` | the extension is switched off |
+| `disabled` | the account is disabled |
+| `unknown` | the caller may not see the devices, or the server has no connection to the phone engine |
+
+Search matches the name, the username, the mail address, the extension's number and the digits
+of a direct number. The command line has `neopbx users reach` and `neopbx users reach-show`.
+
+## Tests
+
+```sh
+cd neopbx-server
+go test ./console -run TestPeople
+cd ../web-ui
+npx vitest run tests/unit/people
+NEOPBX_FIXTURES=1 npx playwright test e2e/people/people.spec.ts --project chromium --project firefox
+npx playwright test e2e/people/people-stack.spec.ts   # against a seeded test stack, test-stack.md
+```
+
+`TestPeopleShowsADepartmentAdminOnlyTheirDepartment`, `TestPeopleLeavesOutWhatTheCallersPanelAccessHides`
+and `TestPeopleKeepsEachCompanyToItself` fail when one of the checks above is removed;
+`TestPeopleSaysWhoCanBeReachedFromTheEndpointEvents` follows the reach through the fake
+Asterisk's endpoint events.

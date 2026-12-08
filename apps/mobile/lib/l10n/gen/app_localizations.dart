@@ -787,6 +787,42 @@ abstract class AppLocalizations {
   /// **'Swap'**
   String get callSwap;
 
+  /// Product key mobile.call.system_in_call
+  ///
+  /// In en, this message translates to:
+  /// **'In a call'**
+  String get callSystemInCall;
+
+  /// Product key mobile.call.system_incoming
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming call'**
+  String get callSystemIncoming;
+
+  /// Product key mobile.call.system_incoming_video
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming video call'**
+  String get callSystemIncomingVideo;
+
+  /// Product key mobile.call.system_muted
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get callSystemMuted;
+
+  /// Product key mobile.call.system_on_hold
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get callSystemOnHold;
+
+  /// Product key mobile.call.system_on_hold_muted
+  ///
+  /// In en, this message translates to:
+  /// **'On hold, muted'**
+  String get callSystemOnHoldMuted;
+
   /// Product key mobile.call.tones_sent
   ///
   /// In en, this message translates to:
@@ -3697,6 +3733,12 @@ abstract class AppLocalizations {
   /// **'Diagnostics saved to {path}.'**
   String settingsDiagnosticsSaved(String path);
 
+  /// Product key mobile.settings.diagnostics_send
+  ///
+  /// In en, this message translates to:
+  /// **'If a call went wrong, save this right after it and send the file to the person who runs your phone system.'**
+  String get settingsDiagnosticsSend;
+
   /// Product key mobile.settings.forwarding
   ///
   /// In en, this message translates to:
@@ -3804,6 +3846,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Missed calls'**
   String get settingsNotifyMissed;
+
+  /// Product key mobile.settings.notify_ongoing
+  ///
+  /// In en, this message translates to:
+  /// **'Ongoing calls'**
+  String get settingsNotifyOngoing;
 
   /// Product key mobile.settings.notify_permission_off
   ///
