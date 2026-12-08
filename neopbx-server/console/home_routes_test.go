@@ -80,11 +80,16 @@ func TestHomeSetupGuideProgressesFromServerState(t *testing.T) {
 			t.Fatalf("fresh setup = %v", setup)
 		}
 
-		// Step 1: connect an enabled line.
+		// Step 1: connect an enabled line; a line that is off connects nothing.
 		trunkID := owner.do("POST", "/api/trunks", map[string]any{
-			"name": "Main line", "template_id": "generic", "transport": "udp", "enabled": true,
+			"name": "Main line", "template_id": "generic", "transport": "udp", "enabled": false,
 			"settings": map[string]any{"mode": "address", "host": "192.0.2.10"},
 		}).want(t, 201, "trunk").data()["id"].(string)
+		h = owner.do("GET", "/api/console/home", nil).want(t, 200, "line off").data()
+		if homeStepMap(t, h)["connect_line"]["done"].(bool) {
+			t.Fatalf("a line that is off counts as connected: %v", h["setup"])
+		}
+		owner.do("PATCH", "/api/trunks/"+trunkID, map[string]any{"enabled": true}).want(t, 200, "line on")
 		h = owner.do("GET", "/api/console/home", nil).want(t, 200, "after line").data()
 		if h["mode"] != overview.HomeModeSetup {
 			t.Fatalf("after line mode = %v, want setup", h["mode"])
@@ -793,6 +798,35 @@ func TestHomeEdgeConditionsRoutingLinksAndSecondAdmin(t *testing.T) {
 		}
 		if got := s.login("qe_admin", "qe_admin-password", "192.0.2.71").do("GET", "/api/console/home", nil).want(t, 200, "second admin").data()["mode"]; got != overview.HomeModeRunning {
 			t.Fatalf("second limited admin saw setup guide on configured system: mode=%v", got)
+		}
+	})
+}
+
+func TestHomeBackupOverdueAfterADayAndAnHour(t *testing.T) {
+	setHealthyDisks(t)
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sch, _ := json.Marshal(backup.Schedule{Enabled: true, Frequency: backup.Daily, Time: "02:30", KeepCount: 7, KeepDays: 30})
+		at := func(ago time.Duration) {
+			t.Helper()
+			op, _ := json.Marshal(backup.Operation{Kind: "backup", Trigger: "schedule", State: "succeeded", FinishedAt: s.clock.Now().Add(-ago)})
+			if err := db.SetConfig(ctx, "backup.last_operation", string(op)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := db.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES ('backup.schedule', ?, ?)`,
+			string(sch), store.TimeValue(s.clock.Now().Add(-90*24*time.Hour))); err != nil {
+			t.Fatal(err)
+		}
+		at(25 * time.Hour)
+		if a := homeAttentionMap(t, owner.do("GET", "/api/console/home", nil).want(t, 200, "25 h").data()); a[overview.AttentionBackupOverdue] != nil {
+			t.Fatalf("daily backup 25 hours ago is overdue: %v", a)
+		}
+		at(27 * time.Hour)
+		if a := homeAttentionMap(t, owner.do("GET", "/api/console/home", nil).want(t, 200, "27 h").data()); a[overview.AttentionBackupOverdue] == nil {
+			t.Fatalf("daily backup 27 hours ago is not overdue: %v", a)
 		}
 	})
 }

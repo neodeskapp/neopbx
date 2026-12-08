@@ -249,5 +249,13 @@ describe('Admin Home page', () => {
 		clearSession();
 		expect(homeBadge.loaded).toBe(false);
 		expect(homeBadge.count).toBe(0);
+
+		// A new system shows the guide, not the list: no count beside Home
+		getConsoleHomeMock.mockResolvedValueOnce({
+			...(setupFixture.data as unknown as ConsoleHome),
+			attention: (runningFixture.data as unknown as ConsoleHome).attention
+		});
+		await refreshHomeBadge();
+		expect(homeBadge.count).toBe(0);
 	});
 });
