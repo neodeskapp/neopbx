@@ -11,27 +11,31 @@ The first step is the engine's own choice. `engine.Routing.InboundDestination` p
 trunk call goes (the number's inbound rules, then its destination by its office hours, then the
 trunk's default), and the engine routes every trunk call with it. The path asks the same
 function over the same routing data, once for each state of office hours (open, closed, break,
-holiday), as if every schedule were in that state. A break or a holiday is only told when it
-differs from closed.
+holiday), varying the number's own schedule (or the first schedule on the path when the number
+sets none). A break or a holiday is only told when it differs from closed.
 
 The step after the first is what that destination does when nobody answers, read from the
 settings its own part runs on:
 
 | First step | The step after it |
 |---|---|
-| Menu | Its keys, and where the call goes when the caller presses no key (after the menu's wait). A menu with office hours of its own sends the call on by them. |
-| Ring group | Its no-answer destination, after its ring time (for a hunt, the ring time of each member in turn). |
+| Menu | Its keys, and where the call goes when the caller presses no key (after the menu's wait). A menu with office hours of its own sends the call on by them when the number sets none, or notes its separate hours on the number's page. |
+| Ring group | Its no-answer destination, after its ring time (for a hunt, the ring time of each reachable member in turn); at once, and marked offline, when no member has a device online or a phone app woken by push. |
 | Queue | Its timeout destination, after its maximum wait; nothing when callers wait without limit. |
-| Person (extension) | Their status's rule for outside callers that nobody answered (`forwarding.State.Expect`), after the ring time; at once when nothing rings (do not disturb, no device online). Without a rule, their voicemail box when it takes unanswered calls, else the call ends. |
+| Person (extension) | Their status's rule for outside callers that nobody answered (`forwarding.State.Expect`), after the ring time; at once when nothing rings (do not disturb, no device online and no phone app woken by push). Without a rule, their voicemail box when it takes unanswered calls, else the call ends. |
 
 A number whose line is off or that has no destination refuses calls; the line says so. The
 path is that of a caller no caller rule picks out: rules for single callers are counted in
-`caller_rules`. Forwarding exceptions for single callers and hours are left out.
+`caller_rules`. Forwarding exceptions for single callers and hours are noted on the number's
+page.
 
 `calls/incoming_test.go` proves the line against real calls: numbers set up in different ways
-(a menu and its key, closed office hours with and without their own destination, a rule for
-every caller, a trunk's default, a menu nobody answers, a number that refuses) are called from
-the carrier simulator, and each call ends where the line says.
+(a menu, its keys and a nested submenu, closed office hours with and without their own
+destination, a holiday today, a manual close, a break right now, a rule for every caller and a
+matching caller rule, a trunk's default, a menu nobody answers, a queue whose longest wait
+sends the caller on, a person on do not disturb and one forwarding to a mobile, a ring group
+with no member online, a fax number, and a number that refuses) are called from the carrier
+simulator, and each call ends where the line says.
 
 ## Routes
 
@@ -48,4 +52,4 @@ menu's keys, a ring group's, a queue's and a person's next step need the view pe
 their own page in their department (`ivr.view`, `ringgroup.view`, `queue.view`, and
 `extension.view`, `extension.edit` or `status.edit`). A person shows as offline only when the
 signed-in person sees their presence; office hours are named with `officehours.view`; the reason
-"line off" with `trunk.view`.
+"line off" when `trunk.view` reaches the line.

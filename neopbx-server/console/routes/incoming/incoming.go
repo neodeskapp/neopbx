@@ -12,6 +12,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"time"
 
@@ -19,23 +20,30 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/incoming"
 	"github.com/neodeskapp/neopbx/neopbx-server/ivr"
+	"github.com/neodeskapp/neopbx/neopbx-server/mobilepush"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
 )
 
 type handlers struct {
-	d *kit.Deps
+	d      *kit.Deps
+	mobile *mobilepush.Service
 }
 
 // Register adds the group's routes.
-func Register(d *kit.Deps, a *authn.Service) {
+func Register(d *kit.Deps, a *authn.Service, mobile ...*mobilepush.Service) {
 	if d.Calling == nil {
 		return
 	}
-	h := &handlers{d: d}
+	var mp *mobilepush.Service
+	if len(mobile) > 0 {
+		mp = mobile[0]
+	}
+	h := &handlers{d: d, mobile: mp}
 	d.Router.Get("/api/incoming-paths", h.list, d.RequirePermission("number.view"))
 	d.Router.Get("/api/incoming-paths/{did_id}", h.get, d.RequirePermission("number.view"))
 	d.Router.Post("/api/incoming-paths/{did_id}/preview", h.preview, d.RequirePermission("number.view"))
@@ -83,6 +91,15 @@ func (h *handlers) sources(r *http.Request) (incoming.Sources, error) {
 		s.Online = func(id, department int64) (int, bool) {
 			n, ok := online[id]
 			return n, ok && seen.Contains(department)
+		}
+	}
+	if h.mobile != nil {
+		s.Wakeable = func(id int64) bool {
+			devs, err := view.Devices(ctx, strconv.FormatInt(id, 10))
+			if err != nil {
+				return false
+			}
+			return slices.ContainsFunc(devs, func(d engine.Device) bool { return h.mobile.Wakeable(d.ID) })
 		}
 	}
 	if h.d.Fax != nil {

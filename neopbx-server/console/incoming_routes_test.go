@@ -203,3 +203,118 @@ func TestIncomingPathsKeepCompaniesApart(t *testing.T) {
 		}
 	})
 }
+
+func TestIncomingPathsHidePrivateForwardingSettingsAndLineOffWithoutPermission(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		f := incomingSetup(t, s)
+		owner, gina := f.owner, f.gina
+
+		// Clara forwards on do not disturb to a private mobile number.
+		privateMobile := "+493023125991"
+		fwd := owner.do("GET", "/api/extensions/"+f.clara+"/forwarding", nil).want(t, 200, "read forwarding").data()
+		profiles := fwd["profiles"].([]any)
+		for _, raw := range profiles {
+			p := raw.(map[string]any)
+			if p["status"] == "dnd" {
+				p["forward"].(map[string]any)["no_answer"].(map[string]any)["external"] = map[string]any{
+					"kind": "external_number", "id": privateMobile,
+				}
+			}
+		}
+		owner.do("PATCH", "/api/extensions/"+f.clara+"/forwarding", map[string]any{"profiles": profiles}).want(t, 200, "set mobile forward")
+		owner.do("PUT", "/api/extensions/"+f.clara+"/status", map[string]any{"status": "dnd", "message": ""}).want(t, 200, "set dnd")
+
+		// Head office ring group and queue with their own settings.
+		rg := owner.do("POST", "/api/ring-groups", map[string]any{
+			"number": "600", "name": "Front desk", "strategy": "ring_all", "ring_seconds": 25,
+			"member_ids":            []string{f.clara},
+			"no_answer_destination": map[string]any{"kind": "extension", "id": f.clara},
+		}).want(t, 201, "ring group").data()["id"].(string)
+		queue := owner.do("POST", "/api/queues", map[string]any{
+			"number": "700", "name": "Support queue", "strategy": "ring_all", "max_wait_seconds": 90,
+			"timeout_destination": map[string]any{"kind": "extension", "id": f.clara},
+		}).want(t, 201, "queue").data()["id"].(string)
+
+		// Gina (Sales group admin) never learns Clara's name, DND status or private mobile number,
+		// nor the ring group's or queue's settings, and cannot probe their ids through preview.
+		for _, dest := range []map[string]any{
+			{"kind": "extension", "id": f.clara},
+			{"kind": "ring_group", "id": rg},
+			{"kind": "queue", "id": queue},
+		} {
+			owner.do("PATCH", "/api/dids/"+f.salesDID, map[string]any{"destination": dest}).want(t, 200, "point sales did")
+			got := gina.do("GET", "/api/incoming-paths/"+f.salesDID, nil).want(t, 200, "gina reads").data()
+			open := steps(t, got, "open")
+			if len(open) != 1 || open[0]["hidden"] != true || open[0]["name"] != "" || open[0]["id"] != "" {
+				t.Fatalf("gina saw out-of-scope %s: %v", dest["kind"], open)
+			}
+		}
+		for _, body := range []map[string]any{
+			{"ring_group": map[string]any{"id": rg}},
+			{"ring_group": map[string]any{"id": "999999"}},
+			{"queue": map[string]any{"id": queue}},
+			{"queue": map[string]any{"id": "999999"}},
+		} {
+			if a := gina.do("POST", "/api/incoming-paths/"+f.salesDID+"/preview", body); a.status != 404 {
+				t.Errorf("preview probe %v: %d %s", body, a.status, a.raw)
+			}
+		}
+
+		// A custom role in the head office with number.view only (no extension.view, ivr.view,
+		// ringgroup.view, queue.view, officehours.view or trunk.view) sees destination names
+		// within its department, never Clara's private mobile number, menu keys, queue wait,
+		// ring group settings, schedule name or "line_off".
+		owner.do("POST", "/api/roles", map[string]any{
+			"key": "numbers_only", "name": "Numbers only", "base_role": "user",
+			"permissions": []string{"number.view"},
+		}).want(t, 201, "numbers_only role")
+		s.addUser(owner, "nora", f.main, "numbers_only")
+		nora := s.login("nora", "nora-password", "192.0.2.185")
+
+		owner.do("PATCH", "/api/dids/"+f.mainDID, map[string]any{
+			"destination": map[string]any{"kind": "extension", "id": f.clara},
+		}).want(t, 200, "main did to clara")
+		// Owner sees Clara's DND forward to the private mobile number; Nora sees Clara named, with no next step.
+		ownerPath := owner.do("GET", "/api/incoming-paths/"+f.mainDID, nil).want(t, 200, "owner clara").data()
+		if open := steps(t, ownerPath, "open"); len(open) != 2 || open[1]["number"] != privateMobile || open[1]["when"] != "at_once" {
+			t.Fatalf("owner expected private mobile step, got %v", open)
+		}
+		noraPath := nora.do("GET", "/api/incoming-paths/"+f.mainDID, nil).want(t, 200, "nora clara").data()
+		if open := steps(t, noraPath, "open"); len(open) != 1 || open[0]["name"] != "Clara Fernhill" {
+			t.Fatalf("nora learned Clara's forwarding rule: %v", open)
+		}
+		if sched := noraPath["schedule"].(map[string]any); sched["hidden"] != true || sched["name"] != "" || sched["state"] != "" {
+			t.Errorf("nora learned schedule without officehours.view: %v", sched)
+		}
+
+		for _, dest := range []map[string]any{
+			{"kind": "ivr_menu", "id": f.menu},
+			{"kind": "ring_group", "id": rg},
+			{"kind": "queue", "id": queue},
+		} {
+			owner.do("PATCH", "/api/dids/"+f.mainDID, map[string]any{"destination": dest}).want(t, 200, "main did to "+dest["kind"].(string))
+			p := nora.do("GET", "/api/incoming-paths/"+f.mainDID, nil).want(t, 200, "nora "+dest["kind"].(string)).data()
+			open := steps(t, p, "open")
+			if len(open) != 1 || open[0]["keys"] != nil {
+				t.Errorf("nora learned %s settings without view permission: %v", dest["kind"], open)
+			}
+		}
+
+		// Turn the line off: owner sees "line_off"; Nora (no trunk.view) and Gina in multi-company
+		// mode (trunk not assigned to Sales) see reason == "".
+		owner.do("PATCH", "/api/trunks/"+f.trunk, map[string]any{"enabled": false}).want(t, 200, "disable trunk")
+		if open := steps(t, owner.do("GET", "/api/incoming-paths/"+f.mainDID, nil).want(t, 200, "owner off").data(), "open"); open[0]["reason"] != "line_off" {
+			t.Errorf("owner expected line_off, got %v", open)
+		}
+		if open := steps(t, nora.do("GET", "/api/incoming-paths/"+f.mainDID, nil).want(t, 200, "nora off").data(), "open"); open[0]["reason"] != "" {
+			t.Errorf("nora without trunk.view saw line_off: %v", open)
+		}
+		if err := db.SetConfig(context.Background(), access.MultiCompanyKey, "1"); err != nil {
+			t.Fatal(err)
+		}
+		if open := steps(t, gina.do("GET", "/api/incoming-paths/"+f.salesDID, nil).want(t, 200, "gina multi-company off").data(), "open"); open[0]["reason"] != "" {
+			t.Errorf("gina saw line_off on unassigned trunk in multi-company mode: %v", open)
+		}
+	})
+}

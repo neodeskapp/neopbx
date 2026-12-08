@@ -90,7 +90,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	forwarding.Register(d, a)
 	officehours.Register(d, a)
 	ivrmenus.Register(d, a)
-	incoming.Register(d, a)
+	incoming.Register(d, a, mobile)
 	callflowroutes.Register(d, a, flows)
 	callfeatures.Register(d, a)
 	presence.Register(d, a)

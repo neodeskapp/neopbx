@@ -203,6 +203,9 @@ type Sources struct {
 	// Online says how many devices of an extension are online, and
 	// whether the person sees its presence; nil tells nothing about it.
 	Online func(extensionID int64, department int64) (online int, seen bool)
+	// Wakeable reports whether an extension has a sleeping phone app that
+	// push wakes on a call; nil means none.
+	Wakeable func(extensionID int64) bool
 	// FaxDetect lists the numbers (E.164) that listen for fax machines.
 	FaxDetect map[string]bool
 	Now       time.Time
@@ -319,6 +322,37 @@ func (b *builder) may(permission string, department int64) bool {
 	return b.s.Grants == nil || b.s.Grants.HasIn(permission, department)
 }
 
+// seesTrunk reports whether trunk.view reaches the trunk, by the same rule as
+// calling.TrunkVisible.
+func (b *builder) seesTrunk(t engine.Trunk, ok bool) bool {
+	if b.s.Grants == nil {
+		return true
+	}
+	scope := b.s.Grants.Scope("trunk.view")
+	if scope.None() {
+		return false
+	}
+	if scope.All {
+		return true
+	}
+	if !ok {
+		return false
+	}
+	if len(t.Departments) == 0 {
+		multi := b.s.Routing.MultiCompany
+		if b.s.Q != nil {
+			if m, err := access.MultiCompany(b.ctx, b.s.Q); err == nil {
+				multi = m
+			}
+		}
+		return !multi
+	}
+	return slices.ContainsFunc(scope.IDs, func(id int64) bool {
+		_, assigned := t.Departments[idText(id)]
+		return assigned
+	})
+}
+
 func (b *builder) path(d calling.DID) (Path, error) {
 	p := Path{DIDID: idText(d.ID), Number: d.Number, Name: d.Name, DepartmentID: idText(d.DepartmentID), TrunkID: idText(d.TrunkID),
 		FaxDetect: b.s.FaxDetect[d.Number]}
@@ -347,7 +381,7 @@ func (b *builder) path(d calling.DID) (Path, error) {
 	t, ok := b.s.Routing.Trunks[ed.TrunkID]
 	if !ok || !t.Enabled || !t.Inbound {
 		reason := ReasonLineOff
-		if b.s.Grants != nil && b.s.Grants.Scope("trunk.view").None() {
+		if !b.seesTrunk(t, ok) {
 			reason = ""
 		}
 		p.Open = []Step{{Kind: KindRefuse, Reason: reason}}
@@ -355,7 +389,7 @@ func (b *builder) path(d calling.DID) (Path, error) {
 	}
 	tracks := map[engine.HoursState][]Step{}
 	for _, state := range []engine.HoursState{engine.HoursOpen, engine.HoursClosed, engine.HoursBreak, engine.HoursHoliday} {
-		hours := stateHours(state)
+		hours := trackHours(ed.Hours.Schedule, state)
 		// The path of a caller no caller rule picks out: only rules for
 		// every caller apply.
 		ref := b.s.Routing.InboundDestination(t, ed, true, func(pattern string) bool { return pattern == "*" }, hours)
@@ -379,10 +413,18 @@ func (b *builder) path(d calling.DID) (Path, error) {
 	return p, nil
 }
 
-// stateHours answers office hours as if every schedule were in state.
-func stateHours(state engine.HoursState) func(engine.Hours) (engine.HoursState, engine.Ref) {
+// trackHours answers office hours for one schedule: the number's own, or the
+// first schedule encountered when the number sets none. A destination on
+// another schedule is left open rather than varied with the number's.
+func trackHours(primary string, state engine.HoursState) func(engine.Hours) (engine.HoursState, engine.Ref) {
 	return func(h engine.Hours) (engine.HoursState, engine.Ref) {
 		if h.Schedule == "" {
+			return engine.HoursOpen, engine.Ref{}
+		}
+		if primary == "" {
+			primary = h.Schedule
+		}
+		if h.Schedule != primary {
 			return engine.HoursOpen, engine.Ref{}
 		}
 		return state, h.For(state)
@@ -426,11 +468,40 @@ func (b *builder) follow(ref engine.Ref, hours func(engine.Hours) (engine.HoursS
 		if err != nil || !ok || !b.may("ringgroup.view", rg.DepartmentID) {
 			return steps, err
 		}
-		secs := rg.RingSeconds
+		when, secs := WhenNoAnswer, rg.RingSeconds
 		if rg.Strategy != ringgroups.StrategyRingAll && len(rg.Members) > 1 {
 			secs *= len(rg.Members)
 		}
-		next := Step{Kind: KindEnd, When: WhenNoAnswer, AfterSeconds: secs}
+		if len(rg.Members) == 0 {
+			when, secs = WhenAtOnce, 0
+		} else if b.s.Online != nil {
+			allSeen, reachable := true, 0
+			for _, m := range rg.Members {
+				dept := m.DepartmentID
+				if dept == 0 {
+					if x, ok, _ := b.ext(m.ExtensionID); ok {
+						dept = x.DepartmentID
+					}
+				}
+				n, seen := b.s.Online(m.ExtensionID, dept)
+				if !seen {
+					allSeen = false
+					break
+				}
+				if n > 0 || (b.s.Wakeable != nil && b.s.Wakeable(m.ExtensionID)) {
+					reachable++
+				}
+			}
+			if allSeen {
+				if reachable == 0 {
+					steps[0].Offline = true
+					when, secs = WhenAtOnce, 0
+				} else if rg.Strategy != ringgroups.StrategyRingAll {
+					secs = rg.RingSeconds * reachable
+				}
+			}
+		}
+		next := Step{Kind: KindEnd, When: when, AfterSeconds: secs}
 		if d := rg.NoAnswer; d != nil {
 			next.Kind, next.ID = d.Kind, d.ID
 		}
@@ -486,11 +557,15 @@ func (b *builder) extension(id int64, first *Step) (*Step, error) {
 	if err != nil || !ok {
 		return nil, err
 	}
-	online := true
+	online, seen, wake := true, false, false
 	if b.s.Online != nil {
-		n, seen := b.s.Online(x.ID, x.DepartmentID)
-		online = n > 0
-		first.Offline = seen && !online
+		var n int
+		n, seen = b.s.Online(x.ID, x.DepartmentID)
+		if seen {
+			online = n > 0
+			wake = !online && b.s.Wakeable != nil && b.s.Wakeable(x.ID)
+			first.Offline = !online && !wake
+		}
 	}
 	if !b.may("extension.view", x.DepartmentID) && !b.may("status.edit", x.DepartmentID) && !b.may("extension.edit", x.DepartmentID) {
 		return nil, nil
@@ -501,8 +576,14 @@ func (b *builder) extension(id int64, first *Step) (*Step, error) {
 			return nil, err
 		}
 	}
+	reachable := online
+	if seen && !online {
+		status := st.Current(b.s.Now)
+		reachable = wake && status != forwarding.DND && st.Profile(status).Push
+		first.Offline = !reachable
+	}
 	u := engine.Extension{ID: idText(x.ID), Number: x.Number, Name: x.Name, RingTimeout: time.Duration(x.RingSeconds) * time.Second}
-	e := st.Expect(u, online, b.s.Now, b.s.RingTimeout)
+	e := st.Expect(u, reachable, b.s.Now, b.s.RingTimeout)
 	next := &Step{When: WhenAtOnce}
 	if e.Rings {
 		next.When, next.AfterSeconds = WhenNoAnswer, int(e.RingTime/time.Second)
