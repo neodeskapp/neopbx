@@ -126,7 +126,7 @@ An answer reads the same few tables whatever the number of people, and only the 
    voicemail boxes and the statuses, one query each (`routeutil.UsersOf`, `calling.DevicesOf`).
 
 On a system with 3,000 people, 3,000 extensions and 6,000 devices a page of 50 takes about 50 to
-120 ms on SQLite and PostgreSQL (`TestBigSystemRouteSpeed`, run with `NEOPBX_BIG_SYSTEM=1`).
+120 ms on SQLite and PostgreSQL (`TestBigSystemRouteSpeed`, built with `go test -tags bigsystem`).
 `TestListRoutesReadAPageWithTheSameQueriesForAnyNumberOfAccounts` fails when a page needs more
 queries on a bigger system.
 
