@@ -11,6 +11,10 @@
 //	NEOPBX_HOST                  127.0.0.1           Address of the one listener for the console, the API and the web
 //	                                                 caller. The installers set 0.0.0.0.
 //	NEOPBX_PORT                  3376                Its port.
+//	NEOPBX_PLAIN_HOST            (NEOPBX_HOST)       Address of the plain HTTP listener on NEOPBX_PORT alone, when the
+//	                                                 other listeners keep NEOPBX_HOST: 127.0.0.1 where the server
+//	                                                 serves HTTPS itself and no proxy on another machine needs the
+//	                                                 plain port. The VM image sets it.
 //	NEOPBX_DATA_DIR              /var/lib/neopbx     Folder the server writes to: the SQLite file, the secret, later
 //	                                                 recordings and voicemail. For a user other than root the default
 //	                                                 is $XDG_DATA_HOME/neopbx or ~/.local/share/neopbx.

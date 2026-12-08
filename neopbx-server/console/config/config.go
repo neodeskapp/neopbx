@@ -41,6 +41,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_ENV_FILE", About: "File of KEY=value lines read at the start; set variables win."},
 	{Env: "NEOPBX_HOST", Default: "127.0.0.1", About: "Address the console, API and web caller listen on."},
 	{Env: "NEOPBX_PORT", Default: "3376", About: "Port of that listener."},
+	{Env: "NEOPBX_PLAIN_HOST", About: "Address of the plain HTTP listener on NEOPBX_PORT when it is not NEOPBX_HOST."},
 	{Env: "NEOPBX_DATA_DIR", Default: "/var/lib/neopbx", About: "Folder the server writes to (as root; else ~/.local/share/neopbx)."},
 	{Env: envvar.DatabaseVar, About: "postgres:// address for PostgreSQL, else a SQLite file (default DATA_DIR/neopbx.db)."},
 	{Env: "NEOPBX_LOG_FORMAT", Default: "text", About: "text or json."},
@@ -149,6 +150,10 @@ var Settings = []Setting{
 type Config struct {
 	Host string
 	Port int
+	// PlainHost is the address of the plain HTTP listener on Port when it
+	// is not Host, "" for Host (NEOPBX_PLAIN_HOST, #839). The HTTPS, ACME,
+	// provisioning and tunnel listeners stay on Host.
+	PlainHost string
 	// DataDir is the folder the server writes to.
 	DataDir string
 	// Database is NEOPBX_DATABASE_URL read; DatabasePath is the SQLite
@@ -542,6 +547,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		getenv:                getenv,
 		Host:                  r.text("NEOPBX_HOST"),
 		Port:                  int(r.number("NEOPBX_PORT", 1, 65535)),
+		PlainHost:             r.text("NEOPBX_PLAIN_HOST"),
 		DataDir:               r.text("NEOPBX_DATA_DIR"),
 		Database:              envvar.DatabaseFrom(getenv),
 		LogFormat:             strings.ToLower(r.text("NEOPBX_LOG_FORMAT")),
@@ -703,9 +709,14 @@ func defaultDataDir(euid int, getenv func(string) string, home func() (string, e
 	return "/var/lib/neopbx"
 }
 
-// Addr is the listener's address, host and port.
+// Addr is the plain HTTP listener's address: PlainHost, or Host without
+// one, and Port.
 func (c *Config) Addr() string {
-	return net.JoinHostPort(c.Host, strconv.Itoa(c.Port))
+	host := c.Host
+	if c.PlainHost != "" {
+		host = c.PlainHost
+	}
+	return net.JoinHostPort(host, strconv.Itoa(c.Port))
 }
 
 // Template is the env file template: every setting with its explanation

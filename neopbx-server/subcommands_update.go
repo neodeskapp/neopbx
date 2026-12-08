@@ -133,6 +133,9 @@ var fsNotExist = fs.ErrNotExist
 // with, "" while it does not answer.
 func runningVersion(ctx context.Context, cfg *config.Config) string {
 	host := cfg.Host
+	if cfg.PlainHost != "" {
+		host = cfg.PlainHost
+	}
 	if ip := net.ParseIP(host); host == "" || (ip != nil && ip.IsUnspecified()) {
 		host = "127.0.0.1"
 	}
