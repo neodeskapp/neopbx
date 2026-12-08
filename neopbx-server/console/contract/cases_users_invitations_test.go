@@ -42,9 +42,9 @@ func init() {
 		contract.Case{
 			Name: "app-peek", Method: "POST", Path: "/api/app/invitation", Roles: owner,
 			NoCookies: true,
-			Compute:  map[string]string{"invite_secret": "enrol_secret(secret:invite_link)"},
-			Body:     map[string]any{"secret": "{secret:invite_secret}"},
-			Volatile: []string{"data.expires_at"},
+			Compute:   map[string]string{"invite_secret": "enrol_secret(secret:invite_link)"},
+			Body:      map[string]any{"secret": "{secret:invite_secret}"},
+			Volatile:  []string{"data.expires_at"},
 		},
 		contract.Case{
 			Name: "browser-peek", Method: "POST", Path: "/api/auth/invitation", Roles: owner,
@@ -126,7 +126,7 @@ func init() {
 		contract.Case{
 			Name: "app-peek-unknown", Method: "POST", Path: "/api/app/invitation", Roles: contract.Roles("signed-out"),
 			NoCookies: true,
-			Body: map[string]any{"secret": "0000000000000000000000000000000000000000000000000000000000000000"},
+			Body:      map[string]any{"secret": "0000000000000000000000000000000000000000000000000000000000000000"},
 		},
 		contract.Case{Name: "delete-second", Method: "DELETE", Path: "/api/users/{second}", As: "owner"},
 		contract.Case{Name: "delete-account", Method: "DELETE", Path: "/api/users/{newcomer}", As: "owner"},
