@@ -12,7 +12,7 @@
  *   and failing on any page error or console error (#792).
  */
 import type { Page } from '@playwright/test';
-import { test, expect } from '../fixtures.ts';
+import { test, expect, SW_INTERCEPT_FAILED } from '../fixtures.ts';
 import { UI, authFile, e2ePassword } from '../roles.ts';
 import { csrfOf, keptSession, signInApi, uniqueName, write } from '../stack.ts';
 
@@ -69,7 +69,8 @@ async function trackBrowserState(page: Page) {
 	page.on('console', (m) => {
 		if (m.type() !== 'error') return;
 		const text = m.text();
-		if (SIP_NOISE.test(text) || ABORTED_FONT.test(text)) return;
+		// The problems fixture holds a service worker's failure against the aborted requests
+		if (SIP_NOISE.test(text) || ABORTED_FONT.test(text) || SW_INTERCEPT_FAILED.test(text)) return;
 		errors.push(`console.error: ${text}`);
 	});
 	page.on('pageerror', (e) => {

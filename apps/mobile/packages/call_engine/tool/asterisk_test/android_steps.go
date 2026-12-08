@@ -55,6 +55,8 @@ func (c *controlServer) ringAnswerB(w http.ResponseWriter, r *http.Request) {
 	ringCtx, ringCancel := context.WithTimeout(ctx, 12*time.Second)
 	err = c.speaker.HearsToneBurst(ringCtx, since, ringbackHz, ringbackBlocks)
 	ringCancel()
+	sBlocks, sRate := speakerBlocks(c.speaker)
+	c.audio.keep("ring-back", err == nil, party{name: "speaker", blocks: sBlocks, rate: sRate, want: ringbackHz})
 	if err != nil {
 		_ = call.Reject(ctx, 486)
 		fail(w, "ring-answer-b", fmt.Errorf("no ring-back while phone B rings: %w", err))

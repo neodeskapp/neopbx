@@ -67,9 +67,14 @@ func (s *Store) Tick(ctx context.Context, done map[int64]string) error {
 		return err
 	}
 	// Schedule entries due this minute, in each department's zone.
-	entries, err := ListSchedule(ctx, s.db, 0)
-	if err != nil {
-		return err
+	s.mu.Lock()
+	scheduleOff := s.scheduleOff
+	s.mu.Unlock()
+	var entries []ScheduleEntry
+	if !scheduleOff {
+		if entries, err = ListSchedule(ctx, s.db, 0); err != nil {
+			return err
+		}
 	}
 	if len(entries) > 0 {
 		zones := map[int64]*time.Location{}

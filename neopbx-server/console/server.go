@@ -331,6 +331,7 @@ func New(o Options) (*Server, error) {
 			o.Calling.OnChange(o.Forwarding.Changed)
 		}
 		fw := o.Forwarding
+		fw.SetSchedule(cfg.StatusSchedule)
 		o.Jobs.Add("status schedule", func(ctx context.Context) { fw.Run(ctx, 0) })
 		if o.Fax == nil {
 			o.Fax = fax.New(fax.Options{DB: o.Store, MediaDir: cfg.MediaDir, SpoolDir: cfg.AsteriskSpoolDir, I18n: o.I18n, Bus: o.Bus,
