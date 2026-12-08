@@ -185,6 +185,10 @@ func newDiscordWorld(t *testing.T, ch DiscordChannel) *discordWorld {
 	}
 	w.routingHarness = newRoutingHarness(t, func(r *Routing) {
 		r.DIDs["+493023125002"] = DID{Number: "+493023125002", TrunkID: "1", DepartmentID: "d1", Destination: Ref{Kind: DestinationDiscordChannel, ID: ch.ID}}
+		// Numbers of carrier A without a DID go to the channel too.
+		t := r.Trunks["1"]
+		t.Default = Ref{Kind: DestinationDiscordChannel, ID: ch.ID}
+		r.Trunks["1"] = t
 	})
 	// The routing harness started its engine already: start it again
 	// with Discord channels, the number 850 and a recorder that would
@@ -452,6 +456,31 @@ func TestOutsideCallersNeedTheListAndThePIN(t *testing.T) {
 	w.carrierA.HangUp()
 	w.a1.HangUp()
 	w.settle()
+	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+	w.assertClean()
+}
+
+// A call that reaches the channel by the trunk's default, on a number
+// without a DID, belongs to the channel's department, so the people who
+// see it on the live board may also end it.
+func TestACallByTheTrunkDefaultTakesTheChannelsDepartment(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.carrierA.CallIn("03023125000", asterisk.Party{Number: "04066969123"}, nil)
+	w.connected()
+	calls, err := w.eng.Calls(context.Background())
+	if err != nil || len(calls) != 1 {
+		t.Fatalf("calls %v, %v", calls, err)
+	}
+	if calls[0].DepartmentID != "d1" {
+		t.Fatalf("the call is in department %q", calls[0].DepartmentID)
+	}
+	if err := w.eng.HangUp(context.Background(), calls[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	w.until("the call to end", w.ended("c1"))
+	if got := w.call("c1").DepartmentID; got != "d1" {
+		t.Fatalf("the call log keeps department %q", got)
+	}
 	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
 	w.assertClean()
 }

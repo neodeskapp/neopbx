@@ -274,6 +274,12 @@ func (a *discordApp) Enter(c *Call) {
 	// companions, whatever the recording rules say.
 	c.companionsAsked = true
 	c.rec.To.Name = a.ch.Name
+	// A trunk's default brings calls without a DID and so without a
+	// department; such a call belongs to the channel's, as one to an
+	// extension belongs to the extension's.
+	if c.rec.DepartmentID == "" {
+		c.rec.DepartmentID = a.ch.DepartmentID
+	}
 	from := c.rec.From
 	a.caller = DiscordCaller{Internal: c.caller.Device.ExtensionID != "", ExtensionID: c.caller.Device.ExtensionID,
 		Number: from.Number, Anonymous: c.rec.Anonymous, Name: from.Name}
