@@ -225,6 +225,13 @@ async function tapAudio(page: Page, callId: string): Promise<void> {
 	);
 }
 
+/**
+ * The call's connection and what WebRTC counted for it: packets in and the
+ * share of received audio the jitter buffer had to make up (concealed), and
+ * what this side's microphone gave and sent. A failed audio check names both
+ * sides, so it says whether the sender's microphone, the network or the
+ * receiver lost the tone.
+ */
 async function describeConnection(page: Page, callId: string): Promise<string> {
 	return page.evaluate(async (cid) => {
 		const w = window as unknown as {
@@ -232,19 +239,33 @@ async function describeConnection(page: Page, callId: string): Promise<string> {
 		};
 		const pc = w.neopbxWebCaller.phone.connection(cid);
 		if (!pc) return 'no connection';
-		let packets = 'unknown';
-		(await pc.getStats()).forEach((s: { type: string; kind?: string; packetsReceived?: number }) => {
-			if (s.type === 'inbound-rtp' && s.kind === 'audio') packets = String(s.packetsReceived);
+		let inbound = 'no inbound audio';
+		let outbound = 'no outbound audio';
+		let mic = 'no microphone';
+		(await pc.getStats()).forEach((s: Record<string, unknown> & { type: string; kind?: string }) => {
+			const n = (k: string) => Number(s[k] ?? 0);
+			if (s.type === 'inbound-rtp' && s.kind === 'audio') {
+				const total = n('totalSamplesReceived');
+				const concealed = total > 0 ? Math.round((100 * n('concealedSamples')) / total) : 0;
+				inbound = `in ${n('packetsReceived')} packets, ${n('packetsLost')} lost, ${concealed}% concealed, level ${n('audioLevel').toFixed(3)}`;
+			}
+			if (s.type === 'outbound-rtp' && s.kind === 'audio') outbound = `out ${n('packetsSent')} packets`;
+			if (s.type === 'media-source' && s.kind === 'audio')
+				mic = `microphone level ${n('audioLevel').toFixed(3)}`;
 		});
-		return `connection=${pc.connectionState}, ice=${pc.iceConnectionState}, inboundPackets=${packets}`;
+		return `connection=${pc.connectionState}, ice=${pc.iceConnectionState}, ${inbound}, ${outbound}, ${mic}`;
 	}, callId);
 }
+
+/** The other side of a call, described when a check on this side fails */
+type FarSide = { page: Page; callId: string; label: string };
 
 async function waitAudioCondition(
 	page: Page,
 	callId: string,
 	label: string,
 	check: (blocks: Block[]) => boolean,
+	far?: FarSide,
 	windowBlocks = 10
 ): Promise<void> {
 	const deadline = Date.now() + 25_000;
@@ -263,15 +284,27 @@ async function waitAudioCondition(
 			const summary = last
 				? `${last.db.toFixed(0)} dBFS, tones=${JSON.stringify(last.share)}`
 				: 'no audio blocks';
-			throw new Error(`${label} failed (${summary}; ${await describeConnection(page, callId)})`);
+			const farSide = far ? `; ${far.label}: ${await describeConnection(far.page, far.callId)}` : '';
+			throw new Error(`${label} failed (${summary}; ${await describeConnection(page, callId)}${farSide})`);
 		}
 		await page.waitForTimeout(100);
 	}
 }
 
-async function hearsOnlyTone(page: Page, callId: string, hz: number, label: string): Promise<void> {
-	await waitAudioCondition(page, callId, `${label} hears ${hz} Hz`, (bs) =>
-		bs.every((b) => (b.share[hz] ?? 0) >= 0.8 && TONES.every((o) => o === hz || (b.share[o] ?? 0) <= 0.05))
+async function hearsOnlyTone(
+	page: Page,
+	callId: string,
+	hz: number,
+	label: string,
+	far?: FarSide
+): Promise<void> {
+	await waitAudioCondition(
+		page,
+		callId,
+		`${label} hears ${hz} Hz`,
+		(bs) =>
+			bs.every((b) => (b.share[hz] ?? 0) >= 0.8 && TONES.every((o) => o === hz || (b.share[o] ?? 0) <= 0.05)),
+		far
 	);
 }
 
@@ -375,8 +408,16 @@ test('places a real call through Asterisk between two desktop apps with two-way 
 
 	// Two-way real audio through Asterisk: 200 hears 1700 Hz and 202 hears 2700 Hz
 	await Promise.all([
-		hearsOnlyTone(callerPage, callerCallId, CALLEE_TONE, 'caller-200'),
-		hearsOnlyTone(calleePage, calleeCallId, CALLER_TONE, 'callee-202')
+		hearsOnlyTone(callerPage, callerCallId, CALLEE_TONE, 'caller-200', {
+			page: calleePage,
+			callId: calleeCallId,
+			label: 'callee-202'
+		}),
+		hearsOnlyTone(calleePage, calleeCallId, CALLER_TONE, 'callee-202', {
+			page: callerPage,
+			callId: callerCallId,
+			label: 'caller-200'
+		})
 	]);
 
 	// Mute on 200 silences audio on 202, unmute restores 2700 Hz
@@ -385,7 +426,11 @@ test('places a real call through Asterisk between two desktop apps with two-way 
 	await expect(mute).toHaveAttribute('aria-pressed', 'true');
 	await hearsSilence(calleePage, calleeCallId, 'callee-202 muted');
 	await mute.click();
-	await hearsOnlyTone(calleePage, calleeCallId, CALLER_TONE, 'callee-202 unmuted');
+	await hearsOnlyTone(calleePage, calleeCallId, CALLER_TONE, 'callee-202 unmuted', {
+		page: callerPage,
+		callId: callerCallId,
+		label: 'caller-200'
+	});
 
 	// Hang up from 200 ends both legs cleanly
 	await callerPage.getByRole('button', { name: 'Hang up' }).click();
