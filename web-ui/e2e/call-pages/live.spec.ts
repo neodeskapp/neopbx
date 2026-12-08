@@ -132,9 +132,12 @@ test('while live updates are paused the list holds still until asked', async ({ 
 	await expect(main(page).getByText('No call is up right now.')).toBeVisible({ timeout: 15_000 });
 });
 
-test('a group admin sees the calls of the department but cannot end them', async ({ page, context }) => {
+test('a group admin sees only the calls of the department and may end only their own', async ({
+	page,
+	context
+}) => {
 	test.setTimeout(60_000);
-	// A call of Sales (extension 400) and one of Support (301 calls 300)
+	// A call of Sales (the group admin's own extension 400) and one of Support (301 calls 300)
 	await makeCall(owner, '200', await extensionId(owner, '400'));
 	await makeCall(owner, '300', await extensionId(owner, '301'));
 	await expect.poll(async () => (await liveCalls(owner)).length, { timeout: 20_000 }).toBe(2);
@@ -142,7 +145,10 @@ test('a group admin sees the calls of the department but cannot end them', async
 	await open(page, '/supervisor/live', 'Live');
 	await expect(callCards(page)).toHaveCount(1);
 	await expect(callCards(page).first()).toContainText('Tobias Lang');
-	await expect(callCards(page).first().getByRole('button', { name: 'End' })).toHaveCount(0);
+	await expect(main(page)).not.toContainText('Ben Schulz with');
+	// Their own call: the server lets a person end it without call.control
+	await expect(callCards(page).first().getByRole('button', { name: 'End' })).toHaveCount(1);
+	await expect(callCards(page).first().getByRole('button', { name: 'Listen' })).toHaveCount(0);
 	await endAll(owner);
 });
 

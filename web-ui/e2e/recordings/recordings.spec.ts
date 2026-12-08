@@ -26,12 +26,12 @@ test.describe('Recordings', () => {
 		await expect(page).toHaveURL(/\/supervisor\/calls\?recorded=1$/);
 		await expect(page.getByText('5 calls', { exact: true })).toBeVisible();
 		const hotline = page.locator('.list-rows a.list-row', { hasText: 'Caller from Berlin' });
-		await expect(hotline).toContainText('+493023125992');
+		await expect(hotline).toContainText('+49 30 23125 992');
 		await expect(hotline).toContainText('Mira Novak');
 		await expect(hotline).toContainText('00:32');
 		await expect(hotline).toContainText('Recording');
 		await expect(hotline).toContainText('Transcript');
-		await expect(page.locator('.list-rows a.list-row', { hasText: '+493023125995' })).toBeVisible();
+		await expect(page.locator('.list-rows a.list-row', { hasText: '+49 30 23125 995' })).toBeVisible();
 		await expectNoAxeViolations(page);
 	});
 
@@ -98,7 +98,7 @@ test.describe('Recordings', () => {
 
 	test('deletes the failed recording from Call detail after asking', async ({ page }) => {
 		await open(page, '/supervisor/calls/recordings', 'Calls');
-		await page.locator('.list-rows a.list-row', { hasText: '+493023125995' }).click();
+		await page.locator('.list-rows a.list-row', { hasText: '+49 30 23125 995' }).click();
 		await expect(page).toHaveURL(/\/supervisor\/calls\/seed0105$/);
 		await expect(page.getByText('Failed', { exact: true })).toBeVisible();
 		const sent = nextRequest(page, 'DELETE', /^\/api\/recordings\/5eed000000000005$/);
