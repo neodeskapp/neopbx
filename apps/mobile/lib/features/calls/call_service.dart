@@ -92,6 +92,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
 
   final RingToneFileWriter _ringToneFile;
 
+  /// Counts ring preference applications; see [_applyRingPreferences].
+  int _ringPreferencesGeneration = 0;
+
   /// What happened to calls, for the diagnostics export.
   final CallDiagnosticsLog diagnostics;
 
@@ -260,17 +263,24 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   /// call): the chosen ring tone as a file, or the phone's own, and whether
   /// the person lets the app vibrate. The phone's silent and vibrate mode and
   /// Do Not Disturb apply on top.
+  ///
+  /// Settings can change while a ring tone file is still being written (the
+  /// settings provider applies every change without waiting): only the newest
+  /// application reaches the ringer, so an older one never lands last.
   Future<void> _applyRingPreferences() async {
+    final generation = ++_ringPreferencesGeneration;
+    final settings = _settings;
     String? path;
-    if (_settings.ringTone != RingToneChoice.system) {
+    if (settings.ringTone != RingToneChoice.system) {
       try {
-        path = await _ringToneFile(_settings.ringTone);
+        path = await _ringToneFile(settings.ringTone);
       } on Object {
         path = null;
       }
+      if (generation != _ringPreferencesGeneration) return;
     }
     try {
-      await _telecom.setRingPreferences(soundPath: path, vibrate: _settings.vibration);
+      await _telecom.setRingPreferences(soundPath: path, vibrate: settings.vibration);
     } on Object {
       // Hosts without the telecom plugin.
     }
