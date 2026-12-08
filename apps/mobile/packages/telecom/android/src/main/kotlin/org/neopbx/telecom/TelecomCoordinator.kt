@@ -50,6 +50,7 @@ class TelecomCoordinator(
     private val tonePort: CallTonePort = NoCallTones,
     private val timeoutScheduler: CallTimeoutScheduler = NoCallTimeoutScheduler,
     private val unconnectedCallTimeoutMs: Long = DEFAULT_UNCONNECTED_CALL_TIMEOUT_MS,
+    private val configStore: TelecomConfigStore = NoTelecomConfigStore,
 ) {
     private val lock = Any()
     private val notificationSyncLock = Any()
@@ -81,6 +82,10 @@ class TelecomCoordinator(
         carSupportEnabled = true,
     )
 
+    // Whether Dart configured the call system in this process. A push that starts the process
+    // rings with the stored configuration and registers the phone account itself.
+    private var configuredInProcess = false
+
     private var eventSink: ((TelecomEvent) -> Unit)? = null
     private var activeSinkId: UUID? = null
     private val callStateListeners = LinkedHashMap<UUID, (String, ManagedCall?) -> Unit>()
@@ -88,6 +93,7 @@ class TelecomCoordinator(
     private var audioFocusHeld: Boolean = false
 
     init {
+        configStore.load()?.let { config = it }
         audioRouterPort.setOnRoutesChanged { routes, current ->
             // While Telecom carries a call or reports its routes, AudioManager's view is not the call's.
             val hasTelecomCall = synchronized(lock) { telecomBacked.isNotEmpty() }
@@ -165,9 +171,24 @@ class TelecomCoordinator(
     fun configure(newConfig: WireTelecomConfig) {
         synchronized(lock) {
             config = newConfig
+            configuredInProcess = true
         }
+        configStore.save(newConfig)
         notificationPort.ensureChannels(newConfig)
         telecomPort.registerPhoneAccount(newConfig)
+    }
+
+    /** Whether Dart listens for events (its engine runs and attached the plugin). */
+    fun hasEventSink(): Boolean = synchronized(lock) { eventSink != null }
+
+    private fun ensureConfiguredForPush() {
+        val stored = synchronized(lock) {
+            if (configuredInProcess) return
+            configuredInProcess = true
+            config
+        }
+        notificationPort.ensureChannels(stored)
+        telecomPort.registerPhoneAccount(stored)
     }
 
     fun reportIncomingCall(request: WireIncomingCallRequest) {
@@ -733,6 +754,7 @@ class TelecomCoordinator(
                     return
                 }
 
+                ensureConfiguredForPush()
                 reportIncomingCall(
                     WireIncomingCallRequest(
                         callId = callId,

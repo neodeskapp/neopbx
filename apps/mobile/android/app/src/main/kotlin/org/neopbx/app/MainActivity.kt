@@ -174,6 +174,14 @@ class MainActivity : FlutterFragmentActivity() {
          * process-wide platform channels and the call live on, and the next activity attaches to
          * the same engine again without leaking the destroyed activity.
          */
+        /**
+         * Starts the engine without a screen, for a push that arrives while the app is closed
+         * (set as [TelecomRuntime.backgroundEngineStarter] by [NeoPbxApplication]).
+         */
+        fun startEngineInBackground(context: Context) {
+            ensureEngine(context)
+        }
+
         @Synchronized
         private fun ensureEngine(context: Context): ProcessChannels {
             val appContext = context.applicationContext

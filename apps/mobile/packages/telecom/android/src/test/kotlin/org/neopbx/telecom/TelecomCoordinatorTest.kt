@@ -817,6 +817,67 @@ class TelecomCoordinatorTest {
     }
 
     @Test
+    fun chatAndVoicemailWakesNeverRingAndUnknownKindsAreDropped() {
+        assertEquals(
+            WirePushWakeKind.ALERT,
+            PushMessageParser.parse(mapOf("handle" to "h1", "server_id" to "s", "kind" to "message"))?.kind,
+        )
+        assertEquals(
+            WirePushWakeKind.ALERT,
+            PushMessageParser.parse(mapOf("handle" to "h2", "server_id" to "s", "kind" to "voicemail"))?.kind,
+        )
+        assertNull(PushMessageParser.parse(mapOf("handle" to "h3", "server_id" to "s", "kind" to "fax")))
+
+        val h = createHarness()
+        val events = mutableListOf<TelecomEvent>()
+        h.coordinator.attachEventSink(events::add)
+        h.coordinator.handleFcmDataMessage(mapOf("handle" to "h1", "server_id" to "s", "kind" to "message"))
+        h.coordinator.handleFcmDataMessage(mapOf("handle" to "h2", "server_id" to "s", "kind" to "voicemail"))
+        h.coordinator.handleFcmDataMessage(mapOf("handle" to "h3", "server_id" to "s", "kind" to "fax"))
+        assertTrue(h.telecomPort.incomingCalls.isEmpty(), "a message or voicemail wake rang")
+        val wakes = events.filterIsInstance<TelecomEvent.PushWakeReceived>()
+        assertEquals(listOf("h1", "h2"), wakes.map { it.payload.handle })
+        assertTrue(wakes.all { it.provisionalCallId == null })
+    }
+
+    private class MemoryConfigStore(var stored: WireTelecomConfig? = null) : TelecomConfigStore {
+        override fun load(): WireTelecomConfig? = stored
+        override fun save(config: WireTelecomConfig) {
+            stored = config
+        }
+    }
+
+    @Test
+    fun aPushBeforeDartRunsRingsWithTheStoredLanguageAndRegistersTheAccount() {
+        val store = MemoryConfigStore(
+            WireTelecomConfig("NeoPBX", 2L, 2L, false, true, null, null, "NeoPBX-Anruf", true),
+        )
+        val telecomPort = FakeTelecomPort()
+        val notificationPort = FakeNotificationPort()
+        val coordinator = TelecomCoordinator(
+            telecomPort = telecomPort,
+            notificationPort = notificationPort,
+            audioRouterPort = FakeAudioRouterPort(),
+            proximityPort = FakeProximityPort(),
+            permissionsPort = FakePermissionsPort(),
+            pushBackend = FakePushBackend(true, "t"),
+            configStore = store,
+        )
+        assertFalse(coordinator.hasEventSink())
+        coordinator.handleFcmDataMessage(mapOf("handle" to "cold-1", "server_id" to "s", "kind" to "incoming_call"))
+        val callId = telecomPort.incomingCalls.single()
+        assertEquals("NeoPBX-Anruf", notificationPort.incomingNotifications[callId])
+        assertEquals("NeoPBX-Anruf", telecomPort.registeredConfig?.provisionalCallerName)
+        assertTrue(notificationPort.channelsEnsured > 0, "the call channels were not made")
+
+        // Dart configures later: the new text is kept for the next cold start.
+        coordinator.configure(WireTelecomConfig("NeoPBX", 2L, 2L, false, true, null, null, "Appel NeoPBX", true))
+        assertEquals("Appel NeoPBX", store.stored?.provisionalCallerName)
+        coordinator.attachEventSink { }
+        assertTrue(coordinator.hasEventSink())
+    }
+
+    @Test
     fun pushParserIgnoresMalformedPayloadAndHandlesAlreadyEnded() {
         assertNull(PushMessageParser.parse(mapOf("server_id" to "pbx.example.org")))
         assertNull(PushMessageParser.parse(mapOf("handle" to "   \r\n  ")))
