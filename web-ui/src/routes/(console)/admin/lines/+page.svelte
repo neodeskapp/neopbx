@@ -154,7 +154,7 @@
 		<EntryTabs area="admin" entry="lines" />
 		<ReadOnlyHint writes={['trunk.edit']} />
 
-		<section class="section" aria-labelledby="providers-title">
+		<section class="section providers" aria-labelledby="providers-title">
 			<h2 id="providers-title" class="sr-only">{t('server.nav.providers')}</h2>
 			{#if loading && !rows.length}
 				<States kind="loading" message={t('lines.loading')} />
@@ -196,6 +196,11 @@
 {/if}
 
 <style>
+	/* The provider rows keep to the content column, as the mock-up has
+	   them, instead of hanging their padding outside it (#881) */
+	.providers :global(.list) {
+		margin-inline: 0;
+	}
 	.line-state {
 		display: grid;
 		justify-items: end;
