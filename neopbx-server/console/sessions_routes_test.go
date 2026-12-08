@@ -4,9 +4,12 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
@@ -204,6 +207,77 @@ func TestActiveSessionsNeedAccountView(t *testing.T) {
 		}
 		if paged := sessionPages(t, nadia); !slices.Equal(paged, got) {
 			t.Fatalf("sessions without account.view page by page = %v", paged)
+		}
+	})
+}
+
+// The accounts of a page are checked again with their grants after the
+// database picked the page, so a session the database lets through by
+// mistake stays hidden. Here the account changes between the two (as an
+// edit at that moment would): the database's rule saw it as manageable,
+// the check of the page no longer does. sessionPages proves the
+// database's rule on its own; this proves the check of the page.
+func TestActiveSessionsCheckEachAccountOfThePageAgain(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		support := s.department(owner, "Support")
+		lab := s.department(owner, "Lab")
+		owner.do("POST", "/api/roles", map[string]any{
+			"key": "sessions_only", "name": "Sessions only", "base_role": "manager",
+			"permissions": []string{"account.sessions"},
+		}).want(t, 201, "sessions_only role")
+		miaID := parseInt64(t, s.addUser(owner, "mia_sales_mgr", sales, "manager"))
+		ulf := parseInt64(t, s.addUser(owner, "ulf_sales", sales, "user"))
+		// In Lab mia may end sessions but not view accounts
+		if _, err := db.Exec(context.Background(), `INSERT INTO memberships (account_id, department_id, role, created_at) VALUES (?, ?, 'sessions_only', ?)`,
+			miaID, parseInt64(t, lab), store.TimeValue(s.clock.Now())); err != nil {
+			t.Fatal(err)
+		}
+		mia := s.login("mia_sales_mgr", "mia_sales_mgr-password", "192.0.2.41")
+		_ = s.login("ulf_sales", "ulf_sales-password", "192.0.2.42")
+		both := []string{"mia_sales_mgr", "ulf_sales"}
+		if got := sessionUsernames(t, mia.do("GET", "/api/sessions", nil).want(t, 200, "sessions").items()); !slices.Equal(got, both) {
+			t.Fatalf("sessions = %v, want %v", got, both)
+		}
+		ctx := context.Background()
+		var armed atomic.Pointer[string]
+		restore := db.SetQueryHook(func(qctx context.Context, q string) {
+			// The read of the page's accounts, after the page's query
+			if authn.FromContext(qctx) == nil || !strings.HasPrefix(q, "SELECT id, username") || !strings.Contains(q, "WHERE id IN") {
+				return
+			}
+			if change := armed.Swap(nil); change != nil {
+				if _, err := db.Exec(ctx, *change, ulf); err != nil {
+					t.Error(err)
+				}
+			}
+		})
+		defer restore()
+		for _, c := range []struct{ name, change, undo string }{
+			{"promoted", `UPDATE accounts SET system_role = 'system_admin' WHERE id = ?`, `UPDATE accounts SET system_role = '' WHERE id = ?`},
+			{"disabled", `UPDATE accounts SET status = 'disabled' WHERE id = ?`, `UPDATE accounts SET status = 'active' WHERE id = ?`},
+			{"moved", `UPDATE memberships SET department_id = ` + support + ` WHERE account_id = ?`,
+				`UPDATE memberships SET department_id = ` + sales + ` WHERE account_id = ?`},
+			// Only account.view keeps this one out
+			{"moved where mia may not view", `UPDATE memberships SET department_id = ` + lab + ` WHERE account_id = ?`,
+				`UPDATE memberships SET department_id = ` + sales + ` WHERE account_id = ?`},
+		} {
+			armed.Store(&c.change)
+			a := mia.do("GET", "/api/sessions", nil).want(t, 200, c.name)
+			if armed.Load() != nil {
+				t.Fatalf("%s: the page's accounts were never read", c.name)
+			}
+			if got := sessionUsernames(t, a.items()); !slices.Equal(got, []string{"mia_sales_mgr"}) || a.data()["total"] != float64(1) {
+				t.Errorf("%s between the page and its check: %v, total %v", c.name, got, a.data()["total"])
+			}
+			if _, err := db.Exec(ctx, c.undo, ulf); err != nil {
+				t.Fatal(err)
+			}
+			if got := sessionUsernames(t, mia.do("GET", "/api/sessions", nil).want(t, 200, "undone").items()); !slices.Equal(got, both) {
+				t.Fatalf("%s undone: %v", c.name, got)
+			}
 		}
 	})
 }
