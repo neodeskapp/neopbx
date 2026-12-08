@@ -140,6 +140,17 @@ private final class FakeProximityMonitor: ProximityMonitorProtocol {
   }
 }
 
+private final class MemoryProvisionalNameStore: ProvisionalNameStoreProtocol {
+  var name: String?
+
+  init(name: String? = nil) {
+    self.name = name
+  }
+
+  func load() -> String? { name }
+  func save(_ name: String) { self.name = name }
+}
+
 @MainActor
 private final class FakePushRegistry: PushRegistryProtocol {
   var voipToken: String? = "01020304"
@@ -209,7 +220,7 @@ struct RunnerTests {
     let bgEngine: FakeBackgroundEngineStarter
   }
 
-  private func makeHarness() -> Harness {
+  private func makeHarness(names: ProvisionalNameStoreProtocol = NoProvisionalNameStore()) -> Harness {
     let provider = FakeCallKitProvider()
     let controller = FakeCallKitController()
     let audio = FakeAudioSession()
@@ -224,7 +235,8 @@ struct RunnerTests {
       audioSession: audio,
       proximityMonitor: proximity,
       pushRegistry: push,
-      backgroundEngineStarter: bgEngine
+      backgroundEngineStarter: bgEngine,
+      provisionalNameStore: names
     )
     return Harness(
       manager: manager,
@@ -500,6 +512,54 @@ struct RunnerTests {
     #expect(h.proximity.isEnabled == false)
   }
 
+  @Test func aColdStartPushRingsInTheStoredLanguageAndConfigureKeepsTheName() async throws {
+    let names = MemoryProvisionalNameStore(name: "NeoPBX-Anruf")
+    let h = makeHarness(names: names)
+    var completed = false
+    h.push.deliverVoipPush(
+      WirePushWakePayload(
+        handle: "cold-1", serverId: "srv", kind: .incomingCall, callId: nil, alreadyEnded: false, hasVideo: false)
+    ) {
+      completed = true
+    }
+    #expect(completed == true)
+    #expect(h.provider.incomingCalls.count == 1)
+    #expect(h.provider.incomingCalls[0].update.localizedCallerName == "NeoPBX-Anruf")
+
+    h.manager.configure(
+      WireTelecomConfig(
+        appName: "NeoPBX",
+        maxCallGroups: 2,
+        maxCallsPerCallGroup: 2,
+        supportsVideo: false,
+        includesCallsInRecents: true,
+        ringtoneSound: nil,
+        iconAssetName: nil,
+        provisionalCallerName: "Appel NeoPBX",
+        carSupportEnabled: true
+      )
+    )
+    #expect(names.name == "Appel NeoPBX")
+  }
+
+  @Test func chatAndVoicemailWakesNeverRingAndUnknownKindsDoNotRing() async throws {
+    #expect(PushPayloadParser.parse(["handle": "h1", "server_id": "s", "kind": "message"])?.kind == .alert)
+    #expect(PushPayloadParser.parse(["handle": "h2", "server_id": "s", "kind": "voicemail"])?.kind == .alert)
+    #expect(PushPayloadParser.parse(["handle": "h3", "server_id": "s", "kind": "fax"])?.kind == .alert)
+    // A VoIP push carries no kind: it is a call.
+    #expect(PushPayloadParser.parse(["handle": "h4", "server_id": "s"])?.kind == .incomingCall)
+
+    let h = makeHarness()
+    var events: [TelecomManagerEvent] = []
+    _ = h.manager.attachEventSink { events.append($0) }
+    for kind in ["message", "voicemail"] {
+      let payload = try #require(PushPayloadParser.parse(["handle": "h-\(kind)", "server_id": "s", "kind": kind]))
+      h.manager.handlePushPayload(payload, channel: .alert) {}
+    }
+    #expect(h.provider.incomingCalls.isEmpty)
+    #expect(events.filter { if case .pushWakeReceived = $0 { return true } else { return false } }.count == 2)
+  }
+
   @Test func voipPushReportsToCallKitBeforeFlutterRunsAndHandlesEndedElsewhereAndAlreadyGone() async throws {
     let h = makeHarness()
 
@@ -522,7 +582,8 @@ struct RunnerTests {
     #expect(completionCalled == true)
     #expect(h.provider.incomingCalls.count == 1)
     #expect(h.provider.incomingCalls[0].reportedBeforeFlutter == true)
-    #expect(h.provider.incomingCalls[0].update.remoteHandle?.value == "opaque-voip-7")
+    // The wake's handle is not the caller: CallKit gets no number until Dart names the call.
+    #expect(h.provider.incomingCalls[0].update.remoteHandle?.value == "")
     #expect(h.provider.incomingCalls[0].update.localizedCallerName == "Incoming call")
     #expect(h.bgEngine.startedCount == 1)
 

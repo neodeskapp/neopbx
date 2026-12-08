@@ -1648,6 +1648,16 @@ class AppLocalizationsCs extends AppLocalizations {
   String get password => 'Heslo';
 
   @override
+  String get pushNewVoicemail => 'Nová hlasová zpráva';
+
+  @override
+  String get pushOnlyWhileOpen =>
+      'Tato verze nemá službu push, proto hovory přicházejí jen tehdy, když je NeoPBX otevřený.';
+
+  @override
+  String get pushProvisionalCaller => 'Hovor NeoPBX';
+
+  @override
   String get queuesActionFailed => 'To se nepovedlo. Zkuste to znovu.';
 
   @override

@@ -1644,6 +1644,15 @@ class AppLocalizationsTh extends AppLocalizations {
   String get password => 'รหัสผ่าน';
 
   @override
+  String get pushNewVoicemail => 'ข้อความเสียงใหม่';
+
+  @override
+  String get pushOnlyWhileOpen => 'รุ่นนี้ไม่มีบริการพุช จึงรับสายได้เฉพาะตอนที่เปิด NeoPBX อยู่';
+
+  @override
+  String get pushProvisionalCaller => 'สาย NeoPBX';
+
+  @override
   String get queuesActionFailed => 'ไม่สำเร็จ ลองอีกครั้ง';
 
   @override

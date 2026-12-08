@@ -1,5 +1,21 @@
 import java.util.Properties
 
+// A self-built app with push supplies app/google-services.json from its own
+// Firebase project (docs/mobile.md, "Push"); it is never in the repository.
+// Only then the Google services plugin reads it and Firebase Messaging is
+// compiled in (packages/telecom); default builds stay free of it.
+buildscript {
+    if (file("google-services.json").exists()) {
+        repositories {
+            google()
+            mavenCentral()
+        }
+        dependencies {
+            classpath("com.google.gms:google-services:4.4.3")
+        }
+    }
+}
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -9,6 +25,10 @@ plugins {
 // Release signing comes from android/key.properties, which is never in the
 // repository (docs/mobile.md, "Accounts and keys"). Without it a release
 // build is unsigned and everything else still builds.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 val keyProperties = Properties().apply {
     val file = rootProject.file("key.properties")
     if (file.exists()) file.inputStream().use { load(it) }

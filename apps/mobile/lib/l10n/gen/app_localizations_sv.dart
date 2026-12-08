@@ -1651,6 +1651,16 @@ class AppLocalizationsSv extends AppLocalizations {
   String get password => 'Lösenord';
 
   @override
+  String get pushNewVoicemail => 'Nytt röstmeddelande';
+
+  @override
+  String get pushOnlyWhileOpen =>
+      'Den här versionen har ingen push-tjänst, så samtal kommer bara fram medan NeoPBX är öppet.';
+
+  @override
+  String get pushProvisionalCaller => 'NeoPBX-samtal';
+
+  @override
   String get queuesActionFailed => 'Det fungerade inte. Försök igen.';
 
   @override

@@ -2,6 +2,8 @@
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <!-- The call's microphone while the app is in the background (Android 11 and later). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission
@@ -10,6 +12,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- The ringer vibrates for an incoming call as the phone is set to. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application>
         <meta-data
@@ -28,8 +32,10 @@
         <service
             android:name="org.neopbx.telecom.CallForegroundService"
             android:exported="false"
-            android:foregroundServiceType="phoneCall" />
+            android:foregroundServiceType="phoneCall|microphone" />
 
+        <!-- Only in a build with Firebase (src/fcm): the rest of this file is
+             src/main/AndroidManifest.xml, which this file replaces in that build. -->
         <service
             android:name="org.neopbx.telecom.push.TelecomFirebaseMessagingService"
             android:exported="false">

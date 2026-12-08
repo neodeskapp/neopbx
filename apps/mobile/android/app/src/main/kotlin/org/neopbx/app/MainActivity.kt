@@ -167,6 +167,14 @@ class MainActivity : FlutterFragmentActivity() {
         private var processChannels: ProcessChannels? = null
 
         /**
+         * Starts the engine without a screen, for a push that arrives while the app is closed
+         * (set as [TelecomRuntime.backgroundEngineStarter] by [NeoPbxApplication]).
+         */
+        fun startEngineInBackground(context: Context) {
+            ensureEngine(context)
+        }
+
+        /**
          * The app's Flutter engine, which runs the calls (SIP and WebRTC in Dart), belongs to the
          * process, not to this activity. Android destroys a background activity when it needs the
          * memory (and "Don't keep activities" always does); an engine destroyed with it would end

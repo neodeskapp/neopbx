@@ -177,6 +177,13 @@ final chatNotificationHandlerProvider = Provider<ChatNotificationHandler>((ref) 
       return ref.read(chatSystemRepositoryProvider(systemId).future);
     },
     openConversation: (systemId, conversationId) async {
+      if (conversationId == voicemailNotificationConversation) {
+        if ((ref.read(phoneSystemsProvider).value?.activeId ?? systemId) != systemId) {
+          await ref.read(phoneSystemsProvider.notifier).setActive(systemId);
+        }
+        ref.read(routerProvider).go('/voicemail');
+        return;
+      }
       PhoneSystems? systems = ref.read(phoneSystemsProvider).value;
       if (systems == null) {
         try {
@@ -193,6 +200,15 @@ final chatNotificationHandlerProvider = Provider<ChatNotificationHandler>((ref) 
     },
     isVisibleInForeground: (systemId, conversationId) =>
         ref.read(chatForegroundProvider) && ref.read(chatOpenConversationProvider) == (systemId, conversationId),
+    messagesEnabled: () async {
+      try {
+        final current = ref.read(notificationSettingsProvider).value;
+        if (current != null) return current.messages;
+        return (await ref.read(notificationSettingsProvider.future)).messages;
+      } on Object {
+        return true;
+      }
+    },
     shouldHidePreview: () async {
       try {
         final current = ref.read(notificationSettingsProvider).value;
