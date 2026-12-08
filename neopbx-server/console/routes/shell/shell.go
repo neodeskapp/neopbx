@@ -266,7 +266,7 @@ func (h *handlers) bootstrap(w http.ResponseWriter, r *http.Request) {
 	}
 	st := h.brand.State()
 	out := bootstrap{
-		User: user, Permissions: p.Grants.Permissions(), IsOwner: p.Grants.Owner,
+		User: user, Permissions: p.Grants.Permissions(), IsOwner: !p.Grants.Restricted && p.Grants.Owner,
 		Nav:  h.builtPages(access.Nav(p.Grants, func(key string) string { return kit.T(r, key, nil) })),
 		Lang: langInfo{Code: lang, Dir: dir(lang), StringsURL: h.stringsURL(lang), Available: available},
 		Branding: brandingInfo{

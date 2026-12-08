@@ -3,6 +3,8 @@ package console
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -309,8 +311,8 @@ func TestHomePermissionsDepartmentsAndMultiCompanyIsolation(t *testing.T) {
 			t.Fatalf("multi-company support saw unassigned/sales trunk: %v", supMulti["figures"].(map[string]any)["lines"])
 		}
 		supMultiAtt := homeAttentionMap(t, supMulti)
-		if supMultiAtt[overview.AttentionLinesOff] != nil {
-			t.Fatalf("multi-company support saw lines_off for another company's trunk: %v", supMultiAtt)
+		if supMultiAtt[overview.AttentionLinesDown] != nil {
+			t.Fatalf("multi-company support saw lines_down for another company's trunk: %v", supMultiAtt)
 		}
 	})
 }
@@ -457,7 +459,6 @@ func TestHomeDetectsAllNineAttentionConditionsAndClearsThem(t *testing.T) {
 		for _, wantKind := range []string{
 			overview.AttentionPhoneEngineDown,
 			overview.AttentionLinesDown,
-			overview.AttentionLinesOff,
 			overview.AttentionPeopleUnreachable,
 			overview.AttentionVoicemailFull,
 			overview.AttentionBackupOverdue,
@@ -469,6 +470,23 @@ func TestHomeDetectsAllNineAttentionConditionsAndClearsThem(t *testing.T) {
 			if att[wantKind] == nil {
 				t.Errorf("missing attention item %q; got %v", wantKind, att)
 			}
+		}
+		if att["lines_off"] != nil {
+			t.Errorf("switched-off trunk must not raise an attention alarm: %v", att["lines_off"])
+		}
+		if gotLines := h["figures"].(map[string]any)["lines"].(map[string]any); gotLines["count"] != float64(2) || gotLines["registered"] != float64(0) {
+			t.Errorf("lines figure should count both enabled and switched-off trunks: %v", gotLines)
+		}
+		if diskDet := att[overview.AttentionDiskLow]["details"].(map[string]any); diskDet["path"] != nil || diskDet["free_bytes"] == nil || diskDet["total_bytes"] == nil {
+			t.Errorf("disk details should include bytes without exposing server path: %v", diskDet)
+		}
+		// Critical outages come before warnings, and telephony outages precede background items.
+		rawAtt := h["attention"].([]any)
+		if firstKind := rawAtt[0].(map[string]any)["kind"]; firstKind != overview.AttentionPhoneEngineDown {
+			t.Errorf("first critical item = %v, want phone_engine_down", firstKind)
+		}
+		if secondKind := rawAtt[1].(map[string]any)["kind"]; secondKind != overview.AttentionLinesDown {
+			t.Errorf("second critical item = %v, want lines_down", secondKind)
 		}
 		if att[overview.AttentionPhoneEngineDown]["severity"] != overview.SeverityCritical {
 			t.Errorf("phone engine down severity = %v", att[overview.AttentionPhoneEngineDown])
@@ -508,6 +526,347 @@ func TestHomeDetectsAllNineAttentionConditionsAndClearsThem(t *testing.T) {
 		}
 		if att2[overview.AttentionMailFailing] != nil {
 			t.Errorf("mail_failing should clear after newer sent mail, got %v", att2[overview.AttentionMailFailing])
+		}
+
+		// Switching the down trunk off intentionally clears lines_down without raising a switched-off alarm.
+		owner.do("PATCH", "/api/trunks/"+upTrunkID, map[string]any{"enabled": false}).want(t, 200, "disable down trunk")
+		h3 := owner.do("GET", "/api/console/home", nil).want(t, 200, "after disabling trunk").data()
+		att3 := homeAttentionMap(t, h3)
+		if att3[overview.AttentionLinesDown] != nil || att3["lines_off"] != nil {
+			t.Errorf("disabling trunk should clear lines_down cleanly, got %v", att3)
+		}
+	})
+}
+
+func TestHomeRestrictedImpersonationPanelSectionsAndNameLeaks(t *testing.T) {
+	setHealthyDisks(t)
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		s := newServer(t, db, nil)
+		schema := newSchemaCheck(t)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+
+		salesID := s.department(owner, "Sales")
+		supportID := s.department(owner, "Support")
+		salesMgrID := s.addUser(owner, "sales_mgr", salesID, "manager")
+		plainID := s.addUser(owner, "plain_user", salesID, "user")
+		outsiderID := s.addUser(owner, "hidden_exec", salesID, "user")
+		if _, err := db.Exec(ctx, `UPDATE accounts SET first_name = 'Olivia', last_name = 'SecretOwner' WHERE username = 'olivia'`); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(ctx, `UPDATE accounts SET first_name = 'Hidden', last_name = 'Executive' WHERE id = ?`, outsiderID); err != nil {
+			t.Fatal(err)
+		}
+
+		// Extension in Sales assigned to an account later moved to Support (outside sales_mgr's account.view memberships).
+		owner.do("POST", "/api/extensions", map[string]any{
+			"number": "455", "name": "Desk 455", "department_id": salesID, "account_id": outsiderID,
+		}).want(t, 201, "cross-dept ext")
+		if _, err := db.Exec(ctx, `UPDATE memberships SET department_id = ? WHERE account_id = ?`, parseInt64(t, supportID), outsiderID); err != nil {
+			t.Fatal(err)
+		}
+
+		// Audit entry in Sales performed by olivia (who has no membership in Sales).
+		var ownerID int64
+		if err := db.QueryRow(ctx, `SELECT id FROM accounts WHERE username = 'olivia'`).Scan(&ownerID); err != nil {
+			t.Fatal(err)
+		}
+		salesDeptInt := parseInt64(t, salesID)
+		if err := auditlog.Write(ctx, db, auditlog.Actor{ID: ownerID, Name: "olivia"}, auditlog.Entry{
+			Action: "schedule.updated", TargetType: "schedule", TargetID: "1", DepartmentID: salesDeptInt,
+			Details: map[string]any{"name": "Sales hours"},
+		}); err != nil {
+			t.Fatal(err)
+		}
+		// Four noisy queue login/break rows and three consecutive identical admin rows.
+		sys := auditlog.Actor{Via: auditlog.ViaSystem}
+		for _, act := range []string{"queue.agent_logged_in", "queue.agent_logged_out", "queue.break_started", "queue.break_ended"} {
+			if err := auditlog.Write(ctx, db, sys, auditlog.Entry{
+				Action: act, TargetType: "queue", TargetID: "1", DepartmentID: salesDeptInt,
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for i := 0; i < 3; i++ {
+			if err := auditlog.Write(ctx, db, auditlog.Actor{Name: "sales_mgr"}, auditlog.Entry{
+				Action: "ring_group.updated", TargetType: "ring_group", TargetID: "1", DepartmentID: salesDeptInt,
+				Details: map[string]any{"name": "Sales ring"},
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		// Sales manager must NOT learn Hidden Executive's name or Olivia SecretOwner's full name.
+		salesMgr := s.login("sales_mgr", "sales_mgr-password", "192.0.2.60")
+		sh := salesMgr.do("GET", "/api/console/home", nil).want(t, 200, "sales home").data()
+		schema.want(sh, "ConsoleHome")
+		rawJSON, _ := json.Marshal(sh)
+		if strings.Contains(string(rawJSON), "Hidden Executive") || strings.Contains(string(rawJSON), "SecretOwner") {
+			t.Fatalf("leaked out-of-scope account full name to department manager: %s", rawJSON)
+		}
+		acts := sh["recent_activity"].([]any)
+		ringCount := 0
+		for _, raw := range acts {
+			a := raw.(map[string]any)
+			actName := a["action"].(string)
+			if strings.HasPrefix(actName, "queue.agent_") || strings.HasPrefix(actName, "queue.break_") {
+				t.Fatalf("queue shift noise leaked into recent_activity: %v", a)
+			}
+			if actName == "ring_group.updated" {
+				ringCount++
+			}
+		}
+		if ringCount != 1 {
+			t.Fatalf("expected 3 consecutive identical ring_group.updated rows to coalesce to 1, got %d (%v)", ringCount, acts)
+		}
+
+		// Role with extension.view + device.view WITHOUT account.view must not see people figure or person names.
+		owner.do("POST", "/api/roles", map[string]any{
+			"key": "devices_no_accounts", "name": "Devices no accounts", "base_role": "manager",
+			"permissions": []string{"extension.view", "device.view"},
+		}).want(t, 201, "devices_no_accounts")
+		s.addUser(owner, "dev_only", salesID, "devices_no_accounts")
+		dh := s.login("dev_only", "dev_only-password", "192.0.2.61").do("GET", "/api/console/home", nil).want(t, 200, "dev_only").data()
+		if dh["figures"].(map[string]any)["people"] != nil || homeAttentionMap(t, dh)[overview.AttentionPeopleUnreachable] != nil {
+			t.Fatalf("dev_only without account.view leaked people reachability: %v", dh)
+		}
+
+		// Role with broad system permissions capped by single panel_access section ("backups": "read", all others "none").
+		failedOp, _ := json.Marshal(backup.Operation{Kind: "backup", Trigger: "schedule", State: "failed", ErrorCode: "backup_upload_failed", FinishedAt: s.clock.Now()})
+		if err := db.SetConfig(ctx, "backup.last_operation", string(failedOp)); err != nil {
+			t.Fatal(err)
+		}
+		owner.do("POST", "/api/roles", map[string]any{
+			"key": "panel_backups_only", "name": "Panel backups only", "base_role": "system_admin",
+			"permissions": []string{"account.view", "extension.view", "device.view", "trunk.view", "backup.view", "audit.view", "server.config"},
+		}).want(t, 201, "panel role")
+		sections := map[string]string{}
+		for _, key := range access.SectionKeys() {
+			sections[key] = "none"
+		}
+		sections["backup"] = "read"
+		owner.do("PUT", "/api/roles/panel_backups_only/panel-access", map[string]any{"sections": sections}).want(t, 200, "set panel access")
+		panelUserID := s.addUser(owner, "panel_bak", salesID, "user")
+		if _, err := db.Exec(ctx, `UPDATE accounts SET system_role = 'panel_backups_only' WHERE id = ?`, panelUserID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(ctx, `DELETE FROM memberships WHERE account_id = ?`, panelUserID); err != nil {
+			t.Fatal(err)
+		}
+		ph := s.login("panel_bak", "panel_bak-password", "192.0.2.62").do("GET", "/api/console/home", nil).want(t, 200, "panel_bak").data()
+		pAtt := homeAttentionMap(t, ph)
+		if len(pAtt) != 1 || pAtt[overview.AttentionBackupFailed] == nil {
+			t.Fatalf("single-panel-section backups admin saw wrong attention items: %v", pAtt)
+		}
+		pFigs := ph["figures"].(map[string]any)
+		if pFigs["people"] != nil || pFigs["lines"] != nil || pFigs["live_calls"] != nil || pFigs["version"] != nil || ph["recent_activity"] != nil {
+			t.Fatalf("single-panel-section backups admin leaked other sections: figs=%v activity=%v", pFigs, ph["recent_activity"])
+		}
+
+		// Impersonation: impersonating plain_user gets 403; impersonating sales_mgr gets sales_mgr's department scope only.
+		impPlain := s.login("olivia", ownerPassword, "192.0.2.63")
+		impPlain.stepUp(ownerPassword)
+		impPlain.do("POST", "/api/impersonation/start", map[string]any{"user_id": plainID, "reason": "Check plain user"}).want(t, 200, "imp plain")
+		impPlain.do("GET", "/api/console/home", nil).want(t, 403, "impersonated plain user refused")
+
+		impMgr := s.login("olivia", ownerPassword, "192.0.2.64")
+		impMgr.stepUp(ownerPassword)
+		impMgr.do("POST", "/api/impersonation/start", map[string]any{"user_id": salesMgrID, "reason": "Check sales mgr"}).want(t, 200, "imp mgr")
+		imh := impMgr.do("GET", "/api/console/home", nil).want(t, 200, "impersonated sales mgr").data()
+		if homeAttentionMap(t, imh)[overview.AttentionBackupFailed] != nil || imh["figures"].(map[string]any)["version"] != nil {
+			t.Fatalf("impersonating session leaked impersonator's system permissions: %v", imh)
+		}
+
+		// Mandatory 2FA enrolment restriction: pre-2FA session MUST get 403 second_factor_enrolment_required on GET /api/console/home.
+		owner.stepUp(ownerPassword)
+		owner.do("PATCH", "/api/settings/accounts", map[string]any{"require_second_factor": true}).want(t, 200, "require 2fa")
+		restrClient := s.client("192.0.2.65")
+		loginAns := restrClient.do("POST", "/api/auth/login", map[string]any{"username": "olivia", "password": ownerPassword}).want(t, 200, "login must enrol")
+		if loginAns.data()["must_enrol"] != true {
+			t.Fatalf("expected must_enrol=true: %s", loginAns.raw)
+		}
+		if ans := restrClient.do("GET", "/api/console/home", nil); ans.status != 403 || ans.code() != "second_factor_enrolment_required" {
+			t.Fatalf("pre-2FA restricted session bypassed gate on /api/console/home: %d %s", ans.status, ans.raw)
+		}
+		bootData := restrClient.do("GET", "/api/console/bootstrap", nil).want(t, 200, "bootstrap while restricted").data()
+		if bootData["is_owner"] != false || len(bootData["permissions"].([]any)) != 0 {
+			t.Fatalf("restricted bootstrap leaked owner/permissions before 2FA enrolment: %v", bootData)
+		}
+	})
+}
+
+func TestHomeEdgeConditionsRoutingLinksAndSecondAdmin(t *testing.T) {
+	setHealthyDisks(t)
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		deptID := firstDepartment(t, owner)
+
+		// Step 4 link: queue.view alone does NOT link to /admin/incoming-calls/queues (needs queue.edit);
+		// queue.edit DOES link to /admin/incoming-calls/queues.
+		owner.do("POST", "/api/roles", map[string]any{
+			"key": "q_view_only", "name": "Queue view only", "base_role": "manager",
+			"permissions": []string{"extension.view", "queue.view", "voicemail.view"},
+		}).want(t, 201, "q_view_only")
+		owner.do("POST", "/api/roles", map[string]any{
+			"key": "q_editor", "name": "Queue editor", "base_role": "manager",
+			"permissions": []string{"extension.view", "queue.view", "queue.edit"},
+		}).want(t, 201, "q_editor")
+		s.addUser(owner, "qv_admin", deptID, "q_view_only")
+		s.addUser(owner, "qe_admin", deptID, "q_editor")
+
+		qvh := s.login("qv_admin", "qv_admin-password", "192.0.2.70").do("GET", "/api/console/home", nil).want(t, 200, "qv").data()
+		if gotHref := homeStepMap(t, qvh)["route_calls"]["href"]; gotHref != "/admin/incoming-calls/voicemail" {
+			t.Fatalf("queue.view without queue.edit linked to %v, want /admin/incoming-calls/voicemail", gotHref)
+		}
+		qeh := s.login("qe_admin", "qe_admin-password", "192.0.2.71").do("GET", "/api/console/home", nil).want(t, 200, "qe").data()
+		if gotHref := homeStepMap(t, qeh)["route_calls"]["href"]; gotHref != "/admin/incoming-calls/queues" {
+			t.Fatalf("queue.edit linked to %v, want /admin/incoming-calls/queues", gotHref)
+		}
+
+		// Enabling a daily backup schedule right now when an old backup exists from 3 days ago must NOT false-alarm overdue.
+		oldOp, _ := json.Marshal(backup.Operation{Kind: "backup", Trigger: "manual", State: "succeeded", FinishedAt: s.clock.Now().Add(-72 * time.Hour)})
+		if err := db.SetConfig(ctx, "backup.last_operation", string(oldOp)); err != nil {
+			t.Fatal(err)
+		}
+		sch, _ := json.Marshal(backup.Schedule{Enabled: true, Frequency: backup.Daily, Time: "02:30", KeepCount: 7, KeepDays: 30})
+		nowVal := store.TimeValue(s.clock.Now())
+		if _, err := db.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES ('backup.schedule', ?, ?)`, string(sch), nowVal); err != nil {
+			t.Fatal(err)
+		}
+		hNow := owner.do("GET", "/api/console/home", nil).want(t, 200, "fresh schedule").data()
+		if homeAttentionMap(t, hNow)[overview.AttentionBackupOverdue] != nil {
+			t.Fatalf("newly enabled schedule false-alarmed backup_overdue because of 3-day-old manual backup: %v", hNow["attention"])
+		}
+
+		// Mail failure clears when settings.mail_test_sent with ok:true is recorded after the failure.
+		failTime := store.TimeValue(s.clock.Now().Add(-10 * time.Minute))
+		if _, err := db.Exec(ctx, `INSERT INTO mail_queue (kind, recipient, subject, status, attempts, next_attempt_at, last_error, created_at, updated_at)
+			VALUES ('test', 'owner@example.com', 'Fail', 'failed', 5, ?, 'smtp timeout', ?, ?)`, failTime, failTime, failTime); err != nil {
+			t.Fatal(err)
+		}
+		if homeAttentionMap(t, owner.do("GET", "/api/console/home", nil).want(t, 200, "mail failing").data())[overview.AttentionMailFailing] == nil {
+			t.Fatal("expected mail_failing before test mail")
+		}
+		if err := auditlog.Write(ctx, db, auditlog.Actor{Name: "olivia"}, auditlog.Entry{
+			Action: "settings.mail_test_sent", TargetType: "settings", TargetID: "mail",
+			Details: map[string]any{"to": "owner@example.com", "ok": true},
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if homeAttentionMap(t, owner.do("GET", "/api/console/home", nil).want(t, 200, "mail cleared").data())[overview.AttentionMailFailing] != nil {
+			t.Fatal("mail_failing did not clear after successful settings.mail_test_sent")
+		}
+
+		// Complete setup as owner, then disable the trunk: setup guide stays gone for both owner and second limited admin.
+		trunkID := owner.do("POST", "/api/trunks", map[string]any{
+			"name": "Carrier", "template_id": "generic", "transport": "udp", "enabled": true,
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.30"},
+		}).want(t, 201, "trunk").data()["id"].(string)
+		extID := owner.do("POST", "/api/extensions", map[string]any{
+			"number": "210", "name": "Main Desk", "department_id": deptID,
+		}).want(t, 201, "ext").data()["id"].(string)
+		owner.do("POST", "/api/dids", map[string]any{
+			"number": "+493023125210", "trunk_id": trunkID, "department_id": deptID,
+			"destination": map[string]any{"kind": "extension", "id": extID},
+		}).want(t, 201, "did")
+		owner.do("PATCH", "/api/trunks/"+trunkID, map[string]any{"enabled": false}).want(t, 200, "disable trunk")
+
+		if got := owner.do("GET", "/api/console/home", nil).want(t, 200, "owner after disable").data()["mode"]; got != overview.HomeModeRunning {
+			t.Fatalf("guide reappeared after disabling trunk: mode=%v", got)
+		}
+		if got := s.login("qe_admin", "qe_admin-password", "192.0.2.71").do("GET", "/api/console/home", nil).want(t, 200, "second admin").data()["mode"]; got != overview.HomeModeRunning {
+			t.Fatalf("second limited admin saw setup guide on configured system: mode=%v", got)
+		}
+	})
+}
+
+func TestHomeLargeSystemLatency(t *testing.T) {
+	setHealthyDisks(t)
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		deptID := firstDepartment(t, owner)
+		deptInt := parseInt64(t, deptID)
+		nowVal := store.TimeValue(s.clock.Now())
+
+		// Seed 3,000 active accounts, 3,000 extensions, 6,000 devices, 1,000 voicemail boxes (with box #950 full), and 5,000 CDR rows.
+		err := db.InTx(ctx, func(tx *store.Tx) error {
+			for i := 1; i <= 3000; i++ {
+				uname := fmt.Sprintf("bulk_user_%04d", i)
+				var acctID int64
+				if err := tx.QueryRow(ctx, `INSERT INTO accounts (username, password_hash, first_name, last_name, status, created_at, updated_at)
+					VALUES (?, 'x', 'User', ?, 'active', ?, ?) RETURNING id`, uname, fmt.Sprintf("%04d", i), nowVal, nowVal).Scan(&acctID); err != nil {
+					return err
+				}
+				if _, err := tx.Exec(ctx, `INSERT INTO memberships (account_id, department_id, role, created_at) VALUES (?, ?, 'user', ?)`, acctID, deptInt, nowVal); err != nil {
+					return err
+				}
+				extNum := fmt.Sprintf("%d", 1000+i)
+				var extID int64
+				if err := tx.QueryRow(ctx, `INSERT INTO extensions (number, name, department_id, account_id, enabled, created_at, updated_at)
+					VALUES (?, ?, ?, ?, 1, ?, ?) RETURNING id`, extNum, "Ext "+extNum, deptInt, acctID, nowVal, nowVal).Scan(&extID); err != nil {
+					return err
+				}
+				for d := 0; d < 2; d++ {
+					if _, err := tx.Exec(ctx, `INSERT INTO devices (extension_id, name, kind, sip_password, enabled, created_at, updated_at)
+						VALUES (?, ?, 'desk_phone', 'x', 1, ?, ?)`,
+						extID, fmt.Sprintf("Dev %d-%d", i, d), nowVal, nowVal); err != nil {
+						return err
+					}
+				}
+				if i <= 1000 {
+					var boxID int64
+					if err := tx.QueryRow(ctx, `INSERT INTO voicemail_boxes (kind, department_id, extension_id, name, enabled, max_messages, created_at, updated_at)
+						VALUES ('extension', ?, ?, ?, 1, 5, ?, ?) RETURNING id`, deptInt, extID, "Box "+extNum, nowVal, nowVal).Scan(&boxID); err != nil {
+						return err
+					}
+					if i == 950 {
+						for m := 0; m < 5; m++ {
+							if _, err := tx.Exec(ctx, `INSERT INTO voicemail_messages (box_id, call_id, caller_number, caller_name, received_at, duration_ms, size_bytes, file)
+								VALUES (?, ?, '+493023125999', 'Caller', ?, 5000, 512, 'm.wav')`, boxID, fmt.Sprintf("bulk-vm-%d", m), nowVal); err != nil {
+								return err
+							}
+						}
+					}
+				}
+			}
+			for c := 0; c < 5000; c++ {
+				if _, err := tx.Exec(ctx, `INSERT INTO calls (id, department_id, direction, from_number, to_number, outcome, started_at, ended_at, talk_ms)
+					VALUES (?, ?, 'internal', '1001', '1002', 'answered', ?, ?, 12000)`,
+					fmt.Sprintf("bulk-call-%d", c), deptInt, nowVal, nowVal); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// Warm up once, then measure 5 calls.
+		owner.do("GET", "/api/console/home", nil).want(t, 200, "warmup")
+		start := time.Now()
+		const runs = 5
+		var last map[string]any
+		for i := 0; i < runs; i++ {
+			last = owner.do("GET", "/api/console/home", nil).want(t, 200, "measure").data()
+		}
+		avg := time.Since(start) / runs
+		t.Logf("GET /api/console/home large-system avg latency (3000 extensions, 6000 devices, 1000 voicemail boxes, 5000 calls): %v", avg)
+		if avg > 400*time.Millisecond {
+			t.Fatalf("GET /api/console/home too slow on large system: %v", avg)
+		}
+		if got := last["figures"].(map[string]any)["people"].(map[string]any)["count"]; got != float64(3000) {
+			t.Fatalf("large-system people count = %v, want 3000", got)
+		}
+		// Box #950 (> 500 MaxDevices) must still be caught!
+		if vm := homeAttentionMap(t, last)[overview.AttentionVoicemailFull]; vm == nil || vm["severity"] != overview.SeverityCritical {
+			t.Fatalf("expected voicemail_full critical for box #950 (>500), got %v", vm)
 		}
 	})
 }

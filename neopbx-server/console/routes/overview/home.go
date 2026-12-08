@@ -15,12 +15,14 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/backup"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/certs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	pbxmail "github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/serversettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -78,7 +80,6 @@ const (
 	AttentionPhoneEngineDown     = "phone_engine_down"
 	AttentionPhoneEngineOff      = "phone_engine_off"
 	AttentionLinesDown           = "lines_down"
-	AttentionLinesOff            = "lines_off"
 	AttentionPeopleUnreachable   = "people_unreachable"
 	AttentionVoicemailFull       = "voicemail_full"
 	AttentionBackupFailed        = "backup_failed"
@@ -301,16 +302,15 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 3. Lines / trunks (trunk.view)
-	trunkCount := 0
+	const maxHomeTrunks = 10000
 	if trunkScope := g.Scope("trunk.view"); !trunkScope.None() {
-		trunks, _, err := calling.ListTrunks(ctx, h.d.Store, trunkScope, MaxDevices, 0)
+		trunks, _, err := calling.ListTrunks(ctx, h.d.Store, trunkScope, maxHomeTrunks, 0)
 		if err != nil {
 			routeutil.Internal(w, r, "home trunks", err)
 			return
 		}
-		trunkCount = len(trunks)
-		var downIDs, offIDs []int64
-		var downNames, offNames []string
+		var downIDs []int64
+		var downNames []string
 		registeredCount := 0
 		enabledCount := 0
 		firstEnabledID := int64(0)
@@ -319,8 +319,6 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 		for _, t := range trunks {
 			id := idText(t.ID)
 			if !t.Enabled {
-				offIDs = append(offIDs, t.ID)
-				offNames = append(offNames, t.Name)
 				continue
 			}
 			enabledCount++
@@ -357,20 +355,6 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 			}
 			attention = append(attention, AttentionItem{
 				Kind: AttentionLinesDown, Severity: SeverityCritical, Count: len(downIDs),
-				Href: href, Details: details,
-			})
-		}
-		if len(offIDs) > 0 {
-			href := "/admin/lines"
-			if len(offIDs) == 1 {
-				href = "/admin/lines/providers/" + idText(offIDs[0])
-			}
-			details := map[string]string{"names": joinTop(offNames, 3)}
-			if len(offNames) == 1 {
-				details["name"] = offNames[0]
-			}
-			attention = append(attention, AttentionItem{
-				Kind: AttentionLinesOff, Severity: SeverityWarning, Count: len(offIDs),
 				Href: href, Details: details,
 			})
 		}
@@ -414,8 +398,8 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 	if acctScope.None() {
 		peopleHref = "/admin/people/extensions"
 	}
-	if peopleScope := intersectScope(extScope, devScope); !peopleScope.None() {
-		fig, item, err := h.peopleReachability(ctx, peopleScope, peopleHref)
+	if peopleScope := intersectScope(extScope, devScope); !acctScope.None() && !peopleScope.None() {
+		fig, item, err := h.peopleReachability(ctx, peopleScope, acctScope, "/admin/people")
 		if err != nil {
 			routeutil.Internal(w, r, "home people", err)
 			return
@@ -474,7 +458,7 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 
 	// 7. Voicemail capacity (voicemail.view)
 	if vmScope := g.Scope("voicemail.view"); !vmScope.None() {
-		if item, ok, err := h.voicemailAttention(ctx, vmScope); err != nil {
+		if item, ok, err := h.voicemailAttention(ctx, vmScope, g.Has("server.config")); err != nil {
 			routeutil.Internal(w, r, "home voicemail", err)
 			return
 		} else if ok {
@@ -483,7 +467,6 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 8. Live calls figure (call.view)
-	hasCalls := false
 	if callScope := g.Scope("call.view"); !callScope.None() {
 		liveCount := 0
 		if h.d.PBX != nil {
@@ -500,20 +483,11 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		out.Figures.LiveCalls = &LiveCallsFigure{Count: liveCount, Href: "/supervisor/live"}
-		if enabledExtCount > 0 {
-			cond, args := callScope.SQL("department_id")
-			var n int
-			if err := h.d.Store.QueryRow(ctx, `SELECT COUNT(*) FROM calls WHERE `+cond, args...).Scan(&n); err != nil {
-				routeutil.Internal(w, r, "home calls", err)
-				return
-			}
-			hasCalls = n > 0
-		}
 	}
 
 	// 9. Recent activity (audit.view)
 	if auditScope := g.Scope("audit.view"); !auditScope.None() {
-		items, err := h.recentActivity(ctx, auditScope)
+		items, err := h.recentActivity(ctx, auditScope, acctScope)
 		if err != nil {
 			routeutil.Internal(w, r, "home activity", err)
 			return
@@ -521,9 +495,13 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 		out.RecentActivity = &items
 	}
 
-	// Order attention: critical items first, preserving check priority within each severity.
+	// Order attention: critical outages before warnings, telephony outages before background system items.
 	sort.SliceStable(attention, func(i, j int) bool {
-		return severityRank(attention[i].Severity) < severityRank(attention[j].Severity)
+		si, sj := severityRank(attention[i].Severity), severityRank(attention[j].Severity)
+		if si != sj {
+			return si < sj
+		}
+		return kindRank(attention[i].Kind) < kindRank(attention[j].Kind)
 	})
 	if attention != nil {
 		out.Attention = attention
@@ -536,9 +514,12 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 			out.Setup.Done++
 		}
 	}
-	hasRunningActivity := (enabledExtCount > 0 && hasCalls) ||
-		(trunkCount > 0 && didStepDone && peopleStepDone && routeStepDone)
-	if out.Setup.Count > 0 && out.Setup.Done < out.Setup.Count && !hasRunningActivity {
+	running, err := h.serverIsRunning(ctx, adminDeptScope(g))
+	if err != nil {
+		routeutil.Internal(w, r, "home mode", err)
+		return
+	}
+	if out.Setup.Count > 0 && out.Setup.Done < out.Setup.Count && !running {
 		out.Mode = HomeModeSetup
 	} else {
 		out.Mode = HomeModeRunning
@@ -552,6 +533,105 @@ func severityRank(s string) int {
 		return 0
 	}
 	return 1
+}
+
+func kindRank(kind string) int {
+	switch kind {
+	case AttentionPhoneEngineDown, AttentionPhoneEngineOff:
+		return 0
+	case AttentionLinesDown:
+		return 1
+	case AttentionPeopleUnreachable:
+		return 2
+	case AttentionVoicemailFull:
+		return 3
+	case AttentionBackupFailed, AttentionBackupOverdue:
+		return 4
+	case AttentionCertificateExpired, AttentionCertificateExpiring:
+		return 5
+	case AttentionDiskFull, AttentionDiskLow:
+		return 6
+	case AttentionMailFailing:
+		return 7
+	case AttentionUpdateReady:
+		return 8
+	default:
+		return 9
+	}
+}
+
+func adminDeptScope(g *access.Grants) access.Scope {
+	if g == nil {
+		return access.Scope{}
+	}
+	if g.Owner {
+		return access.Scope{All: true}
+	}
+	seen := map[int64]bool{}
+	for d := range g.Memberships() {
+		seen[d] = true
+	}
+	for _, p := range g.Permissions() {
+		s := g.Scope(p)
+		if s.All {
+			return access.Scope{All: true}
+		}
+		for _, id := range s.IDs {
+			seen[id] = true
+		}
+	}
+	ids := make([]int64, 0, len(seen))
+	for id := range seen {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return access.Scope{IDs: ids}
+}
+
+func (h *homeHandlers) hasRow(ctx context.Context, query string, args ...any) (bool, error) {
+	var one int
+	err := h.d.Store.QueryRow(ctx, query, args...).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func (h *homeHandlers) serverIsRunning(ctx context.Context, deptScope access.Scope) (bool, error) {
+	if deptScope.None() {
+		return false, nil
+	}
+	cond, args := deptScope.SQL("department_id")
+	hasExts, err := h.hasRow(ctx, `SELECT 1 FROM extensions WHERE enabled = 1 AND `+cond+` LIMIT 1`, args...)
+	if err != nil || !hasExts {
+		return false, err
+	}
+	hasCalls, err := h.hasRow(ctx, `SELECT 1 FROM calls WHERE `+cond+` LIMIT 1`, args...)
+	if err != nil || hasCalls {
+		return hasCalls, err
+	}
+	_, trunkTotal, err := calling.ListTrunks(ctx, h.d.Store, deptScope, 1, 0)
+	if err != nil || trunkTotal == 0 {
+		return false, err
+	}
+	hasDIDs, err := h.hasRow(ctx, `SELECT 1 FROM dids WHERE `+cond+` LIMIT 1`, args...)
+	if err != nil || !hasDIDs {
+		return false, err
+	}
+	routedDID, err := h.hasRow(ctx, `SELECT 1 FROM dids WHERE (destination_kind <> '' OR schedule_id <> '') AND `+cond+` LIMIT 1`, args...)
+	if err != nil || routedDID {
+		return routedDID, err
+	}
+	for _, table := range []string{"schedules", "ring_groups", "queues", "ivr_menus", "call_flows"} {
+		ok, err := h.hasRow(ctx, `SELECT 1 FROM `+table+` WHERE `+cond+` LIMIT 1`, args...)
+		if err != nil || ok {
+			return ok, err
+		}
+	}
+	return h.hasRow(ctx, `SELECT 1 FROM voicemail_boxes WHERE kind = 'shared' AND `+cond+` LIMIT 1`, args...)
 }
 
 func (h *homeHandlers) diskAttention(ctx context.Context) (AttentionItem, bool) {
@@ -584,13 +664,17 @@ func (h *homeHandlers) diskAttention(ctx context.Context) (AttentionItem, bool) 
 	if worst.State == storage.StateFull {
 		kind, sev = AttentionDiskFull, SeverityCritical
 	}
+	details := map[string]string{
+		"free_percent": strconv.Itoa(worst.FreePercent),
+	}
+	if worst.TotalBytes > 0 {
+		details["free_bytes"] = strconv.FormatInt(worst.FreeBytes, 10)
+		details["total_bytes"] = strconv.FormatInt(worst.TotalBytes, 10)
+	}
 	return AttentionItem{
 		Kind: kind, Severity: sev, Count: affected,
-		Href: "/admin/settings/backup/system",
-		Details: map[string]string{
-			"free_percent": strconv.Itoa(worst.FreePercent),
-			"path":         worst.Path,
-		},
+		Href:    "/admin/settings/backup/system",
+		Details: details,
 	}, true
 }
 
@@ -599,6 +683,20 @@ func (h *homeHandlers) certificateAttention(now time.Time) (AttentionItem, bool)
 		return AttentionItem{}, false
 	}
 	st := h.d.Certs.Status()
+	if st.Active == nil || st.Active.NotAfter.IsZero() || st.ActiveSource != st.Source {
+		for _, ss := range st.Sources {
+			if ss.Source != st.Source {
+				continue
+			}
+			if ss.ErrorCode == certs.ProblemExpired || (ss.Certificate != nil && !ss.Certificate.NotAfter.IsZero() && now.After(ss.Certificate.NotAfter)) {
+				return AttentionItem{
+					Kind: AttentionCertificateExpired, Severity: SeverityCritical, Count: 1,
+					Href:    "/admin/settings/network/certificates",
+					Details: map[string]string{"host": st.PublicHost},
+				}, true
+			}
+		}
+	}
 	if st.Active == nil || st.Active.NotAfter.IsZero() {
 		return AttentionItem{}, false
 	}
@@ -637,6 +735,30 @@ func (h *homeHandlers) mailAttention(ctx context.Context, now time.Time) (Attent
 	since := now.Add(-7 * 24 * time.Hour)
 	if !lastSent.IsZero() && lastSent.After(since) {
 		since = lastSent.Time
+	}
+	if testRows, err := h.d.Store.Query(ctx, `SELECT at, details FROM audit_log WHERE action = 'settings.mail_test_sent' AND at > ? ORDER BY at DESC LIMIT 5`, store.TimeValue(since)); err == nil {
+		for testRows.Next() {
+			var at httpx.Time
+			var raw string
+			if testRows.Scan(&at, &raw) == nil && !at.IsZero() && at.After(since) {
+				var det struct {
+					OK bool `json:"ok"`
+				}
+				if json.Unmarshal([]byte(raw), &det) == nil && det.OK {
+					since = at.Time
+					break
+				}
+			}
+		}
+		testRows.Close()
+	}
+	var cfgRaw string
+	var cfgUpdated httpx.Time
+	if err := h.d.Store.QueryRow(ctx, `SELECT value, updated_at FROM server_config WHERE key = 'mail.settings'`).Scan(&cfgRaw, &cfgUpdated); err == nil {
+		var cfgSet pbxmail.Settings
+		if !cfgUpdated.IsZero() && cfgUpdated.After(since) && json.Unmarshal([]byte(cfgRaw), &cfgSet) == nil && !cfgSet.Configured() {
+			since = cfgUpdated.Time
+		}
 	}
 	rows, err := h.d.Store.Query(ctx, `SELECT status FROM mail_queue
 		WHERE updated_at > ? AND (status = 'failed' OR (status = 'pending' AND attempts > 0 AND last_error <> ''))`,
@@ -693,6 +815,12 @@ func (h *homeHandlers) backupAttention(ctx context.Context, now time.Time) (Atte
 			}
 		}
 	}
+	var latestArchive time.Time
+	if h.d.Config != nil && h.d.Config.BackupDir != "" {
+		if list, err := backup.List(h.d.Config.BackupDir); err == nil && len(list) > 0 {
+			latestArchive = list[0].Manifest.CreatedAt
+		}
+	}
 	if last != nil && last.Kind == "backup" {
 		uploadTarget := ""
 		uploadFailed := false
@@ -704,7 +832,7 @@ func (h *homeHandlers) backupAttention(ctx context.Context, now time.Time) (Atte
 				}
 			}
 		}
-		if last.State == "failed" || uploadFailed {
+		if (last.State == "failed" || uploadFailed) && (latestArchive.IsZero() || !latestArchive.After(last.FinishedAt)) {
 			details := map[string]string{}
 			if last.ErrorCode != "" {
 				details["error_code"] = last.ErrorCode
@@ -740,21 +868,15 @@ func (h *homeHandlers) backupAttention(ctx context.Context, now time.Time) (Atte
 	if last != nil && last.Kind == "backup" && last.State == "succeeded" && !last.FinishedAt.IsZero() {
 		latestOK = last.FinishedAt
 	}
-	if h.d.Config != nil && h.d.Config.BackupDir != "" {
-		if list, err := backup.List(h.d.Config.BackupDir); err == nil && len(list) > 0 {
-			if list[0].Manifest.CreatedAt.After(latestOK) {
-				latestOK = list[0].Manifest.CreatedAt
-			}
-		}
+	if latestArchive.After(latestOK) {
+		latestOK = latestArchive
 	}
 	threshold := backupOverdueAfter(sch.Frequency)
-	overdue := false
-	if !latestOK.IsZero() {
-		overdue = now.Sub(latestOK) > threshold
-	} else if !schUpdated.IsZero() {
-		overdue = now.Sub(schUpdated.Time) > threshold
+	ref := latestOK
+	if !schUpdated.IsZero() && schUpdated.Time.After(ref) {
+		ref = schUpdated.Time
 	}
-	if !overdue {
+	if ref.IsZero() || now.Sub(ref) <= threshold {
 		return AttentionItem{}, false, nil
 	}
 	return AttentionItem{
@@ -775,8 +897,13 @@ func backupOverdueAfter(frequency string) time.Duration {
 	}
 }
 
-func (h *homeHandlers) peopleReachability(ctx context.Context, scope access.Scope, href string) (PeopleFigure, *AttentionItem, error) {
+func (h *homeHandlers) peopleReachability(ctx context.Context, scope, acctScope access.Scope, href string) (PeopleFigure, *AttentionItem, error) {
 	cond, args := scope.SQL("e.department_id")
+	if !acctScope.All {
+		ac, aa := acctScope.SQL("m.department_id")
+		cond += ` AND EXISTS (SELECT 1 FROM memberships m WHERE m.account_id = a.id AND ` + ac + `)`
+		args = append(args, aa...)
+	}
 	rows, err := h.d.Store.Query(ctx, `SELECT e.id, e.number, e.name, COALESCE(a.first_name, ''), COALESCE(a.last_name, ''), COALESCE(a.username, '')
 		FROM extensions e
 		JOIN accounts a ON a.id = e.account_id
@@ -813,6 +940,11 @@ func (h *homeHandlers) peopleReachability(ctx context.Context, scope access.Scop
 	}
 
 	devCond, devArgs := scope.SQL("e.department_id")
+	if !acctScope.All {
+		ac, aa := acctScope.SQL("m.department_id")
+		devCond += ` AND EXISTS (SELECT 1 FROM memberships m WHERE m.account_id = a.id AND ` + ac + `)`
+		devArgs = append(devArgs, aa...)
+	}
 	devRows, err := h.d.Store.Query(ctx, `SELECT d.id, d.extension_id
 		FROM devices d
 		JOIN extensions e ON e.id = d.extension_id
@@ -881,12 +1013,8 @@ func (h *homeHandlers) peopleReachability(ctx context.Context, scope access.Scop
 	return fig, item, nil
 }
 
-func (h *homeHandlers) voicemailAttention(ctx context.Context, scope access.Scope) (AttentionItem, bool, error) {
+func (h *homeHandlers) voicemailAttention(ctx context.Context, scope access.Scope, canServerConfig bool) (AttentionItem, bool, error) {
 	set, err := voicemail.LoadSettings(ctx, h.d.Store)
-	if err != nil {
-		return AttentionItem{}, false, err
-	}
-	boxes, _, err := voicemail.ListBoxes(ctx, h.d.Store, scope, voicemail.BoxFilter{}, MaxDevices, 0)
 	if err != nil {
 		return AttentionItem{}, false, err
 	}
@@ -894,33 +1022,53 @@ func (h *homeHandlers) voicemailAttention(ctx context.Context, scope access.Scop
 	if warnPct <= 0 {
 		warnPct = 80
 	}
+	scoped, args := scope.SQL("b.department_id")
+	rows, err := h.d.Store.Query(ctx, `SELECT COALESCE(e.number, n.number, ''),
+		CASE WHEN b.kind = 'extension' THEN COALESCE(e.name, '') ELSE b.name END,
+		b.max_messages, mc.cnt
+		FROM (SELECT box_id, COUNT(*) AS cnt FROM voicemail_messages GROUP BY box_id) mc
+		JOIN voicemail_boxes b ON b.id = mc.box_id
+		LEFT JOIN extensions e ON e.id = b.extension_id
+		LEFT JOIN numbers n ON n.kind = 'voicemail' AND n.owner_id = b.id
+		WHERE b.enabled = 1 AND (b.extension_id IS NOT NULL OR b.kind = 'shared') AND `+scoped+`
+		ORDER BY length(COALESCE(e.number, n.number, '')), COALESCE(e.number, n.number, ''), b.id`, args...)
+	if err != nil {
+		return AttentionItem{}, false, err
+	}
 	var fullNames, nearNames []string
-	for _, b := range boxes {
-		if !b.Enabled {
-			continue
+	for rows.Next() {
+		var num, name string
+		var maxMsgs, totalMsgs int
+		if err := rows.Scan(&num, &name, &maxMsgs, &totalMsgs); err != nil {
+			rows.Close()
+			return AttentionItem{}, false, err
 		}
-		limit := b.MaxMessages
+		limit := maxMsgs
 		if limit <= 0 {
 			limit = set.MaxMessages
 		}
 		if limit <= 0 {
 			continue
 		}
-		label := strings.TrimSpace(b.Name)
+		label := strings.TrimSpace(name)
 		if label == "" {
-			label = b.Number
-		} else if b.Number != "" {
-			label = fmt.Sprintf("%s (%s)", label, b.Number)
+			label = num
+		} else if num != "" {
+			label = fmt.Sprintf("%s (%s)", label, num)
 		}
-		if b.TotalMessages >= limit {
+		if totalMsgs >= limit {
 			fullNames = append(fullNames, label)
-		} else if b.TotalMessages*100 >= limit*warnPct {
+		} else if totalMsgs*100 >= limit*warnPct {
 			nearNames = append(nearNames, label)
 		}
 	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return AttentionItem{}, false, err
+	}
 
 	quotaState := ""
-	if scope.All && set.QuotaBytes > 0 {
+	if scope.All && canServerConfig && set.QuotaBytes > 0 {
 		var used int64
 		if err := h.d.Store.QueryRow(ctx, `SELECT COALESCE(SUM(size_bytes), 0) FROM voicemail_messages`).Scan(&used); err != nil {
 			return AttentionItem{}, false, err
@@ -984,8 +1132,9 @@ func firstRoutingHref(g *access.Grants) (string, bool) {
 		{"officehours.view", "/admin/incoming-calls/office-hours"},
 		{"ivr.view", "/admin/incoming-calls/menus"},
 		{"ringgroup.view", "/admin/incoming-calls/ring-groups"},
-		{"queue.view", "/admin/incoming-calls/queues"},
+		{"queue.edit", "/admin/incoming-calls/queues"},
 		{"callflow.view", "/admin/incoming-calls/call-flows"},
+		{"voicemail.view", "/admin/incoming-calls/voicemail"},
 	} {
 		if !g.Scope(c.perm).None() {
 			return c.href, true
@@ -997,12 +1146,9 @@ func firstRoutingHref(g *access.Grants) (string, bool) {
 func (h *homeHandlers) hasIncomingRouting(ctx context.Context, g *access.Grants) (bool, error) {
 	if s := g.Scope("number.view"); !s.None() {
 		cond, args := s.SQL("department_id")
-		var n int
-		if err := h.d.Store.QueryRow(ctx, `SELECT COUNT(*) FROM dids WHERE (destination_kind <> '' OR schedule_id <> '') AND `+cond, args...).Scan(&n); err != nil {
-			return false, err
-		}
-		if n > 0 {
-			return true, nil
+		ok, err := h.hasRow(ctx, `SELECT 1 FROM dids WHERE (destination_kind <> '' OR schedule_id <> '') AND `+cond+` LIMIT 1`, args...)
+		if err != nil || ok {
+			return ok, err
 		}
 	}
 	for _, q := range []struct {
@@ -1011,7 +1157,7 @@ func (h *homeHandlers) hasIncomingRouting(ctx context.Context, g *access.Grants)
 	}{
 		{"officehours.view", "schedules"},
 		{"ringgroup.view", "ring_groups"},
-		{"queue.view", "queues"},
+		{"queue.edit", "queues"},
 		{"ivr.view", "ivr_menus"},
 		{"callflow.view", "call_flows"},
 	} {
@@ -1020,51 +1166,60 @@ func (h *homeHandlers) hasIncomingRouting(ctx context.Context, g *access.Grants)
 			continue
 		}
 		cond, args := s.SQL("department_id")
-		var n int
-		if err := h.d.Store.QueryRow(ctx, `SELECT COUNT(*) FROM `+q.table+` WHERE `+cond, args...).Scan(&n); err != nil {
-			return false, err
+		ok, err := h.hasRow(ctx, `SELECT 1 FROM `+q.table+` WHERE `+cond+` LIMIT 1`, args...)
+		if err != nil || ok {
+			return ok, err
 		}
-		if n > 0 {
-			return true, nil
+	}
+	if s := g.Scope("voicemail.view"); !s.None() {
+		cond, args := s.SQL("department_id")
+		ok, err := h.hasRow(ctx, `SELECT 1 FROM voicemail_boxes WHERE kind = 'shared' AND `+cond+` LIMIT 1`, args...)
+		if err != nil || ok {
+			return ok, err
 		}
 	}
 	return false, nil
 }
 
-func (h *homeHandlers) recentActivity(ctx context.Context, scope access.Scope) ([]ActivityItem, error) {
+func (h *homeHandlers) recentActivity(ctx context.Context, scope, acctScope access.Scope) ([]ActivityItem, error) {
 	f := auditlog.Filter{}
 	if !scope.All {
 		f.ScopeSQL, f.ScopeArgs = scope.SQL("department_id")
 	}
-	rows, _, err := auditlog.List(ctx, h.d.Store, f, 60, 0)
+	rows, _, err := auditlog.List(ctx, h.d.Store, f, 100, 0)
 	if err != nil {
 		return nil, err
 	}
-	// Resolve actor display names only for actors already visible in scope.
 	actorIDs := map[int64]bool{}
-	var filtered []auditlog.Row
+	var candidates []auditlog.Row
 	for _, r := range rows {
-		if isSessionNoise(r.Action) {
+		if isActivityNoise(r.Action) {
 			continue
 		}
-		filtered = append(filtered, r)
-		if r.ActorID != nil {
+		candidates = append(candidates, r)
+		if !acctScope.None() && r.ActorID != nil {
 			if id, err := strconv.ParseInt(*r.ActorID, 10, 64); err == nil && id > 0 {
 				actorIDs[id] = true
 			}
 		}
-		if len(filtered) >= 5 {
+		if len(candidates) >= 30 {
 			break
 		}
 	}
 	displayNames := map[string]string{}
-	if len(actorIDs) > 0 {
+	if len(actorIDs) > 0 && !acctScope.None() {
 		args := make([]any, 0, len(actorIDs))
 		for id := range actorIDs {
 			args = append(args, id)
 		}
 		ph := strings.TrimSuffix(strings.Repeat("?,", len(args)), ",")
-		aRows, err := h.d.Store.Query(ctx, `SELECT id, first_name, last_name, username FROM accounts WHERE id IN (`+ph+`)`, args...)
+		query := `SELECT id, first_name, last_name, username FROM accounts WHERE id IN (` + ph + `)`
+		if !acctScope.All {
+			ac, aa := acctScope.SQL("m.department_id")
+			query += ` AND EXISTS (SELECT 1 FROM memberships m WHERE m.account_id = accounts.id AND ` + ac + `)`
+			args = append(args, aa...)
+		}
+		aRows, err := h.d.Store.Query(ctx, query, args...)
 		if err != nil {
 			return nil, err
 		}
@@ -1083,12 +1238,19 @@ func (h *homeHandlers) recentActivity(ctx context.Context, scope access.Scope) (
 		}
 	}
 
-	out := make([]ActivityItem, 0, len(filtered))
-	for _, r := range filtered {
+	out := make([]ActivityItem, 0, 5)
+	for _, r := range candidates {
 		actor := r.ActorName
 		if r.ActorID != nil {
 			if dn := displayNames[*r.ActorID]; dn != "" {
 				actor = dn
+			}
+		}
+		sum := activitySummary(r.Details)
+		if n := len(out); n > 0 {
+			prev := out[n-1]
+			if prev.ActorName == actor && prev.Action == r.Action && prev.TargetType == r.TargetType && prev.Summary == sum {
+				continue
 			}
 		}
 		out = append(out, ActivityItem{
@@ -1098,25 +1260,41 @@ func (h *homeHandlers) recentActivity(ctx context.Context, scope access.Scope) (
 			Action:     r.Action,
 			TargetType: r.TargetType,
 			TargetID:   r.TargetID,
-			Summary:    activitySummary(r.Details),
+			Summary:    sum,
 		})
+		if len(out) >= 5 {
+			break
+		}
 	}
 	return out, nil
 }
 
-func isSessionNoise(action string) bool {
-	if strings.HasPrefix(action, "devseed.") {
+func isActivityNoise(action string) bool {
+	if strings.HasPrefix(action, "devseed.") || strings.HasPrefix(action, "profile.") {
+		return true
+	}
+	if strings.HasPrefix(action, "call.") && action != "call.exported" {
 		return true
 	}
 	switch action {
-	case "auth.signed_in", "auth.signed_out", "auth.stepped_up":
+	case "auth.signed_in", "auth.signed_out", "auth.stepped_up",
+		"app_session.signed_in", "app_session.stepped_up", "app_session.sip_credentials_issued",
+		"webcaller.credentials_issued",
+		"queue.agent_logged_in", "queue.agent_logged_out", "queue.break_started", "queue.break_ended",
+		"recording.played", "recording.downloaded",
+		"voicemail.message_listened", "speech.transcript_read",
+		"phone.config_fetched":
 		return true
 	}
 	return false
 }
 
 func activitySummary(details map[string]any) string {
-	for _, key := range []string{"name", "number", "username", "target", "host", "to", "from", "error"} {
+	for _, key := range []string{
+		"name", "label", "title", "number", "username", "email",
+		"target", "host", "domain", "address", "filename", "version",
+		"to", "from", "reason", "error",
+	} {
 		if v, ok := details[key]; ok {
 			if s := strings.TrimSpace(fmt.Sprint(v)); s != "" && s != "<nil>" && s != "[redacted]" {
 				return s
