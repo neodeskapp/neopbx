@@ -20,7 +20,7 @@ describe('Player', () => {
 		const audio = container.querySelector('audio');
 		expect(audio?.getAttribute('src')).toBe('/api/recordings/5eed000000000001/audio');
 		expect(audio?.getAttribute('aria-label')).toBe(
-			'Recording of Caller from Berlin (+493023125992) to Mira Novak (+493023125003)'
+			'Recording of Caller from Berlin (+49 30 23125 992) to Mira Novak (+49 30 23125 003)'
 		);
 		expect(audio?.hasAttribute('controls')).toBe(true);
 	});
@@ -29,7 +29,7 @@ describe('Player', () => {
 		render(Player, { recording: recording() });
 		expect(
 			screen.getByText(
-				'Stereo: Caller from Berlin (+493023125992) on the left, Mira Novak (+493023125003) on the right.'
+				'Stereo: Caller from Berlin (+49 30 23125 992) on the left, Mira Novak (+49 30 23125 003) on the right.'
 			)
 		).toBeTruthy();
 	});

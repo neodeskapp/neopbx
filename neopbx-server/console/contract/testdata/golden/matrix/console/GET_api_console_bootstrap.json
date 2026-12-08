@@ -343,32 +343,68 @@
          "section": "settings"
         },
         {
+         "path": "/admin/settings/security",
+         "section": "settings"
+        },
+        {
+         "prefix": "/admin/settings/security/protection",
+         "section": "settings"
+        },
+        {
+         "prefix": "/admin/settings/security/sso",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/security/directory",
+         "section": "integrations"
+        },
+        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
+         "path": "/admin/settings/recording",
+         "section": "settings"
         },
         {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
+         "prefix": "/admin/settings/recording/speech",
+         "section": "settings"
         },
         {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
+         "prefix": "/admin/settings/recording/rules",
+         "section": "recordings"
+        },
+        {
+         "path": "/admin/settings/backup",
+         "section": "backup"
+        },
+        {
+         "prefix": "/admin/settings/backup/system",
+         "section": "settings"
+        },
+        {
+         "path": "/admin/settings/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/integrations/lookup",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/integrations/tokens",
+         "section": "tokens"
+        },
+        {
+         "path": "/admin/settings/logs",
+         "section": "audit"
+        },
+        {
+         "prefix": "/admin/settings/logs/events",
+         "section": "logs"
         },
         {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
-        },
-        {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
         },
         {
          "prefix": "/supervisor/calls/faxes",
@@ -1127,32 +1163,68 @@
          "section": "settings"
         },
         {
+         "path": "/admin/settings/security",
+         "section": "settings"
+        },
+        {
+         "prefix": "/admin/settings/security/protection",
+         "section": "settings"
+        },
+        {
+         "prefix": "/admin/settings/security/sso",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/security/directory",
+         "section": "integrations"
+        },
+        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
+         "path": "/admin/settings/recording",
+         "section": "settings"
         },
         {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
+         "prefix": "/admin/settings/recording/speech",
+         "section": "settings"
         },
         {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
+         "prefix": "/admin/settings/recording/rules",
+         "section": "recordings"
+        },
+        {
+         "path": "/admin/settings/backup",
+         "section": "backup"
+        },
+        {
+         "prefix": "/admin/settings/backup/system",
+         "section": "settings"
+        },
+        {
+         "path": "/admin/settings/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/integrations/lookup",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/integrations/tokens",
+         "section": "tokens"
+        },
+        {
+         "path": "/admin/settings/logs",
+         "section": "audit"
+        },
+        {
+         "prefix": "/admin/settings/logs/events",
+         "section": "logs"
         },
         {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
-        },
-        {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
         },
         {
          "prefix": "/supervisor/calls/faxes",
@@ -1527,38 +1599,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {
@@ -1576,7 +1617,7 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
            },
            {
@@ -2068,32 +2109,68 @@
          "section": "settings"
         },
         {
+         "path": "/admin/settings/security",
+         "section": "settings"
+        },
+        {
+         "prefix": "/admin/settings/security/protection",
+         "section": "settings"
+        },
+        {
+         "prefix": "/admin/settings/security/sso",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/security/directory",
+         "section": "integrations"
+        },
+        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
+         "path": "/admin/settings/recording",
+         "section": "settings"
         },
         {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
+         "prefix": "/admin/settings/recording/speech",
+         "section": "settings"
         },
         {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
+         "prefix": "/admin/settings/recording/rules",
+         "section": "recordings"
+        },
+        {
+         "path": "/admin/settings/backup",
+         "section": "backup"
+        },
+        {
+         "prefix": "/admin/settings/backup/system",
+         "section": "settings"
+        },
+        {
+         "path": "/admin/settings/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/integrations/lookup",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/integrations/tokens",
+         "section": "tokens"
+        },
+        {
+         "path": "/admin/settings/logs",
+         "section": "audit"
+        },
+        {
+         "prefix": "/admin/settings/logs/events",
+         "section": "logs"
         },
         {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
-        },
-        {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
         },
         {
          "prefix": "/supervisor/calls/faxes",
@@ -2468,38 +2545,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {
@@ -2517,7 +2563,7 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
            },
            {
@@ -2741,12 +2787,12 @@
           "text": "Messaging"
          },
          {
-          "href": "/admin/settings/integrations",
+          "href": "/admin/settings/integrations/tokens",
           "id": "<id>",
           "keywords": "options configuration system server",
           "tabs": [
            {
-            "href": "/admin/settings/integrations",
+            "href": "/admin/settings/integrations/tokens",
             "id": "<id>",
             "keywords": "webhooks lookup providers api tokens developer mcp click to call",
             "text": "Integrations and API"
@@ -3202,32 +3248,68 @@
          "section": "settings"
         },
         {
+         "path": "/admin/settings/security",
+         "section": "settings"
+        },
+        {
+         "prefix": "/admin/settings/security/protection",
+         "section": "settings"
+        },
+        {
+         "prefix": "/admin/settings/security/sso",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/security/directory",
+         "section": "integrations"
+        },
+        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
+         "path": "/admin/settings/recording",
+         "section": "settings"
         },
         {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
+         "prefix": "/admin/settings/recording/speech",
+         "section": "settings"
         },
         {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
+         "prefix": "/admin/settings/recording/rules",
+         "section": "recordings"
+        },
+        {
+         "path": "/admin/settings/backup",
+         "section": "backup"
+        },
+        {
+         "prefix": "/admin/settings/backup/system",
+         "section": "settings"
+        },
+        {
+         "path": "/admin/settings/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/integrations/lookup",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/integrations/tokens",
+         "section": "tokens"
+        },
+        {
+         "path": "/admin/settings/logs",
+         "section": "audit"
+        },
+        {
+         "prefix": "/admin/settings/logs/events",
+         "section": "logs"
         },
         {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
-        },
-        {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
         },
         {
          "prefix": "/supervisor/calls/faxes",
@@ -3602,38 +3684,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {
@@ -3651,20 +3702,8 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
-           },
-           {
-            "href": "/supervisor/calls/recordings",
-            "id": "<id>",
-            "keywords": "audio listen download",
-            "text": "Recordings"
-           },
-           {
-            "href": "/supervisor/calls/transcripts",
-            "id": "<id>",
-            "keywords": "speech summary search",
-            "text": "Transcripts"
            },
            {
             "href": "/supervisor/calls/faxes",
@@ -3906,18 +3945,18 @@
           "text": "Messaging"
          },
          {
-          "href": "/admin/settings/recording",
+          "href": "/admin/settings/recording/rules",
           "id": "<id>",
           "keywords": "options configuration system server",
           "tabs": [
            {
-            "href": "/admin/settings/recording",
+            "href": "/admin/settings/recording/rules",
             "id": "<id>",
             "keywords": "recordings rules speech transcription",
             "text": "Recording and speech"
            },
            {
-            "href": "/admin/settings/integrations",
+            "href": "/admin/settings/integrations/tokens",
             "id": "<id>",
             "keywords": "webhooks lookup providers api tokens developer mcp click to call",
             "text": "Integrations and API"
@@ -4383,32 +4422,68 @@
          "section": "settings"
         },
         {
+         "path": "/admin/settings/security",
+         "section": "settings"
+        },
+        {
+         "prefix": "/admin/settings/security/protection",
+         "section": "settings"
+        },
+        {
+         "prefix": "/admin/settings/security/sso",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/security/directory",
+         "section": "integrations"
+        },
+        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
+         "path": "/admin/settings/recording",
+         "section": "settings"
         },
         {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
+         "prefix": "/admin/settings/recording/speech",
+         "section": "settings"
         },
         {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
+         "prefix": "/admin/settings/recording/rules",
+         "section": "recordings"
+        },
+        {
+         "path": "/admin/settings/backup",
+         "section": "backup"
+        },
+        {
+         "prefix": "/admin/settings/backup/system",
+         "section": "settings"
+        },
+        {
+         "path": "/admin/settings/integrations",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/integrations/lookup",
+         "section": "integrations"
+        },
+        {
+         "prefix": "/admin/settings/integrations/tokens",
+         "section": "tokens"
+        },
+        {
+         "path": "/admin/settings/logs",
+         "section": "audit"
+        },
+        {
+         "prefix": "/admin/settings/logs/events",
+         "section": "logs"
         },
         {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
-        },
-        {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
         },
         {
          "prefix": "/supervisor/calls/faxes",
@@ -4783,38 +4858,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {
@@ -4832,14 +4876,8 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
-           },
-           {
-            "href": "/supervisor/calls/transcripts",
-            "id": "<id>",
-            "keywords": "speech summary search",
-            "text": "Transcripts"
            },
            {
             "href": "/supervisor/calls/faxes",
@@ -5093,7 +5131,7 @@
            {
             "href": "/admin/settings/security",
             "id": "<id>",
-            "keywords": "sign-in passkeys sso oidc ldap directory attack protection passwords call limits sessions",
+            "keywords": "sign-in passkeys sso oidc ldap directory attack protection passwords call limits",
             "text": "Sign-in and security"
            },
            {
@@ -5649,38 +5687,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {
@@ -5698,20 +5705,8 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
-           },
-           {
-            "href": "/supervisor/calls/recordings",
-            "id": "<id>",
-            "keywords": "audio listen download",
-            "text": "Recordings"
-           },
-           {
-            "href": "/supervisor/calls/transcripts",
-            "id": "<id>",
-            "keywords": "speech summary search",
-            "text": "Transcripts"
            },
            {
             "href": "/supervisor/calls/faxes",
@@ -5972,7 +5967,7 @@
            {
             "href": "/admin/settings/security",
             "id": "<id>",
-            "keywords": "sign-in passkeys sso oidc ldap directory attack protection passwords call limits sessions",
+            "keywords": "sign-in passkeys sso oidc ldap directory attack protection passwords call limits",
             "text": "Sign-in and security"
            },
            {

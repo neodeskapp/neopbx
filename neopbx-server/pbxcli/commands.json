@@ -15491,6 +15491,22 @@
       ]
     },
     {
+      "name": "supervisor live",
+      "summary": "Show the live board: the calls up now you may see, with callers waiting, queues, agents and parked calls in the answer.",
+      "route": "GET /api/supervisor/live",
+      "rows": "data.calls",
+      "columns": [
+        "id",
+        "state",
+        "direction",
+        "started_at"
+      ],
+      "examples": [
+        "neopbx supervisor live",
+        "neopbx supervisor live --json"
+      ]
+    },
+    {
       "name": "supervisor queue",
       "summary": "Show a queue's callers and agents with their calls.",
       "route": "GET /api/supervisor/queues/{id}",

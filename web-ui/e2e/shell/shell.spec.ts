@@ -481,11 +481,11 @@ test.describe('role edge cases and impersonation banner', () => {
 		page
 	}) => {
 		await page.goto(`${UI}/transcripts`);
-		await expect(page).toHaveURL(/\/supervisor\/calls\/transcripts$/);
+		await expect(page).toHaveURL(/\/supervisor\/calls\?transcript=1$/);
 		await expect(
 			page.getByRole('heading', { level: 1, name: "You don't have access to this page" })
 		).toHaveCount(0);
-		await expect(page.getByRole('heading', { level: 1, name: /^(Calls|Transcripts)$/ })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'Calls' })).toBeVisible();
 	});
 });
 

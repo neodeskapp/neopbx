@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ParkingPage from './ParkingPage.svelte';
+	import Redirect from '#lib/shell/Redirect.svelte';
 </script>
 
-<ParkingPage area="supervisor" entry="live" tabTitleKey="server.nav.parking" />
+<Redirect to="/supervisor/live" />

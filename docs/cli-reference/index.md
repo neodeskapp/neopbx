@@ -69,7 +69,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [events](events.md) | The catalogue of events that webhooks and the API's events socket send. | 1 |
 | [route-points](route-points.md) | Route points: numbers whose calls an application decides through the call control API. | 8 |
 | [monitor](monitor.md) | Listen, whisper and barge: a supervisor joins a live call. | 6 |
-| [supervisor](supervisor.md) | The live queue monitor: queues, their agents and who waits. | 3 |
+| [supervisor](supervisor.md) | The live queue monitor: queues, their agents and who waits. | 4 |
 | [wallboards](wallboards.md) | Wallboards of queues and their kiosk links. | 8 |
 | [switchboard](switchboard.md) | The receptionist's view: extensions, their calls and the calls that wait. | 1 |
 | [bridges](bridges.md) | Bridges to other phone systems: pairing codes, the prefix to dial, what calls from there reach, their state. | 9 |

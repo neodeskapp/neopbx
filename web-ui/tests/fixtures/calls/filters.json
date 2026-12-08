@@ -81,6 +81,13 @@
 				"name": "Telekom sales line",
 				"number": ""
 			}
+		],
+		"queues": [
+			{
+				"id": "1",
+				"name": "Support floor",
+				"number": "700"
+			}
 		]
 	}
 }

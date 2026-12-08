@@ -103,9 +103,10 @@ type NavTab struct {
 type Translate func(key string) string
 
 type navCheck struct {
-	permission string
-	panel      string
-	href       string
+	permission     string
+	panel          string
+	href           string
+	supervisorOnly bool
 }
 
 type navTabDef struct {
@@ -120,6 +121,8 @@ type navTabDef struct {
 type navEntryDef struct {
 	id, href, textKey, keywords string
 	permission, panel           string
+	// anyOf grants visibility for a flat entry when any candidate passes.
+	anyOf []navCheck
 	// areaHome is prepended to an area only when at least one other entry
 	// of that area is visible.
 	areaHome bool
@@ -154,24 +157,23 @@ var navigation = []navAreaDef{
 		id: "supervisor", icon: "supervisor", textKey: "server.nav.area_supervisor",
 		entries: []navEntryDef{
 			{
-				id: "live", textKey: "server.nav.entry_live", keywords: "live calls queues agents switchboard parking statuses",
-				tabs: []navTabDef{
-					{id: "live-calls", href: "/supervisor/live", textKey: "server.nav.live_calls", keywords: "active listen whisper barge", permission: "call.view", panel: "live_calls"},
-					{id: "queue-monitor", href: "/supervisor/live/queues", textKey: "server.nav.queue_monitor", keywords: "agents waiting supervisors", permission: "queue.view", panel: "queues"},
-					{id: "statuses", href: "/supervisor/live/statuses", textKey: "server.nav.statuses", keywords: "presence dnd forwarding", permission: "presence.view", supervisorOnly: true},
-					{id: "switchboard", href: "/supervisor/live/switchboard", textKey: "server.nav.switchboard", keywords: "receptionist transfer divert pickup", permission: "presence.view", supervisorOnly: true},
-					{id: "parking", href: "/supervisor/live/parking", textKey: "server.nav.parking", keywords: "parked calls slots", permission: "parking.view", panel: "parking"},
+				id: "live", href: "/supervisor/live", textKey: "server.nav.entry_live",
+				keywords: "live calls queues agents switchboard parking statuses",
+				anyOf: []navCheck{
+					{permission: "call.view", panel: "live_calls"},
+					{permission: "queue.view", panel: "queues"},
+					{permission: "parking.view", panel: "parking"},
+					{permission: "presence.view", supervisorOnly: true},
 				},
 			},
 			{id: "wallboard", href: "/supervisor/wallboard", textKey: "server.nav.wallboard", keywords: "kiosk screen display queue", permission: "queue.view", panel: "queues"},
 			{
 				id: "calls", textKey: "server.nav.entry_calls", keywords: "call log history cdr recordings transcripts faxes",
 				tabs: []navTabDef{
-					{id: "call-log", href: "/supervisor/calls", textKey: "server.nav.call_log", keywords: "history cdr export", permission: "call.view", panel: "live_calls"},
-					{id: "recordings", href: "/supervisor/calls/recordings", textKey: "server.nav.recordings", keywords: "audio listen download", permission: "recording.view", panel: "recordings"},
 					{
-						id: "transcripts", href: "/supervisor/calls/transcripts", textKey: "server.nav.transcripts", keywords: "speech summary search",
+						id: "call-log", href: "/supervisor/calls", textKey: "server.nav.call_log", keywords: "history cdr export recordings transcripts speech summary",
 						anyOf: []navCheck{
+							{permission: "call.view", panel: "live_calls"},
 							{permission: "recording.view", panel: "recordings"},
 							{permission: "voicemail.view", panel: "voicemail"},
 						},
@@ -327,13 +329,9 @@ var panelPages = []PanelPage{
 	{Prefix: "/admin/settings/server", Section: "settings"},
 	{Prefix: "/admin/settings/network", Section: "settings"},
 	{Prefix: "/admin/settings/mail", Section: "settings"},
-	// Supervisor
-	{Path: "/supervisor/live", Section: "live_calls"},
-	{Prefix: "/supervisor/live/queues", Section: "queues"},
-	{Prefix: "/supervisor/live/parking", Section: "parking"},
+	// Supervisor (Live and Calls combine multiple panel-controlled views,
+	// so each section enforces its own panel access.)
 	{Prefix: "/supervisor/wallboard", Section: "queues"},
-	{Path: "/supervisor/calls", Section: "live_calls"},
-	{Prefix: "/supervisor/calls/recordings", Section: "recordings"},
 	{Prefix: "/supervisor/calls/faxes", Section: "fax"},
 	{Prefix: "/supervisor/reports", Section: "reports"},
 }
@@ -348,9 +346,9 @@ func checkAllowed(g *Grants, permission, panel string) bool {
 	return true
 }
 
-// hasSupervisorRole reports whether g holds any live-supervision or
+// HasSupervisorRole reports whether g holds any live-supervision or
 // department-calls permission beyond plain-user presence/directory viewing.
-func hasSupervisorRole(g *Grants) bool {
+func HasSupervisorRole(g *Grants) bool {
 	for _, c := range []navCheck{
 		{permission: "call.view", panel: "live_calls"},
 		{permission: "queue.view", panel: "queues"},
@@ -367,10 +365,17 @@ func hasSupervisorRole(g *Grants) bool {
 	return false
 }
 
+func checkMatch(g *Grants, c navCheck) bool {
+	if c.supervisorOnly && !HasSupervisorRole(g) {
+		return false
+	}
+	return checkAllowed(g, c.permission, c.panel)
+}
+
 func tabVisible(g *Grants, td navTabDef) (string, bool) {
 	if len(td.anyOf) > 0 {
 		for _, c := range td.anyOf {
-			if checkAllowed(g, c.permission, c.panel) {
+			if checkMatch(g, c) {
 				href := c.href
 				if href == "" {
 					href = td.href
@@ -380,13 +385,25 @@ func tabVisible(g *Grants, td navTabDef) (string, bool) {
 		}
 		return "", false
 	}
-	if td.supervisorOnly && !hasSupervisorRole(g) {
+	if td.supervisorOnly && !HasSupervisorRole(g) {
 		return "", false
 	}
 	if !checkAllowed(g, td.permission, td.panel) {
 		return "", false
 	}
 	return td.href, true
+}
+
+func entryVisible(g *Grants, e navEntryDef) bool {
+	if len(e.anyOf) > 0 {
+		for _, c := range e.anyOf {
+			if checkMatch(g, c) {
+				return true
+			}
+		}
+		return false
+	}
+	return checkAllowed(g, e.permission, e.panel)
 }
 
 // Nav builds the navigation the account sees: each area with at least one
@@ -429,7 +446,7 @@ func Nav(g *Grants, t Translate) []NavArea {
 				})
 				continue
 			}
-			if !checkAllowed(g, e.permission, e.panel) {
+			if !entryVisible(g, e) {
 				continue
 			}
 			entries = append(entries, NavEntry{

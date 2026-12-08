@@ -1,14 +1,27 @@
 package console
 
 import (
+	"context"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/events"
+	intclock "github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/parking"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/supervisor"
 )
 
@@ -364,4 +377,686 @@ func TestEverySupervisorRefusalHasItsText(t *testing.T) {
 			t.Errorf("no text for %s", code)
 		}
 	}
+}
+
+// TestSupervisorLiveBoardEnforcesPermissionsDepartmentsAndCompanies proves
+// GET /api/supervisor/live refuses plain users, scopes queues, ring groups,
+// parking slots and agents across two departments and two companies in
+// multi-company mode, and respects panel access levels.
+func TestSupervisorLiveBoardEnforcesPermissionsDepartmentsAndCompanies(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		deptA := defaultDepartment(t, owner)
+		deptB := s.department(owner, "Company B")
+
+		// Accounts in both departments.
+		plainID := s.addUser(owner, "plain", deptA, "user")
+		supID := s.addUser(owner, "qsup", deptA, "user")
+		mgrAID := s.addUser(owner, "mgra", deptA, "manager")
+		mgrBID := s.addUser(owner, "mgrb", deptB, "manager")
+
+		extPlain := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Plain User", "department_id": deptA, "account_id": plainID}).want(t, 201, "ext plain").data()["id"].(string)
+		extSup := owner.do("POST", "/api/extensions", map[string]any{"number": "202", "name": "Queue Sup", "department_id": deptA, "account_id": supID}).want(t, 201, "ext sup").data()["id"].(string)
+		extMgrA := owner.do("POST", "/api/extensions", map[string]any{"number": "203", "name": "Manager A", "department_id": deptA, "account_id": mgrAID}).want(t, 201, "ext mgrA").data()["id"].(string)
+		extMgrB := owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Manager B", "department_id": deptB, "account_id": mgrBID}).want(t, 201, "ext mgrB").data()["id"].(string)
+
+		// Queues, ring groups and parking slots in both departments.
+		qA := owner.do("POST", "/api/queues", map[string]any{
+			"number": "701", "name": "Support A", "department_id": deptA,
+			"agents": []any{map[string]any{"extension_id": extPlain}},
+		}).want(t, 201, "qA").data()["id"].(string)
+		owner.do("POST", "/api/queues", map[string]any{
+			"number": "702", "name": "Other A", "department_id": deptA,
+			"agents": []any{map[string]any{"extension_id": extMgrA}},
+		}).want(t, 201, "qA2")
+		owner.do("POST", "/api/queues", map[string]any{
+			"number": "801", "name": "Support B", "department_id": deptB,
+			"agents": []any{map[string]any{"extension_id": extMgrB}},
+		}).want(t, 201, "qB")
+		owner.do("PUT", "/api/queues/"+qA+"/supervisors", map[string]any{"extension_ids": []string{extSup}}).want(t, 200, "set sup")
+
+		owner.do("POST", "/api/ring-groups", map[string]any{
+			"number": "601", "name": "Front A", "department_id": deptA, "member_ids": []string{extPlain},
+		}).want(t, 201, "rgA")
+		owner.do("POST", "/api/ring-groups", map[string]any{
+			"number": "602", "name": "Front B", "department_id": deptB, "member_ids": []string{extMgrB},
+		}).want(t, 201, "rgB")
+
+		owner.do("POST", "/api/park-slots", map[string]any{"number": "70", "name": "Lot A", "department_id": deptA}).want(t, 201, "slotA")
+		owner.do("POST", "/api/park-slots", map[string]any{"number": "71", "name": "Lot B", "department_id": deptB}).want(t, 201, "slotB")
+
+		// 1. Plain user without supervisor role or supervised queue gets 403.
+		plain := s.login("plain", "plain-password", "192.0.2.210")
+		if r := plain.do("GET", "/api/supervisor/live", nil); r.status != 403 {
+			t.Fatalf("plain user on live board: %d %s", r.status, r.raw)
+		}
+
+		// 2. Plain user who supervises qA sees ONLY qA and its agent (extPlain),
+		// never qA2, qB, ring groups, parking slots or unrelated extensions.
+		qsup := s.login("qsup", "qsup-password", "192.0.2.211")
+		supBoard := qsup.do("GET", "/api/supervisor/live", nil).want(t, 200, "qsup board").data()
+		supSecs := supBoard["sections"].(map[string]any)
+		if supSecs["queues"] != true || supSecs["agents"] != true || supSecs["calls"] != false || supSecs["parking"] != false || supSecs["ring_groups"] != false {
+			t.Fatalf("qsup sections %v", supSecs)
+		}
+		supQueues := supBoard["queues"].([]any)
+		if len(supQueues) != 1 || supQueues[0].(map[string]any)["name"] != "Support A" {
+			t.Fatalf("qsup queues %v", supQueues)
+		}
+		supAgents := supBoard["agents"].([]any)
+		if len(supAgents) != 1 || supAgents[0].(map[string]any)["number"] != "201" {
+			t.Fatalf("qsup agents %v", supAgents)
+		}
+		if len(supBoard["ring_groups"].([]any)) != 0 || len(supBoard["park_slots"].([]any)) != 0 {
+			t.Fatalf("qsup saw ring groups or park slots: %v", supBoard)
+		}
+
+		// 3. Manager of Dept A sees ONLY Dept A's queues, ring groups and parking slots.
+		mgrA := s.login("mgra", "mgra-password", "192.0.2.212")
+		mgrB := s.login("mgrb", "mgrb-password", "192.0.2.213")
+		namesOf := func(list []any) []string {
+			out := make([]string, 0, len(list))
+			for _, it := range list {
+				out = append(out, it.(map[string]any)["name"].(string))
+			}
+			return out
+		}
+		bA := mgrA.do("GET", "/api/supervisor/live", nil).want(t, 200, "mgrA board").data()
+		if got := strings.Join(namesOf(bA["queues"].([]any)), ","); got != "Support A,Other A" {
+			t.Errorf("mgrA queues: %s", got)
+		}
+		if got := strings.Join(namesOf(bA["ring_groups"].([]any)), ","); got != "Front A" {
+			t.Errorf("mgrA ring groups: %s", got)
+		}
+		if got := strings.Join(namesOf(bA["park_slots"].([]any)), ","); got != "Lot A" {
+			t.Errorf("mgrA park slots: %s", got)
+		}
+		if strings.Contains(string(mgrA.do("GET", "/api/supervisor/live", nil).raw), "Support B") {
+			t.Error("mgrA response mentions Support B")
+		}
+
+		// 4. Multi-company mode: departments become separate companies; even presence
+		// must never cross between Company A and Company B.
+		if _, err := db.Exec(context.Background(), `INSERT INTO server_config (key, value, updated_at) VALUES (?, '1', ?)`,
+			access.MultiCompanyKey, store.TimeValue(time.Now())); err != nil {
+			t.Fatal(err)
+		}
+		bAMulti := mgrA.do("GET", "/api/supervisor/live", nil).want(t, 200, "mgrA multi").data()
+		for _, a := range bAMulti["agents"].([]any) {
+			if a.(map[string]any)["number"] == "301" {
+				t.Errorf("mgrA saw Company B extension 301 in multi-company mode: %v", bAMulti["agents"])
+			}
+		}
+		bBMulti := mgrB.do("GET", "/api/supervisor/live", nil).want(t, 200, "mgrB multi").data()
+		if got := strings.Join(namesOf(bBMulti["queues"].([]any)), ","); got != "Support B" {
+			t.Errorf("mgrB queues in multi-company: %s", got)
+		}
+		if got := strings.Join(namesOf(bBMulti["ring_groups"].([]any)), ","); got != "Front B" {
+			t.Errorf("mgrB ring groups in multi-company: %s", got)
+		}
+		if got := strings.Join(namesOf(bBMulti["park_slots"].([]any)), ","); got != "Lot B" {
+			t.Errorf("mgrB park slots in multi-company: %s", got)
+		}
+		for _, a := range bBMulti["agents"].([]any) {
+			num := a.(map[string]any)["number"].(string)
+			if num == "201" || num == "202" || num == "203" {
+				t.Errorf("mgrB saw Company A extension %s in multi-company mode", num)
+			}
+		}
+
+		// 5. Panel access cap: stripping queues and live_calls leaves only parking visible.
+		if err := db.InTx(context.Background(), func(tx *store.Tx) error {
+			uid, _ := strconv.ParseInt(mgrBID, 10, 64)
+			return access.SetPanelRows(context.Background(), tx, access.AccountSubject(uid), map[string]string{
+				"live_calls":  "none",
+				"queues":      "none",
+				"ring_groups": "none",
+				"parking":     "read",
+			})
+		}); err != nil {
+			t.Fatal(err)
+		}
+		bBCapped := mgrB.do("GET", "/api/supervisor/live", nil).want(t, 200, "mgrB capped").data()
+		secsCapped := bBCapped["sections"].(map[string]any)
+		if secsCapped["calls"] != false || secsCapped["queues"] != false || secsCapped["ring_groups"] != false || secsCapped["parking"] != true {
+			t.Fatalf("mgrB capped sections: %v", secsCapped)
+		}
+		if len(bBCapped["queues"].([]any)) != 0 || len(bBCapped["ring_groups"].([]any)) != 0 {
+			t.Errorf("mgrB capped saw queues or ring groups: %v", bBCapped)
+		}
+		if len(bBCapped["park_slots"].([]any)) != 1 {
+			t.Errorf("mgrB capped park slots: %v", bBCapped["park_slots"])
+		}
+	})
+}
+
+// TestSupervisorLiveBoardLiveCallsQueuesParkingAndActionsAcrossRolesAndSessions
+// exercises GET /api/supervisor/live and every live call/queue/parking action
+// against a running call engine (fake Asterisk) with active talking calls,
+// non-queue ringing calls, callers waiting in queues, and parked calls across:
+//   - a plain user,
+//   - a queue agent without queue.view (both plain user and parking-only role),
+//   - a queue supervisor without queue.view or call.view,
+//   - supervisors/managers, receptionists and group admins across departments,
+//   - another company in multi-company mode,
+//   - a restricted (MustEnrol 2FA / scoped read-only token) session, and
+//   - an impersonating session.
+func TestSupervisorLiveBoardLiveCallsQueuesParkingAndActionsAcrossRolesAndSessions(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+
+		dir := t.TempDir()
+		bus := events.NewBus()
+		secret := "a-test-secret-of-length"
+		callsStore, err := calling.New(db, secret)
+		if err != nil {
+			t.Fatal(err)
+		}
+		qs := queuestore.NewService(db, bus, time.UTC, nil)
+		qs.Follow(callsStore)
+		pres := presence.New(presence.Options{DB: db, Bus: bus})
+		callsStore.OnChange(pres.Invalidate)
+		supSvc := supervisor.New(db, nil, "en")
+		parkStore := parking.For(callsStore)
+
+		src := &controlSource{dir: dir}
+		ast := fake.New(intclock.Real(), fake.Options{})
+		dests := engine.NewDestinations(30 * time.Second)
+		qs.Manager.Register(dests)
+		svc, err := pbx.New(pbx.Options{
+			Destinations: dests,
+			Directory:    parkStore.Directory(qs.Manager.Directory(callsStore.Directory())),
+			ConfigDir:    dir,
+			Source:       src,
+			Control:      &pbxControl{},
+			Link:         controlLink{ast},
+			Bus:          bus,
+			Sink:         pres,
+			Observe:      pres.Observe,
+			Tune: func(c *engine.Config) {
+				c.Parking = parkStore.Engine(bus, nil)
+			},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		pres.Attach(svc)
+		svc.Start(ctx)
+		t.Cleanup(svc.Stop)
+		supSvc.Monitor.Attach(svc.Engine())
+		if err := qs.Manager.Attach(ctx, svc.Engine()); err != nil {
+			t.Fatal(err)
+		}
+		go callsStore.Directory().Run(ctx)
+		go qs.Run(ctx)
+		go supSvc.Run(ctx)
+
+		s := newServerWith(t, db, nil, func(o *Options) {
+			o.Bus = bus
+			o.Secret = secret
+			o.Calling = callsStore
+			o.Queues = qs
+			o.Presence = pres
+			o.Supervisor = supSvc
+			o.PBX = svc
+		})
+		owner := s.setup()
+		deptA := defaultDepartment(t, owner)
+		deptB := s.department(owner, "Company B")
+
+		// Accounts in Dept A and Dept B.
+		plainID := s.addUser(owner, "plain", deptA, "user")
+		qAgentID := s.addUser(owner, "qagent", deptA, "user")
+		qAgentParkID := s.addUser(owner, "qagent_park", deptA, "receptionist")
+		qSupID := s.addUser(owner, "qsup", deptA, "user")
+		gadmAID := s.addUser(owner, "gadma", deptA, "group_admin")
+		recAID := s.addUser(owner, "reca", deptA, "receptionist")
+		mgrAID := s.addUser(owner, "mgra", deptA, "manager")
+		mgrBID := s.addUser(owner, "mgrb", deptB, "manager")
+
+		// Cap qagent_park to parking:read only (no call.view, no queue.view, no ringgroup.view).
+		if err := db.InTx(ctx, func(tx *store.Tx) error {
+			uid, _ := strconv.ParseInt(qAgentParkID, 10, 64)
+			return access.SetPanelRows(ctx, tx, access.AccountSubject(uid), map[string]string{
+				"live_calls":  "none",
+				"queues":      "none",
+				"ring_groups": "none",
+				"parking":     "read",
+			})
+		}); err != nil {
+			t.Fatal(err)
+		}
+
+		owner.stepUp(ownerPassword)
+		addExt := func(num, name, dept, acct string, answerAfter time.Duration) (string, *fake.Phone) {
+			body := map[string]any{"number": num, "name": name, "department_id": dept}
+			if acct != "" {
+				body["account_id"] = acct
+			}
+			xid := owner.do("POST", "/api/extensions", body).want(t, 201, "ext "+num).data()["id"].(string)
+			dev := owner.do("POST", "/api/devices", map[string]any{
+				"extension_id": xid, "name": name + " Desk", "kind": "desk_phone",
+			}).want(t, 201, "dev "+num).data()
+			devID := dev["id"].(string)
+			src.mu.Lock()
+			src.users = append(src.users, engine.Extension{ID: xid, Number: num, Name: name, DepartmentID: dept})
+			src.devices = append(src.devices, engine.Device{ID: devID, ExtensionID: xid})
+			src.mu.Unlock()
+			ph := ast.AddPhone("dev-"+devID, asterisk.Party{Name: name, Number: num}, fake.Behaviour{AnswerAfter: answerAfter})
+			return xid, ph
+		}
+
+		extPlain, phPlain := addExt("201", "Plain A", deptA, plainID, 0)
+		extPeerA, _ := addExt("202", "Peer A", deptA, "", time.Millisecond)
+		extQAgent, phQAgent := addExt("203", "QAgent A", deptA, qAgentID, 0)
+		extQAgentPark, _ := addExt("204", "QAgentPark A", deptA, qAgentParkID, 0)
+		extQSup, _ := addExt("205", "QSup A", deptA, qSupID, time.Millisecond)
+		_, _ = addExt("206", "Gadm A", deptA, gadmAID, 0)
+		_, phRecA := addExt("207", "Rec A", deptA, recAID, time.Millisecond)
+		_, _ = addExt("208", "Mgr A", deptA, mgrAID, time.Millisecond)
+		_, phRingA := addExt("209", "Ringing Colleague A", deptA, "", 0)
+		_, phParkCallerA := addExt("210", "ParkCaller A", deptA, "", 0)
+		extParkPeerA, _ := addExt("211", "ParkPeer A", deptA, "", time.Millisecond)
+
+		extMgrB, phMgrB := addExt("301", "Mgr B", deptB, mgrBID, 0)
+		_, _ = addExt("302", "Peer B", deptB, "", time.Millisecond)
+
+		callsStore.Changed()
+		if _, err := svc.Apply(ctx); err != nil {
+			t.Fatal(err)
+		}
+		// Wait until callsStore.Directory() has loaded all extensions and devices.
+		dirDeadline := time.Now().Add(5 * time.Second)
+		for {
+			if devs, err := callsStore.Directory().Devices(ctx, extMgrB); err == nil && len(devs) == 1 {
+				break
+			}
+			if time.Now().After(dirDeadline) {
+				t.Fatal("calling directory did not load extensions/devices")
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+
+		// Queues, ring groups and park slots in both departments.
+		// Agents of qA start logged_out so callers placed into qA stay waiting.
+		qA := owner.do("POST", "/api/queues", map[string]any{
+			"number": "701", "name": "Support A", "department_id": deptA,
+			"agents": []any{
+				map[string]any{"extension_id": extQAgent, "logged_in": false},
+				map[string]any{"extension_id": extQAgentPark, "logged_in": false},
+			},
+		}).want(t, 201, "qA").data()["id"].(string)
+		qB := owner.do("POST", "/api/queues", map[string]any{
+			"number": "801", "name": "Support B", "department_id": deptB,
+			"agents": []any{map[string]any{"extension_id": extMgrB, "logged_in": false}},
+		}).want(t, 201, "qB").data()["id"].(string)
+		owner.do("PUT", "/api/queues/"+qA+"/supervisors", map[string]any{"extension_ids": []string{extQSup}}).want(t, 200, "qsup")
+
+		owner.do("POST", "/api/ring-groups", map[string]any{
+			"number": "601", "name": "Front A", "department_id": deptA, "member_ids": []string{extPlain},
+		}).want(t, 201, "rgA")
+		owner.do("POST", "/api/ring-groups", map[string]any{
+			"number": "602", "name": "Front B", "department_id": deptB, "member_ids": []string{extMgrB},
+		}).want(t, 201, "rgB")
+
+		slotA := owner.do("POST", "/api/park-slots", map[string]any{"number": "70", "name": "Lot A", "department_id": deptA}).want(t, 201, "slotA").data()["id"].(string)
+		slotB := owner.do("POST", "/api/park-slots", map[string]any{"number": "71", "name": "Lot B", "department_id": deptB}).want(t, 201, "slotB").data()["id"].(string)
+
+		// Wait until qs.Manager has loaded qA and qB.
+		deadline := time.Now().Add(5 * time.Second)
+		for {
+			if _, err1 := qs.Manager.Live(ctx, qA); err1 == nil {
+				if _, err2 := qs.Manager.Live(ctx, qB); err2 == nil {
+					break
+				}
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("queues did not load into engine")
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+
+		plain := s.login("plain", "plain-password", "192.0.2.221")
+		qagent := s.login("qagent", "qagent-password", "192.0.2.222")
+		qagentPark := s.login("qagent_park", "qagent_park-password", "192.0.2.223")
+		qsup := s.login("qsup", "qsup-password", "192.0.2.224")
+		gadma := s.login("gadma", "gadma-password", "192.0.2.225")
+		reca := s.login("reca", "reca-password", "192.0.2.226")
+		mgra := s.login("mgra", "mgra-password", "192.0.2.227")
+		mgrb := s.login("mgrb", "mgrb-password", "192.0.2.228")
+
+		// Enable multi-company mode so Company A and Company B are completely isolated.
+		if _, err := db.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES (?, '1', ?)`,
+			access.MultiCompanyKey, store.TimeValue(time.Now())); err != nil {
+			t.Fatal(err)
+		}
+
+		// Place live calls:
+		// (a) Dept A talking call: Plain (201) -> Peer A (202, answers at once)
+		phPlain.Dial("202")
+		talkA := waitLive(t, owner, func(m map[string]any) bool {
+			return m["state"] == "talking" && m["department_id"] == deptA
+		})
+		talkAID := talkA["id"].(string)
+
+		// (b) Dept A parked call: ParkCaller (210) -> ParkPeer (211, answers), then parked on slotA
+		phParkCallerA.Dial("211")
+		toParkA := waitLive(t, owner, func(m map[string]any) bool {
+			return m["state"] == "talking" && m["id"] != talkAID && m["department_id"] == deptA
+		})
+		parkAID := toParkA["id"].(string)
+		mgra.do("POST", "/api/calls/"+parkAID+"/park", map[string]any{"slot_id": slotA, "extension_id": extParkPeerA}).want(t, 200, "park A")
+
+		// (c) Dept A internal ringing call (NOT in any queue): QAgent (203) -> Ringing Colleague (209, does not answer)
+		phQAgent.Dial("209")
+		ringDeadline := time.Now().Add(5 * time.Second)
+		for !phRingA.Ringing() && time.Now().Before(ringDeadline) {
+			time.Sleep(10 * time.Millisecond)
+		}
+		ringA := waitLive(t, owner, func(m map[string]any) bool {
+			return m["state"] == "ringing" && m["department_id"] == deptA
+		})
+		ringAID := ringA["id"].(string)
+
+		// (d) Dept A caller waiting in queue qA (701): Rec A dials 701.
+		phRecA.Dial("701")
+		deadline = time.Now().Add(5 * time.Second)
+		for {
+			lq, _ := qs.Manager.Live(ctx, qA)
+			if lq.Waiting == 1 {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("caller did not enter queue 701")
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+
+		// (e) Dept B talking call: Mgr B (301) -> Peer B (302, answers at once)
+		phMgrB.Dial("302")
+		talkB := waitLive(t, owner, func(m map[string]any) bool {
+			return m["state"] == "talking" && m["department_id"] == deptB
+		})
+		talkBID := talkB["id"].(string)
+
+		// What each role sees on the board and may do.
+
+		// 1. Plain user and pure-user queue agent without queue.view get 403 on GET /api/supervisor/live.
+		if r := plain.do("GET", "/api/supervisor/live", nil); r.status != 403 {
+			t.Fatalf("plain user got %d", r.status)
+		}
+		if r := qagent.do("GET", "/api/supervisor/live", nil); r.status != 403 {
+			t.Fatalf("queue agent without queue.view got %d", r.status)
+		}
+
+		// 2. Queue agent with parking.view only (no queue.view, no call.view) sees ONLY parking + own_agent,
+		// zero active calls, zero waiting callers, zero queues, zero ring groups.
+		bAgentPark := qagentPark.do("GET", "/api/supervisor/live", nil).want(t, 200, "qagent_park").data()
+		if len(bAgentPark["calls"].([]any)) != 0 || len(bAgentPark["waiting"].([]any)) != 0 ||
+			len(bAgentPark["queues"].([]any)) != 0 || len(bAgentPark["ring_groups"].([]any)) != 0 {
+			t.Fatalf("qagent_park leaked non-parking sections: %v", bAgentPark)
+		}
+		if len(bAgentPark["parked"].([]any)) != 1 {
+			t.Fatalf("qagent_park expected 1 parked call in deptA, got %v", bAgentPark["parked"])
+		}
+		if bAgentPark["own_agent"] == nil {
+			t.Fatal("qagent_park missing own_agent panel")
+		}
+
+		// 3. Manager of Dept A: numbers agree.
+		// - 1 caller waiting in qA -> waiting has 1 item (kind=queue), qA.waiting == 1.
+		// - Internal ringing call (203 -> 209) is in calls ("up now"), NEVER in waiting.
+		// - Active talking call (201 <-> 202) is in calls ("up now").
+		// - Parked call is in parked (1), NOT in calls.
+		// - Zero Dept B calls, callers, queues, ring groups, agents or parked slots leak.
+		bMgrA := mgra.do("GET", "/api/supervisor/live", nil).want(t, 200, "mgra live").data()
+		waitA := bMgrA["waiting"].([]any)
+		queuesA := bMgrA["queues"].([]any)
+		callsA := bMgrA["calls"].([]any)
+		parkedA := bMgrA["parked"].([]any)
+		if len(waitA) != 1 || waitA[0].(map[string]any)["kind"] != "queue" {
+			t.Fatalf("mgra waiting should hold only the 1 queue caller, got %v", waitA)
+		}
+		if int(queuesA[0].(map[string]any)["waiting"].(float64)) != len(waitA) {
+			t.Fatalf("queue card waiting (%v) disagrees with board waiting (%d)", queuesA[0].(map[string]any)["waiting"], len(waitA))
+		}
+		waitCallID := waitA[0].(map[string]any)["call_id"].(string)
+		if waitCallID == "" || waitCallID == ringAID {
+			t.Fatalf("waiting call_id=%q must be queue call and not ringing internal call %q", waitCallID, ringAID)
+		}
+		seenRingInCalls, seenTalkInCalls, seenWaitInCalls := false, false, false
+		for _, raw := range callsA {
+			cm := raw.(map[string]any)
+			cid := cm["id"].(string)
+			if cid == ringAID {
+				seenRingInCalls = true
+			}
+			if cid == talkAID {
+				seenTalkInCalls = true
+			}
+			if cid == waitCallID {
+				seenWaitInCalls = true
+			}
+			if cm["department_id"] == deptB || cid == talkBID {
+				t.Fatalf("mgra saw Company B call: %v", cm)
+			}
+		}
+		if !seenRingInCalls || !seenTalkInCalls || seenWaitInCalls {
+			t.Fatalf("mgra calls mismatch: ring=%v talk=%v waitDuplicated=%v calls=%v", seenRingInCalls, seenTalkInCalls, seenWaitInCalls, callsA)
+		}
+		if len(parkedA) != 1 {
+			t.Fatalf("mgra parked: %v", parkedA)
+		}
+		if strings.Contains(string(mgra.do("GET", "/api/supervisor/live", nil).raw), "Mgr B") ||
+			strings.Contains(string(mgra.do("GET", "/api/supervisor/live", nil).raw), "Support B") {
+			t.Fatal("mgra board leaked Company B data")
+		}
+
+		// 4. Manager of Dept B sees ONLY Company B's talking call, queue and park slot; 0 waiting, 0 parked.
+		bMgrB := mgrb.do("GET", "/api/supervisor/live", nil).want(t, 200, "mgrb live").data()
+		if len(bMgrB["waiting"].([]any)) != 0 || len(bMgrB["parked"].([]any)) != 0 {
+			t.Fatalf("mgrb saw Company A waiting or parked calls: waiting=%v parked=%v", bMgrB["waiting"], bMgrB["parked"])
+		}
+		callsB := bMgrB["calls"].([]any)
+		if len(callsB) != 1 || callsB[0].(map[string]any)["id"] != talkBID {
+			t.Fatalf("mgrb calls: %v", callsB)
+		}
+		// Cross-company actions from mgrb on Dept A's calls/queues/slots are all refused (404).
+		for _, act := range []struct {
+			method, path string
+			body         any
+		}{
+			{"POST", "/api/calls/" + talkAID + "/hangup", nil},
+			{"POST", "/api/calls/" + talkAID + "/transfer", map[string]any{"number": "301"}},
+			{"POST", "/api/calls/" + talkAID + "/park", map[string]any{"slot_id": slotB}},
+			{"POST", "/api/calls/" + ringAID + "/divert", map[string]any{"number": "301"}},
+			{"POST", "/api/calls/" + talkAID + "/monitor", map[string]any{"mode": "listen"}},
+			{"POST", "/api/park-slots/" + slotA + "/retrieve", map[string]any{"call_id": parkAID}},
+			{"PATCH", "/api/supervisor/queues/" + qA + "/agents/" + extQAgent, map[string]any{"on_break": true}},
+			{"PUT", "/api/queues/" + qA + "/supervisors", map[string]any{"extension_ids": []string{}}},
+		} {
+			if r := mgrb.do(act.method, act.path, act.body); r.status != 404 && r.status != 403 {
+				t.Errorf("mgrb cross-company %s %s: got %d %s", act.method, act.path, r.status, r.raw)
+			}
+		}
+
+		// 5. Queue supervisor (qsup: user role, supervises qA, NO call.view, NO queue.view):
+		// Sees qA, qA's 1 waiting caller, and qA's 2 agents; sees ZERO active calls, ring groups, or parked calls.
+		bQSup := qsup.do("GET", "/api/supervisor/live", nil).want(t, 200, "qsup live").data()
+		if len(bQSup["calls"].([]any)) != 0 || len(bQSup["ring_groups"].([]any)) != 0 || len(bQSup["parked"].([]any)) != 0 {
+			t.Fatalf("qsup leaked non-queue sections: %v", bQSup)
+		}
+		if len(bQSup["waiting"].([]any)) != 1 || bQSup["waiting"].([]any)[0].(map[string]any)["may_divert"] != false {
+			t.Fatalf("qsup waiting mismatch: %v", bQSup["waiting"])
+		}
+		// qsup cannot monitor a non-queue call (talkAID), nor divert/hangup/transfer/park (P23: 404 without call.view).
+		if r := qsup.do("POST", "/api/calls/"+talkAID+"/monitor", map[string]any{"mode": "listen", "extension_id": extPlain}); r.status != 404 && r.status != 403 && r.status != 409 {
+			t.Errorf("qsup monitored non-queue call: %d %s", r.status, r.raw)
+		}
+		if r := qsup.do("POST", "/api/calls/"+waitCallID+"/divert", map[string]any{"number": "205"}); r.status != 404 && r.status != 403 {
+			t.Errorf("qsup diverted waiting call without call.control: %d %s", r.status, r.raw)
+		}
+
+		// 6. Group Admin (gadma: call.view + extension.view, NO status.edit, NO call.control, NO call.listen):
+		// may_open_status is true (via extension.view), may_control and may_listen are false, and control/listen actions are refused.
+		bGadm := gadma.do("GET", "/api/supervisor/live", nil).want(t, 200, "gadma live").data()
+		for _, raw := range bGadm["agents"].([]any) {
+			am := raw.(map[string]any)
+			if am["department_id"] == deptA && am["may_open_status"] != true {
+				t.Errorf("group_admin with extension.view should have may_open_status=true on %v", am)
+			}
+		}
+		for _, raw := range bGadm["calls"].([]any) {
+			cm := raw.(map[string]any)
+			if cm["may_control"] != false || cm["may_listen"] != false {
+				t.Errorf("group_admin should have may_control=false and may_listen=false: %v", cm)
+			}
+		}
+		for _, act := range []struct {
+			path string
+			body any
+			want int
+		}{
+			{"/api/calls/" + talkAID + "/hangup", nil, 403},
+			{"/api/calls/" + talkAID + "/transfer", map[string]any{"number": "206", "extension_id": extPlain}, 403},
+			{"/api/calls/" + talkAID + "/park", map[string]any{"slot_id": slotA, "extension_id": extPlain}, 403},
+			{"/api/calls/" + ringAID + "/divert", map[string]any{"number": "206"}, 403},
+			{"/api/calls/" + talkAID + "/monitor", map[string]any{"mode": "listen", "extension_id": extPlain}, 409},
+		} {
+			if r := gadma.do("POST", act.path, act.body); r.status != act.want {
+				t.Errorf("group_admin POST %s: got %d %s, want %d", act.path, r.status, r.raw, act.want)
+			}
+		}
+
+		// 7. Receptionist (reca: call.view + call.control, NO ringgroup.view, NO call.listen):
+		// ring_groups is empty; cannot monitor (409 monitor_not_allowed); CAN divert ringing call.
+		bRecA := reca.do("GET", "/api/supervisor/live", nil).want(t, 200, "reca live").data()
+		if len(bRecA["ring_groups"].([]any)) != 0 {
+			t.Errorf("receptionist without ringgroup.view saw ring groups: %v", bRecA["ring_groups"])
+		}
+		if r := reca.do("POST", "/api/calls/"+talkAID+"/monitor", map[string]any{"mode": "listen", "extension_id": extPlain}); r.status != 409 {
+			t.Errorf("receptionist without call.listen monitored call: %d %s", r.status, r.raw)
+		}
+		// Divert internal ringing call to Peer A (202, auto-answers).
+		reca.do("POST", "/api/calls/"+ringAID+"/divert", map[string]any{"number": "202"}).want(t, 200, "reca divert")
+
+		// Now log QSup's supervised agent (QAgent, 203, first hang up ringAID) into qA so QAgent answers waitCallID,
+		// then verify qsup CAN Listen -> Whisper -> Barge -> Stop on that queue call.
+		mgra.do("POST", "/api/calls/"+ringAID+"/hangup", nil).want(t, 200, "end diverted call")
+		deadline = time.Now().Add(5 * time.Second)
+		for phQAgent.Calls() != 0 && time.Now().Before(deadline) {
+			time.Sleep(10 * time.Millisecond)
+		}
+		qsup.do("PATCH", "/api/supervisor/queues/"+qA+"/agents/"+extQAgent, map[string]any{"logged_in": true}).want(t, 200, "qsup log in agent")
+		// Wait for QAgent's phone to ring with the queued call, then answer it.
+		deadline = time.Now().Add(5 * time.Second)
+		for !phQAgent.Ringing() && time.Now().Before(deadline) {
+			time.Sleep(10 * time.Millisecond)
+		}
+		if !phQAgent.Answer() {
+			t.Fatal("qagent could not answer queued call")
+		}
+		waitLive(t, owner, func(m map[string]any) bool {
+			return m["id"] == waitCallID && m["state"] == "talking"
+		})
+		// Queue waiting count drops back to 0.
+		bQSupAfter := qsup.do("GET", "/api/supervisor/live", nil).want(t, 200, "qsup after answer").data()
+		if len(bQSupAfter["waiting"].([]any)) != 0 {
+			t.Fatalf("waiting should be 0 once queue call is answered: %v", bQSupAfter["waiting"])
+		}
+		qsupQ0 := bQSupAfter["queues"].([]any)[0].(map[string]any)
+		if int(qsupQ0["waiting"].(float64)) != 0 {
+			t.Fatalf("queue card waiting should be 0: %v", qsupQ0)
+		}
+		// qsup starts listening on their supervised queue's answered call, switches to whisper & barge, then stops.
+		mon := qsup.do("POST", "/api/calls/"+waitCallID+"/monitor", map[string]any{"mode": "listen", "extension_id": extQAgent}).want(t, 200, "qsup listen").data()
+		monID := mon["call_id"].(string)
+		// Wait until QSup's phone answers the monitor call so the monitor session is live.
+		deadline = time.Now().Add(5 * time.Second)
+		for {
+			sessions := qsup.do("GET", "/api/supervisor/live", nil).want(t, 200, "qsup session live").data()["sessions"].([]any)
+			if len(sessions) > 0 {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("qsup monitor session did not start")
+			}
+			time.Sleep(15 * time.Millisecond)
+		}
+		qsup.do("PATCH", "/api/monitor/sessions/"+monID, map[string]any{"mode": "whisper"}).want(t, 200, "qsup whisper")
+		qsup.do("PATCH", "/api/monitor/sessions/"+monID, map[string]any{"mode": "barge"}).want(t, 200, "qsup barge")
+		qsup.do("DELETE", "/api/monitor/sessions/"+monID, nil).want(t, 200, "qsup stop")
+		// Once waitCallID ends, signed-in QAgent becomes available and qA.free_agents reports 1 (never 0).
+		mgra.do("POST", "/api/calls/"+waitCallID+"/hangup", nil).want(t, 200, "end queue call")
+		deadline = time.Now().Add(5 * time.Second)
+		for {
+			bIdle := qsup.do("GET", "/api/supervisor/live", nil).want(t, 200, "qsup idle").data()
+			q0 := bIdle["queues"].([]any)[0].(map[string]any)
+			if int(q0["free_agents"].(float64)) == 1 && int(q0["total_agents"].(float64)) == 2 {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("expected qA free_agents=1 logged_in=1 once signed-in agent is idle, got %v", q0)
+			}
+			time.Sleep(15 * time.Millisecond)
+		}
+
+		// 8. Impersonating session: owner viewing as plain gets 403; owner viewing as mgra sees ONLY Company A.
+		owner.stepUp(ownerPassword)
+		owner.do("POST", "/api/impersonation/start", map[string]any{"user_id": plainID, "reason": "Check plain"}).want(t, 200, "impersonate plain")
+		owner.headers["X-NeoPBX-Viewing-As"] = "1"
+		if r := owner.do("GET", "/api/supervisor/live", nil); r.status != 403 {
+			t.Errorf("owner impersonating plain got %d, want 403", r.status)
+		}
+		owner.do("POST", "/api/impersonation/stop", nil).want(t, 200, "stop plain")
+		delete(owner.headers, "X-NeoPBX-Viewing-As")
+
+		owner.stepUp(ownerPassword)
+		owner.do("POST", "/api/impersonation/start", map[string]any{"user_id": mgrAID, "reason": "Check mgra"}).want(t, 200, "impersonate mgra")
+		owner.headers["X-NeoPBX-Viewing-As"] = "1"
+		impBoard := owner.do("GET", "/api/supervisor/live", nil).want(t, 200, "impersonated mgra board").data()
+		for _, raw := range impBoard["calls"].([]any) {
+			if raw.(map[string]any)["id"] == talkBID {
+				t.Error("owner impersonating mgra leaked Company B active call")
+			}
+		}
+		if r := owner.do("POST", "/api/calls/"+talkBID+"/hangup", nil); r.status != 404 {
+			t.Errorf("owner impersonating mgra hung up Company B call: %d", r.status)
+		}
+		owner.do("POST", "/api/impersonation/stop", nil).want(t, 200, "stop mgra")
+		delete(owner.headers, "X-NeoPBX-Viewing-As")
+
+		// 9. Restricted API token (parking.view only, read-only) and MustEnrol 2FA session.
+		parkTok := mgra.do("POST", "/api/tokens", map[string]any{"name": "park-reader", "permissions": []string{"parking.view"}, "read_only": true}).want(t, 201, "park token").data()["token"].(string)
+		tokClient := s.client("192.0.2.229")
+		tokClient.bearer = parkTok
+		tokBoard := tokClient.do("GET", "/api/supervisor/live", nil).want(t, 200, "park token board").data()
+		if len(tokBoard["calls"].([]any)) != 0 || len(tokBoard["queues"].([]any)) != 0 || len(tokBoard["parked"].([]any)) != 1 {
+			t.Errorf("park-only token board mismatch: calls=%v queues=%v parked=%v", tokBoard["calls"], tokBoard["queues"], tokBoard["parked"])
+		}
+		if r := tokClient.do("POST", "/api/calls/"+talkAID+"/hangup", nil); r.status != 403 {
+			t.Errorf("read-only park token hung up call: %d", r.status)
+		}
+
+		owner.stepUp(ownerPassword)
+		owner.do("PATCH", "/api/settings/accounts", map[string]any{"require_second_factor": true}).want(t, 200, "require 2fa")
+		mustEnrol := s.client("192.0.2.230")
+		if ans := mustEnrol.do("POST", "/api/auth/login", map[string]any{"username": "mgra", "password": "mgra-password"}).want(t, 200, "must enrol"); ans.data()["must_enrol"] != true {
+			t.Fatalf("expected must_enrol: %s", ans.raw)
+		}
+		if r := mustEnrol.do("GET", "/api/supervisor/live", nil); r.status != 403 || r.code() != "second_factor_enrolment_required" {
+			t.Errorf("must_enrol session on live board: %d %s", r.status, r.raw)
+		}
+		if r := mustEnrol.do("POST", "/api/calls/"+talkAID+"/hangup", nil); r.status != 403 || r.code() != "second_factor_enrolment_required" {
+			t.Errorf("must_enrol session on hangup: %d %s", r.status, r.raw)
+		}
+
+		// Clean up active calls before shutdown.
+		owner.do("POST", "/api/park-slots/"+slotA+"/retrieve", map[string]any{"call_id": parkAID, "extension_id": extPeerA}).want(t, 200, "retrieve parked")
+		for _, cid := range []string{talkAID, parkAID, waitCallID, talkBID} {
+			owner.do("POST", "/api/calls/"+cid+"/hangup", nil)
+		}
+	})
 }

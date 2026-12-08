@@ -45,27 +45,8 @@
 				"id": "live",
 				"href": "/supervisor/live",
 				"text": "Live",
-				"keywords": "active monitor",
-				"tabs": [
-					{
-						"id": "calls",
-						"href": "/supervisor/live",
-						"text": "Calls",
-						"keywords": "live"
-					},
-					{
-						"id": "queues",
-						"href": "/supervisor/live/queues",
-						"text": "Queues",
-						"keywords": "queue monitor"
-					},
-					{
-						"id": "statuses",
-						"href": "/supervisor/live/statuses",
-						"text": "Statuses",
-						"keywords": "presence"
-					}
-				]
+				"keywords": "live calls queues agents switchboard parking statuses",
+				"tabs": []
 			},
 			{
 				"id": "wallboard",
@@ -78,19 +59,19 @@
 				"id": "calls",
 				"href": "/supervisor/calls",
 				"text": "Calls",
-				"keywords": "history",
+				"keywords": "history recordings transcripts",
 				"tabs": [
 					{
 						"id": "log",
 						"href": "/supervisor/calls",
 						"text": "Call log",
-						"keywords": "history cdr"
+						"keywords": "history cdr recordings transcripts"
 					},
 					{
-						"id": "recordings",
-						"href": "/supervisor/calls/recordings",
-						"text": "Recordings",
-						"keywords": "audio"
+						"id": "faxes",
+						"href": "/supervisor/calls/faxes",
+						"text": "Faxes",
+						"keywords": "fax"
 					}
 				]
 			},
