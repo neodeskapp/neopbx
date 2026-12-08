@@ -2754,8 +2754,11 @@ jobs:
           profile: pixel_7
           disable-animations: true
           emulator-options: -gpu swiftshader_indirect -no-boot-anim -no-snapshot -no-metrics -qemu -allow-host-audio
-          # Bounded: a hang ends the step before the job's limit
-          script: .github/emulator/bounded.sh 2400 bash apps/mobile/tool/ci_android_push.sh
+          # Bounded: a hang ends the step before the job's limit. The device
+          # part passes first and the host's steps run after it, so the
+          # grace after "All tests passed!" is the whole limit: a shorter one
+          # stopped the last steps and passed the job.
+          script: BOUNDED_GRACE=2400 .github/emulator/bounded.sh 2400 bash apps/mobile/tool/ci_android_push.sh
 
       - name: Logs and cleanup
         if: always() && steps.changed.outputs.run == 'true'
