@@ -2,6 +2,7 @@ package authn
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/allowfrom"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
@@ -46,5 +47,35 @@ func (s *Service) openAppSocket(r *http.Request, token, ip string) (*Principal, 
 	if err != nil {
 		return nil, SocketRefusedSignedOut
 	}
+	if p.App.SetupRequired {
+		// A session an invitation made opens no socket before the person
+		// set their own password or passkey.
+		return nil, SocketMustEnrol
+	}
 	return p, ""
+}
+
+// setupRoutes are the routes a session an invitation made may use before
+// the person set their own password or passkey: the setup itself and
+// signing the install out. Everything else answers 403
+// sign_in_setup_required.
+var setupRoutes = []struct{ method, path string }{
+	{http.MethodGet, "/api/app/setup"},
+	{http.MethodPost, "/api/app/setup/password"},
+	{http.MethodPost, "/api/app/setup/passkey/options"},
+	{http.MethodPost, "/api/app/setup/passkey"},
+}
+
+// SetupRoute reports whether a session waiting for its setup may send r.
+func SetupRoute(r *http.Request) bool {
+	for _, route := range setupRoutes {
+		if r.Method == route.method && r.URL.Path == route.path {
+			return true
+		}
+	}
+	if r.Method == http.MethodDelete {
+		id, ok := strings.CutPrefix(r.URL.Path, "/api/me/app-sessions/")
+		return ok && id != "" && !strings.Contains(id, "/")
+	}
+	return false
 }

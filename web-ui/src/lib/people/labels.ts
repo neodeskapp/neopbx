@@ -171,6 +171,7 @@ export const PERMISSION_KEY: Readonly<Record<string, string>> = {
 export const AUDIT_AREA_KEY: Readonly<Record<string, string>> = {
 	account: 'audit.area_account',
 	app_enrolment: 'audit.area_app_enrolment',
+	app_invitation: 'audit.area_app_invitation',
 	app_session: 'audit.area_app_session',
 	app_settings: 'audit.area_app_settings',
 	auth: 'audit.area_auth',

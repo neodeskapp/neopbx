@@ -17,7 +17,9 @@
   - Devices (DevicesSection): state, add, passwords, on and off, delete.
   - Sign-in and access (AccessSection): departments and roles, system role,
     panel access, sessions.
-  - The menu: a password link, removing the second factor, Sign in as, the
+  - App invitations (InvitationsSection): Invite to the app for an account
+    that never signed in, the invitations with where each stands, withdraw.
+  - The menu: a password link, Invite to the app, removing the second factor, Sign in as, the
     audit log, all rules and statuses, the extension's other settings.
   - Disable, enable and delete the account, switch off and delete the
     extension, apart at the end.
@@ -77,6 +79,7 @@
 	import { ICONS } from '#lib/util/display.ts';
 	import AccessSection from './AccessSection.svelte';
 	import DevicesSection from './DevicesSection.svelte';
+	import InvitationsSection from './InvitationsSection.svelte';
 	import SignInAsDialog from './SignInAsDialog.svelte';
 
 	const allowed = can('account.view');
@@ -356,6 +359,8 @@
 	/* ── Actions that take effect at once ── */
 
 	let passwordLink = $state.raw<PasswordLink | null>(null);
+	/** Bumped by the menu's Invite to the app; the invitations section opens its dialog */
+	let inviteRequest = $state(0);
 	let signInAs = $state(false);
 	let extensionSheet = $state(false);
 	let actionBusy = $state('');
@@ -602,6 +607,11 @@
 				{#if canEditAccount && p.user.identity_source === 'local'}
 					<MenuItem class="act-link" icon={ICONS.link} haspopup="dialog" onselect={() => void makeLink()}
 						>{t('users.password_link_menu')}</MenuItem
+					>
+				{/if}
+				{#if canEditAccount && p.user.identity_source === 'local' && !p.user.last_sign_in_at && !p.user.has_password}
+					<MenuItem class="act-invite" icon={ICONS.add} haspopup="dialog" onselect={() => inviteRequest++}
+						>{t('people.invite_menu')}</MenuItem
 					>
 				{/if}
 				{#if canEditAccount && p.user.second_factor}
@@ -851,6 +861,10 @@
 				<SaveBar label={t('users.save')} {dirty} {busy} {status} />
 			{/if}
 		</form>
+
+		{#if !self}
+			<InvitationsSection user={p.user} canEdit={canEditAccount} {inviteRequest} />
+		{/if}
 
 		<AccessSection user={p.user} {departments} {self} onchanged={() => void load()} />
 

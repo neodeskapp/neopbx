@@ -6,12 +6,29 @@ import 'package:flutter/foundation.dart';
 import '../../core/api/server_address.dart';
 import 'provider_sign_in.dart';
 
-/// Parsed one-time app enrolment link (`neopbx://enrol#v=1&server=...&secret=...`).
+/// What a setup code does.
+enum SetupCodeKind {
+  /// `neopbx://enrol#...`: a signed-in person's own code for another device.
+  enrolment,
+
+  /// `https://<server>/invite#...` or `neopbx://invite#...`: an admin's
+  /// invitation for a new person, whose first sign-in sets their own
+  /// password or passkey.
+  invitation,
+}
+
+/// Parsed one-time app enrolment link (`neopbx://enrol#v=1&server=...&secret=...`)
+/// or invitation (`https://<server>/invite#v=1&secret=...`).
 ///
 /// The [secret] is single-use and never exposed by [toString].
 @immutable
 class EnrolmentLink {
-  const EnrolmentLink({required this.server, required this.secret, this.account});
+  const EnrolmentLink({required this.server, required this.secret, this.account, this.kind = SetupCodeKind.enrolment});
+
+  /// Whether this is an invitation rather than a person's own enrolment.
+  final SetupCodeKind kind;
+
+  bool get isInvitation => kind == SetupCodeKind.invitation;
 
   /// The confirmed NeoPBX server origin the app will redeem [secret] against.
   final ServerAddress server;
@@ -23,7 +40,7 @@ class EnrolmentLink {
   final String? account;
 
   @override
-  String toString() => 'EnrolmentLink(server: ${server.display})';
+  String toString() => 'EnrolmentLink(${kind.name}, server: ${server.display})';
 }
 
 /// Why an enrolment link or setup file was rejected before any network call.
@@ -79,10 +96,64 @@ enum EnrolmentParseProblem { invalidFormat, unsupportedVersion, plainHttp }
   return (EnrolmentLink(server: server, secret: secret, account: account), null);
 }
 
+final _invitationSecret = RegExp(r'^[0-9a-f]{64}$');
+
+/// Parses any setup code the start screen takes: an enrolment link, or an
+/// invitation as `https://<server>/invite#v=1&secret=...` (the QR code and
+/// link an admin hands out, which a browser opens too) or
+/// `neopbx://invite#v=1&server=...&secret=...` (what the browser page hands
+/// to the app).
+(EnrolmentLink?, EnrolmentParseProblem?) parseSetupUri(String raw, {bool allowPlainHttp = false}) {
+  final trimmed = raw.trim();
+  final lower = trimmed.toLowerCase();
+  if (lower.startsWith('neopbx://invite')) return parseInvitationUri(trimmed, allowPlainHttp: allowPlainHttp);
+  if (lower.startsWith('https://') || lower.startsWith('http://')) {
+    return parseInvitationUri(trimmed, allowPlainHttp: allowPlainHttp);
+  }
+  return parseEnrolmentUri(trimmed, allowPlainHttp: allowPlainHttp);
+}
+
+/// Strictly parses an invitation: `https://<server>/invite#v=1&secret=<64 hex>`
+/// or `neopbx://invite#v=1&server=<origin>&secret=<64 hex>`. Rejects any other
+/// path, a query, user info, duplicate or missing fields, other versions, and
+/// plain HTTP unless [allowPlainHttp] is true for a loopback test server.
+(EnrolmentLink?, EnrolmentParseProblem?) parseInvitationUri(String raw, {bool allowPlainHttp = false}) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty || trimmed.length > 4096) return (null, EnrolmentParseProblem.invalidFormat);
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null || uri.userInfo.isNotEmpty || uri.hasQuery || uri.fragment.isEmpty) {
+    return (null, EnrolmentParseProblem.invalidFormat);
+  }
+  final params = ProviderSignIn.parseFragmentStrict(uri.fragment);
+  if (params == null) return (null, EnrolmentParseProblem.invalidFormat);
+  if (params['v'] != '1') return (null, EnrolmentParseProblem.unsupportedVersion);
+  final secret = params['secret'];
+  if (secret == null || !_invitationSecret.hasMatch(secret)) return (null, EnrolmentParseProblem.invalidFormat);
+  final String rawServer;
+  switch (uri.scheme.toLowerCase()) {
+    case 'neopbx':
+      if (uri.host.toLowerCase() != 'invite' || uri.hasPort || (uri.path.isNotEmpty && uri.path != '/')) {
+        return (null, EnrolmentParseProblem.invalidFormat);
+      }
+      if (params.length != 3 || params['server'] == null) return (null, EnrolmentParseProblem.invalidFormat);
+      rawServer = params['server']!;
+    case 'https' || 'http':
+      if (uri.path != '/invite' || params.length != 2 || uri.host.isEmpty) {
+        return (null, EnrolmentParseProblem.invalidFormat);
+      }
+      rawServer = uri.origin;
+    default:
+      return (null, EnrolmentParseProblem.invalidFormat);
+  }
+  final (server, problem) = _parseEnrolmentServer(rawServer, allowPlainHttp: allowPlainHttp);
+  if (server == null) return (null, problem);
+  return (EnrolmentLink(server: server, secret: secret, kind: SetupCodeKind.invitation), null);
+}
+
 /// Parses the contents of a `.enrolment` setup file.
 ///
-/// Supports the web console's plain-text format (`neopbx://enrol#...\n`) as
-/// well as a JSON object holding `{"link": "neopbx://enrol#..."}` or
+/// Supports the web console's plain-text format (`neopbx://enrol#...\n`, or
+/// an invitation's link) as well as a JSON object holding `{"link": "neopbx://enrol#..."}` or
 /// `{"v": 1, "server": "...", "secret": "..."}`.
 (EnrolmentLink?, EnrolmentParseProblem?) parseEnrolmentFile(String content, {bool allowPlainHttp = false}) {
   final trimmed = content.trim();
@@ -97,7 +168,7 @@ enum EnrolmentParseProblem { invalidFormat, unsupportedVersion, plainHttp }
       }
       final link = decoded['link'];
       if (link is String) {
-        return parseEnrolmentUri(link, allowPlainHttp: allowPlainHttp);
+        return parseSetupUri(link, allowPlainHttp: allowPlainHttp);
       }
       final v = decoded['v'];
       if (v != 1 && v != '1') {
@@ -123,7 +194,7 @@ enum EnrolmentParseProblem { invalidFormat, unsupportedVersion, plainHttp }
   for (final line in LineSplitter.split(trimmed)) {
     final candidate = line.trim();
     if (candidate.isEmpty || candidate.startsWith('#')) continue;
-    return parseEnrolmentUri(candidate, allowPlainHttp: allowPlainHttp);
+    return parseSetupUri(candidate, allowPlainHttp: allowPlainHttp);
   }
   return (null, EnrolmentParseProblem.invalidFormat);
 }

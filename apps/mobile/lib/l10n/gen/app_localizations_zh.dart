@@ -2299,6 +2299,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInImportFile => '导入设置文件';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return '账户：$name（$username）';
+  }
+
+  @override
+  String get signInInviteInvalid => '此代码无效。请向给你代码的人索取新代码。';
+
+  @override
+  String get signInInviteNeedsBrowser => '此电话系统需要第二重验证，而此应用无法设置。请在浏览器中打开链接设置密码，然后在这里登录。';
+
+  @override
+  String get signInInviteNote => '只有在这是你本人且你信任此电话系统时才继续。接下来你将选择登录方式。';
+
+  @override
+  String get signInInviteTitle => '你的邀请';
+
+  @override
   String get signInMustEnrol => '你的电话系统要求先设置第二因素。请在网页控制台中设置，然后在这里登录。';
 
   @override
@@ -2332,6 +2349,15 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => '我已保存';
+
+  @override
+  String get signInRecoveryText => '如果丢失此手机，每个代码可让你登录一次。请妥善保管。它们只在此刻显示。';
+
+  @override
+  String get signInRecoveryTitle => '保存恢复码';
+
+  @override
   String get signInScanQr => '扫描二维码';
 
   @override
@@ -2344,6 +2370,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => '应用已更新登录方式，因此需要重新登录。';
+
+  @override
+  String get signInSetupNewPassword => '新密码';
+
+  @override
+  String get signInSetupPasskey => '在此手机上使用通行密钥';
+
+  @override
+  String get signInSetupPasswordMismatch => '两次输入的密码不一致。';
+
+  @override
+  String get signInSetupRepeatPassword => '再次输入密码';
+
+  @override
+  String get signInSetupSavePassword => '保存密码';
+
+  @override
+  String get signInSetupText => '从现在起你用它登录。其他人都不会知道，包括管理员。';
+
+  @override
+  String get signInSetupTitle => '选择登录方式';
 
   @override
   String signInTitle(String name) {
@@ -5270,6 +5317,23 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get signInImportFile => '匯入設定檔';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return '帳號：$name（$username）';
+  }
+
+  @override
+  String get signInInviteInvalid => '此代碼無效。請向給你代碼的人索取新代碼。';
+
+  @override
+  String get signInInviteNeedsBrowser => '此電話系統需要第二重驗證，而此應用程式無法設定。請在瀏覽器中開啟連結設定密碼，然後在這裡登入。';
+
+  @override
+  String get signInInviteNote => '只有在這是你本人且你信任此電話系統時才繼續。接下來你將選擇登入方式。';
+
+  @override
+  String get signInInviteTitle => '你的邀請';
+
+  @override
   String get signInMustEnrol => '你的電話系統要求先設定第二因素。請在網頁主控台設定，然後在這裡登入。';
 
   @override
@@ -5303,6 +5367,15 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
+  String get signInRecoverySaved => '我已儲存';
+
+  @override
+  String get signInRecoveryText => '如果遺失此手機，每個代碼可讓你登入一次。請妥善保管。它們只在此刻顯示。';
+
+  @override
+  String get signInRecoveryTitle => '儲存復原碼';
+
+  @override
   String get signInScanQr => '掃描 QR 碼';
 
   @override
@@ -5315,6 +5388,27 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get signInSessionMigrated => 'App 已更新登入方式，因此需要重新登入。';
+
+  @override
+  String get signInSetupNewPassword => '新密碼';
+
+  @override
+  String get signInSetupPasskey => '在此手機上使用密碼金鑰';
+
+  @override
+  String get signInSetupPasswordMismatch => '兩次輸入的密碼不一致。';
+
+  @override
+  String get signInSetupRepeatPassword => '再次輸入密碼';
+
+  @override
+  String get signInSetupSavePassword => '儲存密碼';
+
+  @override
+  String get signInSetupText => '從現在起你用它登入。其他人都不會知道，包括管理員。';
+
+  @override
+  String get signInSetupTitle => '選擇登入方式';
 
   @override
   String signInTitle(String name) {

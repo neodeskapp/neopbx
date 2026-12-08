@@ -52,6 +52,8 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/auth/passkey", h.passkeySignIn, login)
 	d.Router.Get("/api/auth/password-links/{token}", h.peekLink, login)
 	d.Router.Post("/api/auth/password-links/{token}", h.useLink, login)
+	d.Router.Post("/api/auth/invitation", h.peekInvitation, login)
+	d.Router.Post("/api/auth/invitation/password", h.useInvitation, login)
 	d.Router.Post("/api/auth/password-reset", h.requestReset, login)
 	d.Router.Post("/api/impersonation/start", h.startImpersonation, d.RequirePermission("account.impersonate"), a.RequireStepUp)
 	d.Router.Post("/api/impersonation/extend", h.extendImpersonation, d.RequireAuth)
@@ -225,6 +227,12 @@ func (h *handlers) setup(w http.ResponseWriter, r *http.Request) {
 }
 
 // passwordOK checks the password rule and answers its refusal.
+// PasswordOK checks a new password's length and answers 400 when it does
+// not fit.
+func PasswordOK(w http.ResponseWriter, r *http.Request, password string) bool {
+	return passwordOK(w, r, password)
+}
+
 func passwordOK(w http.ResponseWriter, r *http.Request, password string) bool {
 	switch auth.CheckNewPassword(password) {
 	case auth.ErrPasswordTooShort:

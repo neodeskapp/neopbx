@@ -111,6 +111,10 @@ func (s *Service) Identify(next http.Handler) http.Handler {
 				kit.FailCode(w, r, http.StatusServiceUnavailable, kit.T(r, "api_errors.internal", nil), "internal")
 				return
 			}
+			if p.App.SetupRequired && !SetupRoute(r) {
+				kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.sign_in_setup_required", nil), "sign_in_setup_required")
+				return
+			}
 			s.identify(r, p)
 			next.ServeHTTP(w, r.WithContext(WithPrincipal(ctx, p)))
 			return

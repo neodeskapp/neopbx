@@ -2326,6 +2326,25 @@ class AppLocalizationsVi extends AppLocalizations {
   String get signInImportFile => 'Nhập tệp thiết lập';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Tài khoản: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'Mã này không dùng được. Hãy xin mã mới từ người đã đưa mã cho bạn.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'Hệ thống điện thoại này cần yếu tố thứ hai mà ứng dụng không thiết lập được. Hãy mở liên kết trong trình duyệt để chọn mật khẩu, rồi đăng nhập tại đây.';
+
+  @override
+  String get signInInviteNote =>
+      'Chỉ tiếp tục nếu đây là bạn và bạn tin hệ thống điện thoại này. Tiếp theo bạn chọn cách đăng nhập.';
+
+  @override
+  String get signInInviteTitle => 'Lời mời của bạn';
+
+  @override
   String get signInMustEnrol =>
       'Hệ thống điện thoại của bạn yêu cầu yếu tố thứ hai trước. Hãy thiết lập trong bảng điều khiển web rồi đăng nhập ở đây.';
 
@@ -2360,6 +2379,16 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'Tôi đã lưu';
+
+  @override
+  String get signInRecoveryText =>
+      'Mỗi mã cho bạn đăng nhập một lần nếu mất điện thoại này. Hãy cất ở nơi an toàn. Bạn chỉ thấy chúng lúc này.';
+
+  @override
+  String get signInRecoveryTitle => 'Lưu mã khôi phục';
+
+  @override
   String get signInScanQr => 'Quét mã QR';
 
   @override
@@ -2372,6 +2401,27 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Ứng dụng đã cập nhật cách đăng nhập nên bạn cần đăng nhập lại.';
+
+  @override
+  String get signInSetupNewPassword => 'Mật khẩu mới';
+
+  @override
+  String get signInSetupPasskey => 'Dùng khóa truy cập trên điện thoại này';
+
+  @override
+  String get signInSetupPasswordMismatch => 'Hai mật khẩu không khớp.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Nhập lại mật khẩu';
+
+  @override
+  String get signInSetupSavePassword => 'Lưu mật khẩu';
+
+  @override
+  String get signInSetupText => 'Từ giờ bạn đăng nhập bằng cách này. Không ai khác biết, kể cả quản trị viên.';
+
+  @override
+  String get signInSetupTitle => 'Chọn cách bạn đăng nhập';
 
   @override
   String signInTitle(String name) {

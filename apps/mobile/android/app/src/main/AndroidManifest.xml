@@ -50,12 +50,13 @@
                 <data android:scheme="org.neopbx.app" android:path="/sign-in"/>
                 <data android:scheme="org.neopbx.app" android:path="/oauth/callback"/>
             </intent-filter>
-            <!-- One-time phone setup deep link (Enrolment.kt). -->
+            <!-- One-time phone setup and invitation deep links (Enrolment.kt). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="neopbx" android:host="enrol"/>
+                <data android:scheme="neopbx" android:host="invite"/>
             </intent-filter>
         </activity>
         <activity

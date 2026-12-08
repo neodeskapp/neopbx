@@ -29,6 +29,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _username = TextEditingController();
   final _password = TextEditingController();
   final _code = TextEditingController();
+  final _newPassword = TextEditingController();
+  final _repeatPassword = TextEditingController();
   SignInActiveCountNotifier? _signInActive;
 
   @override
@@ -57,6 +59,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     _username.dispose();
     _password.dispose();
     _code.dispose();
+    _newPassword.dispose();
+    _repeatPassword.dispose();
     super.dispose();
   }
 
@@ -78,6 +82,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     SignInProblem.providerFailed => l10n.signInProviderFailed(s.problemProvider),
     SignInProblem.enrolInvalid => l10n.signInEnrolInvalid,
     SignInProblem.enrolExpired => l10n.signInEnrolExpired,
+    SignInProblem.inviteInvalid => l10n.signInInviteInvalid,
+    SignInProblem.inviteNeedsBrowser => l10n.signInInviteNeedsBrowser,
+    SignInProblem.passwordMismatch => l10n.signInSetupPasswordMismatch,
     SignInProblem.cameraDenied => l10n.signInEnrolCameraDenied,
     SignInProblem.cameraUnavailable => l10n.signInEnrolCameraUnavailable,
     SignInProblem.unknown => l10n.signInErrorUnknown,
@@ -86,6 +93,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   bool _isEnrolNotice(SignInProblem? problem) => switch (problem) {
     SignInProblem.enrolInvalid ||
     SignInProblem.enrolExpired ||
+    SignInProblem.inviteInvalid ||
     SignInProblem.cameraDenied ||
     SignInProblem.cameraUnavailable => true,
     _ => false,
@@ -106,6 +114,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     ref.listen(signInProvider.select((s) => s.step), (prev, step) {
       if (prev == SignInStep.password && step != SignInStep.password) _password.clear();
       if (prev == SignInStep.secondFactor && step != SignInStep.secondFactor) _code.clear();
+      if (prev == SignInStep.setupSignIn && step != SignInStep.setupSignIn) {
+        _newPassword.clear();
+        _repeatPassword.clear();
+      }
       if (step == SignInStep.done && context.mounted) {
         FocusManager.instance.primaryFocus?.unfocus();
         context.go('/dial');
@@ -165,6 +177,139 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             expand: true,
             height: 48,
             onPressed: s.busy ? null : () => flow.checkAddress(_address.text),
+          ),
+        ];
+      case SignInStep.enrolConfirm when s.pendingEnrolment?.isInvitation ?? false:
+        final invite = s.invitation;
+        final serverDisplay = s.pendingEnrolment?.server.display ?? '';
+        final canSetUp = invite?.anyMethod ?? false;
+        body = [
+          PageTitle(l10n.signInInviteTitle),
+          const SizedBox(height: NeoSpace.s4),
+          if (invite != null)
+            NoticeBox(
+              key: const ValueKey('invite-account'),
+              text: l10n.signInInviteAccount(invite.displayName, invite.username),
+              icon: NeoIcons.person,
+            ),
+          const SizedBox(height: NeoSpace.s3),
+          NoticeBox(text: l10n.signInEnrolServer(serverDisplay), icon: NeoIcons.system),
+          if (s.existingEnrolAccount.isNotEmpty) ...[
+            const SizedBox(height: NeoSpace.s3),
+            NoticeBox(text: l10n.signInEnrolReplaceNote(s.existingEnrolAccount), icon: NeoIcons.about),
+          ],
+          const SizedBox(height: NeoSpace.s3),
+          Text(
+            canSetUp ? l10n.signInInviteNote : l10n.signInInviteNeedsBrowser,
+            style: NeoText.body.copyWith(color: context.neo.ink2),
+          ),
+          if (problem != null) ...[
+            const SizedBox(height: NeoSpace.s3),
+            NoticeBox(text: problem, icon: NeoIcons.problem),
+          ],
+          const SizedBox(height: NeoSpace.s5),
+          if (canSetUp)
+            NeoButton(
+              label: l10n.commonContinue,
+              kind: NeoButtonKind.primary,
+              expand: true,
+              height: 48,
+              onPressed: s.busy ? null : flow.confirmEnrolment,
+            ),
+          const SizedBox(height: NeoSpace.s2),
+          Center(
+            child: NeoTextButton(label: l10n.cancel, onPressed: s.busy ? null : flow.cancelEnrolment),
+          ),
+        ];
+      case SignInStep.setupSignIn:
+        final invite = s.invitation;
+        body = [
+          PageTitle(l10n.signInSetupTitle),
+          const SizedBox(height: NeoSpace.s3),
+          if (invite != null) ...[
+            NoticeBox(text: l10n.signInInviteAccount(invite.displayName, invite.username), icon: NeoIcons.person),
+            const SizedBox(height: NeoSpace.s3),
+          ],
+          Text(l10n.signInSetupText, style: NeoText.body.copyWith(color: context.neo.ink2)),
+          const SizedBox(height: NeoSpace.s5),
+          if (invite?.passkey ?? false) ...[
+            NeoButton(
+              label: l10n.signInSetupPasskey,
+              icon: NeoIcons.passkey,
+              kind: NeoButtonKind.primary,
+              expand: true,
+              height: 48,
+              onPressed: s.busy ? null : flow.setupPasskey,
+            ),
+            const SizedBox(height: NeoSpace.s5),
+          ],
+          if (invite?.password ?? false) ...[
+            AutofillGroup(
+              child: Column(
+                children: [
+                  NeoTextField(
+                    fieldKey: const ValueKey('new-password'),
+                    label: l10n.signInSetupNewPassword,
+                    controller: _newPassword,
+                    obscure: true,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.newPassword],
+                    enabled: !s.busy,
+                  ),
+                  const SizedBox(height: NeoSpace.s3),
+                  NeoTextField(
+                    fieldKey: const ValueKey('repeat-password'),
+                    label: l10n.signInSetupRepeatPassword,
+                    controller: _repeatPassword,
+                    obscure: true,
+                    textInputAction: TextInputAction.go,
+                    autofillHints: const [AutofillHints.newPassword],
+                    enabled: !s.busy,
+                    onSubmitted: (_) => flow.setupPassword(_newPassword.text, _repeatPassword.text),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: NeoSpace.s4),
+            NeoButton(
+              label: l10n.signInSetupSavePassword,
+              kind: (invite?.passkey ?? false) ? NeoButtonKind.outline : NeoButtonKind.primary,
+              expand: true,
+              height: 48,
+              onPressed: s.busy ? null : () => flow.setupPassword(_newPassword.text, _repeatPassword.text),
+            ),
+          ],
+          if (problem != null) ...[
+            const SizedBox(height: NeoSpace.s3),
+            NoticeBox(text: problem, icon: NeoIcons.problem),
+          ],
+          const SizedBox(height: NeoSpace.s3),
+          Center(
+            child: NeoTextButton(label: l10n.cancel, onPressed: s.busy ? null : flow.cancelSetup),
+          ),
+        ];
+      case SignInStep.setupRecovery:
+        body = [
+          PageTitle(l10n.signInRecoveryTitle),
+          const SizedBox(height: NeoSpace.s3),
+          Text(l10n.signInRecoveryText, style: NeoText.body.copyWith(color: context.neo.ink2)),
+          const SizedBox(height: NeoSpace.s4),
+          for (final code in s.recoveryCodes)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(bottom: NeoSpace.s2),
+              child: SelectableText(code, style: NeoText.body, textDirection: TextDirection.ltr),
+            ),
+          if (problem != null) ...[
+            const SizedBox(height: NeoSpace.s3),
+            NoticeBox(text: problem, icon: NeoIcons.problem),
+          ],
+          const SizedBox(height: NeoSpace.s5),
+          NeoButton(
+            label: l10n.signInRecoverySaved,
+            kind: NeoButtonKind.primary,
+            expand: true,
+            height: 48,
+            onPressed: s.busy ? null : flow.recoveryCodesSaved,
           ),
         ];
       case SignInStep.enrolConfirm:
