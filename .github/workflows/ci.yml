@@ -639,7 +639,8 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
             koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
-            -x install/*.sh install/test/*.sh docker/entrypoint.sh docker/healthcheck.sh
+            -x install/*.sh install/test/*.sh docker/entrypoint.sh docker/healthcheck.sh \
+            appliance/*.sh appliance/test/*.sh appliance/rootfs/usr/lib/neopbx-appliance/*
 
       - name: The scripts' tests
         run: |
@@ -647,6 +648,7 @@ jobs:
           install/test/native-unit.sh
           install/test/remote-update.sh
           install/test/release.sh
+          appliance/test/unit.sh
 
       - name: The image builds the web app with the Node.js of .node-version
         run: |
@@ -855,6 +857,128 @@ jobs:
 
       - name: Install, sign in, update, roll back, stop the server, update Asterisk, uninstall, purge
         run: install/test/native-container.sh "${{ matrix.system }}" dist/first dist/second
+
+  # The VM image (docs/vm-image.md): built from this checkout's server
+  # binary and Asterisk tarball the way appliance/build.sh builds it for a
+  # release, its formats compared with the qcow2, and the qcow2 booted in
+  # QEMU with KVM and checked from the outside (appliance/test/boot.sh).
+  # A run by hand keeps the qcow2 as an artifact for three days.
+  vm-image:
+    name: VM image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - name: Name the builds
+        id: meta
+        run: |
+          . docker/asterisk/versions.env
+          . appliance/base.env
+          {
+            echo "version=$(tr -d '[:space:]' < VERSION)"
+            echo "commit=$(git rev-parse --short=12 HEAD)"
+            echo "date=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
+            echo "ref=$(docker/asterisk/ref.sh)"
+            echo "asterisk=$ASTERISK_VERSION"
+            echo "debian=$DEBIAN_IMAGE"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      # Read access to the layer caches the publish workflows keep
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build the Asterisk tarball
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: docker/asterisk
+          target: tarball
+          platforms: linux/amd64
+          outputs: type=local,dest=dist
+          build-args: |
+            RECIPE_REF=${{ steps.meta.outputs.ref }}
+            ASTERISK_VERSION=${{ steps.meta.outputs.asterisk }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
+
+      - name: Build the server binary
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: binary
+          platforms: linux/amd64
+          outputs: type=local,dest=dist/bin
+          build-args: |
+            COMMIT=${{ steps.meta.outputs.commit }}
+            BUILD_DATE=${{ steps.meta.outputs.date }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx:buildcache-amd64
+
+      - name: Lay the builds out as the native installer takes them, with the sound packs
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          f=neopbx-server-$VERSION-linux-amd64
+          mv dist/bin/neopbx-server "dist/$f"
+          rmdir dist/bin
+          chmod 0755 "dist/$f"
+          (cd dist && sha256sum "$f" > "$f.sha256")
+          docker/fetch-sounds.sh neopbx-server/prompts/packs.json dist/sounds
+          ls -l dist dist/sounds
+
+      - name: QEMU with KVM
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-utils mtools dosfstools xz-utils
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Keep Debian's image between runs
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: vm-cache
+          key: vm-image-base-${{ steps.meta.outputs.debian }}
+
+      - name: Build the image in every format
+        run: appliance/build.sh --from dist --out vm-out --cache vm-cache --formats qcow2,ova,vhdx,raw
+
+      - name: The formats hold the same disk
+        run: appliance/test/formats.sh vm-out
+
+      - name: Boot the qcow2 and check it from the outside
+        run: appliance/test/boot.sh vm-out/neopbx-${{ steps.meta.outputs.version }}-amd64.qcow2 ${{ steps.meta.outputs.version }}
+
+      - name: Keep the build's log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vm-image-logs
+          path: vm-out/*.log
+          retention-days: 7
+
+      - name: Keep the qcow2
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vm-image-qcow2
+          path: |
+            vm-out/*.qcow2
+            vm-out/SHA256SUMS
+          retention-days: 3
+          compression-level: 0
 
   helm:
     name: kubernetes chart and kind install
@@ -2422,7 +2546,7 @@ jobs:
           pkill -f "Xvfb :99" >/dev/null 2>&1 || true
 
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, vm-image, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

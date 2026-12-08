@@ -1,0 +1,329 @@
+# The NeoPBX VM image
+
+NeoPBX also comes as a ready virtual machine: import it into Proxmox VE, VMware, Hyper-V or
+VirtualBox, start it, open the address its screen shows, and make the owner account. Nobody needs
+a shell for the daily work: updates of NeoPBX and of the system, backups and certificates are
+handled in the web console.
+
+The first part of this page is for admins who run the appliance, the second for people who
+work on it. The image is not a fourth way to run NeoPBX: inside is the native install of
+[install.md](install.md#the-native-install), on Debian 13, plus a few files of the appliance's own.
+
+## For admins
+
+### The files
+
+Each release will carry the image in four formats, built from the same disk, and `SHA256SUMS`
+with the SHA-256 of each:
+
+| File | For |
+|---|---|
+| `neopbx-VERSION-amd64.qcow2` | Proxmox VE, KVM, libvirt, OpenStack |
+| `neopbx-VERSION-amd64.ova` | VMware ESXi and Workstation, VirtualBox |
+| `neopbx-VERSION-amd64.vhdx` | Hyper-V, generation 2 |
+| `neopbx-VERSION-amd64.raw.xz` | Anything that takes a raw disk; unpack it with `xz -d` |
+
+There is no release yet, so there is no download either: until there is, build the image from a
+checkout (see [Building the image](#building-the-image)).
+
+Check a download before you import it:
+
+```sh
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+Once the release key exists, `SHA256SUMS.sig` will sit next to it, signed with the same key as
+the releases ([updates.md](updates.md)), and `openssl pkeyutl -verify` checks it the way
+`install.sh` does.
+
+The virtual machine needs 2 CPUs, 4 GB of memory and the disk of the image (32 GB, thin: it takes
+about 2 GB on the host until NeoPBX stores more). Give it one network card in the network of the
+phones. It uses UEFI or BIOS, whichever the hypervisor offers.
+
+### Import
+
+**Proxmox VE.** Make a VM without a disk (OS: "Do not use any media", machine q35, the CPU type
+`host` or `x86-64-v2-AES`, a VirtIO network card), then import the disk on the host and make it
+the boot disk:
+
+```sh
+qm disk import 120 neopbx-VERSION-amd64.qcow2 local-lvm
+qm set 120 --scsihw virtio-scsi-single --scsi0 local-lvm:vm-120-disk-0,discard=on --boot order=scsi0
+qm start 120
+```
+
+**VMware ESXi and Workstation.** "Deploy a virtual machine from an OVF or OVA file" (ESXi) or
+File > Open (Workstation), pick the OVA, choose the network. The machine has an LSI Logic disk
+controller and an E1000 network card.
+
+**VirtualBox.** File > Import Appliance, pick the OVA. Set the network card to "Bridged Adapter"
+so phones reach the VM; NAT hides it from the network.
+
+**Hyper-V.** New > Virtual Machine, generation 2, 4096 MB of startup memory, a virtual switch with
+the phones' network, "Use an existing virtual hard disk" with the VHDX. Before the first start, in
+the VM's settings under Security, set the Secure Boot template to "Microsoft UEFI Certificate
+Authority": Debian starts through the shim that Microsoft signs with that authority.
+
+**Other hypervisors.** Unpack the raw image and write it to the VM's disk, or convert it with
+`qemu-img convert`.
+
+### The first start
+
+The VM gets its address by DHCP. The first start takes a minute longer than later ones: the
+appliance grows its file system to the disk, and NeoPBX makes its secret, its keys and a
+self-signed certificate, which belong to this VM alone.
+
+Then the VM's screen shows:
+
+```
+  NeoPBX 0.1.0
+
+  Open NeoPBX in a browser:
+
+    https://192.168.1.20
+
+  Setup code for the first owner:  K7QM-4XPD
+
+  Server: running    Asterisk: running
+  Time zone: Etc/UTC    Host name: neopbx
+
+  Press Enter for the menu.
+```
+
+Open the address. The browser warns about the certificate once: it is the VM's own until you set
+a host name and Let's Encrypt in the console ([install.md](install.md#https)). The first-run page
+asks for the company name, the owner's account and the setup code from the screen. The code
+keeps someone else on the network from making the owner account first; it is gone once the owner
+exists.
+
+There is no default password anywhere. The system's `root` account has no password, no other
+account can sign in, and SSH is off.
+
+### The VM's screen
+
+Enter on the VM's screen opens a menu. It asks for nothing secret, and whoever sees the VM's
+screen controls the VM anyway.
+
+| Entry | What it does |
+|---|---|
+| Network | DHCP, or a fixed address with prefix length, gateway and DNS servers. The change applies at once. |
+| Time zone | The system's time zone, such as `Europe/Berlin`. The window for security updates follows it. The time zone NeoPBX shows in the console is its own setting (Settings > Server). |
+| New password for an account | A new random password for the user name you enter, shown once on the screen. Every session of the account ends. Use it when the owner is locked out. |
+| Restart, Shut down | After asking. Calls that are up end. |
+
+The screen refreshes every 30 seconds, so an address that arrives later shows by itself.
+
+### Updates of NeoPBX
+
+Under Admin > Settings > Backup and updates, the System page shows the running version, the
+newest release of the channel (stable, or prerelease for release candidates too), and a link to
+what changed. **Install** installs it after a step-up:
+
+1. The server asks the appliance's root unit for the version. The unit downloads the release's
+   appliance bundle, checks its signature with the key compiled into the running NeoPBX, and
+   refuses it when anything does not match.
+2. It makes a backup in the backup folder and keeps a copy of the database.
+3. It installs the bundle with the native manager: the new server, the new Asterisk build when it
+   changed and no call is up, the sound packs, and the appliance's own files.
+4. It waits until the new server answers as the new version and is connected to Asterisk. When it
+   does not within four minutes, it puts the old server and the database copy back and starts it
+   again: a failed update rolls back by itself.
+
+The page shows each step while it runs. The steps are written to a file the root unit keeps, so
+the page picks them up again after the server's own restart. The outcome goes to the event log
+(update installed, rolled back or failed), and to the system notification mails when the topic
+Updates is on.
+
+**Go back** on the same page puts the version before the last update back, together with the
+database as it was before that update. Changes made since the update are lost, and the page says
+so before it asks for the step-up.
+
+Who may: accounts with the permission `server.config` (the owner and system admins), always with
+a step-up. Every install, rollback and upload is in the audit log.
+
+**What the check sends.** With the daily check on (the default), the server asks GitHub's API for
+the releases of `neodeskapp/neopbx` once a day: one request for the list, and for a newer release
+its manifest and signature. Nothing else goes out: no instance id, no counts, no version in the
+request. Settings > Backup and updates switches the daily check off; the page then looks only when
+someone presses **Check now**. `NEOPBX_UPDATE_SOURCE` points the check at another server, such as
+a mirror inside the company.
+
+**Without internet access.** Download the bundle `neopbx-appliance-VERSION-linux-amd64.tar` on
+another machine and upload it on the same page (**Upload an update**). The server checks its
+signature before it takes it, and the root unit checks it again before it installs it.
+
+### Updates of the system
+
+Debian's security updates install by themselves every night between 03:00 and 04:00 in the
+VM's time zone (unattended-upgrades, security archive only). When one needs a restart, for a new
+kernel, the VM restarts right after it in the same window. Calls that are up end then, so choose
+a window without calls.
+
+NeoPBX's console will show the waiting updates, the last run and a waiting restart, and set the
+window, under the same page; until then the window is the one above.
+
+### What the appliance looks after
+
+| What | How |
+|---|---|
+| Disk space | The server's disk watcher writes `storage.low` below 15 % free and `storage.full` below 5 % to the event log and mails them ([system.md](system.md#storage-and-retention)). The appliance grows its file system to the disk at every start: make the disk bigger in the hypervisor and restart the VM. |
+| The clock | systemd-timesyncd sets it from Debian's NTP pool (`debian.pool.ntp.org`); phones, certificates and sign-in codes need the right time. |
+| Certificates | The server's own: a self-signed one, or Let's Encrypt once a host name is set, renewed 30 days before the end ([certificates.md](certificates.md)). |
+| Backups | The server's schedule and targets ([backup.md](backup.md)). A backup only on the VM's own disk is lost with the VM: set a target outside it (SFTP, S3 or a folder on a network share). |
+| Logs | The journal keeps at most 10 % of the file system; Asterisk writes no log files ([install.md](install.md#the-units)). |
+| Security updates | See above. |
+
+Each of these will show under "what needs attention" on the Admin home page once that page lists
+the appliance's items; the disk, certificates and backups show there through the server already.
+
+### Moving, resizing, restoring
+
+- **Bigger disk.** Grow the disk in the hypervisor, restart the VM. The appliance grows the
+  partition and the file system at the start.
+- **Another host.** Shut the VM down, move or export it with the hypervisor's tools, start it
+  there. The network file matches every Ethernet card by type, so a new card with a new MAC
+  address gets an address by DHCP again (or the fixed address set before).
+- **Restore into a new VM.** Import a fresh image of the same or a newer version, make an owner
+  on the first-run page (any name; the restore replaces it), then Settings > Backups > Upload a
+  backup and restore it. A backup with its keys (passphrase) brings the server's secret along, so
+  the second factors and stored passwords keep working ([backup.md](backup.md#restore)).
+
+### When it does not start
+
+- **The screen shows no address.** The VM has no DHCP answer: check the network card's network
+  in the hypervisor, or set a fixed address in the menu (Network).
+- **The address does not answer.** The screen says whether the server and Asterisk run. A server
+  that does not run comes back by itself within seconds; when it stays down, restart the VM.
+- **Hyper-V stops at "No operating system was loaded".** The Secure Boot template is "Microsoft
+  Windows": set it to "Microsoft UEFI Certificate Authority".
+- **VirtualBox or VMware shows nothing after GRUB.** Use the OVA's settings as they are
+  (BIOS firmware, LSI Logic controller).
+- **Locked out of the console.** Menu, New password for an account, with the owner's user name.
+- **Anything else.** Switch SSH on in the console (once that is there, see below) or boot the
+  VM's rescue mode from the hypervisor's console, and read the logs:
+  `journalctl -u neopbx-server -u neopbx-asterisk -u neopbx-update`.
+
+### Not there yet
+
+- Installing the appliance bundle from the console, **Go back**, the upload and the progress
+  above: the server already writes the request through the root unit as on a native install,
+  which installs a new server binary only.
+- The release itself: the workflow that builds and publishes the images and the bundle with each
+  release, and the signature of `SHA256SUMS` (see [What a release needs](#what-a-release-needs)).
+- The console's page for the system's security updates and their window, the attention items of
+  the appliance on the Admin home page, and switching SSH on with a key from the console.
+- A call placed through the test tools in the boot test.
+
+## For developers
+
+### Decisions
+
+| Topic | Chosen | Not chosen, and why |
+|---|---|---|
+| Base | Debian 13's generic cloud image, pinned by build and SHA-512 (`appliance/base.env`) | Ubuntu 24.04 LTS: also supported by the native install, but larger, with snap and cloud tooling the appliance removes. Debian's image is what the Asterisk image builds on. The "generic" image over "genericcloud": its kernel drives the disks and cards of VMware, Hyper-V and VirtualBox. |
+| What runs inside | The native install (`install/neopbx.sh`) | The Docker install: its updates and rollbacks are image swaps, but in a VM it adds an engine to patch, a second copy of every layer on the disk, and the console cannot update it today (the page only shows the command). The native install has the console's update path through a root unit, a rollback with the database copy, journald, the units' sandbox and the same server and Asterisk builds. |
+| Build | QEMU boots Debian's image once with a seed disk; cloud-init runs `appliance/provision.sh`, which runs the native installer and removes everything of one machine, then cloud-init itself; `qemu-img` converts | Packer: its licence is no longer open source, and it adds a plugin download. mkosi: builds from packages without booting, but its configuration changes between versions and the runners ship an old one. debootstrap by hand: we would own the partitions and the boot loader. |
+| Formats | qcow2, OVA (streamOptimized VMDK, LSI Logic, E1000, BIOS), VHDX (dynamic), raw.xz | VMDK alone (VirtualBox and VMware take the OVA), a Vagrant box (not for this audience). |
+| Checks of a download | `SHA256SUMS`, signed with the release key once it exists (P60, #605) | A second key for images: one key is easier to keep. |
+| First start | DHCP on every Ethernet port (systemd-networkd), the screen on tty1 with the address and a setup code, the first-run page in the browser asks for the code | An open first-run page (whoever comes first becomes owner), a default password (forbidden), cloud-init at every start (it would own the network and SSH keys; admins of Proxmox's cloud-init drive set the network on the screen instead). |
+| Root access | `root` locked, no user, SSH off and masked, keys only once switched on | A console login with a password shown on the screen. |
+| NeoPBX updates | The root unit installs a signed appliance bundle through the native manager, after a backup; rollback by the manager's health wait; progress in a file | The server updating itself (it may not write its binary), apt packages of NeoPBX (we would run a repository and sign it, and lose the manager's rollback). |
+| The channel | The GitHub releases the server checks already (`NEOPBX_UPDATE_SOURCE`, channels stable and prerelease) | A separate update server: it would need a domain, hosting and its own signing. |
+| Offline updates | Upload of the same bundle in the console | A second virtual disk with the update: harder to explain than an upload. |
+| System updates | unattended-upgrades, security archive only, in a window, restart in the window when needed | Updates by hand (they would not happen), full upgrades between Debian releases (a new image is the way). |
+
+### The parts
+
+```
+appliance/
+  base.env               Debian's image, its SHA-512, the disk size, CPUs and memory
+  build.sh               the build: seed disk, QEMU, conversions, SHA256SUMS
+  ova.sh                 the OVA from a disk
+  provision.sh           runs once inside the build VM
+  seed/                  cloud-init's user-data and meta-data for the build VM
+  rootfs/                the appliance's own files, copied into the image
+    etc/neopbx/neopbx.env                 HTTPS on, the setup code file
+    etc/systemd/network/10-neopbx.network DHCP on every Ethernet port
+    etc/systemd/system/neopbx-appliance-boot.service      grow the disk, the setup code
+    etc/systemd/system/neopbx-appliance-asterisk.service  Asterisk once its configuration exists
+    etc/systemd/system/neopbx-console.service             the screen on tty1
+    etc/systemd/system/apt-daily-upgrade.timer.d/         the update window
+    etc/apt/apt.conf.d/52neopbx-unattended-upgrades       security updates, restart when needed
+    etc/ssh/                                              keys only, host keys made at the first SSH start
+    usr/lib/neopbx-appliance/neopbx-appliance             the root tasks
+    usr/lib/neopbx-appliance/neopbx-console               the screen
+  test/boot.sh           boots an image and checks it from the outside
+  test/unit.sh           the root tasks' checks of what people type
+```
+
+The server knows the appliance by `NEOPBX_INSTALL_KIND=appliance`, which a drop-in of
+`neopbx-server.service` sets. For the update path it is the native kind: the server writes the
+request, the root unit installs. `NEOPBX_SETUP_CODE_FILE` names the file the first-run setup
+checks; a missing file keeps the setup closed, and `GET /api/auth/state` says
+`setup_code_required`.
+
+### What the image holds, and what it does not
+
+The build runs the native installer with `--no-setup` against the files in `--from`, the same
+server binary and Asterisk tarball as every other install of that version. Then it stops both
+units and deletes every file (not folder) under the data folders, Asterisk's configuration and
+spool, so a VM made from the image makes its own server secret, ARI password, certificate and
+database at its first start. It also removes the SSH host keys, the machine id, systemd's random
+seed and credential secret, cloud-init with its user, the apt lists and the logs. Asterisk's unit
+asserts its configuration file; `neopbx-appliance-asterisk.service` starts it once the server has
+written it, which on later starts is at once.
+
+### Building the image
+
+`appliance/build.sh` takes the native install's `--from` layout:
+
+```sh
+docker buildx build -f docker/Dockerfile --target binary --output type=local,dest=dist .
+mv dist/neopbx-server dist/neopbx-server-$(cat VERSION)-linux-amd64
+(cd dist && sha256sum neopbx-server-*-linux-amd64 > neopbx-server-$(cat ../VERSION)-linux-amd64.sha256)
+docker buildx build docker/asterisk --target tarball --output type=local,dest=dist
+appliance/build.sh --from dist --out out --formats qcow2,ova,vhdx,raw
+```
+
+It needs `qemu-system-x86_64`, `qemu-img`, `mkfs.vfat` and `mcopy`, `xz` and `curl`, and
+`/dev/kvm` to take minutes instead of most of an hour. The build VM's console goes to
+`out/*.console.log` when it fails, provision.sh's output to `out/*.provision.log` always.
+The sound packs go into `dist/sounds/` as `install.md` describes; without them the appliance
+starts with the chime for music on hold.
+
+### Tests
+
+| What | Where it runs | What it proves |
+|---|---|---|
+| `appliance/test/unit.sh` | CI (install-checks) | The root tasks refuse addresses, prefixes, gateways, DNS servers, time zones and user names that do not read; the network file for DHCP and for a fixed address; the setup code's form and alphabet; ShellCheck covers the scripts |
+| `appliance/test/boot.sh IMAGE VERSION` | CI (VM image) | Boots the qcow2 in QEMU with a disk 8 GB bigger: the server answers on HTTP and HTTPS with its own certificate and names the version, it is connected to Asterisk, the serial port shows the address and a setup code, SSH is closed, the setup refuses no code and a wrong one and makes the owner with the code, the owner signs in, `GET /api/pbx/status` is connected, the file system grew; after a clean shutdown and a new start the owner signs in again and the code is gone |
+| The formats | CI (VM image) | `qemu-img compare` finds each of OVA's VMDK, VHDX and the unpacked raw image identical to the qcow2; the OVA lists descriptor, manifest and disk in that order, and the manifest's SHA-256 match |
+| `TestSetupAsksForTheCodeOfTheFile` | CI (go) | The setup with the setting: refused while the file is missing, without a code and with a wrong one; the code as people type it opens it |
+
+The job "VM image" runs on every pull request: on GitHub's Linux runners QEMU has KVM, so the
+build takes about ten minutes and the boot test two to three.
+
+### What a release needs
+
+Before the first release with images, the owner provides:
+
+1. **The release key** (#605), as [updates.md](updates.md#making-a-release) describes. The
+   compiled-in key checks the appliance bundles too; the same key signs `SHA256SUMS` of the
+   images.
+2. **Where the images are downloaded from.** The four images of a release are about 2.5 GB
+   together; a GitHub release takes files up to 2 GB each, so the release itself can carry them.
+   A download page on neopbx.org then links to the release.
+3. **The release workflow's part**: build the images with `appliance/build.sh` from the
+   release's own binary and Asterisk tarball, boot-test the qcow2, make and sign the appliance
+   bundle, and attach both. This waits for the key, as the rest of the Release workflow does.
+
+Nothing in the image or this repository holds a secret, a key or a default password, and the
+image sends nothing but the update check and the downloads described above.
+
+### What NeoDesk can take
+
+NeoDesk's issue neodeskapp/neodesk#987 asks for the same appliance. The parts that carry over
+with little change: `build.sh`, `ova.sh`, `seed/`, the boot unit's disk growing, the network
+menu and its checks, the screen with address and setup code, the update window, and the boot
+test's way of reading the serial port. What differs: the installer `provision.sh` calls, the
+units the screen shows, and the bundle's contents.
