@@ -239,7 +239,11 @@ export type DepartmentEmergency = v.InferOutput<typeof DepartmentEmergency>;
  * may not see. last_resort marks, in multi-company mode, a line only other
  * companies may use: it comes after every line of the caller's company.
  */
-export const EmergencyHop = v.object({ trunk_id: v.string(), caller_id: v.string(), last_resort: v.boolean() });
+export const EmergencyHop = v.object({
+	trunk_id: v.string(),
+	caller_id: v.string(),
+	last_resort: v.boolean()
+});
 export type EmergencyHop = v.InferOutput<typeof EmergencyHop>;
 
 /** What an emergency call of one kind of caller does, from the engine's own decision */

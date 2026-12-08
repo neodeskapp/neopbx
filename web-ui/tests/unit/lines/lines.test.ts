@@ -33,6 +33,7 @@ const state = (s: Partial<LineState>): LineState => ({
 	state: 'up',
 	reason: 'registered',
 	since: '2026-12-08T06:02:00.000Z',
+	since_at_least: false,
 	calls_up: 0,
 	...s
 });
@@ -126,8 +127,8 @@ describe('the live events', () => {
 	});
 });
 
-describe('a line\'s history', () => {
-	test('a change down says why by the rule of the line\'s state', () => {
+describe("a line's history", () => {
+	test("a change down says why by the rule of the line's state", () => {
 		expect(t(historyKey({ state: 'up', reason: '' }))).toBe('Back up');
 		expect(t(historyKey({ state: 'down', reason: 'rejected' }))).toBe(
 			'Went down: the provider refused the sign-in'
@@ -287,7 +288,7 @@ describe('what an emergency call does', () => {
 		]);
 	});
 
-	test('other companies\' lines are named as a last resort, also when the person cannot see them', () => {
+	test("other companies' lines are named as a last resort, also when the person cannot see them", () => {
 		const hop = (trunk_id: string, last_resort = false) => ({ trunk_id, caller_id: '', last_resort });
 		const s = emergencyStatement(
 			{
@@ -306,17 +307,21 @@ describe('what an emergency call does', () => {
 			tn
 		);
 		expect(s.topLastResort).toBe(
-			'No line of the caller\'s company is on, so the call takes lines of other companies. The emergency service may then see the number of the line it takes.'
+			"No line of the caller's company is on, so the call takes lines of other companies. The emergency service may then see the number of the line it takes."
 		);
 		expect(s.departments.map((d) => d.lastResort)).toEqual([
 			'As a last resort the call takes Backup line, then 1 line you cannot see, lines of other companies. The emergency service may then see the number of the line it takes.',
-			'As a last resort the call takes 1 line you cannot see, a line of another company. The emergency service may then see that line\'s number.'
+			"As a last resort the call takes 1 line you cannot see, a line of another company. The emergency service may then see that line's number."
 		]);
 	});
 
-	test('a route without other companies\' lines says nothing about them', () => {
+	test("a route without other companies' lines says nothing about them", () => {
 		const s = emergencyStatement(
-			{ numbers: ['112'], routes: [route({ lines: [{ trunk_id: '1', caller_id: '', last_resort: false }] })], callers: [] },
+			{
+				numbers: ['112'],
+				routes: [route({ lines: [{ trunk_id: '1', caller_id: '', last_resort: false }] })],
+				callers: []
+			},
 			lineName,
 			deptName,
 			phone,

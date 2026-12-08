@@ -126,7 +126,12 @@ describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 				severity: 'critical',
 				count: 1,
 				href: '/admin/lines/providers/1',
-				details: { name: 'Main line', names: 'Main line', reason: 'rejected', since: '2026-12-08T06:02:00.000Z' }
+				details: {
+					name: 'Main line',
+					names: 'Main line',
+					reason: 'rejected',
+					since: '2026-12-08T06:02:00.000Z'
+				}
 			},
 			title: 'Main line is down',
 			detail: 'The provider refused the sign-in. Down since ',

@@ -124,7 +124,8 @@
 			{#if s?.state === 'down'}
 				{#if w.reasonKey}<span>{t(w.reasonKey)}</span>{/if}
 				{#if s.since}<span class="since"
-						>{t(sinceKey('lines.since', s.since_at_least))} <Time value={s.since} relative={false} kind={sinceKind(s.since)} /></span
+						>{t(sinceKey('lines.since', s.since_at_least))}
+						<Time value={s.since} relative={false} kind={sinceKind(s.since)} /></span
 					>{/if}
 			{:else if s?.state === 'up'}
 				{tn('lines.calls_now_one', 'lines.calls_now_other', s.calls_up)}

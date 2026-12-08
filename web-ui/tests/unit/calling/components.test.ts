@@ -280,7 +280,7 @@ describe('EmergencyTab', () => {
 		expect(screen.getByText(`then 1 line you cannot see`, { exact: false })).toBeInTheDocument();
 	});
 
-	test('in multi-company mode it says when the last resort is another company\'s line', async () => {
+	test("in multi-company mode it says when the last resort is another company's line", async () => {
 		const on = trunks.map((x) => ({ ...x, enabled: true, outbound: true }));
 		serve(
 			at('GET', '/api/emergency', () => ({
@@ -307,7 +307,7 @@ describe('EmergencyTab', () => {
 		render(EmergencyTab, { trunks: on, departments: [] });
 		expect(
 			await screen.findByText(
-				'As a last resort the call takes 1 line you cannot see, a line of another company. The emergency service may then see that line\'s number.'
+				"As a last resort the call takes 1 line you cannot see, a line of another company. The emergency service may then see that line's number."
 			)
 		).toBeInTheDocument();
 	});
