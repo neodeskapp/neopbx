@@ -223,8 +223,8 @@ var navigation = []navAreaDef{
 				id: "devices", textKey: "server.nav.entry_devices", keywords: "desk phones provisioning hot desking paging parking conference rooms",
 				tabs: []navTabDef{
 					{id: "desk-phones", href: "/admin/devices", textKey: "server.nav.desk_phones", keywords: "phones provisioning yealink snom fanvil", permission: "device.view", panel: "phones"},
-					{id: "rooms", href: "/admin/devices/rooms", textKey: "server.nav.rooms_and_doors", keywords: "extensions without a person meeting room door station lobby number plan", permission: "extension.view", panel: "extensions"},
 					{id: "hot-desking", href: "/admin/devices/hot-desking", textKey: "server.nav.hot_desking", keywords: "shared desk login", permission: "device.view", panel: "phones"},
+					{id: "rooms", href: "/admin/devices/rooms", textKey: "server.nav.rooms_and_doors", keywords: "extensions without a person meeting room door station lobby number plan", permission: "extension.view", panel: "extensions"},
 					{id: "paging", href: "/admin/devices/paging", textKey: "server.nav.paging", keywords: "paging groups intercom broadcast", permission: "ringgroup.view", panel: "ring_groups"},
 					{id: "parking-slots", href: "/admin/devices/parking", textKey: "server.nav.parking_slots", keywords: "parking lots slots", permission: "parking.edit", panel: "parking"},
 					{id: "conference-rooms", href: "/admin/devices/conferences", textKey: "server.nav.conference_rooms", keywords: "audio conference bridge pin", permission: "conference.view", panel: "conferences"},

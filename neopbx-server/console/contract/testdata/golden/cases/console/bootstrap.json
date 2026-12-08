@@ -2838,16 +2838,16 @@
             "text": "Desk phones"
            },
            {
-            "href": "/admin/devices/rooms",
-            "id": "<id>",
-            "keywords": "extensions without a person meeting room door station lobby number plan",
-            "text": "Rooms and doors"
-           },
-           {
             "href": "/admin/devices/hot-desking",
             "id": "<id>",
             "keywords": "shared desk login",
             "text": "Hot desking"
+           },
+           {
+            "href": "/admin/devices/rooms",
+            "id": "<id>",
+            "keywords": "extensions without a person meeting room door station lobby number plan",
+            "text": "Rooms and doors"
            },
            {
             "href": "/admin/devices/paging",
@@ -4049,16 +4049,16 @@
             "text": "Desk phones"
            },
            {
-            "href": "/admin/devices/rooms",
-            "id": "<id>",
-            "keywords": "extensions without a person meeting room door station lobby number plan",
-            "text": "Rooms and doors"
-           },
-           {
             "href": "/admin/devices/hot-desking",
             "id": "<id>",
             "keywords": "shared desk login",
             "text": "Hot desking"
+           },
+           {
+            "href": "/admin/devices/rooms",
+            "id": "<id>",
+            "keywords": "extensions without a person meeting room door station lobby number plan",
+            "text": "Rooms and doors"
            },
            {
             "href": "/admin/devices/paging",
@@ -5269,16 +5269,16 @@
             "text": "Desk phones"
            },
            {
-            "href": "/admin/devices/rooms",
-            "id": "<id>",
-            "keywords": "extensions without a person meeting room door station lobby number plan",
-            "text": "Rooms and doors"
-           },
-           {
             "href": "/admin/devices/hot-desking",
             "id": "<id>",
             "keywords": "shared desk login",
             "text": "Hot desking"
+           },
+           {
+            "href": "/admin/devices/rooms",
+            "id": "<id>",
+            "keywords": "extensions without a person meeting room door station lobby number plan",
+            "text": "Rooms and doors"
            },
            {
             "href": "/admin/devices/paging",
@@ -6148,16 +6148,16 @@
             "text": "Desk phones"
            },
            {
-            "href": "/admin/devices/rooms",
-            "id": "<id>",
-            "keywords": "extensions without a person meeting room door station lobby number plan",
-            "text": "Rooms and doors"
-           },
-           {
             "href": "/admin/devices/hot-desking",
             "id": "<id>",
             "keywords": "shared desk login",
             "text": "Hot desking"
+           },
+           {
+            "href": "/admin/devices/rooms",
+            "id": "<id>",
+            "keywords": "extensions without a person meeting room door station lobby number plan",
+            "text": "Rooms and doors"
            },
            {
             "href": "/admin/devices/paging",
