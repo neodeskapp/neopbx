@@ -287,7 +287,7 @@ func (h *handlers) deleteBot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.reload()
-	w.WriteHeader(http.StatusNoContent)
+	kit.OK(w, r, nil)
 }
 
 func (h *handlers) testBot(w http.ResponseWriter, r *http.Request) {
@@ -575,7 +575,7 @@ func (h *handlers) deleteChannel(w http.ResponseWriter, r *http.Request) {
 	}) {
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	kit.OK(w, r, nil)
 }
 
 // callView is a caller in a channel now.
@@ -644,5 +644,5 @@ func (h *handlers) endChannel(w http.ResponseWriter, r *http.Request) {
 		return audit(r, tx, auditlog.Entry{Action: "discord_channel.ended", TargetType: "discord_channel", TargetID: x.ID,
 			DepartmentID: parseID(x.DepartmentID), Details: map[string]any{"number": x.Number, "name": x.Name}})
 	})
-	w.WriteHeader(http.StatusNoContent)
+	kit.OK(w, r, nil)
 }

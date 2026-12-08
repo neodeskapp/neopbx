@@ -295,6 +295,10 @@
     {
       "name": "standby",
       "summary": "The standby server: the role, the settings, a sync and a takeover."
+    },
+    {
+      "name": "discord",
+      "summary": "Discord voice channels callers can dial: the bots, the channels and who may call in."
     }
   ],
   "commands": [
@@ -21008,6 +21012,488 @@
       "exec": true,
       "examples": [
         "neopbx standby take-over --yes"
+      ]
+    },
+    {
+      "name": "discord bots",
+      "summary": "List the Discord bots with their connection and servers.",
+      "description": "The tokens are never shown.",
+      "route": "GET /api/discord/bots",
+      "permission": "integration.view",
+      "rows": "items",
+      "columns": [
+        "id",
+        "name",
+        "state",
+        "username"
+      ],
+      "examples": [
+        "neopbx discord bots"
+      ]
+    },
+    {
+      "name": "discord bot",
+      "summary": "Show a Discord bot with its servers and invitation link.",
+      "route": "GET /api/discord/bots/{id}",
+      "permission": "integration.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the bot's id, from neopbx discord bots"
+        }
+      ],
+      "examples": [
+        "neopbx discord bot 1",
+        "neopbx discord bot 1 --value invite_url"
+      ]
+    },
+    {
+      "name": "discord connect",
+      "summary": "Connect a Discord bot with its token.",
+      "description": "The server asks Discord whether it accepts the token; an account's own token is refused.",
+      "route": "POST /api/discord/bots",
+      "permission": "integration.edit",
+      "secrets": true,
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "what the console calls the bot; the bot's name on Discord when left out"
+        },
+        {
+          "name": "bot-token",
+          "in": "body",
+          "type": "string",
+          "help": "the bot's token from Discord's developer portal",
+          "field": "token",
+          "secret": true,
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx discord connect --name Fernhill --bot-token-stdin < bot-token.txt"
+      ]
+    },
+    {
+      "name": "discord change-bot",
+      "summary": "Rename a Discord bot or replace its token.",
+      "route": "PATCH /api/discord/bots/{id}",
+      "permission": "integration.edit",
+      "secrets": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the bot's id, from neopbx discord bots"
+        }
+      ],
+      "flags": [
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "what the console calls the bot"
+        },
+        {
+          "name": "bot-token",
+          "in": "body",
+          "type": "string",
+          "help": "a new token for the bot",
+          "field": "token",
+          "secret": true
+        }
+      ],
+      "examples": [
+        "neopbx discord change-bot 1 --bot-token-stdin < bot-token.txt"
+      ]
+    },
+    {
+      "name": "discord disconnect",
+      "summary": "Remove a Discord bot and the channels it serves.",
+      "route": "DELETE /api/discord/bots/{id}",
+      "permission": "integration.edit",
+      "destructive": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the bot's id, from neopbx discord bots"
+        }
+      ],
+      "examples": [
+        "neopbx discord disconnect 1 --yes"
+      ]
+    },
+    {
+      "name": "discord test",
+      "summary": "Let a bot join a voice channel for a few seconds and say what failed.",
+      "route": "POST /api/discord/bots/{id}/test",
+      "permission": "integration.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the bot's id, from neopbx discord bots"
+        }
+      ],
+      "flags": [
+        {
+          "name": "server",
+          "in": "body",
+          "type": "string",
+          "help": "the Discord server's id",
+          "field": "guild_id",
+          "required": true
+        },
+        {
+          "name": "voice-channel",
+          "in": "body",
+          "type": "string",
+          "help": "the voice channel's id",
+          "field": "channel_id",
+          "required": true
+        }
+      ],
+      "examples": [
+        "neopbx discord test 1 --server 1200000000000000001 --voice-channel 1300000000000000001"
+      ]
+    },
+    {
+      "name": "discord servers",
+      "summary": "List the Discord servers the bots are in.",
+      "route": "GET /api/discord/servers",
+      "permission": "discord.edit",
+      "rows": "items",
+      "columns": [
+        "bot_id",
+        "bot_name",
+        "id",
+        "name"
+      ],
+      "examples": [
+        "neopbx discord servers"
+      ]
+    },
+    {
+      "name": "discord voice-channels",
+      "summary": "List a Discord server's voice channels as the bot sees them.",
+      "route": "GET /api/discord/servers/{bot_id}/{guild_id}/channels",
+      "permission": "discord.edit",
+      "args": [
+        {
+          "name": "bot_id",
+          "help": "the bot's id, from neopbx discord servers"
+        },
+        {
+          "name": "guild_id",
+          "help": "the Discord server's id, from neopbx discord servers"
+        }
+      ],
+      "rows": "items",
+      "columns": [
+        "id",
+        "name",
+        "configured_id"
+      ],
+      "examples": [
+        "neopbx discord voice-channels 1 1200000000000000001"
+      ]
+    },
+    {
+      "name": "discord channels",
+      "summary": "List the Discord channels callers can dial, with how many callers are in each.",
+      "route": "GET /api/discord/channels",
+      "permission": "discord.view",
+      "list": true,
+      "columns": [
+        "id",
+        "number",
+        "name",
+        "guild_name",
+        "channel_name",
+        "calls"
+      ],
+      "examples": [
+        "neopbx discord channels"
+      ]
+    },
+    {
+      "name": "discord channel",
+      "summary": "Show a Discord channel and who may call into it.",
+      "route": "GET /api/discord/channels/{id}",
+      "permission": "discord.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the channel's id, from neopbx discord channels"
+        }
+      ],
+      "examples": [
+        "neopbx discord channel 1"
+      ]
+    },
+    {
+      "name": "discord add",
+      "summary": "Set up a Discord channel callers can dial.",
+      "description": "From outside only people's own mobile numbers and the listed callers get in; a caller's number can be forged, the PIN is what holds.",
+      "route": "POST /api/discord/channels",
+      "permission": "discord.edit",
+      "flags": [
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department's id; the default department when left out",
+          "field": "department_id"
+        },
+        {
+          "name": "bot",
+          "in": "body",
+          "type": "string",
+          "help": "the bot's id, from neopbx discord bots",
+          "field": "bot_id",
+          "required": true
+        },
+        {
+          "name": "server",
+          "in": "body",
+          "type": "string",
+          "help": "the Discord server's id, from neopbx discord servers",
+          "field": "guild_id",
+          "required": true
+        },
+        {
+          "name": "voice-channel",
+          "in": "body",
+          "type": "string",
+          "help": "the voice channel's id, from neopbx discord voice-channels",
+          "field": "channel_id",
+          "required": true
+        },
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the internal number people dial",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "what the phone system calls the channel",
+          "required": true
+        },
+        {
+          "name": "inside-everyone",
+          "in": "body",
+          "type": "bool",
+          "help": "people of every department may dial it (not in multi-company mode)",
+          "field": "inside_everyone"
+        },
+        {
+          "name": "inside-departments",
+          "in": "body",
+          "type": "list",
+          "help": "department ids whose people may dial it; none for the channel's own",
+          "field": "inside_department_ids"
+        },
+        {
+          "name": "outside-people",
+          "in": "body",
+          "type": "bool",
+          "help": "a person's own mobile number gets in from outside",
+          "field": "outside_people"
+        },
+        {
+          "name": "callers",
+          "in": "body",
+          "type": "list",
+          "help": "other numbers that may call in from outside"
+        },
+        {
+          "name": "pin",
+          "in": "body",
+          "type": "string",
+          "help": "the PIN callers from outside dial, 4 to 12 digits; empty removes it",
+          "secret": true
+        },
+        {
+          "name": "show-caller-name",
+          "in": "body",
+          "type": "bool",
+          "help": "the bot's nickname names a caller the phone system knows",
+          "field": "show_caller_name"
+        },
+        {
+          "name": "max-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "a call ends after this long, 0 for no limit",
+          "field": "max_minutes"
+        }
+      ],
+      "examples": [
+        "neopbx discord add --bot 1 --server 1200000000000000001 --voice-channel 1300000000000000001 --number 850 --name Support --pin-stdin < pin.txt"
+      ]
+    },
+    {
+      "name": "discord change",
+      "summary": "Change a Discord channel and who may call into it; only the flags given change.",
+      "route": "PATCH /api/discord/channels/{id}",
+      "permission": "discord.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the channel's id, from neopbx discord channels"
+        }
+      ],
+      "flags": [
+        {
+          "name": "department",
+          "in": "body",
+          "type": "string",
+          "help": "the department's id; the default department when left out",
+          "field": "department_id"
+        },
+        {
+          "name": "bot",
+          "in": "body",
+          "type": "string",
+          "help": "the bot's id, from neopbx discord bots",
+          "field": "bot_id"
+        },
+        {
+          "name": "server",
+          "in": "body",
+          "type": "string",
+          "help": "the Discord server's id, from neopbx discord servers",
+          "field": "guild_id"
+        },
+        {
+          "name": "voice-channel",
+          "in": "body",
+          "type": "string",
+          "help": "the voice channel's id, from neopbx discord voice-channels",
+          "field": "channel_id"
+        },
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the internal number people dial"
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "what the phone system calls the channel"
+        },
+        {
+          "name": "inside-everyone",
+          "in": "body",
+          "type": "bool",
+          "help": "people of every department may dial it (not in multi-company mode)",
+          "field": "inside_everyone"
+        },
+        {
+          "name": "inside-departments",
+          "in": "body",
+          "type": "list",
+          "help": "department ids whose people may dial it; none for the channel's own",
+          "field": "inside_department_ids"
+        },
+        {
+          "name": "outside-people",
+          "in": "body",
+          "type": "bool",
+          "help": "a person's own mobile number gets in from outside",
+          "field": "outside_people"
+        },
+        {
+          "name": "callers",
+          "in": "body",
+          "type": "list",
+          "help": "other numbers that may call in from outside"
+        },
+        {
+          "name": "pin",
+          "in": "body",
+          "type": "string",
+          "help": "the PIN callers from outside dial, 4 to 12 digits; empty removes it",
+          "secret": true
+        },
+        {
+          "name": "show-caller-name",
+          "in": "body",
+          "type": "bool",
+          "help": "the bot's nickname names a caller the phone system knows",
+          "field": "show_caller_name"
+        },
+        {
+          "name": "max-minutes",
+          "in": "body",
+          "type": "int",
+          "help": "a call ends after this long, 0 for no limit",
+          "field": "max_minutes"
+        }
+      ],
+      "examples": [
+        "neopbx discord change 1 --callers '+49 30 23125 123'",
+        "neopbx discord change 1 --pin \"\""
+      ]
+    },
+    {
+      "name": "discord delete",
+      "summary": "Delete a Discord channel and free its number.",
+      "route": "DELETE /api/discord/channels/{id}",
+      "permission": "discord.edit",
+      "destructive": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the channel's id, from neopbx discord channels"
+        }
+      ],
+      "examples": [
+        "neopbx discord delete 1 --yes"
+      ]
+    },
+    {
+      "name": "discord calls",
+      "summary": "Show who is in a Discord channel by phone now.",
+      "route": "GET /api/discord/channels/{id}/calls",
+      "permission": "discord.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the channel's id, from neopbx discord channels"
+        }
+      ],
+      "rows": "calls",
+      "columns": [
+        "call_id",
+        "name",
+        "number",
+        "muted",
+        "joined_at"
+      ],
+      "examples": [
+        "neopbx discord calls 1"
+      ]
+    },
+    {
+      "name": "discord end",
+      "summary": "End every call in a Discord channel; the bot leaves.",
+      "route": "POST /api/discord/channels/{id}/end",
+      "permission": "discord.edit",
+      "destructive": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the channel's id, from neopbx discord channels"
+        }
+      ],
+      "examples": [
+        "neopbx discord end 1 --yes"
       ]
     }
   ],

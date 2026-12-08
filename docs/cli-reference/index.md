@@ -88,6 +88,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [alerts](alerts.md) | System notifications: which events of the event log are mailed to the admins. | 3 |
 | [mail-templates](mail-templates.md) | The texts of the mails the server sends, per mail and language. | 5 |
 | [standby](standby.md) | The standby server: the role, the settings, a sync and a takeover. | 4 |
+| [discord](discord.md) | Discord voice channels callers can dial: the bots, the channels and who may call in. | 15 |
 
 ## Commands of the command line itself
 

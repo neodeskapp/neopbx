@@ -112,7 +112,7 @@ func TestADiscordBotsTokenIsWriteOnly(t *testing.T) {
 		if err := db.QueryRow(context.Background(), `SELECT COUNT(*) FROM audit_log WHERE action = 'discord_bot.connected'`).Scan(&n); err != nil || n != 1 {
 			t.Errorf("connected entries: %d %v", n, err)
 		}
-		owner.do("DELETE", "/api/discord/bots/"+id, nil).want(t, 204, "remove")
+		owner.do("DELETE", "/api/discord/bots/"+id, nil).want(t, 200, "remove")
 		if a := owner.do("GET", "/api/discord/bots/"+id, nil); a.status != 404 {
 			t.Errorf("a removed bot: %d %s", a.status, a.raw)
 		}
@@ -187,7 +187,7 @@ func TestDiscordChannelsStayInTheirDepartment(t *testing.T) {
 		if err := db.QueryRow(context.Background(), `SELECT COUNT(*) FROM audit_log WHERE action = 'discord_channel.access_changed'`).Scan(&n); err != nil || n != 1 {
 			t.Errorf("access changes in the audit log: %d %v", n, err)
 		}
-		mia.do("DELETE", "/api/discord/channels/"+id, nil).want(t, 204, "delete")
+		mia.do("DELETE", "/api/discord/channels/"+id, nil).want(t, 200, "delete")
 		// The number is free again.
 		mia.do("POST", "/api/discord/channels", supportInput(bot, sales, "850")).want(t, 201, "again")
 	})
