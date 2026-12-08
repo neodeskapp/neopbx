@@ -115,7 +115,7 @@ The screen refreshes every 30 seconds, so an address that arrives later shows by
 
 ### Updates of NeoPBX
 
-Under Admin > Settings > Backup and updates, the System page shows the running version, the
+Under Admin > Settings > Backup and updates, the System page (tab Updates) shows the running version, the
 newest release of the channel (stable, or prerelease for release candidates too), and a link to
 what changed. **Install** installs it after a step-up:
 
@@ -205,9 +205,6 @@ the appliance's items; the disk, certificates and backups show there through the
 
 ### Not there yet
 
-- Installing the appliance bundle from the console, **Go back**, the upload and the progress
-  above: the server already writes the request through the root unit as on a native install,
-  which installs a new server binary only.
 - The release itself: the workflow that builds and publishes the images and the bundle with each
   release, and the signature of `SHA256SUMS` (see [What a release needs](#what-a-release-needs)).
 - The console's page for the system's security updates and their window, the attention items of
@@ -232,12 +229,38 @@ the appliance's items; the disk, certificates and backups show there through the
 | Offline updates | Upload of the same bundle in the console | A second virtual disk with the update: harder to explain than an upload. |
 | System updates | unattended-upgrades, security archive only, in a window, restart in the window when needed | Updates by hand (they would not happen), full upgrades between Debian releases (a new image is the way). |
 
+### The update service
+
+The console writes `DATA_DIR/updates/request.json`; the native install's path unit starts
+`neopbx-update.service`, whose drop-in on the appliance runs
+`neopbx-server appliance apply-request` as root. It takes the request once, then:
+
+1. Gets the bundle: the release's asset `neopbx-appliance-VERSION-linux-ARCH.tar` (after the
+   release's manifest checked), or the upload, copied without following a link into root's own
+   folder `/var/lib/neopbx-appliance/update`.
+2. Checks it (`updater/bundle.go`): the first member is `bundle.json`, the second its ed25519
+   signature with the release key compiled into the running server; every other member is a
+   regular file the list names with its size and SHA-256; nothing else is in it. It unpacks into
+   a folder only root can write.
+3. Makes a backup as the server's account (`neopbx local backup`), into the backup folder.
+4. Runs the bundle's `appliance/apply.sh`, which runs its `neopbx.sh update --from` (the native
+   manager's update with the database copy, the health wait and the rollback) and then installs
+   the appliance's own files of that version.
+5. Records the outcome by the version the installed binary says it is: `installed`,
+   `rolled_back`, or `failed`; Go back records `went_back`.
+
+Each step goes to `DATA_DIR/updates/progress.json`, which the page reads; the file goes when the
+run ends. `appliance/bundle.sh` makes a bundle from the native install's `--from` layout with
+`releasesign bundle`.
+
 ### The parts
 
 ```
 appliance/
   base.env               Debian's image, its SHA-512, the disk size, CPUs and memory
   build.sh               the build: seed disk, QEMU, conversions, SHA256SUMS
+  bundle.sh              the update bundle of one version, signed
+  apply.sh               installs a bundle (and the appliance's files at the build)
   ova.sh                 the OVA from a disk
   provision.sh           runs once inside the build VM
   seed/                  cloud-init's user-data and meta-data for the build VM
@@ -253,6 +276,8 @@ appliance/
     usr/lib/neopbx-appliance/neopbx-appliance             the root tasks
     usr/lib/neopbx-appliance/neopbx-console               the screen
   test/boot.sh           boots an image and checks it from the outside
+  test/update.sh         updates an image through the console, a rollback, go back
+  test/formats.sh        the formats against the qcow2
   test/unit.sh           the root tasks' checks of what people type
 ```
 
@@ -296,12 +321,20 @@ starts with the chime for music on hold.
 | What | Where it runs | What it proves |
 |---|---|---|
 | `appliance/test/unit.sh` | CI (install-checks) | The root tasks refuse addresses, prefixes, gateways, DNS servers, time zones and user names that do not read; the network file for DHCP and for a fixed address; the setup code's form and alphabet; ShellCheck covers the scripts |
+| `appliance/test/update.sh IMAGE OLD NEW GOOD BROKEN` | CI (VM image) | Through the console's routes, with the owner signed in and stepped up: a bundle whose server never starts is uploaded, installed and rolled back by itself (the page says rolled_back, OLD answers, the owner signs in with the same password); the good bundle of NEW installs (the page shows the steps download, backup and install, NEW answers and is connected to Asterisk, the owner signs in with the same password, the page offers to go back); Go back puts OLD back (went_back). The image trusts a key made for the run alone |
+| `updater/appliance_test.go`, `console/sysadmin_updates_routes_test.go` | CI (go) | The bundle: a changed file, another key, another processor, a file not listed, a path out of the folder, a missing file and a cut-off file are refused and leave nothing behind. The root unit's run downloads the release's bundle from a fake of GitHub's API, makes the backup before the install, records installed, rolled_back and went_back by what the installed binary says, refuses a version that is not newer and a bundle that does not check before its backup, installs an upload. The routes: upload and go back need a step-up, only the VM image takes them, a file that is no bundle is refused and not kept, the progress shows while the root unit works |
 | `appliance/test/boot.sh IMAGE VERSION` | CI (VM image) | Boots the qcow2 in QEMU with a disk 8 GB bigger: the server answers on HTTP and HTTPS with its own certificate and names the version, it is connected to Asterisk, the serial port shows the address and a setup code, SSH is closed, the setup refuses no code and a wrong one and makes the owner with the code, the owner signs in, `GET /api/pbx/status` is connected, the file system grew; after a clean shutdown and a new start the owner signs in again and the code is gone |
 | The formats | CI (VM image) | `qemu-img compare` finds each of OVA's VMDK, VHDX and the unpacked raw image identical to the qcow2; the OVA lists descriptor, manifest and disk in that order, and the manifest's SHA-256 match |
 | `TestSetupAsksForTheCodeOfTheFile` | CI (go) | The setup with the setting: refused while the file is missing, without a code and with a wrong one; the code as people type it opens it |
 
-The job "VM image" runs on every pull request: on GitHub's Linux runners QEMU has KVM, so the
-build takes about ten minutes and the boot test two to three.
+The job "VM image" runs on every pull request: on GitHub's Linux runners QEMU has KVM. On t3vm
+with KVM the provisioning took six to seven minutes, the conversions to all four formats about
+six, the boot test three and the update test five.
+
+The update test uploads the bundles through the console. Downloading them from a release is
+tested in Go against `updater/updatertest`, a fake of GitHub's API: the server inside the VM
+only takes `https` sources or `http` on a loopback address, and the test's VM has no loopback
+address of the host.
 
 ### What a release needs
 

@@ -16,6 +16,8 @@ import MailTemplateSheet from '../../../src/routes/(console)/admin/settings/back
 import StandbyTab from '../../../src/routes/(console)/admin/settings/backup/system/StandbyTab.svelte';
 import StorageTab from '../../../src/routes/(console)/admin/settings/backup/system/StorageTab.svelte';
 import UpdatesTab from '../../../src/routes/(console)/admin/settings/backup/system/UpdatesTab.svelte';
+import DialogHost from '../../../src/lib/ui/DialogHost.svelte';
+import { closeDialogs } from '../../../src/lib/ui/dialogs.svelte.ts';
 import { fakeServer, ok } from '../public/fake-server.ts';
 import alerts from '../../fixtures/system/alerts.json';
 import mailTemplate from '../../fixtures/system/mail-template.json';
@@ -68,6 +70,81 @@ describe('UpdatesTab', () => {
 		render(UpdatesTab);
 		expect(await screen.findByRole('button', { name: 'Install 9.0.0…' })).toBeInTheDocument();
 		expect(screen.getByText('NeoPBX 9.0.0 is available.')).toBeInTheDocument();
+	});
+});
+
+describe('UpdatesTab on the VM image', () => {
+	const appliance = {
+		...updates.data,
+		install_kind: 'appliance',
+		key_configured: true,
+		can_upload: true,
+		previous_version: '0.0.79',
+		last_result: { from: '0.0.79', to: '0.0.80', outcome: 'installed', at: '2026-12-08T03:10:00.000Z' }
+	};
+	afterEach(() => closeDialogs());
+
+	test("shows the update service's step and offers nothing while it works", async () => {
+		server.reply(
+			'GET /api/system/updates',
+			ok({
+				...appliance,
+				state: 'installing',
+				can_upload: false,
+				progress: {
+					action: 'install',
+					version: '0.0.81',
+					step: 'backup',
+					started_at: '2026-12-08T03:00:00.000Z'
+				}
+			})
+		);
+		render(UpdatesTab);
+		expect(await screen.findByText('Making a backup before 0.0.81.')).toBeInTheDocument();
+		expect(screen.getByText('VM image, updated by its update service')).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Upload an update file…' })).toBeNull();
+		expect(screen.queryByRole('button', { name: /^Go back/ })).toBeNull();
+	});
+
+	test('goes back only after saying that the changes since the update are lost', async () => {
+		server.reply('GET /api/system/updates', ok(appliance));
+		server.reply('POST /api/system/updates/go-back', {
+			status: 202,
+			body: { success: true, data: { ...appliance, state: 'requested', requested_version: '0.0.79' } }
+		});
+		render(DialogHost);
+		render(UpdatesTab);
+		await userEvent.click(await screen.findByRole('button', { name: 'Go back to 0.0.79…' }));
+		const dialog = await screen.findByRole('dialog', { name: 'Go back to NeoPBX 0.0.79?' });
+		expect(within(dialog).getByText(/Everything changed since that update is lost/)).toBeInTheDocument();
+		await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+		expect(server.posted('POST /api/system/updates/go-back')).toHaveLength(0);
+		await userEvent.click(screen.getByRole('button', { name: 'Go back to 0.0.79…' }));
+		await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Go back' }));
+		await waitFor(() => expect(server.posted('POST /api/system/updates/go-back')).toHaveLength(1));
+		expect(await screen.findByText('Requested. The update service takes over.')).toBeInTheDocument();
+	});
+
+	test('uploads the chosen update file as the body and says what it installs', async () => {
+		server.reply('GET /api/system/updates', ok(appliance));
+		server.reply('POST /api/system/updates/upload', {
+			status: 202,
+			body: {
+				success: true,
+				data: { ...appliance, state: 'requested', requested_version: '0.0.81', can_upload: false }
+			}
+		});
+		const { container } = render(UpdatesTab);
+		await screen.findByRole('button', { name: 'Upload an update file…' });
+		const input = container.querySelector('input[type=file]') as HTMLInputElement;
+		const file = new File(['bundle'], 'neopbx-appliance-0.0.81-linux-amd64.tar', {
+			type: 'application/x-tar'
+		});
+		await userEvent.upload(input, file);
+		expect(
+			await screen.findByText('The file checks out. The update service installs 0.0.81 now.')
+		).toBeInTheDocument();
+		expect(server.posted('POST /api/system/updates/upload')).toHaveLength(1);
 	});
 });
 

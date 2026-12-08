@@ -87,6 +87,19 @@ func (s *Server) Add(version, commit string, prerelease bool, binary []byte) []b
 	return data
 }
 
+// AddAsset attaches one more file to a release that Add published.
+func (s *Server) AddAsset(version, name string, data []byte) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	tag := "v" + version
+	s.files[tag+"/"+name] = data
+	for i := range s.releases {
+		if s.releases[i].tag == tag {
+			s.releases[i].names = append(s.releases[i].names, name)
+		}
+	}
+}
+
 // Replace changes a file of a release after it was signed.
 func (s *Server) Replace(version, name string, data []byte) {
 	s.mu.Lock()

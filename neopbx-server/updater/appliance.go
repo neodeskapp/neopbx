@@ -1,0 +1,316 @@
+package updater
+
+import (
+	"context"
+	"crypto/ed25519"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"syscall"
+	"time"
+)
+
+// The actions of a request.
+const (
+	// ActionInstall installs a version (the default).
+	ActionInstall = "install"
+	// ActionGoBack puts the version before the last update back, with the
+	// database as it was before that update (the VM image only).
+	ActionGoBack = "go_back"
+)
+
+// The steps of an appliance install, in DATA_DIR/updates/progress.json.
+const (
+	StepDownload = "download"
+	StepCheck    = "check"
+	StepBackup   = "backup"
+	StepInstall  = "install"
+	StepGoBack   = "go_back"
+)
+
+// Progress is DATA_DIR/updates/progress.json: what the root unit of the
+// VM image does now. It is a file, so the Updates page reads it again
+// after the server's own restart.
+type Progress struct {
+	Action    string    `json:"action"`
+	Version   string    `json:"version"`
+	Step      string    `json:"step"`
+	StartedAt time.Time `json:"started_at"`
+	At        time.Time `json:"at"`
+}
+
+func progressPath(dataDir string) string { return filepath.Join(UpdatesDir(dataDir), "progress.json") }
+
+// WriteProgress records the step the root unit is at.
+func WriteProgress(dataDir string, p Progress) error {
+	if err := makeFolder(UpdatesDir(dataDir)); err != nil {
+		return err
+	}
+	return writeJSON(progressPath(dataDir), p)
+}
+
+// ReadProgress is the step of a running install, nil when none runs.
+func ReadProgress(dataDir string) *Progress {
+	var p Progress
+	if err := readJSON(progressPath(dataDir), &p); err != nil {
+		return nil
+	}
+	return &p
+}
+
+// UploadDir is where the console keeps an uploaded bundle until the root
+// unit takes it.
+func UploadDir(dataDir string) string { return filepath.Join(UpdatesDir(dataDir), "upload") }
+
+// ApplianceRun carries out a request of the console on the VM image, as
+// root (docs/vm-image.md): it takes the bundle (downloaded from the
+// release, or the upload), checks it with the release keys into a folder
+// of its own, makes a backup, installs it, and records the outcome by the
+// version the installed binary says it is.
+type ApplianceRun struct {
+	Source  Source
+	DataDir string
+	// WorkDir is root's own folder for the bundle and its files.
+	WorkDir string
+	// Version is the running version, Arch the machine's (amd64).
+	Version string
+	Arch    string
+	// Backup makes a backup before an install.
+	Backup func(ctx context.Context, version string) error
+	// Install installs the files of a checked bundle in dir; the manager
+	// it runs puts the old server back when the new one does not answer.
+	Install func(ctx context.Context, dir string) error
+	// GoBack puts the server before the last update back.
+	GoBack func(ctx context.Context) error
+	// Installed is the version the installed server binary says it is.
+	Installed func(ctx context.Context) string
+	Now       func() time.Time
+	Logf      func(string, ...any)
+}
+
+func (a ApplianceRun) now() time.Time {
+	if a.Now != nil {
+		return a.Now().UTC()
+	}
+	return time.Now().UTC()
+}
+
+func (a ApplianceRun) logf(format string, v ...any) {
+	if a.Logf != nil {
+		a.Logf(format, v...)
+	}
+}
+
+// Run carries out req and answers its outcome, which it also writes to
+// result.json. Progress is written at each step and removed at the end.
+func (a ApplianceRun) Run(ctx context.Context, req Request) (Result, error) {
+	started := a.now()
+	step := func(s, version string) {
+		if err := WriteProgress(a.DataDir, Progress{Action: req.Action, Version: version, Step: s, StartedAt: started, At: a.now()}); err != nil {
+			a.logf("WARN: progress: %v", err)
+		}
+		a.logf("%s %s", s, version)
+	}
+	defer func() { _ = os.Remove(progressPath(a.DataDir)) }()
+	if req.Action == "" {
+		req.Action = ActionInstall
+	}
+	var res Result
+	var err error
+	switch req.Action {
+	case ActionInstall:
+		res, err = a.install(ctx, req, step)
+	case ActionGoBack:
+		step(StepGoBack, "")
+		res, err = a.goBack(ctx)
+	default:
+		err = fmt.Errorf("unknown action %q", req.Action)
+		res = Result{From: a.Version, To: req.Version, Outcome: OutcomeFailed}
+	}
+	res.At = a.now()
+	if err != nil {
+		res.Error = err.Error()
+	}
+	if werr := WriteResult(a.DataDir, res); werr != nil {
+		a.logf("WARN: result: %v", werr)
+	}
+	return res, err
+}
+
+func (a ApplianceRun) install(ctx context.Context, req Request, step func(string, string)) (Result, error) {
+	failed := Result{From: a.Version, To: req.Version, Outcome: OutcomeFailed}
+	if c, ok := Compare(req.Version, a.Version); ok && c <= 0 {
+		return failed, fmt.Errorf("%w: %s, running %s", ErrNotNewer, req.Version, a.Version)
+	}
+	if err := os.RemoveAll(a.WorkDir); err != nil {
+		return failed, err
+	}
+	if err := os.MkdirAll(a.WorkDir, 0o700); err != nil {
+		return failed, err
+	}
+	defer os.RemoveAll(a.WorkDir)
+	bundle := filepath.Join(a.WorkDir, "bundle.tar")
+	step(StepDownload, req.Version)
+	if req.File != "" {
+		err := copyUpload(filepath.Join(UploadDir(a.DataDir), filepath.Base(req.File)), bundle)
+		_ = os.RemoveAll(UploadDir(a.DataDir))
+		if err != nil {
+			return failed, fmt.Errorf("the uploaded file: %w", err)
+		}
+	} else if err := a.download(ctx, req.Version, bundle); err != nil {
+		return failed, err
+	}
+	step(StepCheck, req.Version)
+	dir := filepath.Join(a.WorkDir, "files")
+	m, err := ExtractBundle(bundle, dir, a.Source.Keys, a.Arch)
+	if err != nil {
+		return failed, err
+	}
+	_ = os.Remove(bundle)
+	if m.Version != req.Version {
+		return failed, fmt.Errorf("%w: asked for %s, the file is %s", ErrBadBundle, req.Version, m.Version)
+	}
+	step(StepBackup, req.Version)
+	if a.Backup != nil {
+		if err := a.Backup(ctx, a.Version); err != nil {
+			return failed, fmt.Errorf("the backup before the update: %w", err)
+		}
+	}
+	step(StepInstall, req.Version)
+	ierr := a.Install(ctx, dir)
+	switch got := a.Installed(ctx); got {
+	case req.Version:
+		return Result{From: a.Version, To: req.Version, Outcome: OutcomeInstalled}, nil
+	case a.Version:
+		if ierr == nil {
+			ierr = errors.New("the new version did not stay installed")
+		}
+		return Result{From: a.Version, To: req.Version, Outcome: OutcomeRolledBack}, ierr
+	default:
+		if ierr == nil {
+			ierr = fmt.Errorf("the installed server says it is %q", got)
+		}
+		return failed, ierr
+	}
+}
+
+func (a ApplianceRun) goBack(ctx context.Context) (Result, error) {
+	err := a.GoBack(ctx)
+	got := a.Installed(ctx)
+	if got != "" && got != a.Version {
+		return Result{From: a.Version, To: got, Outcome: OutcomeWentBack}, nil
+	}
+	if err == nil {
+		err = errors.New("the version before is not back")
+	}
+	return Result{From: a.Version, To: got, Outcome: OutcomeFailed}, err
+}
+
+// download fetches the release's bundle for this machine. The release's
+// manifest is checked first (Exact), the bundle's own signature later.
+func (a ApplianceRun) download(ctx context.Context, version, to string) error {
+	rel, err := a.Source.Exact(ctx, version)
+	if err != nil {
+		return err
+	}
+	address, ok := rel.Asset(BundleName(version, a.Arch))
+	if !ok {
+		return fmt.Errorf("%w: the release has no %s", ErrNoPlatform, BundleName(version, a.Arch))
+	}
+	body, err := a.Source.open(ctx, address)
+	if err != nil {
+		return err
+	}
+	defer body.Close()
+	out, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	n, err := io.Copy(out, io.LimitReader(body, MaxBundleBytes+(1<<20)+1))
+	if cerr := out.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrSource, err)
+	}
+	if n > MaxBundleBytes+(1<<20) {
+		return fmt.Errorf("%w: too large", ErrBadBundle)
+	}
+	return nil
+}
+
+// copyUpload copies the file the server wrote into root's folder. It never
+// follows a link: the server's account owns the upload folder.
+func copyUpload(from, to string) error {
+	in, err := os.OpenFile(from, os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	info, err := in.Stat()
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() || info.Size() > MaxBundleBytes+(1<<20) {
+		return fmt.Errorf("%w: not a regular file of a bundle's size", ErrBadBundle)
+	}
+	out, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		out.Close()
+		return err
+	}
+	return out.Close()
+}
+
+// WriteUpload stores an uploaded bundle for the root unit after checking
+// it: the console runs it as the server's account, so a file that does
+// not check never reaches the root unit. It answers the bundle's manifest
+// and the file's name in UploadDir.
+func WriteUpload(dataDir string, r io.Reader, keys []ed25519.PublicKey, arch string) (*BundleManifestData, string, error) {
+	if len(keys) == 0 {
+		return nil, "", ErrNoKey
+	}
+	if err := makeFolder(UpdatesDir(dataDir)); err != nil {
+		return nil, "", err
+	}
+	dir := UploadDir(dataDir)
+	if err := os.RemoveAll(dir); err != nil {
+		return nil, "", err
+	}
+	if err := os.Mkdir(dir, 0o750); err != nil {
+		return nil, "", err
+	}
+	part := filepath.Join(dir, "upload.part")
+	out, err := os.OpenFile(part, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o640)
+	if err != nil {
+		return nil, "", err
+	}
+	n, err := io.Copy(out, io.LimitReader(r, MaxBundleBytes+(1<<20)+1))
+	if cerr := out.Close(); err == nil {
+		err = cerr
+	}
+	fail := func(err error) (*BundleManifestData, string, error) {
+		_ = os.RemoveAll(dir)
+		return nil, "", err
+	}
+	if err != nil {
+		return fail(err)
+	}
+	if n > MaxBundleBytes+(1<<20) {
+		return fail(fmt.Errorf("%w: too large", ErrBadBundle))
+	}
+	m, err := CheckBundle(part, keys, arch)
+	if err != nil {
+		return fail(err)
+	}
+	name := BundleName(m.Version, m.Arch)
+	if err := os.Rename(part, filepath.Join(dir, name)); err != nil {
+		return fail(err)
+	}
+	return m, name, nil
+}

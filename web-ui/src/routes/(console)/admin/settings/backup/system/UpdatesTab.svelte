@@ -4,7 +4,10 @@
   A binary or native install installs from here after a confirmation (the
   server restarts, calls end); a Docker install and a binary the server may
   not replace show the command to run instead. The channel and the daily
-  look are saved below.
+  look are saved below. On the VM image (docs/vm-image.md) the page also
+  shows the update service's step, which it reads again after the server's
+  restart, goes back to the version before the last update, and takes an
+  update file for a server without internet access.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -13,7 +16,9 @@
 		cancelUpdate,
 		checkUpdates,
 		getUpdates,
+		goBackUpdate,
 		installUpdate,
+		uploadUpdate,
 		saveUpdateSettings,
 		type UpdateStatus
 	} from '#lib/api/system.ts';
@@ -53,9 +58,24 @@
 		untrack(() => void load());
 	});
 
+	// While the update service works, the page asks again every five
+	// seconds; the server's own restart only makes a few of them fail
+	const working = $derived(
+		status?.state === 'installing' || status?.state === 'requested' || status?.state === 'restarting'
+	);
+	$effect(() => {
+		if (!working) return;
+		const timer = setInterval(() => {
+			getUpdates()
+				.then((s) => (status = s))
+				.catch(() => {});
+		}, 5000);
+		return () => clearInterval(timer);
+	});
+
 	const said = $derived(status ? updateSummary(status) : null);
 
-	let busy = $state<'' | 'check' | 'install' | 'cancel' | 'save'>('');
+	let busy = $state<'' | 'check' | 'install' | 'cancel' | 'save' | 'back' | 'upload'>('');
 	let line = $state<{ message: string; tone: 'ok' | 'error' | 'neutral' }>({ message: '', tone: 'neutral' });
 
 	async function check() {
@@ -73,10 +93,16 @@
 
 	async function install() {
 		if (!status?.available) return;
-		const native = status.install_kind === 'native';
+		const native = status.install_kind === 'native' || status.install_kind === 'appliance';
 		const ok = await confirm({
 			title: t('system.updates.install_title', { version: status.available.version }),
-			message: t(native ? 'system.updates.install_native_message' : 'system.updates.install_message'),
+			message: t(
+				status.install_kind === 'appliance'
+					? 'system.updates.install_appliance_message'
+					: native
+						? 'system.updates.install_native_message'
+						: 'system.updates.install_message'
+			),
 			confirmLabel: t('system.updates.install_confirm'),
 			confirmIcon: 'system_update'
 		});
@@ -91,6 +117,49 @@
 			};
 		} catch (err) {
 			const text = failureText(err, t('system.updates.install_failed'));
+			if (text) line = { message: text, tone: 'error' };
+		} finally {
+			busy = '';
+		}
+	}
+
+	async function goBack() {
+		if (!status?.previous_version) return;
+		const version = status.previous_version;
+		const ok = await confirm({
+			title: t('system.updates.go_back_title', { version }),
+			message: t('system.updates.go_back_message', { version }),
+			confirmLabel: t('system.updates.go_back_confirm'),
+			danger: true
+		});
+		if (!ok) return;
+		busy = 'back';
+		line = { message: '', tone: 'neutral' };
+		try {
+			status = await withStepUp(() => goBackUpdate());
+			line = { message: t('system.updates.requested_line'), tone: 'ok' };
+		} catch (err) {
+			const text = failureText(err, t('system.updates.go_back_failed'));
+			if (text) line = { message: text, tone: 'error' };
+		} finally {
+			busy = '';
+		}
+	}
+
+	let fileInput = $state<HTMLInputElement | null>(null);
+
+	async function upload(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file) return;
+		busy = 'upload';
+		line = { message: '', tone: 'neutral' };
+		try {
+			status = await withStepUp(() => uploadUpdate(file));
+			line = { message: t('system.updates.uploaded', { version: status.requested_version }), tone: 'ok' };
+		} catch (err) {
+			const text = failureText(err, t('system.updates.upload_failed'));
 			if (text) line = { message: text, tone: 'error' };
 		} finally {
 			busy = '';
@@ -221,12 +290,34 @@
 				<Button icon="refresh" busy={busy === 'check'} onclick={() => void check()}
 					>{t('system.updates.check')}</Button
 				>
+				{#if status.can_upload}
+					<Button icon="upload" busy={busy === 'upload'} onclick={() => fileInput?.click()}
+						>{t('system.updates.upload')}</Button
+					>
+					<input
+						bind:this={fileInput}
+						class="file"
+						type="file"
+						accept=".tar,application/x-tar"
+						tabindex="-1"
+						aria-hidden="true"
+						onchange={(e) => void upload(e)}
+					/>
+				{/if}
+				{#if status.previous_version && status.state === 'idle'}
+					<Button variant="danger-quiet" busy={busy === 'back'} onclick={() => void goBack()}
+						>{t('system.updates.go_back', { version: status.previous_version })}</Button
+					>
+				{/if}
 				{#if status.state === 'requested'}
 					<Button variant="danger-quiet" busy={busy === 'cancel'} onclick={() => void cancel()}
 						>{t('system.updates.cancel')}</Button
 					>
 				{/if}
 			</div>
+			{#if status.can_upload}
+				<p class="note">{t('system.updates.upload_hint')}</p>
+			{/if}
 		{/if}
 		<FormStatus message={line.message} tone={line.tone} />
 	</section>
@@ -266,6 +357,9 @@
 <style>
 	.summary {
 		margin: 0;
+	}
+	.file {
+		display: none;
 	}
 	.note {
 		margin: 0;

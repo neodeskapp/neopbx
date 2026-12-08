@@ -19,7 +19,6 @@ payload=${1:?usage: provision.sh PAYLOAD}
 trap 'echo "NEOPBX-PROVISION-FAILED at line $LINENO: $BASH_COMMAND"' ERR
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
 APT=(apt-get -y -q -o Dpkg::Options::=--force-confold -o Dpkg::Options::=--force-confdef)
-LIB=/usr/lib/neopbx-appliance
 
 step() { printf '==> %s\n' "$*"; }
 
@@ -32,7 +31,7 @@ echo "$PRETTY_NAME, kernel $(uname -r)"
 # its mode here
 rootfs=$payload/appliance/rootfs
 work=$(mktemp -d /var/tmp/neopbx-provision.XXXXXX)
-cp -r "$payload/install" "$payload/dist" "$work/"
+cp -r "$payload/install" "$payload/dist" "$payload/appliance" "$work/"
 
 step "Packages"
 # cloud-init may still hold the package lock for a moment
@@ -58,16 +57,7 @@ install -m 0640 "$rootfs/etc/neopbx/neopbx.env" /etc/neopbx/neopbx.env
 bash "$work/install/install.sh" --native --from "$work/dist" --no-setup --yes
 
 step "The appliance's own files"
-install -d -m 0755 "$LIB"
-install -m 0755 "$rootfs$LIB/neopbx-appliance" "$rootfs$LIB/neopbx-console" "$LIB/"
-ln -sf "$LIB/neopbx-appliance" /usr/local/sbin/neopbx-appliance
-while IFS= read -r -d '' f; do
-	rel=${f#"$rootfs"}
-	case "$rel" in
-	/etc/neopbx/* | "$LIB"/*) continue ;;
-	esac
-	install -D -m 0644 "$f" "$rel"
-done < <(find "$rootfs" -type f -print0)
+bash "$work/appliance/apply.sh" --files-only "$work"
 
 step "The network: systemd-networkd, DHCP on every Ethernet port"
 # The running network stays up until the VM powers off; the image starts
@@ -79,17 +69,6 @@ systemctl enable systemd-networkd.service systemd-resolved.service systemd-times
 ln -sf ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 
 step "Units"
-# The server runs as the appliance's kind of install, so the console
-# installs updates through the root unit
-if NEOPBX_INSTALL_KIND=appliance /opt/neopbx/bin/neopbx-server config check >/dev/null 2>&1; then
-	install -D -m 0644 /dev/stdin /etc/systemd/system/neopbx-server.service.d/appliance.conf <<'EOF'
-# The NeoPBX appliance (docs/vm-image.md)
-[Service]
-Environment=NEOPBX_INSTALL_KIND=appliance
-EOF
-else
-	echo "This server build does not know the install kind appliance; it runs as native."
-fi
 systemctl daemon-reload
 systemctl enable neopbx-appliance-boot.service neopbx-appliance-asterisk.service neopbx-console.service
 systemctl mask getty@tty1.service autovt@tty1.service

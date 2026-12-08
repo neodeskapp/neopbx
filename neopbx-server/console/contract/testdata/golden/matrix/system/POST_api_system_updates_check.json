@@ -97,6 +97,7 @@
      "data": {
       "available": null,
       "can_install": false,
+      "can_upload": false,
       "channel": "stable",
       "check_enabled": false,
       "check_error": "update_source_failed",
@@ -105,6 +106,8 @@
       "install_kind": "native",
       "key_configured": false,
       "last_result": null,
+      "previous_version": "",
+      "progress": null,
       "requested_version": "",
       "state": "idle",
       "version": "<version>"

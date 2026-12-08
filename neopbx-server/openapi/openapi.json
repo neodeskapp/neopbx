@@ -56246,6 +56246,172 @@
         }
       }
     },
+    "/api/system/updates/go-back": {
+      "post": {
+        "operationId": "goBackUpdate",
+        "tags": [
+          "system"
+        ],
+        "summary": "Go back to the version before the last update",
+        "description": "The VM image only (docs/vm-image.md): asks the root unit to put the version before the last update back, with the database as it was before that update; changes made since are lost. There is a version to go back to while the last install's version runs (previous_version). A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Requested: the root unit takes over.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Not here or not now: `update_by_manager` (not the VM image), `update_no_previous`, `update_busy`, `update_requested`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/system/updates/upload": {
+      "post": {
+        "operationId": "uploadUpdate",
+        "tags": [
+          "system"
+        ],
+        "summary": "Install an update file",
+        "description": "The VM image only (docs/vm-image.md), for a machine without internet access: the body is the appliance bundle `neopbx-appliance-VERSION-linux-ARCH.tar` (up to 2 GiB). The server checks its signature with the release key and every file in it before it keeps it, then asks the root unit to install it, which checks it again. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-tar": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Requested: the root unit takes over.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Not here or not now: `update_by_manager` (not the VM image), `update_none` (not newer than the running version), `update_no_key`, `update_busy`, `update_requested`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file is larger than an update file can be: `update_bad_file`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "422": {
+            "description": "The file does not check: `update_bad_file` (no bundle, a changed file, another processor), `update_bad_signature`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/system/updates/install": {
       "post": {
         "operationId": "installUpdate",
@@ -56253,7 +56419,7 @@
           "system"
         ],
         "summary": "Install the newest release",
-        "description": "On a binary install the server downloads the release, checks its signature, size, SHA-256 and version, keeps the running binary as `.prev`, puts the new one in place and restarts (exit status 3); it puts the old binary back when the new one does not start three times. On a native install it asks the root unit to do the same. A Docker install is updated by its manager. A browser session needs a step-up first; an API token with `server.config` does not.",
+        "description": "On a binary install the server downloads the release, checks its signature, size, SHA-256 and version, keeps the running binary as `.prev`, puts the new one in place and restarts (exit status 3); it puts the old binary back when the new one does not start three times. On a native install it asks the root unit to do the same; on the VM image the root unit installs the release's appliance bundle after a backup (docs/vm-image.md). A Docker install is updated by its manager. A browser session needs a step-up first; an API token with `server.config` does not.",
         "x-permission": "server.config",
         "security": [
           {
@@ -82121,7 +82287,10 @@
           "can_install",
           "command",
           "requested_version",
-          "last_result"
+          "last_result",
+          "progress",
+          "previous_version",
+          "can_upload"
         ],
         "additionalProperties": false,
         "properties": {
@@ -82133,7 +82302,8 @@
             "enum": [
               "binary",
               "native",
-              "docker"
+              "docker",
+              "appliance"
             ],
             "description": "How this server is updated."
           },
@@ -82156,8 +82326,10 @@
               "idle",
               "downloading",
               "restarting",
-              "requested"
-            ]
+              "requested",
+              "installing"
+            ],
+            "description": "installing: the VM image's root unit runs an install or a go back (progress)."
           },
           "checked_at": {
             "oneOf": [
@@ -82204,9 +82376,40 @@
                 "type": "null"
               }
             ]
+          },
+          "progress": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UpdateProgress"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The step the VM image's root unit is at; it is read from a file, so it shows again after the server's own restart. Null when nothing runs."
+          },
+          "previous_version": {
+            "type": "string",
+            "description": "The VM image only: the version go-back puts back, the one the last install replaced while that install's version runs. Empty for none."
+          },
+          "can_upload": {
+            "type": "boolean",
+            "description": "The VM image only: the server takes an update file (upload)."
           }
         },
         "description": "The running version, what is available and how it gets installed."
+      },
+      "UpdateProgress": {
+        "type": "object",
+        "required": ["action", "version", "step", "started_at"],
+        "additionalProperties": false,
+        "properties": {
+          "action": { "enum": ["install", "go_back"] },
+          "version": { "type": "string", "description": "The version being installed; empty for go_back." },
+          "step": { "enum": ["download", "check", "backup", "install", "go_back"] },
+          "started_at": { "type": "string", "format": "date-time" }
+        },
+        "description": "A running install of the VM image (docs/vm-image.md)."
       },
       "AvailableRelease": {
         "type": "object",
@@ -82255,7 +82458,8 @@
             "enum": [
               "installed",
               "rolled_back",
-              "failed"
+              "failed",
+              "went_back"
             ]
           },
           "at": {

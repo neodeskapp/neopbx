@@ -862,7 +862,12 @@ jobs:
   # binary and Asterisk tarball the way appliance/build.sh builds it for a
   # release, its formats compared with the qcow2, and the qcow2 booted in
   # QEMU with KVM and checked from the outside (appliance/test/boot.sh).
-  # A run by hand keeps the qcow2 as an artifact for three days.
+  # Then the update path (appliance/test/update.sh): the image trusts a
+  # release key made for this run alone, whose private half never leaves
+  # the runner, and installs a broken and a good bundle of the next version
+  # through the console's routes, and goes back. A run by hand keeps the
+  # qcow2 as an artifact for three days; it is a test image that trusts
+  # only that throwaway key.
   vm-image:
     name: VM image
     runs-on: ubuntu-24.04
@@ -892,6 +897,21 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: A release key for this run alone, and the next version's number
+        id: key
+        working-directory: neopbx-server
+        run: |
+          go build -o "$RUNNER_TEMP/releasesign" ./cmd/releasesign
+          "$RUNNER_TEMP/releasesign" keygen -out "$RUNNER_TEMP/key"
+          cp "$RUNNER_TEMP/key/release-key.pub" updater/release-key.pub
+          v=$(tr -d '[:space:]' < internal/productversion/VERSION)
+          echo "next=${v%.*}.$(( ${v##*.} + 1 ))" >> "$GITHUB_OUTPUT"
 
       # Read access to the layer caches the publish workflows keep
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
@@ -937,6 +957,42 @@ jobs:
           docker/fetch-sounds.sh neopbx-server/prompts/packs.json dist/sounds
           ls -l dist dist/sounds
 
+      - name: The next version for the update test
+        run: echo "${{ steps.key.outputs.next }}" > neopbx-server/internal/productversion/VERSION
+
+      - name: Build the server binary of the next version
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          target: binary
+          platforms: linux/amd64
+          outputs: type=local,dest=dist-next/bin
+          build-args: |
+            COMMIT=${{ steps.meta.outputs.commit }}-next
+            BUILD_DATE=${{ steps.meta.outputs.date }}
+          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx:buildcache-amd64
+
+      - name: The next version's bundle, and a broken one whose server never starts
+        env:
+          NEXT: ${{ steps.key.outputs.next }}
+        run: |
+          f=neopbx-server-$NEXT-linux-amd64
+          mkdir -p dist-broken
+          mv dist-next/bin/neopbx-server "dist-next/$f"
+          rm -rf dist-next/bin
+          printf '#!/bin/sh\nif [ "$1" = version ]; then echo "neopbx-server %s (broken)"; exit 0; fi\nexit 1\n' "$NEXT" > "dist-broken/$f"
+          for d in dist-next dist-broken; do
+            chmod 0755 "$d/$f"
+            cp dist/neopbx-asterisk-* "$d/"
+            (cd "$d" && sha256sum "$f" > "$f.sha256")
+          done
+          export RELEASE_SIGNING_KEY="$(cat "$RUNNER_TEMP/key/release-signing-key.pem")"
+          appliance/bundle.sh --from dist-next --releasesign "$RUNNER_TEMP/releasesign" --out "$RUNNER_TEMP/good.tar"
+          appliance/bundle.sh --from dist-broken --releasesign "$RUNNER_TEMP/releasesign" --out "$RUNNER_TEMP/broken.tar"
+          rm -rf "$RUNNER_TEMP/key" dist-next dist-broken
+          ls -l "$RUNNER_TEMP"/*.tar
+
       - name: QEMU with KVM
         run: |
           sudo apt-get update -q
@@ -960,6 +1016,11 @@ jobs:
 
       - name: Boot the qcow2 and check it from the outside
         run: appliance/test/boot.sh vm-out/neopbx-${{ steps.meta.outputs.version }}-amd64.qcow2 ${{ steps.meta.outputs.version }}
+
+      - name: Update through the console, roll back a broken update by itself, go back
+        run: |
+          appliance/test/update.sh vm-out/neopbx-${{ steps.meta.outputs.version }}-amd64.qcow2 \
+            ${{ steps.meta.outputs.version }} ${{ steps.key.outputs.next }} "$RUNNER_TEMP/good.tar" "$RUNNER_TEMP/broken.tar"
 
       - name: Keep the build's log
         if: failure()

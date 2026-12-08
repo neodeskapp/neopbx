@@ -52,7 +52,7 @@ How depends on the install (`NEOPBX_INSTALL_KIND`):
 | `docker` | The manager pulls the new image: `sudo /opt/neopbx/neopbx-docker.sh update` | Shows what is available and the command |
 | `native` | The root unit `neopbx-update.service`, which `neopbx.sh` writes | Writes `DATA_DIR/updates/request.json`; the path unit `neopbx-update.path` starts the service |
 | `binary` | The server itself, when it may write its binary's folder | Installs and restarts |
-| `appliance` | The VM image's root unit ([vm-image.md](vm-image.md)) | Writes the request as the native install does |
+| `appliance` | The VM image's root unit, which installs the whole appliance bundle after a backup ([vm-image.md](vm-image.md#the-update-service)) | Writes the request as the native install does; also takes an update file and goes back to the version before |
 
 `auto` (the default) is `docker` inside a container and `binary` elsewhere. The Docker image sets
 `docker`, the native unit `native`, and the VM image a drop-in of the native unit `appliance`.
@@ -95,12 +95,15 @@ after its start and then once a day. A new version goes to the event log once
 | `POST /api/system/updates/check` | `server.config` | Look for a release now |
 | `POST /api/system/updates/install` | `server.config`, step-up | Install (binary) or request (native) |
 | `DELETE /api/system/updates/request` | `server.config`, step-up | Take back a request the root unit has not taken |
+| `POST /api/system/updates/go-back` | `server.config`, step-up | The VM image: back to the version before the last update, with its database |
+| `POST /api/system/updates/upload` | `server.config`, step-up | The VM image: an update file (appliance bundle) for a machine without internet access |
 | `GET`, `PUT /api/settings/updates` | `server.config`, step-up to change | The channel and the daily check |
 
-The command line has `neopbx updates status|check|install|cancel|settings|set-settings`. On the
+The command line has `neopbx updates status|check|install|cancel|go-back|settings|set-settings`. On the
 server machine: `neopbx-server update check`, `neopbx-server update status` and
 `sudo neopbx-server update install [VERSION]`. Every install and request is in the audit log
-(`update.installed`, `update.requested`, `update.request_cancelled`, `settings.updates_changed`).
+(`update.installed`, `update.requested`, `update.request_cancelled`, `settings.updates_changed`,
+and on the VM image `update.uploaded` and `update.go_back_requested`).
 
 ## Making a release
 

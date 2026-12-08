@@ -104,7 +104,7 @@ payload=$work/payload
 mkdir -p "$payload/appliance" "$payload/dist/sounds"
 cp -rL "$repo/install" "$payload/"
 rm -rf "$payload/install/test"
-cp -rL "$here/provision.sh" "$here/rootfs" "$payload/appliance/"
+cp -rL "$here/provision.sh" "$here/apply.sh" "$here/rootfs" "$payload/appliance/"
 for f in "$FROM"/neopbx-server-*-linux-amd64 "$FROM"/neopbx-server-*-linux-amd64.sha256 \
 	"$FROM"/neopbx-asterisk-*-linux-amd64.tar.gz "$FROM"/neopbx-asterisk-*-linux-amd64.tar.gz.sha256; do
 	cp "$f" "$payload/dist/"

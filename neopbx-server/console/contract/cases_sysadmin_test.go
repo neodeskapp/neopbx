@@ -37,6 +37,11 @@ func init() {
 		write(contract.Case{Name: "updates-check", Method: "POST", Path: "/api/system/updates/check", Volatile: []string{"data.checked_at"}}),
 		write(contract.Case{Name: "updates-install-nothing", Method: "POST", Path: "/api/system/updates/install"}),
 		write(contract.Case{Name: "updates-cancel-nothing", Method: "DELETE", Path: "/api/system/updates/request"}),
+		// The test stack is a native install: going back and update files are
+		// the VM image's (docs/vm-image.md)
+		write(contract.Case{Name: "updates-go-back-not-here", Method: "POST", Path: "/api/system/updates/go-back"}),
+		write(contract.Case{Name: "updates-upload-not-here", Method: "POST", Path: "/api/system/updates/upload",
+			RawBody: "not an update file", ContentType: "application/x-tar"}),
 		{Name: "update-settings", Path: "/api/settings/updates", Roles: admins},
 		write(contract.Case{Name: "update-settings-bad", Method: "PUT", Path: "/api/settings/updates", Body: map[string]any{"channel": "nightly"},
 			BadBody: "the channel is not one of the two"}),
