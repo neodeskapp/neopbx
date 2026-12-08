@@ -10,6 +10,10 @@ import 'chat_logic.dart';
 import 'chat_models.dart';
 import 'chat_repository.dart';
 
+/// The conversation id of a voicemail notification: tapping it opens the
+/// Voicemail tab instead of a chat (a push wake for a new voicemail).
+const voicemailNotificationConversation = 'neopbx-voicemail';
+
 /// Content of a local notification shown for an incoming chat message.
 @immutable
 class ChatLocalNotification {
@@ -267,6 +271,10 @@ typedef ChatForegroundChecker = bool Function(String systemId, String conversati
 /// message text and omit the inline reply action.
 typedef ChatHidePreviewChecker = FutureOr<bool> Function();
 
+/// Callback returning whether the person wants notifications for messages
+/// (Settings, Notifications, Messages).
+typedef ChatMessagesEnabledChecker = FutureOr<bool> Function();
+
 /// Callback returning localized notification labels, awaiting cold-start locale
 /// storage when needed.
 typedef ChatNotificationStringsResolver =
@@ -282,6 +290,7 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
     required this.openConversation,
     this.isVisibleInForeground,
     this.shouldHidePreview,
+    this.messagesEnabled,
     this.resolveStrings,
     this.replyLabel = 'Reply',
     this.replyHint = 'Write a reply',
@@ -295,6 +304,7 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
   final ChatConversationOpener openConversation;
   final ChatForegroundChecker? isVisibleInForeground;
   final ChatHidePreviewChecker? shouldHidePreview;
+  final ChatMessagesEnabledChecker? messagesEnabled;
   final ChatNotificationStringsResolver? resolveStrings;
   final String replyLabel;
   final String replyHint;
@@ -365,6 +375,9 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
     }
     final muted = conversation?.muted ?? false;
     if (muted && !mentionsMe(message, myAccountId)) {
+      return false;
+    }
+    if (!await (messagesEnabled?.call() ?? true)) {
       return false;
     }
     final hidePreview = await (shouldHidePreview?.call() ?? false);
