@@ -11,7 +11,8 @@
 # runs as on any Debian server; then everything that belongs to one machine
 # is removed again, so each VM made from the image makes its own secret,
 # keys and certificate at its first start (docs/vm-image.md). The last line
-# on the serial port is NEOPBX-PROVISION-OK, or NEOPBX-PROVISION-FAILED.
+# on the serial port is NEOPBX-PROVISION-OK, or NEOPBX-PROVISION-FAILED;
+# after the OK it freezes the root file system and powers off at once.
 
 set -Eeuo pipefail
 
@@ -119,7 +120,22 @@ truncate -s 0 /etc/machine-id
 rm -f /var/lib/dbus/machine-id
 ln -s /etc/machine-id /var/lib/dbus/machine-id 2>/dev/null || true
 
+# Nothing may write after the cleanup: cloud-init, which runs this script,
+# writes its state and log when the script returns or the machine stops,
+# unattended-upgrades' shutdown helper and the random seed's unit write
+# when they stop, and journald writes until it stops. Journald stops now,
+# what they all wrote goes, and below the root file system is frozen,
+# which leaves its journal clean, and the machine powers off at once:
+# no unit stops and cloud-init never runs again.
+step "The last writers stop"
+systemctl stop systemd-journald.socket systemd-journald-dev-log.socket \
+	systemd-journald-audit.socket systemd-journald.service 2>/dev/null || true
+rm -rf /var/log/journal/* /var/lib/systemd/random-seed /var/lib/cloud
+find /var/log -type f -exec truncate -s 0 {} +
+
 step "Free blocks back to the disk"
 fstrim -av || true
 sync
 echo "NEOPBX-PROVISION-OK $(/opt/neopbx/bin/neopbx-server version)"
+fsfreeze -f /
+echo o >/proc/sysrq-trigger
