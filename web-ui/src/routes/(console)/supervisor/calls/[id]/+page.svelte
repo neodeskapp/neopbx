@@ -492,6 +492,7 @@
 									type="range"
 									class="scrubber"
 									aria-label={t('supervisor.player_position')}
+									aria-valuetext={formatCallClock(currentTime)}
 									min={0}
 									max={totalDuration || 1}
 									step={0.1}
