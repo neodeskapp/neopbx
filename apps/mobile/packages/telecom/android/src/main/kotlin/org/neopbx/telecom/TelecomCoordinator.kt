@@ -51,6 +51,7 @@ class TelecomCoordinator(
     private val timeoutScheduler: CallTimeoutScheduler = NoCallTimeoutScheduler,
     private val unconnectedCallTimeoutMs: Long = DEFAULT_UNCONNECTED_CALL_TIMEOUT_MS,
     private val configStore: TelecomConfigStore = NoTelecomConfigStore,
+    private val clockMs: () -> Long = System::currentTimeMillis,
 ) {
     private val lock = Any()
     private val notificationSyncLock = Any()
@@ -58,6 +59,10 @@ class TelecomCoordinator(
     private val pushKeyToCallId = LinkedHashMap<String, String>()
     private val unconnectedTimeouts = HashMap<String, AutoCloseable>()
     private val bufferedEvents = ArrayList<TelecomEvent>()
+
+    // Wakes of the last minutes, which Dart takes when it starts: a wake that
+    // starts the process may reach the engine before Dart listens.
+    private val recentWakes = ArrayDeque<Pair<Long, TelecomEvent.PushWakeReceived>>()
 
     // Calls Android Telecom carries. Telecom then owns the audio mode, focus and route of the
     // call; the app's own AudioManager focus and routing are only for calls Telecom refused.
@@ -713,6 +718,22 @@ class TelecomCoordinator(
         handlePushPayload(payload)
     }
 
+    /** The wakes of the last [RECENT_WAKE_MS], each handed out once. */
+    fun takeRecentWakes(): List<TelecomEvent.PushWakeReceived> = synchronized(lock) {
+        val oldest = clockMs() - RECENT_WAKE_MS
+        val out = recentWakes.filter { it.first >= oldest }.map { it.second }
+        recentWakes.clear()
+        out
+    }
+
+    private fun emitWake(event: TelecomEvent.PushWakeReceived) {
+        synchronized(lock) {
+            recentWakes.addLast(clockMs() to event)
+            while (recentWakes.size > MAX_RECENT_WAKES) recentWakes.removeFirst()
+        }
+        emit(event)
+    }
+
     fun simulatePush(payload: WirePushWakePayload) {
         handlePushPayload(payload)
     }
@@ -765,7 +786,7 @@ class TelecomCoordinator(
                         serverId = payload.serverId,
                     ),
                 )
-                emit(TelecomEvent.PushWakeReceived(payload, callId))
+                emitWake(TelecomEvent.PushWakeReceived(payload, callId))
             }
 
             WirePushWakeKind.CALL_ENDED_ELSEWHERE -> {
@@ -779,7 +800,7 @@ class TelecomCoordinator(
             }
 
             WirePushWakeKind.ALERT -> {
-                emit(TelecomEvent.PushWakeReceived(payload, null))
+                emitWake(TelecomEvent.PushWakeReceived(payload, null))
             }
         }
     }
@@ -1032,5 +1053,7 @@ class TelecomCoordinator(
 
     companion object {
         const val DEFAULT_UNCONNECTED_CALL_TIMEOUT_MS = 120_000L
+        const val RECENT_WAKE_MS = 120_000L
+        const val MAX_RECENT_WAKES = 20
     }
 }

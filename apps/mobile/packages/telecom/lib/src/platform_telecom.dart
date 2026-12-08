@@ -278,6 +278,38 @@ class PlatformTelecom implements Telecom {
   }
 
   @override
+  Future<List<PushWakeReceivedEvent>> takeRecentWakes() async {
+    try {
+      final raw = await _androidChannel.invokeListMethod<Object?>(
+        'takeRecentWakes',
+      );
+      return [
+        for (final item in raw ?? const <Object?>[])
+          if (item is Map &&
+              item['handle'] is String &&
+              item['serverId'] is String)
+            PushWakeReceivedEvent(
+              payload: PushWakePayload(
+                handle: item['handle'] as String,
+                serverId: item['serverId'] as String,
+                kind: switch (item['kind']) {
+                  'INCOMING_CALL' => PushWakeKind.incomingCall,
+                  'CALL_ENDED_ELSEWHERE' => PushWakeKind.callEndedElsewhere,
+                  _ => PushWakeKind.alert,
+                },
+                hasVideo: item['hasVideo'] == true,
+              ),
+              provisionalCallId: item['provisionalCallId'] as String?,
+            ),
+      ];
+    } on MissingPluginException {
+      return const <PushWakeReceivedEvent>[];
+    } on PlatformException {
+      return const <PushWakeReceivedEvent>[];
+    }
+  }
+
+  @override
   Future<List<String>> callDiagnostics() async {
     try {
       final lines = await _androidChannel.invokeListMethod<String>(
@@ -301,7 +333,9 @@ class PlatformTelecom implements Telecom {
   @override
   Future<void> playDtmf(String key) async {
     try {
-      await _androidChannel.invokeMethod<void>('playDtmf', <String, Object?>{'key': key});
+      await _androidChannel.invokeMethod<void>('playDtmf', <String, Object?>{
+        'key': key,
+      });
     } on MissingPluginException {
       // iOS: no local key tones.
     }

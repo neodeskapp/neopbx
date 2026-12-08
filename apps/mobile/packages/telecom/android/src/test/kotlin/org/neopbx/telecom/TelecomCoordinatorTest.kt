@@ -840,6 +840,29 @@ class TelecomCoordinatorTest {
         assertTrue(wakes.all { it.provisionalCallId == null })
     }
 
+    @Test
+    fun recentWakesAreHandedOutOnceAndOldOnesAreForgotten() {
+        var now = 1_000_000L
+        val coordinator = TelecomCoordinator(
+            telecomPort = FakeTelecomPort(),
+            notificationPort = FakeNotificationPort(),
+            audioRouterPort = FakeAudioRouterPort(),
+            proximityPort = FakeProximityPort(),
+            permissionsPort = FakePermissionsPort(),
+            pushBackend = FakePushBackend(true, "t"),
+            clockMs = { now },
+        )
+        coordinator.handleFcmDataMessage(mapOf("handle" to "old", "server_id" to "s", "kind" to "message"))
+        now += TelecomCoordinator.RECENT_WAKE_MS + 1
+        coordinator.handleFcmDataMessage(mapOf("handle" to "call", "server_id" to "s", "kind" to "incoming_call"))
+        coordinator.handleFcmDataMessage(mapOf("handle" to "chat", "server_id" to "s", "kind" to "message"))
+
+        val taken = coordinator.takeRecentWakes()
+        assertEquals(listOf("call", "chat"), taken.map { it.payload.handle })
+        assertNotNull(taken.first().provisionalCallId, "the call wake names the ringing call")
+        assertTrue(coordinator.takeRecentWakes().isEmpty(), "a wake is handed out once")
+    }
+
     private class MemoryConfigStore(var stored: WireTelecomConfig? = null) : TelecomConfigStore {
         override fun load(): WireTelecomConfig? = stored
         override fun save(config: WireTelecomConfig) {

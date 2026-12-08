@@ -314,6 +314,17 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
                 result.success(null)
             }
             "diagnostics" -> result.success(CallDiagnostics.lines())
+            "takeRecentWakes" -> result.success(
+                coord.takeRecentWakes().map { wake ->
+                    mapOf(
+                        "handle" to wake.payload.handle,
+                        "serverId" to wake.payload.serverId,
+                        "kind" to wake.payload.kind.name,
+                        "hasVideo" to wake.payload.hasVideo,
+                        "provisionalCallId" to wake.provisionalCallId,
+                    )
+                },
+            )
             "setLabels" -> {
                 TelecomLabels.apply(args)
                 // Channel names follow the language; a channel keeps its other settings.

@@ -83,6 +83,9 @@ class PushService {
   final Map<String, Future<void>> _syncs = <String, Future<void>>{};
   final Map<String, String> _handles = <String, String>{};
   final Map<String, Timer> _polls = <String, Timer>{};
+  // Handles of wakes handled already: the event and the platform's list of
+  // recent wakes can both bring one.
+  final Set<String> _seenWakes = <String>{};
   final Completer<void> _systemsKnown = Completer<void>();
   Set<String> _signedIn = const <String>{};
   StreamSubscription<tc.TelecomEvent>? _eventsSub;
@@ -114,6 +117,15 @@ class PushService {
   Future<void> start() async {
     _eventsSub ??= _telecom.events.listen(_onEvent);
     _devicesSub ??= _calls.appDeviceChanges.listen((device) => unawaited(_sync(device.systemId)));
+    // A wake that started the app may have reached the engine before this
+    // listened; the platform keeps the recent ones.
+    try {
+      for (final wake in await _telecom.takeRecentWakes()) {
+        _onEvent(wake);
+      }
+    } on Object {
+      // Hosts without the telecom plugin.
+    }
     try {
       _setTokens(await _telecom.registerForPush());
     } on Object {
@@ -255,6 +267,8 @@ class PushService {
   }
 
   Future<void> _onWake(tc.PushWakePayload payload, String? provisionalCallId) async {
+    if (!_seenWakes.add('${payload.serverId}|${payload.handle}|${payload.kind.name}')) return;
+    if (_seenWakes.length > 200) _seenWakes.remove(_seenWakes.first);
     _trace('wake ${payload.kind.name}, ringing ${provisionalCallId != null}, systems ${_signedIn.length}');
     switch (payload.kind) {
       case tc.PushWakeKind.incomingCall:

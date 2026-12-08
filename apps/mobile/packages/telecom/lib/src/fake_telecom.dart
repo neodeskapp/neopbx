@@ -5,14 +5,7 @@ import 'telecom.dart';
 import 'types.dart';
 
 /// Call lifecycle state stored inside [FakeTelecom].
-enum FakeCallState {
-  ringing,
-  dialing,
-  connecting,
-  active,
-  held,
-  ended,
-}
+enum FakeCallState { ringing, dialing, connecting, active, held, ended }
 
 /// Snapshot of a call held by [FakeTelecom].
 class FakeCallRecord {
@@ -123,7 +116,10 @@ class FakeTelecom implements Telecom {
   FakeCallRecord _requireLiveCall(String callId) {
     final call = _calls[callId];
     if (call == null || call.state == FakeCallState.ended) {
-      throw TelecomException('call_not_found', 'No active call with id $callId');
+      throw TelecomException(
+        'call_not_found',
+        'No active call with id $callId',
+      );
     }
     return call;
   }
@@ -256,7 +252,9 @@ class FakeTelecom implements Telecom {
     held.state = FakeCallState.active;
     _emit(CallHeldEvent(activeCallId, held: true));
     _emit(CallHeldEvent(heldCallId, held: false));
-    _emit(CallsSwappedEvent(activeCallId: heldCallId, heldCallId: activeCallId));
+    _emit(
+      CallsSwappedEvent(activeCallId: heldCallId, heldCallId: activeCallId),
+    );
   }
 
   @override
@@ -274,7 +272,10 @@ class FakeTelecom implements Telecom {
   }
 
   @override
-  Future<void> endCall(String callId, {required TelecomEndReason reason}) async {
+  Future<void> endCall(
+    String callId, {
+    required TelecomEndReason reason,
+  }) async {
     final call = _calls[callId];
     if (call == null) {
       return;
@@ -359,7 +360,8 @@ class FakeTelecom implements Telecom {
         final callId =
             payload.callId ??
             'push-${++_pushSequence}-${payload.handle.replaceAll(RegExp(r'[^A-Za-z0-9]'), '')}';
-        if (!payload.alreadyEnded && activeCalls.length >= config.maxCallGroups) {
+        if (!payload.alreadyEnded &&
+            activeCalls.length >= config.maxCallGroups) {
           _emit(CallEndedEvent(callId, TelecomEndReason.failed));
           _emit(
             PushWakeReceivedEvent(payload: payload, provisionalCallId: callId),
@@ -443,11 +445,24 @@ class FakeTelecom implements Telecom {
   /// Whether [playCallTone] reports a native player (as on Android).
   bool nativeTones = true;
 
+  /// Wakes [takeRecentWakes] hands out once, as the Android side keeps them.
+  List<PushWakeReceivedEvent> recentWakes = <PushWakeReceivedEvent>[];
+
+  @override
+  Future<List<PushWakeReceivedEvent>> takeRecentWakes() async {
+    final out = recentWakes;
+    recentWakes = <PushWakeReceivedEvent>[];
+    return out;
+  }
+
   /// Lines [callDiagnostics] returns.
   List<String> diagnosticsLines = const <String>[];
 
   @override
-  Future<void> setRingPreferences({String? soundPath, required bool vibrate}) async {
+  Future<void> setRingPreferences({
+    String? soundPath,
+    required bool vibrate,
+  }) async {
     ringPreferences = (soundPath: soundPath, vibrate: vibrate);
   }
 
@@ -550,7 +565,9 @@ class FakeTelecom implements Telecom {
     held.state = FakeCallState.active;
     _emit(CallHeldEvent(activeCallId, held: true));
     _emit(CallHeldEvent(heldCallId, held: false));
-    _emit(CallsSwappedEvent(activeCallId: heldCallId, heldCallId: activeCallId));
+    _emit(
+      CallsSwappedEvent(activeCallId: heldCallId, heldCallId: activeCallId),
+    );
   }
 
   void simulateSystemOutgoingCall({

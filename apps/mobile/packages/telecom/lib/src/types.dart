@@ -1,11 +1,7 @@
 import 'package:meta/meta.dart';
 
 /// Address kind for a call's remote party.
-enum TelecomHandleType {
-  phoneNumber,
-  generic,
-  email,
-}
+enum TelecomHandleType { phoneNumber, generic, email }
 
 /// Reason a call ended, reported to the system call manager.
 enum TelecomEndReason {
@@ -19,14 +15,7 @@ enum TelecomEndReason {
 }
 
 /// Audio output and input route kind during a call.
-enum TelecomAudioRouteType {
-  earpiece,
-  speaker,
-  bluetooth,
-  wired,
-  car,
-  unknown,
-}
+enum TelecomAudioRouteType { earpiece, speaker, bluetooth, wired, car, unknown }
 
 /// A tone of a call that the phone plays itself, on the call's own audio
 /// stream (ITU-T E.180, the German values: 425 Hz).
@@ -45,11 +34,7 @@ enum CallTone {
 }
 
 /// Push payload kind received from the NeoPBX push relay.
-enum PushWakeKind {
-  incomingCall,
-  callEndedElsewhere,
-  alert,
-}
+enum PushWakeKind { incomingCall, callEndedElsewhere, alert }
 
 /// Configuration for the platform call manager (CallKit / PhoneAccount).
 @immutable

@@ -1723,6 +1723,34 @@ void main() {
         expect(api.requests.where((r) => r.path.endsWith('/answer')), isEmpty);
       });
 
+      test('a wake that reached the platform before Dart listened is taken when the service starts', () async {
+        await sync([_system('fernhill')]);
+        pushApi.items['h-cold'] = [_ringing('h-cold', 'pending-97')];
+        // The app is not running: the call rings, the event reaches no one.
+        await telecom.simulatePush(
+          const tc.PushWakePayload(handle: 'h-cold', serverId: 'srv-fernhill', kind: tc.PushWakeKind.incomingCall),
+        );
+        final missedEvent = telecom.emittedEvents.whereType<tc.PushWakeReceivedEvent>().last;
+        telecom.recentWakes = [missedEvent];
+        // Registered before the process ended.
+        secrets.values['push.fernhill'] = jsonEncode({
+          'device_id': 'dev-app-1',
+          'credential': 'A' * 44,
+          'server_id': 'srv-fernhill',
+        });
+
+        await startPush();
+        expect(pushApi.pendingReads.where((r) => r.handle == 'h-cold'), hasLength(1));
+        expect(telecom.calls[missedEvent.provisionalCallId]?.displayName, 'Nordlicht Bäckerei');
+
+        // The same wake coming by the event too is handled once.
+        await telecom.simulatePush(
+          const tc.PushWakePayload(handle: 'h-cold', serverId: 'srv-fernhill', kind: tc.PushWakeKind.incomingCall),
+        );
+        await _pumpMicrotasks(12);
+        expect(pushApi.pendingReads.where((r) => r.handle == 'h-cold'), hasLength(1));
+      });
+
       test('message and voicemail wakes become notifications of the right phone system', () async {
         await sync([_system('fernhill')]);
         await startPush();

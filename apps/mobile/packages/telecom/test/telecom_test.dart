@@ -198,10 +198,7 @@ class _RecordingHostApi implements TelecomHostApi {
   String get pigeonVar_messageChannelSuffix => '';
 }
 
-Future<void> _sendFlutterApiMessage(
-  String method,
-  List<Object?> args,
-) async {
+Future<void> _sendFlutterApiMessage(String method, List<Object?> args) async {
   final channel = 'dev.flutter.pigeon.telecom.TelecomFlutterApi.$method';
   final encoded = TelecomFlutterApi.pigeonChannelCodec.encodeMessage(args)!;
   final completer = Completer<ByteData?>();
@@ -226,72 +223,78 @@ void main() {
       await telecom.dispose();
     });
 
-    test('forwards call lifecycle and configuration through Pigeon host API', () async {
-      await telecom.configure(
-        const TelecomConfig(
-          appName: 'NeoPBX',
-          maxCallGroups: 2,
-          maxCallsPerCallGroup: 2,
-          supportsVideo: true,
-          includesCallsInRecents: false,
-          ringtoneSound: 'ring.caf',
-          iconAssetName: 'CallKitIcon',
-          provisionalCallerName: 'Incoming call',
-          carSupportEnabled: true,
-        ),
-      );
-      expect(hostApi.lastConfig?.appName, 'NeoPBX');
-      expect(hostApi.lastConfig?.includesCallsInRecents, isFalse);
-      expect(hostApi.lastConfig?.ringtoneSound, 'ring.caf');
+    test(
+      'forwards call lifecycle and configuration through Pigeon host API',
+      () async {
+        await telecom.configure(
+          const TelecomConfig(
+            appName: 'NeoPBX',
+            maxCallGroups: 2,
+            maxCallsPerCallGroup: 2,
+            supportsVideo: true,
+            includesCallsInRecents: false,
+            ringtoneSound: 'ring.caf',
+            iconAssetName: 'CallKitIcon',
+            provisionalCallerName: 'Incoming call',
+            carSupportEnabled: true,
+          ),
+        );
+        expect(hostApi.lastConfig?.appName, 'NeoPBX');
+        expect(hostApi.lastConfig?.includesCallsInRecents, isFalse);
+        expect(hostApi.lastConfig?.ringtoneSound, 'ring.caf');
 
-      await telecom.reportIncomingCall(
-        const IncomingCallRequest(
-          callId: 'call-1',
-          handle: '+493023125101',
-          handleType: TelecomHandleType.phoneNumber,
-          hasVideo: true,
-          serverId: 'pbx.example.org',
-        ),
-      );
-      expect(hostApi.lastIncoming?.callId, 'call-1');
-      expect(hostApi.lastIncoming?.displayName, isNull);
-      expect(hostApi.lastIncoming?.hasVideo, isTrue);
+        await telecom.reportIncomingCall(
+          const IncomingCallRequest(
+            callId: 'call-1',
+            handle: '+493023125101',
+            handleType: TelecomHandleType.phoneNumber,
+            hasVideo: true,
+            serverId: 'pbx.example.org',
+          ),
+        );
+        expect(hostApi.lastIncoming?.callId, 'call-1');
+        expect(hostApi.lastIncoming?.displayName, isNull);
+        expect(hostApi.lastIncoming?.hasVideo, isTrue);
 
-      await telecom.updateCall(
-        const CallUpdate(
-          callId: 'call-1',
-          displayName: 'Anna Weber, Fernhill IT',
-        ),
-      );
-      expect(hostApi.lastUpdate?.displayName, 'Anna Weber, Fernhill IT');
+        await telecom.updateCall(
+          const CallUpdate(
+            callId: 'call-1',
+            displayName: 'Anna Weber, Fernhill IT',
+          ),
+        );
+        expect(hostApi.lastUpdate?.displayName, 'Anna Weber, Fernhill IT');
 
-      await telecom.startOutgoingCall(
-        const OutgoingCallRequest(
-          callId: 'call-2',
-          handle: '+493023125102',
-          handleType: TelecomHandleType.phoneNumber,
-          displayName: 'Jonas Richter',
-        ),
-      );
-      expect(hostApi.lastOutgoing?.callId, 'call-2');
+        await telecom.startOutgoingCall(
+          const OutgoingCallRequest(
+            callId: 'call-2',
+            handle: '+493023125102',
+            handleType: TelecomHandleType.phoneNumber,
+            displayName: 'Jonas Richter',
+          ),
+        );
+        expect(hostApi.lastOutgoing?.callId, 'call-2');
 
-      await telecom.reportOutgoingCallConnecting('call-2');
-      await telecom.reportCallConnected('call-2');
-      expect(hostApi.lastConnectingCallId, 'call-2');
-      expect(hostApi.lastConnectedCallId, 'call-2');
+        await telecom.reportOutgoingCallConnecting('call-2');
+        await telecom.reportCallConnected('call-2');
+        expect(hostApi.lastConnectingCallId, 'call-2');
+        expect(hostApi.lastConnectedCallId, 'call-2');
 
-      await telecom.setHeld('call-1', held: true);
-      await telecom.setMuted('call-2', muted: true);
-      await telecom.swapCalls(activeCallId: 'call-2', heldCallId: 'call-1');
-      await telecom.groupCalls(callId: 'call-1', groupWithCallId: 'call-2');
-      await telecom.endCall('call-1', reason: TelecomEndReason.answeredElsewhere);
+        await telecom.setHeld('call-1', held: true);
+        await telecom.setMuted('call-2', muted: true);
+        await telecom.swapCalls(activeCallId: 'call-2', heldCallId: 'call-1');
+        await telecom.groupCalls(callId: 'call-1', groupWithCallId: 'call-2');
+        await telecom.endCall(
+          'call-1',
+          reason: TelecomEndReason.answeredElsewhere,
+        );
 
-      expect(hostApi.lastHeld, ('call-1', true));
-      expect(hostApi.lastMuted, ('call-2', true));
-      expect(hostApi.lastSwap, ('call-2', 'call-1'));
-      expect(hostApi.lastGroup, ('call-1', 'call-2'));
-      expect(hostApi.lastEnd, ('call-1', WireEndReason.answeredElsewhere));
-    });
+        expect(hostApi.lastHeld, ('call-1', true));
+        expect(hostApi.lastMuted, ('call-2', true));
+        expect(hostApi.lastSwap, ('call-2', 'call-1'));
+        expect(hostApi.lastGroup, ('call-1', 'call-2'));
+        expect(hostApi.lastEnd, ('call-1', WireEndReason.answeredElsewhere));
+      },
+    );
 
     test('forwards audio, proximity, push and permissions calls', () async {
       final routes = await telecom.getAudioRoutes();
@@ -349,105 +352,112 @@ void main() {
       );
     });
 
-    test('decodes every Pigeon FlutterApi callback into typed TelecomEvents', () async {
-      final received = <TelecomEvent>[];
-      final sub = telecom.events.listen(received.add);
+    test(
+      'decodes every Pigeon FlutterApi callback into typed TelecomEvents',
+      () async {
+        final received = <TelecomEvent>[];
+        final sub = telecom.events.listen(received.add);
 
-      await _sendFlutterApiMessage('onCallAnswered', <Object?>['c1']);
-      await _sendFlutterApiMessage('onCallEnded', <Object?>[
-        'c1',
-        WireEndReason.declined,
-      ]);
-      await _sendFlutterApiMessage('onCallHeld', <Object?>['c1', true]);
-      await _sendFlutterApiMessage('onCallMuted', <Object?>['c1', true]);
-      await _sendFlutterApiMessage('onCallDtmf', <Object?>['c1', '5']);
-      await _sendFlutterApiMessage('onCallsGrouped', <Object?>['c1', 'c2']);
-      await _sendFlutterApiMessage('onCallsSwapped', <Object?>['c2', 'c1']);
-      await _sendFlutterApiMessage('onOutgoingCallStarted', <Object?>[
-        'c3',
-        '+493023125105',
-        false,
-      ]);
-      await _sendFlutterApiMessage('onAudioSessionStateChanged', <Object?>[
-        true,
-      ]);
-      await _sendFlutterApiMessage('onAudioRoutesChanged', <Object?>[
-        <WireAudioRoute>[
+        await _sendFlutterApiMessage('onCallAnswered', <Object?>['c1']);
+        await _sendFlutterApiMessage('onCallEnded', <Object?>[
+          'c1',
+          WireEndReason.declined,
+        ]);
+        await _sendFlutterApiMessage('onCallHeld', <Object?>['c1', true]);
+        await _sendFlutterApiMessage('onCallMuted', <Object?>['c1', true]);
+        await _sendFlutterApiMessage('onCallDtmf', <Object?>['c1', '5']);
+        await _sendFlutterApiMessage('onCallsGrouped', <Object?>['c1', 'c2']);
+        await _sendFlutterApiMessage('onCallsSwapped', <Object?>['c2', 'c1']);
+        await _sendFlutterApiMessage('onOutgoingCallStarted', <Object?>[
+          'c3',
+          '+493023125105',
+          false,
+        ]);
+        await _sendFlutterApiMessage('onAudioSessionStateChanged', <Object?>[
+          true,
+        ]);
+        await _sendFlutterApiMessage('onAudioRoutesChanged', <Object?>[
+          <WireAudioRoute>[
+            WireAudioRoute(
+              id: 'bt-1',
+              name: 'Office headset',
+              type: WireAudioRouteType.bluetooth,
+              isCurrent: true,
+            ),
+          ],
           WireAudioRoute(
             id: 'bt-1',
             name: 'Office headset',
             type: WireAudioRouteType.bluetooth,
             isCurrent: true,
           ),
-        ],
-        WireAudioRoute(
-          id: 'bt-1',
-          name: 'Office headset',
-          type: WireAudioRouteType.bluetooth,
-          isCurrent: true,
-        ),
-      ]);
-      await _sendFlutterApiMessage('onProximityChanged', <Object?>[true]);
-      await _sendFlutterApiMessage('onPushTokensChanged', <Object?>[
-        WirePushTokens(voipToken: 'v1', alertToken: 'a1', pushCompiledIn: true),
-      ]);
-      await _sendFlutterApiMessage('onPushWakeReceived', <Object?>[
-        WirePushWakePayload(
-          handle: 'opaque-1',
-          serverId: 'pbx.example.org',
-          kind: WirePushWakeKind.incomingCall,
-          alreadyEnded: false,
-          hasVideo: false,
-        ),
-        'prov-1',
-      ]);
+        ]);
+        await _sendFlutterApiMessage('onProximityChanged', <Object?>[true]);
+        await _sendFlutterApiMessage('onPushTokensChanged', <Object?>[
+          WirePushTokens(
+            voipToken: 'v1',
+            alertToken: 'a1',
+            pushCompiledIn: true,
+          ),
+        ]);
+        await _sendFlutterApiMessage('onPushWakeReceived', <Object?>[
+          WirePushWakePayload(
+            handle: 'opaque-1',
+            serverId: 'pbx.example.org',
+            kind: WirePushWakeKind.incomingCall,
+            alreadyEnded: false,
+            hasVideo: false,
+          ),
+          'prov-1',
+        ]);
 
-      await sub.cancel();
+        await sub.cancel();
 
-      expect(received, <TelecomEvent>[
-        const CallAnsweredEvent('c1'),
-        const CallEndedEvent('c1', TelecomEndReason.declined),
-        const CallHeldEvent('c1', held: true),
-        const CallMutedEvent('c1', muted: true),
-        const CallDtmfEvent('c1', '5'),
-        const CallsGroupedEvent('c1', groupWithCallId: 'c2'),
-        const CallsSwappedEvent(activeCallId: 'c2', heldCallId: 'c1'),
-        const OutgoingCallStartedEvent(
-          callId: 'c3',
-          handle: '+493023125105',
-          hasVideo: false,
-        ),
-        const AudioSessionStateEvent(active: true),
-        const AudioRoutesChangedEvent(
-          routes: <AudioRoute>[
-            AudioRoute(
+        expect(received, <TelecomEvent>[
+          const CallAnsweredEvent('c1'),
+          const CallEndedEvent('c1', TelecomEndReason.declined),
+          const CallHeldEvent('c1', held: true),
+          const CallMutedEvent('c1', muted: true),
+          const CallDtmfEvent('c1', '5'),
+          const CallsGroupedEvent('c1', groupWithCallId: 'c2'),
+          const CallsSwappedEvent(activeCallId: 'c2', heldCallId: 'c1'),
+          const OutgoingCallStartedEvent(
+            callId: 'c3',
+            handle: '+493023125105',
+            hasVideo: false,
+          ),
+          const AudioSessionStateEvent(active: true),
+          const AudioRoutesChangedEvent(
+            routes: <AudioRoute>[
+              AudioRoute(
+                id: 'bt-1',
+                name: 'Office headset',
+                type: TelecomAudioRouteType.bluetooth,
+                isCurrent: true,
+              ),
+            ],
+            current: AudioRoute(
               id: 'bt-1',
               name: 'Office headset',
               type: TelecomAudioRouteType.bluetooth,
               isCurrent: true,
             ),
-          ],
-          current: AudioRoute(
-            id: 'bt-1',
-            name: 'Office headset',
-            type: TelecomAudioRouteType.bluetooth,
-            isCurrent: true,
           ),
-        ),
-        const ProximityChangedEvent(isNear: true),
-        const PushTokensChangedEvent(
-          PushTokens(voipToken: 'v1', alertToken: 'a1', pushCompiledIn: true),
-        ),
-        const PushWakeReceivedEvent(
-          payload: PushWakePayload(
-            handle: 'opaque-1',
-            serverId: 'pbx.example.org',
-            kind: PushWakeKind.incomingCall,
+          const ProximityChangedEvent(isNear: true),
+          const PushTokensChangedEvent(
+            PushTokens(voipToken: 'v1', alertToken: 'a1', pushCompiledIn: true),
           ),
-          provisionalCallId: 'prov-1',
-        ),
-      ]);
-    });
+          const PushWakeReceivedEvent(
+            payload: PushWakePayload(
+              handle: 'opaque-1',
+              serverId: 'pbx.example.org',
+              kind: PushWakeKind.incomingCall,
+            ),
+            provisionalCallId: 'prov-1',
+          ),
+        ]);
+      },
+    );
   });
 
   group('FakeTelecom', () {
@@ -466,10 +476,7 @@ void main() {
       fake.events.listen(events.add);
 
       await fake.reportIncomingCall(
-        const IncomingCallRequest(
-          callId: 'c1',
-          handle: '+493023125101',
-        ),
+        const IncomingCallRequest(callId: 'c1', handle: '+493023125101'),
       );
       expect(fake.calls['c1']?.displayName, isNull);
       expect(fake.calls['c1']?.state, FakeCallState.ringing);
@@ -550,55 +557,67 @@ void main() {
       await expectLater(
         fake.setAudioRoute('missing-route'),
         throwsA(
-          isA<TelecomException>().having((e) => e.code, 'code', 'route_not_found'),
+          isA<TelecomException>().having(
+            (e) => e.code,
+            'code',
+            'route_not_found',
+          ),
         ),
       );
     });
 
-    test('handles simulated incoming, ended-elsewhere and already-ended pushes', () async {
-      final events = <TelecomEvent>[];
-      fake.events.listen(events.add);
+    test(
+      'handles simulated incoming, ended-elsewhere and already-ended pushes',
+      () async {
+        final events = <TelecomEvent>[];
+        fake.events.listen(events.add);
 
-      await fake.simulatePush(
-        const PushWakePayload(
-          handle: 'opaque-42',
-          serverId: 'pbx.example.org',
-          kind: PushWakeKind.incomingCall,
-        ),
-      );
-      final wakeEvent = events.whereType<PushWakeReceivedEvent>().single;
-      final provisionalId = wakeEvent.provisionalCallId!;
-      expect(fake.calls[provisionalId]?.state, FakeCallState.ringing);
-      expect(fake.calls[provisionalId]?.displayName, 'Incoming call');
+        await fake.simulatePush(
+          const PushWakePayload(
+            handle: 'opaque-42',
+            serverId: 'pbx.example.org',
+            kind: PushWakeKind.incomingCall,
+          ),
+        );
+        final wakeEvent = events.whereType<PushWakeReceivedEvent>().single;
+        final provisionalId = wakeEvent.provisionalCallId!;
+        expect(fake.calls[provisionalId]?.state, FakeCallState.ringing);
+        expect(fake.calls[provisionalId]?.displayName, 'Incoming call');
 
-      await fake.simulatePush(
-        const PushWakePayload(
-          handle: 'opaque-42',
-          serverId: 'pbx.example.org',
-          kind: PushWakeKind.callEndedElsewhere,
-        ),
-      );
-      expect(fake.calls[provisionalId]?.state, FakeCallState.ended);
-      expect(
-        fake.calls[provisionalId]?.endReason,
-        TelecomEndReason.answeredElsewhere,
-      );
+        await fake.simulatePush(
+          const PushWakePayload(
+            handle: 'opaque-42',
+            serverId: 'pbx.example.org',
+            kind: PushWakeKind.callEndedElsewhere,
+          ),
+        );
+        expect(fake.calls[provisionalId]?.state, FakeCallState.ended);
+        expect(
+          fake.calls[provisionalId]?.endReason,
+          TelecomEndReason.answeredElsewhere,
+        );
 
-      await fake.simulatePush(
-        const PushWakePayload(
-          handle: 'opaque-gone',
-          serverId: 'pbx.example.org',
-          kind: PushWakeKind.incomingCall,
-          callId: 'gone-call',
-          alreadyEnded: true,
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
-      expect(fake.calls['gone-call']?.state, FakeCallState.ended);
-      expect(
-        events,
-        contains(const CallEndedEvent('gone-call', TelecomEndReason.answeredElsewhere)),
-      );
-    });
+        await fake.simulatePush(
+          const PushWakePayload(
+            handle: 'opaque-gone',
+            serverId: 'pbx.example.org',
+            kind: PushWakeKind.incomingCall,
+            callId: 'gone-call',
+            alreadyEnded: true,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(fake.calls['gone-call']?.state, FakeCallState.ended);
+        expect(
+          events,
+          contains(
+            const CallEndedEvent(
+              'gone-call',
+              TelecomEndReason.answeredElsewhere,
+            ),
+          ),
+        );
+      },
+    );
   });
 }
