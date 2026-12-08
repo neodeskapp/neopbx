@@ -3,10 +3,10 @@ package console
 import (
 	"context"
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"io"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
