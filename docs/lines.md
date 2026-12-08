@@ -93,6 +93,14 @@ by `lines.Plan`:
   server's route has no chosen line, `trunk_off` when the chosen one is off or gone.
 - Then one route per department that set its own line or number, for the departments the person
   sees with route.view. Its gap is `trunk_off` when its own line is off (`lines.DepartmentGap`).
+  In multi-company mode also one per company the person sees whose own lines give its calls
+  another order than `routes[0]`, since a company's own lines come before other companies'.
+- In multi-company mode `last_resort` marks a line only other companies may use, which a call
+  takes after every line of its company ([calling.md](calling.md#emergency-calls), decision
+  P71). A line the person may not see carries the mark too, without its id or number. The page
+  says, under the route's sentence, that the call takes such lines as a last resort and that the
+  emergency service may then see that line's number, or that it takes only other companies'
+  lines when no line of the caller's company is on.
 - `callers` are the extensions and devices whose emergency calls show another number than their
   department's (at most 200, `callers_total` counts them all), in the departments the person sees.
   Only extensions the person may also see with extension.view are named, and their devices only

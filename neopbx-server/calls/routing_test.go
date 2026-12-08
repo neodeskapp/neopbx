@@ -3,6 +3,8 @@
 package calls_test
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -256,6 +258,84 @@ func TestTrunkCallLimitSendsTheNextCallToTheNextTrunk(t *testing.T) {
 	for _, id := range []string{"c1", "c2"} {
 		if _, err := pbx.WaitEnded(ctx, id); err != nil {
 			t.Fatal(err)
+		}
+	}
+	pbx.AssertIdle(ctx)
+}
+
+// In multi-company mode an emergency call tries its company's own lines
+// first and another company's line only as a last resort (decision P71,
+// #884). The simulator's emergency sink refuses every call on the
+// registration trunk with 503, so its records show each line a call tried,
+// in order. The server has no emergency line of its own.
+//
+//   - Alice's company may use reg, Ben's company addr: Alice's call tries
+//     reg, her own, and then addr, which only Ben's company may use.
+//   - Carol's company has a line, but it is off: her call takes addr.
+//   - Dave's company uses addr and chose reg as its emergency line: the
+//     chosen line comes first.
+//   - Erin's company has no line at all: her call takes the lines of other
+//     companies in id order, addr first.
+func TestEmergencyCallsTryTheCompanysOwnLinesFirst(t *testing.T) {
+	t.Parallel()
+	callers := []struct {
+		id, dept, callerID string
+		want               []carriersim.Trunk
+	}{
+		{"alice", "d1", "+493023125201", []carriersim.Trunk{carriersim.Registration, carriersim.Address}},
+		{"carol", "d3", "+493023125203", []carriersim.Trunk{carriersim.Address}},
+		{"dave", "d4", "+493023125204", []carriersim.Trunk{carriersim.Registration, carriersim.Address}},
+		{"erin", "d5", "+493023125205", []carriersim.Trunk{carriersim.Address}},
+	}
+	var exts []calls.Extension
+	for i, c := range callers {
+		exts = append(exts, calls.Extension{ID: c.id, Number: fmt.Sprintf("2%02d", i+1), Name: c.id, DepartmentID: c.dept,
+			EmergencyCallerID: c.callerID, Devices: []calls.Device{{ID: c.id[:1] + "1"}}})
+	}
+	pbx := calls.Start(t, calls.Setup{
+		Extensions: exts,
+		Carrier:    &carriersim.Options{RefuseEmergency: carriersim.Registration, RefuseEmergencyCode: 503},
+		Routing: func(p *calls.PBX) *engine.Routing {
+			r := calls.SimRouting(p, nil)
+			r.MultiCompany = true
+			r.Emergency = engine.EmergencyRoute{}
+			assign := func(id string, depts ...string) {
+				tr := r.Trunks[id]
+				tr.Departments = map[string]int{}
+				for _, d := range depts {
+					tr.Departments[d] = 0
+				}
+				r.Trunks[id] = tr
+			}
+			assign(calls.TrunkAddress, "d2", "d4")
+			assign(calls.TrunkRegistration, "d1")
+			r.Trunks["off"] = engine.Trunk{ID: "off", Name: "off", Departments: map[string]int{"d3": 0}}
+			r.DepartmentEmergency = map[string]engine.EmergencyRoute{"d4": {TrunkID: calls.TrunkRegistration}}
+			return r
+		},
+	})
+	ctx := pbx.WaitRegistered()
+	for i, c := range callers {
+		out, err := pbx.Phone(c.id[:1]+"1").Dial(ctx, "112")
+		must(t, err)
+		must(t, out.WaitAnswered(ctx))
+		must(t, out.HearsOnly(ctx, carriersim.EmergencyTone))
+		must(t, out.Hangup(ctx))
+		rec, err := pbx.WaitEnded(ctx, fmt.Sprintf("c%d", i+1))
+		must(t, err)
+		if !rec.Emergency || rec.Outcome != engine.OutcomeAnswered {
+			t.Errorf("%s: record %+v", c.id, rec)
+		}
+		recs, err := pbx.Carrier.Records(ctx)
+		must(t, err)
+		var tried []carriersim.Trunk
+		for _, r := range recs {
+			if r.Emergency() && r.CallerNumber == c.callerID {
+				tried = append(tried, r.Trunk)
+			}
+		}
+		if !slices.Equal(tried, c.want) {
+			t.Errorf("%s's emergency call tried %v, want %v", c.id, tried, c.want)
 		}
 	}
 	pbx.AssertIdle(ctx)

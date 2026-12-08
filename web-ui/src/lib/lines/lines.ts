@@ -146,12 +146,34 @@ export function emergencyLinesText(
 	return parts.join(t('lines.rule_then'));
 }
 
+/**
+ * What a route says about other companies' lines (multi-company mode): ''
+ * when it takes none, else that it takes them last, or only them when the
+ * caller's company has no line that is on, and that the emergency service
+ * may then see that line's number.
+ */
+export function emergencyLastResortText(
+	route: Pick<EmergencyRoute, 'lines'>,
+	lineName: (id: string) => string,
+	t: Translate,
+	tn: TranslateCount
+): string {
+	const last = route.lines.filter((h) => h.last_resort);
+	if (!last.length) return '';
+	if (last.length === route.lines.length) return t('lines.emergency_other_companies_only');
+	return tn('lines.emergency_last_resort_one', 'lines.emergency_last_resort_other', last.length, {
+		lines: emergencyLinesText({ lines: last }, lineName, t, tn)
+	});
+}
+
 /** What an emergency call does, as the Emergency calls page says it */
 export interface EmergencyStatement {
 	/** The calls without a route of their own; '' when no line is on */
 	top: string;
+	/** What the top route says about other companies' lines; '' for none */
+	topLastResort: string;
 	/** One sentence per department that has its own line or number, with what is missing */
-	departments: { id: string; name: string; text: string; off: string }[];
+	departments: { id: string; name: string; text: string; lastResort: string; off: string }[];
 	/** The callers with a number of their own, one sentence each */
 	callers: { caller: EmergencyCaller; text: string }[];
 }
@@ -188,6 +210,7 @@ export function emergencyStatement(
 	}
 	return {
 		top,
+		topLastResort: top && server ? emergencyLastResortText(server, lineName, t, tn) : '',
 		departments: own
 			.filter((r) => r.lines.length)
 			.map((r) => {
@@ -199,6 +222,7 @@ export function emergencyStatement(
 					text: r.caller_id
 						? t('lines.emergency_dept_number', { department: name, lines, number: phone(r.caller_id) })
 						: t('lines.emergency_dept_own', { department: name, lines }),
+					lastResort: emergencyLastResortText(r, lineName, t, tn),
 					off: r.gap === 'trunk_off' ? t('lines.emergency_dept_off', { department: name }) : ''
 				};
 			}),

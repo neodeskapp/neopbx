@@ -415,6 +415,9 @@ type dryRunTrunk struct {
 	// CarriesCallerID is false for a trunk that sends its own number
 	// whatever the call asks for (from_user without send_pai).
 	CarriesCallerID bool `json:"carries_caller_id"`
+	// LastResort marks an emergency call's trunk that only other companies
+	// may use (multi-company mode, decision P71).
+	LastResort bool `json:"last_resort"`
 }
 
 type dryRunDestination struct {
@@ -502,7 +505,8 @@ func (h *handlers) decide(w http.ResponseWriter, r *http.Request, emergencyOnly 
 	}
 	for _, c := range d.Trunks {
 		out.Trunks = append(out.Trunks, dryRunTrunk{TrunkID: c.TrunkID, TrunkName: routing.Trunks[c.TrunkID].Name, Number: c.Number,
-			CallerID: c.CallerID, CallerIDE164: c.CallerIDE164, Skipped: c.Skipped, CarriesCallerID: !routing.Trunks[c.TrunkID].HidesCallerID})
+			CallerID: c.CallerID, CallerIDE164: c.CallerIDE164, Skipped: c.Skipped, CarriesCallerID: !routing.Trunks[c.TrunkID].HidesCallerID,
+			LastResort: c.LastResort})
 	}
 	for _, t := range out.Trunks {
 		if t.Skipped == "" {

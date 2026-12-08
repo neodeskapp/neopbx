@@ -191,8 +191,8 @@ describe('what an emergency call does', () => {
 				routes: [
 					route({
 						lines: [
-							{ trunk_id: '1', caller_id: '+493023125000' },
-							{ trunk_id: '2', caller_id: '+493023125000' }
+							{ trunk_id: '1', caller_id: '+493023125000', last_resort: false },
+							{ trunk_id: '2', caller_id: '+493023125000', last_resort: false }
 						],
 						caller_id: '+493023125000'
 					})
@@ -218,16 +218,16 @@ describe('what an emergency call does', () => {
 				routes: [
 					route({
 						lines: [
-							{ trunk_id: '1', caller_id: '+493023125000' },
-							{ trunk_id: '', caller_id: '' },
-							{ trunk_id: '', caller_id: '' }
+							{ trunk_id: '1', caller_id: '+493023125000', last_resort: false },
+							{ trunk_id: '', caller_id: '', last_resort: false },
+							{ trunk_id: '', caller_id: '', last_resort: false }
 						]
 					}),
 					route({
 						department_id: '7',
 						lines: [
-							{ trunk_id: '3', caller_id: '+493023125100' },
-							{ trunk_id: '1', caller_id: '+493023125100' }
+							{ trunk_id: '3', caller_id: '+493023125100', last_resort: false },
+							{ trunk_id: '1', caller_id: '+493023125100', last_resort: false }
 						],
 						caller_id: '+493023125100',
 						gap: 'trunk_off'
@@ -252,6 +252,7 @@ describe('what an emergency call does', () => {
 				id: '7',
 				name: 'Sales',
 				text: 'Calls from Sales go out over Sales line, then Main line and show +493023125100.',
+				lastResort: '',
 				off: 'The line chosen for Sales is off, so its calls take the other lines in this order.'
 			}
 		]);
@@ -259,6 +260,45 @@ describe('what an emergency call does', () => {
 			'Ole (202) shows +493023125005.',
 			'Door phone of Ole (202) shows +493023125006.'
 		]);
+	});
+
+	test('other companies\' lines are named as a last resort, also when the person cannot see them', () => {
+		const hop = (trunk_id: string, last_resort = false) => ({ trunk_id, caller_id: '', last_resort });
+		const s = emergencyStatement(
+			{
+				numbers: ['112'],
+				routes: [
+					route({ lines: [hop('2', true), hop('', true)] }),
+					route({ department_id: '7', lines: [hop('3'), hop('1'), hop('2', true), hop('', true)] }),
+					route({ department_id: '8', lines: [hop('3'), hop('', true)] })
+				],
+				callers: []
+			},
+			lineName,
+			deptName,
+			phone,
+			t,
+			tn
+		);
+		expect(s.topLastResort).toBe(
+			'No line of the caller\'s company is on, so the call takes lines of other companies. The emergency service may then see the number of the line it takes.'
+		);
+		expect(s.departments.map((d) => d.lastResort)).toEqual([
+			'As a last resort the call takes Backup line, then 1 line you cannot see, lines of other companies. The emergency service may then see the number of the line it takes.',
+			'As a last resort the call takes 1 line you cannot see, a line of another company. The emergency service may then see that line\'s number.'
+		]);
+	});
+
+	test('a route without other companies\' lines says nothing about them', () => {
+		const s = emergencyStatement(
+			{ numbers: ['112'], routes: [route({ lines: [{ trunk_id: '1', caller_id: '', last_resort: false }] })], callers: [] },
+			lineName,
+			deptName,
+			phone,
+			t,
+			tn
+		);
+		expect(s.topLastResort).toBe('');
 	});
 
 	test('no line on leaves the top empty', () => {

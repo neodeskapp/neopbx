@@ -228,8 +228,8 @@ describe('EmergencyTab', () => {
 						{
 							department_id: '',
 							lines: [
-								{ trunk_id: on[0]!.id, caller_id: '+493023125000' },
-								{ trunk_id: on[1]!.id, caller_id: '+493023125000' }
+								{ trunk_id: on[0]!.id, caller_id: '+493023125000', last_resort: false },
+								{ trunk_id: on[1]!.id, caller_id: '+493023125000', last_resort: false }
 							],
 							hidden_lines: 0,
 							caller_id: '+493023125000',
@@ -263,8 +263,8 @@ describe('EmergencyTab', () => {
 						{
 							department_id: '',
 							lines: [
-								{ trunk_id: on[1]!.id, caller_id: '+493023125000' },
-								{ trunk_id: '', caller_id: '+493023125000' }
+								{ trunk_id: on[1]!.id, caller_id: '+493023125000', last_resort: false },
+								{ trunk_id: '', caller_id: '+493023125000', last_resort: false }
 							],
 							hidden_lines: 1,
 							caller_id: '+493023125000',
@@ -278,5 +278,37 @@ describe('EmergencyTab', () => {
 		render(EmergencyTab, { trunks: on, departments: [] });
 		expect(await screen.findByText(/No line is chosen for emergency calls/)).toBeInTheDocument();
 		expect(screen.getByText(`then 1 line you cannot see`, { exact: false })).toBeInTheDocument();
+	});
+
+	test('in multi-company mode it says when the last resort is another company\'s line', async () => {
+		const on = trunks.map((x) => ({ ...x, enabled: true, outbound: true }));
+		serve(
+			at('GET', '/api/emergency', () => ({
+				...emergency,
+				data: {
+					...emergency.data,
+					trunk_id: '',
+					routes: [
+						{
+							department_id: '',
+							lines: [
+								{ trunk_id: on[0]!.id, caller_id: '', last_resort: false },
+								{ trunk_id: '', caller_id: '', last_resort: true }
+							],
+							hidden_lines: 1,
+							caller_id: '',
+							gap: 'no_trunk_set'
+						}
+					]
+				}
+			})),
+			at('GET', '/api/destinations', () => destinations)
+		);
+		render(EmergencyTab, { trunks: on, departments: [] });
+		expect(
+			await screen.findByText(
+				'As a last resort the call takes 1 line you cannot see, a line of another company. The emergency service may then see that line\'s number.'
+			)
+		).toBeInTheDocument();
 	});
 });
