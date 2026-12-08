@@ -374,7 +374,8 @@
 		if (!person) return;
 		actionBusy = 'link';
 		try {
-			passwordLink = await createPasswordLink(person.user.id, !!person.user.email);
+			const u = person.user;
+			passwordLink = await withStepUp(() => createPasswordLink(u.id, !!u.email));
 		} catch (err) {
 			failed(err);
 		} finally {

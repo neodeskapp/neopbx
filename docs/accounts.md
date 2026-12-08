@@ -295,11 +295,21 @@ extendable once by 15. The bootstrap carries the banner data; audit entries name
 impersonator. Session-only routes refuse while it lasts.
 
 **Password links**: an account made without a password gets a one-time link
-(`/set-password#<token>`, 72 hours); `POST /api/users/{id}/password-link` makes a new one. When the
-server can send mail and the account has an address, the link of a new account goes there by mail
-(`send_mail`, on by default), and a new link does with `send_mail`; the answer still carries the
-link and says in `mail_queued` whether it was mailed. "Forgot password" on the sign-in page sends a
-link that works for an hour, and only while the console address is set ([mail.md](mail.md)).
+(`/set-password#<token>`, 72 hours); `POST /api/users/{id}/password-link` makes a new one
+(account.edit, an account the admin may manage, and a step-up in a browser; an API token and the
+command line need none). When the server can send mail and the account has an address, the link of
+a new account goes there by mail (`send_mail`, on by default), and a new link does with
+`send_mail`; the answer still carries the link and says in `mail_queued` whether it was mailed.
+"Forgot password" on the sign-in page sends a link that works for an hour, and only while the
+console address is set ([mail.md](mail.md)).
+
+Whoever holds a link an admin made sets the account's password, so the link works only while the
+admin who made it may still manage the account: it stops working when the account gets a role at
+or above the maker's or a department outside the maker's reach, and when the maker loses the
+permission (account.edit, or account.create for the first link of a new account), is disabled or
+deleted. It works again if that changes back before it expires. A link made with an API token is
+its account's. Such a link answers 404 `link_invalid` like any unknown, used or expired one. A link
+the person asked for with "Forgot password" has no maker and is not affected.
 
 **Disable**: a disabled account cannot sign in, its sessions end at once and its tokens are refused.
 
