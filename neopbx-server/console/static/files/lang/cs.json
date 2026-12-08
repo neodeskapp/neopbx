@@ -4374,6 +4374,18 @@
     "tab_title": "Zobrazení jako {username}",
     "time_left": "Zbývá {time}"
   },
+  "invite": {
+    "app_text": "Máte-li v tomto telefonu aplikaci NeoPBX, otevřete pozvánku v ní. Aplikace se přihlásí a vy si najednou zvolíte heslo nebo přístupový klíč.",
+    "app_title": "V telefonu",
+    "browser_title": "Zde v prohlížeči",
+    "intro": "Tato pozvánka je pro {name}, účet {username}.",
+    "invalid_text": "Požádejte toho, kdo vám ji dal, o novou.",
+    "invalid_title": "Tato pozvánka nefunguje",
+    "no_code": "Tato stránka potřebuje kód vaší pozvánky. Otevřete odkaz znovu nebo naskenujte QR kód.",
+    "open_app": "Otevřít v aplikaci NeoPBX",
+    "title": "Nastavte si účet",
+    "until": "Funguje jednou, do {time}."
+  },
   "ivr": {
     "action": "Akce",
     "action_back": "Zpět do předchozí nabídky",

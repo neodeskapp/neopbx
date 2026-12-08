@@ -4374,6 +4374,18 @@
     "tab_title": "Bekijken als {username}",
     "time_left": "Nog {time}"
   },
+  "invite": {
+    "app_text": "Staat de NeoPBX-app op deze telefoon, open de uitnodiging dan daar. De app meldt zich aan en je kiest in één keer je wachtwoord of een passkey.",
+    "app_title": "Op je telefoon",
+    "browser_title": "Hier in de browser",
+    "intro": "Deze uitnodiging is voor {name}, account {username}.",
+    "invalid_text": "Vraag de persoon die hem gaf om een nieuwe.",
+    "invalid_title": "Deze uitnodiging werkt niet",
+    "no_code": "Deze pagina heeft de code van je uitnodiging nodig. Open de link opnieuw of scan de QR-code.",
+    "open_app": "Openen in de NeoPBX-app",
+    "title": "Stel je account in",
+    "until": "Hij werkt één keer, tot {time}."
+  },
   "ivr": {
     "action": "Doet",
     "action_back": "Terug naar het vorige menu",

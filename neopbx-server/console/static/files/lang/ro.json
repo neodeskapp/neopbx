@@ -4374,6 +4374,18 @@
     "tab_title": "Vizualizare ca {username}",
     "time_left": "Au mai rămas {time}"
   },
+  "invite": {
+    "app_text": "Dacă aplicația NeoPBX este pe acest telefon, deschide invitația în ea. Aplicația se autentifică și îți alegi parola sau o cheie de acces dintr-odată.",
+    "app_title": "Pe telefon",
+    "browser_title": "Aici în browser",
+    "intro": "Această invitație este pentru {name}, contul {username}.",
+    "invalid_text": "Cere una nouă persoanei care ți-a dat-o.",
+    "invalid_title": "Această invitație nu funcționează",
+    "no_code": "Această pagină are nevoie de codul invitației. Deschide din nou linkul sau scanează codul QR.",
+    "open_app": "Deschide în aplicația NeoPBX",
+    "title": "Configurează-ți contul",
+    "until": "Funcționează o dată, până la {time}."
+  },
   "ivr": {
     "action": "Acțiune",
     "action_back": "Înapoi la meniul anterior",

@@ -4374,6 +4374,18 @@
     "tab_title": "Ser som {username}",
     "time_left": "{time} tilbage"
   },
+  "invite": {
+    "app_text": "Har du NeoPBX-appen på denne telefon, så åbn invitationen der. Appen logger ind, og du vælger din adgangskode eller en adgangsnøgle i ét hug.",
+    "app_title": "På din telefon",
+    "browser_title": "Her i browseren",
+    "intro": "Denne invitation er til {name}, konto {username}.",
+    "invalid_text": "Bed den person, der gav dig den, om en ny.",
+    "invalid_title": "Denne invitation virker ikke",
+    "no_code": "Denne side skal bruge koden fra din invitation. Åbn linket igen, eller scan QR-koden.",
+    "open_app": "Åbn i NeoPBX-appen",
+    "title": "Sæt din konto op",
+    "until": "Den virker én gang, indtil {time}."
+  },
   "ivr": {
     "action": "Gør",
     "action_back": "Tilbage til forrige menu",

@@ -4374,6 +4374,18 @@
     "tab_title": "{username} として表示中",
     "time_left": "残り {time}"
   },
+  "invite": {
+    "app_text": "このスマートフォンに NeoPBX アプリがあれば、招待をそこで開いてください。アプリがサインインし、パスワードかパスキーを一度に設定できます。",
+    "app_title": "スマートフォンで",
+    "browser_title": "このブラウザーで",
+    "intro": "この招待は {name} さん（アカウント {username}）宛てです。",
+    "invalid_text": "招待を渡した人に新しい招待を頼んでください。",
+    "invalid_title": "この招待は使えません",
+    "no_code": "このページには招待のコードが必要です。リンクをもう一度開くか、QR コードを読み取ってください。",
+    "open_app": "NeoPBX アプリで開く",
+    "title": "アカウントを設定する",
+    "until": "{time} まで、一度だけ使えます。"
+  },
   "ivr": {
     "action": "動作",
     "action_back": "前のメニューに戻る",

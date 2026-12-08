@@ -4374,6 +4374,18 @@
     "tab_title": "Melihat sebagai {username}",
     "time_left": "Sisa {time}"
   },
+  "invite": {
+    "app_text": "Jika aplikasi NeoPBX ada di ponsel ini, buka undangan di sana. Aplikasi masuk dan Anda memilih kata sandi atau passkey sekaligus.",
+    "app_title": "Di ponsel Anda",
+    "browser_title": "Di browser ini",
+    "intro": "Undangan ini untuk {name}, akun {username}.",
+    "invalid_text": "Minta undangan baru kepada orang yang memberikannya.",
+    "invalid_title": "Undangan ini tidak berfungsi",
+    "no_code": "Halaman ini memerlukan kode undangan Anda. Buka tautan lagi atau pindai kode QR.",
+    "open_app": "Buka di aplikasi NeoPBX",
+    "title": "Siapkan akun Anda",
+    "until": "Berlaku sekali, sampai {time}."
+  },
   "ivr": {
     "action": "Tindakan",
     "action_back": "Kembali ke menu sebelumnya",

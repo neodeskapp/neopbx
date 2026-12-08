@@ -4374,6 +4374,18 @@
     "tab_title": "Ansicht als {username}",
     "time_left": "noch {time}"
   },
+  "invite": {
+    "app_text": "Ist die NeoPBX-App auf diesem Telefon, öffne die Einladung dort. Die App meldet sich an und du wählst in einem Zug dein Passwort oder einen Passkey.",
+    "app_title": "Auf deinem Telefon",
+    "browser_title": "Hier im Browser",
+    "intro": "Diese Einladung ist für {name}, Konto {username}.",
+    "invalid_text": "Bitte die Person, die sie dir gegeben hat, um eine neue.",
+    "invalid_title": "Diese Einladung funktioniert nicht",
+    "no_code": "Diese Seite braucht den Code deiner Einladung. Öffne den Link noch einmal oder scanne den QR-Code.",
+    "open_app": "In der NeoPBX-App öffnen",
+    "title": "Richte dein Konto ein",
+    "until": "Die Einladung funktioniert einmal, bis {time}."
+  },
   "ivr": {
     "action": "Tut",
     "action_back": "Zurück zum vorigen Menü",

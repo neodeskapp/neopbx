@@ -4374,6 +4374,18 @@
     "tab_title": "Đang xem dưới danh nghĩa {username}",
     "time_left": "Còn {time}"
   },
+  "invite": {
+    "app_text": "Nếu điện thoại này có ứng dụng NeoPBX, hãy mở lời mời trong đó. Ứng dụng đăng nhập và bạn chọn mật khẩu hoặc khóa truy cập cùng lúc.",
+    "app_title": "Trên điện thoại",
+    "browser_title": "Ngay trong trình duyệt",
+    "intro": "Lời mời này dành cho {name}, tài khoản {username}.",
+    "invalid_text": "Hãy xin lời mời mới từ người đã đưa cho bạn.",
+    "invalid_title": "Lời mời này không dùng được",
+    "no_code": "Trang này cần mã trong lời mời của bạn. Hãy mở lại liên kết hoặc quét mã QR.",
+    "open_app": "Mở trong ứng dụng NeoPBX",
+    "title": "Thiết lập tài khoản của bạn",
+    "until": "Dùng được một lần, đến {time}."
+  },
   "ivr": {
     "action": "Thực hiện",
     "action_back": "Quay lại menu trước",

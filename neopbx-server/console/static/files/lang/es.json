@@ -4374,6 +4374,18 @@
     "tab_title": "Viendo como {username}",
     "time_left": "Quedan {time}"
   },
+  "invite": {
+    "app_text": "Si tienes la app NeoPBX en este teléfono, abre allí la invitación. La app inicia sesión y eliges tu contraseña o una llave de acceso de una vez.",
+    "app_title": "En tu teléfono",
+    "browser_title": "Aquí en el navegador",
+    "intro": "Esta invitación es para {name}, cuenta {username}.",
+    "invalid_text": "Pide una nueva a quien te la dio.",
+    "invalid_title": "Esta invitación no funciona",
+    "no_code": "Esta página necesita el código de tu invitación. Abre el enlace de nuevo o escanea el código QR.",
+    "open_app": "Abrir en la app NeoPBX",
+    "title": "Configura tu cuenta",
+    "until": "Funciona una vez, hasta {time}."
+  },
   "ivr": {
     "action": "Hace",
     "action_back": "Volver al menú anterior",

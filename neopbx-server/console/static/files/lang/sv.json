@@ -4374,6 +4374,18 @@
     "tab_title": "Visar som {username}",
     "time_left": "{time} kvar"
   },
+  "invite": {
+    "app_text": "Har du NeoPBX-appen på telefonen, öppna inbjudan där. Appen loggar in och du väljer lösenord eller en nyckel på en gång.",
+    "app_title": "På din telefon",
+    "browser_title": "Här i webbläsaren",
+    "intro": "Den här inbjudan är till {name}, konto {username}.",
+    "invalid_text": "Be personen som gav dig den om en ny.",
+    "invalid_title": "Den här inbjudan fungerar inte",
+    "no_code": "Den här sidan behöver koden från din inbjudan. Öppna länken igen eller skanna QR-koden.",
+    "open_app": "Öppna i NeoPBX-appen",
+    "title": "Konfigurera ditt konto",
+    "until": "Den fungerar en gång, till {time}."
+  },
   "ivr": {
     "action": "Gör",
     "action_back": "Tillbaka till föregående meny",

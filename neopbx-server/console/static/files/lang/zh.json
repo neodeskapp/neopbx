@@ -4374,6 +4374,18 @@
     "tab_title": "正在以 {username} 身份查看",
     "time_left": "剩余 {time}"
   },
+  "invite": {
+    "app_text": "如果此手机上装有 NeoPBX 应用，请在应用中打开邀请。应用会登录，你可以一次性设置密码或通行密钥。",
+    "app_title": "在手机上",
+    "browser_title": "在此浏览器中",
+    "intro": "此邀请发给 {name}，账户 {username}。",
+    "invalid_text": "请向给你邀请的人索取新的邀请。",
+    "invalid_title": "此邀请无效",
+    "no_code": "此页面需要你的邀请代码。请重新打开链接或扫描二维码。",
+    "open_app": "在 NeoPBX 应用中打开",
+    "title": "设置你的账户",
+    "until": "只能使用一次，有效期至 {time}。"
+  },
   "ivr": {
     "action": "动作",
     "action_back": "返回上一级菜单",

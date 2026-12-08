@@ -4374,6 +4374,18 @@
     "tab_title": "Megtekintés mint {username}",
     "time_left": "{time} van hátra"
   },
+  "invite": {
+    "app_text": "Ha ezen a telefonon megvan a NeoPBX alkalmazás, ott nyisd meg a meghívót. Az alkalmazás bejelentkezik, te pedig egy lépésben választasz jelszót vagy azonosítókulcsot.",
+    "app_title": "A telefonodon",
+    "browser_title": "Itt a böngészőben",
+    "intro": "Ez a meghívó neki szól: {name}, fiók: {username}.",
+    "invalid_text": "Kérj újat attól, aki adta.",
+    "invalid_title": "Ez a meghívó nem működik",
+    "no_code": "Ehhez az oldalhoz kell a meghívód kódja. Nyisd meg újra a hivatkozást, vagy olvasd be a QR-kódot.",
+    "open_app": "Megnyitás a NeoPBX alkalmazásban",
+    "title": "Állítsd be a fiókodat",
+    "until": "Egyszer használható, eddig: {time}."
+  },
   "ivr": {
     "action": "Művelet",
     "action_back": "Vissza az előző menübe",

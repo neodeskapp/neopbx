@@ -4374,6 +4374,18 @@
     "tab_title": "{username} olarak görüntüleniyor",
     "time_left": "{time} kaldı"
   },
+  "invite": {
+    "app_text": "Bu telefonda NeoPBX uygulaması varsa daveti orada aç. Uygulama oturum açar ve parolanı ya da bir geçiş anahtarını tek seferde seçersin.",
+    "app_title": "Telefonunda",
+    "browser_title": "Burada tarayıcıda",
+    "intro": "Bu davet {name} için, hesap {username}.",
+    "invalid_text": "Daveti sana veren kişiden yenisini iste.",
+    "invalid_title": "Bu davet çalışmıyor",
+    "no_code": "Bu sayfa davetinin koduna ihtiyaç duyuyor. Bağlantıyı yeniden aç veya QR kodunu tara.",
+    "open_app": "NeoPBX uygulamasında aç",
+    "title": "Hesabını kur",
+    "until": "Bir kez, {time} tarihine kadar geçerli."
+  },
   "ivr": {
     "action": "İşlem",
     "action_back": "Önceki menüye dön",

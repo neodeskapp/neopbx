@@ -4374,6 +4374,18 @@
     "tab_title": "Näkymä: {username}",
     "time_left": "{time} jäljellä"
   },
+  "invite": {
+    "app_text": "Jos puhelimessa on NeoPBX-sovellus, avaa kutsu siinä. Sovellus kirjautuu ja valitset salasanan tai pääsyavaimen samalla kertaa.",
+    "app_title": "Puhelimessasi",
+    "browser_title": "Täällä selaimessa",
+    "intro": "Tämä kutsu on henkilölle {name}, tili {username}.",
+    "invalid_text": "Pyydä uusi henkilöltä, joka antoi sen sinulle.",
+    "invalid_title": "Tämä kutsu ei toimi",
+    "no_code": "Tämä sivu tarvitsee kutsusi koodin. Avaa linkki uudelleen tai skannaa QR-koodi.",
+    "open_app": "Avaa NeoPBX-sovelluksessa",
+    "title": "Ota tilisi käyttöön",
+    "until": "Se toimii kerran, {time} asti."
+  },
   "ivr": {
     "action": "Toiminto",
     "action_back": "Takaisin edelliseen valikkoon",
