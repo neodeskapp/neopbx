@@ -297,6 +297,81 @@ test.describe('One person', () => {
 		expect(request.headers()['if-match']).toBe('"2026-12-08T09:30:00.000Z"');
 	});
 
+	test('after a part saved and another was refused, the next Save of the saved part goes on its new copy', async ({
+		page,
+		problems
+	}) => {
+		problems.allow.push(/http 409: PATCH .*\/api\/extensions\/102|status of 409/);
+		const mine = { ...person.data.user, last_name: 'Lang', updated_at: '2026-12-08T09:40:00.000Z' };
+		await page.route('**/api/users/2', (route) =>
+			route.request().method() === 'PATCH'
+				? route.fulfill({ json: { success: true, data: mine } })
+				: route.fallback()
+		);
+		await page.route('**/api/extensions/102', (route) =>
+			route.request().method() === 'PATCH'
+				? route.fulfill({
+						status: 409,
+						json: { success: false, error: 'This number is taken.', code: 'number_taken' }
+					})
+				: route.fallback()
+		);
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		await page.getByLabel('Last name', { exact: true }).fill('Lang');
+		await page.getByLabel('Extension', { exact: true }).fill('209');
+		await page.locator('#person-form').getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByText('This number is taken.').first()).toBeVisible();
+		await page.getByLabel('Last name', { exact: true }).fill('Lang-Becker');
+		const again = nextRequest(page, 'PATCH', /^\/api\/users\/2$/);
+		await page.locator('#person-form').getByRole('button', { name: 'Save' }).click();
+		const request = await again;
+		expect(bodyOf(request)).toEqual({ last_name: 'Lang-Becker' });
+		// The copy the first Save made, not the one the page loaded
+		expect(request.headers()['if-match']).toBe('"2026-12-08T09:40:00.000Z"');
+	});
+
+	test('a part refused as changed meanwhile names only what the other admin changed', async ({
+		page,
+		problems
+	}) => {
+		problems.allow.push(/http 412: PATCH .*\/api\/extensions\/102|status of 412/);
+		const mine = { ...person.data.user, last_name: 'Lang', updated_at: '2026-12-08T09:40:00.000Z' };
+		await page.route('**/api/users/2', (route) =>
+			route.request().method() === 'PATCH'
+				? route.fulfill({ json: { success: true, data: mine } })
+				: route.fallback()
+		);
+		let refused = false;
+		await page.route('**/api/extensions/102', (route) => {
+			if (route.request().method() !== 'PATCH') return route.fallback();
+			refused = true;
+			return route.fulfill({
+				status: 412,
+				json: { success: false, error: 'This changed after you loaded it.', code: 'changed_meanwhile' }
+			});
+		});
+		const now = {
+			...person,
+			data: {
+				...person.data,
+				user: mine,
+				extension: { ...person.data.extension, outbound_caller_id: '+493023125209' }
+			}
+		};
+		await page.route('**/api/people/2', (route) =>
+			refused ? route.fulfill({ json: now }) : route.fallback()
+		);
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		await page.getByLabel('Last name', { exact: true }).fill('Lang');
+		await page.getByLabel('Extension', { exact: true }).fill('209');
+		await page.locator('#person-form').getByRole('button', { name: 'Save' }).click();
+		const said = page.getByText(/Someone else changed this person meanwhile/).first();
+		await expect(said).toBeVisible();
+		// The last name this Save made is not theirs
+		await expect(said).not.toContainText('Last name');
+		await expect(page.getByLabel('Extension', { exact: true })).toHaveValue('209');
+	});
+
 	test('a new extension number is saved through the extension route', async ({ page }) => {
 		await page.route('**/api/extensions/102', (route) =>
 			route.request().method() === 'PATCH'

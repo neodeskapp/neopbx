@@ -319,7 +319,10 @@
 		});
 		if (Object.keys(account).length)
 			await step(['first_name', 'last_name', 'email', 'language', 'time_zone'], () =>
-				updateUser(p.user.id, account, p.user.updated_at)
+				updateUser(p.user.id, account, p.user.updated_at).then((u) => {
+					// The next Save of this part goes on the copy this one made
+					if (person) person = { ...person, user: u };
+				})
 			);
 		const ext = p.extension;
 		const extensionChange = changedOf(v, before, {
@@ -334,7 +337,9 @@
 					ext.id,
 					{ ...rest, ...(caller_id !== undefined ? { outbound_caller_id: caller_id } : {}) },
 					extensionVersion || undefined
-				)
+				).then((x) => {
+					if (extensionVersion) extensionVersion = x.updated_at;
+				})
 			);
 		}
 		if (ext && forwarding && v.profile && JSON.stringify(v.profile) !== JSON.stringify(before.profile)) {
@@ -352,12 +357,16 @@
 						...(v.box_mail !== before.box_mail ? { delivery: v.box_mail ? 'attach' : 'none' } : {})
 					},
 					b.updated_at
-				)
+				).then((next) => {
+					box = next;
+				})
 			);
 		}
 		busy = false;
 		if (changedMeanwhile) {
-			await showChangedMeanwhile(v, before, problems);
+			// Measured against what is saved now, so the parts this Save made
+			// are not named as the other admin's
+			await showChangedMeanwhile(v, saved, problems);
 			return;
 		}
 		if (problems.length) {
