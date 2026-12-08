@@ -59,7 +59,8 @@ const SERVER: readonly RegExp[] = [
 	/^api_errors\./,
 	/^server\./,
 	/^app_sign_in\.return_/,
-	/^app_sign_in\.confirm_/
+	/^app_sign_in\.confirm_/,
+	/^discord\.nick_/
 ];
 
 function sources(): { file: string; code: string }[] {
