@@ -597,9 +597,9 @@ jobs:
         working-directory: web-ui
         run: npx playwright test --project chromium
 
-      - name: The web caller and shell in Firefox
+      - name: The web caller, shell and Admin Home in Firefox
         working-directory: web-ui
-        run: npx playwright test e2e/shell/caller-shell.spec.ts --project firefox
+        run: npx playwright test e2e/shell/caller-shell.spec.ts e2e/home/home.spec.ts --project firefox
 
       - name: The servers' logs
         if: failure()

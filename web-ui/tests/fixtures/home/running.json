@@ -1,0 +1,110 @@
+{
+	"success": true,
+	"data": {
+		"mode": "running",
+		"server_name": "Fernhill IT",
+		"attention": [
+			{
+				"kind": "backup_failed",
+				"severity": "critical",
+				"count": 1,
+				"href": "/admin/settings/backup",
+				"details": {
+					"target": "backup.example.com"
+				}
+			},
+			{
+				"kind": "people_unreachable",
+				"severity": "warning",
+				"count": 2,
+				"href": "/admin/people",
+				"details": {
+					"no_device": "1",
+					"no_device_names": "Tomasz Zielinski (400)",
+					"offline": "1",
+					"offline_names": "Lukas Meyer (203)"
+				}
+			}
+		],
+		"figures": {
+			"people": {
+				"reachable": 7,
+				"count": 9,
+				"href": "/admin/people"
+			},
+			"lines": {
+				"registered": 2,
+				"count": 2,
+				"href": "/admin/lines"
+			},
+			"live_calls": {
+				"count": 2,
+				"href": "/supervisor/live"
+			},
+			"version": {
+				"current": "1.4.2",
+				"available": "1.4.3",
+				"href": "/admin/settings/backup/system"
+			}
+		},
+		"recent_activity": [
+			{
+				"id": "101",
+				"at": "2026-12-08T09:12:00.000Z",
+				"actor_name": "Clara Fernhill",
+				"action": "schedule.updated",
+				"target_type": "schedule",
+				"target_id": "1",
+				"summary": "Berlin office hours"
+			},
+			{
+				"id": "100",
+				"at": "2026-12-08T03:00:00.000Z",
+				"actor_name": "",
+				"action": "backup.failed",
+				"target_type": "backup",
+				"target_id": "daily",
+				"summary": "backup.example.com"
+			},
+			{
+				"id": "99",
+				"at": "2026-12-07T16:40:00.000Z",
+				"actor_name": "Mira Novak",
+				"action": "phonebook.created",
+				"target_type": "phonebook",
+				"target_id": "12",
+				"summary": "+49 30 23125 234"
+			}
+		],
+		"setup": {
+			"done": 4,
+			"count": 4,
+			"steps": [
+				{
+					"key": "connect_line",
+					"done": true,
+					"href": "/admin/lines",
+					"summary": "Main line"
+				},
+				{
+					"key": "add_numbers",
+					"done": true,
+					"href": "/admin/incoming-calls",
+					"summary": "4"
+				},
+				{
+					"key": "add_people",
+					"done": true,
+					"href": "/admin/people",
+					"summary": "9"
+				},
+				{
+					"key": "route_calls",
+					"done": true,
+					"href": "/admin/incoming-calls/office-hours",
+					"summary": ""
+				}
+			]
+		}
+	}
+}

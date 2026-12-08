@@ -124,6 +124,7 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, url: URL
 		'/api/search': 'search.json',
 		'/api/users/avatars': 'avatars.json',
 		// The start page and the call pages (recorded with a simulated Asterisk)
+		'/api/console/home': 'home/running.json',
 		'/api/overview': 'calls/overview.json',
 		'/api/calls': 'calls/calls.json',
 		'/api/calls/live': 'calls/live.json',

@@ -119,15 +119,24 @@ test.describe('a user without call.view', () => {
 	});
 });
 
-test('the overview says that the server runs without Asterisk', async ({ page }) => {
+test('Admin Home says that the phone engine is switched off without Asterisk', async ({ page }) => {
 	await open(page, '/admin', 'Home');
-	await expect(main(page).getByText('Switched off', { exact: true })).toBeVisible();
+	await expect(main(page).getByText('Phone engine is switched off')).toBeVisible();
 	await expect(
-		main(page).getByText('This server runs without Asterisk, so it makes no calls.')
+		main(page).getByText('This server runs without Asterisk, so it cannot place or receive calls.')
 	).toBeVisible();
-	await expect(main(page).getByText('No call is up right now.')).toBeVisible();
-	await expect(main(page).getByText(/^Registered devices: 0 of \d+\.$/)).toBeVisible();
-	await expect(main(page).getByText('Trunks up: 0 of 1 that are on.')).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Show the live calls' })).toBeVisible();
+	await expect(main(page).getByRole('link', { name: 'Open phone engine' })).toHaveAttribute(
+		'href',
+		/\/admin\/settings\/network\/phone-engine$/
+	);
+	const summary = main(page).getByRole('navigation', { name: 'System summary' });
+	await expect(summary.getByText('People reachable')).toBeVisible();
+	await expect(summary.getByText('Lines registered')).toBeVisible();
+	await expect(summary.getByText('Live calls now')).toBeVisible();
+	await expect(summary.getByRole('link', { name: /Live calls now/ })).toHaveAttribute(
+		'href',
+		/\/supervisor\/live$/
+	);
+	await expect(main(page).locator('table')).toHaveCount(0);
 	await expectNoAxeViolations(page);
 });
