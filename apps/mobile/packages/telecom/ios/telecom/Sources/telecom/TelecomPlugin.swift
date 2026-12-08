@@ -35,7 +35,8 @@ public final class TelecomRuntime {
       audioSession: audioSession,
       proximityMonitor: proximityMonitor,
       pushRegistry: pushRegistry,
-      backgroundEngineStarter: backgroundEngineStarter
+      backgroundEngineStarter: backgroundEngineStarter,
+      provisionalNameStore: UserDefaultsProvisionalNameStore()
     )
   }
 

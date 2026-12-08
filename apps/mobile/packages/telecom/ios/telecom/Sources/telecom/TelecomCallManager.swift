@@ -34,6 +34,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
   private let audioSession: AudioSessionProtocol
   private let proximityMonitor: ProximityMonitorProtocol
   private let pushRegistry: PushRegistryProtocol
+  private let provisionalNameStore: ProvisionalNameStoreProtocol
   private let backgroundEngineStarter: BackgroundEngineStarterProtocol
   private let now: () -> Date
 
@@ -66,6 +67,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
     proximityMonitor: ProximityMonitorProtocol,
     pushRegistry: PushRegistryProtocol,
     backgroundEngineStarter: BackgroundEngineStarterProtocol,
+    provisionalNameStore: ProvisionalNameStoreProtocol = NoProvisionalNameStore(),
     now: @escaping () -> Date = Date.init
   ) {
     self.provider = provider
@@ -74,7 +76,11 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
     self.proximityMonitor = proximityMonitor
     self.pushRegistry = pushRegistry
     self.backgroundEngineStarter = backgroundEngineStarter
+    self.provisionalNameStore = provisionalNameStore
     self.now = now
+    if let name = provisionalNameStore.load() {
+      config.provisionalCallerName = name
+    }
 
     self.provider.eventDelegate = self
     self.audioSession.onRouteChanged = { [weak self] in
@@ -148,6 +154,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
 
   func configure(_ config: WireTelecomConfig) {
     self.config = config
+    provisionalNameStore.save(config.provisionalCallerName)
     provider.configuration = Self.buildProviderConfiguration(config)
   }
 
