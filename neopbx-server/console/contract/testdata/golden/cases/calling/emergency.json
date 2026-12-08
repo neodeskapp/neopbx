@@ -93,6 +93,8 @@
      "data": {
       "area_code": "30",
       "caller_id": "<id>",
+      "callers": [],
+      "callers_total": 0,
       "country": "DE",
       "departments": [
        {
@@ -104,6 +106,32 @@
       "numbers": [
        "110",
        "112"
+      ],
+      "routes": [
+       {
+        "caller_id": "<id>",
+        "department_id": "",
+        "gap": "trunk_off",
+        "hidden_lines": 0,
+        "lines": [
+         {
+          "caller_id": "<id>",
+          "trunk_id": "<id>"
+         }
+        ]
+       },
+       {
+        "caller_id": "<id>",
+        "department_id": "<id>",
+        "gap": "trunk_off",
+        "hidden_lines": 0,
+        "lines": [
+         {
+          "caller_id": "<id>",
+          "trunk_id": "<id>"
+         }
+        ]
+       }
       ],
       "trunk_id": "{ext200}"
      },
@@ -138,11 +166,27 @@
      "data": {
       "area_code": "30",
       "caller_id": "<id>",
+      "callers": [],
+      "callers_total": 0,
       "country": "DE",
       "departments": [],
       "numbers": [
        "110",
        "112"
+      ],
+      "routes": [
+       {
+        "caller_id": "<id>",
+        "department_id": "",
+        "gap": "trunk_off",
+        "hidden_lines": 0,
+        "lines": [
+         {
+          "caller_id": "<id>",
+          "trunk_id": "<id>"
+         }
+        ]
+       }
       ],
       "trunk_id": "{ext200}"
      },
@@ -177,6 +221,8 @@
      "data": {
       "area_code": "30",
       "caller_id": "<id>",
+      "callers": [],
+      "callers_total": 0,
       "country": "DE",
       "departments": [
        {
@@ -188,6 +234,32 @@
       "numbers": [
        "110",
        "112"
+      ],
+      "routes": [
+       {
+        "caller_id": "<id>",
+        "department_id": "",
+        "gap": "trunk_off",
+        "hidden_lines": 0,
+        "lines": [
+         {
+          "caller_id": "<id>",
+          "trunk_id": "<id>"
+         }
+        ]
+       },
+       {
+        "caller_id": "<id>",
+        "department_id": "<id>",
+        "gap": "trunk_off",
+        "hidden_lines": 0,
+        "lines": [
+         {
+          "caller_id": "<id>",
+          "trunk_id": "<id>"
+         }
+        ]
+       }
       ],
       "trunk_id": "{ext200}"
      },
@@ -222,6 +294,8 @@
      "data": {
       "area_code": "30",
       "caller_id": "<id>",
+      "callers": [],
+      "callers_total": 0,
       "country": "DE",
       "departments": [
        {
@@ -233,6 +307,32 @@
       "numbers": [
        "110",
        "112"
+      ],
+      "routes": [
+       {
+        "caller_id": "<id>",
+        "department_id": "",
+        "gap": "trunk_off",
+        "hidden_lines": 0,
+        "lines": [
+         {
+          "caller_id": "<id>",
+          "trunk_id": "{inbound}"
+         }
+        ]
+       },
+       {
+        "caller_id": "<id>",
+        "department_id": "{inbound}",
+        "gap": "trunk_off",
+        "hidden_lines": 0,
+        "lines": [
+         {
+          "caller_id": "<id>",
+          "trunk_id": "{inbound}"
+         }
+        ]
+       }
       ],
       "trunk_id": "{ext200}"
      },

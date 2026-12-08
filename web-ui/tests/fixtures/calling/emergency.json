@@ -12,6 +12,17 @@
 				"trunk_id": "2",
 				"caller_id": "+493023125100"
 			}
-		]
+		],
+		"routes": [
+			{
+				"department_id": "",
+				"lines": [],
+				"hidden_lines": 0,
+				"caller_id": "+493023125000",
+				"gap": "none"
+			}
+		],
+		"callers": [],
+		"callers_total": 0
 	}
 }

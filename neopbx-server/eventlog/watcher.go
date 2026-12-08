@@ -122,6 +122,13 @@ func (w *Watcher) Observe(ctx context.Context, ev events.Event) {
 				return
 			}
 			prev, known := w.trunks[t.ID]
+			// Asterisk says Unregistered until the provider first answers
+			// the sign-in: right after a line is made and for every line
+			// after a start. That is no outage; a provider that never
+			// answers turns it into Rejected.
+			if !known && t.State == live.TrunkDown && t.Registration == "Unregistered" {
+				return
+			}
 			w.trunks[t.ID] = t.State
 			if prev == t.State {
 				return

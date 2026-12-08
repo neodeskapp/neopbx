@@ -232,6 +232,35 @@ export const DepartmentEmergency = v.object({
 });
 export type DepartmentEmergency = v.InferOutput<typeof DepartmentEmergency>;
 
+/** One line an emergency call tries; trunk_id is '' for a line the person may not see */
+export const EmergencyHop = v.object({ trunk_id: v.string(), caller_id: v.string() });
+export type EmergencyHop = v.InferOutput<typeof EmergencyHop>;
+
+/** What an emergency call of one kind of caller does, from the engine's own decision */
+export const EmergencyRoute = v.object({
+	/** '' for calls that have no route of their own */
+	department_id: v.string(),
+	lines: v.array(EmergencyHop),
+	hidden_lines: v.number(),
+	/** The number every line shows; '' when each line shows its own main number */
+	caller_id: v.string(),
+	/** What is missing: none, no_trunk_set, trunk_off; '' for nothing */
+	gap: v.picklist(['', 'none', 'no_trunk_set', 'trunk_off'])
+});
+export type EmergencyRoute = v.InferOutput<typeof EmergencyRoute>;
+
+/** An extension, or one of its devices, whose emergency calls show a number of their own */
+export const EmergencyCaller = v.object({
+	extension_id: v.string(),
+	extension: v.string(),
+	name: v.string(),
+	department_id: v.string(),
+	device_id: v.string(),
+	device_name: v.string(),
+	caller_id: v.string()
+});
+export type EmergencyCaller = v.InferOutput<typeof EmergencyCaller>;
+
 export const Emergency = v.object({
 	country: v.string(),
 	area_code: v.string(),
@@ -239,7 +268,11 @@ export const Emergency = v.object({
 	numbers: v.array(v.string()),
 	trunk_id: v.string(),
 	caller_id: v.string(),
-	departments: v.array(DepartmentEmergency)
+	departments: v.array(DepartmentEmergency),
+	/** The route of calls without one of their own first, then each department's own the person sees */
+	routes: v.array(EmergencyRoute),
+	callers: v.array(EmergencyCaller),
+	callers_total: v.number()
 });
 export type Emergency = v.InferOutput<typeof Emergency>;
 

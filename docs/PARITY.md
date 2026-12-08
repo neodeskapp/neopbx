@@ -153,9 +153,9 @@ it names exist and pass.
 
 | ID | Feature | Status | Phase | Tests | Note |
 |---|---|---|---|---|---|
-| TRK-01 | SIP trunk from template | done | 1 | `go:TestPlusnetAndTelekomTemplatesHaveNoGaps`<br>`e2e:adds a trunk from a template with only the fields the template names, in the provider words`<br>`web:a template sends only the fields its variant names, and the first number as main number` | Guided Add trunk: country, provider search, variant, the template fields in the provider words, its notes as hints. |
+| TRK-01 | SIP trunk from template | done | 1 | `go:TestPlusnetAndTelekomTemplatesHaveNoGaps`<br>`e2e:adds a line from a known provider with only the fields the provider names`<br>`web:a template sends only the fields its variant names, and the first number as main number` | Guided Add trunk: country, provider search, variant, the template fields in the provider words, its notes as hints. |
 | TRK-02 | Supported provider list | planned | 1 |  |  |
-| TRK-03 | Generic trunks | done | 1 | `go:TestTrunksDIDsAndRules`<br>`e2e:adds a generic trunk by hand and refuses a port that is none`<br>`web:a generic trunk sends every setting, lists split` | Generic SIP trunks by registration or by address, every field in the console, API and CLI. |
+| TRK-03 | Generic trunks | done | 1 | `go:TestTrunksDIDsAndRules`<br>`e2e:adds a line by hand and refuses a port that is none`<br>`web:a generic trunk sends every setting, lists split` | Generic SIP trunks by registration or by address, every field in the console, API and CLI. |
 | TRK-04 | Auth types | planned | 1 |  |  |
 | TRK-05 | Registrar, proxy, alternative proxy | planned | 1 | `go:TestTelekomTrunkTakesItsProxyTimersAndProfile`<br>`go:TestGenericTrunkTakesAProxyAndTheInboundNumbersPlace` | Registrar and outbound proxy from templates, on generic trunks and in astconf; no alternative proxy yet. |
 | TRK-06 | DNS NAPTR/SRV failover | planned | 1 |  |  |
@@ -166,9 +166,9 @@ it names exist and pass.
 | TRK-11 | Trunk media options | planned | 1 |  |  |
 | TRK-12 | Trunk transport and SRTP | planned | 1 | `go:TestApplyDeviceFollowsTheProfileOrHoldsTheDevice`<br>`go:TestRestrictionsKeepHeldTrunksAndDevicesForEmergencyCallsOnly`<br>`e2e:a trunk gets settings of its own and the defaults again` | SRTP and TLS off, optional or required for trunks and per trunk are built (docs/media.md); a trunk that cannot meet a required setting keeps emergency calls only. |
 | TRK-13 | Header mapping | planned | 1 |  |  |
-| TRK-14 | Limit trunk to department | done | 1 | `go:TestDepartmentRulesAndTrunkAssignments`<br>`e2e:departments and call limits are saved and shown`<br>`e2e:a manager sees the trunks Support may use and cannot change them` | Trunks belong to the server; each names the departments that may use it, each with its own call limit. |
+| TRK-14 | Limit trunk to department | done | 1 | `go:TestDepartmentRulesAndTrunkAssignments`<br>`e2e:departments and their limits are saved and shown`<br>`e2e:a manager sees the lines Support may use and cannot change them` | Trunks belong to the server; each names the departments that may use it, each with its own call limit. |
 | TRK-15 | Call source identification | planned | 1 |  |  |
-| TRK-16 | Trunk status | done | 1 | `go:TestParseRegistrations`<br>`go:TestTrunkRegisterNeedsAsterisk`<br>`go:TestRealAsteriskSendsARegisterAgain`<br>`e2e:lists the trunks with their state, and axe finds nothing`<br>`e2e:Test registration says near the button that the server runs without Asterisk` | Live registration state, calls up and last error in the list and on the trunk page; Test registration sends a new REGISTER. |
+| TRK-16 | Trunk status | done | 1 | `go:TestParseRegistrations`<br>`go:TestTrunkRegisterNeedsAsterisk`<br>`go:TestRealAsteriskSendsARegisterAgain`<br>`e2e:lists the lines with their state in words, and axe finds nothing`<br>`e2e:shows the state, says plainly why the test could not run, and axe finds nothing` | Live registration state, calls up and last error in the list and on the trunk page; Test registration sends a new REGISTER. |
 | TRK-17 | SIP trunk checker | planned | 1 | `go:TestRealnetSetupProbeAndSmokeAgainstTheSimulator` | neopbx-server realnet probe runs the checklist of docs/provider-templates.md against a generic trunk (registration, where the dialled number arrives, the caller ID form); API route and console page to come. |
 | TRK-18 | Provider template builder | planned | 1 |  |  |
 | TRK-19 | Twilio trunk setup | planned | 1 |  |  |

@@ -95,7 +95,9 @@ func (s *Service) fromLive(ctx context.Context, m *live.Message, records chan<- 
 		}
 	case m.Device != nil:
 		s.Emit(ctx, m.Type, m.Device.DepartmentID, m.Device)
-	case m.Trunk != nil:
+	case m.Trunk != nil && m.Type == live.TypeTrunk:
+		// trunk.calls is for the console's lists; a hook hears of a
+		// trunk when its state changes
 		s.Emit(ctx, m.Type, "", m.Trunk)
 	case m.Extension != nil:
 		s.Emit(ctx, m.Type, m.Extension.DepartmentID, m.Extension)

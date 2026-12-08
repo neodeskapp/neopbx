@@ -9,11 +9,21 @@
  *
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test bridges
  */
+import type { Page } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { UI } from '../roles.ts';
-import { bodyOf, confirm, dialog, nextRequest, open, rowMenu } from '../people/actions.ts';
+import { bodyOf, confirm, dialog, nextRequest, open } from '../people/actions.ts';
 import { expectToast } from '../ringgroups/actions.ts';
 import { ownerSteppedUp } from '../settings/actions.ts';
+
+/** The table of links to other phone systems, under Sites on the same page */
+const links = (page: Page) => page.getByRole('table', { name: 'Links to other phone systems' });
+
+/** Opens a link's row menu and picks an item: a site may have the same name */
+async function linkMenu(page: Page, menuLabel: string, item: string): Promise<void> {
+	await links(page).getByRole('button', { name: menuLabel }).click();
+	await page.getByRole('menuitem', { name: item }).click();
+}
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.describe.configure({ mode: 'serial' });
@@ -41,13 +51,13 @@ test.describe('Bridges', () => {
 	test('lists the seeded bridges with their prefix, numbers and state; axe finds nothing', async ({
 		page
 	}) => {
-		await open(page, '/admin/lines/links', /^(Lines|Links)$/);
+		await open(page, '/admin/lines/sites', /^(Lines|Sites and links)$/);
 		await expect(page.getByText('2 bridges')).toBeVisible();
-		const hamburg = page.getByRole('row', { name: /Hamburg office/ });
+		const hamburg = links(page).getByRole('row', { name: /Hamburg office/ });
 		await expect(hamburg).toContainText('The other server registers here');
 		await expect(hamburg).toContainText('95');
 		await expect(hamburg).toContainText('Reaches 200-299');
-		const munich = page.getByRole('row', { name: /Munich branch/ });
+		const munich = links(page).getByRole('row', { name: /Munich branch/ });
 		await expect(munich).toContainText('198.51.100.40');
 		await expect(munich).toContainText('Off');
 		// Limited to Sales, so it does not reach every number (#471)
@@ -56,7 +66,7 @@ test.describe('Bridges', () => {
 	});
 
 	test('adds a bridge the other side registers at and shows its pairing code', async ({ page }) => {
-		await open(page, '/admin/lines/links', /^(Lines|Links)$/);
+		await open(page, '/admin/lines/sites', /^(Lines|Sites and links)$/);
 		await page.getByRole('button', { name: 'Add bridge' }).click();
 		const s = dialog(page, 'Add bridge');
 		await s.getByRole('textbox', { name: /^Name/ }).fill('Leipzig office');
@@ -79,11 +89,11 @@ test.describe('Bridges', () => {
 		await expect(code.getByText(/^npbx1-[A-Za-z0-9_-]+$/)).toBeVisible();
 		await expect(code.getByText(/holds the password of this bridge/)).toBeVisible();
 		await code.getByRole('button', { name: 'Done' }).click();
-		await expect(page.getByRole('row', { name: /Leipzig office/ })).toContainText('Reaches 200-209');
+		await expect(links(page).getByRole('row', { name: /Leipzig office/ })).toContainText('Reaches 200-209');
 	});
 
 	test('a pasted text that is no code is named at the field', async ({ page }) => {
-		await open(page, '/admin/lines/links', /^(Lines|Links)$/);
+		await open(page, '/admin/lines/sites', /^(Lines|Sites and links)$/);
 		await page.getByRole('button', { name: 'Pair with a code…' }).click();
 		const s = dialog(page, 'Pair with a code');
 		await s.getByRole('textbox', { name: /^Pairing code/ }).fill('hello');
@@ -95,7 +105,7 @@ test.describe('Bridges', () => {
 	});
 
 	test('pairs with the code of another server', async ({ page }) => {
-		await open(page, '/admin/lines/links', /^(Lines|Links)$/);
+		await open(page, '/admin/lines/sites', /^(Lines|Sites and links)$/);
 		await page.getByRole('button', { name: 'Pair with a code…' }).click();
 		const s = dialog(page, 'Pair with a code');
 		await s.getByRole('textbox', { name: /^Pairing code/ }).fill(bremenCode());
@@ -105,26 +115,26 @@ test.describe('Bridges', () => {
 		await s.getByRole('button', { name: 'Pair' }).click();
 		expect(bodyOf(await sent)).toMatchObject({ prefix: '55' });
 		await expectToast(page, 'Bremen office is paired. The link comes up within a minute.');
-		const row = page.getByRole('row', { name: /Bremen office/ });
+		const row = links(page).getByRole('row', { name: /Bremen office/ });
 		await expect(row).toContainText('Registers at the other server');
 		await expect(row).toContainText('bremen.example.net');
 	});
 
 	test('a change of the call limit and the switch is saved', async ({ page }) => {
-		await open(page, '/admin/lines/links', /^(Lines|Links)$/);
-		await rowMenu(page, 'Actions for Leipzig office', 'Edit');
+		await open(page, '/admin/lines/sites', /^(Lines|Sites and links)$/);
+		await linkMenu(page, 'Actions for Leipzig office', 'Edit');
 		const s = dialog(page, 'Edit bridge');
 		await s.getByRole('spinbutton', { name: /^Call limit/ }).fill('3');
 		await s.getByRole('checkbox', { name: /^On/ }).uncheck();
 		const sent = nextRequest(page, 'PATCH', /^\/api\/bridges\/\d+$/);
 		await s.getByRole('button', { name: 'Save' }).click();
 		expect(bodyOf(await sent)).toMatchObject({ call_limit: 3, enabled: false });
-		await expect(page.getByRole('row', { name: /Leipzig office/ })).toContainText('Off');
+		await expect(links(page).getByRole('row', { name: /Leipzig office/ })).toContainText('Off');
 	});
 
 	test('a new password gives a new code', async ({ page }) => {
-		await open(page, '/admin/lines/links', /^(Lines|Links)$/);
-		await rowMenu(page, 'Actions for Leipzig office', 'New password…');
+		await open(page, '/admin/lines/sites', /^(Lines|Sites and links)$/);
+		await linkMenu(page, 'Actions for Leipzig office', 'New password…');
 		const sent = nextRequest(page, 'POST', /^\/api\/bridges\/\d+\/password$/);
 		await confirm(page, 'New password', 'Make new password');
 		await sent;
@@ -134,12 +144,12 @@ test.describe('Bridges', () => {
 	});
 
 	test('deletes the bridges it made', async ({ page }) => {
-		await open(page, '/admin/lines/links', /^(Lines|Links)$/);
+		await open(page, '/admin/lines/sites', /^(Lines|Sites and links)$/);
 		for (const name of ['Leipzig office', 'Bremen office']) {
-			await rowMenu(page, `Actions for ${name}`, 'Delete…');
+			await linkMenu(page, `Actions for ${name}`, 'Delete…');
 			await confirm(page, 'Delete bridge', 'Delete');
 			await expectToast(page, `${name} was deleted.`);
-			await expect(page.getByRole('row', { name: new RegExp(name) })).toHaveCount(0);
+			await expect(links(page).getByRole('row', { name: new RegExp(name) })).toHaveCount(0);
 		}
 		await expect(page.getByText('2 bridges')).toBeVisible();
 	});
@@ -148,8 +158,8 @@ test.describe('Bridges', () => {
 test.describe('as a manager', () => {
 	test.use({ role: 'manager' });
 	test('sees the bridges but cannot add or change one', async ({ page }) => {
-		await open(page, '/admin/lines/links', /^(Lines|Links)$/);
-		await expect(page.getByRole('row', { name: /Hamburg office/ })).toBeVisible();
+		await open(page, '/admin/lines/sites', /^(Lines|Sites and links)$/);
+		await expect(links(page).getByRole('row', { name: /Hamburg office/ })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Add bridge' })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Actions for Hamburg office' })).toHaveCount(0);
 	});

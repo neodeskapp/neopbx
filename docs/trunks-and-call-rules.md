@@ -7,24 +7,25 @@ them (trunks, DIDs, rules, the emergency route, the engine's dry run) is in
 
 | Page | Address | Shown with | Changes need |
 |---|---|---|---|
-| Providers (trunks) | `/admin/lines`, `/admin/lines/providers/<id>` | trunk.view | trunk.edit from a system role |
+| Providers (lines to providers) | `/admin/lines`, `/admin/lines/providers/<id>` | trunk.view | trunk.edit from a system role |
 | Numbers | `/admin/incoming-calls` | number.view | number.edit |
-| Outgoing rules | `/admin/lines/outgoing-rules?tab=outbound\|inbound\|blocked` | route.view | route.edit; server records from a system role |
-| Emergency | `/admin/lines/emergency` | route.view | route.edit; server records from a system role |
+| Outgoing rules | `/admin/lines/outgoing-rules` (inbound and blocked below) | route.view | route.edit; server records from a system role |
+| Emergency calls | `/admin/lines/emergency` | route.view | route.edit; server records from a system role |
+| Sites and links | `/admin/lines/sites` | trunk.view | trunk.edit from a system role |
 | Settings › Server, calling | `/admin/settings/server#calling-numbers-group` | server.config | server.config |
 
 A department role sees the trunks its departments may use, and the numbers, rules and blocks of
 its departments. It changes those of its departments, and only on trunks they may use; the server
 answers `trunk_not_assigned` otherwise and the sheet shows that sentence.
 
-## Trunks
+## Providers
 
-The list shows each trunk with its provider product, whether it is on, and its live state, read
-from `GET /api/trunks/{id}/status` every 15 seconds: registered, failing with the last error,
-reached by address, or "Without Asterisk" on a server that runs without one. Calls up count next to
-it.
+The list shows each line with its provider product (or the address of one set up by hand) and its
+main number, and at the end its state in words and its calls now, or for a line that is down the
+reason and since when. The states come in one answer (`GET /api/trunks/states`) and follow the
+live events; [lines.md](lines.md) says what each state means.
 
-**Add trunk** opens a sheet in two steps:
+**Add provider** opens a sheet in two steps:
 
 1. The provider. The country starts at Germany, whose templates the catalog has most of; a search
    narrows the templates of the chosen country by every word typed. **Generic SIP trunk** is always there.
@@ -38,12 +39,14 @@ Phone numbers go in one per line in any written form; the sheet turns them into 
 is no number, and makes the first one the main number. The server checks the trunk against
 Asterisk before it saves it (`trunk_invalid`).
 
-A trunk's page shows what it is, its state with **Test registration**, its numbers, the
-departments that may use it with their call limits, and at the end turning it off and deleting
-it. Test registration (`POST /api/trunks/{id}/register`) has Asterisk send the REGISTER again over
-the control socket; the state below the button follows once the provider answers. Without
-Asterisk the server answers 409 and the page says so next to the button. The edit sheet changes
-everything but the template.
+A line's page shows its state at the top with **Test connection**, which says what failed in
+plain words ([lines.md](lines.md#test-connection)). One form below changes the connection (the
+template's fields or the server, port, transport and user name of a line set up by hand, and a new
+password; empty keeps the old one), the outgoing number, the calls at once, which calls it carries
+and where calls to numbers nobody has go, with one Save that sends only what changed. Then come the
+numbers on the line, the departments that may use it with their limits (a sheet), and what
+happened to it lately. The switch in the head turns it on and off after asking; Delete is at the
+end. The template stays; its numbers are DIDs.
 
 ## Numbers
 
@@ -57,22 +60,25 @@ once it reserves numbers.
 
 ## Call rules
 
-- **Outbound**: the rules in the order the engine tries them, each with what it matches, what it
-  does to the number and its trunks in order. The order changes by dragging a rule or with its
+- **Outbound**: the rules in the order the engine tries them, each as a line ("Numbers starting
+  with 01 go out over Plusnet main line, then Fernhill backup line") with its name, department, the
+  other conditions and what it does to the number below. The order changes by dragging a rule or with its
   arrow buttons; the buttons keep the keyboard focus on the moved rule and a status line says
   where it went. `PUT /api/outbound-rules/order` takes the ids of every rule the person sees; an
   order made from an old list is refused (`rule_order_stale`) and the list loads again. **Try a
   number** runs the engine's dry run for an extension and a number and shows the decision, the
   rule, and each trunk with the number and caller ID it would send or why it is skipped. The
   number goes without spaces and dashes, as a keypad sends it.
-- **Inbound**: rules per DID by caller pattern (`anonymous`, `*`, or digits with a `*` at the
+- **Inbound** (a section of the same page; `?tab=inbound` opens it there): rules per DID by caller pattern (`anonymous`, `*`, or digits with a `*` at the
   start or the end), each sending those callers to a destination.
-- **Blocked numbers**: numbers and patterns that never ring or that nobody may call, for the server
+- **Blocked numbers** (below; `?tab=blocked`): numbers and patterns that never ring or that nobody may call, for the server
   or one department. Refused ranges below are E.164 prefixes no call reaches; they belong to the
   server.
-- **Emergency calls**: the country's emergency numbers (read-only, from the number plan), the
-  server's emergency trunk and caller ID, each department's own, and a dry run. When no trunk that
-  is on and calls out would take an emergency call, the tab says so in a plain warning at the top.
+- **Emergency calls**: at the top what an emergency call does on this server, from the engine's
+  own order (the lines it tries, the number it shows; [lines.md](lines.md#emergency-calls)), with
+  a warning when no line is chosen or the chosen one is off and a red notice when no line is on.
+  Then the country's emergency numbers (read-only, from the number plan), the server's emergency
+  line and caller ID, each department's own, and a dry run.
 
 ## Settings › Calling
 
@@ -89,19 +95,23 @@ number plan.
 | `POST /api/dids/range` | `neopbx dids create-range` | `did.range_created` |
 | `PUT /api/outbound-rules/order` | `neopbx call-rules order-outbound` | `outbound_rule.reordered` |
 | `POST /api/trunks/{id}/register` | `neopbx trunks register` | `trunk.registration_sent` |
+| `POST /api/trunks/{id}/test` | `neopbx trunks test` | `trunk.connection_tested` |
+| `GET /api/trunks/states` | `neopbx trunks states` | none |
+| `GET /api/trunks/{id}/history` | `neopbx trunks history` | none |
 | `GET /api/calling/countries` | `neopbx emergency countries` | none |
 
 ## Tests
 
 ```sh
 cd neopbx-server
-go test -run 'TestDIDRange|TestDestinations|TestOutboundRulesTakeANewOrder|TestRuleOrder|TestTrunkRegister|TestCountries' ./console/
+go test ./lines/
+go test -run 'TestDIDRange|TestDestinations|TestOutboundRulesTakeANewOrder|TestRuleOrder|TestTrunkRegister|TestCountries|TestLineRoutes' ./console/
 cd ../web-ui
-npx vitest run tests/unit/calling
-npx playwright test e2e/calling   # against a seeded stack, docs/test-stack.md
+npx vitest run tests/unit/calling tests/unit/lines
+npx playwright test e2e/calling e2e/lines   # against a seeded stack, docs/test-stack.md
 ```
 
 `TestRealAsteriskSendsARegisterAgain` (`pbx/register_asterisk_test.go`, build tag `asterisk`) runs
-with the Asterisk tests and checks that Test registration makes Asterisk send a REGISTER again. The browser tests
+with the Asterisk tests and checks that Asterisk sends a REGISTER again. The browser tests
 use the seed step `calling-pages` (a backup trunk that is on, the rule Mobile numbers, a block of
 hidden callers for Sales) and put back what they change.

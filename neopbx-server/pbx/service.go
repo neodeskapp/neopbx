@@ -290,6 +290,10 @@ type Service struct {
 	regMu sync.Mutex
 	// regs holds the outbound registrations' states, by endpoint name.
 	regs atomic.Pointer[map[string]string]
+	// testing counts the connection tests running on each trunk, by
+	// endpoint name (HoldTrunk).
+	testMu  sync.Mutex
+	testing map[string]int
 
 	// Counters for the tests.
 	applies  atomic.Int64

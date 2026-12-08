@@ -154,6 +154,11 @@ type Filter struct {
 	From, To time.Time
 	// Search matches part of a code or of a detail's value.
 	Search string
+	// Codes, when set, keeps only events of these codes.
+	Codes []string
+	// DetailKey and DetailValue, when set, keep only events whose detail
+	// of that key has exactly that value (a trunk's events by trunk_id).
+	DetailKey, DetailValue string
 }
 
 func (f Filter) where() (string, []any) {
@@ -174,6 +179,20 @@ func (f Filter) where() (string, []any) {
 	if !f.To.IsZero() {
 		w = append(w, "at < ?")
 		args = append(args, store.TimeValue(f.To))
+	}
+	if len(f.Codes) > 0 {
+		w = append(w, "code IN (?"+strings.Repeat(", ?", len(f.Codes)-1)+")")
+		for _, c := range f.Codes {
+			args = append(args, c)
+		}
+	}
+	if f.DetailKey != "" {
+		// details is the JSON Write made: compact, keys sorted.
+		k, _ := json.Marshal(f.DetailKey)
+		v, _ := json.Marshal(f.DetailValue)
+		like := strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(string(k) + ":" + string(v))
+		w = append(w, `details LIKE ? ESCAPE '\'`)
+		args = append(args, "%"+like+"%")
 	}
 	if s := strings.ToLower(strings.TrimSpace(f.Search)); s != "" {
 		w = append(w, "(LOWER(code) LIKE ? OR LOWER(details) LIKE ?)")

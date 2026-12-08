@@ -627,10 +627,12 @@
        {
         "description": "A trunk went up or down.",
         "example": {
+         "calls_up": 2,
          "id": "<id>",
          "name": "Main line",
          "reachable": true,
          "registration": "Registered",
+         "since": "<time>",
          "state": "up"
         },
         "group": "trunks",
