@@ -17,6 +17,28 @@ neopbx supervisor live
 neopbx supervisor live --json
 ```
 
+### neopbx supervisor people
+
+List the extensions you may see on the live board with their status, line and calls: the people and the transfer targets.
+
+```sh
+neopbx supervisor people [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--search SEARCH` | only extensions whose name or number holds this |
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs a signed-in account; only reads. Calls `GET /api/supervisor/live/people`.
+
+```sh
+neopbx supervisor people
+neopbx supervisor people --search 20
+```
+
 ### neopbx supervisor queue
 
 Show a queue's callers and agents with their calls.

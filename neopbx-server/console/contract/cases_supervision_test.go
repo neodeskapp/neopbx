@@ -90,6 +90,9 @@ func init() {
 		},
 
 		contract.Case{Name: "live-board", Path: "/api/supervisor/live", Volatile: []string{"data.at"}},
+		contract.Case{Name: "live-people", Path: "/api/supervisor/live/people", Query: url.Values{"limit": {"4"}}},
+		contract.Case{Name: "live-people-search", Path: "/api/supervisor/live/people", Query: url.Values{"q": {"20"}, "limit": {"2"}, "offset": {"1"}}},
+		contract.Case{Name: "live-people-bad-limit", Path: "/api/supervisor/live/people", Query: url.Values{"limit": {"1001"}}, Roles: contract.Roles("owner")},
 		contract.Case{Name: "switchboard", Path: "/api/switchboard", Volatile: []string{"data.at"}},
 	)
 }
